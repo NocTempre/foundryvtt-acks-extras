@@ -12,6 +12,12 @@
       {{localize "ACKS-MAGIC.overview.imported" id=provenance.id}}
     </p>
   {{/if}}
+  {{#if provenance.minted}}
+    <p class="notification info acks-magic-notice" data-tooltip="{{localize 'ACKS-MAGIC.overview.mintedTip'}}">
+      <i class="fa-solid fa-book" aria-hidden="true"></i>
+      {{localize "ACKS-MAGIC.overview.minted" cite=provenance.cite}}
+    </p>
+  {{/if}}
   {{#if extras.unaudited}}
     <p class="notification info acks-magic-notice" data-tooltip="{{localize 'ACKS-MAGIC.overview.unauditedTip'}}">
       <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>

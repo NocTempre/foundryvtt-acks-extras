@@ -369,6 +369,7 @@ class-builder tables your Judges Journal import holds; hover an experience cell
 to see the build. Where nothing prices a level, the class sheet says so above
 its tabs and names the page: type each level's experience on the
 **Progression** tab from your copy. You type it once; a repair keeps it.
+Olle Skogren's Dwarven Trader is a book in the list too: class, powers, templates, trade good.
 
 A community class whose sheet shows *no progression rows yet* is filled in by
 a repair of its book: **Manage Imports → Rebuild** tab → the book → **Go**.
@@ -385,12 +386,38 @@ grants are read from the page, as are a class's weapons, armour and fighting
 styles where the page states them in a sentence; what the page does not print
 stays blank. The AXIOMS Wizard prints no save or attack table and advances as a
 mage does. A figure read from the AXIOMS Compendium is cited **AXC p. N**.
-To convert an ACKS I class to ACKS II, see Arbrethil's
-[ACKS II Class Conversions](https://arbrethil.substack.com/p/acks-ii-class-conversions).
+With By This Axe connected, **Import everything** (the step *Adding the official
+ACKS I class updates…*) adds the book's one extra level-1 proficiency to each ACKS I
+class it names, cited to By This Axe p. 99 on the award. With the Judges Journal
+connected, the same step lists the powers its custom power index names for these
+classes on the Awards tab at level 0, marked *level unresolved* and never granted.
+A second run adds none. Arbrethil's community variants of these classes are under
+[Online sources](#online-sources-arbrethils-class-variants).
 
 ![](../releases/v11.8.0/importer-open-shelf.png)
 
 *A player's Compendium sidebar: the community book's open Item shelf in its own folder, and none of the book's Judge shelves.*
+
+### Online sources: Arbrethil's class variants
+
+Arbrethil's posts are read from the blog, not from a book. A GM seat fetches them
+into the world, and what the importer reads from them is held there, as a book's
+text is. In **Manage Imports** (see *Connect*), the **Books** tab's **Online sources**
+band, *Class variants by Arbrethil*, lists the seven posts with their state. Press a
+post's **Get**: its data opens in your browser. Select all of it, copy it, come back
+and paste it into the band's box; the post shows **Held**. **Load saved files** takes
+the page saved from that tab instead, and so does a file dropped on the list.
+**Read** opens the post itself on the blog, and the band's first line links the blog
+and its **Subscribe** page: the classes are Arbrethil's work, so please read and
+subscribe if you use them.
+
+![](../releases/v2026.11.30.1/importer-online-sources.png)
+
+Then the **Import** tab's **Import everything** runs the step
+*Importing community classes…*: each variant is filed under the Classes shelf's
+**Arbrethil** folder, or its **Annals of the North** folder where the blog alone prints
+the class, its name followed by "(Arbrethil)", credited and linked to its
+post. A conversion whose builder tables are not imported is held back and named.
 
 ### Cross-book merging
 

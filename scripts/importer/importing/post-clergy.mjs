@@ -30,7 +30,7 @@ import { trainingIsBlank } from "../../classes/training-logic.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { foldLabel, printKey } from "../printed-name.mjs";
 import { bookText } from "../prose.mjs";
-import { mintSpell, resolveSpellName } from "../../magic/spell-names.mjs";
+import { mintSpell, resolveSpellName, wordsApart } from "../../magic/spell-names.mjs";
 import { coreFieldsFrom } from "../../magic/spell-logic.mjs";
 import { FLAG_SPELL, SPELL_TYPE } from "../../magic/constants.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
@@ -154,7 +154,7 @@ export function clergyClass({ row, records, slug, world }) {
         // A name another book prints is that book's, so a copy of a like spell never stands for it.
         const { kind, base: followed } = follows.kind === "substitute" && world.printed?.(miss) ? { kind: "none", base: null } : follows;
         const ref = mintedSpellId(miss);
-        if (!made.has(ref)) made.set(ref, { ref, name: miss, level: Number.isFinite(at) ? at : null, kind, base: followed ? { ref: followed.ref, name: followed.name } : null });
+        if (!made.has(ref)) made.set(ref, { ref, name: miss, level: Number.isFinite(at) ? at : null, kind, base: followed ? { ref: followed.ref, name: followed.name } : null, unprinted: !followed && !!world.unprinted?.(miss) });
         put(ref);
       }
     }
@@ -216,15 +216,20 @@ export function clergyClass({ row, records, slug, world }) {
  * list prints and divine, with a one-line lead in the module's words saying
  * which spell it follows (or reverses) and linking it, and the followed spell's
  * id on the `follows` of its cookbook flag, and the followed spell's own text after it. With no stored spell to follow it
- * carries the lead and the list level alone.
+ * carries the lead and the list level alone. A summon row of the followed spell is kept with the creature the made
+ * spell's own words name in the followed creature's place (`creature`), and left out where they name none, so a
+ * made spell never calls the creature it was copied with. The lead says so where the System Compatibility Guide lists the name as one
+ * ACKS II does not print (`unprinted`, SCG p. 5).
  *
  * @param {object} o
- * @param {{ref: string, name: string, level: number|null, kind: string}} o.mint one of `clergyClass`'s `spells`
+ * @param {{ref: string, name: string, level: number|null, kind: string, unprinted: boolean}} o.mint one of `clergyClass`'s `spells`
  * @param {{ref: string, name: string, uuid: string, img: string, system: object, flags: object}|null} o.base the followed spell's document data, or null
  * @param {string} o.slug the post's slug
+ * @param {function(string): string|null} [o.creature] the one creature id a word names
+ * @param {{title: string, text: string}[]} [o.notes] what the author's posts print of the name
  * @returns {object} creation data, without a folder
  */
-export function mintedSpell({ mint, base, slug }) {
+export function mintedSpell({ mint, base, slug, creature = () => null, notes = [] }) {
   const credit = postOf(slug);
   const cite = credit ? `${credit.credit}: ${credit.title}` : ARB_CREDIT;
   const own = structuredClone(base?.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {});
@@ -237,10 +242,16 @@ export function mintedSpell({ mint, base, slug }) {
     reverseOf: reverse ? { uuid: base?.uuid ?? "", cookbookId: base?.ref ?? "", name: base?.name ?? "" } : { uuid: "", cookbookId: "", name: "" },
     cite,
   };
+  if (Array.isArray(own.effects) && mint.kind === "substitute") {
+    const called = [...new Set(wordsApart(mint.name, base?.name).map(creature).filter(Boolean))];
+    const ref = called.length === 1 ? called[0] : "";
+    extras.effects = own.effects.flatMap((row) => (row?.type !== "summon" || !row.ref ? [row] : ref ? [{ ...row, ref }] : []));
+  }
   if (reverse && own.reversedDuration) extras.duration = own.reversedDuration;
   const link = base?.uuid ? `@UUID[${base.uuid}]{${base.name}}` : "";
-  const lead = ["The post names this spell and prints no text for it.", link && (reverse ? `It is the reversed form of ${link}.` : `It follows ${link} in everything its own name does not change.`)].filter(Boolean).join(" ");
-  const system = { ...structuredClone(base?.system ?? {}), ...coreFieldsFrom(extras), description: `${bookText([lead], cite, { id: mint.ref, url: credit?.url ?? "" })}${base?.system?.description ?? ""}` };
+  const guide = mint.unprinted ? "The System Compatibility Guide lists it among the older spells with no ACKS II version (SCG p. 5)." : "";
+  const lead = ["The post names this spell and prints no text for it.", guide, link && (reverse ? `It is the reversed form of ${link}.` : `It follows ${link} in everything its own name does not change.`)].filter(Boolean).join(" ");
+  const system = { ...structuredClone(base?.system ?? {}), ...coreFieldsFrom(extras), description: `${bookText([lead, ...notes.map((n) => `${n.title}: ${n.text}`)], cite, { id: mint.ref, url: credit?.url ?? "" })}${base?.system?.description ?? ""}` };
   return {
     name: mint.name,
     type: SPELL_TYPE,

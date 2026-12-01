@@ -234,12 +234,7 @@ questions, ruled"): 2 and 4a before 1b.
   their defaults, on abilities, saves and the sheet"): whether Humanoid should count giants, whether Living should leave out
   constructs, incarnations and enchanted creatures, and whether a Judge's line keeps the page's clause or becomes a
   structural line.
-- **Cast behaviour no walk has driven** (named unwalked when its slice landed, and not read as walked since): the spell
-  Overview's submit on a spell whose row has an `anyOf` branch; the cast, a held end and a declaration with no GM connected at
-  all (the recipe's no-GM steps only make a Player seat read no active GM while the Judge's seat stays up); a two-handed or several-weapon
-  carrier; Dice So Nice with rigged dice; the masterwork tie where a spell's figure is one below masterwork's; a Player's
-  recurring Save on a bearer it owns; two lanes at once, the seal relay among them; the effect-row editor's Lasts, Effects and
-  "When control ends" fields; the battlemap's modes and country parts after the pointer catcher moved to lib. Also unchecked:
+- **Unchecked against the books:**
   whether the monster book's overview prints a general susceptibility multiple that ruling 67 does not read, and whether the
   Eldritch Magic supplements or AXIOMS add component rules that rulings 209 onward leave out.
 - **A spell on two lists reads its first list in two places.** A cast pressed under a list's heading spends that list's slot, but the tradition's procedure (`cast-procedure.mjs`) and a declaration's lost-procedure check (`cast-declare.mjs` `procedureLost`) still resolve the first of the class's lists the spell stands on. A class whose two lists are of different kinds would find the first list's procedure for a cast pressed under the second.

@@ -320,6 +320,18 @@ const JOINING = new Set(["of", "the", "a", "an", "and", "to", "in", "on", "for"]
 /** Words that count in a name: all but the joining ones. */
 const meaningful = (name) => nameWords(name).filter((w) => !JOINING.has(w));
 
+/** The words of a name that count and another name does not hold. */
+export const wordsApart = (name, other) => {
+  const held = new Set(meaningful(other));
+  return meaningful(name).filter((w) => !held.has(w));
+};
+
+/** The creature ids of `[id, name]` pairs whose printed name holds `word`, singular or plural. */
+export const creaturesNaming = (pairs, word) => {
+  const one = (w) => w.replace(/s$/, "");
+  return [...(pairs ?? [])].filter(([, name]) => nameWords(name).some((w) => one(w) === one(word))).map(([id]) => id);
+};
+
 /** Whether two words are one, or the longer of two long words holds the other whole (a prefixed or suffixed word finds its root). */
 const sameWord = (a, b) => a === b || (a.length >= 5 && b.includes(a)) || (b.length >= 5 && a.includes(b));
 

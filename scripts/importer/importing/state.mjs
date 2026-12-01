@@ -456,6 +456,15 @@ export function* trapEntries() {
   }
 }
 
+/** Every `[id, name]` of the single creatures (`kind.monster`) across the book cookbooks. */
+export function* creatureNames() {
+  for (const cb of data.books.values()) {
+    for (const [id, e] of Object.entries(cb.entries ?? {})) {
+      if (e.kind === "kind.monster" && e.name) yield [id, e.name];
+    }
+  }
+}
+
 /** Every kind.spell [id, entry] across the content cookbooks. */
 export function* spellEntries() {
   for (const cb of data.content.values()) {

@@ -154,15 +154,6 @@ shelf that is not loaded that is an index entry with no flags, so a match by
 ref or by `grantedFrom` falls back to the name match (inferred, not run: the
 materializer awaits the bundle but not the documents it links).
 
-## Printed dice and floors still held in source
-
-Found by the T-0512 lang sweep; each needs an extraction or a ruling, none is
-built.
-
-- **The class-level-cap walk's literal points.** `tools/live/classes-level-cap.mjs`
-  asserts printed point figures as literals; it wants them read from the
-  imported table.
-
 ## A press that asks the Judge to settle a will
 
 Settling a will is the Judge's press (docs/classes/DECISIONS.md, 2026-11-25), so

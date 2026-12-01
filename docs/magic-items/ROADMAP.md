@@ -2,10 +2,6 @@
 
 What is not built.
 
-- **The scroll, treasure-map, creature-type and arms tables are not walked.** They are
-  in the `magicItemTables` document; `walkChain` follows the classic category and the
-  heroic rarity lists only. Each is a follow-up that adds its own start and its own
-  step shape.
 - **One copy of the Foundry roller.** `foundryRoller` here and the treasure hoard
   generator's roller are the same few lines. Move the roll check into `scripts/lib/`
   once the treasure topic lands, and delete both copies.

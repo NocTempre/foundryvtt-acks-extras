@@ -106,10 +106,6 @@ No narrower fix for the languages alone is built: the owner ruled against it.
 
 ## Content
 
-- **AX2, whole.** The AXIOMS 2 adventure is not imported as a book of its own;
-  AX1 and AX3 are, and AX2 gets no register beyond what the region needs of it
-  ([importer/ROADMAP.md](importer/ROADMAP.md)). Whether it needs a new row shape
-  is not yet asked.
 - **A monster heading that is a kind in one book and a name in another.** A
   monster heading the name scanner reports against an aliased book's ring ships
   as a monster id, name and display anchor in the MM, AX6, JJ and L&E
@@ -141,16 +137,8 @@ clock.
 
 ## Magic
 
-Magic's releases are [docs/magic/ROADMAP.md](magic/ROADMAP.md). Two primitives
-exist ahead of what will consume them.
-
-**A real spell primitive.** `lib/fields.mjs` `spellRefField()` is a placeholder:
-it points at the core system's existing spell item by uuid and carries the
-printed name as a fallback, which is enough to link and display but models
-nothing about the spell itself. When magic lands it becomes a real primitive —
-school, range, duration, save, reversibility, ritual/formula cost — and the
-`spell` string on `effectField` retires in favour of it. It exists now so the
-shape is agreed before anything depends on it.
+Magic's releases are [docs/magic/ROADMAP.md](magic/ROADMAP.md). One primitive
+exists ahead of what will consume it.
 
 **Spellcasting value as a conditional scale.** `lib/vocab.mjs` `VALUE_SCALES`
 carries `arcaneValue` / `divineValue` so a custom-class power can state a cost

@@ -96,7 +96,7 @@ choices already made".
 
 - **Class training outside a class.** The class import states training as
   effects on a class document, which serves a character who HAS one of the
-  printed classes, and two of those do not import their training at all. A
+  printed classes. A
   custom class, a homebrew build, or a character configured without a class
   item has no other source for a fighting style, an armour rung or a weapon
   selection. These would have to become importable documents in their own
@@ -627,7 +627,6 @@ What each book still owes, in the order it is worth doing:
   the likely reader; until one reads it the table would ship unused. The last
   pair is the one to reopen if its tradition and level are judged too far from
   the page's.
-  the items on pp. 132-142 and the spells on pp. 155-162.
 - **Dungeon maps,** what is left of them. AX4's four plates are scenes with pins
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline.
@@ -870,9 +869,6 @@ The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
   colon and no label keeps the colon; a damage of two rolls joined by a plus
   with a throw between them reads as a second routine; a counted list after
   the first routine gives its first name to the rider before it.
-- **Suites not written:** a repair of a place that holds roster links (a link
-  that waited, a roster the Judge edited), and the creature import's read-back
-  of its unread list.
 - **The authoring kit** (`tools/importer/ocr-kit.mjs`, never shipped): `score`
   ignores one-letter words; `stat` reports unmatched word boxes on a line a
   correction re-tokens; `whole` misses a heading on one page; `propose` merges
@@ -913,7 +909,6 @@ declarations that carry a book's print facts without one are listed here:
   result): waits on `/design`.
 - The report of table rows with no entry (a reviewer adds an `alsoKey` or records
   that the row prints none), per list.
-- The walk of the import on `main` (the "Magic item entries" extraction).
 - A magic item's rarity waits on the markets ruling; the cursed mark and the card
   link wait on their designs. The owner's question is open: with the Tome
   open, do markets price and stock magic items from its rarity- and
@@ -960,10 +955,6 @@ Not built:
   dark fade, so `treasureArt` answers null for `vignette`. An openly licensed
   file referenced by path, its licence on the row (`licence`), is the
   fallback the ruling names.
-- **Not walked.** The art walk's step 6 (an override, whose path is
-  untraced) and step 7 (a world without the Tome). The library journal page,
-  which no world journal held. The Player half, which is the treasure card's walk once the
-  card reads `treasureArt`.
 - **`check-book-art.mjs` on `placementAt`.** The gate keeps its own
   `placementsAt` with `BOX_SLACK`, the same 2 pt edge test as `extract.mjs`
   `placementAt`, but returning every match so it can tell none from two.

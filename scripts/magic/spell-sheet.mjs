@@ -418,7 +418,8 @@ export function createSpellSheet(Base) {
         resolved: !!reverse,
       };
       const id = cookbookId(this.item);
-      context.provenance = { id, imported: !!id, cite: data.cite ?? "" };
+      const minted = !!this.item.flags?.[MODULE_ID]?.cookbook?.source;
+      context.provenance = { id, imported: !!id && !minted, minted, cite: data.cite ?? "" };
       // A summon row names its creature as this seat reads it: the name where the seat can open the creature, the neutral label where it cannot.
       // The creature is read off the Actor index, and this sheet redraws once when an index read it started lands.
       const packOf = (uuid) => game.packs?.get?.(packIdOfUuid(uuid)) ?? null;

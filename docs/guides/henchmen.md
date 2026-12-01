@@ -100,11 +100,57 @@ signing bonus is paid per head.
 
 ![](../releases/v11.4.0/henchmen-bulk-offer.png)
 
-**Hire as Group**, on the Mercenaries tab, assembles available troops and an
-optional officer into one stacked unit. With an officer chosen, the unit takes
-that title's morale modifier and leads at that title's level, both read from
-your Revised Rulebook with the rules tables (RR 171); a title the page does not
-print leaves the modifier blank and the level the employer's.
+**Hire as Group** assembles troops into one mercenary company, from **Location
+sheet → Mercenaries tab → Hire as Group**; the window is **Hire a Unit as a Group**.
+
+The **Company** select picks the card the troops join: **New company** (which asks
+for a **Name**), one of the employer's companies, or a platoon card inside one.
+
+Each troop type on offer is a line: its **Kind** (**Regular**, **Veteran**,
+**Elite**, **Elite marine**), a count with − and +, **/ n** to take what the
+market holds, and **+** for another line of that type, sharing its heads. Only
+the Judge's seat takes elite troops and marines. A player's veteran count is held
+to the employer's share (RR 430); a note under the lines says where it stands.
+
+**Officer (optional)** offers the employer in person, the employer's hired
+characters who can lead, and the market's officers. A marshal is not offered.
+
+**Hire the unit** rolls the Reaction to Hiring Offer (RR 162) for every head: the
+first on a hosted page, the rest answering from it. Heads who accept join the
+stack, élan heads on a line of their own; refusals stay on the market. The signing
+bonus tier is paid per head hired. Only the Judge's seat has **No roll**.
+
+![](../releases/v2026.11.30.1/henchmen-hire-group.png)
+
+Each hired body arrives with its row's gear; the **Kits…** button on the group
+sheet opens the Kits window. With no import the troops arrive bare.
+
+![](../releases/v2026.11.30.1/henchmen-company.png)
+
+On a hired stack's row in the company's group sheet (Actors sidebar → the company),
+a line gives the stack's kind and wage per body, or "—" where the table is not
+imported. The Judge's **Kind** button sets the stack's troop type and kind.
+
+A stack of conscripts shows **Train**. The window offers only trainers you own: the
+employer, a hired character with the Manual of Arms proficiency, or a hired marshal.
+**Begin** charges the employer the table's gold; a player's count is held to the
+qualifying number and the trainer's room. **Finish** waits for the batch's time and
+**Stop** refunds nothing. The Judge may go past a problem with a warning.
+
+**Inspect**, in the Unit section of the company's group sheet, asks which trainer you
+own inspects the unit; the stacks of types that trainer can train take the Manual of
+Arms morale bonus on their rows until it lapses.
+
+![](../releases/v2026.11.30.1/henchmen-inspect.png)
+
+The officer chosen in the window, or dropped on a card's officer line under
+**Organisation chart**, sets the card's **Officer's morale** and **Officer's level**
+from what they command (RR 171). A mercenary officer with no level starts at the rank's
+level; a title the page does not print leaves the morale blank. Clearing the line
+resets the level to whoever then leads.
+
+A company's bodies bill monthly on the company's own wage clock, which starts when it
+is made. Pay wages pays it with the rest of the payday, into its purse.
 
 Candidates are plain records until this moment — a Class I market can roll
 hundreds of them, and creating hundreds of actors would be unusable.

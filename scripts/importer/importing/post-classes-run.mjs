@@ -16,17 +16,25 @@ import { slug } from "../../lib/vocab.mjs";
 import { cookbookId, libraryDocsWhere } from "../../lib/library.mjs";
 import { FLAG_SPELL, SPELL_TYPE } from "../../magic/constants.mjs";
 import { foldKey } from "../../magic/spell-logic.mjs";
-import { spellWordsIndex } from "../../magic/spell-names.mjs";
+import { creaturesNaming, spellWordsIndex } from "../../magic/spell-names.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { classNamed } from "../../classes/registry.mjs";
 import { classTrainingEffect, trainingOf } from "../../classes/training-logic.mjs";
 import { builderTables, chassisAttackMap, classRacesReady, fighterLadderMap, progenitorGrids, raceDocuments, skillLadderMap } from "../../classes/builder.mjs";
-import { claimBook, cookbookPostRows, lineOfClaim, readableHere, spellEntries, verifyClaims } from "./state.mjs";
+import { alternativesHeld } from "../character-binding.mjs";
+import { convertName } from "../executor.mjs";
+import { claimBook, cookbookPostRows, cookbookRegisters, creatureNames, lineOfClaim, readableHere, spellEntries, verifyClaims } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem } from "./target.mjs";
 import { abilitySurfaceIndex, editionName, trainingEffect } from "./classes.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
 import { clergyClass, mintedSpell } from "./post-clergy.mjs";
+
+/** The System Compatibility Guide's row for a spell's name, or null. */
+const spellConversion = (name) => {
+  const row = convertName(cookbookRegisters(), name);
+  return row?.category === "spell" ? row : null;
+};
 
 /** What the world holds that the transform reads, loaded once for a run. */
 async function loadWorld(rows) {
@@ -90,10 +98,26 @@ async function loadWorld(rows) {
       const own = powers.filter((x) => awarded.includes(x));
       return { ref: powers.length === 1 ? powers[0] : own.length === 1 ? own[0] : powers.length ? (powers.includes(hit.ref) ? hit.ref : powers[0]) : hit.ref };
     },
+    // A name an older edition prints is the one the System Compatibility Guide gives for it, where the guide leaves one held.
     spell: (name) => {
-      const entry = spells.get(printKey(name));
-      const ref = (entry && stands(entry) ? entry : null) ?? byWords.find(name);
+      const at = (n) => {
+        const entry = spells.get(printKey(n));
+        return (entry && stands(entry) ? entry : null) ?? byWords.find(n);
+      };
+      let ref = at(name);
+      if (!ref) {
+        const conv = spellConversion(name);
+        const renamed = conv?.status === "renamed" ? alternativesHeld(conv.to, at) : [];
+        if (renamed.length === 1) ref = at(renamed[0]);
+      }
       return ref ? { ref } : null;
+    },
+    // A name the guide lists as a spell ACKS II does not print.
+    unprinted: (name) => ["absent", "deleted"].includes(spellConversion(name)?.status),
+    // The one creature a word names, or null for none and for several.
+    creature: (word) => {
+      const ids = creaturesNaming(creatureNames(), word);
+      return ids.length === 1 ? ids[0] : null;
     },
     // A name some book prints, whether or not this seat holds that book.
     printed: (name) => spells.has(printKey(name)),
@@ -126,6 +150,14 @@ async function loadWorld(rows) {
 async function planAll() {
   const store = worldStagingStore();
   const plans = [];
+  // The notes the held posts print: a spell with no text anywhere carries what its author wrote of it.
+  const notes = [];
+  for (const { slug: post, title } of ARB_POSTS) {
+    if (!cookbookPostRows(ARB_SOURCE, post).length) continue;
+    const held = await store.records(post).catch(() => []);
+    for (const r of held) if (r.field === "note" && typeof r.value === "string") notes.push({ title, text: r.value });
+  }
+  const notesOn = (name) => notes.filter((n) => foldKey(n.text).includes(foldKey(name)));
   for (const { slug: post } of ARB_POSTS) {
     const rows = cookbookPostRows(ARB_SOURCE, post);
     if (!rows.length) continue;
@@ -140,7 +172,7 @@ async function planAll() {
     const classRows = rows.filter((r) => records.some((x) => x.entry === (r.sameAs ?? r.id) && x.field === "name"));
     for (const row of classRows) {
       const built = row.base ? clergyClass({ row, records, slug: post, world }) : communityClass({ row, rows, records, slug: post, world });
-      const minted = (built.spells ?? []).map((mint) => ({ mint, data: mintedSpell({ mint, base: world.baseDoc(mint.base?.ref), slug: post }) }));
+      const minted = (built.spells ?? []).map((mint) => ({ mint, data: mintedSpell({ mint, base: world.baseDoc(mint.base?.ref), slug: post, creature: world.creature, notes: mint.base ? [] : notesOn(mint.name) }) }));
       plans.push({ slug: post, row, ...built, minted });
     }
   }

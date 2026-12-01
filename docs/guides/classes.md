@@ -56,6 +56,31 @@ may choose.
 
 *What a class speaks and how many more it may choose, beside its award ladder.*
 
+## Two versions of an ACKS I class
+
+An ACKS I class can exist twice: the official conversion imported from the ACKS I
+book, named "(ACKS I)", and Arbrethil's community variant, named "(Arbrethil)"
+([Online sources](importer.md#online-sources-arbrethils-class-variants) has how the
+variants arrive). The world setting **Settings tab → Game Settings → ACKS II —
+Extras → ACKS I classes** picks the one a name binds to: **Community variant** (the
+default) or **Official conversion**. It decides a name read from an imported
+character sheet or an adventure; a character already holding a class keeps it. The
+class picker and the Scores Generator offer the chosen version only, unless the
+picker's **Show all classes** box or the generator's Judge override lists both.
+
+The divine variants carry their own printed spell list: a spell of another tradition on
+it is offered, stored and cast as Divine at the level the list gives it, on the
+character sheet's **Magic** tab. A listed name no library holds gets a spell of its own,
+filed in the Spells shelf's **Annals of the North** folder, whose description links the
+spell it follows.
+
+![](../releases/v2026.11.30.1/classes-divine-magic.png)
+
+Each version's sheet names the other under its header, labelled *ACKS I version* or
+*ACKS II version*, and a community class shows a **Credit** link to its post there.
+
+![](../releases/v2026.11.30.1/classes-versions.png)
+
 ## On the character sheet
 
 The character sheet's **Class** tab carries the class controls: the **Choose
@@ -366,8 +391,9 @@ After reconnecting your book, repair the **Classes** shelf in place
 imported class documents from the page, and hand edits on them are replaced —
 the confirm says so. A description you wrote and a combat training you edited
 on the class sheet are kept where the book's would have been rebuilt.
-`acksExtras.importer.cookbookUpdateClasses()` is the same write from the
-console. `acksExtras.classes.repairSaveReferences()` finds save-key
+`acksExtras.importer.cookbookUpdateClasses()` writes the book's classes alone,
+from the console; it does not reach the community variants or the official ACKS I
+updates. The Classes shelf's repair does all three. `acksExtras.classes.repairSaveReferences()` finds save-key
 references world-wide that name a save the system does not have (on
 characters, abilities and their Active Effects); it reports and writes
 nothing unless called with `{ dryRun: false }`, as a GM.

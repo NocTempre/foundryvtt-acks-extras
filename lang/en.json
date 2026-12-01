@@ -12022,6 +12022,8 @@
   "ACKS-MAGIC.tab.overview": "Overview",
   "ACKS-MAGIC.tab.mechanics": "Mechanics",
   "ACKS-MAGIC.overview.imported": "Imported from your book as {id}.",
+  "ACKS-MAGIC.overview.minted": "Made for a name on a spell list; no text for it was found. {cite}",
+  "ACKS-MAGIC.overview.mintedTip": "The importer made this spell so the class's list could hold it. The description says which spell it follows. A book that prints the name, once imported, takes its place on the list.",
   "ACKS-MAGIC.overview.importedTip": "This spell was read from your own book. A reimport repairs it in place, keeping the cast counter, a description you wrote, and effect rows you added where the page gave none.",
   "ACKS-MAGIC.overview.unaudited": "Machine-read — not yet audited against the page.",
   "ACKS-MAGIC.overview.unauditedTip": "The stat line and the rows were read by a generic scan and nobody has checked them against the printed entry. The printed text is authoritative.",
