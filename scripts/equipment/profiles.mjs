@@ -397,11 +397,35 @@ export function twoHandedDamage(damage, row) {
 }
 
 /**
+ * The die the system's weapon schema fills an unstated alternate with, read
+ * off the schema; null where no schema is registered.
+ */
+const coreAlternateFill = () => globalThis.CONFIG?.Item?.dataModels?.weapon?.schema?.getField?.("damage.alternate.formula")?.initial || null;
+
+/**
+ * The two-handed die a weapon item itself states, or null.
+ *
+ * The system fills an alternate nobody entered with a die of its own, and
+ * offers an alternate only on a medium melee weapon (RR p. 127). A stored
+ * alternate equal to that fill counts where the system offers it, or where the
+ * Judge declared the weapon medium or versatile, and gives way to `row2h`, the
+ * two-handed figure of the weapon's imported row. Any other die was entered
+ * and stands at every size.
+ */
+function statedAlternate(item, { melee, sizeOverride, grips, row2h }) {
+  const alternate = item.system?.damage?.alternate?.formula?.trim?.() || null;
+  if (!alternate || alternate !== coreAlternateFill()) return alternate;
+  const offered = melee && (item.system?.size === SIZE.MEDIUM || sizeOverride === SIZE.MEDIUM || grips === "versatile");
+  return offered && !row2h ? alternate : null;
+}
+
+/**
  * Build the resolved profile for a weapon item. `size`, `cat` and `damage` are
  * null, null and "" where nothing imported states them (the item itself, or a
  * row that carries the field): such a weapon is undecided to proficiency
- * (`isWeaponProficient`) and costs one hand.
- * @returns {{key,size,melee,missile,thrown,handy,hooked,twoHandedForced,damage,damage2h,type,cat,special,grips}}
+ * (`isWeaponProficient`) and costs one hand. `stated2h` is the two-handed die
+ * the item states itself, `damage2h` that one or its row's.
+ * @returns {{key,size,melee,missile,thrown,handy,hooked,twoHandedForced,damage,damage2h,stated2h,type,cat,special,grips}}
  */
 export function classifyWeapon(item) {
   // `mflag`, not `getFlag`: the classifier is also asked about payload OBJECTS
@@ -427,7 +451,8 @@ export function classifyWeapon(item) {
   const size = sizeOverride ?? coreSize ?? base?.size ?? null;
   // The item's own die, else the row's: a weapon neither states has none.
   const damage = damageFormulaOf(item) || base?.damage || "";
-  const alternate = item.system?.damage?.alternate?.formula?.trim?.() || null;
+  const row2h = twoHandedDamage(damage, base);
+  const stated2h = statedAlternate(item, { melee, sizeOverride, grips: flag(ITEM_FLAGS.GRIPS), row2h });
 
   const profile = {
     key,
@@ -440,7 +465,8 @@ export function classifyWeapon(item) {
     // the item carries: either forces them, whatever the size.
     twoHandedForced: base?.twoHandedForced === true || twoHandedTag,
     damage,
-    damage2h: alternate ?? twoHandedDamage(damage, base),
+    damage2h: stated2h ?? row2h,
+    stated2h,
     // The item's own base type outranks the row's, which stays the answer for a
     // weapon that states none (it picks the condition table the weapon rolls on).
     type: ownDamageType(item) ?? base?.type ?? "",

@@ -1824,7 +1824,7 @@ read before ("In Cover", "Choking / Vomiting") now reads as the system words it,
 in the system's language. A creature's `silence` status is the system's Mute,
 and Mute does not suppress the shadowy senses; Deafened does (T-0741).
 
-## 2026-11-25 — The module blanks the system's default for a weapon's alternate damage, and the upstream report carries the same fix
+## 2026-11-25 — The module blanks the system's default for a weapon's alternate damage, and the upstream report carries the same fix — SUPERSEDED 2026-12-01
 
 Supersedes IN PART "2026-11-24 — The system migrates a stamped record, so the
 module reads none", namely its cost bullet beginning "Core's schema fills an
@@ -4066,3 +4066,27 @@ Owner: "4b, 5b, 7b, 8b follow RAW", 7b being the choice that a plain group's sta
 ## 2026-11-30 — A compendium's window gets the drag corner too
 
 The owner: "the compendium window is not resizeable". The corner's one ask (2026-11-01, "The drag corner is asked for once") covered the windows naming a class of this module; core 14's compendium window declares no resize, so the same hook asks for it. Example: opening the Classes pack shows a corner, and dragging it widens the list. No other core window is touched.
+
+## 2026-12-01 — The system's default for a weapon's alternate damage stands, and the grip check tells it from a stated die (T-1069)
+
+Supersedes "2026-11-25 — The module blanks the system's default for a weapon's
+alternate damage, and the upstream report carries the same fix".
+
+**New evidence.** The system closed that report (issue 286) as not planned on
+2026-11-25: RR p. 127 gives every medium melee weapon a two-handed grip, and the
+report was withdrawn on that page. The owner: "Revert to core behavior, repair
+the gaps."
+
+**Ruled.** The patch, its test and its roadmap row are deleted. The module's own
+grip check took any stored alternate at any size, so the fill would have reached
+weapons the system offers no second grip. `classifyWeapon` now reads the fill off
+the system's schema. A stored alternate equal to it counts where the system
+offers one, or where the Judge declared the weapon medium or versatile, and gives
+way to the imported row's two-handed figure. Any other die is a statement and
+stands at every size. Example: a hand-made large sword with nothing entered has
+no second die; a hand-made medium one deals the system's die in two hands.
+
+**Cost.** A Judge who enters exactly the fill on a medium weapon whose row prints
+another die gets the row's. Until the repair tool's two-handed row check writes
+the row's die, the system's inventory line still shows the stored one. A weapon
+stored blank under the patch stays blank.

@@ -466,14 +466,14 @@ export function heldGrip(actor, item, attackType = ATTACK_TYPE.melee) {
   const own = String(damageFormulaOf(item) ?? "").trim();
   const base = { mode: DAMAGE_MODE.base, twoHanded: false, versatile: false, formula: own || profile?.damage || "", declared: !!own, key: profile?.key ?? null };
   if (!profile || attackType !== ATTACK_TYPE.melee) return base;
-  const stated = String(item.system?.damage?.alternate?.formula ?? "").trim();
-  const offered = !!profile.damage2h && (canOneHand(profile) || !!stated);
+  const stated = !!profile.stated2h;
+  const offered = !!profile.damage2h && (canOneHand(profile) || stated);
   const versatile = offered && canOneHand(profile);
   if (actor?.type !== ACTOR_TYPE.character || !item.id) return { ...base, versatile };
   const entry = getLoadout(actor).weapons.find((w) => w.item.id === item.id);
   if (!entry?.wieldTwoHanded) return { ...base, versatile };
   if (!offered) return { ...base, twoHanded: true, versatile };
-  return { mode: DAMAGE_MODE.alternate, twoHanded: true, versatile, formula: profile.damage2h, declared: !!stated, key: profile.key };
+  return { mode: DAMAGE_MODE.alternate, twoHanded: true, versatile, formula: profile.damage2h, declared: stated, key: profile.key };
 }
 
 /**
@@ -516,9 +516,14 @@ export function attackTypeOfRow(item, key) {
   return types.includes(ATTACK_TYPE.missile) ? ATTACK_TYPE.missile : types.includes(ATTACK_TYPE.thrown) ? ATTACK_TYPE.thrown : ATTACK_TYPE.missile;
 }
 
-/** The die a damage mode deals: the system's, else the table's two-handed die for an ALTERNATE the item leaves blank. */
+/**
+ * The die a damage mode deals: the system's, else, for an ALTERNATE the item
+ * leaves blank or holds only as the system's fill, the profile's two-handed die.
+ * A formula that is not the item's stored alternate is another contributor's answer and stands.
+ */
 export function damageFormulaFor(item, mode, formula) {
-  if (mode !== DAMAGE_MODE.alternate || String(formula ?? "").trim()) return formula;
-  if (item?.type !== ITEM_TYPE.weapon) return formula;
+  if (mode !== DAMAGE_MODE.alternate || item?.type !== ITEM_TYPE.weapon) return formula;
+  const text = String(formula ?? "").trim();
+  if (text && text !== String(item.system?.damage?.alternate?.formula ?? "").trim()) return formula;
   return classifyWeapon(item).damage2h ?? formula;
 }
