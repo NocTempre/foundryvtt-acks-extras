@@ -15,7 +15,8 @@
  * names (`item`) or as the group it is the plural of (`group`). A weapons read
  * with `except: true` names what the sentence takes out of what it grants: the
  * import keeps the units the other weapon reads cover less those it names
- * (`subtractWeapons`), and writes them as an exact list.
+ * (`subtractWeapons`), and writes them as an exact list. An armour read with
+ * `none: true` names armour the sentence refuses and grants the lowest rung.
  *
  * The compiler (`readProblems`) fails a row whose position is outside the
  * text, whose words are not in the vocabulary for the group, or whose box
@@ -166,6 +167,7 @@ const STYLE_WORDS = [
   ["two handed", "twohanded"],
   ["each hand", "dual"],
   ["dual wield", "dual"],
+  ["dual wielding", "dual"],
   ["dual weapon", "dual"],
   ["weapon and shield", "weaponshield"],
   ["all fighting styles", "dual,twohanded,weaponshield"],
@@ -243,6 +245,9 @@ function grantOf(entry, read) {
   if (!TRAINING_GROUPS.includes(group)) return { problem: `names the group ${JSON.stringify(group)}` };
   const own = entry?.[group];
   if (!own) return { problem: `has words that are no ${group} word of the vocabulary` };
+  if (read.none != null && (read.none !== true || group !== "armour")) return { problem: `gives "none" other than true for an armour word` };
+  // An armour phrase the sentence refuses grants the ladder's lowest rung, whatever rung the phrase names.
+  if (read.none === true) return { grant: rung(ARMOR_LADDER[0]) };
   if (group !== "weapons") return read.as == null ? { grant: own } : { problem: `gives "as" for a ${group} word` };
   const asked = read.as;
   if (asked != null && asked !== "item" && asked !== "group") return { problem: `gives "as" ${JSON.stringify(asked)}` };

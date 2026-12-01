@@ -37,6 +37,17 @@
         }
       },
       "chassis": { "saves": "fighter", "attack": "fighter" },
+      "training": {
+        "page": 14,
+        "boxes": [{ "x0": 30, "x1": 300, "y0": 340, "y1": 397 }],
+        "reads": [
+          { "group": "weapons", "at": 6 },
+          { "group": "weapons", "at": 7 },
+          { "group": "weapons", "at": 8 },
+          { "group": "weapons", "at": 10 },
+          { "group": "armour", "at": 23, "n": 2, "none": true }
+        ]
+      },
       "profList": { "page": 16, "label": "Her proficiency list is:", "continues": { "page": 16, "col": 1 } },
       "build": {
         "hdValue": 0,
@@ -135,6 +146,21 @@
         }
       },
       "chassis": { "saves": "fighter", "attack": "fighter" },
+      "training": {
+        "page": 21,
+        "boxes": [{ "x0": 30, "x1": 300, "y0": 80, "y1": 99 }, { "x0": 30, "x1": 300, "y0": 190, "y1": 226 }],
+        "reads": [
+          { "group": "styles", "at": 3, "n": 2 },
+          { "group": "styles", "at": 6, "n": 2 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 15 },
+          { "group": "weapons", "at": 16 },
+          { "group": "weapons", "at": 18 },
+          { "group": "armour", "at": 22 },
+          { "group": "armour", "at": 26 }
+        ],
+        "skips": [{ "at": 23 }]
+      },
       "profList": { "page": 23, "label": "Her proficiency list is:" },
       "build": {
         "hdValue": 1,
