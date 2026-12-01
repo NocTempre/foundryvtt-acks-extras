@@ -5129,6 +5129,9 @@ async function compileClass(doc, entry, kindRow) {
       cols: gridCols,
       gapMin: 2,
       ...(rowBands ? { rowBands } : {}),
+      // A table whose rows hold a raised run (a superscript ordinal, set a little over 3pt above its baseline)
+      // states the tolerance its rows bucket by (`rowTol`), so the run reads in its own row.
+      ...(!rowBands && t.rowTol ? { rowTol: t.rowTol } : {}),
       // Where the column HEADERS sit, for a table whose columns are the scale
       // it is read at. The runtime reads what they say out of the seat's own
       // book, so no printed level, and no count of them, is authored or shipped

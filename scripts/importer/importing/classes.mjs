@@ -12,6 +12,7 @@ import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
 import { printedNameOf, printKey } from "../printed-name.mjs";
 import { ATTRIBUTE_TOKENS } from "../text-spans.mjs";
 import { catClassRecipe } from "../transforms/cat-classes.mjs";
+import { textClassRecipe } from "../transforms/text-classes.mjs";
 import { executeEntry } from "../executor.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
@@ -2038,6 +2039,10 @@ async function classBuilder() {
       }
       recipe = catClassRecipe({ entry, node, tables, helpers, builderTables: worldBuilderTables(), id });
       if (!recipe) return { reason: "no-match" };
+    } else if (entry.reads?.hashes && node) {
+      // A class with text tables whose sentences are read by position (`reads`)
+      // takes those facts as given; its tables are read as any text table's are.
+      recipe = textClassRecipe({ entry, node, id });
     }
     const built = bindClass(entry, node, id, {
       gains: classGainsFor(gainsNode, entry.name),
@@ -2048,6 +2053,12 @@ async function classBuilder() {
       recipe,
     });
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
+    // Tongues the page states stand for the class's own page having answered.
+    if (recipe?.languages) {
+      built.system.languages = recipe.languages;
+      const tongues = built.flags?.[MODULE_ID]?.tongues;
+      if (tongues) tongues.parsed = true;
+    }
     return { built };
   };
 }

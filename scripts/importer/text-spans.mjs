@@ -14,7 +14,8 @@
  *
  * A span is proven at compile (`readsProblems`) by what it holds: a whole figure
  * (digits, with thousands commas, bounded by non-digits, so a figure welded to
- * letters is still whole), or a word whose `printKey` is in a shared table.
+ * letters is still whole), a word whose `printKey` is in a shared table, or a
+ * proper name (a tongue the class speaks, read as the page prints it).
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -85,9 +86,36 @@ export const CLEAVE_PHRASES = byPrintKey({
 /** The two kinds of proficiency a class gains, by `printKey` to the kind. */
 export const GAIN_KINDS = byPrintKey({ class: "class", general: "general" });
 
+/** The proficiency tag a gain kind awards (`C` class, `G` general), by `GAIN_KINDS` value. */
+const GAIN_TAGS = Object.freeze({ class: "C", general: "G" });
+
 /** The characters `[from, to)` of `text`, or null where the range is not whole integers inside it. */
 function sliceOf(text, from, to) {
   return Number.isInteger(from) && Number.isInteger(to) && from >= 0 && from < to && to <= text.length ? text.slice(from, to) : null;
+}
+
+const isLetter = (ch) => ch.toLowerCase() !== ch.toUpperCase();
+const isUpper = (ch) => isLetter(ch) && ch === ch.toUpperCase();
+
+/**
+ * The proper name a slice is, else null: one or more words set apart by single
+ * spaces, each a capital then lower-case letters only (a printed name carries
+ * no internal capital, digit or mark), with no letter touching either end, so a
+ * name welded to the word beside it is not read as a whole.
+ */
+function properName(text, from, to) {
+  const part = sliceOf(text, from, to);
+  if (part === null) return null;
+  if ((from > 0 && isLetter(text[from - 1])) || (to < text.length && isLetter(text[to]))) return null;
+  let atStart = true;
+  for (const ch of part) {
+    if (ch === " ") {
+      if (atStart) return null;
+      atStart = true;
+    } else if (atStart ? !isUpper(ch) : !isLetter(ch) || isUpper(ch)) return null;
+    else atStart = false;
+  }
+  return atStart ? null : part;
 }
 
 /** The figure a slice is, where it is digits with thousands commas and its neighbours are not digits, else null. */
@@ -103,9 +131,10 @@ function wholeFigure(text, from, to) {
  * Reads spans out of a class's texts, each only while its text hashes to the shipped hash.
  * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
  * @param {Record<string, string>} hashes the shipped `textHashes`
- * @returns {{figure: (span: Array) => number|null, token: (span: Array, table: Map) => *, holds: (name: string) => boolean}}
- *   `figure` the whole figure a span holds, `token` the table value of the word it holds, each null where the span is
- *   malformed, the text is not the shipped one or the span does not hold what is asked; `holds` whether a text is the shipped one
+ * @returns {{figure: (span: Array) => number|null, token: (span: Array, table: Map) => *, name: (span: Array) => string|null, holds: (name: string) => boolean}}
+ *   `figure` the whole figure a span holds, `token` the table value of the word it holds, `name` the proper name it
+ *   holds as printed, each null where the span is malformed, the text is not the shipped one or the span does not hold
+ *   what is asked; `holds` whether a text is the shipped one
  */
 export function spanReader(texts, hashes) {
   const holds = (name) => SPAN_TEXTS.includes(name) && typeof hashes?.[name] === "string" && hashes[name] === textHash(texts?.[name]);
@@ -113,6 +142,7 @@ export function spanReader(texts, hashes) {
   return {
     holds,
     figure: (span) => at(span, wholeFigure),
+    name: (span) => at(span, properName),
     token: (span, table) => at(span, (text, from, to) => {
       const part = sliceOf(text, from, to);
       return part === null ? null : (table.get(printKey(part)) ?? null);
@@ -124,7 +154,7 @@ export function spanReader(texts, hashes) {
  * What is wrong with a class row's `reads` against the texts the executor read,
  * as messages naming the group and position, never a word: an unknown text, a
  * span that does not hold a whole figure or a table word. Empty for a sound row.
- * @param {object} reads `{attributes, requirements, cleave, raceCost, gains}` as the register authors it
+ * @param {object} reads `{attributes, requirements, cleave, raceCost, gains, tongues}` as the register authors it
  * @param {object} texts from `classTexts`
  * @returns {string[]}
  */
@@ -140,10 +170,48 @@ export function readsProblems(reads, texts) {
   });
   if (reads.cleave) word("cleave", reads.cleave, CLEAVE_PHRASES);
   if (reads.raceCost) figure("raceCost", reads.raceCost);
+  (reads.tongues ?? []).forEach((s, i) => read.name(s) === null && out.push(`tongues ${i} holds no proper name`));
   (reads.gains?.start ?? []).forEach((s, i) => word(`gains.start ${i}`, s, GAIN_KINDS));
   (reads.gains?.later ?? []).forEach((g, i) => {
     word(`gains.later ${i} kind`, g?.kind, GAIN_KINDS);
     (g?.at ?? []).forEach((s, j) => figure(`gains.later ${i} at ${j}`, s));
   });
   return out;
+}
+
+/**
+ * The facts a class's `reads` state, looked up in its texts: key attributes,
+ * requirements, the cleave rule, the proficiency gains (`C`/`G` per level, the
+ * shape the class binder awards from) and the tongues it speaks. A fact whose
+ * text is not the shipped one reads as blank, never as a partial list.
+ * @param {object} reads the cookbook entry's `reads`, with its shipped `hashes`
+ * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
+ * @returns {{keyAttributes: string[], requirements: Array<{attr: string, min: number}>, cleaves: object,
+ *   gains: object|null, tongues: string[]}}
+ */
+export function classFacts(reads, texts) {
+  const reader = spanReader(texts, reads?.hashes);
+  const keyAttributes = (reads?.attributes ?? []).map((span) => reader.token(span, ATTRIBUTE_TOKENS)).filter(Boolean);
+  const requirements = (reads?.requirements ?? []).flatMap((row) => {
+    const attr = reader.token(row?.attr, ATTRIBUTE_TOKENS);
+    const min = reader.figure(row?.min);
+    return attr && Number.isInteger(min) ? [{ attr, min }] : [];
+  });
+  const cleaves = { ...(reads?.cleave ? (reader.token(reads.cleave, CLEAVE_PHRASES) ?? {}) : {}) };
+  const cells = {};
+  const gain = (level, kind) => {
+    const tag = GAIN_TAGS[kind];
+    if (!tag || !Number.isInteger(level) || level < 1) return;
+    const key = `l${level}`;
+    if (!String(cells[key] ?? "").includes(tag)) cells[key] = cells[key] ? `${cells[key]}+${tag}` : tag;
+  };
+  for (const span of reads?.gains?.start ?? []) gain(1, reader.token(span, GAIN_KINDS));
+  for (const row of reads?.gains?.later ?? []) {
+    const kind = reader.token(row?.kind, GAIN_KINDS);
+    for (const span of row?.at ?? []) gain(reader.figure(span), kind);
+  }
+  const names = (reads?.tongues ?? []).map((span) => reader.name(span));
+  // A list with a span that does not read stands for no list: a partly read list is never the page's.
+  const tongues = names.includes(null) ? [] : [...new Set(names)];
+  return { keyAttributes, requirements, cleaves, gains: Object.keys(cells).length ? cells : null, tongues };
 }

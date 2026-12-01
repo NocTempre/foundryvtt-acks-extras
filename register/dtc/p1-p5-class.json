@@ -20,6 +20,7 @@
           "page": 1,
           "labelHeader": "Level",
           "spans": { "title": [85.5, 178], "label": [178, 201] },
+          "rowTol": 4,
           "cols": [
             { "key": "xp", "header": "Experience" },
             { "key": "title", "header": "Title" },
@@ -56,8 +57,18 @@
         }
       },
       "profList": { "label": "Trader Proficiency List:", "page": 3 },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 15, 18]],
+        "requirements": [{ "attr": ["requirements", 15, 18], "min": ["requirements", 19, 20] }],
+        "cleave": ["body", 1137, 1153],
+        "gains": {
+          "start": [["body", 12461, 12466], ["body", 12521, 12528]],
+          "later": [
+            { "kind": ["body", 12601, 12606], "at": [["body", 12622, 12623], ["body", 12629, 12630]] },
+            { "kind": ["body", 12665, 12672], "at": [["body", 12687, 12688], ["body", 12694, 12695]] }
+          ]
+        },
+        "tongues": [["body", 11547, 11553], ["body", 11558, 11566], ["body", 11659, 11665], ["body", 11667, 11672], ["body", 11678, 11684]]
       },
       "awards": [
         { "ref": "def.power.attentionToDetail", "starting": true },

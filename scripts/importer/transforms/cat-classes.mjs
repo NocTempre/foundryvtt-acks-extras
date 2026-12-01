@@ -27,7 +27,7 @@
  * Page references: CAT pp. 13, 14, 17, 20 (the tables), CAT p. 9 onward (the sentences).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { SPAN_TEXTS, spanReader, classTexts, ATTRIBUTE_TOKENS, CLEAVE_PHRASES, GAIN_KINDS } from "../text-spans.mjs";
+import { SPAN_TEXTS, spanReader, classTexts, classFacts } from "../text-spans.mjs";
 
 /** The book whose classes this transform serves: its column keys and its spans are that book's. */
 export const BOOK = "cat"; // silo-ok: the transform is one book's recipe; the book id guards it
@@ -42,9 +42,6 @@ const SKILL_REFS = Object.freeze({
   sneaking: "def.skill.sneaking",
   listening: "def.skill.listening",
 });
-
-/** The proficiency tag a gain kind awards (`C` class, `G` general), by `GAIN_KINDS` value. */
-const GAIN_TAGS = Object.freeze({ class: "C", general: "G" });
 
 /** Whether a column key is a spell-slot column: a tradition's letter and a spell level (`a1`, `d5`). */
 const isSlotColumn = (key) => key.length === 2 && "sad".includes(key[0]) && key[1] >= "1" && key[1] <= "6";
@@ -79,27 +76,7 @@ export function catClassRecipe({ entry, node, tables, helpers, builderTables = n
     return null;
   }
 
-  const keyAttributes = (reads.attributes ?? []).map((span) => reader.token(span, ATTRIBUTE_TOKENS)).filter(Boolean);
-  const requirements = (reads.requirements ?? []).flatMap((row) => {
-    const attr = reader.token(row?.attr, ATTRIBUTE_TOKENS);
-    const min = reader.figure(row?.min);
-    return attr && Number.isInteger(min) ? [{ attr, min }] : [];
-  });
-  const cleaves = { ...(reads.cleave ? (reader.token(reads.cleave, CLEAVE_PHRASES) ?? {}) : {}) };
-
-  // Proficiency gains: `C`/`G` per level, the shape the binder awards from.
-  const cells = {};
-  const gain = (level, kind) => {
-    const tag = GAIN_TAGS[kind];
-    if (!tag || !Number.isInteger(level) || level < 1) return;
-    const key = `l${level}`;
-    if (!String(cells[key] ?? "").includes(tag)) cells[key] = cells[key] ? `${cells[key]}+${tag}` : tag;
-  };
-  for (const span of reads.gains?.start ?? []) gain(1, reader.token(span, GAIN_KINDS));
-  for (const row of reads.gains?.later ?? []) {
-    const kind = reader.token(row?.kind, GAIN_KINDS);
-    for (const span of row?.at ?? []) gain(reader.figure(span), kind);
-  }
+  const { keyAttributes, requirements, cleaves, gains } = classFacts(reads, classTexts(fields));
 
   // Experience for 1 to the maximum is the build's price; the rows past it are printed rungs.
   const max = fields.maximumLevel;
@@ -149,5 +126,5 @@ export function catClassRecipe({ entry, node, tables, helpers, builderTables = n
   const skills = ladders.filter((l) => SKILL_REFS[l.key]).map((l) => ({ ref: SKILL_REFS[l.key], ladderKey: l.key }));
   // A skill is the class's from the level its column first prints.
   const awards = ladders.filter((l) => SKILL_REFS[l.key]).map((l) => ({ atLevel: l.values[0].atLevel, kind: "fixed", ref: SKILL_REFS[l.key], name: "", note: "" }));
-  return { levels, ladders, slotRows, requirements, keyAttributes, cleaves, gains: Object.keys(cells).length ? cells : null, skills, awards, priced };
+  return { levels, ladders, slotRows, requirements, keyAttributes, cleaves, gains, skills, awards, priced };
 }
