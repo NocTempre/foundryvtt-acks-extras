@@ -30,7 +30,10 @@
  *          above excuses it.
  *   touch  a listed symbol's tokens changed, and its row did not shrink: its
  *          read counts fall, or sources leave it, each with a transform that is
- *          in the change, reads no source, and names the id as a literal.
+ *          in the change, reads no source, and names the id as a literal. A
+ *          change that only removes code passes: the new token stream is the
+ *          old one with tokens taken out and nothing added, so the symbol
+ *          reads no more than it did.
  *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
  *          entry new in `cookbook/*.json` of a kind and book a row serves, with
  *          no such transform in the change naming it.
@@ -316,6 +319,18 @@ export function diffProblems({ changes, from, to, entries }) {
   }
 
   /* touch */
+  /** Whether `now` is `was` with tokens removed and none added or reordered (the streams are NUL-joined tokens). */
+  const onlyRemoves = (was, now) => {
+    const old = was.split("\u0000");
+    const next = now === "" ? [] : now.split("\u0000");
+    let i = 0;
+    for (const token of next) {
+      while (i < old.length && old[i] !== token) i++;
+      if (i === old.length) return false;
+      i++;
+    }
+    return next.length < old.length;
+  };
   const universe = (book, kinds) => [...entries("from")].filter(([, e]) => e.book === book && (!kinds.length || kinds.includes(e.kind))).map(([id]) => id);
   const allBooks = () => [...new Set([...entries("from").values()].map((e) => e.book))];
   for (const base of from.rows) {
@@ -332,7 +347,9 @@ export function diffProblems({ changes, from, to, entries }) {
     const within = (ranges, inner) => (ranges === null ? true : inner.every(([x, y]) => ranges.some(([a, z]) => x >= a && y <= z)));
     const baseSkip = skipOf(before, [...(fromIdx.get(base.path)?.values() ?? [])], base.symbol).filter((r) => within(b ? b.ranges : null, [r]));
     const tipSkip = skipOf(after, [...(toIdx.get(tipPath)?.values() ?? [])], base.symbol).filter((r) => within(t ? t.ranges : null, [r]));
-    if (streamOf(before.parsed, b, baseSkip) === streamOf(after.parsed, t, tipSkip)) continue;
+    const wasStream = streamOf(before.parsed, b, baseSkip);
+    const nowStream = streamOf(after.parsed, t, tipSkip);
+    if (wasStream === nowStream || onlyRemoves(wasStream, nowStream)) continue;
     const row = toIdx.get(tipPath)?.get(base.symbol) ?? null;
     const label = `${base.id} ${tipPath} ${base.symbol}`;
     const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
