@@ -1,4 +1,4 @@
-/* global game, ui, Roll, ChatMessage, fromUuidSync */
+/* global game, ui, ChatMessage, fromUuidSync */
 /**
  * The live registration of the `gnosis` cast procedure: the pure core
  * (`cast-gnosis.mjs`) given the world's dice, tables, documents and language,
@@ -15,6 +15,7 @@ import { wordGnosis, wordCard } from "./cast-gnosis-words.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
 import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecordCast, unmarkItemDamage } from "./ceremony-state.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 
 /** The lang root of the procedure's words. */
 const LANG_PREFIX = "ACKS-MAGIC.gnosis";
@@ -53,8 +54,8 @@ export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidS
 export function registerGnosis({ capAt = null, classFor = null } = {}) {
   const raw = makeGnosisProcedure({
     rollDie: async (formula) => {
-      const roll = await new Roll(formula).evaluate();
-      return { total: roll.total, roll };
+      const { roll, total } = await rollThrow({ formula });
+      return { total, roll };
     },
     readTables: (setKey) => readCeremonyTables(setKey),
     readActorState,

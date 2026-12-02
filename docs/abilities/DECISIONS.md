@@ -87,7 +87,7 @@ restoring `PROGRESSION_LEVELS` in `scripts/lib/vocab.mjs`, the `atLevel` field
 in both schemas of `scripts/lib/fields.mjs`, and the shorthand fallbacks in
 `levelFactor` and `levelFactorLabel`.
 
-## 2026-11-28 — A throw states who reads it and the time it takes (T-0057, T-0060)
+## 2026-11-28 — A throw states who reads it and the time it takes (T-0057, T-0060) — SUPERSEDED IN PART 2026-12-01
 
 Supersedes in part the 2026-08-05 bullet "blind is per ABILITY, and it is core's
 `system.blindroll`", filed with "An ability has a default throw, stored per
@@ -113,8 +113,9 @@ meant to withhold, with no way to say who tried what.
   throw announces who tried what"): the scored throw, an automatic rung and a
   granted throw's line card alike. `blindroll` stays core's checkbox and no
   longer posts Foundry's blind mode with the Roll attached. The dialog states
-  `blind` on a player's seat and `gm` on a Judge's, and `rollAbility` returns
-  `secret: true`.
+  `blind` on a player's seat and `gm` on a Judge's (superseded 2026-12-01: it
+  states `blind` on every seat, [lib DECISIONS](../lib/DECISIONS.md), "A Judge's
+  secret throw takes one path"), and `rollAbility` returns `secret: true`.
 - `rollField.duration` is `{amount, unit}` over `TIME_UNITS`. It counts only with
   an amount above zero and a unit; otherwise the throw states no time and the
   card prints no line. The ability roll never moves the world clock.

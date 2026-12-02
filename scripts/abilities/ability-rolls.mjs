@@ -21,7 +21,8 @@ import { hasCapability, rankOf } from "../lib/capabilities.mjs";
 import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
-import { auditLine, rollDetailsDialog, situationalTerm, skipDialogFor } from "../lib/roll-dialog.mjs";
+import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 // The classes registry, not lib: lib cannot see the world's class documents,
 // so it answers null for the `progression` kind a borrowed ladder uses.
 import { resolveLevelOutcome } from "../classes/registry.mjs";
@@ -821,8 +822,11 @@ function successOf(type, total, target) {
  * against its target. The one place a throw is evaluated.
  */
 async function castThrow({ base, extra, type, target }) {
-  const evaluated = await new Roll(`${base}${situationalTerm(extra)}`).evaluate();
-  return { evaluated, total: evaluated.total, success: successOf(type, evaluated.total, target) };
+  const { roll: evaluated, total } = await rollThrow({
+    formula: base,
+    parts: [{ value: Math.trunc(Number(extra)) || 0, label: situationalLabel() }],
+  });
+  return { evaluated, total, success: successOf(type, total, target) };
 }
 
 /**
@@ -944,7 +948,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   // states it, and the post goes to them through `postSecretThrow`.
   const secret = secrecyOf(roll, item) === "secret";
   const told = secret ? { secret: true } : {};
-  let mode = secret ? (game.user?.isGM ? "gm" : "blind") : messageMode;
+  let mode = secret ? "blind" : messageMode;
 
   // An automatic rung posts its card with no dice.
   if (verdict.outcome === "auto") {

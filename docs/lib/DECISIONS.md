@@ -3659,7 +3659,7 @@ offline suite can show; the live walk does (TESTING, "The attack dialog reads
 the side from the map", step 8), and a stand-down on a hand-picked flank is
 ledger row T-0960.
 
-## 2026-11-28 — A secret throw announces who tried what (T-0057)
+## 2026-11-28 — A secret throw announces who tried what (T-0057) — SUPERSEDED IN PART 2026-12-01
 
 Builds on "The throws the Judge makes in secret are posted blind by the
 adventuring throw's one wrapper": that ruling kept the throw's result off every
@@ -3672,7 +3672,8 @@ seat but the Judges'. This one adds the line that says a throw was made.
   `hasPlayerOwner`, which is Foundry's own test; a Judge's throw for an actor no
   player owns announces nothing.
 - `postSecretThrow` posts the line, then the card through `postToJudges` with
-  `blind` set when the roller is not a GM. The roller's log holds the line and
+  `blind` set when the roller is not a GM (superseded 2026-12-01: `blind` from
+  every seat, "A Judge's secret throw takes one path"). The roller's log holds the line and
   Foundry's own `???` stub, the other players' the line alone, the Judges both.
   With no GM connected both messages still post.
 - `postToJudges` hands `data.blind` to `showDice`; no caller passed it before.
@@ -4267,3 +4268,17 @@ The owner: "only need one d20 roller, it should report raw and total as the resu
 **Not ruled.** The 2d6 throws (henchmen, influence, markets) are not d20 throws and keep their own reading of the dice total. The encounter engine's seeded draws and the synchronous `evaluateSync` bridges stay as they are.
 
 **Cost.** A caller that took the die from `total` now reads the face, so a stub that fed the die through `total` carries `dice: [{results: [{result}]}]`. The call sites outside `saveThrow` and `runFuse` move slice by slice.
+
+## 2026-12-01 — A Judge's secret throw takes one path: the notice, and a blind card to every Judge (T-1181)
+
+The owner: "One roll, follow foundry permission setup on what is visible to who". Supersedes in part "2026-11-28 — A secret throw announces who tried what (T-0057)", its clause "with `blind` set when the roller is not a GM", and the abilities entry "2026-11-28 — A throw states who reads it and the time it takes (T-0057, T-0060)", its clause "The dialog states `blind` on a player's seat and `gm` on a Judge's". Both are under seven days old; the evidence they did not know is the owner's ruling and a case of two Judges seated: Judge A rolls a character's Listening from the sheet's adventuring row and only Judge A reads it, while the same Listening rolled as a proficiency throw reaches both. Example: after this both rolls post the public line and a `blind` card to every GM, and both Judges read it.
+
+**Ruled.** (Inferred reading of "follow foundry permission setup": keep the public line, and use Foundry's `blind` audience for the card; the Roll-attached reading was not taken.)
+- `postSecretThrow` passes `blind: true` from every seat. With the whisper `postToJudges` builds (`gmIds()`, the `isGM` set Foundry's own `blind` mode computes) that is Foundry's `blind` mode: every GM reads the card, a GM author included (`ChatMessage#isContentVisible` withholds from a non-GM author only), a Player author reads `???`.
+- `rollSecretAdventuring` rolls through `rollThrow` and posts through `postSecretThrow`; its own notice, dice display and message creation are gone. The Roll goes to the dice display only; `postToJudges` strips it, so the card carries none.
+- A secret ability throw's dialog states `blind` on every seat; `castThrow` rolls through `rollThrow`.
+- T-0057's public line and the stripped Roll stand.
+
+**Rejected.** Attaching the Roll and letting Foundry's "privately rolled" line stand in for the notice: it reverses T-0057 and the rule that a Judge-only card carries no Roll three days after the owner's words were used to rule them, and that line names the user, not the throw. Keeping a Judge's own secret throw to that Judge: that is the system's self-roll mapping, not Foundry's `blind` mode, and it made the two paths disagree.
+
+**Cost.** The module keeps its own public line beside Foundry's modes. A second Judge reads a card they did not before, and a Judge's dialog opens on `blind` where it opened on the GM mode. Dice So Nice shows a GM's secret dice blind; inferred, checked live.

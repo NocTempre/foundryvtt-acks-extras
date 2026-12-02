@@ -1,4 +1,4 @@
-/* global game, fromUuid, ui, Roll, ChatMessage */
+/* global game, fromUuid, ui, ChatMessage */
 /**
  * The blood sacrifice as the live world has it (`sacrifice.mjs` is the model and decides every gate, figure and
  * order of writes): the facts of the caster and of each victim read from their documents, the imported tables,
@@ -18,6 +18,7 @@ import { readResearchTables } from "./research-tables.mjs";
 import { levelOf, intBonusOf } from "./research-project-live.mjs";
 import { actorAlignment, creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { creatureValue, characterValue } from "../lib/bucket-value.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { summonerOf } from "../lib/summons-logic.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
@@ -200,8 +201,8 @@ export async function postCard(result, plan, { caster, tables }) {
 export function actDeps(caster, tables) {
   return {
     roll: async () => {
-      const roll = await new Roll(SACRIFICE_DIE).evaluate();
-      return { die: roll.total, roll };
+      const { roll, total } = await rollThrow({ formula: SACRIFICE_DIE });
+      return { die: total, roll };
     },
     mark: (uuids) => markVictims(caster, uuids),
     gain: async (kind, amount) => {

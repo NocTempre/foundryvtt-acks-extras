@@ -1,4 +1,4 @@
-/* global game, fromUuid, fromUuidSync, Hooks, Roll, Item, ChatMessage */
+/* global game, fromUuid, fromUuidSync, Hooks, Item, ChatMessage */
 /**
  * What a research project's Finish writes in the live world (`research-project.mjs` `finish` is the model and
  * decides the order; this is the half that touches documents): the natural die, the researcher's formulas, the
@@ -140,8 +140,9 @@ export function outcomeDeps() {
     formulas: async (uuid) => formulasOf(uuid),
     /** The natural die, rolled here; the roll rides on to the card. */
     roll: async (formula) => {
-      const roll = await new Roll(formula).evaluate();
-      return { die: roll.total, roll };
+      const { rollThrow } = await import("../lib/throws.mjs");
+      const { roll, total } = await rollThrow({ formula });
+      return { die: total, roll };
     },
     deliver: async (project) => {
       const { doc, actor } = await parties(project);

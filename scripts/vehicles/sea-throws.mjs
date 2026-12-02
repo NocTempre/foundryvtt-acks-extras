@@ -18,6 +18,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc, gmIds, fractionLabel } from "../lib/util.mjs";
 import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { occupantsOf } from "./occupants.mjs";
 import { isMasterMariner } from "./vehicle-speed.mjs";
 import { WATERS, HAZARD_KINDS, navigationThrow, hazardThrow, hazardSpec, reducedSpeed } from "./navigation.mjs";
@@ -108,7 +109,7 @@ export async function openNavigationDialog(vehicleActor) {
     pathfinding: !!result.pathfinding,
     navigation: !!result.navigation,
   });
-  const roll = spec.effective != null ? await new Roll("1d20").evaluate() : null;
+  const roll = spec.effective != null ? (await rollThrow()).roll : null;
   await whisperThrowCard({
     title: loc("sea.navigationTitle"),
     parts: spec.parts,
@@ -158,7 +159,7 @@ export async function openHazardDialog(vehicleActor) {
     halfSpeed: !!result.halfSpeed,
     shallowDraft: !!result.shallowDraft,
   });
-  const roll = spec.effective != null ? await new Roll("1d20").evaluate() : null;
+  const roll = spec.effective != null ? (await rollThrow()).roll : null;
 
   // A failed throw meets the hazard: state its imported effects — dice,
   // stranding, the slowed passage's reduction — for the Judge to apply.
