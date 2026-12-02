@@ -3995,3 +3995,12 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 ## 2026-12-01 — The human Wizard's ACKS II version follows the Nobiran Wizard
 
 **Ruled.** The owner, 2026-11-30, on the human Wizard read from the Elven Wizard's conversion: "Also the one that used elven wizards should have used nobiran wizard". Example: `cookbook/posts/arb.json`, row `ref-1` (`def.class.wizard2`) takes the Nobiran Wizard's conversion (`conv-22`) and omits its racial powers.
+
+## 2026-12-02 — What the importer writes for each type is a table that validate holds to the code
+
+**Ruled.** The owner, asked to adopt a pinned contract for what the importer writes into each feature's types: "draft it, then implement it". Example: `tools/importer/write-contract.json` names, for `acks-extras.race`, its two writer files; `key` and `values` are written by them, and `description`, `traits`, `languages` and `factored` are listed `unfed`, so a fifth unwritten race field fails validation until it is imported or given a reason under `hand`.
+
+- *The shape.* One row per module sub-type the importer creates: its data model, its writer files, the fields set some other way (`hand`, each with its reason) and the fields still owed (`unfed`). `tools/importer/check-write-contract.mjs` runs from `validate-extra.mjs` §10c.
+- *What it would have caught.* Extras 4.16.0's class `paths`: a schema field no writer emitted would have failed the build instead of shipping "No paths" on every imported class.
+- *Rejected: pinning the importer's imports of feature files.* A per-feature surface file the importer imports through would pull each feature's Foundry-bound modules into the node tests that import the importer's pure ones; and a broken import name is already caught by `audit-imports.mjs`.
+- *Cost.* A name match inside the listed writers, not a trace of the data, so a writer using a field's name for something else reads as writing it. The six `unfed` fields at adoption are open findings, not rulings.

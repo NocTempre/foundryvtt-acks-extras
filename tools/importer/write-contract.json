@@ -1,0 +1,73 @@
+{
+  "shared": {
+    "hand": {
+      "_schemaVersion": "the data model's migration marker",
+      "isNew": "core actor shell stub (lib/actor-compat.mjs)",
+      "attack": "core actor shell stub (lib/actor-compat.mjs)",
+      "ac": "core actor shell stub (lib/actor-compat.mjs)",
+      "initiative": "core actor shell stub (lib/actor-compat.mjs)",
+      "movement": "core actor shell stub (lib/actor-compat.mjs)",
+      "saves": "core actor shell stub (lib/actor-compat.mjs)"
+    }
+  },
+  "types": {
+    "acks-extras.class": {
+      "schema": "scripts/classes/class-data.mjs",
+      "writers": [
+        "scripts/importer/importing/classes.mjs",
+        "scripts/importer/importing/post-classes.mjs",
+        "scripts/importer/importing/post-class-parts.mjs",
+        "scripts/importer/importing/post-classes-run.mjs",
+        "scripts/importer/importing/post-clergy.mjs",
+        "scripts/importer/importing/builder-values.mjs",
+        "scripts/importer/importing/rebuild.mjs",
+        "scripts/importer/importing/edition-updates.mjs",
+        "scripts/importer/builder-binding.mjs"
+      ],
+      "hand": {
+        "templateTable": "a cache of the template bands, written by classes/template-packages.mjs"
+      },
+      "unfed": ["sortOrder"]
+    },
+    "acks-extras.race": {
+      "schema": "scripts/classes/race-data.mjs",
+      "writers": [
+        "scripts/importer/builder-binding.mjs",
+        "scripts/importer/importing/builder-values.mjs"
+      ],
+      "unfed": ["description", "traits", "languages", "factored"]
+    },
+    "acks-extras.location": {
+      "schema": "scripts/location/data/location-data.mjs",
+      "writers": [
+        "scripts/importer/poi-binding.mjs",
+        "scripts/importer/market-profile-binding.mjs",
+        "scripts/importer/importing/adventure-maps.mjs",
+        "scripts/importer/adventure-binding.mjs"
+      ],
+      "hand": {
+        "schemaVersion": "the data model's migration marker",
+        "gmNotes": "the Judge's own notes",
+        "stack": "stack state, set when a place is split"
+      }
+    },
+    "acks-extras.template": {
+      "schema": "scripts/lib/data/template-data.mjs",
+      "writers": [
+        "scripts/importer/importing/monster.mjs",
+        "scripts/importer/refresh.mjs"
+      ]
+    },
+    "acks-extras.vehicle": {
+      "schema": "scripts/vehicles/vehicle-data.mjs",
+      "writers": ["scripts/importer/importing/equipment.mjs"],
+      "hand": {
+        "condition": "running state, toggled on the sheet",
+        "mastStowed": "running state, toggled on the sheet",
+        "driverProficient": "running state, toggled on the sheet",
+        "seafaringRank": "typed on the sheet, capped by an imported rank"
+      },
+      "unfed": ["carriage"]
+    }
+  }
+}

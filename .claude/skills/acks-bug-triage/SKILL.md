@@ -77,9 +77,14 @@ Columns: `id,opened,source,repo,title,status,fixed_in,dup_of,claim,notes`.
 Ids are `T-0001` onward, stable forever, never reused. Rows are not deleted:
 at a major's roll, once that major is verified published, the closed rows
 (every closed status in the table below, and duplicates of closed rows) move
-to `ledger-through-v<version>.csv` beside the ledger. New ids are minted past
-the highest id in the ledger and every archive, and dedupe reads the ledger
+to `ledger-through-v<version>.csv` beside the ledger. Dedupe reads the ledger
 and every archive — the trail of what was once reported is the dedupe corpus.
+
+**Every write goes through `ledger.mjs`** beside this file, never an edit of
+the CSV: `mint` appends rows with the next ids, past every archive's, and
+`set` changes a row's columns. Each holds a lock for its read-modify-write, so
+two sessions triaging at once never mint one id twice or lose a write-back
+(the script's header has the usage).
 Keep `title` and
 `notes` free of commas (use semicolons) so hand edits never break the quoting.
 
@@ -118,9 +123,8 @@ Three checks between intake and diagnosis, in order:
    is not yours is in flight: skip it, report it as in-flight, and do not
    diagnose it "just to check". Then claim your own rows — set `status` to
    `claimed` and `claim` to `<date> <batch-label>` — **before** the fan-out
-   starts. Re-read the ledger immediately before every write-back; another
-   session may have appended rows, and your ids continue from the highest
-   present, theirs included, and past every archive's.
+   starts, with `ledger.mjs set`, which reads the ledger fresh under its lock;
+   another session may have appended rows since you read it.
 
 A claim from a session that plainly died (days old, no matching commits or
 uncommitted work in the repo) may be taken over — say so in the report rather

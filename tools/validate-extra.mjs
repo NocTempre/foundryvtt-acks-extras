@@ -252,6 +252,13 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-si
    tool, which has a base. It parses with the same bundled acorn as §7. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-ratchet.mjs")]);
 
+/* --- 10c. Every field the importer's types declare is written or accounted for
+   `tools/importer/write-contract.json` names, per sub-type the importer
+   creates, the files that write it and the fields set some other way;
+   `check-write-contract.mjs` fails a field neither covers and a table row the
+   code no longer agrees with. It parses with the same bundled acorn as §7. */
+apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-write-contract.mjs")]);
+
 /* --- 11. Every named import exists in the module it names -----------------
    A wrong name throws at load in the browser and nowhere else; `node --check`
    (§1) parses an import it cannot resolve and is satisfied. A failure here
