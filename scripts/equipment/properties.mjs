@@ -20,7 +20,7 @@ import { MASTERWORK } from "./config.mjs";
 import { provenanceTip, sourceOf } from "./printed-layers.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { sumDeltas, entryOf, definitionFrom, familyOf } from "./variations.mjs";
-import { variationItemsOf } from "./variation-items.mjs";
+import { variationItemsOf, variationsFor, visibleVariationsOf } from "./variation-items.mjs";
 
 /** The flag holding the item's unmodified field values. */
 export const PRISTINE = "pristine";
@@ -76,19 +76,22 @@ export function pristineOf(item) {
   );
 }
 
-/** The masterwork variation an item holds (a `masterwork.*` key), or null. */
-export function heldMasterwork(item) {
-  return variationItemsOf(item).find((v) => familyOf(v.system?.key) === "masterwork") ?? null;
+/**
+ * The masterwork variation an item holds (a `masterwork.*` key), or null.
+ * `seenOnly` leaves out one this seat may not see, for a display.
+ */
+export function heldMasterwork(item, opts) {
+  return variationsFor(item, opts).find((v) => familyOf(v.system?.key) === "masterwork") ?? null;
 }
 
 /**
  * The masterwork tier an item is at: the `config.MASTERWORK` key of the
  * masterwork variation it holds, or null. A masterwork variation whose key no
  * tier names (one a Judge made by hand) is a tier of no name and answers null;
- * `heldMasterwork` finds it.
+ * `heldMasterwork` finds it. Takes `heldMasterwork`'s options.
  */
-export function masterworkTierOf(item) {
-  const key = heldMasterwork(item)?.system?.key;
+export function masterworkTierOf(item, opts) {
+  const key = heldMasterwork(item, opts)?.system?.key;
   return Object.keys(MASTERWORK).find((tier) => MASTERWORK[tier] === key) ?? null;
 }
 /** The accumulated scavenged condition on an item, or null. */
@@ -205,8 +208,7 @@ export function baseForTyped(key, typed, delta) {
  * read from. Empty when there is none.
  */
 export function layerProvenance(item) {
-  return variationItemsOf(item)
-    .filter((v) => game.user?.isGM || !v.system?.hidden)
+  return visibleVariationsOf(item)
     .map((v) => `${v.name}: ${provenanceTip(sourceOf(v))}`)
     .join(" · ");
 }

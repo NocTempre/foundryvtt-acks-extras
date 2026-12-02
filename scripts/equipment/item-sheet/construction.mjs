@@ -51,6 +51,8 @@ import {
 } from "./construction-model.mjs";
 
 const loc = makeLoc(LANG);
+/** The option every display of a held variation passes: a concealed one is left out for a seat that may not see it. */
+const SEEN = Object.freeze({ seenOnly: true });
 
 /** The class a chip wears in each state. */
 const CHIP_CLASS = Object.freeze({ [CHIP.ON]: "acks-tag--solid", [CHIP.AUTO]: "is-auto", [CHIP.OFF]: "acks-tag--ghost" });
@@ -269,13 +271,14 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     const qualities = el("div", "acks-tag-group acks-extras-item-sheet__prop-strip");
     // A plating sets the Silver quality for as long as it is held, so its chip is not offered.
     const plating = platingOf(item);
+    const platingSeen = platingOf(item, SEEN);
     for (const q of qualityChips(registry, item.system)) {
       const set = q.key === SILVER.quality && !!plating;
       qualities.append(chip({
         label: q.label,
         state: q.on ? CHIP.ON : CHIP.OFF,
         locked: set,
-        tooltip: set ? loc("props.platedChip", { name: plating.name }) : loc("props.qualitiesHint"),
+        tooltip: set && platingSeen ? loc("props.platedChip", { name: platingSeen.name }) : loc("props.qualitiesHint"),
         handler: () => item.update({ system: nextQuality(registry, q.key, !q.on) }),
       }));
     }
@@ -316,8 +319,8 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // imported is greyed, with the page its figure prints on in its label. A
     // masterwork variation no tier names (made by hand) is shown by its name.
     const library = heldVariations(redraw);
-    const heldMw = heldMasterwork(item);
-    const tier = masterworkTierOf(item);
+    const heldMw = heldMasterwork(item, SEEN);
+    const tier = masterworkTierOf(item, SEEN);
     const tierLabel = (t) => game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${t}`);
     const current = tier ?? heldMw?.system?.key ?? "none";
     row("ACKS-EQUIPMENT.props.masterwork", select(
@@ -375,7 +378,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // Masterwork buys numbers, never eligibility against a magical monster
     // (RR p.159) — said here because the tier picker is exactly where a
     // reader forms the opposite impression.
-    if (item.type === ITEM_TYPE.weapon && heldMw && !isSilvered(item)) note(loc("props.masterworkReachNote"));
+    if (item.type === ITEM_TYPE.weapon && heldMw && !isSilvered(item, SEEN)) note(loc("props.masterworkReachNote"));
 
     const summary = layerSummary(item);
     if (summary) {
@@ -392,7 +395,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   // layer (see config.mjs SILVER and `setSilvered`), and is not offered for a
   // weapon already silver or while the variation is not imported.
   if (canBeSilvered(item)) {
-    const plated = !!platingOf(item);
+    const plated = !!platingOf(item, SEEN);
     const already = item.type === ITEM_TYPE.weapon && !plated && silverOf(item);
     const imported = plated || !!libraryVariation(SILVER.variation, heldVariations(redraw));
     const yesTip = already ? loc("props.platedAlready") : !imported ? loc("props.platedNotImported", { cite: game.i18n.localize("ACKS-EQUIPMENT.printed.silverPage") }) : "";
@@ -404,7 +407,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     row("ACKS-EQUIPMENT.props.plated", choice);
     // The note says which state is in force, so a plating with no figure never
     // reads as one that does nothing.
-    note(loc(isSilvered(item) ? "props.silverNote" : "props.silverNoneNote"));
+    note(loc(isSilvered(item, SEEN) ? "props.silverNote" : "props.silverNoneNote"));
   }
 
   // MATERIAL (any physical item) — "Auto" clears the flag → the name/type guess.

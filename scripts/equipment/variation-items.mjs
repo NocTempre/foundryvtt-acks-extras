@@ -70,6 +70,11 @@ export function visibleVariationsOf(item) {
   return variationItemsOf(item).filter(seenByUser);
 }
 
+/** The variations a reader asks for: all of them, or only the ones this seat may see (`seenOnly`). */
+export function variationsFor(item, { seenOnly = false } = {}) {
+  return seenOnly ? visibleVariationsOf(item) : variationItemsOf(item);
+}
+
 /** The item a variation is applied to, or null if it is loose. */
 export function baseItemOf(variation) {
   const id = containedIn(variation);

@@ -19,8 +19,8 @@ import { unarmedDieOf } from "./attack-mods.mjs";
 import {
   tableFor, importedTable, importedNeedsReroll, accumulateImported,
 } from "./overlays/scavenged.mjs";
-import { recomputeItemFields, withFlatDelta, scavengedOf, itemLossAcOf } from "./properties.mjs";
-import { replaceFamily } from "./variation-items.mjs";
+import { recomputeItemFields, withFlatDelta, scavengedOf, itemLossAcOf, heldMasterwork } from "./properties.mjs";
+import { replaceFamily, seenByUser } from "./variation-items.mjs";
 import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
@@ -530,13 +530,16 @@ export function masterworkTiersFor(type) {
  *
  * A tier whose variation is not imported changes nothing and says so. A swap
  * the item's other variations refuse (an enchantment supersedes masterwork)
- * leaves the tier it held.
+ * leaves the tier it held, and so does a held tier this seat may not see:
+ * changing it would show the player that it was there.
  * @param {Item} item
  * @param {string|null} tier a config.MASTERWORK key, or "none"/null to clear.
  * @returns {Promise<Item|boolean|null>} the variation applied, true when cleared, null when nothing changed
  */
 export async function setMasterwork(item, tier) {
   if (!item) return null;
+  const held = heldMasterwork(item);
+  if (held && !seenByUser(held)) return null;
   const clearing = !tier || tier === "none";
   if (!clearing && !MASTERWORK[tier]) return null;
   const source = clearing ? null : await libraryVariationOrWarn(MASTERWORK[tier], game.i18n.localize("ACKS-EQUIPMENT.printed.masterworkPage"));

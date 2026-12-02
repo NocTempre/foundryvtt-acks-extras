@@ -21,7 +21,7 @@
 import { SILVER } from "./config.mjs";
 import { weaponKey } from "./profiles.mjs";
 import { weaponRow } from "../lib/weapons.mjs";
-import { variationItemsOf, applyVariation, removeVariation } from "./variation-items.mjs";
+import { variationsFor, seenByUser, applyVariation, removeVariation } from "./variation-items.mjs";
 import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { isAmmoItem } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -35,18 +35,19 @@ export function canBeSilvered(item) {
   return item?.type === ITEM_TYPE.weapon || (item?.type === ITEM_TYPE.item && isAmmoItem(item));
 }
 
-/** The silver plating variation an item holds, or null. */
-export const platingOf = (item) => variationItemsOf(item).find((v) => v.system?.key === SILVER.variation) ?? null;
+/** The silver plating variation an item holds, or null; `seenOnly` leaves out one this seat may not see, for a display. */
+export const platingOf = (item, opts) => variationsFor(item, opts).find((v) => v.system?.key === SILVER.variation) ?? null;
 
 /**
  * Does this item count as silver? A weapon is silver when the system's own
  * field says so. A stack of ammunition has no such field: a plating it holds
  * answers, otherwise the weapon table's row decides, and failing that the name.
+ * `opts` are `platingOf`'s.
  */
-export function isSilvered(item) {
+export function isSilvered(item, opts) {
   if (!canBeSilvered(item)) return false;
   if (item.type === ITEM_TYPE.weapon) return silverOf(item);
-  if (platingOf(item)) return true;
+  if (platingOf(item, opts)) return true;
   const key = weaponKey(item);
   if (key && (weaponRow(key)?.special ?? []).includes(SILVER.quality)) return true;
   return /\bsilver(ed|-?coated|-?plated)?\b/i.test(item?.name ?? "");
@@ -58,11 +59,13 @@ export function isSilvered(item) {
  * weapon silver in the system's own field and is refused for a weapon already
  * silver; removing clears that field. The plating is the library's document, so
  * a world that has not imported it is told so and nothing is written.
+ * A plating this seat may not see is left as it is.
  * @returns {Promise<Item|boolean|null>} the plating applied, true when removed or already off, null when nothing was written
  */
 export async function setSilvered(item, silvered) {
   if (!canBeSilvered(item)) return null;
   const held = platingOf(item);
+  if (held && !seenByUser(held)) return null;
   if (!silvered) return held ? removeVariation(held) : true;
   if (held) return held;
   const source = await libraryVariationOrWarn(SILVER.variation, game.i18n.localize("ACKS-EQUIPMENT.printed.silverPage"));
