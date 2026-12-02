@@ -1,5 +1,6 @@
 import { ROLES, diceFormula, formationValue } from "./constants.mjs";
 import { fallFigures } from "./jumping.mjs";
+import { uniform } from "../lib/dice-random.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 
 /**
@@ -212,7 +213,7 @@ export const CRUDE = Object.freeze({ find: null, remove: null, attack: null, sav
  * @returns {Array<{kind: "body"|"pole", actorId: string, name: string|null,
  *   rank: number, file: number, reach: number}>}
  */
-export function probeSequence(order, { pole = true, poleRanks = null, random = Math.random } = {}) {
+export function probeSequence(order, { pole = true, poleRanks = null, random = uniform } = {}) {
   const probes = [];
   const lead = positiveFigure(poleRanks);
   for (const row of order ?? []) {

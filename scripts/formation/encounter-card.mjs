@@ -27,6 +27,7 @@ import * as services from "../lib/services.mjs";
 import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { linkCreatureNames, resolveCreature } from "./creature-link.mjs";
 import { readTable, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { uniform } from "../lib/dice-random.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "./constants.mjs";
 import { DAY_SECONDS, travelOf, trueTravelOf, storedTravelOf, DAY_KINDS } from "./travel.mjs";
@@ -180,7 +181,7 @@ function partyHeads(formation) {
  * closed). Resolves the chain,
  * with the card's ChatMessage as `chain.message`.
  */
-export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = Math.random, day = null } = {}) {
+export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null } = {}) {
   const t = trueTravelOf(formation);
   const terrain = encounterTerrainOf(t);
   const zones = journeyZones(formation, { night });
@@ -221,7 +222,7 @@ export async function postEncounterThrow(formation, { activity = "travel", night
  */
 export function encounterWhen({
   activity, night = false, mileHex = null, secondsPerHour = null, turnSeconds = importedTurnSeconds(),
-  clock = null, nights = 0, rng = Math.random,
+  clock = null, nights = 0, rng = uniform,
 } = {}) {
   if (activity === "travel") {
     const miles = numOrNull(mileHex);
@@ -313,7 +314,7 @@ async function drawZoneTable(zones) {
  * @returns the created ChatMessage
  */
 export async function postEncounterCard(formation, chain, {
-  terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = Math.random, day = null,
+  terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = uniform, day = null,
 } = {}) {
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
   const creature = chain.creature?.ok ? chain.creature : null;
@@ -545,7 +546,7 @@ export async function maybeHexThrow(formation, { night = false, hex = null, acti
  * position (`trueTravelOf`). Each throw is filed in the feed under the day End
  * day closed (`entry.day`).
  */
-export async function rollDayEncounters(formation, entry, { rng = Math.random } = {}) {
+export async function rollDayEncounters(formation, entry, { rng = uniform } = {}) {
   if (!formation || !encountersOn()) return;
   const t = trueTravelOf(formation);
   if (t.mode !== "journey") return;

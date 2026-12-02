@@ -10,6 +10,7 @@ import { mappingOf } from "./mapping.mjs";
 import { MEASURE_FLAG, MEASURE_OVERRIDE_FLAG, measureOverrideOf } from "./measure-fuzz.mjs";
 import { VISION_MODES, senseProfile } from "../lib/senses.mjs";
 import { SETTING_MANAGE_VISION, applyTokenLight, applyTokenVision, syncTokenFromActor, visionClaimed } from "../lib/token-sync.mjs";
+import { uniform } from "../lib/dice-random.mjs";
 import { gmIds, isPrimaryGM } from "../lib/util.mjs";
 
 /**
@@ -112,7 +113,7 @@ async function syncMeasureFlag(scene, formationsOnScene) {
     override: measureOverrideOf(scene),
   });
   // The hidden error factor is rolled once per scene and kept.
-  const factor = current?.factor ?? Math.round((0.8 + Math.random() * 0.45) * 100) / 100;
+  const factor = current?.factor ?? Math.round((0.8 + uniform() * 0.45) * 100) / 100;
   if (current?.mode === mode && current?.factor === factor) return;
   await scene.setFlag(MODULE_ID, MEASURE_FLAG, { mode, factor });
 }

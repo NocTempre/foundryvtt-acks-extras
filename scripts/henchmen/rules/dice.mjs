@@ -12,6 +12,7 @@
  *   "NdM-K"        — dice with a flat modifier
  *   "-"            — never available
  */
+import { uniform } from "../../lib/dice-random.mjs";
 
 const EXPR_RE = /^(?:(\d+)d(\d+))?\s*([+-]\d+)?\s*(?:[x×]\s*(\d+))?\s*(?:\((\d+)%\))?$/i;
 
@@ -44,10 +45,10 @@ export function parseAvailability(expr) {
  * Roll an availability expression.
  * @param {string|number} expr
  * @param {(formula: string) => Promise<number>} rollDice - async "NdM" roller
- * @param {() => number} [rand=Math.random] - percentile source for (NN%)
+ * @param {() => number} [rand=uniform] - percentile source for (NN%)
  * @returns {Promise<{quantity: number, detail: string}>}
  */
-export async function rollAvailability(expr, rollDice, rand = Math.random) {
+export async function rollAvailability(expr, rollDice, rand = uniform) {
   const parsed = parseAvailability(expr);
   if (!parsed) return { quantity: 0, detail: "—" };
   if (parsed.chance < 100) {

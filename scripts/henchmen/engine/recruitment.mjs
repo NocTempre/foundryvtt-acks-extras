@@ -25,6 +25,7 @@
  * All processing is idempotent (worldTime watermarks) — updateWorldTime
  * re-fires are safe.
  */
+import { uniform } from "../../lib/dice-random.mjs";
 import { MODULE_ID, HOOKS } from "../constants.mjs";
 import {
   rollMonthlyPool,
@@ -175,7 +176,7 @@ export function applyDirectedReplacement({ location, spec, employerUuid, quantit
   );
   // random order among the eligible
   for (let i = eligible.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(uniform() * (i + 1));
     [eligible[i], eligible[j]] = [eligible[j], eligible[i]];
   }
   const picks = eligible.slice(0, Math.min(quantity, eligible.length));
@@ -296,7 +297,7 @@ async function buildCandidates({ location, spec, total, marketClass, segment, pr
   const candidates = [];
   const mass = isMassSpec(spec);
   const demographics = demographicsOf(location);
-  const rand = Math.random;
+  const rand = uniform;
 
   for (const { week, count } of weeks) {
     if (count <= 0) continue;
@@ -744,7 +745,7 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     // roll (final rarity vs. Henchman Availability by Market Class and
     // Rarity) does not mint new people.
     const mc = effectiveMarketClass(location, employer, { network: posting.network });
-    const result = await rollMonthlyPool(spec, mc, rollDice, Math.random, location.system.market?.classRarityTableId || "default", rarityOverridesOf(location), blockedClassesOf(location));
+    const result = await rollMonthlyPool(spec, mc, rollDice, uniform, location.system.market?.classRarityTableId || "default", rarityOverridesOf(location), blockedClassesOf(location));
     if (result.error) return { error: result.error };
     posting.totalAvailable = result.quantity;
     posting.rollDetail = result.detail;
@@ -1049,7 +1050,7 @@ async function processLocationNow(location, currentTime) {
   });
   duePrivates.sort(
     (a, b) =>
-      specSpecificity(b.spec.toObject?.() ?? b.spec) - specSpecificity(a.spec.toObject?.() ?? a.spec) || Math.random() - 0.5
+      specSpecificity(b.spec.toObject?.() ?? b.spec) - specSpecificity(a.spec.toObject?.() ?? a.spec) || uniform() - 0.5
   );
   for (const posting of duePrivates) {
     try {
@@ -1068,7 +1069,7 @@ async function processLocationNow(location, currentTime) {
       // commissioned post, and a month-old advert, re-roll as one here.
       const spec = { ...(posting.spec.toObject?.() ?? posting.spec) };
       if (posting.commissioned || posting.advertVeteran) spec.commissioned = true;
-      const result = await rollMonthlyPool(spec, mc, rollDice, Math.random, sys.market?.classRarityTableId || "default", rarityOverridesOf(location), blockedClassesOf(location));
+      const result = await rollMonthlyPool(spec, mc, rollDice, uniform, sys.market?.classRarityTableId || "default", rarityOverridesOf(location), blockedClassesOf(location));
       if (!result.error) {
         posting.totalAvailable = result.quantity;
         posting.rollDetail = result.detail;

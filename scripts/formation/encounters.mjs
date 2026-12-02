@@ -28,6 +28,7 @@
  * Node-evaluable, no documents, no Foundry.
  */
 
+import { uniform } from "../lib/dice-random.mjs";
 import { bracketRow } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { readTable } from "../vehicles/vehicle-speed.mjs";
@@ -195,7 +196,7 @@ export function encounterColumnFor({ territory = "borderlands", road = false, ni
  * results one column right (bounded by the table's edge — the wall shifts
  * no further). Returns every roll made, so the card can show its work.
  */
-export function territoryThrow({ territory, road = false, night = false, rng = Math.random } = {}) {
+export function territoryThrow({ territory, road = false, night = false, rng = uniform } = {}) {
   const table = readTable(ENCOUNTERS_DOC, "territory");
   if (!table) return { ok: false, missing: "territory" };
   let column = encounterColumnFor({ territory, road, night });
@@ -213,7 +214,7 @@ export function territoryThrow({ territory, road = false, night = false, rng = M
 }
 
 /** The rarity throw: 1d20 against the territory's rarity bands. */
-export function rarityThrow({ territory = "borderlands", rng = Math.random } = {}) {
+export function rarityThrow({ territory = "borderlands", rng = uniform } = {}) {
   const table = readTable(ENCOUNTERS_DOC, "rarity");
   const bands = table?.[territory];
   if (!bands) return { ok: false, missing: "rarity" };
@@ -223,7 +224,7 @@ export function rarityThrow({ territory = "borderlands", rng = Math.random } = {
 }
 
 /** The terrain-and-rarity monster draw: 1d100 → a creature's printed name. */
-export function monsterDraw({ terrain, rarity, rng = Math.random } = {}) {
+export function monsterDraw({ terrain, rarity, rng = uniform } = {}) {
   const tableKey = ENCOUNTER_TERRAINS[terrain]?.monsters ?? terrain;
   const bands = readTable(ENCOUNTERS_DOC, `monsters.${tableKey}`)?.[rarity];
   if (!bands) return { ok: false, missing: `monsters.${tableKey}` };
@@ -233,7 +234,7 @@ export function monsterDraw({ terrain, rarity, rng = Math.random } = {}) {
 }
 
 /** The civilized draw: 1d100 on the terrain's column group. */
-export function civilizedDraw({ terrain, rng = Math.random } = {}) {
+export function civilizedDraw({ terrain, rng = uniform } = {}) {
   const group = ENCOUNTER_TERRAINS[terrain]?.civilized;
   const bands = readTable(ENCOUNTERS_DOC, "civilized")?.[group];
   if (!bands) return { ok: false, missing: "civilized" };
@@ -258,7 +259,7 @@ export function civilizedDraw({ terrain, rng = Math.random } = {}) {
  * true }` and rolls nothing. A Double's pair is rolled before either
  * member's follow-ups.
  */
-export function terrainEncounterDraw({ kind, terrain = "", territory, rng = Math.random, budget = DRAW_BUDGET } = {}) {
+export function terrainEncounterDraw({ kind, terrain = "", territory, rng = uniform, budget = DRAW_BUDGET } = {}) {
   const left = Number.isFinite(Number(budget)) ? Number(budget) : DRAW_BUDGET;
   return drawNode(kind, { terrain, territory, rng, left });
 }
@@ -361,7 +362,7 @@ export function flattenTerrainDraw(draw) {
  * One roll on a terrain sub-table, on the die its bands top out at. `top`
  * marks a roll on the table's last band, which is where a `chain` climbs.
  */
-export function subTableDraw({ table, rng = Math.random } = {}) {
+export function subTableDraw({ table, rng = uniform } = {}) {
   const bands = readTable(ENCOUNTERS_DOC, "terrainSubTables")?.[table];
   const faces = Math.max(0, ...(Array.isArray(bands) ? bands : []).map((b) => Number(b?.max ?? b?.min) || 0));
   if (!faces) return { table, ok: false, missing: "terrainSubTables" };
@@ -393,7 +394,7 @@ export function terrainLookup({ kind, terrain = "" } = {}) {
  * each terrain lookup. A result `TERRAIN_FOLLOW_UPS` does not know leads to
  * nothing here and resolves from the book.
  */
-export function terrainFollowUps({ name, terrain = "", rng = Math.random } = {}) {
+export function terrainFollowUps({ name, terrain = "", rng = uniform } = {}) {
   const spec = FOLLOW_UPS.get(foldName(name));
   const follow = [];
   for (const table of spec?.rolls ?? []) {
@@ -411,7 +412,7 @@ export function terrainFollowUps({ name, terrain = "", rng = Math.random } = {})
  * multiplier. The AVERAGE rides along for the card; the cap against
  * visibility is `detection`'s business.
  */
-export function encounterDistance({ terrain, rng = Math.random } = {}) {
+export function encounterDistance({ terrain, rng = uniform } = {}) {
   const key = ENCOUNTER_TERRAINS[terrain] ? ENCOUNTER_TERRAINS[terrain].distance : terrain;
   // null mapping = the book prints no row for this pick (a river) — a
   // different truth from an unimported table, and the card says which.
@@ -477,7 +478,7 @@ export function visibilityMax({ light = "daylight", heads = 1, weather = null } 
  * terrain (a card that printed its distance passes it): used in place of a
  * fresh roll when it is `ok`, so the distance shown and the detection agree.
  */
-export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1, monsterHeads = 1, light = "daylight", weather = null, partyRoll: thrown = null, rng = Math.random } = {}) {
+export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1, monsterHeads = 1, light = "daylight", weather = null, partyRoll: thrown = null, rng = uniform } = {}) {
   const partyRoll = thrown?.ok ? thrown : encounterDistance({ terrain: partyTerrain, rng });
   const monsterRoll = monsterTerrain && monsterTerrain !== partyTerrain
     ? encounterDistance({ terrain: monsterTerrain, rng })
@@ -554,7 +555,7 @@ export function evasionModifiers({ terrain, monstersFly = false, partyFlies = fa
  * distance table, a clock direction, and the navigation throw (at the
  * imported penalty) to learn whether the party is now lost.
  */
-export function aftermath({ terrain, rng = Math.random } = {}) {
+export function aftermath({ terrain, rng = uniform } = {}) {
   const leg = encounterDistance({ terrain, rng });
   const nav = Number(readTable(ENCOUNTERS_DOC, "evasionModifiers")?.aftermathNavigation);
   return {
@@ -580,7 +581,7 @@ export function aftermath({ terrain, rng = Math.random } = {}) {
  * carries no outcome. A named table replaces the creature step with
  * `chain.zoneDraw`, which the caller draws.
  */
-export function runEncounter({ territory, road = false, night = false, terrain, restingOrKnownRoute = false, zone = null, rng = Math.random } = {}) {
+export function runEncounter({ territory, road = false, night = false, terrain, restingOrKnownRoute = false, zone = null, rng = uniform } = {}) {
   const zoneTarget = Math.max(0, Math.floor(Number(zone?.target) || 0));
   const zoneTable = !!zone?.table;
   if (zoneTarget > 0) return zoneThrow({ territory, terrain, target: zoneTarget, table: zoneTable, die: zone?.die, rng });
