@@ -59,13 +59,19 @@ const OPEN = new Set(["new", "claimed", "deferred"]);
 const BUSY = new Set(["EPERM", "EBUSY", "EACCES"]);
 const CONFIG_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "ledger-config.json");
 
-/** `ledger-config.json`: the claim lease, which sources are agent-made, and their open-row ceiling. */
+/**
+ * `ledger-config.json`: the claim lease, which source kinds are agent-made
+ * (`agentSources` by name, `agentSourcePatterns` as regexes over the kind),
+ * and their open-row ceiling.
+ */
 const config = (() => {
   let raw = {};
   try { raw = JSON.parse(fs.readFileSync(CONFIG_FILE, "utf8")); } catch (err) { if (err.code !== "ENOENT") throw err; }
+  const names = new Set(raw.agentSources ?? []);
+  const patterns = (raw.agentSourcePatterns ?? []).map((p) => new RegExp(p));
   return {
     leaseMs: (raw.claimLeaseHours ?? 24) * 3_600_000,
-    agentSources: new Set(raw.agentSources ?? []),
+    isAgentKind: (kind) => names.has(kind) || patterns.some((re) => re.test(kind)),
     ceiling: raw.agentOpenCeiling ?? Infinity,
   };
 })();
@@ -245,7 +251,7 @@ if (command === "mint") {
     const bad = incoming.findIndex((r) => r.length < least || r.length > width);
     if (bad >= 0) usage(`row ${bad + 1} of ${rowsFile} has ${incoming[bad].length} columns, not ${least === width ? width : `${least} to ${width}`}`);
     for (const r of incoming) while (r.length < width) r.push("");
-    const agentOpen = (source, status) => config.agentSources.has(sourceKind(source)) && isOpen(status);
+    const agentOpen = (source, status) => config.isAgentKind(sourceKind(source)) && isOpen(status);
     if ("source" in data.col && "status" in data.col && config.ceiling !== Infinity) {
       const s = data.col.source - 1;
       const t = data.col.status - 1;

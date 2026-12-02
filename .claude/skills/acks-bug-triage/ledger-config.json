@@ -1,5 +1,6 @@
 {
   "claimLeaseHours": 24,
-  "agentSources": ["derived", "finding", "sweep", "audit", "hunt", "review", "walk", "tooltip", "live"],
+  "agentSources": ["derived", "finding", "sweep", "audit", "hunt", "review", "walk", "tooltip", "live", "build", "build-queue", "spec", "gate"],
+  "agentSourcePatterns": ["^session\\d+$"],
   "agentOpenCeiling": 100
 }
