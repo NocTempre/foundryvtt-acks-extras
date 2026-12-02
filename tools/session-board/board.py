@@ -6,11 +6,11 @@ writes it.
 Sources, all read and none written: the git refs (main against origin, topic
 and parked branches, worktrees, the version against its tag), the landing
 lease (`<git dir>/acks-lease/landing.json`), the edit ledger
-(`<git dir>/acks-ledger/<session>.jsonl`), the walk runner's results
-(`aia-tmp/live/walk-results.json`), the walks running now (a marker the runner
-keeps in `aia-tmp/live/running/` while one runs; a marker whose pid is gone is
+(`<git dir>/acks-ledger/<session>.jsonl`), the e2e reporter's results
+(`aia-tmp/live/walk-results.json`), the specs running now (a marker a spec file
+keeps in `aia-tmp/live/running/` while it runs; a marker whose pid is gone is
 ignored, never deleted), the seats joined and the last use of each node (the
-capture driver's records in `<git common dir>/acks-seats/`, which name a
+e2e seats' records in `<git common dir>/acks-seats/`, which name a
 session and a user and are read the same way), the test nodes (LOCAL-ONLY list, `ACKS_TEST_NODES`
 else `acks-rules/test-servers/instances.json` beside the repository, read where
 it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
@@ -335,7 +335,7 @@ def read_walks(path: Path, since: float) -> list[dict]:
 
 
 def read_running(root: Path) -> list[dict]:
-    """The walks running now: the runner's markers in `aia-tmp/live/running/` whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
+    """The walks running now: the spec files' markers in `aia-tmp/live/running/` whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
     d = root / "aia-tmp" / "live" / "running"
     out = []
     for f in d.glob("*.json") if d.is_dir() else []:
@@ -349,7 +349,7 @@ def read_running(root: Path) -> list[dict]:
 
 
 def read_seats(common: Path) -> list[dict]:
-    """The seats joined now: the capture driver's markers in `<git common dir>/acks-seats/seats/` (`markSeat` in `tools/live/_capture.mjs`) whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
+    """The seats joined now: the e2e seats' markers in `<git common dir>/acks-seats/seats/` (`markSeat` in `tools/e2e/seat.mjs`) whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
     d = common / "acks-seats" / "seats"
     out = []
     for f in d.glob("*.json") if d.is_dir() else []:

@@ -325,8 +325,8 @@ export function askCoreHook(hook, ...args) {
 }
 
 /**
- * Set a `performance.mark`, which a live timing script reads back
- * (tools/live/perf-leads.mjs). A seat with no timeline loses only the
+ * Set a `performance.mark`, which a timing script reads back from the page's
+ * `performance` timeline. A seat with no timeline loses only the
  * measurement; nothing throws.
  */
 export function perfMark(name) {

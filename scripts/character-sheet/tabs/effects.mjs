@@ -35,6 +35,24 @@ export function heroicFateOn() {
 }
 const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
+/**
+ * The kind each tone stands for, as a glyph and the lang key of its word. The
+ * tone paints the bar; the glyph and the word say the same thing without
+ * colour, so no timer's kind rests on hue alone.
+ */
+const TONE_KINDS = Object.freeze({
+  neg: { icon: "fa-solid fa-triangle-exclamation", key: "effects.kind.neg" },
+  pos: { icon: "fa-solid fa-circle-arrow-up", key: "effects.kind.pos" },
+  tm: { icon: "fa-solid fa-hourglass-half", key: "effects.kind.tm" },
+  ts: { icon: "fa-solid fa-wand-magic-sparkles", key: "effects.kind.ts" },
+});
+
+/** A timer's kind cue: the glyph (`toneIcon`) and the word (`toneLabel`) for its tone. */
+function toneCue(tone) {
+  const kind = TONE_KINDS[tone] ?? TONE_KINDS.pos;
+  return { toneIcon: kind.icon, toneLabel: loc(kind.key) };
+}
+
 /** The tone a timer wears: mundane, magic, negative or positive. */
 function toneOf(effect) {
   const statuses = [...(effect.statuses ?? [])];
@@ -119,6 +137,7 @@ export function buildEffectsTab(actor) {
       line,
       pct: turns > 0 && remaining != null ? Math.round((remaining / turns) * 100) : 100,
       tone: "tm",
+      ...toneCue("tm"),
       shielded: !!light.shielded,
       shieldable: light.type === "lantern",
       pinned: pins.has(`light:${light.id}`),
@@ -127,6 +146,7 @@ export function buildEffectsTab(actor) {
   for (const effect of effects) {
     if (!isTimer(effect) || isManagedEffect(effect)) continue;
     const { clock, remaining, total } = effectClock(effect);
+    const tone = toneOf(effect);
     timers.push({
       id: `timer:${effect.id}`,
       kind: "effect",
@@ -135,7 +155,8 @@ export function buildEffectsTab(actor) {
       img: effect.img,
       line: [clock, changesLine(effect)].filter(Boolean).join(" · "),
       pct: total > 0 && remaining != null ? Math.round((remaining / total) * 100) : 100,
-      tone: toneOf(effect),
+      tone,
+      ...toneCue(tone),
       rider: riderIds.has(effect.id),
       pinned: pins.has(`timer:${effect.id}`),
       disabled: !!effect.disabled,

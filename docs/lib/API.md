@@ -1,4 +1,4 @@
-# lib API (apiVersion 111)
+# lib API (apiVersion 112)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 111,
+  apiVersion: 112,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -93,6 +93,7 @@ acksExtras.lib = {
   // 109: the `unit-command` service contract (below, "Contract `unit-command` v1"); a stack's `service` object; `groupLogic.commandByLeader`
   // 110: `groups.splitStack`; a stack's `inspected {until, bonus}` read by `unitMoraleOf`; the `unit-inspect` service contract (below, "Contract `unit-inspect` v1"); `groupLogic.splitPlan`, `inspectionBonus`
   // 111: the party-roster contract's v8 `down` on each member (below, "Contract `party-roster` v8"); light.writeActorLights
+  // 112: itemModel.physicalFields and itemModel.equippableFields are removed
 }
 ```
 
@@ -2085,8 +2086,6 @@ These read the **schema**, not a type name (`"cost" in item.system`), so they
 keep working when the system adds a physical type this library never heard of.
 `weight6Of` multiplies by the quantity an item carries, a weapon's and an
 armour's included, and reads the count through `stackCountOf`.
-`physicalFields()` / `equippableFields()` build a module sub-type's own schema
-to match the system exactly rather than approximately.
 
 `isGoods` is `isPhysical` plus coin: the system gives `money` no cost and no
 weight, so the schema probe alone loses it. `encumbering6` is what core's

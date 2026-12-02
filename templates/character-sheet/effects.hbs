@@ -12,6 +12,8 @@
         {{#each ef.timers as |t|}}
         <div class="acks-extras-frame__timer{{#if t.effectId}} draggable{{/if}}{{#if t.disabled}} is-disabled{{/if}}" {{#if t.effectId}}data-effect-id="{{t.effectId}}"{{/if}}>
           <div class="acks-extras-frame__row is-bare">
+            {{!-- The kind the bar's tone stands for, told by glyph and word as well as by hue. --}}
+            <span class="acks-extras-frame__kind" data-tooltip-text="{{t.toneLabel}}"><i class="{{t.toneIcon}}" inert></i><span class="acks-sr-only">{{t.toneLabel}}</span></span>
             {{#if t.icon}}<span class="acks-extras-frame__gear-img"><i class="{{t.icon}}" inert></i></span>{{else}}<img class="acks-extras-frame__gear-img" src="{{t.img}}" alt="" inert>{{/if}}
             <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{t.name}}</span><span class="acks-extras-frame__row-line acks-nums">{{t.line}}</span></span>
             {{#if t.rider}}<span class="acks-tag acks-tag--ghost">{{localize "ACKS-CHARACTER.effects.riderTag"}}</span>{{/if}}
@@ -20,7 +22,8 @@
               <span class="acks-extras-frame__grp">
                 {{#if (eq t.kind "light")}}
                 <button type="button" class="acks-extras-frame__ctl" data-action="lightAction" data-light="lightToggle" data-light-id="{{t.lightId}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.light.douse'}}"><i class="fa-solid fa-fire" inert></i></button>
-                {{#if t.shieldable}}<button type="button" class="acks-extras-frame__ctl{{#if t.shielded}} is-on{{/if}}" data-action="lightAction" data-light="lightShield" data-light-id="{{t.lightId}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.light.shutter'}}"><i class="fa-solid fa-lightbulb" inert></i></button>{{/if}}
+                {{!-- Shuttered is the solid bulb, open the outline one (as the pin star below swaps), and aria-pressed says it to a reader of the page. --}}
+                {{#if t.shieldable}}<button type="button" class="acks-extras-frame__ctl{{#if t.shielded}} is-on{{/if}}" data-action="lightAction" data-light="lightShield" data-light-id="{{t.lightId}}" aria-pressed="{{#if t.shielded}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.shutterClosed'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.light.shutter'}}"><i class="{{#if t.shielded}}fa-solid{{else}}fa-regular{{/if}} fa-lightbulb" inert></i></button>{{/if}}
                 {{else}}
                 <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" data-tooltip="{{localize 'ACKS-CHARACTER.effects.toggle'}}"><i class="fa-solid fa-toggle-{{#if t.disabled}}off{{else}}on{{/if}}" inert></i></button>
                 {{/if}}

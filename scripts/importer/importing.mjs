@@ -65,7 +65,7 @@ export {
   cookbookPruneAbilities, registerAbilityDirectoryButtons,
 } from "./importing/abilities-import.mjs";
 export {
-  REPAIR_RUNS, TABLE_BOOKS, recreateUnderId, keepUnderNewId, repairPregens, SHELF_REFILL, reimportableShelves,
+  REPAIR_RUNS, TABLE_BOOKS, retypeInPlace, keepUnderNewId, repairPregens, SHELF_REFILL, reimportableShelves,
   cookbookReimportShelf, rebuildOptions, runRebuildPick, cookbookReimportEverything, reimportableBooks,
   cookbookReimportBook, adventureBooks, placeBlockRows, cookbookReimportAdventure, ENTRY_SOURCES, IMPORT_KINDS,
   cookbookRunSet, cookbookReimportEntries, cookbookRemoveImports,

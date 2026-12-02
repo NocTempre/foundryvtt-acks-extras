@@ -28,7 +28,7 @@ import { placePairs } from "../../scripts/importer/place-pair.mjs";
 import {
   IMPORT_KINDS, ENTRY_SOURCES, SHELF_REFILL, REPAIR_RUNS, TABLE_BOOKS, cookbookRunSet, cookbookReimportShelf, cookbookReimportBook,
   cookbookImportMonsters, cookbookImportIds, cookbookReimportAdventure, cookbookReimportEntries, reimportableShelves, initCookbook, loadCookbook, isRewriting, placeBlockRows,
-  withRewrite, createDoc, keepsJudgeProse, keepsJudgeFigure, marketTakes, recreateUnderId, rewriteTable, repairPregens, writeRowBlock,
+  withRewrite, createDoc, keepsJudgeProse, keepsJudgeFigure, marketTakes, retypeInPlace, rewriteTable, repairPregens, writeRowBlock,
   writeJournalPage, cookbookCount,
 } from "../../scripts/importer/importing.mjs";
 import { mergedTally } from "../../scripts/importer/refresh.mjs";
@@ -1261,51 +1261,65 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
     source2.includes('const tally = repair && "decision" in repair ? repair : { force };') && /repair: tally,/.test(source2));
 }
 
-/* --- a type refusal makes the document again under its own id --- */
+/* --- a type refusal changes the document's type where it stands --- */
 
 {
-  const calls = [];
-  let refuse = 0;
-  const cls = {
-    async deleteDocuments(ids, opts) {
-      calls.push(["delete", ids, opts]);
-      return ids;
-    },
-    async createDocuments(data, opts) {
-      calls.push(["create", data, opts]);
-      if (refuse-- > 0) throw new Error("refused");
-      return data.map((d) => ({ ...d, id: d._id }));
-    },
-  };
-  const was = foundry.utils.getDocumentClass;
-  foundry.utils.getDocumentClass = () => cls;
+  class ForcedReplacement {
+    constructor(value) {
+      this.value = value;
+    }
+    static create(value) {
+      return new ForcedReplacement(value);
+    }
+  }
+  class ForcedDeletion {}
+  const operatorsWas = foundry.data;
+  foundry.data = { operators: { ForcedReplacement, ForcedDeletion } };
   const err = console.error;
   console.error = () => {};
-  const pack = items.shelf.collection;
+  let refuse = false;
+  const written = [];
   const doc = {
     id: "keep0000000001",
     name: "Thing",
     documentName: "Item",
-    pack,
-    toObject: () => ({ _id: "keep0000000001", name: "Thing", type: "item", folder: "fold000000001", sort: 7, ownership: { default: 2 } }),
+    flags: { [MODULE_ID]: { playStamp: "old", kept: 1 } },
+    async update(change) {
+      if (refuse) throw new Error("refused");
+      written.push(change);
+      return this;
+    },
   };
-  const built = { name: "Thing", type: "weapon", folder: "fold000000009", system: { n: 1 } };
+  const built = { name: "Thing", img: "icons/svg/coins.svg", type: "weapon", folder: "fold000000009", sort: 3, system: { n: 1 }, flags: { [MODULE_ID]: { cookbook: { id: "a" } } } };
   const tally = mergedTally("keep");
-  const out = await recreateUnderId(tally, doc, built);
-  const shape = ([op, arg, opts]) => [op, op === "delete" ? arg : (({ _id, type, folder, sort, ownership }) => ({ _id, type, folder, sort, ownership }))(arg[0]), opts];
-  same("the document is removed first, then the build made under its id where it stood, with its folder, sort and owners",
-    calls.map(shape), [
-      ["delete", ["keep0000000001"], { pack }],
-      ["create", { _id: "keep0000000001", type: "weapon", folder: "fold000000001", sort: 7, ownership: { default: 2 } }, { pack, keepId: true }],
-    ]);
-  check("counted once, and handed back as a plan", tally.recreated === 1 && out.recreated?.type === "weapon" && out.keptProse.length === 0);
-  calls.length = 0;
-  refuse = 1;
-  const failed = await recreateUnderId(tally, doc, built);
-  same("a create the server refuses puts the document back as it stood, uncounted",
-    [failed, calls.map((c) => c[0]), calls[2]?.[1][0].type, tally.recreated], [{ refused: "error" }, ["delete", "create", "create"], "item", 1]);
+  const out = await retypeInPlace(tally, doc, built);
+  const [change] = written;
+  same("one update, the type changed with the system and this module's stamp replaced whole, the play stamp dropped",
+    [written.length, change.type, change.system instanceof ForcedReplacement, change.system.value, change[`flags.${MODULE_ID}.cookbook`] instanceof ForcedReplacement, change[`flags.${MODULE_ID}.playStamp`] instanceof ForcedDeletion],
+    [1, "weapon", true, { n: 1 }, true, true]);
+  same("id, folder, sort and owners are left unwritten", ["_id", "folder", "sort", "ownership", "effects", "items"].filter((k) => k in change), []);
+  check("counted once, and handed back as a plan", tally.recreated === 1 && out.recreated === doc && out.keptProse.length === 0);
+  refuse = true;
+  const failed = await retypeInPlace(tally, doc, built);
+  same("an update the server refuses leaves the document as it stood, uncounted", [failed, tally.recreated], [{ refused: "error" }, 1]);
+  refuse = false;
+  const calls = [];
+  const actor = {
+    ...doc,
+    documentName: "Actor",
+    items: [{ id: "old000000000001" }],
+    async deleteEmbeddedDocuments(kind, ids) {
+      calls.push(["delete", kind, ids]);
+    },
+    async createEmbeddedDocuments(kind, data, opts) {
+      calls.push(["create", kind, data.map((d) => d._id), opts]);
+    },
+  };
+  await retypeInPlace(tally, actor, { ...built, type: "character", items: [{ _id: "new000000000001" }] });
+  same("an actor's own items go and the build's are laid down, after the type changed",
+    calls, [["delete", "Item", ["old000000000001"]], ["create", "Item", ["new000000000001"], { keepId: true }]]);
   console.error = err;
-  foundry.utils.getDocumentClass = was;
+  foundry.data = operatorsWas;
 }
 
 /* --- pregenerated characters under a merged repair --- */

@@ -737,7 +737,7 @@ export const CLASS_REREAD_MS = 40;
  */
 export const CLASS_REREAD_MAX_MS = 500;
 
-/** The `performance.mark` set when the first publication of the class tables begins, read by tools/live/perf-leads.mjs. */
+/** The `performance.mark` set when the first publication of the class tables begins; a timing script reads it back from the page's `performance` timeline. */
 export const CLASS_MARK_STARTED = "acks-extras:classRegistry:started";
 
 /** The `performance.mark` set when the first publication of the class tables has landed or failed. */

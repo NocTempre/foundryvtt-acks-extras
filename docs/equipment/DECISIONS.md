@@ -96,7 +96,7 @@ shows the early answers until it redraws.
 **Ruled.** The Spell Book the importer generates from the equipment list is the spell book, and only it carries the page and value model; the model is not a property switched on for arbitrary gear. Recognition is by name or by an already-stored spell list, so a configured book keeps its identity if renamed. Its spells are stored as data on the book (name and level), not as links to the finder's spell documents, so a looted book's formulae travel with it and appear on nobody's Spells tab until learned.
 **Rejected.** Linking the finder's own spell documents.
 
-## 2026-11-13 — Uninstall strips what the module wrote, and reverts stat layers only on request
+## 2026-11-13 — Uninstall strips what the module wrote, and reverts stat layers only on request — SUPERSEDED IN PART 2026-12-01
 
 **Ruled.** The cleanup deletes the managed Equipment Loadout effect, because with the module off it would keep applying stale modifiers invisibly, the one leftover that actively corrupts play. It always reveals disguised items first, because the mask writes a fake identity into core fields and stripping the flag first would make it permanent. It reverts the masterwork, scavenged and item-loss stat layers to the pristine snapshot only when asked (`revertLayers`, off by default), because most tables want to keep what the fiction earned; unlocked named-item rungs stay in core fields either way as earned state. It then removes every `flags.acks-extras.*` on actors and items.
 
@@ -738,3 +738,9 @@ Supersedes in part the entry above, "The mask button returns to the item sheet's
 **Readers.** The system's chat card enriches with core's default, which removes unrevealed blocks, so it needed no wrapper. The readers that do not go through enrichment (the weight and coin sentences in `profiles.mjs`, the follower card's one-line text and its Read-aloud gate) read `stripSecrets`.
 
 **Cost.** Foundry replicates a document's source to every seat that owns it, so a Secret block is hidden from the sheet and is not a security boundary; a player who may open the editor sees the source, as in core. Items disguised before this change keep the old copy in their flag and are not migrated: a Judge removes them before updating (changelog, Upgrading).
+
+## 2026-12-01 — Equipment's strip removes the flags only equipment uses (T-1076, T-1102)
+
+Supersedes in part "Uninstall strips what the module wrote, and reverts stat layers only on request" (2026-11-13): its closing sentence, "It then removes every `flags.acks-extras.*` on actors and items". New evidence: T-1076 narrowed the strip to `OWN_ITEM_FLAGS` and `OWN_ACTOR_FLAGS`, each by its own key, because the scope is shared by every feature and a flag another feature reads must outlive equipment's strip. The rest of that entry stands: the loadout effect, the always-on reveal and the opt-in revert.
+
+**Ruled** (owner, on T-1102, the uncalled-API row): "needs more investigation, might need finished not deleted". An example: with the spell flag no longer on equipment's list, the *Uninstall — Strip Spell Data* macro is the only thing that removes it, so it is finished, not deleted. It also deletes the cast records a cast left on actors, which the loadout reasoning above names as the leftover that keeps acting with the module off (magic DECISIONS, 2026-12-01).

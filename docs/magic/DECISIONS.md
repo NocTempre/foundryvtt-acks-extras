@@ -597,7 +597,7 @@ penalty), which way should it round?", the owner chose "Bigger penalty (-3)".
   which is -3, not -2.
 - *Cost:* one point more on every uneven share than the reading this replaces.
 
-## 2026-11-18 — The power ledger and its chip (M-l, ruling 217) — SUPERSEDED IN PART 2026-11-18, 2026-11-25
+## 2026-11-18 — The power ledger and its chip (M-l, ruling 217) — SUPERSEDED IN PART 2026-11-18, 2026-11-25, 2026-12-01
 
 Built to board 12, which the owner approved with the v19 canvas: "Approve spell cast
 design". The art rule stands: "Find open art to attribute or better yet art/texture
@@ -2668,3 +2668,15 @@ whose turn it is (a passed turn's lift runs after the tracker moved).
 **What it cost.** A string typed over a spell that has a shape is replaced at that spell's next save, and cannot be typed while the shape states it. A string whose shape is cleared afterwards keeps its last value and is typeable again.
 
 **Strongest counter, MEDIUM.** A Judge who wants a spell's level or class to differ from its first list cannot edit core's field. Held: the Overview's lists carry the level per tradition, and the mirror takes the first; the string is the first list's, never a second opinion.
+
+## 2026-12-01 — The strip also deletes the cast records (T-1102)
+
+**Ruled** (owner, on T-1102, the uncalled-API row): "needs more investigation, might need finished not deleted". An example: a Judge about to disable the module runs *Uninstall — Strip Spell Data*, and the Active Effects casts left on characters and unlinked tokens go with the spell primitive, instead of staying behind to apply their statuses and changes with nothing left to end them.
+
+Qualifies "The power ledger and its chip (M-l, ruling 217)": its line "the tool's contract is the spell primitive" now reads the spell primitive and the cast records. The ledger itself is still not stripped, and neither are research, stored scrolls or formulas.
+
+**Decided.** A record's duration lives in `flags.acks-extras.spellEffect`'s mark, which core never expires, so with the module off the record acts for good (equipment's loadout effect is the same leftover: equipment DECISIONS, 2026-11-13). `stripModuleData` deletes every effect carrying the raw mark, whatever its state, on world actors and unlinked token actors, before it strips the spell items: a held cast's end card reads its spell's primitive. The strip runs with the module on, so the deletions fire its own end handlers: a seal's door goes back as the seal found it, a held cast posts its end card and applies what its spell's row says becomes of its creatures, and a declaration is marked lost. The macro's confirm says so.
+
+**Rejected.** Suppressing the end handlers during the strip: the doors and creatures a cast held would be left as the cast changed them, with nothing to end them.
+
+**Cost.** A world with live held casts gets one end card each. A delete that finds its record already gone (a held end deleting recipient records meanwhile) is counted as `failed`, and a second run clears it.

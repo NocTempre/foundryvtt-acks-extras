@@ -126,11 +126,16 @@ export function slowedTone(pct, breakpoints) {
   return null;
 }
 
-/** The movement cell: the mode's glyph and figure, coloured when the load slows you. */
+/**
+ * The movement cell: the mode's glyph and figure, coloured when the load slows
+ * you. `level` is the same reading as a count (0 unslowed, 1 slowed, 2 badly
+ * slowed) for the mark that tells the two apart without colour.
+ */
 export function moveCell({ modes, pct, breakpoints }, modeKey = "exploration") {
   const mode = MOVE_MODES.find((m) => m.key === modeKey) ?? MOVE_MODES[0];
   const value = num(modes?.[mode.key]);
-  return { key: mode.key, icon: mode.icon, unit: mode.unit, value, tone: slowedTone(pct, breakpoints) };
+  const tone = slowedTone(pct, breakpoints);
+  return { key: mode.key, icon: mode.icon, unit: mode.unit, value, tone, level: tone === "bad" ? 2 : tone ? 1 : 0 };
 }
 
 /**

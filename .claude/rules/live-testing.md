@@ -1,6 +1,5 @@
 ---
 paths:
-  - "tools/live/**"
   - "tools/e2e/**"
 ---
 # Live testing (canonical — every other statement points here)

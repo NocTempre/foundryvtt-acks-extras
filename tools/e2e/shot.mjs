@@ -1,7 +1,7 @@
 /**
  * A screenshot of one window or element for a guide or a gallery, composed
- * as the capture driver composed it: every other window closed, the toasts
- * cleared and the notification tray hidden for the frame. `shot(locator, file)`
+ * with every other window closed, the toasts cleared and the notification
+ * tray hidden for the frame. `shot(locator, file)`
  * writes a PNG of the locator's box and answers `file`.
  */
 export async function shot(locator, file) {

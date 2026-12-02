@@ -59,7 +59,7 @@ export const ROWS_REREAD_MS = 40;
  */
 export const ROWS_REREAD_MAX_MS = 500;
 
-/** The `performance.mark` set when the first publication of the rows begins, read by tools/live/perf-leads.mjs. */
+/** The `performance.mark` set when the first publication of the rows begins; a timing script reads it back from the page's `performance` timeline. */
 export const ROWS_MARK_STARTED = "acks-extras:weaponRows:started";
 
 /** The `performance.mark` set when the first publication of the rows has landed or failed. */

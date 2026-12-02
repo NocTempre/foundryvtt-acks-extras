@@ -180,8 +180,11 @@ export default class TrapbreakApp extends HandlebarsApplicationMixin(Application
    */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
+    // A party deleted under the open window takes the window with it: nothing is left to draw.
     this.#renderSoon ??= foundry.utils.debounce(() => {
-      if (this.rendered) this.render();
+      if (!this.rendered) return;
+      if (this.formation) this.render();
+      else this.close();
     }, REDRAW_SETTLE_MS);
     const mine = (id) => !!id && this.candidates.some((a) => a.id === id);
     const soon = () => this.#renderSoon();

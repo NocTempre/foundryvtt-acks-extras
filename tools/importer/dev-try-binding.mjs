@@ -10,12 +10,15 @@
  * never shipped. It prints assembled FIGURES, which are printed values: they
  * must not be pasted into a repo, a commit message, a test or an extraction.
  *
- * Usage: node tools/dev-try-binding.mjs <docId>
+ * Usage: node tools/importer/dev-try-binding.mjs <docId>
+ * (page located by `dev-locate.mjs`, as the import locates it)
  */
 import fs from "node:fs";
-import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
-import { findPage, extractTable } from "../../scripts/importer/table-extract.mjs";
+import { openBook } from "../../scripts/importer/extract.mjs";
+import { extractTable } from "../../scripts/importer/table-extract.mjs";
+import { extractionLocates } from "../../scripts/importer/tables-binding.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
+import { findExtractionPage } from "./dev-locate.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 /** Which assembler belongs to which document. */
@@ -57,9 +60,10 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
   // block id, the way the import's `runValueBlocks` does.
   if (extraction.valueBlocks) {
     const out = {};
+    const locates = extractionLocates(extraction);
     for (const block of extraction.valueBlocks) {
       const sub = { ...extraction, valueBlocks: null, emit: null, printedPage: block.printedPage, locate: block.locate, values: block.values, column: block.column ?? extraction.column };
-      const found = await findPage(sub, pdf.numPages, (p) => pageItems(pdf, p));
+      const found = await findExtractionPage(pdf, locates.find((l) => l.id === block.id).args);
       if (!found) { process.stdout.write(`MISS  ${key}/${block.id}: page not found\n`); continue; }
       try {
         const got = extractTable(found.items, sub);
@@ -71,7 +75,7 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
     if (Object.keys(out).length) raw[key] = extraction.emit?.path?.length ? { [extraction.emit.path[0]]: out } : out;
     continue;
   }
-  const found = await findPage(extraction, pdf.numPages, (p) => pageItems(pdf, p));
+  const found = await findExtractionPage(pdf, extraction);
   if (!found) { process.stdout.write(`MISS  ${key}: page not found\n`); continue; }
   try {
     raw[key] = extractTable(found.items, extraction);

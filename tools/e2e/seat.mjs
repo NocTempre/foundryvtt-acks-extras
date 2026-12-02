@@ -87,16 +87,25 @@ const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "te
 /**
  * Serve the context every file that differs between `commit` and the working
  * tree as it stands in `commit`, and a 404 for one `commit` does not hold.
+ * `paths` narrows the files compared to those pathspecs, so a fix's own files
+ * go back while every file the fix did not touch loads as it stands now. A
+ * pathspec written `<path>=<local file>` serves that file's bytes in its place
+ * whatever `commit` holds: a fault planted for this browser alone, which the
+ * tree the server shares never sees.
  * Templates travel by socket, which no route reaches.
  */
-export async function routeFault(context, commit) {
+export async function routeFault(context, commit, paths = process.env.E2E_FAULT_PATHS?.split(",").filter(Boolean)) {
   const git = (...args) => execFileSync("git", args, { cwd: ROOT, maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "ignore"] });
-  const changed = new Set(git("diff", "--name-only", "--no-renames", commit, "--", "scripts", "styles", "lang", "cookbook", "vendor").toString().split("\n").filter(Boolean));
+  const planted = new Map((paths ?? []).filter((p) => p.includes("=")).map((p) => [p.slice(0, p.indexOf("=")), p.slice(p.indexOf("=") + 1)]));
+  const reverted = (paths ?? []).filter((p) => !p.includes("="));
+  const specs = reverted.length ? reverted : planted.size ? [] : ["scripts", "styles", "lang", "cookbook", "vendor"];
+  const changed = new Set(specs.length ? git("diff", "--name-only", "--no-renames", commit, "--", ...specs).toString().split("\n").filter(Boolean) : []);
+  for (const rel of planted.keys()) changed.add(rel);
   const relOf = (url) => decodeURIComponent(url.pathname.split(MODULE_PATH)[1] ?? "");
   await context.route((url) => changed.has(relOf(url)), (route) => {
     const rel = relOf(new URL(route.request().url()));
     let body;
-    try { body = git("show", `${commit}:${rel}`); } catch { return route.fulfill({ status: 404, body: "" }); }
+    try { body = planted.has(rel) ? fs.readFileSync(planted.get(rel)) : git("show", `${commit}:${rel}`); } catch { return route.fulfill({ status: 404, body: "" }); }
     return route.fulfill({ body, contentType: TYPES[path.extname(rel)] ?? "application/octet-stream" });
   });
 }

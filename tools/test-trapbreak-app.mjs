@@ -1,21 +1,17 @@
 /**
  * The Trapbreaking dialog (scripts/formation/trapbreak-app.mjs): what its
- * context says before anything is rolled, and which window answers for which
- * party and character. Foundry's globals are stand-ins, and every figure is
- * invented.
+ * context says before anything is rolled. Foundry's globals are stand-ins, and
+ * every figure is invented. The window itself (its ids, its hand-over between
+ * characters, its redraws, the press and the seats' views of it) is walked by
+ * `tools/e2e/formation/trapbreak.spec.mjs`.
  *
- * What this pins: one window id per party and character, and a second opening
- * of a pair fronts the first; a Judge is warned of a soft refusal and Work on
- * it stays enabled, while a hard refusal disables it for the Judge too and a
- * player is blocked by any refusal with the reason on the window; the needs
- * figure reads the die's floor from lib/throws (absent with nothing imported)
- * and is blank, its tooltip the page alone, where the character's throw is not
- * read; each part keeps the page it cites; the reach shows blank with the page
- * alone until it is imported; a trap thing lists by its place's name; the
- * character's own state at the trap is stated, and the modifier is typed on
- * any seat; the window draws again when the trap or the character
- * changes, and takes its watch off when it closes; a player's press sends the
- * request with the modifier typed.
+ * What this pins: a hard refusal disables Work on it for the Judge too; the
+ * needs figure reads the die's floor from lib/throws (absent with nothing
+ * imported) and is blank, its tooltip the page alone, where the character's
+ * throw is not read; each part keeps the page it cites; the reach shows blank
+ * with the page alone until it is imported; a trap thing lists by its place's
+ * name; the character's own state at the trap is stated; Re-arm is offered to a
+ * player and enabled for either seat only on a disarmed trap.
  *
  * Run: node tools/test-trapbreak-app.mjs
  */
@@ -26,17 +22,8 @@ let passed = 0;
 const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
 
 /* --- stand-ins -------------------------------------------------------------- */
-/** Every window that rendered with `true`, by id, and how often each was fronted. */
-const instances = new Map();
-const fronted = [];
 class Stub {
-  constructor(options = {}) { this.options = options; this.rendered = false; this.renders = 0; }
-  render() { this.rendered = true; this.renders++; instances.set(this.options.id, this); return Promise.resolve(this); }
-  bringToFront() { fronted.push(this.options.id); }
-  async close() { this.rendered = false; instances.delete(this.options.id); await this._onClose?.({}); }
-  async _onFirstRender() {}
-  async _onClose() {}
-  _initializeApplicationOptions(options) { return options; }
+  constructor(options = {}) { this.options = options; }
 }
 globalThis.foundry = {
   abstract: { DataModel: class {}, TypeDataModel: class { static defineSchema() { return {}; } } },
@@ -56,10 +43,8 @@ globalThis.foundry = {
     api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: { wait: async () => false } },
     sheets: { ItemSheetV2: class {} },
     handlebars: {},
-    instances,
   },
 };
-const notices = [];
 const judge = { id: "judge", isGM: true, active: true };
 const player = { id: "player", name: "Pat", isGM: false, active: true };
 globalThis.game = {
@@ -69,48 +54,21 @@ globalThis.game = {
   scenes: new Map(),
   settings: { get: () => ({ F: formation }) },
 };
-globalThis.ui = { notifications: { warn: (m) => notices.push(m), info: () => {} } };
+globalThis.ui = { notifications: { warn() {}, info() {} } };
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
-/** The hooks the window registers, by name, and which it has taken off. */
-const hooks = new Map();
-const queued = [];
-let nextHook = 1;
-const off = [];
-globalThis.Hooks = {
-  on: (name, fn) => { const id = nextHook++; hooks.set(id, { name, fn }); return id; },
-  once: (name, fn) => queued.push([name, fn]),
-  off: (name, id) => { off.push([name, id]); hooks.delete(id); },
-  call() {},
-  callAll() {},
-};
-const fire = (name, ...args) => { for (const h of [...hooks.values()]) if (h.name === name) h.fn(...args); };
-/** What socketlib was handed; the player's press goes through `executeAsGM`. */
-const registered = new Map();
-const sent = [];
-globalThis.socketlib = {
-  registerModule: () => ({
-    register: (name, fn) => registered.set(name, fn),
-    executeAsGM: async (name, payload) => (sent.push({ name, payload }), undefined),
-    executeAsUser: async () => false,
-  }),
-};
-/** The roll the next throw makes: its natural face and total. */
-const throws = [];
+globalThis.Hooks = { on: () => 1, once() {}, off() {}, call() {}, callAll() {} };
+globalThis.socketlib = { registerModule: () => ({ register() {}, executeAsGM: async () => undefined, executeAsUser: async () => false }) };
 globalThis.Roll = class {
   constructor(formula) { this.formula = formula; }
-  async evaluate() { const [natural, total] = throws.shift() ?? [15, 20]; this.total = total; this.dice = [{ results: [{ result: natural }] }]; return this; }
+  async evaluate() { this.total = 20; this.dice = [{ results: [{ result: 15 }] }]; return this; }
   async render() { return ""; }
 };
 globalThis.ChatMessage = { create: async () => ({}) };
 globalThis.fromUuid = async (uuid) => (uuid === "Item.trap" ? { type: "acks-extras.trap", name: "Probe trap", system: { crude: false } } : null);
 
 const T = await import("../scripts/lib/tables.mjs");
-const { thingsOf } = await import("../scripts/lib/place-things.mjs");
 const { THROWS_DOC, THROW_TABLE } = await import("../scripts/lib/throws.mjs");
-const { default: TrapbreakApp, openTrapbreakApp, trapbreakWindowId } = await import("../scripts/formation/trapbreak-app.mjs");
-const { registerRequestSocket } = await import("../scripts/formation/player-requests.mjs");
-registerRequestSocket();
-for (const [name, fn] of queued) if (name === "socketlib.ready") fn();
+const { default: TrapbreakApp } = await import("../scripts/formation/trapbreak-app.mjs");
 
 /* --- fixtures --------------------------------------------------------------- */
 const thingOf = (over = {}) => ({ id: "thing-1", kind: "trap", ref: "Item.trap", hidden: false, params: {}, state: {}, ...over });
@@ -132,7 +90,6 @@ scene.token = standOnRegions({ id: "T1", parent: scene, x: 0, y: 0, width: 1, he
 game.scenes.set("S1", scene);
 globalThis.acksExtras = { location: { scenes: { locationOfRegion: (r) => (r === region ? place : null) } } };
 const formation = { id: "F", name: "The Delvers", sceneId: "S1", tokenId: "T1", members: [] };
-const targetUuid = "Actor.P1::thing-1";
 
 const base = { type: "character", statuses: new Set(), appliedEffects: [], getFlag: () => undefined, testUserPermission: (user) => user.id === "player" };
 const sheet = (adventuring) => ({ details: { level: 3 }, adventuring, hp: { value: 8 }, saves: {} });
@@ -157,12 +114,6 @@ formation.members = actors.map((a) => ({ actorId: a.id, roles: [] }));
 const setThing = (over) => place.update({ "flags.acks-extras.things": [thingOf(over)] });
 const reset = () => {
   setThing();
-  instances.clear();
-  fronted.length = 0;
-  sent.length = 0;
-  notices.length = 0;
-  hooks.clear();
-  off.length = 0;
   game.user = judge;
   T.unregisterTable(THROWS_DOC);
   T.unregisterTable("formation");
@@ -172,53 +123,7 @@ const ctxOf = async (actorId, choice = {}) => {
   return { app, ctx: await app._prepareContext() };
 };
 
-/* --- the window ------------------------------------------------------------- */
-await ok("one window id per party and character; a second opening of a pair fronts the first", async () => {
-  reset();
-  assert.equal(TrapbreakApp.DEFAULT_OPTIONS.id, undefined, "no fixed id on the class");
-  const ids = new Set([trapbreakWindowId("F", "Alder"), trapbreakWindowId("F", "Bare"), trapbreakWindowId("G", "Alder")]);
-  assert.equal(ids.size, 3, [...ids].join(" | "));
-  assert.equal(new TrapbreakApp({ formationId: "F", actorId: "Alder" }).options.id, trapbreakWindowId("F", "Alder"));
-  await openTrapbreakApp("F", "Alder");
-  await openTrapbreakApp("F", "Bare");
-  assert.equal(instances.size, 2, "two characters, two windows");
-  await openTrapbreakApp("F", "Alder");
-  assert.equal(instances.size, 2, "the pair already open is not opened twice");
-  assert.deepEqual(fronted, [trapbreakWindowId("F", "Alder")]);
-  // With no character named, the seat's first stands for the window.
-  reset();
-  await openTrapbreakApp("F");
-  assert.ok(instances.has(trapbreakWindowId("F", "Alder")));
-});
-
-await ok("the title bar names the party and the character; a different character in the form hands over to that one's window", async () => {
-  reset();
-  const { app } = await ctxOf("Bare");
-  assert.match(app.title, /Delvers/);
-  assert.match(app.title, /Bare/);
-  await app.render(true);
-  await TrapbreakApp.DEFAULT_OPTIONS.form.handler.call(app, null, null, { object: { actorId: "Thief", mode: "hasty", extra: 2, targetUuid } });
-  assert.ok(instances.has(trapbreakWindowId("F", "Thief")), "the other character's window opened");
-  assert.ok(!instances.has(trapbreakWindowId("F", "Bare")), "this one closed");
-  assert.equal(instances.get(trapbreakWindowId("F", "Thief")).choice.mode, "hasty", "the choice went with it");
-});
-
 /* --- the seats -------------------------------------------------------------- */
-await ok("a Judge is warned of no thieves' tools and Work on it stays enabled; a player is blocked with the reason on the window", async () => {
-  reset();
-  let { ctx } = await ctxOf("Bare");
-  assert.equal(ctx.canAttempt, true);
-  assert.equal(ctx.refusal, null);
-  assert.equal(ctx.warnings.length, 1);
-  assert.match(ctx.warnings[0].text, /refuse\.noTools/);
-  assert.ok(ctx.warnings[0].advice, "the warning says the Judge may go on");
-  game.user = player;
-  ({ ctx } = await ctxOf("Bare"));
-  assert.equal(ctx.canAttempt, false);
-  assert.deepEqual(ctx.warnings, []);
-  assert.match(ctx.refusal.text, /refuse\.noTools/, "the reason is on the window, not only in a toast");
-});
-
 await ok("a Judge is blocked by what leaves nothing to roll: a spent trap, an unfound one, and a character with no throw", async () => {
   reset();
   setThing({ state: { state: "disarmed" } });
@@ -255,43 +160,6 @@ await ok("a failed hasty try is stated as the character's own state, at the leve
   assert.equal(ctx.note.tip, "ACKS-FORMATION.traps.pageTrapbreak");
 });
 
-await ok("the modifier is typed on any seat and rides that seat's throw; a player's request carries it", async () => {
-  reset();
-  let { ctx } = await ctxOf("Alder", { extra: 2 });
-  assert.equal(ctx.extra, 2);
-  assert.equal(ctx.needs, 15, "17 lowered by the modifier");
-  assert.ok(ctx.judgePart);
-  assert.match(ctx.judgePart.tip, /judge/i, "the Judge's figure keeps the Judge's tooltip");
-  game.user = player;
-  ({ ctx } = await ctxOf("Alder", { extra: 2 }));
-  assert.equal(ctx.extra, 2, "a player's dialog shows the modifier typed");
-  assert.equal(ctx.needs, 15, "and lowers the die by it");
-  assert.equal(ctx.judgePart.display, "+2");
-  assert.equal(ctx.judgePart.tip, "ACKS-FORMATION.doors.judgeModTyped", "the figure says where it came from: this seat");
-  assert.match(ctx.needsTip, /ACKS-FORMATION.doors.judgeModTyped/, "and so does the throw's own tooltip");
-  assert.equal(ctx.isGM, false, "the Judge's gate and Mark found stay the Judge's");
-  // The press: a player's request names the character, the trap, the column and the modifier.
-  const app = new TrapbreakApp({ formationId: "F", actorId: "Alder", choice: { extra: 5, mode: "methodical" } });
-  await TrapbreakApp.DEFAULT_OPTIONS.actions.attempt.call(app);
-  assert.equal(sent.length, 1, JSON.stringify(sent));
-  assert.equal(sent[0].name, "partyRequest");
-  assert.deepEqual(sent[0].payload.payload, { actorId: "Alder", targetUuid, mode: "methodical", extra: 5 });
-});
-
-await ok("the Judge's press carries the Judge's authority into the throw and a player's does not", async () => {
-  reset();
-  const stateNow = () => thingsOf(place)[0].state.state ?? "armed";
-  const app = new TrapbreakApp({ formationId: "F", actorId: "Bare" });
-  // The clock the throw spends after it has written the trap is not part of this world.
-  await TrapbreakApp.DEFAULT_OPTIONS.actions.attempt.call(app).catch(() => {});
-  assert.equal(stateNow(), "disarmed", "a Judge's press with no thieves' tools throws, and the trap is beaten");
-  reset();
-  game.user = player;
-  await TrapbreakApp.DEFAULT_OPTIONS.actions.attempt.call(new TrapbreakApp({ formationId: "F", actorId: "Bare" }));
-  assert.equal(stateNow(), "armed", "a player's request is sent for the Judge's client to roll");
-  assert.equal(sent.length, 1);
-});
-
 await ok("Re-arm is offered to a player and enabled for either seat only on a disarmed trap", async () => {
   reset();
   let { ctx } = await ctxOf("Alder");
@@ -305,23 +173,6 @@ await ok("Re-arm is offered to a player and enabled for either seat only on a di
   game.user = judge;
   ({ ctx } = await ctxOf("Alder"));
   assert.deepEqual([ctx.showRearm, ctx.canRearm], [true, true]);
-});
-
-await ok("a character who throws methodically and not hastily is told so in hasty mode, on both seats; one with no throw in either column stays blank", async () => {
-  reset();
-  let { ctx } = await ctxOf("Alder", { mode: "hasty" });
-  assert.equal(ctx.canAttempt, false, "nothing to roll: a hard block for the Judge too");
-  assert.match(ctx.refusal.text, /refuse.hastyNeedsSkill/);
-  assert.equal(ctx.needs, null);
-  game.user = player;
-  ({ ctx } = await ctxOf("Alder", { mode: "hasty" }));
-  assert.match(ctx.refusal.text, /refuse.hastyNeedsSkill/);
-  ({ ctx } = await ctxOf("Alder", { mode: "methodical" }));
-  assert.equal(ctx.refusal, null);
-  assert.equal(ctx.canAttempt, true);
-  ({ ctx } = await ctxOf("Nothing", { mode: "hasty" }));
-  assert.equal(ctx.refusal, null, "neither column read: blank, and no words");
-  assert.equal(ctx.canAttempt, false);
 });
 
 /* --- the figures ------------------------------------------------------------ */
@@ -400,34 +251,6 @@ await ok("a trap thing lists by its place's name, a wall by its kind; an unfound
   } finally {
     scene.walls = [];
   }
-});
-
-/* --- redraw and teardown ---------------------------------------------------- */
-await ok("the window draws again when the trap, the party or the character changes, and not for a stranger", async () => {
-  reset();
-  const app = new TrapbreakApp({ formationId: "F", actorId: "Bare" });
-  await app.render(true);
-  await app._onFirstRender({}, {});
-  const before = app.renders;
-  fire("updateWall", {});
-  fire("updateRegionBehavior", {});
-  fire("updateActor", { id: "Bare" }, { system: { hp: { value: 3 } } });
-  fire("updateActor", { id: "Stranger" }, { system: { hp: { value: 3 } } });
-  fire("updateActor", { id: "P1" }, { flags: { "acks-extras": { things: [] } } });
-  fire("createItem", { parent: { id: "Bare" } });
-  fire("createItem", { parent: { id: "Stranger" } });
-  fire("deleteActiveEffect", { parent: { id: "Bare" } });
-  fire("updateToken", { id: "T1" });
-  fire("updateToken", { id: "T9" });
-  fire("updateSetting", { key: "acks-extras.formations" });
-  fire("updateSetting", { key: "acks-extras.other" });
-  assert.equal(app.renders - before, 8, "wall, behavior, member, place, item, effect, token and the party record each draw once; a stranger, another token and another setting draw none");
-  await app.close();
-  assert.equal(hooks.size, 0, "every hook is taken off at close");
-  assert.ok(off.length > 5);
-  const after = app.renders;
-  fire("updateWall", {});
-  assert.equal(app.renders, after, "a closed window draws nothing");
 });
 
 console.log(`\n${passed} passed`);

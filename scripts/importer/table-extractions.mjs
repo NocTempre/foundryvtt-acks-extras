@@ -5218,7 +5218,7 @@ const SHARED_TABLE_EXTRACTIONS = {
   // Monster figures a binder works out rather than reads off the creature's
   // own block. `importer/leader-roles.mjs` keys the ladder rows.
   monsters: {
-    source: { book: "ACKS II Revised Rulebook + AXIOMS Compendium + ACKS II Monstrous Manual", pages: "RR 296, 441; AXC 43-44; MM 11, 12, 13, 349, 389" },
+    source: { book: "ACKS II Revised Rulebook + AXIOMS Compendium + ACKS II Monstrous Manual", pages: "RR 296, 304, 441; AXC 43-44; MM 11, 12, 13, 349, 389" },
     tables: {
       // Attack Throws by Level and HD (RR ch. 6): the Monster HD column and
       // the throw value at its far right. The class-level columns between are
@@ -5239,6 +5239,31 @@ const SHARED_TABLE_EXTRACTIONS = {
           { key: "oneLess", labelRe: "^1\\s*[–-]\\s*1$" },
           ...Array.from({ length: 20 }, (_, i) => ({ key: `hd${i + 1}`, labelRe: `^${i + 1}\\+?$` })),
         ],
+      },
+      // The fighter's save line (RR ch. 6, Saving Throw Tables), the one line
+      // the book runs from level 0 up past the class pages, so a creature that
+      // states no save class saves on it by its Hit Dice. Each row's level band
+      // is its own label (`countBand`, open above at the last), so no band edge
+      // is named here; the five cells are the save categories in print order.
+      // The grid stops above the next class's, which stacks under it in the
+      // same column.
+      fighterSaves: {
+        shape: "gridRows",
+        book: "rr", // silo-ok: an extraction names the book it reads, as every table here does
+        printedPage: 304,
+        locate: "Fighter Saving Throws",
+        column: { xMin: 40, xMax: 560, yMin: 148, yMax: 345 },
+        labelMaxX: 120,
+        cellPattern: "int",
+        cellColumns: [
+          { key: "paralysis", x: 162, row: true },
+          { key: "death", x: 245, row: true },
+          { key: "blast", x: 327, row: true },
+          { key: "implements", x: 409, row: true },
+          { key: "spells", x: 492, row: true },
+        ],
+        rows: Array.from({ length: 17 }, (_, i) => ({ key: `band${i + 1}`, labelRe: "^\\d", labelPattern: "countBand" })),
+        emit: { container: "rows" },
       },
       // The Leader HD table (AXIOMS 2, Beastmen Leaders): one narrow column
       // of ratings beside the steps, read top to bottom as rungs. Its cells

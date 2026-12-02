@@ -174,5 +174,8 @@ class asks is held to that list at the level the character casts
 Packs → ACKS II — Extras → Macros → ACKS Extras Macros**) removes the fields
 from every spell in the world, on characters and on unlinked tokens, and
 keeps the system's strings, so a spell still shows its stat line with the
-module gone. Spells inside compendiums are not touched. Run it before
-disabling; it needs the module's code.
+module gone. It also deletes the effects casts left on characters and
+unlinked tokens, ending those casts as it goes: a sealed door is reopened and
+a held cast posts its end card. The power ledger and research records stay.
+Spells inside compendiums are not touched. Run it before disabling; it needs
+the module's code.

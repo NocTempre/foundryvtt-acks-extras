@@ -899,7 +899,7 @@ export const kind = (word) => {
 };
 export const nested = { quantity: { amount: { value: 1 } } };
 `,
-      "tools/live/stock.mjs": `export const count = (item) => item.system.quantity;
+      "tools/e2e/stock.mjs": `export const count = (item) => item.system.quantity;
 export const fields = ["system.quantity", "system.quantitybank"];
 `,
     },

@@ -47,8 +47,13 @@
  * stand down (`.claude/skills/acks-commit/commit-own-hunks.mjs`, `asked` and
  * `unmoved`).
  *
- *   node --expose-internals tools/importer/check-ratchet.mjs [--diff <from> <to> [--skip <rule,...>]]
+ * It reads Node's bundled acorn (`ratchet-symbols.mjs`), which needs
+ * `--expose-internals`; a run without it starts itself again with the flag
+ * (`tools/expose-internals.mjs`).
+ *
+ *   node tools/importer/check-ratchet.mjs [--diff <from> <to> [--skip <rule,...>]]
  */
+import "../expose-internals.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";

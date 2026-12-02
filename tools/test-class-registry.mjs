@@ -21,6 +21,19 @@ const ok = async (name, fn) => {
   console.log("ok   " + name);
 };
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+/**
+ * Waits until `cond()` holds and fails naming `what` after `ms`. The republisher's
+ * read lands whenever the load lets its timer and shelf ticks run, so a check that
+ * needs a read waits on the read's effect and never on a fixed delay.
+ */
+const until = async (cond, what, ms = 10000) => {
+  const began = Date.now();
+  while (!cond()) {
+    if (Date.now() - began > ms) assert.fail(`never held: ${what}`);
+    await sleep(2);
+  }
+};
+const throwOf = (key) => tables.getTable(`${CLASS_DOC_PREFIX}${key}`, "attack")?.[0]?.throw;
 
 const handlers = {};
 globalThis.Hooks = {
@@ -95,19 +108,19 @@ await ok("after the cache lifetime evicts the shelf, one class's edit still publ
   const held = shelf.get("c2");
   held.system.attack[0].throw = 5;
   itemHook("updateItem", held);
-  await sleep(registry.CLASS_REREAD_MS * 4);
+  await until(() => throwOf("thief") === 5, "the edited class is republished");
   assert.deepEqual(published(), ["fighter", "thief", "tinkerer"], "the classes that were not held are republished too");
   assert.deepEqual(Object.keys(progressions()).sort(), ["fighter", "thief"], "and the chassis tables are whole");
-  assert.equal(tables.getTable(`${CLASS_DOC_PREFIX}thief`, "attack")[0].throw, 5);
+  assert.equal(throwOf("thief"), 5);
   assert.ok(shelf.calls.getDocuments.every((query) => Array.isArray(query?._id__in)));
 });
 
 await ok("a burst of class hooks is one index read", async () => {
-  await sleep(registry.CLASS_REREAD_MS * 2);
   shelf.calls.getIndex.length = 0;
   const docs = ["c1", "c2", "c3"].map((id) => shelf.get(id));
   for (const doc of docs) itemHook("updateItem", doc);
   itemHook("updateItem", docs[0]);
+  await until(() => shelf.calls.getIndex.length >= 1, "the burst's read begins");
   await sleep(registry.CLASS_REREAD_MS * 4);
   assert.equal(shelf.calls.getIndex.length, 1);
 });
@@ -122,7 +135,7 @@ await ok("a class on an actor, and an item that is no class, move nothing", asyn
 
 await ok("a delete's hook leaves its class out though the index still lists it", async () => {
   itemHook("deleteItem", shelf.get("c3"));
-  await sleep(registry.CLASS_REREAD_MS * 4);
+  await until(() => published().length === 2, "the delete's read is published");
   assert.deepEqual(published(), ["fighter", "thief"]);
   shelf.index.delete("c3");
 });
@@ -133,15 +146,15 @@ await ok("a shelf whose read fails leaves the published tables as they were, and
   console.warn = (...args) => warned.push(args);
   shelf.failIndex = true;
   itemHook("updateItem", shelf.get("c1"));
-  await sleep(registry.CLASS_REREAD_MS * 4);
+  await until(() => warned.length >= 1, "the failed read is reported");
   assert.deepEqual(published(), ["fighter", "thief"], "no short publication");
   assert.ok(warned.some((args) => String(args[0]).includes("kept as published")));
   itemHook("deleteItem", shelf.get("c2"));
-  await sleep(registry.CLASS_REREAD_MS * 4);
+  await until(() => warned.length >= 2, "the second failed read is reported");
   assert.deepEqual(published(), ["fighter", "thief"], "a failed read changes nothing");
   shelf.failIndex = false;
   itemHook("updateItem", shelf.get("c1"));
-  await sleep(registry.CLASS_REREAD_MS * 4);
+  await until(() => published().length === 1, "the good read is published");
   assert.deepEqual(published(), ["fighter"], "the next good read leaves out the class deleted during the failure");
   console.warn = saved;
 });
@@ -156,8 +169,11 @@ await ok("a steady stream of hooks is read at the cap, not when the stream ends"
     await sleep(Math.max(1, Math.floor(registry.CLASS_REREAD_MS / 2)));
     if (!seen && shelf.calls.getIndex.length) seen = Date.now() - began;
   }
-  assert.ok(seen > 0 && seen < registry.CLASS_REREAD_MAX_MS + 200, `a read ran during the stream (at ${seen} ms)`);
-  await sleep(registry.CLASS_REREAD_MS * 4);
+  assert.ok(seen > 0, `a read ran during the stream, which outlasts the cap (at ${seen} ms)`);
+  // The last read to land is the one that holds this edit, so nothing is in flight when the next case clears the tables.
+  shelf.get("c1").system.attack[0].throw = 4;
+  itemHook("updateItem", shelf.get("c1"));
+  await until(() => throwOf("fighter") === 4, "the stream's last read is published");
 });
 
 await ok("a first publication from a failed read is marked incomplete, and the next good publication clears it", async () => {
@@ -181,7 +197,7 @@ await ok("a first publication from a failed read is marked incomplete, and the n
   broken.failIndex = false;
   game.items = [];
   itemHook("updateItem", { id: "c1", type: CLASS_TYPE });
-  await sleep(registry.CLASS_REREAD_MS * 4);
+  await until(() => published().length === 3, "the good read is published");
   assert.equal(registry.publicationIncomplete(), false);
   assert.deepEqual(published(), ["fighter", "thief", "tinkerer"]);
 });

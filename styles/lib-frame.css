@@ -1757,6 +1757,16 @@ button.acks-extras-frame__pill:not(:disabled) {
   padding-block: calc(3px * var(--acks-extras-k));
 }
 
+/* The kind a timer's bar tone stands for: a glyph in plain ink, so it reads in greyscale. */
+.acks-extras-frame__kind {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: calc(14px * var(--acks-extras-k));
+  font-size: calc(11px * var(--acks-extras-k));
+  color: var(--acks-ink-soft);
+}
+
 .acks-extras-frame__timer.is-disabled {
   opacity: 0.6;
 }

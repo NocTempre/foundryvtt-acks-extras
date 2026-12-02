@@ -908,3 +908,41 @@ run under Playwright, which keeps the internals-driving that made them go stale.
 
 **Cost.** A surface neither a spec nor a kept suite reaches is walked by hand
 until its next change.
+
+## 2026-12-01 — `tools/live` is deleted without waiting a release on the new smoke
+
+The plan's default kept the old smoke walk one release after `smoke.spec.mjs`
+took over. The owner moved that forward: "Playwright: it's built and in use, but
+not finished. < prioritize this first". `tools/live` (the runner, driver, capture
+driver, `window-contract`, `perf-leads` and `importer-forced-places`) is deleted
+whole, with the two suites that existed for it. What the harness reuses stays:
+`test-e2e-ledger` keeps the fixture-ledger and seat-record cases the capture
+suite held, and `tools/walk-results.mjs` keeps the reducer, the tree id and the
+verdict the reporter and the preflight read.
+
+**Cost.** The first release's smoke is the spec alone; `perf-leads`' timing
+marks (`perfMark`) have no reader until a spec reads the page's `performance`
+timeline.
+
+## 2026-12-01 — Where a figure has more than one source, one order answers
+
+The owner: "Good global rule to remember: priority is hand-set, then import,
+then system, then foundry, then safe-null".
+
+**Ruled.** Every reader of a figure that more than one place can state takes
+the first of these that holds a value: hand-set (typed on that document, under Foundry's edit permission), import
+(from the Judge's own copy), system (stored or derived by `acks`), Foundry
+(core's calendar or a document default), then null: shown blank, acted on as
+"not known", never a stand-in figure.
+
+Example: a character's healing rate reads a typed rate first, then the
+imported rest die, then the system's derived figure, and is blank when none
+holds one. The healing rate, creature stats and load slices of T-1104 build on
+this order, and a feature's own ruling that orders sources differently is
+superseded where it disagrees.
+
+**Rejected.** An order chosen per feature: two readers of one figure then
+disagree, which the owner has ruled a defect.
+
+**Cost.** A system option a Judge turns on (such as a house figure) ranks under
+an import that states the same figure.

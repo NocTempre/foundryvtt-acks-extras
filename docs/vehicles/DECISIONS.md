@@ -9,7 +9,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-15 — [What a hull weighs is a fraction of what hit it](DECISIONS-through-v11.14.5.md#2026-08-15--what-a-hull-weighs-is-a-fraction-of-what-hit-it)
 - 2026-08-15 — [Crew loss and hull damage do not stack](DECISIONS-through-v11.14.5.md#2026-08-15--crew-loss-and-hull-damage-do-not-stack)
 - 2026-08-15 — [A vessel's day and a party's are kept apart](DECISIONS-through-v11.14.5.md#2026-08-15--a-vessels-day-and-a-partys-are-kept-apart)
-- 2026-08-15 — [Buckets are derived per vehicle, never assumed per family](DECISIONS-through-v11.14.5.md#2026-08-15--buckets-are-derived-per-vehicle-never-assumed-per-family) — superseded in part by "2026-09-30 — One hold, and a vessel's passengers are in it"
+- 2026-08-15 — [Buckets are derived per vehicle, never assumed per family](DECISIONS-through-v11.14.5.md#2026-08-15--buckets-are-derived-per-vehicle-never-assumed-per-family) — superseded in part by "2026-09-30 — One hold, and a vessel's passengers are in it" and by "2026-12-01 — The bucket calls and two getters leave the API (T-1102)"
 - 2026-08-28 — [The team has two halves: abstract rows, real attachments](DECISIONS-through-v11.14.5.md#2026-08-28--the-team-has-two-halves-abstract-rows-real-attachments) — superseded in part by "2026-11-14 — 32. Four one-time conversions go, one slice per feature" (docs/DECISIONS.md)
 - 2026-08-28 — [Stations: typed counts are the unnamed complement; named add](DECISIONS-through-v11.14.5.md#2026-08-28--stations-typed-counts-are-the-unnamed-complement-named-add)
 - 2026-08-28 — [Station cells are chips, not follower cards](DECISIONS-through-v11.14.5.md#2026-08-28--station-cells-are-chips-not-follower-cards) — superseded in part by "2026-09-30 — An unproficient hand is weighed, and the badge says why without a number"
@@ -21,7 +21,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-28 — [Seamanship surfaces: derived trade, prefilled dialogs, a flag for the clock](DECISIONS-through-v11.14.5.md#2026-08-28--seamanship-surfaces-derived-trade-prefilled-dialogs-a-flag-for-the-clock)
 - 2026-08-28 — [Draft equivalents import; mounts arrive flagged](DECISIONS-through-v11.14.5.md#2026-08-28--draft-equivalents-import-mounts-arrive-flagged)
 - 2026-08-28 — [A mount's capacity has one store](DECISIONS-through-v11.14.5.md#2026-08-28--a-mounts-capacity-has-one-store) — superseded in part by "2026-08-28 — The animal's fields are a tab on this sheet, not an injected panel"
-- 2026-09-30 — [One hold, and a vessel's passengers are in it](DECISIONS-through-v11.14.5.md#2026-09-30--one-hold-and-a-vessels-passengers-are-in-it)
+- 2026-09-30 — [One hold, and a vessel's passengers are in it](DECISIONS-through-v11.14.5.md#2026-09-30--one-hold-and-a-vessels-passengers-are-in-it) — superseded in part by "2026-12-01 — The bucket calls and two getters leave the API (T-1102)" (the keeping of `fillBuckets` and `poolsPassengersWithCargo` for the API)
 - 2026-09-30 — [An unproficient hand is weighed, and the badge says why without a number](DECISIONS-through-v11.14.5.md#2026-09-30--an-unproficient-hand-is-weighed-and-the-badge-says-why-without-a-number)
 - 2026-09-30 — [A vehicle deploys as a place by composition, and strikes by its own record](DECISIONS-through-v11.14.5.md#2026-09-30--a-vehicle-deploys-as-a-place-by-composition-and-strikes-by-its-own-record)
 - 2026-09-30 — [Freight leaves a vehicle as a move, not a copy](DECISIONS-through-v11.14.5.md#2026-09-30--freight-leaves-a-vehicle-as-a-move-not-a-copy)
@@ -61,3 +61,15 @@ stored switches stay on the record, unread for a land vehicle.
 
 *Strongest counter (weak):* a Judge who ticked the switch on a cart to slow it
 loses that; the effect layer still takes a speed change.
+
+## 2026-12-01 — The bucket calls and two getters leave the API (T-1102)
+
+The owner, on the uncalled-API row: "needs more investigation, might need finished not deleted". The investigation found no caller of `bucketsFor`, `fillBuckets`, `poolsPassengersWithCargo`, `crewCargoTrade`, or of the `VehicleData` getters `draftPull` and `canMove`, in any repo, branch or pack, and each answer already has a live reader.
+
+**Ruled.** The six are deleted and `acksExtras.vehicles` is `apiVersion` 5 (root `docs/DECISIONS.md`, 2026-11-29 item 5: the version moves with the surface). The live answers: `holdFrom` and `holdOf` for the hold, `stationsFor` for who sits where, `draftPullOf` (attached animals included) and `landSpeed`'s `noTeam` and `seaSpeeds`' `shortCrew` reasons for whether a vehicle can move, and lowering a Stations count while reading the hold bar for the crew-for-cargo trade. Example: a macro that asked `fillBuckets(sys, occupants, stone).pooled.free` reads `holdOf(vehicle)` instead, and the number it gets also nulls when a body aboard has no known weight.
+
+**Supersedes in part** the 2026-09-30 ruling "One hold, and a vessel's passengers are in it", which kept `fillBuckets` and `poolsPassengersWithCargo` "because it is published on the API", and the 2026-08-15 ruling "Buckets are derived per vehicle, never assumed per family" in so far as it named `bucketsFor`. New evidence: the owner's ruling above, no caller anywhere, and that the version bump now carries the removal. The getters had never been read, and `canMove` counted typed hands only, so it disagreed with named crew.
+
+**Rejected.** Finishing `crewCargoTrade` as a published what-if (the owner's "finished"): it prices hands against the whole complement and ignores the shortfall the hold's capacity already counts, so it would be a second answer disagreeing with the bar. Keeping `fillBuckets` for its one-call convenience: two calls (`holdOf`, `stationsFor`) answer more.
+
+**Cost.** An outside macro calling any of the six breaks at `apiVersion` 5. Staying: `berthStone`, `COMPLEMENT_MEANS`, `complementMeans`, `unnamedCrewGearStone` and `crewTradeCredit` stay; the hold and the stations read them.

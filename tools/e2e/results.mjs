@@ -20,7 +20,7 @@ import { runsLog } from "./reporter.mjs";
 
 const git = (...args) => { try { return execFileSync("git", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
 const version = () => JSON.parse(fs.readFileSync(path.join(ROOT, "module.json"), "utf8")).version;
-const specs = () => listWalks(["e2e", "live"].flatMap((dir) => fs.readdirSync(path.join(ROOT, "tools", dir), { recursive: true }).map((f) => `tools/${dir}/${f}`)));
+const specs = () => listWalks(fs.readdirSync(path.join(ROOT, "tools", "e2e"), { recursive: true }).map((f) => `tools/e2e/${f}`));
 /** The fields of one CSV record, quoted fields and doubled quotes read. */
 const fields = (text) => [...text.matchAll(/("(?:[^"]|"")*"|[^,]*)(,|$)/gu)].map((m) => m[1].replace(/^"|"$/gu, "").replaceAll("\"\"", "\"").trim());
 

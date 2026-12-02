@@ -1,6 +1,6 @@
 /**
- * The live-walk result file, and the checks the runner and the release
- * preflight both make against it. A module's runner (`tools/live/run.mjs`)
+ * The live-walk result file, and the checks the e2e reporter and the release
+ * preflight both make against it. The reporter (`tools/e2e/reporter.mjs`)
  * writes `aia-tmp/live/walk-results.json`; the preflight reads it. Both import
  * this file, so the schema, the reduction of a walk's output to a state, the
  * tree id a result is bound to and the verdict on a result live once.
@@ -111,30 +111,17 @@ export function isRuntimePath(rel) {
  */
 export const SMOKE_WALK = "smoke";
 
-const walkName = (name) => (name.startsWith("_") || name === "run" ? null : name);
+/** A walk's file as a repo path: a Playwright spec, `tools/e2e/<path>.spec.mjs`, whose name is the path between. */
+const WALK_PATH = /^tools\/e2e\/(.+)\.spec\.mjs$/u;
 
-/** A walk's file as a repo path: `tools/live/<name>.mjs`, or a Playwright spec, `tools/e2e/<path>.spec.mjs`, whose name is the path between. */
-const WALK_PATH = /^tools\/(?:live\/([^/]+)\.mjs|e2e\/(.+)\.spec\.mjs)$/u;
-
-/** The sorted walk names among a list of repo paths: a walk file or a spec; a walk is not `_`-prefixed and not `run`. */
+/** The sorted walk names among a list of repo paths: the specs. */
 export function listWalks(names) {
   const out = new Set();
   for (const p of names) {
     const m = WALK_PATH.exec(String(p).replaceAll("\\", "/"));
-    const name = m?.[2] ?? (m && walkName(m[1]));
-    if (name) out.add(name);
+    if (m) out.add(m[1]);
   }
   return [...out].sort();
-}
-
-/** The walk names a recipe's text mentions as `tools/live/<name>.mjs` or `tools/e2e/<path>.spec.mjs`, same exclusions as `listWalks`. */
-export function walksNamedBy(text) {
-  const out = new Set();
-  for (const m of String(text).matchAll(/tools\/(?:live\/([\w.-]+)\.mjs|e2e\/([\w/-]+)\.spec\.mjs)(?![\w-])/gu)) {
-    const name = m[2] ?? walkName(m[1]);
-    if (name) out.add(name);
-  }
-  return out;
 }
 
 // -- the reducer -------------------------------------------------------------
@@ -309,12 +296,11 @@ export function runtimeTree(root, { at } = {}) {
 }
 
 /**
- * The normalized blob id of `tools/live/<name>.mjs`, or else of the spec
- * `tools/e2e/<name>.spec.mjs`, in the working tree or in the commit `at`; null
- * when neither exists. Only the walk's own file: a helper it imports is not
- * part of it.
+ * The normalized blob id of the spec `tools/e2e/<name>.spec.mjs`, in the
+ * working tree or in the commit `at`; null when it does not exist. Only the
+ * spec's own file: a helper it imports is not part of it.
  */
-export const walkBlob = (root, name, opts) => fileBlob(root, `tools/live/${name}.mjs`, opts) ?? fileBlob(root, `tools/e2e/${name}.spec.mjs`, opts);
+export const walkBlob = (root, name, opts) => fileBlob(root, `tools/e2e/${name}.spec.mjs`, opts);
 
 /** The normalized blob id of the file `rel` (the working tree's, or the commit `at`'s); null when absent. */
 function fileBlob(root, rel, { at } = {}) {

@@ -204,7 +204,7 @@
           {{#if place.ground}}<button type="button" class="acks-extras-frame__ctl" data-action="placeRetrieveAll" data-tooltip-text="{{place.ground.pickUpTip}}" aria-label="{{place.ground.pickUpTip}}"><i class="fa-solid fa-hand-holding" inert></i></button>
           {{else}}<button type="button" class="acks-extras-frame__ctl" data-action="placeRetrieveAll" data-tooltip="{{localize 'ACKS-LOCATION.storage.retrieveAll'}}"><i class="fa-solid fa-up-long" inert></i></button>{{/if}}
           {{/if}}
-          {{#if place.canPin}}<button type="button" class="acks-extras-frame__ctl{{#if place.pinned}} is-on{{/if}}" data-action="placePin" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.pinPlace'}}"><i class="fa-solid fa-thumbtack" inert></i></button>{{/if}}
+          {{#if place.canPin}}<button type="button" class="acks-extras-frame__ctl{{#if place.pinned}} is-on{{/if}}" data-action="placePin" aria-pressed="{{#if place.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.equipment.pinPlace'}}" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.pinPlace'}}"><i class="fa-solid fa-thumbtack{{#unless place.pinned}}-slash{{/unless}}" inert></i></button>{{/if}}
           {{#if place.canOpen}}<button type="button" class="acks-extras-frame__ctl" data-action="placeOpen" data-tooltip="{{localize 'ACKS-CHARACTER.equipment.openPlace'}}"><i class="fa-solid fa-chevron-right" inert></i></button>{{/if}}
         </span></span>
         {{/if}}

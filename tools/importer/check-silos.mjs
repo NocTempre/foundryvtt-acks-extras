@@ -47,11 +47,12 @@
  * file only shrinks. `--write-baseline` rewrites it.
  *
  * A script's facts come from the acorn Node bundles, which needs
- * `--expose-internals`, as `tools/free-variables.mjs` does; the flag is refused
- * inside NODE_OPTIONS, so `tools/validate-extra.mjs` re-execs:
+ * `--expose-internals`; the flag is refused inside NODE_OPTIONS, so a run
+ * without it starts itself again with the flag (`tools/expose-internals.mjs`):
  *
- *   node --expose-internals tools/importer/check-silos.mjs [--write-baseline]
+ *   node tools/importer/check-silos.mjs [--write-baseline]
  */
+import "../expose-internals.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";

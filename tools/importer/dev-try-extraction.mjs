@@ -11,13 +11,15 @@
  * prose and MUST NOT be pasted into a repo, a commit message or an extraction. The
  * extraction stores pointers; the prose stays in the reader's own book.
  *
- * Usage: node tools/dev-try-extraction.mjs <docId> [tableKey]
+ * Usage: node tools/importer/dev-try-extraction.mjs <docId> [tableKey]
+ * (page located by `dev-locate.mjs`, as the import locates it)
  */
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
-import { findPage, extractTable } from "../../scripts/importer/table-extract.mjs";
+import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { extractPlain, extractionLocates, extractionPages } from "../../scripts/importer/tables-binding.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
+import { findExtractionPage } from "./dev-locate.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 const [docId, only] = process.argv.slice(2);
@@ -39,9 +41,9 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
   if (extraction.valueBlocks) {
     // One page per block, each read with its own values, as the import reads it.
     const blocks = {};
-    for (const { id } of extractionLocates(extraction)) {
+    for (const { id, args } of extractionLocates(extraction)) {
       const block = extraction.valueBlocks.find((b) => b.id === id);
-      const at = await findPage({ ...extraction, printedPage: block.printedPage, locate: block.locate }, pdf.numPages, (p) => pageItems(pdf, p));
+      const at = await findExtractionPage(pdf, args);
       if (!at) { process.stdout.write(`MISS  ${key}.${id}\n`); continue; }
       blocks[id] = extractTable(at.items, { ...extraction, valueBlocks: null, emit: null, values: block.values, column: block.column ?? extraction.column, yMin: block.yMin ?? extraction.yMin, yMax: block.yMax ?? extraction.yMax });
     }
@@ -49,7 +51,7 @@ for (const [key, extraction] of Object.entries(doc.tables ?? {})) {
     for (const [k, v] of Object.entries(blocks)) process.stdout.write(`      ${k}: ${JSON.stringify(v).slice(0, 500)}\n`);
     continue;
   }
-  const found = await findPage(extraction, pdf.numPages, (p) => pageItems(pdf, p));
+  const found = await findExtractionPage(pdf, extraction);
   if (!found) {
     process.stdout.write(`MISS  ${key}: no page contains "${extraction.locate}"\n`);
     continue;

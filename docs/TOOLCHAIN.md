@@ -408,18 +408,19 @@ well inside that. Name by feature slug, matching the lang/CSS naming already in
 use (`henchmen-recruit-dialog.png`), so a reader can tell what a shot is without
 opening it.
 
-**How to capture.** `tools/live/_capture.mjs` drives a throwaway
-headless Chromium over the DevTools protocol, joins the running world, composes
-the frame and clips to one element's box. Clipping is what enforces the
+**How to capture.** `shot(locator, file)` in `tools/e2e/shot.mjs` takes the
+element's box from a seat a Playwright script opened (`openSeat`,
+`tools/e2e/seat.mjs`): it closes every other window, clears the toasts, hides
+the notification tray and clips to that one box. Clipping is what enforces the
 keep-the-machine-out-of-frame rule structurally instead of by remembering to
-crop. The *values* it needs — browser binary, origin, user — are machine-specific
-and live in `TEST_ENVIRONMENT.md` with the other browser-driving recipes; they
-are arguments, never baked into the tool.
+crop. The *values* the seat needs — origin, user — are machine-specific
+and live in `TEST_ENVIRONMENT.md`; the script reads them from the environment
+(`tools/e2e/env.mjs`), never from the tool.
 
 Note that screenshotting through an agent's own browser pane does **not** work:
 the pane composites frames only while displayed, so a headless or backgrounded
 session times out with no picture regardless of what the page contains. That is
-the reason this driver exists.
+the reason shots come from a headless seat.
 
 **Report** which shots you took and which you were asked for and could not
 get on screen. A gap is named, never passed over.
@@ -489,7 +490,7 @@ get on screen. A gap is named, never passed over.
   Item's count as a plain whole number at `system.quantity`; `quantityOf` in
   `scripts/lib/storage-logic.mjs` is the one reader of the old `{ value, max }`
   object. A **source-text match** over `scripts/` and `tools/` (unit suites and
-  `tools/live` included) fails an object literal of that shape as a `quantity`
+  `tools/e2e` included) fails an object literal of that shape as a `quantity`
   value, a `.value`/`.max` read off a `quantity`, and a `quantity.value` /
   `quantity.max` path string. Each takes `// quantity-shape-ok: <reason>` on or
   just above the line; an escape with no reason does not count. A count reached
@@ -671,7 +672,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
   - `tools/session-board/` — the session board (`board.py`, Python standard
     library only): one page of what each session is working on, what landed
     today and what is on deck. It is derived and never written by a session:
-    from git, the landing lease, the edit ledger, the walk runner's results,
+    from git, the landing lease, the edit ledger, the e2e reporter's results,
     the intake ledger (ids, statuses and counts only; no title or note
     reaches the page) and each session's own task list, which a PostToolUse
     hook on the plan tools records with `board.py feed`. A SessionStart hook

@@ -380,7 +380,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
   // the create returns it, and the writes below land on it; a biography a Judge
   // wrote in is kept under a decision (`keepsJudgeProse`). A held creature of
   // an entry that is now a character is held the same way, and the create
-  // makes it again as a character under its id (`recreateUnderId`). An import
+  // changes it to a character where it stands (`retypeInPlace`). An import
   // outside a rewrite never replaces one: removing a creature a Judge may have
   // edited is the repair's, which asks first, so it is passed over here.
   const { pack } = await packOptsFor("Actor", lineOfData(shell));

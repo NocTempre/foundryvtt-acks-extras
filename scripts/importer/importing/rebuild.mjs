@@ -31,7 +31,7 @@ import { WEAPON_TABLE } from "../weapon-tables.mjs";
 import { ARMOR_TABLE } from "../armor-tables.mjs";
 import * as services from "../../lib/services.mjs";
 import { ADVENTURE_TYPE, bookAdventureCookbookId, adventureDropRows } from "../adventure-binding.mjs";
-import { escape as esc } from "../../lib/util.mjs";
+import { escape as esc, unset } from "../../lib/util.mjs";
 import { isWorldCopy } from "../../lib/library.mjs";
 import {
   FOLDER_NAME, lineOf, bookOfCookbookId, data, ctx, cookbookEntry, bookOf, bookLabel, api, claimedId, readableHere,
@@ -208,13 +208,13 @@ function repairKeepsLines(runs, { monsters = false } = {}) {
 
 /**
  * The tally a merged repair's pass writes under (`mergedTally`), with
- * `recreate` set: a build of another document type is made again under the
- * held document's id (`recreateUnderId`), and `keepCopy`, which keeps a document
+ * `recreate` set: a build of another document type changes the held document's
+ * type where it stands (`retypeInPlace`), and `keepCopy`, which keeps a document
  * under a new id before it is written over (`keepUnderNewId`).
  */
 function repairPassTally(decision, copies = null) {
   const tally = mergedTally(decision);
-  tally.recreate = (doc, built) => recreateUnderId(tally, doc, built);
+  tally.recreate = (doc, built) => retypeInPlace(tally, doc, built);
   tally.keepCopy = (doc) => keepUnderNewId(doc);
   if (copies) tally.snapshot = (doc) => copies.snapshot(doc);
   return tally;
@@ -289,34 +289,44 @@ export function sidebarCopies() {
 }
 
 /**
- * Make `doc` again under its own id from `built`, a build of another document
- * type, where it stands (its pack, or the sidebar), keeping its folder, owners
- * and sort. The id forces delete-first; a create the server refuses puts the
- * document back as it stood. Counted in `tally.recreated`.
+ * Change `doc` to the type of `built`, a build of another document type, where
+ * it stands (its pack, the sidebar, or the actor that holds it), in one update.
+ * Core allows a type change only with the `system` field replaced whole
+ * (`ForcedReplacement`), so no field of the old type survives and none of the
+ * new type's is merged into. Id, folder, sort, owners and effects are not
+ * written; the name, picture and this module's flags are the build's, and the
+ * play stamp, which records the old type's data, is dropped. An actor's items
+ * are the build's too (`built.items`, none for a shell the importer fills
+ * after). A refused update leaves the document as it stood. Counted in
+ * `tally.recreated`.
  * @returns {Promise<{recreated: foundry.abstract.Document, update: object, keptProse: string[], retract: string[],
  *   replace: object}|{refused: "error"}>} a plan-shaped result `countRepair` reads
  */
-export async function recreateUnderId(tally, doc, built) {
-  const cls = foundry.utils.getDocumentClass(doc.documentName);
-  const snapshot = doc.toObject();
-  const opts = doc.pack ? { pack: doc.pack } : {};
-  const data = { ...built, _id: doc.id, folder: snapshot.folder ?? built.folder ?? null, sort: snapshot.sort ?? 0, ...(snapshot.ownership ? { ownership: snapshot.ownership } : {}) };
+export async function retypeInPlace(tally, doc, built) {
+  const { ForcedReplacement } = foundry.data.operators;
+  const whole = (value) => ForcedReplacement.create(structuredClone(value));
+  const update = { type: built.type, system: whole(built.system ?? {}) };
+  if (built.name) update.name = built.name;
+  if (built.img) update.img = built.img;
+  const mine = built.flags?.[MODULE_ID] ?? {};
+  for (const [key, value] of Object.entries(mine)) update[`flags.${MODULE_ID}.${key}`] = whole(value);
+  if (doc.flags?.[MODULE_ID]?.playStamp !== undefined && !("playStamp" in mine)) update[`flags.${MODULE_ID}.playStamp`] = unset();
+  let made;
   try {
-    await cls.deleteDocuments([doc.id], opts);
-  } catch (err) {
-    console.error(`${MODULE_ID} | repair of ${doc.name}: the document could not be removed to change its type`, err);
-    return { refused: "error" };
-  }
-  let made = null;
-  try {
-    [made] = await cls.createDocuments([data], { ...opts, keepId: true });
+    made = (await doc.update(update)) ?? doc;
   } catch (err) {
     console.error(`${MODULE_ID} | repair of ${doc.name}: the new type was refused`, err);
-  }
-  forgetImportedIndex(); // the index holds the document just removed
-  if (!made) {
-    await cls.createDocuments([snapshot], { ...opts, keepId: true }).catch((err) => console.error(`${MODULE_ID} | repair of ${doc.name}: put back failed`, err));
     return { refused: "error" };
+  }
+  forgetImportedIndex(); // the index files the document under its old type
+  if (doc.documentName === "Actor") {
+    try {
+      const held = made.items.map((item) => item.id);
+      if (held.length) await made.deleteEmbeddedDocuments("Item", held);
+      if (built.items?.length) await made.createEmbeddedDocuments("Item", structuredClone(built.items), { keepId: true });
+    } catch (err) {
+      console.error(`${MODULE_ID} | repair of ${doc.name}: its items could not be replaced after the type changed`, err);
+    }
   }
   tally.recreated = (tally.recreated ?? 0) + 1;
   return { recreated: made, update: {}, keptProse: [], retract: [], replace: {} };
@@ -356,7 +366,7 @@ export async function keepUnderNewId(doc) {
  * character under a new id (`keepUnderNewId`), then removes it and imports the
  * book's again under the id it stood under; `rewrite` writes the book over it
  * in place under the decision, and a creature held under an entry that is now
- * a character is made again as one under its id (`recreateUnderId`, reached
+ * a character is changed to one where it stands (`retypeInPlace`, reached
  * through `createDoc`'s write over the held document); `leave` does nothing. A copy dragged out of the
  * library, a player's character and a template's part are never listed. A
  * character whose book's entry is not read first (`readForImport`), or whose
@@ -427,7 +437,7 @@ function ignoredMode(mode, fn) {
 
 /**
  * Report a merged repair (`mergedRepair`'s result) once: what was written, the
- * edits taken and kept, what was made again as another type and what was left.
+ * edits taken and kept, what was changed to another type and what was left.
  * The edits still standing are listed on the console.
  */
 function reportMerged(result) {

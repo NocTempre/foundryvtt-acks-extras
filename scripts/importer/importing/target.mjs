@@ -253,12 +253,12 @@ export const isDeferral = (err) => err instanceof DeferredActor;
  * Write `data`, the build an importer was about to create, over the document
  * that already holds its id, and count it. A document met twice is written
  * once; one whose write is refused stays as it was. A build of another
- * document type (a held creature whose entry is now a character) is made
- * again under the held id where the tally can (`tally.recreate`), after the
- * gate a changed actor passes (`gateChangedActor`), and the new document is
- * returned in the held one's place. No field of it is written over the held
- * one's, so no edit of the held one is listed: the Judge's answer for the
- * actor (`decision.pregens`) is what settles it.
+ * document type (a held creature whose entry is now a character) changes the
+ * held document's type where the tally can (`tally.recreate`), after the
+ * gate a changed actor passes (`gateChangedActor`), and the document is
+ * returned. Its `system` is replaced whole, so no edit of the held one is
+ * listed: the Judge's answer for the actor (`decision.pregens`) is what
+ * settles it.
  */
 async function rewriteHeld(held, data) {
   const tally = rewriteScope.tally;

@@ -20,34 +20,11 @@ Goal: a spec stands in for a hand walk of a surface, runs from one command with 
 4. Setup is one of three: schema `system` fields through the ledger, which reads back what was stored and blocks with the path of a field the model dropped; presses in the UI; a kept marker fixture the spec itself built earlier. Module flags are never written. State held in a flag (a stocked hex, a strip, a lock) is made by its own dialog.
 5. Every test is annotated `replaces`: a `T-` row, or a parked walk by name.
 6. No printed value, name or sentence. A figure is read from the world and compared with what the surface shows. Absent import: `blocked("needs import: <kind>")`, never a seeded figure.
-7. Proof of birth, not committed: one run with `E2E_FAULT=<commit>`, where the seat's page routes the module's files to `git show <commit>:<path>`, shows the spec red on the code before the fix. A fault run is never recorded as a result. Templates travel by socket and cannot be routed: such a fix is proven by a hand-planted fault on an unshared node.
+7. Proof of birth, not committed: one run with `E2E_FAULT`, never recorded, shows the spec red on the code before the fix. `E2E_FAULT_PATHS` narrows it to the fix's own files, or serves a planted local file to the seat alone (`routeFault`, `seat.mjs`). Templates travel by socket and are not routed.
 
 **Traces** hold page text, so they are LOCAL-ONLY: `aia-tmp/e2e/`, never quoted, never attached. The console prints titles, states and a log path only.
 
 **Safety of `world-wide`.** A spec whose press reaches documents it did not make (the strip macro) lives in that project, runs by name only, and blocks unless nobody else is seated. After it, the node's fixtures rebuild themselves from their specs.
-
-## 2. What it replaces
-
-| Today | Becomes | When |
-|---|---|---|
-| `window-contract.mjs` (807) | `smoke.spec.mjs`: load, every module window and settings menu opens and closes, every sheet type opens, the player seat loads and opens its own sheet, welcome window once | S2 |
-| `importer-forced-places.mjs` (434) | dropped with S6: it needs staged books and calls internals | S6 |
-| `_capture.mjs` remainder, `_driver`, `_env`, `_walk`, `run`, `README` | deleted | S6, after one release cut on the new smoke |
-
-**The record.** `reporter.mjs` calls `recordAttempt` with the spec's path under `tools/e2e` minus its suffix, the tree id at start and end, and the spec's blob. `listWalks`, `walksNamedBy`, `walkBlob` and `SMOKE_WALK` in `tools/walk-results.mjs` learn the spec path; `window-contract` becomes `smoke` at S3. The release preflight keeps `treeBound`.
-
-| Run ended | State |
-|---|---|
-| every test passed, at least one | passed |
-| an assertion or an invariant failed | failed |
-| timed out, interrupted, seat lost | errored |
-| `blocked(reason)` or global setup refused | blocked |
-| nothing ran | stopped |
-| `test.fail` naming a ROADMAP row | counted as a gap |
-| grep, line, shard, last-failed, `E2E_FAULT` | not recorded |
-
-
-**The release gate does not grow:** the smoke alone, on the release's own runtime tree.
 
 ## 3. Parked walks (80, and 2 kits that drop)
 
@@ -88,7 +65,6 @@ None is restored: 615 commits after the cut 30 of 70 are red, none of them trace
 
 | Ceiling (`upkeep-budget.json`) | Now: count / ceiling, slack | Proposed | By |
 |---|---|---|---|
-| checks | 98,387 / 98,587, 200 | about 95,500 (tools/live remainder −2,550, `test-foundry-capture` −470, `test-live-run-lease` −253) | S6 |
 | checks | | about 89,700 once the 24 suites below are gone | S7, per spec |
 | importerChecks | 33,734 / 33,934, 200 | about 33,200 if an import-window spec replaces `test-import-manager` 250, `test-book-lifecycle` 100, `test-book-handle` 383 (unread: confirm first) | S7 |
 | docs | 18,311 / 18,320, 300 | unchanged: the wording in section 6 replaces lines | |
@@ -108,17 +84,12 @@ Bespoke suites a spec replaces, each deleted in the change that lands its spec, 
 
 **Safeguards that stay:** "A check is used and thrown away" binds bespoke suites; the ceilings; `asked` for a new bespoke file; a birth proof and `replaces` for a spec; `worth` for its life.
 
-## 6. Text S6 makes false
-
-- `docs/TOOLCHAIN.md` §4b (`shot.mjs` for `_capture.mjs`); `tools/live/README.md`; `.github/workflows/toolchain-tests.yml`; `test-foundry-capture`; the comments naming `tools/live/perf-leads.mjs` in `scripts/classes/registry.mjs`, `scripts/equipment/weapon-rows.mjs`, `scripts/lib/util.mjs`.
-
 ## 7. Slices
 
 Each lands alone; none is started while its files hold a peer's uncommitted hunks.
 
 | # | Slice | Agent, and why | Proven by |
 |---|---|---|---|
-| S6 | After one release on `smoke`: delete `tools/live`, its suites and cases; ceilings | implementer, mechanical | gates; `git grep tools/live` empty but for logs |
 | S7 | Conversions and suite swaps, one spec at a time, with the surface's next change | implementer | `worth` later |
 
 
@@ -131,4 +102,4 @@ Each lands alone; none is started while its files hold a peer's uncommitted hunk
 
 ## 9. Owner questions
 
-None blocks. Defaults taken, to be reversed by a word: no parked suite restored; `world-wide` by name only; the old smoke kept one release; the whole set only on ask.
+None blocks. Defaults taken, to be reversed by a word: no parked suite restored; `world-wide` by name only; the whole set only on ask.

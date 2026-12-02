@@ -234,7 +234,7 @@ sheet and the character sheet keep reading.
 - **Casting stays the system's**: the counter, the chat card and the Save
   button are the system's own.
 - **Leave no trace.** The **Uninstall — Strip Spell Data** macro removes the
-  fields from every spell in the world and keeps the strings.
+  fields from every spell and the effects casts left, and keeps the strings.
 
 Guide: [Magic](https://noctempre.github.io/foundryvtt-acks-extras/guides/magic/).
 

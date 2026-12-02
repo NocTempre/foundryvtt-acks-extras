@@ -47,8 +47,7 @@ plus a `pilot` STATION — not a third vehicle family; the stations surface
 above seats a pilot with no new mechanism. Until then, one rule keeps the
 door open: **no new two-way `kind === "sea"` branches** — a branch that
 buckets "sea, else land" must be written so a third kind fails loudly rather
-than silently landing in the wrong arm (`bucketsFor` is the one grandfathered
-case). The unit-scale
+than silently landing in the wrong arm. The unit-scale
 Air Combat layer stays out of scope with the rest of D@W (root
 `docs/DECISIONS.md` §15). Sleds need no design space at all: a sled is a
 homebrew land vehicle whose snow gates arrive with the terrain tables.

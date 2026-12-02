@@ -320,8 +320,8 @@ export function unstampedTwins(have = [], built = []) {
  *   (`mergeRowsByOrigin`'s `kept`, each with its `path`) and `keptLeaves` the
  *   `values` leaves a Judge changed (`{path, leaf, current, page}`), each left
  *   as it stands unless `policy.takeRows` (a `rowTakeKey`) / `policy.takeLeaves` names it.
- *   `refused` when the build is another document type, which no update can
- *   change.
+ *   `refused` when the build is another document type: a field-by-field
+ *   update cannot change a type, so the caller's retype writes it (`tally.recreate`).
  */
 export function refreshPlan(source, built, policy = {}) {
   const { keep = [], prose = [], proseFlags = [], retract = [], flags = [], top = [], minted = [], mergeByOrigin = [], readStamped = [] } = policy;
@@ -663,8 +663,8 @@ export const repairTally = ({ force = false } = {}) => ({ replaced: 0, keptProse
 /**
  * The tally of the merged repair: no force, and a `decision` every writer
  * asks of a Judge's edit (`decides`; "keep" writes none over), the edits it
- * kept listed in `edits`, and `recreated` counting documents made again
- * under their id as another type.
+ * kept listed in `edits`, and `recreated` counting documents changed to
+ * another type where they stand.
  */
 export const mergedTally = (decision = "keep") => ({ ...repairTally(), decision, edits: [], recreated: 0 });
 
@@ -851,7 +851,7 @@ export async function stampPlay(doc) {
  * that carries a `decision` writes through `decidedPolicy` and lists the
  * edits it keeps in `tally.edits`; one without writes under `policyFor`. A
  * build of another document type is handed to `tally.recreate` where the
- * tally carries one (the document made again under its id), and is a refusal
+ * tally carries one (the document's type changed where it stands), and is a refusal
  * otherwise.
  *
  * @param {object} doc the held document

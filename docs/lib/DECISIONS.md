@@ -4209,3 +4209,30 @@ The owner: "fix finesse". Four readers of a character's bare melee or missile bo
 **Moved.** `attackTypeOfRow` (the kind a weapon's melee or missile row sends) lives with the reader in the seam, so the card reads the kind the roll sends; `equipment/attack-mods.mjs` re-exports it.
 
 **Cost.** A weapon's figure is a read of the seam, which rebuilds the loadout per question, once per weapon mode on the Rolls tab and once per weapon row on the card.
+
+## 2026-12-01 — The item field builders leave the lib API (T-1102)
+
+The owner, on the uncalled-API row: "needs more investigation, might need finished not deleted". The investigation found no caller of `itemModel.physicalFields` or `itemModel.equippableFields` since the eight-module merge, and no module Item sub-type that is physical, so no sub-type to build one for.
+
+**Ruled.** Both are deleted from `lib/item-model.mjs` and `docs/lib/API.md`, and lib's `apiVersion` is 112. Example: a macro that built a sub-type schema from `physicalFields()` reads the system's own template instead.
+
+**Rejected.** Finishing them by adding the `quantity` field the system's template now declares: it is a hand copy of a schema the module cannot import, so it would drift again, and nothing would call it.
+
+**Cost.** An outside module calling either breaks at `apiVersion` 112.
+
+## 2026-12-01 — No state is told by hue alone (T-0652)
+
+The owner, on the colour-blind request: "tie into 3, should be easier to build now". An audit of every rule spending the state tokens found five surfaces on the character sheet where two states of one element differed by colour alone, which the appearance guide's "No distinction in this module is carried by hue alone" already claimed was never so.
+
+**Ruled.** The archived 2026-08-05 rule that category is not encoded by hue extends from category to state (severity, polarity, on and off): each such signal also carries a glyph, a mark or a word, in every look and scheme. The cues, all Font Awesome classes the module references, never art it makes:
+
+- A timer's bar tone (condition, effect, light or other timer, spell) gets a kind glyph at its row's start and on its folded-card chip, with the kind word as its accessible name and tooltip (`tabs/effects.mjs` `TONE_KINDS`).
+- The lantern shutter and the place pin swap their glyph by state, as the pin star does, and carry `aria-pressed` and an accessible name.
+- The movement cell wears one chevron in its corner when slowed and two when badly slowed (`moveCell` exposes `level`).
+- The party cell wears a warning mark and the count while a henchman suffers a calamity.
+
+Example: a lantern light and a spell's timer, both bars drawn in a hue a red-green reader cannot tell from a condition's, now read as an hourglass, a wand and a triangle before their names.
+
+**Closed as reinforcing.** The shared roll card's rows: every row that carries a success or failure emphasis also carries the verdict word (a grep of every `emphasis` site, 72, found none without one), so the Result column states what the colour says. Text that is itself the message in a state ink stays as it was.
+
+**Not done.** Canvas layers told by hue (terrain, territory, road surface) are `docs/battlemap/ROADMAP.md`'s; a palette cannot carry more than twenty categories. A switch that moves the state hues themselves is not built by this ruling.

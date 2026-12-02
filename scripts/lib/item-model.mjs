@@ -2,8 +2,7 @@
 /**
  * The shared item baseline: the one place that answers "is this a thing?",
  * "can it be worn?" and "what does it weigh?" by reading the system's schema
- * rather than a per-module type list, plus the field builders a module's own
- * item sub-type should use to match the system exactly.
+ * rather than a per-module type list.
  */
 
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE } from "./constants.mjs";
@@ -12,33 +11,6 @@ import { containedInOf, quantityOf, isStackable, stackSignature } from "./storag
 import { setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
-
-const F = () => foundry.data.fields;
-
-/* -------------------------------------------- */
-/*  Field builders — for a module's own sub-type */
-/* -------------------------------------------- */
-
-/**
- * Cost and weight, matching the system's ItemPhysicalTemplate exactly.
- * `weight6` is SIXTHS OF A STONE — the family's only weight unit.
- * @returns {object} schema fields
- */
-export function physicalFields() {
-  const { NumberField } = F();
-  return {
-    cost: new NumberField({ initial: 0, min: 0 }),
-    weight6: new NumberField({ initial: 0 }),
-  };
-}
-
-/** Physical, plus the worn/wielded flag the system puts on weapon and armor. */
-export function equippableFields() {
-  return {
-    ...physicalFields(),
-    equipped: new (F().BooleanField)({ initial: false }),
-  };
-}
 
 /* -------------------------------------------- */
 /*  Accessors — one answer per question          */
