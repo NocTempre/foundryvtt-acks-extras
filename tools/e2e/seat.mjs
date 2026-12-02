@@ -10,7 +10,7 @@ import { blocked, commonGitDir, machine, ROOT } from "./env.mjs";
 
 /** How long a world may take to load. A node reads the module through a share, so a busy machine slows it. */
 const LOAD_MS = 180_000;
-/** A page is settled once no window has opened or closed for this long: a first-run window opens after the world is ready. */
+/** A page is settled once no window has opened or closed for this long: a window a module opens after the world is ready is let to appear. */
 const SETTLE_MS = 2500;
 
 /** The removers of the seats this process still holds, run on exit so a script that never closes its seat leaves no marker. */
@@ -134,6 +134,9 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
   };
   try {
     if (fault) await routeFault(context, fault);
+    // The importer's first-run window opens at `ready` on a profile that has dismissed nothing, and how long after
+    // depends on the node's speed, so settling cannot catch it; the seat's own client setting keeps it from opening.
+    await context.addInitScript(() => localStorage.setItem("acks-extras.gettingStartedDismissed", "true"));
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

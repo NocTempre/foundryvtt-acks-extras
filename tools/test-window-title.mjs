@@ -4,7 +4,8 @@
  * Stand-in elements, a stand-in tooltip manager and a hand-cranked clock: what
  * this pins is the order of the guards — which hovers reach the manager, with
  * what, and which never do. That a real header clips, that a real pointer
- * arrives and that the real manager draws are the live recipe's to prove.
+ * arrives and that the real manager draws are the smoke's to prove
+ * (tools/e2e/smoke.spec.mjs).
  */
 import assert from "node:assert/strict";
 import { clippedTitle, watchWindowTitle } from "../scripts/lib/window-title.mjs";

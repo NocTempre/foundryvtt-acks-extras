@@ -22,17 +22,15 @@ Unbuilt, found by the sweep:
 
 ## SRD mode
 
-Ordered 2026-11-30 (the owner: "need an SRD mode for the roadmap"), for a world
+Long term, after the module covers ACKS II's rules as written in full (the
+owner, 2026-12-02). Ordered 2026-11-30 (the owner: "need an SRD
+mode for the roadmap"), for a world
 run in another setting than the default one. Not designed. One switch under
 which nothing of the default setting is offered, granted or minted. The case it
-came from (T-1063) is the languages, and it has three ways in that deleting a
-row does not close:
-
-- a rules-tables import, and *Import everything*, mint every language the book
-  lists again;
-- `resolveLanguage` (`scripts/classes/languages.mjs`) falls back to the system's own
-  language pack for a name the world does not hold;
-- an imported class grants the setting's common tongue by name.
+came from (T-1063) is the languages, which deleting a row does not close: a
+tables import mints them again, `resolveLanguage` (`scripts/classes/languages.mjs`)
+falls back to the system's language pack, and an imported class grants the
+common tongue by name.
 
 No narrower fix for the languages alone is built: the owner ruled against it.
 

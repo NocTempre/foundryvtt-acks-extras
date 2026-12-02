@@ -29,7 +29,7 @@ const hasKey = (lang, key) => typeof (lang[key] ?? key.split(".").reduce((at, pa
 export function specProblems(file, text, e2e, lang) {
   const code = text.replace(/\/\*[\s\S]*?\*\//gu, "").replace(/(^|\s)\/\/.*$/gmu, "$1");
   const problems = [];
-  for (const [, from] of [...code.matchAll(/\bfrom\s*["']([^"']+)["']/gu), ...code.matchAll(/\bimport\s*["']([^"']+)["']/gu)]) {
+  for (const [, from] of [...code.matchAll(/\bfrom\s*["']([^"']+)["']/gu), ...code.matchAll(/^\s*import\s*["']([^"']+)["']/gmu)]) {
     if (path.resolve(path.dirname(file), from) !== path.join(e2e, "fixtures.mjs")) problems.push(`imports ${from}; a spec imports fixtures.mjs alone`);
   }
   for (const [re, name] of BANNED) if (re.test(code)) problems.push(`holds ${name}, which a spec never does`);

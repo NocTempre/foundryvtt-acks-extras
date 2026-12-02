@@ -1,4 +1,4 @@
-# lib API (apiVersion 112)
+# lib API (apiVersion 113)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 112,
+  apiVersion: 113,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -94,6 +94,7 @@ acksExtras.lib = {
   // 110: `groups.splitStack`; a stack's `inspected {until, bonus}` read by `unitMoraleOf`; the `unit-inspect` service contract (below, "Contract `unit-inspect` v1"); `groupLogic.splitPlan`, `inspectionBonus`
   // 111: the party-roster contract's v8 `down` on each member (below, "Contract `party-roster` v8"); light.writeActorLights
   // 112: itemModel.physicalFields and itemModel.equippableFields are removed
+  // 113: worldTime reads the calendar's day, week and month (below, "`worldTime`")
 }
 ```
 
@@ -1233,6 +1234,12 @@ acksExtras.lib.worldTime = {
   secondsToNextDawn(reading, {secondsPerHour?}),  // → whole seconds, a whole day at the dawn itself | null (Foundry-free)
   untilNextDawn(),              // → secondsToNextDawn(clockReading()) | null
   dawnWithin(reading, dt),      // → whether a step of dt seconds, read after it, crossed a dawn (Foundry-free)
+  // the calendar's units, 113 (each reads game.time.calendar; the pure ...Of halves are in world-time.mjs and take the calendar last)
+  DAYS_PER_WEEK, currentCalendar(), secondsPerDay(), daysPerWeek(), secondsPerWeek(), monthsPerYear(), averageMonthDays(),
+  monthsToDays(n),              // → ceil(n × averageMonthDays()), Foundry's own effect formula | null
+  spanSeconds(value, unit), spanDays({count, unit}),  // → seconds | whole days rounded up; null for rounds, turns, an unknown unit
+  perMonth(amount, unit), ofMonth(monthly, period),   // a figure stated per month ↔ its day, week or year share, unrounded
+  monthKey(t), monthStart(t), nextMonthStart(t), monthsBetween(t0, t1), weekOfMonth(t, start), daysUntil(t1, t0?),
 }
 ```
 
@@ -1242,6 +1249,13 @@ quarter and three quarters of the calendar's day. `isDarkAt` reads light from
 `dawn` up to `dusk`, over midnight when dusk comes first, and no dark at all
 when the two are equal. `secondsPerHour` is the calendar's minutes per hour
 times its seconds per minute, 3600 when it states neither.
+
+A month is read by the question the rule asks. A cadence ("each month") is a
+calendar month (`monthStart`, `nextMonthStart`, `monthsBetween`), stored as a
+boundary's world time. A duration in months is a count of days (`monthsToDays`,
+`spanSeconds`), stored as the rule's own `{value, unit}`. A rate per month goes
+through `perMonth` and `ofMonth`. A week is the calendar's weekday list. A
+calendar with no month list has no month: the month readers answer null.
 
 ## `drawQuietly` — a table draw for the caller's own card (apiVersion 27)
 

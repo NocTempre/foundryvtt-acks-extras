@@ -454,8 +454,6 @@ nothing. A document whose book this world holds no text of, with its PDF not
 on this seat, is left as it is, and so is one whose book the cookbook does not
 carry; the repair counts both. Connect the book and repair again.
 
-<!-- plate: importer-repair-in-place.png — the Rebuild tab's confirm, titled Repair in place -->
-
 - **A class** is written whole, except a description you wrote, training you
   edited on its sheet, and a level's experience or title you typed where
   neither the book nor the class's build could supply one.
@@ -489,8 +487,6 @@ import wrote, so the difference may be the book's own change rather than yours.
   window does the same.
 
 An edit you keep stays listed, and the next repair asks about it again.
-
-<!-- plate: importer-repair-choice.png — the window with one edited document -->
 
 **Pregenerated characters** are never written over without asking. Each one
 the repair meets is listed in the same window, under **Pregenerated
@@ -748,8 +744,6 @@ took over are kept too.
 
 **Write Adventure** writes the Adventure alone, as the last step of *Import
 Everything* does.
-
-<!-- plate: importer-adventure-repair.png — an adventure book's confirm, titled Repair in place -->
 
 To build a map again, delete the scene, then take it out (*Taking a map out*,
 above).

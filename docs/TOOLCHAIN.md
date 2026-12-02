@@ -293,14 +293,8 @@ classified. On a clear run it prints the smoke walk's row, which the release
 report quotes under "exercised live". Every other spec runs after a slice
 that touches its feature, or on the owner's ask.
 
-Each recorded run of a spec holds the landing lease (`shared-tree.md`, "The tree you gate
-is the tree you commit"): it is taken before the run's runtime tree id and
-given up after the closing id, so no landing or commit moves the tree during
-it, and it is one lease for each file so a waiting landing goes in between two.
-A held lease is waited for, its holder named, for an hour; past that the file
-is blocked. A draft or a fault run (`E2E_DRAFT`, `E2E_FAULT`) records nothing
-and takes none
-(`docs/DECISIONS.md`, 2026-11-25, "Each walk runs under the landing lease").
+A spec run takes no landing lease; one whose runtime tree moved during it is
+refused as stale (`docs/DECISIONS.md`, 2026-12-02). A draft or fault run records nothing.
 
 - **Required.** The smoke, and no other. A spec is written with the fix or the
   slice that touches its surface (`CLAUDE.md`, "Sizing the task").

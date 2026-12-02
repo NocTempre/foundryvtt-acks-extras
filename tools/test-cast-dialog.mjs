@@ -8,7 +8,9 @@
  * after the answer. The window runs on a stand-in ApplicationV2, so what is
  * proven is its wiring (the hook, the close, the actions), never Foundry's own
  * rendering. Every spell, creature and figure below is invented, so this file
- * carries no book content.
+ * carries no book content. The window opened from a sheet's Magic tab, with X,
+ * a drop, Add my token and the weapon pick pressed, is
+ * `tools/e2e/magic/cast-dialog.spec.mjs`.
  *
  * Usage: node tools/test-cast-dialog.mjs
  */
@@ -408,30 +410,6 @@ await ta("the window answers null on close, hooks the seat's own target changes 
   fire("targetToken", game.user, {}, true);
   await settle();
   assert.equal(dialog.rendered, 2, "a closed window draws no more");
-});
-
-await ta("X, a drop, Add my token and a weapon pick work through the window's own actions, and the pick survives the bucket changing", async () => {
-  CastDialog.instances.length = 0;
-  hooks.clear();
-  const a = canvasToken("A");
-  game.user.targets = new Set([a]);
-  const box = { uuids: ["A", "B"], reads: 0 };
-  const mine = tokenDoc("Scene.s.Token.me");
-  const asked = CastDialog.wait(liveCtx(box, { caster: { name: "Testcaster", getActiveTokens: () => [mine] } }));
-  await settle(5);
-  const [dialog] = CastDialog.instances;
-  const actions = CastDialog.DEFAULT_OPTIONS.actions;
-  actions.pickWeapon.call(dialog, {}, { dataset: { uuid: "A", weapon: "w2" } });
-  await settle(5);
-  assert.deepEqual(dialog.last.bucket.rows[0].pills.map((p) => p.on), [false, true]);
-  actions.untarget.call(dialog, {}, { dataset: { uuid: "A" } });
-  assert.deepEqual(a.calls, [[false, { releaseOthers: false }]], "X releases the seat's own target");
-  await settle();
-  assert.equal(dialog.last.bucket.rows[0].pills[1].on, true, "the pick is the state's, not the DOM's, so it survives the re-read");
-  actions.addMine.call(dialog, {}, {});
-  assert.deepEqual(mine.calls, [[true, { releaseOthers: false }]], "Add my token targets the caster's token");
-  await dialog.close();
-  assert.equal(await asked, null);
 });
 
 await ta("Cast answers the state once, a blocked Player's Cast answers nothing, and Cancel answers null", async () => {

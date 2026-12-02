@@ -106,6 +106,14 @@ export async function card(page, text) {
   return page.locator("#chat [data-message-id]").filter({ hasText: text }).last();
 }
 
+/** View the scene `sceneId` as a Judge does, from the Scenes tab's context menu, and answer once its canvas holds the scene's tokens. */
+export async function viewScene(page, sceneId) {
+  const directory = await sidebarTab(page, "scenes");
+  await directory.locator(`[data-entry-id="${sceneId}"]`).click({ button: "right" });
+  await page.locator("#context-menu").getByText("View", { exact: true }).click();
+  await expect.poll(() => page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
+}
+
 /** Expect on a stored value, asked until it holds: `await stored(judge, uuid, "system.hp.value").toBe(3)`. A missing document or path reads null. */
 export function stored(page, uuid, at) {
   return expect.poll(() => page.evaluate(async ([ref, key]) => foundry.utils.getProperty((await fromUuid(ref))?._source ?? {}, key) ?? null, [uuid, at]));

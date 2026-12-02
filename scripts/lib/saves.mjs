@@ -1,4 +1,3 @@
-/* global Roll */
 /**
  * A saving throw as a named list of parts: what the roll adds, what the
  * target is lowered by, and the throw made from them. The system's own
@@ -24,6 +23,7 @@ import { conditionNameKey, rollMath, subjectOf } from "./conditions.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { actorDefenses, defenseFigures, defenseSaveParts } from "./defenses.mjs";
 import { CONDITION_STEP_KEYS, conditionSteps, ownSaveParts, saveModParts, stepLabel, sumSteps } from "./roll-mods.mjs";
+import { naturalOf, rollThrow } from "./throws.mjs";
 import { locOr } from "./util.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { abilityMod, enteredScore } from "./actor-read.mjs";
@@ -181,23 +181,29 @@ export function saveSpec(
 }
 
 /**
- * Make the throw `saveSpec` describes. With no target the creature has no
- * throw to make: nothing is rolled and `roll`, `total` and `success` are null.
- * A total at or above the target succeeds. A spec with `auto` is a success
- * with nothing rolled: `roll` and `total` are null and `success` is true, with
- * or without a target.
+ * Make the throw `saveSpec` describes, through the one roller (`rollThrow`).
+ * With no target the creature has no throw to make: nothing is rolled and
+ * `roll`, `natural`, `total` and `success` are null. A total at or above the
+ * target succeeds; `natural` is the die's first face, reported and unread here.
+ * A spec with `auto` is a success with nothing rolled: `roll`, `natural` and
+ * `total` are null and `success` is true, with or without a target.
  *
  * @param {Actor} actor
  * @param {string} save
  * @param {object} [options]  `saveSpec`'s, and
  * @param {(formula: string) => Promise<{total: number}>} [options.roll]  the roll, in place of a Foundry `Roll`
- * @returns {Promise<{roll: object|null, total: number|null, success: boolean|null} & ReturnType<typeof saveSpec>>}
+ * @returns {Promise<{roll: object|null, natural: number|null, total: number|null, success: boolean|null} & ReturnType<typeof saveSpec>>}
  */
 export async function saveThrow(actor, save, { roll = null, ...options } = {}) {
   const spec = saveSpec(actor, save, options);
-  if (spec.auto) return { ...spec, roll: null, total: null, success: true };
-  if (spec.target === null) return { ...spec, roll: null, total: null, success: null };
-  const made = roll ? await roll(spec.formula) : await new Roll(spec.formula).evaluate();
-  const total = Number(made?.total);
-  return { ...spec, roll: made, total, success: total >= spec.target };
+  if (spec.auto) return { ...spec, roll: null, natural: null, total: null, success: true };
+  if (spec.target === null) return { ...spec, roll: null, natural: null, total: null, success: null };
+  let thrown;
+  if (roll) {
+    const made = await roll(spec.formula);
+    thrown = { roll: made, natural: naturalOf(made), total: Number(made?.total) };
+  } else {
+    thrown = await rollThrow({ formula: spec.formula });
+  }
+  return { ...spec, ...thrown, success: thrown.total >= spec.target };
 }

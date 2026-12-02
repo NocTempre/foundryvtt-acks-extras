@@ -14,9 +14,17 @@
  * `clockReading()` rather than keeping a boundary of its own. The dawn
  * (`untilNextDawn`), the calendar day and the calendar's season (`calendarDay`,
  * `calendarSeason`) are read here for the same reason.
+ *
+ * The calendar's units and their arithmetic live here too: the day, the week,
+ * the average month and the month's boundaries (the section after
+ * `dayOfWorldTime`). The calendar is Foundry's (`game.time.calendar`); the
+ * module holds no month of its own, so a month a feature counts is one of the
+ * three readings that section names. Each reader pairs a pure `...Of` half,
+ * which takes the calendar last, with a bound half that reads the live one.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { isPrimaryGM } from "./util.mjs";
+import { HOURS_PER_DAY, SECONDS_PER_HOUR } from "./time-unit.mjs";
 
 /** World setting gating every `game.time.advance` this module performs. */
 export const SETTING_ADVANCE_WORLD_TIME = "advanceWorldTime";
@@ -125,9 +133,331 @@ export function calendarDay() {
  * clock keeps no calendar. Null only for a reading that is not a finite number.
  */
 export function dayOfWorldTime(worldTime) {
-  const days = game.time?.calendar?.days;
-  const length = Number(days?.hoursPerDay) * Number(days?.minutesPerHour) * Number(days?.secondsPerMinute);
-  return calendarDayOf(worldTime, Number.isFinite(length) && length > 0 ? length : 86400);
+  return calendarDayOf(worldTime, secondsPerDay());
+}
+
+/* ------------------- the day, the week and the month ------------------- */
+
+/**
+ * Days in a week where the calendar names none (JJ p. 97, the week phases of a
+ * campaign month). It is the generic unit the rules count in, not a figure of
+ * the book's: it stands only where there is no calendar, which is Node tooling.
+ * The month and the year have no such constant; they belong to the calendar.
+ */
+export const DAYS_PER_WEEK = 7;
+
+/*
+ * What a month means is the question the rule asks, and the calendar answers each:
+ * - a cadence ("each month", "at the month's end") is a calendar month, resolved
+ *   on `monthStartOf` / `nextMonthStartOf` / `monthsBetweenOf` and stored as the
+ *   world time of a boundary, never as a length;
+ * - a duration or rate counted in months is a count of days, `monthsToDaysOf`
+ *   (a duration, whole days) or `perMonthOf` / `ofMonthOf` (a rate, unrounded),
+ *   stored as the rule's own figure and unit and resolved when read;
+ * - a count of weeks is the calendar's week, `daysPerWeekOf`.
+ * A calendar with no month list has no month: every month reader answers null and
+ * `monthsBetweenOf` answers 0, so nothing falls due and nothing throws.
+ *
+ * The calendar's month component is never passed to `componentsToTime` (it
+ * ignores it); boundaries are computed from `timeToComponents` and the month
+ * lengths.
+ */
+
+/** The live calendar, or null where the clock keeps none (Node tooling). */
+export const currentCalendar = () => globalThis.game?.time?.calendar ?? null;
+
+/** The month list of a calendar, or null when it holds none. */
+const monthsOf = (cal) => (Array.isArray(cal?.months?.values) && cal.months.values.length ? cal.months.values : null);
+
+/** A positive finite number, else null. */
+const positive = (n) => (Number(n) > 0 && Number.isFinite(Number(n)) ? Number(n) : null);
+
+/**
+ * The calendar when it can bound a month (a month list, `timeToComponents` and a
+ * stated hour, minute and second), else null.
+ */
+export function usableCalendarOf(cal) {
+  try {
+    if (!monthsOf(cal) || typeof cal.timeToComponents !== "function") return null;
+    const d = cal.days;
+    if (!d?.hoursPerDay || !d?.minutesPerHour || !d?.secondsPerMinute) return null;
+    return cal;
+  } catch {
+    return null;
+  }
+}
+
+/** `usableCalendarOf` the live calendar: the one the month readers below read. */
+export const monthCalendar = () => usableCalendarOf(currentCalendar());
+
+/** Seconds in the calendar's day; the generic day (`time-unit`) where it states none. */
+export function secondsPerDayOf(cal) {
+  const d = cal?.days;
+  const length = positive(Number(d?.hoursPerDay) * Number(d?.minutesPerHour) * Number(d?.secondsPerMinute));
+  return length ?? SECONDS_PER_HOUR * HOURS_PER_DAY;
+}
+/** `secondsPerDayOf` the live calendar. */
+export const secondsPerDay = () => secondsPerDayOf(currentCalendar());
+
+/** Days in the calendar's week, its weekday list's length; `DAYS_PER_WEEK` where the list is empty. */
+export function daysPerWeekOf(cal) {
+  const n = cal?.days?.values?.length;
+  return Number.isInteger(n) && n > 0 ? n : DAYS_PER_WEEK;
+}
+/** `daysPerWeekOf` the live calendar. */
+export const daysPerWeek = () => daysPerWeekOf(currentCalendar());
+
+/** Seconds in the calendar's week. */
+export const secondsPerWeekOf = (cal) => daysPerWeekOf(cal) * secondsPerDayOf(cal);
+/** `secondsPerWeekOf` the live calendar. */
+export const secondsPerWeek = () => secondsPerWeekOf(currentCalendar());
+
+/** Months in the calendar's year, or null with no month list. */
+export const monthsPerYearOf = (cal) => monthsOf(cal)?.length ?? null;
+/** `monthsPerYearOf` the live calendar. */
+export const monthsPerYear = () => monthsPerYearOf(currentCalendar());
+
+/**
+ * The calendar's average month in days, unrounded: its year over its months.
+ * Null with no month list or no stated year.
+ */
+export function averageMonthDaysOf(cal) {
+  const months = monthsPerYearOf(cal);
+  const year = positive(cal?.days?.daysPerYear);
+  return months && year ? year / months : null;
+}
+/** `averageMonthDaysOf` the live calendar. */
+export const averageMonthDays = () => averageMonthDaysOf(currentCalendar());
+
+/**
+ * A count of months as whole days, rounded up once: the formula Foundry itself
+ * uses for an effect lasting months, so a duration this module reads and the
+ * effect's prepared duration end on the same day. Null with no month or a count
+ * that is not a number.
+ */
+export function monthsToDaysOf(n, cal) {
+  const average = averageMonthDaysOf(cal);
+  const count = Number(n);
+  if (average == null || n === null || n === "" || !Number.isFinite(count)) return null;
+  return Math.ceil(count * average);
+}
+/** `monthsToDaysOf` the live calendar. */
+export const monthsToDays = (n) => monthsToDaysOf(n, currentCalendar());
+
+/** A unit word as the singular this file reads (`"Months"` and `"month"` alike), or null for an unknown one. */
+function unitOf(unit) {
+  const word = String(unit ?? "").toLowerCase();
+  const singular = word.endsWith("s") ? word.slice(0, -1) : word;
+  return ["second", "minute", "hour", "day", "week", "month", "year"].includes(singular) ? singular : null;
+}
+
+/**
+ * A duration in seconds on the calendar: a month is `monthsToDaysOf` days, a
+ * week is the calendar's weekdays, and every other unit goes through the
+ * calendar's own `componentsToTime`, as Foundry converts an effect's. Units are
+ * second, minute, hour, day, week, month and year, singular or plural. Null with
+ * no calendar, for a unit that is not one of these (rounds and turns are
+ * `time-unit`'s), for a figure that is not a number, and for a month with no
+ * month list.
+ */
+export function spanSecondsOf(value, unit, cal) {
+  const u = unitOf(unit);
+  const count = Number(value);
+  if (!cal || !u || value === null || value === "" || !Number.isFinite(count)) return null;
+  if (u === "month") {
+    const days = monthsToDaysOf(count, cal);
+    return days == null ? null : days * secondsPerDayOf(cal);
+  }
+  if (u === "week") return count * secondsPerWeekOf(cal);
+  if (typeof cal.componentsToTime !== "function") return null;
+  return cal.componentsToTime({ [u]: count });
+}
+/** `spanSecondsOf` the live calendar. */
+export const spanSeconds = (value, unit) => spanSecondsOf(value, unit, currentCalendar());
+
+/**
+ * A lifetime `{count, unit}` as whole days, rounded up: a day is itself, a week
+ * the calendar's weekdays, a month `monthsToDaysOf`, a year its days. Null for no
+ * calendar, a count that is not positive, a unit that is none of these four, and
+ * a month with no month list.
+ */
+export function spanDaysOf(span, cal) {
+  const u = unitOf(span?.unit);
+  const count = Number(span?.count);
+  if (!cal || !u || span?.count === null || span?.count === "" || !(count > 0)) return null;
+  let days = null;
+  if (u === "day") days = count;
+  else if (u === "week") days = count * daysPerWeekOf(cal);
+  else if (u === "month") days = monthsToDaysOf(count, cal);
+  else if (u === "year") days = positive(cal.days?.daysPerYear) == null ? null : count * Number(cal.days.daysPerYear);
+  return Number.isFinite(days) ? Math.ceil(days) : null;
+}
+/** `spanDaysOf` the live calendar. */
+export const spanDays = (span) => spanDaysOf(span, currentCalendar());
+
+/**
+ * A per-day, per-week, per-month or per-year figure stated per month, unrounded:
+ * a day's figure over the calendar's average month, a week's over its weeks in
+ * it, a year's over its months. A month's figure answers itself with no
+ * calendar; the others answer null without one, and null for a figure that is
+ * not a number or a unit that is none of these.
+ */
+export function perMonthOf(amount, unit, cal) {
+  const u = unitOf(unit);
+  const n = Number(amount);
+  if (!u || amount === null || amount === "" || !Number.isFinite(n)) return null;
+  if (u === "month") return n;
+  const average = averageMonthDaysOf(cal);
+  if (average == null) return null;
+  if (u === "day") return n * average;
+  if (u === "week") return (n * average) / daysPerWeekOf(cal);
+  if (u === "year") return n / monthsPerYearOf(cal);
+  return null;
+}
+/** `perMonthOf` the live calendar. */
+export const perMonth = (amount, unit) => perMonthOf(amount, unit, currentCalendar());
+
+/**
+ * The day, week, month or year share of a monthly figure, unrounded: the inverse
+ * of `perMonthOf`. The month share answers itself with no calendar; the others
+ * answer null without one.
+ */
+export function ofMonthOf(monthly, period, cal) {
+  const u = unitOf(period);
+  const n = Number(monthly);
+  if (!u || monthly === null || monthly === "" || !Number.isFinite(n)) return null;
+  if (u === "month") return n;
+  const average = averageMonthDaysOf(cal);
+  if (average == null) return null;
+  if (u === "day") return n / average;
+  if (u === "week") return (n * daysPerWeekOf(cal)) / average;
+  if (u === "year") return n * monthsPerYearOf(cal);
+  return null;
+}
+/** `ofMonthOf` the live calendar. */
+export const ofMonth = (monthly, period) => ofMonthOf(monthly, period, currentCalendar());
+
+/** `"year:month"` bucket for a world time, or null with no usable calendar or no month list. */
+export function monthKeyOf(t, cal) {
+  const calendar = usableCalendarOf(cal);
+  if (!calendar) return null;
+  try {
+    const c = calendar.timeToComponents(t);
+    if (c?.year == null || c?.month == null) return null;
+    return `${c.year}:${c.month}`;
+  } catch {
+    return null;
+  }
+}
+/** `monthKeyOf` the live calendar. */
+export const monthKey = (t) => monthKeyOf(t, currentCalendar());
+
+/**
+ * First second of the calendar month holding `t`, or null with no usable
+ * calendar. It subtracts the elapsed-in-month components from `t`; the day
+ * numbering base is read off the components (day of month is 0-based in core,
+ * and a 1-based one is detected by checking whether the previous second still
+ * lies in the same month). Stored anchors are compared exactly, so the
+ * arithmetic is not to be changed.
+ */
+export function monthStartOf(t, cal) {
+  const calendar = usableCalendarOf(cal);
+  if (!calendar) return null;
+  try {
+    const c = calendar.timeToComponents(t);
+    const spd = calendar.days.hoursPerDay * calendar.days.minutesPerHour * calendar.days.secondsPerMinute;
+    const dayOfMonth = c.dayOfMonth ?? c.day;
+    if (dayOfMonth == null) return null;
+    const sph = calendar.days.minutesPerHour * calendar.days.secondsPerMinute;
+    let start = t - ((c.second ?? 0) + (c.minute ?? 0) * calendar.days.secondsPerMinute + (c.hour ?? 0) * sph + dayOfMonth * spd);
+    if (start > 0 && monthKeyOf(start - 1, calendar) === monthKeyOf(t, calendar)) start -= spd;
+    return Math.max(0, Math.floor(start));
+  } catch {
+    return null;
+  }
+}
+/** `monthStartOf` the live calendar. */
+export const monthStart = (t) => monthStartOf(t, currentCalendar());
+
+/**
+ * First second of the month after the one holding `t`, or null with no usable
+ * calendar. It is the month's start plus its length (`leapDays` in a leap year),
+ * confirmed against the month key; where a custom calendar class disagrees it
+ * probes forward by whole days instead.
+ */
+export function nextMonthStartOf(t, cal) {
+  const calendar = usableCalendarOf(cal);
+  const key = monthKeyOf(t, calendar);
+  if (key == null) return null;
+  const spd = secondsPerDayOf(calendar);
+  try {
+    const start = monthStartOf(t, calendar);
+    const c = calendar.timeToComponents(t);
+    const month = calendar.months.values[c.month];
+    const days = Number(c.leapYear ? (month?.leapDays ?? month?.days) : month?.days);
+    if (start != null && Number.isFinite(days) && days > 0) {
+      const next = start + days * spd;
+      if (next > t && monthKeyOf(next, calendar) !== key && monthKeyOf(next - 1, calendar) === key) return next;
+    }
+  } catch {
+    /* fall through to the probe */
+  }
+  const reach = positive(calendar.days.daysPerYear) ?? 366;
+  let probe = t;
+  for (let i = 0; i < reach; i++) {
+    probe += spd;
+    if (monthKeyOf(probe, calendar) !== key) return monthStartOf(probe, calendar) ?? probe;
+  }
+  return null;
+}
+/** `nextMonthStartOf` the live calendar. */
+export const nextMonthStart = (t) => nextMonthStartOf(t, currentCalendar());
+
+/** Most month starts `monthsBetweenOf` steps over before it stops counting. */
+const MONTHS_BETWEEN_LIMIT = 100000;
+
+/**
+ * How many month starts `s` fall with `t0 < s <= t1`: the calendar months that
+ * ended going from `t0` to `t1`. 0 when `t1` is not after `t0` and with no month
+ * list.
+ */
+export function monthsBetweenOf(t0, t1, cal) {
+  const a = Number(t0);
+  const b = Number(t1);
+  if (!usableCalendarOf(cal) || !Number.isFinite(a) || !Number.isFinite(b) || !(b > a)) return 0;
+  let count = 0;
+  let start = nextMonthStartOf(a, cal);
+  while (start != null && start <= b && count < MONTHS_BETWEEN_LIMIT) {
+    count += 1;
+    const next = nextMonthStartOf(start, cal);
+    start = next != null && next > start ? next : null;
+  }
+  return count;
+}
+/** `monthsBetweenOf` the live calendar. */
+export const monthsBetween = (t0, t1) => monthsBetweenOf(t0, t1, currentCalendar());
+
+/**
+ * The week of a month a world time falls in, 1-based: whole calendar weeks since
+ * `start` (the month's first second), at least 1. Null for a time or start that
+ * is not a number.
+ */
+export function weekOfMonthOf(t, start, cal) {
+  const time = Number(t);
+  const from = Number(start);
+  if (t === null || start === null || !Number.isFinite(time) || !Number.isFinite(from)) return null;
+  return Math.max(1, Math.floor((time - from) / secondsPerWeekOf(cal)) + 1);
+}
+/** `weekOfMonthOf` the live calendar. */
+export const weekOfMonth = (t, start) => weekOfMonthOf(t, start, currentCalendar());
+
+/**
+ * Days from `t0` (the clock now when omitted) to `t1`, a part day counted as a
+ * whole one and no lower bound: a time already past answers 0 or less, and a
+ * caller that wants a floor applies its own.
+ */
+export function daysUntil(t1, t0 = Math.floor(game.time.worldTime)) {
+  return Math.ceil((t1 - t0) / secondsPerDay()) + 0;
 }
 
 /**

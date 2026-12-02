@@ -4236,3 +4236,34 @@ Example: a lantern light and a spell's timer, both bars drawn in a hue a red-gre
 **Closed as reinforcing.** The shared roll card's rows: every row that carries a success or failure emphasis also carries the verdict word (a grep of every `emphasis` site, 72, found none without one), so the Result column states what the colour says. Text that is itself the message in a state ink stays as it was.
 
 **Not done.** Canvas layers told by hue (terrain, territory, road surface) are `docs/battlemap/ROADMAP.md`'s; a palette cannot carry more than twenty categories. A switch that moves the state hues themselves is not built by this ruling.
+
+## 2026-12-01 — A month is a calendar month, a count of days, or a rate, and the world's calendar answers each (T-1172)
+
+The owner: "use the foundry calendar to implement RAW for the setting, differentiate and resolve between when a month means X days vs Y weeks, vs Z calendar month and store appropriately, do not have competing definitions in the module".
+
+The module held four month lengths (a setting, the calendar's boundaries, core's average rounded two ways) and two pay ratios that disagreed. Every world runs a calendar (`game.time.calendar`), so the setting's only job, a no-calendar fallback, had no case. A rule's "month" is classified by the question it asks, and `lib/world-time.mjs` answers each from the calendar:
+
+- **A calendar month (a cadence).** "Each month", "at the month's end" (JJ pp. 97-98; RR p. 173). Resolved on the calendar's month boundaries (`monthStart`, `nextMonthStart`, `monthsBetween`) and stored as the world time of a boundary (an anchor, a `lastPaidTime`, an `expiresTime`), never as a length.
+- **A month of days (a duration).** "Lasts or takes N months", fractions included (RR p. 431; spell durations). `ceil(N × daysPerYear / monthsPerYear)` whole days, Foundry's own formula for an effect lasting months, so a record and the effect's prepared duration end on the same day. Stored as the rule's `{value, unit}` and resolved when read; a date already told to a player is stored resolved.
+- **A month as a rate (a conversion, no time passes).** A day's, week's, month's or year's pay (RR p. 162, p. 174). The calendar's average month, unrounded (`perMonth`, `ofMonth`). Stored as the printed figure and its printed unit.
+- **A week (a count).** Week 1, 2, 3, a fee or a wait per week (RR p. 162, p. 333; JJ p. 97). The calendar's weekday list.
+
+The day, the week and the average month are the calendar's. The generic day (`time-unit`'s hour constants) and `DAYS_PER_WEEK` stand only where there is no calendar, which is Node tooling; they are the units the rules count in, not printed figures (the 2026-11-25 test). The month and the year have no constant. A calendar with no month list has no month: every month reader answers null and `monthsBetween` answers 0, so nothing falls due and nothing throws.
+
+Rejected: a new `lib` file (the calendar readings, and the pure-and-bound pairing, already live in `world-time.mjs`); a kept "days per month" setting as a fallback or an override (a second month the calendar contradicts, which is the competing definition the ruling forbids); asking Foundry to add a month (`componentsToTime` ignores the month component, so the boundaries are computed from `timeToComponents` and the month lengths).
+
+Nothing in force is superseded here. Time-unit's turn, round, hour and day constants are untouched. The call sites move in their own features' slices.
+
+## 2026-12-01 — One roller for a throw, and the caller reads its die (T-1125)
+
+The owner: "only need one d20 roller, it should report raw and total as the result and let the caller decide what to do with it. use core's roller". Builds on 2026-11-18, "The natural die of a throw has one reader": that entry made the general rule's edges one reader, and left each caller to build its own Roll and spell its own natural (first face, die total, or the total itself).
+
+**Ruled.** `rollThrow({formula = "1d20", parts, data})` in `lib/throws.mjs` rolls Foundry's `Roll` and answers `{roll, natural, total}`, and decides nothing and posts nothing: the caller settles the throw (the general rule through `isAutoFail` / `isAutoSucceed`, or a band of its own) and posts `roll` as its audience requires. `naturalOf(roll)` is the first face of the first die (the reading the system's attack resolution takes, so an exploded die reads its first face), null for a Roll with no die and never the total. `parts` are terms written after the formula, spelled by `labelledTerm` in `lib/roll-dialog.mjs`, which `situationalTerm` is now built on, so a situational part is written as the term `auditOf` reads back. A part that is no finite number throws. Example: a disarm asks for `1d20 + 2`, gets `{natural: 1, total: 3}` and decides by the imported general rule and its own botch band; the roller says nothing of either. `saveThrow` rolls through it and returns `natural` beside `total`; `runFuse` rolls it and posts the d20 itself, as `plainRoll` did.
+
+"Core's roller" is read as Foundry's `Roll` (inferred: the system's own `AcksDice.roll` is bundled into its module, not reachable, and it decides success and posts a card, which the ruling gives to the caller). The roller is module-internal: not on `acksExtras.lib`, no `apiVersion` change.
+
+**Rejected.** A roller that takes a target and answers success or flags the automatic edges: it decides, and the edges are imported figures it would have to hold. A roller that posts: visibility differs per caller. A formula-less `rollD20`: an ability throw's die is its own stored formula, a hook throw may explode, a save's formula has non-numeric terms. The natural as the dice term's total (`roll.dice[0].total`): on an exploding d20 it reads the chain's sum where the card means the first face. A label on every converted site: it changes what the dice box prints for no ruling.
+
+**Not ruled.** The 2d6 throws (henchmen, influence, markets) are not d20 throws and keep their own reading of the dice total. The encounter engine's seeded draws and the synchronous `evaluateSync` bridges stay as they are.
+
+**Cost.** A caller that took the die from `total` now reads the face, so a stub that fed the die through `total` carries `dice: [{results: [{result}]}]`. The call sites outside `saveThrow` and `runFuse` move slice by slice.

@@ -7,8 +7,8 @@
  * walk's output does (`reduce`): a thrown `BLOCKED: ` is blocked, a timeout or an
  * interrupt errored, a `test.fail` that fails a gap. A run that covers less than
  * the files hold, sets `E2E_DRAFT` or routes files (`E2E_FAULT`) is not recorded.
- * A file's tree id is taken when its `beforeAll` ends, under the landing lease
- * (`live()`), and again when its last test ends.
+ * A file's tree id is taken when its `beforeAll` ends (`live()`), and again when
+ * its last test ends; two that differ make the run stale.
  */
 import crypto from "node:crypto";
 import fs from "node:fs";

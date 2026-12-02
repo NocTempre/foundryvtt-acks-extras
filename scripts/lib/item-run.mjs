@@ -1,4 +1,4 @@
-/* global game, Hooks, foundry, fromUuidSync, ui, Roll */
+/* global game, Hooks, foundry, fromUuidSync, ui, Roll, ChatMessage */
 /**
  * The item runner's Foundry half: the carrier that takes the use of an item
  * whose `itemRun.activation` is set (`patches/item-use.mjs` is its one door),
@@ -64,6 +64,7 @@ import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
 import { executeAsGM, executeAsUser, judgeDeclares, registerHandler } from "./sockets.mjs";
+import { rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, plainRoll, unset } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
@@ -1527,8 +1528,8 @@ async function runFuse({ item, run, actor, token, judge = false }) {
   if (fumble === null) return result;
   const word = resolveFigure(a.proficiency);
   const prof = await proficiencyReader(actor, word);
-  const die = await plainRoll(actor, "1d20", {}, item.name);
-  const natural = Number(die.total);
+  const { roll: die, natural } = await rollThrow();
+  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name });
   const effective = target === null ? null : target - (prof?.bonus ?? 0);
   result.light = fuseLight({ natural, total: natural, target: effective, fumble, proficient: prof?.proficient === true });
   result.roll = { natural, total: natural, formula: "1d20", target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };

@@ -3,12 +3,19 @@
  * Time helpers — all recruitment/wage state is anchored on
  * `game.time.worldTime` seconds so any worldTime-driven clock (the core
  * combat tracker, Simple Timekeeping, manual advance buttons) moves it.
- * Month length is the `daysPerMonth` world setting (v14's calendar month
- * component advances 0 seconds, so months are day-counted here).
+ * Month length is the `daysPerMonth` world setting wherever the calendar keeps
+ * no month; with one, a month is the calendar's (`lib/world-time.mjs`).
  */
 import { SECONDS_PER_DAY } from "./constants.mjs";
 import { getSetting } from "./settings.mjs";
-import { mayAdvanceWorldTime, onWorldTimeAdvanced } from "../lib/world-time.mjs";
+import {
+  mayAdvanceWorldTime,
+  monthCalendar as calendarOf,
+  monthKey,
+  monthStart,
+  nextMonthStart,
+  onWorldTimeAdvanced,
+} from "../lib/world-time.mjs";
 
 /** The world time in whole seconds. */
 export function now() {
@@ -23,70 +30,18 @@ export function secondsPerMonth() {
 
 /* ------------------------- calendar alignment ------------------------- */
 /**
- * When the world runs a calendar (core v13+ CalendarData), market months
- * LINE UP WITH IT: the month rolls over when the calendar month changes and
- * anchors at the calendar month's first second (so week-1 arrivals land in
- * the month's first week). Without a usable calendar, months stay
- * day-counted via the `daysPerMonth` setting.
- *
- * All reads go through timeToComponents/month lengths — NEVER
- * componentsToTime, which ignores the month component (a v14 bug).
+ * When the world runs a calendar, market months LINE UP WITH IT: the month
+ * rolls over when the calendar month changes and anchors at the calendar
+ * month's first second (so week-1 arrivals land in the month's first week).
+ * The month readers are `lib/world-time.mjs`'s; these are the names this
+ * feature's callers import.
  */
-
-function calendarOf() {
-  try {
-    const cal = game.time?.calendar;
-    if (!cal?.months?.values?.length || typeof cal.timeToComponents !== "function") return null;
-    const d = cal.days;
-    if (!d?.hoursPerDay || !d?.minutesPerHour || !d?.secondsPerMinute) return null;
-    return cal;
-  } catch {
-    return null;
-  }
-}
-
-/** `"year:month"` bucket for a worldTime, or null when no usable calendar. */
-export function calendarMonthKey(t) {
-  const cal = calendarOf();
-  if (!cal) return null;
-  try {
-    const c = cal.timeToComponents(t);
-    if (c?.year == null || c?.month == null) return null;
-    return `${c.year}:${c.month}`;
-  } catch {
-    return null;
-  }
-}
-
-/**
- * First second of the calendar month containing `t` (null without a
- * calendar). Derived by subtracting the elapsed-in-month components — day
- * numbering base is read off the components themselves (day-of-month is
- * 0-based in core v13+; tolerate 1-based by probing the month start).
- */
-export function calendarMonthStart(t) {
-  const cal = calendarOf();
-  if (!cal) return null;
-  try {
-    const c = cal.timeToComponents(t);
-    const spd = cal.days.hoursPerDay * cal.days.minutesPerHour * cal.days.secondsPerMinute;
-    const dayOfMonth = c.dayOfMonth ?? c.day;
-    if (dayOfMonth == null) return null;
-    const sph = cal.days.minutesPerHour * cal.days.secondsPerMinute;
-    let start = t - ((c.second ?? 0) + (c.minute ?? 0) * cal.days.secondsPerMinute + (c.hour ?? 0) * sph + dayOfMonth * spd);
-    // 1-based day numbering leaves the start one day late — detect by
-    // checking the previous second still lies in the same month.
-    if (start > 0 && calendarMonthKey(start - 1) === calendarMonthKey(t)) start -= spd;
-    return Math.max(0, Math.floor(start));
-  } catch {
-    return null;
-  }
-}
+export { monthKey as calendarMonthKey, monthStart as calendarMonthStart };
 
 /** True when t0 and t1 fall in the same market month (calendar-aware). */
 export function sameMarketMonth(t0, t1) {
-  const k0 = calendarMonthKey(t0);
-  const k1 = calendarMonthKey(t1);
+  const k0 = monthKey(t0);
+  const k1 = monthKey(t1);
   if (k0 != null && k1 != null) return k0 === k1;
   return Math.floor(t0 / secondsPerMonth()) === Math.floor(t1 / secondsPerMonth());
 }
@@ -111,21 +66,12 @@ export function marketAnchored(system) {
 /**
  * When the NEXT market month begins (the next whole-market roll), given the
  * current anchor. Calendar worlds: the next calendar month's first second
- * (variable month lengths probed day by day); day-counted: anchor + month. An
- * anchor of 0 is the clock's start, so the day-counted answer is one month;
- * only a missing anchor (null or undefined) answers null.
+ * (`nextMonthStart`); day-counted: anchor + month. An anchor of 0 is the
+ * clock's start, so the day-counted answer is one month; only a missing anchor
+ * (null or undefined) answers null.
  */
 export function nextMarketRollTime(monthAnchorTime, t = now()) {
-  const key = calendarMonthKey(t);
-  if (key != null) {
-    const spd = SECONDS_PER_DAY;
-    let probe = t;
-    for (let i = 0; i < 64; i++) {
-      probe += spd;
-      if (calendarMonthKey(probe) !== key) return calendarMonthStart(probe) ?? probe;
-    }
-    return null;
-  }
+  if (monthKey(t) != null) return nextMonthStart(t);
   if (!Number.isFinite(monthAnchorTime)) return null;
   return monthAnchorTime + secondsPerMonth();
 }

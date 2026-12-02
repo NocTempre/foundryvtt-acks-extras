@@ -8,7 +8,7 @@
  *                         the second Judge is found by its Assistant role
  *   FIXTURE_OWN           a tag of lowercase letters, digits and dashes: fixtures
  *                         are built and found as `<marker>@<tag>`
- *   E2E_DRAFT             any value: a run that is never recorded and takes no landing lease
+ *   E2E_DRAFT             any value: a run that is never recorded
  *   E2E_FAULT             as E2E_DRAFT, and a commit whose scripts, styles and lang the seats load
  *                         in place of the server's (`routeFault`, seat.mjs)
  *   E2E_FAULT_PATHS       with E2E_FAULT, comma-separated pathspecs: only these files go back;

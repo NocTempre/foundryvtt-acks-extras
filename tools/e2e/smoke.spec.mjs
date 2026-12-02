@@ -1,7 +1,9 @@
 /**
  * The smoke: both seats load with no error logged, every settings menu of the
  * module and every sheet it draws opens on a window with a drag corner that
- * resizes it and closes, and the player's seat opens a sheet it may see. The
+ * resizes it and closes, a monster's full sheet opens from its card, a window
+ * title its header cuts short shows whole on a hover, and the player's seat
+ * opens a sheet it may see. The
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
  * a raw lang key in a window and a dialog left open.
  */
@@ -33,6 +35,28 @@ test("every sheet type opens, resizes and closes", replaces, async ({ judge, led
     await resizes(win);
     await shut(win);
   }
+});
+
+test("a monster's full sheet opens from its card on the Statblock tab", { annotation: { type: "replaces", description: "test-monster-sheet-import" } }, async ({ judge, ledger }) => {
+  const beast = await ledger.fixture("smoke/monster-full", "Actor", { name: "Smoke monster", type: "monster" });
+  const card = await openSheet(judge, beast.uuid);
+  await card.locator('[data-action="fcOpenFull"]').last().click();
+  const full = judge.locator(`[id*="${beast.id}"]`).filter({ has: judge.locator('[data-action="tab"][data-tab="statblock"]') });
+  await expect(full).toBeVisible();
+  await resizes(full);
+  await shut(full);
+  await shut(card);
+});
+
+test("a window title cut short shows whole on a hover", { annotation: { type: "replaces", description: "test-window-title" } }, async ({ judge, ledger }) => {
+  const name = `Smoke title ${"wide ".repeat(40)}`.trim();
+  const doc = await ledger.fixture("smoke/title-item", "Item", { name, type: "acks-extras.attitude" });
+  const win = await openSheet(judge, doc.uuid);
+  const title = win.getByRole("heading", { name });
+  await title.hover();
+  await expect(judge.getByRole("tooltip")).toContainText(name);
+  await expect(title).not.toHaveAttribute("aria-describedby");
+  await shut(win);
 });
 
 test("the player's seat opens a sheet it may see", replaces, async ({ ledger, player }) => {

@@ -8,12 +8,10 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { setTimeout as sleep } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 import { expect, test as base } from "@playwright/test";
-import { acquire } from "../../.claude/skills/acks-commit/lease.mjs";
 import { runtimeTree } from "../walk-results.mjs";
-import { blocked, commonGitDir, E2E, machine, ROOT } from "./env.mjs";
+import { blocked, E2E, machine, ROOT } from "./env.mjs";
 import { langFile } from "./helpers.mjs";
 import { fixtureLedger } from "./ledger.mjs";
 import { openSeat } from "./seat.mjs";
@@ -26,10 +24,6 @@ export { expect };
 const ALLOWED = [];
 /** A seat's load, with the time its page is given to settle. */
 const SEAT_MS = 300_000;
-/** How long a file waits for the landing lease before it is not run. */
-const LEASE_WAIT_MS = 60 * 60_000;
-/** How long the lease is left free after a file: a waiter looks every two seconds, and a lease taken again at once is never seen free. */
-const LEASE_YIELD_MS = 2500;
 
 /** Put a page as a test finds it: no window open, no token controlled, true dice, and the cards that stand counted as seen. */
 const reset = (page) => page.evaluate(async () => {
@@ -150,31 +144,21 @@ export const test = base.extend({
 });
 
 /**
- * Run this file under the landing lease, so no landing moves the tree under it:
- * `live(import.meta.url)`, once, at the top of a spec. A run that is not
- * recorded takes none. While the lease is waited
- * for no seat is in the world, and a tree that moved since the seats loaded
- * loads them again.
+ * Mark this file's run on its node: `live(import.meta.url)`, once, at the top
+ * of a spec. It takes no lease, so a run on one node holds up no landing and
+ * no run on another; a landing that moves the runtime tree mid-run leaves a
+ * result the ledger refuses as stale (`walk-results.mjs`, "the runtime changed
+ * during its run"). A tree that moved since the seats loaded loads them again.
  */
 export function live(url) {
-  // A run that is never recorded (`E2E_DRAFT`, `E2E_FAULT`) holds no lease and writes no marker.
+  // A run that is never recorded (`E2E_DRAFT`, `E2E_FAULT`) writes no marker.
   if (process.env.E2E_DRAFT || process.env.E2E_FAULT) return;
   const name = path.relative(E2E, fileURLToPath(url)).replaceAll("\\", "/").replace(/\.spec\.mjs$/u, "");
   const session = process.env.CLAUDE_CODE_SESSION_ID || null;
   const marker = path.join(ROOT, "aia-tmp", "live", "running", `${process.pid}.json`);
-  const gitDir = commonGitDir();
-  let lease = null;
 
   test.beforeAll(async ({ seats }) => {
-    test.setTimeout(LEASE_WAIT_MS + SEAT_MS);
-    const holder = { session, change: `walk:${name}` };
-    lease = await acquire(gitDir, holder);
-    if (!lease) {
-      await seats.closeAll();
-      const waitMs = Number(process.env.ACKS_WALK_LEASE_WAIT_MS || LEASE_WAIT_MS);
-      lease = await acquire(gitDir, holder, { waitMs, onWait: (held) => console.log(`${name} waits for the landing lease, held for ${held.change ?? "another run"}`) });
-    }
-    if (!lease) blocked("the landing lease is still held");
+    test.setTimeout(SEAT_MS);
     const { tree } = runtimeTree(ROOT);
     if (seats.tree !== tree) await seats.closeAll();
     seats.tree = tree;
@@ -182,11 +166,7 @@ export function live(url) {
     fs.writeFileSync(marker, `${JSON.stringify({ walk: name, session, host: new URL(machine().origin).host, startedAt: new Date().toISOString(), pid: process.pid })}\n`);
   });
 
-  test.afterAll(async () => {
-    test.setTimeout(LEASE_YIELD_MS + 30_000);
+  test.afterAll(() => {
     fs.rmSync(marker, { force: true });
-    if (!lease) return;
-    lease.stop();
-    await sleep(LEASE_YIELD_MS);
   });
 }

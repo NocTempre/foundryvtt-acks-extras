@@ -528,7 +528,7 @@ it, and nothing marks that walk as owed again. A release's landings therefore
 come before its walks where that is possible, and a session that knows a
 landing reached a walked surface runs that walk again without being told to.
 
-## 2026-11-25 — Each walk runs under the landing lease
+## 2026-11-25 — Each walk runs under the landing lease — SUPERSEDED 2026-12-02
 
 **Problem.** Walks and landings shared one tree and one world, and kept off
 each other by messages through the hub session: a landing waited for a word
@@ -946,3 +946,40 @@ disagree, which the owner has ruled a defect.
 
 **Cost.** A system option a Judge turns on (such as a house figure) ranks under
 an import that states the same figure.
+
+## 2026-12-02 — The game-icons module is an optional top layer for every icon
+
+The owner: "For icons, games-icons is an optional top layer to unify the icons
+on one style".
+
+**Ruled.** Where the optional `game-icons-net` module is active, a module icon
+draws that module's file, referenced by path; where it is not, the icon falls
+back to Foundry core's `icons/svg` or a Font Awesome glyph. One lib reader
+answers which, so every surface switches together. Example: a timer's kind
+glyph is a game-icons file with the module on and the Font Awesome glyph it
+names with the module off.
+
+**Rejected.** Each feature testing for the module itself (formation's door
+window, the importer's ability pictures and magic's gnosis paces do today):
+three tests drift, and a surface missed keeps the other style.
+
+**Cost.** Every icon names two sources, the game-icons path and its fallback.
+
+## 2026-12-02 — A spec run takes no landing lease (T-0941)
+
+The owner, asked whether a spec run should hold no lease or a lease per node:
+"whichever best follows the new parallelization rules". Supersedes 2026-11-25,
+"Each walk runs under the landing lease". New evidence: the lease is one per
+repository, so a spec on one test node held up every landing and every run on
+the other three nodes, while the result ledger already refuses a run whose
+runtime tree moved (`walk-results.mjs`, "the runtime changed during its run").
+
+**Ruled.** `live()` in `tools/e2e/fixtures.mjs` takes no lease; it marks the run
+on its node, and a seat whose tree moved since it loaded loads again. A landing
+that lands mid-run leaves a stale result, which is run again, never recorded as
+current.
+
+**Rejected.** A lease per node: it still lets a landing move the tree under a
+run, so the stale check stays and the lease adds only waiting.
+
+**Cost.** A run that a landing overtakes is spent and run again.
