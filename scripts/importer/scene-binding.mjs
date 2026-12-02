@@ -34,6 +34,7 @@ import { gridTypeFor } from "../battlemap/constants.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
 import { wallsProblems } from "./wall-trace.mjs";
 import { polygonArea } from "../formation/zone-layers.mjs";
+import { LIGHT_KIND_KEYS, lightLook } from "../lib/light-kinds.mjs";
 
 export { storeyCrops } from "./wall-trace.mjs";
 
@@ -446,25 +447,12 @@ function levelsProblems(extraction) {
 }
 
 /**
- * The kinds of light a scene extraction's `lights` may place: the three a
- * carried source is (`LIGHT_SOURCES` in lib's light.mjs, whose reach is read
- * through `lightFigures`) and three a map draws that nobody carries. Only the
- * kind is stated here; how far a light reaches is the Judge's own import.
+ * The kinds of light a scene extraction's `lights` may place: every kind of
+ * lib's light table (`LIGHT_KIND_TABLE`, light-kinds.mjs), which says how
+ * each looks and whose reach a drawn kind borrows. Only the kind is stated
+ * here; how far a light reaches is the Judge's own import.
  */
-export const SCENE_LIGHT_KINDS = Object.freeze(["torch", "candle", "lantern", "fire", "lamp", "magic"]);
-
-/**
- * The carried source whose imported reach a drawn kind sheds, and the multiple
- * of it (`times`) applied to its bright and its dim alike: a magic light sheds
- * a candle's (JJ p. 172 is the nearest page), and a fire a torch's at twice
- * the range (TT p. 164 is the nearest page). The rulings are
- * docs/importer/DECISIONS.md, 2026-12-02. A drawn kind not named here borrows
- * nothing and is placed at 0 until the Judge types a radius.
- */
-export const SCENE_LIGHT_REACH_OF = Object.freeze({
-  magic: Object.freeze({ of: "candle", times: 1 }),
-  fire: Object.freeze({ of: "torch", times: 2 }),
-});
+export const SCENE_LIGHT_KINDS = LIGHT_KIND_KEYS;
 
 /** The keys one entry of an extraction's `lights` may carry. */
 const LIGHT_KEYS = Object.freeze(["at", "light", "lit", "storey"]);
@@ -883,7 +871,8 @@ export function wallSources(walls, frame, levelIds = null) {
  * what a rebuild twins a world light by. Its radii are `radius(kind)`'s
  * `{bright, dim}` in the scene's own distance units, rounded to a hundredth; a
  * null reach, or a kind with no figure, is written as 0, which core treats as
- * a light that shines nowhere.
+ * a light that shines nowhere. Its colour, alpha and animation are its kind's
+ * look in lib's light table (`lightLook`).
  *
  * On a plan of storeys a light stands on its storey's level (`levelIds` at that
  * ordinal, 0 when the row states none) at that level's bottom (`levelBottoms`),
@@ -902,6 +891,10 @@ export function wallSources(walls, frame, levelIds = null) {
  * @returns {object[]} AmbientLight sources, without ids
  */
 export function lightSources(lights, frame, { extraction, radius, name, levelIds = null, levelBottoms = null }) {
+  const kindLook = (kind) => {
+    const { color, alpha, animation } = lightLook(kind);
+    return { color, alpha, animation: { ...animation } };
+  };
   const reach = (feet) => (isNum(feet) ? Math.round(feet * 100) / 100 : 0);
   return (lights ?? []).map((l, n) => {
     const storey = levelIds ? Number(l.storey) || 0 : 0;
@@ -913,7 +906,7 @@ export function lightSources(lights, frame, { extraction, radius, name, levelIds
       x: Math.round(x),
       y: Math.round(y),
       ...(levelIds ? { levels: [levelIds[storey]], elevation: levelBottoms?.[storey] ?? 0 } : {}),
-      config: { bright: reach(bright), dim: reach(dim) },
+      config: { bright: reach(bright), dim: reach(dim), ...kindLook(l.light) },
       ...(l.lit === false ? { hidden: true } : {}),
       flags: { [MODULE_ID]: { cookbook: { light: l.light, n } } },
     };

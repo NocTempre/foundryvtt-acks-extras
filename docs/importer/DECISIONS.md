@@ -4034,7 +4034,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - Stage 1 only: this entry covers the read. Its reader and the binders that write a monster's saves from it are the same ticket's later slices. The cookbook and the register are unchanged, since a table extraction lives in `table-extractions.mjs` and is read at import, not compiled.
 - *Rejected:* the crusader, mage and thief lines. The class pages' own save progressions are imported with each class (`acks.classProgressions`) and are not read twice.
 
-## 2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark — SUPERSEDED IN PART 2026-12-02 (a magic light sheds a candle's reach)
+## 2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark — SUPERSEDED IN PART 2026-12-02 (a magic light sheds a candle's reach; each kind has a look, lib 2026-12-02)
 
 **Ruled.** The owner asked to "investigate if lights (campfires, torches, lava) can be correctly ID'd", and to "Build Design 10 (lights and open sky)?" answered "Yes, build it". Of how a light is found: "Detection of a symbol/pattern/shape is ideal. But coordinate seeds on the map are fine. They fall well below the threshold." Example: AX6's C19 draws six braziers that its text leaves unlit. Its scene row lists six `fire` points with `lit: false`, and the map taken out of the Adventure holds six hidden lights at radius 0 until the Judge types one.
 

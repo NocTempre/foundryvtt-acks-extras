@@ -348,18 +348,30 @@ export async function removeActorLight(actor, lightId) {
  * The light a set of sources actually sheds, in feet: the brightest lit,
  * unshuttered one. A closed lantern sheds nothing though it keeps burning, and
  * a doused source is stowed — both read as dark here, and so does a kind whose
- * reach is not imported.
+ * reach is not imported. `kind` is the type of the source with the largest
+ * bright radius (the larger dim radius on a tie, the first on a full tie), so
+ * the light is drawn with that kind's look (`lightLook`, light-kinds.mjs); null
+ * when nothing sheds.
+ * @returns {{bright: number, dim: number, kind: string|null}}
  */
 export function emittedLight(lights) {
   let bright = 0;
   let dim = 0;
+  let kind = null;
+  let best = { bright: 0, dim: 0 };
   for (const light of lights ?? []) {
     if (!light?.lit || light.shielded) continue;
     const figures = lightFigures(light.type);
-    bright = Math.max(bright, figures.bright ?? 0);
-    dim = Math.max(dim, figures.dim ?? 0);
+    const b = figures.bright ?? 0;
+    const d = figures.dim ?? 0;
+    if (b > best.bright || (b === best.bright && d > best.dim)) {
+      best = { bright: b, dim: d };
+      kind = light.type;
+    }
+    bright = Math.max(bright, b);
+    dim = Math.max(dim, d);
   }
-  return { bright, dim };
+  return { bright, dim, kind };
 }
 
 /* -------------------------------------------- */
@@ -630,18 +642,19 @@ export function effectLight(actor) {
 
 /**
  * The stronger of a flame's reach and a magic light's, and which kind it
- * came from, so a caller can pick the look: `{daylight, bright, dim, kind}`
- * with `kind` `"magic"` when the magic light has the larger bright radius (the
- * larger dim radius when the bright radii tie) and `"flame"` otherwise, a tie
- * included. Each radius is the larger of the two, so a short flame never dims
- * a long effect's far edge. A flame sheds no daylight, so `daylight` is the
- * magic light's alone.
+ * came from, so a caller can pick the look (`lightLook`, light-kinds.mjs):
+ * `{daylight, bright, dim, kind}` with `kind` `"magic"` when the magic light
+ * has the larger bright radius (the larger dim radius when the bright radii
+ * tie), and otherwise the flame's own kind (`emittedLight`'s), a torch where
+ * the flame names none, a tie included. Each radius is the larger of the two,
+ * so a short flame never dims a long effect's far edge. A flame sheds no
+ * daylight, so `daylight` is the magic light's alone.
  */
 export function mergeLight(flame, magic) {
   const f = { bright: Number(flame?.bright) || 0, dim: Number(flame?.dim) || 0 };
   const m = { daylight: Number(magic?.daylight) || 0, bright: Number(magic?.bright) || 0, dim: Number(magic?.dim) || 0 };
   const magicWins = m.bright > f.bright || (m.bright === f.bright && m.dim > f.dim);
-  return { daylight: m.daylight, bright: Math.max(f.bright, m.bright), dim: Math.max(f.dim, m.dim), kind: magicWins ? "magic" : "flame" };
+  return { daylight: m.daylight, bright: Math.max(f.bright, m.bright), dim: Math.max(f.dim, m.dim), kind: magicWins ? "magic" : (flame?.kind ?? "torch") };
 }
 
 /**
@@ -649,7 +662,7 @@ export function mergeLight(flame, magic) {
  * shed (`emittedLight`) and what its effects shed (`effectLight`), in feet,
  * with the `kind` that won (`mergeLight`). Foundry draws two radii, so the
  * token takes `bright` and `dim`; `daylight` is for a reader of that level.
- * @returns {{daylight: number, bright: number, dim: number, kind: "flame"|"magic"}}
+ * @returns {{daylight: number, bright: number, dim: number, kind: string}}
  */
 export function shedLight(actor) {
   return mergeLight(emittedLight(bearerLights(actor)), effectLight(actor));

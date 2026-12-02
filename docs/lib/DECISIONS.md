@@ -69,7 +69,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-04 — [An axis with one option left is no choice on the builder](DECISIONS-through-v11.14.5.md#2026-11-04--an-axis-with-one-option-left-is-no-choice-on-the-builder)
 - 2026-11-10 — [A CSV grant is a union](DECISIONS-through-v11.14.5.md#2026-11-10--a-csv-grant-is-a-union)
 - 2026-11-11 — [A magic light shines where its holder lets it](DECISIONS-through-v11.14.5.md#2026-11-11--a-magic-light-shines-where-its-holder-lets-it)
-- 2026-11-10 — [A magic light is an effect the Judge sizes](DECISIONS-through-v11.14.5.md#2026-11-10--a-magic-light-is-an-effect-the-judge-sizes) — superseded in part by "2026-11-11 — A magic light shines where its holder lets it"
+- 2026-11-10 — [A magic light is an effect the Judge sizes](DECISIONS-through-v11.14.5.md#2026-11-10--a-magic-light-is-an-effect-the-judge-sizes) — superseded in part by "2026-11-11 — A magic light shines where its holder lets it" and by ["2026-12-02 — Every light the module draws reads one table of kinds, each with a look of its own"](#2026-12-02--every-light-the-module-draws-reads-one-table-of-kinds-each-with-a-look-of-its-own) (a magic light pulses)
 - 2026-11-11 — [One owner of the cast seam: lib](DECISIONS-through-v11.14.5.md#2026-11-11--one-owner-of-the-cast-seam-lib)
 - 2026-11-11 — [The turn plan's registry is lib's, and its entries carry their length](DECISIONS-through-v11.14.5.md#2026-11-11--the-turn-plans-registry-is-libs-and-its-entries-carry-their-length)
 - 2026-11-11 — [A row takes the kind its sub-header mates agree on](DECISIONS-through-v11.14.5.md#2026-11-11--a-row-takes-the-kind-its-sub-header-mates-agree-on)
@@ -4292,6 +4292,18 @@ The owner, asked whether the turns in a day follow the calendar's hours or the b
 **Rejected.** Reading the turns per day off the calendar: a turn's length is the book's unit, and a calendar's day would change what a turn is. Silently preferring either day: two readers would disagree with nothing to say so. A setting to pick a day: a second definition, which 2026-12-01 forbids.
 
 **Cost.** A world with a non-standard calendar sees the warning every load until its calendar's day is set to match.
+
+## 2026-12-02 — Every light the module draws reads one table of kinds, each with a look of its own
+
+The owner, of a light's effects: "PS I believe foundry offers effects for lights, not just brightness. It would be a nice touch to match those. Could help distinguish even those with similar light but different sources"; of where they are defined: "Ideally lights are defined for the module globally and all these effects, including held torches, just reference them"; and of the board drawn from both: "Build as drawn". Example: a bearer who puts down a torch and lifts a lantern keeps the same radius, since the books print the two alike, and their token redraws from the torch's orange flicker to the lantern's steadier flame; on AX6's plan, C19's rune circle pulses blue where its hearth flickers.
+
+**Ruled.** `light-kinds.mjs` `LIGHT_KIND_TABLE` defines every kind of light the module draws, once: torch, lantern, candle, fire, lamp, magic. Each kind has a look, a colour, an alpha and one of core's animations (`lightLook`), and a token's light (`token-sync.mjs`), the marching column's points (`formation/column-light.mjs`) and an imported map's lights (`importer/scene-binding.mjs`, `lightSources`) all draw from it. A drawn kind that borrows a carried source's reach names the source and the multiple there (`lightBorrow`): the importer's rulings of today, a fire at twice a torch and magic at a candle, moved out of the importer's `SCENE_LIGHT_REACH_OF`. No reach is in the table: every radius still arrives through the import. A carried light draws as its brightest source's kind (`emittedLight`), and an effect light that outshines the flames draws as magic (`mergeLight`), so a spell's light pulses as a rune does. A token wearing another kind's look is redrawn even when its radii stand; a look no kind has, such as one a Judge set by hand, is left alone.
+
+**Supersedes in part** "2026-11-10 — A magic light is an effect the Judge sizes" (its "a magic light is drawn steady, with no animation and no tint") and importer "2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark" (its rejection of a look per kind). The new evidence is the owner's ask above, made after both. The looks are the module's pick among core's own animations, not a page's: no book prints a light's colour or flicker, and they draw no picture.
+
+**Rejected.** A spell's light drawn apart from a rune's: the board's other choice for magic, which the owner did not take.
+
+**Cost.** A token lit by an effect before this change keeps the steady look until its reach next changes. A map already taken out keeps its plain lights until the Judge deletes it and takes it out afresh. A token draws one look, so a candle carried beside a torch draws as the torch.
 
 ## 2026-12-02 — Every d20 throw the module resolves reads the general rule on its natural die (T-1125)
 

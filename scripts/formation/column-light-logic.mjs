@@ -23,7 +23,7 @@ import { isMemberDeployed } from "./deployment.mjs";
  *   every body of the formation
  * @param {(actorId: string) => {daylight?: number, bright: number, dim: number}|null} [extraOf]
  *   a member's effect light in feet, or nothing when the caller has none
- * @returns {{bearerId: string, x: number, y: number, daylight: number, bright: number, dim: number, kind: "flame"|"magic"}[]}
+ * @returns {{bearerId: string, x: number, y: number, daylight: number, bright: number, dim: number, kind: string}[]}
  *   `daylight` is the effect light's daylight band alone: a flame sheds none
  */
 export function columnLights(formation, points, extraOf = null) {

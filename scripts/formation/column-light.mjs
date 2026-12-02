@@ -17,7 +17,7 @@ import { columnFor } from "./column.mjs";
 import { getPartyToken, readFormations } from "./formation-model.mjs";
 import { feetToUnits } from "../lib/distance-units.mjs";
 import { effectLight } from "../lib/light.mjs";
-import { lightLookFor } from "../lib/token-sync.mjs";
+import { lightLook } from "../lib/light-kinds.mjs";
 
 /** A member's effect light in feet, the extra source a column point may take. */
 const memberEffectLight = (actorId) => effectLight(game.actors?.get?.(actorId));
@@ -83,7 +83,7 @@ export function syncColumnLights(state, formation, token, points) {
     }
     (state.lightKeys ??= new Map()).set(bearerId, key);
     defaults ??= new foundry.data.LightData().toObject();
-    const look = lightLookFor(point.kind);
+    const look = lightLook(point.kind);
     source.initialize({
       ...defaults,
       x: point.x,

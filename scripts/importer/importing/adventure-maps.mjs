@@ -15,9 +15,9 @@ import {
   worldCopySource, placementMatches, afterDarkShift, OPEN_REACH, bandOfSection, isZoneRow, gridScale, ringToScene,
   offsetsInside, zoneRegionData, coversCrop, wallSources, isRegionExtraction, storeyCrops, storeyLevelId, isLinkRow,
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
-  SCENE_LIGHT_REACH_OF,
 } from "../scene-binding.mjs";
 import { lightFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
+import { lightBorrow } from "../../lib/light-kinds.mjs";
 import { feetToUnits } from "../../lib/distance-units.mjs";
 import { answersFor } from "../place-pair.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
@@ -537,8 +537,8 @@ export function gridScenePlan(extraction, scene) {
  * its place and number. Its `lights` become the scene's ambient lights, each
  * radius read through `lightFigures` from the world's imported light table,
  * for a drawn kind through the source it borrows at that source's multiple
- * (`SCENE_LIGHT_REACH_OF`), 0
- * where none is imported, and written in the scene's own distance units; a
+ * (`lightBorrow`, lib's light-kinds.mjs), 0 where none is imported, and
+ * written in the scene's own distance units; a
  * map with none carries no `lights` key. Exported so the offline suite can
  * build both.
  *
@@ -610,7 +610,7 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   const lights = lightSources(extraction.lights, frame, {
     extraction,
     radius: (kind) => {
-      const { of = kind, times = 1 } = SCENE_LIGHT_REACH_OF[kind] ?? {};
+      const { of = kind, times = 1 } = lightBorrow(kind) ?? {};
       const { bright, dim } = lightFigures(of);
       return {
         bright: bright === null ? null : feetToUnits(bright * times, made.grid.units),
