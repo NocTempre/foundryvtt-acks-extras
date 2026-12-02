@@ -34,7 +34,7 @@ import { gridTypeFor } from "../battlemap/constants.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
 import { wallsProblems } from "./wall-trace.mjs";
 import { polygonArea } from "../formation/zone-layers.mjs";
-import { LIGHT_KIND_KEYS, lightLook } from "../lib/light-kinds.mjs";
+import { LIGHT_KIND_KEYS, lightLook, lightTones } from "../lib/light-kinds.mjs";
 
 export { storeyCrops } from "./wall-trace.mjs";
 
@@ -455,15 +455,16 @@ function levelsProblems(extraction) {
 export const SCENE_LIGHT_KINDS = LIGHT_KIND_KEYS;
 
 /** The keys one entry of an extraction's `lights` may carry. */
-const LIGHT_KEYS = Object.freeze(["at", "light", "lit", "storey"]);
+const LIGHT_KEYS = Object.freeze(["at", "light", "lit", "storey", "tone"]);
 
 /**
  * Everything wrong with an extraction's `lights` block, as sentences prefixed
  * `lights`; empty when it holds together. Each entry is `{at, light, lit?,
- * storey?}`: a page point inside the crop of its storey (the first storey's
- * crop, or the corner `levels` gives), one of `SCENE_LIGHT_KINDS`, `lit: false`
- * for a light the map draws unlit, and a `storey` ordinal only on a map of
- * storeys. No other key is allowed, a note included.
+ * storey?, tone?}`: a page point inside the crop of its storey (the first
+ * storey's crop, or the corner `levels` gives), one of `SCENE_LIGHT_KINDS`,
+ * `lit: false` for a light the map draws unlit, a `storey` ordinal only on a
+ * map of storeys, and a `tone` only of a kind that has tones (`lightTones`).
+ * No other key is allowed, a note included.
  * @param {object} lights the extraction's `lights`
  * @param {object} extraction the extraction it is part of
  */
@@ -477,6 +478,11 @@ export function lightsProblems(lights, extraction) {
     for (const k of Object.keys(l)) if (!LIGHT_KEYS.includes(k)) out.push(`${where} has an unknown key "${k}"`);
     if (!SCENE_LIGHT_KINDS.includes(l.light)) out.push(`${where}.light must be ${SCENE_LIGHT_KINDS.join(", ")}`);
     if (l.lit !== undefined && typeof l.lit !== "boolean") out.push(`${where}.lit must be true or false when given`);
+    if (l.tone !== undefined) {
+      const tones = lightTones(l.light);
+      if (!tones.length) out.push(`${where}.tone needs a kind that has tones`);
+      else if (!tones.includes(l.tone)) out.push(`${where}.tone must be ${tones.join(", ")}`);
+    }
     let level = 0;
     if (l.storey !== undefined) {
       if (!storeys) out.push(`${where}.storey needs a map of storeys (levels)`);
@@ -872,14 +878,14 @@ export function wallSources(walls, frame, levelIds = null) {
  * `{bright, dim}` in the scene's own distance units, rounded to a hundredth; a
  * null reach, or a kind with no figure, is written as 0, which core treats as
  * a light that shines nowhere. Its colour, alpha and animation are its kind's
- * look in lib's light table (`lightLook`).
+ * look in lib's light table (`lightLook`), in the row's `tone` where it states one.
  *
  * On a plan of storeys a light stands on its storey's level (`levelIds` at that
  * ordinal, 0 when the row states none) at that level's bottom (`levelBottoms`),
  * and its point is in that storey's own page points, carried to the first
  * storey's the way a link end's box is (`linkBoxOnFirstStorey`).
  *
- * @param {{at: number[], light: string, lit?: boolean, storey?: number}[]} lights the extraction's `lights`
+ * @param {{at: number[], light: string, lit?: boolean, storey?: number, tone?: string}[]} lights the extraction's `lights`
  * @param {object} frame the frame the map's picture is placed by
  * @param {object} p
  * @param {object} p.extraction the extraction the lights belong to
@@ -891,8 +897,8 @@ export function wallSources(walls, frame, levelIds = null) {
  * @returns {object[]} AmbientLight sources, without ids
  */
 export function lightSources(lights, frame, { extraction, radius, name, levelIds = null, levelBottoms = null }) {
-  const kindLook = (kind) => {
-    const { color, alpha, animation } = lightLook(kind);
+  const kindLook = (kind, tone) => {
+    const { color, alpha, animation } = lightLook(kind, tone);
     return { color, alpha, animation: { ...animation } };
   };
   const reach = (feet) => (isNum(feet) ? Math.round(feet * 100) / 100 : 0);
@@ -906,7 +912,7 @@ export function lightSources(lights, frame, { extraction, radius, name, levelIds
       x: Math.round(x),
       y: Math.round(y),
       ...(levelIds ? { levels: [levelIds[storey]], elevation: levelBottoms?.[storey] ?? 0 } : {}),
-      config: { bright: reach(bright), dim: reach(dim), ...kindLook(l.light) },
+      config: { bright: reach(bright), dim: reach(dim), ...kindLook(l.light, l.tone) },
       ...(l.lit === false ? { hidden: true } : {}),
       flags: { [MODULE_ID]: { cookbook: { light: l.light, n } } },
     };

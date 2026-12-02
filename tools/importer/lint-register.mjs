@@ -64,7 +64,7 @@ const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...Z
 // held by `wallsProblems`, never a printed word.
 const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop"]);
 // A light's kind is this module's vocabulary, its shape held by `lightsProblems`.
-const LIGHT_WORDS = new Set(["scene.lights.light"]);
+const LIGHT_WORDS = new Set(["scene.lights.light", "scene.lights.tone"]);
 const zoneRows = []; // checked against every row once all are read
 // Grid cell patterns come from table-extract's applyCellPattern library (plus
 // "glyphs", the executor's PUA-char damage-mark map).

@@ -4349,3 +4349,13 @@ The owner, once a lamp shed a lantern's light (importer, 2026-12-02): "Give a la
 **Ruled.** `light-kinds.mjs` gives `lamp` core's `fog` animation at speed 1, intensity 2, keeping its warmer tint and the lantern's alpha. Before, a lamp was the lantern's own animation at a higher intensity, which made it the jumpier of the two (between two frames 0.7 s apart in the lit room on F-Test-3, the mean change was 8.25 for the old lamp; for Fog it was 2.56).
 
 **Rejected.** Smoke Patch, which dimmed the brightest part of the lit room (peak 125 against 159); Torch at its gentlest, which reads as a slow torch.
+
+## 2026-12-02 — A magic light glows in one of six tones: three alignments and three shades
+
+The owner: "Can you setup magic rune glows per shade / alignment?"; shown three looks shared by shade and alignment, the owner chose "Six looks". Example: AX6's C19 ritual circle, marked Chaotic (importer, same day), wavers deep violet with core's Ghost Light, where an unmarked rune keeps the blue pulse.
+
+**Ruled.** `light-kinds.mjs` gives `magic` six tones, each a look of its own: lawful (gold, Sunburst 1/3), neutral (blue, Pulse 2/3, which is the kind's own look), chaotic (violet, Ghost Light 2/4), white (silver-white, Star Light 1/3), grey (pale grey, Emanation 1/3) and black (crimson, Vortex 2/4). `lightLook(kind, tone)` answers a tone's look and falls back to the kind's; `lightTones(kind)` lists them. The alignments are the three the system's actor data stores; the shades are JJ ch. 15's (p. 383). The shade words enter code here as tone keys of the light table, and the branch they select is a magic light's look (magic, "A code enum names a mechanism; a pick-list ships empty"). The magic vocabulary's shade family is not changed by this. A token's light takes no tone: a spell carries no shade the module reads yet.
+
+**Rejected.** Three looks shared by shade and alignment (white with Lawful, grey with Neutral, black with Chaotic), drawn on the board and turned down by the owner.
+
+**Cost.** Six tints is more than any one scene needs, and a black rune's crimson sits near a fire's orange in hue, so it is told apart by its swirling animation rather than its colour alone.

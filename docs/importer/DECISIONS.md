@@ -4106,3 +4106,12 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *What it would have caught.* Extras 4.16.0's class `paths`: a schema field no writer emitted would have failed the build instead of shipping "No paths" on every imported class.
 - *Rejected: pinning the importer's imports of feature files.* A per-feature surface file the importer imports through would pull each feature's Foundry-bound modules into the node tests that import the importer's pure ones; and a broken import name is already caught by `audit-imports.mjs`.
 - *Cost.* A name match inside the listed writers, not a trace of the data, so a writer using a field's name for something else reads as writing it. The six `unfed` fields at adoption are open findings, not rulings.
+
+## 2026-12-02 — A rune on a map may state its tone, and C19's circle is Chaotic
+
+The owner: "Can you setup magic rune glows per shade / alignment?"; asked whether shade and alignment share three looks, "Six looks"; asked whether to mark AX6's C19 ritual circle Chaotic, "Mark it Chaotic (Recommended)". Example: C19's `magic` point on AX6's plan carries `tone: "chaotic"` and is placed in that tone's look, at the candle's reach as before.
+
+- A scene row's light may carry `tone`, one of its kind's tones (`lightTones`, lib's `light-kinds.mjs`; only `magic` has any), and `lightsProblems` refuses it on a kind with none or outside the list. `lightSources` writes the tone's look; the looks and why there are six are lib's ruling of the same day. A rune with no `tone` keeps the kind's own look.
+- `tone` is a bucket read off the room's text when the row is written, as `lit` is, and nothing about it is worked out at import. C19's text gives its circle no alignment; Chaotic is read from the room, whose guardians are listed AL C, and is the owner's pick.
+- *Rejected:* a separate `shade` key beside an `alignment` key: a rune glows one way, so one word picks its look.
+- *Cost:* a map already taken out keeps its rune's plain look until the Judge deletes it and takes it out afresh.

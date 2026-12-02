@@ -20,6 +20,21 @@ function look(color, alpha, type, speed, intensity) {
 }
 
 /**
+ * The tones a magic light may take, by the word a map's row states: the three
+ * alignments the system stores and the three shades of magic (JJ ch. 15,
+ * "Shaded Magic", p. 383), each with a look of its own. A magic light that
+ * states no tone wears the Neutral one, which is the kind's own look.
+ */
+const MAGIC_TONES = Object.freeze({
+  lawful: look("#ffe39a", 0.35, "sunburst", 1, 3),
+  neutral: look("#9ec5ff", 0.35, "pulse", 2, 3),
+  chaotic: look("#8e4dff", 0.4, "ghost", 2, 4),
+  white: look("#f2f6ff", 0.3, "starlight", 1, 3),
+  grey: look("#c3c7d1", 0.3, "emanation", 1, 3),
+  black: look("#a3123a", 0.45, "vortex", 2, 4),
+});
+
+/**
  * The kinds, by key: torch, lantern and candle are carried (light.mjs
  * `LIGHT_SOURCES`), fire and lamp are drawn on maps, and magic is both a
  * spell's light and a map's glowing mark.
@@ -30,15 +45,24 @@ export const LIGHT_KIND_TABLE = Object.freeze({
   candle: Object.freeze({ look: look("#ffd59a", 0.2, "flame", 3, 2) }),
   fire: Object.freeze({ borrows: Object.freeze({ of: "torch", times: 2 }), look: look("#ff7a2b", 0.4, "flame", 4, 5) }),
   lamp: Object.freeze({ borrows: Object.freeze({ of: "lantern", times: 1 }), look: look("#ffcf8a", 0.25, "fog", 1, 2) }),
-  magic: Object.freeze({ borrows: Object.freeze({ of: "candle", times: 1 }), look: look("#9ec5ff", 0.35, "pulse", 2, 3) }),
+  magic: Object.freeze({ borrows: Object.freeze({ of: "candle", times: 1 }), look: MAGIC_TONES.neutral, tones: MAGIC_TONES }),
 });
 
 /** The kind keys, in table order. */
 export const LIGHT_KIND_KEYS = Object.freeze(Object.keys(LIGHT_KIND_TABLE));
 
-/** How a light of this kind is drawn; an unknown kind is drawn as a torch. */
-export function lightLook(kind) {
-  return (LIGHT_KIND_TABLE[kind] ?? LIGHT_KIND_TABLE.torch).look;
+/**
+ * How a light of this kind is drawn, in `tone` where the kind has that tone;
+ * an unknown kind is drawn as a torch, and an unknown tone as the kind itself.
+ */
+export function lightLook(kind, tone = null) {
+  const row = LIGHT_KIND_TABLE[kind] ?? LIGHT_KIND_TABLE.torch;
+  return (tone && row.tones?.[tone]) || row.look;
+}
+
+/** The tones a kind may be drawn in, by key; empty for a kind with none. */
+export function lightTones(kind) {
+  return Object.keys(LIGHT_KIND_TABLE[kind]?.tones ?? {});
 }
 
 /**

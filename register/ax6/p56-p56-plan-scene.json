@@ -333,7 +333,7 @@
         { "at": [470.32, 260.43], "light": "fire", "lit": false },
         { "at": [503.75, 260.43], "light": "fire", "lit": false },
         { "at": [487.4, 203.4], "light": "fire" },
-        { "at": [486.8, 237], "light": "magic" }
+        { "at": [486.8, 237], "light": "magic", "tone": "chaotic" }
       ]
     }
   }
