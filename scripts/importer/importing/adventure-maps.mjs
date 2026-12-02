@@ -14,8 +14,10 @@ import {
   GRID_SCENE_PADDING, zoneMovedBy, isSceneExtraction, sceneFrame, sceneData, districtRegionData, placeTokenAt,
   worldCopySource, placementMatches, afterDarkShift, OPEN_REACH, bandOfSection, isZoneRow, gridScale, ringToScene,
   offsetsInside, zoneRegionData, coversCrop, wallSources, isRegionExtraction, storeyCrops, storeyLevelId, isLinkRow,
-  linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion,
+  linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
 } from "../scene-binding.mjs";
+import { lightFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
+import { feetToUnits } from "../../lib/distance-units.mjs";
 import { answersFor } from "../place-pair.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
 import { DOMAIN_TYPE } from "../../domains/constants.mjs";
@@ -531,7 +533,11 @@ export function gridScenePlan(extraction, scene) {
  * cookbook flag (`pixelsPerPoint`) so a zone laid later frames the same
  * picture. Without a plan the data is exactly a settlement map's. An extraction's
  * `travel` is the travel system the map declares, and a `part` is named for
- * its place and number. Exported so the offline suite can build both.
+ * its place and number. Its `lights` become the scene's ambient lights, each
+ * radius read through `lightFigures` from the world's imported light table (0
+ * where none is imported) and written in the scene's own distance units; a
+ * map with none carries no `lights` key. Exported so the offline suite can
+ * build both.
  *
  * @param {object} p
  * @param {Map<string, object>} p.actors cookbook id to an Actor-like (`name`, `uuid`, `getTokenDocument`)
@@ -583,24 +589,50 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   const wallData = wallSources(walls, frame, storeys.length ? [level.id, ...storeys.map((_, i) => storeyLevelId(i + 1))] : null);
   const mapSystem = extraction.travel ?? null;
   const indoorName = game.i18n.localize(`${LANG_PREFIX}.ui.sceneIndoors`);
-  if (!grid) {
-    return sceneData({
-      id, book: bookId, name, extraction, src, incidents, folderId,
-      locationUuid: city?.uuid ?? "",
-      level,
-      regions, tokens, walls: wallData, mapSystem, indoorName,
-    });
-  }
   const made = sceneData({
     id, book: bookId, name, extraction, src, incidents, folderId,
     locationUuid: city?.uuid ?? "",
     level,
-    regions, tokens, walls: wallData, mapSystem, indoorName, canvas: grid.canvas,
-    grid: extraction.grid, pixelsPerPoint: grid.pixelsPerPoint, shiftX: grid.shiftX, shiftY: grid.shiftY,
-    storeys: storeys.map((path, i) => ({ src: path, name: storeyName(i + 2) })),
+    regions, tokens, walls: wallData, mapSystem, indoorName,
+    ...(grid
+      ? {
+        canvas: grid.canvas,
+        grid: extraction.grid, pixelsPerPoint: grid.pixelsPerPoint, shiftX: grid.shiftX, shiftY: grid.shiftY,
+        storeys: storeys.map((path, i) => ({ src: path, name: storeyName(i + 2) })),
+      }
+      : {}),
   });
-  made.flags[MODULE_ID].cookbook.pixelsPerPoint = grid.pixelsPerPoint;
+  if (grid) made.flags[MODULE_ID].cookbook.pixelsPerPoint = grid.pixelsPerPoint;
+  // The key is left off a map with no lights: the Adventure's source hash covers the whole scene.
+  const lights = lightSources(extraction.lights, frame, {
+    extraction,
+    radius: (kind) => {
+      const { bright, dim } = lightFigures(kind);
+      return {
+        bright: bright === null ? null : feetToUnits(bright, made.grid.units),
+        dim: dim === null ? null : feetToUnits(dim, made.grid.units),
+      };
+    },
+    name: lightName,
+    levelIds: made.levels.length > 1 ? made.levels.map((l) => l._id) : null,
+    levelBottoms: made.levels.length > 1 ? made.levels.map((l) => l.elevation?.bottom ?? 0) : null,
+  });
+  if (lights.length) made.lights = lights;
   return made;
+}
+
+/**
+ * What a placed light of this kind is called in the world: a carried source's
+ * own label from lib, else the importer's word for the three a map draws.
+ * Each key is a literal so the lang check reads it.
+ */
+function lightName(kind) {
+  const keys = {
+    fire: "ACKS-IMPORTER.light.fire",
+    lamp: "ACKS-IMPORTER.light.lamp",
+    magic: "ACKS-IMPORTER.light.magic",
+  };
+  return game.i18n.localize(LIGHT_SOURCES[kind]?.label ?? keys[kind]);
 }
 
 /** Whether a uuid still names a document this world can reach. */

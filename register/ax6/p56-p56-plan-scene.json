@@ -322,6 +322,14 @@
         { "id": "ax6.areaC18", "at": [543.68, 289.37] },
         { "id": "ax6.areaC19", "at": [456.68, 237.87] },
         { "id": "ax6.areaC20", "at": [538.18, 183.87] }
+      ],
+      "lights": [
+        { "at": [425.75, 227], "light": "fire", "lit": false },
+        { "at": [425.75, 238.14], "light": "fire", "lit": false },
+        { "at": [548.32, 227], "light": "fire", "lit": false },
+        { "at": [548.32, 238.14], "light": "fire", "lit": false },
+        { "at": [470.32, 260.43], "light": "fire", "lit": false },
+        { "at": [503.75, 260.43], "light": "fire", "lit": false }
       ]
     }
   }
