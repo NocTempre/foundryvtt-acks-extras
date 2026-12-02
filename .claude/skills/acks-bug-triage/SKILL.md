@@ -200,9 +200,11 @@ The fix is prose, not code: a line in `docs/guides/<feature>.md` (staged onto
 the site by its build), a correction in the reference pages' *source* (they
 are generated — fix the registration text or `tools/pack-data.mjs`, never the
 staged copy), or a `DECISIONS.md` entry when the ruling itself was never
-recorded. The site redeploys on push to `main` — **a docs-only resolution
-needs no version bump and no release.** Commit with a plain subject; the
-family's release-voice subjects are for releases.
+recorded. The site deploys at a release, or when the Docs site workflow is
+run by hand (Actions → Docs site → Run workflow) — **a docs-only resolution
+needs no version bump and no release**; it reaches the site at the next one,
+or at once by that hand run. Commit with a plain subject; the family's
+release-voice subjects are for releases.
 
 ### Style difference — a preference, not a defect
 

@@ -8,13 +8,19 @@ name: Docs site
 # change to the module can change a published page, and a filter that is subtly
 # wrong publishes stale docs rather than failing loudly.
 #
-# Unrelated to release.yml, which fires on version tags. The site ships nothing
-# into module.zip — docs/ in its entirety is excluded from the release artifact.
+# The site is published at a release, not on every push: main is pushed
+# without a release (TOOLCHAIN §2), and the site describes what has shipped.
+# It runs once the Release workflow has succeeded, on the commit that release
+# tagged, or by hand (Actions → Docs site → Run workflow) on the commit chosen
+# there. A `workflow_run` run carries the default branch as its ref, which is
+# what the github-pages environment's branch policy admits; a tag ref is not.
+# The site ships nothing into module.zip — docs/ in its entirety is excluded
+# from the release artifact.
 
 on:
-  push:
-    branches:
-      - main
+  workflow_run:
+    workflows: ["Release"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -30,10 +36,13 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Setup Node
         uses: actions/setup-node@v4

@@ -28,7 +28,7 @@ because it is the extraction pipeline with multiple independently-versioned surf
 
 `docs/site/` is the published documentation site — Astro + Starlight, deployed to
 <https://noctempre.github.io/foundryvtt-acks-extras/> by `.github/workflows/pages.yml`
-on every push to `main`. It is the user-facing front door; this tree stays the
+after each release, or by hand. It is the user-facing front door; this tree stays the
 authoring surface.
 
 **It authors almost nothing.** `npm run sync` (which `dev` and `build` both run

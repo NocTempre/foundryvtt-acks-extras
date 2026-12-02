@@ -175,7 +175,9 @@ the full pipeline (build + validate, no publish) is available anytime:
      `acks-commit`; the release goes out as the day's next version.
 9. **Check EVERY workflow the push triggered, not only Release** — the
    BACKSTOP to step 1, which already ran what could run here. A release push
-   also fires the repo's companion workflows (Toolchain check, Docs site, …),
+   also fires the repo's companion workflows (Toolchain check, …, and Docs
+   site once Release succeeds: find that one with
+   `gh run list --repo NocTempre/<repo> --workflow pages.yml --limit 1`),
    and "assets published" says nothing about them: a red companion on the
    release commit is a red release to anyone looking at the repo, and it stays
    red on every later push until someone acts. One bounded call, on the tagged
