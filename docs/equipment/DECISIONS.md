@@ -96,7 +96,7 @@ shows the early answers until it redraws.
 **Ruled.** The Spell Book the importer generates from the equipment list is the spell book, and only it carries the page and value model; the model is not a property switched on for arbitrary gear. Recognition is by name or by an already-stored spell list, so a configured book keeps its identity if renamed. Its spells are stored as data on the book (name and level), not as links to the finder's spell documents, so a looted book's formulae travel with it and appear on nobody's Spells tab until learned.
 **Rejected.** Linking the finder's own spell documents.
 
-## 2026-11-13 — Uninstall strips what the module wrote, and reverts stat layers only on request — SUPERSEDED IN PART 2026-12-01 AND 2026-12-02
+## 2026-11-13 — Uninstall strips what the module wrote, and reverts stat layers only on request — SUPERSEDED IN PART 2026-12-01
 
 **Ruled.** The cleanup deletes the managed Equipment Loadout effect, because with the module off it would keep applying stale modifiers invisibly, the one leftover that actively corrupts play. It always reveals disguised items first, because the mask writes a fake identity into core fields and stripping the flag first would make it permanent. It reverts the masterwork, scavenged and item-loss stat layers to the pristine snapshot only when asked (`revertLayers`, off by default), because most tables want to keep what the fiction earned; unlocked named-item rungs stay in core fields either way as earned state. It then removes every `flags.acks-extras.*` on actors and items.
 

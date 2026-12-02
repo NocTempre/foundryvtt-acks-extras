@@ -2544,7 +2544,6 @@
       "materialNote": "Destroyed by: {types} (item loss). No standing modifier.",
       "materialNoneNote": "No damage type destroys this material (item loss).",
       "masterworkReachNote": "Masterwork edits this weapon's numbers only; what it can harm is unchanged (RR p.159).",
-      "silver": "Silver",
       "silverYes": "Silvered",
       "silverNote": "This item counts as silvered (RR p.159).",
       "silverNoneNote": "This item does not count as silvered (RR p.159).",

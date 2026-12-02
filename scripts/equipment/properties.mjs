@@ -200,12 +200,13 @@ export function baseForTyped(key, typed, delta) {
 }
 
 /**
- * Where the figures on an item came from, one clause per variation it holds,
- * joined as a tooltip: the document and page each was read from. Empty when
- * the item holds none.
+ * Where the figures on an item came from, one clause per variation it holds
+ * that this seat may see, joined as a tooltip: the document and page each was
+ * read from. Empty when there is none.
  */
 export function layerProvenance(item) {
   return variationItemsOf(item)
+    .filter((v) => game.user?.isGM || !v.system?.hidden)
     .map((v) => `${v.name}: ${provenanceTip(sourceOf(v))}`)
     .join(" · ");
 }
