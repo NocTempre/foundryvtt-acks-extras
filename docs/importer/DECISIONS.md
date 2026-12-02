@@ -4034,7 +4034,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - Stage 1 only: this entry covers the read. Its reader and the binders that write a monster's saves from it are the same ticket's later slices. The cookbook and the register are unchanged, since a table extraction lives in `table-extractions.mjs` and is read at import, not compiled.
 - *Rejected:* the crusader, mage and thief lines. The class pages' own save progressions are imported with each class (`acks.classProgressions`) and are not read twice.
 
-## 2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark
+## 2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark — SUPERSEDED IN PART 2026-12-02 (a magic light sheds a candle's reach)
 
 **Ruled.** The owner asked to "investigate if lights (campfires, torches, lava) can be correctly ID'd", and to "Build Design 10 (lights and open sky)?" answered "Yes, build it". Of how a light is found: "Detection of a symbol/pattern/shape is ideal. But coordinate seeds on the map are fine. They fall well below the threshold." Example: AX6's C19 draws six braziers that its text leaves unlit. Its scene row lists six `fire` points with `lit: false`, and the map taken out of the Adventure holds six hidden lights at radius 0 until the Judge types one.
 
@@ -4065,3 +4065,13 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *Languages* stay the binder's default, and the page's own tongues list is a ROADMAP row.
 - *Rejected:* a template block (no ACKS I class reads its template), an ACKS II conversion row (`meta.convertedBy` names `def.class.orcWarrior2` and its siblings with no row, the conversion source being absent from every staged book), and renaming the classes.
 - *Cost:* the bugbear's page is set so that its detected columns end the header box before the values, so its row states the page's columns (`assists.pageColumns`, which `compileClass` now reads for a class's anchor page as it already did for a continuation page) and anchors on the label as its siblings do. The training vocabulary holds the phrase for fighting with two weapons as a dual style word (`STYLE_WORDS`), which the bugbear and the kobold read; any other class row that reads training and whose text prints the phrase must cover it by a read or a skip: the AXIOMS Wizard and the Elven Wizard print it as a refusal and each gains a skip, their granted training unchanged.
+
+## 2026-12-02 — A magic light on a map sheds a candle's reach
+
+**Supersedes in part** "2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark" (its "Every other kind is written at 0"). The new evidence is the owner's ruling, made after that entry: "Give runes the same light as a candle by default". Example: C19's rune circle on AX6's plan, a `magic` point, is placed with the bright and dim reach the world's light table gives a candle, and sheds it on the Player seat with nothing typed.
+
+- `SCENE_LIGHT_REACH_OF` (`scene-binding.mjs`) names the carried source a drawn kind borrows its reach from, and `mapCreateData` reads `lightFigures` through it. Only `magic` borrows. With no light table imported, a magic light is placed at 0 like any other.
+- The owner bet the magic chapter of RR prints a rune's light. It does not: no RR spell or rule gives runes or a glyph a reach. The nearest page is JJ p. 172's magic item quirks, where a candle is the measure of a glow and the runes row gives no reach. So the default is the owner's, cited to JJ p. 172.
+- A fire and a lamp still borrow nothing. RR p. 265's light table prints no campfire, hearth, brazier or lamp, and no other ACKS II book prints a reach for one.
+- *Rejected:* `magic` as a carried source in `LIGHT_SOURCES`, which would put it on the character sheet and the formation as a light a character holds.
+- *Cost:* a map already taken out keeps radius 0 on its magic lights until the Judge deletes it and takes it out afresh.

@@ -15,6 +15,7 @@ import {
   worldCopySource, placementMatches, afterDarkShift, OPEN_REACH, bandOfSection, isZoneRow, gridScale, ringToScene,
   offsetsInside, zoneRegionData, coversCrop, wallSources, isRegionExtraction, storeyCrops, storeyLevelId, isLinkRow,
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
+  SCENE_LIGHT_REACH_OF,
 } from "../scene-binding.mjs";
 import { lightFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
 import { feetToUnits } from "../../lib/distance-units.mjs";
@@ -534,8 +535,9 @@ export function gridScenePlan(extraction, scene) {
  * picture. Without a plan the data is exactly a settlement map's. An extraction's
  * `travel` is the travel system the map declares, and a `part` is named for
  * its place and number. Its `lights` become the scene's ambient lights, each
- * radius read through `lightFigures` from the world's imported light table (0
- * where none is imported) and written in the scene's own distance units; a
+ * radius read through `lightFigures` from the world's imported light table,
+ * for a drawn kind through the source it borrows (`SCENE_LIGHT_REACH_OF`), 0
+ * where none is imported, and written in the scene's own distance units; a
  * map with none carries no `lights` key. Exported so the offline suite can
  * build both.
  *
@@ -607,7 +609,7 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   const lights = lightSources(extraction.lights, frame, {
     extraction,
     radius: (kind) => {
-      const { bright, dim } = lightFigures(kind);
+      const { bright, dim } = lightFigures(SCENE_LIGHT_REACH_OF[kind] ?? kind);
       return {
         bright: bright === null ? null : feetToUnits(bright, made.grid.units),
         dim: dim === null ? null : feetToUnits(dim, made.grid.units),

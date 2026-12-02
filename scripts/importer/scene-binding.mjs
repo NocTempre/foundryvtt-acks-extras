@@ -453,6 +453,14 @@ function levelsProblems(extraction) {
  */
 export const SCENE_LIGHT_KINDS = Object.freeze(["torch", "candle", "lantern", "fire", "lamp", "magic"]);
 
+/**
+ * The carried source whose imported reach a drawn kind sheds: a magic light
+ * sheds a candle's (docs/importer/DECISIONS.md, 2026-12-02; JJ p. 172 is the
+ * nearest page). A drawn kind not named here borrows nothing and is placed at
+ * 0 until the Judge types a radius.
+ */
+export const SCENE_LIGHT_REACH_OF = Object.freeze({ magic: "candle" });
+
 /** The keys one entry of an extraction's `lights` may carry. */
 const LIGHT_KEYS = Object.freeze(["at", "light", "lit", "storey"]);
 
