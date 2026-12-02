@@ -24,7 +24,7 @@ import { loadStone, capacityStone, borneBy6, riderBodyTip } from "../lib/capacit
 import { loadRule, loadStanding, defaultScore } from "../lib/load-rule.mjs";
 import { riderOf } from "../lib/mount.mjs";
 import { letterOf } from "../treasure/search-logic.mjs";
-import { hdFormula } from "../lib/actor-read.mjs";
+import { hdFormula, inService } from "../lib/actor-read.mjs";
 import { countView } from "../lib/stack-count.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { appearingChanges, countText } from "../lib/encounter-line.mjs";
@@ -492,7 +492,8 @@ export function createFullMonsterSheet(Base) {
         .filter(([k, v]) => /^\d+$/.test(k) && v && num(v.max) > 0)
         .map(([k, v]) => ({ level: k, used: num(context.slots?.used?.[k] ?? v.value), max: num(v.max) }));
       const retainer = sys.retainer ?? {};
-      const manager = retainer.enabled && retainer.managerid ? game.actors?.get(retainer.managerid) ?? null : null;
+      const serving = inService(actor);
+      const manager = serving ? game.actors?.get(retainer.managerid) ?? null : null;
       const saveAs = extras.saveAs ?? {};
       return {
         pins: sheetFlag(actor).pins ?? [],
@@ -504,7 +505,7 @@ export function createFullMonsterSheet(Base) {
           : null,
         morale: sys.details?.morale,
         // Null for a creature that serves nobody; "" for a hireling whose Loyalty field is empty, which keeps its row with no figure.
-        loyalty: retainer.enabled ? (numOrNull(retainer.loyalty) ?? "") : null,
+        loyalty: serving ? (numOrNull(retainer.loyalty) ?? "") : null,
         initiative: sys.initiative?.mod ?? sys.initiative?.value,
         surpriseOthers: sys.surprise?.surpriseothers,
         surpriseAvoid: sys.surprise?.avoidsurprise,

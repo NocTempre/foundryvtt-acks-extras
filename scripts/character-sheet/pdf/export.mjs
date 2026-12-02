@@ -20,7 +20,9 @@ import { cookbookId } from "../../lib/library.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { isAdventuring } from "../../classes/grants.mjs";
 import { rollsOf, throwText } from "../../abilities/ability-rolls.mjs";
-import { bestAttackBonus, getLoadout } from "../../equipment/loadout.mjs";
+import { getLoadout } from "../../equipment/loadout.mjs";
+import { attackTypeOfRow, heldGrip } from "../../equipment/attack-mods.mjs";
+import { attackBonusOf } from "../../lib/patches/attack-throw.mjs";
 import { wearLocation } from "../../equipment/wear.mjs";
 import { containedIn, isConcealed, isContainer } from "../../equipment/containers.mjs";
 import { WEAR } from "../../equipment/config.mjs";
@@ -60,13 +62,13 @@ const SHEATHED_PLACES = new Set(["belt", "back", "worn"]);
 /** Places an import leaves anything carried at: hidden, or packed where the character has no such container. */
 const CARRIED_PLACES = new Set(["hidden", "backpack", "sack", "pouch"]);
 
-/** The attack throw a weapon is rolled at: the character's throw less the weapon's bonus. */
+/** The attack throw a weapon is rolled at: the character's throw less the bonus its own press rolls (`attackBonusOf`); null where that cannot be read. */
 export function weaponThrow(actor, item) {
   const T = Number(actor.system?.attack?.throw);
   if (!finite(actor.system?.attack?.throw)) return null;
   const missileOnly = !!item.system?.missile && !item.system?.melee;
-  const bonus = bestAttackBonus(actor, missileOnly ? "missile" : "melee").total + (Number(item.system?.bonus?.attack) || 0);
-  return T - bonus;
+  const bonus = attackBonusOf(actor, attackTypeOfRow(item, missileOnly ? "missile" : "melee"), { item, damageMode: missileOnly ? null : heldGrip(actor, item).mode });
+  return bonus ? T - bonus.total : null;
 }
 
 /** One gear line as the sheet writes it: "3 Torches", "Rope". */

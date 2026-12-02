@@ -16,7 +16,7 @@
  * Judge's direct write, refused to anyone else in `pot.mjs`.
  */
 import { makeLoc } from "../lib/util.mjs";
-import { listsGoods } from "../lib/bundles.mjs";
+import { actingActors } from "../lib/acting-actors.mjs";
 import { providers } from "../lib/storage.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { writeOnChange } from "../lib/press-safe-change.mjs";
@@ -608,7 +608,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
    * that carries goods. Null when cancelled or when the seat owns none.
    */
   async #chooseActor() {
-    const mine = game.actors.filter((a) => a.isOwner && listsGoods(a));
+    const mine = actingActors();
     if (!mine.length) {
       ui.notifications?.warn(loc("refuse.noActor"));
       return null;

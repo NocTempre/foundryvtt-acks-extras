@@ -56,6 +56,7 @@ import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { isNaturalAttack } from "../lib/item-model.mjs";
 import { extraordinaryOf } from "../lib/damage-type.mjs";
 import { numOrNull } from "../lib/util.mjs";
+import { attackTypeOfRow } from "../lib/patches/attack-throw.mjs";
 import { hasDoc, getDoc, citeOf } from "../lib/tables.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
@@ -501,20 +502,7 @@ export function damageModesFor(actor, item, attackType, modes, preferred = null)
   return out;
 }
 
-/**
- * The system's kind of attack a weapon's attack row sends: the melee row is a
- * melee attack, and the missile row is the system's "thrown" where the weapon
- * offers it and a missile attack otherwise. The one answer the roll and the
- * tooltips that name its parts read.
- *
- * @param {Item} item the weapon
- * @param {string} key the row's mode, `melee` or `missile` (the part of `atk:<mode>` after the colon)
- */
-export function attackTypeOfRow(item, key) {
-  if (key !== "missile") return ATTACK_TYPE.melee;
-  const types = item?.system?.getAttackTypes?.() ?? [];
-  return types.includes(ATTACK_TYPE.missile) ? ATTACK_TYPE.missile : types.includes(ATTACK_TYPE.thrown) ? ATTACK_TYPE.thrown : ATTACK_TYPE.missile;
-}
+export { attackTypeOfRow };
 
 /**
  * The die a damage mode deals: the system's, else, for an ALTERNATE the item

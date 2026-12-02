@@ -115,7 +115,7 @@ const STORED = { listening: 19, searching: 19, trapbreaking: 19, climbing: 19, d
 function member(name, items, { stored = STORED, level = 6, hp = 8 } = {}) {
   const a = {
     id: name, name, type: "character", img: `${name}.webp`, statuses: new Set(), appliedEffects: [],
-    system: { details: { level, morale: 0 }, adventuring: { ...stored }, hp: { value: hp }, saves: {}, attack: { throw: 10 }, surprise: {}, initiative: {} },
+    system: { details: { level, morale: 0 }, adventuring: { ...stored }, hp: { value: hp }, saves: {}, attack: { throw: 10 }, surprise: {}, initiative: {}, getAttackThrowModifiers: () => [] },
     getFlag: () => undefined,
   };
   for (const i of items) i.actor = a;

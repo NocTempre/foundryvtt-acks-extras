@@ -295,7 +295,7 @@ await ok("the skill's methodical throw is listed once, the hasty one stays in th
 await ok("a hireling's Loyalty row is blank with the page for an empty field, and signed for any score, zero included", async () => {
   const loyaltyRow = (loyalty) => {
     const a = sheetActor(3, []);
-    a.system.retainer = { enabled: true, loyalty };
+    a.system.retainer = { enabled: true, managerid: "employer", loyalty };
     return rows(rollInventory(a), "retainer").find((r) => r.id === "loyalty");
   };
   for (const empty of [null, undefined, ""]) {

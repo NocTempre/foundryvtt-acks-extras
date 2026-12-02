@@ -14,11 +14,11 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getMemberActor, realMembers } from "./formation-model.mjs";
 import { withXpBonus } from "../classes/xp-bonus.mjs";
-import { earnsExperience, hirelingKind, UNSHARED_BASES } from "../lib/actor-read.mjs";
+import { earnsExperience, hirelingKind } from "../lib/actor-read.mjs";
 import { creditExperience, keepsExperienceOnFlag } from "../lib/experience.mjs";
 import { importedShare, resolveShare } from "../henchmen/rules/wages.mjs";
 
-export { hirelingKind, UNSHARED_BASES };
+export { hirelingKind };
 
 /** The source a Deal XP credit is recorded under; the Service panel's tooltip names it. */
 export const DEAL_SOURCE = "deal";

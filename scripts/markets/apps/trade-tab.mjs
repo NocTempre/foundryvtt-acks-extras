@@ -21,8 +21,9 @@
  */
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { LANG_PREFIX as LOCATION_LANG } from "../../location/constants.mjs";
-import { ACTOR_TYPE, ITEM_TYPE } from "../../lib/vocab.mjs";
+import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { inService } from "../../lib/actor-read.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { SECONDS_PER_DAY } from "../../henchmen/constants.mjs";
 import { now } from "../../henchmen/time.mjs";
@@ -129,30 +130,18 @@ const rowPartyId = (row) => row.partyId || partyOf(actorOfUuid(row.buyerUuid)).i
 /* ---------------------------- the acting trader --------------------------- */
 
 /**
- * The characters this viewer may trade as. A GM chooses among the player
- * characters (those with a non-GM owner) and their own assigned character; a
- * player among the characters they own.
- * @returns {Actor[]} sorted by name
- */
-export function tradeCandidates() {
-  const characters = game.actors.filter((a) => a.type === ACTOR_TYPE.character);
-  const mine = game.user.isGM
-    ? characters.filter((a) => a === game.user.character || a.hasPlayerOwner)
-    : characters.filter((a) => a.testUserPermission(game.user, "OWNER"));
-  return mine.sort((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
  * The character every trade action on this sheet is taken as: the picker's
- * remembered choice while it is still a candidate, else the user's own
- * character, else the first candidate who is nobody's hireling, else the
- * first; null when the viewer has none. A hireling stays pickable, but a hire
- * shares its employer's owners and must never become the default by its name.
+ * remembered choice while it is still one the viewer may act as
+ * (`actingActors`), else the user's own character, else the first
+ * player-owned actor who is nobody's hireling, else the first who is nobody's
+ * hireling, else the first; null when the viewer has none. A hireling stays
+ * pickable, but a hire shares its employer's owners and must never become the
+ * default by its name.
  * @param {Application} _sheet  The hosting sheet (the choice is per client, not per sheet).
  * @returns {Actor|null}
  */
 export function actingTrader(_sheet) {
-  const candidates = tradeCandidates();
+  const candidates = actingActors();
   if (!candidates.length) return null;
   let chosen = "";
   try {
@@ -163,6 +152,7 @@ export function actingTrader(_sheet) {
   return (
     candidates.find((a) => a.uuid === chosen) ??
     candidates.find((a) => a === game.user.character) ??
+    candidates.find((a) => a.hasPlayerOwner && !inService(a)) ??
     candidates.find((a) => !inService(a)) ??
     candidates[0]
   );
@@ -220,7 +210,7 @@ export async function prepareTradeTab(sheet, context) {
   sheet._tradeCatalog ??= await buildCatalog(location);
 
   const trader = actingTrader(sheet);
-  const candidates = tradeCandidates();
+  const candidates = actingActors();
   context.tradeActor = trader;
   context.tradeTraders = candidates.map((a) => ({ uuid: a.uuid, name: a.name, selected: a === trader }));
   context.tradeShowPicker = candidates.length > 1 || (isGM && candidates.length > 0);

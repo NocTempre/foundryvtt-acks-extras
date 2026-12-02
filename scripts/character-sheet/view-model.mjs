@@ -35,6 +35,7 @@
  *   pins      string[]
  */
 import { LIGHT_ICONS, TAB_ORDER, TOOL_CELLS } from "./constants.mjs";
+import { inService } from "../lib/actor-read.mjs";
 import { num, clampPct, xpBar, hpCell, acCell, moveCell, partyCell, saveCells, resolveTab } from "../lib/frame-model.mjs";
 import { groupByCast, groupBySpell } from "../lib/summons-logic.mjs";
 
@@ -55,7 +56,7 @@ export const storedSystem = (actor) => actor?._source?.system ?? actor?.system ?
  * player owns — the Judge's own NPC. A player's character makes no morale roll
  * (RR ch. 6, Morale), so its sheet shows none.
  */
-export const carriesMorale = (actor) => actor?.system?.retainer?.enabled === true || actor?.hasPlayerOwner === false;
+export const carriesMorale = (actor) => inService(actor) || actor?.hasPlayerOwner === false;
 
 /* -------------------------------------------- */
 /*  The right rail                               */

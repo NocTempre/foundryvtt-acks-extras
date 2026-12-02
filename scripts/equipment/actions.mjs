@@ -157,13 +157,24 @@ export const isUnarmedStrike = (item) => item !== null && typeof item === "objec
  * @param {{event?: Event, skipDialog?: boolean}} [options]
  */
 export function rollUnarmed(actor, options = {}) {
-  if (!actor) return null;
-  const cls = CONFIG?.Item?.documentClass;
-  if (!cls) return null;
-  const data = unarmedStrikeData(actor);
-  const weapon = new cls(data, { parent: actor });
-  strikes.add(weapon);
+  const weapon = unarmedStrike(actor);
+  if (!weapon) return null;
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
+}
+
+/**
+ * The unsaved weapon an unarmed strike rolls through, registered as a strike
+ * (`isUnarmedStrike`). A surface that states the strike's attack bonus asks the
+ * attack seam with this weapon, so it reads what the roll reads.
+ * @param {Actor} actor
+ * @returns {Item|null} null without an actor or an item class
+ */
+export function unarmedStrike(actor) {
+  const cls = globalThis.CONFIG?.Item?.documentClass;
+  if (!actor || !cls) return null;
+  const weapon = new cls(unarmedStrikeData(actor), { parent: actor });
+  strikes.add(weapon);
+  return weapon;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -235,15 +246,26 @@ export function naturalStrikeData({ item, row }) {
  * @param {{event?: Event, skipDialog?: boolean}} [options]
  */
 export function rollNatural(actor, entry, options = {}) {
-  const cls = CONFIG?.Item?.documentClass;
-  if (!actor || !entry || !cls) return null;
-  const data = naturalStrikeData(entry);
-  if (!data) {
+  if (!actor || !entry || !globalThis.CONFIG?.Item?.documentClass) return null;
+  const weapon = naturalStrike(actor, entry);
+  if (!weapon) {
     ui.notifications?.warn?.(game.i18n.format("ACKS-EQUIPMENT.action.naturalNoDie", { name: entry.item.name }));
     return null;
   }
-  const weapon = new cls(data, { parent: actor });
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
+}
+
+/**
+ * The unsaved weapon a power's natural attack rolls through (`naturalStrikeData`),
+ * which a surface stating the attack's bonus asks the attack seam with.
+ * @param {Actor} actor
+ * @param {{item: Item, row: object}} entry  one of `naturalAttackRows`
+ * @returns {Item|null} null where the row has no die or there is no item class
+ */
+export function naturalStrike(actor, entry) {
+  const cls = globalThis.CONFIG?.Item?.documentClass;
+  const data = cls ? naturalStrikeData(entry) : null;
+  return data ? new cls(data, { parent: actor }) : null;
 }
 
 /* -------------------------------------------------------------------------- */

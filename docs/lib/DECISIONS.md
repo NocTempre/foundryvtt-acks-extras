@@ -4183,3 +4183,29 @@ the store with the checkbox adding one (an invented figureless document for a ye
 reader rewritten, `canDivide` blocking every magic stack, every existing magic item mundane with no migration); both
 stores kept in step by a hook (still two); core's `damage.base.extraordinary` as the marker; keeping `choices` with
 `magical` accepted but unoffered (a shim for a retired value).
+
+## 2026-12-01 — Dismissed is no longer a hireling: one reader, `inService`, answers who is hired (T-1175)
+
+The owner, 2026-12-01: "dismissed is no longer a hireling at all, no share".
+
+**Ruled.** `inService` (the system's retainer mark and a named employer) is the only answer to "is this actor a hireling", and `hirelingKind` answers a kind only for an actor in service. A character the system dismissed (core clears `managerid` and leaves the mark on) takes a full share like any other character, carries no henchman tag on the Train tab and no Loyalty row, and a henchmen record left behind hires nobody. Every reader that spelled `retainer.enabled` alone for this question now reads `inService`: `xp-shares` through `hirelingKind`, the Train tab's tags, the character sheet's roll rows, snapshot band, stats block and `carriesMorale`, and the monster sheet's Loyalty and employer. Example: a player-owned character a market dismissed splits adventure experience as one full share, where it was a henchman's imported share before.
+
+**Why.** The old reading answered "hired?" two ways: markets and occupants called a dismissed character free (`inService`) while the experience division and the Train tab still called it a henchman (`hirelingKind`, from the mark or from a record's wage basis), so one actor held two states.
+
+**Rejected.** Keeping the record fallback in `hirelingKind` for a dismissed hireling's wage basis: it is the second reader this ruling removes, and `UNSHARED_BASES` went with it. A hand-enrolled retainer with no employer is not in service, so it takes no henchman share; the test doubles that pinned that reading now name an employer.
+
+**Cost.** `isRetainer` (the mark alone) stays for the wage engine, which adopts any marked actor, so a dismissed character is still marked in its payroll scans.
+
+## 2026-12-01 — An attack's bonus has one reader, the figure its press rolls (T-1173)
+
+The owner: "fix finesse". Four readers of a character's bare melee or missile bonus disagreed: the Follower Card (ability mod plus `system.attack.mod`, no finesse), the Rolls tab and the PDF export (`bestAttackBonus`: ability mod, finesse, never the mod), the weapon rows (that plus the weapon's own bonus), and the equipment tab's tooltips (`previewAttack`, the roll's own rows). A henchman with an effect on the melee mod, or a finesse weapon with better Dexterity, printed different figures on card and sheet for one throw.
+
+**Ruled.** `attackBonusOf(actor, attackType, {item, damageMode})` in `lib/patches/attack-throw.mjs` is the one reader: the sum of the rows the attack's own press would carry (`previewAttack`'s rows for a weapon, the attacker's own rows for none) and the rows themselves, which the Rolls tab lists as the figure's tooltip. The card, the Rolls tab, the PDF's weapon throw and the card's override delta all ask it; `bestAttackBonus` (and its `acksExtras.equipment` export) and the card's own sum are deleted. Example: STR +1, DEX +3, an effect of +2 on the melee mod, Weapon Finesse and a finesse-sized weapon in hand: the weapon's row, the card and the PDF each state +5 (Dexterity's +3 through finesse, the effect's +2) plus the weapon's own bonus, where the card stated +3 (no finesse) and the sheet +3 (no effect).
+
+**Supersedes** the archived 2026-09-22 ruling "The Melee/Ranged boxes show the base throw and stat alone" (`DECISIONS-through-v11.14.5.md`), which kept `system.attack.mod` and every weapon term out of the sheet's figure. The new evidence is the owner's ruling above, and what it showed: the two figures did not both match the dice, the stated bonus left out terms the roll carries.
+
+**Bare presses stay bare.** The sheet's own Melee and Missile rows press core's attack with no weapon, so they state the attacker's own rows and no finesse; Weapon Finesse is a weapon's row (`weaponThrowRows`), and the rows for an unarmed strike and a power's natural attack are read with the same unsaved weapon their press builds (`unarmedStrike`, `naturalStrike`). A row whose seam cannot be asked states no bonus; no sum of the actor's own fields stands in.
+
+**Moved.** `attackTypeOfRow` (the kind a weapon's melee or missile row sends) lives with the reader in the seam, so the card reads the kind the roll sends; `equipment/attack-mods.mjs` re-exports it.
+
+**Cost.** A weapon's figure is a read of the seam, which rebuilds the loadout per question, once per weapon mode on the Rolls tab and once per weapon row on the card.

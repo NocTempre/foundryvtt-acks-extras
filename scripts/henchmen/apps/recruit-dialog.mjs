@@ -24,6 +24,7 @@ import { escape as esc } from "../../lib/util.mjs";
 import { hostsModes, openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
 import { now, secondsPerMonth } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
 import { stackBaseUuids } from "../../lib/group-logic.mjs";
 import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
@@ -31,20 +32,14 @@ import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, pressHeads, 
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 
-/** Resolve which character is attempting the recruitment. Players offer on
- *  behalf of characters they OWN; GMs may pick any PC. `title` names the
- *  chooser window where the caller is not hiring. */
+/** Resolve which actor is attempting the recruitment: any the seat may act as
+ *  (`actingActors`), except a group stack's base, which stands for no one.
+ *  `title` names the chooser window where the caller is not hiring. */
 export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer") } = {}) {
   if (preferred) return preferred;
   if (game.user.character) return game.user.character;
   const bases = stackBaseUuids();
-  const choices = game.actors.filter(
-    (a) =>
-      a.type === ACTOR_TYPE.character &&
-      !bases.has(a.uuid) &&
-      !adapter.isInService(a) &&
-      (game.user.isGM || a.testUserPermission(game.user, "OWNER"))
-  );
+  const choices = actingActors().filter((a) => !bases.has(a.uuid));
   if (!choices.length) return null;
   if (choices.length === 1) return choices[0];
   const options = choices.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");

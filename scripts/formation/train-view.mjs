@@ -18,6 +18,7 @@
  */
 import { makeLoc } from "../lib/util.mjs";
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
+import { hirelingKind, inService } from "../lib/actor-read.mjs";
 import { ATTACH_ROLES, attachedTo, attachmentOf, carrierChain, carrierOf } from "../lib/attachment.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { ROLE_LABELS, ROLE_ORDER } from "./constants.mjs";
@@ -37,9 +38,8 @@ function tagsOf(actor) {
   if (!actor) return [];
   if (actor.type === VEHICLE_TYPE) return [{ label: loc("train.tag.vehicle") }];
   if (actor.type === ANIMAL_TYPE) return [{ label: loc("train.tag.stock"), dashed: true }];
-  const retainer = actor.system?.retainer;
-  if (retainer?.enabled) {
-    const key = CONFIG.ACKS?.hireling_categories?.[retainer.category || "henchman"];
+  if (inService(actor)) {
+    const key = CONFIG.ACKS?.hireling_categories?.[hirelingKind(actor)];
     return key ? [{ label: game.i18n.localize(key) }] : [];
   }
   return actor.type === "character" && actor.hasPlayerOwner ? [{ label: loc("train.tag.pc") }] : [];

@@ -7,7 +7,7 @@
  */
 import { acksExtras } from "../namespace.mjs";
 import { MODULE_ID, HOOKS, EFFECT_DOMAINS, ITEM_FLAGS } from "./constants.mjs";
-import { getLoadout, VIOLATION, trainedStyles, specializedStyles, handBudget, heldLightHands, heldHandsClause, releaseOrder, bestAttackBonus, roomForLight, unlitInHand } from "./loadout.mjs";
+import { getLoadout, VIOLATION, trainedStyles, specializedStyles, handBudget, heldLightHands, heldHandsClause, releaseOrder, roomForLight, unlitInHand } from "./loadout.mjs";
 import { grantGear, clearHands, findGearSource } from "./grant.mjs";
 import {
   mountedCombatCard,
@@ -227,8 +227,6 @@ export function buildApi() {
     clearHands,
     findGearSource,
     trainedStyles,
-    bestAttackBonus, // the character alone: attribute + training, no gear
-
     specializedStyles,
     VIOLATION,
     // Profiles

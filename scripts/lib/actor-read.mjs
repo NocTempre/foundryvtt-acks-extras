@@ -10,7 +10,6 @@
  */
 
 import { ACTOR_TYPE, alignmentKey } from "./vocab.mjs";
-import { MODULE_ID } from "./constants.mjs";
 import { summonerOf } from "./summons-logic.mjs";
 
 /**
@@ -359,33 +358,25 @@ export function areEnemies(tokenA, tokenB) {
 
 /**
  * True where `actor` is in an employer's service: the system marks them a
- * retainer and names an employer. Core's dismissal clears the employer and
- * leaves the mark on, so a dismissed character is marked and still free; the
- * mark alone never answers who is in service.
+ * retainer and names an employer. This is the one answer to "is this actor a
+ * hireling": core's dismissal clears the employer and leaves the mark on, so a
+ * dismissed character is marked and no longer hired; the mark alone never
+ * answers, and neither does a henchmen record left behind.
  */
 export function inService(actor) {
   const retainer = actor?.system?.retainer;
   return !!retainer?.enabled && !!retainer.managerid;
 }
 
-/** Wage bases that mean "paid in coin, not in experience" (RR ch. 8). */
-export const UNSHARED_BASES = Object.freeze(["mercenary", "specialist"]);
-
 /**
  * Which kind of hireling `actor` is — `henchman`, `mercenary` or `specialist`
- * — or null when nobody hired them. While they serve, the system's retainer
+ * — or null when they are not in service (`inService`). The system's retainer
  * category answers: it is what their sheet shows and what core sorts its
- * Hirelings tab by, and a hireling enrolled by hand carries nothing else. A
- * henchmen record whose hireling has left service answers from how they were
- * paid.
+ * Hirelings tab by, and a hireling enrolled by hand carries nothing else.
  */
 export function hirelingKind(actor) {
-  const retainer = actor?.system?.retainer;
-  if (retainer?.enabled) return retainer.category || "henchman";
-  const record = actor?.getFlag?.(MODULE_ID, "record");
-  if (!record) return null;
-  const basis = record.terms?.wageBasis;
-  return UNSHARED_BASES.includes(basis) ? basis : "henchman";
+  if (!inService(actor)) return null;
+  return actor.system.retainer.category || "henchman";
 }
 
 /**

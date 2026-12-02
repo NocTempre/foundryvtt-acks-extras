@@ -26,6 +26,7 @@ import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilitiesNamed, abilityRank } from "../../lib/capabilities.mjs";
 import { isMagical, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
 
 const flagOf = (item) => item.getFlag(MODULE_ID, ITEM_FLAG) ?? {};
 
@@ -246,18 +247,9 @@ export async function identifyAttempt(item, { identifier, method }) {
   return { ok: true, success, depth: success ? spec.depth : current, detail };
 }
 
-/** Candidate identifiers a user may act through: their characters and those
- *  characters' henchmen (a sage in the retinue identifies as well as a PC). */
+/** Candidate identifiers a user may act through: the actors they may act as
+ *  (`actingActors`), a hireling among them where the seat owns it (a sage in
+ *  the retinue identifies as well as a PC). */
 export function candidateIdentifiers() {
-  const mine = game.actors.filter(
-    (a) => a.type === "character" && (game.user.isGM || a.testUserPermission(game.user, "OWNER"))
-  );
-  const out = new Map(mine.map((a) => [a.id, a]));
-  for (const owner of mine) {
-    for (const id of owner.system?.henchmenList ?? []) {
-      const h = game.actors.get(id);
-      if (h) out.set(h.id, h);
-    }
-  }
-  return [...out.values()];
+  return actingActors();
 }

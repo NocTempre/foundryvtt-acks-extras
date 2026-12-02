@@ -12,8 +12,7 @@ import { refusalText, availabilityText } from "../engine/refusal.mjs";
 import { toGp, typedFigure } from "../rules/pricing.mjs";
 import { magicBasisOf } from "../rules/goods.mjs";
 import { partySize, partyOf } from "../engine/parties.mjs";
-import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { inService } from "../../lib/actor-read.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -49,9 +48,7 @@ export class PurchaseDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     const context = await super._prepareContext(options);
     context.isGM = game.user.isGM;
     context.item = this.item;
-    const mayUse = (a) => game.user.isGM || a.testUserPermission(game.user, "OWNER");
-    context.buyers = game.actors
-      .filter((a) => a.type === ACTOR_TYPE.character && !inService(a) && mayUse(a))
+    context.buyers = actingActors()
       .map((a) => ({ id: a.uuid, name: a.name, selected: a.uuid === this.buyer?.uuid }));
     // The acting trader when listed, else the first listed buyer; the select's
     // default and the availability preview then name the same actor.
