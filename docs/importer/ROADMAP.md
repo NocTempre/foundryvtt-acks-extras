@@ -964,6 +964,14 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **A teleport hook.** Whether one can act before core's teleport runs is
   unverified; a teleport into a shelved map goes nowhere until it is taken out.
 
+## A map's lights: what is not built
+
+- **Reading the mark.** A light is a page point written on its map's scene row;
+  nothing reads a brazier, hearth, torch or glowing mark off the page around a
+  seed, so a map has lights only where they were pointed.
+- **Maps not swept.** Pointed so far: AX1's fort19 and fort24 plans and both
+  dungeon levels, and C19 on AX6's plan. Every other room and map is unread.
+
 ## The official ACKS I conversion: what the Custom Power Index does not yet give
 
 - **Levels for the Chosen's and the Elven Courtier's appended powers.** Both classes' own pages (HFH, PC) print each power's level in a run-in heading; a position read of those headings would replace "level unresolved" on the awards the Index appended. Every appended award is level 0 until then.

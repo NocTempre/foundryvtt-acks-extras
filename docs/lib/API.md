@@ -1401,15 +1401,11 @@ catalogue row carries `label` and `img` only where the system ships no entry
 for its id; `conditionNameKey(id)` answers the system's `name` key for an id in
 `CONFIG.ACKS.conditions` or `combatStates`, read at the call, and the module's
 `ACKS-LIB.condition.<id>` for any other. `CONDITION_KEYS[id].label` (`vocab`)
-is the localized name, read when asked. Three ids changed: `concentratingStationary`
-is `concentrating-and-stationary`, `covered` is `cover-waist-high` and
-`coveredGreater` is `cover-chest-high`; `vomiting` is a new id beside `choking`.
-A consumer that stored or compared an old id, or built a name key from the
-pattern `ACKS-LIB.condition.<id>`, reads the new id or `conditionNameKey`. A row
+is the localized name, read when asked. A row
 marked `state` is filed under States on the palette.
 
 **Defend is one condition and its shield is read at the roll** (apiVersion 79).
-`defendingShield` is gone from the catalogue: `defending` carries the melee row
+`defending` carries the melee row
 and, under `when: "shield"`, the thrown, missile and Blast rows.
 `subjectOf(actor).shield` is `shieldOf(actor)`: `true` for an equipped armour
 item of the shield type, else `false` for a character and `null` for any other
@@ -1419,9 +1415,7 @@ returned in `pending` as `when: "shield"` for `null`. For a state another
 combatant gave, the row reads the gift's `shield` (the giver's); where no giver
 is found it reads the creature's own. The importer's Defend windows are
 `defendingMelee`, `defendingThrown`, `defendingMissile` and `defendingBlast`.
-`itemModel.isShield(item)` is the shield test `profiles.mjs` re-exports. A
-consumer that stored or compared `defendingShield`, or read an effect's figure
-under it, reads `defending`.
+`itemModel.isShield(item)` is the shield test `profiles.mjs` re-exports.
 
 ## `statusPalette` — the token palette as the Judge arranged it (apiVersion 29)
 
@@ -1582,9 +1576,8 @@ built-in check, on the requesting seat and on the GM's client, and each must
 answer from documents both can read. A policy that throws is logged to the
 console and counts as an allow. The call returns a function that unregisters it.
 
-**No registration exempts a creature from `unreadable`** (apiVersion 80, which
-takes `registerSummonNaming` out of the API). The requesting user's
-level on the document, or on its compendium, is the whole answer, and a GM's is
+**No registration exempts a creature from `unreadable`** (apiVersion 80). The
+requesting user's level on the document, or on its compendium, is the whole answer, and a GM's is
 always enough; a caller that wants a player to summon a creature grants that
 player OBSERVER on it.
 
