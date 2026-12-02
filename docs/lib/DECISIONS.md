@@ -14,7 +14,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-08 — [a caption names every control in its group, not only the one](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-07 — [extras guards the system's round counter, and the guard is](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-02 — [hiding compendiums was a BAD DIRECTION. Explored, shipped,](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
-- 2026-09-02 — [the library reads every shelf, and a caller that cannot](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared) and 2026-11-28: [no warm at `ready`](#2026-11-28--no-warm-at-ready-and-no-read-loads-a-shelf)
+- 2026-09-02 — [the library reads every shelf, and a caller that cannot](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared) and 2026-11-28: [no warm at `ready`](#2026-11-28--no-warm-at-ready-and-no-read-loads-a-shelf--superseded-in-part-2026-11-29)
 - 2026-09-01 — [the system's compendium tree is the system's, and the library](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-30 — [a missing-tables notice asks which TABLES are readable, never](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-25 — [the effects the module maintains refuse hand-deletion, and](DECISIONS-through-v11.14.5.md#shared-library--decision-record)

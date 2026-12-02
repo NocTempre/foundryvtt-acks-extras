@@ -538,7 +538,7 @@ button on the block to show it to players, and write a Secret block of your own
 in any description to keep a note from them. Only the Judge reads Secret blocks
 on an item, character or monster sheet. The false name, value, damage, AC and
 picture are the disguise's own: core has no Secret for those. Reading it on a
-character sheet is under [Notes](character-sheet.md#notes-and-biography).
+character sheet is under [Notes](character-sheet.md#class-magic-followers-notes-effects).
 
 A disguised or unidentified item shows a player no **Effect rows** (Details tab)
 and, on a character sheet's Equipment tab or a monster sheet's Inventory, no

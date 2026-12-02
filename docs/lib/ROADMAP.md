@@ -17,7 +17,7 @@ What remains changes behavior or needs design, so it ships through a
 dedicated `/acks-hygiene-sweep` with live verification, not as drive-by
 edits:
 
-- **A lib dialog helper.** Raw `DialogV2` in 64 files under `scripts/` and
+- **A lib dialog helper.** Raw `DialogV2` in 79 files under `scripts/` and
   many separate `openXDialog` functions; the loudest missing primitive. Needs a design pass
   over the confirm/prompt/form shapes actually in use (and DialogV2's
   attribute-stripping hazard baked in once).
