@@ -63,10 +63,13 @@ export function enduranceAllowance({ endurance = false, labor = false, conBonus 
 
 /**
  * The throw a sleeper in armour makes: restful only when the roll is over the
- * armour's weight in stone. Pure; the caller rolls the die.
+ * armour's weight in stone. Pure; the caller rolls the die. `auto` is the
+ * general rule's verdict on the natural die (`lib/throws.mjs` `autoVerdict`,
+ * read for a sleeper no proficiency governs, so only the failing edge speaks):
+ * a boolean decides the night whatever the roll, null leaves it to the roll.
  */
-export function armourSleepThrow({ stone = 0, roll = 0 } = {}) {
-  return { restful: Number(roll) > Number(stone), stone: Number(stone), roll: Number(roll) };
+export function armourSleepThrow({ stone = 0, roll = 0, auto = null } = {}) {
+  return { restful: auto ?? Number(roll) > Number(stone), stone: Number(stone), roll: Number(roll) };
 }
 
 /**
@@ -92,8 +95,8 @@ export function donRounds(stone) {
  *   what the day's weather asks of a night (`weatherEffects(...).rest`)
  * @param {boolean} [opts.atHeatSource]  the body was at a fire
  * @param {boolean} [opts.sheltered]  the body carries clothing for the cold
- * @param {{stone: number, roll: number}|null} [opts.armour]  the throw of a
- *   sleeper who kept their kit on
+ * @param {{stone: number, roll: number, auto?: boolean|null}|null} [opts.armour]
+ *   the throw of a sleeper who kept their kit on (`armourSleepThrow`)
  * @returns {{restful: boolean, reasons: string[]}}
  */
 export function restfulNight({

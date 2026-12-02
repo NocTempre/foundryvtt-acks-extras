@@ -24,7 +24,7 @@ import { holdsAbility } from "./ability-bridge.mjs";
 import { hexContext, spendSearchHour } from "./journey.mjs";
 import { searchSpec, searchOutcome, SEARCH_SUBJECTS } from "./searching.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
@@ -114,6 +114,7 @@ export async function runSearchHour(formation, {
   const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
   const hoursSearchedToday = t.day.activities
     .filter((a, n) => a === "search" && t.day.done[n]).length + 1;
+  const tracker = trackerIn(formation);
   const spec = searchSpec({
     milesPerDay: expeditionMiles(formation),
     subject,
@@ -121,7 +122,7 @@ export async function runSearchHour(formation, {
     movingQuarry,
     mode: t.movement?.mode === "flying" ? "aerial" : "onFoot",
     terrain: ground,
-    tracking: trackerIn(formation),
+    tracking: tracker,
     weather: throwPenalty(fx, "searching"),
     weatherTracking: throwPenalty(fx, "trackingPerHour") * hoursSearchedToday,
   });
@@ -148,8 +149,9 @@ export async function runSearchHour(formation, {
   const attempts = [];
   let found = false;
   for (let n = 0; n < throws && !found; n++) {
-    const { roll } = await rollThrow({ parts: [spec.modifier] });
-    const outcome = searchOutcome({ rolled: roll.total, target: spec.target, present: thereIsOne });
+    const { roll, natural } = await rollThrow({ parts: [spec.modifier] });
+    const auto = autoVerdict(natural, { proficient: tracker });
+    const outcome = searchOutcome({ rolled: roll.total, target: spec.target, present: thereIsOne, auto });
     attempts.push({ total: roll.total, beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
     if (outcome.found) found = true;
   }

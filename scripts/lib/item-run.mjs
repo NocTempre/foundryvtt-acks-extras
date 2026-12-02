@@ -423,7 +423,7 @@ export const ownerIdsOf = (doc) => (game.users ?? []).filter((u) => doc?.testUse
  * not the Judge's, `judgeOnly`. Answers `{ok, saved, entry}`.
  */
 async function pressHere(payload) {
-  const { itemUuid, subject: subjectUuid, total, target, messageId = "", requestUserId = null } = payload;
+  const { itemUuid, subject: subjectUuid, total, natural, target, messageId = "", requestUserId = null } = payload;
   const { message, card: named } = cardOf(messageId);
   const asked = payload.entryKey ? String(payload.entryKey) : "";
   // An engaged card names no item, row or activation of its own: the entry it holds names them, and the press must match the entry's item.
@@ -451,7 +451,7 @@ async function pressHere(payload) {
     const declared = typeof payload.declared === "boolean" ? payload.declared : undefined;
     if (declared !== undefined && !(outcome && !card.saveName)) return { ok: false, reason: "figure" };
     const verdict = checkPressRequest(
-      { requestUserId, total, target, declared },
+      { requestUserId, total, natural, target, declared },
       {
         item, row, subjectOwnerIds: ownerIdsOf(subjectToken), target: spec?.target ?? null, entryState: entryStateOf(card, key), waiting, judge: judgeDeclares(requestUserId),
         struck: card?.kind !== "once" && !outcome && !!asked && !!card?.entries && !card.entries[asked],
@@ -591,7 +591,8 @@ function fightNow() {
 
 /**
  * A press on a prompt card's row, from the presser's seat: roll the subject's
- * save here and relay the ids and the total, never a verdict, a window or an
+ * save here and relay the ids, the total and the die's first face (the GM reads the
+ * save's verdict from them), never a verdict, a window or an
  * entry state; the primary GM's window reads those from the card and the item
  * and writes (`pressOnPrimary`), a second GM's press relayed to it. A press
  * carrying `declared` (a boolean) is the Judge's call on an outcome card that
@@ -619,7 +620,7 @@ export async function pressRoll(p) {
   if (figures?.lastsNamed === true && figures.lasts === null && !judgeDeclares()) return { ok: false, reason: "noFigure" };
   const thrown = await saveThrow(actor, name, cardSaveOptions(stored));
   if (thrown.target === null) return { ok: false, reason: "noFigure" };
-  const payload = { itemUuid: p.itemUuid, rowKey: p.rowKey, activationId: p.activationId, subject: p.subject, messageId: p.messageId ?? "", entryKey: p.entryKey ?? "", total: thrown.total, target: thrown.target };
+  const payload = { itemUuid: p.itemUuid, rowKey: p.rowKey, activationId: p.activationId, subject: p.subject, messageId: p.messageId ?? "", entryKey: p.entryKey ?? "", total: thrown.total, natural: thrown.natural, target: thrown.target };
   return pressOnPrimary(payload);
 }
 

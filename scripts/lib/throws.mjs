@@ -14,7 +14,8 @@
  * The natural die is read before the target: a throw whose natural result is
  * automatic never consults the modifiers or the target number. This is the
  * general rule only; a throw that prints a band of its own (a botch band, a
- * wider failure range) keeps its own figures and does not read these.
+ * wider failure range) reads its own band first, and these two edges still
+ * decide whatever its band leaves.
  *
  * Every answer is null while nothing is imported, a figure the Judge has not
  * read or set is never replaced by a default, and a pair of figures that

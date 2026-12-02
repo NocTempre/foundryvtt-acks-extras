@@ -27,7 +27,7 @@ import { abilitiesNamed, abilityRank } from "../../lib/capabilities.mjs";
 import { isMagical, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
-import { rollThrow } from "../../lib/throws.mjs";
+import { rollThrow, autoVerdict } from "../../lib/throws.mjs";
 
 const flagOf = (item) => item.getFlag(MODULE_ID, ITEM_FLAG) ?? {};
 
@@ -223,7 +223,8 @@ export async function identifyAttempt(item, { identifier, method }) {
       success = false;
       detail = game.i18n.format(`${LANG}.identify.backfire`, { natural });
     } else {
-      success = natural >= target;
+      // Only a qualified identifier reaches the throw, so the succeeding edge applies.
+      success = autoVerdict(natural, { proficient: true }) ?? natural >= target;
       detail = `d20 ${natural} vs ${target}+`;
     }
     if (!success) {

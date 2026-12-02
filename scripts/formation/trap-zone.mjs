@@ -7,7 +7,7 @@ import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
-import { isAutoFail, isAutoSucceed, rollThrow } from "../lib/throws.mjs";
+import { attackDie, attackHits, autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { centreOffset, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -524,10 +524,10 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
       if (searchLedgerLocks(lock, actor.id, level)) continue;
 
       const crudeBonus = crude ? (figures.crude.findRemove ?? 0) : 0;
-      const { roll } = await rollThrow({ parts: [check.bonus + crudeBonus] });
+      const { roll, natural } = await rollThrow({ parts: [check.bonus + crudeBonus] });
       rolls.push(roll);
       ownRolls.push(roll);
-      const success = roll.total >= check.target;
+      const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
       if (success) spotted = true;
       else lock = lockAfterFailure(lock, actor.id, level);
 
@@ -869,9 +869,9 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
       // 1d20 + modifiers against the throw value plus the target's AC; a crude
       // trap's penalty is already in `attackModifier`.
       const needed = plan.attackThrow + ac;
-      const { roll } = await rollThrow({ parts: [plan.attackModifier] });
+      const { roll, natural } = await rollThrow({ formula: attackDie(), parts: [plan.attackModifier] });
       rolls.push(roll);
-      const hit = roll.total >= needed;
+      const hit = attackHits({ natural, total: roll.total, target: needed });
       beat = !hit; // beating an attack throw means it missed
       rows.push({
         name,
@@ -1065,9 +1065,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
   const { roll, natural } = await rollThrow({ parts: [bonus] });
   // The natural die settles an automatic result before the total does; with
   // nothing imported the target alone decides.
-  const success = isAutoSucceed(natural, { proficient: check.skilled }) === true
-    ? true
-    : isAutoFail(natural) === true ? false : roll.total >= check.target;
+  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
   const botched = isBotch(natural, mode);
 
   const breakdown = (check.parts ?? []).map(partText);
@@ -1227,8 +1225,8 @@ export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
     return { ok: false, reason: "rearmNeedsSkill" };
   }
 
-  const { roll } = await rollThrow({ parts: [check.bonus] });
-  const success = roll.total >= check.target;
+  const { roll, natural } = await rollThrow({ parts: [check.bonus] });
+  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
   // Re-armed by the party's own hand, so they still know where it is.
   if (success) await target.write({ state: STATES.armed, repeatLock: {}, known: true });
 

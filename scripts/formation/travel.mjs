@@ -24,7 +24,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
 import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, derivedMovementMode } from "./formation-model.mjs";
@@ -1275,7 +1275,9 @@ export async function rollStrayFace() {
  * The day's navigation throw: a d20 against the terrain's imported target,
  * plus the marching order's competence and the sky's modifier; a natural
  * result inside the imported failure band (`navigationFailMax`) fails whatever
- * the bonus, and with none imported the total alone decides.
+ * the bonus and is the botch, the general rule's edges (`autoVerdict`, the
+ * party proficient where a member holds Navigation or Pathfinding) decide the
+ * rest, and with none imported the total alone decides.
  *
  * Returns `{throws: false}` untouched when a road or river carries the party,
  * and `{missing}` when the target was never imported. It reports and writes
@@ -1288,6 +1290,7 @@ export async function rollLandNavigation(formation) {
   const bonus = (spec.competence?.bonus ?? 0) + (spec.weather ?? 0);
   const { roll, natural } = await rollThrow({ parts: [bonus] });
   const botched = spec.failMax != null && natural != null && natural <= spec.failMax;
+  const auto = autoVerdict(natural, { proficient: !!(spec.competence?.navigation || spec.competence?.pathfinding) });
   return {
     ...spec,
     rolled: true,
@@ -1295,7 +1298,7 @@ export async function rollLandNavigation(formation) {
     natural,
     total: roll.total,
     botched,
-    success: !botched && roll.total >= spec.target,
+    success: !botched && (auto ?? roll.total >= spec.target),
   };
 }
 

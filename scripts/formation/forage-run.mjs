@@ -14,7 +14,7 @@ import { getMemberActor, realMembers, isDown, mouthsOf } from "./formation-model
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { travelOf } from "./travel.mjs";
 import { forageSpecsOf, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, foragePenalty } from "./weather-effects.mjs";
@@ -38,10 +38,13 @@ function provisioning(yielded) {
   return !!yielded && (yielded.feeds != null || yielded.unit === "days");
 }
 
-/** One d20 against a target and its modifier. */
-async function throwAgainst(target, modifier = 0) {
-  const { roll } = await rollThrow({ parts: [modifier] });
-  return { roll, total: roll.total, beat: roll.total >= target };
+/**
+ * One d20 against a target and its modifier, settled on the general rule's
+ * edges first (`proficient`: the thrower holds Survival) and the total after.
+ */
+async function throwAgainst(target, modifier = 0, proficient = false) {
+  const { roll, natural } = await rollThrow({ parts: [modifier] });
+  return { roll, total: roll.total, beat: autoVerdict(natural, { proficient: !!proficient }) ?? roll.total >= target };
 }
 
 /**
@@ -157,8 +160,10 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
       // The group the page caps counts creatures, so a stack counts the bodies it holds.
       const throws = partyThrows(mouthsOf(formation).total);
       let found = 0;
+      // The party's throw is priced on the party's best Survival, so any forager holding it makes the throw proficient.
+      const skilled = traits.some((f) => f.survival);
       for (let n = 0; n < throws; n++) {
-        const r = await throwAgainst(spec.target, spec.bonus);
+        const r = await throwAgainst(spec.target, spec.bonus, skilled);
         if (r.beat && yielded) found += perThrow;
       }
       if (found > 0) await deposit(actors[0], kind, found);
@@ -167,7 +172,7 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
     } else {
       let found = 0;
       for (const [n, actor] of actors.entries()) {
-        const r = await throwAgainst(own[n].target, own[n].bonus);
+        const r = await throwAgainst(own[n].target, own[n].bonus, traits[n].survival);
         if (!r.beat || !yielded) continue;
         found += perThrow;
         await deposit(actor, kind, perThrow);
@@ -182,8 +187,8 @@ export async function runForageDay(formation, { kinds = ["food"], hunting = fals
     else {
       const yielded = forageYield("food");
       let found = 0;
-      for (const actor of actors) {
-        const r = await throwAgainst(spec.target, spec.bonus);
+      for (const [n, actor] of actors.entries()) {
+        const r = await throwAgainst(spec.target, spec.bonus, traits[n].survival);
         if (!r.beat || !yielded) continue;
         const days = yielded.amount * (yielded.feeds ?? 1);
         found += days;

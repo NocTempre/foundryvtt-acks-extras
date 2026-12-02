@@ -95,7 +95,7 @@ import { ownSpeeds } from "../lib/movement-scales.mjs";
 import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
 import { skipDialogKey } from "../lib/roll-dialog.mjs";
 import { saveSpec } from "../lib/saves.mjs";
-import { naturalOf, rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, naturalOf, rollThrow } from "../lib/throws.mjs";
 import { HELD_CONDITION_FLAG, heldEffects, holdCondition, releaseCondition } from "../lib/held-condition.mjs";
 import { conditionNameKey } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -1546,7 +1546,8 @@ const catchTip = (term) => [
  * (any obstacle's, a jumper's climb up included; a jump and a balance save are not
  * obstacle throws): null unless the throw just read is a miss that falls, the
  * member holds Cat Burglary and the holder's row carries the term. The target is
- * the throw's own with the term added, and the throw is the die against it.
+ * the throw's own with the term added, and the throw is the die against it, read
+ * by the general rule's edges for the Cat Burglary holder who throws it.
  *
  * @param {object} o
  * @param {object} o.seen the member's entry
@@ -1560,8 +1561,8 @@ async function catchFall({ seen, row, read }) {
   const term = catBurglaryTerm(seen.actor, "catchFall");
   if (!term || !Number.isFinite(term.bonus)) return null;
   const target = row.plan.target - term.bonus;
-  const { roll, total } = await rollThrow();
-  return { roll, target, term, success: total >= target };
+  const { roll, natural, total } = await rollThrow();
+  return { roll, target, term, success: autoVerdict(natural, { proficient: true }) ?? total >= target };
 }
 
 /** The card for one throw, from what `readThrow`, `stepMember` and `fallFromClimb` answered, and the second throw that caught a fall or failed to (`catchFall`). */
@@ -1986,7 +1987,7 @@ async function rollSwim(formation, crossing, seen) {
   const { row } = seen;
   const actorId = seen.member.actorId;
   const { roll, natural } = await rollThrow();
-  const success = roll.total >= row.plan.target;
+  const success = autoVerdict(natural, { proficient: row.plan.proficient }) ?? roll.total >= row.plan.target;
   const turn = seen.turn && { combatId: seen.turn.combatId, round: seen.turn.round };
   const step = swimThrowStep({ member: seen.record, success, natural, total: roll.total, turn });
   const patches = [{ id: actorId, set: step.set, unset: step.unset }];
@@ -2956,7 +2957,9 @@ async function rollSqueeze(formation, crossing, seen, step, { event = null } = {
   }
   const natural = naturalOf(roll);
   const botch = step ? false : squeezeBotched(natural);
-  const success = !botch && roll.total >= press.plan.target;
+  // The wiggle is the system's own save and keeps its total; the squeezing throw and the push read the general rule.
+  const auto = step === "wiggle" ? null : autoVerdict(natural, { proficient: press.plan.proficient });
+  const success = !botch && (auto ?? roll.total >= press.plan.target);
   const turn = seen.turn && { combatId: seen.turn.combatId, round: seen.turn.round };
   const feet = escapeFeet();
   const patch = step

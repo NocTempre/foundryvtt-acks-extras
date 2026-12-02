@@ -23,7 +23,7 @@ import { conditionNameKey, rollMath, subjectOf } from "./conditions.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { actorDefenses, defenseFigures, defenseSaveParts } from "./defenses.mjs";
 import { CONDITION_STEP_KEYS, conditionSteps, ownSaveParts, saveModParts, stepLabel, sumSteps } from "./roll-mods.mjs";
-import { naturalOf, rollThrow } from "./throws.mjs";
+import { autoVerdict, naturalOf, rollThrow } from "./throws.mjs";
 import { locOr } from "./util.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { abilityMod, enteredScore } from "./actor-read.mjs";
@@ -181,10 +181,26 @@ export function saveSpec(
 }
 
 /**
+ * Whether a saving throw succeeds: the general rule's verdict on its natural die
+ * first (RR p. 303: every saver takes both edges, the proficiency condition of
+ * the introduction does not apply), the total against the target where the die
+ * decides nothing. With no edge imported, or no `natural` (a card posted before
+ * the die was kept), the total decides. The one reader of a save's verdict: the
+ * throw (`saveThrow`) and the relays that recompute it on the GM's client.
+ *
+ * @param {{natural?: number|null, total: number|null, target: number|null}} read
+ * @returns {boolean}
+ */
+export function saveSucceeds({ natural = null, total, target } = {}) {
+  return autoVerdict(natural, { proficient: true }) ?? total >= target;
+}
+
+/**
  * Make the throw `saveSpec` describes, through the one roller (`rollThrow`).
  * With no target the creature has no throw to make: nothing is rolled and
- * `roll`, `natural`, `total` and `success` are null. A total at or above the
- * target succeeds; `natural` is the die's first face, reported and unread here.
+ * `roll`, `natural`, `total` and `success` are null. The die's first face
+ * (`natural`) is read first, as the general rule (`saveSucceeds`); a natural
+ * between the edges lets a total at or above the target succeed.
  * A spec with `auto` is a success with nothing rolled: `roll`, `natural` and
  * `total` are null and `success` is true, with or without a target.
  *
@@ -205,5 +221,5 @@ export async function saveThrow(actor, save, { roll = null, ...options } = {}) {
   } else {
     thrown = await rollThrow({ formula: spec.formula });
   }
-  return { ...spec, ...thrown, success: thrown.total >= spec.target };
+  return { ...spec, ...thrown, success: saveSucceeds({ natural: thrown.natural, total: thrown.total, target: spec.target }) };
 }

@@ -8,7 +8,7 @@ import { itemHasCapability, overrideFor } from "./ability-bridge.mjs";
 import { getMemberActor, isDown, isHurried, updateFormation } from "./formation-model.mjs";
 import { bashStrPart } from "./doors.mjs";
 import { mappersOf } from "./mapping.mjs";
-import { isAutoFail, isAutoSucceed, rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
@@ -412,9 +412,7 @@ export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
   if (check.missing) return { roll: null, check, row: null, missing: check.missing };
   const { roll, natural } = await rollThrow({ parts: [check.bonus + (Number(extra) || 0)] });
   const breakdown = (check.parts ?? []).map(partText).join(", ");
-  const success = isAutoSucceed(natural, { proficient: check.skilled }) === true
-    ? true
-    : isAutoFail(natural) === true ? false : roll.total >= check.target;
+  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
   return {
     roll,
     natural,

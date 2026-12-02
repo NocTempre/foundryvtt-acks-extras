@@ -32,7 +32,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -138,8 +138,9 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
     const head = headOf(heads?.[member.actorId]);
     let armour = null;
     if (head.armour) {
-      const { total: roll } = await rollThrow();
-      armour = { stone: borneWeight6(actor) / STONE, roll };
+      const { total: roll, natural } = await rollThrow();
+      // No proficiency governs the sleeper's throw, so only the failing edge can speak.
+      armour = { stone: borneWeight6(actor) / STONE, roll, auto: autoVerdict(natural, { proficient: false }) };
     }
     const night = restfulNight({
       noSleep: head.noSleep, rest: fx.rest, atHeatSource: head.fire, sheltered: warm, armour,

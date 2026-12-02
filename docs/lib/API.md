@@ -1660,7 +1660,7 @@ acksExtras.lib.saves = {
        pending: [{condition, value, when} | {label, value, when: "source" | "save" | "gate"}
                  | {label, value: null, when: "defense", why}], unpriced,
        auto?: {label, source, types} | null},   // `auto` only with `damage`: an immunity, a success with no roll
-  saveThrow(actor, save, {…saveSpec options, roll}) → Promise<{…spec, roll, total, success}>
+  saveThrow(actor, save, {…saveSpec options, roll}) → Promise<{…spec, roll, natural, total, success}>   // success reads the die's first face (`natural`) as the general rule, then the total
 }
 acksExtras.lib.rollMods = {
   FLAG: "rollMods",                         // flags["acks-extras"].rollMods on an Active Effect

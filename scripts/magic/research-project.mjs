@@ -45,6 +45,7 @@ import { xpPartValue } from "../lib/bucket-value.mjs";
 import { POWER_KIND, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { foldName } from "../lib/spell-sources.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { autoVerdict } from "../lib/throws.mjs";
 
 /** The kinds of project: what the facility check reads, not what any of them costs. */
 export const PROJECT_KIND = Object.freeze({ spell: "spell", item: "item", identify: "identify", ritual: "ritual" });
@@ -752,11 +753,16 @@ export function throwPlan(project, { tables, levelOf = () => null, intBonusOf = 
   };
 }
 
-/** The throw's result for a natural die: the total, whether the die is in the imported automatic-failure band, and the outcome. */
+/**
+ * The throw's result for a natural die: the total, whether the die is in the research's own imported automatic-failure band
+ * (`auto`), and the outcome. Either that band or the general rule's failing edge fails the throw; the general rule's
+ * succeeding edge passes it (the researcher is qualified by reaching the throw), and the total decides otherwise.
+ */
 export function throwResult(plan, prose, die) {
   const auto = isAutoFail(prose, die) === true;
   const total = die + plan.modifier;
-  const success = !auto && total >= plan.target;
+  const edge = autoVerdict(die, { proficient: true });
+  const success = !auto && (edge ?? total >= plan.target);
   return { die, total, target: plan.target, auto, success, outcome: success ? OUTCOME.success : OUTCOME.failure };
 }
 

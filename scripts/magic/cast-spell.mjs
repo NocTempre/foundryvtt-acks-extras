@@ -480,6 +480,9 @@ export async function rollRow(caster, spell, card, keyed) {
  * `ownRows` are the spell's own save rows (`ownSaveRows`): each is tested for this
  * saver by lib, a row that holds is a part of the throw, and one that cannot be
  * told yet is kept on the resist as `pendingParts`, never added to the number.
+ *
+ * The resist keeps the die's first face as `natural` beside the `total`: `success` is the
+ * save reader's (`saveSucceeds`) on both, and the relay recomputes it from the same two.
  */
 export async function rollResist(actor, save, situational, { against = null, bearerToken = null, damage = null, gate = null, parts = [], ownRows = [] } = {}) {
   if (gate?.affected === false) return { resist: null, roll: null };
@@ -495,6 +498,7 @@ export async function rollResist(actor, save, situational, { against = null, bea
     category: save.category,
     formula: kept.formula,
     total: auto ? null : kept.total,
+    natural: auto ? null : kept.natural,
     target: kept.target,
     baseTarget: kept.baseTarget,
     success: kept.success,

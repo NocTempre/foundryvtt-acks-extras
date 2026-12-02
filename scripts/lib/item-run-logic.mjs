@@ -19,6 +19,7 @@ import { numOrNull } from "./util.mjs";
 import { stackCountOf } from "./item-model.mjs";
 import { namesFigure, readReach, resolveFigure } from "./aura-reach-logic.mjs";
 import { isAutoFail, isAutoSucceed } from "./throws.mjs";
+import { saveSucceeds } from "./saves.mjs";
 import { amountAfter } from "./hp-logic.mjs";
 
 /* -------------------------------------------- */
@@ -496,8 +497,9 @@ export const entryStateOf = (card, subject) => card?.entries?.[subject]?.state ?
  * own the subject, for an item or row that is gone, or for an entry already
  * applied is refused. A Judge's own press carries no `requestUserId`.
  *
- * @param {{requestUserId?: string|null, total?: *, target?: *, declared?: boolean}} req
- * A subject that is `waiting` (listed, its moment not come) is pressed only where
+ * @param {{requestUserId?: string|null, total?: *, natural?: *, target?: *, declared?: boolean}} req
+ * The verdict is the save reader's (`saveSucceeds`) on the request's `natural`, the die's first face the
+ * seat rolled; a request with none lets the total decide. A subject that is `waiting` (listed, its moment not come) is pressed only where
  * `world.judge` (`judgeDeclares(requestUserId)`) holds, and it goes through as an
  * `early` press; any other seat is
  * refused `waiting`. An entry the card no longer holds is `struck`. A row that
@@ -532,7 +534,7 @@ export function checkPressRequest(req, world) {
   if (numOrNull(req?.target) !== target) return { ok: false, reason: "figure" };
   const total = numOrNull(req?.total);
   if (total === null) return { ok: false, reason: "noRoll" };
-  return { ok: true, total, target, saved: total >= target, early: world.waiting === true };
+  return { ok: true, total, target, saved: saveSucceeds({ natural: numOrNull(req?.natural), total, target }), early: world.waiting === true };
 }
 
 /* -------------------------------------------- */

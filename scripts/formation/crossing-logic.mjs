@@ -389,7 +389,7 @@ export function memberRow({
     plan: can
       ? {
         kind, effective, obstacle: base.obstacle, permitted: true, target, reason: null, overRefusal: warn, pace: pace.pick, paceSize: pace.penalty ?? 0,
-        held: proficiency.held, leaderFace: face,
+        held: proficiency.held, leaderFace: face, proficient: base.proficient,
       }
       : null,
     unknown,
@@ -1123,7 +1123,7 @@ export function swimRow({
     refusal,
     can,
     warn: can && warn,
-    plan: can ? { target, needed: true, conditions: thrown.conditions, overRefusal: warn } : null,
+    plan: can ? { target, needed: true, conditions: thrown.conditions, overRefusal: warn, proficient: holds === true } : null,
     unknown,
     pace,
     drown,
@@ -1379,7 +1379,8 @@ export function squeezeRow({
       refusal: verdict.refusal,
       can,
       warn: can && verdict.warn,
-      plan: can ? { target: figure.target, overRefusal: verdict.warn, way: name } : null,
+      // The push is a Dungeonbashing check, so its holder is the figure's own skilled flag; the wiggle is the system's save and reads no natural die here.
+      plan: can ? { target: figure.target, overRefusal: verdict.warn, way: name, ...(name === "push" ? { proficient: pushFigure?.skilled === true } : {}) } : null,
     };
   };
   const wiggle = way("wiggle");
@@ -1402,7 +1403,7 @@ export function squeezeRow({
     refusal: squeeze.refusal,
     can: canThrow,
     warn: canThrow && squeeze.warn,
-    plan: canThrow ? { target, needed: true, overRefusal: squeeze.warn } : null,
+    plan: canThrow ? { target, needed: true, overRefusal: squeeze.warn, proficient: holds === true } : null,
     escape: {
       active: stuck,
       tries,

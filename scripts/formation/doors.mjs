@@ -18,7 +18,7 @@
 import { MODULE_ID, formationValue } from "./constants.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
-import { isAutoFail, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
+import { autoVerdict, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
 import { gmIds, unset } from "../lib/util.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
 
@@ -390,9 +390,7 @@ export async function bashAttempt({ actor = null, partner = null, crowbar = fals
   if (!plan.ready) return { ok: false, reason: plan.noThrow ? "noThrow" : "missing", missing: plan.missing };
 
   const { roll, natural, total } = await rollThrow({ parts: [plan.modifier] });
-  const success = isAutoSucceed(natural, { proficient: thrown.proficient }) === true
-    ? true
-    : isAutoFail(natural) === true ? false : total >= plan.target;
+  const success = autoVerdict(natural, { proficient: thrown.proficient }) ?? total >= plan.target;
   const botch = !success && natural >= 1 && natural <= bashBotchBand();
   return { ok: true, success, botch, natural, total, plan, damage: botch ? bashReboundDamage() : 0, roll };
 }

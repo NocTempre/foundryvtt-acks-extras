@@ -7,11 +7,12 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { cookbookId, openPacks } from "../lib/library.mjs";
 import { clockReading } from "../lib/world-time.mjs";
-import { readFormations, patchFormation, partyHeadcount } from "./formation-model.mjs";
+import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor } from "./formation-model.mjs";
 import { storedTravelOf, travelOf } from "./travel.mjs";
 import {
   advanceSettlementTurn, advanceSettlementDays, citySpec, streetCadence,
@@ -39,9 +40,14 @@ const loc = makeLoc("ACKS-FORMATION");
  * imported) is no throw either; the caller says so.
  */
 async function maybeRoll(owed, formula) {
-  if (!owed || !formula) return { total: null, roll: null, die: formula };
-  const { roll, total } = await rollThrow({ formula });
-  return { total, roll, die: formula };
+  if (!owed || !formula) return { total: null, natural: null, roll: null, die: formula };
+  const { roll, total, natural } = await rollThrow({ formula });
+  return { total, natural, roll, die: formula };
+}
+
+/** Whether any real member of the order holds Navigation, which the city's navigation throw is made on. */
+function navigatorIn(formation) {
+  return realMembers(formation).some((member) => holdsAbility(getMemberActor(member), "kw:navigation", /navigation/i));
 }
 
 /**
@@ -117,6 +123,7 @@ export async function cityTurnCompleted(formation, notes = []) {
   const { board: next, events } = advanceSettlementTurn(board, {
     headcount,
     navRoll: navThrow.total,
+    navAuto: autoVerdict(navThrow.natural, { proficient: navigatorIn(formation) }),
     encounterRoll: encThrow.total,
     cadence,
   });

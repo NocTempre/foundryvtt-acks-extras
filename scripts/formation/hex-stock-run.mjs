@@ -31,7 +31,7 @@ import { truePositionToken } from "./shadow.mjs";
 import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
@@ -372,7 +372,10 @@ export async function surveyHex(formation, { auto = false } = {}) {
   if (!spec.ok) return null;
 
   const { roll, natural, total } = await rollThrow({ parts: [spec.bonus] });
-  const outcome = surveyOutcome({ natural, total, target: spec.target, misread: spec.misread });
+  // Only a Land Surveying holder throws, so the throw is a proficient one.
+  const outcome = surveyOutcome({
+    natural, total, target: spec.target, misread: spec.misread, auto: autoVerdict(natural, { proficient: true }),
+  });
   const truth = Array.isArray(record.points) ? record.points.length : (Number(record.count) || 0);
 
   let told = null;

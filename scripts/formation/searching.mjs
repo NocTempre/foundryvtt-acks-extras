@@ -152,11 +152,14 @@ export function searchesAvailable({ slots = [], forced = false } = {}) {
  * Whether a search of this hex can find anything at all.
  *
  * Separate from the throw: a caller must roll even when `present` is false, or
- * the absence of a roll would reveal that the hex is empty.
+ * the absence of a roll would reveal that the hex is empty. `auto` is the
+ * general rule's verdict on the natural die (`lib/throws.mjs` `autoVerdict`):
+ * true or false decides the throw whatever the total, null leaves it to the
+ * total.
  */
-export function searchOutcome({ rolled = 0, target = null, present = false } = {}) {
+export function searchOutcome({ rolled = 0, target = null, present = false, auto = null } = {}) {
   if (target == null) return { found: false, reason: "unpriced" };
-  const beat = Number(rolled) >= Number(target);
+  const beat = auto ?? Number(rolled) >= Number(target);
   if (!beat) return { found: false, reason: "missed" };
   // Beating the target on empty ground still tells the party nothing.
   return present ? { found: true } : { found: false, reason: "nothingHere" };
@@ -211,13 +214,15 @@ export function surveySpec({ priorSuccesses = 0, weather = 0 } = {}) {
  * What the surveyor concluded, and whether it is true. `natural` is the
  * unmodified die: the false reading hangs on it alone (at or under `misread`,
  * the spec's edge; with none, nothing misreads), and any other miss is silence.
+ * `auto` is the general rule's verdict on the natural die (`autoVerdict`); it
+ * decides an assessment the band did not catch, and null leaves it to the total.
  */
-export function surveyOutcome({ natural = null, total = null, target = null, misread = null } = {}) {
+export function surveyOutcome({ natural = null, total = null, target = null, misread = null, auto = null } = {}) {
   if (target == null) return { state: "unpriced" };
   if (numOrNull(misread) != null && numOrNull(natural) != null && Number(natural) <= Number(misread)) {
     return { state: "misread", reveals: true, trustworthy: false };
   }
-  if (Number(total) >= Number(target)) return { state: "assessed", reveals: true, trustworthy: true };
+  if (auto ?? Number(total) >= Number(target)) return { state: "assessed", reveals: true, trustworthy: true };
   return { state: "inconclusive", reveals: false };
 }
 
