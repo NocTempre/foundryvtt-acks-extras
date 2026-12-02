@@ -1,4 +1,4 @@
-/* global game, ui, CONFIG, Roll */
+/* global game, ui, CONFIG */
 /**
  * Sheet-triggered equipment ACTIONS — the mutations the wear-bucket controls
  * invoke. Kept out of the render code (sheet.mjs) so each is unit-testable
@@ -26,6 +26,7 @@ import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
 import { isMissingRow } from "../lib/tables.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { OPENS_SECRETS } from "../lib/secrets.mjs";
 import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
 
@@ -551,27 +552,6 @@ export async function setMasterwork(item, tier) {
 /*  Scavenged equipment (RR p160): roll a condition onto any weapon/armour     */
 /* -------------------------------------------------------------------------- */
 
-const rollD20 = () => 1 + Math.floor(Math.random() * 20);
-
-/**
- * Expand a scavenged roll: a reroll row of the imported table (RR p.160) spawns
- * two more d20s, accumulated in roll order. Bounded so a cascade of rerolls
- * cannot loop. The roller is injectable so tests can drive it deterministically.
- * With no table imported no result is a reroll, so one d20 comes back.
- * @returns {number[]} every d20 rolled, in order.
- */
-export function rollScavengedD20s(tableKey, roll = rollD20) {
-  const rolls = [];
-  const queue = [roll()];
-  let guard = 0;
-  while (queue.length && guard++ < 32) {
-    const r = queue.shift();
-    rolls.push(r);
-    if (importedNeedsReroll(tableKey, r)) queue.push(roll(), roll());
-  }
-  return rolls;
-}
-
 /**
  * Clear a scavenged condition; the fields fall back to the remaining layers,
  * which include any armour class item loss has taken (`setItemLossAc`): this
@@ -675,8 +655,7 @@ export async function scavengeItem(item, { roll } = {}) {
     if (roll) v = roll();
     else {
       // A real d20 through Foundry's roller, so dice-so-nice and the roll log see it.
-      const r = await new Roll("1d20").evaluate();
-      v = r.total;
+      v = (await rollThrow()).total;
     }
     rolls.push(v);
     if (importedNeedsReroll(tableKey, v)) queue.push(0, 0);

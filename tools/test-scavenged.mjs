@@ -40,7 +40,7 @@ globalThis.foundry = {
 
 const S = new URL("../scripts/equipment/", import.meta.url);
 const scav = await import(new URL("overlays/scavenged.mjs", S));
-const { scavengeItem, scavengedOptions, setScavengedRow, rollScavengedD20s, clearScavenged } = await import(new URL("actions.mjs", S));
+const { scavengeItem, scavengedOptions, setScavengedRow, clearScavenged } = await import(new URL("actions.mjs", S));
 const { registerTable, unregisterTable, PRIORITY } = await import(new URL("../lib/tables.mjs", S));
 
 let pass = 0;
@@ -117,7 +117,6 @@ check("a roll with no table returns nothing", (await scavengeItem(mail, { roll: 
 check("and says nothing", warned.length === 0);
 check("and writes nothing to the item", writes === 0 && mail._flags.scavenged === undefined && mail._flags.pristine === undefined && mail.system.ac.value === 6);
 check("picking a row with no table refuses and writes nothing", (await setScavengedRow(mail, "armourEquipment", 8)) === null && writes === 0);
-check("a roll is one d20 with no table to spawn another", JSON.stringify(rollScavengedD20s("piercingSlashing", () => 19)) === "[19]");
 
 // A document that holds other tables but not these is the same absence.
 registerTable({ id: "equipment", tables: { itemLoss: { threshold: -1 } } }, WORLD);
@@ -133,8 +132,6 @@ registerTable(SCAVENGED_DOC, WORLD);
 const opts = scavengedOptions("piercingSlashing");
 check("the options are the imported rows in d20 order, the reroll row left out", opts.map((o) => o.label).join() === "Alpha,Beta,Gamma,Delta" && opts.map((o) => o.value).join() === "1,8,12,17");
 check("a table is chosen per item kind", scav.tableFor(blade(), { type: "slashing" }) === "piercingSlashing" && scav.tableFor(mail, {}) === "armourEquipment");
-check("rolls expand from the imported reroll row, in order", JSON.stringify(rollScavengedD20s("piercingSlashing", (() => { const a = [19, 3, 14]; let i = 0; return () => a[i++]; })())) === "[19,3,14]");
-check("a non-reroll first roll is one d20", JSON.stringify(rollScavengedD20s("piercingSlashing", () => 5)) === "[5]");
 check("the source names the page the importer recorded", scav.scavengedSource("piercingSlashing").state === "page" && scav.scavengedSource("piercingSlashing").cite === "Invented 2");
 check("a grid with no recorded page of its own takes the document's pages", scav.scavengedSource("armourEquipment").cite === "Invented 1");
 check("a grid the document lacks is not imported, beside ones that are", scav.scavengedSource("bludgeoning").state === "none" && scavengedOptions("bludgeoning").length === 0);

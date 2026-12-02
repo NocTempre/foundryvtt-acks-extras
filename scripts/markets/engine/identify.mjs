@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ChatMessage, Roll */
+/* global game, foundry, Hooks, ChatMessage */
 /**
  * Magic-item identification (JJ ch.4 "Identifying Magic Items"): the method
  * ladder, automated. Each method checks what the identifier IS (proficient,
@@ -27,6 +27,7 @@ import { abilitiesNamed, abilityRank } from "../../lib/capabilities.mjs";
 import { isMagical, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
+import { rollThrow } from "../../lib/throws.mjs";
 
 const flagOf = (item) => item.getFlag(MODULE_ID, ITEM_FLAG) ?? {};
 
@@ -203,8 +204,7 @@ export async function identifyAttempt(item, { identifier, method }) {
     if (gate != null && getLevel(identifier) <= gate) return { error: "mustLevel" };
     const target = throwTarget(identifier, spec.throwOf);
     if (target === null) return { error: "noTarget", ability: spec.throwOf };
-    const roll = await new Roll("1d20").evaluate();
-    const natural = roll.total;
+    const { natural } = await rollThrow();
     if (spec.backfires && inBackfireBand(natural, printed.dabblingBackfire)) {
       success = false;
       detail = game.i18n.format(`${LANG}.identify.backfire`, { natural });
