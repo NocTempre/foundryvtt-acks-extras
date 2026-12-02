@@ -5,7 +5,9 @@
  * named by its path under `tools/e2e` less `.spec.mjs`), each test a line of
  * `runs.jsonl` in the git common directory. The lines reduce to a state as a
  * walk's output does (`reduce`): a thrown `BLOCKED: ` is blocked, a timeout or an
- * interrupt errored, a `test.fail` that fails a gap. A run that covers less than
+ * interrupt errored, a `test.fail` that fails a gap. A spec file outside `tools/e2e`
+ * is core's (`core-run.mjs`): named `core/<file>`, its tests written to `runs.jsonl`
+ * alone, since no blob of it is kept here and no attempt file takes it. A run that covers less than
  * the files hold, sets `E2E_DRAFT` or routes files (`E2E_FAULT`) is not recorded.
  * A file's tree id is taken when its `beforeAll` ends (`live()`), and again when
  * its last test ends; two that differ make the run stale.
@@ -36,6 +38,7 @@ function harnessId() {
 /** What a test came to, as the line a walk would have printed for it. */
 function lineOf(test) {
   const r = test.results.at(-1);
+  if (test.outcome() === "skipped") return `SKIP ${test.title}`;
   if (test.outcome() === "expected") return `${test.expectedStatus === "failed" ? "GAP" : "PASS"} ${test.title}`;
   if (r?.error?.message?.includes("BLOCKED: ")) return `WALK BLOCKED: ${test.title}`;
   return `${/^(timedOut|interrupted)$/u.test(r?.status) ? "WALK ERROR" : "FAIL"} ${test.title}`;
@@ -54,8 +57,10 @@ export default class E2eReporter {
 
   /** The record of the file a test is in. */
   file(test) {
-    const name = path.relative(E2E, test.location.file).replaceAll("\\", "/").replace(/\.spec\.mjs$/u, "");
-    if (!this.files.has(name)) this.files.set(name, { name, total: 0, done: 0, lines: [], treeStart: null, treeEnd: null });
+    const rel = path.relative(E2E, test.location.file).replaceAll("\\", "/");
+    const core = rel.startsWith("../") || path.isAbsolute(rel);
+    const name = core ? `core/${path.basename(rel).replace(/\.spec\.mjs$/u, "")}` : rel.replace(/\.spec\.mjs$/u, "");
+    if (!this.files.has(name)) this.files.set(name, { name, core, total: 0, done: 0, lines: [], treeStart: null, treeEnd: null });
     return this.files.get(name);
   }
 
@@ -74,7 +79,7 @@ export default class E2eReporter {
     if (!this.record) return;
     f.treeStart ??= runtimeTree(ROOT).tree;
     fs.mkdirSync(path.dirname(runsLog()), { recursive: true });
-    fs.appendFileSync(runsLog(), `${JSON.stringify({ run: this.at, test: `${f.name} > ${test.title}`, state, tree: f.treeStart, spec: walkBlob(ROOT, f.name), harness: harnessId(), ms: result.duration, at: new Date().toISOString() })}\n`);
+    fs.appendFileSync(runsLog(), `${JSON.stringify({ run: this.at, test: `${f.name} > ${test.title}`, state, tree: f.treeStart, spec: f.core ? null : walkBlob(ROOT, f.name), harness: harnessId(), ms: result.duration, ...(f.core ? { coreSha: process.env.CORE_E2E_SHA ?? null, extras: process.env.CORE_E2E_EXTRAS ?? null } : {}), at: new Date().toISOString() })}\n`);
     if (++f.done === f.total) f.treeEnd = runtimeTree(ROOT).tree;
   }
 
@@ -92,7 +97,7 @@ export default class E2eReporter {
       const signal = result.status === "interrupted" ? "interrupted" : null;
       const { state, tally } = reduce(signal ? lines : [...lines, "WALK END"], { exit: 0, signal });
       console.log(`${state.padEnd(8)} ${f.name}${this.record ? "" : " (not recorded)"}`);
-      if (!this.record) continue;
+      if (!this.record || f.core) continue;
       const tree = f.treeStart ?? f.treeEnd ?? runtimeTree(ROOT).tree;
       const host = new URL(process.env.CAPTURE_ORIGIN || "http://none").host;
       recordAttempt(ROOT, f.name, { state, tally, exit: state === "passed" ? 0 : 1, signal, treeStart: f.treeStart ?? tree, treeEnd: f.treeEnd ?? tree, walkBlob: walkBlob(ROOT, f.name), partial: false, startedAt: this.at, endedAt: new Date().toISOString(), host, session: process.env.CLAUDE_CODE_SESSION_ID || null });
