@@ -45,7 +45,6 @@ Toolchain rulings made in `acks-module-template` before it was folded into this 
 - 2026-08-15 — [Math may ship; the book's words may not](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-08-15--math-may-ship-the-books-words-may-not--in-force-except-its-citation-clause-superseded-2026-09-03) — except its citation clause (superseded 2026-09-03)
 - 2026-08-19 — [The soak rules are removed; the recipe walk is the whole gate](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-08-19--the-soak-rules-are-removed-the-recipe-walk-is-the-whole-gate--in-force) — except the gate itself, which is the smoke walk (superseded in part 2026-11-26)
 - 2026-09-03 — [The page reference ships; removing it protected nothing](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-09-03--the-page-reference-ships-removing-it-protected-nothing--in-force)
-- 2026-09-05 — [Teardown is by the run's own ids; the prose that said so did not hold](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-09-05--teardown-is-by-the-runs-own-ids-the-prose-that-said-so-did-not-hold--in-force-except-a-sweep-at-the-end-of-every-run-superseded-2026-10-26) — except a sweep at the end of every run (superseded 2026-10-26)
 - 2026-09-07 — [The window contract gates what a caption can reach, not only what a window can scroll](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-09-07--the-window-contract-gates-what-a-caption-can-reach-not-only-what-a-window-can-scroll--in-force)
 - 2026-09-23 — [A template calls only helpers something registers](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-09-23--a-template-calls-only-helpers-something-registers--in-force)
 - 2026-09-23 — [The namespace check reads helpers through §2b's reader](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-09-23--the-namespace-check-reads-helpers-through-2bs-reader--in-force)
@@ -73,7 +72,7 @@ Toolchain rulings made in `acks-module-template` before it was folded into this 
 - 2026-10-24 — [Every figure carries a tooltip that says where it came from](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-10-24--every-figure-carries-a-tooltip-that-says-where-it-came-from--in-force)
 - 2026-10-26 — [A fixture, once built, stays; only a check of setup deletes one](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-10-26--a-fixture-once-built-stays-only-a-check-of-setup-deletes-one--in-force)
 - 2026-10-28 — [The driver finds a kept fixture by its marker; a session's own is the recipe's marker with `@<tag>`, and a marker on two documents stops the run](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-10-28--the-driver-finds-a-kept-fixture-by-its-marker-a-sessions-own-is-the-recipes-marker-with-tag-and-a-marker-on-two-documents-stops-the-run--in-force)
-- 2026-10-29 — [A run's own leavings are its own to remove; the 2026-10-26 ruling relaxed the asking and preserved nothing](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-10-29--a-runs-own-leavings-are-its-own-to-remove-the-2026-10-26-ruling-relaxed-the-asking-and-preserved-nothing--in-force)
+- 2026-10-29 — [A run's own leavings are its own to remove; the 2026-10-26 ruling relaxed the asking and preserved nothing](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-10-29--a-runs-own-leavings-are-its-own-to-remove-the-2026-10-26-ruling-relaxed-the-asking-and-preserved-nothing--in-force) — except its limit to a run's own leavings (superseded 2026-12-02)
 - 2026-11-06 — [The disclaimer carries no registration number](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-06--the-disclaimer-carries-no-registration-number--in-force)
 - 2026-11-10 — [The developer reference is published, not shipped](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-10--the-developer-reference-is-published-not-shipped--in-force)
 - 2026-11-12 — [One slice per agent, about ten ledger rows per session](https://github.com/NocTempre/acks-module-template/blob/a85dd503534ec040653930309ad6a2860944c23d/docs/DECISIONS.md#2026-11-12--one-slice-per-agent-about-ten-ledger-rows-per-session--in-force)
@@ -983,3 +982,25 @@ current.
 run, so the stale check stays and the lease adds only waiting.
 
 **Cost.** A run that a landing overtakes is spent and run again.
+
+## 2026-12-02 — A test world's documents are deleted freely, never without need
+
+The owner, shown that core's own Playwright suite empties its world before
+every test: "Clean world tests are important too. I don't even have a rule to
+delete what was created. That is actually the opposite (delete freely, but
+don't delete without need)". Supersedes 2026-09-05, "Teardown is by the run's
+own ids" (its In force row is removed), and the 2026-10-29 ruling's limit to a
+run's own leavings. The 2026-10-26 ruling stands: a kept fixture with no reason
+to go stays.
+
+**Ruled.**
+- A check that needs documents gone deletes them, by whatever key finds them,
+  and asks nobody; the report names what it deleted
+  (`.claude/rules/live-testing.md`, step 4).
+- A world emptied for a clean-world run is such a need.
+- Example: a run of core's specs, whose `resetWorld` deletes every scene,
+  actor, item, message and combat, may run in a node's world with no ask.
+
+**Cost.** A broad delete in a world a peer is walking can take that peer's
+fixture mid-walk; a peer driving a fixture still takes its own
+(`FIXTURE_OWN`), and a seated peer is still found before a shutdown.

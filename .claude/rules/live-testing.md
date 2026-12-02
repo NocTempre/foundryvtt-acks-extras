@@ -98,38 +98,17 @@ test server tags one (TOOLCHAIN §4a).
    test, and what the setup produced is the fixture from then on:
    `ledger.mark(uuid, marker)` puts the marker on it.
 
-   **Every delete is by the run's own ids; the fixture ledger
-   (`tools/e2e/ledger.mjs`) is the mechanism.** `ledger.create(kind, data)` records the uuid of
-   what it makes; `ledger.track(uuidOrId, kind)` records a document made any
-   other way, including one the feature wrote itself once its id is read
-   back from the action's result, and a kept fixture a setup check retires
-   once its marker lookup returns it. The ledger is the run's record of what
-   it built, and `ledger.sweepTracked()` deletes exactly that list and returns
-   what it removed, what it could not find and what refused, and the report
-   quotes that object. A delete keyed on anything else — a name, a name
-   prefix, a folder, a type, a time window, a pattern over markers, "looks
-   like a fixture" — is forbidden: the world is shared, and every one of
-   those keys matches another session's documents as readily as yours.
-   Every `track` prints its uuid, so a run's log holds every id it built,
-   and a setup check that dies before its sweep re-tracks those ids on the
-   next run and never goes looking by name. A session driving a browser pane
-   instead of a spec keeps the same list by hand and deletes by it, with
-   the ledger's exported `pageSweep(entries)` as the expression.
-
-   **A run's own leavings are its own to remove, and nobody is asked.** A
-   run that hangs or dies leaves what it made before it could track it: the
-   cards its own fixtures posted while it drove them, a document it created
-   and lost. Those are the session's, and clearing them is teardown, not a
-   ruling: read them, list them by id with what makes each one its own (the
-   fixture it speaks as, the marker it carries, the minute of the run), and
-   sweep that list. The forbidden keys above are forbidden as a DELETE key;
-   they are how a session finds its own leavings to list, and the list is
-   then the key. What is not the session's — a card on a peer's fixture, a
-   document carrying a marker it did not look up, anything it cannot place
-   in a run of its own — stays off the list. The owner is asked for one
-   thing only: emptying the world, which is never a session's call. A
-   session that asks before sweeping its own leavings has misread this
-   rule; that ask is the cost the 2026-10-26 ruling was made to remove.
+   **Delete freely, never without need.** The owner: "delete freely, but
+   don't delete without need". A test world is a test world: a check that
+   needs documents gone deletes them, by whatever key finds them, and asks
+   nobody. A world emptied for a clean-world run is such a need ("Clean
+   world tests are important too"). What a delete needs is a reason the
+   check has; a kept fixture with no such reason stays, as above. The
+   report names what was deleted. The fixture ledger (`tools/e2e/ledger.mjs`)
+   is the convenient record of what a run built: `ledger.create(kind, data)`
+   and `ledger.track(uuidOrId, kind)` record uuids, and
+   `ledger.sweepTracked()` deletes that list and returns what it removed,
+   what it could not find and what refused.
 
    Seats are provisioned: the world carries one user of every permission
    level, so verify player-facing behaviour by **joining as that player**.
@@ -242,9 +221,8 @@ address, port or login enters a repo, the main server's included.
 
 Parallel sessions share this working tree, this test world, and these
 settings. Expect another session's fixtures and failures in the world log.
-The only world documents a session deletes are the ones its own ledger names
-(step 4), and the only files it acts on are its own; committing beside a peer
-is `shared-tree.md`. **A shutdown or a relaunch drops every client, a peer's
+A delete follows step 4's rule; the only files a session acts on are its own,
+and committing beside a peer is `shared-tree.md`. **A shutdown or a relaunch drops every client, a peer's
 included.** Find out who is seated before either, and where a seat is not
 yours, ask its owner. Two more rules that
 exist because they were broken: **never modify an in-force canonical doc
@@ -253,16 +231,10 @@ NOT-IN-EFFECT banner until adopted), and **shared ledgers are re-read
 immediately before every write, with rows matched by title, never by id** —
 ids are the thing two sessions mint in collision.
 
-**A create-hook ledger is an OBSERVER, never a delete list.**
-`Hooks.on("createItem", …)` fires for every session on the server, so what it
-records is the WORLD's creations and not yours — and sweeping it deletes a
-peer's fixtures by exactly the route step 4 exists to close, wearing the shape
-of compliance. Arm one to prove a run created NOTHING, which is what it is good
-for, and take teardown from the ledger that records only what YOU asked for
-(`ledger.create` / `ledger.track` / `ledger.sweepTracked`). Where a feature reports
-counts rather than ids, `ledger.track` the ids read back from the action's own
-result, read the moment it resolves: a presence claim is per CLIENT, so two
-sessions handed the same not-yet-imported id both miss and both build, and an
-id read back late may be the other one's. Three sessions reached for a
-create-hook ledger in a single afternoon and all three were safe by accident —
-one expected an empty ledger, one reset it between calls, one never swept.
+**A create-hook ledger records the WORLD's creations, not a run's.**
+`Hooks.on("createItem", …)` fires for every session on the server. It proves
+a run created nothing; it is not a list of what the run made. Where a feature
+reports counts rather than ids, `ledger.track` the ids read back from the
+action's own result, read the moment it resolves: a presence claim is per
+CLIENT, so two sessions handed the same not-yet-imported id both miss and both
+build.
