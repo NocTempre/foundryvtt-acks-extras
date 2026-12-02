@@ -30,7 +30,6 @@ export const PRODUCES = Object.freeze({
     draftEquivalents: "draftSubstitutionProse",
     encounterFrequency: "encounterFrequencyRaw",
     navigationBonus: "navigationProse",
-    navigationFailure: "navigationProse",
     expedition: ["expeditionRows", "expeditionProse"],
   },
 });
@@ -238,11 +237,6 @@ export function assembleTravelTables(raw = {}) {
 
   const nav = parseNavigationBonus(raw.navigationProse?.competence);
   if (nav) out.navigationBonus = nav;
-
-  // The natural result that fails the throw whatever the bonus; a window that
-  // did not read as a whole number leaves the row out.
-  const failMax = Number(raw.navigationProse?.failMax);
-  if (Number.isInteger(failMax) && failMax >= 0 && raw.navigationProse?.failMax != null) out.navigationFailure = { failMax };
 
   const freq = raw.encounterFrequencyRaw;
   if (freq) {

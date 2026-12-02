@@ -2028,8 +2028,8 @@ const SHARED_TABLE_EXTRACTIONS = {
       },
       // What finding the way is worth: one sentence prices holding either
       // competence and holding both, and travel-binding reads the two bonuses
-      // out of the one window in printed order. The natural result that fails
-      // the throw whatever the bonus is the sentence's own figure.
+      // out of the one window in printed order. The natural die's failing edge
+      // is the general rule's (`throwProse`), not read here.
       navigationProse: {
         shape: "proseValues",
         book: "rr",
@@ -2038,7 +2038,6 @@ const SHARED_TABLE_EXTRACTIONS = {
         column: { xMin: 300, xMax: 592 },
         values: [
           { key: "competence", find: "pathfinding class power", take: "window", span: 120 },
-          { key: "failMax", find: "unmodified roll of", take: "int", span: 8 },
         ],
       },
       // The draft substitutions the vehicle entries state in prose: the rates a

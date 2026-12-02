@@ -106,7 +106,7 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
   }
   rows.push(`<li>${loc("nav.result", { total: result.total, target: result.target })}</li>`);
   if (result.botched) rows.push(`<li><strong>${loc("nav.botched")}</strong></li>`);
-  else if (result.failMax == null) rows.push(`<li>${loc("nav.noBand", { page: loc("nav.page") })}</li>`);
+  else if (!result.edgeRead) rows.push(`<li>${loc("nav.noBand", { page: loc("nav.page") })}</li>`);
 
   let verdict;
   let verdictKey;

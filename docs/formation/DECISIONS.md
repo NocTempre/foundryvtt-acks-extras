@@ -1468,3 +1468,14 @@ Supersedes in part "2026-11-26 — A Judge's Trapbreaking lock stays refused whe
 - A chest is bashed alone and unaided until a control for the rest is designed.
 - A world with the bash terms not imported bashes no chest, as it bashes no door (2026-11-18); before, the chest rolled with no Strength term.
 - `canBash` keeps `isBashName` as a second reader of the bash proficiency's name beside `PARTY_CHECKS.dungeonbashing`'s pattern, and the two disagree today. Both read an ability's name: `isBashName` as a prefix of the letters and digits alone (`dungeonbash`, `bashing`), the pattern as a phrase anywhere in the name (`dungeon bash`, `open doors`, `force open`). "Bashing" and "Dungeon-bashing" read as a bash to the control and not to the pattern; "Open Doors", "Force Open" and "Expert Dungeonbashing" read the other way. It matters only for a character with no stored Adventuring figure, since a stored figure shows the control whatever the names: the control can show and the press refuse (`noThrow`, told at the press), or no control show where the check would find the ability. A comment at `isBashName` names the pattern it must track.
+
+## 2026-12-02 — Land navigation's failing band is the general rule's failing edge (T-1214)
+
+The owner, listing this row among the T-1125 findings: "Fix these before release". RR p. 275 restates the general rule's failing edge for navigation (no band of its own), and since T-1125 `rollLandNavigation` already read the general rule through `autoVerdict`, so the imported `navigationFailure` row read the same edge a second time.
+
+**Ruled.**
+- The `navigationFailure` row is retired: its extraction value (`navigationProse.failMax`), its binding, its `expectTables` entry and `navigationFailMax` are gone. A world that imported it keeps an unread table; no migration.
+- `rollLandNavigation` decides through `autoVerdict(natural, {proficient}) ?? total >= target` alone. `botched` is `isAutoFail(natural) === true`, and the card's "no automatic-failure result is imported" line shows while that edge is not imported (`edgeRead`).
+- Example: with the general rule's failing edge imported, a natural result on it fails the day's throw whatever the total, as before; with it not imported the total alone decides and the card says so.
+
+**Cost.** A world that imported the navigation row but not the general rule's edges loses the automatic failure until it imports them.

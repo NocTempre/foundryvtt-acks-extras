@@ -433,8 +433,8 @@ Hooks.once("init", () => {
   // `levelRate` a wrong-floor table's number appearing is not scaled.
   expectTables(DELVE_ENCOUNTER_DOC, ["die", "every", "target", "distance", "levelRate"]);
   // The journey's registry tables: getting lost, encounter frequency and the
-  // navigation bonus and the natural result that fails the navigation throw.
-  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus", "navigationFailure"]);
+  // navigation bonus.
+  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus"]);
   // The sky's generator, speed factors and condition effects (`weather-effects.mjs`).
   expectTables(WEATHER_DOC, [
     "climateModifiers",
