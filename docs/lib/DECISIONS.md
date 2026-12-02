@@ -4341,3 +4341,11 @@ The owner: "follow RAW on exploding 20s, pretty sure that's an optional rule and
 **Rejected.** Attack-shaped throws only, which is how the system applies its own switch: the rule is written of throws generally, and a module throw that read the succeeding edge beside an exploding attack would be two readings of one switch. A module setting for it (the system's is the world's). An ability gate (nothing in the rule names one).
 
 **Cost.** A throw's card shows the first face as its natural and a total that can exceed the die plus its modifiers; the shared natural-die note (T-1216) is where that is explained. A throw the system rolls itself keeps the system's die and reading.
+
+## 2026-12-02 — A lamp glows with a slow haze where a lantern flickers
+
+The owner, once a lamp shed a lantern's light (importer, 2026-12-02): "Give a lamp a subtle difference in effect". Example: AX1 level 1's room 16 lamps now drift with core's Fog at speed 1 and intensity 2, beside a lantern's gentle Flickering Light at the same reach.
+
+**Ruled.** `light-kinds.mjs` gives `lamp` core's `fog` animation at speed 1, intensity 2, keeping its warmer tint and the lantern's alpha. Before, a lamp was the lantern's own animation at a higher intensity, which made it the jumpier of the two (between two frames 0.7 s apart in the lit room on F-Test-3, the mean change was 8.25 for the old lamp; for Fog it was 2.56).
+
+**Rejected.** Smoke Patch, which dimmed the brightest part of the lit room (peak 125 against 159); Torch at its gentlest, which reads as a slow torch.
