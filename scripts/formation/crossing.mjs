@@ -64,9 +64,9 @@
  * `throwFor` read for a player's seat.
  */
 import { MODULE_ID, FORMATION_DOC } from "./constants.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import {
-  carriedLoad, encumbranceOf, getFormation, getFormations, getMemberActor, getPartyActor, hasAbility, isCasualty, isStackMember, realMembers,
+  carriedLoad, encumbranceOf, getFormation, getFormations, getMemberActor, getPartyActor, isCasualty, isStackMember, realMembers,
 } from "./formation-model.mjs";
 import { carriersOf } from "./mapper-kit.mjs";
 import { standsAs } from "./deployment.mjs";
@@ -399,10 +399,10 @@ export async function pruneMembers(formation) {
 /* -------------------------------------------- */
 
 /** Does this actor hold Climbing: by the capability an imported entry answers to, or by a hand-made ability of that name. */
-export const holdsClimbing = (actor) => !!actor && (hasCapability(actor, CLIMB_CHECK.capability) || hasAbility(actor, CLIMB_CHECK.pattern));
+export const holdsClimbing = (actor) => holdsAbility(actor, CLIMB_CHECK.capability, CLIMB_CHECK.pattern);
 
 /** Does this actor hold Acrobatics, read the same two ways. */
-export const holdsAcrobatics = (actor) => !!actor && (hasCapability(actor, "kw:acrobatics") || hasAbility(actor, /acrobatics/i));
+export const holdsAcrobatics = (actor) => holdsAbility(actor, "kw:acrobatics", /acrobatics/i);
 
 /** Why the party's own state stops a member, or null: left behind, detached or down. */
 export function standingOf(member, actor) {

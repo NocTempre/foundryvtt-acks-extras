@@ -161,8 +161,8 @@ export async function updateVariation(variation, patch = {}) {
 }
 
 /**
- * Show or hide one from the players. Un-hiding is the identification step;
- * there is no other.
+ * Show one to the players: the variation stops being hidden. What the item's
+ * magic reveals is the markets identification ladder, not this.
  */
 export const revealVariation = (variation) => updateVariation(variation, { "system.hidden": false });
 

@@ -374,10 +374,10 @@ recomputed from its plain self, so what you see is always the sum of what is on
 it now — take everything off and the item is exactly what it was.
 
 **Conceal** hides a variation from the players. They see the item without it and
-priced without it, while everything it does still applies: a disguised magic
-sword hits as a magic sword. Revealing one is what identifying an item *is* —
-there is no separate step. **Legible** is the other question: an inscription in
-a tongue nobody present reads is seen and not understood.
+priced without it, while everything it does still applies. Whether the item is
+magical is its own box, **This item is magical**, not a variation's. **Legible**
+is the other question: an inscription in a tongue nobody present reads is seen
+and not understood.
 
 ### Writing your own
 

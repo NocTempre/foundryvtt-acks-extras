@@ -20,7 +20,7 @@ import { cookbookId } from "../lib/library.mjs";
  * asks the same question and lib may not import a feature. Re-exported here so
  * this bridge stays the one import site for everything ability-shaped.
  */
-export { abilityRefs, hasCapability, itemHasCapability } from "../lib/capabilities.mjs";
+export { abilityRefs, hasCapability, holdsAbility, itemHasCapability } from "../lib/capabilities.mjs";
 
 /**
  * The skill ladders the world's imported skills carry now live with the

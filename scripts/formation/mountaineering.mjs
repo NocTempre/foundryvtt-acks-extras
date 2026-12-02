@@ -15,12 +15,11 @@
  * balance save (`catBurglarySaveTerm`).
  */
 import { ladderLevel } from "../lib/actor-read.mjs";
-import { hasCapability, itemHasCapability } from "../lib/capabilities.mjs";
+import { holdsAbility, itemHasCapability } from "../lib/capabilities.mjs";
 import { byCookbookId } from "../lib/library.mjs";
 import { PROFICIENCY_QUERIES, proficiencyRows, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { resolveLevelValue } from "../lib/vocab.mjs";
 import { skillThrow } from "../abilities/adventuring-throw.mjs";
-import { hasAbility } from "./formation-model.mjs";
 import { conditionBonus } from "./party-rolls.mjs";
 import { BALANCE_SAVE, CLIMB_CHECK } from "./crossing-logic.mjs";
 
@@ -36,12 +35,10 @@ export const ROW_CONDITIONS = Object.freeze({ cap: "party size", leaderKit: "lea
 const CLIMBING_DEF = "def.prof.climbing";
 
 /** Does this actor hold Mountaineering: by the capability an imported entry answers to, or by a hand-made ability of that name. */
-export const holdsMountaineering = (actor) => !!actor
-  && (hasCapability(actor, PROFICIENCY_QUERIES.mountaineering.token) || hasAbility(actor, PROFICIENCY_QUERIES.mountaineering.pattern));
+export const holdsMountaineering = (actor) => holdsAbility(actor, PROFICIENCY_QUERIES.mountaineering.token, PROFICIENCY_QUERIES.mountaineering.pattern);
 
 /** Does this actor hold Cat Burglary, the same way. */
-export const holdsCatBurglary = (actor) => !!actor
-  && (hasCapability(actor, PROFICIENCY_QUERIES.catBurglary.token) || hasAbility(actor, PROFICIENCY_QUERIES.catBurglary.pattern));
+export const holdsCatBurglary = (actor) => holdsAbility(actor, PROFICIENCY_QUERIES.catBurglary.token, PROFICIENCY_QUERIES.catBurglary.pattern);
 
 /**
  * The `forWhat` of each of Cat Burglary's `proficiencyThrow` rows a crossing

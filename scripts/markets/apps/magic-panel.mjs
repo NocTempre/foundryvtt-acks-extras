@@ -58,8 +58,7 @@ export function buildMagicPanel(item) {
   const magical = isMagical(item);
 
   // The panel names the item's magic and its identification state, so a player
-  // is shown it only once the magic is known (`magicKnowledge`). The checkbox
-  // edits the item's own declaration; the panel under it stands on `isMagical`.
+  // is shown it only once the magic is known (`magicKnowledge`).
   if (magical && !game.user.isGM && !magicKnowledge(item).known) {
     root.remove();
     return root;
@@ -70,7 +69,7 @@ export function buildMagicPanel(item) {
   if (game.user.isGM) {
     const magicToggle = document.createElement("input");
     magicToggle.type = "checkbox";
-    magicToggle.checked = !!f.magic;
+    magicToggle.checked = magical;
     magicToggle.addEventListener("change", () => setFlag({ magic: magicToggle.checked }));
     root.appendChild(labeled("magic.isMagic", magicToggle));
   }

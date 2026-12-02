@@ -33,7 +33,8 @@ import { sumEffectModifiers, hasEffectFlag, unvaluedPowers } from "../effects.mj
 import * as adapter from "../acks-adapter.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
-import { ACTOR_TYPE, ITEM_TYPE } from "../../lib/vocab.mjs";
+import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { abilityRank } from "../../lib/capabilities.mjs";
 import { seededId, escape as esc } from "../../lib/util.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
@@ -726,9 +727,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
 }
 
 /** Whether the actor holds the Bribery proficiency, which halves what a signing bonus costs. */
-export function hasBribery(employer) {
-  return (employer?.items ?? []).some((i) => (i.type === ITEM_TYPE.ability || i.type === ITEM_TYPE.item) && /^bribery/i.test(i.name ?? ""));
-}
+export const hasBribery = (employer) => abilityRank(employer, "Bribery") > 0;
 
 /** The subject a refuse-and-slander names: the employer who made the offer. */
 export const slanderSubject = (employer) => ({ scope: "character", uuid: employer.uuid });

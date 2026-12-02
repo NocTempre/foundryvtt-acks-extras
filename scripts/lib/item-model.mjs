@@ -224,17 +224,14 @@ export const weightStoneOf = (item) => weight6Of(item) / STONE;
 export const isClothing = (item) => item?.type === ITEM_TYPE.item && item?.system?.subtype === "clothing";
 
 /**
- * Is this item magic? Two stores say so, and either is enough: the markets
- * feature's declaration on the item (`flags.acks-extras.markets.magic`, the
- * Judge's toggle on the Construction tab), and a magical variation applied to
- * it — a variation document inside it whose kind or key family is magical.
+ * Is this item magic? The markets flag (`flags.acks-extras.markets.magic`) is
+ * the one store: written by the Magic checkbox on the Details and Appearance
+ * tabs, the importer, deals and purchases. A variation never makes an item
+ * magic, whatever its kind or key. The answer is the same for a document and
+ * for plain item data.
  */
 export function isMagical(item) {
-  const declared = item?.getFlag?.(MODULE_ID, "markets")?.magic ?? item?.flags?.[MODULE_ID]?.markets?.magic;
-  if (declared) return true;
-  return contentsIn(item).some(
-    (v) => v?.type === VARIATION_TYPE && (v.system?.kind === "magical" || String(v.system?.key ?? "").split(".")[0] === "magical"),
-  );
+  return !!(item?.getFlag?.(MODULE_ID, "markets")?.magic ?? item?.flags?.[MODULE_ID]?.markets?.magic);
 }
 
 /**

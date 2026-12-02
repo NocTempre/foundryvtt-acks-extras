@@ -13,7 +13,7 @@
  * actor, like its hunger.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { getMemberActor, hasAbility, memberOwnToken, realMembers } from "./formation-model.mjs";
+import { getMemberActor, hasEndurance, memberOwnToken, realMembers } from "./formation-model.mjs";
 import { holdsCastings, restCastings } from "../classes/casting.mjs";
 import { healRestDay, restDieCite, stashReader } from "./rest-healing.mjs";
 import { sheltered } from "./provision-day.mjs";
@@ -25,7 +25,7 @@ import {
   armourSleepThrow, donRounds, enduranceAllowance, fatigueOf, fatigueStep, restfulNight,
 } from "../lib/fatigue.mjs";
 import { borneWeight6 } from "../lib/capacity.mjs";
-import { hasCapability } from "../lib/capabilities.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -39,7 +39,6 @@ const loc = makeLoc("ACKS-FORMATION");
 export const FATIGUE_FLAG = "fatigue";
 
 const LABOR = /\blabou?r\b/i;
-const ENDURANCE = /\bendurance\b/i;
 
 const oneDecimal = (n) => Math.round((Number(n) || 0) * 10) / 10;
 
@@ -145,8 +144,8 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
       noSleep: head.noSleep, rest: fx.rest, atHeatSource: head.fire, sheltered: warm, armour,
     });
 
-    const labor = hasCapability(actor, "kw:labor") || hasAbility(actor, LABOR);
-    const endurance = hasCapability(actor, "kw:endurance") || hasAbility(actor, ENDURANCE);
+    const labor = holdsAbility(actor, "kw:labor", LABOR);
+    const endurance = hasEndurance(actor);
     const allowance = enduranceAllowance({
       endurance, labor, conBonus: abilityMod(actor, "con"),
     }) ?? 0;

@@ -18,7 +18,7 @@ import {
   ROLE_LABELS,
   SETTING_PARTY_TOKEN_SHAPE,
 } from "./constants.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-logic.mjs";
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
@@ -561,15 +561,16 @@ export function memberActorById(formation, actorId) {
 /** Is this member a summon riding in or deployed from the party, under an id of its own? */
 export const isSummonMember = (member) => !!member?.baseActorId;
 
-/** Does this actor have a proficiency/class power matching the pattern? */
-export function hasAbility(actor, pattern) {
-  return actor?.items?.some((i) => i.type === ITEM_TYPE.ability && pattern.test(i.name)) ?? false;
-}
-
 /** Does this actor hold the Mapping proficiency (RR ch. 3), by its capability or an ability of that name? */
-export function actorMapsProficiently(actor) {
-  return !!actor && (hasCapability(actor, "kw:mapping") || hasAbility(actor, /mapping/i));
-}
+export const actorMapsProficiently = (actor) => holdsAbility(actor, "kw:mapping", /mapping/i);
+
+/**
+ * Whether this member owes no rest: the winded marker skips them, and so does
+ * the turn plan's rest, and the night's allowance reads it. An Endurance
+ * ability, by its capability (an imported one, or any carrying it by
+ * `provides`) or by its name (core's own).
+ */
+export const hasEndurance = (actor) => holdsAbility(actor, "kw:endurance", /\bendurance\b/i);
 
 /**
  * Can this member work the mapper's kit now? Not when the actor is gone, the

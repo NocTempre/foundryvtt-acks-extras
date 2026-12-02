@@ -19,11 +19,11 @@
  * a default.
  */
 import { MODULE_ID, LANG, ITEM_FLAG, HOOKS } from "../constants.mjs";
-import { abilityRanks } from "./trade.mjs";
 import { identification, printedError, tableLabel } from "./printed.mjs";
 import { inBackfireBand } from "../rules/identification.mjs";
 import { getLevel } from "../../henchmen/acks-adapter.mjs";
-import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
+import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { abilitiesNamed, abilityRank } from "../../lib/capabilities.mjs";
 import { isMagical, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 
@@ -31,7 +31,7 @@ const flagOf = (item) => item.getFlag(MODULE_ID, ITEM_FLAG) ?? {};
 
 /** True when the actor can conduct magic research: the printed caster level, or Loremastery. */
 function canResearch(actor, { researchCasterLevel }) {
-  if (abilityRanks(actor, "Loremastery") > 0) return true;
+  if (abilityRank(actor, "Loremastery") > 0) return true;
   const casts = actor.items.some((i) => i.type === ITEM_TYPE.spell);
   return casts && researchCasterLevel !== null && getLevel(actor) >= researchCasterLevel;
 }
@@ -42,8 +42,7 @@ function canResearch(actor, { researchCasterLevel }) {
  * item or the item prints none.
  */
 function throwTarget(actor, abilityName) {
-  const wanted = slug(abilityName);
-  const ability = actor.items.find((i) => i.type === ITEM_TYPE.ability && slug(i.name) === wanted);
+  const ability = abilitiesNamed(actor, abilityName)[0];
   const target = Number(ability?.system?.rollTarget ?? 0);
   return target > 0 ? target : null;
 }
@@ -88,7 +87,7 @@ export const METHODS = Object.freeze({
     /** Potions only. */
     applies: (f) => f.kind === "potion",
     /** An identifier with the Alchemy proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Alchemy") > 0,
+    qualifies: (actor) => abilityRank(actor, "Alchemy") > 0,
     throwOf: "Alchemy",
     depth: "full",
   },
@@ -96,7 +95,7 @@ export const METHODS = Object.freeze({
     /** Miscellaneous magic items and scrolls. */
     applies: (f) => ["misc", "scroll"].includes(f.kind),
     /** An identifier with the Arcane Dabbling proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Arcane Dabbling") > 0,
+    qualifies: (actor) => abilityRank(actor, "Arcane Dabbling") > 0,
     throwOf: "Arcane Dabbling",
     depth: "partial",
     backfires: true, // the printed band of the unmodified die backfires
@@ -106,7 +105,7 @@ export const METHODS = Object.freeze({
     /** Items whose rarity is one of the imported engineering tiers. */
     applies: (f, item, printed) => printed.engineeringTiers.has(f.rarity ?? "common"),
     /** An identifier with the Magical Engineering proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Magical Engineering") > 0,
+    qualifies: (actor) => abilityRank(actor, "Magical Engineering") > 0,
     throwOf: "Magical Engineering",
     depth: "partial",
     recognizes: true,
@@ -116,7 +115,7 @@ export const METHODS = Object.freeze({
     /** Items whose rarity is outside the imported engineering tiers. */
     applies: (f, item, printed) => !printed.engineeringTiers.has(f.rarity ?? "common"),
     /** An identifier with the Loremastery proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Loremastery") > 0,
+    qualifies: (actor) => abilityRank(actor, "Loremastery") > 0,
     throwOf: "Loremastery",
     depth: "partial",
     recognizes: true,

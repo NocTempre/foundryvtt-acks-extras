@@ -105,16 +105,15 @@ function maskOf(item) {
 
 /**
  * The truths a dropped item makes, one per document it delivers (a bundle is
- * several). Knowledge of its magic is read from the live item, since a
- * snapshot cannot see a variation applied inside it.
+ * several). Knowledge of each good's magic is read from its own data, which
+ * carries the markets flag `isMagical` reads.
  */
 export function truthsFromItem(item) {
   const goods = droppedGoods(item);
   const weights = goodsWeights6(goods);
   return goods.map((data, i) => {
-    const live = i === 0 ? item : null;
     const disguise = data.flags?.[MODULE_ID]?.[ITEM_FLAGS.DISGUISE];
-    const known = live ? magicKnowledge(live, { isGM: false }) : { magical: false, detected: true, identified: "none" };
+    const known = magicKnowledge(data, { isGM: false });
     const base = { source: { uuid: item.uuid, data }, weight6: weights[i] };
     if (data.type === "money") {
       const count = Math.max(0, Math.floor(Number(data.system?.quantity) || 0));

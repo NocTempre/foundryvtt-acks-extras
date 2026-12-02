@@ -22,8 +22,8 @@ import { tokenCentre } from "../lib/token-centre.mjs";
 import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { readTable } from "../vehicles/vehicle-speed.mjs";
-import { getFormation, getMemberActor, getPartyScene, getPartyToken, hasAbility, realMembers } from "./formation-model.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { getFormation, getMemberActor, getPartyScene, getPartyToken, realMembers } from "./formation-model.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import { TERRITORY_KEYS, travelOf, trueTravelOf } from "./travel.mjs";
 import { lostOf } from "./lost.mjs";
 import { episodeScene } from "./lost-episode.mjs";
@@ -324,7 +324,7 @@ export async function placeFromPoint(formation, pointId) {
 export function surveyorOf(formation) {
   for (const member of realMembers(formation)) {
     const actor = getMemberActor(member);
-    if (actor && (hasCapability(actor, "kw:landsurveying") || hasAbility(actor, /land\s*surveying/i))) return actor;
+    if (holdsAbility(actor, "kw:landsurveying", /land\s*surveying/i)) return actor;
   }
   return null;
 }

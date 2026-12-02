@@ -5,7 +5,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { itemHasCapability, overrideFor } from "./ability-bridge.mjs";
-import { getMemberActor, hasAbility, isDown, isHurried, updateFormation } from "./formation-model.mjs";
+import { getMemberActor, isDown, isHurried, updateFormation } from "./formation-model.mjs";
 import { bashStrPart } from "./doors.mjs";
 import { mappersOf } from "./mapping.mjs";
 import { isAutoFail, isAutoSucceed } from "../lib/throws.mjs";
@@ -14,8 +14,6 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { measures, rollsOf, autoText } from "../abilities/ability-rolls.mjs";
 import { adventuringThrow, skillThrow } from "../abilities/adventuring-throw.mjs";
-
-export { hasAbility };
 
 /**
  * Party rolls pulled from the character sheets, not generic dice.

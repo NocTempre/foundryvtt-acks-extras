@@ -26,7 +26,8 @@ import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.m
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
-import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
+import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { abilityRank } from "../../lib/capabilities.mjs";
 import { judgesAndOwners, gmIds } from "../../lib/util.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
@@ -89,13 +90,6 @@ function ensureRow(rows, pred, blank) {
   let row = rows.find(pred);
   if (!row) rows.push((row = blank));
   return row;
-}
-
-/** Rank count of a named general proficiency on an actor (abilities model:
- *  rank = count of same-named ability items). */
-export function abilityRanks(actor, name) {
-  const wanted = slug(name);
-  return (actor?.items ?? []).filter((i) => i.type === ITEM_TYPE.ability && slug(i.name) === wanted).length;
 }
 
 /** Masterwork gear is Judge-gated (RR §IV.6); the rule reads in `rules/goods.mjs`. */
@@ -453,7 +447,7 @@ async function writePurchase(location, payload) {
 
   // Price: demand steps by category and the Bargaining swing — or, for a
   // magic item, the flat Tower price.
-  const partyRanks = abilityRanks(buyer, "Bargaining");
+  const partyRanks = abilityRank(buyer, "Bargaining");
   const swing = !magic && (partyRanks > 0 || merchantRanks > 0) ? bargaining() : null;
   if (!magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");
   let opposed = null;
@@ -792,7 +786,7 @@ async function writeSale(location, payload) {
 
   // Price first (the plan also names the band value), then availability.
   const goods = goodsOf(location);
-  const partyRanks = abilityRanks(seller, "Bargaining");
+  const partyRanks = abilityRank(seller, "Bargaining");
   const flag = marketsFlag(itemData);
   const swing = !flag.magic && (partyRanks > 0 || merchantRanks > 0) ? bargaining() : null;
   if (!flag.magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");

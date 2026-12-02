@@ -16,7 +16,7 @@
  * Only the journey calls this; a dungeon delve keeps its own ration bookkeeping.
  */
 import { MODULE_ID, WATER_PATTERN } from "./constants.mjs";
-import { getMemberActor, hasAbility, mouthsOf, patchFormation, realMembers } from "./formation-model.mjs";
+import { getMemberActor, mouthsOf, patchFormation, realMembers } from "./formation-model.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import {
   EPSILON, LEVEL_SHARE, SETTING_SHARE_POLICY, daysCarried, dealProvisions, provisionDay, provisionOf, tidy, unsizedProvisions,
@@ -34,7 +34,7 @@ import { headOf } from "./camp-head.mjs";
 import { addSighting } from "./sightings.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
-import { hasCapability } from "../lib/capabilities.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 import { adjustHp, resolveTargets } from "../lib/hp.mjs";
 import { HP_MODE } from "../lib/hp-logic.mjs";
 import { STONE, isWorn, sumWeight6, weight6Of } from "../lib/item-model.mjs";
@@ -160,7 +160,7 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
 
   const sun = fx.sunburn;
   const sunHours = numOrNull(sun?.hours);
-  const resilient = hasCapability(actor, "kw:savageResilience") || hasAbility(actor, SAVAGE_RESILIENCE);
+  const resilient = holdsAbility(actor, "kw:savageResilience", SAVAGE_RESILIENCE);
   if (sun && sunHours != null && hours >= sunHours && !warm && !resilient) {
     const damage = await sunburnDamage(sun);
     if (damage != null) {

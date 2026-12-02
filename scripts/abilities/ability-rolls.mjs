@@ -17,7 +17,7 @@ import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { hasCapability } from "../lib/capabilities.mjs";
+import { hasCapability, rankOf } from "../lib/capabilities.mjs";
 import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
@@ -26,16 +26,8 @@ import { auditLine, rollDetailsDialog, situationalTerm, skipDialogFor } from "..
 // so it answers null for the `progression` kind a borrowed ladder uses.
 import { resolveLevelOutcome } from "../classes/registry.mjs";
 
-/**
- * An actor's rank in this ability: the count of same-named ability items it
- * carries (rank N is N copies).
- */
-export function rankOf(actor, item) {
-  if (!actor || !item) return 1;
-  const mine = slug(item.name);
-  const n = actor.items.filter((i) => i.type === item.type && slug(i.name) === mine).length;
-  return Math.max(1, n);
-}
+/** The rank an ability item stands at on its actor (`lib/capabilities.mjs`), read by every consumer through the abilities api. */
+export { rankOf };
 
 /** The scales a target may be keyed on, for this actor holding this item. */
 export function scalesFor(actor, item) {

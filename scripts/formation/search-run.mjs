@@ -19,8 +19,8 @@ import { makeLoc, gmIds, escape as esc } from "../lib/util.mjs";
 import { paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
 import { travelOf } from "./travel.mjs";
 import { expeditionMiles } from "./formation-view.mjs";
-import { getFormation, getMemberActor, getPartyScene, hasAbility, realMembers } from "./formation-model.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { getFormation, getMemberActor, getPartyScene, realMembers } from "./formation-model.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import { hexContext, spendSearchHour } from "./journey.mjs";
 import { searchSpec, searchOutcome, SEARCH_SUBJECTS } from "./searching.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
@@ -66,7 +66,7 @@ export function storedSearchAnswer(formation) {
 function trackerIn(formation) {
   return realMembers(formation).some((member) => {
     const actor = getMemberActor(member);
-    return !!actor && (hasCapability(actor, "kw:tracking") || hasAbility(actor, /tracking/i));
+    return holdsAbility(actor, "kw:tracking", /tracking/i);
   });
 }
 

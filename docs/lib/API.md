@@ -959,8 +959,7 @@ and load in stone, against the loadout), `activeStyle`, and `specializedStyle`
 "the limit stands now".
 
 `standingModifiers(actor, {ctx, resolve})` values the standing and gated rows
-(the classes resolver where loaded; rank from `abilities.rankOf`, else the
-copies) and then:
+(the classes resolver where loaded; rank from `rankOf`, the copies) and then:
 
 - **copies** of one definition (one cookbook id, else one name) count once;
 - **stacking**, per field: the largest first, and a part is dropped when it

@@ -32,7 +32,6 @@ import {
   realMembers,
   getPartyScene,
   getPartyToken,
-  hasAbility,
   holdsColumn,
   isDown,
   blindedSpeedShare,
@@ -132,7 +131,7 @@ import {
 import { MOVEMENT_MODES, composeMovement } from "../lib/movement-modes.mjs";
 import { flightMultiplier, FLIGHT_LOADS } from "./flight.mjs";
 import { FORAGE_KINDS, forageSpecsOf, huntSpec, standingWaterOf } from "./foraging.mjs";
-import { forageThrowers } from "./forage-run.mjs";
+import { forageThrowers, holdsSurvival } from "./forage-run.mjs";
 import { headOf } from "./camp-head.mjs";
 import { campHeadsView } from "./camp-heads-view.mjs";
 import { searchSpec, searchesAvailable } from "./searching.mjs";
@@ -1701,7 +1700,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   // the order's throws carry and, where they differ, the highest (`bonusTop`);
   // the party's one throw (`perParty`) shows its own.
   const traits = mouths.rows.filter((r) => r.actor).map(({ member, actor }) => ({
-    survival: hasAbility(actor, /survival/i),
+    survival: holdsSurvival(actor),
     willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
   }));
   const kinds = ["food", "water", "firewood"].filter((k) => slots.includes("forage") || k === "food");

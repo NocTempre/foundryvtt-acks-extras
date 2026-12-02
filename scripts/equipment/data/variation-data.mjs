@@ -1,5 +1,4 @@
 /* global foundry */
-import { VARIATION_KIND } from "../variations.mjs";
 
 /**
  * Data model for the `acks-extras.variation` Item subtype — one way an item
@@ -24,13 +23,11 @@ export default class VariationData extends foundry.abstract.TypeDataModel {
        */
       key: new fields.StringField({ required: true, blank: true, initial: "" }),
 
-      /** Prose about what sort of difference this is. Never the conflict rule. */
-      kind: new fields.StringField({
-        required: true,
-        blank: true,
-        initial: "",
-        choices: ["", ...Object.values(VARIATION_KIND)],
-      }),
+      /**
+       * A label the variation sheet offers from `VARIATION_KIND`, never the conflict rule and never magic. The field takes any
+       * string so a kind a world stored once still loads.
+       */
+      kind: new fields.StringField({ required: true, blank: true, initial: "" }),
 
       /** Base types this may go on. Empty means any — most do not care. */
       appliesTo: new fields.ArrayField(new fields.StringField({ blank: false }), { initial: [] }),

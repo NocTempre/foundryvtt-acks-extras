@@ -45,7 +45,8 @@ import { dayOfWorldTime } from "../../lib/world-time.mjs";
 import { now, nextMarketRollTime, secondsPerMonth } from "../../henchmen/time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
-import { marketMonthStart, storedTime, abilityRanks, awayFromMarket } from "./trade.mjs";
+import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
+import { abilityRank, rankOf } from "../../lib/capabilities.mjs";
 import { impactLimits, assessmentBands, priceShifts, negotiation, printedError } from "./printed.mjs";
 import { demandFor, goodsFor, mayTrade, merchandiseFor } from "./merchandise.mjs";
 import { characteristicsFor, entryQuote, gateTollOf, settleToll, settleTariff, extraCpOf, stayCpPerDayOf, stabledAsOf } from "./gate.mjs";
@@ -787,7 +788,7 @@ export async function processVentureActions(location, log, t) {
             // matching the bare "art" left "/craft (weaving" behind, which no
             // merchandise label contains.
             const related = n.includes(label) || label.includes(n.replace(/^(art\/craft|art|craft|profession)\s*\(?/, "").replace(/\)$/, ""));
-            return related && abilityRanks(actor, i.name) >= 2;
+            return related && rankOf(actor, i) >= 2;
           });
           if (expert) believe(m.key, trueDm(goods, m.key));
         }
@@ -992,7 +993,7 @@ async function writeMerchandiseTrade(location, payload) {
     let merchantRanks = typical.ranks;
     if ((await new Roll("1d6").evaluate()).total > Number(location.system.marketClass)) merchantRanks += printed.extraRanks;
     const roll = await new Roll("2d6").evaluate();
-    const total = roll.total + adapter.getChaMod(actor) + printed.rankStep * abilityRanks(actor, "Bargaining") - merchantCha - printed.rankStep * merchantRanks;
+    const total = roll.total + adapter.getChaMod(actor) + printed.rankStep * abilityRank(actor, "Bargaining") - merchantCha - printed.rankStep * merchantRanks;
     const outcome = negotiationOutcome(total, roll.total, printed.bands);
     negotiationLine = game.i18n.format(`${LANG}.ventures.negotiation.${outcome}`, { total, steps: printed.priceSteps });
     if (outcome === "outrage") return err("negotiationOutrage");

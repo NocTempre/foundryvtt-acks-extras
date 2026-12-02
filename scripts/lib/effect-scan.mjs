@@ -29,6 +29,7 @@
  */
 import { ladderLevel } from "./actor-read.mjs";
 import { locOr } from "./util.mjs";
+import { rankOf } from "./capabilities.mjs";
 import { resolveLevelValue, scopeApplies } from "./vocab.mjs";
 
 /** Localize a key when the active translation has it; otherwise the text passes through unchanged (`locOr` with the key as its own fallback). */
@@ -243,8 +244,7 @@ export function sumModifiers(mods) {
  * is no modifier. Only modifiers on the subject `appliesTo` names are read
  * (a spec that names none is the character's own), so a penalty an ability
  * imposes on its victims never reads as one its holder suffers. A ladder
- * keyed on rank reads the holder's rank: the count of same-named copies, or
- * the abilities feature's own count when it is live.
+ * keyed on rank reads the holder's rank: the count of same-named copies.
  * @param {Actor|null} actor
  * @param {string} target - a `MODIFIER_TARGETS` key
  * @param {{skipItemIds?: Set<string>, scope?: object, appliesTo?: string}} [options] - `scope` is `scopeApplies`' `ctx`
@@ -254,17 +254,6 @@ export function abilityModifiers(actor, target, { skipItemIds = new Set(), scope
   if (!actor?.items) return [];
   const level = ladderLevel(actor);
   const items = [...actor.items];
-  const rankOf = (item) => {
-    const api = globalThis.acksExtras?.abilities;
-    try {
-      const r = Number(api?.rankOf?.(actor, item));
-      if (Number.isFinite(r) && r >= 1) return r;
-    } catch {
-      /* the count below */
-    }
-    const name = String(item.name ?? "");
-    return Math.max(1, items.filter((i) => i.type === item.type && String(i.name ?? "") === name).length);
-  };
   const out = [];
   for (const item of items) {
     if (skipItemIds.has(item.id)) continue;
@@ -276,7 +265,7 @@ export function abilityModifiers(actor, target, { skipItemIds = new Set(), scope
       if ((effect.appliesTo || "self") !== appliesTo) return;
       const verdict = scopeApplies(effect, scope);
       if (!verdict.applies && !verdict.undetermined) return;
-      const value = verdict.sign * resolveLevelValue(effect.value, level, { level, rank: rankOf(item) });
+      const value = verdict.sign * resolveLevelValue(effect.value, level, { level, rank: rankOf(actor, item) });
       if (!Number.isFinite(value) || value === 0) return;
       out.push({
         itemId: item.id,

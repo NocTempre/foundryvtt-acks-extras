@@ -8,7 +8,8 @@
  */
 import { MODULE_ID, HOOKS, ITEM_FLAGS } from "./constants.mjs";
 import { containerOf, isLocked, setOpened, setJammed, contentsOf, isFragile, lockBypass } from "./containers.mjs";
-import { slug, SLOT, ITEM_TYPE, outcomeFires } from "../lib/vocab.mjs";
+import { slug, SLOT, outcomeFires } from "../lib/vocab.mjs";
+import { heldAbility, holdsAbility } from "../lib/capabilities.mjs";
 import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
 import { unset } from "../lib/util.mjs";
 import { bashStrPart } from "../formation/doors.mjs";
@@ -37,11 +38,6 @@ export const PICK_CHECKS = Object.freeze(Object.fromEntries([["hasty", "hasty"],
  * them without this module keeping a rename table it would have to maintain.
  */
 const BASH_NAMES = ["dungeonbashing", "dungeonbash", "bashing"];
-
-/** The actor's ability item whose name `test` accepts, or null. */
-function findAbility(actor, test) {
-  return actor?.items?.find((i) => i.type === ITEM_TYPE.ability && test(i.name ?? "")) ?? null;
-}
 
 /** A name read as a Lockpicking ability's, spelled as written or run together ("Lock-picking"). */
 const isPickName = (name) => PICK_CHECKS.any.pattern.test(name) || PICK_CHECKS.any.pattern.test(slug(name));
@@ -218,7 +214,7 @@ export async function pickLock(actor, container, { mode = null } = {}) {
     return { ok: false, reason: "gloved" };
   }
 
-  const ability = findAbility(actor, isPickName);
+  const ability = heldAbility(actor, PICK_CHECKS.any.capability, isPickName);
   if (!ability) {
     notify("warn", "noPickProficiency", { name: actor?.name });
     return { ok: false, reason: "noProficiency" };
@@ -287,7 +283,7 @@ export async function pickLock(actor, container, { mode = null } = {}) {
 export async function bashOpen(actor, container) {
   if (!container) return { ok: false, reason: "missing" };
 
-  const ability = findAbility(actor, isBashName);
+  const ability = heldAbility(actor, null, isBashName);
   if (!ability) {
     notify("warn", "noBashProficiency", { name: actor?.name });
     return { ok: false, reason: "noProficiency" };
@@ -342,9 +338,9 @@ export async function destroyContainer(actor, container) {
 }
 
 /** Is a lock-defeating action available to this actor at all? */
-export const canPick = (actor) => !!findAbility(actor, isPickName);
+export const canPick = (actor) => holdsAbility(actor, PICK_CHECKS.any.capability, isPickName);
 /** Does the actor have an ability that lets them bash a container open? */
-export const canBash = (actor) => !!findAbility(actor, isBashName);
+export const canBash = (actor) => holdsAbility(actor, null, isBashName);
 
 /**
  * Settle whether a locked container may be opened by `action` (`unlock`,

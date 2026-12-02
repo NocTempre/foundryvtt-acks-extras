@@ -2749,8 +2749,7 @@
         "material": "Material",
         "form": "Form",
         "named": "Named",
-        "appearance": "Appearance",
-        "magical": "Magical"
+        "appearance": "Appearance"
       },
       "legendWhat": "What it is",
       "legendChanges": "What it changes",

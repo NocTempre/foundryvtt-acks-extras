@@ -1439,3 +1439,13 @@ The owner, 2026-11-30, on a numbered list: "11 check RAW, 13b (show who is a)". 
 - **12.** `rigRow` multiplies a step's rounds by the rope count for a rappel alone, so a crawl's secure and tighten are billed once whatever the ropes; checked, not changed.
 
 **Cost.** Members differ only where their willingness does, so a pick mostly says who threw. The pick resets to the default whenever the sheet redraws before the press.
+
+## 2026-12-01 — Endurance is read as every proficiency is: the union over ability items
+
+**Ruled.** `hasEndurance` (formation-model) answers through `lib/capabilities.mjs` `holdsAbility`, the one reader of "does this actor hold that proficiency": an ability item carrying the `kw:endurance` capability, or one whose name reads Endurance. The rest night's allowance reads the same function, so the turn plan, the winded marker and the night agree. Only ability items are read, so a gear item named Endurance counts for nothing. The capability-only reading (T-0492, written with no entry) is superseded, and the union follows the archived ruling "Capability matching is a union, not a fallback" ([2026-09-22](DECISIONS-through-v11.14.5.md#capability-matching-is-a-union-not-a-fallback-2026-09-22)).
+
+**New evidence.** Core's own `acks-proficiencies` Endurance is an `ability` item with empty flags: no cookbook id, no extras `provides`. The capability-only reading therefore failed every character who took Endurance from core's compendium, and the turn plan made them rest. The gear concern behind T-0492 holds, since the name is matched on ability items alone.
+
+**Rejected.** Keeping Endurance capability-only to avoid a name match: no stock proficiency of core's carries a token, and Endurance was the one proficiency read by capability alone.
+
+**Cost.** A hand-made ability whose name contains the word Endurance now counts, as every other proficiency's does.

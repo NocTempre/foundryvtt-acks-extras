@@ -206,23 +206,23 @@ export function chooseVerdict({ picks = 0, chosen = [], believed = [], catalog =
 }
 
 /** The proficiency names that make a character a trader (ability names, matched in code). */
-const BARGAINING = /^bargaining\b/i;
 const MERCHANT_PROFESSION = /^profession\b.*\bmerchant/i;
 
 /**
  * Is this character a trader for the sake of the Trade tab? Any of: a
- * Bargaining ability, a merchant Profession, the Mercantile Network effect, a
+ * Bargaining ability (`bargains`, read by `abilityRank`), a merchant Profession, the Mercantile Network effect, a
  * report of their own on the trade house, or the Trader flag its owner sets.
  * @param {object} facts
+ * @param {boolean} [facts.bargains]
  * @param {string[]} [facts.abilityNames]
  * @param {boolean} [facts.hasNetwork]
  * @param {boolean} [facts.ownsReport]
  * @param {boolean} [facts.flagged]
  * @returns {boolean}
  */
-export function isTraderProfile({ abilityNames = [], hasNetwork = false, ownsReport = false, flagged = false } = {}) {
-  if (flagged || hasNetwork || ownsReport) return true;
-  return abilityNames.some((name) => BARGAINING.test(String(name ?? "").trim()) || MERCHANT_PROFESSION.test(String(name ?? "").trim()));
+export function isTraderProfile({ bargains = false, abilityNames = [], hasNetwork = false, ownsReport = false, flagged = false } = {}) {
+  if (bargains || flagged || hasNetwork || ownsReport) return true;
+  return abilityNames.some((name) => MERCHANT_PROFESSION.test(String(name ?? "").trim()));
 }
 
 /** Escape text for an HTML field. */

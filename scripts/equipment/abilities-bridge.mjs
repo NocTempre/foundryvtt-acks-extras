@@ -13,8 +13,8 @@
  * own (2026-09-01)").
  *
  * Reads the flags directly, so the data works with the abilities feature
- * inactive; prefers its API (`selectionsOf`, `rankOf`) when live, since
- * interpreting picks and ranks is its job.
+ * inactive; prefers its API (`selectionsOf`) when live, since
+ * interpreting picks is its job; a rank is `lib/capabilities.mjs`' count.
  *
  * Contributes bonuses and positive training facts only (Finesse, style
  * specialization, Martial/Armour Training, Weapon Focus, Combat Trickery),
@@ -28,6 +28,7 @@
 import { EFFECT_PREFIX, EFFECT_DOMAINS } from "./constants.mjs";
 import { WEAPON_CATEGORY } from "./config.mjs";
 import { slug, abilitySlug, namedPicks, resolveLevelValue, ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
+import { rankOf } from "../lib/capabilities.mjs";
 import { forms, keyForName, listedKind, martialOption, optionUnits } from "../lib/weapons.mjs";
 import { canonicalGrant, grantTokens } from "./training-view.mjs";
 
@@ -87,21 +88,6 @@ function categoryOf(item) {
 function stylePicksOf(item) {
   const picks = picksOf(item);
   return picks.length ? picks : [String(item?.name ?? "").split(":").pop()];
-}
-
-/** Rank via the abilities API when live (its rule, not ours), else qty. */
-function rankOf(actor, item) {
-  const api = globalThis.acksExtras?.abilities;
-  if (api?.rankOf) {
-    try {
-      const r = Number(api.rankOf(actor, item));
-      if (Number.isFinite(r) && r >= 1) return r;
-    } catch {
-      /* fall through */
-    }
-  }
-  const q = Number(item.flags?.[ABILITIES_FLAG_SCOPE]?.extras?.qty);
-  return Number.isFinite(q) && q >= 1 ? q : 1;
 }
 
 /**

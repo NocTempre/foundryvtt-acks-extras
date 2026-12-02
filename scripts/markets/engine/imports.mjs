@@ -31,11 +31,11 @@ import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { listedSource, orderedSource } from "./catalog-sources.mjs";
 import { partyOf } from "./parties.mjs";
 import { processVentureActions } from "./ventures.mjs";
+import { abilityRank } from "../../lib/capabilities.mjs";
 import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 import {
   TRADE_TYPES,
   deliverGoods,
-  abilityRanks,
   isMasterwork,
   buyQuote,
   marketMonthStart,
@@ -140,7 +140,7 @@ async function writeImportOrder(location, payload) {
 
   // Price as a local purchase (demand and Bargaining still apply; the hub's
   // advantage is availability, not price).
-  const partyRanks = abilityRanks(buyer, "Bargaining");
+  const partyRanks = abilityRank(buyer, "Bargaining");
   const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: null });
   const priced = buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain });
   if (priced.error) return priced;

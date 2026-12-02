@@ -19,7 +19,8 @@ import * as pricingRules from "./rules/pricing.mjs";
 import * as importRules from "./rules/imports.mjs";
 import * as commissionRules from "./rules/commissions.mjs";
 // Importing the engine registers the GM socket handlers at module scope.
-import { purchase, sell, performPurchase, performSell, performSearchDay, availabilityFor, buildCatalog, salePlan, abilityRanks } from "./engine/trade.mjs";
+import { purchase, sell, performPurchase, performSell, performSearchDay, availabilityFor, buildCatalog, salePlan } from "./engine/trade.mjs";
+import { abilityRank } from "../lib/capabilities.mjs";
 import { partyOf, partySize } from "./engine/parties.mjs";
 import { openPurchaseDialog, PurchaseDialog } from "./apps/purchase-dialog.mjs";
 import { openSellDialog, SellDialog } from "./apps/sell-dialog.mjs";
@@ -169,7 +170,7 @@ Hooks.once("setup", () => {
     performSearchCancel,
     processImports,
     processAllImports,
-    abilityRanks,
+    abilityRanks: abilityRank,
     partyOf,
     partySize,
     // ventures

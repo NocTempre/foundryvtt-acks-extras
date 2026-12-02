@@ -574,8 +574,6 @@ export function magicSnapshotOf(item, markets) {
   const knowledge = magicKnowledge(item, { isGM: false });
   return {
     is: knowledge.magical,
-    // The Magic checkbox edits this mark alone; a magical variation makes the item magical without it.
-    marked: !!markets.magic,
     aura: markets.aura ?? null,
     identified: markets.identified ?? "none",
     known: knowledge.known,

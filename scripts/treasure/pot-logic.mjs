@@ -385,8 +385,7 @@ export const clampBand = (v) => Math.min(BAND_COUNT - 1, Math.max(0, Math.floor(
 
 /**
  * A plain item shaped for `magicKnowledge` and `curseKnowledge`: the card's
- * own record of its magic (read from the live item at the deal, so a variation
- * inside the item counts) and the snapshot's curse marks.
+ * own record of its magic (read at the deal) and the snapshot's curse marks.
  */
 function knowledgeItem(truth) {
   const marks = truth.source?.data?.flags?.[MODULE_ID]?.markets ?? {};

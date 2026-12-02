@@ -10,7 +10,8 @@ import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
-import { getMemberActor, realMembers, hasAbility, isDown, mouthsOf } from "./formation-model.mjs";
+import { getMemberActor, realMembers, isDown, mouthsOf } from "./formation-model.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 import { travelOf } from "./travel.mjs";
 import { forageSpecsOf, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
 import { headOf } from "./camp-head.mjs";
@@ -76,6 +77,9 @@ async function depositNow(actor, kind, days) {
   return made ?? null;
 }
 
+/** Does this actor hold Survival, which a forage throw is made on? */
+export const holdsSurvival = (actor) => holdsAbility(actor, "kw:survival", /survival/i);
+
 /**
  * The members who throw a day's foraging, each with what prices their own
  * throw: that actor's Survival and that head's willingness to steal
@@ -95,7 +99,7 @@ export function forageThrowers(formation, t = travelOf(formation)) {
     .map(({ member, actor }) => ({
       member,
       actor,
-      survival: hasAbility(actor, /survival/i),
+      survival: holdsSurvival(actor),
       willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
       eligible: !member.left && actor.type !== VEHICLE_TYPE && !isDown(actor, member),
     }));

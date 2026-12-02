@@ -15,11 +15,10 @@
  * (`contortionismTerm`, read once by the caller and passed to `wiggleShift`).
  * See docs/formation/DECISIONS.md, "A proficiency's term on a crossing is its own imported row, read once".
  */
-import { hasCapability } from "../lib/capabilities.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { formationValue } from "./constants.mjs";
 import { bashStrBonus } from "./doors.mjs";
-import { hasAbility } from "./formation-model.mjs";
 
 const CONTORTIONISM = /contortionism/i;
 
@@ -56,7 +55,7 @@ export const escapePenaltyStep = () => formationValue("escapePenaltyStep");
 export const squeezeBotchBand = () => formationValue("squeezeBotchBand");
 
 /** Does this actor hold Contortionism: by the capability an imported entry answers to, or by a hand-made ability of that name. */
-export const holdsContortionism = (actor) => !!actor && (hasCapability(actor, "kw:contortionism") || hasAbility(actor, CONTORTIONISM));
+export const holdsContortionism = (actor) => holdsAbility(actor, "kw:contortionism", CONTORTIONISM);
 
 /** A finite number, else null. */
 const figure = (value) => (Number.isFinite(Number(value)) && value !== null && value !== "" ? Number(value) : null);

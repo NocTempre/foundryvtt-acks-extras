@@ -26,8 +26,8 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
-import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, hasAbility, derivedMovementMode } from "./formation-model.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, derivedMovementMode } from "./formation-model.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import { mayAdvanceWorldTime, untilNextDawn, calendarDay, calendarSeason } from "../lib/world-time.mjs";
 import { TRAVEL_PACE, expeditionCite, expeditionFigures } from "../lib/movement-scales.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
@@ -1198,8 +1198,8 @@ export function navigationCompetence(formation) {
   for (const m of members) {
     const actor = getMemberActor(m);
     if (!actor) continue;
-    if (!navigation && (hasCapability(actor, "kw:navigation") || hasAbility(actor, /navigation/i))) navigation = true;
-    if (!pathfinding && (hasCapability(actor, "kw:pathfinding") || hasAbility(actor, /pathfinding/i))) pathfinding = true;
+    if (!navigation && holdsAbility(actor, "kw:navigation", /navigation/i)) navigation = true;
+    if (!pathfinding && holdsAbility(actor, "kw:pathfinding", /pathfinding/i)) pathfinding = true;
     if (navigation && pathfinding) break;
   }
   const row = readTable(TRAVEL_DOC, "navigationBonus");

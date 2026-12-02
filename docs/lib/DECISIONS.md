@@ -4154,3 +4154,32 @@ scale for PC levels past 9)". `ladderLevel` reads `hitDiceOrLevel`: a character'
 (MM 351), and 1 below 1, since ladders open at 1. It reaches a monster holding an ability whose figure grows by level,
 and a monster member of a party on a climb, a party check or a crossing lead. **Counter (weak):** before, every reader
 gave a monster 1. **Open:** a creature the book states acts at some level other than its Hit Dice has no field for it.
+
+## 2026-12-01 — An item is magic by its markets flag alone (T-1155)
+
+**Ruled, on the owner's words: "that's a defect, to have two entries to the same value not agree" and "Features should be
+maintained at the lowest level feasible. So foundry features > core acks system > acks extras".** `isMagical` read two
+stores, the markets flag `magic` and a variation inside the item whose kind or key family was magical, so the Details
+tab's checkbox (the flag) and the Appearance tab's (`isMagical`) disagreed on an item made magic by a variation. Core and
+Foundry hold no magic marker on an item (the one near it is a weapon's `damage.base.extraordinary`, a damage property
+other types lack), so the lowest level that can hold it is the module flag on the item. `lib/item-model.mjs` `isMagical`
+reads that flag alone, on a document or plain data alike, and a variation never makes an item magic. `magical` left
+`VARIATION_KIND`, and the variation `kind` field takes any string, so a world's stored `magical` still loads (a
+schema `choices` list would drop the variation at load). Example: an item whose only magic was a variation of kind
+Magical is mundane until its box is ticked, and both boxes then agree.
+
+- **Where it changes an answer.** Such an item loses its Appearance tab (unless disguisable), the identify control and
+  the magic panel, its place in a location's magic count, its magic-stock price and the `weaponMagical` gate, and its
+  curse marks are hidden. The variation's own bonuses and costs still apply; stored `identified`, `detected` and `cursed`
+  marks return when Magic is ticked. A dropped good's magic is read from its own data, so a good after the first in a
+  bundle now goes to the magic pile when flagged.
+- **Qualifies** "2026-09-05 — Magic slots and equip slots are different counts" (character sheet): its "Magic" is the
+  markets declaration alone.
+
+**Counter (medium-weak):** "A variation is a document, and applying it is putting it inside (2026-08-15)" calls the
+item flags a bridge toward variation documents. It names masterwork, silver and the shield forms, which carry figures a
+document holds; magic carries none, and silver has since moved down to core's own field. **Rejected:** the variation as
+the store with the checkbox adding one (an invented figureless document for a yes/no fact, every writer and plain-data
+reader rewritten, `canDivide` blocking every magic stack, every existing magic item mundane with no migration); both
+stores kept in step by a hook (still two); core's `damage.base.extraordinary` as the marker; keeping `choices` with
+`magical` accepted but unoffered (a shim for a retired value).
