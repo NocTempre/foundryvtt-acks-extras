@@ -78,15 +78,16 @@ acks-<feature>/
   once, at creation, on the owner's go-ahead. The rules are
   `.claude/rules/shared-tree.md`, "Topic and parked branches" (DECISIONS
   2026-11-12 and 2026-11-15).
-- **Commit early and often; `main` is pushed hourly without a release**
-  (DECISIONS 2026-10-17; owner, 2026-12-02: "Push main, site at release
-  only"). A session commits each finished piece of its change as soon as it
-  passes its gate, unasked, unless the owner said not to; `acks-commit` lands
-  it with `--no-push` and no session pushes by hand. A scheduled task runs
-  `tools/push-main.mjs` (its header has the registration): a fast-forward of
-  `main` alone, never while the version is untagged. Pushing `main`
-  publishes nothing; the docs site deploys after Release. A push asked of a
-  session names the commits it sends, and never covers a force-push,
+- **Commit early and often; push the package on the owner's go-ahead**
+  (DECISIONS 2026-10-17). A session commits each finished piece of its own
+  change (a fix, a slice, a step) as soon as that piece passes its gate, not
+  only at the end of a task, without being asked, unless the owner said not
+  to. The commit stays local: `acks-commit` lands it with `--no-push`. Local
+  commits accumulate, and the complete work package goes up in one push. A
+  push takes the owner's explicit word, and "commit" is not that word; a
+  release the owner asked for carries its own atomic push and tag.
+  A push sends every local commit beneath its sha, other sessions' included,
+  so the ask names them. A go-ahead to push never covers a force-push,
   anything that could carry licensed text, or publishing a previously-private
   repo: each is asked for by name.
 - **Tags: `v<version>`** and the tag MUST equal `module.json` `version`
