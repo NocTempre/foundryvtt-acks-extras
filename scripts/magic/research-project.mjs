@@ -757,10 +757,12 @@ export function throwPlan(project, { tables, levelOf = () => null, intBonusOf = 
  * The throw's result for a natural die: the total, whether the die is in the research's own imported automatic-failure band
  * (`auto`), and the outcome. Either that band or the general rule's failing edge fails the throw; the general rule's
  * succeeding edge passes it (the researcher is qualified by reaching the throw), and the total decides otherwise.
+ * `die` is the first face; `rolled` is the whole die's total, which differs from it only where the die explodes
+ * (the system's Exploding 20s), and is what the modifier adds to.
  */
-export function throwResult(plan, prose, die) {
+export function throwResult(plan, prose, die, rolled = die) {
   const auto = isAutoFail(prose, die) === true;
-  const total = die + plan.modifier;
+  const total = rolled + plan.modifier;
   const edge = autoVerdict(die, { proficient: true });
   const success = !auto && (edge ?? total >= plan.target);
   return { die, total, target: plan.target, auto, success, outcome: success ? OUTCOME.success : OUTCOME.failure };
@@ -817,7 +819,7 @@ export function projectOps(deps) {
    * A project that needs no throw (`plan.noThrow`) rolls nothing and succeeds; its card is handed `rolled: null` and a result with no die.
    * `deps.outcome` is the world's half: `subject(project)` the resolved subject's `{type, cookbookId}` or null,
    * `entries(project)` the bucket's rows as lib entries, `formulas(uuid)` the researcher's recorded formulas, `roll(formula)`
-   * the natural die, `deliver`, `identify`, `addSpell`, `blank` and `recordFormula` the writers, `settle(project, plan)` and
+   * the die as `{die, rolled?}` (its first face and its whole total where it explodes), `deliver`, `identify`, `addSpell`, `blank` and `recordFormula` the writers, `settle(project, plan)` and
    * `card(summary)`. A writer that throws is reported in `failed` and stops nothing after it: the bucket is settled and the
    * card posted whatever happened. A Player's request is held to what the sender owns: every component and an identified item.
    * A ritual's success writes no document: its stamp carries `pending: "placement"`, which the project's card shows until the caster says where the effect goes.
@@ -847,7 +849,7 @@ export function projectOps(deps) {
     }
     // A Finish with no throw rolls no die and succeeds; the card and the stamp carry no die, total or target.
     const rolled = plan.noThrow ? null : await out.roll(THROW_DIE);
-    const result = plan.noThrow ? { die: null, total: null, target: null, auto: false, success: true, outcome: OUTCOME.success, noThrow: plan.noThrow } : throwResult(plan, ctx.tables?.prose, rolled.die);
+    const result = plan.noThrow ? { die: null, total: null, target: null, auto: false, success: true, outcome: OUTCOME.success, noThrow: plan.noThrow } : throwResult(plan, ctx.tables?.prose, rolled.die, rolled.rolled);
     // A cast ritual waits for the caster to say where its effect goes.
     const waits = result.success && project.kind === PROJECT_KIND.ritual;
     const stamp = { result: result.success ? "success" : "failure", die: result.die, total: result.total, target: result.target, day: ctx.today, ...(plan.noThrow ? { noThrow: plan.noThrow } : {}), ...(waits ? { pending: PENDING.placement } : {}) };

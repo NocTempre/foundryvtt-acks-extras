@@ -218,14 +218,14 @@ export async function identifyAttempt(item, { identifier, method }) {
     if (gate != null && getLevel(identifier) <= gate) return { error: "mustLevel" };
     const target = throwTarget(identifier, spec.throwOf);
     if (target === null) return { error: "noTarget", ability: spec.throwOf };
-    const { natural } = await rollThrow();
+    const { natural, total } = await rollThrow();
     if (spec.backfires && inBackfireBand(natural, printed.dabblingBackfire)) {
       success = false;
       detail = game.i18n.format(`${LANG}.identify.backfire`, { natural });
     } else {
       // Only a qualified identifier reaches the throw, so the succeeding edge applies.
-      success = autoVerdict(natural, { proficient: true }) ?? natural >= target;
-      detail = `d20 ${natural} vs ${target}+`;
+      success = autoVerdict(natural, { proficient: true }) ?? total >= target;
+      detail = `d20 ${total} vs ${target}+`;
     }
     if (!success) {
       await item.setFlag(MODULE_ID, ITEM_FLAG, {

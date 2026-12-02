@@ -654,8 +654,8 @@ export async function scavengeItem(item, { roll } = {}) {
     let v;
     if (roll) v = roll();
     else {
-      // A real d20 through Foundry's roller, so dice-so-nice and the roll log see it.
-      v = (await rollThrow()).total;
+      // A real d20 through Foundry's roller, so dice-so-nice and the roll log see it. A table face is no throw: the plain die.
+      v = (await rollThrow({ formula: "1d20" })).total;
     }
     rolls.push(v);
     if (importedNeedsReroll(tableKey, v)) queue.push(0, 0);

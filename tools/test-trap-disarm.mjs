@@ -62,7 +62,7 @@ globalThis.game = {
     { get: (id) => ({ judge: { id: "judge", isGM: true, active: true }, player: { id: "player", name: "Pat", isGM: false, active: true }, away: { id: "away", isGM: false, active: false } })[id] },
   ),
   scenes: new Map(),
-  settings: { get: () => ({ F: formation }) },
+  settings: { get: (module, key) => (key === "exploding20s" ? false : { F: formation }) },
 };
 globalThis.ui = { notifications: { warn: (m) => notices.push(m) } };
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };

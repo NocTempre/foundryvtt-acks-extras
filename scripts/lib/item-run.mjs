@@ -64,7 +64,7 @@ import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
 import { executeAsGM, executeAsUser, judgeDeclares, registerHandler } from "./sockets.mjs";
-import { rollThrow } from "./throws.mjs";
+import { attackDie, rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, plainRoll, unset } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
@@ -1529,11 +1529,11 @@ async function runFuse({ item, run, actor, token, judge = false }) {
   if (fumble === null) return result;
   const word = resolveFigure(a.proficiency);
   const prof = await proficiencyReader(actor, word);
-  const { roll: die, natural } = await rollThrow();
+  const { roll: die, natural, total } = await rollThrow();
   await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name });
   const effective = target === null ? null : target - (prof?.bonus ?? 0);
-  result.light = fuseLight({ natural, total: natural, target: effective, fumble, proficient: prof?.proficient === true });
-  result.roll = { natural, total: natural, formula: "1d20", target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
+  result.light = fuseLight({ natural, total, target: effective, fumble, proficient: prof?.proficient === true });
+  result.roll = { natural, total, formula: attackDie(), target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
   result.outcome = result.light;
   const spot = spotAt(token);
   if (result.light === "fumble") {

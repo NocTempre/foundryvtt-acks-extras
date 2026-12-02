@@ -64,7 +64,9 @@ async function rollSecretAdventuring(actor, advKey, { event } = {}) {
   }
   // The Roll carries its target where core's does, for a caller that reads it.
   const rollData = { roll: { target, blindroll: true } };
+  // The system's own adventuring throw rolls the plain die and so does its open twin.
   const { roll, total } = await rollThrow({
+    formula: "1d20",
     parts: [{ value: Math.trunc(Number(bonus)) || 0, label: situationalLabel() }],
     data: rollData,
   });

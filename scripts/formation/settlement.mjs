@@ -28,13 +28,6 @@ export const SETTLEMENT_DOC = "cityTravel";
 export const SETTING_STRAGGLING = "settlementStraggling";
 
 /**
- * The die the navigation throw is made on: the game's own throw (JJ p. 79).
- * Not interchangeable with the street's die, since each is made against a
- * target priced on its own scale.
- */
-export const NAVIGATION_DIE = "1d20";
-
-/**
  * The die the street's encounter throw is made on, from the imported `dice`
  * table, or null until it is imported (the caller reports it as not imported).
  * Rebuilt from its integers, since a Judge's override is free text.

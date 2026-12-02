@@ -138,11 +138,11 @@ export function outcomeDeps() {
     },
     entries: projectEntries,
     formulas: async (uuid) => formulasOf(uuid),
-    /** The natural die, rolled here; the roll rides on to the card. */
+    /** The die, rolled here as `{die, rolled, roll}` (its first face and its whole total, which differ where the twenties explode); the roll rides on to the card. */
     roll: async (formula) => {
-      const { rollThrow } = await import("../lib/throws.mjs");
-      const { roll, total } = await rollThrow({ formula });
-      return { die: total, roll };
+      const { explodedD20, rollThrow } = await import("../lib/throws.mjs");
+      const { roll, natural, total } = await rollThrow({ formula: explodedD20(formula) });
+      return { die: natural ?? total, rolled: total, roll };
     },
     deliver: async (project) => {
       const { doc, actor } = await parties(project);

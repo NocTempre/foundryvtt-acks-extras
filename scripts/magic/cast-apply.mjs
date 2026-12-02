@@ -1105,10 +1105,12 @@ export async function worldFor(req, message, { card: given = null, source = null
       // The spell's own save rows, read for this saver as the casting seat read them.
       ownRows: ownSaveRows(rows, { level: card.casterLevel?.value ?? null, label: card.spellName, cite: card.cite }),
     });
-    const bounds = foundryBounds(spec.formula);
+    // An exploding die has no highest total (Foundry's maximized explosion never ends), so its lowest total bounds the throw from below alone.
+    const exploding = /^\s*\d*d\d+x/i.test(spec.formula);
+    const bounds = foundryBounds(spec.formula.replace(/^(\s*\d*d\d+)x/i, "$1"));
     // The throw's formula opens with its die: that die's extremes bound the `natural` a resist may carry.
     const die = formulaBounds(/^\s*\d*d\d+/i.exec(spec.formula)?.[0] ?? "");
-    resist = { target: spec.target, min: bounds.min, max: bounds.max, die, auto: Boolean(spec.auto) };
+    resist = { target: spec.target, min: bounds.min, max: exploding ? Infinity : bounds.max, die, auto: Boolean(spec.auto) };
   }
   const { rowSpecOf } = await import("./cast-spell.mjs");
   const specs = new Map();

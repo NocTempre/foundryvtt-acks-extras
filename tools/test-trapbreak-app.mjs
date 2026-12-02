@@ -52,7 +52,7 @@ globalThis.game = {
   user: judge,
   users: Object.assign([judge], { get: (id) => ({ judge, player })[id], activeGM: judge }),
   scenes: new Map(),
-  settings: { get: () => ({ F: formation }) },
+  settings: { get: (module, key) => (key === "exploding20s" ? false : { F: formation }) },
 };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };

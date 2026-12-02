@@ -15,7 +15,7 @@ import { wordGnosis, wordCard } from "./cast-gnosis-words.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
 import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecordCast, unmarkItemDamage } from "./ceremony-state.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { explodedD20, rollThrow } from "../lib/throws.mjs";
 
 /** The lang root of the procedure's words. */
 const LANG_PREFIX = "ACKS-MAGIC.gnosis";
@@ -53,9 +53,9 @@ export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidS
  */
 export function registerGnosis({ capAt = null, classFor = null } = {}) {
   const raw = makeGnosisProcedure({
-    rollDie: async (formula) => {
-      const { roll, total } = await rollThrow({ formula });
-      return { total, roll };
+    rollDie: async (formula, { throw: asThrow = false } = {}) => {
+      const { roll, natural, total } = await rollThrow({ formula: asThrow ? explodedD20(formula) : formula });
+      return { total, natural, roll };
     },
     readTables: (setKey) => readCeremonyTables(setKey),
     readActorState,

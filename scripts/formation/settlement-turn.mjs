@@ -7,7 +7,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { autoVerdict, rollThrow } from "../lib/throws.mjs";
+import { attackDie, autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { cookbookId, openPacks } from "../lib/library.mjs";
@@ -17,7 +17,7 @@ import { storedTravelOf, travelOf } from "./travel.mjs";
 import {
   advanceSettlementTurn, advanceSettlementDays, citySpec, streetCadence,
   resolveCityCadence, cadenceAttribution, pickIncidentSource, settlementEncounter, readIncident, isNight,
-  SETTLEMENT_DOC, SETTLEMENT_LOCATIONS, NAVIGATION_DIE, streetDie, incidentDie,
+  SETTLEMENT_DOC, SETTLEMENT_LOCATIONS, streetDie, incidentDie,
 } from "./settlement.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { diceFormula } from "./constants.mjs";
@@ -117,7 +117,8 @@ export async function cityTurnCompleted(formation, notes = []) {
     );
   const willOweEncounter = !!cadence && !cadence.entryOnly && ((board.turns + 1) % cadence.everyTurns === 0);
 
-  const navThrow = await maybeRoll(nav.throws && nav.target != null, NAVIGATION_DIE);
+  // The navigation throw is the game's own d20 throw (JJ p. 79), not the street's die: each is made against a target priced on its own scale.
+  const navThrow = await maybeRoll(nav.throws && nav.target != null, attackDie());
   const encThrow = await maybeRoll(willOweEncounter, streetDie());
 
   const { board: next, events } = advanceSettlementTurn(board, {

@@ -4311,3 +4311,21 @@ The owner: "follow RAW, I believe there are optional rules to consider to". Dire
 **Rejected.** A module setting for Exploding 20s. The general rule at system-rolled throws (the system's card beside it would show another verdict on the same roll). Deciding ability throws in `evaluateThrow` only (the sheet and the pick fallback would keep the total). The imported edges at a trap's attack (a trap and a monster would read one die two ways).
 
 **Cost.** A save the system rolls from the sheet still reads its total alone, so one save can pass from the sheet and fail on a module card. Some cards show a verdict the die decided with no line naming it (T-1216).
+
+*Qualified 2026-12-02 by the next entry: Exploding 20s reaches every d20 throw the module rolls, not attack-shaped throws only.*
+
+## 2026-12-02 — Exploding 20s reaches every d20 throw the module rolls, as the optional rule is written (T-1125)
+
+The owner: "follow RAW on exploding 20s, pretty sure that's an optional rule and/or unlocked by ability". The optional rule (JJ ch. 16, Exploding 20s) is written of throws generally, and no ability unlocks it. The system's `exploding20s` world setting is its switch, and it is off unless a Judge turns it on.
+
+**Ruled.**
+
+- While the switch is on, every d20 throw the module rolls high against a target rolls the exploding die (`attackDie()`, and `explodedD20(formula)` for an ability's own stored formula) and the exploded total decides. The succeeding edge does not apply: `throwFigures()` reports none, so `isAutoSucceed` and `autoVerdict` answer only the failing edge. The failing edge is untouched. With the switch off every verdict and formula is as before.
+- `rollThrow`'s default die is `attackDie()`. A caller that rolls anything else (a table face, the system's own adventuring throw) names its die.
+- Reach: the module's saves (`saveSpec`'s formula), ability throws rolled high against a target on a single d20, a party's checks, trap sweeps, disarms and re-arms, foraging, searching, surveying, navigation on land, in a city and at sea, sleeping in armour, obstacles, swimming, squeezing, belaying, a Cat Burglary catch, identifying, research, a sacrifice, a gnosis invocation and its mishap throw, a lit fuse, and a door bash.
+- A throw the system rolls and posts itself stays on the system's die and verdict (balance, the wiggle, a jump's landing save, secret adventuring). A throw rolled low or exactly, a table die and a 2d6 throw are not d20 throws rolled high.
+- Where a site read the natural as the whole throw it now keeps the first face for the edges and its bands and adds the die's whole total for the target: identifying, a lit fuse, research and a sacrifice (`throwResult`'s `rolled`), and an invocation (`explosion` and `mishapExplosion` on the ceremony's input). A door bash is never hopeless while the twenties explode, since the die has no highest total. The GM's check of a relayed spell save bounds an exploding throw from below alone.
+
+**Rejected.** Attack-shaped throws only, which is how the system applies its own switch: the rule is written of throws generally, and a module throw that read the succeeding edge beside an exploding attack would be two readings of one switch. A module setting for it (the system's is the world's). An ability gate (nothing in the rule names one).
+
+**Cost.** A throw's card shows the first face as its natural and a total that can exceed the die plus its modifiers; the shared natural-die note (T-1216) is where that is explained. A throw the system rolls itself keeps the system's die and reading.

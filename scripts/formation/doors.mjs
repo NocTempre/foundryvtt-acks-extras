@@ -18,7 +18,7 @@
 import { MODULE_ID, formationValue } from "./constants.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
-import { autoVerdict, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
+import { autoVerdict, explodesTwenties, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
 import { gmIds, unset } from "../lib/util.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
 
@@ -246,7 +246,8 @@ export function bashPlan({ target = null, proficient = false, strMod = 0, pair =
     const { succeedMin } = throwFigures();
     const wanted = target - modifier;
     needs = Math.max(dieFloor() ?? 1, proficient && succeedMin != null ? Math.min(wanted, succeedMin) : wanted);
-    hopeless = DIE_TOP + modifier < target && isAutoSucceed(DIE_TOP, { proficient: !!proficient }) !== true;
+    // An exploding die has no highest total, so no throw is hopeless while the twenties explode.
+    hopeless = !explodesTwenties() && DIE_TOP + modifier < target && isAutoSucceed(DIE_TOP, { proficient: !!proficient }) !== true;
   }
   return { target: noThrow ? null : target, modifier, parts, missing, noThrow, ready, needs, hopeless };
 }

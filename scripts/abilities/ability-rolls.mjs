@@ -22,7 +22,7 @@ import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
-import { autoVerdict, d20Natural, rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
 // The classes registry, not lib: lib cannot see the world's class documents,
 // so it answers null for the `progression` kind a borrowed ladder uses.
 import { resolveLevelOutcome } from "../classes/registry.mjs";
@@ -827,8 +827,9 @@ function successOf(type, total, target) {
  * is scored by its total alone.
  */
 async function castThrow({ base, extra, type, target, proficient }) {
+  // A throw the general rule reads rolls the d20 throw's die: the exploding one while the system's Exploding 20s is on.
   const { roll: evaluated, total } = await rollThrow({
-    formula: base,
+    formula: type === "above" && target != null ? explodedD20(base) : base,
     parts: [{ value: Math.trunc(Number(extra)) || 0, label: situationalLabel() }],
   });
   const scored = successOf(type, total, target);

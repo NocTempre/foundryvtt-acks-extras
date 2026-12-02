@@ -23,7 +23,7 @@ import { conditionNameKey, rollMath, subjectOf } from "./conditions.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { actorDefenses, defenseFigures, defenseSaveParts } from "./defenses.mjs";
 import { CONDITION_STEP_KEYS, conditionSteps, ownSaveParts, saveModParts, stepLabel, sumSteps } from "./roll-mods.mjs";
-import { autoVerdict, naturalOf, rollThrow } from "./throws.mjs";
+import { attackDie, autoVerdict, naturalOf, rollThrow } from "./throws.mjs";
 import { locOr } from "./util.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { abilityMod, enteredScore } from "./actor-read.mjs";
@@ -52,7 +52,8 @@ const word = (key, fallback) => locOr(`${LANG_PREFIX}.saves.part.${key}`, fallba
  * A part is `{key, label, value, side}`. A `roll` part's value is added to
  * the die; a `target` part's value is the figure that LOWERS the number to
  * roll, so a positive value helps the roller on either side. A roll's number
- * parts are summed into one signed term (`1d20 + 3`); a part that is not a
+ * parts are summed into one signed term (`1d20 + 3`, the die being the d20
+ * throw's: it explodes while the system's Exploding 20s is on); a part that is not a
  * number (`1d4`) is appended as written. A part of zero adds nothing and is
  * not listed.
  *
@@ -115,7 +116,7 @@ export function saveSpec(
   }
   const listed = rollParts.filter((p) => figure(p.value) !== 0);
   const sum = listed.reduce((total, p) => total + (figure(p.value) ?? 0), 0);
-  let formula = "1d20";
+  let formula = attackDie();
   if (sum !== 0) formula += ` ${termOf(sum)}`;
   for (const p of listed) if (figure(p.value) === null && String(p.value).trim()) formula += ` ${termOf(p.value)}`;
 

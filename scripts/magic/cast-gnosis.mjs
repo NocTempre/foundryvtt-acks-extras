@@ -136,25 +136,37 @@ export function gnosisInput(ctx, answer, { prose = null, capAt = null, readActor
  *
  * @param {object} input  `gnosisInput`'s answer, `hurt` set by the lost path
  * @param {object|null} tables  `readCeremonyTables("gnosis")`
- * @param {(formula: string) => Promise<{total: number, roll?: object}>} rollDie  the live die; `roll` is what rides the cast card
+ * @param {(formula: string, o?: {throw: boolean}) => Promise<{total: number, natural?: number, roll?: object}>} rollDie
+ *   the live die; `roll` is what rides the cast card. `o.throw` marks a d20 throw (the die the system's Exploding 20s
+ *   makes explode), and the answer's `natural` is then the die's first face
  * @returns {Promise<{result: object, rolls: object[], input: object}>} `input` is the input with the dice folded in
  */
 export async function throwCeremony(input, tables, rollDie) {
   const rolls = [];
-  const throwIt = async (formula) => {
-    const out = await rollDie(formula);
+  const throwIt = async (formula, asThrow = false) => {
+    const out = await rollDie(formula, { throw: asThrow });
     if (out?.roll) rolls.push(out.roll);
-    return Number(out?.total);
+    const total = Number(out?.total);
+    // The die's first face is the natural; what an exploded die added beyond it joins the total only.
+    const natural = asThrow && Number.isFinite(out?.natural) ? out.natural : total;
+    return { natural, explosion: total - natural };
   };
   const thrown = { ...input };
-  if (!thrown.hurt) thrown.natural = await throwIt("1d20");
+  if (!thrown.hurt) {
+    const made = await throwIt("1d20", true);
+    thrown.natural = made.natural;
+    thrown.explosion = made.explosion;
+  }
   let result = resolveCeremony(thrown, tables);
   for (let i = 0; i < 2 && result.mishap?.pending; i++) {
-    if (result.mishap.pending === "mishapNatural") thrown.mishapNatural = await throwIt("1d20");
-    else {
+    if (result.mishap.pending === "mishapNatural") {
+      const made = await throwIt("1d20", true);
+      thrown.mishapNatural = made.natural;
+      thrown.mishapExplosion = made.explosion;
+    } else {
       const die = result.mishap.die ?? tables?.mishap?.die ?? null;
       if (!die) break;
-      thrown.mishapFace = await throwIt(die);
+      thrown.mishapFace = (await throwIt(die)).natural;
     }
     result = resolveCeremony(thrown, tables);
   }

@@ -18,7 +18,7 @@ import { readResearchTables } from "./research-tables.mjs";
 import { levelOf, intBonusOf } from "./research-project-live.mjs";
 import { actorAlignment, creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { creatureValue, characterValue } from "../lib/bucket-value.mjs";
-import { rollThrow } from "../lib/throws.mjs";
+import { explodedD20, rollThrow } from "../lib/throws.mjs";
 import { summonerOf } from "../lib/summons-logic.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
@@ -201,8 +201,8 @@ export async function postCard(result, plan, { caster, tables }) {
 export function actDeps(caster, tables) {
   return {
     roll: async () => {
-      const { roll, total } = await rollThrow({ formula: SACRIFICE_DIE });
-      return { die: total, roll };
+      const { roll, natural, total } = await rollThrow({ formula: explodedD20(SACRIFICE_DIE) });
+      return { die: natural ?? total, rolled: total, roll };
     },
     mark: (uuids) => markVictims(caster, uuids),
     gain: async (kind, amount) => {

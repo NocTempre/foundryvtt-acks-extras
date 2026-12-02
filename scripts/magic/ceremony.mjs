@@ -62,7 +62,9 @@ const inBand = (band, n) => (band.min === null || n >= band.min) && (band.max ==
  *   {stigmaOnFailure, damageOnBotch}}`. `pace` is `hasty|regular|methodical`;
  *   `set` is the implement set held, `{effectiveLevel}`, or null for none;
  *   `natural` may be absent when `hurt` is true. Optional: `extraParts`
- *   (`[{key, value, cite?, byHand?}]`), `stigma` with `threshold`, `inCombat`.
+ *   (`[{key, value, cite?, byHand?}]`), `stigma` with `threshold`, `inCombat`,
+ *   `explosion` and `mishapExplosion` (what the exploded d20 added beyond its
+ *   first face, the natural; absent is none).
  * @param {object|null} tables - from `readCeremonyTables`.
  * @returns {{target: number|null, targetSource: object, parts: object[],
  *   total: number|null, outcome: "success"|"failure"|"botch"|null,
@@ -127,7 +129,7 @@ export function resolveCeremony(input = {}, tables = null) {
 
   const natural = given(input.natural);
   const hurt = Boolean(input.hurt);
-  result.total = natural === null ? null : natural + sum;
+  result.total = natural === null ? null : natural + (given(input.explosion) ?? 0) + sum;
   if (grid.target === null || paceMissing.length) return result;
   if (natural === null && !hurt) {
     blocks.push({ key: "noRoll" });
@@ -173,7 +175,7 @@ function mishapThrow(input, tables, pace, target, sum, blocks) {
     m.pending = "mishapNatural";
     return m;
   }
-  m.throw = { natural, total: natural + sum };
+  m.throw = { natural, total: natural + (given(input.mishapExplosion) ?? 0) + sum };
   // The mishap throw is another invocation throw: the general rule's edges decide it before the total.
   m.passed = autoVerdict(natural, { proficient: true }) ?? m.throw.total >= target;
   if (m.passed) return m;

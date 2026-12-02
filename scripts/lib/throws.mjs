@@ -26,9 +26,17 @@
  * reading of its natural die (`naturalOf`, and `d20Natural` for a roll that must
  * be a single d20); both are importable without Foundry. `autoVerdict` joins the
  * two edges into the one answer a throw's caller writes as
- * `autoVerdict(...) ?? total >= target`. An attack-shaped throw mirrors the
- * system's own attack resolution instead of the imported edges: `attackDie`,
- * `attackHits` and `explodesTwenties` (the system's exploding-twenties switch).
+ * `autoVerdict(...) ?? total >= target`.
+ *
+ * The optional Exploding 20s rule (JJ ch. 16, Exploding 20s) is the system's
+ * `exploding20s` world setting (`explodesTwenties`). While it is on it reaches
+ * every d20 throw rolled high against a target: the throw rolls the exploding
+ * die (`attackDie`, `explodedD20` for a formula that is not the bare die),
+ * the succeeding edge does not apply (`throwFigures` reports none, so
+ * `isAutoSucceed` and `autoVerdict` answer only the failing edge) and the
+ * exploded total decides. The failing edge is untouched. An attack-shaped
+ * throw mirrors the system's own attack resolution instead of the imported
+ * edges (`attackHits`).
  */
 import { labelledTerm } from "./roll-dialog.mjs";
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
@@ -65,8 +73,9 @@ export function throwsCite() {
  * The two edges, each null until read: `failMax`, the highest natural result
  * that fails (zero where a Judge sets none), and `succeedMin`, the lowest that
  * succeeds for a proficient thrower. Both are null when they contradict each
- * other. The Judge's override layer answers first, as everywhere in the
- * registry.
+ * other, and `succeedMin` is null while the twenties explode
+ * (`explodesTwenties`: the succeeding edge does not apply then). The Judge's
+ * override layer answers first, as everywhere in the registry.
  *
  * @returns {{failMax: number|null, succeedMin: number|null, cite: string|null}}
  */
@@ -74,7 +83,11 @@ export function throwFigures() {
   const failMax = whole(printed("autoFailMax"), 0);
   const succeedMin = whole(printed("autoSucceedMin"), 1);
   const contradict = failMax != null && succeedMin != null && succeedMin <= failMax;
-  return { failMax: contradict ? null : failMax, succeedMin: contradict ? null : succeedMin, cite: throwsCite() };
+  return {
+    failMax: contradict ? null : failMax,
+    succeedMin: contradict || explodesTwenties() ? null : succeedMin,
+    cite: throwsCite(),
+  };
 }
 
 /** The natural result as a whole number, or null for anything else. */
@@ -110,12 +123,12 @@ export function naturalOf(roll) {
  * figure is written as given, unrounded.
  *
  * @param {object} [opts]
- * @param {string} [opts.formula="1d20"]  the die and any term the caller already wrote
+ * @param {string} [opts.formula]  the die and any term the caller already wrote; the d20 throw's die (`attackDie`) by default, so a caller rolling anything else names it
  * @param {Array<number|string|null|undefined|{value: number|string|null|undefined, label?: string}>} [opts.parts]
  * @param {object} [opts.data]  roll data for `@` references
  * @returns {Promise<{roll: object, natural: number|null, total: number}>} `roll` is what `evaluate()` resolved to
  */
-export async function rollThrow({ formula = "1d20", parts = [], data = {} } = {}) {
+export async function rollThrow({ formula = attackDie(), parts = [], data = {} } = {}) {
   let written = formula;
   for (const part of parts) {
     const { value, label } = part !== null && typeof part === "object" ? part : { value: part };
@@ -144,8 +157,8 @@ export function isAutoFail(natural) {
  * target. The page grants it to a thrower proficient in the task only, so the
  * answer takes `proficient`: false is never an automatic success, and a thrower
  * whose proficiency is not stated (anything but a boolean) is null, never
- * assumed. Null as well where the succeeding edge is not imported or `natural`
- * is no whole number.
+ * assumed. Null as well where the succeeding edge is not imported (or does not
+ * apply, the twenties exploding: `throwFigures`) or `natural` is no whole number.
  *
  * @param {number} natural
  * @param {{proficient?: boolean}} [who]
@@ -197,9 +210,24 @@ export function explodesTwenties() {
   }
 }
 
-/** The die of an attack-shaped throw as the system rolls it: exploding while the system's switch is on, else a plain d20. */
+/**
+ * The die of a d20 throw rolled high against a target: exploding while the
+ * system's switch is on, else a plain d20. It is the die the system rolls an
+ * attack on, and the module rolls every such throw on it.
+ */
 export function attackDie() {
   return explodesTwenties() ? "1d20x" : "1d20";
+}
+
+/**
+ * A throw's formula with its leading single d20 made the exploding die while
+ * the twenties explode; any other formula (a different die, a count of dice, a
+ * die that already carries modifiers) and every formula while the switch is off
+ * come back as given.
+ */
+export function explodedD20(formula) {
+  if (typeof formula !== "string" || !explodesTwenties()) return formula;
+  return formula.replace(/^(\s*1d20)(?![\w])/i, "$1x");
 }
 
 /**
