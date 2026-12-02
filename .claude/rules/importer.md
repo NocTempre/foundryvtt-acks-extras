@@ -1,0 +1,54 @@
+---
+paths:
+  - "scripts/importer/**"
+  - "tools/importer/**"
+  - "cookbook/**"
+  - "register/**"
+  - "docs/importer/**"
+---
+# Working in the importer (canonical)
+
+The root `CLAUDE.md` governs; this page adds what a session working here must
+not change on its own, and where sessions working here at the same time meet.
+The subsystem's map is `docs/importer/README.md`. This page loads when a
+session reads a file under the paths above.
+
+## Ids that never change
+
+- **Cookbook entry ids** (`def.<kind>.<slug>`) are a document's identity in
+  every world that imported it: never renamed, never reused. A merged entry's
+  id is recorded in `cookbook.merged`, never dropped
+  (`docs/importer/DECISIONS-through-v11.14.5.md`, "A merged id is recorded,
+  not discarded").
+- **Book ids** are a promise that connecting that PDF unlocks something; one is
+  retired only with what it unlocked.
+- **The cookbook instruction set** is frozen per schema version
+  (`docs/importer/COOKBOOK.md`); a new op is a new version.
+- **Errata ids** are declared once in `docs/importer/ERRATA.md`.
+- **Ticket ids** (`T-nnnn`) are minted only by
+  `.claude/skills/acks-bug-triage/ledger.mjs`.
+
+## Contracts with the features
+
+- **What the importer writes for each module type** is
+  `tools/importer/write-contract.json`, held to the code by
+  `tools/importer/check-write-contract.mjs` (validate). A field added to a type
+  the importer creates, or a writer added or moved, edits that table in the
+  same change.
+- **Book-specific code** stays in its silo (`check-silos.mjs`), and a read of a
+  book outside a source adapter is on `ratchet.jsonl`; both only shrink.
+- **A feature's helper** is imported from the feature, never copied here; a
+  broken import name fails `audit-imports.mjs`.
+
+## Where parallel sessions meet
+
+- `docs/importer/DECISIONS.md` and `ROADMAP.md`: append at the end, never edit
+  a peer's entry; a rebase keeps both, `main`'s first.
+- `cookbook/*.json` is generated: never hand-merged; take `main`'s side and
+  rerun the compile.
+- `lang/en.json`: this subsystem's keys are under `ACKS-IMPORTER` only.
+- **Two repair sessions at once each take a topic branch.** A fix that spans
+  more than one commit may take one (`.claude/rules/shared-tree.md`, "Written
+  in `main`'s tree"); while another session is repairing the importer, take
+  it, through `acks-branch`. A session on the owner's machine commits through
+  `acks-commit` like any other, never by hand.
