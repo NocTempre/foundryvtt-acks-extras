@@ -71,7 +71,7 @@ late instead of early and wrong. Core's own equip toggle in `veto` mode is
 judged in `preUpdateItem`, which cannot wait, and a sheet opened in the window
 shows the early answers until it redraws.
 
-## 2026-11-13 — The lock is the Judge's, and a player has to beat it — SUPERSEDED IN PART 2026-11-26
+## 2026-11-13 — The lock is the Judge's, and a player has to beat it — SUPERSEDED IN PART 2026-11-26 and 2026-12-02 (bash is offered by its figure, not by the proficiency: docs/formation/DECISIONS.md, "2026-12-02 — A chest's bash is a door's bash, through one function (T-1176)")
 
 **Ruled.** Three owner controls each open a locked container in one click: Unlock (there is no key item to check, so it is a free pass), Empty and Unmake. Only the GM gets them, because at a table the Judge is who opens it for you, including when the character legitimately holds the key. A player facing a locked container gets the two controls that have to beat it, pick and bash, both of which roll, and each is offered only when the character has the proficiency. Locking is always available, since shutting your own box is not a bypass.
 **Rejected.** Giving every owner all three controls: the lock would be the whole feature undone, since nobody would pick a lock they can click off.

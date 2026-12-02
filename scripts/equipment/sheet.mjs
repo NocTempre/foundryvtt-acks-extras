@@ -575,7 +575,8 @@ function containerHeader(actor, c, onRerender) {
     }
 
     if (c.locked) {
-      // Only offered when the character has the proficiency.
+      // Pick is offered only to a character with the proficiency; Bash wherever
+      // the door's throw could find a figure (`canBash`).
       if (canPick(actor)) {
         controls.append(
           ctrl("fa-key", "ACKS-EQUIPMENT.container.pick", async () => {

@@ -3,8 +3,9 @@
  * Defeating a container's lock — by picking it, or by breaking the container.
  *
  * A pick is the character's own Lockpicking throw (`pickThrow`, the throw a
- * door's pick makes); a bash rolls the Dungeon Bashing item through the
- * abilities feature. Neither invents a target of its own. RAW constraint enforced: gloves block lockpicking (RR p. 145).
+ * door's pick makes); a bash is a door's bash (`bashAttempt`, `bashCard`: the
+ * basher's own Dungeonbashing throw, the plan, the die and the card). Neither
+ * invents a target of its own. RAW constraint enforced: gloves block lockpicking (RR p. 145).
  */
 import { MODULE_ID, HOOKS, ITEM_FLAGS } from "./constants.mjs";
 import { containerOf, isLocked, setOpened, setJammed, contentsOf, isFragile, lockBypass } from "./containers.mjs";
@@ -12,7 +13,8 @@ import { slug, SLOT, outcomeFires } from "../lib/vocab.mjs";
 import { heldAbility, holdsAbility } from "../lib/capabilities.mjs";
 import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
 import { unset } from "../lib/util.mjs";
-import { bashStrPart } from "../formation/doors.mjs";
+import { naturalOf } from "../lib/throws.mjs";
+import { bashAttempt, bashCard } from "../formation/doors.mjs";
 
 /**
  * The Lockpicking throws a lock is picked with, as party-check configs
@@ -36,6 +38,11 @@ export const PICK_CHECKS = Object.freeze(Object.fromEntries([["hasty", "hasty"],
  * and a hand-made item all spell them differently — "Dungeon Bashing" /
  * "Dungeonbashing Expertise". Matching on a normalised prefix covers all of
  * them without this module keeping a rename table it would have to maintain.
+ *
+ * Only `canBash` reads it, to show the control. The throw is the party check's
+ * (`PARTY_CHECKS.dungeonbashing` in `formation/party-rolls.mjs`, a name pattern
+ * of its own), and this list must track that pattern: where they disagree the
+ * control can show and the press refuse, or hide where the throw would be found.
  */
 const BASH_NAMES = ["dungeonbashing", "dungeonbash", "bashing"];
 
@@ -98,7 +105,7 @@ export async function pickThrow(actor, mode, { extra = 0 } = {}) {
   const rolled = await rollCheckFor(actor, PICK_CHECKS[mode], { extra });
   if (!rolled?.row) return null;
   const { roll, check, row } = rolled;
-  const natural = roll?.dice?.[0]?.results?.[0]?.result ?? null;
+  const natural = naturalOf(roll);
   const effects = heldItem(actor, check.itemId)?.getFlag?.(MODULE_ID, "extras")?.effects;
   return { roll, check, row, natural, jams: !row.success && jamFires(effects, mode, natural) };
 }
@@ -126,30 +133,14 @@ export function wearingGloves(actor) {
 }
 
 /**
- * Strength's term on a Dungeonbashing throw, as the modifier that joins the roll
- * (`bashStrPart`, its one owner). A positive part lowers the target of an
- * "above" throw, so it adds to the roll; a "below" throw takes it away, and an
- * exact-match throw takes none. Nothing where the factor is not imported or the
- * modifier is zero, and nothing where the throw already declares a Strength
- * score term, which carries it.
- */
-function bashStrengthTerm(actor, roll) {
-  if (roll?.score?.key === "str") return 0;
-  const part = bashStrPart(actor);
-  if (!part || part.missing) return 0;
-  const type = roll?.rollType || "above";
-  return type === "result" ? 0 : type === "below" ? -part.value : part.value;
-}
-
-/**
- * Roll one of an actor's abilities through the abilities feature, with
- * Strength's term when `strength` is set (a bash) and `extra` on the die.
+ * Roll one of an actor's abilities through the abilities feature, with `extra`
+ * on the die.
  *
  * Returns `{ rolled: false }` when the roll cannot be made here — no ability,
  * no roller, or the ability carries no throw. The caller reports that rather
  * than substituting a number.
  */
-async function rollProficiency(actor, item, { strength = false, extra = 0 } = {}) {
+async function rollProficiency(item, { extra = 0 } = {}) {
   const api = globalThis.acksExtras?.abilities;
   if (!api?.rollAbility) return { rolled: false, reason: "noAbilitiesModule" };
   // rollsOf is the module's single read path; an ability with no throw is a
@@ -158,8 +149,7 @@ async function rollProficiency(actor, item, { strength = false, extra = 0 } = {}
   if (!rolls.length) return { rolled: false, reason: "noThrow" };
 
   // Rolled without the dialog: this path reads the result to open the lock.
-  const bonus = (strength ? bashStrengthTerm(actor, rolls[0]) : 0) + extra;
-  const result = await api.rollAbility(item, rolls[0].key, { skipDialog: true, bonus });
+  const result = await api.rollAbility(item, rolls[0].key, { skipDialog: true, bonus: extra });
   // `success` is null when the target could not be resolved — a shared item, or
   // a ladder with no character behind it. Unknown is not failure.
   return { rolled: true, success: result?.success ?? null, total: result?.total ?? null };
@@ -240,7 +230,7 @@ export async function pickLock(actor, container, { mode = null } = {}) {
   } else {
     // A throw the party check does not read (a flat target, a name it does not match) is rolled
     // as the ability states it: no method, no jam, the lock's modifier still on the die.
-    const rolled = await rollProficiency(actor, ability, { extra: lockMod });
+    const rolled = await rollProficiency(ability, { extra: lockMod });
     if (!rolled.rolled) {
       notify("info", `manual.${rolled.reason}`, { ability: ability.name });
       return { ok: false, reason: rolled.reason };
@@ -270,7 +260,10 @@ export async function pickLock(actor, container, { mode = null } = {}) {
 }
 
 /**
- * Attempt to break a container open.
+ * Attempt to break a container open, as a door is bashed: the character's own
+ * Dungeonbashing throw through `bashAttempt` (alone and unaided: no partner,
+ * crowbar, size or Judge's term), and the door's card (`bashCard`) naming the
+ * container. A jammed lock does not stop a bash.
  *
  * On success the container is DESTROYED, not merely opened — that is what
  * bashing a chest does. Its contents spill onto the actor, except that a
@@ -279,32 +272,35 @@ export async function pickLock(actor, container, { mode = null } = {}) {
  *
  * Contents are only ever destroyed for a `fragile` container, and the caller is
  * expected to have confirmed — see the sheet control, which asks first.
+ *
+ * Refused, with a warning at the press and no die rolled, as `{ok: false,
+ * reason: "noThrow"}` where the character has no Dungeonbashing throw,
+ * `{ok: false, reason: "missing", missing}` where a figure the bash needs is
+ * not imported (`missing` names them), and `{ok: false, reason: "noContainer"}`
+ * with no container. A rolled bash answers `{ok: true, success, botch, damage,
+ * natural, total}`; `damage` is the rebound the card reports and never writes.
+ *
+ * @param {Actor} actor
+ * @param {Item} container
  */
 export async function bashOpen(actor, container) {
-  if (!container) return { ok: false, reason: "missing" };
+  if (!container) return { ok: false, reason: "noContainer" };
 
-  const ability = heldAbility(actor, null, isBashName);
-  if (!ability) {
-    notify("warn", "noBashProficiency", { name: actor?.name });
-    return { ok: false, reason: "noProficiency" };
-  }
-
-  const { rolled, reason, success } = await rollProficiency(actor, ability, { strength: true });
-  if (!rolled) {
-    notify("info", `manual.${reason}`, { ability: ability.name });
-    return { ok: false, reason };
-  }
-  if (success === null) {
-    notify("info", "manual.unresolved", { name: container.name });
-    return { ok: true, success: null };
-  }
-  if (!success) {
-    notify("warn", "bashFailed", { name: container.name });
-    return { ok: true, success: false };
+  const attempt = await bashAttempt({ actor });
+  if (!attempt.ok) {
+    notify("warn", attempt.reason === "missing" ? "bashMissing" : "bashNoThrow", { name: actor?.name });
+    return { ok: false, reason: attempt.reason, ...(attempt.reason === "missing" ? { missing: attempt.missing } : {}) };
   }
 
-  await destroyContainer(actor, container);
-  return { ok: true, success: true };
+  const { success, botch, damage, natural, total } = attempt;
+  await bashCard({
+    actor,
+    attempt,
+    opened: game.i18n.localize("ACKS-EQUIPMENT.lock.bashBreaks"),
+    flavor: game.i18n.format("ACKS-EQUIPMENT.lock.bashCard", { name: foundry.utils.escapeHTML(String(container.name ?? "")) }),
+  });
+  if (success) await destroyContainer(actor, container);
+  return { ok: true, success, botch, damage, natural, total };
 }
 
 /**
@@ -339,8 +335,18 @@ export async function destroyContainer(actor, container) {
 
 /** Is a lock-defeating action available to this actor at all? */
 export const canPick = (actor) => holdsAbility(actor, PICK_CHECKS.any.capability, isPickName);
-/** Does the actor have an ability that lets them bash a container open? */
-export const canBash = (actor) => holdsAbility(actor, null, isBashName);
+/**
+ * Whether the Bash control is shown: the character holds an ability `isBashName`
+ * reads, or its sheet stores an Adventuring Dungeonbashing figure (the field
+ * `adventuringThrow` reads first: null and "" are none). It answers where the
+ * door's throw could find a figure and decides nothing; `bashOpen` refuses at
+ * the press where it finds none. Synchronous, because the sheets call it while
+ * drawing, so it does not resolve the party check.
+ */
+export function canBash(actor) {
+  const raw = actor?.system?.adventuring?.dungeonbashing;
+  return (raw != null && raw !== "" && Number.isFinite(Number(raw))) || holdsAbility(actor, null, isBashName);
+}
 
 /**
  * Settle whether a locked container may be opened by `action` (`unlock`,
