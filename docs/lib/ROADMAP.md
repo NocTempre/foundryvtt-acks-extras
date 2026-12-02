@@ -328,8 +328,7 @@ What the module does today, and what v14 offers in its place:
   time expires an effect whose expiry is a combat event.
 - **Legacy shapes still written.** `duration: { rounds: 1 }` in the character
   sheet's effect-create action; `effect.update({changes})` in
-  `classes/training.mjs` and `lib/actor-compat.mjs` (two each) and
-  `tools/pack-data/cleanup.mjs`. Core migrates each on the way in (*not
+  `classes/training.mjs`. Core migrates each on the way in (*not
   run*); `effect.changes` reads go through core's getter. `effect-scan.mjs`
   already reads `system.changes` with string `type`s.
 - **A per-actor clock** cannot drive a finite duration as core ships it:
@@ -576,9 +575,6 @@ proceeds on:
     blocks slice 4.
   - Q5: who may report? Default: any seat sends a problem or a suggestion,
     and a correction is GM only.
-  - The plan's Q4 asked to edit the triage skill in `acks-module-template`.
-    That skill is now this repo's `.claude/skills/acks-bug-triage/`, so it
-    no longer applies.
 - **The strongest objection, rated strong:** without Q1 and Q2 answered, it
   is still not "as easy as a PM", and slice 1 organizes each bundle but no
   queue of them.

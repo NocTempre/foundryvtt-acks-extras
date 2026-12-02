@@ -19,7 +19,6 @@ What is not built.
 | Face pictures: two open questions | The owner's answer to the plan's Q1 and Q2. | Q1: does a core raster icon take the framed slot? It does now (`CORE_RASTER_SLOTS`, DECISIONS "The pot's look"). Q2: once the book-art library fills faces by kind, kind-specific face art beside a masked card's generic art may tell a player which card is masked. |
 | Search: text results | A drawn table result that is text only (no item) becomes a card. | It is listed on the card, since no card shape delivers it. |
 | Search: containers | A body's container and its contents move as one. | Every goods item on the body is its own card, a container's contents included. |
-| XP award | Experience for treasure recovered. | Out of scope for the pot; the row is the formation ROADMAP's, "Experience from treasure" (item 12). |
 | Carry limits | A warning when a take overloads a character. | A Take does not read capacity. |
 | Flippers list | A control for who may turn cards. | The relay honours `flippers`; the window sets none. |
 | Reopening a pot | A listing of pots in progress. | A pot is reopened from the Cards directory or its doorway card. |

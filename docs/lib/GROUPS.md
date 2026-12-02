@@ -100,7 +100,7 @@ the formation feature all read it with no special-casing.
 
 `group-logic.mjs` is the **Foundry-free** half (the pure decisions —
 `nextOrdinal`, `memberName`, `isDerivedEffect`, `cleanDelta`, `sizeFromEcology`),
-split out so it imports under Node and is unit-tested in `tools/test-lib.mjs`,
+split out so it imports under Node,
 the same split as `vocab.mjs` vs the Foundry-only `fields.mjs`.
 
 ### Derived effects do not survive recall
@@ -517,17 +517,5 @@ documented and read by nothing.
 
 ## Verification
 
-- Offline: `tools/test-lib.mjs` covers the Foundry-free lifecycle logic
-  (ordinals, naming, derived-effect stripping, delta cleaning, ecology read).
-  `tools/test-group-lifecycle.mjs` drives the deletion hook over mocked
-  documents: a moved body, a fallen moved body, a round trip, a plain
-  deletion, a successor that is not the same body, and a twin on another
-  scene. `tools/test-group-encounter.mjs` drives the Roll, Make Encounter and
-  the token hooks, its dice asserted by the formula thrown.
-  `tools/test-group-move.mjs` drives a row's move between groups, and
-  `tools/test-group-combat.mjs` a group token's joining, gathering and ending a combat,
-  nested groups, `setParentGroup` and the labelled stack. `tools/test-lib.mjs` covers the
-  walker, the live counts and the roster floors; `tools/test-group-deploy.mjs`, `fixedHp`
-  and a stack with no creature.
 - Live: the model registration, sheet, and deploy/recall/detach round-trip need
   the test world (they write tokens and actors) and are a release gate.

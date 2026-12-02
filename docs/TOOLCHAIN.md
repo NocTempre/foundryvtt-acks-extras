@@ -94,17 +94,12 @@ acks-<feature>/
 - **Compiled LevelDB packs are NOT committed** (changed 2026-07-19; they were,
   for no benefit). `packs/*` is gitignored except `packs/_source/`. They are
   **build output**: the release workflow runs `build:packs` before zipping, so
-  the compiled dirs in git were never what shipped. Committing them bought
-  nothing and cost timestamp churn on every build, binary bloat, and repos that
-  went dirty whenever a running Foundry world held the LevelDB locks.
+  the compiled dirs in git were never what shipped.
   - They are still **shipped** in `module.zip` — Foundry reads compiled
     LevelDB and cannot read `packs/_source` at runtime. Never remove `packs/`
     from the zip, or every compendium silently disappears.
   - Consequence for a fresh clone: run `npm run build:packs` or compendiums are
     empty. Foundry users install the zip and are unaffected.
-  - **There is no pack churn to manage any more.** If you find guidance about
-    `git restore packs/`, discarding timestamp noise, or committing packs "only
-    when `_source` changed", it is stale — delete it.
 - **`.gitattributes` keeps its `packs/**` binary markers** even though nothing
   under `packs/` is tracked. They are cheap insurance: `core.autocrlf=true` is
   common on Windows, and if a pack is ever force-added, LF rewriting corrupts
@@ -246,16 +241,13 @@ The steps and their commands are the **`acks-release` skill**.
   churn is not migrated; worlds track HEAD. The one exception is ingesting
   base-engine objects (system or Foundry documents) into module structures —
   those arrive from data the module does not control and get the full
-  `migrateData` treatment (`acks-minor` §3a).
+  `migrateData` treatment.
 
 ## 4a. Live verification before go-live
 
 Live verification is a **go-live gate** for every release: offline
 checks run against mocked Foundry globals, and every module-breaking bug in
-this family's history passed a green offline suite (the incidents are in
-DECISIONS.md — acks-equipment v0.12.1's dead-at-`init` releases,
-acks-henchmen v0.29.1's template-vs-API split, acks-formation v0.27.0's
-pre-upgrade fixtures).
+this family's history passed a green offline suite.
 
 The canonical procedure — environment, fixtures built once and kept, real
 player seats, pre-upgrade shapes, what to report — is
@@ -491,8 +483,7 @@ get on screen. A gap is named, never passed over.
 - Optional module-owned pure-logic tests: mock minimal Foundry globals and
   import the real scripts. A single-subject module names the file
   `tools/test-logic.mjs`; a multi-subsystem one splits per subject and chains
-  them (acks-extras runs four — `test-lib`, `test-equipment`,
-  `test-formation-flows`, `test-influence`). Either way wire them as `"test"` in
+  them. Either way wire them as `"test"` in
   package.json; CI runs it `--if-present`.
 - Optional `tools/validate-extra.mjs` (module-owned): an extra check that must
   run as PART of validation (not just `npm test`). `validate.mjs`
@@ -503,7 +494,7 @@ get on screen. A gap is named, never passed over.
   (no stale family ids, flag scopes resolved, one libWrapper registration per
   target, template paths present) and chains the importer subsystem's own
   gate from it (`tools/importer/validate-extra.mjs`: the IP-safety register
-  lint, the icon ledger, the OSE suites, cookbook drift).
+  lint, the icon ledger, cookbook drift).
 - **Foundry dev install:** junction, not copy:
   `New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\FoundryVTT\Data\modules\<id>" -Target "C:\Proj\<id>"`
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
@@ -610,8 +601,7 @@ needs no fresh go-ahead.
 **Rules extracts are LOCAL-ONLY.** The canonical extract of the relevant
 ACKS II rules lives at `C:\Proj\acks-rules\<feature>\RULES.md` — one directory
 per feature, named for the pre-merge module it came from. Never in a repo: it is
-licensed book text, and on 2026-07-16 it was purged from every repo's history
-after the public repos were indexed online. Sessions cite the local extract
+licensed book text. Sessions cite the local extract
 instead of re-reading PDFs. The canonical `.gitignore` carries armor patterns
 against accidental re-adds.
 
@@ -632,8 +622,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
   grants.
 - The agent assets live in `.claude/`, project-scoped and committed:
   - `.claude/skills/` — the roster: `acks-bug-triage` (intake ledger +
-    dispositions), `acks-hotfix` (patch scoping), `acks-minor` (minor
-    scoping), `acks-release` (the one release path), `acks-commit`
+    dispositions), `acks-release` (the one release path), `acks-commit`
     (one session's change out of a shared tree, and the tool that builds and
     gates it), `acks-branch` (opens, lands, syncs, closes and parks topic and parked
     branches), `acks-hygiene-sweep` (standing audit + its tooling),
@@ -693,11 +682,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
 
 ## 8. Known deviations
 
-**None.** The deviations recorded here through 2026-07 (a legacy
-`master` branch, two repos with pack data inline in a custom `build-packs.mjs`,
-a stale `compatibility.minimum`) went away with the repos that carried them. The
-inline pack data was lifted into `tools/pack-data/{feature}.mjs` with `_id`s and
-timestamps preserved during the merge.
+**None.**
 
 Keep this section honest: a deliberate deviation belongs here the day it is
 taken, with its path back. An empty table is a claim.
@@ -710,8 +695,7 @@ each per-feature file in acks-extras carry theirs as a module-level constant.
 
 ## 9. Consistency automation — retired 2026-11-18
 
-The sync, the drift check and the scaffolder went when the template was folded
-into this repo (DECISIONS 2026-11-18). The toolchain's suites are
+The toolchain's suites are
 `tools/toolchain-tests/test-*.mjs`. They stay out of `npm test` and the land's
 gate: a change to a tool runs the suite that covers it, and
 `.github/workflows/toolchain-tests.yml` runs them on a push that touches what

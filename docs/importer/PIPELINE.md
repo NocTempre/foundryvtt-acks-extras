@@ -280,7 +280,7 @@ segmentation is heuristic — calibrated against the 974 outline blocks. The
    the resolver agent) merges into `register/_refs/**` between waves.
 4. **Compile** — `tools/compile-cookbook.mjs` resolves every entry against the
    reference PDFs into explicit geometry-addressed instructions and emits the
-   cookbook (see `docs/COOKBOOK.md`).
+   cookbook.
 5. **Verify** — `tools/verify-cookbook.mjs` executes the compiled cookbook
    through the **shipping dumb executor** against the reference PDFs: expect
    checks, value materialization, ref FK integrity, per-page residue. Warnings
@@ -301,8 +301,6 @@ register/                  source DB (authored, committed)
 cookbook/                  compiled shipped artifact (committed)
   <book>.json                per-book entries (instructions)
   registers.json             tables + definition nodes
-docs/COOKBOOK.md           cookbook schema + frozen instruction set
-docs/BINDING-FOUNDRY.md    how the Foundry module consumes the cookbook
 ```
 
 ## What Opus builds vs. what Sonnet authors vs. the resolver

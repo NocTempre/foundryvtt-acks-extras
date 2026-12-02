@@ -246,11 +246,6 @@ not only into places a Judge cannot open and read.
 What is still not readable (a book the server holds is already a journal with
 a PDF page, DECISIONS 2026-09-03):
 
-- A book connected on a seat's own disk. Its **connection** is a
-  `FileSystemHandle` in that seat's IndexedDB (`module.mjs`) — per-browser,
-  invisible to other seats, and no world document at all. Putting the book on
-  the server is the route to its journal, and the guide says so; whether a
-  seat-only book should leave any trace in the world is open.
 - The **extracted prose**, as a book. It is materialized into the document each
   extraction creates (`prose.mjs`): a proficiency's paragraphs live in that Item's
   description with the page reference as the closing line. Readable, but only
@@ -583,14 +578,6 @@ organisation has a row. What has none, by shape:
   the factions ROADMAP's "A count the page states in a sentence".
 
 ## The next books, in order
-
-What AX1 and AX3 still leave is
-listed under "What AX1 and AX3 still leave" below.
-
-- **AX1's narrower encounter rules.** The forest's zone carries
-  its list and its chance but not its hourly interval. One hex's crossing
-  throw (p. 35) applies only under a condition a zone cannot state, so it is
-  left unbuilt.
 
 What each book still owes, in the order it is worth doing:
 
