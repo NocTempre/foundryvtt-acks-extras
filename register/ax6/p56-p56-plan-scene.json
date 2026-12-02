@@ -329,7 +329,9 @@
         { "at": [548.32, 227], "light": "fire", "lit": false },
         { "at": [548.32, 238.14], "light": "fire", "lit": false },
         { "at": [470.32, 260.43], "light": "fire", "lit": false },
-        { "at": [503.75, 260.43], "light": "fire", "lit": false }
+        { "at": [503.75, 260.43], "light": "fire", "lit": false },
+        { "at": [487.4, 203.4], "light": "fire" },
+        { "at": [486.8, 237], "light": "magic" }
       ]
     }
   }
