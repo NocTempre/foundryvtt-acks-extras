@@ -63,8 +63,8 @@ function classify([spec, row, as, ...rest]) {
  * `remove` lists why the spec only costs: two repairs or two flakes with no
  * catch, a third repair, more edits than runs that stood in, or no run since the
  * second-last release tag and no catch. One run of a spec counts once, whatever
- * tests of it were red. A red that a harness or a runtime change turned green
- * is no flake. The commit tool refuses an edit of a spec whose `remove` is not
+ * tests of it were red. A red that a harness or a runtime change turned green,
+ * or that is classified world-state or environment, is no flake. The commit tool refuses an edit of a spec whose `remove` is not
  * empty. A missing record marks nothing, and a spec's window starts at its
  * first line.
  */
@@ -77,6 +77,7 @@ export function worth(file = runsLog()) {
   return [...new Set(lines.filter((l) => l.state).map(specOf))].sort().map((spec) => {
     const runs = lines.filter((l) => l.state && specOf(l) === spec);
     const defects = lines.filter((l) => l.classified === "defect" && l.test === spec && /^T-\d+$/u.test(l.row));
+    const elsewhere = lines.filter((l) => (l.classified === "world-state" || l.classified === "environment") && l.test === spec);
     const n = { catches: 0, repairs: 0, flakes: 0 };
     let streak = [];
     for (const tests of Map.groupBy(runs, (r) => r.run ?? r.at).values()) {
@@ -85,6 +86,8 @@ export function worth(file = runsLog()) {
       else if (r.state === "passed" && streak.length) {
         if (streak.some((f) => f.spec !== r.spec)) n.repairs++;
         else if (defects.some((d) => d.at > streak[0].at && d.at < r.at)) n.catches++;
+        // Classified after the red, before or after the pass: the world or the machine, not the spec.
+        else if (elsewhere.some((d) => d.at > streak[0].at)) { /* no flake */ }
         else if (streak.every((f) => f.harness === r.harness && f.tree === r.tree)) n.flakes++;
         streak = [];
       }

@@ -92,8 +92,8 @@ export function employerMoraleBase(employer) {
 }
 
 /**
- * Effective morale (record base+permanents, falling back to core morale, plus
- * the employer's powers), held to the range the system gives the hireling's
+ * Effective morale (core's morale field + the record's permanents + the
+ * employer's powers), held to the range the system gives the hireling's
  * own actor type: a monster's morale field is not a character's.
  */
 export function effectiveMoraleFor(actor) {
@@ -145,6 +145,28 @@ export async function addLoyaltyPermanent(actor, delta, reason, note = "") {
   });
   await syncLoyalty(actor);
   Hooks.callAll(HOOKS.LOYALTY_EVENT, { actor, delta, reason, note });
+}
+
+/**
+ * Record a score typed on the sheet's Loyalty field where the record holds a
+ * start: the difference between it and what the record gives is a permanent
+ * ledger entry (a Judge's adjustment), so the sync reproduces the typed score
+ * and core's field stays the value. Nothing is written where the record holds
+ * no start (`adoptSheetLoyalty` takes that case) or the typed score is the
+ * one the record already gives.
+ * @param {Actor} actor
+ * @param {number} typed the figure now in the field
+ * @returns {Promise<boolean>} whether an entry was written
+ */
+export async function recordTypedLoyalty(actor, typed) {
+  const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
+  const start = loyaltyStartOf(record);
+  if (start === null || !Number.isFinite(typed)) return false;
+  const mods = employerLoyaltyMods(adapter.getManager(actor));
+  if (effectiveLoyalty(record, mods, adapter.loyaltyBounds(actor.type)) === typed) return false;
+  // Against the unclamped sum, so a score the bounds held back is not read as an edit.
+  await addLoyaltyPermanent(actor, startFromSheet(record, typed, mods) - start, "other");
+  return true;
 }
 
 /**
@@ -962,9 +984,12 @@ async function onUpdateActor(actor, changes, options = {}) {
   if (!isPrimaryGM()) return;
   if (!isManagedHireling(actor)) return;
 
-  // --- A score typed on the sheet where the record holds no start: adopted ---
+  // --- A score typed on the sheet: the record's start where it holds none, else a ledger entry ---
   const typed = foundry.utils.getProperty(changes, "system.retainer.loyalty");
-  if (typeof typed === "number" && !options?.[LOYALTY_WRITE_OPTION] && (await adoptSheetLoyalty(actor))) await syncLoyalty(actor);
+  if (typeof typed === "number" && !options?.[LOYALTY_WRITE_OPTION]) {
+    if (await adoptSheetLoyalty(actor)) await syncLoyalty(actor);
+    else await recordTypedLoyalty(actor, typed);
+  }
 
   // --- Calamity: hp crossing to ≤ 0 (guarded against healing yo-yos) ---
   const newHp = foundry.utils.getProperty(changes, "system.hp.value");

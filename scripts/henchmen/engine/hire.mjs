@@ -355,7 +355,6 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
         signingBonusGp: opts.signingBonusGp ?? null,
       },
       loyalty: { start: loyaltyStart, permanents: [] },
-      morale: { base: adapter.getMorale(target) || 0, permanents: [] },
       counters: { calamities: 0, levelsGainedInService: 0, startLevel: adapter.getLevel(target) },
       special: { skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty") },
     });
@@ -396,7 +395,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
  * settlement behind the hire — a henchman a player brings with them on an
  * imported sheet. The record's origin is `manual`; `loyalty` is the score the
  * henchman HAS, so the record's start is set to whatever gives that score
- * under this employer, and `morale` is written as the base.
+ * under this employer, and `morale` is written to the sheet's own morale field.
  * @param {Actor} employer
  * @param {Actor} actor a character
  * @param {{loyalty?: number|null, morale?: number|null}} [opts]
@@ -420,7 +419,6 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
     hiredTime: now(),
     terms: { wageBasis: "level", lastPaidTime: now() },
     loyalty: { start, permanents: [] },
-    morale: { base: adapter.getMorale(actor) || 0, permanents: [] },
     counters: { calamities: 0, levelsGainedInService: 0, startLevel: adapter.getLevel(actor) },
     special: { skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty") },
   });
@@ -538,6 +536,11 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
     bounds: adapter.loyaltyBounds(ACTOR_TYPE.character),
   });
 
+  // A troop's or specialist's imported morale figure is the sheet's own morale
+  // field, the one store; none imported, the field stays as the system leaves it.
+  const moraleFigure = hiredMorale(category, candidate.troopType, location.system?.market?.compositeVariant, candidate.specialistType);
+  const hiredMoraleField = Number.isFinite(moraleFigure) ? { morale: clampScore(moraleFigure, adapter.moraleBounds(ACTOR_TYPE.character)) } : {};
+
   // 1. Create the hireling actor with retainer fields pre-set so every guard
   //    in core addHenchman passes (actor.mjs:236-272).
   const actorData = {
@@ -558,6 +561,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
         level: level ?? 0,
         age: candidate.age ?? undefined,
         class: hiredClassName(candidate),
+        ...hiredMoraleField,
       },
     },
   };
@@ -668,7 +672,6 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
       lastPaidTime: now(),
     },
     loyalty: { start: loyaltyStart, permanents: [] },
-    morale: { base: opts.baseMorale ?? hiredMorale(category, candidate.troopType, location.system?.market?.compositeVariant, candidate.specialistType), permanents: [] },
     counters: { calamities: 0, levelsGainedInService: 0, startLevel: level ?? 0 },
     special: {
       skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty"),

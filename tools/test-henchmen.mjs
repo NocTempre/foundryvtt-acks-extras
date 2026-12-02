@@ -1342,9 +1342,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(throwsOpened(), throwsBefore + 1, "and opens the throw");
     autoRoll = false;
 
-    // A specialist hire records its group's imported base morale, a henchman's
-    // stays null (the sheet's own field), and a figure not read is null. The
-    // figures are invented.
+    // A specialist hire's sheet takes its group's imported base morale, a
+    // henchman's keeps the field as the system leaves it, and a figure not read
+    // writes none. The figures are invented.
     // The record class was loaded under a bare data model; it is given this
     // block's working one for these hires, which carry the data they were handed.
     const { default: HenchmanRecord } = await import(new URL("../scripts/henchmen/data/henchman-record.mjs", import.meta.url));
@@ -1354,6 +1354,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     Object.setPrototypeOf(HenchmanRecord, working);
     Object.setPrototypeOf(HenchmanRecord.prototype, working.prototype);
     const recordOf = () => actors.get("hire1").getFlag("acks-extras", "record");
+    const sheetMorale = () => actors.get("hire1").system.details.morale;
     const quiet = async (fn) => {
       const was = console.error;
       console.error = () => {};
@@ -1365,16 +1366,17 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     location.system.candidates.push(crew, marshal, unread, { ...candidate, id: "c5", status: "available" });
     wagesTables = { specialistMorale: { standard: -6, crew: 7 }, officerMorale: { modifier: 8 } };
     await quiet(() => hire.hire(location, "c2", employer));
-    assert.strictEqual(recordOf().morale.base, 7, "a rower's record takes the crew figure");
+    assert.strictEqual(sheetMorale(), 7, "a rower's sheet takes the crew figure");
     await quiet(() => hire.hire(location, "c3", employer));
-    assert.strictEqual(recordOf().morale.base, 8, "a marshal's takes the officer figure");
+    assert.strictEqual(sheetMorale(), 8, "a marshal's takes the officer figure");
     await quiet(() => hire.hire(location, "c4", employer));
-    assert.strictEqual(recordOf().morale.base, null, "a group whose figure was not read records none, never a zero");
+    assert.strictEqual(sheetMorale(), undefined, "a group whose figure was not read writes none, never a zero");
     await quiet(() => hire.hire(location, "c5", employer));
-    assert.strictEqual(recordOf().morale.base, null, "a henchman's record leaves the base to the sheet");
+    assert.strictEqual(sheetMorale(), undefined, "a henchman's sheet keeps the system's own field");
     wagesTables = {};
     await quiet(() => hire.hire(location, "c2", employer));
-    assert.strictEqual(recordOf().morale.base, null, "nothing imported: a specialist records none");
+    assert.strictEqual(sheetMorale(), undefined, "nothing imported: a specialist's sheet takes none");
+    assert.strictEqual(recordOf().morale?.base, undefined, "the record holds no base");
 
     location.system.candidates.push({ ...candidate, id: "c6", status: "available" }, { ...candidate, id: "c7", status: "available" });
     covered = true;

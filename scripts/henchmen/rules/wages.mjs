@@ -110,10 +110,10 @@ export function specialistMorale(specialistType) {
 }
 
 /**
- * The base morale a market hire's record starts with: a mercenary troop's
+ * The base morale a market hire's sheet is created with: a mercenary troop's
  * imported figure (`mercenaryMorale`, read by the wage row's type) or a
- * specialist's (`specialistMorale`), and null for a henchman, whose morale the
- * record leaves to the sheet's own field. Null is unknown, never zero.
+ * specialist's (`specialistMorale`), and null for a henchman, whose sheet
+ * keeps its own morale field. Null is unknown, never zero.
  */
 export function hiredMorale(category, troopType, compositeVariant, specialistType) {
   if (category === "mercenary") return mercenaryMorale(wageTroopType(troopType, compositeVariant));

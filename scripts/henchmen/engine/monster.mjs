@@ -170,7 +170,6 @@ export async function hireMonster(monster, employer, opts = {}) {
     hiredTime: now(),
     terms: { wageBasis: "hd", lastPaidTime: now() },
     loyalty: { start: loyaltyStart, permanents: [] },
-    morale: { base: adapter.getMorale(monster), permanents: [] },
     counters: { calamities: 0, levelsGainedInService: 0, startLevel: Math.floor(hd) },
     special: { irrefusableResult: opts.irrefusableOutcome ?? "" },
   });

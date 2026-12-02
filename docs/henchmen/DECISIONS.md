@@ -54,7 +54,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-11 — [A signing bonus the employer cannot pay is owed, a calamity, and the hire stands (2026-11-11)](DECISIONS-through-v11.14.5.md#a-signing-bonus-the-employer-cannot-pay-is-owed-a-calamity-and-the-hire-stands-2026-11-11) — qualified in part 2026-11-25 (the Forgive entry below: Forgive on an owed bonus follows the hireling's ownership, where this entry gave it to the GM)
 - 2026-11-11 — [A henchman's shares are printed values, and arrive through the importer (2026-11-11)](DECISIONS-through-v11.14.5.md#a-henchmans-shares-are-printed-values-and-arrive-through-the-importer-2026-11-11)
 
-## 2026-11-14 — A market hire's morale base is a troop's imported figure or none — SUPERSEDED IN PART 2026-11-14
+## 2026-11-14 — A market hire's morale base is a troop's imported figure or none — SUPERSEDED IN PART 2026-11-14 and 2026-12-01
 
 Owner rulings behind it: a printed figure is imported, and "missing imports stay
 blank" with the page as the clue. A market hire used to store a base of zero for
@@ -880,4 +880,48 @@ would count one recruiter's refusal against a second.
 counting until a Judge sets them to Character; no migration is written.
 `acksExtras.henchmen.slanderedAt` takes an actor in place of the old
 `{employerUuid, characterUuid}` query.
+
+## 2026-12-01 — A hireling's morale is core's field, and a hand-typed loyalty is a ledger entry (T-1164, T-1165)
+
+Supersedes in part "A market hire's morale base is a troop's imported figure or
+none" (2026-11-14): its record-held `morale.base` and the null-defers-to-the-sheet
+rule that went with it. Qualifies "A hire's starting loyalty is the figure an
+import read, or blank" (2026-11-14): its sentence "A hand edit made while a
+start is recorded is overwritten at the next sync."
+
+**New evidence.** What the 2026-11-14 entries did not know: the Roster row and
+the Service panel showed the record's base while the Morale roll, the follower
+card and the intimidation page read the sheet (`influence/actor-data.mjs`
+`moraleRatingOf`), so a market hire showed one morale and rolled another. The
+owner, 2026-12-01: "that's a defect, to have two entries to the same value not
+agree"; "Features should be maintained at the lowest level feasible. So foundry
+features > core acks system > acks extras"; "In general a feature is acceptable
+to just be non-functional without the import so long as it does not impede play
+or prevent manual entry, don't want or need to invent missing import
+behaviors". Example: a hireling's morale is the number on its sheet, and the
+Roster, the roll and the follower card all show that number.
+
+**Ruled.**
+- **Morale has one store, core's `system.details.morale`.** A market hire's
+  actor is created with the troop's or specialist's imported figure
+  (`rules/wages.mjs` `hiredMorale`) in that field, held to its range; with no
+  figure imported nothing is written and the field stays as the system leaves
+  it. The existing-actor hire, `enrollHenchman` and the captured-monster hire
+  write no copy of the sheet's figure.
+- **The record keeps only what changes it.** `morale.base` is retired from the
+  record's schema: no writer, no reader, and no migration, so a stored base is
+  unread. `moraleParts` and `effectiveMorale` read the sheet plus the record's
+  permanent ledger, and the employer's powers as before.
+- **A loyalty typed on the sheet while a start is recorded** is adopted as a
+  permanent ledger entry (`events.mjs` `recordTypedLoyalty`, reason "Judge's
+  adjustment"): the typed figure less the score the record gives, taken against
+  the unclamped sum. The sync then reproduces the typed score, core's field
+  stays the value and the record holds its history. A record with no start
+  still adopts the typed figure as its start (`adoptSheetLoyalty`, unchanged).
+- Rejected: re-deriving the recorded start from the typed score (it rewrites the
+  hire's own history for a figure that is an adjustment); leaving a hand edit to
+  be overwritten (two entries to one value that disagree).
+- **Cost.** A market hire made before this change reads its sheet's Morale
+  field, which holds core's initial figure, until the Judge retypes it; a
+  loyalty edit already overwritten stays lost.
 

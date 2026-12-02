@@ -250,7 +250,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
     morale: {
       value: moraleValue,
       tip: partsTip([
-        [loc(morale.from === "sheet" ? "tip.baseSheet" : "tip.base"), morale.base],
+        [loc("tip.baseSheet"), morale.base],
         [loc("tip.permanents"), morale.permanents],
         [loc("loyaltyPowers"), morale.powers],
       ], morale.total, "tip.morale"),

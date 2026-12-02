@@ -16,7 +16,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-24 — [One document per printed heading; the reverse is a name on it (2026-09-24)](DECISIONS-through-v11.14.5.md#one-document-per-printed-heading-the-reverse-is-a-name-on-it-2026-09-24)
 - 2026-09-24 — [A damage-type mark in prose becomes its word (2026-09-24)](DECISIONS-through-v11.14.5.md#a-damage-type-mark-in-prose-becomes-its-word-2026-09-24)
 - 2026-09-24 — [Spells land before the classes (2026-09-24)](DECISIONS-through-v11.14.5.md#spells-land-before-the-classes-2026-09-24)
-- 2026-09-24 — [Core's strings are derived (2026-09-24)](DECISIONS-through-v11.14.5.md#cores-strings-are-derived-2026-09-24)
+- 2026-09-24 — [Core's strings are derived (2026-09-24)](DECISIONS-through-v11.14.5.md#cores-strings-are-derived-2026-09-24) — its "a string a Judge typed by hand stays" qualified 2026-12-01 (a string the flag states is a mirror, disabled on the sheet) by [A spell's core strings mirror its shape](#2026-12-01--a-spells-core-strings-mirror-its-shape)
 - 2026-09-24 — [An unread stat line reaches core's string; `unlimited` is a range shape (2026-09-24)](DECISIONS-through-v11.14.5.md#an-unread-stat-line-reaches-cores-string-unlimited-is-a-range-shape-2026-09-24)
 - 2026-09-25 — [An "and" can be a title's own word (2026-09-25)](DECISIONS-through-v11.14.5.md#an-and-can-be-a-titles-own-word-2026-09-25)
 - 2026-09-25 — [A creature's repertoire is drawn to its slots (2026-09-25)](DECISIONS-through-v11.14.5.md#a-creatures-repertoire-is-drawn-to-its-slots-2026-09-25)
@@ -2654,3 +2654,17 @@ whose turn it is (a passed turn's lift runs after the tracker moved).
 - **What stays.** A day must be a calendar day, a day already posted or credited is skipped (`duplicate` for a single post), a range is one to `RANGE_MAX` days, and a facility or assistant shortfall blocks a Player and warns a Judge, since severity reads the role.
 
 **Strongest counter, MEDIUM.** A Player can backdate their own days, and so credit research the table never worked, where the Judge saw and edited the record. Held: the owner's rule makes the project its researcher's owner's, the Judge still reads and withdraws a posted day before it is credited, and a day nobody worked is the same kind of entry as a cost or a due a Player already types.
+
+## 2026-12-01 — A spell's core strings mirror its shape
+
+**Ruled.** The owner, 2026-12-01: "that's a defect, to have two entries to the same value not agree"; and "In general a feature is acceptable to just be non-functional without the import so long as it does not impede play or prevent manual entry, don't want or need to invent missing import behaviors". Core's `lvl`, `class`, `range`, `duration` and `save` are a mirror of the spell's flag wherever the flag states them (`spell-logic.mjs` `coreFieldsFrom`): every write of the flag through the sheet (a submit, or a figure store write) rewrites each string the flag states, and that string's input on the Description tab is disabled, its group's tooltip naming the Overview tab. A string the flag does not state (a blank shape with no note) stays the one typed entry. Example: a spell whose imported duration is a fixed number of turns shows exactly that duration in its Duration field, and typing a different one is not offered.
+
+**New evidence.** `formation/tracked-spell-turns.mjs` counts a tracked spell's turns from the flag's shape, while the typed Duration string was kept at every submit that left the shape alone, so a hand-typed string and the party sheet's count were two entries to one fact. The 2026-09-24 ruling knew the string was kept; the hunt of 2026-12-01 found a consumer that disagrees with it.
+
+**Supersedes IN PART:** "Core's strings are derived (2026-09-24)": its "an empty string is filled from the flag, and a string a Judge typed by hand stays until the flag beneath it changes", and its cost line. Still in force: the strings are written from the primitive, only where the flag states them, the importer writes both at once, and the strings are never read back into the flag.
+
+**Rejected.** Reading the typed string back into the shape (a parse that guesses wrong overwrites a shape the Judge set, as the 2026-09-24 entry held). Keeping the strings editable with a warning (two entries remain).
+
+**What it cost.** A string typed over a spell that has a shape is replaced at that spell's next save, and cannot be typed while the shape states it. A string whose shape is cleared afterwards keeps its last value and is typeable again.
+
+**Strongest counter, MEDIUM.** A Judge who wants a spell's level or class to differ from its first list cannot edit core's field. Held: the Overview's lists carry the level per tradition, and the mirror takes the first; the string is the first list's, never a second opinion.

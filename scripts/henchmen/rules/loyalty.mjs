@@ -163,14 +163,15 @@ export function startFromSheet(record, sheet, employer) {
 }
 
 /**
- * Effective morale score = base + Σ permanents (+ leader modifiers are
- * situational and applied in the roll dialog, not stored), held to `bounds`.
+ * Effective morale score = the sheet's own morale field + Σ permanents (+ leader
+ * modifiers are situational and applied in the roll dialog, not stored), held
+ * to `bounds`. The sheet is the one store of a hireling's base morale.
  * @param {object} record
- * @param {number} [fallbackBase] the sheet's morale, read when the record holds none
+ * @param {number} [sheet] the sheet's morale field
  * @param {{min?: number, max?: number}} [bounds] the hireling's morale field's range
  */
-export function effectiveMorale(record, fallbackBase = 0, bounds) {
-  const base = Number(record?.morale?.base ?? fallbackBase);
+export function effectiveMorale(record, sheet = 0, bounds) {
+  const base = Number(sheet) || 0;
   const permanents = sumPermanents(record?.morale?.permanents ?? []);
   return clampScore(base + permanents, bounds);
 }
