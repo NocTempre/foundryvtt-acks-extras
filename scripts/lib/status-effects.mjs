@@ -69,11 +69,12 @@ const STATES = Object.freeze([
 ]);
 
 /**
- * The Foundry status ids the system keeps registered whatever its "Include
+ * The Foundry status ids the system keeps on its list whatever its "Include
  * Foundry core status effects" setting says. Mirrors `KEPT_CORE_STATUS_IDS` in
- * the system's `module/status-effects.mjs`, which is module-private. They stay
- * registered here as there, and the system's setting never turns them on, so
- * neither does the palette.
+ * the system's `module/status-effects.mjs`, which is module-private. The system
+ * passes Foundry's entries for them on unchanged, and Foundry's token HUD hides
+ * only an entry whose `hud` is `false`, so they show on the HUD; the palette
+ * has them on by default for the same reason.
  */
 const SYSTEM_KEPT_STATUS_IDS = Object.freeze(["dead", "invisible", "fly", "burrow", "hover"]);
 
@@ -161,7 +162,8 @@ function broughtWithChanges(id, entries) {
  * earlier packages offered are registered only while they are on the palette,
  * and Foundry's are on it by default exactly when the system's setting keeps
  * them; the few the system keeps whatever that setting says
- * (`SYSTEM_KEPT_STATUS_IDS`) stay registered off the palette. A status another package registered after this module took the
+ * (`SYSTEM_KEPT_STATUS_IDS`) are registered and on the palette by default, as
+ * the system shows them. A status another package registered after this module took the
  * palette is on it by default and stays registered off it. An id already
  * offered is not offered a second time, so the catalogue's entry stands where
  * the system names the same condition: an effect made from the palette holds
@@ -227,7 +229,7 @@ export function knownStatuses(setting = storedPalette()) {
   const foundryOn = systemKeepsFoundryStatuses();
   for (const status of foreignAtInit.values()) {
     const kept = SYSTEM_KEPT_STATUS_IDS.includes(status?.id);
-    outside("foreign", status, foundryOn && !kept, kept);
+    outside("foreign", status, kept || foundryOn, kept);
   }
   return known;
 }

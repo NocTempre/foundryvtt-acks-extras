@@ -1204,7 +1204,7 @@ maintenance the ruling removes.
 - That the runner reaches module sub-types and rewrites them as stated is read
   from 14.2.0's source, not observed in a world.
 
-## 2026-11-24 — The palette is an adapter over the system's conditions, combat states and setting — SUPERSEDED IN PART 2026-11-24
+## 2026-11-24 — The palette is an adapter over the system's conditions, combat states and setting — SUPERSEDED IN PART 2026-11-24, 2026-12-02
 
 `acks` 14.2.0 writes `CONFIG.statusEffects` itself at `init`
 (`configureStatusEffects`): its `ACKS.conditions`, its `ACKS.combatStates`
@@ -4359,3 +4359,28 @@ The owner: "Can you setup magic rune glows per shade / alignment?"; shown three 
 **Rejected.** Three looks shared by shade and alignment (white with Lawful, grey with Neutral, black with Chaotic), drawn on the board and turned down by the owner.
 
 **Cost.** Six tints is more than any one scene needs, and a black rune's crimson sits near a fire's orange in hue, so it is told apart by its swirling animation rather than its colour alone.
+
+## 2026-12-02 — Foundry's kept statuses are on the token HUD, as the system shows them (T-1223)
+
+**Ruled.** The five Foundry ids the system keeps (`dead`, `invisible`, `fly`,
+`burrow`, `hover`) are on the palette by default whatever the system's
+"Include Foundry core status effects" setting says, and so on the token HUD; a
+Judge switches any off in the palette window. `dead` and `invisible` were on
+already (the engine's own states of those ids are offered first), so the change
+reaches `fly`, `burrow` and `hover`. Example: a world with the setting off and
+no arranged palette lists Fly on the HUD, as it does with this module off.
+
+**New evidence.** The 2026-11-24 entry's second bullet held that these ids
+"stay registered off the palette, as the system keeps them". The system copies
+Foundry's entries for them onto its list unchanged, they carry no `hud` key, and
+Foundry 14's token HUD leaves out only `hud: false`; the system's own spec "the
+token HUD offers the ACKS Conditions and the kept core effects only" is green
+with this module off. The owner, 2026-11-24: "Anything that now duplicates
+needs rolled into calling core instead of parallel code maintenance."
+
+**Cost.** An arranged palette gains these tiles after its own. Hover and the
+module's Running state both draw Foundry's wingfoot icon, told apart by name.
+
+**Supersedes, in part,** the second bullet of "The palette is an adapter over
+the system's conditions, combat states and setting" (2026-11-24), which has no
+In-force row.

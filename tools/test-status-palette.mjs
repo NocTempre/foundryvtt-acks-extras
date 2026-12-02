@@ -425,25 +425,26 @@ ok("Foundry's shouldApplyChange is wrapped once: its refusal stands, a repeat of
   assert.equal(errors.length, 1);
 });
 
-ok("the system's setting off: no Foundry status is on the palette, and only the ids the system always keeps are registered", () => {
+ok("the system's setting off: only the Foundry statuses the system always keeps are on the palette and registered", () => {
   system["core-status-effects"] = false;
   const palette = store({});
-  assert.ok(palette.some((e) => e.source === "foreign") && palette.filter((e) => e.source === "foreign").every((e) => !e.on));
+  const foreign = palette.filter((e) => e.source === "foreign");
+  assert.ok(foreign.some((e) => !e.on) && foreign.every((e) => e.on === ["fly", "burrow", "hover"].includes(e.id)));
   for (const id of ["stun", "blind"]) {
     assert.deepEqual([fx.knownStatuses().find((s) => s.id === id).defaultOn, config(id)], [false, undefined], id);
   }
-  // The system keeps `fly` registered whatever its setting says, so it is registered here, off the HUD.
-  assert.deepEqual([fx.knownStatuses().find((s) => s.id === "fly").keep, config("fly").hud], [true, false]);
+  // The system keeps `fly` on its list whatever its setting says, so it is registered here and on the HUD.
+  assert.deepEqual([fx.knownStatuses().find((s) => s.id === "fly").keep, config("fly").hud], [true, undefined]);
 });
 
-ok("the system's setting on: Foundry's statuses are on by default, and the ids the system always keeps are not turned on by it", () => {
+ok("the system's setting on: Foundry's statuses are on by default, and the ids the system always keeps are on with or without it", () => {
   system["core-status-effects"] = true;
   try {
     const known = new Map(fx.knownStatuses().map((s) => [s.id, s]));
     for (const id of ["stun", "blind"]) assert.deepEqual([known.get(id).source, known.get(id).defaultOn, known.get(id).keep], ["foreign", true, false], id);
-    assert.deepEqual([known.get("fly").source, known.get("fly").defaultOn, known.get("fly").keep], ["foreign", false, true]);
+    assert.deepEqual([known.get("fly").source, known.get("fly").defaultOn, known.get("fly").keep], ["foreign", true, true]);
     store({});
-    assert.deepEqual([config("stun").hud, config("blind").hud, config("fly").hud], [undefined, undefined, false]);
+    assert.deepEqual([config("stun").hud, config("blind").hud, config("fly").hud], [undefined, undefined, undefined]);
     // Foundry's own entry carries over, order and all, as the palette places it.
     assert.deepEqual([config("stun").name, config("stun").img], ["EFFECT.StatusStunned", "core/stun.svg"]);
     // The engine's own `dead` and `invisible` are the module's whichever way the setting reads.
@@ -476,7 +477,8 @@ ok("an arranged palette carries each status's place, and a status put back is re
   assert.ok(rest.length && rest.every((s) => s.order >= 3));
   // Off the palette, but toggled by id: kept, and hidden from the HUD.
   assert.deepEqual([config("blinded").hud, config("blinded").order], [false, undefined]);
-  assert.deepEqual([config("fly").hud, config("fly").order], [false, undefined]);
+  // A kept Foundry status is on the palette by default, so it follows the arranged ones.
+  assert.ok(config("fly").hud === undefined && config("fly").order >= 3);
   assert.equal(palette.find((e) => e.id === "stun").on, true);
   assert.deepEqual(fx.readStatusPalette().filter((e) => e.on).slice(0, 3).map((e) => e.id), ["stun", "prone", "dead"]);
 });
