@@ -999,7 +999,8 @@ to go stays.
   (`.claude/rules/live-testing.md`, step 4).
 - A world emptied for a clean-world run is such a need.
 - Example: a run of core's specs, whose `resetWorld` deletes every scene,
-  actor, item, message and combat, may run in a node's world with no ask.
+  actor, item, message and combat, runs in a node's clean world with no ask;
+  run in a corpus world it would delete what other walks need for no need.
 
 **Cost.** A broad delete in a world a peer is walking can take that peer's
 fixture mid-walk; a peer driving a fixture still takes its own
