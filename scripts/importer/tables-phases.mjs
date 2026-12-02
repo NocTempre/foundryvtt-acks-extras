@@ -35,6 +35,7 @@ import { applySurvivalImport, SURVIVAL_DOC_ID } from "./survival-binding.mjs";
 import { applyConditionsImport, CONDITIONS_DOC_ID } from "./conditions-binding.mjs";
 import { applyForagingImport, FORAGING_DOC_ID } from "./foraging-binding.mjs";
 import { applySearchingImport, SEARCHING_DOC_ID } from "./searching-binding.mjs";
+import { applySurveyMisreadImport } from "./transforms/survey-misread.mjs";
 import { applyCityTravelImport, CITY_TRAVEL_DOC_ID } from "./city-travel-binding.mjs";
 import { applyFlightImport, FLIGHT_DOC_ID } from "./flight-binding.mjs";
 import { applyFormationImport, FORMATION_DOC_ID } from "./formation-binding.mjs";
@@ -62,6 +63,8 @@ export const SIMPLE_BINDINGS = Object.freeze([
   { id: CONDITIONS_DOC_ID, apply: applyConditionsImport },
   { id: FORAGING_DOC_ID, apply: applyForagingImport },
   { id: SEARCHING_DOC_ID, apply: applySearchingImport },
+  // The survey's misread edge joins the searching document the binding above assembles.
+  { id: SEARCHING_DOC_ID, apply: applySurveyMisreadImport },
   { id: CITY_TRAVEL_DOC_ID, apply: applyCityTravelImport },
   { id: FLIGHT_DOC_ID, apply: applyFlightImport },
   { id: FORMATION_DOC_ID, apply: applyFormationImport },

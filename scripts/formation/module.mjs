@@ -479,7 +479,7 @@ Hooks.once("init", () => {
   expectTables(SEARCHING_DOC, [
     "targets", "movingQuarry", "specificTarget", "turnsPerThrow",
     "canopyTerrains", "canopyPenalty", "aerialTurnsPerThrow",
-    "surveyTarget", "surveyPerSearch", "trackingBonus",
+    "surveyTarget", "surveyPerSearch", "surveyMisread", "trackingBonus",
   ]);
 
   // How many finished days a formation's travel log keeps, oldest trimmed first.

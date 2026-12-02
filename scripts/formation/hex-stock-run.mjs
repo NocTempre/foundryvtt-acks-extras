@@ -344,8 +344,9 @@ function whisperCard(lines, tail = "") {
  * One Land Surveying attempt on the party's stocked hex, whispered to the
  * Judge. The surveyor is the first member of the order with the proficiency
  * and the throw carries the bonus earned by this formation's own successful
- * searches here. A natural 1 reads wrong (`falseCount`; the card asks the
- * Judge when no false count can be rolled), a success reads true, anything
+ * searches here. An unmodified die at or under the imported misread edge
+ * reads wrong (`falseCount`; the card asks the Judge when no false count can
+ * be rolled; RR ch. 6, "Land Surveying"), a success reads true, anything
  * else tells nothing and leaves no assessment, so a later hour tries again.
  * With `auto` the attempt is skipped when this formation already holds an
  * assessment. Resolves `{ outcome, told, trustworthy }`, or null when nothing
@@ -371,7 +372,7 @@ export async function surveyHex(formation, { auto = false } = {}) {
   if (!spec.ok) return null;
 
   const { roll, natural, total } = await rollThrow({ parts: [spec.bonus] });
-  const outcome = surveyOutcome({ natural, total, target: spec.target });
+  const outcome = surveyOutcome({ natural, total, target: spec.target, misread: spec.misread });
   const truth = Array.isArray(record.points) ? record.points.length : (Number(record.count) || 0);
 
   let told = null;
