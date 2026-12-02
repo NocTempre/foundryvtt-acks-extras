@@ -84,6 +84,8 @@ test("a player examines a held item: a failure writes nothing, a success shows t
   await expect(bare.locator('[data-pick="craftExaminer"]')).toBeEnabled();
   await examine(player, bare);
   await expect(await card(player, T("failed", { name: owner.name, item: plain.name }))).toBeVisible();
+  // Windows overlap: the plain item's sheet would cover the weapon's Examine.
+  await shut(bare);
 
   // The highest face: the quality is shown, the other variation is not, and the player's sheet draws the chip.
   await rig(player, HIGH);
