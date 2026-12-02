@@ -43,9 +43,13 @@ export function rungOrder(preset) {
 /**
  * Which registered sheet a type should default to under `preset`.
  *
- * @param {Array<{id: string, rung: string|null, default?: boolean, canBeDefault?: boolean}>} sheets
+ * @param {Array<{id: string, rung: string|null, default?: boolean, canBeDefault?: boolean, breadth?: number}>} sheets
  *   the type's registry entries in registration order, each tagged with its
- *   rung — null for a scope outside the ladder.
+ *   rung — null for a scope outside the ladder — and its breadth, the number of
+ *   types it is registered for. A rung whose declared default another rung's
+ *   registration cleared (Foundry clears every other default on a
+ *   `makeDefault`) falls to its narrowest sheet: the one made for this type
+ *   over one registered for every type, as the system's weapon sheet is.
  * @param {string} preset one of `UI_PRESET`.
  * @param {Record<string, string>} [declared] each rung's own declared default —
  *   the id that carried the flag when the rung registered — so a rung holding
@@ -66,7 +70,7 @@ export function chooseDefault(sheets, preset, declared = {}, type = "") {
     const candidates = sheets.filter((s) => s.rung === rung && s.canBeDefault !== false);
     if (!candidates.length) continue;
     const own = candidates.find((s) => s.id === declared[rung]) ?? candidates.find((s) => s.default);
-    return (own ?? candidates[0]).id;
+    return (own ?? candidates.reduce((a, s) => ((s.breadth ?? 1) < (a.breadth ?? 1) ? s : a))).id;
   }
   return null;
 }

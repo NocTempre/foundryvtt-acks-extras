@@ -65,12 +65,13 @@ export function effectiveLook() {
   return own === "world" ? presetLook(uiPreset()) : own;
 }
 
-function sheetsOf(entries) {
+function sheetsOf(entries, all) {
   return Object.entries(entries).map(([id, e]) => ({
     id,
     rung: rungOf(id),
     default: !!e.default,
     canBeDefault: e.canBeDefault !== false,
+    breadth: Object.values(all).filter((t) => t?.[id]).length,
   }));
 }
 
@@ -85,7 +86,7 @@ export function applySheetLadder(preset = uiPreset()) {
     for (const [type, entries] of Object.entries(CONFIG[doc]?.sheetClasses ?? {})) {
       const pin = stored?.[doc]?.[type];
       if (pin && entries[pin]) continue;
-      const sheets = sheetsOf(entries);
+      const sheets = sheetsOf(entries, CONFIG[doc].sheetClasses);
       const key = `${doc}:${type}`;
       if (!declared.has(key)) declared.set(key, declaredDefaults(sheets));
       const id = chooseDefault(sheets, preset, declared.get(key), type);
