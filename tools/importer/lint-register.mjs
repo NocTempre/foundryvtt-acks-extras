@@ -23,7 +23,7 @@ import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/import
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
-  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems,
+  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, profListSpanProblems, replacementProblems, rowMetaProblems,
   sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems,
 } from "./register-rules.mjs";
 
@@ -574,6 +574,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         else if (!PLACE_ROLES.includes(e.meta.role)) err(`${id}: meta.role ${JSON.stringify(e.meta.role)} is not a place role (${PLACE_ROLES.join("|")})`);
       }
       for (const problem of rowMetaProblems(e)) err(problem);
+      for (const problem of profListSpanProblems(e)) err(problem);
       // `meta.slot` is the place an item row says it is worn, read off an
       // adventure item row only: a wear-slot key, or `none` for a thing nobody wears.
       if (e.meta?.slot !== undefined) {

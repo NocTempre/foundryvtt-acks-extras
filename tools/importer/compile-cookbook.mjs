@@ -4625,7 +4625,10 @@ async function compileClass(doc, entry, kindRow) {
   const spec = entry.class ?? {};
   const page = entry.pages[0];
   const pd = await pageItems(doc, page);
-  const cols = detectColumns(pd.items);
+  const assists = entry.assists ?? {};
+  // `assists.pageColumns` states the anchor page's columns where detection cuts the
+  // header box short of its values, as it does for a continuation page below.
+  const cols = assists.pageColumns?.[page] ?? detectColumns(pd.items);
   const fields = {};
   const fold = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -4635,7 +4638,6 @@ async function compileClass(doc, entry, kindRow) {
   // A spread whose title is set as art anchors on its first header label
   // instead (`anchor.label`, a body-size run-in): the expect text is the
   // label, and the class is named by the register row.
-  const assists = entry.assists ?? {};
   const anchorLabel = entry.anchor?.label ?? null;
   const anchors = listHeadings(pd).filter((a) => a.mode === "display");
   // `anchor.hash` locates a display heading whose words the row does not spell:
@@ -5572,6 +5574,18 @@ async function compileClass(doc, entry, kindRow) {
     templateProfsOut = { hashes: rows.map((r) => profCellHash(r.cells.proficiencies)), rows: spec.templateProfs };
   }
 
+  // A class whose proficiency list is stated by position (`profList.spans`) is proven the
+  // way a template's cell is: the spans against the folded list the executor reads, here;
+  // that the names resolve once every content cookbook is known (`proveListProfs`).
+  let listProfsOut = null;
+  if (spec.profList?.spans) {
+    const cell = (await executedFields()).profList;
+    const problems = profCellProblems(spec.profList.spans, profCellText(cell));
+    if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
+    LIST_PROF_CELLS.set(entry.id, profCellText(cell));
+    listProfsOut = { hash: profCellHash(cell), entries: spec.profList.spans };
+  }
+
   return {
     kind: entry.kind,
     name: entry.name,
@@ -5627,6 +5641,7 @@ async function compileClass(doc, entry, kindRow) {
     ...(spec.classTables ? { classTables: spec.classTables } : {}),
     ...(readsOut ? { reads: readsOut } : {}),
     ...(templateProfsOut ? { templateProfs: templateProfsOut } : {}),
+    ...(listProfsOut ? { listProfs: listProfsOut } : {}),
     fields,
   };
 }
@@ -5651,6 +5666,24 @@ function proveTemplateProfs(classes, entryById) {
     });
   }
   if (problems.length) throw new Error(`templateProfs: ${problems.join("; ")}`);
+}
+
+/** The folded proficiency list of each class compiled with `profList.spans`, by entry id, until `proveListProfs` reads them. */
+const LIST_PROF_CELLS = new Map();
+
+/**
+ * Proves that each compiled class's list spans name the library, as `proveTemplateProfs` does a template's.
+ * @param {Map<string, object>} classes the compiled classes, by entry id
+ * @param {Map<string, object>} entryById every content entry, this run's and the earlier runs'
+ */
+function proveListProfs(classes, entryById) {
+  const surfaces = abilitySurfaceIndex(entryById);
+  const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? null, exists: (ref) => entryById.has(ref) };
+  const problems = [];
+  for (const [id, e] of classes) {
+    for (const m of profCellProblems(e.listProfs?.entries, LIST_PROF_CELLS.get(id) ?? "", prove)) problems.push(`${id} profList spans ${m}`);
+  }
+  if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
 }
 
 /**
@@ -7665,6 +7698,7 @@ async function main() {
   }
   const knownIds = new Set(entryById.keys());
   proveTemplateProfs(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.templateProfs)), entryById);
+  proveListProfs(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.listProfs)), entryById);
 
   // Pass 1: what each cross-reference points at, before anything is rewritten.
   const aliasTarget = new Map();

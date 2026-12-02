@@ -282,7 +282,8 @@
           { "group": "weapons", "at": 6 },
           { "group": "weapons", "at": 8 },
           { "group": "armour", "at": 24 }
-        ]
+        ],
+        "skips": [{ "at": 15, "n": 4 }]
       }
     }
   }

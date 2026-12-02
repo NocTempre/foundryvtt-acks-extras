@@ -174,6 +174,7 @@ const STYLE_WORDS = [
   ["dual wield", "dual"],
   ["dual wielding", "dual"],
   ["dual weapon", "dual"],
+  ["fight with two weapons", "dual"],
   ["weapon and shield", "weaponshield"],
   ["weapons and shields", "weaponshield"],
   ["all fighting styles", "dual,twohanded,weaponshield"],

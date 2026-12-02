@@ -1,0 +1,1 @@
+- The AXIOMS Compendium's three beastman classes (Orc Warrior, Bugbear Warrior, Kobold Warrior; book pp. 49 to 57) import as ACKS I classes, named "(ACKS I)" and filed under Classes / ACKS I, with their levels, damage column, saves and attack throws as the book prints them (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import, AXIOMS Compendium).

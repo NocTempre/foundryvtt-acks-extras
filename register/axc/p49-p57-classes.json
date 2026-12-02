@@ -1,0 +1,299 @@
+[
+  {
+    "id": "def.class.orcWarrior",
+    "icon": "icons/equipment/shield/heater-wooden-brown-axe.webp",
+    "kind": "kind.class",
+    "book": "axc",
+    "name": "Orc Warrior",
+    "pages": [49, 50, 51],
+    "anchor": { "label": "Prime Requisite:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.orcWarrior2" },
+    "class": {
+      "key": "orcWarrior",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }]
+      },
+      "tables": {
+        "progression": {
+          "title": "Orc Warrior Level Progression",
+          "page": 49,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "damageBonus", "header": "Damage" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Orc Warrior Attack and Saving Throws",
+          "page": 51,
+          "left": 50,
+          "wrapped": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throws", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": {
+        "label": "Orc Warrior Proficiency List:",
+        "page": 50,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 20] },
+          { "name": [22, 36] },
+          { "name": [38, 54] },
+          { "name": [56, 69] },
+          { "name": [71, 85] },
+          { "name": [87, 95] },
+          { "name": [97, 112] },
+          { "name": [114, 129], "selection": [131, 173] },
+          { "name": [176, 183] },
+          { "name": [185, 194] },
+          { "name": [196, 210] },
+          { "name": [212, 228] },
+          { "name": [230, 244] },
+          { "name": [246, 267] },
+          { "name": [269, 285] },
+          { "name": [287, 293] },
+          { "name": [295, 302] },
+          { "name": [304, 313] },
+          { "name": [315, 326] },
+          { "name": [328, 335] },
+          { "name": [337, 345] },
+          { "name": [347, 360] },
+          { "name": [362, 376] },
+          { "name": [378, 390] }
+        ]
+      },
+      "training": {
+        "boxes": [{ "x0": 322, "x1": 580, "y0": 527, "y1": 596 }],
+        "reads": [
+          { "group": "weapons", "at": 11, "n": 3 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 15, "as": "item" },
+          { "group": "weapons", "at": 16, "n": 2 },
+          { "group": "weapons", "at": 18, "as": "item" },
+          { "group": "weapons", "at": 19, "n": 2 },
+          { "group": "weapons", "at": 21, "n": 2 },
+          { "group": "weapons", "at": 23, "as": "item" },
+          { "group": "weapons", "at": 24, "as": "item" },
+          { "group": "weapons", "at": 26, "n": 3 },
+          { "group": "armour", "at": 32 },
+          { "group": "styles", "at": 40, "n": 3 },
+          { "group": "styles", "at": 45, "n": 2 }
+        ],
+        "skips": [{ "at": 35 }]
+      }
+    }
+  },
+  {
+    "id": "def.class.bugbearWarrior",
+    "icon": "icons/equipment/shield/heater-wooden-boss-brown.webp",
+    "kind": "kind.class",
+    "book": "axc",
+    "name": "Bugbear Warrior",
+    "pages": [52, 53, 54],
+    "anchor": { "label": "Prime Requisite:" },
+    "assists": { "pageColumns": { "52": [50, 140, 310] } },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.bugbearWarrior2" },
+    "class": {
+      "key": "bugbearWarrior",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }]
+      },
+      "tables": {
+        "progression": {
+          "title": "Bugbear Warrior Level Progression",
+          "page": 52,
+          "left": 30,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "damageBonus", "header": "Damage" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Bugbear Warrior Attack and Saving Throws",
+          "page": 53,
+          "left": 50,
+          "wrapped": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throws", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": {
+        "label": "Bugbear Warrior Proficiency List:",
+        "page": 54,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 20] },
+          { "name": [22, 36] },
+          { "name": [38, 54] },
+          { "name": [56, 69] },
+          { "name": [71, 85] },
+          { "name": [87, 95] },
+          { "name": [97, 112] },
+          { "name": [114, 129], "selection": [131, 173] },
+          { "name": [176, 183] },
+          { "name": [185, 194] },
+          { "name": [196, 210] },
+          { "name": [212, 228] },
+          { "name": [230, 244] },
+          { "name": [246, 267] },
+          { "name": [269, 285] },
+          { "name": [287, 293] },
+          { "name": [295, 302] },
+          { "name": [304, 313] },
+          { "name": [315, 326] },
+          { "name": [328, 335] },
+          { "name": [337, 345] },
+          { "name": [347, 360] },
+          { "name": [362, 376] },
+          { "name": [378, 390] }
+        ]
+      },
+      "training": {
+        "boxes": [{ "x0": 304, "x1": 580, "y0": 306, "y1": 406 }],
+        "reads": [
+          { "group": "weapons", "at": 11, "n": 2 },
+          { "group": "weapons", "at": 13, "n": 2 },
+          { "group": "weapons", "at": 15, "n": 2 },
+          { "group": "weapons", "at": 17 },
+          { "group": "weapons", "at": 18, "n": 2 },
+          { "group": "weapons", "at": 20, "as": "item" },
+          { "group": "weapons", "at": 21, "as": "item" },
+          { "group": "weapons", "at": 22, "n": 3 },
+          { "group": "weapons", "at": 26, "n": 2 },
+          { "group": "styles", "at": 32, "n": 3 },
+          { "group": "styles", "at": 36, "n": 2 },
+          { "group": "styles", "at": 40, "n": 4 },
+          { "group": "armour", "at": 48, "n": 2, "none": true }
+        ],
+        "skips": [{ "at": 57 }]
+      }
+    }
+  },
+  {
+    "id": "def.class.koboldWarrior",
+    "icon": "icons/equipment/shield/kite-wooden-dragon-green.webp",
+    "kind": "kind.class",
+    "book": "axc",
+    "name": "Kobold Warrior",
+    "pages": [56, 57],
+    "anchor": { "label": "Prime Requisite:" },
+    "meta": { "category": "class", "edition": "acks1", "convertedBy": "def.class.koboldWarrior2" },
+    "class": {
+      "key": "koboldWarrior",
+      "factored": true,
+      "chassis": { "saves": "", "attack": "" },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }]
+      },
+      "tables": {
+        "progression": {
+          "title": "Kobold Warrior Level Progression",
+          "page": 55,
+          "left": 50,
+          "cellGap": 4,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "xp", "header": "Experience" },
+            { "key": "title", "header": "Title" },
+            { "key": "hd", "header": "Hit Dice" },
+            { "key": "damageBonus", "header": "Damage" }
+          ]
+        },
+        "attackSaves": {
+          "title": "Kobold Warrior Attack and Saving Throws",
+          "page": 57,
+          "left": 50,
+          "wrapped": true,
+          "labelHeader": "Level",
+          "cols": [
+            { "key": "paralysis", "header": "Petrification", "pattern": "intDash" },
+            { "key": "death", "header": "Poison", "pattern": "intDash" },
+            { "key": "blast", "header": "Blast", "pattern": "intDash" },
+            { "key": "implements", "header": "Staffs", "pattern": "intDash" },
+            { "key": "spells", "header": "Spells", "pattern": "intDash" },
+            { "key": "attackThrow", "header": "Attack Throws", "pattern": "intDash" }
+          ]
+        }
+      },
+      "profList": {
+        "label": "Kobold Warrior Proficiency List:",
+        "page": 57,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 21] },
+          { "name": [23, 32] },
+          { "name": [34, 48] },
+          { "name": [50, 66] },
+          { "name": [68, 82] },
+          { "name": [84, 90] },
+          { "name": [92, 100] },
+          { "name": [102, 117] },
+          { "name": [119, 134], "selection": [136, 167] },
+          { "name": [170, 177] },
+          { "name": [179, 194] },
+          { "name": [196, 209] },
+          { "name": [211, 225] },
+          { "name": [227, 241] },
+          { "name": [243, 259] },
+          { "name": [261, 275] },
+          { "name": [277, 298] },
+          { "name": [300, 316] },
+          { "name": [318, 325] },
+          { "name": [327, 338] },
+          { "name": [340, 347] },
+          { "name": [349, 357] },
+          { "name": [359, 372] },
+          { "name": [374, 388] },
+          { "name": [390, 402] }
+        ]
+      },
+      "training": {
+        "boxes": [{ "x0": 30, "x1": 300, "y0": 562, "y1": 644 }],
+        "reads": [
+          { "group": "weapons", "at": 13 },
+          { "group": "weapons", "at": 14 },
+          { "group": "weapons", "at": 15 },
+          { "group": "weapons", "at": 16 },
+          { "group": "weapons", "at": 17, "n": 2 },
+          { "group": "weapons", "at": 19 },
+          { "group": "weapons", "at": 20 },
+          { "group": "weapons", "at": 21, "n": 2 },
+          { "group": "armour", "at": 49 },
+          { "group": "styles", "at": 57, "n": 3 },
+          { "group": "styles", "at": 61, "n": 4 }
+        ],
+        "skips": [{ "at": 44 }, { "at": 52 }]
+      }
+    }
+  }
+]
