@@ -3,7 +3,8 @@
  * module and every sheet it draws opens on a window with a drag corner that
  * resizes it and closes, a monster's full sheet opens from its card, a window
  * title its header cuts short shows whole on a hover, and the player's seat
- * opens a sheet it may see. The
+ * opens a sheet it may see and finds the guide and bug-form links under Help
+ * and Documentation. The
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
  * a raw lang key in a window and a dialog left open.
  */
@@ -64,4 +65,14 @@ test("the player's seat opens a sheet it may see", replaces, async ({ ledger, pl
   const win = await openSheet(player, doc.uuid);
   await resizes(win);
   await shut(win);
+});
+
+test("the player's seat finds the guide and the bug form under Help and Documentation", replaces, async ({ player }) => {
+  const docs = (await sidebarTab(player, "settings")).locator("section.documentation[data-help-docs]");
+  const guide = docs.locator('a[href="https://noctempre.github.io/foundryvtt-acks-extras/"]');
+  const bug = docs.locator('a[href="https://github.com/NocTempre/foundryvtt-acks-extras/issues/new?template=bug_report.yml"]');
+  await expect(guide).toHaveCount(1);
+  await expect(bug).toHaveCount(1);
+  await expect(guide).toHaveAttribute("target", "_blank");
+  await expect(bug).toHaveAttribute("target", "_blank");
 });

@@ -62,6 +62,7 @@ import { hideEditorSecrets, keepHiddenSecrets } from "./secrets.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
+import { installHelpLinks } from "./help-links.mjs";
 import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
 import { keepDetachedMarks, pinFontScale, pinLook, pinTheme } from "./client-pins.mjs";
 import * as moneyLogic from "./money-logic.mjs";
@@ -1160,6 +1161,9 @@ installWindowResize();
 
 // The Daylight radius field on core's Light Source configuration window.
 installAmbientDaylightField();
+
+// The guide and bug-form links in core's Settings tab, under Help and Documentation.
+installHelpLinks();
 
 // Players-only tiles: the Tile HUD eye button's right-click, and the GM's faint draw.
 installPlayersOnlyTiles();

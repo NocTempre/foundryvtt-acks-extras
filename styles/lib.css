@@ -2101,3 +2101,15 @@ body .placeable-hud .control-icon.acks-extras-players-only {
   outline: none;
   text-shadow: none;
 }
+
+/* The guide and bug-form links in core's Settings tab (help-links.mjs): core's
+   own link buttons, two equal columns. */
+body .acks-extras-help {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--acks-sp-1, 0.25em);
+}
+body .acks-extras-help > a.button {
+  min-width: 0;
+  justify-content: center;
+}

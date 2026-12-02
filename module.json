@@ -236,6 +236,8 @@
     ]
   },
   "url": "https://github.com/NocTempre/foundryvtt-acks-extras",
+  "bugs": "https://github.com/NocTempre/foundryvtt-acks-extras/issues",
+  "readme": "https://noctempre.github.io/foundryvtt-acks-extras/",
   "manifest": "https://github.com/NocTempre/foundryvtt-acks-extras/releases/latest/download/module.json",
   "download": "https://github.com/NocTempre/foundryvtt-acks-extras/releases/latest/download/module.zip",
   "flags": {
