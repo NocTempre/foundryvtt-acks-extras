@@ -46,7 +46,8 @@ session reads a file under the paths above.
   a peer's entry; a rebase keeps both, `main`'s first.
 - `cookbook/*.json` is generated: never hand-merged; take `main`'s side and
   rerun the compile.
-- `lang/en.json`: this subsystem's keys are under `ACKS-IMPORTER` only.
+- `lang/en.json`: this subsystem's keys are under `ACKS-IMPORTER` only, in
+  that root's one block (`tools/lang-groups.mjs`).
 - **Two repair sessions at once each take a topic branch.** A fix that spans
   more than one commit may take one (`.claude/rules/shared-tree.md`, "Written
   in `main`'s tree"); while another session is repairing the importer, take

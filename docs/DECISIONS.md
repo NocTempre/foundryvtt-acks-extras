@@ -879,3 +879,11 @@ branch". New evidence: `parked/bridge`, `parked/ose` and
 changes nothing. Restoring a line is a revert of the commits that removed it
 (the bridge's are e6ef48630, 84db1f7e4 and 33887ea37; the OSE books' main one is
 d470be579), or a checkout of its paths from the parked branch.
+
+## 2026-12-02 — The language file stays one file, and each root is one block in it
+
+**Ruled.** Offered a split of `lang/en.json` into one file per feature root, the owner first chose it and then, before any of it was built: "Wait no, just guard the one file", and "I don't want to spread language around the module". Example: an `ACKS-LIB` key added between two `ACKS-MARKETS` keys fails `tools/lang-groups.mjs` (run by `validate-extra.mjs` §10c), and `--fix` moves it to the `ACKS-LIB` block.
+
+- *Why a block per root.* Two sessions adding keys for two features then edit different parts of the file, so neither's rebase conflicts with the other's. At adoption 59 keys sat outside their root's block; `--fix` moved them, and no key or value changed.
+- *Rejected: one file per root.* It spreads the language through the module, and about 50 tools and tests read the one file.
+- *Kept as it was.* A key that is both a string and a parent still fails §4.

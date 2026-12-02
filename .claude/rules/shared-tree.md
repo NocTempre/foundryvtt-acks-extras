@@ -128,7 +128,7 @@ shape") names, run on the release's own commits.
   every other merge, rebase, push or history rewrite still asks.
 - **Rebase conflicts.** `CHANGELOG.md`: none, since entries are fragments.
   DECISIONS and ROADMAP appends: keep both, `main`'s first. `lang/en.json`:
-  keep both sides' keys. Generated files
+  keep both sides' keys, then `node tools/lang-groups.mjs --fix`. Generated files
   (`packs/_source`, `cookbook/*.json`): take `main`'s side, rerun the
   generator, commit the result.
 - **A topic branch is never pushed.** A parked branch, `parked/<slug>`, is
