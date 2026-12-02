@@ -15,10 +15,12 @@
  *   the index no longer holds, is left blank or out and warned, never matched by word;
  * - the rungs the page prints in brackets, which the page holds back from the
  *   class's first level: their `value` is blank (a blank rung reads as 0) and
- *   their text stays as printed.
+ *   their text stays as printed;
+ * - the race powers (`RACE_POWERS`): one first-level award for each power the page
+ *   lists for the race, by the ids the cookbook rows hold, the mystic paths aside.
  * The class states no proficiency gains and no cleave rule, so none is written.
  *
- * Page references: CC pp. 49 to 51 (orc), 52 to 54 (bugbear), 55 to 57 (kobold).
+ * Page references: CC pp. 48 to 51 (orc), 51 to 54 (bugbear), 55 to 57 (kobold), as PDF pages.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { profCellText, profCellHash, readProfCell } from "../text-spans.mjs";
@@ -31,6 +33,56 @@ export const BOOK = "axc"; // silo-ok: the transform is one book's recipe; the b
 /** The cookbook ids this transform serves; the Wizard of the same book is read by `textClassRecipe` alone. */
 export const CLASSES = Object.freeze(["def.class.orcWarrior", "def.class.bugbearWarrior", "def.class.koboldWarrior"]);
 
+/**
+ * The race powers each class is awarded at its first level, by class id: the
+ * named run-ins of the page's race lists (CC pp. 48 and 49 orc, 51 and 52
+ * bugbear, 55 and 56 kobold). Each id is a `kind.power` row of
+ * `register/axc/p48-p56-powers.json`, read for its own text; the kobold's
+ * Easily Encumbered is the library's existing entry. The mystic paths are not
+ * awarded: each is a power document with its text, and a path opens at a level
+ * of its own, which a first-level award cannot state.
+ */
+/**
+ * The mystic paths each race's page lists, by class id: power documents read for
+ * their own text and never awarded (`RACE_POWERS` says why). Listed so the
+ * cookbook rows this transform serves are named in one place.
+ */
+export const RACE_PATHS = Object.freeze({
+  "def.class.orcWarrior": Object.freeze(["def.power.axcOrcPathOfTheShaman", "def.power.axcOrcPathOfTheWitchDoctor"]),
+  "def.class.bugbearWarrior": Object.freeze(["def.power.axcBugbearPathOfTheShaman", "def.power.axcBugbearPathOfTheWitchDoctor"]),
+  "def.class.koboldWarrior": Object.freeze(["def.power.axcKoboldPathOfTheShaman", "def.power.axcKoboldPathOfTheWitchDoctor"]),
+});
+
+export const RACE_POWERS = Object.freeze({
+  "def.class.orcWarrior": Object.freeze([
+    "def.power.axcOrcBestialTongues",
+    "def.power.axcOrcFearsomeSize",
+    "def.power.axcOrcSturdy",
+    "def.power.axcOrcSubterranean",
+    "def.power.axcOrcUnempathic",
+  ]),
+  "def.class.bugbearWarrior": Object.freeze([
+    "def.power.axcBugbearBattleborn",
+    "def.power.axcBugbearBestialTongues",
+    "def.power.axcBugbearFearsomeSize",
+    "def.power.axcBugbearNaturallyStealthy",
+    "def.power.axcBugbearShaggyHide",
+    "def.power.axcBugbearSturdy",
+    "def.power.axcBugbearSubterranean",
+    "def.power.axcBugbearUnempathic",
+  ]),
+  "def.class.koboldWarrior": Object.freeze([
+    "def.drawback.easilyEncumbered",
+    "def.power.axcKoboldBestialTongues",
+    "def.power.axcKoboldSmallButFierce",
+    "def.power.axcKoboldSubterranean",
+    "def.power.axcKoboldUnempathic",
+  ]),
+});
+
+/** The note on a race power's award: the class sheet files an award so noted under its racial traits. */
+const RACIAL_NOTE = "Racial trait";
+
 /** Whether a progression cell is the bracketed form the page uses for a rung it holds back. */
 const isHeld = (cell) => String(cell ?? "").trim().startsWith("(");
 
@@ -42,7 +94,8 @@ const isHeld = (cell) => String(cell ?? "").trim().startsWith("(");
  * @param {{byKey: Map<string, {ref: string, name: string}>, menu: Array<{ref: string, name: string, alias: boolean, hash?: string}>}} c.surfaces `abilitySurfaceIndex`
  * @param {string} [c.id] the class's cookbook id, for a warning
  * @returns {object|null} a `bindClass` recipe with `classProfs` (refs), `unresolvedProfs` (the printed names the
- *   index no longer holds) and `heldRungs` (`{key, atLevel}`); null where this is not one of the classes
+ *   index no longer holds), `heldRungs` (`{key, atLevel}`) and `awards` (the race powers, at the first level);
+ *   null where this is not one of the classes
  */
 export function axcClassRecipe({ entry, node, surfaces, id = "" }) {
   if (entry?.book !== BOOK || !CLASSES.includes(id)) return null;
@@ -74,7 +127,8 @@ export function axcClassRecipe({ entry, node, surfaces, id = "" }) {
     if (!Number.isInteger(atLevel)) continue;
     for (const [key, value] of Object.entries(row.cells ?? {})) if (isHeld(value)) heldRungs.push({ key, atLevel });
   }
-  return { ...base, classProfs, unresolvedProfs, heldRungs };
+  const awards = (RACE_POWERS[id] ?? []).map((ref) => ({ atLevel: 1, kind: "fixed", ref, name: "", note: RACIAL_NOTE }));
+  return { ...base, classProfs, unresolvedProfs, heldRungs, awards };
 }
 
 /**

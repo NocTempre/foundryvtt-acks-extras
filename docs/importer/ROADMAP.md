@@ -483,13 +483,17 @@ leader. Left:
     a race value that stacks with the fighting value for attacks only, and a
     race whose experience keeps doubling past the usual cap.
   - **Mystic paths**: a second level counter with its own caster rows. No
-    ACKS II counterpart; until it is built the paths are awarded powers with
-    their imported text and casting is not automated.
+    ACKS II counterpart; until it is built the paths are power documents with
+    their imported text, granted by a Judge by hand, and casting is not
+    automated.
   - **Half-level thresholds** of the paths' apprenticeship.
   - **Natural armour class and per-race encumbrance**: the stone limits and
     the base armour class are page text, not a class field.
   - **Tongues**: each class's own list of bonus languages stays the binder's
     default.
+  - **The kobold's four unnamed growth bullets** (CC p. 55, under Small But
+    Fierce): a bullet with no run-in name has nothing for a row to anchor on, so
+    none is a power document until a locator by position exists.
 
 ## Repair in place: what it does not write yet
 
