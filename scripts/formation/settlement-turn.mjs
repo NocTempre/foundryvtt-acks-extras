@@ -7,6 +7,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { cookbookId, openPacks } from "../lib/library.mjs";
 import { clockReading } from "../lib/world-time.mjs";
@@ -39,8 +40,8 @@ const loc = makeLoc("ACKS-FORMATION");
  */
 async function maybeRoll(owed, formula) {
   if (!owed || !formula) return { total: null, roll: null, die: formula };
-  const roll = await new Roll(formula).evaluate();
-  return { total: roll.total, roll, die: formula };
+  const { roll, total } = await rollThrow({ formula });
+  return { total, roll, die: formula };
 }
 
 /**

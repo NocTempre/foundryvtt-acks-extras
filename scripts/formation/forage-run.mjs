@@ -14,6 +14,7 @@ import { getMemberActor, realMembers, isDown, mouthsOf } from "./formation-model
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { travelOf } from "./travel.mjs";
 import { forageSpecsOf, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { headOf } from "./camp-head.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, foragePenalty } from "./weather-effects.mjs";
@@ -39,7 +40,7 @@ function provisioning(yielded) {
 
 /** One d20 against a target and its modifier. */
 async function throwAgainst(target, modifier = 0) {
-  const roll = await new Roll(modifier ? `1d20 + ${modifier}` : "1d20").evaluate();
+  const { roll } = await rollThrow({ parts: [modifier] });
   return { roll, total: roll.total, beat: roll.total >= target };
 }
 

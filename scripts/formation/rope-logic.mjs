@@ -128,6 +128,10 @@ export function hookRow({ kind, range = null, length = null, ac = null, bands = 
  * otherwise the total meets the target. A hit is `fast`; a miss is `loose` when
  * the unmodified die is in the slip band and `missed` otherwise.
  *
+ * The two natural edges are the system's own attack resolution's
+ * (`resolveAttackThrow`), not the general rule's imported figures, so a hook and
+ * a sword read the same natural die alike.
+ *
  * @returns {"missed"|"fast"|"loose"}
  */
 export function hookRead({ natural, total, target, slipBand = null, exploding20s = false } = {}) {

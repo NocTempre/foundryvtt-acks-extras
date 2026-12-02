@@ -32,6 +32,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -137,7 +138,7 @@ export async function runRestNight(formation, { weather = {}, ground = "", day =
     const head = headOf(heads?.[member.actorId]);
     let armour = null;
     if (head.armour) {
-      const roll = (await new Roll("1d20").evaluate()).total;
+      const { total: roll } = await rollThrow();
       armour = { stone: borneWeight6(actor) / STONE, roll };
     }
     const night = restfulNight({

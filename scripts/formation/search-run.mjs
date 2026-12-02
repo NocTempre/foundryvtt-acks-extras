@@ -24,6 +24,7 @@ import { holdsAbility } from "./ability-bridge.mjs";
 import { hexContext, spendSearchHour } from "./journey.mjs";
 import { searchSpec, searchOutcome, SEARCH_SUBJECTS } from "./searching.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
@@ -147,7 +148,7 @@ export async function runSearchHour(formation, {
   const attempts = [];
   let found = false;
   for (let n = 0; n < throws && !found; n++) {
-    const roll = await new Roll(spec.modifier ? `1d20 + ${spec.modifier}` : "1d20").evaluate();
+    const { roll } = await rollThrow({ parts: [spec.modifier] });
     const outcome = searchOutcome({ rolled: roll.total, target: spec.target, present: thereIsOne });
     attempts.push({ total: roll.total, beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
     if (outcome.found) found = true;

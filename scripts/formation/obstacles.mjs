@@ -1,4 +1,4 @@
-/* global game, Roll */
+/* global game */
 /**
  * Obstacles the party has to get past one member at a time (RR ch. 6, the
  * Spelunking tables): a wall to climb, a rope to rappel, a ledge to edge along.
@@ -38,6 +38,7 @@
  */
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { FORMATION_DOC, MODULE_ID, formationValue } from "./constants.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.obstacles";
@@ -418,8 +419,7 @@ export async function attemptObstacle(members, { kind, ropeFixed = false, feet =
     let covered = 0;
     let across = false;
     for (let i = 0; i < throws; i++) {
-      const roll = await new Roll("1d20").evaluate();
-      const natural = roll.dice[0]?.results?.[0]?.result ?? roll.total;
+      const { roll, natural } = await rollThrow();
       const read = readThrow({ plan, natural, total: roll.total });
       const stepped = obstacleStep({ covered, stretches: throws, read });
       covered = stepped.covered;

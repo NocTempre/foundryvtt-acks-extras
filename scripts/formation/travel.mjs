@@ -24,6 +24,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { isPrimaryGM, numOrNull } from "../lib/util.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { parentUuidOf, resolvePlaceSync } from "../lib/place.mjs";
 import { patchFormation, patchFormations, getFormation, getFormations, getPartyToken, realMembers, getMemberActor, derivedMovementMode } from "./formation-model.mjs";
@@ -1285,9 +1286,7 @@ export async function rollLandNavigation(formation) {
   if (!spec.throws) return { ...spec, rolled: false };
   if (spec.target == null) return { ...spec, rolled: false };
   const bonus = (spec.competence?.bonus ?? 0) + (spec.weather ?? 0);
-  const formula = bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${Math.abs(bonus)}` : "1d20";
-  const roll = await new Roll(formula).evaluate();
-  const natural = roll.dice?.[0]?.results?.[0]?.result ?? null;
+  const { roll, natural } = await rollThrow({ parts: [bonus] });
   const botched = spec.failMax != null && natural != null && natural <= spec.failMax;
   return {
     ...spec,

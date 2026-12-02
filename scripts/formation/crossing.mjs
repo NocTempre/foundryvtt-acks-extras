@@ -95,6 +95,7 @@ import { ownSpeeds } from "../lib/movement-scales.mjs";
 import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
 import { skipDialogKey } from "../lib/roll-dialog.mjs";
 import { saveSpec } from "../lib/saves.mjs";
+import { naturalOf, rollThrow } from "../lib/throws.mjs";
 import { HELD_CONDITION_FLAG, heldEffects, holdCondition, releaseCondition } from "../lib/held-condition.mjs";
 import { conditionNameKey } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -1559,8 +1560,8 @@ async function catchFall({ seen, row, read }) {
   const term = catBurglaryTerm(seen.actor, "catchFall");
   if (!term || !Number.isFinite(term.bonus)) return null;
   const target = row.plan.target - term.bonus;
-  const roll = await new Roll("1d20").evaluate();
-  return { roll, target, term, success: roll.total >= target };
+  const { roll, total } = await rollThrow();
+  return { roll, target, term, success: total >= target };
 }
 
 /** The card for one throw, from what `readThrow`, `stepMember` and `fallFromClimb` answered, and the second throw that caught a fall or failed to (`catchFall`). */
@@ -1701,8 +1702,7 @@ export async function throwFor(formation, actorId, { player = false, crossingId 
  */
 async function rollStretch(formation, crossing, seen, { record, fallOf, row = seen.row, title = "", hold = true, spend = true }) {
   const actorId = seen.member.actorId;
-  const roll = await new Roll("1d20").evaluate();
-  const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
+  const { roll, natural } = await rollThrow();
   const thrown = readThrow({ plan: row.plan, natural, total: roll.total });
   const catching = await catchFall({ seen, row, read: thrown });
   // A caught fall reads as a miss that covers no ground, as a lifted one does.
@@ -1985,8 +1985,7 @@ function swimCard({ seen, plan, roll, natural, success, released, tip }) {
 async function rollSwim(formation, crossing, seen) {
   const { row } = seen;
   const actorId = seen.member.actorId;
-  const roll = await new Roll("1d20").evaluate();
-  const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
+  const { roll, natural } = await rollThrow();
   const success = roll.total >= row.plan.target;
   const turn = seen.turn && { combatId: seen.turn.combatId, round: seen.turn.round };
   const step = swimThrowStep({ member: seen.record, success, natural, total: roll.total, turn });
@@ -2605,7 +2604,7 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
     const saveKey = saveKeyOf({ save: BALANCE_SAVE });
     const roll = await withSaveShift(seen.actor, saveKey, -row.bonus, () => seen.actor.rollSave(saveKey, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
-    const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
+    const natural = naturalOf(roll);
     const success = roll.total >= row.target;
     const step = balanceStep({ success, natural, total: roll.total, target: row.target });
     // A member who failed the save and has a belayer named is caught or not by that throw (`belayFall`).
@@ -2776,7 +2775,7 @@ async function attemptJump(formation, crossing, seen, { event, over }) {
   if (resume) ({ face, distance } = prior.jump);
   else {
     const die = await new Roll(`1d${jumpFaces()}`).evaluate();
-    face = die.dice?.[0]?.results?.[0]?.result ?? die.dice?.[0]?.total ?? die.total;
+    face = naturalOf(die);
     distance = jumpAt(seen.options, face);
     rolls.push(die);
   }
@@ -2953,9 +2952,9 @@ async function rollSqueeze(formation, crossing, seen, step, { event = null } = {
     roll = await withSaveShift(actor, key, press.plan.target - seen.save.base, () => actor.rollSave(key, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
   } else {
-    roll = await new Roll("1d20").evaluate();
+    ({ roll } = await rollThrow());
   }
-  const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
+  const natural = naturalOf(roll);
   const botch = step ? false : squeezeBotched(natural);
   const success = !botch && roll.total >= press.plan.target;
   const turn = seen.turn && { combatId: seen.turn.combatId, round: seen.turn.round };

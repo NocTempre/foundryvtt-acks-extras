@@ -31,6 +31,7 @@ import { truePositionToken } from "./shadow.mjs";
 import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
@@ -339,12 +340,6 @@ function whisperCard(lines, tail = "") {
   });
 }
 
-/** The unmodified die of an evaluated 1d20 roll. */
-function naturalOf(roll, modifier) {
-  const die = roll.dice?.[0]?.total ?? roll.dice?.[0]?.results?.[0]?.result;
-  return Number.isFinite(Number(die)) ? Number(die) : Number(roll.total) - modifier;
-}
-
 /**
  * One Land Surveying attempt on the party's stocked hex, whispered to the
  * Judge. The surveyor is the first member of the order with the proficiency
@@ -375,8 +370,8 @@ export async function surveyHex(formation, { auto = false } = {}) {
   });
   if (!spec.ok) return null;
 
-  const roll = await new Roll(spec.bonus ? `1d20 + ${spec.bonus}` : "1d20").evaluate();
-  const outcome = surveyOutcome({ natural: naturalOf(roll, spec.bonus), total: roll.total, target: spec.target });
+  const { roll, natural, total } = await rollThrow({ parts: [spec.bonus] });
+  const outcome = surveyOutcome({ natural, total, target: spec.target });
   const truth = Array.isArray(record.points) ? record.points.length : (Number(record.count) || 0);
 
   let told = null;

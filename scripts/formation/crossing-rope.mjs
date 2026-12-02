@@ -1,4 +1,4 @@
-/* global game, Roll, ui */
+/* global game, ui */
 /**
  * Rope work on the crossing: the grappling hook that secures a rope to a sheer
  * climb (RR p. 268), the rig of a rappel's rope and of a crawling traverse (RR
@@ -39,6 +39,7 @@ import {
 import { attackThrowRowsOf, modifiedFormula } from "../lib/patches/attack-throw.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
 
@@ -224,8 +225,7 @@ export async function throwHook(formation, actorId, { player = false, crossingId
     if (row.warn) ui.notifications.warn(refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
     const rows = (await attackThrowRowsOf(entry.actor, "thrown")) ?? [];
     const made = formulaOf(rows, row.penalty);
-    const roll = await new Roll(made.formula, entry.actor.getRollData?.() ?? {}).evaluate();
-    const natural = roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
+    const { roll, natural } = await rollThrow({ formula: made.formula, data: entry.actor.getRollData?.() ?? {} });
     // A crawl's hook has no loose state: the page prints none, so no natural is read against a slip band there.
     const read = hookRead({ natural, total: roll.total, target: row.target, slipBand: crawl ? null : grappleSlip(), exploding20s: explodes() });
     if (!(await writeHook(formation, crossing.id, hookStep(crossing.hook, actorId, read, { far: crawl })))) return { ok: false, refused: "stale" };
@@ -608,9 +608,6 @@ const belayCite = () => citeFor("belayDangerBand") ?? spelunkingRef();
 /** A figure shown to a tenth, so a fraction of a stone carries no float noise. */
 const tenth = (n) => Math.round(Number(n) * 10) / 10;
 
-/** The roll's unmodified die. */
-const naturalOf = (roll) => roll.dice?.[0]?.results?.[0]?.result ?? roll.dice?.[0]?.total ?? roll.total;
-
 /**
  * One belay as a seat reads it: `belayRefusal` over the belayer's own
  * Dungeonbashing figure (`resolveCheck`, Strength included) with the climber's
@@ -787,9 +784,8 @@ export async function belayFall(formation, crossing, climberId) {
       if (crossing.members?.[belayer]?.state === "fell") return skip(climber, "fell");
       const row = belayRowOf(formation, crossing, c, b, rope, { judge: true, owns: true });
       if (!row.can) return skip(climber, row.unknown.length ? "figure" : "rope");
-      const roll = await new Roll("1d20").evaluate();
+      const { roll, natural } = await rollThrow();
       rolls.push(roll);
-      const natural = naturalOf(roll);
       const read = belayRead({ natural, total: roll.total, target: row.belay.target, band: belayBand(), margin: belayMargin() });
       rows.push({
         name: b.actor.name,
@@ -808,7 +804,7 @@ export async function belayFall(formation, crossing, climberId) {
         return { ...read, drops: false };
       }
       const target = own.target + Math.max(0, row.stone);
-      const climb = await new Roll("1d20").evaluate();
+      const { roll: climb, natural: climbNatural } = await rollThrow();
       rolls.push(climb);
       const drops = climb.total < target;
       rows.push({
@@ -816,7 +812,7 @@ export async function belayFall(formation, crossing, climberId) {
         total: climb.total,
         target,
         targetTooltip: [targetTooltip(own.figure, own.judgeMod, paceOfRow(own), own.judgeModBy, own.traverse), loc("crossing.belay.part.stone", { value: tenth(row.stone) }), belayCite()].join(" · "),
-        detail: loc("crossing.card.botch", { natural: naturalOf(climb) }),
+        detail: loc("crossing.card.botch", { natural: climbNatural }),
         outcome: loc(`crossing.belay.climb.${drops ? "falls" : "holds"}`),
         emphasis: drops ? "failure" : "success",
       });
