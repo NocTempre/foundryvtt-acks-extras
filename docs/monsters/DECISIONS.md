@@ -1437,3 +1437,31 @@ body Dead by mistake and recalls before correcting it now loses that body to the
 points alone, as before (a second answer to a question core and Search the fallen already settle).
 - *Example:* a stack's body with hit points left and the Dead status on it comes off the board at recall; the stack
   shrinks by one and the recall announces it, where before it went back into the stack living.
+
+## 2026-12-01 — A monster saves as its stated class at its stated level, an unstated one by its Hit Dice on the fighter line (T-1157)
+
+**Ruled.** The owner: "follow raw, not every monster is fighter (but non-specified is by HD, per RAW)". A stat block that
+prints a save class saves as that class at its printed level; one that prints none saves on the fighter line at the level
+its Hit Dice give. *Example:* a block printing a crusader save at level 5 writes the crusader's level-5 targets, and a
+block printing none with 3 Hit Dice writes the fighter's level-3 row.
+
+The importer's writers (`importing/monster.mjs` `bindMonster`, `monsterProseChannels`, `templateOption` and `bindNpc`, the
+first three through `transforms/stat-block-saves.mjs`; `leader-roles.mjs` `leaderSaves`; `importing/actor-import.mjs`) read
+the targets from `save-progressions.mjs` `monsterSaveRow({class, level})`: the fighter from the imported `fighterSaves` table
+(`docs/importer/DECISIONS.md`, same date), any other class from the progression its class item publishes
+(`publishedBands`). An abbreviation is read in any letter case (`saveClassOfAbbr`; `NH` is the fighter at level 0), and one
+no class owns writes no class and no targets where it used to become the fighter. A leader keeps its member's class and
+moves its level by the Hit Dice difference. A normal person is the fighter at level 0.
+
+Where nothing is imported for the class and level the row is null and no target is written (the rule of 2026-12-01, "Where
+a figure has more than one source": null, never a stand-in); an adventure NPC lists the save figures unread
+(`derived.unread`). The sheet half is a later slice of the same ticket.
+
+**Supersedes in part** the 2026-11-30 importer entry on AX3's unclassed people (its saves line: the system's grid
+`CONFIG.ACKS.monster_saves`, which `savesForLevel` read and nothing else in core reads, is no longer consulted).
+**New evidence:** the owner's ruling above, and that core's grid is fighter-only and capped, so a crusader or mage line
+could never come out of it.
+
+**Counter (medium):** an import with only the fighter line supplies no non-fighter targets, so a creature printing another
+class's save is blank until that class is imported; the alternative, the fighter row under another class's name, wrote a
+figure the page does not print. **Rejected:** keeping the system grid for the fighter (a second source for one line).

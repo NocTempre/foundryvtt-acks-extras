@@ -168,8 +168,8 @@ export function ownedChoice(names, owns) {
  * @param {(name: string) => number|null} [options.spellLevel]
  *   the level a spell's name is cast at, null where the library does not know it
  * @param {() => Record<string, number>} [options.normalSaves]
- *   the system's saves of a normal person by save key (`paralysis`, `death`, `blast`, `implements`, `spell`);
- *   empty where the system holds none, and then no save is written
+ *   the saves of a normal person (the fighter's line at level 0) by save key (`paralysis`, `death`, `blast`, `implements`, `spell`);
+ *   empty where none is imported, and then no save is written
  * @param {string[]|null} [options.weapons]
  *   the weapon names a transform stated for this line (`transforms/ax3-weapons.mjs`), `[]` for none; they fill the
  *   weapons table in place of the names read out of the line's attack and damage words. Null leaves that reading

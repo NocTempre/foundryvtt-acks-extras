@@ -3752,7 +3752,7 @@ Supersedes in part 2026-11-29 "A book item's grants are read into transferred ef
 
 **Cost.** A repair run over a library puts back an effect a Judge removed from a book item. A copy of the item an actor holds keeps the effects it was dropped with.
 
-## 2026-11-30 — AX3's five unclassed people are 0th-level characters — SUPERSEDED IN PART 2026-12-01 (its "An attack that is no weapon")
+## 2026-11-30 — AX3's five unclassed people are 0th-level characters — SUPERSEDED IN PART 2026-12-01 (its "An attack that is no weapon" and its saves line)
 
 **Ruled.** The owner: "26 - these are level 0 NPCs (aka non-adventurers), some of which have proficiencies". The five people AX3 prints with scores and no class carry `meta.actor: "character"`. A line that prints no class and the save of a normal person (`NM` or `NH`) binds a character at level 0 with no class, the mark the 0th-level gate reads (`isZeroLevel`). Example: a line of six scores, hit dice, hit points, a throw and `Save NM` imports a character at level 0 with those scores and hit points, its hit dice as dice, the system's normal-person save row and its proficiencies granted by name.
 - *Written from the line.* Scores, hit points, alignment, movement, attack throw (the first of alternatives), morale, equipment, proficiencies with their picks and ranks, and languages. The hit die is the printed HD as dice (`hdFormula`, the d8 the monster binding also reads HD in); the saves are the system's own normal-person row (`savesForLevel(0)`), blank where the system holds none.
@@ -4045,3 +4045,11 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - A row with no `lights` writes no key, so every other map's Adventure source, and its hash, stays as it was.
 - *Rejected:* reading lights from words in the text at import (too noisy: "fire resistance", "lava tube"); lights as point settings of the wall trace (that work is not built); a look per kind. *Not built:* the owner's ideal, the mark itself (a brazier's symbol, a hearth's shape) read off the page around a seed, the way a door's jambs are.
 - *Cost:* a map already in a world is held, and a take-out writes nothing to it (`fillPlan`), so it gains its lights only when the Judge deletes it and takes it out afresh. Radii are fixed when the Adventure is built: a light table imported later reaches the Adventure at its next run, and a map already taken out keeps the radii it was given.
+
+## 2026-12-02 — A stat block's saves are a transform's, and the monster binders lose them (T-1157)
+
+**Ruled.** The owner, asked whether to land the save reader past the ratchet or move it: "Build the transform". A monster's save targets are derived by `transforms/stat-block-saves.mjs` (`blockSaves`, `savesOf`) from the staged `save` and `hitDice` cells, and `bindMonster`, `monsterProseChannels` and `templateOption` write what it answers. Example: a block whose Save cell names a mage at a level gets the mage's targets at that level from the transform; `bindStatsScalars` and `buildExtras` no longer hold a save line.
+
+- The listed binders (M045 `buildExtras`, M215 `bindStatsScalars`, M217 `mapPairs`) only lose tokens, which the ratchet's `touch` rule passes. Their rows stand: each still serves the Monstrous Manual for its other cells, and moving that book off them is its own program (T-1209), which retires both binders.
+- *Rejected:* narrowing the rows to entry lists written into the transform, renaming a binder, deleting a row while its symbol stays, and an empty `sources`. Each shrinks the row in name only or is refused.
+- *Cost:* Apply Stats' first-pass fill (`mapPairs`) writes no saves: "Save" stays among its unmapped labels, and a Judge sets the targets by hand or through a cookbook import.

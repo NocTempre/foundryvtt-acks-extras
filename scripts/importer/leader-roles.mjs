@@ -15,7 +15,8 @@
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04 entries.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { parseHitDice, savesForLevel } from "./stats.mjs";
+import { parseHitDice } from "./stats.mjs";
+import { monsterSaveRow } from "../monsters/save-progressions.mjs";
 import { hdFormula } from "../lib/actor-read.mjs";
 import { citeOf, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 
@@ -124,20 +125,22 @@ export function saveLevelOf(hd) {
   return Math.max(0, r.bonus < 0 ? n - 1 : n);
 }
 
+/** A save row as the actor's `system.saves` holds it, `{<save>: {value}}`; empty for no row. */
+export const saveValues = (row) => Object.fromEntries(Object.entries(row ?? {}).map(([k, v]) => [k, { value: v }]));
+
 /**
  * A leader's saves: the member's own save class, at its own save level moved
  * by the difference the two ratings make (`saveLevelOf`), so a creature that
  * saves above or below its dice keeps that offset. `{saveAs, saves}`, where
- * `saves` is the system's row shape.
+ * `saves` is `system.saves`' shape, empty where nothing is imported for the
+ * class and level. Null for a member that states no class.
  */
 export function leaderSaves(baseSaveAs, baseHd, leaderHd) {
   const from = saveLevelOf(baseHd);
   const to = saveLevelOf(leaderHd);
-  if (from == null || to == null) return null;
-  const level = Math.max(0, (Number.isInteger(baseSaveAs?.level) ? baseSaveAs.level : from) + (to - from));
-  const row = savesForLevel(level);
-  const saves = Object.fromEntries(Object.entries(row).filter(([k]) => k !== "band").map(([k, v]) => [k, { value: v }]));
-  return { saveAs: { class: baseSaveAs?.class ?? "fighter", level }, saves };
+  if (from == null || to == null || !baseSaveAs?.class) return null;
+  const level = Math.max(0, (Number.isInteger(baseSaveAs.level) ? baseSaveAs.level : from) + (to - from));
+  return { saveAs: { class: baseSaveAs.class, level }, saves: saveValues(monsterSaveRow({ class: baseSaveAs.class, level })) };
 }
 
 /**
@@ -313,7 +316,7 @@ export function leaderCell(option, fig, { xp = null, ladder = null, ladderCite =
   const thr = hd ? leaderThrow(base.throw, base.hd, hd, ladder) : null;
   if (thr) merge.attack = { throw: thr.value };
   const sv = hd && base.hd ? leaderSaves(base.saveAs, base.hd, hd) : null;
-  if (sv) merge.saves = sv.saves;
+  if (sv && Object.keys(sv.saves).length) merge.saves = sv.saves;
   if (Number.isInteger(xp)) merge.details = { xp };
   const extras = {};
   if (hd) extras.hd = { count: hd.count, bonus: hd.bonus ?? null };

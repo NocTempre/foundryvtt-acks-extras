@@ -11,8 +11,8 @@
  *
  * Every creature, class word and figure here is invented; the sentences copy
  * only the printed GRAMMAR (which word sits where), never a page's words or
- * numbers. Saves are compared against `savesForLevel` itself, not against a
- * table. What a generated leader looks like on a real sheet is the live
+ * numbers. Saves are compared against the reader (`monsterSaveRow`) over an
+ * invented fighter line, not against a table. What a generated leader looks like on a real sheet is the live
  * recipe's.
  */
 import assert from "node:assert/strict";
@@ -23,6 +23,7 @@ import {
   leaderThrow,
   saveLevelOf,
   leaderSaves,
+  saveValues,
   splitWeaponModifier,
   roleXp,
   readRoleSentences,
@@ -39,7 +40,7 @@ import {
   roleAxis,
   keepHeldRoleDefault,
 } from "../scripts/importer/leader-roles.mjs";
-import { savesForLevel } from "../scripts/importer/stats.mjs";
+import { monsterSaveRow } from "../scripts/monsters/save-progressions.mjs";
 import { chooseAxes, optionAvailable, resolveActor, rollDice, seededRng } from "../scripts/lib/template-logic.mjs";
 import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 import { REFILL_STAT_PATHS, REPAIR, refreshPlan } from "../scripts/importer/refresh.mjs";
@@ -66,23 +67,26 @@ const ok = (name, fn) => {
 };
 
 /**
- * A stand-in for the system's monster saves grid (`CONFIG.ACKS.monster_saves`):
- * invented figures, three bands apart, in the system's own one-letter keys.
+ * An invented fighter line, two levels a band and open above the last: not the
+ * book's figures or bands, so a row the suite expects can only come from the table.
  */
-globalThis.CONFIG = {
-  ACKS: {
-    monster_saves: {
-      0: { label: "0", d: 41, w: 42, p: 43, b: 44, s: 45 },
-      2: { label: "2", d: 31, w: 32, p: 33, b: 34, s: 35 },
-      4: { label: "4", d: 21, w: 22, p: 23, b: 24, s: 25 },
-      6: { label: "6", d: 11, w: 12, p: 13, b: 14, s: 15 },
-    },
-  },
+const FIGHTER_LINE = {
+  rows: [
+    { min: 0, max: 1, paralysis: 43, death: 41, blast: 44, implements: 42, spells: 45 },
+    { min: 2, max: 3, paralysis: 33, death: 31, blast: 34, implements: 32, spells: 35 },
+    { min: 4, max: 5, paralysis: 23, death: 21, blast: 24, implements: 22, spells: 25 },
+    { min: 6, max: null, paralysis: 13, death: 11, blast: 14, implements: 12, spells: 15 },
+  ],
 };
+const seedSaves = () => registerTable({ id: MONSTERS_DOC, tables: { fighterSaves: FIGHTER_LINE } }, { priority: PRIORITY.CATALOG });
+const resetWorld = () => {
+  resetTables();
+  seedSaves();
+};
+seedSaves();
 
-const savesAt = (level) =>
-  Object.fromEntries(Object.entries(savesForLevel(level)).map(([k, v]) => [k, { value: v }]));
-assert.notDeepEqual(savesAt(3), savesAt(5), "the stand-in grid gives different bands different rows");
+const savesAt = (level) => saveValues(monsterSaveRow({ class: "fighter", level }));
+assert.notDeepEqual(savesAt(3), savesAt(5), "the stand-in line gives different bands different rows");
 assert.deepEqual(Object.keys(savesAt(3)), ["paralysis", "death", "blast", "implements", "spell"]);
 
 /** A member option the way importFamily builds one: a complete preset. */
@@ -177,7 +181,7 @@ ok("a leader's throw is the member's printed throw moved by what the ladder adds
 });
 
 ok("the ladder is read from the registry, the Judge's override over the import", () => {
-  resetTables();
+  resetWorld();
   assert.deepEqual(importedThrowLadder(), { rows: null, cite: null });
   registerTable(
     { id: MONSTERS_DOC, source: { pages: "XX 9" }, cites: { [THROW_LADDER_TABLE]: CITE }, tables: { [THROW_LADDER_TABLE]: LADDER } },
@@ -188,7 +192,7 @@ ok("the ladder is read from the registry, the Judge's override over the import",
   registerTable({ id: MONSTERS_DOC, tables: { [THROW_LADDER_TABLE]: { ...LADDER, hd2: { throw: 99 } } } }, { priority: PRIORITY.OVERRIDE });
   assert.equal(monsterThrowForHd("2", importedThrowLadder().rows), 99, "the override wins");
   assert.equal(importedThrowLadder().cite, null, "an override is not read off a page");
-  resetTables();
+  resetWorld();
 });
 
 ok("a rating prints as the page does", () => {
@@ -481,7 +485,7 @@ ok("a generated leader holds its cell's figures; XP is the role's where printed,
 });
 
 ok("a ladder the Judge overrides moves a leader built from it, and names no page", () => {
-  resetTables();
+  resetWorld();
   registerTable(
     { id: MONSTERS_DOC, source: { pages: "XX 9" }, cites: { [THROW_LADDER_TABLE]: CITE }, tables: { [THROW_LADDER_TABLE]: LADDER } },
     { priority: PRIORITY.WORLD },
@@ -498,7 +502,7 @@ ok("a ladder the Judge overrides moves a leader built from it, and names no page
   assert.equal(moved.system.attack.throw, -4, "the member's 6 less the ten the overridden row adds");
   assert.equal(moved.flags[MID].extras.derived.throw.cite, "", "an override is cited to no page");
   assert.equal(champ(base.system).system.attack.throw, 4, "a template built before the override keeps its figures until it is refilled");
-  resetTables();
+  resetWorld();
 });
 
 ok("with no ladder imported a leader writes no throw and records why", () => {

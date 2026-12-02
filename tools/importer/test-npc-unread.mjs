@@ -12,6 +12,10 @@ import { bindNpc } from "../../scripts/importer/importing/monster.mjs";
 import { UNREAD_FIGURES, unreadActorPaths, unreadRecord, unreadOfStatline } from "../../scripts/importer/unread-figures.mjs";
 import { statblockColumns } from "../../scripts/monsters/statblock.mjs";
 import { blankedFigures, blankUnreadRows } from "../../scripts/monsters/unread-figures.mjs";
+import { registerTable } from "../../scripts/lib/tables.mjs";
+
+// An invented one-band fighter line, so a line's save binds: the imported table the targets are read from.
+registerTable({ id: "monsters", tables: { fighterSaves: { rows: [{ min: 0, max: null, paralysis: 1, death: 2, blast: 3, implements: 4, spells: 5 }] } } });
 
 let n = 0;
 const t = async (name, fn) => {
