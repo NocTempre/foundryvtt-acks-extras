@@ -14,8 +14,8 @@ import { makeLoc } from "../../lib/util.mjs";
 import { finesseTakes, finesseSizesImported } from "../attack-mods.mjs";
 import { isDisguised, readiedWeaponData } from "../actions.mjs";
 import { trueIdentityOf } from "../disguise-logic.mjs";
-import { masterworkTierOf, scavengedOf, itemLossAcOf, silveredFlagOf, pristineOf, layerDeltas, unstatedLayers, layerLibrary } from "../properties.mjs";
-import { silverFigure, masterworkFigure, provenanceTip, capacityTip } from "../printed-layers.mjs";
+import { scavengedOf, itemLossAcOf, pristineOf, layerDeltas } from "../properties.mjs";
+import { provenanceTip, sourceOf, capacityTip } from "../printed-layers.mjs";
 import { variationItemsOf, itemBaseType } from "../variation-items.mjs";
 import { containerOf, isContainer, isLocked, canSeeInside } from "../containers.mjs";
 import { isSpellbook, spellbookSpells, pagesUsed, pagesCapacity, spellbookFigureTip } from "../spellbook.mjs";
@@ -29,7 +29,7 @@ import { isWeaponProficient, weaponProficiencyDecided } from "../proficiency.mjs
 import { trainingProvenance, trainingClassItem } from "../../classes/training.mjs";
 import { classForActor } from "../../classes/registry.mjs";
 import { abilityGrants } from "../../lib/proficiency-strip.mjs";
-import { isSilvered } from "../silver.mjs";
+import { isSilvered, platingOf } from "../silver.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
 import {
   isWearable, isWorn, wornSlotOf, sheathedSlotOf, capacityOf, contentsIn, contentsWeight6, siblingsOf, weight6Of, bundleSizeOf, isClothing, isAmmoItem, STONE,
@@ -119,10 +119,8 @@ function tagsOf(item, { gm }) {
   for (const [key, on] of Object.entries(item.system?.special ?? {})) if (on) out.push(game.i18n.localize(`ACKS.weapon.label.${key}`));
   for (const t of item.system?.customTags ?? []) if (String(t ?? "").trim()) out.push(String(t).trim());
   for (const v of variationItemsOf(item)) if (gm || !v.system?.hidden) out.push(v.name);
-  const tier = masterworkTierOf(item);
-  if (tier && tier !== "none") out.push(game.i18n.localize("ACKS-EQUIPMENT.props.masterwork"));
-  // A weapon's silver is a system special, tagged by the loop above.
-  if (item.type !== ITEM_TYPE.weapon && isSilvered(item)) out.push(game.i18n.localize("ACKS-EQUIPMENT.props.silverYes"));
+  // A weapon's silver is a system special, tagged by the loop above; a plating is a variation, named by the one before it.
+  if (item.type !== ITEM_TYPE.weapon && isSilvered(item) && !platingOf(item)) out.push(game.i18n.localize("ACKS-EQUIPMENT.props.silverYes"));
   if (named.isNamed(item) && gm) out.push(loc("itemSheet.tag.named"));
   return out;
 }
@@ -301,7 +299,7 @@ function declaredPerStone(item) {
 }
 
 /** The price ledger's inputs, read from the layers. */
-function priceOf(item, marketsFlag, library) {
+function priceOf(item, marketsFlag) {
   // Currency has no listed price to build on: it is worth its count at its
   // rate, and the ledger is that one line.
   if (isCurrency(item)) {
@@ -309,29 +307,12 @@ function priceOf(item, marketsFlag, library) {
     return { base: worth, lines: [{ key: "coin", label: loc("itemSheet.ledger.coin"), op: null, amount: worth, running: worth }], final: worth, apparent: null };
   }
   const base = Number(pristineOf(item).cost ?? item.system?.cost ?? 0);
-  const tier = masterworkTierOf(item);
-  const mwFigure = tier && tier !== "none" ? masterworkFigure(tier, library) : null;
-  const mw = mwFigure
-    ? { label: game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${tier}`), add: mwFigure.costAdd, tip: provenanceTip(mwFigure.source) }
-    : null;
-  const svFigure = silveredFlagOf(item) === true ? silverFigure(library) : null;
-  // A layer the item is set to whose document is not imported is a line with
-  // a blank figure and the page that layer's figure prints on alone as its
-  // tooltip, so the layer stays listed.
-  const unstated = unstatedLayers(item, { library }).map((u) => ({
-    key: u.layer,
-    label: u.layer === "silver" ? loc("itemSheet.ledger.silver") : game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${u.tier}`),
-    tip: game.i18n.localize(u.layer === "silver" ? "ACKS-EQUIPMENT.printed.silverPage" : "ACKS-EQUIPMENT.printed.masterworkPage"),
-  }));
   const sc = scavengedOf(item);
   const ledger = priceLedger({
     base,
-    silverMul: svFigure ? svFigure.costBaseMul : null,
-    silverTip: svFigure ? provenanceTip(svFigure.source) : "",
-    masterwork: mw,
-    unstated,
     variations: variationItemsOf(item).map((v) => ({
       name: v.name,
+      tip: provenanceTip(sourceOf(v)),
       baseMul: Number(v.system?.cost?.baseMul ?? 1),
       add: Number(v.system?.cost?.add ?? 0),
       mul: Number(v.system?.cost?.mul ?? 1),
@@ -346,7 +327,7 @@ function priceOf(item, marketsFlag, library) {
   const current = Number(item.system?.cost ?? ledger.final);
   const lines = ledger.lines.map((l) => ({
     ...l,
-    label: l.key === "listed" ? loc("itemSheet.ledger.listed") : l.key === "silver" ? loc("itemSheet.ledger.silver") : l.label,
+    label: l.key === "listed" ? loc("itemSheet.ledger.listed") : l.label,
   }));
   if (Math.abs(current - ledger.final) >= 0.005) lines.push({ key: "set", label: loc("itemSheet.ledger.set"), op: "set", amount: current, running: current });
   const apparent = Number(marketsFlag?.apparentValueGp);
@@ -436,7 +417,7 @@ function acTipOf({ full, scavenged, lost }) {
 }
 
 /** Condition, armour class now-of-full, material: the Durability tab's facts. */
-export function conditionOf(item, container, library) {
+export function conditionOf(item, container) {
   const physical = item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor;
   const sc = scavengedOf(item);
   const material = item.getFlag(MODULE_ID, ITEM_FLAGS.MATERIAL) ?? null;
@@ -444,7 +425,7 @@ export function conditionOf(item, container, library) {
   const lockish = !!(container?.holds || container?.locked || container?.lockMod);
   if (!physical && !sc && !material && !destroyed && !lockish) return null;
   const lost = itemLossAcOf(item);
-  const deltas = layerDeltas(item, { scavenged: null, itemLossAc: 0, library });
+  const deltas = layerDeltas(item, { scavenged: null, itemLossAc: 0 });
   const base = pristineOf(item);
   const acNow = item.type === ITEM_TYPE.armor ? Number(item.system?.ac?.value ?? 0) : null;
   const acFull = item.type === ITEM_TYPE.armor ? Math.max(0, Number(base.ac ?? 0) + deltas.ac) : null;
@@ -602,10 +583,9 @@ export function effectsConcealed(item, { gm }) {
  * @param {{gm:boolean, descriptionHTML?:string, apparentDescriptionHTML?:string, redraw?: object}} opts
  *   `descriptionHTML` is what this seat reads of the description (a Judge's with its Secret blocks);
  *   `apparentDescriptionHTML` is what a player reads of it, the disguise's mask box
- *   `redraw` is the window re-rendered when a variation the layers read loads
+ *   `redraw` is the window re-rendered when what the snapshot reads loads
  */
 export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentDescriptionHTML = "", redraw = null } = {}) {
-  const library = layerLibrary(item, redraw);
   const actor = item.parent ?? null;
   const baseType = itemBaseType(item);
   const gear = inferGear(item);
@@ -691,12 +671,12 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentD
     weather: weatherView(item, loc),
     spellbook: spellbookSnapshot(item),
     chart: chartSnapshot(item),
-    condition: conditionOf(item, container, library),
+    condition: conditionOf(item, container),
     // The implement set a ceremonial class carries on its gear; null on every other item.
     implement: implementSnapshot(item, { holderClass: actor?.type === ACTOR_TYPE.character ? classForActor(actor, redraw) : null }),
     rolls: rollGroups(item),
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
-    price: priceOf(item, markets, library),
+    price: priceOf(item, markets),
     variations: variationItemsOf(item).map((v) => ({ id: v.id, name: v.name, key: v.system?.key ?? "", hidden: !!v.system?.hidden })),
     acceptKinds: [...ACCEPT_KINDS],
     kinds: [...kindsOf({ type: item.type, name: item.name, baseType, clothing: isClothing(item), ammo: isAmmoItem(item), chart: isChart(item) })],

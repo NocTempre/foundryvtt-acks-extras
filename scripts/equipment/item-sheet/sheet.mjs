@@ -25,7 +25,7 @@ import { applyVariation, isVariationItem, removeVariation, revealVariation, conc
 import { containerFieldsOnlyWhenFired, disguiseItem, revealItem, setApparent, setGearHolds, prepareTorch, readiedWeaponData, wearItem, removeItem, setDestroyed } from "../actions.mjs";
 import { typedApparent } from "../disguise-logic.mjs";
 import { restoreItemLoss } from "../item-loss-flow.mjs";
-import { PRISTINE, recomputeItemFields, layerDeltas, layerLibrary, baseForTyped } from "../properties.mjs";
+import { PRISTINE, recomputeItemFields, layerDeltas, baseForTyped } from "../properties.mjs";
 import { containerOf, setLocked, storeIn, takeOut, setContainerRecord, sameKey, keySourceOf } from "../containers.mjs";
 import { isSpellbook, spellbookSpells, setSpellbookSpells, parseSpellList, formatSpellList } from "../spellbook.mjs";
 import * as named from "../overlays/named.mjs";
@@ -306,17 +306,12 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
    * carries values the recompute writes anyway.
    */
   #writeLayeredFields(event, data) {
-    const library = layerLibrary(this.item, this);
-    // A read still loading, or failed, cannot say what the layers add: a typed
-    // figure would move the snapshot by the wrong base, so none does and the
-    // redraw puts the field back.
-    const short = !!(library?.pending || library?.failed?.length);
-    const delta = layerDeltas(this.item, { library });
+    const delta = layerDeltas(this.item);
     for (const [path, key] of Object.entries(AcksItemSheet.#LAYERED)) {
       if (!foundry.utils.hasProperty(data, path)) continue;
       const typed = foundry.utils.getProperty(data, path);
       foundry.utils.deleteProperty(data, path);
-      if (short || event?.target?.name !== path) continue;
+      if (event?.target?.name !== path) continue;
       const base = baseForTyped(key, typed, delta);
       if (base === null) continue;
       foundry.utils.setProperty(data, `flags.${MODULE_ID}.${PRISTINE}.${key}`, base);

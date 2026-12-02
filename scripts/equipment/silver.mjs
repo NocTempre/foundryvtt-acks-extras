@@ -1,3 +1,4 @@
+/* global game */
 /**
  * The Silver quality (RR ch.4 Weapon Qualities).
  *
@@ -5,21 +6,23 @@
  * what the blade COUNTS AS when it lands, which the defence stage in lib
  * decides against a monster's silver flaw (RR ch.6, RR p. 159). A weapon is
  * silver when the system says so (`system.special.silver`, lib `silverOf`),
- * and nothing else answers for it: not its name, not its table row, not the
- * plating flag. Ammunition has no such field, so a stack answers from the
- * module's flag, then its table row, then its name.
+ * and nothing else answers for it: not its name, not its table row, not a
+ * plating it holds. A plating is the `material.silver` variation: holding it
+ * writes that system field (`variation-items.mjs`), so the two never disagree.
+ * Ammunition has no such field, so a stack answers from the plating it holds,
+ * then its table row, then its name.
  *
  * The module says what the weapon counts as and never decides the outcome:
  * whether a monster's resistance carries the silver flaw is the Judge's
  * reading of its stat block.
  * See docs/equipment/DECISIONS.md, "A weapon is silver when core says so
- * (2026-11-19)".
+ * (2026-11-19)" and "Masterwork and silver plating are variations (T-1168)".
  */
-import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { SILVER } from "./config.mjs";
 import { weaponKey } from "./profiles.mjs";
 import { weaponRow } from "../lib/weapons.mjs";
-import { silveredFlagOf, recomputeItemFields } from "./properties.mjs";
+import { variationItemsOf, applyVariation, removeVariation } from "./variation-items.mjs";
+import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { isAmmoItem } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { silverOf } from "../lib/damage-type.mjs";
@@ -32,57 +35,36 @@ export function canBeSilvered(item) {
   return item?.type === ITEM_TYPE.weapon || (item?.type === ITEM_TYPE.item && isAmmoItem(item));
 }
 
+/** The silver plating variation an item holds, or null. */
+export const platingOf = (item) => variationItemsOf(item).find((v) => v.system?.key === SILVER.variation) ?? null;
+
 /**
  * Does this item count as silver? A weapon is silver when the system's own
- * field says so. A stack of ammunition has no such field: an explicit answer
- * wins, otherwise the weapon table's row decides, and failing that the name.
+ * field says so. A stack of ammunition has no such field: a plating it holds
+ * answers, otherwise the weapon table's row decides, and failing that the name.
  */
 export function isSilvered(item) {
   if (!canBeSilvered(item)) return false;
   if (item.type === ITEM_TYPE.weapon) return silverOf(item);
-  const explicit = silveredFlagOf(item);
-  if (explicit !== null) return explicit;
+  if (platingOf(item)) return true;
   const key = weaponKey(item);
   if (key && (weaponRow(key)?.special ?? []).includes(SILVER.quality)) return true;
   return /\bsilver(ed|-?coated|-?plated)?\b/i.test(item?.name ?? "");
 }
 
 /**
- * Plate an item in silver, or strip the plating. Recomputes the item's
- * fields, which applies or unwinds the silvered price.
- *
- * The flag is "plating bought" and is what the price layer reads; it never
- * says whether a weapon is silver. On a weapon, `true` sets the flag and the
- * system's `special.silver`, `false` writes both false (the price layer keys
- * on `true` alone, so a stored no buys nothing and lets the picker keep the
- * pick), and `null` or "auto" unsets the flag and leaves the system's field as
- * it stands. On ammunition the flag is the answer: `false` is stored, an
- * explicit no that overrules a table row or a name.
+ * Plate an item in silver, or take the plating off: the library's silver
+ * variation is applied to it, or the one it holds is removed. Applying marks a
+ * weapon silver in the system's own field and is refused for a weapon already
+ * silver; removing clears that field. The plating is the library's document, so
+ * a world that has not imported it is told so and nothing is written.
+ * @returns {Promise<Item|boolean|null>} the plating applied, true when removed or already off, null when nothing was written
  */
 export async function setSilvered(item, silvered) {
-  const auto = silvered === null || silvered === "auto";
-  if (item?.type === ITEM_TYPE.weapon) {
-    if (auto) await item.unsetFlag?.(MODULE_ID, ITEM_FLAGS.SILVERED);
-    else await item.setFlag?.(MODULE_ID, ITEM_FLAGS.SILVERED, !!silvered);
-    if (!auto) await item.update?.({ "system.special.silver": !!silvered });
-  } else if (auto) {
-    await item?.unsetFlag?.(MODULE_ID, ITEM_FLAGS.SILVERED);
-  } else {
-    await item?.setFlag?.(MODULE_ID, ITEM_FLAGS.SILVERED, !!silvered);
-  }
-  return recomputeItemFields(item);
-}
-
-/**
- * Which of the silver picker's options is selected: "auto", "true" or "false".
- * Ammunition shows its stored answer. A weapon shows a stored pick only while
- * the system's field still agrees with it, so a weapon whose silver was cleared
- * elsewhere never reads as Silvered; otherwise it shows "auto", whose label
- * reports the system's field.
- */
-export function silverChoiceOf(item) {
-  const flag = silveredFlagOf(item);
-  if (flag === null) return "auto";
-  if (item?.type === ITEM_TYPE.weapon && flag !== silverOf(item)) return "auto";
-  return String(flag);
+  if (!canBeSilvered(item)) return null;
+  const held = platingOf(item);
+  if (!silvered) return held ? removeVariation(held) : true;
+  if (held) return held;
+  const source = await libraryVariationOrWarn(SILVER.variation, game.i18n.localize("ACKS-EQUIPMENT.printed.silverPage"));
+  return source ? applyVariation(item, source) : null;
 }

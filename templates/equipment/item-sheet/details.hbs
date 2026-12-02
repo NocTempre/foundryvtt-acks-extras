@@ -21,8 +21,6 @@
         <span class="acks-spacer"></span>
         {{#if (and @root.editing (eq key "listed"))}}
         <input class="acks-input acks-input--line acks-nums is-xs" type="number" name="acksListedPrice" value="{{amount}}" min="0" step="any" aria-label="{{label}}">
-        {{else if notImported}}
-        <span class="acks-extras-item-sheet__fact-value"></span>
         {{else}}
         <span class="acks-extras-item-sheet__fact-value acks-nums">{{runningLabel}}</span>
         {{/if}}

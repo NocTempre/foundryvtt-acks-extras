@@ -1,40 +1,29 @@
-/* global game, console */
+/* global game */
 /**
  * ITEM PROPERTY LAYERS — one baseline, recomputed.
  *
- * Masterwork (RR p159) and a scavenged condition (RR p160) both express
- * themselves in the SAME core fields: `system.bonus.attack`, the base damage
- * formula, `system.ac.value`, `system.weight6`. So there is exactly ONE
- * snapshot, `flags.acks-extras.pristine`, captured the first time any layer is
- * applied, and every change RECOMPUTES the fields from it:
+ * Masterwork (RR p159), a scavenged condition (RR p160) and every other
+ * variation an item holds express themselves in the SAME core fields:
+ * `system.bonus.attack`, the base damage formula, `system.ac.value`,
+ * `system.weight6`. So there is exactly ONE snapshot,
+ * `flags.acks-extras.pristine`, captured the first time any layer is applied,
+ * and every change RECOMPUTES the fields from it:
  *
- *     pristine → + masterwork → + scavenged → − item loss → written to the item
+ *     pristine → + scavenged → − item loss → + variations → written to the item
  *
  * Clearing the last layer restores the pristine values exactly and drops the
  * snapshot. Damage deltas are combined NUMERICALLY (a +1 and a -1 cancel to
  * "1d6", not "1d6 + 1-1").
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
-import { MASTERWORK, SILVER } from "./config.mjs";
-import { silverFigure, masterworkFigure, provenanceTip, libraryVariations, heldVariations } from "./printed-layers.mjs";
+import { MASTERWORK } from "./config.mjs";
+import { provenanceTip, sourceOf } from "./printed-layers.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { sumDeltas, entryOf, definitionFrom } from "./variations.mjs";
+import { sumDeltas, entryOf, definitionFrom, familyOf } from "./variations.mjs";
 import { variationItemsOf } from "./variation-items.mjs";
 
 /** The flag holding the item's unmodified field values. */
 export const PRISTINE = "pristine";
-
-/**
- * The reader's explicit answer about silver plating: `true` plating bought,
- * `false` explicitly not, `null` never stated. The price layer below keys on
- * `true` alone, and a weapon's flag never says whether it is silver (that is
- * the system's field, `isSilvered` in silver.mjs); a stack of ammunition's
- * flag is its answer.
- */
-export function silveredFlagOf(item) {
-  const v = item?.getFlag?.(MODULE_ID, ITEM_FLAGS.SILVERED);
-  return v === undefined || v === null ? null : !!v;
-}
 
 /** Split a damage string into its die text and trailing flat modifier. */
 export function splitDamage(damage) {
@@ -87,8 +76,21 @@ export function pristineOf(item) {
   );
 }
 
-/** The masterwork tier key on an item, or null. */
-export const masterworkTierOf = (item) => item?.getFlag?.(MODULE_ID, ITEM_FLAGS.MASTERWORK)?.tier ?? null;
+/** The masterwork variation an item holds (a `masterwork.*` key), or null. */
+export function heldMasterwork(item) {
+  return variationItemsOf(item).find((v) => familyOf(v.system?.key) === "masterwork") ?? null;
+}
+
+/**
+ * The masterwork tier an item is at: the `config.MASTERWORK` key of the
+ * masterwork variation it holds, or null. A masterwork variation whose key no
+ * tier names (one a Judge made by hand) is a tier of no name and answers null;
+ * `heldMasterwork` finds it.
+ */
+export function masterworkTierOf(item) {
+  const key = heldMasterwork(item)?.system?.key;
+  return Object.keys(MASTERWORK).find((tier) => MASTERWORK[tier] === key) ?? null;
+}
 /** The accumulated scavenged condition on an item, or null. */
 export const scavengedOf = (item) => item?.getFlag?.(MODULE_ID, "scavenged") ?? null;
 /**
@@ -99,47 +101,17 @@ export const scavengedOf = (item) => item?.getFlag?.(MODULE_ID, "scavenged") ?? 
 export const itemLossAcOf = (item) => Math.max(0, Number(item?.getFlag?.(MODULE_ID, ITEM_FLAGS.ITEM_LOSS_AC)) || 0);
 
 /**
- * The held variations a window's render reads an item's silver and masterwork
- * figures from, asked once with `redraw` (the window, re-rendered when a
- * variation loads), or undefined for an item that carries neither layer, which
- * asks the shelves for nothing. Hand it to `layerDeltas`, `unstatedLayers`,
- * `layerSummary`, `layerProvenance` and the figure readers as `library`.
- */
-export function layerLibrary(item, redraw = null) {
-  const tier = masterworkTierOf(item);
-  return (tier && tier !== "none") || silveredFlagOf(item) === true ? heldVariations(redraw) : undefined;
-}
-
-/**
- * The combined deltas of every active layer. `library` is the library
- * documents the silver and masterwork variations are found among
- * (`libraryVariations` for a write, `heldVariations` for a window's render);
- * left out, the held variations are read.
+ * The combined deltas of every active layer: the variations the item holds
+ * (a masterwork tier and a silver plating among them), a scavenged condition
+ * and the armour class item loss took.
  * @returns {{bonus:number, damage:number, ac:number, weight6:number}}
  */
-export function layerDeltas(
-  item,
-  { masterwork = masterworkTierOf(item), scavenged = scavengedOf(item), silvered = silveredFlagOf(item) === true, itemLossAc = itemLossAcOf(item), library } = {},
-) {
+export function layerDeltas(item, { scavenged = scavengedOf(item), itemLossAc = itemLossAcOf(item) } = {}) {
   // `costBaseMul` scales the weapon's OWN listed price, `costAdd` is then added,
   // and `costMul` scales the whole: silver (RR ch.4) cannot multiply a
   // masterwork surcharge (RR p. 159), and a scavenged item's fraction (RR
   // p. 160) applies last.
   const d = { bonus: 0, damage: 0, ac: 0, weight6: 0, costAdd: 0, costMul: 1, costBaseMul: 1 };
-  // Both layers read the imported variation documents (`printed-layers.mjs`);
-  // a layer whose document is not imported applies nothing.
-  const sv = silvered ? silverFigure(library) : null;
-  const mw = masterwork && masterwork !== "none" ? masterworkFigure(masterwork, library) : null;
-  for (const fig of [sv, mw]) {
-    if (!fig) continue;
-    d.bonus += fig.bonus;
-    d.damage += fig.damage;
-    d.ac += fig.ac;
-    d.weight6 += fig.weight6;
-    d.costAdd += fig.costAdd;
-    d.costMul *= fig.costMul;
-    d.costBaseMul *= fig.costBaseMul;
-  }
   if (scavenged) {
     d.bonus += scavenged.attack ?? 0;
     d.damage += scavenged.damage ?? 0;
@@ -172,25 +144,14 @@ export function layerDeltas(
  * exactly and drops it when the last layer is cleared.
  *
  * `overrides` lets a caller recompute for a layer it is about to store (or
- * remove) without a second write — pass `{masterwork: null}` to drop masterwork.
+ * remove) without a second write — pass `{scavenged: null}` to drop the
+ * scavenged condition.
  */
 export async function recomputeItemFields(item, overrides = {}) {
   if (!item) return;
-  const masterwork = "masterwork" in overrides ? overrides.masterwork : masterworkTierOf(item);
   const scavenged = "scavenged" in overrides ? overrides.scavenged : scavengedOf(item);
-  const silvered = "silvered" in overrides ? overrides.silvered : silveredFlagOf(item) === true;
-  // A layer whose figure is a library variation reads the variations by type
-  // before the write, so a shelf that is still loading, or that Foundry has
-  // evicted, does not write the item back to pristine.
-  const library = (masterwork && masterwork !== "none") || silvered ? await libraryVariations() : undefined;
-  // A read that missed a shelf cannot say a figure is not imported, which is what writing the item without it would state.
-  if (library?.failed?.length) {
-    console.warn(`${MODULE_ID} | "${item.name}" was left as it stands: ${library.failed.join(", ")} could not be read for the masterwork and silver figures.`);
-    return;
-  }
   const itemLossAc = "itemLossAc" in overrides ? overrides.itemLossAc : itemLossAcOf(item);
-  const anyLayer =
-    !!(masterwork && masterwork !== "none") || !!scavenged || silvered || itemLossAc > 0 || variationItemsOf(item).length > 0;
+  const anyLayer = !!scavenged || itemLossAc > 0 || variationItemsOf(item).length > 0;
 
   const stored = item.getFlag?.(MODULE_ID, PRISTINE) ?? null;
   // With no snapshot yet, the item as it stands IS pristine.
@@ -211,7 +172,7 @@ export async function recomputeItemFields(item, overrides = {}) {
     return;
   }
 
-  const d = layerDeltas(item, { masterwork, scavenged, silvered, itemLossAc, library });
+  const d = layerDeltas(item, { scavenged, itemLossAc });
   if (item.type === ITEM_TYPE.weapon) {
     update["system.bonus.attack"] = base.bonus + d.bonus;
     // A blank baseline stays blank: a delta over no die is no formula.
@@ -239,50 +200,19 @@ export function baseForTyped(key, typed, delta) {
 }
 
 /**
- * The silver and masterwork layers an item is set to but whose imported
- * document is absent, so they apply nothing. Each names the variation key a
- * Judge would import or make by hand. `library` is `layerDeltas`'; while a read
- * of it is pending or has failed, no layer can be said to be absent and none is
- * listed.
- *
- * @returns {{layer: "silver"|"masterwork", tier?: string, key: string}[]}
+ * Where the figures on an item came from, one clause per variation it holds,
+ * joined as a tooltip: the document and page each was read from. Empty when
+ * the item holds none.
  */
-export function unstatedLayers(
-  item,
-  { masterwork = masterworkTierOf(item), silvered = silveredFlagOf(item) === true, library } = {},
-) {
-  const out = [];
-  const tiered = !!masterwork && masterwork !== "none" && !!MASTERWORK[masterwork];
-  if (!silvered && !tiered) return out;
-  const held = library ?? heldVariations();
-  if (held.pending || held.failed?.length) return out;
-  if (silvered && !silverFigure(held)) out.push({ layer: "silver", key: SILVER.variation });
-  if (tiered && !masterworkFigure(masterwork, held)) {
-    out.push({ layer: "masterwork", tier: masterwork, key: MASTERWORK[masterwork] });
-  }
-  return out;
+export function layerProvenance(item) {
+  return variationItemsOf(item)
+    .map((v) => `${v.name}: ${provenanceTip(sourceOf(v))}`)
+    .join(" · ");
 }
 
-/**
- * Where the silver and masterwork figures on an item came from, one clause
- * per layer it carries, joined as a tooltip: the document and page each was
- * read from. A layer whose figure is not imported adds no clause; empty when
- * the item carries neither layer or no figure. `library` is `layerDeltas`'.
- */
-export function layerProvenance(item, library) {
-  const tier = masterworkTierOf(item);
-  const parts = [];
-  const add = (label, fig) => {
-    if (fig) parts.push(`${game.i18n.localize(label)}: ${provenanceTip(fig.source)}`);
-  };
-  if (tier && tier !== "none" && MASTERWORK[tier]) add("ACKS-EQUIPMENT.props.masterwork", masterworkFigure(tier, library));
-  if (silveredFlagOf(item) === true) add("ACKS-EQUIPMENT.props.silver", silverFigure(library));
-  return parts.join(" · ");
-}
-
-/** Human summary of what the layers are doing, for the sheet. `library` is `layerDeltas`'. */
-export function layerSummary(item, library) {
-  const d = layerDeltas(item, { library });
+/** Human summary of what the layers are doing, for the sheet. */
+export function layerSummary(item) {
+  const d = layerDeltas(item);
   const bits = [];
   if (d.bonus) bits.push(`${d.bonus > 0 ? "+" : ""}${d.bonus} hit`);
   if (d.damage) bits.push(`${d.damage > 0 ? "+" : ""}${d.damage} dmg`);

@@ -2,8 +2,8 @@
  * The strip macro takes equipment's own data and leaves every other feature's.
  * A weapon's class, size and grips are declared on its sheet (Details tab,
  * Construction) and a weapon set is remembered on the character sheet
- * (Equipment tab); the same weapon is masterwork and sits in a pack that holds
- * gear and has a refusal typed, and the same character has the armour class
+ * (Equipment tab); the same weapon holds a masterwork variation and sits in a
+ * pack that holds gear and has a refusal typed, and the same character has the armour class
  * reading turned on its right rail. The macro is run as a Judge runs it:
  * Compendium Packs, ACKS Extras Macros, the macro's sheet, Execute. Closing its
  * prompt changes nothing; confirming it takes the first kind and no more.
@@ -15,6 +15,10 @@ import { test, expect, live, label, openSheet, opens, tab, sidebarTab, shut, sto
 live(import.meta.url);
 
 const FLAGS = "flags.acks-extras";
+/** The Item sub-type a variation is, and the library key of the masterwork tier the weapon holds. */
+const VARIATION = "acks-extras.variation";
+const TIER = "weaponBoth";
+const TIER_KEY = "masterwork.weaponBoth";
 /** The strip writes to every actor of the world before it is done. */
 const STRIP_MS = 120_000;
 
@@ -67,7 +71,8 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   const box = await ledger.create("Item", { name: `Strip box ${tag}`, type: "item" }, { parent: owner.uuid });
   const refusal = `Refused ${tag}`;
 
-  // Equipment's own, on the weapon: its class, size and grips. Beside them a masterwork tier, which other features read.
+  // Equipment's own, on the weapon: its class, size and grips. Beside them a masterwork variation, which is a document of its own and which other features read.
+  await ledger.create("Item", { name: `Strip tier ${tag}`, type: VARIATION, system: { key: TIER_KEY }, flags: { "acks-extras": { containedIn: packed.id } } }, { parent: owner.uuid });
   const weapon = await details(judge, packed);
   // The grip that goes with no size is one hand; the second is declared beside it before a size changes that.
   await weapon.getByRole("button", { name: label("ACKS-EQUIPMENT.grip.2h"), exact: true }).click();
@@ -76,8 +81,7 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   await stored(judge, packed.uuid, `${FLAGS}.category`).toBe(category);
   const size = await declare(weapon, "ACKS-EQUIPMENT.props.weaponSize");
   await stored(judge, packed.uuid, `${FLAGS}.size`).toBe(size);
-  const tier = await declare(weapon, "ACKS-EQUIPMENT.props.masterwork");
-  await stored(judge, packed.uuid, `${FLAGS}.masterwork.tier`).toBe(tier);
+  await expect(listOf(weapon, "ACKS-EQUIPMENT.props.masterwork")).toHaveValue(TIER);
   await shut(weapon);
 
   // The pack: it holds gear, and the words it refuses with are its container record.
@@ -115,9 +119,15 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   await stored(judge, packed.uuid, `${FLAGS}.containedIn`).toBe(box.id);
   await shut(sheet);
 
+  /** The key of the masterwork variation the weapon holds, as stored. */
+  const tierKey = () => expect.poll(() => judge.evaluate(async (ref) => {
+    const weapon = await fromUuid(ref);
+    return weapon.parent.items.find((i) => i.type === "acks-extras.variation" && i._source.flags["acks-extras"]?.containedIn === weapon.id)?._source.system.key ?? null;
+  }, packed.uuid));
+
   /** What the other features keep, as stored. */
   const kept = async () => {
-    await stored(judge, packed.uuid, `${FLAGS}.masterwork.tier`).toBe(tier);
+    await tierKey().toBe(TIER_KEY);
     await stored(judge, packed.uuid, `${FLAGS}.containedIn`).toBe(box.id);
     await stored(judge, box.uuid, `${FLAGS}.gear.holds`).toBe(true);
     await stored(judge, box.uuid, `${FLAGS}.container.refusal`).toBe(refusal);
@@ -151,7 +161,7 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   await shut(after);
   const weaponAfter = await details(judge, packed);
   for (const key of ["ACKS-EQUIPMENT.props.weaponClass", "ACKS-EQUIPMENT.props.weaponSize"]) await expect(listOf(weaponAfter, key)).toHaveValue("auto");
-  await expect(listOf(weaponAfter, "ACKS-EQUIPMENT.props.masterwork")).toHaveValue(tier);
+  await expect(listOf(weaponAfter, "ACKS-EQUIPMENT.props.masterwork")).toHaveValue(TIER);
   await shut(weaponAfter);
   const boxAfter = await details(judge, box);
   await expect(boxAfter.locator(`input[name="${FLAGS}.container.refusal"]`)).toHaveValue(refusal);

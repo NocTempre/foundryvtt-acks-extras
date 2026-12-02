@@ -2421,9 +2421,6 @@
       "scavengeClear": "Clear (restore pristine)"
     },
     "masterwork": {
-      "control": "Masterwork",
-      "title": "Masterwork — {name}",
-      "prompt": "Apply a masterwork quality (RR p.159). It is written onto the item's own fields and can be cleared back to None at any time.",
       "none": "None (standard)",
       "weaponToHit": "To hit",
       "weaponToDamage": "Damage",
@@ -2529,6 +2526,13 @@
       "otherTagsAdd": "Add a tag",
       "removeTag": "Remove this tag",
       "masterwork": "Masterwork",
+      "tierNotImported": "{tier} (not imported, {cite})",
+      "plated": "Plated",
+      "platedYes": "Yes",
+      "platedNo": "No",
+      "platedChip": "Set by the {name} variation.",
+      "platedAlready": "This weapon is already silver.",
+      "platedNotImported": "The silver plating variation is not imported ({cite}).",
       "condition": "Condition",
       "pristine": "Pristine",
       "conditionPageCite": "RR p.160",
@@ -2541,9 +2545,7 @@
       "materialNoneNote": "No damage type destroys this material (item loss).",
       "masterworkReachNote": "Masterwork edits this weapon's numbers only; what it can harm is unchanged (RR p.159).",
       "silver": "Silver",
-      "silverAuto": "Auto ({guess})",
       "silverYes": "Silvered",
-      "silverNo": "Not silvered",
       "silverNote": "This item counts as silvered (RR p.159).",
       "silverNoneNote": "This item does not count as silvered (RR p.159).",
       "variant": "Shield variant",
@@ -2742,8 +2744,11 @@
         "supersedes": "This would supersede {key}, which it already has.",
         "superseded": "{key} already supersedes that.",
         "selfContained": "A variation cannot be applied to itself.",
-        "legacyClash": "This item already records {key} in its own field above. Clear that first."
+        "legacyClash": "This item already records {key} in its own field above. Clear that first.",
+        "alreadySilver": "This weapon is already silver, so a plating would count twice."
       },
+      "notImported": "{key} is not imported ({cite}), so nothing was changed.",
+      "readFailed": "A shelf could not be read, so {key} could not be looked up and nothing was changed.",
       "sheet": "Variation",
       "kindUnset": "— unset —",
       "kind": {
@@ -3191,7 +3196,6 @@
       "ledger": {
         "listed": "Listed price",
         "coin": "Count at its value",
-        "silver": "Silvered",
         "condition": "Condition",
         "set": "Set by hand"
       },

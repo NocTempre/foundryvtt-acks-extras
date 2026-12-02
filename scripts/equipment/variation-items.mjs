@@ -4,7 +4,10 @@ import { containedIn, contentsIn, siblingsOf } from "../lib/item-model.mjs";
 import { addRefusal, entryOf, definitionFrom, familyOf } from "./variations.mjs";
 import { BASE_TYPE_FLAG, baseTypeAllowed, baseTypeOf } from "./base-types.mjs";
 import { inferBaseType } from "./base-type-infer.mjs";
-import { recomputeItemFields, masterworkTierOf, scavengedOf, silveredFlagOf } from "./properties.mjs";
+import { recomputeItemFields, scavengedOf } from "./properties.mjs";
+import { SILVER } from "./config.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { silverOf } from "../lib/damage-type.mjs";
 
 /**
  * Variations as CONTENTS: applying one puts a variation Item in the same
@@ -61,17 +64,23 @@ export async function setBaseType(item, baseType) {
 
 /**
  * Why this variation may not go on this item, or null if it may. The family
- * and base-type rules are `addRefusal`'s; a flag-held family refuses first.
+ * and base-type rules are `addRefusal`'s; a flag-held family refuses first,
+ * and so does a silver plating on a weapon the system already marks silver.
+ * `without` lists held variations to treat as already taken off, for a swap
+ * that is checked before the old one goes.
  */
-export function applyRefusal(base, variation) {
+export function applyRefusal(base, variation, { without = [] } = {}) {
   if (!base || !isVariationItem(variation)) return { reason: "unknownVariation" };
   if (base.id === variation.id) return { reason: "selfContained" };
   const held = legacyFamily(base, familyOf(variation.system?.key));
   if (held) return { reason: "legacyClash", key: held };
-  return addRefusal(variationItemsOf(base).map(entryOf), definitionFrom(variation), {
+  const there = variationItemsOf(base).filter((v) => !without.includes(v));
+  const refusal = addRefusal(there.map(entryOf), definitionFrom(variation), {
     baseType: itemBaseType(base),
-    define: (key) => definitionFrom(variationItemsOf(base).find((v) => v.system?.key === key)),
+    define: (key) => definitionFrom(there.find((v) => v.system?.key === key)),
   });
+  if (refusal) return refusal;
+  return isPlating(variation) && base.type === ITEM_TYPE.weapon && silverOf(base) ? { reason: "alreadySilver" } : null;
 }
 
 /**
@@ -84,12 +93,6 @@ export function applyRefusal(base, variation) {
  */
 function legacyFamily(base, family) {
   switch (family) {
-    case "masterwork": {
-      const tier = masterworkTierOf(base);
-      return tier && tier !== "none" ? tier : null;
-    }
-    case "material":
-      return silveredFlagOf(base) === true ? "silvered" : null;
     case "condition":
       return scavengedOf(base) ? "scavenged" : null;
     case "form":
@@ -111,14 +114,7 @@ function legacyFamily(base, family) {
  */
 export async function applyVariation(base, source, { move = false } = {}) {
   const refusal = applyRefusal(base, source);
-  if (refusal) {
-    ui.notifications?.warn(
-      game.i18n.format(`ACKS-EQUIPMENT.variations.refuse.${refusal.reason}`, {
-        key: refusal.key ?? source?.system?.key ?? source?.name ?? "",
-      }),
-    );
-    return null;
-  }
+  if (refusal) return warnRefusal(refusal, source);
 
   // A moved variation leaves the item it was on, which restates its fields too.
   const from = move ? baseItemOf(source) : null;
@@ -137,15 +133,59 @@ export async function applyVariation(base, source, { move = false } = {}) {
     applied = created ?? null;
     if (move && source.isOwner) await source.delete();
   }
+  // A plating is core's silver on a weapon for as long as it is held.
+  if (isPlating(source)) {
+    await markSilver(base, true);
+    if (from && from.id !== base.id) await markSilver(from, false);
+  }
   await recomputeItemFields(base);
   if (from && from.id !== base.id) await recomputeItemFields(from);
   return applied ?? null;
+}
+
+/** Tell the Judge why a variation was refused, and answer null. */
+function warnRefusal(refusal, source) {
+  ui.notifications?.warn(
+    game.i18n.format(`ACKS-EQUIPMENT.variations.refuse.${refusal.reason}`, {
+      key: refusal.key ?? source?.system?.key ?? source?.name ?? "",
+    }),
+  );
+  return null;
+}
+
+/** Is this variation the silver plating? */
+const isPlating = (variation) => variation?.system?.key === SILVER.variation;
+
+/** Write core's silver field on a weapon, which is what lib's defence stage reads; any other item has no such field. */
+async function markSilver(item, on) {
+  if (item?.type === ITEM_TYPE.weapon) await item.update?.({ "system.special.silver": on });
+}
+
+/**
+ * Put `source` on an item in the place of whatever it holds of `family`, or
+ * only take the family's variations off when `source` is null. The swap is
+ * checked first, so a refusal leaves what the item held.
+ * @returns {Promise<Item|null|boolean>} the applied variation, null if refused, true after a bare removal
+ */
+export async function replaceFamily(base, family, source) {
+  const held = variationItemsOf(base).filter((v) => familyOf(v.system?.key) === family);
+  if (source) {
+    const refusal = applyRefusal(base, source, { without: held });
+    if (refusal) return warnRefusal(refusal, source);
+  }
+  for (const v of held) await v.delete();
+  if (!source) {
+    await recomputeItemFields(base);
+    return true;
+  }
+  return applyVariation(base, source);
 }
 
 /** Take a variation off, deleting the document it is. */
 export async function removeVariation(variation) {
   const base = baseItemOf(variation);
   await variation.delete();
+  if (base && isPlating(variation)) await markSilver(base, false);
   if (base) await recomputeItemFields(base);
   return true;
 }

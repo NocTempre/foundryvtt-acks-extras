@@ -505,20 +505,21 @@ check("a withdrawal of nothing announces nothing", fired.length === 0);
     console.warn = savedWarn;
   }
 
-  // The attack throw's wait holds the variations after the cache lifetime has evicted them.
+  // The attack throw waits for the weapon rows alone: a masterwork it reads is a variation the weapon holds.
   await sleep(rows.ROWS_REREAD_MS * 2);
   {
     const { equipmentContributor } = await import("../scripts/equipment/roll-wrap.mjs");
     shelf.evict();
-    check("the variation is not held after an eviction", shelf.get("v1") === undefined);
+    shelf.calls.getIndex.length = 0;
+    shelf.calls.getDocuments.length = 0;
     await equipmentContributor.ready();
-    check("the throw's wait reads it back, so the masterwork figure is not answered as not imported", shelf.get("v1") != null);
+    check("the throw's wait reads no library variation", shelf.calls.getIndex.length === 0 && shelf.calls.getDocuments.length === 0);
   }
 
-  // A masterwork change reads the variations by id, never the whole library, and not as missing after an eviction.
+  // Putting a tier on reads the library's variation by id, never the whole library, and not as missing after an eviction.
   await sleep(rows.ROWS_REREAD_MS * 2);
   {
-    const { recomputeItemFields } = await import("../scripts/equipment/properties.mjs");
+    const { libraryVariationOrWarn } = await import("../scripts/equipment/printed-layers.mjs");
     const figure = sourceDoc("mw1", "Invented masterwork", "acks-extras.variation", "def.variation.masterwork.weaponBoth", {
       key: "masterwork.weaponBoth",
       deltas: { bonus: 3, damage: 2, ac: 0, weight6: 0 },
@@ -528,42 +529,27 @@ check("a withdrawal of nothing announces nothing", fired.length === 0);
     const mw = shelfMock({ docs: [...filler25(), figure] });
     game.packs = [mw];
     game.items = [];
-    const sword = () => {
-      const writes = [];
-      return {
-        writes,
-        id: "s1",
-        type: "weapon",
-        system: { bonus: { attack: 0 }, damage: { base: { formula: "1d6" } }, weight6: 6, cost: 10 },
-        getFlag: () => undefined,
-        update: async (u) => writes.push(u),
-        unsetFlag: async () => {},
-      };
-    };
-    const first = sword();
-    await recomputeItemFields(first, { masterwork: "weaponBoth" });
-    check("a masterwork change writes the figure the variation states", first.writes[0]?.["system.bonus.attack"] === 3);
-    check("and read it by id: no whole-shelf load", mw.calls.getDocuments.length >= 1 && mw.calls.getDocuments.every((q) => Array.isArray(q?._id__in)));
+    const told = [];
+    globalThis.ui = { notifications: { warn: (m) => told.push(m) } };
+    const first = await libraryVariationOrWarn("masterwork.weaponBoth", "Invented p. 1");
+    check("the library's variation is found by its key", first?.system?.key === "masterwork.weaponBoth" && told.length === 0);
+    check("and read by id: no whole-shelf load", mw.calls.getDocuments.length >= 1 && mw.calls.getDocuments.every((q) => Array.isArray(q?._id__in)));
     mw.evict();
-    const second = sword();
-    await recomputeItemFields(second, { masterwork: "weaponBoth" });
-    check("after an eviction the figure is read again, not taken as not imported", second.writes[0]?.["system.bonus.attack"] === 3);
+    const second = await libraryVariationOrWarn("masterwork.weaponBoth", "Invented p. 1");
+    check("after an eviction it is read again, not taken as not imported", second?.system?.key === "masterwork.weaponBoth" && told.length === 0);
 
-    // A read that failed writes nothing; a read that answered and found none writes the item without a figure.
-    const warned = [];
-    const savedWarn = console.warn;
-    console.warn = (...a) => warned.push(a);
+    // A read that failed cannot say it is absent; a read that answered and found none says it is not imported.
     mw.failIndex = true;
-    const third = sword();
-    await recomputeItemFields(third, { masterwork: "weaponBoth" });
-    check("a failed variation read leaves the item as it stands", third.writes.length === 0);
-    check("and says which shelf could not be read, once", warned.filter((w) => String(w[0]).includes("left as it stands")).length === 1);
+    const savedWarn = console.warn;
+    console.warn = () => {};
+    const third = await libraryVariationOrWarn("masterwork.weaponBoth", "Invented p. 1");
+    console.warn = savedWarn;
+    check("a failed shelf read finds nothing and says it could not look", third === null && told.at(-1) === "ACKS-EQUIPMENT.variations.readFailed");
     mw.failIndex = false;
     game.packs = [shelfMock({ docs: filler25() })];
-    const fourth = sword();
-    await recomputeItemFields(fourth, { masterwork: "weaponBoth" });
-    console.warn = savedWarn;
-    check("a read that answered and found no variation writes the item without a figure, as before", fourth.writes[0]?.["system.bonus.attack"] === 0);
+    const fourth = await libraryVariationOrWarn("masterwork.weaponBoth", "Invented p. 1");
+    check("a read that answered and found none says it is not imported", fourth === null && told.at(-1) === "ACKS-EQUIPMENT.variations.notImported");
+    delete globalThis.ui;
   }
 
   await sleep(rows.ROWS_REREAD_MS * 2);

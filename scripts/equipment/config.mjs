@@ -68,11 +68,11 @@ export const SHIELD_VARIANTS = Object.freeze({
 
 /**
  * The masterwork tiers (RR p.159), each mapped to the key of the variation
- * document the importer mints for it. A tier is a name an item's flag stores
- * (`flags.acks-extras.masterwork.tier`); what the tier is worth is the
- * document's `deltas` and `cost`, read by `printed-layers.mjs` and absent
- * until the Judge's book is imported. The tier `weaponToDamage` is the
- * document registered as `weaponDamage`.
+ * document the importer mints for it. An item is at a tier when it holds that
+ * variation (`properties.mjs` `masterworkTierOf`); what the tier is worth is
+ * the document's `deltas` and `cost`, and the tier cannot be picked until the
+ * Judge's book is imported. The tier `weaponToDamage` is the document
+ * registered as `weaponDamage`.
  */
 export const MASTERWORK = Object.freeze({
   weaponToHit: "masterwork.weaponToHit",
@@ -92,11 +92,10 @@ export const MASTERWORK = Object.freeze({
  * spells that turn aside mundane damage do not turn silver aside.
  *
  * `quality` is the weapon-table tag the quality goes by. `variation` is the
- * key of the document the importer mints for the plating; its price scaling
- * (`cost.baseMul`) is read by `printed-layers.mjs` and applied ONLY to an item
- * a reader explicitly plated (properties.mjs): the weapon list already prices
- * its silvered rows at their silvered price, and scaling those again would
- * bill the same plating twice.
+ * key of the document the importer mints for the plating. Its price scaling
+ * (`cost.baseMul`) applies ONLY to an item that holds it: the weapon list
+ * already prices its silvered rows at their silvered price, and scaling those
+ * again would bill the same plating twice.
  */
 export const SILVER = Object.freeze({ quality: "silver", variation: "material.silver" });
 

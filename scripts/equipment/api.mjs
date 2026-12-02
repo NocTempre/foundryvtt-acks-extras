@@ -314,10 +314,11 @@ export function buildApi() {
     setMasterwork,
     // VARIATIONS — the open-ended half of "how does this one differ" (see
     // docs/equipment/DECISIONS.md, "A variation is a document, and applying
-    // it is putting it inside (2026-08-15)"). `setMasterwork`, `scavengeItem`
-    // and `setShieldVariant` are the Construction tab's own controls, which
-    // write the masterwork, scavenged and shield-variant flags; the variation
-    // document is the other way an item differs, and the two coexist.
+    // it is putting it inside (2026-08-15)"). `setMasterwork` and
+    // `setSilvered` put the library's masterwork tier or silver plating on the
+    // item as a variation, and take it off; `scavengeItem` and
+    // `setShieldVariant` write the scavenged and shield-variant flags, the
+    // families no variation holds yet.
     variations: {
       ...variationRules,
       ...variationItems,
@@ -346,7 +347,8 @@ export function buildApi() {
     get MATERIALS() {
       return materialVocabulary();
     },
-    // Silver (RR ch.4) — the one material that changes what a weapon counts as
+    // Silver (RR ch.4) — the one material that changes what a weapon counts as.
+    // `setSilvered(item, true|false)` puts the plating variation on or takes it off.
     isSilvered,
     canBeSilvered,
     setSilvered,

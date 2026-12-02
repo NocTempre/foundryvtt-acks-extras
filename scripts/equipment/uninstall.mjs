@@ -24,9 +24,10 @@
  *     and capacity model), `splitFrom` (storage), `hand`, `grip` and `strap`
  *     (lib's stack merge reads them as wear leftovers), `drink` (lib's swig),
  *     `disguise` (markets and treasure read it; only the reveal drops it),
- *     `masterwork` and `scavenged` (markets prices read both) with the layer
- *     bookkeeping that keeps a recompute exact (`pristine`, `silvered`,
- *     `itemLossAc`: they go only through `revertLayers`), `destroyed`
+ *     `scavenged` (markets prices read it) with the layer bookkeeping that
+ *     keeps a recompute exact (`pristine`, `itemLossAc`: they go only through
+ *     `revertLayers`, which also takes off the masterwork and silver-plating
+ *     variations an item holds), `destroyed`
  *     (magic's casting reads it), `naturalWeapon` (monsters), `hooked`,
  *     `onHit`, `nocked` and `shieldVariant` (the monster generator and the
  *     importer's refresh write them), `provision` and `shelter` (formation),
@@ -43,6 +44,8 @@
 import { MODULE_ID, LOADOUT_EFFECT_FLAG, ITEM_FLAGS, ACTOR_FLAGS, SHEET_FLAGS } from "./constants.mjs";
 import { revealItem } from "./actions.mjs";
 import { recomputeItemFields } from "./properties.mjs";
+import { variationItemsOf, removeVariation } from "./variation-items.mjs";
+import { familyOf } from "./variations.mjs";
 import { CHART_FLAG } from "./item-sheet/chart.mjs";
 import { BASE_TYPE_FLAG } from "./base-types.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
@@ -70,6 +73,9 @@ const OWN_ITEM_FLAGS = Object.freeze([
   SHEET_FLAGS.DISGUISABLE,
   "rounds", // an ammunition stack's count where the item carries no quantity of its own (ammo.mjs)
 ]);
+
+/** The variation families a revert takes off an item: the tiers and platings the Construction tab puts on. */
+const REVERTED_FAMILIES = Object.freeze(["masterwork", "material"]);
 
 /** The actor flag keys only the equipment feature reads or writes; a strip unsets each. */
 const OWN_ACTOR_FLAGS = Object.freeze([
@@ -99,24 +105,35 @@ function* allActors() {
 
 async function cleanItems(parent, items, counts, { revertLayers }) {
   const strips = [];
-  for (const item of items) {
-    const flags = item.flags?.[MODULE_ID];
-    if (!flags) continue;
+  // The variations a revert deletes are in the list being walked; they are
+  // skipped once gone, and the list is a copy so the deletes do not shorten it.
+  const gone = new Set();
+  for (const item of Array.from(items)) {
+    if (gone.has(item.id)) continue;
+    const flags = item.flags?.[MODULE_ID] ?? {};
     if (flags[ITEM_FLAGS.DISGUISE]) {
       await revealItem(item);
       counts.revealed++;
     }
-    if (revertLayers && (flags[ITEM_FLAGS.MASTERWORK] || flags.scavenged || flags[ITEM_FLAGS.ITEM_LOSS_AC] || flags.pristine)) {
-      await recomputeItemFields(item, { masterwork: null, scavenged: null, itemLossAc: 0 });
-      counts.reverted++;
+    if (revertLayers) {
+      const stamped = variationItemsOf(item).filter((v) => REVERTED_FAMILIES.includes(familyOf(v.system?.key)));
+      if (stamped.length || flags.scavenged || flags[ITEM_FLAGS.ITEM_LOSS_AC] || flags.pristine) {
+        for (const v of stamped) {
+          gone.add(v.id);
+          await removeVariation(v);
+        }
+        await recomputeItemFields(item, { scavenged: null, itemLossAc: 0 });
+        counts.reverted++;
+      }
     }
     const update = stripUpdate(item, OWN_ITEM_FLAGS);
     if (update) strips.push({ _id: item.id, ...update });
   }
-  if (!strips.length) return;
-  if (parent) await parent.updateEmbeddedDocuments("Item", strips);
-  else for (const { _id, ...update } of strips) await game.items.get(_id)?.update(update);
-  counts.items += strips.length;
+  const live = strips.filter((u) => !gone.has(u._id));
+  if (!live.length) return;
+  if (parent) await parent.updateEmbeddedDocuments("Item", live);
+  else for (const { _id, ...update } of live) await game.items.get(_id)?.update(update);
+  counts.items += live.length;
 }
 
 /**

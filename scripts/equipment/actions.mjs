@@ -11,7 +11,7 @@ import { LIGHT_SOURCES } from "../lib/light.mjs";
 import { ITEM_TYPE, isWearSlot, isNaturalMark, slug } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
 import { naturalWeaponDamageMap } from "../monsters/natural-weapons.mjs";
-import { SHIELD_VARIANTS } from "./config.mjs";
+import { SHIELD_VARIANTS, MASTERWORK } from "./config.mjs";
 import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag } from "./profiles.mjs";
 import { consumeItem, roundsOf } from "./ammo.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
@@ -20,6 +20,8 @@ import {
   tableFor, importedTable, importedNeedsReroll, accumulateImported,
 } from "./overlays/scavenged.mjs";
 import { recomputeItemFields, withFlatDelta, scavengedOf, itemLossAcOf } from "./properties.mjs";
+import { replaceFamily } from "./variation-items.mjs";
+import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
 import { isMissingRow } from "../lib/tables.mjs";
@@ -505,7 +507,7 @@ export async function removeItem(item) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  #4 Masterwork (RR p159): stamp the tier onto core fields, reversibly       */
+/*  #4 Masterwork (RR p159): a variation of the library, on the item           */
 /* -------------------------------------------------------------------------- */
 
 /** Append a flat +N/−N to a damage die string, combining any existing one. */
@@ -519,24 +521,27 @@ export function masterworkTiersFor(type) {
 }
 
 /**
- * Apply (or clear) a masterwork tier on an item (RR p.159): STAMPS the
- * tier's bonuses onto fields core already reads, rather than adding a
- * roll-time overlay (see config.MASTERWORK; docs/equipment/DECISIONS.md,
- * "Masterwork stamps core fields rather than a roll-time overlay
- * (2026-09-22)").
- *
- * The fields are written by recomputeItemFields from the item's ONE pristine
+ * Apply (or clear) a masterwork tier on an item (RR p.159): the library's
+ * variation for the tier is put on the item in the place of any masterwork
+ * variation it held, and None takes it off. The variation's figures reach the
+ * item's own fields through `recomputeItemFields`, from the item's ONE pristine
  * baseline plus every active layer, so masterwork and a scavenged condition
  * coexist and either can be cleared without disturbing the other.
+ *
+ * A tier whose variation is not imported changes nothing and says so. A swap
+ * the item's other variations refuse (an enchantment supersedes masterwork)
+ * leaves the tier it held.
  * @param {Item} item
  * @param {string|null} tier a config.MASTERWORK key, or "none"/null to clear.
+ * @returns {Promise<Item|boolean|null>} the variation applied, true when cleared, null when nothing changed
  */
 export async function setMasterwork(item, tier) {
-  if (!item) return;
-  const key = tier && tier !== "none" ? tier : null;
-  await recomputeItemFields(item, { masterwork: key });
-  if (key) await item.setFlag?.(MODULE_ID, ITEM_FLAGS.MASTERWORK, { tier: key });
-  else await item.unsetFlag?.(MODULE_ID, ITEM_FLAGS.MASTERWORK);
+  if (!item) return null;
+  const clearing = !tier || tier === "none";
+  if (!clearing && !MASTERWORK[tier]) return null;
+  const source = clearing ? null : await libraryVariationOrWarn(MASTERWORK[tier], game.i18n.localize("ACKS-EQUIPMENT.printed.masterworkPage"));
+  if (!clearing && !source) return null;
+  return replaceFamily(item, "masterwork", source);
 }
 
 /* -------------------------------------------------------------------------- */

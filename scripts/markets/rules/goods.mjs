@@ -5,7 +5,6 @@
  * purchase and import paths, and the tests all read an item the same way.
  */
 import { MODULE_ID, ITEM_FLAG } from "../constants.mjs";
-import { ITEM_FLAGS } from "../../equipment/constants.mjs";
 import { FLAG_TEMPLATE_PART } from "../../classes/constants.mjs";
 import { isMagical } from "../../lib/item-model.mjs";
 
@@ -13,15 +12,14 @@ import { isMagical } from "../../lib/item-model.mjs";
 export const marketsFlagOf = (itemData) => itemData?.flags?.[MODULE_ID]?.[ITEM_FLAG] ?? {};
 
 /**
- * Masterwork gear is Judge-gated (RR §IV.6). Three readers, most specific
- * first: the markets flag's explicit override, the equipment sheet's
- * masterwork tier (any tier but "none"), then the item's name.
+ * Masterwork gear is Judge-gated (RR §IV.6). Two readers, most specific
+ * first: the markets flag's explicit override, then the item's name. A
+ * masterwork variation an item holds is a document beside it, which plain item
+ * data does not carry.
  */
 export function isMasterwork(itemData) {
   const explicit = marketsFlagOf(itemData).masterwork;
   if (explicit != null) return !!explicit;
-  const tier = itemData?.flags?.[MODULE_ID]?.[ITEM_FLAGS.MASTERWORK]?.tier;
-  if (tier && tier !== "none") return true;
   return /masterwork/i.test(String(itemData?.name ?? ""));
 }
 

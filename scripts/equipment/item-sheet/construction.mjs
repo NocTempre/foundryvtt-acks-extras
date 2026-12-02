@@ -2,7 +2,7 @@
 /**
  * The Construction panel — what the item IS and where it sits, stated as the
  * declarations that outrank inference: its base type; a weapon's type, class,
- * size, grips and qualities; masterwork, condition, silver, material, a
+ * size, grips and qualities; masterwork, condition, silver plating, material, a
  * shield's variant and a helmet's weight; the places it may sit; what a
  * harness secures; what reaching into a container costs.
  *
@@ -21,14 +21,16 @@
  */
 import { MODULE_ID, ITEM_FLAGS, LANG } from "../constants.mjs";
 import { makeLoc, el, escape } from "../../lib/util.mjs";
-import { SHIELD_VARIANTS, SIZE } from "../config.mjs";
+import { SHIELD_VARIANTS, SIZE, MASTERWORK, SILVER } from "../config.mjs";
 import {
   setMasterwork, masterworkTiersFor, scavengeItem, clearScavenged, setScavengedRow, scavengedOptions,
   setShieldVariant, SHIELD_VARIANT_KEYS, setGearSlotList, setGearAccess, setGearRelief, SLOT_AUTO,
   setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory,
 } from "../actions.mjs";
-import { masterworkTierOf, scavengedOf, layerSummary, layerProvenance, layerLibrary } from "../properties.mjs";
-import { canBeSilvered, isSilvered, setSilvered, silverChoiceOf } from "../silver.mjs";
+import { masterworkTierOf, heldMasterwork, scavengedOf, layerSummary, layerProvenance } from "../properties.mjs";
+import { canBeSilvered, isSilvered, setSilvered, platingOf } from "../silver.mjs";
+import { heldVariations, libraryVariation } from "../printed-layers.mjs";
+import { silverOf } from "../../lib/damage-type.mjs";
 import { classifyWeapon, isHelmet, inferGear, weaponIdentity, inferredGrips, WEAPON_CATEGORY_VALUES } from "../profiles.mjs";
 import { weaponName, CATEGORY_TOKENS } from "../training-view.mjs";
 import { weaponKeys, weaponRow, hasWeaponRows } from "../../lib/weapons.mjs";
@@ -89,8 +91,9 @@ async function postScavengeCard(item, { rolls, cond }) {
 /**
  * Build the panel. `editing` is the sheet's armed state: every control is
  * rendered either way, so the reading stays on screen, and is disabled until
- * the sheet is armed. `redraw` is the sheet, re-rendered when a variation the
- * layer figures read loads.
+ * the sheet is armed. `redraw` is the sheet, re-rendered when the library's
+ * variations load, which is what says whether a masterwork tier or the silver
+ * plating can be put on.
  */
 export function buildConstructionPanel(item, { editing = false, redraw = null } = {}) {
   const section = el("section", "acks-extras-item-sheet__props");
@@ -126,10 +129,10 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       guard(handler);
     });
 
-  /** A dropdown — the control for "which ONE of these is it?". */
+  /** A dropdown — the control for "which ONE of these is it?". An option may be `disabled`. */
   const select = (options, current, onPick) => {
     const s = el("select", "acks-input acks-input--line acks-extras-item-sheet__prop-input");
-    s.innerHTML = options.map((o) => `<option value="${escape(o.value)}">${escape(o.label)}</option>`).join("");
+    s.innerHTML = options.map((o) => `<option value="${escape(o.value)}"${o.disabled ? " disabled" : ""}>${escape(o.label)}</option>`).join("");
     s.value = current;
     s.disabled = !editing;
     onChange(s, () => onPick(s.value));
@@ -264,11 +267,15 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     const registry = qualityRegistry(item);
     const stored = item.system?.customTags ?? [];
     const qualities = el("div", "acks-tag-group acks-extras-item-sheet__prop-strip");
+    // A plating sets the Silver quality for as long as it is held, so its chip is not offered.
+    const plating = platingOf(item);
     for (const q of qualityChips(registry, item.system)) {
+      const set = q.key === SILVER.quality && !!plating;
       qualities.append(chip({
         label: q.label,
         state: q.on ? CHIP.ON : CHIP.OFF,
-        tooltip: loc("props.qualitiesHint"),
+        locked: set,
+        tooltip: set ? loc("props.platedChip", { name: plating.name }) : loc("props.qualitiesHint"),
         handler: () => item.update({ system: nextQuality(registry, q.key, !q.on) }),
       }));
     }
@@ -304,13 +311,28 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   }
 
   if (item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor) {
-    // MASTERWORK — a bucket of the RR p159 tiers.
-    const tier = masterworkTierOf(item) ?? "none";
+    // MASTERWORK — a bucket of the RR p159 tiers. A pick puts the library's
+    // variation for the tier on the item, so a tier whose variation is not
+    // imported is greyed, with the page its figure prints on in its label. A
+    // masterwork variation no tier names (made by hand) is shown by its name.
+    const library = heldVariations(redraw);
+    const heldMw = heldMasterwork(item);
+    const tier = masterworkTierOf(item);
+    const tierLabel = (t) => game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${t}`);
+    const current = tier ?? heldMw?.system?.key ?? "none";
     row("ACKS-EQUIPMENT.props.masterwork", select(
       [{ value: "none", label: game.i18n.localize("ACKS-EQUIPMENT.masterwork.none") },
-        ...masterworkTiersFor(item.type).map((t) => ({ value: t, label: game.i18n.localize(`ACKS-EQUIPMENT.masterwork.${t}`) }))],
-      tier,
-      (v) => setMasterwork(item, v),
+        ...masterworkTiersFor(item.type).map((t) => {
+          const imported = t === tier || !!libraryVariation(MASTERWORK[t], library);
+          return {
+            value: t,
+            disabled: !imported,
+            label: imported ? tierLabel(t) : loc("props.tierNotImported", { tier: tierLabel(t), cite: game.i18n.localize("ACKS-EQUIPMENT.printed.masterworkPage") }),
+          };
+        }),
+        ...(heldMw && !tier ? [{ value: heldMw.system.key, label: heldMw.name }] : [])],
+      current,
+      (v) => (v === current ? null : setMasterwork(item, v)),
     ));
 
     // CONDITION — pick a row of the applicable scavenged table directly, or
@@ -353,33 +375,35 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     // Masterwork buys numbers, never eligibility against a magical monster
     // (RR p.159) — said here because the tier picker is exactly where a
     // reader forms the opposite impression.
-    if (item.type === ITEM_TYPE.weapon && tier !== "none" && !isSilvered(item)) note(loc("props.masterworkReachNote"));
+    if (item.type === ITEM_TYPE.weapon && heldMw && !isSilvered(item)) note(loc("props.masterworkReachNote"));
 
-    const library = layerLibrary(item, redraw);
-    const summary = layerSummary(item, library);
+    const summary = layerSummary(item);
     if (summary) {
       const net = el("span", "acks-extras-item-sheet__prop-note", summary);
-      const provenance = layerProvenance(item, library);
+      const provenance = layerProvenance(item);
       if (provenance) net.dataset.tooltipText = provenance;
       row("ACKS-EQUIPMENT.props.net", net);
     }
   }
 
-  // SILVER (RR ch.4) — a weapon quality, so weapons and ammunition only.
-  // A weapon is silver by the system's own field, and "Auto" reports it;
-  // ammunition answers from its flag, its table row, then its name. Picking
-  // Silvered outright is what sets the plating flag that applies the price
-  // layer (see config.mjs SILVER and `setSilvered`).
+  // SILVER (RR ch.4) — a weapon quality, so weapons and ammunition only. A
+  // weapon is silver by the system's own field; Plated puts the library's
+  // silver variation on the item, which writes that field and applies the price
+  // layer (see config.mjs SILVER and `setSilvered`), and is not offered for a
+  // weapon already silver or while the variation is not imported.
   if (canBeSilvered(item)) {
-    row("ACKS-EQUIPMENT.props.silver", select(
-      [{ value: "auto", label: loc("props.silverAuto", { guess: loc(isSilvered(item) ? "props.silverYes" : "props.silverNo") }) },
-        { value: "true", label: loc("props.silverYes") },
-        { value: "false", label: loc("props.silverNo") }],
-      silverChoiceOf(item),
-      (v) => setSilvered(item, v === "auto" ? "auto" : v === "true"),
-    ));
-    // The note says which state is in force, so a picker whose price layer
-    // has no figure never reads as one that does nothing.
+    const plated = !!platingOf(item);
+    const already = item.type === ITEM_TYPE.weapon && !plated && silverOf(item);
+    const imported = plated || !!libraryVariation(SILVER.variation, heldVariations(redraw));
+    const yesTip = already ? loc("props.platedAlready") : !imported ? loc("props.platedNotImported", { cite: game.i18n.localize("ACKS-EQUIPMENT.printed.silverPage") }) : "";
+    const choice = el("div", "acks-tag-group acks-extras-item-sheet__prop-strip");
+    choice.append(
+      chip({ label: loc("props.platedYes"), state: plated ? CHIP.ON : CHIP.OFF, locked: !plated && !!yesTip, tooltip: yesTip, handler: () => setSilvered(item, true) }),
+      chip({ label: loc("props.platedNo"), state: plated ? CHIP.OFF : CHIP.ON, handler: () => setSilvered(item, false) }),
+    );
+    row("ACKS-EQUIPMENT.props.plated", choice);
+    // The note says which state is in force, so a plating with no figure never
+    // reads as one that does nothing.
     note(loc(isSilvered(item) ? "props.silverNote" : "props.silverNoneNote"));
   }
 
