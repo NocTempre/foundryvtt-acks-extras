@@ -28,7 +28,8 @@
  *   rolls      groups[{key, name, note, src, rows[{id, m, glyph, v, label,
  *              line, mods[], rollable}]}]
  *   effects    {own[{id,label,detail,when,carriedOffered,carried}], inherited[{label,detail,src,tip?}]}
- *   price      {lines[], final, apparent}    valueMode "priced"|"unknown"|"na"
+ *   price      {lines[], final, apparent, seen{lines[], final}}    valueMode "priced"|"unknown"|"na"
+ *              (`seen` is the ledger without the concealed variations, which a non-Judge view reads)
  *   variations [{id,name,hidden}]
  *   pins       string[] (roll ids the item pins to its art)
  */
@@ -112,6 +113,19 @@ export function listedPrice(price) {
   if (Number.isFinite(price.base)) return price.base;
   const line = (price.lines ?? []).find((l) => l.key === "listed");
   return Number.isFinite(line?.amount) ? line.amount : 0;
+}
+
+/**
+ * The tags without the given names, one tag for each name: a concealed
+ * variation's own chip, while an identical quality tag stays.
+ */
+function withoutNames(tags, names) {
+  const out = [...tags];
+  for (const name of names) {
+    const at = out.indexOf(name);
+    if (at !== -1) out.splice(at, 1);
+  }
+  return out;
 }
 
 /**
@@ -253,11 +267,16 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const coin = snap.currency ?? null;
   // A coin row is a stack at any count — none and one included.
   const isStack = qty !== null && (qty > 1 || !!coin);
-  const fullCost = snap.price?.final ?? snap.cost ?? 0;
+  // A seat that is not the Judge's (a Judge previewing as a player included) reads the price without
+  // the concealed variations, and sees none of them named.
+  const price = gm || !snap.price?.seen ? snap.price : { ...snap.price, ...snap.price.seen };
+  const variations = (snap.variations ?? []).filter((v) => gm || !v.hidden);
+  const tags = gm ? snap.tags ?? [] : withoutNames(snap.tags ?? [], (snap.variations ?? []).filter((v) => v.hidden).map((v) => v.name));
+  const fullCost = price?.final ?? snap.cost ?? 0;
   const value = valueBadge({
     mode: snap.valueMode ?? "priced",
     fullCost,
-    apparentCost: snap.price?.apparent ?? null,
+    apparentCost: price?.apparent ?? null,
     hideMagic,
     masked,
     maskedForJudge,
@@ -385,8 +404,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       curse: showCurse ? { known: magic.curseKnown === true, tip: magic.curseKnown === true ? "told" : "secret" } : null,
       // Editable only where the badge reads the plain value.
       valueEditable: value.reason === "value",
-      listed: listedPrice(snap.price),
-      valueDiffers: value.reason === "value" && listedPrice(snap.price) !== (snap.price?.final ?? 0),
+      listed: listedPrice(price),
+      valueDiffers: value.reason === "value" && listedPrice(price) !== (price?.final ?? 0),
       // Weight of one unit, or one bundle where the item declares a bundle
       // size (see docs/equipment/DECISIONS.md, "A stated weight may cover a
       // bundle (2026-08-31)"); `carried` is what the whole stack costs.
@@ -426,7 +445,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
     },
     description: snap.description,
     descriptionSource: snap.descriptionSource,
-    tags: snap.tags ?? [],
+    tags,
     rolls: {
       groups: groups.map((g) => ({
         ...g,
@@ -496,11 +515,11 @@ export function buildItemSheetModel(snap, viewer = {}) {
         }
       : null,
     details: {
-      price: priceView(snap.price, { costMasked: hideMagic || masked, figure: hideMagic ? snap.price?.apparent ?? fullCost : fullCost }),
+      price: priceView(price, { costMasked: hideMagic || masked, figure: hideMagic ? price?.apparent ?? fullCost : fullCost }),
       valueMode: snap.valueMode ?? "priced",
       // Currency is never appraised, so it is offered no mode to be put in.
       valueModes: coin ? [] : VALUE_MODES.map((k) => ({ key: k, on: (snap.valueMode ?? "priced") === k })),
-      variations: snap.variations ?? [],
+      variations,
       holds: !!container?.holds,
       holdsDeclared: !!container?.declared,
       capacityStone: container?.capacityStone ?? null,

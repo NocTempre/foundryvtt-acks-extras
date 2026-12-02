@@ -298,7 +298,13 @@ function declaredPerStone(item) {
   return Number.isFinite(rate) && rate > 0 ? rate : null;
 }
 
-/** The price ledger's inputs, read from the layers. */
+/**
+ * The price ledger's inputs, read from the layers. `seen` is the same ledger
+ * over the variations that are not concealed, which is all a player's seat may
+ * be shown; its "Set by hand" line stands only where the document's price
+ * disagrees with the full ledger, so a price the concealed variation explains
+ * never reads as a hand edit.
+ */
 function priceOf(item, marketsFlag) {
   // Currency has no listed price to build on: it is worth its count at its
   // rate, and the ledger is that one line.
@@ -308,9 +314,9 @@ function priceOf(item, marketsFlag) {
   }
   const base = Number(pristineOf(item).cost ?? item.system?.cost ?? 0);
   const sc = scavengedOf(item);
-  const ledger = priceLedger({
+  const ledgerOver = (variations) => priceLedger({
     base,
-    variations: variationItemsOf(item).map((v) => ({
+    variations: variations.map((v) => ({
       name: v.name,
       tip: provenanceTip(sourceOf(v)),
       baseMul: Number(v.system?.cost?.baseMul ?? 1),
@@ -321,17 +327,34 @@ function priceOf(item, marketsFlag) {
       ? { label: (sc.labels ?? []).join("; ") || loc("itemSheet.ledger.condition"), mul: sc.valueMultiplier }
       : null,
   });
+  const all = variationItemsOf(item);
+  const ledger = ledgerOver(all);
+  const seenLedger = all.some((v) => v.system?.hidden) ? ledgerOver(all.filter((v) => !v.system?.hidden)) : ledger;
   // The document's own price is the truth the ledger explains; when the two
   // disagree (a hand-edited cost with no layers) the document wins and the
   // ledger says so with a correction line.
   const current = Number(item.system?.cost ?? ledger.final);
-  const lines = ledger.lines.map((l) => ({
-    ...l,
-    label: l.key === "listed" ? loc("itemSheet.ledger.listed") : l.label,
+  const disagrees = Math.abs(current - ledger.final) >= 0.005;
+  const linesOf = (l) => l.lines.map((line) => ({
+    ...line,
+    label: line.key === "listed" ? loc("itemSheet.ledger.listed") : line.label,
   }));
-  if (Math.abs(current - ledger.final) >= 0.005) lines.push({ key: "set", label: loc("itemSheet.ledger.set"), op: "set", amount: current, running: current });
+  const lines = linesOf(ledger);
+  const seenLines = linesOf(seenLedger);
+  if (disagrees) {
+    const set = { key: "set", label: loc("itemSheet.ledger.set"), op: "set", amount: current, running: current };
+    lines.push(set);
+    seenLines.push({ ...set });
+  }
   const apparent = Number(marketsFlag?.apparentValueGp);
-  return { base, lines, final: current, apparent: Number.isFinite(apparent) && apparent > 0 ? apparent : null };
+  return {
+    base,
+    lines,
+    final: current,
+    // The ledger a seat that may not see the concealed variations reads: no line and no effect of one.
+    seen: { lines: seenLines, final: disagrees ? current : seenLedger.final },
+    apparent: Number.isFinite(apparent) && apparent > 0 ? apparent : null,
+  };
 }
 
 /**
