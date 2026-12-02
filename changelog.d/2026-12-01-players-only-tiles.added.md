@@ -1,1 +1,0 @@
-- A tile can be made visible only to players: right-click the eye button on its Tile HUD (Tiles scene control → right-click the tile → right-click the eye). Players see it as usual and the GM sees it faint, as core shows a GM a hidden tile; the button turns blue. Right-click again to show it to all; hiding the tile also ends it. Selected tiles change together.
