@@ -499,15 +499,15 @@ export const handOver = (from, to, spec) =>
  * invisibly, because `storedItems` lists only attributed goods.
  * @param {Actor} provider
  * @param {object[]} goods arrival-shaped plain item data
- * @param {{ownerUuid: string, ownerName?: string}} owner whose they become
+ * @param {{ownerUuid: string, ownerName?: string, keepId?: boolean}} owner whose they become; `keepId` where goods carry ids that other goods point at (`landGoods`)
  * @returns {Promise<{created: number, merged: number}>}
  */
-export async function stockProvider(provider, goods, { ownerUuid, ownerName = "" } = {}) {
+export async function stockProvider(provider, goods, { ownerUuid, ownerName = "", keepId = false } = {}) {
   const stamped = (goods ?? []).map((g) => ({
     ...g,
     flags: { ...(g.flags ?? {}), [LIB_ID]: { ...(g.flags?.[LIB_ID] ?? {}), [STORAGE_KEY]: { ownerUuid, ownerName } } },
   }));
-  const landed = await landGoods(provider, stamped, { byOwner: true });
+  const landed = await landGoods(provider, stamped, { byOwner: true, keepId });
   return { created: landed.created.length, merged: landed.updated.length };
 }
 

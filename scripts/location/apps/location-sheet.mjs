@@ -18,6 +18,7 @@
 import { makeLoc, docOf, libStorage as storage } from "../../lib/util.mjs";
 import * as places from "../../lib/place.mjs";
 import { droppedGoods } from "../../lib/bundles.mjs";
+import { variationDataOf, withVariations } from "../../equipment/variation-items.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { lairState, rollLair } from "../../lib/lair.mjs";
@@ -1699,7 +1700,10 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         ui.notifications.warn(loc("storage.dropNeedsOwner"));
         return null;
       }
-      await storage().stockProvider(this.actor, droppedGoods(item), {
+      // The variations the item holds are documents beside it: they are filed with it, concealed ones as they are.
+      const held = variationDataOf(item);
+      await storage().stockProvider(this.actor, withVariations(droppedGoods(item), held), {
+        keepId: held.length > 0,
         ownerUuid: acksExtras.lib.money.HOUSE_OWNER,
         ownerName: loc("storage.house"),
       });

@@ -165,7 +165,8 @@ export async function consumeForAttack(actor, item, profile, options = {}) {
   }
   const left = roundsOf(ammo) - 1;
   await setRounds(ammo, left);
-  notify(isSilvered(ammo) ? "firedSilver" : "fired", { ammo: ammo.name, left });
+  // The shot counts as silver whatever is concealed; the message names only what this seat may see.
+  notify(isSilvered(ammo, { seenOnly: true }) ? "firedSilver" : "fired", { ammo: ammo.name, left });
 }
 
 /**

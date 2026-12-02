@@ -14,6 +14,7 @@
  */
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { disguiseData } from "../equipment/disguise-logic.mjs";
+import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { listsGoods, deliverItems, droppedGoods } from "../lib/bundles.mjs";
@@ -111,10 +112,12 @@ function maskOf(item) {
 export function truthsFromItem(item) {
   const goods = droppedGoods(item);
   const weights = goodsWeights6(goods);
+  // Each good keeps the variations its item held, concealed ones as they are concealed.
+  const variations = variationDataOf(item);
   return goods.map((data, i) => {
     const disguise = data.flags?.[MODULE_ID]?.[ITEM_FLAGS.DISGUISE];
     const known = magicKnowledge(data, { isGM: false });
-    const base = { source: { uuid: item.uuid, data }, weight6: weights[i] };
+    const base = { source: { uuid: item.uuid, data, variations }, weight6: weights[i] };
     if (data.type === "money") {
       const count = Math.max(0, Math.floor(Number(data.system?.quantity) || 0));
       const cv = Number(data.system?.coppervalue) || 1;
@@ -369,7 +372,10 @@ async function fileAt(pile, place, card) {
     await mintCoin(place, truth.valueGp, { ownerUuid: HOUSE_OWNER });
   } else {
     const data = claimItemData(truth, disguiseData);
-    if (data) await stockProvider(place, [data], { ownerUuid: HOUSE_OWNER });
+    if (data) {
+      const variations = truth.source?.variations ?? [];
+      await stockProvider(place, withVariations([data], variations), { ownerUuid: HOUSE_OWNER, keepId: variations.length > 0 });
+    }
   }
   await pile.cards.get(card.id)?.update({ [`${cardPath}.claimedBy`]: { placeUuid: place.uuid, placeName: place.name } });
 }
@@ -440,7 +446,9 @@ export async function deliverTruth(truth, actorUuid) {
   } else {
     const data = claimItemData(truth, disguiseData);
     if (!data) return { ok: false, reason: REFUSAL.failed };
-    await deliverItems(actor, [data]);
+    // The variations the item held arrive inside it, with their concealed state.
+    const variations = truth.source?.variations ?? [];
+    await deliverItems(actor, withVariations([data], variations), variations.length ? { keepId: true } : {});
   }
   return { ok: true, name: actor.name };
 }
