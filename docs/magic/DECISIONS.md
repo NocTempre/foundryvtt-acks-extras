@@ -2692,3 +2692,16 @@ New evidence: the CD-11 / CR-5 sweep found the module holding four month lengths
 **Rejected.** Keeping a ledger-local month; a calendar-add month (the same day-of-month N months on), which cannot express a fractional month and would disagree with core's effect again.
 
 **Cost.** A lifetime in months shortens by up to a week over a year of months on the default calendar, and a calendar with no month list gives no end (null) for a month lifetime or a month cast record. The week now falls back to the calendar's weekday list where it was null for a calendar with none (`DAYS_PER_WEEK`, JJ p. 97). Nothing stored changes: `expiresDay` is derived at read, and an entry holds the day it was gained.
+
+## 2026-12-02 — Flawless Precision narrows a research throw's failing band (T-1215)
+
+**Ruled** (owner, on the ledger row "research ignores the abilities that narrow its failure band"): "Fix these before release". An example: a researcher holding Flawless Precision finishes a project and rolls a natural result inside the research's printed failing band but above the ability's lower top; the throw is judged on its total instead of failing outright.
+
+**Decided.**
+- The power narrows the band through its imported row: `def.power.flawlessPrecision` carries an Outcome row (`naturalBand`, read into `naturalMax`) from JJ p. 318. A research Finish and a Blood sacrifice read it through `failBandOf` (`research-outcome-live.mjs`) into `throwResult`, whose band is the lesser of the printed top and the ability's: it narrows, never widens.
+- Experimenting (RR p. 110) narrows the band only on an experimenting throw. Experimentation is unbuilt, so that half waits for it (ROADMAP, phase 5).
+- A holder whose row is unread (the world has not imported it, or the figure did not locate) throws the printed band, as a researcher with no such ability does. No figure stands in for it.
+
+**Rejected.** Adding the power to `PROFICIENCY_QUERIES`, which the travel throws iterate. Changing `throwPlan`, which the Research tab and the sacrifice window read synchronously: the band is applied at the throw, not shown beforehand.
+
+**Cost.** Existing worlds get nothing until they re-import the JJ powers or add an Outcome row by hand in the ability's effect editor.

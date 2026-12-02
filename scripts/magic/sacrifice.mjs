@@ -345,7 +345,8 @@ export function checkMarkRequest(req, { caster, fromJudge, owns, resolved }) {
  * the card. A failure gives the base yield and nothing of the traits; a success adds them.
  *
  * `deps`: `roll()` the die, `{die, rolled?, roll?}` (its first face, its whole total where it explodes), `mark(uuids)` answering `{marked: string[], failed: string[]}`, `gain(kind, amount)`
- * answering `{ok, ...}` and `card(result)`; `tables` is `readResearchTables()`'s answer.
+ * answering `{ok, ...}`, `card(result)` and, optionally, `band()` the failing band the caster's own ability narrows the throw's to
+ * (`{naturalMax}` or null; a missing one throws the printed band); `tables` is `readResearchTables()`'s answer.
  * @returns {Promise<{ok: boolean, reason?: string, nothing?: boolean, outcome?: string, die?: number, total?: number, target?: number, auto?: boolean, amount?: number, kind?: string, marked?: string[], failed?: string[], gain?: object|null}>}
  */
 export async function performSacrifice(plan, deps, { tables }) {
@@ -358,7 +359,8 @@ export async function performSacrifice(plan, deps, { tables }) {
     return result;
   }
   const rolled = await deps.roll();
-  const thrown = throwResult(plan.throw, tables.prose, rolled.die, rolled.rolled);
+  const band = (await deps.band?.()) ?? null;
+  const thrown = throwResult(plan.throw, tables.prose, rolled.die, rolled.rolled, band);
   const entries = plan.rows.map((r) => victimEntry(r));
   const steps = settlementPlan(entries, thrown.outcome, SACRIFICE_SETTLE).filter((s) => s.action === SETTLE.mark);
   const done = await deps.mark(steps.map((s) => s.uuid));

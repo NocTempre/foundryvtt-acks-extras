@@ -15,6 +15,7 @@
 import { MODULE_ID, SACRIFICE_HANDLER } from "./constants.mjs";
 import { SACRIFICE_DIE, VICTIM_KINDS, sapientOf, planOf, performSacrifice, checkMarkRequest, SACRIFICE_SETTLE } from "./sacrifice.mjs";
 import { readResearchTables } from "./research-tables.mjs";
+import { failBandOf } from "./research-outcome-live.mjs";
 import { levelOf, intBonusOf } from "./research-project-live.mjs";
 import { actorAlignment, creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { creatureValue, characterValue } from "../lib/bucket-value.mjs";
@@ -204,6 +205,7 @@ export function actDeps(caster, tables) {
       const { roll, natural, total } = await rollThrow({ formula: explodedD20(SACRIFICE_DIE) });
       return { die: natural ?? total, rolled: total, roll };
     },
+    band: () => failBandOf(caster.uuid),
     mark: (uuids) => markVictims(caster, uuids),
     gain: async (kind, amount) => {
       const { powerApi } = await import("./power-ledger-live.mjs");

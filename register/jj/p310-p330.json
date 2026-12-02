@@ -2167,7 +2167,20 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "outcome",
+        "trigger": "naturalBand",
+        "consequence": "automatic failure",
+        "condition": "research throw",
+        "from": {
+          "into": "naturalMax",
+          "pattern": "unmodified\\s*die\\s*roll\\s*of\\s*(\\d+)\\s*is\\s*still"
+        },
+        "note": "The holder's research failing band, read by a research Finish and a blood sacrifice."
+      }
+    ]
   },
   {
     "id": "def.power.fleshRunes",

@@ -141,7 +141,8 @@ questions, ruled"): 2 and 4a before 1b.
   triggered, user restrictions); and the appendices (item generation, traits,
   corruption, weapon development, potion miscibility, monsters).
 - **5 — Research.** What remains: a visible link on the researcher's sheet; every RR ch. 8 project
-  kind beyond the four built; experimentation; components and compounds;
+  kind beyond the four built; experimentation, with the Experimenting ability that narrows a
+  research throw's failing band on an experimenting throw only (RR p. 110); components and compounds;
   rituals learned (casting one is built); XP; material paid is recorded and
   charges no coin; the spellcasting-services bridge. A sacrificed character's value reads the XP
   award for its level from a table that is not imported, so the Judge's value
