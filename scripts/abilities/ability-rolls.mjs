@@ -17,30 +17,23 @@ import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { hasCapability } from "../lib/capabilities.mjs";
-import { abilityMod } from "../lib/actor-read.mjs";
+import { hasCapability, rankOf } from "../lib/capabilities.mjs";
+import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
-import { auditLine, rollDetailsDialog, situationalTerm, skipDialogFor } from "../lib/roll-dialog.mjs";
+import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
+import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
 // The classes registry, not lib: lib cannot see the world's class documents,
 // so it answers null for the `progression` kind a borrowed ladder uses.
 import { resolveLevelOutcome } from "../classes/registry.mjs";
 
-/**
- * An actor's rank in this ability: the count of same-named ability items it
- * carries (rank N is N copies).
- */
-export function rankOf(actor, item) {
-  if (!actor || !item) return 1;
-  const mine = slug(item.name);
-  const n = actor.items.filter((i) => i.type === item.type && slug(i.name) === mine).length;
-  return Math.max(1, n);
-}
+/** The rank an ability item stands at on its actor (`lib/capabilities.mjs`), read by every consumer through the abilities api. */
+export { rankOf };
 
 /** The scales a target may be keyed on, for this actor holding this item. */
 export function scalesFor(actor, item) {
   return {
-    level: Number(actor?.system?.details?.level ?? actor?.system?.level ?? 1) || 1,
+    level: ladderLevel(actor),
     rank: rankOf(actor, item),
   };
 }
@@ -827,10 +820,21 @@ function successOf(type, total, target) {
 /**
  * Roll a throw's formula, with an optional situational term, and score it
  * against its target. The one place a throw is evaluated.
+ *
+ * A throw rolled high against a target whose first die is a single d20 reads the
+ * general rule on its natural die first (`autoVerdict`); `proficient` is whether
+ * the thrower holds the ability. Any other throw, and any throw with no target,
+ * is scored by its total alone.
  */
-async function castThrow({ base, extra, type, target }) {
-  const evaluated = await new Roll(`${base}${situationalTerm(extra)}`).evaluate();
-  return { evaluated, total: evaluated.total, success: successOf(type, evaluated.total, target) };
+async function castThrow({ base, extra, type, target, proficient }) {
+  // A throw the general rule reads rolls the d20 throw's die: the exploding one while the system's Exploding 20s is on.
+  const { roll: evaluated, total } = await rollThrow({
+    formula: type === "above" && target != null ? explodedD20(base) : base,
+    parts: [{ value: Math.trunc(Number(extra)) || 0, label: situationalLabel() }],
+  });
+  const scored = successOf(type, total, target);
+  const auto = type === "above" && target != null ? autoVerdict(d20Natural(evaluated), { proficient }) : null;
+  return { evaluated, total, success: auto ?? scored };
 }
 
 /**
@@ -879,6 +883,7 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
     extra: Math.trunc(Number(bonus)) || 0,
     type,
     target,
+    proficient: actor != null,
   });
   const modifiers = target == null ? [] : verdict.record?.set ? verdict.parts : targetModifiers(roll, actor, item);
   // An exact-match throw takes no bonus, so its base is its target.
@@ -952,7 +957,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   // states it, and the post goes to them through `postSecretThrow`.
   const secret = secrecyOf(roll, item) === "secret";
   const told = secret ? { secret: true } : {};
-  let mode = secret ? (game.user?.isGM ? "gm" : "blind") : messageMode;
+  let mode = secret ? "blind" : messageMode;
 
   // An automatic rung posts its card with no dice.
   if (verdict.outcome === "auto") {
@@ -980,7 +985,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     extra = asked.bonus;
     mode = asked.messageMode;
   }
-  const { evaluated, total, success } = await castThrow({ base, extra, type, target });
+  const { evaluated, total, success } = await castThrow({ base, extra, type, target, proficient: actor != null });
 
   const suffix = type === "above" ? "+" : type === "below" ? "-" : "";
 

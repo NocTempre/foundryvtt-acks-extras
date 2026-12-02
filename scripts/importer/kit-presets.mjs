@@ -17,17 +17,20 @@
  * note lists, which `importing/kit-bundles.mjs` mints as a bundle of library
  * items. The cells carry only the bundle's id (`extras.kit.ref`).
  *
- * A loadout a book prints in prose (`loadoutSpecs`) is a kit spec of its own, a
- * variant's name and its items read from the page and no stat side; the gear printed for a leader or a guard
- * suits that rank alone (`KIT_RANKS`), which no stack is, so it dresses a group's officer and a stack only by a hand.
+ * A loadout a book prints in prose is a kit spec of its own, a variant's name and its items read from the
+ * stored row by position and no stat side (`transforms/mm-loadouts.mjs` `loadoutSpecs`); the gear printed for a leader
+ * or a guard suits that rank alone (`KIT_RANKS`), which no stack is, so it dresses a group's officer and a stack only by a hand.
  *
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { BOOKS } from "./books.mjs";
 import { creatureKeys } from "../lib/vocab.mjs";
 import { damageTotal, hdOf, ratingText, STANDARD_ROLE } from "./leader-roles.mjs";
-import { damageModOf, KIT_AXIS, KIT_RANKS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
+import { damageModOf, KIT_AXIS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
+import { kitRef } from "./kit-ref.mjs";
+import { loadoutSpecs } from "./transforms/mm-loadouts.mjs";
+
+export { kitRef };
 
 /** The troop keys, in the order the axis lists them, with their labels. */
 const TROOP_LABELS = {
@@ -48,13 +51,6 @@ const DRESSED = new Set(["champion", "subChieftain", "chieftain", "shaman", "wit
 export const KIT_BOOK = "rr";
 
 /**
- * The cookbook id a troop kit's bundle is minted under, from the variant's key
- * and the troop's: stable across a re-import, so the template's cells name the
- * bundle before it exists and a shelf rebuilt under new ids is found again.
- */
-export const kitRef = (variantKey, troop) => `def.kit.${variantKey}.${troop}`;
-
-/**
  * The things a row's bracketed note lists, one per entry: split on commas,
  * semicolons and "and", a leading article or number dropped. Each entry is the
  * page's own words, matched against the library by name and never named here;
@@ -70,108 +66,6 @@ export function kitWords(note) {
       return m ? { word: m[2].trim(), count: Math.max(1, parseInt(m[1], 10)) } : { word: part, count: 1 };
     })
     .filter((entry) => entry.word);
-}
-
-/**
- * The things a loadout's sentence lists, one per entry, as `kitWords` reads them, except that a clause
- * (the words between two "and"s or semicolons) offering a choice ("or") is one entry, whole as printed:
- * which of the alternatives a body carries is not the page's to say, so none is taken and the entry stays
- * text.
- * @returns {{word: string, count: number}[]}
- */
-export function loadoutWords(text) {
-  return String(text ?? "")
-    .split(/;|\band\b/i)
-    .flatMap((clause) => (/\bor\b/i.test(clause) ? [{ word: clause.replace(/^[\s,]+|[\s,]+$/g, ""), count: 1 }] : kitWords(clause)))
-    .filter((entry) => entry.word);
-}
-
-/** A loadout's name: the page's words before its anchor clause, less the verb words that lead into it ("is", "are", "be", "will", "also", "usually") and the comma its clause ends on. */
-export const loadoutName = (label) => String(label ?? "").replace(/[\s,]+$/, "").replace(/(?:\s+(?:is|are|be|will|also|usually))+$/i, "").trim();
-
-const foldWord = (s) => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
-
-/** One word as another's plural, "-man" and "-men" included. */
-const sameWord = (a, b) => {
-  if (!a || !b) return false;
-  const stem = (w) => w.replace(/men$/, "man");
-  return a === b || a === `${b}s` || b === `${a}s` || stem(a) === stem(b);
-};
-
-/**
- * The variant option a loadout's own words name: the first run of one to three of its words (in the order
- * the page prints them) that folds to an option's key or label, a plural tolerated. Null where the words
- * name none, so no variant of another family is ever dressed by it.
- */
-function optionNamed(text, options) {
-  const words = String(text ?? "").split(/[\s,;()]+/).map(foldWord).filter(Boolean);
-  for (let i = 0; i < words.length; i++) {
-    for (let k = 1; k <= 3 && i + k <= words.length; k++) {
-      const group = words.slice(i, i + k).join("");
-      const hit = (options ?? []).find((o) => [o.key, o.label].some((n) => sameWord(group, foldWord(n))));
-      if (hit) return hit;
-    }
-  }
-  return null;
-}
-
-/**
- * A loadout label's two clauses where it sets one apart with "while": the words before it, and the name of
- * the loadout, the words after it (as `loadoutName` reads them). Without "while" the name is the whole label.
- * `notUnits` is the kind of unit the words before it hand their own gear to ("as their <unit>"), one word as
- * printed and lowercased, none where there is no such clause.
- * @returns {{name: string, notUnits: string[]}}
- */
-export function loadoutClauses(label) {
-  const parts = String(label ?? "").split(/\bwhile\b/i);
-  if (parts.length < 2) return { name: loadoutName(label), notUnits: [] };
-  const handed = /\bas\s+their\s+([\p{L}-]+)/iu.exec(parts.slice(0, -1).join(" "));
-  return { name: loadoutName(parts[parts.length - 1]), notUnits: handed ? [handed[1].toLowerCase()] : [] };
-}
-
-/**
- * The kit specs of the loadouts a book prints in prose (`importedKits().loadouts`, each `{key, label, items,
- * page, book, scope, member, rank}`, read from the page by `rowsFrom.sentences`), one for each loadout whose
- * words name one of `options`. A row with a `scope` (the cookbook id of the family or entry it was read under) is
- * read only for that `scope`, so a word of its label that is another family's variant dresses none of that
- * family's. A row with a `member` is for the option whose cookbook id is that member's and for no other, whatever
- * its words say, a member a later book reprints being the option that carries the reprint's id (`replacedBy`,
- * which answers the id that replaces a member, null for none); a family that holds no such option mints none. A spec has the shape of a troop row's
- * (`importing/kit-bundles.mjs` mints it the same way), with the page's own words for its name (`name`) and its
- * items (`note`, `words`), the book it was read from (`book`), the variant as what it suits, and no stat side.
- * A row with a `rank` (one of `KIT_RANKS`) suits that rank, and has no `name` of its own, so the bundle is named
- * by the variant and the page's words (`label`); a row's label that sets a clause apart with "while" names the
- * loadout by the words after it, and one of its own clauses that says the others take their unit's gear
- * ("as their <unit>") lists that unit in `suits.notUnits`. A row with no rank names no rank or troop type, since
- * the page names none.
- * @returns {object[]}
- */
-export function loadoutSpecs({ options, loadouts, scope = "", replacedBy = null }) {
-  const specs = [];
-  for (const row of loadouts ?? []) {
-    if (row.scope && row.scope !== scope) continue;
-    const ids = row.member ? new Set([row.member, replacedBy?.(row.member)].filter(Boolean)) : null;
-    const option = ids ? (options ?? []).find((o) => ids.has(o.flags?.[MODULE_ID]?.cookbook?.id)) : optionNamed(row.label, options);
-    if (!option) continue;
-    const short = BOOKS[row.book]?.short ?? String(row.book ?? "").toUpperCase();
-    const rank = KIT_RANKS.includes(row.rank) ? row.rank : "";
-    const { name, notUnits } = loadoutClauses(row.label);
-    specs.push({
-      id: kitRef(option.key, row.key),
-      variantKey: option.key,
-      variant: option.label,
-      troop: null,
-      name: rank ? "" : name,
-      label: name,
-      note: row.items,
-      words: loadoutWords(row.items),
-      stat: null,
-      suits: { variants: [option.key], roles: rank ? [rank] : [], troops: [], tags: [], ...(notUnits.length ? { notUnits } : {}) },
-      cite: row.page && short ? `${short} p.${row.page}` : "",
-      book: row.book || KIT_BOOK,
-    });
-  }
-  return specs;
 }
 
 /**
@@ -248,7 +142,7 @@ function rolesOf(cells, key) {
  * makes a body that troop type, so no troop type is a condition on who may wear
  * it (a list there is the organisation's special-troop keys). The unarmoured option has
  * no row and so no bundle or `ref`. The specs begin with those of the loadouts `kits.loadouts` holds
- * that name one of `options` (`loadoutSpecs`; `scope` is the cookbook id of the family or entry being built,
+ * that dress one of `options` (`loadoutSpecs`; `scope` is the cookbook id of the family or entry being built,
  * which a row naming one is bound to; `replacedBy` is `loadoutSpecs`'), which add no cell. Returns `[]` where nothing is built.
  * @returns {object[]}
  */

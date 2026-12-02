@@ -145,7 +145,7 @@ Hooks.once("init", () => {
   // are `organisation.mjs` ORGANISATION_TABLES. Guarded: a throw in
   // `init` leaves the rest of the hook dead.
   try {
-    expectTables("monsters", ["attackThrowByHd", "leaderLadder", "leaderSteps", "beastmanTroops", "beastmenByType", "damageDieConversion", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanTroopRules", "beastmanEquipment", "beastmanTraitRules", "beastmanOrganisation", "beastmanLoadouts", "loadoutsPage207", "loadoutsPages217To231", "loadoutsPage244", "loadoutsLeader219", "loadoutsLeader221", "loadoutsGuard221", "loadoutsLeader225", "loadoutsLeader231"]);
+    expectTables("monsters", ["attackThrowByHd", "fighterSaves", "leaderLadder", "leaderSteps", "beastmanTroops", "beastmenByType", "damageDieConversion", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanTroopRules", "beastmanEquipment", "beastmanTraitRules", "beastmanOrganisation", "beastmanLoadouts", "loadoutsPage207", "loadoutsPages217To231", "loadoutsPage244", "loadoutsLeader219", "loadoutsLeader221", "loadoutsGuard221", "loadoutsLeader225", "loadoutsLeader231"]);
   } catch (err) {
     console.warn(`${MODULE_ID} | monster tables not declared`, err);
   }

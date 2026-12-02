@@ -18,6 +18,7 @@
 import { MODULE_ID, EFFECT_DOMAINS, LOCATION_TYPE } from "../constants.mjs";
 import { HOOKS } from "../../influence/constants.mjs";
 import { isPrimaryGM } from "../../lib/util.mjs";
+import { subjectsOf } from "../../lib/subject-logic.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { offeredRows, unvaluedNoteRows } from "../effects.mjs";
@@ -268,13 +269,26 @@ export function registerInfluenceIntegration() {
 }
 
 /**
+ * The subject set a place's slander is read against for one actor: the actor
+ * itself as the one character, and the party they march in (read through the
+ * `acksExtras.factions` api, blank in a world without it). Another member of
+ * the party is not in the set, so a refusal made to one recruiter does not
+ * count against a second.
+ * @param {Actor|null} actor
+ */
+export function slanderSubjectsOf(actor) {
+  const partyUuid = globalThis.acksExtras?.factions?.subjectsOfActor?.(actor)?.partyUuid ?? "";
+  return subjectsOf({ partyUuid, memberUuids: actor?.uuid ? [actor.uuid] : [] });
+}
+
+/**
  * The slander row the location holds against one roller (RR 162): the count
  * times the imported per-slander figure, or a blank row while that figure is
- * not imported. An entry names the employer's party or the character, so the
- * roller counts under both names. No row when nothing is held against them.
+ * not imported. An entry names the roller or the party they march in. No row
+ * when nothing is held against them.
  */
 function slanderRowsFor(roller, location) {
-  const slanderCount = location?.system?.slanderCountFor?.({ employerUuid: roller?.uuid, characterUuid: roller?.uuid }) ?? 0;
+  const slanderCount = location?.system?.slanderCountFor?.(slanderSubjectsOf(roller)) ?? 0;
   if (slanderCount <= 0) return [];
   const perSlander = hiringOffer().slanderPenalty;
   const label = game.i18n.format("ACKS-HENCHMEN.influence.slanderLabel", { name: location.name, count: slanderCount });
@@ -301,7 +315,7 @@ export function pushSlanderNotes({ actor, mode, modifiers }) {
   if (!game.user?.isGM || mode || !actor?.uuid || !Array.isArray(modifiers)) return;
   if (modifiers.some((m) => m?.heldPlace)) return;
   for (const location of game.actors.filter((a) => a.type === LOCATION_TYPE)) {
-    const count = location.system.slanderCountFor?.({ employerUuid: actor.uuid, characterUuid: actor.uuid }) ?? 0;
+    const count = location.system.slanderCountFor?.(slanderSubjectsOf(actor)) ?? 0;
     if (count > 0) modifiers.push({ label: game.i18n.format("ACKS-HENCHMEN.influence.slanderAt", { name: location.name, count }), value: 0, note: true, tip: game.i18n.localize("ACKS-HENCHMEN.influence.slanderPage") });
   }
 }

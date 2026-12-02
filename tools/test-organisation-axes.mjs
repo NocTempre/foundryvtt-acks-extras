@@ -123,6 +123,8 @@ eq("a template naming no role gets the name format of a role", t.out.nameFormat,
 
 /* --- availability: a cell-less trait is not made unavailable by a trait's cell -------- */
 resetTables();
+// An invented one-band fighter line: the imported table a leader's saves are read from.
+registerTable({ id: "monsters", tables: { fighterSaves: { rows: [{ min: 0, max: null, paralysis: 1, death: 2, blast: 3, implements: 4, spells: 5 }] } } }, { priority: PRIORITY.CATALOG });
 registerTable({ id: "monsters", tables: { beastmanSpecialTroops: Object.fromEntries(org.troops.rows.map((r) => [r.key, { label: r.label, ...r.cells }])), beastmanTraits: Object.fromEntries(org.traits.rows.map((r) => [r.key, { label: r.label, ...r.cells }])) } }, { priority: PRIORITY.WORLD });
 const system = { axes: t.axes, cells: t.cells };
 const bandOf = registryBands();

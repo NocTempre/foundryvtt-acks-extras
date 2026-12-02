@@ -134,7 +134,7 @@ the place actually being looked at.
 
 ## Surface
 
-`acksLib.places` — pure rules (Node-importable, unit-tested in `tools/test-lib.mjs`)
+`acksLib.places` — pure rules (Node-importable)
 plus the document layer:
 
 - **kinds** — `isPlace`, `isLocation`, `isMarkerActor`, `isContainerItem`, `isDeployed`, `isGroundPile` (a location set down to hold what a character put on the ground), `kindOf`

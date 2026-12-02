@@ -295,9 +295,6 @@ ok("the Walls layer carries the from-selection tool, as a button with one handle
   assert.equal(typeof tool.onChange, "function");
   assert.equal(tool.onClick, undefined, "one handler: a button given both has both called for one press");
   assert.deepEqual(tool.createData, waterWallData());
-  const listed = [{ name: "walls", tools: [] }];
-  handler(listed);
-  assert.equal(listed[0].tools[0].name, "acksWaterFromSelection", "and pushed onto a listed tool array");
   handler({ tokens: { tools: {} } });
 });
 

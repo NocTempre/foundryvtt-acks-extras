@@ -17,7 +17,7 @@
  * names it), then an `after` hook that edits the working tree alone, so a run
  * without `--at` and a run with it, listed under `also`, judge the same
  * repository from the two sources and may differ. The live-walks cases give a
- * fixture a runner and the smoke walk, record the smoke walk's attempt through
+ * fixture the smoke spec, record the smoke walk's attempt through
  * `walk-results.mjs` against the tree the case stands in (in `after`, so a
  * case can edit the tree once the result exists), and break one thing: a
  * missing, tracked or unreadable result file, an older runtime tree, an edited
@@ -108,21 +108,21 @@ const fragmentCase = (name, { compile = false, ...rest }) => ({
   ...rest,
 });
 
-// The live-walks cases. A fixture with a runner, the smoke walk and two other
-// walks (and a `_` helper, which is not one) keeps `aia-tmp/` ignored as a real
+// The live-walks cases. A fixture with the smoke spec and two other
+// specs (and the harness's config, which is not one) keeps `aia-tmp/` ignored as a real
 // module does; a case records the smoke walk's attempt against the tree it
 // stands in, through the same `walk-results.mjs` the runner uses, and then
 // breaks one thing.
-const SMOKE = "window-contract";
+const SMOKE = "smoke";
 const WALK_BASE = {
   ".gitignore": "aia-tmp/\n",
   "lang/en.json": "{\n  \"a\": 1\n}\n",
-  "tools/live/run.mjs": "export {};\n",
-  "tools/live/_helper.mjs": "export {};\n",
-  "tools/live/alpha.mjs": "export {};\n// alpha\n",
-  "tools/live/beta.mjs": "export {};\n// beta\n",
+  "tools/e2e/playwright.config.mjs": "export {};\n",
+  "tools/e2e/alpha.spec.mjs": "export {};\n// alpha\n",
+  "tools/e2e/beta.spec.mjs": "export {};\n// beta\n",
 };
-const WALKS = { ...WALK_BASE, [`tools/live/${SMOKE}.mjs`]: "export {};\n// smoke\n" };
+const SMOKE_FILE = `tools/e2e/${SMOKE}.spec.mjs`;
+const WALKS = { ...WALK_BASE, [SMOKE_FILE]: "export {};\n// smoke\n" };
 const NONE = "0".repeat(40);
 const T_ROW = "T-1234";
 /** Records an attempt of walk `name` in the case's repository, passed on the tree it stands in unless `over` says otherwise. */
@@ -397,21 +397,21 @@ const CASES = [
 
   // -- live-walks: the smoke walk alone, bound to the runtime tree ---------------
   {
-    name: "live-walks: a repo with no runner prints no walks and passes",
+    name: "live-walks: a repo with no Playwright harness prints no walks and passes",
     args: [],
-    base: { "tools/live/alpha.mjs": "export {};\n" },
+    base: { "tools/e2e/alpha.spec.mjs": "export {};" },
     status: 0,
     out: [/note: live-walks: no walks/u, /clear\./u],
     notOut: [/walks \(live-walks\)/u],
   },
-  walkCase("live-walks: a runner with no smoke walk file is refused, naming the file", {
+  walkCase("live-walks: a harness with no smoke spec is refused, naming the file", {
     base: WALK_BASE,
     status: 1,
-    err: [new RegExp(`FAIL live-walks: tools\\/live\\/${SMOKE}\\.mjs is missing — the release requires the smoke walk`, "u"), ONE_BLOCKER],
+    err: [new RegExp(`FAIL live-walks: ${SMOKE_FILE} is missing`, "u"), ONE_BLOCKER],
   }),
   walkCase("live-walks: no result file is refused, and --live-pending lists the smoke walk as not run", {
     status: 1,
-    err: [new RegExp(`FAIL live-walks: no result file at ${RESULT_RE} — run ${SMOKE} with tools/live/run\\.mjs`, "u"), ONE_BLOCKER],
+    err: [new RegExp(`FAIL live-walks: no result file at ${RESULT_RE} — run npm run e2e -- ${SMOKE}`, "u"), ONE_BLOCKER],
     also: [{ args: ["--live-pending"], status: 0, out: [SMOKE_PENDING, /clear\./u] }],
   }),
   walkCase("live-walks: a smoke walk absent from a result file that holds another walk is refused, and --live-pending lists it", {
@@ -467,7 +467,7 @@ const CASES = [
     err: [/FAIL live-walks: [^\n]* is unreadable or of an unknown schema \(unreadable\)/u, ONE_BLOCKER],
   }),
   walkCase("live-walks: a smoke walk whose file was edited after a pass still stands, and says so", {
-    after: smokePassed((ctx) => ctx.write(`tools/live/${SMOKE}.mjs`, `${ctx.read(`tools/live/${SMOKE}.mjs`)}// edited\n`)),
+    after: smokePassed((ctx) => ctx.write(SMOKE_FILE, `${ctx.read(SMOKE_FILE)}// edited\n`)),
     out: [/clear\./u, new RegExp(`${SMOKE} {2}passed; the walk's file changed since`, "u")],
   }),
   walkCase("live-walks: a smoke walk whose tree changed during its run is refused, and --live-pending lists it", {

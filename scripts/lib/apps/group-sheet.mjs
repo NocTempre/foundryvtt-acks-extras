@@ -60,7 +60,7 @@ import { coinOrderView } from "../coin-order.mjs";
 import { isCurrency } from "../item-model.mjs";
 import { landCoin, refuseGoods } from "../bundles.mjs";
 import { PicksMixin } from "../picks.mjs";
-import { seesSecrets } from "../secrets.mjs";
+import { enrichFor } from "../secrets.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -120,10 +120,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     context.editable = this.isEditable;
     context.system = sys;
     context.actor = this.actor;
-    context.biographyHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      sys.details?.biography ?? "",
-      { relativeTo: this.actor, secrets: seesSecrets() }
-    );
+    context.biographyHTML = await enrichFor(this.actor, sys.details?.biography);
     context.noun = groupNoun(this.actor);
     context.invariantBroken = !sys.invariantHolds;
     const tree = treeTotals(this.actor);

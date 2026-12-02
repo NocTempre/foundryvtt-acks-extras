@@ -23,6 +23,7 @@
  */
 import { REFUSAL, SETTLED, seatRefusals, settle } from "./crossing-logic.mjs";
 import { STONE } from "../lib/item-model.mjs";
+import { attackHits } from "../lib/throws.mjs";
 
 /** The obstacle whose hook secures the climb's rope, and may slip. */
 export const HOOK_KIND = "sheerClimb";
@@ -128,11 +129,14 @@ export function hookRow({ kind, range = null, length = null, ac = null, bands = 
  * otherwise the total meets the target. A hit is `fast`; a miss is `loose` when
  * the unmodified die is in the slip band and `missed` otherwise.
  *
+ * The two natural edges are the system's own attack resolution's
+ * (`resolveAttackThrow`), not the general rule's imported figures, so a hook and
+ * a sword read the same natural die alike.
+ *
  * @returns {"missed"|"fast"|"loose"}
  */
 export function hookRead({ natural, total, target, slipBand = null, exploding20s = false } = {}) {
-  const hit = natural !== 1 && ((natural === 20 && !exploding20s) || total >= target);
-  if (hit) return "fast";
+  if (attackHits({ natural, total, target, exploding: exploding20s })) return "fast";
   return Number.isFinite(slipBand) && Number.isFinite(natural) && natural <= slipBand ? "loose" : "missed";
 }
 
@@ -384,10 +388,13 @@ export function belayTarget({ figure = null, stone = null, exempt = false } = {}
 }
 
 /**
- * What a belayer's throw leaves the fall as: `held` (the total meets the target
- * and the natural result is outside the danger band) and `danger` (it did not
- * hold and the natural result is in the band, or the total is short of the
- * target by the margin, so the belayer risks the fall himself).
+ * What a belayer's throw leaves the fall as: `held` (the throw makes and the
+ * natural result is outside the danger band) and `danger` (it did not hold and
+ * the natural result is in the band, or the total is short of the target by the
+ * margin, so the belayer risks the fall himself). The throw makes on the general
+ * rule's verdict on the natural die, which arrives as `auto` (`autoVerdict`:
+ * true passes it and false fails it whatever the total), else on the total
+ * meeting the target.
  *
  * @param {object} o
  * @param {number} o.natural the unmodified die
@@ -395,11 +402,12 @@ export function belayTarget({ figure = null, stone = null, exempt = false } = {}
  * @param {number} o.target
  * @param {number|null} o.band `belayBand()`: the top of the natural results that fail whatever the total
  * @param {number|null} o.margin `belayMargin()`: how far short of the target puts the belayer at risk
+ * @param {boolean|null} [o.auto] the general rule's verdict on the natural die; null lets the total decide
  * @returns {{held: boolean, danger: boolean}}
  */
-export function belayRead({ natural, total, target, band = null, margin = null } = {}) {
+export function belayRead({ natural, total, target, band = null, margin = null, auto = null } = {}) {
   const botch = Number.isFinite(band) && Number.isFinite(natural) && natural <= band;
-  const held = !botch && total >= target;
+  const held = !botch && (auto ?? total >= target);
   const short = Number.isFinite(margin) && target - total >= margin;
   return { held, danger: !held && (botch || short) };
 }

@@ -1,4 +1,4 @@
-/* global game, foundry, ui, fromUuidSync */
+/* global game, foundry, ui, fromUuidSync, Roll */
 import { openRewards } from "./rewards-app.mjs";
 import { participantsOf } from "./xp-shares.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
@@ -84,13 +84,13 @@ import {
   advanceRounds,
   consumeRations,
   encounterCheck,
-  parseSpellTurns,
   SPELL_SOURCES,
   rollPartySave,
   storedPosition,
   toggleLight,
   toggleShield,
 } from "./turn-engine.mjs";
+import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
 
 /**
  * The behaviors behind the party sheet, the single formation UI. A handler
@@ -101,6 +101,9 @@ import {
  */
 
 const loc = makeLoc("ACKS-FORMATION");
+
+/** The total of a dice formula, rolled where a tracked spell's duration is a die. */
+const rollTotal = (formula) => new Roll(formula).evaluateSync().total;
 
 function gmFormation(app) {
   const formation = app.formation;
@@ -987,7 +990,7 @@ export const SHARED_ACTIONS = {
       if (item) {
         name = item.name;
         casterId = actorId;
-        turns = manualTurns || parseSpellTurns(item.system?.duration, caster.system?.details?.level ?? 1) || 0;
+        turns = manualTurns || trackedSpellTurns(caster, item, { roll: rollTotal }) || 0;
         if (!manualTurns) source = SPELL_SOURCES.spell;
       }
     }
@@ -1594,7 +1597,7 @@ export const SHARED_ACTIONS = {
     const caster = game.actors.get(casterId);
     const item = caster?.items.get(itemId);
     if (!item) return;
-    const turns = override || parseSpellTurns(item.system?.duration, caster.system?.details?.level ?? 1) || 0;
+    const turns = override || trackedSpellTurns(caster, item, { roll: rollTotal }) || 0;
     if (!(turns > 0)) {
       ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.spellNeedsTurns"));
       return;

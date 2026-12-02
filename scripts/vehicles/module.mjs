@@ -110,7 +110,7 @@ Hooks.on("updateActor", (actor, changes) => {
 // docs/vehicles/DECISIONS.md, "The sea's numbers come off the page too
 // (Path B completes)."
 acksExtras.vehicles = {
-  apiVersion: 4,
+  apiVersion: 5,
   VEHICLE_TYPE,
   ...speed,
   ...boarding,

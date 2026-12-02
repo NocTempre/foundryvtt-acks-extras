@@ -18,6 +18,7 @@
 import { ENCOUNTERS_DOC, monsterDraw, rarityThrow, rollDice, terrainEncounterDraw } from "./encounters.mjs";
 import { readTable } from "../vehicles/vehicle-speed.mjs";
 import { hexKeyOf } from "../battlemap/terrain-paint.mjs";
+import { uniform } from "../lib/dice-random.mjs";
 import { bracketRow } from "../lib/tables.mjs";
 import { calendarDayOf } from "../lib/world-time.mjs";
 
@@ -106,7 +107,7 @@ function lairCreature({ terrain, territory, rng }) {
  */
 export function stockHex({
   row = null, terrain = "", territory = "unsettled", substitute = false, judgeCount = null,
-  rng = Math.random, budget, mintId, now = null, label = "",
+  rng = uniform, budget, mintId, now = null, label = "",
 } = {}) {
   const dice = row == null ? null : (readTable(ENCOUNTERS_DOC, "lairsPerHex")?.[row] ?? null);
   const settled = !!territory && territory !== "unsettled";
@@ -190,7 +191,7 @@ export function recordAssessment(record, formationId, { told, trustworthy, at } 
  * `truth`, at most `tries` times. `{ n }` on success; `{ askJudge: true }`
  * when the record has no usable dice or every roll matched the truth.
  */
-export function falseCount({ record, truth, rng = Math.random, tries = FALSE_COUNT_TRIES } = {}) {
+export function falseCount({ record, truth, rng = uniform, tries = FALSE_COUNT_TRIES } = {}) {
   if (!record?.dice) return { askJudge: true };
   for (let i = 0; i < tries; i++) {
     const rolled = rollDice(record.dice, rng);

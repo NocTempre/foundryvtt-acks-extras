@@ -67,7 +67,7 @@
  *   9b. The retired `{ value, max }` item quantity: an object literal of that
  *      shape as a `quantity` value, a `.value` or `.max` read off a `quantity`,
  *      or a `quantity.value` / `quantity.max` path string, in scripts/ and
- *      tools/ (the unit suites and tools/live included), where core now keeps
+ *      tools/ (the unit suites and tools/e2e included), where core now keeps
  *      a plain whole number. Any of them may state why with
  *      `quantity-shape-ok: <reason>`.
  *   10. IP leak scan (tools/ip-scan.mjs): local-only rules extracts, extraction
@@ -2277,7 +2277,7 @@ function legacyKeyUses(tokens) {
  *    item without any offline suite noticing.
  *
  *    A SOURCE-TEXT match on 2b's tokens over scripts/ and tools/ (.mjs and .js,
- *    the unit suites and tools/live included), so a comment or a string that
+ *    the unit suites and tools/e2e included), so a comment or a string that
  *    only describes the shape is not one. Three forms fail:
  *
  *      object  — a `quantity` property whose value holds an object literal

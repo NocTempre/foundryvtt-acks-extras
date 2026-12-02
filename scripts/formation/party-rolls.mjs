@@ -1,20 +1,19 @@
 /* global game, Roll, ui */
+import { ladderLevel } from "../lib/actor-read.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { itemHasCapability, overrideFor } from "./ability-bridge.mjs";
-import { getMemberActor, hasAbility, isDown, isHurried, updateFormation } from "./formation-model.mjs";
+import { getMemberActor, isDown, isHurried, updateFormation } from "./formation-model.mjs";
 import { bashStrPart } from "./doors.mjs";
 import { mappersOf } from "./mapping.mjs";
-import { isAutoFail, isAutoSucceed } from "../lib/throws.mjs";
+import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { measures, rollsOf, autoText } from "../abilities/ability-rolls.mjs";
 import { adventuringThrow, skillThrow } from "../abilities/adventuring-throw.mjs";
-
-export { hasAbility };
 
 /**
  * Party rolls pulled from the character sheets, not generic dice.
@@ -315,7 +314,7 @@ export function resolveCheck(actor, cfg, { auto = false, strength = true } = {})
   if (best) {
     const parts = abilityParts(best.found.parts);
     if (best.mod) parts.push({ label: loc("rolls.partThrowBonus"), value: best.mod });
-    const level = Number(actor.system?.details?.level) || 1;
+    const level = ladderLevel(actor);
     const modTag = best.mod ? ` [${best.mod > 0 ? "+" : ""}${best.mod}]` : "";
     found = {
       target: best.target,
@@ -393,8 +392,8 @@ export function boundChecks(item) {
  * @param {object} cfg a `PARTY_CHECKS` entry, or a caller's own config of the same shape
  * @param {object} [opts]
  * @param {number} [opts.extra] a bonus the caller adds to the die, beyond the check's own
- * @returns {Promise<{roll: Roll, check: object, row: {name: string, total: number, target: number, source: string, sourceTip: string, success: boolean}}|{roll: null, check: object, row: null, missing: string[]}|null>}
- *   null when the member cannot attempt the check; `missing` names the imported
+ * @returns {Promise<{roll: Roll, natural: number|null, check: object, row: {name: string, total: number, target: number, source: string, sourceTip: string, success: boolean, decided: string|null}}|{roll: null, check: object, row: null, missing: string[]}|null>}
+ *   `natural` is the die's first face. The answer is null when the member cannot attempt the check; `missing` names the imported
  *   figure a bash needs and does not have, and nothing is rolled; `source` is the
  *   card's detail line and `sourceTip` the same with the page each part cites
  */
@@ -411,16 +410,12 @@ export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
   }
   // A figure the throw needs is not imported: nothing is rolled.
   if (check.missing) return { roll: null, check, row: null, missing: check.missing };
-  const bonus = check.bonus + (Number(extra) || 0);
-  const formula = bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${-bonus}` : "1d20";
-  const roll = await new Roll(formula).evaluate();
+  const { roll, natural } = await rollThrow({ parts: [check.bonus + (Number(extra) || 0)] });
   const breakdown = (check.parts ?? []).map(partText).join(", ");
-  const natural = roll.dice?.[0]?.results?.[0]?.result;
-  const success = isAutoSucceed(natural, { proficient: check.skilled }) === true
-    ? true
-    : isAutoFail(natural) === true ? false : roll.total >= check.target;
+  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
   return {
     roll,
+    natural,
     check,
     row: {
       name: actor.name,
@@ -429,6 +424,7 @@ export async function rollCheckFor(actor, cfg, { extra = 0 } = {}) {
       source: breakdown ? `${check.source}; ${breakdown}` : check.source,
       sourceTip: citedSource(check),
       success,
+      decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
     },
   };
 }
@@ -533,6 +529,7 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
           total: row.total,
           target: row.target,
           targetTooltip: game.i18n.format("ACKS-FORMATION.audit.checkTip", { target: `${row.target}+`, source: row.sourceTip }),
+          decided: row.decided,
           outcome: game.i18n.localize(`ACKS-FORMATION.rolls.${row.success ? "success" : "failure"}`),
           emphasis: row.success ? "success" : "failure",
         })),

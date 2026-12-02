@@ -2,9 +2,6 @@
 
 What is not built.
 
-- **One copy of the Foundry roller.** `foundryRoller` here and the treasure hoard
-  generator's roller are the same few lines. Move the roll check into `scripts/lib/`
-  once the treasure topic lands, and delete both copies.
 - **A Judge's override of one classic list replaces its whole table** (lib's per-table
   layering), so the table's other lists leave `starts()` and cannot be rolled by
   category. A per-list override layer would keep them.

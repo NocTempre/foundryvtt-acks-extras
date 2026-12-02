@@ -11,6 +11,7 @@
  */
 import { LANG, SAVE_KEYS, ADVENTURING_KEYS, MOVE_MODES, LIGHT_ICONS } from "../constants.mjs";
 import { makeLoc, numOrNull } from "../../lib/util.mjs";
+import { inService } from "../../lib/actor-read.mjs";
 import { profileStrips, SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
 import { EFFECT_DOMAINS } from "../../equipment/constants.mjs";
 import { weaponProficiency, isWeaponProficient, armorMax, grantMatches } from "../../equipment/proficiency.mjs";
@@ -675,7 +676,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   // An empty Loyalty field stays empty and names the page that prints the
   // figure; a blank read as zero would be written back on the next save.
   const storedLoyalty = numOrNull(stored.retainer?.loyalty);
-  const retainer = sys.retainer?.enabled
+  const retainer = inService(actor)
     ? {
         wage: String(stored.retainer?.wage ?? ""),
         loyalty: storedLoyalty,

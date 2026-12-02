@@ -1,6 +1,6 @@
 {{!-- The folded card's bottom row: the unfold chevron, then the starred rolls,
       timers and counts. Context: foldTitle; pins {rolls: [{id, label, value,
-      eq, post, title}], timers: [{label, pct, tone, icon, img}], resources:
+      eq, post, title}], timers: [{label, pct, tone, toneIcon, toneLabel, icon, img}], resources:
       [{label, count, icon}], any, emptyLabel}. --}}
 <div class="acks-extras-frame__foldbar">
   <button type="button" class="acks-extras-frame__cell is-btn is-fold" data-action="fold" data-tooltip="{{foldTitle}}">
@@ -13,6 +13,7 @@
   {{/each}}
   {{#each pins.timers}}
   <span class="acks-extras-frame__pinchip is-{{tone}}" style="--acks-extras-fill: {{pct}}%">
+    <i class="{{toneIcon}}" inert></i><span class="acks-sr-only">{{toneLabel}}</span>
     {{#if icon}}<i class="{{icon}}" inert></i>{{else if img}}<img src="{{img}}" alt="" inert>{{/if}}<span>{{label}}</span>
   </span>
   {{/each}}

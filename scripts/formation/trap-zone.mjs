@@ -5,8 +5,9 @@ import { segmentDistance, setWallTrap, trapWallsCrossed, wallTrap } from "./trap
 import { PARTY_CHECKS, partText, resolveCheck } from "./party-rolls.mjs";
 import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { saveThrow } from "../lib/saves.mjs";
 import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
-import { isAutoFail, isAutoSucceed } from "../lib/throws.mjs";
+import { attackDie, attackHits, autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { centreOffset, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -23,6 +24,7 @@ import {
   firingPlan,
   isBotch,
   lockAfterFailure,
+  lockLevelOf,
   poleLeadRanks,
   probeSequence,
   repeatLocked,
@@ -518,16 +520,14 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
       const actor = memberActorById(formation, row.actorId);
       const check = resolveCheck(actor, PARTY_CHECKS.searchHasty);
       if (!check) continue; // no Searching skill: no automatic search to make
-      const level = Number(actor?.system?.details?.level) || 1;
+      const level = lockLevelOf(actor);
       if (searchLedgerLocks(lock, actor.id, level)) continue;
 
       const crudeBonus = crude ? (figures.crude.findRemove ?? 0) : 0;
-      const bonus = check.bonus + crudeBonus;
-      const formula = bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${-bonus}` : "1d20";
-      const roll = await new Roll(formula).evaluate();
+      const { roll, natural } = await rollThrow({ parts: [check.bonus + crudeBonus] });
       rolls.push(roll);
       ownRolls.push(roll);
-      const success = roll.total >= check.target;
+      const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
       if (success) spotted = true;
       else lock = lockAfterFailure(lock, actor.id, level);
 
@@ -538,6 +538,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
         total: roll.total,
         target: check.target,
         detail: breakdown.length ? `${check.source}; ${breakdown.join(", ")}` : check.source,
+        decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
         outcome: game.i18n.localize(`${LANG_PREFIX}.${success ? "spotted" : "sawNothing"}`),
         emphasis: success ? "success" : "failure",
       };
@@ -848,20 +849,20 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
     let beat = null;
 
     if (plan.resolution === RESOLUTIONS.save && plan.saveKey) {
-      const target = Number(actor.system?.saves?.[plan.saveKey]?.value);
-      const formula = plan.saveBonus ? `1d20 + ${plan.saveBonus}` : "1d20";
-      const roll = await new Roll(formula).evaluate();
-      rolls.push(roll);
-      const made = Number.isFinite(target) && roll.total >= target;
+      // The save counts the victim's conditions and save records; a crude trap's bonus rides as the situational figure.
+      const thrown = await saveThrow(actor, plan.saveKey, { magical: false, situational: plan.saveBonus || null });
+      if (thrown.roll) rolls.push(thrown.roll);
+      const made = thrown.success === true;
       beat = made;
       rows.push({
         name,
-        total: roll.total,
-        target: Number.isFinite(target) ? target : undefined,
+        total: thrown.total ?? "—",
+        target: thrown.target ?? undefined,
         detail: loc(plan.saveBonus ? "saveDetailCrude" : "saveDetail", {
           save: game.i18n.localize(`ACKS.saves.${plan.saveKey}.long`),
           bonus: plan.saveBonus,
         }),
+        decided: naturalDecidedLine(thrown),
         outcome: game.i18n.localize(`${LANG_PREFIX}.${made ? "saved" : "failedSave"}`),
         emphasis: made ? "success" : "failure",
       });
@@ -870,9 +871,9 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
       // 1d20 + modifiers against the throw value plus the target's AC; a crude
       // trap's penalty is already in `attackModifier`.
       const needed = plan.attackThrow + ac;
-      const roll = await new Roll(plan.attackModifier ? `1d20 + ${plan.attackModifier}` : "1d20").evaluate();
+      const { roll, natural } = await rollThrow({ formula: attackDie(), parts: [plan.attackModifier] });
       rolls.push(roll);
-      const hit = roll.total >= needed;
+      const hit = attackHits({ natural, total: roll.total, target: needed });
       beat = !hit; // beating an attack throw means it missed
       rows.push({
         name,
@@ -966,7 +967,7 @@ export function disarmRefusals(placement, actor, mode) {
   // A hasty attempt is skill-only (RR p. 267).
   else if (mode === "hasty" && !check.skilled) out.push("hastyNeedsSkill");
 
-  const level = Number(actor?.system?.details?.level) || 1;
+  const level = lockLevelOf(actor);
   if (mode === "hasty" && repeatLocked(placement.repeatLock, actor?.id, level)) out.push("alreadyFailedHasty");
   return out;
 }
@@ -1063,13 +1064,10 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
   // what is true of the trap.
   const crudeBonus = crude ? (trapFigures().crude.findRemove ?? 0) : 0;
   const bonus = check.bonus + crudeBonus + (Number(extra) || 0);
-  const roll = await new Roll(bonus > 0 ? `1d20 + ${bonus}` : bonus < 0 ? `1d20 - ${-bonus}` : "1d20").evaluate();
-  const natural = roll.dice[0]?.results?.[0]?.result ?? roll.total - bonus;
+  const { roll, natural } = await rollThrow({ parts: [bonus] });
   // The natural die settles an automatic result before the total does; with
   // nothing imported the target alone decides.
-  const success = isAutoSucceed(natural, { proficient: check.skilled }) === true
-    ? true
-    : isAutoFail(natural) === true ? false : roll.total >= check.target;
+  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
   const botched = isBotch(natural, mode);
 
   const breakdown = (check.parts ?? []).map(partText);
@@ -1089,7 +1087,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
   } else {
     outcome = "failed";
     if (mode === "hasty") {
-      const level = Number(actor?.system?.details?.level) || 1;
+      const level = lockLevelOf(actor);
       await target.write({ repeatLock: lockAfterFailure(target.repeatLock, actor.id, level) });
     }
   }
@@ -1107,6 +1105,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
               total: roll.total,
               target: check.target,
               detail: breakdown.length ? `${check.source}; ${breakdown.join(", ")}` : check.source,
+              decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
               outcome: loc(`disarmOutcome.${outcome}`),
               emphasis: outcome === STATES.disarmed ? "success" : "failure",
             },
@@ -1114,7 +1113,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
         },
       ],
       footnote: outcome === "failed" && mode === "hasty"
-        ? loc("stateFailedHasty", { name: actor.name, level: Number(actor?.system?.details?.level) || 1 })
+        ? loc("stateFailedHasty", { name: actor.name, level: lockLevelOf(actor) })
         : undefined,
     }),
     formation,
@@ -1229,8 +1228,8 @@ export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
     return { ok: false, reason: "rearmNeedsSkill" };
   }
 
-  const roll = await new Roll(check.bonus ? `1d20 + ${check.bonus}` : "1d20").evaluate();
-  const success = roll.total >= check.target;
+  const { roll, natural } = await rollThrow({ parts: [check.bonus] });
+  const success = autoVerdict(natural, { proficient: check.skilled }) ?? roll.total >= check.target;
   // Re-armed by the party's own hand, so they still know where it is.
   if (success) await target.write({ state: STATES.armed, repeatLock: {}, known: true });
 
@@ -1246,6 +1245,7 @@ export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
               total: roll.total,
               target: check.target,
               detail: check.source,
+              decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
               outcome: loc(success ? "rearmed" : "rearmFailed"),
               emphasis: success ? "success" : "failure",
             },

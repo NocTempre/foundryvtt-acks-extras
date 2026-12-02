@@ -8,7 +8,7 @@
 import { MODULE_ID, ITEM_FLAGS, ACTOR_FLAGS, SETTINGS } from "./constants.mjs";
 import { STYLE } from "./config.mjs";
 import { classifyWeapon, handCost, inferStyle, isHelmet, isShield } from "./profiles.mjs";
-import { collectStringFlags, sumEffectModifiers, hasEffectFlag, wearerMarkedPieces } from "./effects.mjs";
+import { collectStringFlags, sumEffectModifiers, wearerMarkedPieces } from "./effects.mjs";
 import { EFFECT_DOMAINS } from "./constants.mjs";
 import { weaponProficiency, isWeaponProficient, weaponProficiencyDecided, armorMax, isArmorProficient, enforcementActive } from "./proficiency.mjs";
 import { armourLimitedAbilities } from "./armour-limits.mjs";
@@ -169,37 +169,6 @@ export function specializedStyles(actor) {
     if (kind === "spec") set.add(style);
   }
   return set;
-}
-
-/**
- * The attack throw bonus the sheet's Melee and Ranged buttons state: the
- * character's attribute modifier, and nothing else.
- *
- * Those buttons are a quick roll for play that has not modelled its equipment
- * in Foundry — base attack throw plus the stat, the two numbers a table needs
- * off the cuff. Deliberately NOT `system.attack.mod` (where the current loadout
- * and any magic item deposit their results), NOT a weapon's own bonus, and NOT
- * a style bonus: every one of those is a situational term the weapon's own roll
- * applies exactly, and folding them into a summary makes the summary disagree
- * with the dice.
- *
- * Melee and Ranged stay separate, as they are on the sheet. Missile keys on
- * Dexterity. Melee keys on Strength unless Weapon Finesse lets the character
- * take Dexterity instead and Dexterity is the better of the two — an election,
- * so the better one REPLACES the other and never adds to it.
- *
- * @param {"melee"|"missile"} type which throw to measure
- * @returns {{abilityKey: string, abilityMod: number, total: number}}
- */
-export function bestAttackBonus(actor, type) {
-  const missile = type === "missile";
-  const scores = actor?.system?.scores ?? {};
-  const str = Number(scores.str?.mod ?? 0);
-  const dex = Number(scores.dex?.mod ?? 0);
-  const finesse = !missile && dex > str && hasEffectFlag(actor, EFFECT_DOMAINS.FINESSE);
-  const abilityKey = missile || finesse ? "dex" : "str";
-  const abilityMod = missile || finesse ? dex : str;
-  return { abilityKey, abilityMod, total: abilityMod };
 }
 
 /**

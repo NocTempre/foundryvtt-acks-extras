@@ -5,22 +5,27 @@
  * purchase and import paths, and the tests all read an item the same way.
  */
 import { MODULE_ID, ITEM_FLAG } from "../constants.mjs";
-import { ITEM_FLAGS } from "../../equipment/constants.mjs";
 import { FLAG_TEMPLATE_PART } from "../../classes/constants.mjs";
+import { isMagical } from "../../lib/item-model.mjs";
+import { variationsAmong } from "../../equipment/variation-items.mjs";
+import { familyOf } from "../../equipment/variations.mjs";
 
 /** The markets flag bag on plain item data ({magic, apparentValueGp, identified…}). */
 export const marketsFlagOf = (itemData) => itemData?.flags?.[MODULE_ID]?.[ITEM_FLAG] ?? {};
 
 /**
  * Masterwork gear is Judge-gated (RR §IV.6). Three readers, most specific
- * first: the markets flag's explicit override, the equipment sheet's
- * masterwork tier (any tier but "none"), then the item's name.
+ * first: the markets flag's explicit override, a `masterwork.*` variation the
+ * item holds, then the item's name. A held variation is a document beside the
+ * item, which plain item data does not carry, so the caller passes what the
+ * item holds (documents or plain data; whatever is not a variation is ignored).
+ * @param {object} itemData the item's plain data
+ * @param {Array<object>} [contents] the items stored inside it
  */
-export function isMasterwork(itemData) {
+export function isMasterwork(itemData, contents = []) {
   const explicit = marketsFlagOf(itemData).masterwork;
   if (explicit != null) return !!explicit;
-  const tier = itemData?.flags?.[MODULE_ID]?.[ITEM_FLAGS.MASTERWORK]?.tier;
-  if (tier && tier !== "none") return true;
+  if (variationsAmong(contents).some((v) => familyOf(v.system?.key) === "masterwork")) return true;
   return /masterwork/i.test(String(itemData?.name ?? ""));
 }
 
@@ -38,13 +43,13 @@ export function isTemplateCopy(itemData) {
 /**
  * Whether an item trades as magic-item stock, and the base cost its
  * availability band and price read (the flag's `baseCostGp`, else the item's
- * own cost). A mundane item reports a zero base.
+ * own cost). A mundane item reports a zero base. Magic is `isMagical`, read
+ * alike on a document or plain data.
  * @returns {{magic: boolean, baseGp: number}}
  */
 export function magicBasisOf(itemData) {
-  const flag = marketsFlagOf(itemData);
-  if (!flag.magic) return { magic: false, baseGp: 0 };
-  return { magic: true, baseGp: Number(flag.baseCostGp ?? itemData?.system?.cost ?? 0) };
+  if (!isMagical(itemData)) return { magic: false, baseGp: 0 };
+  return { magic: true, baseGp: Number(marketsFlagOf(itemData).baseCostGp ?? itemData?.system?.cost ?? 0) };
 }
 
 /**

@@ -1,6 +1,7 @@
 [
   {
     "id": "ax3.npc24",
+    "weapons": [["atk", 0, 6]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 24",
@@ -21,6 +22,7 @@
   },
   {
     "id": "ax3.npc25",
+    "weapons": [["atk", 0, 5], ["atk", 12, 21]],
     "kind": "kind.npc",
     "book": "ax3",
     "name": "NPC 25",

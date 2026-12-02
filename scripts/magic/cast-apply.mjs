@@ -66,6 +66,8 @@ import { isModRow, modParts, modRecordData } from "./cast-mods.mjs";
 import { liftPlan, isDestroyed, chosenWeapon, takesTargets } from "./cast-kinds.mjs";
 import { targetCount } from "./cast-range.mjs";
 import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
+import { saveSucceeds } from "../lib/saves.mjs";
+import { formulaBounds } from "../lib/dice-bounds.mjs";
 import { instanceCount, assignedOf } from "./cast-instances.mjs";
 import { targetGate, noSaveResist } from "./cast-gates.mjs";
 import { lifeOf, lifeEntry, roundsBounds, roundsFormulaOf, hasLife, readsFight } from "./cast-life.mjs";
@@ -266,6 +268,15 @@ function checkRounds(row, e, world) {
 }
 
 /**
+ * Whether a resist's `natural` is one a save's first die can roll: absent (a card posted
+ * before the die was kept; the total decides) or a whole number inside `die`, the extremes
+ * of the throw's first die as the GM's client recomputed them. A natural given where the
+ * die's bounds are unknown does not fit.
+ */
+const naturalFits = (natural, die) =>
+  natural === undefined || natural === null || (Number.isInteger(natural) && Boolean(die) && natural >= die.min && natural <= die.max);
+
+/**
  * Check a relayed request before the GM's client writes anything. Pure: the
  * world's answers arrive in `world`.
  *
@@ -278,7 +289,7 @@ function checkRounds(row, e, world) {
  * @param {Array<{row: object, key: string}>} world.rows  the spell's rows for the card's mode and picks
  * @param {(keyed: {row: object, key: string}, critical: boolean) => {min: number, max: number}|null} world.boundsOf
  * @param {(row: object) => {min: number, max: number}|null} [world.roundsBoundsOf]  the reach of a condition row's own `rounds` formula, null where it cannot be read
- * @param {{target: number|null, min: number, max: number, auto?: boolean}|null} world.resist  the target's save recomputed here; `auto` where the target's defenses pass it with no roll
+ * @param {{target: number|null, min: number, max: number, die?: {min: number, max: number}|null, auto?: boolean}|null} world.resist  the target's save recomputed here, `die` the extremes of its first die (the bounds of a resist's `natural`); `auto` where the target's defenses pass it with no roll
  * @param {{id: string, name: string}|null} [world.item]  the weapon the card names, where it is a weapon of the target's actor
  * @param {((row: object|null) => {affected: boolean, noSave: boolean}|null)|null} [world.gateOf]  the target's gates recomputed here (`cast-gates.mjs`), for a spell's own row or, with null, the spell's gates alone; null for a target no gate reads
  * @returns {{ok: true}|{refused: string}}
@@ -295,7 +306,7 @@ export function checkApplyRequest(req, world) {
   const asked = req.resist ?? null;
   if (Boolean(stored) !== Boolean(asked)) return { refused: "badResist" };
   if (stored) {
-    const sameFigure = ["total", "target", "success"].every((k) => stored[k] === asked[k]);
+    const sameFigure = ["total", "natural", "target", "success"].every((k) => stored[k] === asked[k]);
     const ground = world.resist;
     const noSaveHere = world.gateOf?.(null)?.noSave === true;
     // A no-save failure has no roll to bound. It stands only where this client recomputes that the target makes no save, and a rolled save never stands for a target that makes none.
@@ -307,7 +318,7 @@ export function checkApplyRequest(req, world) {
           ? false
           : stored.auto || asked.auto
             ? Boolean(stored.auto) && Boolean(asked.auto) && ground?.auto === true && ground.target === stored.target && stored.success === true && stored.total == null
-            : ground && ground.target === stored.target && stored.success === (stored.total >= stored.target) && stored.total >= ground.min && stored.total <= ground.max;
+            : ground && ground.target === stored.target && naturalFits(stored.natural, ground.die) && stored.success === saveSucceeds({ natural: stored.natural, total: stored.total, target: stored.target }) && stored.total >= ground.min && stored.total <= ground.max;
     if (!sameFigure || !fits) return { refused: "badResist" };
   }
   if (!Array.isArray(req.entries) || !req.entries.length) return { refused: "noEntries" };
@@ -1094,8 +1105,12 @@ export async function worldFor(req, message, { card: given = null, source = null
       // The spell's own save rows, read for this saver as the casting seat read them.
       ownRows: ownSaveRows(rows, { level: card.casterLevel?.value ?? null, label: card.spellName, cite: card.cite }),
     });
-    const bounds = foundryBounds(spec.formula);
-    resist = { target: spec.target, min: bounds.min, max: bounds.max, auto: Boolean(spec.auto) };
+    // An exploding die has no highest total (Foundry's maximized explosion never ends), so its lowest total bounds the throw from below alone.
+    const exploding = /^\s*\d*d\d+x/i.test(spec.formula);
+    const bounds = foundryBounds(spec.formula.replace(/^(\s*\d*d\d+)x/i, "$1"));
+    // The throw's formula opens with its die: that die's extremes bound the `natural` a resist may carry.
+    const die = formulaBounds(/^\s*\d*d\d+/i.exec(spec.formula)?.[0] ?? "");
+    resist = { target: spec.target, min: bounds.min, max: exploding ? Infinity : bounds.max, die, auto: Boolean(spec.auto) };
   }
   const { rowSpecOf } = await import("./cast-spell.mjs");
   const specs = new Map();

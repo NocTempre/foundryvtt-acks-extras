@@ -141,7 +141,8 @@ questions, ruled"): 2 and 4a before 1b.
   triggered, user restrictions); and the appendices (item generation, traits,
   corruption, weapon development, potion miscibility, monsters).
 - **5 — Research.** What remains: a visible link on the researcher's sheet; every RR ch. 8 project
-  kind beyond the four built; experimentation; components and compounds;
+  kind beyond the four built; experimentation, with the Experimenting ability that narrows a
+  research throw's failing band on an experimenting throw only (RR p. 110); components and compounds;
   rituals learned (casting one is built); XP; material paid is recorded and
   charges no coin; the spellcasting-services bridge. A sacrificed character's value reads the XP
   award for its level from a table that is not imported, so the Judge's value
@@ -198,7 +199,6 @@ questions, ruled"): 2 and 4a before 1b.
 - **A light spell held by concentration.** A cast held by concentration writes the held record (`heldRecordData`) and no light: its light rows change nothing until the held record carries them.
 - **A dice formula the cast rolls for a summon's number.** A summon row's number is a whole figure (`amount`), and the cast window's count is one too. Two of the calling spells print their number as dice (RR ch. 5, the spell descriptions); neither carries a summon row today. Rolling it needs a formula on the row, a reader in the importer and a roll at the cast, with the figure's tooltip naming the dice and the page.
 - **A reversed purify spell.** The purify entry's reverse, which spoils what its forward form cleans, has no rows: no apply kind models it.
-- **The seal stage failed once in three walks.** In one `magic-cast-tracked` run on 2026-11-19, the door that stage I makes locked read as closed straight after its create. The later clicks then met the wrong doors, and nine checks failed. The next run passed with the same code. The cause is not known.
 - **What the level 1 spells leave to the Judge or to another feature.** Each is a card line, a default or a blank today:
   a points tradition's cost is shown and never spent (DECISIONS, ruling 98); the heal at each rest of the Death-save spell, and
   its save part, which needs a status gate kind in the register lint; the casting time one invocation level prints (ruling 207);

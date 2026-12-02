@@ -1,6 +1,6 @@
 /**
- * The live-walk result file, and the checks the runner and the release
- * preflight both make against it. A module's runner (`tools/live/run.mjs`)
+ * The live-walk result file, and the checks the e2e reporter and the release
+ * preflight both make against it. The reporter (`tools/e2e/reporter.mjs`)
  * writes `aia-tmp/live/walk-results.json`; the preflight reads it. Both import
  * this file, so the schema, the reduction of a walk's output to a state, the
  * tree id a result is bound to and the verdict on a result live once.
@@ -104,30 +104,24 @@ export function isRuntimePath(rel) {
 // -- walks -------------------------------------------------------------------
 
 /**
- * The smoke walk: the one walk a release requires. It loads the world, opens
- * the module's windows and fails on a thrown or logged error. The preflight
- * binds its result to the release's runtime tree (`treeBound`), so a pass from
- * before the last runtime change is not accepted.
+ * The smoke, `tools/e2e/smoke.spec.mjs`: the one walk a release requires. It
+ * loads the world, opens the module's windows and fails on a thrown or logged
+ * error. The preflight binds its result to the release's runtime tree
+ * (`treeBound`), so a pass from before the last runtime change is not accepted.
  */
-export const SMOKE_WALK = "window-contract";
+export const SMOKE_WALK = "smoke";
 
-const walkName = (name) => (name.startsWith("_") || name === "run" ? null : name);
+/** A walk's file as a repo path: a Playwright spec, `tools/e2e/<path>.spec.mjs`, whose name is the path between. */
+const WALK_PATH = /^tools\/e2e\/(.+)\.spec\.mjs$/u;
 
-/** The sorted walk names among a list of repo paths: `tools/live/<name>.mjs`, not `_`-prefixed, not `run`. */
+/** The sorted walk names among a list of repo paths: the specs. */
 export function listWalks(names) {
   const out = new Set();
   for (const p of names) {
-    const m = /^tools\/live\/([^/]+)\.mjs$/u.exec(String(p).replaceAll("\\", "/"));
-    if (m && walkName(m[1])) out.add(m[1]);
+    const m = WALK_PATH.exec(String(p).replaceAll("\\", "/"));
+    if (m) out.add(m[1]);
   }
   return [...out].sort();
-}
-
-/** The walk names a recipe's text mentions as `tools/live/<name>.mjs`, same exclusions as `listWalks`. */
-export function walksNamedBy(text) {
-  const out = new Set();
-  for (const m of String(text).matchAll(/tools\/live\/([\w.-]+)\.mjs(?![\w-])/gu)) if (walkName(m[1])) out.add(m[1]);
-  return out;
 }
 
 // -- the reducer -------------------------------------------------------------
@@ -302,12 +296,14 @@ export function runtimeTree(root, { at } = {}) {
 }
 
 /**
- * The normalized blob id of `tools/live/<name>.mjs` in the working tree, or in
- * the commit `at`; null when the file is absent. Only the walk's own file: a
- * `_*.mjs` helper it imports is not part of it.
+ * The normalized blob id of the spec `tools/e2e/<name>.spec.mjs`, in the
+ * working tree or in the commit `at`; null when it does not exist. Only the
+ * spec's own file: a helper it imports is not part of it.
  */
-export function walkBlob(root, name, { at } = {}) {
-  const rel = `tools/live/${name}.mjs`;
+export const walkBlob = (root, name, opts) => fileBlob(root, `tools/e2e/${name}.spec.mjs`, opts);
+
+/** The normalized blob id of the file `rel` (the working tree's, or the commit `at`'s); null when absent. */
+function fileBlob(root, rel, { at } = {}) {
   let content;
   if (at) {
     const r = spawnSync("git", ["cat-file", "blob", `${at}:${rel}`], { cwd: root, env: gitEnv(), maxBuffer: Infinity, stdio: ["pipe", "pipe", "pipe"] });

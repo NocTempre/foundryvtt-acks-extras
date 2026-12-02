@@ -30,7 +30,8 @@ The caller gives you the change and its acceptance criteria; you make it land.
   and what is left. A fresh agent with that report is cheaper than this one
   carrying on.
 - **Write no suite, test case, walk or document** unless the brief quotes the
-  owner asking for that one (`CLAUDE.md`, "Sizing the task"). The check that
+  owner asking for that one, and a Playwright spec only where the brief names
+  it (`CLAUDE.md`, "Sizing the task"). The check that
   shows your change works is written in scratch, run once and deleted. A test
   case or sentence your change makes false is corrected or deleted.
 - **Run a suite only where one already covers what you touched**

@@ -575,7 +575,8 @@ function containerHeader(actor, c, onRerender) {
     }
 
     if (c.locked) {
-      // Only offered when the character has the proficiency.
+      // Pick is offered only to a character with the proficiency; Bash wherever
+      // the door's throw could find a figure (`canBash`).
       if (canPick(actor)) {
         controls.append(
           ctrl("fa-key", "ACKS-EQUIPMENT.container.pick", async () => {
@@ -843,8 +844,7 @@ function onRenderCharacterSheet(app, element) {
     // windows expose an `.actor`, so the gate is "this is an Actor's sheet".
     if (app?.document?.documentName !== "Actor" || app.document.type !== ACTOR_TYPE.character) return;
     const tab = element?.querySelector?.(".sheet-inventory");
-    // Dedupe: ApplicationV2 fires a render hook per class in the chain, and we
-    // listen on three of them so the system's class name can change freely.
+    // Dedupe: a part the render did not replace keeps its regrouped section.
     if (!tab || tab.querySelector(".acks-equipment-wear")) return;
     regroup(app.actor, tab);
     injectTrainingStrip(app.actor, tab); // After regroup: lands between encumbrance and Worn.
@@ -895,12 +895,9 @@ export function redrawWeaponReaders() {
 
 /** Hook the inventory regrouping into the character sheet's render, and the weapon-row redraw into the rows-changed hook. */
 export function registerSheet() {
-  // ApplicationV2 fires render hooks across the inheritance chain; the
-  // base-class names fire whatever the system sheet's class is called, and the
-  // handler dedupes.
+  // `renderApplicationV2` fires for every sheet, whatever the system's sheet
+  // class is called; the handler gates on the document.
   Hooks.on("renderApplicationV2", onRenderCharacterSheet);
-  Hooks.on("renderActorSheetV2", onRenderCharacterSheet);
-  Hooks.on("renderACKSCharacterSheetV2", onRenderCharacterSheet);
   Hooks.on(ROWS_CHANGED_HOOK, redrawWeaponReaders);
   console.debug(`${MODULE_ID} | inventory wear buckets registered.`);
 }

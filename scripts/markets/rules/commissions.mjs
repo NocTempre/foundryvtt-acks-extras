@@ -3,8 +3,10 @@
  * construction project of its base cost, built by a craftsman at their
  * construction rate and paid their wage for the duration. Pure module —
  * the imported Wage and Construction Rates rows arrive as printed money
- * strings; this parses and plans.
+ * strings; this parses and plans. The month the monthly wage divides by is the
+ * world calendar's average month (`lib/world-time.mjs` `averageMonthDays`).
  */
+import { averageMonthDaysOf, currentCalendar } from "../../lib/world-time.mjs";
 
 /**
  * Printed money to integer copper: "7gp" → 700, "4sp" → 40, "2gp, 17cp" →
@@ -27,14 +29,15 @@ export function parseMoneyCp(text) {
  * @param {object} o
  * @param {number} o.costCp - the item's base cost × quantity, in copper
  * @param {object} o.rateRow - imported row {ratePerDay, wagePerMonth}
- * @param {number} [o.daysPerMonth] - the world's month length
- * @returns {{days:number, wagesCp:number}|null} null when the rate is unreadable
+ * @param {object} [o.cal] - the world calendar, read through `lib/world-time.mjs` `averageMonthDaysOf`; the live one when omitted
+ * @returns {{days:number, wagesCp:number|null}|null} null when the rate is unreadable; `wagesCp` is null when the calendar has no month to divide the monthly wage by
  */
-export function commissionPlan({ costCp, rateRow, daysPerMonth = 28 }) {
+export function commissionPlan({ costCp, rateRow, cal = currentCalendar() }) {
   const rateCpDay = parseMoneyCp(rateRow?.ratePerDay);
   const wageCpMonth = parseMoneyCp(rateRow?.wagePerMonth);
   if (!(rateCpDay > 0) || !(costCp > 0)) return null;
   const days = Math.max(1, Math.ceil(costCp / rateCpDay));
-  const wagesCp = Math.round((wageCpMonth / Math.max(1, daysPerMonth)) * days);
+  const month = averageMonthDaysOf(cal);
+  const wagesCp = month > 0 ? Math.round((wageCpMonth / month) * days) : null;
   return { days, wagesCp };
 }

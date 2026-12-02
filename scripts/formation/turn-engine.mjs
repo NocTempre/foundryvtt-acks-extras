@@ -1,9 +1,10 @@
 /* global game, foundry, ui, ChatMessage, Roll, fromUuid, Hooks */
-import { announceChange, makeLoc, gmIds } from "../lib/util.mjs";
+import { makeLoc, gmIds } from "../lib/util.mjs";
 import { announceShift, shiftSources } from "./encounter-scaling.mjs";
 import { clockReading, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
+import { naturalDecidedLine } from "../lib/throws.mjs";
 import { drawForJudges, postToJudges } from "../lib/roll-audience.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { delveZones } from "./encounter-zone.mjs";
@@ -18,8 +19,7 @@ import {
   WINDED_EFFECT_NAME,
 } from "./constants.mjs";
 import { roundSeconds, roundsPerTurn, turnSeconds, turnsPerDay } from "../lib/time-unit.mjs";
-import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { effectiveSpeed, formationHasLight, getMemberActor, getFormation, hasEndurance, isDown, isHurried, mouthsOf, partyHeadcount, updateFormation } from "./formation-model.mjs";
 import { feetPerTurn, settlementOf } from "./settlement.mjs";
 import { cityTurnCompleted, creditHoledUpDays } from "./settlement-turn.mjs";
 import { sceneBlockFeet } from "../battlemap/scene-setup.mjs";
@@ -109,16 +109,6 @@ export function expiredEffectNotes(formation, snapshot, notes) {
 /* -------------------------------------------- */
 /*  Winded marker                               */
 /* -------------------------------------------- */
-
-/**
- * Whether this member owes no rest: the winded marker skips them, and so does
- * the turn plan's rest. Read as the `kw:endurance` capability, which an
- * imported Endurance carries by its definition id and any other ability by
- * `provides`; an item's name decides nothing.
- */
-export function hasEndurance(actor) {
-  return hasCapability(actor, "kw:endurance");
-}
 
 async function setWindedMarkers(formation, winded) {
   for (const member of formation.members) {
@@ -906,7 +896,7 @@ export async function toggleShield(formation, lightId) {
  * feature recomputes hands — a held light occupies one). Namespaced per the family rule.
  */
 function lightChanged(bearerId, light, state) {
-  announceChange("acksExtras.lightChanged", game.actors.get(bearerId) ?? null, { bearerId, light, state });
+  Hooks.callAll("acksExtras.lightChanged", game.actors.get(bearerId) ?? null, { bearerId, light, state });
 }
 
 /* -------------------------------------------- */
@@ -994,7 +984,7 @@ export async function rollPartySave(formation, save, { magical = true, only = nu
     const made = await saveThrow(actor, save, { magical, conditions: false });
     if (!made.roll) continue;
     rolls.push(made.roll);
-    rows.push({ name: actor.name, total: made.total, target: made.target, success: made.success });
+    rows.push({ name: actor.name, total: made.total, target: made.target, success: made.success, decided: naturalDecidedLine(made) });
   }
   if (!rows.length) return;
 
@@ -1009,6 +999,7 @@ export async function rollPartySave(formation, save, { magical = true, only = nu
           name: row.name,
           total: row.total,
           target: row.target,
+          decided: row.decided,
           outcome: game.i18n.localize(`ACKS-FORMATION.rolls.${row.success ? "success" : "failure"}`),
           emphasis: row.success ? "success" : "failure",
         })),

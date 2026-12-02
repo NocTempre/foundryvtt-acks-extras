@@ -1,4 +1,4 @@
-/* global CONFIG, ChatMessage, Roll, foundry, game */
+/* global CONFIG, ChatMessage, foundry, game */
 /**
  * Core patch: the adventuring throws the Judge makes in secret (RR 265) are
  * posted blind.
@@ -6,15 +6,15 @@
  * Core's `rollAdventuring` builds its roll with no blind flag and takes no
  * option that sets one. Every sheet's adventuring row — the system's, this
  * module's, the Follower Card's — ends in that method, so the wrapper is the
- * one place a secret throw is told from the rest. A secret throw is posted
- * here, on the system's own card and under the system's own blind contract:
- * whispered to the GMs with `blind` set, or whispered to the roller alone when
- * the roller is a GM. Foundry shows a blind message's author `???` in place of
- * its content, and the card's body carries the mark core's render hook
- * withholds. The message carries no roll, as core's carries none: a whisper
- * that does is shown to every seat as a placeholder. A public line, which
- * throw and by whom, precedes the post where the actor has a player owner
- * (`postNotice`). Every other throw runs core's roll.
+ * one place a secret throw is told from the rest. A secret throw is rolled
+ * through `rollThrow` and posted here, on the system's own card, by
+ * `postSecretThrow` like every other secret throw: the public line, which
+ * throw and by whom, where the actor has a player owner, then the card to
+ * every GM in Foundry's `blind` mode from any seat. Foundry shows a blind
+ * message's author `???` in place of its content unless the author is a GM,
+ * and the card's body carries the mark core's render hook withholds. The card
+ * carries no roll, as core's carries none: a whisper that does is shown to
+ * every seat as a placeholder. Every other throw runs core's roll.
  *
  * This is the method's one wrapper, so what else reaches an adventuring throw
  * rides it: both paths run inside `withAdventuringConditions`, which holds the
@@ -24,9 +24,9 @@
  * blind by the adventuring throw's one wrapper".
  */
 import { MODULE_ID } from "../constants.mjs";
-import { gmIds } from "../util.mjs";
-import { rollDetailsDialog, skipDialogFor, situationalTerm } from "../roll-dialog.mjs";
-import { postNotice, showDice } from "../roll-audience.mjs";
+import { rollDetailsDialog, skipDialogFor, situationalLabel } from "../roll-dialog.mjs";
+import { postSecretThrow } from "../roll-audience.mjs";
+import { rollThrow } from "../throws.mjs";
 import { withAdventuringConditions } from "../status-effects.mjs";
 
 /** The `system.adventuring` keys whose throw is the Judge's to make in secret (RR 265). */
@@ -43,33 +43,34 @@ const esc = (text) => foundry.utils.escapeHTML?.(String(text ?? "")) ?? String(t
  * thrown against. The dialog states the visibility and asks only for a
  * situational modifier; the system's skip key rolls without it.
  *
- * The wrapper's own route for a secret key, and the route of a surface that
- * throws against a figure the actor does not store: `target` replaces the
- * stored one, and the creature's conditions are then the caller's to apply.
+ * The wrapper's own route for a secret key. A figure stated by the caller
+ * reaches it through the wrapper, which holds it on the stored field.
  *
  * @param {Actor} actor
  * @param {string} advKey one of `SECRET_ADVENTURING`
  * @param {object} [opts]
  * @param {Event} [opts.event]    the gesture that asked, read for the skip key
- * @param {number} [opts.target]  thrown against in place of the stored target
  * @returns {Promise<Roll|undefined>} the Roll, or undefined when the dialog is
  *   closed — what core's own roll answers
  */
-export async function rollSecretAdventuring(actor, advKey, { event, target: stated } = {}) {
-  const target = stated ?? actor.system?.adventuring?.[advKey];
+async function rollSecretAdventuring(actor, advKey, { event } = {}) {
+  const target = actor.system?.adventuring?.[advKey];
   const title = game.i18n.format("ACKS.roll.adventuring", { adventuring: game.i18n.localize(`ACKS.adventuring.${advKey}`) });
-  // Core's distinction: a GM's own blind throw is whispered to that GM.
-  const blind = !game.user.isGM;
   let bonus = 0;
   if (!skipDialogFor(event)) {
-    const asked = await rollDetailsDialog({ title, formula: "1d20", messageMode: blind ? "blind" : "self", lockMode: true });
+    const asked = await rollDetailsDialog({ title, formula: "1d20", messageMode: "blind", lockMode: true });
     if (!asked) return undefined;
     bonus = asked.bonus;
   }
   // The Roll carries its target where core's does, for a caller that reads it.
   const rollData = { roll: { target, blindroll: true } };
-  const roll = await new Roll(`1d20${situationalTerm(bonus)}`, rollData).evaluate();
-  const success = roll.total >= target;
+  // The system's own adventuring throw rolls the plain die and so does its open twin.
+  const { roll, total } = await rollThrow({
+    formula: "1d20",
+    parts: [{ value: Math.trunc(Number(bonus)) || 0, label: situationalLabel() }],
+    data: rollData,
+  });
+  const success = total >= target;
   const dice = await roll.render();
 
   let content;
@@ -88,14 +89,13 @@ export async function rollSecretAdventuring(actor, advKey, { event, target: stat
     content = `<h2>${esc(title)}</h2><div class="blindable" data-blind="true"><b>${esc(word)}</b> (${esc(target)})${dice}</div>`;
   }
 
-  const whisper = blind ? gmIds() : [game.user.id];
-  await postNotice({ actor, subtitle: game.i18n.localize(`ACKS.adventuring.${advKey}`) });
-  await showDice(roll, { whisper, blind });
-  await ChatMessage.create({
+  await postSecretThrow({
+    actor,
+    notice: game.i18n.localize(`ACKS.adventuring.${advKey}`),
     speaker: ChatMessage.getSpeaker({ actor }),
     content,
-    whisper,
-    blind,
+    // The dice are shown through Dice So Nice; the card carries no Roll.
+    rolls: [roll],
     // Core's own cue when no dice box plays one.
     ...(game.dice3d ? {} : { sound: CONFIG.sounds?.dice }),
   });

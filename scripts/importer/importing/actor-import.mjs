@@ -13,7 +13,8 @@ import { executeEntry, convertName } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
-import { savesForLevel } from "../stats.mjs";
+import { monsterSaveRow } from "../../monsters/save-progressions.mjs";
+import { weaponsOf } from "../transforms/ax3-weapons.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
@@ -355,7 +356,8 @@ export async function importSpellsNamed(names, held) {
  * Imports a person the page prints in full as a core character. The shell takes
  * the entry's stable id, so a rebuild keeps every reference to it; the sheet
  * import binds the class at the printed level and writes the scores, hit points
- * and alignment; morale is written here, clamped to the system's bounds; the
+ * and alignment (and the weapons, which a book that states them by position
+ * gives through `transforms/ax3-weapons.mjs`); morale is written here, clamped to the system's bounds; the
  * biography carries the page's prose, then the stamped "as printed" block of
  * every figure the class works out differently and every name the library could
  * not answer. Owned by the Judges alone. See docs/importer/DECISIONS.md, "A
@@ -378,7 +380,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
   // the create returns it, and the writes below land on it; a biography a Judge
   // wrote in is kept under a decision (`keepsJudgeProse`). A held creature of
   // an entry that is now a character is held the same way, and the create
-  // makes it again as a character under its id (`recreateUnderId`). An import
+  // changes it to a character where it stands (`retypeInPlace`). An import
   // outside a rewrite never replaces one: removing a creature a Judge may have
   // edited is the repair's, which asks first, so it is passed over here.
   const { pack } = await packOptsFor("Actor", lineOfData(shell));
@@ -412,7 +414,9 @@ async function importCharacter(bookId, id, folderId, node, found) {
     ...(sl.proficiencies ? { proficiencies: rebracketed(sl.proficiencies) } : {}),
     ...(sl.classProficiencies ? { classProficiencies: rebracketed(sl.classProficiencies) } : {}),
   };
-  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => savesForLevel(0) });
+  // A book that states its people's weapons by position answers here; null leaves the reading of the line's words.
+  const weapons = weaponsOf({ entry: { ...found.entry, book: bookOf(found) }, sl, id });
+  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons });
   let derived = derive();
   // A spell the library lacks is imported from its book where one is open, and
   // the boxes are derived again so the name is read against the library as it

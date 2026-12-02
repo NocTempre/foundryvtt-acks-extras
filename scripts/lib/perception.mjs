@@ -8,8 +8,7 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
-import { hasCapability } from "./capabilities.mjs";
-import { ITEM_TYPE } from "./vocab.mjs";
+import { holdsAbility } from "./capabilities.mjs";
 import { conditionSet } from "./conditions.mjs";
 
 /** The Hidden condition's status id; lightless vision reads it. */
@@ -44,9 +43,7 @@ const HIDING_PATTERN = /hid(e|ing)\b|hide\s*in\s*shadows/i;
 
 /** Is this actor's Hiding good enough to beat lightless vision (RULES §4: proficient only)? */
 function hidesFromLightless(actor) {
-  if (!actor) return false;
-  if (hasCapability(actor, CAP_HIDING)) return true;
-  return actor.items?.some?.((i) => i.type === ITEM_TYPE.ability && HIDING_PATTERN.test(i.name)) ?? false;
+  return holdsAbility(actor, CAP_HIDING, HIDING_PATTERN);
 }
 
 /** Does the perceiving token currently carry this status? */

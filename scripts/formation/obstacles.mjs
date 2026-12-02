@@ -1,4 +1,4 @@
-/* global game, Roll */
+/* global game */
 /**
  * Obstacles the party has to get past one member at a time (RR ch. 6, the
  * Spelunking tables): a wall to climb, a rope to rappel, a ledge to edge along.
@@ -38,6 +38,7 @@
  */
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { FORMATION_DOC, MODULE_ID, formationValue } from "./constants.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.obstacles";
@@ -292,26 +293,29 @@ export function throwsFor(feet) {
  * @param {boolean} o.proficient has Climbing or Mountaineering
  * @param {number|null} o.classThrow the proficient climber's own throw, if known
  * @param {boolean} o.ropeFixed   a rope is fixed to the face
- * @returns {{permitted: boolean, target: number|null, reason: string|null, obstacle: object}}
+ * @returns {{permitted: boolean, target: number|null, reason: string|null, obstacle: object, proficient: boolean}}
+ *   `proficient` is the input as a boolean: the general rule's succeeding edge is
+ *   the proficient thrower's alone (`readThrow`)
  */
 export function obstaclePlan({ kind, proficient = false, classThrow = null, ropeFixed = false } = {}) {
   // A fixed rope turns the sheer climb into the easy one; it changes no other obstacle.
   const effective = ropeFixed && kind === "sheerClimb" ? "easyClimb" : kind;
   const obstacle = OBSTACLES[effective];
-  if (!obstacle) return { permitted: false, target: null, reason: "unknown", obstacle: null };
+  const skilled = proficient === true;
+  if (!obstacle) return { permitted: false, target: null, reason: "unknown", obstacle: null, proficient: skilled };
 
   if (proficient) {
     // A proficient climber throws against their own class value; with none
     // recorded the plan says `needsClassThrow`.
     return classThrow != null
-      ? { permitted: true, target: classThrow, reason: null, obstacle, effective }
-      : { permitted: true, target: null, reason: "needsClassThrow", obstacle, effective };
+      ? { permitted: true, target: classThrow, reason: null, obstacle, effective, proficient: skilled }
+      : { permitted: true, target: null, reason: "needsClassThrow", obstacle, effective, proficient: skilled };
   }
   const open = adventuringTarget(effective);
   // Not imported is its own answer: neither refused nor rolled.
-  if (open === null) return { permitted: false, target: null, reason: "notImported", obstacle, effective };
-  if (open === false) return { permitted: false, target: null, reason: "notPermitted", obstacle, effective };
-  return { permitted: true, target: open, reason: null, obstacle, effective };
+  if (open === null) return { permitted: false, target: null, reason: "notImported", obstacle, effective, proficient: skilled };
+  if (open === false) return { permitted: false, target: null, reason: "notPermitted", obstacle, effective, proficient: skilled };
+  return { permitted: true, target: open, reason: null, obstacle, effective, proficient: skilled };
 }
 
 /**
@@ -333,6 +337,12 @@ export function obstaclePlan({ kind, proficient = false, classThrow = null, rope
  * `lifted` carries the parts of the exemption. A plan's `leaderFace`, the
  * natural result at or below which the mountaineer's own throw fails, replaces
  * the target as what decides that member's miss; the botch band still reads first.
+ *
+ * Past the botch band the general rule's edges read the natural result
+ * (`autoVerdict`, the succeeding edge for a plan whose `proficient` is true):
+ * the failing edge is a miss and the succeeding edge a make whatever the total,
+ * the leader's face and the target; between them, or with nothing imported,
+ * the leader's face or the target decides as before.
  */
 export function readThrow({ plan, natural, total }) {
   if (!plan?.permitted || plan.target == null) return { ok: false, outcome: null };
@@ -341,7 +351,8 @@ export function readThrow({ plan, natural, total }) {
   const band = botchBand(kind);
   const botch = band !== null && Number.isFinite(natural) && natural >= band.min && natural <= band.max;
   const faceMax = Number.isFinite(plan.leaderFace?.naturalMax) && Number.isFinite(natural) ? plan.leaderFace.naturalMax : null;
-  const success = !botch && (faceMax !== null ? natural > faceMax : total >= plan.target);
+  const auto = autoVerdict(natural, { proficient: plan.proficient });
+  const success = !botch && (auto ?? (faceMax !== null ? natural > faceMax : total >= plan.target));
   if (success) return { ok: true, success: true, outcome: "progress", ends: false, botch: false, vulnerable };
   const which = botch ? "botch" : "fail";
   const read = obstacleOutcome(kind, which);
@@ -418,8 +429,7 @@ export async function attemptObstacle(members, { kind, ropeFixed = false, feet =
     let covered = 0;
     let across = false;
     for (let i = 0; i < throws; i++) {
-      const roll = await new Roll("1d20").evaluate();
-      const natural = roll.dice[0]?.results?.[0]?.result ?? roll.total;
+      const { roll, natural } = await rollThrow();
       const read = readThrow({ plan, natural, total: roll.total });
       const stepped = obstacleStep({ covered, stretches: throws, read });
       covered = stepped.covered;

@@ -7,7 +7,7 @@
  * the monster feature's and lib's vocabularies (`scripts/monsters/config.mjs`,
  * `scripts/lib/vocab.mjs`).
  */
-import { savesForLevel, parseHitDice } from "./stats.mjs";
+import { parseHitDice } from "./stats.mjs";
 import { hdFormula } from "../lib/actor-read.mjs";
 import { parseEncounterLine, appearingFormula } from "../lib/encounter-line.mjs";
 import { SIZE_ORDER } from "../monsters/natural-weapons.mjs";
@@ -18,7 +18,6 @@ import { MODULE_ID, DEFAULT_IMG } from "./constants.mjs";
 const TYPE_KEYS = ["animal", "beastman", "construct", "enchanted", "giant", "humanoid", "incarnation", "monstrosity", "ooze", "plant", "undead", "vermin"];
 const SIZE_KEYS = SIZE_ORDER;
 const SPEED_KEYS = ["land", "burrow", "climb", "fly", "swim", "webcrawl"];
-const SAVE_CLASS_BY_ABBR = { F: "fighter", C: "crusader", M: "mage", T: "thief", D: "dwarvenVaultguard", E: "elvenSpellsword" };
 
 const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Private-use-area glyphs (damage-type icons, foot/inch marks) — strip for
@@ -212,16 +211,6 @@ export function mapPairs(pairs, { proficiency = namesakeAbility, naturalDamage =
       system.hp = { hd: hdFormula({ count: parsed.count, dieType: 8, bonus }), value: avg, max: avg };
       extras.hd = { ...parsed, dieType: 8 };
     }
-  }
-
-  const save = take("Save");
-  if (save) {
-    const m = /^([A-Z]+)\s*(\d+)?/.exec(save.trim());
-    const abbr = m?.[1] ?? "F";
-    const level = abbr === "NH" ? 0 : parseInt(m?.[2] ?? "0", 10) || 0;
-    const row = savesForLevel(level);
-    system.saves = Object.fromEntries(Object.entries(row).map(([k, v]) => [k, { value: v }]));
-    extras.saveAs = { class: SAVE_CLASS_BY_ABBR[abbr] ?? "fighter", level };
   }
 
   const morale = take("Morale");

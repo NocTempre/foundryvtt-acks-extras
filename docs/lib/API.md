@@ -1,4 +1,4 @@
-# lib API (apiVersion 110)
+# lib API (apiVersion 113)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 110,
+  apiVersion: 113,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -92,6 +92,9 @@ acksExtras.lib = {
   // 108: the `troop-capability` service contract (below, "Contract `troop-capability` v1"); `org.employerOf(group)`; `groupLogic.officerUnitFields`; `org.editRow`'s officer change carries `level` (below, "apiVersion 108")
   // 109: the `unit-command` service contract (below, "Contract `unit-command` v1"); a stack's `service` object; `groupLogic.commandByLeader`
   // 110: `groups.splitStack`; a stack's `inspected {until, bonus}` read by `unitMoraleOf`; the `unit-inspect` service contract (below, "Contract `unit-inspect` v1"); `groupLogic.splitPlan`, `inspectionBonus`
+  // 111: the party-roster contract's v8 `down` on each member (below, "Contract `party-roster` v8"); light.writeActorLights
+  // 112: itemModel.physicalFields and itemModel.equippableFields are removed
+  // 113: worldTime reads the calendar's day, week and month (below, "`worldTime`")
 }
 ```
 
@@ -251,7 +254,7 @@ else importing the definition from its own pipeline — and reports what it
 could not resolve; it never throws on content. The specialty suffix lands
 on the embedded copy's name only. No provider ⇒ consumers skip granting.
 
-### Contract `party-roster` v7
+### Contract `party-roster` v8
 
 Provider: formation (`scripts/formation/party-roster.mjs`). Consumers: the
 hit-point tool (`lib/hp.mjs`), which works on a whole party at once, the
@@ -265,7 +268,7 @@ the share-out tests ownership on each row's `actor`). Shape:
 {
   list() → [{id, name}],                    // every party in the world
   partyOf(tokenDoc) → id | null,            // the party whose token this is
-  members(id) → [{actorId, actor, name, document, stashed, unlinked, hp, summonedBy, summon}],
+  members(id) → [{actorId, actor, name, document, stashed, unlinked, hp, down, summonedBy, summon}],
   adjustStashedHp(partyId, actorId, next) → Promise<{before, after, max} | null>,
   memberOfToken(tokenDoc) → {partyId, actorId} | null,
   release(partyId, ids) → Promise<{released: number}>,
@@ -280,8 +283,12 @@ the share-out tests ownership on each row's `actor`). Shape:
   ejectSummons(partyId, actorIds, edit) → Promise<{left: {actorId, name, tokenUuid, deployed}[], kept: {actorId, name}[], amended: string[]}>,
   // v7 (additive)
   changeStashedHp(partyId, actorId, {mode, amount, multiplier, floorAtZero}) → Promise<{ok: true, before, after, max} | {ok: false, why}>
+  // v8 (additive): each member carries `down`
 }
 ```
+
+`down` is true for a member at or below zero hit points or marked defeated (`isDown`), a person, an animal, a vehicle
+or a summon alike. It is optional to a consumer; the treasure pot reads it in place of a hit-point test of its own.
 
 `summonedBy`, `summon`, `memberOfToken`, `release`, `pace`, `summonerParty`,
 `admitSummons`, `amendSummons` and `ejectSummons` are optional to a consumer: each is read with an optional call,
@@ -954,8 +961,7 @@ and load in stone, against the loadout), `activeStyle`, and `specializedStyle`
 "the limit stands now".
 
 `standingModifiers(actor, {ctx, resolve})` values the standing and gated rows
-(the classes resolver where loaded; rank from `abilities.rankOf`, else the
-copies) and then:
+(the classes resolver where loaded; rank from `rankOf`, the copies) and then:
 
 - **copies** of one definition (one cookbook id, else one name) count once;
 - **stacking**, per field: the largest first, and a part is dropped when it
@@ -1228,6 +1234,12 @@ acksExtras.lib.worldTime = {
   secondsToNextDawn(reading, {secondsPerHour?}),  // → whole seconds, a whole day at the dawn itself | null (Foundry-free)
   untilNextDawn(),              // → secondsToNextDawn(clockReading()) | null
   dawnWithin(reading, dt),      // → whether a step of dt seconds, read after it, crossed a dawn (Foundry-free)
+  // the calendar's units, 113 (each reads game.time.calendar; the pure ...Of halves are in world-time.mjs and take the calendar last)
+  DAYS_PER_WEEK, currentCalendar(), secondsPerDay(), daysPerWeek(), secondsPerWeek(), monthsPerYear(), averageMonthDays(),
+  monthsToDays(n),              // → ceil(n × averageMonthDays()), Foundry's own effect formula | null
+  spanSeconds(value, unit), spanDays({count, unit}),  // → seconds | whole days rounded up; null for rounds, turns, an unknown unit
+  perMonth(amount, unit), ofMonth(monthly, period),   // a figure stated per month ↔ its day, week or year share, unrounded
+  monthKey(t), monthStart(t), nextMonthStart(t), monthsBetween(t0, t1), weekOfMonth(t, start), daysUntil(t1, t0?),
 }
 ```
 
@@ -1237,6 +1249,13 @@ quarter and three quarters of the calendar's day. `isDarkAt` reads light from
 `dawn` up to `dusk`, over midnight when dusk comes first, and no dark at all
 when the two are equal. `secondsPerHour` is the calendar's minutes per hour
 times its seconds per minute, 3600 when it states neither.
+
+A month is read by the question the rule asks. A cadence ("each month") is a
+calendar month (`monthStart`, `nextMonthStart`, `monthsBetween`), stored as a
+boundary's world time. A duration in months is a count of days (`monthsToDays`,
+`spanSeconds`), stored as the rule's own `{value, unit}`. A rate per month goes
+through `perMonth` and `ofMonth`. A week is the calendar's weekday list. A
+calendar with no month list has no month: the month readers answer null.
 
 ## `drawQuietly` — a table draw for the caller's own card (apiVersion 27)
 
@@ -1382,15 +1401,11 @@ catalogue row carries `label` and `img` only where the system ships no entry
 for its id; `conditionNameKey(id)` answers the system's `name` key for an id in
 `CONFIG.ACKS.conditions` or `combatStates`, read at the call, and the module's
 `ACKS-LIB.condition.<id>` for any other. `CONDITION_KEYS[id].label` (`vocab`)
-is the localized name, read when asked. Three ids changed: `concentratingStationary`
-is `concentrating-and-stationary`, `covered` is `cover-waist-high` and
-`coveredGreater` is `cover-chest-high`; `vomiting` is a new id beside `choking`.
-A consumer that stored or compared an old id, or built a name key from the
-pattern `ACKS-LIB.condition.<id>`, reads the new id or `conditionNameKey`. A row
+is the localized name, read when asked. A row
 marked `state` is filed under States on the palette.
 
 **Defend is one condition and its shield is read at the roll** (apiVersion 79).
-`defendingShield` is gone from the catalogue: `defending` carries the melee row
+`defending` carries the melee row
 and, under `when: "shield"`, the thrown, missile and Blast rows.
 `subjectOf(actor).shield` is `shieldOf(actor)`: `true` for an equipped armour
 item of the shield type, else `false` for a character and `null` for any other
@@ -1400,9 +1415,7 @@ returned in `pending` as `when: "shield"` for `null`. For a state another
 combatant gave, the row reads the gift's `shield` (the giver's); where no giver
 is found it reads the creature's own. The importer's Defend windows are
 `defendingMelee`, `defendingThrown`, `defendingMissile` and `defendingBlast`.
-`itemModel.isShield(item)` is the shield test `profiles.mjs` re-exports. A
-consumer that stored or compared `defendingShield`, or read an effect's figure
-under it, reads `defending`.
+`itemModel.isShield(item)` is the shield test `profiles.mjs` re-exports.
 
 ## `statusPalette` — the token palette as the Judge arranged it (apiVersion 29)
 
@@ -1563,9 +1576,8 @@ built-in check, on the requesting seat and on the GM's client, and each must
 answer from documents both can read. A policy that throws is logged to the
 console and counts as an allow. The call returns a function that unregisters it.
 
-**No registration exempts a creature from `unreadable`** (apiVersion 80, which
-takes `registerSummonNaming` out of the API). The requesting user's
-level on the document, or on its compendium, is the whole answer, and a GM's is
+**No registration exempts a creature from `unreadable`** (apiVersion 80). The
+requesting user's level on the document, or on its compendium, is the whole answer, and a GM's is
 always enough; a caller that wants a player to summon a creature grants that
 player OBSERVER on it.
 
@@ -1648,7 +1660,7 @@ acksExtras.lib.saves = {
        pending: [{condition, value, when} | {label, value, when: "source" | "save" | "gate"}
                  | {label, value: null, when: "defense", why}], unpriced,
        auto?: {label, source, types} | null},   // `auto` only with `damage`: an immunity, a success with no roll
-  saveThrow(actor, save, {…saveSpec options, roll}) → Promise<{…spec, roll, total, success}>
+  saveThrow(actor, save, {…saveSpec options, roll}) → Promise<{…spec, roll, natural, total, success}>   // success reads the die's first face (`natural`) as the general rule, then the total; the die explodes while the system's Exploding 20s is on, and then only the failing edge applies
 }
 acksExtras.lib.rollMods = {
   FLAG: "rollMods",                         // flags["acks-extras"].rollMods on an Active Effect
@@ -2081,8 +2093,6 @@ These read the **schema**, not a type name (`"cost" in item.system`), so they
 keep working when the system adds a physical type this library never heard of.
 `weight6Of` multiplies by the quantity an item carries, a weapon's and an
 armour's included, and reads the count through `stackCountOf`.
-`physicalFields()` / `equippableFields()` build a module sub-type's own schema
-to match the system exactly rather than approximately.
 
 `isGoods` is `isPhysical` plus coin: the system gives `money` no cost and no
 weight, so the schema probe alone loses it. `encumbering6` is what core's

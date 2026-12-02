@@ -36,8 +36,7 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 - **Monstrous Manual loadouts still not kits.** Read: the beastman breeds (pp. 48-53), the Man variants
   (pp. 217-231) and two single creatures (pp. 207, 244). Left, by page: a sentence holding two loadouts needs a reading
   that splits it at each anchor (pp. 116, 218, 224, 238); a loadout whose subject is a pronoun or a role, not its
-  creature, has no name to be minted under (pp. 97, 116, 120, 159, 172, 220, 222, 227), and a share named only by its
-  percentage is read and minted by none (pp. 219, 230, 231, 244); a list that ends in a rule's effect, a parenthesis
+  creature, has no name to be minted under (pp. 97, 116, 120, 159, 172, 220, 222, 227); a list that ends in a rule's effect, a parenthesis
   or a clause the list does not carry is not a list of items (pp. 102, 250), and pp. 74 and 316 open it with another
   verb. A single creature gets its kits only
   where it has a leader template, the one-variant template whose stamp is what its kit suits. The other pages that

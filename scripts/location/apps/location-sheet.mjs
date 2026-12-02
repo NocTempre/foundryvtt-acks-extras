@@ -18,14 +18,17 @@
 import { makeLoc, docOf, libStorage as storage } from "../../lib/util.mjs";
 import * as places from "../../lib/place.mjs";
 import { droppedGoods } from "../../lib/bundles.mjs";
+import { variationDataOf, withVariations } from "../../equipment/variation-items.mjs";
 import { countView } from "../../lib/stack-count.mjs";
+import { enrichFor } from "../../lib/secrets.mjs";
 import { lairState, rollLair } from "../../lib/lair.mjs";
 import { emptyMarket } from "../data/location-data.mjs";
 import { GATE_ROLE, gateMarketOf } from "../gate.mjs";
 import { linkScene, unlinkScene } from "../scene-link.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, PLACE_ROLES } from "../constants.mjs";
 import { acksExtras } from "../../namespace.mjs";
-import { HOOKS, SECONDS_PER_DAY, SECONDS_PER_WEEK } from "../../henchmen/constants.mjs";
+import { HOOKS } from "../../henchmen/constants.mjs";
+import { dayOfWorldTime, daysPerWeek, daysUntil, nextMonthStart, spanSeconds, weekOfMonth } from "../../lib/world-time.mjs";
 import { RARITY_TIERS } from "../../henchmen/config.mjs";
 import { openStashDialog } from "./stash-dialog.mjs";
 import { openOccupants } from "./occupants-window.mjs";
@@ -41,7 +44,7 @@ import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
 import { openHireGroupDialog } from "../../henchmen/apps/hire-group-dialog.mjs";
-import { now, advanceDays, mayAdvanceTime, nextMarketRollTime, marketAnchored } from "../../henchmen/time.mjs";
+import { now, advanceDays, mayAdvanceTime, marketAnchored } from "../../henchmen/time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/apps/trade-tab.mjs";
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
@@ -549,9 +552,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // "Not stuck" visibility: current market week + when the next whole-
     // market roll lands (a late-month board is quiet by RAW, not stalled).
     if (marketAnchored(sys)) {
-      context.marketWeek = Math.max(1, Math.floor((t - sys.monthAnchorTime) / SECONDS_PER_WEEK) + 1);
-      const next = nextMarketRollTime(sys.monthAnchorTime, t);
-      context.nextRollDays = next ? Math.max(0, Math.ceil((next - t) / SECONDS_PER_DAY)) : null;
+      context.marketWeek = weekOfMonth(t, sys.monthAnchorTime);
+      const next = nextMonthStart(t);
+      context.nextRollDays = next ? Math.max(0, daysUntil(next, t)) : null;
     }
     // An unknown class shows a blank badge and no search fee.
     const known = sys.marketClass != null;
@@ -611,7 +614,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     context.marketPools = (sys.marketRolls ?? []).map((r) => {
       const roll = r.toObject?.() ?? r;
       const mine = candidates.filter((c) => c.segment === roll.segment);
-      const week = Math.max(1, Math.floor((t - roll.monthStartTime) / SECONDS_PER_WEEK) + 1);
+      const week = weekOfMonth(t, roll.monthStartTime);
       return {
         ...roll,
         label: this.#segmentLabel(roll.segment),
@@ -768,7 +771,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         limitLabel:
           s.expiresTime > 0
             ? game.i18n.format("ACKS-HENCHMEN.special.daysLeft", {
-                days: Math.max(0, Math.ceil((s.expiresTime - t) / SECONDS_PER_DAY)),
+                days: Math.max(0, daysUntil(s.expiresTime, t)),
               })
             : game.i18n.localize("ACKS-HENCHMEN.special.noLimit"),
       }));
@@ -776,15 +779,16 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     context.slander = marketRows(this.actor, "slander").map((s, index) => ({ ...s, index }));
     context.ledger = (sys.searchLedger ?? []).slice(-20).reverse();
     context.ledgerTotal = (sys.searchLedger ?? []).reduce((s, l) => s + l.gp, 0);
-    // Market ledger (rollback record) — newest first, day-stamped.
+    // Market ledger (rollback record) — newest first, day-stamped. A row's label
+    // is the trade history's for a market row and the hiring set's for the rest.
     context.marketLog = (sys.marketLog ?? [])
       .map((l) => l.toObject?.() ?? l)
       .slice(-30)
       .reverse()
       .map((l) => ({
         ...l,
-        typeLabel: game.i18n.localize(game.i18n.has(`ACKS-MARKETS.marketLog.${l.type}`) ? `ACKS-MARKETS.marketLog.${l.type}` : `ACKS-HENCHMEN.marketLog.${l.type}`),
-        when: game.i18n.format("ACKS-HENCHMEN.marketLog.day", { day: Math.floor(l.time / SECONDS_PER_DAY) }),
+        typeLabel: game.i18n.localize(game.i18n.has(`ACKS-MARKETS.history.type.${l.type}`) ? `ACKS-MARKETS.history.type.${l.type}` : `ACKS-HENCHMEN.marketLog.${l.type}`),
+        when: game.i18n.format("ACKS-HENCHMEN.marketLog.day", { day: dayOfWorldTime(l.time) }),
       }));
   }
 
@@ -944,7 +948,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   static async #onAdvanceWeek() {
     if (!mayAdvanceTime()) return;
-    await advanceDays(7);
+    await advanceDays(daysPerWeek());
   }
 
   /** Take a notice down. Players relay through the GM socket (they cannot
@@ -1099,7 +1103,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     }).catch(() => null);
     if (days === null) return;
     const n = Math.max(0, Number(days) || 0);
-    await writePlaceList(this.actor, "patchSpecial", { id: entry.id, changes: { expiresTime: n > 0 ? now() + n * SECONDS_PER_DAY : 0 } });
+    await writePlaceList(this.actor, "patchSpecial", { id: entry.id, changes: { expiresTime: n > 0 ? now() + spanSeconds(n, "day") : 0 } });
   }
 
   static async #onRemoveCandidate(_event, target) {
@@ -1495,15 +1499,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const api = storage();
     const actor = this.actor;
     // Enriched for display only; the raw text is what the notes editor edits.
-    // The bare `TextEditor` global is deprecated in v14.
-    context.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      actor.system.notes ?? "",
-      { relativeTo: actor },
-    );
+    context.notesHTML = await enrichFor(actor, actor.system.notes);
     // The Judge's private record: a player's context never carries the text.
-    context.gmNotesHTML = game.user.isGM
-      ? await foundry.applications.ux.TextEditor.implementation.enrichHTML(actor.system.gmNotes ?? "", { relativeTo: actor })
-      : "";
+    context.gmNotesHTML = game.user.isGM ? await enrichFor(actor, actor.system.gmNotes) : "";
     context.vaultOwner = api.resolveActorSync(api.vaultOwnerUuid(actor))?.name ?? null;
     // A place holds goods only once storage is on; until then the tab offers
     // the switch and no deposit.
@@ -1703,7 +1701,10 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         ui.notifications.warn(loc("storage.dropNeedsOwner"));
         return null;
       }
-      await storage().stockProvider(this.actor, droppedGoods(item), {
+      // The variations the item holds are documents beside it: they are filed with it, concealed ones as they are.
+      const held = variationDataOf(item);
+      await storage().stockProvider(this.actor, withVariations(droppedGoods(item), held), {
+        keepId: held.length > 0,
         ownerUuid: acksExtras.lib.money.HOUSE_OWNER,
         ownerName: loc("storage.house"),
       });

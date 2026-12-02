@@ -42,6 +42,7 @@ import {
   wornItems,
   wouldCycleGroup,
 } from "./group-logic.mjs";
+import { bodyDown } from "./hp-logic.mjs";
 import { mountedBodies, standMounts, storableDelta, unpairMounts } from "./group-mount.mjs";
 import { mountOutcome, riderKey } from "./group-mount-logic.mjs";
 import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
@@ -146,23 +147,12 @@ function memberToken(member) {
 }
 
 /**
- * A deployed body's hit points, read so it survives the token's destruction:
- * the synthetic actor is torn down with the token, but the delta the member's
- * own HP was rolled into is still on the document. Null when neither can say.
+ * Did this body come off the field down (`bodyDown`: at or below zero hit
+ * points, or marked defeated)? Read so it survives the token's destruction: the
+ * synthetic actor is torn down with the token, but the delta the member's own
+ * HP was rolled into is still on the document.
  */
-function tokenHp(tokenDoc) {
-  const live = tokenDoc?.actor?.system?.hp?.value;
-  if (typeof live === "number") return live;
-  const delta = tokenDoc?.delta?.toObject?.() ?? tokenDoc?.delta ?? {};
-  const stored = foundry.utils.getProperty(delta, "system.hp.value");
-  return typeof stored === "number" ? stored : null;
-}
-
-/** Did this body come off the field at or below zero hit points? */
-function fell(tokenDoc) {
-  const hp = tokenHp(tokenDoc);
-  return typeof hp === "number" && hp <= 0;
-}
+const fell = (tokenDoc) => bodyDown(tokenDoc) !== null;
 
 /**
  * The prototype token a deployed body was built from: its base actor's, or the
@@ -234,7 +224,7 @@ async function removeTokens(tokens) {
 /**
  * Fold a batch of deployed members back into their stacks in ONE write: store
  * what happened to each body while it was out, drop the ones that came back at
- * ≤0 hp to casualties, and shrink each stack by the number that fell. Callers
+ * hit points or marked defeated to casualties, and shrink each stack by the number that fell. Callers
  * stash through here before deleting the tokens the folds were read from.
  *
  * @param {{stackKey: string, memberKey: string, delta: object, tokenSize: object, fell: boolean, mount?: {delta: object, dead: boolean}}[]} folds
@@ -1232,7 +1222,7 @@ export function registerStackDrop() {
 /**
  * Fold every deployed member of the group (across all stacks) back into its
  * stack: read the token's delta (minus derived effects), store it on the member,
- * drop the member to a casualty if it came back at ≤0 HP, and delete the token.
+ * drop the member to a casualty if it came back down (`fell`), and delete the token.
  * Reconciles by the group flag so a token orphaned by a crash is still
  * collected; the stack flag routes it back to the right stack's roster.
  *
@@ -1241,7 +1231,7 @@ export function registerStackDrop() {
  *
  * A body's mount (`group-mount.mjs`) comes off with it: its token is deleted
  * with its rider's and its delta, hit points included, is stored on the rider's
- * record. A mount at or below zero hit points, and the mount of a rider that
+ * record. A mount that is down (`fell`), and the mount of a rider that
  * fell, stay on the scene unpaired; the first is recorded dead and not placed
  * again.
  *

@@ -30,6 +30,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { naturalDecidedLine } from "../lib/throws.mjs";
 import { DAMAGE_TYPES, CONDITION_KEYS } from "../lib/vocab.mjs";
 import { defenseCiteOf, defenseWord, namesDefense } from "../lib/attack-apply.mjs";
 import { docOf } from "../lib/util.mjs";
@@ -416,7 +417,7 @@ export function castCardView(card, seat, loc) {
         Object.assign(line, { targetText: loc("save.none"), targetTooltip: gateTip(resist.noSave, loc, { name: target.name, cite: card.cite }), detail: [loc("detail.noSave"), line.detail].filter(Boolean).join(" · ") });
       } else if (resist) {
         const shown = resist.auto ? loc("detail.saveAuto", { defense: defenseWord(resist.auto, named) }) : loc("detail.save", { total: resist.total });
-        Object.assign(line, { ...(resist.auto ? { targetText: loc("save.auto") } : { target: resist.target }), targetTooltip: saveTip(resist, loc, named), detail: [shown, line.detail].filter(Boolean).join(" · ") });
+        Object.assign(line, { ...(resist.auto ? { targetText: loc("save.auto") } : { target: resist.target }), targetTooltip: saveTip(resist, loc, named), detail: [shown, line.detail].filter(Boolean).join(" · "), decided: resist.auto ? null : naturalDecidedLine(resist) });
       }
       rows.push(line);
     }

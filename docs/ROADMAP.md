@@ -16,30 +16,27 @@ Unbuilt, found by the sweep:
 
 - **Named items and property layers:** see `docs/equipment/ROADMAP.md`.
 - **pdf.js lifecycle:** `importer/module.mjs` `ingestBook` and `shelvePath` re-ingest an already-open book without destroying the earlier pdf.js document, so a worker leaks; fingerprint with a throwaway open instead.
-- **Not reviewed by any reader:** all of `scripts/abilities/`; `location/apps/{location-sheet,scene-link,table-docs,ruledata-browser}`; `vehicles/vehicle-sheet.mjs` outside ~140-445 and ~540-705; `monsters/monster-sheet.mjs`; `classes/class-data.mjs`; `importer/wall-trace.mjs` ~650-2030; `importer/adventure-binding.mjs` past line 200; `formation/formation-view.mjs` ~1000-1190 and ~1670-1840; `lib/vocab.mjs` lines 1-900; and the importer bindings `adventure-item`, `character`, `conditions`, `delve-encounter`, `faction`, `flight`, `foraging`, `formation`, `market-profile`, `merchandise`, `searching`, `survival`, `travel`, `weapon`, `weather` (searched, not read).
 - **Unverified against core 14** (core source was not on the sweep's machine): `lib/module.mjs` flip-face menu reads only `li.dataset.entryId`; `lib/conditions.mjs` `giverOf` assumes the shape of `effect.start`; `lib/patches/morale-roll.mjs` catches a synchronous throw only; `magic/cast-expiry.mjs` `calendarSeconds`; `formation/party-actor.mjs` and `lib/data/animal-data.mjs` default `movement.base` to 120 (a printed value unless it mirrors core's field default); `ApplicationV2.RENDER_STATES` (import manager) and `FogManager.reset()` (New Map).
 - **Refactoring backlog** (decoupling, helper dedup, one character-sheet decorator pipeline, header-band, importer splits): take an item when it fixes a defect.
 
 ## SRD mode
 
-Ordered 2026-11-30 (the owner: "need an SRD mode for the roadmap"), for a world
+Long term, after the module covers ACKS II's rules as written in full (the
+owner, 2026-12-02). Ordered 2026-11-30 (the owner: "need an SRD
+mode for the roadmap"), for a world
 run in another setting than the default one. Not designed. One switch under
 which nothing of the default setting is offered, granted or minted. The case it
-came from (T-1063) is the languages, and it has three ways in that deleting a
-row does not close:
-
-- a rules-tables import, and *Import everything*, mint every language the book
-  lists again;
-- `resolveLanguage` (`scripts/classes/languages.mjs`) falls back to the system's own
-  language pack for a name the world does not hold;
-- an imported class grants the setting's common tongue by name.
+came from (T-1063) is the languages, which deleting a row does not close: a
+tables import mints them again, `resolveLanguage` (`scripts/classes/languages.mjs`)
+falls back to the system's language pack, and an imported class grants the
+common tongue by name.
 
 No narrower fix for the languages alone is built: the owner ruled against it.
 
 ## Standing cleanup passes
 
-- **A nightly walk run with no model.** `node tools/live/run.mjs` already runs
-  every walk unattended and writes the result file the release preflight
+- **A nightly walk run with no model.** `npm run e2e` already runs
+  every spec unattended and writes the result file the release preflight
   reads. What is not built is the schedule around it: a job on the test
   machine that brings the world up, runs the whole list once a night against
   `main`, and opens one `nightly-failure` intake row per walk that did not

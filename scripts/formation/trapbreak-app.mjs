@@ -1,6 +1,6 @@
 /* global game, foundry, ui, Hooks */
 import { FORMATION_DOC, MODULE_ID } from "./constants.mjs";
-import { STATES } from "./trap-rules.mjs";
+import { STATES, lockLevelOf } from "./trap-rules.mjs";
 import {
   attemptDisarm,
   attemptRearm,
@@ -180,8 +180,11 @@ export default class TrapbreakApp extends HandlebarsApplicationMixin(Application
    */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
+    // A party deleted under the open window takes the window with it: nothing is left to draw.
     this.#renderSoon ??= foundry.utils.debounce(() => {
-      if (this.rendered) this.render();
+      if (!this.rendered) return;
+      if (this.formation) this.render();
+      else this.close();
     }, REDRAW_SETTLE_MS);
     const mine = (id) => !!id && this.candidates.some((a) => a.id === id);
     const soon = () => this.#renderSoon();
@@ -272,9 +275,9 @@ export default class TrapbreakApp extends HandlebarsApplicationMixin(Application
 
     // One gate for the dialog and the throw: a Judge is warned of the soft refusals and may go on.
     const gate = chosen && actor ? disarmGate(chosen, actor, mode, { judge: isGM }) : { block: chosen ? null : "noZone", warnings: [] };
-    const level = Number(actor?.system?.details?.level) || 1;
+    const level = lockLevelOf(actor);
     const said = (reason) => {
-      if (STATE_REFUSALS.has(reason)) return { text: loc("stateFailedHasty", { name: actor?.name ?? "", level: Number(chosen?.repeatLock?.[actor?.id]) || level }), tip: page };
+      if (STATE_REFUSALS.has(reason)) return { text: loc("stateFailedHasty", { name: actor?.name ?? "", level: chosen?.repeatLock?.[actor?.id] ?? level }), tip: page };
       return { text: loc(`refuse.${reason}`, { name: actor?.name ?? "" }), tip: null };
     };
     // A character with no throw in either column has the blank needs and the page, and nothing is said about

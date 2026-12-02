@@ -112,7 +112,7 @@ try {
   const cases = {
     "an edited docs file": [() => put(main, "docs/notes.md", "more\n"), false],
     "an ignored pipeline file": [() => put(main, "register/_ledger.json", '{"rows":1}\n'), false],
-    "an untracked file outside the inputs": [() => put(main, "tools/live/walk.mjs", "// walk\n"), false],
+    "an untracked file outside the inputs": [() => put(main, "tools/e2e/walk.spec.mjs", "// walk\n"), false],
     "an untracked register file": [() => put(main, "register/book/extra.json", "{}\n"), true],
     "a removed register file": [() => fs.rmSync(path.join(main, "register/book/entry.json")), true],
     "a staged register edit": [() => {

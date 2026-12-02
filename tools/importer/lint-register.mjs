@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REGISTRY } from "../../scripts/importer/books.mjs";
 import {
-  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, isLinkRow, extractionContext, extractionProblems, zoneProblems,
+  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, isLinkRow, lightsProblems, extractionContext, extractionProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
@@ -23,7 +23,7 @@ import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/import
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
-  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, replacementProblems, rowMetaProblems,
+  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, profListSpanProblems, replacementProblems, rowMetaProblems,
   sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems,
 } from "./register-rules.mjs";
 
@@ -63,6 +63,8 @@ const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...Z
 // The strings a `walls` block may hold: the tracer's own vocabulary, its shape
 // held by `wallsProblems`, never a printed word.
 const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop"]);
+// A light's kind is this module's vocabulary, its shape held by `lightsProblems`.
+const LIGHT_WORDS = new Set(["scene.lights.light"]);
 const zoneRows = []; // checked against every row once all are read
 // Grid cell patterns come from table-extract's applyCellPattern library (plus
 // "glyphs", the executor's PUA-char damage-mark map).
@@ -572,6 +574,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         else if (!PLACE_ROLES.includes(e.meta.role)) err(`${id}: meta.role ${JSON.stringify(e.meta.role)} is not a place role (${PLACE_ROLES.join("|")})`);
       }
       for (const problem of rowMetaProblems(e)) err(problem);
+      for (const problem of profListSpanProblems(e)) err(problem);
       // `meta.slot` is the place an item row says it is worn, read off an
       // adventure item row only: a wear-slot key, or `none` for a thing nobody wears.
       if (e.meta?.slot !== undefined) {
@@ -657,12 +660,17 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           if (cropOk) for (const problem of wallsProblems(e.scene.walls, e.scene)) err(`${id}: scene.${problem}`);
           if (cropOk) for (const advice of wallsWarnings(e.scene.walls, e.scene)) console.error(`WARN ${id}: scene.${advice}`);
         }
+        if (e.scene?.lights !== undefined) {
+          const c = e.scene.crop;
+          const cropOk = c && ["x", "y", "w", "h"].every((k) => typeof c[k] === "number");
+          if (cropOk) for (const problem of lightsProblems(e.scene.lights, e.scene)) err(`${id}: scene.${problem}`);
+        }
         const words = [];
         const walk = (v, key, path) => {
           if (typeof v === "string") {
             if (key === "note" || COMPOSITE_ID.test(v) || /^#[0-9a-f]{6}$/i.test(v) || bandOfSection(v)) return;
             if (path === "scene.grid.family" || path === "scene.grid.units" || path === "scene.cell.units" || path === "scene.travel") return;
-            if (WALL_WORDS.has(path)) return;
+            if (WALL_WORDS.has(path) || LIGHT_WORDS.has(path)) return;
             words.push(v);
           } else if (Array.isArray(v)) v.forEach((x) => walk(x, key, path));
           else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k, `${path}.${k}`);

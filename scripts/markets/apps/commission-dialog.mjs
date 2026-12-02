@@ -11,9 +11,7 @@ import { commissionPlan } from "../rules/commissions.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { optTable } from "../../henchmen/rules/tables.mjs";
 import { isMissingRow } from "../../lib/tables.mjs";
-import { getSetting as henchmenSetting } from "../../henchmen/settings.mjs";
-import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { inService } from "../../lib/actor-read.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -47,19 +45,18 @@ export class CommissionDialog extends HandlebarsApplicationMixin(ApplicationV2) 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     context.item = this.item;
-    const mayUse = (a) => game.user.isGM || a.testUserPermission(game.user, "OWNER");
-    context.buyers = game.actors
-      .filter((a) => a.type === ACTOR_TYPE.character && !inService(a) && mayUse(a))
+    context.buyers = actingActors()
       .map((a) => ({ id: a.uuid, name: a.name, selected: a.uuid === this.buyer?.uuid }));
     if (!context.buyers.some((b) => b.selected) && context.buyers[0]) context.buyers[0].selected = true;
-    const daysPerMonth = Number(henchmenSetting("daysPerMonth")) || 28;
     context.workers = (optTable("construction", "wageAndConstructionRates")?.rows ?? []).filter((r) => !isMissingRow(r)).map((row) => {
-      const plan = commissionPlan({ costCp: Math.round(this.item.costGp * 100), rateRow: row, daysPerMonth });
+      const plan = commissionPlan({ costCp: Math.round(this.item.costGp * 100), rateRow: row });
       return {
         id: row.worker,
         label: game.i18n.localize(`${LANG}.commissions.worker.${row.worker}`),
         planLine: plan
-          ? game.i18n.format(`${LANG}.commissions.planLine`, { days: plan.days, wages: toGp(plan.wagesCp) })
+          ? plan.wagesCp == null
+            ? game.i18n.format(`${LANG}.commissions.planLineNoWages`, { days: plan.days })
+            : game.i18n.format(`${LANG}.commissions.planLine`, { days: plan.days, wages: toGp(plan.wagesCp) })
           : "",
       };
     });

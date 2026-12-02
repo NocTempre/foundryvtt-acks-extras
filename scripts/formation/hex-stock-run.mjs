@@ -20,20 +20,22 @@ import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, gmIds, elementOf, escape as esc, unset } from "../lib/util.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
-import { hexLabelFromOffset, isHexScene, paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
+import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { readTable } from "../vehicles/vehicle-speed.mjs";
-import { getFormation, getMemberActor, getPartyScene, getPartyToken, hasAbility, realMembers } from "./formation-model.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
-import { TERRITORY_KEYS, travelOf } from "./travel.mjs";
+import { getFormation, getMemberActor, getPartyScene, getPartyToken, realMembers } from "./formation-model.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
+import { TERRITORY_KEYS, travelOf, trueTravelOf } from "./travel.mjs";
 import { lostOf } from "./lost.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { truePositionToken } from "./shadow.mjs";
-import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
+import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
+import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
+import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
-import { addSighting, closeSurveySighting } from "./sightings.mjs";
+import { addSighting, closeSurveySighting, surveySightingFor } from "./sightings.mjs";
 import { placeTokenAt } from "./poi.mjs";
 import {
   creditSearch, falseCount, hexStockKey, markFound, recordAssessment, stockHex, stockSummary, unfoundPoints,
@@ -141,19 +143,6 @@ export async function stockFromInputs(formation, { terrain, territory, substitut
   return { ok: true, record: result.record, key: here.key };
 }
 
-/**
- * The pick the dialog opens on: the journey's own, else what the TRUE hex is
- * painted (its own pick at the book's grain, or the one its ground answers
- * for), else the one the journey's ground answers for.
- */
-function defaultTerrain(formation, here) {
-  const t = travelOf(formation);
-  if (ENCOUNTER_TERRAINS[t.encounterTerrain]) return t.encounterTerrain;
-  const painted = here.center ? paintedTerrainAt(here.scene, here.center) : null;
-  if (painted?.encounterTerrain) return painted.encounterTerrain;
-  return encounterTerrainFor(painted?.ground ?? t.ground);
-}
-
 /** The dialog's template context for the given field values. */
 function dialogContext(values, needs) {
   const dice = readTable(ENCOUNTERS_DOC, "lairsPerHex");
@@ -229,8 +218,9 @@ export async function openStockDialog(formation) {
     }).catch(() => null);
     if (!replace) return null;
   }
-  const t = travelOf(formation);
-  let values = { terrain: defaultTerrain(formation, here), territory: t.territory, substitute: false, judgeCount: null };
+  // The dialog opens on the country the party really stands in, as the encounter throws read it.
+  const t = trueTravelOf(formation);
+  let values = { terrain: encounterTerrainOf(t), territory: t.territory, substitute: false, judgeCount: null };
   let needs = null;
   for (;;) {
     const picked = await askStockInputs(values, needs);
@@ -335,7 +325,7 @@ export async function placeFromPoint(formation, pointId) {
 export function surveyorOf(formation) {
   for (const member of realMembers(formation)) {
     const actor = getMemberActor(member);
-    if (actor && (hasCapability(actor, "kw:landsurveying") || hasAbility(actor, /land\s*surveying/i))) return actor;
+    if (holdsAbility(actor, "kw:landsurveying", /land\s*surveying/i)) return actor;
   }
   return null;
 }
@@ -346,22 +336,17 @@ function whisperCard(lines, tail = "") {
     speaker: { alias: loc("hexStock.survey.speaker") },
     whisper: gmIds(),
     content: `<div class="acks-extras-search-card"><h3>${esc(loc("hexStock.survey.title"))}</h3>`
-      + `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${tail}</div>`,
+      + `<ul>${lines.map((l) => (l?.hint ? `<li><span class="hint">${esc(l.hint)}</span></li>` : `<li>${esc(l)}</li>`)).join("")}</ul>${tail}</div>`,
   });
-}
-
-/** The unmodified die of an evaluated 1d20 roll. */
-function naturalOf(roll, modifier) {
-  const die = roll.dice?.[0]?.total ?? roll.dice?.[0]?.results?.[0]?.result;
-  return Number.isFinite(Number(die)) ? Number(die) : Number(roll.total) - modifier;
 }
 
 /**
  * One Land Surveying attempt on the party's stocked hex, whispered to the
  * Judge. The surveyor is the first member of the order with the proficiency
  * and the throw carries the bonus earned by this formation's own successful
- * searches here. A natural 1 reads wrong (`falseCount`; the card asks the
- * Judge when no false count can be rolled), a success reads true, anything
+ * searches here. An unmodified die at or under the imported misread edge
+ * reads wrong (`falseCount`; the card asks the Judge when no false count can
+ * be rolled; RR ch. 6, "Land Surveying"), a success reads true, anything
  * else tells nothing and leaves no assessment, so a later hour tries again.
  * With `auto` the attempt is skipped when this formation already holds an
  * assessment. Resolves `{ outcome, told, trustworthy }`, or null when nothing
@@ -386,8 +371,11 @@ export async function surveyHex(formation, { auto = false } = {}) {
   });
   if (!spec.ok) return null;
 
-  const roll = await new Roll(spec.bonus ? `1d20 + ${spec.bonus}` : "1d20").evaluate();
-  const outcome = surveyOutcome({ natural: naturalOf(roll, spec.bonus), total: roll.total, target: spec.target });
+  const { roll, natural, total } = await rollThrow({ parts: [spec.bonus] });
+  // Only a Land Surveying holder throws, so the throw is a proficient one.
+  const outcome = surveyOutcome({
+    natural, total, target: spec.target, misread: spec.misread, auto: autoVerdict(natural, { proficient: true }),
+  });
   const truth = Array.isArray(record.points) ? record.points.length : (Number(record.count) || 0);
 
   let told = null;
@@ -401,6 +389,11 @@ export async function surveyHex(formation, { auto = false } = {}) {
   }
 
   const lines = [loc("hexStock.survey.throw", { total: roll.total, target: spec.target })];
+  // A misread is the band's own verdict, not the general rule's, so it takes no line.
+  const decided = outcome.state === "misread"
+    ? null
+    : naturalDecidedLine({ natural, total: roll.total, target: spec.target, success: outcome.state === "assessed" });
+  if (decided) lines.push({ hint: decided });
   const sky = spec.parts.find((p) => p.key === "weather");
   if (sky) lines.push(loc("hexStock.weather", { value: sky.value > 0 ? `+${sky.value}` : `${sky.value}` }));
   lines.push(loc(`hexStock.survey.${outcome.state}`));
@@ -430,17 +423,35 @@ export async function surveyHex(formation, { auto = false } = {}) {
 /**
  * Tell the party what the surveyor reckons: one public line, the same shape
  * whether the count is true or false, and the feed's public entry for it. The
- * Judge-only entry that held the count is marked told. Resolves true once
- * posted, false when the formation is gone.
+ * Judge-only entry that held the count is marked told, and that mark is what
+ * refuses a second telling: the entry is named by `sightingId`, else by the
+ * `messageId` of the card pressed, so one told survey leaves another's card
+ * live. A press already in flight for the same entry is refused too. Resolves
+ * true once posted, false when the formation is gone or the count was told.
+ * @param {string} formationId
+ * @param {number|string} told
+ * @param {{sightingId?: string|null, messageId?: string|null}} [by]
  */
-export async function tellParty(formationId, told) {
+export async function tellParty(formationId, told, { sightingId = null, messageId = null } = {}) {
   const formation = getFormation(formationId);
   if (!formation) return false;
-  const message = await announce(formation, loc("hexStock.survey.public", { count: Number(told) }));
-  await addSighting(formation, { kind: "search", summary: "surveyTold", data: { count: Number(told) }, messageId: message?.id ?? null });
-  await closeSurveySighting(formation, told);
-  return true;
+  const entry = surveySightingFor(formation, { id: sightingId, messageId, told });
+  if (entry?.revealed) return false;
+  const key = `${formationId}:${entry?.id ?? `told${Number(told)}`}`;
+  if (tellsInFlight.has(key)) return false;
+  tellsInFlight.add(key);
+  try {
+    const message = await announce(formation, loc("hexStock.survey.public", { count: Number(told) }));
+    await addSighting(formation, { kind: "search", summary: "surveyTold", data: { count: Number(told) }, messageId: message?.id ?? null });
+    await closeSurveySighting(formation, entry);
+    return true;
+  } finally {
+    tellsInFlight.delete(key);
+  }
 }
+
+/** The tellings under way on this client, so a second press before the first has marked its entry posts nothing. */
+const tellsInFlight = new Set();
 
 /* -------------------------------------------- */
 /*  Chat-card buttons                           */
@@ -453,11 +464,12 @@ export async function tellParty(formationId, told) {
  * attached to the element core builds from it.
  */
 export function installHexStockCardActions() {
-  Hooks.on("renderChatMessageHTML", (_message, html) => {
+  Hooks.on("renderChatMessageHTML", (message, html) => {
     const root = elementOf(html);
     if (!root || !game.user?.isGM) return;
-    const bind = (selector, run) => {
+    const bind = (selector, run, { spent = () => false } = {}) => {
       for (const button of root.querySelectorAll(selector)) {
+        if (spent(button)) button.disabled = true;
         button.addEventListener("click", (event) => {
           event.preventDefault();
           Promise.resolve(run(button))
@@ -466,7 +478,13 @@ export function installHexStockCardActions() {
         });
       }
     };
-    bind(".acks-extras-hex-tell", (button) => tellParty(button.dataset.formationId, button.dataset.told));
+    // The card's own survey entry carries whether it was told; a render draws the button from that.
+    bind(".acks-extras-hex-tell", (button) => tellParty(button.dataset.formationId, button.dataset.told, { messageId: message?.id }), {
+      spent: (button) => {
+        const formation = getFormation(button.dataset.formationId);
+        return !!(formation && message?.id && surveySightingFor(formation, { messageId: message.id })?.revealed);
+      },
+    });
     bind(".acks-extras-hex-found", (button) => {
       const { formationId, pointId, sceneId, hexKey } = button.dataset;
       if (sceneId && hexKey) return markPointFoundAt(sceneId, hexKey, formationId, pointId);

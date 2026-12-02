@@ -56,6 +56,7 @@ function checkRowFor({ roll, row }) {
     tooltip: auditLine(roll) || roll.formula,
     target: row.target,
     targetTooltip: loc("audit.checkTip", { target: `${row.target}+`, source: row.sourceTip }),
+    decided: row.decided,
     outcome: game.i18n.localize(`ACKS-FORMATION.rolls.${row.success ? "success" : "failure"}`),
     emphasis: row.success ? "success" : "failure",
   };

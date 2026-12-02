@@ -122,9 +122,9 @@ it is dealing with, and they sit read-only under their own heading.
   other party belongs to, except one that holds them on a membership row the
   Judge hid, which a player is never shown
   ([factions](factions.md#what-standing-does)).
-- **Slander against the party in** the place appears under **From where they
+- **Slander here** appears under **From where they
   stand** when the roller is opened for an employer at a place holding slander
-  against the party: its count times the book's per-slander figure, the tooltip
+  against that employer or their party: its count times the book's per-slander figure, the tooltip
   giving the parts. With that figure not imported the row stays and adds
   nothing; its tooltip is the page. A roll opened from a character sheet names no
   place, so a Judge sees a note per place where that character is slandered,

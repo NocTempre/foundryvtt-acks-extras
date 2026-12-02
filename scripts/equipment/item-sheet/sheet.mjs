@@ -25,7 +25,7 @@ import { applyVariation, isVariationItem, removeVariation, revealVariation, conc
 import { containerFieldsOnlyWhenFired, disguiseItem, revealItem, setApparent, setGearHolds, prepareTorch, readiedWeaponData, wearItem, removeItem, setDestroyed } from "../actions.mjs";
 import { typedApparent } from "../disguise-logic.mjs";
 import { restoreItemLoss } from "../item-loss-flow.mjs";
-import { PRISTINE, recomputeItemFields, layerDeltas, layerLibrary, baseForTyped } from "../properties.mjs";
+import { PRISTINE, recomputeItemFields, layerDeltas, baseForTyped } from "../properties.mjs";
 import { containerOf, setLocked, storeIn, takeOut, setContainerRecord, sameKey, keySourceOf } from "../containers.mjs";
 import { isSpellbook, spellbookSpells, setSpellbookSpells, parseSpellList, formatSpellList } from "../spellbook.mjs";
 import * as named from "../overlays/named.mjs";
@@ -46,6 +46,7 @@ import { splitOne, restack, canSplit, splitFromOf } from "./stack.mjs";
 import { ACCEPT_KINDS } from "./accept-kinds.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { SecretsMixin, seesSecrets, stripSecrets } from "../../lib/secrets.mjs";
+import { examineItem, examineSnapshot } from "../craft-examine.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -116,6 +117,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       addVariation: AcksItemSheet.#onAddVariation,
       removeVariation: AcksItemSheet.#onRemoveVariation,
       toggleVariationHidden: AcksItemSheet.#onToggleVariationHidden,
+      examineCraft: AcksItemSheet.#onExamineCraft,
       toggleHolds: AcksItemSheet.#onToggleHolds,
       toggleDisguisable: AcksItemSheet.#onToggleDisguisable,
       toggleAccept: AcksItemSheet.#onToggleAccept,
@@ -215,7 +217,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       enrich(item.system?.description, item, showSecrets),
       gm && disguised ? enrich(item.system?.description, item, false) : Promise.resolve(""),
     ]);
-    const snap = snapshotItem(item, { gm, descriptionHTML, apparentDescriptionHTML, redraw: this });
+    const examine = await examineSnapshot(item);
+    const snap = snapshotItem(item, { gm, descriptionHTML, apparentDescriptionHTML, redraw: this, examine });
     const model = buildItemSheetModel(snap, {
       isGM: gm,
       editable: this.isEditable,
@@ -306,17 +309,12 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
    * carries values the recompute writes anyway.
    */
   #writeLayeredFields(event, data) {
-    const library = layerLibrary(this.item, this);
-    // A read still loading, or failed, cannot say what the layers add: a typed
-    // figure would move the snapshot by the wrong base, so none does and the
-    // redraw puts the field back.
-    const short = !!(library?.pending || library?.failed?.length);
-    const delta = layerDeltas(this.item, { library });
+    const delta = layerDeltas(this.item);
     for (const [path, key] of Object.entries(AcksItemSheet.#LAYERED)) {
       if (!foundry.utils.hasProperty(data, path)) continue;
       const typed = foundry.utils.getProperty(data, path);
       foundry.utils.deleteProperty(data, path);
-      if (short || event?.target?.name !== path) continue;
+      if (event?.target?.name !== path) continue;
       const base = baseForTyped(key, typed, delta);
       if (base === null) continue;
       foundry.utils.setProperty(data, `flags.${MODULE_ID}.${PRISTINE}.${key}`, base);
@@ -862,6 +860,13 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     const v = siblingsOf(this.item)?.get?.(target.dataset.variation);
     if (!v) return;
     await (v.system?.hidden ? revealVariation(v) : concealVariation(v));
+  }
+
+  /** Examine the item with the craft examiner picked beside the button, whichever way the pencil stands. */
+  static async #onExamineCraft(event) {
+    const pick = this.element.querySelector('[data-pick="craftExaminer"]');
+    if (!pick?.value) return;
+    await examineItem(this.item, pick.value, { event });
   }
 
   /** "Holds other items": declared with no stated size until a capacity is typed; off clears both. */

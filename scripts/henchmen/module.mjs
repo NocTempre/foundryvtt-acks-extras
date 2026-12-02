@@ -9,7 +9,7 @@
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, LOCATION_TYPE, HOOKS, FLAG_RECORD } from "./constants.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
-import { installWageGuard, registerDeletionCleanup, sweepAtReady, repairWorld, repairActor, scanActor, describeRepair } from "./repair.mjs";
+import { registerDeletionCleanup, sweepAtReady, repairWorld, repairActor, scanActor, describeRepair } from "./repair.mjs";
 import * as config from "./config.mjs";
 import { registerHenchmenRepairChecks } from "./repair-checks.mjs";
 import { registerSettings, getSetting } from "./settings.mjs";
@@ -60,10 +60,6 @@ Hooks.once("init", () => {
 
   registerSettings();
 
-  // Core's getTotalWages dereferences every henchmenList id unguarded, so one
-  // deleted hireling breaks character-sheet render for everyone. Guard first,
-  // repair after (scripts/henchmen/repair.mjs).
-  installWageGuard();
   // Core's payWages takes coin off the employer and lands it on nobody; the
   // sheet's own button is handed to the wage engine.
   installWagePayment();
@@ -157,13 +153,15 @@ Hooks.once("setup", async () => {
     validateMonsterRecruit,
     openFollowersDialog,
     openInfluenceFor,
-    // "Where am I slandered?" — the party/character-side reader over the
-    // location-held slander registries (a read helper, not a second store).
-    slanderedAt: (query = {}) =>
-      game.actors
+    // "Where am I slandered?" — the reader over the location-held slander
+    // registries for one actor (a read helper, not a second store).
+    slanderedAt: (actor = null) => {
+      const subjects = influenceIntegration.slanderSubjectsOf(actor);
+      return game.actors
         .filter((a) => a.type === LOCATION_TYPE)
-        .map((location) => ({ location, count: location.system.slanderCountFor?.(query) ?? 0 }))
-        .filter((r) => r.count > 0),
+        .map((location) => ({ location, count: location.system.slanderCountFor?.(subjects) ?? 0 }))
+        .filter((r) => r.count > 0);
+    },
     integrations: { influence: influenceIntegration },
     facts,
     // engine
@@ -192,7 +190,7 @@ Hooks.once("setup", async () => {
     postSlaveMarketCard,
     slaveryEnabled,
     tables: { getTable, getDoc },
-    // dangling-reference repair (core getTotalWages crash — see repair.mjs)
+    // dangling-reference repair (see repair.mjs)
     repair: { repairWorld, repairActor, scanActor, describeRepair },
     // adapter + effects (the data-driven modifier contract)
     adapter,

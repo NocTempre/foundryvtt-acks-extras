@@ -4,12 +4,13 @@
  * The district behaviour itself (`district-zone.mjs`) extends a core class
  * and so can only be loaded inside Foundry; the two questions everything
  * else asks about districts — which one the party stands in, which one is
- * drawn over a point — are geometry over `zones.mjs` and are kept here, so
+ * drawn over a point — are geometry over `lib/regions.mjs` and are kept here, so
  * the travel engine and the hunt feed can import them without dragging the
  * class along.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { findZone, zoneAt } from "./zones.mjs";
+import { findZone } from "./zones.mjs";
+import { regionsAt } from "../lib/regions.mjs";
 
 /** The district behaviour's sub-type id. */
 export const DISTRICT_TYPE = `${MODULE_ID}.district`;
@@ -28,7 +29,7 @@ export function findDistrict(formation) {
  * @returns {{region: RegionDocument, behavior: RegionBehavior}|null}
  */
 export function districtAt(scene, point, elevation = 0, level) {
-  return zoneAt(scene, point, elevation, DISTRICT_TYPE, level);
+  return regionsAt(scene, point, { elevation, level }, DISTRICT_TYPE)[0] ?? null;
 }
 
 /**

@@ -37,7 +37,8 @@
       "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
       "training": {
         "boxes": [{ "x0": 49, "x1": 310, "y0": 360, "y1": 394 }],
-        "reads": [{ "group": "armour", "at": 29 }]
+        "reads": [{ "group": "armour", "at": 29 }],
+        "skips": [{ "at": 20, "n": 4 }]
       }
     }
   }

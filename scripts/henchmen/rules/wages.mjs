@@ -2,6 +2,7 @@
  * Wage rules (RR 166-171). Pure module.
  */
 import { getTable, optTable, optCite } from "./tables.mjs";
+import { currentCalendar, ofMonthOf, perMonthOf } from "../../lib/world-time.mjs";
 
 /** A level rounded and held between a ladder's own lowest and highest rung. */
 function onLadder(rungs, level) {
@@ -43,23 +44,23 @@ export function mercenaryWage(troopType, race = "man") {
 /**
  * A wage read per `unit` (a specialist's availability row states one) as the
  * monthly figure payroll bills in. No unit, or a month, is the figure itself;
- * a day or a week scales by the market month's length in days. Any other unit,
- * a figure that is not a number, and a month length that is not positive give
- * null: a figure the module cannot convert is left for the Judge to state and
- * is never billed as if it were monthly.
+ * a day or a week is stated monthly by the calendar's average month and its
+ * week (`perMonthOf`, a rate, so it is unrounded before the cents). Any other
+ * unit, a figure that is not a number, and a calendar with no month give null:
+ * a figure the module cannot convert is left for the Judge to state and is
+ * never billed as if it were monthly.
  * @param {number|string|null} wage
  * @param {string} [unit] the row's unit, as imported ("day", "week", "month")
- * @param {number} daysPerMonth
+ * @param {object|null} [cal] the world's calendar (`CalendarData`); the live one by default
  * @returns {number|null}
  */
-export function monthlyWage(wage, unit, daysPerMonth) {
+export function monthlyWage(wage, unit, cal = currentCalendar()) {
   if (wage == null || wage === "" || !Number.isFinite(Number(wage))) return null;
   const figure = Number(wage);
   const kind = String(unit ?? "").trim().toLowerCase();
   if (!kind || kind === "month") return figure;
-  const days = Number(daysPerMonth);
-  if (!(days > 0)) return null;
-  const scaled = kind === "day" ? figure * days : kind === "week" ? (figure * days) / 7 : null;
+  if (kind !== "day" && kind !== "week") return null;
+  const scaled = perMonthOf(figure, kind, cal);
   return scaled == null ? null : Math.round(scaled * 100) / 100;
 }
 
@@ -110,10 +111,10 @@ export function specialistMorale(specialistType) {
 }
 
 /**
- * The base morale a market hire's record starts with: a mercenary troop's
+ * The base morale a market hire's sheet is created with: a mercenary troop's
  * imported figure (`mercenaryMorale`, read by the wage row's type) or a
- * specialist's (`specialistMorale`), and null for a henchman, whose morale the
- * record leaves to the sheet's own field. Null is unknown, never zero.
+ * specialist's (`specialistMorale`), and null for a henchman, whose sheet
+ * keeps its own morale field. Null is unknown, never zero.
  */
 export function hiredMorale(category, troopType, compositeVariant, specialistType) {
   if (category === "mercenary") return mercenaryMorale(wageTroopType(troopType, compositeVariant));
@@ -204,29 +205,32 @@ export function maxHenchmanLevel(employerLevel, isDomainRuler = false) {
  * @param {number} tier - +1..+3
  * @param {number} monthlyWage - the candidate's monthly wage in gp
  * @param {boolean} briberyProficient
+ * @param {object|null} [cal] the world's calendar; the live one by default
  * @returns {{gp: number, wages: string}|null}
  */
-export function signingBonusCost(tier, monthlyWage, briberyProficient) {
+export function signingBonusCost(tier, monthlyWage, briberyProficient, cal = currentCalendar()) {
   const table = optTable("wages", "signingBonus");
   if (!table) return null; // dialog omits signing-bonus tiers until imported
   const side = briberyProficient ? table.proficient : table.nonProficient;
   // Each side is a tier→period map ({"1":"day"…}).
   const period = side?.[String(tier)];
   if (!period) return null;
-  return payPeriodCost(period, monthlyWage);
+  return payPeriodCost(period, monthlyWage, cal);
 }
 
 /**
  * What a named span of pay comes to, rounded up to a whole gp. RAW names the
- * periods, not the math: a week's pay = monthly / 4, a day's = monthly / 30.
- * The influence feature prices a bribe's tiers through this too
- * (docs/influence/DECISIONS.md).
+ * periods, not the math: a day's, week's or year's pay is that share of the
+ * monthly wage on the world's calendar (`ofMonthOf`: the calendar's average
+ * month, its week, its months a year). The influence feature prices a bribe's
+ * tiers through this too (docs/influence/DECISIONS.md).
  * @param {string} period `day`, `week`, `month` or `year`
  * @param {number} monthlyWage the candidate's monthly wage in gp
- * @returns {{gp: number, wages: string}|null} null for a period it does not know
+ * @param {object|null} [cal] the world's calendar (`CalendarData`); the live one by default
+ * @returns {{gp: number, wages: string}|null} null for a period it does not know, and for a day, week or year where the calendar has no month
  */
-export function payPeriodCost(period, monthlyWage) {
-  const gp = { day: monthlyWage / 30, week: monthlyWage / 4, month: monthlyWage, year: monthlyWage * 12 }[period];
+export function payPeriodCost(period, monthlyWage, cal = currentCalendar()) {
+  const gp = ofMonthOf(monthlyWage, period, cal);
   return Number.isFinite(gp) ? { gp: Math.ceil(gp), wages: period } : null;
 }
 

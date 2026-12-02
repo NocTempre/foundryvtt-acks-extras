@@ -24,7 +24,6 @@
 import { num, str, int, bool, html, choice } from "../lib/fields.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { COMPLEMENT_MEANS } from "./berths.mjs";
-import { draftEquivalent } from "./vehicle-speed.mjs";
 
 /**
  * What kind of thing this is. The distinction is not decoration: a cart is
@@ -267,26 +266,5 @@ export default class VehicleData extends TypeDataModel {
       );
     }
     return data;
-  }
-
-  /**
-   * Heavy-horse equivalents actually in harness and able to pull. A kind the
-   * registry cannot price contributes nothing — see `draftEquivalent`.
-   */
-  get draftPull() {
-    // Each row stands for `count` animals of its kind.
-    return (this.team?.animals ?? [])
-      .filter((a) => a.pulling)
-      .reduce((sum, a) => {
-        const per = draftEquivalent(a.kind);
-        return sum + (Number.isFinite(per) ? per : 0) * Math.max(1, Number(a.count) || 1);
-      }, 0);
-  }
-
-  /** Is this vessel or cart able to move at all under its own arrangements? */
-  get canMove() {
-    if (this.kind === "land") return this.draftPull > 0;
-    // A vessel needs at least one of whatever drives it.
-    return (this.crew?.roles ?? []).some((r) => r.motive && r.aboard > 0);
   }
 }

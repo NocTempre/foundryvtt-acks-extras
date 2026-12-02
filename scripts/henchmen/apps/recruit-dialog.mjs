@@ -11,19 +11,20 @@
  * creation, location writes) execute on the GM client. A Hire as Group press
  * rolls the same offer for every head it reaches (`rollGroupHire`).
  */
-import { MODULE_ID, HOOKS, SECONDS_PER_DAY } from "../constants.mjs";
+import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { openThrowDialog } from "./throw-dialog.mjs";
 import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
-import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, tryAgainContent } from "../engine/hire.mjs";
+import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
 import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-group.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
-import { hostsModes, openHiringViaInfluence } from "../integrations/influence.mjs";
-import { now, secondsPerMonth } from "../time.mjs";
+import { hostsModes, openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
+import { now } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
 import { stackBaseUuids } from "../../lib/group-logic.mjs";
 import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
@@ -31,20 +32,14 @@ import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, pressHeads, 
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
 
-/** Resolve which character is attempting the recruitment. Players offer on
- *  behalf of characters they OWN; GMs may pick any PC. `title` names the
- *  chooser window where the caller is not hiring. */
+/** Resolve which actor is attempting the recruitment: any the seat may act as
+ *  (`actingActors`), except a group stack's base, which stands for no one.
+ *  `title` names the chooser window where the caller is not hiring. */
 export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS-HENCHMEN.recruit.pickEmployer") } = {}) {
   if (preferred) return preferred;
   if (game.user.character) return game.user.character;
   const bases = stackBaseUuids();
-  const choices = game.actors.filter(
-    (a) =>
-      a.type === ACTOR_TYPE.character &&
-      !bases.has(a.uuid) &&
-      !adapter.isInService(a) &&
-      (game.user.isGM || a.testUserPermission(game.user, "OWNER"))
-  );
+  const choices = actingActors().filter((a) => !bases.has(a.uuid));
   if (!choices.length) return null;
   if (choices.length === 1) return choices[0];
   const options = choices.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
@@ -127,7 +122,7 @@ function pressSigningSetup(employer) {
 /** Shared launcher for candidates, special hires and a Hire as Group press (`offer.press`, with its `signing` choices). */
 async function launchOffer({ location, employer, offer }) {
   const signing = offer.signing ?? signingSetup(employer, offer.wage);
-  const slanderCount = location.system.slanderCountFor?.({ employerUuid: employer.uuid, characterUuid: employer.uuid }) ?? 0;
+  const slanderCount = location.system.slanderCountFor?.(slanderSubjectsOf(employer)) ?? 0;
 
   if (hostsModes()) {
     openHiringViaInfluence({
@@ -282,7 +277,7 @@ export async function openRecruitDialog(location, candidateId, preferredEmployer
       name: bulk ? game.i18n.format("ACKS-HENCHMEN.recruit.headsName", { name: candidate.name, n: heads }) : candidate.name,
       // A candidate is a henchman unless it was rolled as a mercenary or a
       // specialist, as `hire` reads the same kind.
-      wage: offerWage(monthlyWage(candidate.wageGp, candidate.wageUnit, secondsPerMonth() / SECONDS_PER_DAY), !["mercenary", "specialist"].includes(candidate.kind), () => candidate.level ?? 0),
+      wage: offerWage(monthlyWage(candidate.wageGp, candidate.wageUnit), !["mercenary", "specialist"].includes(candidate.kind), () => candidate.level ?? 0),
       refusals: (candidate.refusals ?? []).length,
     },
   });
@@ -620,7 +615,7 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
         const slander = [...marketRows(location, "slander"), slanderEntry(employer, npcName)];
         return location.update({ "system.market.slander": slander });
       });
-      Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
+      Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: slanderSubject(employer) });
       break;
     }
   }

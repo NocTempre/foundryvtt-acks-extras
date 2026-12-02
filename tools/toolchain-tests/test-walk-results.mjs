@@ -52,9 +52,8 @@ const BASE = {
   "scripts/b.mjs": "export const c = 3;\n",
   "templates/x.hbs": "<p>{{x}}</p>\n",
   "packs/_source/items/one.json": "{\n  \"name\": \"One\"\n}\n",
-  "tools/live/x.mjs": "console.log('PASS one');\n",
-  "tools/live/_h.mjs": "export const h = 1;\n",
-  "tools/live/run.mjs": "// runner\n",
+  "tools/e2e/x.spec.mjs": "console.log('PASS one');\n",
+  "tools/e2e/helpers.mjs": "export const h = 1;\n",
   "vendor/blob.bin": Buffer.from([0x41, 0x0d, 0x0a, 0x00, 0x42, 0x0d, 0x0a]),
   "scripts/odd name é.mjs": "export const odd = 1;\n",
   ".gitignore": "scratch/\npacks/*\n!packs/_source/\n",
@@ -156,17 +155,10 @@ const CASES = [
 
   // -- walk lists ------------------------------------------------------------
   {
-    name: "listWalks keeps direct tools/live walks, sorted, less _ helpers and run",
+    name: "listWalks keeps the specs, sorted, named by their path under tools/e2e, and nothing else",
     run: () => {
-      const got = W.listWalks(["tools/live/zeta.mjs", "tools/live/run.mjs", "tools/live/_h.mjs", "tools/live/alpha.mjs", "tools/live/sub/deep.mjs", "tools/live/notes.md", "scripts/x.mjs"]);
-      return JSON.stringify(got) === JSON.stringify(["alpha", "zeta"]) ? [] : [`got ${JSON.stringify(got)}`];
-    },
-  },
-  {
-    name: "walksNamedBy reads walk names out of a recipe and skips _ helpers and run",
-    run: () => {
-      const got = [...W.walksNamedBy("Run `tools/live/alpha.mjs`, then tools/live/b-two.mjs. Not tools/live/_h.mjs or tools/live/run.mjs or tools/live/sub/c.mjs.")].sort();
-      return JSON.stringify(got) === JSON.stringify(["alpha", "b-two"]) ? [] : [`got ${JSON.stringify(got)}`];
+      const got = W.listWalks(["tools/e2e/zeta.spec.mjs", "tools/e2e/helpers.mjs", "tools/e2e/feat/alpha.spec.mjs", "tools/e2e/notes.md", "scripts/x.mjs"]);
+      return JSON.stringify(got) === JSON.stringify(["feat/alpha", "zeta"]) ? [] : [`got ${JSON.stringify(got)}`];
     },
   },
 
@@ -179,7 +171,7 @@ const CASES = [
   treeCase("a module.json title change", (r) => put(r, "module.json", MODULE_JSON({ title: "Other" })), false),
   treeCase("a CRLF flip of a scripts file", (r) => put(r, "scripts/a.mjs", crlf(fs.readFileSync(path.join(r, "scripts/a.mjs"), "utf8"))), true),
   treeCase("a docs edit", (r) => put(r, "docs/guide.md", "Changed.\n"), true),
-  treeCase("a tools/live edit", (r) => put(r, "tools/live/x.mjs", "console.log('PASS other');\n"), true),
+  treeCase("a spec edit", (r) => put(r, "tools/e2e/x.spec.mjs", "console.log('PASS other');\n"), true),
   treeCase("an untracked gitignored file", (r) => put(r, "scratch/junk.txt", "junk\n"), true),
   treeCase("a scripts byte change", (r) => put(r, "scripts/a.mjs", "export const a = 2;\nexport const b = 2;\n"), false),
   treeCase("a packs/_source change", (r) => put(r, "packs/_source/items/one.json", "{\n  \"name\": \"Two\"\n}\n"), false),
@@ -307,11 +299,11 @@ const CASES = [
       const problems = [];
       if (!/^[0-9a-f]{40}$/u.test(base ?? "")) problems.push(`base ${base}`);
       if (W.walkBlob(root, "x", { at: "HEAD" }) !== base) problems.push("HEAD differs from the working tree");
-      put(root, "tools/live/_h.mjs", "export const h = 2;\n");
+      put(root, "tools/e2e/helpers.mjs", "export const h = 2;\n");
       if (W.walkBlob(root, "x") !== base) problems.push("a helper edit moved the walk's blob");
-      put(root, "tools/live/x.mjs", crlf(fs.readFileSync(path.join(root, "tools/live/x.mjs"), "utf8")));
+      put(root, "tools/e2e/x.spec.mjs", crlf(fs.readFileSync(path.join(root, "tools/e2e/x.spec.mjs"), "utf8")));
       if (W.walkBlob(root, "x") !== base) problems.push("a CRLF flip moved the blob");
-      put(root, "tools/live/x.mjs", "console.log('PASS changed');\n");
+      put(root, "tools/e2e/x.spec.mjs", "console.log('PASS changed');\n");
       if (W.walkBlob(root, "x") === base) problems.push("an edit left the blob alone");
       if (W.walkBlob(root, "x", { at: "HEAD" }) !== base) problems.push("HEAD moved with a working-tree edit");
       if (W.walkBlob(root, "absent") !== null) problems.push("an absent walk is not null");
@@ -354,7 +346,7 @@ const CASES = [
     name: "denylist: the matcher follows zip's globs",
     run: () => {
       const want = {
-        "tools/live/x.mjs": false, "tools/walk.mjs": false, "docs/a/b.md": false, "CLAUDE.md": false, "scripts/CLAUDE.md": true,
+        "tools/e2e/x.spec.mjs": false, "tools/walk.mjs": false, "docs/a/b.md": false, "CLAUDE.md": false, "scripts/CLAUDE.md": true,
         "package.json": false, "vendor/package.json": true, "CHANGELOG.md": false, "README.md": false, "LICENSE": false, "LICENSE.txt": false,
         "scripts/README.md": true, "CHANGELOG-through-v1.md": false, "packs/_source/a/b.json": true, "packs/a.db": true,
         "scripts/module.mjs": true, "module.json": true, ".githooks/pre-commit": false, "aia-tmp/live/walk-results.json": false, ".claude/x": false, "node_modules/a/b": false,

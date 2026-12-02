@@ -2,10 +2,8 @@
 
 Re-issued 2026-11-14.
 
-1. **Formation auto-squeeze.** Built in the formation column: a file a wall
-   shuts out goes to the other hand or the next rank, and the trap sequence reads the squeezed ranks. What remains
-   of it, a per-formation toggle to march unsqueezed, is in
-   `docs/formation/ROADMAP.md` (the corridor-width row).
+1. **Marching unsqueezed.** A per-formation toggle that keeps a file a wall
+   shuts out where it stands, instead of moving it to the other hand or rank.
 2. **Hex token behaviour.** Hex OUTPUT ships (DECISIONS 2026-08-30 and
    2026-11-15): the family is chosen, the grid is fitted to every box drawn
    around a single hex, and the shift lands the drawn hexes on real ones. What
@@ -49,12 +47,20 @@ Re-issued 2026-11-14.
    A lone box tells its family only by its aspect, and a 1.25x stretch of one
    family is the other squeezed (T-0594(b)): one box cannot decide it, and the
    lone-box line asks for a second.
-11. **"This box is one hex".** A control on a Map setup box row that admits a
+10. **"This box is one hex".** A control on a Map setup box row that admits a
     box the shape range leaves out, so a map stretched past `HEX_SHAPE_LEAN`
     has an entry point where today the fit refuses every box (row 9,
     T-0594(c)). It is a UI element, so it starts with a design.
-10. **The battlemap tools on a scene owner's seat.** The battlemap scene control group (setup, capture, map
+11. **The battlemap tools on a scene owner's seat.** The battlemap scene control group (setup, capture, map
     modes, the Country brush, Apply), the scene card's declaration and the Scene config's row are the Judge's.
     Proposed: read the scene's ownership, the brush adding Foundry's Create Regions and the region's ownership,
     the bake keeping Upload Files. Open: Foundry draws its own scene-building controls on a Judge's seat only;
     read that way these already follow Foundry and the row closes unbuilt. 1 surface, 10 role reads.
+12. **Canvas layers told by hue alone.** Terrain, territory (`terrain-paint.mjs`, `map-modes.mjs`) and road tints
+    (`road-markers.mjs`) need a label or pattern per hex or segment; a palette cannot separate twenty categories.
+13. **A new look for the not-to-scale mark.** The mark (`scale-mark.mjs`) is not
+    installed: the owner, 2026-12-02, "The pink "magnifying glasses" need to
+    go. Not the look I meant and they don't look good. Turn off for now and
+    make a note that the feature needs a new UI built". What a token drawn off
+    its footprint shows, and its hover readout, start again from a design
+    board; the verdict (`scaleMismatch`) and the readout's figures stand.

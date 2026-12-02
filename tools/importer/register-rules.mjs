@@ -409,6 +409,32 @@ export function rowMetaProblems(e) {
 }
 
 /**
+ * What is wrong with a class row's `profList.spans`, the proficiency list stated
+ * by position: a list of entries, each a `name` and optionally a `selection` and a
+ * `rank` as `[from, to]` pairs of whole numbers, and optionally a `ref` that is a
+ * definition id. A span ships no word; the compiler proves what each one holds.
+ * @param {object} e a register row
+ * @returns {string[]}
+ */
+export function profListSpanProblems(e) {
+  const spans = e?.class?.profList?.spans;
+  if (spans === undefined) return [];
+  const id = e.id ?? "?";
+  if (e.kind !== "kind.class") return [`${id}: profList.spans belongs on a class row only`];
+  if (!Array.isArray(spans) || spans.length === 0) return [`${id}: profList.spans is a non-empty list of entries`];
+  const pair = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isInteger(n) && n >= 0) && p[0] < p[1];
+  const out = [];
+  spans.forEach((s, i) => {
+    for (const key of ["name", "selection", "rank"]) {
+      if (s?.[key] === undefined && key !== "name") continue;
+      if (!pair(s?.[key])) out.push(`${id}: profList.spans entry ${i} ${key} is a [from, to] pair of whole numbers`);
+    }
+    if (s?.ref !== undefined && !/^def.[a-z]+.[A-Za-z0-9]+$/.test(String(s.ref))) out.push(`${id}: profList.spans entry ${i} ref is a definition id`);
+  });
+  return out;
+}
+
+/**
  * The kinds that carry no printed word in their label or id: each row is
  * named `<label> <n>` with the id `<book>.<stem><n>`, and anchors by hash, or
  * not at all where it is geometry other rows locate.

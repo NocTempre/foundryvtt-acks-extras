@@ -118,12 +118,10 @@ export const ITEM_FLAGS = Object.freeze({
   THROWN_STATE: "thrownAway", // runtime STATE: this weapon is away, thrown (true) or dropped ("dropped"), and awaits pick-up (weight removed)
   SHIELD_VARIANT: "shieldVariant", // JJ overlay: buckler|auxiliary|crescent|heater|kite|phalanx
   STRAP: "strap", // JJ overlay: "hand" | "back" | "front"
-  MASTERWORK: "masterwork", // {tier} — a config.MASTERWORK key, never the row it names
   HELMET: "helmet", // "light" | "heavy"
   MATERIAL: "material", // primary material, for the item-loss materials table
   HOOKED: "hooked", // true = a hooked weapon: its disarm takes the `hookedWeapon` table's parts (also the `hooked` tag in core's customTags)
   DESTROYED: "destroyed", // the item is wrecked — struck through, tagged, still carried
-  SILVERED: "silvered", // RR ch.4 Silver quality: true = plating bought (price layer); on ammunition false = explicitly not
   // The archer's declaration: fire THIS stack next, ahead of the plain-first
   // rule. Its own flag because `system.equipped` cannot carry it — an
   // ammunition stack is an `item`, and only weapon/armor have that field.
@@ -133,7 +131,6 @@ export const ITEM_FLAGS = Object.freeze({
   // A stack of ammunition whose hit asks a save and then deals delayed damage:
   // `{saveKind, saveMod, formula, delayTurns, source, cite}`, each figure a
   // reference to a gear row's figure read at the hit (`ammo.mjs` `onHitOf`).
-  // The silver precedent: a variant is a flag on its own stack.
   ON_HIT: "onHit",
   // A consumable a bearer drinks from: `{healDice, saveKind, condition,
   // successHealDice, swigDice, ownKind}`, each figure a reference to a gear
@@ -157,6 +154,14 @@ export const ITEM_FLAGS = Object.freeze({
   GRIP: "grip", // player's chosen grip for a versatile weapon: "auto" | "1h" | "2h"
   SPELLBOOK: "spellbook", // {spells:[{name,lvl}]} — a book recording spell formulae
   DISGUISE: "disguise", // {true:{name,img,cost,damage,ac}, apparent:{name,img,cost,damage,ac}, secret} — GM apparent-identity mask; `secret` is the id of the description's Secret block
+});
+
+/** The flags the item sheet owns on the item (the rest belong to their features). */
+export const SHEET_FLAGS = Object.freeze({
+  PINS: "pins", // roll ids pinned to the art, oldest first
+  VALUE_MODE: "valueMode", // "priced" | "unknown" | "na"
+  DISGUISABLE: "disguisable", // the Appearance tab's disguise drop target is offered
+  DESTROYED: ITEM_FLAGS.DESTROYED, // the item is wrecked — struck through, tagged, still carried
 });
 
 /** Actor-level flags this module owns. */
@@ -183,9 +188,7 @@ export const SETTINGS = Object.freeze({
   DEFAULT_HAND_BUDGET: "defaultHandBudget",
   // Optional-rule overlays (RAW, off unless core-default).
   // There is no masterwork overlay: it needs data on the item, not
-  // automation (see config.mjs MASTERWORK; docs/equipment/DECISIONS.md,
-  // "Masterwork stamps core fields rather than a roll-time overlay
-  // (2026-09-22)").
+  // automation (see config.mjs MASTERWORK).
   OVERLAY_SHIELD_VARIANTS: "overlayShieldVariants",
   OVERLAY_MANEUVERS: "overlayManeuvers",
   OVERLAY_ITEM_LOSS: "overlayItemLoss",

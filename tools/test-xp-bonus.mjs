@@ -58,7 +58,7 @@ const pc = (name, extra = {}) => ({
 });
 const bearFlags = {};
 const bear = {
-  name: "Bound Bear", type: "monster",
+  name: "Bound Bear", type: "monster", system: { retainer: { enabled: true, managerid: "employer", category: "henchman" } },
   getFlag: (_m, k) => (k === "record" ? { terms: { xpShare: null, wageBasis: "hd" } } : bearFlags[k] ?? null),
   setFlag: async (_m, k, v) => { bearFlags[k] = v; },
   getExperience: async (v) => calls.push(["Bound Bear", v]),

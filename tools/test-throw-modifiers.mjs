@@ -48,7 +48,7 @@ function item(name, { provides = [], effects = [], id = "", cite = "", rolls = [
 }
 /** A character at `level` holding `items`. */
 function actor(items, level = 3) {
-  const a = { id: `a${++serial}`, name: "Tester", system: { details: { level } }, items };
+  const a = { id: `a${++serial}`, name: "Tester", type: "character", system: { details: { level } }, items };
   for (const i of items) i.actor = a;
   return a;
 }

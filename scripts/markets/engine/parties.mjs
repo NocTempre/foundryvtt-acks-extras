@@ -11,7 +11,7 @@
  */
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { inService } from "../../lib/actor-read.mjs";
-import { getHenchmenIds } from "../../henchmen/acks-adapter.mjs";
+import { getHenchmenIds, getManager } from "../../henchmen/acks-adapter.mjs";
 import { getSetting } from "../settings.mjs";
 
 /** The implicit whole-table party id. */
@@ -34,11 +34,19 @@ function playerCharacters() {
   );
 }
 
-/** The party an actor trades under. */
+/**
+ * The party an actor trades under: the roster that names the actor, else for
+ * a hireling (`inService`) the party of its employer, up the chain, else the
+ * implicit whole-table party. A hireling a roster names itself keeps that
+ * roster.
+ */
 export function partyOf(actor) {
-  const uuid = actor?.uuid ?? "";
-  for (const party of partiesConfig()) {
-    if ((party.memberUuids ?? []).includes(uuid)) return { id: party.id, name: party.name ?? party.id };
+  const parties = partiesConfig();
+  const seen = new Set();
+  for (let a = actor; a && !seen.has(a); a = inService(a) ? getManager(a) : null) {
+    seen.add(a);
+    const party = parties.find((p) => (p.memberUuids ?? []).includes(a.uuid ?? ""));
+    if (party) return { id: party.id, name: party.name ?? party.id };
   }
   return { id: DEFAULT_PARTY_ID, name: "" };
 }
@@ -46,17 +54,12 @@ export function partyOf(actor) {
 /**
  * Adventurer head-count for the very-large-party rule (12 or more
  * adventurers who devote a dedicated activity to shopping purchase twice as
- * much): members plus their henchmen.
+ * much): the party's members (`partyMembers`, so the whole-table party leaves
+ * out characters a roster claims) plus their henchmen.
  */
 export function partySize(partyId) {
-  const explicit = partiesConfig().find((p) => p.id === partyId);
-  const members = explicit
-    ? (explicit.memberUuids ?? [])
-        .map((u) => fromUuidSync(u)?.actor ?? fromUuidSync(u))
-        .filter(Boolean)
-    : playerCharacters();
   let n = 0;
-  for (const actor of members) n += 1 + getHenchmenIds(actor).length;
+  for (const actor of partyMembers(partyId)) n += 1 + getHenchmenIds(actor).length;
   return n;
 }
 

@@ -24,6 +24,7 @@ export const HISTORY_TYPES = Object.freeze([
   "ventureCancelled",
   "ventureEntered",
   "ventureLeft",
+  "ventureStay",
   "ventureAssessed",
   "ventureSolicited",
   "ventureTrade",

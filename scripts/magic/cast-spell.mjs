@@ -63,7 +63,6 @@ import { describeSpellEffect } from "./describe.mjs";
 import { requestApply, requestUndo, requestWrite, gmReachable, WRITE_OPS, registerCastRelay, entryId } from "./cast-apply.mjs";
 import { cardOf, postCastCard, updateEntry, addTargets, newTargetKey, registerCastCardHooks, CARD_ACTIONS, canPressCard, canWriteCard, markReverted } from "./cast-card.mjs";
 import { isModRow, modParts, needsBearer, dryYields, modifierFigure, ownSaveRows, spellSaveParts, saveModifierOf, ROW_ON } from "./cast-mods.mjs";
-import { libraryVariations } from "../equipment/printed-layers.mjs";
 import { rangeFeet, rangeVerdicts, targetCount, targetRangeFeet } from "./cast-range.mjs";
 import { instanceCount, instanceRow, allocate, assignedOf, wholeSplit } from "./cast-instances.mjs";
 import { OFF_SCENE, withOnlyTarget, waitingInstances, instancesState, throwInstances, splitFor, pendingRequests, requestOf } from "./cast-throw.mjs";
@@ -481,6 +480,9 @@ export async function rollRow(caster, spell, card, keyed) {
  * `ownRows` are the spell's own save rows (`ownSaveRows`): each is tested for this
  * saver by lib, a row that holds is a part of the throw, and one that cannot be
  * told yet is kept on the resist as `pendingParts`, never added to the number.
+ *
+ * The resist keeps the die's first face as `natural` beside the `total`: `success` is the
+ * save reader's (`saveSucceeds`) on both, and the relay recomputes it from the same two.
  */
 export async function rollResist(actor, save, situational, { against = null, bearerToken = null, damage = null, gate = null, parts = [], ownRows = [] } = {}) {
   if (gate?.affected === false) return { resist: null, roll: null };
@@ -496,6 +498,7 @@ export async function rollResist(actor, save, situational, { against = null, bea
     category: save.category,
     formula: kept.formula,
     total: auto ? null : kept.total,
+    natural: auto ? null : kept.natural,
     target: kept.target,
     baseTarget: kept.baseTarget,
     success: kept.success,
@@ -1261,8 +1264,6 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   if (weapon && bearerKey) {
     card.item = { targetKey: bearerKey, id: weapon.id, name: weapon.name };
     // The dry run: which of the weapon's parts would yield, told on the card; the roll decides again.
-    // The weapon's masterwork part reads the variation documents synchronously, so they load first.
-    await libraryVariations();
     const yields = dryYields(made.parts, { item: weapon, bearer: bearerToken.actor, spell: { id: cookbookId(spell) || null, name: spell.name, cite: card.cite }, sourceAlignment: actorAlignment(caster) || null });
     card.yields = Object.fromEntries(Object.entries(yields).map(([rowKey, to]) => [entryId(bearerKey, rowKey), to]));
   }

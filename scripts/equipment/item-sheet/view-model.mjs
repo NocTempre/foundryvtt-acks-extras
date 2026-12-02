@@ -28,8 +28,10 @@
  *   rolls      groups[{key, name, note, src, rows[{id, m, glyph, v, label,
  *              line, mods[], rollable}]}]
  *   effects    {own[{id,label,detail,when,carriedOffered,carried}], inherited[{label,detail,src,tip?}]}
- *   price      {lines[], final, apparent}    valueMode "priced"|"unknown"|"na"
+ *   price      {lines[], final, apparent, seen{lines[], final}}    valueMode "priced"|"unknown"|"na"
+ *              (`seen` is the ledger without the concealed variations, which a non-Judge view reads)
  *   variations [{id,name,hidden}]
+ *   examine    {held, options[{value,label,ready}]} — the craft examiner pick (`craft-examine.mjs`)
  *   pins       string[] (roll ids the item pins to its art)
  */
 import { DASH, gpLabel, stoneLabel, countLabel, initialOf, pctLabel } from "./format.mjs";
@@ -115,6 +117,19 @@ export function listedPrice(price) {
 }
 
 /**
+ * The tags without the given names, one tag for each name: a concealed
+ * variation's own chip, while an identical quality tag stays.
+ */
+function withoutNames(tags, names) {
+  const out = [...tags];
+  for (const name of names) {
+    const at = out.indexOf(name);
+    if (at !== -1) out.splice(at, 1);
+  }
+  return out;
+}
+
+/**
  * The Details tab's price ledger as the template renders it. Where the cost is
  * masked from this viewer (`costMasked`: a player looking at unidentified magic
  * or at a disguise) the build-up is the truth's working, so the ledger is one
@@ -177,6 +192,21 @@ export function concealment({ gm, magic = { is: false, aura: null, identified: "
   const undetected = !gm && magic.is && magic.known === false;
   const masked = !gm && !!disguise?.active;
   return { know, hideMagic, undetected, masked, concealed: masked || hideMagic || undetected };
+}
+
+/**
+ * The craft examiner row: the options with the first ready one chosen, and
+ * which of the three states it is in — `none` (no examiner to pick), `blank`
+ * (examiners with no throw to roll) or `ready`.
+ */
+function examineView(options) {
+  const ready = options.filter((o) => o.ready);
+  const first = ready[0]?.value ?? null;
+  return {
+    options: options.map((o) => ({ ...o, on: o.value === first })),
+    state: !options.length ? "none" : ready.length ? "ready" : "blank",
+    ready: ready.length > 0,
+  };
 }
 
 /**
@@ -253,11 +283,16 @@ export function buildItemSheetModel(snap, viewer = {}) {
   const coin = snap.currency ?? null;
   // A coin row is a stack at any count — none and one included.
   const isStack = qty !== null && (qty > 1 || !!coin);
-  const fullCost = snap.price?.final ?? snap.cost ?? 0;
+  // A seat that is not the Judge's (a Judge previewing as a player included) reads the price without
+  // the concealed variations, and sees none of them named.
+  const price = gm || !snap.price?.seen ? snap.price : { ...snap.price, ...snap.price.seen };
+  const variations = (snap.variations ?? []).filter((v) => gm || !v.hidden);
+  const tags = gm ? snap.tags ?? [] : withoutNames(snap.tags ?? [], (snap.variations ?? []).filter((v) => v.hidden).map((v) => v.name));
+  const fullCost = price?.final ?? snap.cost ?? 0;
   const value = valueBadge({
     mode: snap.valueMode ?? "priced",
     fullCost,
-    apparentCost: snap.price?.apparent ?? null,
+    apparentCost: price?.apparent ?? null,
     hideMagic,
     masked,
     maskedForJudge,
@@ -385,8 +420,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       curse: showCurse ? { known: magic.curseKnown === true, tip: magic.curseKnown === true ? "told" : "secret" } : null,
       // Editable only where the badge reads the plain value.
       valueEditable: value.reason === "value",
-      listed: listedPrice(snap.price),
-      valueDiffers: value.reason === "value" && listedPrice(snap.price) !== (snap.price?.final ?? 0),
+      listed: listedPrice(price),
+      valueDiffers: value.reason === "value" && listedPrice(price) !== (price?.final ?? 0),
       // Weight of one unit, or one bundle where the item declares a bundle
       // size (see docs/equipment/DECISIONS.md, "A stated weight may cover a
       // bundle (2026-08-31)"); `carried` is what the whole stack costs.
@@ -426,7 +461,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
     },
     description: snap.description,
     descriptionSource: snap.descriptionSource,
-    tags: snap.tags ?? [],
+    tags,
     rolls: {
       groups: groups.map((g) => ({
         ...g,
@@ -496,11 +531,13 @@ export function buildItemSheetModel(snap, viewer = {}) {
         }
       : null,
     details: {
-      price: priceView(snap.price, { costMasked: hideMagic || masked, figure: hideMagic ? snap.price?.apparent ?? fullCost : fullCost }),
+      price: priceView(price, { costMasked: hideMagic || masked, figure: hideMagic ? price?.apparent ?? fullCost : fullCost }),
       valueMode: snap.valueMode ?? "priced",
       // Currency is never appraised, so it is offered no mode to be put in.
       valueModes: coin ? [] : VALUE_MODES.map((k) => ({ key: k, on: (snap.valueMode ?? "priced") === k })),
-      variations: snap.variations ?? [],
+      variations,
+      // Drawn on every held item the seat owns, the pencil off included, so its presence says nothing of what is concealed.
+      examine: editable && snap.examine?.held ? examineView(snap.examine.options) : null,
       holds: !!container?.holds,
       holdsDeclared: !!container?.declared,
       capacityStone: container?.capacityStone ?? null,

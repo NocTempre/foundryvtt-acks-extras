@@ -889,7 +889,7 @@ Stands: "2026-11-19 — The Trapbreaking dialog is one window per party and char
 
 **Supersedes in part** the T-0794 reading, recorded in the formation MODEL and in the changelog fragment `2026-11-25-T-0794.fixed.md`, not as a DECISIONS entry: that a magic light counts toward the party's light "with a reach" and that a blank one "lifts no darkness". It is 1 day old, so the new evidence is the one named above: a real cast writes blank bands, and the walk that passed typed them by API. No archived DECISIONS entry carries the old reading, so there is no heading to mark.
 
-## 2026-11-26 — A Judge's Trapbreaking lock stays refused where the throw would be, and a container bash takes Strength
+## 2026-11-26 — A Judge's Trapbreaking lock stays refused where the throw would be, and a container bash takes Strength — SUPERSEDED IN PART 2026-12-02 (the container bash)
 
 Qualifies "The Trapbreaking dialog is one window per party and character, and a Judge is warned past what stops a player" (2026-11-19), whose Cost named the gap. **New evidence:** the ledger row for it (T-0686) showed a Judge's lock on a disarmed trap written and then resolved refused. **Ruled.** `lockForJudge` takes a `held` predicate from the activity's owner, and the formation answers it with `judgeTrapRefusal`, `disarmGate`'s block for a Judge, so the lock and the throw read one gate; the reason reported is the gate's, which can be a hard one behind a soft first. The owner on bugs: "Bugs: just fix them. ... Design choices ...: make the call yourself and build, as long as it follows the repo's design rules and has had a reasonable pass for these general principles: every value has a control, everything has a manual override or entry point, and nothing is buried in a hidden table." A container bash (`equipment/locks.mjs`) rolls the ability's own throw, which no Strength reader reaches, so it adds `bashStrPart` as the roll's modifier, by the throw's type; with no factor imported it adds no term and rolls, where the party roll and the Rolls tab blank the figure and roll nothing: the call for this row was "With nothing imported, no term is added and the tooltip carries the page reference". **Rejected.** A fixed soft/hard list in `turn-plan-logic.mjs`: it is Foundry-free and the gate is not, and a soft reason can sit ahead of a hard one.
 
@@ -1439,3 +1439,43 @@ The owner, 2026-11-30, on a numbered list: "11 check RAW, 13b (show who is a)". 
 - **12.** `rigRow` multiplies a step's rounds by the rope count for a rappel alone, so a crawl's secure and tighten are billed once whatever the ropes; checked, not changed.
 
 **Cost.** Members differ only where their willingness does, so a pick mostly says who threw. The pick resets to the default whenever the sheet redraws before the press.
+
+## 2026-12-01 — Endurance is read as every proficiency is: the union over ability items
+
+**Ruled.** `hasEndurance` (formation-model) answers through `lib/capabilities.mjs` `holdsAbility`, the one reader of "does this actor hold that proficiency": an ability item carrying the `kw:endurance` capability, or one whose name reads Endurance. The rest night's allowance reads the same function, so the turn plan, the winded marker and the night agree. Only ability items are read, so a gear item named Endurance counts for nothing. The capability-only reading (T-0492, written with no entry) is superseded, and the union follows the archived ruling "Capability matching is a union, not a fallback" ([2026-09-22](DECISIONS-through-v11.14.5.md#capability-matching-is-a-union-not-a-fallback-2026-09-22)).
+
+**New evidence.** Core's own `acks-proficiencies` Endurance is an `ability` item with empty flags: no cookbook id, no extras `provides`. The capability-only reading therefore failed every character who took Endurance from core's compendium, and the turn plan made them rest. The gear concern behind T-0492 holds, since the name is matched on ability items alone.
+
+**Rejected.** Keeping Endurance capability-only to avoid a name match: no stock proficiency of core's carries a token, and Endurance was the one proficiency read by capability alone.
+
+**Cost.** A hand-made ability whose name contains the word Endurance now counts, as every other proficiency's does.
+
+## 2026-12-02 — A chest's bash is a door's bash, through one function (T-1176)
+
+Supersedes in part "2026-11-26 — A Judge's Trapbreaking lock stays refused where the throw would be, and a container bash takes Strength": its container-bash clause (the ability's own throw with `bashStrPart` as a modifier on the roll). That entry is under seven days old, so the new evidence is named. **New evidence:** the owner's ruling of 2026-12-01, "only need one d20 roller; it should report raw and total as the result and let the caller decide what to do with it. use core's roller", and two disagreements the roller review found between the chest and the door (CR-3, LC-4): a character with only the Adventuring figure bashed a door and was refused a chest, and with the Strength factor unimported the door refused while the chest rolled with no term, against "A Dungeonbashing figure takes its thrower's Strength in one place" (2026-11-20).
+
+**Ruled.**
+- `bashAttempt` (`doors.mjs`) is the one Dungeonbashing attempt: the basher's own throw (`bashThrow`), the plan (`bashPlan`), the die through `rollThrow`, the general rule on the natural die, the botch band, the rebound. It writes and posts nothing. `bashDoor` is `bashAttempt` with the door's spikes, then the door's own writes and `bashCard`; `bashOpen` (`equipment/locks.mjs`) is `bashAttempt` alone and unaided, then `bashCard` with the container's name and its own success word, then `destroyContainer` on a success. The card is the door's card.
+- Any character with a Dungeonbashing figure bashes a chest, the Adventuring figure included, with Strength itemized by `bashPlan`. A term not imported refuses the bash before any die (the Strength factor where the basher's modifier is not zero, the botch band and the rebound always), as at a door; the press is told by a warning and nothing is rolled. A chest has no partner, crowbar, size or Judge's term, because its confirm offers no control for them.
+- `bashOpen` answers `{ok: false, reason: "noThrow"|"missing"|"noContainer", missing?}` where it answered `noProficiency` and `missing` (the no-container answer is `noContainer`, no longer sharing a word with an unimported figure); a rolled bash adds `botch`, `damage`, `natural`, `total`. `canBash` stays synchronous, because the container header and the item sheet's Rolls group call it while drawing: true for a stored Adventuring Dungeonbashing figure (the field `adventuringThrow` reads first) or a held ability `isBashName` reads. It only shows the control; the throw decides.
+
+**Rejected.**
+- Keeping the chest on the ability's own throw and adding the natural read: two throws that already disagree on who may throw.
+- Making `canBash` resolve the party check: it would load the formation's Foundry-bound graph into every suite that reaches `locks.mjs`, for a predicate whose only job is to show a button.
+- Offering partner, crowbar and the Judge's modifier on the chest's confirm now: a new control needs its own board.
+
+**Cost.**
+- A chest is bashed alone and unaided until a control for the rest is designed.
+- A world with the bash terms not imported bashes no chest, as it bashes no door (2026-11-18); before, the chest rolled with no Strength term.
+- `canBash` keeps `isBashName` as a second reader of the bash proficiency's name beside `PARTY_CHECKS.dungeonbashing`'s pattern, and the two disagree today. Both read an ability's name: `isBashName` as a prefix of the letters and digits alone (`dungeonbash`, `bashing`), the pattern as a phrase anywhere in the name (`dungeon bash`, `open doors`, `force open`). "Bashing" and "Dungeon-bashing" read as a bash to the control and not to the pattern; "Open Doors", "Force Open" and "Expert Dungeonbashing" read the other way. It matters only for a character with no stored Adventuring figure, since a stored figure shows the control whatever the names: the control can show and the press refuse (`noThrow`, told at the press), or no control show where the check would find the ability. A comment at `isBashName` names the pattern it must track.
+
+## 2026-12-02 — Land navigation's failing band is the general rule's failing edge (T-1214)
+
+The owner, listing this row among the T-1125 findings: "Fix these before release". RR p. 275 restates the general rule's failing edge for navigation (no band of its own), and since T-1125 `rollLandNavigation` already read the general rule through `autoVerdict`, so the imported `navigationFailure` row read the same edge a second time.
+
+**Ruled.**
+- The `navigationFailure` row is retired: its extraction value (`navigationProse.failMax`), its binding, its `expectTables` entry and `navigationFailMax` are gone. A world that imported it keeps an unread table; no migration.
+- `rollLandNavigation` decides through `autoVerdict(natural, {proficient}) ?? total >= target` alone. `botched` is `isAutoFail(natural) === true`, and the card's "no automatic-failure result is imported" line shows while that edge is not imported (`edgeRead`).
+- Example: with the general rule's failing edge imported, a natural result on it fails the day's throw whatever the total, as before; with it not imported the total alone decides and the card says so.
+
+**Cost.** A world that imported the navigation row but not the general rule's edges loses the automatic failure until it imports them.

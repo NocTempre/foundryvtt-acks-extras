@@ -20,7 +20,7 @@ on:
       - "tools/logs.mjs"
       - "tools/release-preflight.mjs"
       - "tools/walk-results.mjs"
-      - "tools/live/_capture.mjs"
+      - "tools/e2e/*.mjs"
       - ".github/workflows/release.yml"
       - ".github/workflows/toolchain-tests.yml"
   workflow_dispatch:
@@ -85,12 +85,10 @@ jobs:
       - name: Walk results reduce, bind to the runtime tree and refuse stale ones
         run: node tools/toolchain-tests/test-walk-results.mjs
 
-      # The capture driver's guards run only when a live page stops answering
-      # or a toast lands late, which no run can be made to do on demand. A
-      # scripted page pins the sequence they depend on: front the page, hide
-      # the tray, bound the capture, try once more.
-      - name: Capture driver fronts its page and bounds its captures
-        run: node tools/toolchain-tests/test-foundry-capture.mjs
+      # The e2e fixture ledger finds a kept fixture by its marker and deletes
+      # only what a run names; a scripted world pins both with no browser.
+      - name: E2E fixture ledger finds by marker and deletes by the run's own ids
+        run: node tools/toolchain-tests/test-e2e-ledger.mjs
 
       # The commit tool is the one piece of tooling that writes to a branch, and
       # its guards fire only when another session's commit, hunk or staging

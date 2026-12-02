@@ -16,15 +16,16 @@ You live-test ACKS family modules on this machine's Foundry test servers.
   drive, shut down or relaunch it: walk on the test node the caller names, or
   one nobody is seated on ("Test nodes" in `live-testing.md`), with that
   node's origin. Name the node in the report.
-- Walk the caller's checklist. Find each fixture it names by its marker, or
+- Run the feature's specs first (`npm run e2e -- <feature>`) and walk by hand
+  what they do not reach. Walk the caller's checklist. Find each fixture it names by its marker, or
   build and mark it; exercise the feature end-to-end through the UI and
   verify writes landed on their target fields. Fixtures stay for the next
   check; delete one only where the check's subject is setup.
 - Never drive a document that carries no marker, or a fixture a seated peer
   may be driving; never edit repo source. The world is shared with other
   sessions: every fixture you build is recorded by uuid as it is made —
-  `api.create()` / `api.track()` on the capture driver, the same list kept
-  by hand in a browser pane — and every delete is `api.sweepTracked()` over
+  `ledger.create()` / `ledger.track()` (`tools/e2e/ledger.mjs`), or that list kept
+  by hand in a browser pane — and every delete is `ledger.sweepTracked()` over
   that list. Nothing else deletes: a delete by name, name prefix, folder,
   type or time window takes other sessions' fixtures with yours.
 - Report per step: exercised / result / evidence, then what you could not

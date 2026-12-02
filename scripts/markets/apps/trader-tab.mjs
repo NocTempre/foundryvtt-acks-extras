@@ -17,6 +17,7 @@
 import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { abilityRank } from "../../lib/capabilities.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { partyOf, partyMembers } from "../engine/parties.mjs";
 import { merchandiseFor } from "../engine/merchandise.mjs";
@@ -68,6 +69,7 @@ const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 export function isTrader(actor) {
   if (!actor) return false;
   return isTraderProfile({
+    bargains: abilityRank(actor, "Bargaining") > 0,
     abilityNames: [...(actor.items ?? [])].filter((i) => i.type === ITEM_TYPE.ability).map((i) => i.name),
     hasNetwork: hasEffectFlag(actor, "marketClass"),
     ownsReport: objectsOf(actor.uuid).length > 0,

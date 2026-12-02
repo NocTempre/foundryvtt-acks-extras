@@ -31,7 +31,7 @@
 import { registerTable, unregisterTable, PRIORITY } from "../lib/tables.mjs";
 import { libraryDocsWhere, cookbookId } from "../lib/library.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
-import { announceChange, perfMark } from "../lib/util.mjs";
+import { perfMark } from "../lib/util.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { MODULE_ID, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { WEAPONS_DOC, WEAPONS_TABLE } from "./weapon-source.mjs";
@@ -59,7 +59,7 @@ export const ROWS_REREAD_MS = 40;
  */
 export const ROWS_REREAD_MAX_MS = 500;
 
-/** The `performance.mark` set when the first publication of the rows begins, read by tools/live/perf-leads.mjs. */
+/** The `performance.mark` set when the first publication of the rows begins; a timing script reads it back from the page's `performance` timeline. */
 export const ROWS_MARK_STARTED = "acks-extras:weaponRows:started";
 
 /** The `performance.mark` set when the first publication of the rows has landed or failed. */
@@ -202,7 +202,7 @@ function announceRowsChanged() {
   clearTimeout(_announce);
   _announce = setTimeout(() => {
     _announce = null;
-    announceChange(ROWS_CHANGED_HOOK);
+    Hooks.callAll(ROWS_CHANGED_HOOK);
   }, ROWS_DEBOUNCE_MS);
 }
 

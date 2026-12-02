@@ -62,7 +62,7 @@ cheap and global; diagnosis is expensive and blind to what it never heard
 about.
 
 A row that a release walk's failure is classified against
-(`node tools/live/run.mjs --classify`, TOOLCHAIN §4a) stays `new`, `claimed`
+(`node tools/e2e/results.mjs classify`, TOOLCHAIN §4a) stays `new`, `claimed`
 or `deferred` until that release ships, and a `defect` ships only when its row
 is `deferred`.
 
@@ -73,20 +73,31 @@ is `deferred`.
 may quote licensed book text, and canon forbids a permanent in-repo artifact
 of this kind. Never committed, never shipped, never quoted into a repo.
 
-Columns: `id,opened,source,repo,title,status,fixed_in,dup_of,claim,notes`.
-Ids are `T-0001` onward, stable forever, never reused. Rows are not deleted:
+Columns:
+`id,opened,source,repo,title,status,fixed_in,dup_of,claim,notes,blocked_by,closed_at`.
+`blocked_by` holds space-separated ids of rows that must close first;
+`closed_at` is stamped by `ledger.mjs` when a row leaves the open statuses
+(`new`, `claimed`, `deferred`). Ids are `T-0001` onward, stable forever,
+never reused. Rows are not deleted:
 at a major's roll, once that major is verified published, the closed rows
 (every closed status in the table below, and duplicates of closed rows) move
 to `ledger-through-v<version>.csv` beside the ledger. Dedupe reads the ledger
 and every archive — the trail of what was once reported is the dedupe corpus.
 
-**Every write goes through `ledger.mjs`** beside this file, never an edit of
-the CSV: `mint` appends rows with the next ids, past every archive's, and
-`set` changes a row's columns. Each holds a lock for its read-modify-write, so
-two sessions triaging at once never mint one id twice or lose a write-back
-(the script's header has the usage).
-Keep `title` and
-`notes` free of commas (use semicolons) so hand edits never break the quoting.
+**Every write goes through `ledger.mjs`** beside this file (a hook refuses
+an edit of the CSV): `mint` appends rows with the next ids, past every
+archive's, `set` changes a row's columns, and `claim`/`release` take and drop
+a claim. Each holds a lock for its read-modify-write, so two sessions triaging
+at once never mint one id twice or lose a write-back. **Read it the same
+way:** `ready` lists the claimable rows, `show T-nnnn` prints one row, and
+`stats` gives counts and claim-to-close time by source kind; never read the
+whole file into context. The script's header has the usage.
+
+**Agent-sourced rows have a ceiling.** `ledger-config.json` lists the source
+kinds (the source up to its first `:`) that agents write and the most open
+rows they may hold; `mint` refuses a batch that would pass it. Triage or close
+open leads before registering more. Owner, paste and `gh` rows are never
+capped, and only the owner raises the ceiling.
 
 | Status | Meaning |
 | --- | --- |
@@ -119,16 +130,17 @@ Three checks between intake and diagnosis, in order:
    already on `main` but unshipped — from a standalone hotfix run, or work
    the ledger never heard about — means the row goes straight to
    `fixed-unreleased` and the consolidating release (§6) picks it up.
-3. **Respect other sessions' claims.** A row `claimed` by a claim label that
-   is not yours is in flight: skip it, report it as in-flight, and do not
-   diagnose it "just to check". Then claim your own rows — set `status` to
-   `claimed` and `claim` to `<date> <batch-label>` — **before** the fan-out
-   starts, with `ledger.mjs set`, which reads the ledger fresh under its lock;
-   another session may have appended rows since you read it.
+3. **Respect other sessions' claims.** A row under a live claim that is not
+   yours is in flight: skip it, report it as in-flight, and do not diagnose
+   it "just to check". Then claim your own rows with
+   `ledger.mjs claim <ledger> T-nnnn <batch-label>` **before** the fan-out
+   starts; it reads the ledger fresh under its lock, writes
+   `<label>@<time>`, and refuses a row another label holds.
 
-A claim from a session that plainly died (days old, no matching commits or
-uncommitted work in the repo) may be taken over — say so in the report rather
-than silently absorbing it.
+A claim lapses after the lease in `ledger-config.json`; `ready` lists a
+lapsed row as free, and `claim` takes it without a flag. A live claim from a
+session that plainly died (no matching commits or uncommitted work) is taken
+with `--take`, and the report says so. `release` hands a row back.
 
 ## 4. Diagnose
 
@@ -188,9 +200,11 @@ The fix is prose, not code: a line in `docs/guides/<feature>.md` (staged onto
 the site by its build), a correction in the reference pages' *source* (they
 are generated — fix the registration text or `tools/pack-data.mjs`, never the
 staged copy), or a `DECISIONS.md` entry when the ruling itself was never
-recorded. The site redeploys on push to `main` — **a docs-only resolution
-needs no version bump and no release.** Commit with a plain subject; the
-family's release-voice subjects are for releases.
+recorded. The site deploys at a release, or when the Docs site workflow is
+run by hand (Actions → Docs site → Run workflow) — **a docs-only resolution
+needs no version bump and no release**; it reaches the site at the next one,
+or at once by that hand run. Commit with a plain subject; the family's
+release-voice subjects are for releases.
 
 ### Style difference — a preference, not a defect
 

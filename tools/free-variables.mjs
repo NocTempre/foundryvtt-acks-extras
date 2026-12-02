@@ -11,12 +11,14 @@
  * `tools/`.
  *
  * Reads acorn from the copy Node already bundles, which needs
- * `--expose-internals`; that flag is refused inside NODE_OPTIONS, so a caller
- * re-execs. If the path is ever gone the gate FAILS and names the reason. See
+ * `--expose-internals`; that flag is refused inside NODE_OPTIONS, so a run
+ * without it starts itself again with the flag (`expose-internals.mjs`). If the
+ * path is ever gone the gate FAILS and names the reason. See
  * docs/DECISIONS.md, "17. A free variable fails validate (2026-09-17)".
  *
- *   node --expose-internals tools/free-variables.mjs <root> --allow=<list.json>
+ *   node tools/free-variables.mjs <root> --allow=<list.json>
  */
+import "./expose-internals.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";

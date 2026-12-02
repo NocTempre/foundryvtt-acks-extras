@@ -9,12 +9,13 @@ import { printedNameOf } from "../printed-name.mjs";
 import { BOOKS } from "../books.mjs";
 import { executeEntry, attackModel, convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
 import { slugLabel } from "../table-extract.mjs";
-import { savesForLevel, parseHitDice } from "../stats.mjs";
+import { parseHitDice } from "../stats.mjs";
 import { namesakeAbility } from "../stats-map.mjs";
 import {
   damageTotal, derivedLeaderRoles, entryLeaderTemplate, importedThrowLadder, leaderTemplateId, monsterThrowForHd,
-  keepHeldRoleDefault, overviewIsLore, procedureBuildsFor, proseLeaderRoles, ratingText, readRoleSentences, SOURCE_AXIS, splitWeaponModifier,
+  keepHeldRoleDefault, overviewIsLore, saveValues, procedureBuildsFor, proseLeaderRoles, ratingText, readRoleSentences, SOURCE_AXIS, splitWeaponModifier,
 } from "../leader-roles.mjs";
+import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
 import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
@@ -44,7 +45,6 @@ import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbil
 /*  Full Monster Sheet extras                   */
 /* -------------------------------------------- */
 
-const SAVE_CLASS_BY_ABBR = { F: "fighter", C: "crusader", M: "mage", T: "thief", D: "dwarvenVaultguard", E: "elvenSpellsword" };
 const AGE_KEYS = ["baby", "juvenile", "adolescent", "adult", "middleAged", "old", "ancient", "maximum"];
 const TRAINED_ROLE_MAP = {
   "war mount": "warMount", "work beast": "workbeast", workbeast: "workbeast", guard: "guard",
@@ -93,11 +93,9 @@ export function buildExtras(node) {
   const stone = firstInt(massText);
   if (stone != null && /st/.test(massText)) extras.mass = { stone, lbs: stone * 10 };
 
-  /* --- rating & saves --- */
+  /* --- rating --- */
   const hd = parseHitDice(s.hitDice);
   if (hd) extras.hd = { ...hd, dieType: 8 };
-  const sv = /^([A-Z]+)\s*(\d+)?/.exec(String(s.save ?? "").trim());
-  if (sv) extras.saveAs = { class: SAVE_CLASS_BY_ABBR[sv[1]] ?? "fighter", level: sv[1] === "NH" ? 0 : parseInt(sv[2] ?? "0", 10) || 0 };
   if (s.normalLoad != null || s.maxLoad != null) {
     extras.load = { ...(s.normalLoad != null ? { normal: s.normalLoad } : {}), ...(s.maxLoad != null ? { capacity: s.maxLoad } : {}) };
   }
@@ -260,13 +258,6 @@ export function bindStatsScalars(s) {
     system.hp = { hd: hdFormula({ count: hd.count, dieType: 8, bonus }), value: avg, max: avg };
   }
 
-  const sv = /^([A-Z]+)\s*(\d+)?/.exec(String(s.save ?? "").trim());
-  if (sv) {
-    const level = sv[1] === "NH" ? 0 : parseInt(sv[2] ?? "0", 10) || 0;
-    const row = savesForLevel(level);
-    system.saves = Object.fromEntries(Object.entries(row).map(([k, v]) => [k, { value: v }]));
-  }
-
   // "N/A" morale is not 0: it is left unset and flagged.
   const moraleNA = s.morale === "N/A";
   system.details = {
@@ -424,6 +415,9 @@ export function bindMonster(node) {
   const f = node.fields;
   const s = f.stats ?? {};
   const { system, moraleNA } = bindStatsScalars(s);
+  // The targets of the class the block prints (the fighter line by Hit Dice where it prints none), where the import holds them.
+  const { saves } = blockSaves(s);
+  if (saves) system.saves = saves;
 
   // The figure a creature's description prints that its stat block has no line for: the penalty
   // its presence puts on the surprise rolls of those it meets, the field the sheet's Surprise
@@ -545,7 +539,8 @@ export function monsterProseChannels(node, id, cite, { variant = null } = {}) {
   for (const [field, lines] of texts) description[field] = bookText(lines, field === last ? cite : "", where);
   // A page that matched but yielded no prose still says where it was read from.
   if (!description[last]) description[last] = bookText([], cite, where);
-  const built = { ...buildExtras(node), description };
+  const { saveAs } = blockSaves(node.fields.stats ?? {});
+  const built = { ...buildExtras(node), ...(saveAs ? { saveAs } : {}), description };
   const recipe = recipeOf(node, id, cite, built.encounter, variant);
   return { biography: bookText(nodeParagraphs(node), cite, where), extras: attachRecipe(built, recipe), recipe };
 }
@@ -702,7 +697,6 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
   const { system } = bindStatsScalars({
     armorClass: cells.armorClass,
     hitDice,
-    save: cells.save,
     morale: typeof cells.morale === "number" ? cells.morale : undefined,
     treasureType: cells.treasureType ? String(cells.treasureType).toUpperCase() : undefined,
     dungeonEnc: cells.dungeonEnc,
@@ -710,6 +704,8 @@ export function templateOption(ax, row, cells, { id, cite, sectionText, spellSou
     speedLand: cells.speedLand,
     xp: intFrom(cells.xpSpeechless) ?? intFrom(cells.xpSpeaking) ?? intFrom(cells.xp) ?? undefined,
   });
+  const { saves } = blockSaves({ save: cells.save, hitDice });
+  if (saves) system.saves = saves;
 
   // Attack throw: printed on the row outranks the Judge's imported ladder row
   // for its rating; with neither, the generated actor keeps defaults and its
@@ -1635,10 +1631,12 @@ export function bindNpc(node) {
     const hdCount = parseInt(String(sl.hd ?? sl.class?.level ?? 1), 10) || 1;
     system.hp = { value: sl.hp, max: sl.hp, hd: `${hdCount}d8` };
   }
-  // Save row from the printed save level, else the class level; the shared table is the fighter line.
-  const level = sl.save?.level ?? sl.class?.level ?? 0;
-  const row = savesForLevel(level);
-  system.saves = Object.fromEntries(Object.entries(row).map(([k, v]) => [k, { value: v }]));
+  // The targets of the printed save, else of the printed class at its level, else of the Hit Dice on the fighter line, else of a normal human (the fighter at level 0).
+  const printedSave = sl.save?.class
+    ? { abbr: sl.save.class, level: sl.save.level }
+    : sl.class?.name ? { className: sl.class.name, level: sl.class.level } : sl.hd != null ? { hd: sl.hd } : { className: "fighter", level: 0 };
+  const savedAs = savesOf(printedSave);
+  if (savedAs.saves) system.saves = saveValues(savedAs.saves);
   system.details = {
     ...(typeof sl.ml === "number" ? { morale: Math.max(-6, Math.min(4, sl.ml)) } : {}),
     ...(sl.xp != null ? { xp: sl.xp } : {}),
@@ -1696,6 +1694,8 @@ export function bindNpc(node) {
       },
     });
   }
+  // Targets the import holds nothing for (an abbreviation no class owns, a class not imported) are left unwritten and listed unread.
+  const statline = system.saves || gone("save") ? sl : { ...sl, unread: [...unread, "save"] };
   // The items are the import's own, stamped so a repair replaces them and keeps any a Judge added.
-  return { system, items: items.map(asMinted), statline: sl };
+  return { system, items: items.map(asMinted), statline };
 }

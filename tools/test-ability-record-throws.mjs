@@ -442,11 +442,11 @@ await ok("a secret throw from a player's seat goes through postSecretThrow: the 
   assert.deepEqual([r.out.secret, r.out.success], [true, true]);
 });
 
-await ok("a secret throw from a Judge's seat is a whisper that is not blind, and a GM-owned actor announces nothing", async () => {
+await ok("a secret throw from a Judge's seat is blind as a player's is, and a GM-owned actor announces nothing", async () => {
   seatAs("gm");
   const owned = await rolled(lurking(flat(14), { secrecy: "secret" }));
   assert.equal(owned.posted.length, 2);
-  assert.equal(owned.posted[1].data.blind, false);
+  assert.equal(owned.posted[1].data.blind, true);
   const alone = await rolled(lurking(flat(14), { secrecy: "secret" }), { playerOwned: false });
   assert.equal(alone.posted.length, 1, "no player owner, no line");
   assert.deepEqual([alone.posted[0].data.whisper, alone.out.secret], [["gm1"], true]);

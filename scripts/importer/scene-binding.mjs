@@ -34,6 +34,7 @@ import { gridTypeFor } from "../battlemap/constants.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
 import { wallsProblems } from "./wall-trace.mjs";
 import { polygonArea } from "../formation/zone-layers.mjs";
+import { LIGHT_KIND_KEYS, lightLook } from "../lib/light-kinds.mjs";
 
 export { storeyCrops } from "./wall-trace.mjs";
 
@@ -446,6 +447,53 @@ function levelsProblems(extraction) {
 }
 
 /**
+ * The kinds of light a scene extraction's `lights` may place: every kind of
+ * lib's light table (`LIGHT_KIND_TABLE`, light-kinds.mjs), which says how
+ * each looks and whose reach a drawn kind borrows. Only the kind is stated
+ * here; how far a light reaches is the Judge's own import.
+ */
+export const SCENE_LIGHT_KINDS = LIGHT_KIND_KEYS;
+
+/** The keys one entry of an extraction's `lights` may carry. */
+const LIGHT_KEYS = Object.freeze(["at", "light", "lit", "storey"]);
+
+/**
+ * Everything wrong with an extraction's `lights` block, as sentences prefixed
+ * `lights`; empty when it holds together. Each entry is `{at, light, lit?,
+ * storey?}`: a page point inside the crop of its storey (the first storey's
+ * crop, or the corner `levels` gives), one of `SCENE_LIGHT_KINDS`, `lit: false`
+ * for a light the map draws unlit, and a `storey` ordinal only on a map of
+ * storeys. No other key is allowed, a note included.
+ * @param {object} lights the extraction's `lights`
+ * @param {object} extraction the extraction it is part of
+ */
+export function lightsProblems(lights, extraction) {
+  if (!Array.isArray(lights) || !lights.length) return ["lights must list at least one light"];
+  const out = [];
+  const storeys = Array.isArray(extraction?.levels) ? extraction.levels.length : 0;
+  lights.forEach((l, i) => {
+    const where = `lights[${i}]`;
+    if (!l || typeof l !== "object" || Array.isArray(l)) return void out.push(`${where} must be an object`);
+    for (const k of Object.keys(l)) if (!LIGHT_KEYS.includes(k)) out.push(`${where} has an unknown key "${k}"`);
+    if (!SCENE_LIGHT_KINDS.includes(l.light)) out.push(`${where}.light must be ${SCENE_LIGHT_KINDS.join(", ")}`);
+    if (l.lit !== undefined && typeof l.lit !== "boolean") out.push(`${where}.lit must be true or false when given`);
+    let level = 0;
+    if (l.storey !== undefined) {
+      if (!storeys) out.push(`${where}.storey needs a map of storeys (levels)`);
+      else if (!Number.isInteger(l.storey) || l.storey < 0 || l.storey > storeys) out.push(`${where}.storey must be a whole number from 0 to ${storeys}`);
+      else level = l.storey;
+    }
+    if (!Array.isArray(l.at) || l.at.length !== 2 || !l.at.every(isNum)) return void out.push(`${where}.at must be [x, y]`);
+    const corner = storeyCorner(extraction, level);
+    const crop = extraction?.crop;
+    if (corner && isNum(corner.x) && isNum(corner.y) && crop && !inCropOf({ ...crop, x: corner.x, y: corner.y })(l.at[0], l.at[1])) {
+      out.push(`${where}.at (${l.at[0]}, ${l.at[1]}) lies outside its storey's crop`);
+    }
+  });
+  return out;
+}
+
+/**
  * Whether an extraction is a region's map: built on a grid of drawn cells, with no
  * quarters, and naming no place of its own. A plan names the place it draws,
  * and a dungeon's plan is drawn on a grid too, so a book holds one region map
@@ -464,8 +512,8 @@ export const isRegionExtraction = (extraction) => !!extraction?.grid && !extract
  * names the place it is (`place`) holds only areas inside that place. A key
  * space itself stands only on a map that names no place. `feetPerPoint` is
  * required only of an extraction with no `grid`. A `walls` block is held to
- * `wallsProblems`, the corrections cap included, and `levels` to whole cells
- * on a square grid.
+ * `wallsProblems`, the corrections cap included, `levels` to whole cells
+ * on a square grid, and `lights` to `lightsProblems`.
  *
  * @param {object} extraction the row's `scene` block
  * @param {Record<string, {kind?: string, meta?: object, sections?: string[]}>} entries
@@ -488,6 +536,7 @@ export function extractionProblems(extraction, entries = {}) {
   if (out.length) return out;
   if (extraction.walls !== undefined) out.push(...wallsProblems(extraction.walls, extraction));
   if (extraction.levels !== undefined) out.push(...levelsProblems(extraction));
+  if (extraction.lights !== undefined) out.push(...lightsProblems(extraction.lights, extraction));
 
   const inCrop = inCropOf(crop);
   const quarterOf = (id) => poiGroupOf(entries[id]?.meta?.group)?.district ?? null;
@@ -811,6 +860,57 @@ export function wallSources(walls, frame, levelIds = null) {
     out.push(level ? { ...row, levels: [level] } : row);
   }
   return out;
+}
+
+/**
+ * Ambient light sources for an extraction's `lights`: each point carried
+ * through the placed frame and rounded to whole pixels, as core's light
+ * coordinates must be. A light is named for its kind (`name`), stands unlit
+ * (`hidden`) when the row says `lit: false`, and carries the kind and its index
+ * in the row's `lights` in `flags[MODULE_ID].cookbook` (`light`, `n`), which is
+ * what a rebuild twins a world light by. Its radii are `radius(kind)`'s
+ * `{bright, dim}` in the scene's own distance units, rounded to a hundredth; a
+ * null reach, or a kind with no figure, is written as 0, which core treats as
+ * a light that shines nowhere. Its colour, alpha and animation are its kind's
+ * look in lib's light table (`lightLook`).
+ *
+ * On a plan of storeys a light stands on its storey's level (`levelIds` at that
+ * ordinal, 0 when the row states none) at that level's bottom (`levelBottoms`),
+ * and its point is in that storey's own page points, carried to the first
+ * storey's the way a link end's box is (`linkBoxOnFirstStorey`).
+ *
+ * @param {{at: number[], light: string, lit?: boolean, storey?: number}[]} lights the extraction's `lights`
+ * @param {object} frame the frame the map's picture is placed by
+ * @param {object} p
+ * @param {object} p.extraction the extraction the lights belong to
+ * @param {(kind: string) => {bright: number|null, dim: number|null}} p.radius
+ *   a kind's reach in scene units, null where nothing was imported
+ * @param {(kind: string) => string} p.name what a light of this kind is called
+ * @param {string[]|null} [p.levelIds] the scene's level id of each storey, the first first
+ * @param {number[]|null} [p.levelBottoms] each level's bottom elevation, in the same order
+ * @returns {object[]} AmbientLight sources, without ids
+ */
+export function lightSources(lights, frame, { extraction, radius, name, levelIds = null, levelBottoms = null }) {
+  const kindLook = (kind) => {
+    const { color, alpha, animation } = lightLook(kind);
+    return { color, alpha, animation: { ...animation } };
+  };
+  const reach = (feet) => (isNum(feet) ? Math.round(feet * 100) / 100 : 0);
+  return (lights ?? []).map((l, n) => {
+    const storey = levelIds ? Number(l.storey) || 0 : 0;
+    const box = linkBoxOnFirstStorey({ x0: l.at[0], x1: l.at[0], y0: l.at[1], y1: l.at[1] }, extraction, storey);
+    const [x, y] = frame.toScene(box?.x0 ?? l.at[0], box?.y0 ?? l.at[1]);
+    const { bright, dim } = radius(l.light) ?? {};
+    return {
+      name: name(l.light),
+      x: Math.round(x),
+      y: Math.round(y),
+      ...(levelIds ? { levels: [levelIds[storey]], elevation: levelBottoms?.[storey] ?? 0 } : {}),
+      config: { bright: reach(bright), dim: reach(dim), ...kindLook(l.light) },
+      ...(l.lit === false ? { hidden: true } : {}),
+      flags: { [MODULE_ID]: { cookbook: { light: l.light, n } } },
+    };
+  });
 }
 
 /**

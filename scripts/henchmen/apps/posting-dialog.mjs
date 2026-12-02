@@ -12,7 +12,7 @@ import { maxHenchmanLevel } from "../rules/wages.mjs";
 import { henchmanLevels, classBlocked, searchSteps } from "../rules/availability.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
-import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
 import { hasEffectFlag, unvaluedPowers } from "../effects.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -56,17 +56,13 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     // (a placement) has no use for. Reads the role for that act, never for
     // permission.
     context.isGM = game.user.isGM;
-    // Players post on behalf of characters they OWN; GMs see every PC.
-    const mayUse = (a) => game.user.isGM || a.testUserPermission(game.user, "OWNER");
-    const row = (a) => ({ id: a.id, name: a.name, level: adapter.getLevel(a), ...this.#networkState(a) });
-    context.employers = game.actors
-      .filter((a) => a.type === ACTOR_TYPE.character && a.hasPlayerOwner && !adapter.isInService(a) && mayUse(a))
-      .map(row);
-    if (!context.employers.length) {
-      context.employers = game.actors
-        .filter((a) => a.type === ACTOR_TYPE.character && !adapter.isInService(a) && mayUse(a))
-        .map(row);
-    }
+    // A seat posts as any actor it may act as (`actingActors`).
+    context.employers = actingActors().map((a) => ({
+      id: a.id,
+      name: a.name,
+      level: adapter.getLevel(a),
+      ...this.#networkState(a),
+    }));
     context.levels = henchmanLevels().map((l) => ({ level: l }));
     // The steps a directed search applies are the imported ones, named where
     // the choice is made; a step the import lacks leaves the page reference alone.

@@ -21,6 +21,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { createEncounterGroup } from "../lib/group-encounter.mjs";
 import { addStack, canDeploy, deploy, deployedBodies, ensureBaseActor, isGroupActor, materializeMembers, recall } from "../lib/group.mjs";
+import { bodyDown } from "../lib/hp-logic.mjs";
 import { isShelved } from "../lib/lair-logic.mjs";
 import { isLocation, isMarkerActor, occupantRow, visibleOccupants } from "../lib/place.mjs";
 import { regionRings } from "../lib/regions.mjs";
@@ -245,13 +246,10 @@ export function freeSquares(place, scene, anchor) {
 /*  What the window reads                        */
 /* -------------------------------------------- */
 
-/** Whether a deployed record's token stands on the scene, and whether it is at zero hit points or below. */
+/** Whether a deployed record's token stands on the scene, and whether it is down (`bodyDown`). */
 const tokenReads = (scene) => ({
   here: (m) => !!scene && docOf(m.tokenUuid)?.parent?.id === scene.id,
-  down: (m) => {
-    const hp = docOf(m.tokenUuid)?.actor?.system?.hp?.value;
-    return typeof hp === "number" && hp <= 0;
-  },
+  down: (m) => !!bodyDown(docOf(m.tokenUuid)),
 });
 
 /** The scene a person's token stands on, by name: the viewed one first, else any. "" where it stands on none. */

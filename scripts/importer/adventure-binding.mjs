@@ -218,7 +218,8 @@ const placeOfRegion = (region) => {
  * A map rebuilt from its extraction, given the ids the world's own copy of it
  * carries: the scene's, each region's (matched by the quarter it is drawn
  * for, or as the roof), each behaviour's (by type, inside its region), each token's (by the
- * actor it stands for) and each wall's (by its coordinates and door type).
+ * actor it stands for), each wall's (by its coordinates and door type) and each
+ * light's (by the kind and index its flag carries).
  * What the world copy lacks is read from `prior`, the same map as the book's
  * stored Adventure last carried it, so a map deleted from the world and built
  * again keeps every id; what neither holds takes an id derived from the seed,
@@ -266,6 +267,18 @@ export function withWorldIds(scene, held, seed, prior = null) {
     const twin = heldAll("walls").find((w) => !takenWalls.has(w._id) && wallKey(w) === key);
     if (twin) takenWalls.add(twin._id);
     wall._id = twin?._id ?? stableDocId(`${seed}|wall|${key}|${nth(`wall|${key}`)}`);
+  }
+  // A light is twinned by the kind and index its flag carries, which a Judge's move leaves alone.
+  const lightKey = (light) => {
+    const cookbook = light?.flags?.[MODULE_ID]?.cookbook;
+    return `${cookbook?.light}|${cookbook?.n}`;
+  };
+  const takenLights = new Set();
+  for (const light of Array.isArray(out.lights) ? out.lights : []) {
+    const key = lightKey(light);
+    const twin = heldAll("lights").find((l) => !takenLights.has(l._id) && lightKey(l) === key);
+    if (twin) takenLights.add(twin._id);
+    light._id = twin?._id ?? stableDocId(`${seed}|light|${light.flags?.[MODULE_ID]?.cookbook?.n}`);
   }
   return out;
 }

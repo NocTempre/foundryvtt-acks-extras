@@ -24,7 +24,7 @@
  * (`holdsWrite`, `afterTurn`).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, divideStack, oneAtATime } from "../../lib/item-model.mjs";
+import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, divideStack, oneAtATime } from "../../lib/item-model.mjs";
 import { quantityOf, isStackable } from "../../lib/storage-logic.mjs";
 import { copyIdFor, createCopyBeside } from "../../lib/stack-copy.mjs";
 import { setPath } from "../../lib/dotted-path.mjs";
@@ -44,12 +44,13 @@ function wearSlotFor(item) {
 
 /**
  * Can this stack split one out to be worn? A row `isStackable` accepts that
- * core cannot equip itself, with somewhere to wear it, two or more deep. What
+ * core cannot equip itself, with somewhere to wear it, two or more deep, and no
+ * variation stored inside it (`holdsVariation`). What
  * core equips is divided at the equip write instead (`divertsEquip`).
  */
 export function canSplit(item) {
   const qty = stackCountOf(item);
-  return isStackable(item) && !isEquippable(item) && Number.isFinite(qty) && qty > 1 && !!wearSlotFor(item) && !!siblingsOf(item);
+  return isStackable(item) && !isEquippable(item) && Number.isFinite(qty) && qty > 1 && !!wearSlotFor(item) && !!siblingsOf(item) && !holdsVariation(item);
 }
 
 /**

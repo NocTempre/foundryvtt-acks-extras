@@ -9,14 +9,16 @@
  * presentation, never mechanics.
  */
 
-/** How a variation is described. Kind is prose about it, never the conflict rule. */
+/**
+ * How a variation is described. Kind is a label: never the conflict rule and
+ * never what makes an item magic (`isMagical` reads the markets flag alone).
+ */
 export const VARIATION_KIND = Object.freeze({
   quality: "quality",
   material: "material",
   form: "form",
   named: "named",
   appearance: "appearance",
-  magical: "magical",
 });
 
 /**

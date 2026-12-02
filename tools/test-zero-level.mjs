@@ -64,21 +64,36 @@ assert.equal(xpForLevel(cls, 3, 3, 0), null, "an unchanged level moves nothing")
 assert.equal(xpForLevel(cls, 1, 0, 50), null, "first level's floor is no step up from experience already held");
 
 /* --- who earns experience -------------------------------------------------------- */
-const person = (extra = {}, record = null) => ({
-  type: "character", system: {}, getFlag: (_m, k) => (k === "record" ? record : null), ...extra,
+/* `kind` puts the character in an employer's service under that retainer category. */
+const person = (extra = {}, record = null, kind = null) => ({
+  type: "character",
+  system: kind ? { retainer: { enabled: true, managerid: "employer", category: kind } } : {},
+  getFlag: (_m, k) => (k === "record" ? record : null), ...extra,
 });
 assert.equal(earnsExperience(person({ hasPlayerOwner: true })), true, "a player's character");
 assert.equal(earnsExperience(person()), true, "ownership read only where Foundry states it");
 assert.equal(earnsExperience(person({ hasPlayerOwner: false })), false, "a character nobody owns or hired is an NPC");
-assert.equal(earnsExperience(person({ hasPlayerOwner: false }, { terms: { wageBasis: "level" } })), true, "a henchman, owned or not");
-assert.equal(earnsExperience(person({}, { terms: { wageBasis: "mercenary" } })), false, "a mercenary is paid in coin");
+assert.equal(earnsExperience(person({ hasPlayerOwner: false }, { terms: { wageBasis: "level" } }, "henchman")), true, "a henchman, owned or not");
+assert.equal(earnsExperience(person({}, { terms: { wageBasis: "mercenary" } }, "mercenary")), false, "a mercenary is paid in coin");
 assert.equal(
-  earnsExperience(person({ hasPlayerOwner: false, system: { retainer: { enabled: true, category: "henchman" } } })),
+  earnsExperience(person({ hasPlayerOwner: false, system: { retainer: { enabled: true, managerid: "employer", category: "henchman" } } })),
   true,
   "a henchman enrolled on the sheet",
 );
+assert.equal(
+  earnsExperience(person({ hasPlayerOwner: false, system: { retainer: { enabled: true, managerid: "", category: "henchman" } } }, { terms: { wageBasis: "level" } })),
+  false,
+  "dismissed is no longer a hireling: an unowned character with the mark and no employer is an NPC",
+);
+assert.equal(
+  earnsExperience(person({ hasPlayerOwner: true, system: { retainer: { enabled: true, managerid: "", category: "mercenary" } } })),
+  true,
+  "a dismissed player's character earns experience like any other",
+);
 assert.equal(earnsExperience({ type: "monster", getFlag: () => null }), false);
 assert.equal(hirelingKind(person()), null);
+assert.equal(hirelingKind(person({}, null, "specialist")), "specialist", "while in service the retainer category answers");
+assert.equal(hirelingKind(person({}, { terms: { wageBasis: "level" } })), null, "a record alone hires nobody");
 
 /* --- the importer's figures ------------------------------------------------------- */
 assert.deepEqual(

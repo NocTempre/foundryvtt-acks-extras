@@ -78,16 +78,15 @@ acks-<feature>/
   once, at creation, on the owner's go-ahead. The rules are
   `.claude/rules/shared-tree.md`, "Topic and parked branches" (DECISIONS
   2026-11-12 and 2026-11-15).
-- **Commit early and often; push the package on the owner's go-ahead**
-  (DECISIONS 2026-10-17). A session commits each finished piece of its own
-  change (a fix, a slice, a step) as soon as that piece passes its gate, not
-  only at the end of a task, without being asked, unless the owner said not
-  to. The commit stays local: `acks-commit` lands it with `--no-push`. Local
-  commits accumulate, and the complete work package goes up in one push. A
-  push takes the owner's explicit word, and "commit" is not that word; a
-  release the owner asked for carries its own atomic push and tag.
-  A push sends every local commit beneath its sha, other sessions' included,
-  so the ask names them. A go-ahead to push never covers a force-push,
+- **Commit early and often; `main` is pushed hourly without a release**
+  (DECISIONS 2026-10-17; owner, 2026-12-02: "Push main, site at release
+  only"). A session commits each finished piece of its change as soon as it
+  passes its gate, unasked, unless the owner said not to; `acks-commit` lands
+  it with `--no-push` and no session pushes by hand. A scheduled task runs
+  `tools/push-main.mjs` (its header has the registration): a fast-forward of
+  `main` alone, never while the version is untagged. Pushing `main`
+  publishes nothing; the docs site deploys after Release. A push asked of a
+  session names the commits it sends, and never covers a force-push,
   anything that could carry licensed text, or publishing a previously-private
   repo: each is asked for by name.
 - **Tags: `v<version>`** and the tag MUST equal `module.json` `version`
@@ -95,17 +94,12 @@ acks-<feature>/
 - **Compiled LevelDB packs are NOT committed** (changed 2026-07-19; they were,
   for no benefit). `packs/*` is gitignored except `packs/_source/`. They are
   **build output**: the release workflow runs `build:packs` before zipping, so
-  the compiled dirs in git were never what shipped. Committing them bought
-  nothing and cost timestamp churn on every build, binary bloat, and repos that
-  went dirty whenever a running Foundry world held the LevelDB locks.
+  the compiled dirs in git were never what shipped.
   - They are still **shipped** in `module.zip` — Foundry reads compiled
     LevelDB and cannot read `packs/_source` at runtime. Never remove `packs/`
     from the zip, or every compendium silently disappears.
   - Consequence for a fresh clone: run `npm run build:packs` or compendiums are
     empty. Foundry users install the zip and are unaffected.
-  - **There is no pack churn to manage any more.** If you find guidance about
-    `git restore packs/`, discarding timestamp noise, or committing packs "only
-    when `_source` changed", it is stale — delete it.
 - **`.gitattributes` keeps its `packs/**` binary markers** even though nothing
   under `packs/` is tracked. They are cheap insurance: `core.autocrlf=true` is
   common on Windows, and if a pack is ever force-added, LF rewriting corrupts
@@ -247,16 +241,13 @@ The steps and their commands are the **`acks-release` skill**.
   churn is not migrated; worlds track HEAD. The one exception is ingesting
   base-engine objects (system or Foundry documents) into module structures —
   those arrive from data the module does not control and get the full
-  `migrateData` treatment (`acks-minor` §3a).
+  `migrateData` treatment.
 
 ## 4a. Live verification before go-live
 
 Live verification is a **go-live gate** for every release: offline
 checks run against mocked Foundry globals, and every module-breaking bug in
-this family's history passed a green offline suite (the incidents are in
-DECISIONS.md — acks-equipment v0.12.1's dead-at-`init` releases,
-acks-henchmen v0.29.1's template-vs-API split, acks-formation v0.27.0's
-pre-upgrade fixtures).
+this family's history passed a green offline suite.
 
 The canonical procedure — environment, fixtures built once and kept, real
 player seats, pre-upgrade shapes, what to report — is
@@ -275,38 +266,32 @@ packs and `module.json` there. The walk takes that node's origin, and the
 release report names the node (`docs/DECISIONS.md`, 2026-11-27, "A release's
 smoke walk runs on a test node").
 
-**The walk-result gate.** A module that has `tools/live/run.mjs` tracked
-records its walks there; the preflight's `live-walks` check runs on every
-release and reads only the file the runner writes,
+**The walk-result gate.** A module with a Playwright harness
+(`tools/e2e`) records its runs; the preflight's `live-walks` check runs on every
+release and reads only the file its reporter writes,
 `aia-tmp/live/walk-results.json` (gitignored, never committed, one entry per
 walk, the latest attempt wins). No ledger and no machine path enters a repo.
 The states, the runtime tree id and the walk-file hash are defined in the
 header of `tools/walk-results.mjs`; in short, a walk ends `passed`
 only on a `WALK END` line, at least one PASS, no FAIL and exit 0. A release
-requires the smoke walk, `window-contract`, alone, and its result is
+requires the smoke, `npm run e2e -- smoke`, alone, and its result is
 current against the release's runtime tree: a pass from before the last
-runtime change is stale, and a source with no `tools/live/window-contract.mjs`
+runtime change is stale, and a source with no `tools/e2e/smoke.spec.mjs`
 is refused. An edit to a walk's own file makes a result that did not pass
 stale and leaves a pass standing. The preflight refuses a result file that is
 missing, tracked or of an unknown schema; a smoke walk that was not run, is
 stale, changed during its run or is partial; and a non-pass that is not
 classified. On a clear run it prints the smoke walk's row, which the release
-report quotes under "exercised live". Every other walk is a tool for a bug
-hunt or an audit the owner asks for.
+report quotes under "exercised live". Every other spec runs after a slice
+that touches its feature, or on the owner's ask.
 
-Each walk runs holding the landing lease (`shared-tree.md`, "The tree you gate
-is the tree you commit"): the runner takes it before the walk's runtime tree id
-and gives it up after the closing id, so no landing or commit moves the tree
-during a walk, and it is one lease for each walk of a batch so a waiting landing
-goes in between two. A held lease is waited for, its holder named, for an hour;
-past that the walk and those after it are not started and the runner exits 5.
-`--list` and `--classify` take none, and nothing skips it
-(`docs/DECISIONS.md`, 2026-11-25, "Each walk runs under the landing lease").
+A spec run takes no landing lease; one whose runtime tree moved during it is
+refused as stale (`docs/DECISIONS.md`, 2026-12-02). A draft or fault run records nothing.
 
-- **Required walks.** The smoke walk, and no other. A new walk script is
-  written only where the owner asks for one.
-- **Classifying a non-pass.** The module runner's
-  `node tools/live/run.mjs --classify <walk> <T-id> defect|world-state|stale-walk|environment`
+- **Required.** The smoke, and no other. A spec is written with the fix or the
+  slice that touches its surface (`CLAUDE.md`, "Sizing the task").
+- **Classifying a non-pass.** The command
+  `node tools/e2e/results.mjs classify <walk> <T-id> defect|world-state|stale-walk|environment`
   checks the bug-intake ledger row at that moment (the ledger's path comes
   from an environment variable `TEST_ENVIRONMENT.md` sets). A non-pass counts
   as classified only when the row is `new`, `claimed` or `deferred` and the
@@ -408,18 +393,19 @@ well inside that. Name by feature slug, matching the lang/CSS naming already in
 use (`henchmen-recruit-dialog.png`), so a reader can tell what a shot is without
 opening it.
 
-**How to capture.** `tools/live/_capture.mjs` drives a throwaway
-headless Chromium over the DevTools protocol, joins the running world, composes
-the frame and clips to one element's box. Clipping is what enforces the
+**How to capture.** `shot(locator, file)` in `tools/e2e/shot.mjs` takes the
+element's box from a seat a Playwright script opened (`openSeat`,
+`tools/e2e/seat.mjs`): it closes every other window, clears the toasts, hides
+the notification tray and clips to that one box. Clipping is what enforces the
 keep-the-machine-out-of-frame rule structurally instead of by remembering to
-crop. The *values* it needs — browser binary, origin, user — are machine-specific
-and live in `TEST_ENVIRONMENT.md` with the other browser-driving recipes; they
-are arguments, never baked into the tool.
+crop. The *values* the seat needs — origin, user — are machine-specific
+and live in `TEST_ENVIRONMENT.md`; the script reads them from the environment
+(`tools/e2e/env.mjs`), never from the tool.
 
 Note that screenshotting through an agent's own browser pane does **not** work:
 the pane composites frames only while displayed, so a headless or backgrounded
 session times out with no picture regardless of what the page contains. That is
-the reason this driver exists.
+the reason shots come from a headless seat.
 
 **Report** which shots you took and which you were asked for and could not
 get on screen. A gap is named, never passed over.
@@ -428,7 +414,7 @@ get on screen. A gap is named, never passed over.
 
 - Node >= 20 (CI pins 20). devDependencies exactly:
   `@foundryvtt/foundryvtt-cli ^1.0.0`, `classic-level ^3.0.0`,
-  `handlebars ^4.7.9`. (The core system uses foundryvtt-cli v3; upgrading the
+  `handlebars ^4.7.9`, `pdfjs-dist ^4.6.82`, `@playwright/test 1.65.1`. (The core system uses foundryvtt-cli v3; upgrading the
   modules is a deliberate, together-only change.)
 - `tools/pack-data.mjs` is the module-owned content file. Contract:
   `export const packs = { "<pack-name>": () => [docs] }` (arrays also accepted).
@@ -489,7 +475,7 @@ get on screen. A gap is named, never passed over.
   Item's count as a plain whole number at `system.quantity`; `quantityOf` in
   `scripts/lib/storage-logic.mjs` is the one reader of the old `{ value, max }`
   object. A **source-text match** over `scripts/` and `tools/` (unit suites and
-  `tools/live` included) fails an object literal of that shape as a `quantity`
+  `tools/e2e` included) fails an object literal of that shape as a `quantity`
   value, a `.value`/`.max` read off a `quantity`, and a `quantity.value` /
   `quantity.max` path string. Each takes `// quantity-shape-ok: <reason>` on or
   just above the line; an escape with no reason does not count. A count reached
@@ -497,8 +483,7 @@ get on screen. A gap is named, never passed over.
 - Optional module-owned pure-logic tests: mock minimal Foundry globals and
   import the real scripts. A single-subject module names the file
   `tools/test-logic.mjs`; a multi-subsystem one splits per subject and chains
-  them (acks-extras runs four — `test-lib`, `test-equipment`,
-  `test-formation-flows`, `test-influence`). Either way wire them as `"test"` in
+  them. Either way wire them as `"test"` in
   package.json; CI runs it `--if-present`.
 - Optional `tools/validate-extra.mjs` (module-owned): an extra check that must
   run as PART of validation (not just `npm test`). `validate.mjs`
@@ -509,7 +494,7 @@ get on screen. A gap is named, never passed over.
   (no stale family ids, flag scopes resolved, one libWrapper registration per
   target, template paths present) and chains the importer subsystem's own
   gate from it (`tools/importer/validate-extra.mjs`: the IP-safety register
-  lint, the icon ledger, the OSE suites, cookbook drift).
+  lint, the icon ledger, cookbook drift).
 - **Foundry dev install:** junction, not copy:
   `New-Item -ItemType Junction -Path "$env:LOCALAPPDATA\FoundryVTT\Data\modules\<id>" -Target "C:\Proj\<id>"`
 - **Local live testing:** `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` defines this
@@ -616,8 +601,7 @@ needs no fresh go-ahead.
 **Rules extracts are LOCAL-ONLY.** The canonical extract of the relevant
 ACKS II rules lives at `C:\Proj\acks-rules\<feature>\RULES.md` — one directory
 per feature, named for the pre-merge module it came from. Never in a repo: it is
-licensed book text, and on 2026-07-16 it was purged from every repo's history
-after the public repos were indexed online. Sessions cite the local extract
+licensed book text. Sessions cite the local extract
 instead of re-reading PDFs. The canonical `.gitignore` carries armor patterns
 against accidental re-adds.
 
@@ -638,8 +622,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
   grants.
 - The agent assets live in `.claude/`, project-scoped and committed:
   - `.claude/skills/` — the roster: `acks-bug-triage` (intake ledger +
-    dispositions), `acks-hotfix` (patch scoping), `acks-minor` (minor
-    scoping), `acks-release` (the one release path), `acks-commit`
+    dispositions), `acks-release` (the one release path), `acks-commit`
     (one session's change out of a shared tree, and the tool that builds and
     gates it), `acks-branch` (opens, lands, syncs, closes and parks topic and parked
     branches), `acks-hygiene-sweep` (standing audit + its tooling),
@@ -671,7 +654,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
   - `tools/session-board/` — the session board (`board.py`, Python standard
     library only): one page of what each session is working on, what landed
     today and what is on deck. It is derived and never written by a session:
-    from git, the landing lease, the edit ledger, the walk runner's results,
+    from git, the landing lease, the edit ledger, the e2e reporter's results,
     the intake ledger (ids, statuses and counts only; no title or note
     reaches the page) and each session's own task list, which a PostToolUse
     hook on the plan tools records with `board.py feed`. A SessionStart hook
@@ -699,11 +682,7 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
 
 ## 8. Known deviations
 
-**None.** The deviations recorded here through 2026-07 (a legacy
-`master` branch, two repos with pack data inline in a custom `build-packs.mjs`,
-a stale `compatibility.minimum`) went away with the repos that carried them. The
-inline pack data was lifted into `tools/pack-data/{feature}.mjs` with `_id`s and
-timestamps preserved during the merge.
+**None.**
 
 Keep this section honest: a deliberate deviation belongs here the day it is
 taken, with its path back. An empty table is a claim.
@@ -716,8 +695,7 @@ each per-feature file in acks-extras carry theirs as a module-level constant.
 
 ## 9. Consistency automation — retired 2026-11-18
 
-The sync, the drift check and the scaffolder went when the template was folded
-into this repo (DECISIONS 2026-11-18). The toolchain's suites are
+The toolchain's suites are
 `tools/toolchain-tests/test-*.mjs`. They stay out of `npm test` and the land's
 gate: a change to a tool runs the suite that covers it, and
 `.github/workflows/toolchain-tests.yml` runs them on a push that touches what

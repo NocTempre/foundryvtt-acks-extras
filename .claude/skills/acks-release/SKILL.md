@@ -111,13 +111,13 @@ the full pipeline (build + validate, no publish) is available anytime:
    GATE** (TOOLCHAIN §4a: no waiver, so a machine without
    `C:\Proj\acks-rules\TEST_ENVIRONMENT.md` stops here and the report says so);
    the environment and its seats are `.claude/rules/live-testing.md`. Run the
-   smoke walk from a real load, with the recorder attached before `init`:
-   `node tools/live/run.mjs window-contract`. It is the only walk a release
+   smoke from a real load, errors recorded from before `init`:
+   `npm run e2e -- smoke`. It is the only walk a release
    runs. A thrown error is a defect: fix it through `acks-commit`, walk the
    surface that threw, and run the smoke walk again on the new tree. A
    non-pass that is the walk's own fault is classified, never repaired in a
    loop:
-   `node tools/live/run.mjs --classify window-contract <T-id> defect|world-state|stale-walk|environment`
+   `node tools/e2e/results.mjs classify smoke <T-id> defect|world-state|stale-walk|environment`
    (a `defect` ships only when its row is `deferred`).
 6. **Preflight on the commit.** With the world still up:
    `node tools/release-preflight.mjs --at <sha>`, `<sha>` the release commit.
@@ -175,7 +175,9 @@ the full pipeline (build + validate, no publish) is available anytime:
      `acks-commit`; the release goes out as the day's next version.
 9. **Check EVERY workflow the push triggered, not only Release** — the
    BACKSTOP to step 1, which already ran what could run here. A release push
-   also fires the repo's companion workflows (Toolchain check, Docs site, …),
+   also fires the repo's companion workflows (Toolchain check, …, and Docs
+   site once Release succeeds: find that one with
+   `gh run list --repo NocTempre/<repo> --workflow pages.yml --limit 1`),
    and "assets published" says nothing about them: a red companion on the
    release commit is a red release to anyone looking at the repo, and it stays
    red on every later push until someone acts. One bounded call, on the tagged

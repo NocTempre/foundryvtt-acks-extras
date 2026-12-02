@@ -46,11 +46,10 @@
  *      ignored. The previous tag is the highest local v* tag by the check-3
  *      compare, excluding this release's own; with none, the changed-files
  *      clause is silent.
- *   5. `live-walks`, where `tools/live/run.mjs` is tracked (a repo with none
- *      prints "no walks" and passes). The smoke walk, `window-contract`, is
- *      required alone, and its absence as `tools/live/window-contract.mjs` is
- *      a failure. A walk is a `tools/live/<name>.mjs` that is not `run` and
- *      does not start with `_`; no other walk is required. The runner's result
+ *   5. `live-walks`, where `tools/e2e/playwright.config.mjs` is tracked (a
+ *      repo with none prints "no walks" and passes). The smoke,
+ *      `tools/e2e/smoke.spec.mjs`, is required alone, and its absence is a
+ *      failure; no other walk or spec is required. The runner's result
  *      file (`aia-tmp/live/walk-results.json`) is always read from the working
  *      tree, never from a commit, and is refused where it is tracked, where
  *      it cannot be read or where its schema is not the one `walk-results.mjs`
@@ -59,8 +58,8 @@
  *      tree that its start shared, that tree is the present one (a path named
  *      in the refusal), the walk's own file is unchanged or it passed, it ran
  *      every check, and it passed. A walk that did not pass counts only when
- *      it is classified through the runner (`node tools/live/run.mjs
- *      --classify <walk> <T-id> defect|world-state|stale-walk|environment`,
+ *      it is classified (`node tools/e2e/results.mjs
+ *      classify <walk> <T-id> defect|world-state|stale-walk|environment`,
  *      which reads the ledger; this check reads only the result file), for
  *      this release's version, on a row that is `new`, `claimed` or
  *      `deferred`. A failure classified as a product defect ships only when
@@ -80,7 +79,7 @@ import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import url from "node:url";
-import { RESULT_PATH, SMOKE_WALK, evaluate, listWalks, readResults, runtimeTree, walkBlob } from "./walk-results.mjs";
+import { RESULT_PATH, SMOKE_WALK, evaluate, readResults, runtimeTree, walkBlob } from "./walk-results.mjs";
 
 const ROOT = path.dirname(path.dirname(url.fileURLToPath(import.meta.url)));
 const git = (...a) => execFileSync("git", ["-C", ROOT, ...a], { encoding: "utf8" }).trim();
@@ -343,12 +342,12 @@ const prevTag =
 
 /**
  * live-walks. Returns the verdict row of the smoke walk
- * (`{ walk, state, ok, why }`), or `[]` where nothing was judged: no runner, no
- * smoke walk in the source, or a result file refused. A row that is not ok is a
+ * (`{ walk, state, ok, why }`), or `[]` where nothing was judged: no Playwright
+ * harness, no smoke spec in the source, or a result file refused. A row that is not ok is a
  * failure unless `--live-pending` lists it instead.
  */
 function liveWalks() {
-  if (!src.tracked("tools/live").has("tools/live/run.mjs")) {
+  if (!src.tracked("tools/e2e").has("tools/e2e/playwright.config.mjs")) {
     notes.push("live-walks: no walks");
     return [];
   }
@@ -356,18 +355,18 @@ function liveWalks() {
     fail(`live-walks: ${RESULT_PATH} is tracked — it is a local record and never enters a commit; remove it with git rm --cached`);
     return [];
   }
-  if (!listWalks(src.list("tools/live")).includes(SMOKE_WALK)) {
-    fail(`live-walks: tools/live/${SMOKE_WALK}.mjs is missing — the release requires the smoke walk`);
+  if (!src.list("tools/e2e").includes(`tools/e2e/${SMOKE_WALK}.spec.mjs`)) {
+    fail(`live-walks: tools/e2e/${SMOKE_WALK}.spec.mjs is missing — the release requires the smoke`);
     return [];
   }
   const required = [SMOKE_WALK];
   const { data, error } = readResults(ROOT);
   if (error && error !== "missing") {
-    fail(`live-walks: ${RESULT_PATH} is unreadable or of an unknown schema (${error}) — run the walks again`);
+    fail(`live-walks: ${RESULT_PATH} is unreadable or of an unknown schema (${error}) — run npm run e2e -- ${SMOKE_WALK} again`);
     return [];
   }
   if (error && !livePending) {
-    fail(`live-walks: no result file at ${RESULT_PATH} — run ${required.join(", ")} with tools/live/run.mjs`);
+    fail(`live-walks: no result file at ${RESULT_PATH} — run npm run e2e -- ${SMOKE_WALK}`);
     return [];
   }
   const same = atSha ? { at: atSha } : {};

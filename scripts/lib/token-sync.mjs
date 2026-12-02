@@ -23,6 +23,7 @@ import { feetPerUnit, feetToUnits } from "./distance-units.mjs";
 import { hasNightVision, senseProfile } from "./senses.mjs";
 import { DETECTION_MODES } from "./perception.mjs";
 import { brightestLightReaching, shedLight } from "./light.mjs";
+import { LIGHT_KIND_KEYS, lightLook } from "./light-kinds.mjs";
 import { isMarkerActor } from "./place.mjs";
 
 /**
@@ -185,10 +186,13 @@ function visionDelta(tokenDoc, profile) {
  * no stamp is stamped on the first sync that finds its light already right.
  *
  * Radii are compared against the STORED light (`storedLight`), never the
- * prepared one. `look` is how a lit write draws: the flame's unless `feet`
- * carries the `kind` of a `shedLight` answer (`lightLookFor`).
+ * prepared one. `look` is how a lit write draws: the look of the `kind` a
+ * `shedLight` answer carries (`lightLook`, light-kinds.mjs). Two kinds can
+ * share radii (a torch and a lantern), so a managed lit token whose radii
+ * already match is redrawn when it wears another kind's look; a look no kind
+ * has is a human's, and is kept.
  */
-function lightDelta(tokenDoc, feet, look = lightLookFor(feet?.kind)) {
+function lightDelta(tokenDoc, feet, look = lightLook(feet?.kind)) {
   if (!tokenDoc) return null;
   const stamp = tokenDoc.getFlag(MODULE_ID, FLAG_LIGHT_STAMP);
   if (stamp?.released) return null;
@@ -203,7 +207,11 @@ function lightDelta(tokenDoc, feet, look = lightLookFor(feet?.kind)) {
   }
   const stored = storedLight(tokenDoc);
   if (stored?.bright === bright && stored?.dim === dim) {
-    return managed && lit && !stamp ? { [stampKey]: { bright, dim } } : null;
+    const restamp = managed && lit && !stamp ? { [stampKey]: { bright, dim } } : null;
+    if (managed && lit && wearsOtherKindLook(stored, look)) {
+      return { light: { color: look.color, alpha: look.alpha, animation: { ...look.animation } }, ...restamp };
+    }
+    return restamp;
   }
   if (!lit && !managed) return null;
 
@@ -229,37 +237,22 @@ function storedLight(tokenDoc) {
   return tokenDoc?._source?.light ?? tokenDoc?.light;
 }
 
+/**
+ * Whether a stored light wears one kind's look from lib's light table but not
+ * `look`: the module's drawing of another kind, which a sync redraws.
+ */
+function wearsOtherKindLook(stored, look) {
+  const wears = (l) => stored?.color === l.color && stored?.alpha === l.alpha
+    && stored?.animation?.type === l.animation.type
+    && stored?.animation?.speed === l.animation.speed
+    && stored?.animation?.intensity === l.animation.intensity;
+  return !wears(look) && LIGHT_KIND_KEYS.some((kind) => wears(lightLook(kind)));
+}
+
 /** Whether a token's stored light radii are still the ones `stamp` records. */
 function matchesStamp(tokenDoc, stamp) {
   const stored = storedLight(tokenDoc);
   return stored?.bright === stamp?.bright && stored?.dim === stamp?.dim;
-}
-
-/**
- * How a carried flame looks, whoever draws it: the token light this file
- * writes, and the marching column's lights (formation `column-light.mjs`), so a
- * torch reads the same in a member's hand and in the column.
- */
-export const CARRIED_LIGHT_LOOK = Object.freeze({
-  color: "#ff9b47",
-  alpha: 0.3,
-  animation: Object.freeze({ type: "torch", speed: 2, intensity: 3 }),
-});
-
-/**
- * How a magic light looks: steady, with no animation and no tint, at the
- * flame's alpha. Drawn wherever a magic light stronger than any carried flame
- * is the light shed (`shedLight`'s kind).
- */
-export const MAGIC_LIGHT_LOOK = Object.freeze({
-  color: null,
-  alpha: CARRIED_LIGHT_LOOK.alpha,
-  animation: Object.freeze({ type: null }),
-});
-
-/** The look for a `shedLight` kind: `"magic"` is steady, anything else a flame. */
-export function lightLookFor(kind) {
-  return kind === "magic" ? MAGIC_LIGHT_LOOK : CARRIED_LIGHT_LOOK;
 }
 
 /**
@@ -292,8 +285,8 @@ export async function applyTokenVision(tokenDoc, profile) {
 }
 
 /**
- * Emit `{bright, dim}` feet of light from a token. A `kind` of `"magic"` on
- * `light` (a `shedLight` answer) draws it steady. Returns true if written.
+ * Emit `{bright, dim}` feet of light from a token, drawn with the look of the
+ * `kind` on `light` (a `shedLight` answer). Returns true if written.
  */
 export async function applyTokenLight(tokenDoc, light) {
   const delta = lightDelta(tokenDoc, light);

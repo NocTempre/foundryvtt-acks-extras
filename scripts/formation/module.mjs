@@ -433,8 +433,8 @@ Hooks.once("init", () => {
   // `levelRate` a wrong-floor table's number appearing is not scaled.
   expectTables(DELVE_ENCOUNTER_DOC, ["die", "every", "target", "distance", "levelRate"]);
   // The journey's registry tables: getting lost, encounter frequency and the
-  // navigation bonus and the natural result that fails the navigation throw.
-  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus", "navigationFailure"]);
+  // navigation bonus.
+  expectTables(TRAVEL_DOC, ["gettingLost", "encounterFrequency", "navigationBonus"]);
   // The sky's generator, speed factors and condition effects (`weather-effects.mjs`).
   expectTables(WEATHER_DOC, [
     "climateModifiers",
@@ -479,7 +479,7 @@ Hooks.once("init", () => {
   expectTables(SEARCHING_DOC, [
     "targets", "movingQuarry", "specificTarget", "turnsPerThrow",
     "canopyTerrains", "canopyPenalty", "aerialTurnsPerThrow",
-    "surveyTarget", "surveyPerSearch", "trackingBonus",
+    "surveyTarget", "surveyPerSearch", "surveyMisread", "trackingBonus",
   ]);
 
   // How many finished days a formation's travel log keeps, oldest trimmed first.
@@ -1226,9 +1226,12 @@ Hooks.on("updateToken", (tokenDoc, changes) => {
 });
 /* The two switches the verdict and its measurement answer to. */
 const MAPPING_SETTINGS = ["mapperNeedsLight", "fuzzMeasurement"].map((key) => `${MODULE_ID}.${key}`);
-Hooks.on("updateSetting", (setting) => {
+// A switch's first write in a world creates its Setting document; later ones update it.
+const onMappingSetting = (setting) => {
   if (isPrimaryGM() && MAPPING_SETTINGS.includes(setting.key)) lookAtMapping();
-});
+};
+Hooks.on("createSetting", onMappingSetting);
+Hooks.on("updateSetting", onMappingSetting);
 
 /* -------------------------------------------- */
 /*  UI entry points                              */

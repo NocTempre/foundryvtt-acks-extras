@@ -4,52 +4,19 @@ import { roadUnder } from "../battlemap/roads.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { effectiveWhere } from "./settlement.mjs";
 import { truePositionToken } from "./shadow.mjs";
-import { regionArea as libRegionArea, regionRings, regionsAt, regionsUnder } from "../lib/regions.mjs";
+import { regionsUnder } from "../lib/regions.mjs";
 
 /**
  * Where the party token is standing, in region terms.
  *
  * Shared by every scene-region behavior this feature defines (Encounter Zones,
- * Trap Zones): how "inside" is decided lives here once.
+ * Trap Zones): the party's own questions live here, and how "inside" is decided
+ * is `lib/regions.mjs`.
  *
  * Region behavior sub-types must extend `RegionBehaviorType`, not a plain
  * `TypeDataModel`: core pathfinding calls `_getTerrainEffects()` on every
  * enabled behavior (`Token#createTerrainMovementPath`).
  */
-
-/* -------------------------------------------- */
-/*  Point-in-region testing                     */
-/* -------------------------------------------- */
-
-/**
- * Does a region contain the point at this elevation? Core's
- * `RegionDocument#testPoint`, which takes an ElevatedPoint, applies the
- * region's elevation range and works without the canvas (geometry lives on the
- * document).
- */
-export function regionContains(regionDoc, point, elevation) {
-  return regionDoc.testPoint({ x: point.x, y: point.y, elevation });
-}
-
-/* -------------------------------------------- */
-/*  Region outlines                             */
-/* -------------------------------------------- */
-
-/**
- * A region's solid outlines as closed rings of `[x, y, x, y, …]` canvas
- * pixels, holes left out; `regionRings` has the mechanics.
- */
-export function regionOutlines(regionDoc) {
-  return regionRings(regionDoc);
-}
-
-/**
- * The area a region covers, in square canvas pixels (core's `region.area`),
- * the figure that ranks zones drawn one inside another.
- */
-export function regionArea(regionDoc) {
-  return libRegionArea(regionDoc);
-}
 
 /* -------------------------------------------- */
 /*  Zone lookup                                 */
@@ -58,7 +25,7 @@ export function regionArea(regionDoc) {
 /**
  * The zone of a given behavior type the party token currently stands in.
  *
- * Membership is core's footprint test (`zonesUnder`), which reads the token's
+ * Membership is core's footprint test (`regionsUnder`), which reads the token's
  * stored position, size and Level, not its centre: a token wider than one cell
  * stands in a zone that holds any cell of it. The first zone is the first in
  * the scene's region order.
@@ -69,38 +36,7 @@ export function regionArea(regionDoc) {
  */
 export function findZone(formation, type) {
   const token = getPartyToken(formation);
-  return token ? (zonesUnder(token, type)[0] ?? null) : null;
-}
-
-/**
- * Every zone of a given behavior type a token stands in, in the scene's region
- * order: core's `token.regions`, kept current on every move, as `regionsUnder`
- * has it. The question for a token; `zonesAt` is the one for a point where no
- * token stands.
- * @returns {Array<{region: RegionDocument, behavior: RegionBehavior}>}
- */
-export function zonesUnder(token, type) {
-  return regionsUnder(token, type);
-}
-
-/**
- * The zone of a given behavior type drawn over a point of a scene, asked about
- * somewhere no token stands. `level` is the Level id the point is on, where
- * known.
- * @returns {{region: RegionDocument, behavior: RegionBehavior}|null}
- */
-export function zoneAt(scene, point, elevation, type, level) {
-  return regionsAt(scene, point, { elevation, level }, type)[0] ?? null;
-}
-
-/**
- * Every zone of a given behavior type drawn over a point, in the scene's
- * region order — `zoneAt`'s test without stopping at the first. A region
- * carrying two enabled behaviors of the type answers once, with the first.
- * @returns {Array<{region: RegionDocument, behavior: RegionBehavior}>}
- */
-export function zonesAt(scene, point, elevation, type, level) {
-  return regionsAt(scene, point, { elevation, level }, type);
+  return token ? (regionsUnder(token, type)[0] ?? null) : null;
 }
 
 /**
@@ -110,7 +46,7 @@ export function zonesAt(scene, point, elevation, type, level) {
  * The token's centre, the one point the questions about the party's ground
  * that are asked of a point (street, place, scene) share. The zone and the
  * district are not among them: a token's zone is its footprint's
- * (`zonesUnder`), so for a token wider than one cell it can name a zone the
+ * (`regionsUnder`), so for a token wider than one cell it can name a zone the
  * centre is not over.
  *
  * @returns {{scene: Scene, token: TokenDocument, point: {x: number, y: number},
@@ -146,7 +82,7 @@ function tokenPoint(token) {
  * Where the party really stands on its scene: the centre of the token
  * `truePositionToken` names — the lost episode's shadow while one stands
  * there, else the party's own marker — in `partyPoint`'s shape. Its `token` is
- * the one whose footprint `zonesUnder` asks about.
+ * the one whose footprint `regionsUnder` asks about.
  * @returns {{scene: Scene, token: TokenDocument, point: {x: number, y: number},
  *   elevation: number, level: string|undefined}|null} null for a party with no
  *   token placed anywhere.

@@ -250,9 +250,15 @@ export function ancillaryRate(prose, rate) {
   return prose?.ancillary && Number.isFinite(rate) ? rate * prose.ancillary.share : null;
 }
 
-/** An automatic failure on the unmodified die: true or false, null while the band is unread. */
-export function isAutoFail(prose, die) {
-  return prose?.autoFail && Number.isFinite(die) ? die >= prose.autoFail.min && die <= prose.autoFail.max : null;
+/**
+ * An automatic failure on the unmodified die: true or false, null while the band is unread. `narrowTo` is the top
+ * of a narrower band an ability of the holder's prints (a whole number from 1): the band's top is the lesser of
+ * the two, so an ability narrows the band and never widens it.
+ */
+export function isAutoFail(prose, die, narrowTo = null) {
+  if (!prose?.autoFail || !Number.isFinite(die)) return null;
+  const top = Number.isInteger(narrowTo) && narrowTo >= 1 ? Math.min(prose.autoFail.max, narrowTo) : prose.autoFail.max;
+  return die >= prose.autoFail.min && die <= top;
 }
 
 /* ------------------------------ assistants ------------------------------ */

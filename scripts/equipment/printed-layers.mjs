@@ -1,16 +1,16 @@
-/* global game */
+/* global game, ui */
 /**
- * The figures a silver plating and a masterwork tier apply, read from the
- * variation documents the importer mints for them.
+ * The figures a masterwork tier applies and the masterwork a weapon's rolls
+ * read, from the variation documents the importer mints for them.
  *
- * Both layers are flags on an item (`silvered`, `masterwork.tier`); what each
- * is worth is the library's variation document for its key (`config.SILVER`,
- * `config.MASTERWORK`), summed by the same rule an applied variation is
- * (`variations.mjs` `sumDeltas`). A world that has not imported the document
- * has no figure: every read answers null, the layer applies nothing, and the
- * surface says so (`unstatedLayers` in properties.mjs). A document that exists
- * but carries nothing in any slot counts as not imported, since a variation
- * whose figures did not read has only the schema's neutral defaults.
+ * A silver plating and a masterwork tier are variations an item holds
+ * (`config.SILVER`, `config.MASTERWORK` name their keys); what a tier is worth
+ * is the library's variation document for its key, summed by the same rule an
+ * applied variation is (`variations.mjs` `sumDeltas`). A world that has not
+ * imported the document has no figure: every read answers null and the tier
+ * cannot be picked. A document that exists but carries nothing in any slot
+ * counts as not imported, since a variation whose figures did not read has only
+ * the schema's neutral defaults.
  *
  * A figure's provenance is the document it was read from: the page its import
  * stamp names, "by hand" where the document was typed in, or "edited by hand"
@@ -18,8 +18,8 @@
  */
 import { libraryHeld, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
 import { containedIn, capacityOf, contentsIn, isContainer } from "../lib/item-model.mjs";
-import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "./constants.mjs";
-import { MASTERWORK, SILVER } from "./config.mjs";
+import { MODULE_ID, VARIATION_ITEM_TYPE } from "./constants.mjs";
+import { MASTERWORK } from "./config.mjs";
 import { sumDeltas, definitionFrom, entryOf, familyOf } from "./variations.mjs";
 
 /** The key family the masterwork variations share. */
@@ -56,6 +56,21 @@ export function libraryVariation(key, items = heldVariations()) {
  * evicted shelf reads as not imported.
  */
 export const libraryVariations = () => libraryDocsWhere("Item", (row) => row.type === VARIATION_ITEM_TYPE);
+
+/**
+ * The library's variation document carrying `key`, read afresh for an action
+ * that is about to apply it, or null after the Judge is told why there is none:
+ * the document is not imported (`cite` is the page the figure prints on), or a
+ * shelf could not be read, which cannot say it is absent.
+ */
+export async function libraryVariationOrWarn(key, cite) {
+  const library = await libraryVariations();
+  const doc = libraryVariation(key, library);
+  if (doc) return doc;
+  const reason = library.failed?.length ? "ACKS-EQUIPMENT.variations.readFailed" : "ACKS-EQUIPMENT.variations.notImported";
+  ui.notifications?.warn(game.i18n.format(reason, { key, cite }));
+  return null;
+}
 
 /** The page a variation document's import stamp names, or the empty string. */
 const citeOfVariation = (doc) =>
@@ -107,13 +122,6 @@ function figureOf(key, items) {
 }
 
 /**
- * The silver plating's figures (its `costBaseMul` scales the weapon's listed
- * price), or null when the document is not imported. `items` is the library
- * documents the variation is found among, as `libraryVariation` takes it.
- */
-export const silverFigure = (items) => figureOf(SILVER.variation, items);
-
-/**
  * One masterwork tier's figures (`bonus`, `damage`, `ac`, `weight6`,
  * `costAdd`), or null when the tier is unknown or its document is not
  * imported. `items` is the library documents the variation is found among, as
@@ -129,11 +137,9 @@ export const masterworkFigure = (tier, items) => figureOf(MASTERWORK[tier], item
  * buff that names `kw:masterwork` can yield to it or take it back out. `on` is
  * `attack` (the `bonus` figure) or `damage`; any other roll has none.
  *
- * The figures are the imported ones: the flag's tier through `masterworkFigure`,
- * else an applied `masterwork.*` variation's own (a flag that names a tier owns
- * its family, so a variation beside it is not added). A figure of zero, a tier
- * whose document is not imported, and an item with neither have no part. Each part
- * provides `kw:masterwork` and cites its document the way the sheet's tooltip does.
+ * The figures are those of the `masterwork.*` variations the item holds. A
+ * figure of zero and an item with none have no part. Each part provides
+ * `kw:masterwork` and cites its document the way the sheet's tooltip does.
  *
  * @param {object} item
  * @param {"attack"|"damage"|string} on
@@ -142,20 +148,14 @@ export const masterworkFigure = (tier, items) => figureOf(MASTERWORK[tier], item
 export function masterworkBonusParts(item, on) {
   const field = on === "attack" ? "bonus" : on === "damage" ? "damage" : null;
   if (!field || !item) return [];
-  const tier = (item.getFlag?.(MODULE_ID, ITEM_FLAGS.MASTERWORK) ?? item.flags?.[MODULE_ID]?.[ITEM_FLAGS.MASTERWORK])?.tier ?? null;
   const figures = [];
-  if (tier && tier !== "none") {
-    const figure = masterworkFigure(tier);
-    if (figure) figures.push(figure);
-  } else {
-    // Not `variationItemsOf`: that file imports `properties.mjs`, which imports this one.
-    for (const doc of contentsIn(item)) {
-      if (doc?.type !== VARIATION_ITEM_TYPE || familyOf(doc.system?.key) !== MASTERWORK_FAMILY) continue;
-      const def = definitionFrom(doc);
-      if (!def) continue;
-      const total = sumDeltas([entryOf(doc)], (k) => (k === def.key ? def : null), { item });
-      if (says(total)) figures.push({ ...total, source: sourceOf(doc) });
-    }
+  // Not `variationItemsOf`: that file imports `properties.mjs`, which imports this one.
+  for (const doc of contentsIn(item)) {
+    if (doc?.type !== VARIATION_ITEM_TYPE || familyOf(doc.system?.key) !== MASTERWORK_FAMILY) continue;
+    const def = definitionFrom(doc);
+    if (!def) continue;
+    const total = sumDeltas([entryOf(doc)], (k) => (k === def.key ? def : null), { item });
+    if (says(total)) figures.push({ ...total, source: sourceOf(doc) });
   }
   const label = game.i18n.localize("ACKS-EQUIPMENT.props.masterwork");
   return figures.filter((f) => f[field] !== 0).map((f) => ({ key: "masterwork", label, value: f[field], provides: ["kw:masterwork"], cite: provenanceTip(f.source) }));

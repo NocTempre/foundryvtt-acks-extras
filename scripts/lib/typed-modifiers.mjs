@@ -34,8 +34,9 @@
 import { MODULE_ID } from "./constants.mjs";
 import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope } from "./vocab.mjs";
 import { cookbookId, cookbookCite, byCookbookId, libraryDocsWhere } from "./library.mjs";
-import { itemHasCapability } from "./capabilities.mjs";
+import { heldAbility, rankOf } from "./capabilities.mjs";
 import { RELEASED_SAVE_KEYS } from "./actor-compat.mjs";
+import { ladderLevel } from "./actor-read.mjs";
 import { LIGHT_LEVELS, lightAtLeast, lightLevelOf } from "./light.mjs";
 import { AC_WAIVER_TARGET } from "./conditions.mjs";
 
@@ -348,27 +349,6 @@ function ownEffectPaths(item) {
   return out;
 }
 
-/** The actor's level for a value ladder; 1 where it states none. */
-function levelOf(actor) {
-  const raw = Number(actor?.system?.details?.level ?? actor?.system?.level);
-  return Number.isFinite(raw) && raw > 0 ? raw : 1;
-}
-
-/** The ability's rank on this actor: the abilities feature's count when live, else the copies and stated count. */
-function rankFor(actor, item, copies) {
-  const api = globalThis.acksExtras?.abilities;
-  if (api?.rankOf) {
-    try {
-      const r = Number(api.rankOf(actor, item));
-      if (Number.isFinite(r) && r >= 1) return r;
-    } catch {
-      /* fall through */
-    }
-  }
-  const qty = Number(extrasOf(item)?.qty);
-  return Math.max(copies, Number.isFinite(qty) && qty >= 1 ? qty : 1);
-}
-
 /** The default resolver: the classes feature's, which completes class progressions, else lib's. */
 const defaultResolve = (value, level, scales) => (globalThis.acksExtras?.classes?.resolveLevelValue ?? resolveLevelValue)(value, level, scales);
 
@@ -387,8 +367,7 @@ function resolveValue(value, scales, resolve) {
 
 /**
  * One spec's value for the actor holding `item`, as `standingModifiers` values
- * it: at the actor's level and the ability's rank (the copies of its
- * definition the actor holds). Null when it does not resolve.
+ * it: at the actor's level and the ability's rank (`rankOf`). Null when it does not resolve.
  *
  * @param {object} actor
  * @param {object} item the ability carrying the spec
@@ -397,9 +376,7 @@ function resolveValue(value, scales, resolve) {
  * @returns {{value: number|null, level: number, rank: number}}
  */
 export function modifierValue(actor, item, spec, { resolve = defaultResolve } = {}) {
-  const key = definitionKey(item);
-  const copies = [...(actor?.items ?? [])].filter((i) => i?.type === "ability" && definitionKey(i) === key).length || 1;
-  const scales = { level: levelOf(actor), rank: rankFor(actor, item, copies) };
+  const scales = { level: ladderLevel(actor), rank: rankOf(actor, item) };
   return { value: resolveValue(spec?.value, scales, resolve), level: scales.level, rank: scales.rank };
 }
 
@@ -504,8 +481,7 @@ export const PROFICIENCY_QUERIES = Object.freeze({
  * @returns {{rows: object[], library: object[], label: string, cite: string, itemId: string|null}|null}
  */
 export function proficiencyRows(actor, { token, pattern, defId } = {}) {
-  const abilities = [...(actor?.items ?? [])].filter((i) => i?.type === "ability");
-  const holder = abilities.find((i) => token && itemHasCapability(i, token)) ?? abilities.find((i) => pattern?.test?.(String(i.name ?? "")));
+  const holder = heldAbility(actor, token, pattern);
   if (!holder) return null;
   let def = null;
   try {
@@ -589,7 +565,7 @@ function termRow(effects, target, forWhat) {
  */
 export function proficiencyTerm(actor, { token, pattern, defId, target, forWhat, resolve = defaultResolve } = {}) {
   const abilities = [...(actor?.items ?? [])].filter((i) => i?.type === "ability");
-  const holder = abilities.find((i) => token && itemHasCapability(i, token)) ?? abilities.find((i) => pattern?.test?.(String(i.name ?? "")));
+  const holder = heldAbility(actor, token, pattern);
   if (!holder) return null;
   const figure = (item, row) => {
     const { value } = modifierValue(actor, item, row.spec, { resolve });
@@ -754,7 +730,7 @@ export function standingModifiers(actor, { ctx = {}, resolve = defaultResolve } 
   const result = { parts: [], listed: [] };
   const actorType = actor?.type;
   if (!MODIFIER_PATHS[actorType] || !actor?.items) return result;
-  const level = levelOf(actor);
+  const level = ladderLevel(actor);
 
   // Copies of one definition are one ability at a rank.
   const groups = new Map();
@@ -773,7 +749,7 @@ export function standingModifiers(actor, { ctx = {}, resolve = defaultResolve } 
     const extras = extrasOf(item) ?? {};
     const ref = { id: cookbookId(item) || null, provides: extras.provides ?? [] };
     const caps = capabilitiesOf(ref);
-    const scales = { level, rank: rankFor(actor, item, copies.length) };
+    const scales = { level, rank: rankOf(actor, item) };
     const standAside = new Set(copies.flatMap((c) => [...ownEffectPaths(c)]));
     const unverified = isUnverified(item);
     const label = String(item.name ?? "");

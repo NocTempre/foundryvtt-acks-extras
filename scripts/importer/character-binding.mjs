@@ -168,12 +168,15 @@ export function ownedChoice(names, owns) {
  * @param {(name: string) => number|null} [options.spellLevel]
  *   the level a spell's name is cast at, null where the library does not know it
  * @param {() => Record<string, number>} [options.normalSaves]
- *   the system's saves of a normal person by save key (`paralysis`, `death`, `blast`, `implements`, `spell`);
- *   empty where the system holds none, and then no save is written
+ *   the saves of a normal person (the fighter's line at level 0) by save key (`paralysis`, `death`, `blast`, `implements`, `spell`);
+ *   empty where none is imported, and then no save is written
+ * @param {string[]|null} [options.weapons]
+ *   the weapon names a transform stated for this line (`transforms/ax3-weapons.mjs`), `[]` for none; they fill the
+ *   weapons table in place of the names read out of the line's attack and damage words. Null leaves that reading
  * @returns {{values: Record<string, string>, morale: number|null, unplaced: Array<{kind: string, name: string}>}}
  *   `unplaced` is what the sheet has no row left for; a book's spell with no level is among them
  */
-export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null, normalSaves = () => ({}) } = {}) {
+export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null, normalSaves = () => ({}), weapons = null } = {}) {
   const values = {};
   const unplaced = [];
   const set = (key, value) => {
@@ -241,7 +244,7 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
   set("gear.worn.list", worn.join("\n"));
   for (const [box, count] of Object.entries(coins)) set(`coin.${box}`, count);
 
-  weaponNames(sl, { unclassed }).forEach((name, i) => (i < SHEET_ROWS.weapon ? set(`weapon.${i}.name`, name) : unplaced.push({ kind: "weapon", name })));
+  (weapons ?? weaponNames(sl, { unclassed })).forEach((name, i) => (i < SHEET_ROWS.weapon ? set(`weapon.${i}.name`, name) : unplaced.push({ kind: "weapon", name })));
 
   const perDay = {};
   for (const m of String(sl.spells ?? "").matchAll(/(\d+)\s*(\d)(?:st|nd|rd|th)\b/gi)) {

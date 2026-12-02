@@ -8,14 +8,6 @@ import { MODULE_ID } from "./constants.mjs";
 export function registerSettings() {
   const reg = (key, data) => game.settings.register(MODULE_ID, key, data);
 
-  reg("daysPerMonth", {
-    name: "ACKS-HENCHMEN.setting.daysPerMonth",
-    hint: "ACKS-HENCHMEN.setting.daysPerMonthHint",
-    scope: "world",
-    config: true,
-    type: Number,
-    default: 28, // JJ ch. 3, Campaign Turn
-  });
   reg("autoRollCalamity", {
     name: "ACKS-HENCHMEN.setting.autoRollCalamity",
     hint: "ACKS-HENCHMEN.setting.autoRollCalamityHint",

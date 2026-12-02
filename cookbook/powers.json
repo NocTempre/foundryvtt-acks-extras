@@ -287,6 +287,1231 @@
         }
       }
     },
+    "def.power.axcOrcBestialTongues": {
+      "id": "def.power.axcOrcBestialTongues",
+      "kind": "kind.power",
+      "name": "Bestial Tongues (Orc)",
+      "book": "axc",
+      "cite": "AXC p.46",
+      "pages": [
+        48
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/abilities/mouth-teeth-crooked-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 48,
+          "box": {
+            "x0": 313,
+            "x1": 381.24000000000007,
+            "y0": 431.1492,
+            "y1": 440.1492
+          },
+          "text": "Bestial Tongues:"
+        },
+        "description": {
+          "op": "text",
+          "page": 48,
+          "paras": [
+            {
+              "box": {
+                "x0": 307,
+                "x1": 612,
+                "y0": 433.1492,
+                "y1": 475.1492
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcOrcFearsomeSize": {
+      "id": "def.power.axcOrcFearsomeSize",
+      "kind": "kind.power",
+      "name": "Fearsome Size (Orc)",
+      "book": "axc",
+      "cite": "AXC p.46",
+      "pages": [
+        48
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/magical/humanoid-giant-forest-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 48,
+          "box": {
+            "x0": 313,
+            "x1": 374.6490000000001,
+            "y0": 485.1492,
+            "y1": 494.1492
+          },
+          "text": "Fearsome Size:"
+        },
+        "description": {
+          "op": "text",
+          "page": 48,
+          "paras": [
+            {
+              "box": {
+                "x0": 307,
+                "x1": 612,
+                "y0": 487.1492,
+                "y1": 577.1492000000001
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4,
+                  5,
+                  6,
+                  7
+                ],
+                "mergeHyphen": [
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcOrcPathOfTheShaman": {
+      "id": "def.power.axcOrcPathOfTheShaman",
+      "kind": "kind.power",
+      "name": "Path of the Shaman (Orc)",
+      "book": "axc",
+      "cite": "AXC p.46",
+      "pages": [
+        48
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/skull-cattle-totem-glow-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 48,
+          "box": {
+            "x0": 313,
+            "x1": 397.0000000000003,
+            "y0": 587.1492000000001,
+            "y1": 596.1492000000001
+          },
+          "text": "Path of the Shaman:"
+        },
+        "description": {
+          "op": "text",
+          "page": 48,
+          "paras": [
+            {
+              "box": {
+                "x0": 307,
+                "x1": 612,
+                "y0": 589.1492000000001,
+                "y1": 631.1492000000001
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcOrcPathOfTheWitchDoctor": {
+      "id": "def.power.axcOrcPathOfTheWitchDoctor",
+      "kind": "kind.power",
+      "name": "Path of the Witch Doctor (Orc)",
+      "book": "axc",
+      "cite": "AXC p.46",
+      "pages": [
+        48
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/voodoo-doll-pain-damage-green.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 48,
+          "box": {
+            "x0": 313,
+            "x1": 427.47800000000035,
+            "y0": 641.1492000000001,
+            "y1": 650.1492000000001
+          },
+          "text": "Path of the Witch Doctor:"
+        },
+        "description": {
+          "op": "text",
+          "page": 48,
+          "paras": [
+            {
+              "box": {
+                "x0": 307,
+                "x1": 612,
+                "y0": 643.1492000000001,
+                "y1": 685.1492
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcOrcSubterranean": {
+      "id": "def.power.axcOrcSubterranean",
+      "kind": "kind.power",
+      "name": "Subterranean (Orc)",
+      "book": "axc",
+      "cite": "AXC p.46",
+      "pages": [
+        48
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/environment/wilderness/cave-entrance-rocky.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 48,
+          "box": {
+            "x0": 313,
+            "x1": 371.2100000000001,
+            "y0": 695.1492,
+            "y1": 704.1492
+          },
+          "text": "Subterranean:"
+        },
+        "description": {
+          "op": "text",
+          "page": 48,
+          "paras": [
+            {
+              "box": {
+                "x0": 307,
+                "x1": 612,
+                "y0": 697.1492,
+                "y1": 715.1492
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcOrcSturdy": {
+      "id": "def.power.axcOrcSturdy",
+      "kind": "kind.power",
+      "name": "Sturdy (Orc)",
+      "book": "axc",
+      "cite": "AXC p.47",
+      "pages": [
+        49
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/earth/strike-body-stone-crumble.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 49,
+          "box": {
+            "x0": 61,
+            "x1": 91.74999999999999,
+            "y0": 280.9099,
+            "y1": 289.9099
+          },
+          "text": "Sturdy:"
+        },
+        "description": {
+          "op": "text",
+          "page": 49,
+          "paras": [
+            {
+              "box": {
+                "x0": 57,
+                "x1": 318,
+                "y0": 282.9099,
+                "y1": 360.9099
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcOrcUnempathic": {
+      "id": "def.power.axcOrcUnempathic",
+      "kind": "kind.power",
+      "name": "Unempathic (Orc)",
+      "book": "axc",
+      "cite": "AXC p.47",
+      "pages": [
+        49
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/fear-fright-monster-grin-red-orange.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 49,
+          "box": {
+            "x0": 61,
+            "x1": 114.54999999999997,
+            "y0": 370.9099,
+            "y1": 379.9099
+          },
+          "text": "Unempathic:"
+        },
+        "description": {
+          "op": "text",
+          "page": 49,
+          "paras": [
+            {
+              "box": {
+                "x0": 57,
+                "x1": 318,
+                "y0": 372.9099,
+                "y1": 390.9099
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearBestialTongues": {
+      "id": "def.power.axcBugbearBestialTongues",
+      "kind": "kind.power",
+      "name": "Bestial Tongues (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.49",
+      "pages": [
+        51
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/abilities/mouth-teeth-rows-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 51,
+          "box": {
+            "x0": 331,
+            "x1": 397.21000000000004,
+            "y0": 436.3092,
+            "y1": 445.3092
+          },
+          "text": "Bestial Tongues:"
+        },
+        "description": {
+          "op": "text",
+          "page": 51,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 438.3092,
+                "y1": 480.3092
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearBattleborn": {
+      "id": "def.power.axcBugbearBattleborn",
+      "kind": "kind.power",
+      "name": "Battleborn (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.49",
+      "pages": [
+        51
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/skills/melee/strike-axe-blood-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 51,
+          "box": {
+            "x0": 331,
+            "x1": 378.0190000000001,
+            "y0": 490.3092,
+            "y1": 499.3092
+          },
+          "text": "Battleborn:"
+        },
+        "description": {
+          "op": "text",
+          "page": 51,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 492.3092,
+                "y1": 570.3092
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearFearsomeSize": {
+      "id": "def.power.axcBugbearFearsomeSize",
+      "kind": "kind.power",
+      "name": "Fearsome Size (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.49",
+      "pages": [
+        51
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/mammals/bull-horned-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 51,
+          "box": {
+            "x0": 331,
+            "x1": 396.1590000000002,
+            "y0": 580.3092,
+            "y1": 589.3092
+          },
+          "text": "FearsomeSize:"
+        },
+        "description": {
+          "op": "text",
+          "page": 51,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 582.3092,
+                "y1": 684.3092
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15
+                ],
+                "drop": [
+                  0,
+                  1
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearNaturallyStealthy": {
+      "id": "def.power.axcBugbearNaturallyStealthy",
+      "kind": "kind.power",
+      "name": "Naturally Stealthy (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.49",
+      "pages": [
+        51
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/nature/stealth-hide-eyes-pink.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 51,
+          "box": {
+            "x0": 331,
+            "x1": 407.65900000000005,
+            "y0": 694.3092,
+            "y1": 703.3092
+          },
+          "text": "Naturally Stealthy:"
+        },
+        "description": {
+          "op": "text",
+          "page": 51,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 696.3092,
+                "y1": 714.3092
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearPathOfTheShaman": {
+      "id": "def.power.axcBugbearPathOfTheShaman",
+      "kind": "kind.power",
+      "name": "Path of the Shaman (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.50",
+      "pages": [
+        52
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/skull-horned-goat-pentagram-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 52,
+          "box": {
+            "x0": 43,
+            "x1": 135.81999999999996,
+            "y0": 74.2699,
+            "y1": 83.2699
+          },
+          "text": "Path of the Shaman:"
+        },
+        "description": {
+          "op": "text",
+          "page": 52,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 76.2699,
+                "y1": 118.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearPathOfTheWitchDoctor": {
+      "id": "def.power.axcBugbearPathOfTheWitchDoctor",
+      "kind": "kind.power",
+      "name": "Path of the Witch Doctor (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.50",
+      "pages": [
+        52
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/voodoo-doll-pain-damage-tan.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 52,
+          "box": {
+            "x0": 43,
+            "x1": 151.47899999999993,
+            "y0": 128.2699,
+            "y1": 137.2699
+          },
+          "text": "Path of the Witch Doctor:"
+        },
+        "description": {
+          "op": "text",
+          "page": 52,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 130.2699,
+                "y1": 172.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearShaggyHide": {
+      "id": "def.power.axcBugbearShaggyHide",
+      "kind": "kind.power",
+      "name": "Shaggy Hide (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.50",
+      "pages": [
+        52
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/abilities/paw-print-tan.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 52,
+          "box": {
+            "x0": 43,
+            "x1": 98.17899999999997,
+            "y0": 182.2699,
+            "y1": 191.2699
+          },
+          "text": "Shaggy Hide:"
+        },
+        "description": {
+          "op": "text",
+          "page": 52,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 184.2699,
+                "y1": 238.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  4
+                ],
+                "mergeHyphen": [
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearSturdy": {
+      "id": "def.power.axcBugbearSturdy",
+      "kind": "kind.power",
+      "name": "Sturdy (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.50",
+      "pages": [
+        52
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/earth/strike-fist-stone.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 52,
+          "box": {
+            "x0": 43,
+            "x1": 73.75,
+            "y0": 248.2699,
+            "y1": 257.2699
+          },
+          "text": "Sturdy:"
+        },
+        "description": {
+          "op": "text",
+          "page": 52,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 250.2699,
+                "y1": 328.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearSubterranean": {
+      "id": "def.power.axcBugbearSubterranean",
+      "kind": "kind.power",
+      "name": "Subterranean (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.50",
+      "pages": [
+        52
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/environment/wilderness/cave-entrance-mountain.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 52,
+          "box": {
+            "x0": 43,
+            "x1": 101.20999999999998,
+            "y0": 338.2699,
+            "y1": 347.2699
+          },
+          "text": "Subterranean:"
+        },
+        "description": {
+          "op": "text",
+          "page": 52,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 340.2699,
+                "y1": 346.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcBugbearUnempathic": {
+      "id": "def.power.axcBugbearUnempathic",
+      "kind": "kind.power",
+      "name": "Unempathic (Bugbear)",
+      "book": "axc",
+      "cite": "AXC p.50",
+      "pages": [
+        52
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/fear-fright-monster-grin-purple-blue.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 52,
+          "box": {
+            "x0": 43,
+            "x1": 96.54999999999997,
+            "y0": 356.2699,
+            "y1": 365.2699
+          },
+          "text": "Unempathic:"
+        },
+        "description": {
+          "op": "text",
+          "page": 52,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 358.2699,
+                "y1": 376.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcKoboldBestialTongues": {
+      "id": "def.power.axcKoboldBestialTongues",
+      "kind": "kind.power",
+      "name": "Bestial Tongues (Kobold)",
+      "book": "axc",
+      "cite": "AXC p.53",
+      "pages": [
+        55
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/abilities/mouth-teeth-tongue-purple.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 55,
+          "box": {
+            "x0": 61,
+            "x1": 127.66899999999998,
+            "y0": 621.8193,
+            "y1": 630.8193
+          },
+          "text": "Bestial Tongues:"
+        },
+        "description": {
+          "op": "text",
+          "page": 55,
+          "paras": [
+            {
+              "box": {
+                "x0": 57,
+                "x1": 322,
+                "y0": 623.8193,
+                "y1": 665.8193
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcKoboldSmallButFierce": {
+      "id": "def.power.axcKoboldSmallButFierce",
+      "kind": "kind.power",
+      "name": "Small But Fierce (Kobold)",
+      "book": "axc",
+      "cite": "AXC p.53",
+      "pages": [
+        55
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/creatures/abilities/fang-tooth-blood-red.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 55,
+          "box": {
+            "x0": 331,
+            "x1": 403.37900000000013,
+            "y0": 335.2699,
+            "y1": 344.2699
+          },
+          "text": "Small But Fierce:"
+        },
+        "description": {
+          "op": "text",
+          "page": 55,
+          "paras": [
+            {
+              "box": {
+                "x0": 325,
+                "x1": 612,
+                "y0": 337.2699,
+                "y1": 403.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcKoboldPathOfTheShaman": {
+      "id": "def.power.axcKoboldPathOfTheShaman",
+      "kind": "kind.power",
+      "name": "Path of the Shaman (Kobold)",
+      "book": "axc",
+      "cite": "AXC p.54",
+      "pages": [
+        56
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/death/skull-trio-badge-purple.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 56,
+          "box": {
+            "x0": 43,
+            "x1": 123.93899999999996,
+            "y0": 74.2699,
+            "y1": 83.2699
+          },
+          "text": "Path of the Shaman:"
+        },
+        "description": {
+          "op": "text",
+          "page": 56,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 76.2699,
+                "y1": 118.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcKoboldPathOfTheWitchDoctor": {
+      "id": "def.power.axcKoboldPathOfTheWitchDoctor",
+      "kind": "kind.power",
+      "name": "Path of the Witch Doctor (Kobold)",
+      "book": "axc",
+      "cite": "AXC p.54",
+      "pages": [
+        56
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/voodoo-doll-pain-damage-yellow.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 56,
+          "box": {
+            "x0": 43,
+            "x1": 153.379,
+            "y0": 128.2699,
+            "y1": 137.2699
+          },
+          "text": "Path of the Witch Doctor:"
+        },
+        "description": {
+          "op": "text",
+          "page": 56,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 130.2699,
+                "y1": 172.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcKoboldSubterranean": {
+      "id": "def.power.axcKoboldSubterranean",
+      "kind": "kind.power",
+      "name": "Subterranean (Kobold)",
+      "book": "axc",
+      "cite": "AXC p.54",
+      "pages": [
+        56
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/environment/wilderness/cave-entrance.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 56,
+          "box": {
+            "x0": 43,
+            "x1": 101.20999999999998,
+            "y0": 182.2699,
+            "y1": 191.2699
+          },
+          "text": "Subterranean:"
+        },
+        "description": {
+          "op": "text",
+          "page": 56,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 184.2699,
+                "y1": 190.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    "def.power.axcKoboldUnempathic": {
+      "id": "def.power.axcKoboldUnempathic",
+      "kind": "kind.power",
+      "name": "Unempathic (Kobold)",
+      "book": "axc",
+      "cite": "AXC p.54",
+      "pages": [
+        56
+      ],
+      "meta": {
+        "category": "classPower"
+      },
+      "icon": "icons/magic/control/fear-fright-shadow-monster-green.webp",
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 56,
+          "box": {
+            "x0": 43,
+            "x1": 96.54999999999997,
+            "y0": 200.2699,
+            "y1": 209.2699
+          },
+          "text": "Unempathic:"
+        },
+        "description": {
+          "op": "text",
+          "page": 56,
+          "paras": [
+            {
+              "box": {
+                "x0": 39,
+                "x1": 300,
+                "y0": 202.2699,
+                "y1": 220.2699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1
+                ],
+                "drop": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
     "def.power.delverRenown": {
       "id": "def.power.delverRenown",
       "kind": "kind.power",
@@ -12182,6 +13407,22 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "outcome",
+              "trigger": "naturalBand",
+              "consequence": "automatic failure",
+              "condition": "research throw",
+              "from": {
+                "into": "naturalMax",
+                "pattern": "unmodified\\s*die\\s*roll\\s*of\\s*(\\d+)\\s*is\\s*still"
+              },
+              "note": "The holder's research failing band, read by a research Finish and a blood sacrifice."
             }
           ]
         }

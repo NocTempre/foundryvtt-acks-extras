@@ -10,7 +10,7 @@ import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
-import { seesSecrets } from "../secrets.mjs";
+import { enrichFor } from "../secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -136,10 +136,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
       ? game.i18n.format("ACKS-LIB.template.menuNote", { n: sys.menu.rows.length, axis: budgetAxis || "?" })
       : "";
 
-    context.biographyHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(
-      sys.details?.biography ?? "",
-      { relativeTo: this.actor, secrets: seesSecrets() }
-    );
+    context.biographyHTML = await enrichFor(this.actor, sys.details?.biography);
     return context;
   }
 

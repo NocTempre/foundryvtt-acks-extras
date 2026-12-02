@@ -303,34 +303,10 @@ export function spread(marks, gap = 18) {
   return out;
 }
 
-/**
- * The middle of a region's first solid shape; a polygon's is the average of
- * its vertices, which cannot divide by a zero area.
- */
+/** The middle of a region's first solid shape, as the shape itself reports it (`center`); null for a region with none. */
 function regionCentre(region) {
-  const shape = (region.shapes ?? []).find((s) => !s.hole);
-  if (!shape) return null;
-  switch (shape.type) {
-    case "rectangle":
-      return { x: shape.x + shape.width / 2, y: shape.y + shape.height / 2 };
-    case "circle":
-    case "ellipse":
-      return { x: shape.x, y: shape.y };
-    case "polygon": {
-      const pts = shape.points ?? [];
-      if (pts.length < 2) return null;
-      let sx = 0;
-      let sy = 0;
-      for (let i = 0; i < pts.length; i += 2) {
-        sx += pts[i];
-        sy += pts[i + 1];
-      }
-      const n = pts.length / 2;
-      return { x: sx / n, y: sy / n };
-    }
-    default:
-      return null;
-  }
+  const centre = (region.shapes ?? []).find((s) => !s.hole)?.center;
+  return Number.isFinite(centre?.x) && Number.isFinite(centre?.y) ? { x: centre.x, y: centre.y } : null;
 }
 
 /** Redraw whenever the scene, its walls, its regions, or the active tool change. */

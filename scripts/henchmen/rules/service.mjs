@@ -25,25 +25,33 @@ export const keepsLoyalty = (category) => bucketOf(category) === "henchmen";
 /**
  * The wage clock's reading. `lastPaid` null is a clock never started (an
  * enrolled hireling owes nothing until the engine adopts them); otherwise
- * `behind` is whole months owed, `pct` the fill of the month under way (full
- * while behind), `sinceDays` the days since the last payday and `untilDays`
- * the days until the next falls due (0 while behind, 1 at the least).
- * @param {{lastPaid: number|null, now: number, month: number, day: number}} clock
+ * `behind` is the calendar months owed, `pct` the fill of the calendar month
+ * under way (full while behind), `sinceDays` the days since the last payday and
+ * `untilDays` the days until the month's end, when the next falls due (0 while
+ * behind, 1 at the least). The caller reads the calendar: `behind` is
+ * `monthsBetween(lastPaid, now)`, `monthStart` and `nextMonthStart` bound the
+ * month `now` is in, and `day` is the calendar's day in seconds. With no month
+ * (`monthStart` or `nextMonthStart` null) the fill and the countdown are blank.
+ * @param {{lastPaid: number|null, now: number, behind: number, monthStart: number|null, nextMonthStart: number|null, day: number}} clock
  */
-export function wageClock({ lastPaid, now, month, day }) {
+export function wageClock({ lastPaid, now, behind, monthStart, nextMonthStart, day }) {
   if (lastPaid == null || !Number.isFinite(Number(lastPaid))) {
     return { unset: true, behind: 0, pct: 0, tone: null, sinceDays: null, untilDays: null };
   }
   const elapsed = Math.max(0, num(now) - Number(lastPaid));
-  const behind = month > 0 ? Math.floor(elapsed / month) : 0;
-  const into = elapsed - behind * month;
+  const owed = Math.max(0, Math.floor(num(behind)));
+  const span = nextMonthStart != null && monthStart != null ? Number(nextMonthStart) - Number(monthStart) : 0;
+  const into = span > 0 ? num(now) - Number(monthStart) : 0;
+  let untilDays = null;
+  if (owed > 0) untilDays = 0;
+  else if (span > 0 && day > 0) untilDays = Math.max(1, Math.ceil((Number(nextMonthStart) - num(now)) / day));
   return {
     unset: false,
-    behind,
-    pct: behind > 0 ? 100 : clampPct((into / month) * 100),
-    tone: behind > 0 ? "neg" : null,
+    behind: owed,
+    pct: owed > 0 ? 100 : span > 0 ? clampPct((into / span) * 100) : 0,
+    tone: owed > 0 ? "neg" : null,
     sinceDays: day > 0 ? Math.floor(elapsed / day) : 0,
-    untilDays: behind > 0 ? 0 : Math.max(1, Math.ceil((month - into) / day)),
+    untilDays,
   };
 }
 
@@ -82,21 +90,17 @@ export function loyaltyParts(record, mods = {}, bounds, sheet = null) {
 }
 
 /**
- * The pieces of an effective morale: the base (the record's, else the
- * sheet's) and which of the two it is (`from`: "record" or "sheet"; a record
- * base of null is none, and zero is a figure), the permanents still counting,
- * and the employer's `moraleBase` powers handed in as `powers`. `total` clamps
- * base and permanents, then clamps again with the powers added, as
- * `effectiveMoraleFor` does; both clamps hold to `bounds`, the hireling's
- * morale field's range.
+ * The pieces of an effective morale: the base (the sheet's own morale field,
+ * handed in as `sheet`), the permanents still counting, and the employer's
+ * `moraleBase` powers handed in as `powers`. `total` clamps base and
+ * permanents, then clamps again with the powers added, as `effectiveMoraleFor`
+ * does; both clamps hold to `bounds`, the hireling's morale field's range.
  */
-export function moraleParts(record, fallbackBase = 0, powers = 0, bounds) {
-  const held = record?.morale?.base;
-  const from = held == null || !Number.isFinite(Number(held)) ? "sheet" : "record";
-  const base = from === "record" ? Number(held) : num(fallbackBase);
+export function moraleParts(record, sheet = 0, powers = 0, bounds) {
+  const base = num(sheet);
   const permanents = sumPermanents(record?.morale?.permanents ?? []);
   const bonus = num(powers);
-  return { base, from, permanents, powers: bonus, total: clampScore(clampScore(base + permanents, bounds) + bonus, bounds) };
+  return { base, permanents, powers: bonus, total: clampScore(clampScore(base + permanents, bounds) + bonus, bounds) };
 }
 
 /**
@@ -139,13 +143,12 @@ export function shareKind(fraction) {
 }
 
 /**
- * The terms as the panel reads them: the wage in force (the record's agreed
- * figure, else the sheet's, else the ladder's handed in as `ladder` for a
- * henchman alone), its basis, the two shares, the signing bonus, what of it
- * is still owed (`signingOwed`) and the arrears. `wageUnset` is a wage that
- * comes to nothing, which bills nothing.
- * `wageFrom` names where the wage in force came from — `agreed`, `sheet`,
- * `ladder`, or null for none. A share is the record's own figure, else the
+ * The terms as the panel reads them: the wage in force (the sheet's, else
+ * the ladder's handed in as `ladder` for a henchman alone), its basis, the two
+ * shares, the signing bonus, what of it is still owed (`signingOwed`) and the
+ * arrears. `wageUnset` is a wage that comes to nothing, which bills nothing.
+ * `wageFrom` names where the wage in force came from — `sheet`, `ladder`, or
+ * null for none. A share is the record's own figure, else the
  * imported one handed in as `shares`, else null (`shareKind` is never asked
  * about a missing figure); `shareFrom` names which answered, per share, as
  * `resolveShare` does.
@@ -154,9 +157,9 @@ export function shareKind(fraction) {
  */
 export function termsOf(record, { sheetWage = null, ladder = 0, category = "henchman", shares = {} } = {}) {
   const terms = record?.terms ?? {};
-  const agreed = Number(terms.wageGp ?? sheetWage);
-  const wage = agreed > 0 ? agreed : keepsLoyalty(category) ? num(ladder) : 0;
-  const wageFrom = agreed > 0 ? (terms.wageGp != null ? "agreed" : "sheet") : wage > 0 ? "ladder" : null;
+  const set = Number(sheetWage);
+  const wage = set > 0 ? set : keepsLoyalty(category) ? num(ladder) : 0;
+  const wageFrom = set > 0 ? "sheet" : wage > 0 ? "ladder" : null;
   const treasure = resolveShare(terms.treasureShare, shares.treasure);
   const xp = resolveShare(terms.xpShare, shares.xp);
   return {

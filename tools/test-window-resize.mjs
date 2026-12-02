@@ -3,8 +3,8 @@
  *
  * A stand-in hook bus and stand-in applications: what this pins is which
  * windows the hook takes and that it writes both places core reads. That a
- * real handle is built, shows and drags is the live walk's to prove
- * (tools/live/window-contract.mjs).
+ * real handle is built, shows and drags is the smoke's to prove
+ * (tools/e2e/smoke.spec.mjs).
  */
 import assert from "node:assert/strict";
 

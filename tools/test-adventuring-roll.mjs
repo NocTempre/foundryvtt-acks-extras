@@ -79,7 +79,7 @@ class CoreActor {
 }
 globalThis.CONFIG = { Actor: { documentClass: CoreActor }, sounds: { dice: "dice.wav" }, ChatMessage: { modes: {} } };
 
-const { installAdventuringRollPatch, rollSecretAdventuring, SECRET_ADVENTURING } = await import("../scripts/lib/patches/adventuring-roll.mjs");
+const { installAdventuringRollPatch, SECRET_ADVENTURING } = await import("../scripts/lib/patches/adventuring-roll.mjs");
 installAdventuringRollPatch();
 
 const SKIP = { event: { ctrlKey: true } };
@@ -98,7 +98,7 @@ await ok("a player's listening throw is posted blind to the GMs, with no roll at
   const msg = seen.created[0];
   assert.equal(msg.blind, true);
   assert.deepEqual(msg.whisper, ["gm1", "gm2"]);
-  assert.equal("rolls" in msg, false);
+  assert.deepEqual(msg.rolls, [], "no roll attached");
   assert.equal(msg.content, "<section>card</section>");
   assert.deepEqual(msg.speaker, { alias: "Tester" });
   assert.equal(roll.total, 19);
@@ -110,14 +110,15 @@ await ok("a player's listening throw is posted blind to the GMs, with no roll at
   assert.deepEqual(seen.dice[0].slice(3), [["gm1", "gm2"], true], "the dice box is shown to the GMs, blind");
 });
 
-await ok("a GM's searching throw is whispered to that GM, not blind", async () => {
+await ok("a GM's searching throw is posted blind to every GM, as a player's is", async () => {
   reset(GM2);
   next.total = 5;
   const actor = new CoreActor();
   await actor.rollAdventuring("searching", SKIP);
   const msg = seen.created[0];
-  assert.equal(msg.blind, false);
-  assert.deepEqual(msg.whisper, ["gm2"]);
+  assert.equal(msg.blind, true);
+  assert.deepEqual(msg.whisper, ["gm1", "gm2"]);
+  assert.deepEqual(seen.dice[0].slice(3), [["gm1", "gm2"], true], "the dice box is shown to the GMs, blind");
   assert.deepEqual(seen.rendered[0].data.result, { isSuccess: false, isFailure: true, target: 14 });
 });
 
@@ -163,15 +164,6 @@ await ok("the target is the one stored when the throw was asked for", async () =
   assert.equal(seen.rendered[0].data.result.target, 18);
 });
 
-await ok("a stated target replaces the stored one", async () => {
-  reset(PLAYER);
-  next.total = 12;
-  const actor = new CoreActor();
-  await rollSecretAdventuring(actor, "searching", { ...SKIP, target: 11 });
-  assert.deepEqual(seen.rendered[0].data.result, { isSuccess: true, isFailure: false, target: 11 });
-  assert.equal(seen.created[0].blind, true);
-});
-
 await ok("a card that cannot render keeps the body core withholds", async () => {
   reset(PLAYER);
   next.templateFails = true;
@@ -213,7 +205,7 @@ await ok("a player-owned actor's secret throw posts the public line before the b
     assert.match(line.content, /<span class="acks-chat-subtitle">ACKS\.adventuring\.searching<\/span>/);
     assert.match(line.content, /ACKS-LIB\.rollAudience\.toJudges/);
     assert.equal(/\d/.test(line.content.replace(/<[^>]*>/g, "").replace(/ACKS[\w.-]*/g, "")), false, "no figure, no outcome");
-    assert.equal(post.blind, !seat.isGM, "the post follows after, as before");
+    assert.equal(post.blind, true, "the post follows after, blind from every seat");
     assert.equal(post.content, "<section>card</section>");
   }
 });
@@ -224,7 +216,7 @@ await ok("an actor no player owns announces nothing", async () => {
   actor.hasPlayerOwner = false;
   await actor.rollAdventuring("listening", SKIP);
   assert.equal(seen.created.length, 1, "the whispered post alone");
-  assert.deepEqual(seen.created[0].whisper, ["gm1"]);
+  assert.deepEqual(seen.created[0].whisper, ["gm1", "gm2"]);
 });
 
 /* A stated target is the figure BEFORE conditions: the wrapper applies them once. */

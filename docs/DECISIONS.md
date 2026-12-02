@@ -528,7 +528,7 @@ it, and nothing marks that walk as owed again. A release's landings therefore
 come before its walks where that is possible, and a session that knows a
 landing reached a walked surface runs that walk again without being told to.
 
-## 2026-11-25 — Each walk runs under the landing lease
+## 2026-11-25 — Each walk runs under the landing lease — SUPERSEDED 2026-12-02
 
 **Problem.** Walks and landings shared one tree and one world, and kept off
 each other by messages through the hub session: a landing waited for a word
@@ -786,7 +786,7 @@ during its build.
 **Cost.** A regression on a surface no kept suite covers is found by the next
 change's own check, in use or by a report.
 
-## 2026-11-28 — The high-upkeep suites, the walk scripts and the MODEL and TESTING documents are cut
+## 2026-11-28 — The high-upkeep suites, the walk scripts and the MODEL and TESTING documents are cut — SUPERSEDED IN PART 2026-12-01
 
 **New evidence.** The entry above left what had landed "until the owner says".
 The owner said, the same day: "prune main down", "Git history stays", "the
@@ -806,7 +806,7 @@ product (`refuseUpkeep`).
 **Cost.** A surface whose suite was cut has no offline check, and a reader new
 to a feature has no prose account of it.
 
-## 2026-11-28 — Checks, documents and plans are held to a budget, and finished work leaves the tree
+## 2026-11-28 — Checks, documents and plans are held to a budget, and finished work leaves the tree — SUPERSEDED IN PART 2026-12-01
 
 **New evidence.** The count of a change's added lines, landed the same day,
 passes growth that comes forty lines at a time, and nothing removed a plan
@@ -880,9 +880,113 @@ changes nothing. Restoring a line is a revert of the commits that removed it
 (the bridge's are e6ef48630, 84db1f7e4 and 33887ea37; the OSE books' main one is
 d470be579), or a checkout of its paths from the parked branch.
 
+## 2026-12-01 — End-to-end specs run through Playwright, and only bespoke tests keep a ceiling
+
+Supersedes in part the two 2026-11-28 entries on the cut checks and the budget.
+New evidence, the owner's words of this day: "ask it to setup E2E tests via
+Playwright, it can run them directly in Foundry"; "Yes now. Finish what is in
+flight and setup the correct testing. Include retrieving the parked work in the
+branch before the recent trim."; "The line budget remains (and probably lowers)
+for bespoke tests that require independent maintenance."; "Budget for playwright
+tests is not declared yet. If it net saves tokens it can grow with the codebase,
+just avoiding a repeat of tests creating zero value add additional work". And a
+measurement: the 70 parked suites, all green at the cut, read 40 green and 30 red
+on 03785dee3, and no red one traced to a regression in the product (three are
+undetermined, T-1147).
+
+**Ruled.** A Playwright spec under `tools/e2e` stands in for a hand walk: it acts
+through the surface a user sees, and asserts a visible result and the stored
+document. Specs run on a test node, have no line ceiling, and one that only costs
+is deleted. A bespoke suite, walk or driver keeps the ceilings, which go down as
+specs replace it. The parked files stay parked: they are read for what they
+checked, and no suite or walk returns as it was. The plan is
+`docs/wip/20261201-playwright-e2e.md`.
+
+**Rejected.** Restoring the 40 green suites (tens of thousands of bespoke lines
+for no known defect); a line ceiling or a per-file cap on specs; the old walks
+run under Playwright, which keeps the internals-driving that made them go stale.
+
+**Cost.** A surface neither a spec nor a kept suite reaches is walked by hand
+until its next change.
+
+## 2026-12-01 — `tools/live` is deleted without waiting a release on the new smoke
+
+The plan's default kept the old smoke walk one release after `smoke.spec.mjs`
+took over. The owner moved that forward: "Playwright: it's built and in use, but
+not finished. < prioritize this first". `tools/live` (the runner, driver, capture
+driver, `window-contract`, `perf-leads` and `importer-forced-places`) is deleted
+whole, with the two suites that existed for it. What the harness reuses stays:
+`test-e2e-ledger` keeps the fixture-ledger and seat-record cases the capture
+suite held, and `tools/walk-results.mjs` keeps the reducer, the tree id and the
+verdict the reporter and the preflight read.
+
+**Cost.** The first release's smoke is the spec alone; `perf-leads`' timing
+marks (`perfMark`) have no reader until a spec reads the page's `performance`
+timeline.
+
+## 2026-12-01 — Where a figure has more than one source, one order answers
+
+The owner: "Good global rule to remember: priority is hand-set, then import,
+then system, then foundry, then safe-null".
+
+**Ruled.** Every reader of a figure that more than one place can state takes
+the first of these that holds a value: hand-set (typed on that document, under Foundry's edit permission), import
+(from the Judge's own copy), system (stored or derived by `acks`), Foundry
+(core's calendar or a document default), then null: shown blank, acted on as
+"not known", never a stand-in figure.
+
+Example: a character's healing rate reads a typed rate first, then the
+imported rest die, then the system's derived figure, and is blank when none
+holds one. The healing rate, creature stats and load slices of T-1104 build on
+this order, and a feature's own ruling that orders sources differently is
+superseded where it disagrees.
+
+**Rejected.** An order chosen per feature: two readers of one figure then
+disagree, which the owner has ruled a defect.
+
+**Cost.** A system option a Judge turns on (such as a house figure) ranks under
+an import that states the same figure.
+
+## 2026-12-02 — The game-icons module is an optional top layer for every icon
+
+The owner: "For icons, games-icons is an optional top layer to unify the icons
+on one style".
+
+**Ruled.** Where the optional `game-icons-net` module is active, a module icon
+draws that module's file, referenced by path; where it is not, the icon falls
+back to Foundry core's `icons/svg` or a Font Awesome glyph. One lib reader
+answers which, so every surface switches together. Example: a timer's kind
+glyph is a game-icons file with the module on and the Font Awesome glyph it
+names with the module off.
+
+**Rejected.** Each feature testing for the module itself (formation's door
+window, the importer's ability pictures and magic's gnosis paces do today):
+three tests drift, and a surface missed keeps the other style.
+
+**Cost.** Every icon names two sources, the game-icons path and its fallback.
+
+## 2026-12-02 — A spec run takes no landing lease (T-0941)
+
+The owner, asked whether a spec run should hold no lease or a lease per node:
+"whichever best follows the new parallelization rules". Supersedes 2026-11-25,
+"Each walk runs under the landing lease". New evidence: the lease is one per
+repository, so a spec on one test node held up every landing and every run on
+the other three nodes, while the result ledger already refuses a run whose
+runtime tree moved (`walk-results.mjs`, "the runtime changed during its run").
+
+**Ruled.** `live()` in `tools/e2e/fixtures.mjs` takes no lease; it marks the run
+on its node, and a seat whose tree moved since it loaded loads again. A landing
+that lands mid-run leaves a stale result, which is run again, never recorded as
+current.
+
+**Rejected.** A lease per node: it still lets a landing move the tree under a
+run, so the stale check stays and the lease adds only waiting.
+
+**Cost.** A run that a landing overtakes is spent and run again.
+
 ## 2026-12-02 — The language file stays one file, and each root is one block in it
 
-**Ruled.** Offered a split of `lang/en.json` into one file per feature root, the owner first chose it and then, before any of it was built: "Wait no, just guard the one file", and "I don't want to spread language around the module". Example: an `ACKS-LIB` key added between two `ACKS-MARKETS` keys fails `tools/lang-groups.mjs` (run by `validate-extra.mjs` §10c), and `--fix` moves it to the `ACKS-LIB` block.
+**Ruled.** Offered a split of `lang/en.json` into one file per feature root, the owner first chose it and then, before any of it was built: "Wait no, just guard the one file", and "I don't want to spread language around the module". Example: an `ACKS-LIB` key added between two `ACKS-MARKETS` keys fails `tools/lang-groups.mjs` (run by `validate-extra.mjs` §10d), and `--fix` moves it to the `ACKS-LIB` block.
 
 - *Why a block per root.* Two sessions adding keys for two features then edit different parts of the file, so neither's rebase conflicts with the other's. At adoption 59 keys sat outside their root's block; `--fix` moved them, and no key or value changed.
 - *Rejected: one file per root.* It spreads the language through the module, and about 50 tools and tests read the one file.

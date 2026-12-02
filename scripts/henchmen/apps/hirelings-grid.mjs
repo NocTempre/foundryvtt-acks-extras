@@ -16,11 +16,10 @@
  * are re-tagged to a private `acksHmMon*` prefix the system ignores and handled here.
  * Degrades to the stock list when the lib subsystem is too old to expose `followerCard`.
  */
-import { MODULE_ID, FLAG_MONSTER_LIST, HOOKS } from "../constants.mjs";
+import { MODULE_ID } from "../constants.mjs";
 import { openLoyaltyRoll } from "../engine/events.mjs";
 import { hirelingBuckets } from "../engine/service-tree.mjs";
-import * as adapter from "../acks-adapter.mjs";
-import HenchmanRecord from "../data/henchman-record.mjs";
+import { dismissHireling } from "../engine/dismiss.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { elementOf } from "../../lib/util.mjs";
 
@@ -104,7 +103,7 @@ function onMonsterAction(ev, employer) {
   }
 }
 
-/** Dismiss a monster henchman: confirm, log, drop it from the list, end the retainer. */
+/** Dismiss a monster henchman once the employer's seat confirms. */
 export async function dismissMonster(employer, monster) {
   const confirmed = await foundry.applications.api.DialogV2.confirm({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
@@ -112,11 +111,7 @@ export async function dismissMonster(employer, monster) {
     content: `<p>${game.i18n.format("ACKS-HENCHMEN.roster.dismissBody", { name: monster.name })}</p>`,
   }).catch(() => false);
   if (!confirmed) return;
-  await HenchmanRecord.logEvent(monster, { type: "dismissed", note: "" });
-  const list = (employer.getFlag(MODULE_ID, FLAG_MONSTER_LIST) ?? []).filter((id) => id !== monster.id);
-  await employer.setFlag(MODULE_ID, FLAG_MONSTER_LIST, list);
-  await adapter.setRetainer(monster, { enabled: false, managerid: "" });
-  Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer }); // employer update re-renders its sheet → grid rebuilds
+  await dismissHireling(employer, monster); // the roster change re-renders the employer's sheet, which rebuilds the grid
 }
 
 /** Registers the `renderActorSheetV2` hook that rebuilds a character sheet's Hirelings tab as the follower-card grid. */

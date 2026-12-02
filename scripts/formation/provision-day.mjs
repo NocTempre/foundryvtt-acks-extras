@@ -16,7 +16,7 @@
  * Only the journey calls this; a dungeon delve keeps its own ration bookkeeping.
  */
 import { MODULE_ID, WATER_PATTERN } from "./constants.mjs";
-import { getMemberActor, hasAbility, mouthsOf, patchFormation, realMembers } from "./formation-model.mjs";
+import { getMemberActor, mouthsOf, patchFormation, realMembers } from "./formation-model.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import {
   EPSILON, LEVEL_SHARE, SETTING_SHARE_POLICY, daysCarried, dealProvisions, provisionDay, provisionOf, tidy, unsizedProvisions,
@@ -34,13 +34,15 @@ import { headOf } from "./camp-head.mjs";
 import { addSighting } from "./sightings.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects } from "./weather-effects.mjs";
-import { hasCapability } from "../lib/capabilities.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 import { adjustHp, resolveTargets } from "../lib/hp.mjs";
 import { HP_MODE } from "../lib/hp-logic.mjs";
 import { STONE, isWorn, sumWeight6, weight6Of } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { saveThrow } from "../lib/saves.mjs";
+import { naturalDecidedLine } from "../lib/throws.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { makeLoc, numOrNull } from "../lib/util.mjs";
 
@@ -98,8 +100,12 @@ async function throwDie(formula) {
   return (await new Roll(formula).evaluate()).total;
 }
 
-/** The target a death save is rolled against, or null when the sheet states none. */
-const deathTarget = (actor) => numOrNull(actor?.system?.saves?.death?.value);
+/**
+ * One death save of a body's, the target the way `lib/saves.mjs` reads it, so
+ * the body's conditions and save records count. Nothing is thrown, and
+ * `success` is null, where the sheet states no target.
+ */
+const throwDeath = (actor) => saveThrow(actor, "death", { magical: false });
 
 /** The weather's runs of consecutive days on the record, as whole numbers keyed by condition. */
 function weatherRunsOf(formation) {
@@ -155,7 +161,7 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
 
   const sun = fx.sunburn;
   const sunHours = numOrNull(sun?.hours);
-  const resilient = hasCapability(actor, "kw:savageResilience") || hasAbility(actor, SAVAGE_RESILIENCE);
+  const resilient = holdsAbility(actor, "kw:savageResilience", SAVAGE_RESILIENCE);
   if (sun && sunHours != null && hours >= sunHours && !warm && !resilient) {
     const damage = await sunburnDamage(sun);
     if (damage != null) {
@@ -166,27 +172,34 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
 
   // Each hour of exposure in too much armour is a throw.
   const burden = heatBurden({ band, armourStone: wornArmourStone(actor) });
-  const death = deathTarget(actor);
-  if (burden.armourSave && hours > 0 && death != null) {
+  if (burden.armourSave && hours > 0) {
     let failedAt = null;
     let thrown = 0;
     let last = null;
+    let target = null;
+    let decided = null;
     for (let h = 1; h <= hours && failedAt == null; h++) {
-      last = await throwDie("1d20");
+      const made = await throwDeath(actor);
+      if (made.success === null) break;
+      last = made.total;
+      decided = naturalDecidedLine(made);
+      target = made.target;
       thrown = h;
-      if (last < death) failedAt = h;
+      if (!made.success) failedAt = h;
     }
     if (failedAt != null) {
       await setConditionStacks(actor, "fatigued", conditionStacksOf(actor, "fatigued") + 1);
     }
-    toll.heatSaves = { hours: thrown, failedAt, total: last, target: death };
+    if (thrown) toll.heatSaves = { hours: thrown, failedAt, total: last, target, ...(decided ? { decided } : {}) };
   }
 
-  if (fx.frostbite && state.exposure === "hypothermic" && death != null) {
-    const total = await throwDie("1d20");
-    const failed = total < death;
-    if (failed) await actor.toggleStatusEffect("frostbitten", { active: true });
-    toll.frostbite = { total, target: death, failed, die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
+  if (fx.frostbite && state.exposure === "hypothermic") {
+    const made = await throwDeath(actor);
+    if (made.success !== null) {
+      if (!made.success) await actor.toggleStatusEffect("frostbitten", { active: true });
+      const decided = naturalDecidedLine(made);
+      toll.frostbite = { total: made.total, target: made.target, failed: !made.success, ...(decided ? { decided } : {}), die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
+    }
   }
 
   if (dueDiseases.length) {
@@ -215,11 +228,12 @@ function tollSections(report) {
   add("heat", rowsFor((r) => r.heatSaves && {
     total: r.heatSaves.total ?? "", target: r.heatSaves.target,
     detail: loc("toll.heat.detail", { hours: r.heatSaves.hours }),
+    decided: r.heatSaves.decided,
     outcome: loc(r.heatSaves.failedAt == null ? "toll.saved" : "toll.heat.failed", { hour: r.heatSaves.failedAt }),
     emphasis: r.heatSaves.failedAt == null ? "success" : "failure",
   }));
   add("frostbite", rowsFor((r) => r.frostbite && {
-    total: r.frostbite.total, target: r.frostbite.target,
+    total: r.frostbite.total, target: r.frostbite.target, decided: r.frostbite.decided,
     detail: r.frostbite.failed && (r.frostbite.die || r.frostbite.row)
       ? loc("toll.frostbite.detail", { die: r.frostbite.die ?? "", row: r.frostbite.row ?? "" }) : undefined,
     outcome: loc(r.frostbite.failed ? "toll.frostbite.failed" : "toll.saved"),

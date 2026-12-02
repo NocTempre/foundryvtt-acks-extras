@@ -17,22 +17,14 @@ import { encumbranceDelta6 } from "./containers.mjs";
 import { settleShot } from "./on-hit.mjs";
 import { settleManeuver } from "./maneuver-save.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
-import { libraryVariations } from "./printed-layers.mjs";
 import { attackThrowRows, damageRows, attackTypesFor, damageModesFor, damageFormulaFor, dealsExtraordinaryDamage, ATTACK_TYPE } from "./attack-mods.mjs";
 import { askElection } from "./attack-election.mjs";
 import { addAttackContributor, attackInFlight, POST_ATTACK_HOOK } from "../lib/patches/attack-throw.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 
-/**
- * What the attack waits for: the weapon rows, which every answer below
- * classifies the weapon from, and the library's variation documents, which the
- * masterwork part of the throw reads synchronously from the shelf. Foundry drops
- * a shelf's documents after it idles, so the variations are read again here
- * (by type, from the index) rather than taken as held.
- */
+/** What the attack waits for: the weapon rows, which every answer below classifies the weapon from. */
 async function ready() {
   await rowsSettled();
-  await libraryVariations();
 }
 
 /**

@@ -15,33 +15,10 @@
 import { affiliationRows } from "../lib/org-tree-logic.mjs";
 import { ancestorUuids, headcount } from "../lib/place-logic.mjs";
 
-/**
- * The subject set for one side of a dealing. `factionUuids` are the
- * organisations this side answers for — the ones it belongs to, and itself
- * when it IS one — so a row written about an organisation reaches every
- * person of it.
- * @param {{partyUuid?: string, memberUuids?: string[], factionUuids?: string[]}} parts
- * @returns {{partyUuid: string, characterUuids: string[], factionUuids: string[]}}
- */
-export function subjectsOf({ partyUuid = "", memberUuids = [], factionUuids = [] } = {}) {
-  const uuids = (list) => [...new Set((list ?? []).filter((u) => typeof u === "string" && u))];
-  return {
-    partyUuid: partyUuid || "",
-    characterUuids: uuids(memberUuids),
-    factionUuids: uuids(factionUuids),
-  };
-}
+import { subjectsOf, matchesSubject } from "../lib/subject-logic.mjs";
 
-/** Does a row's subject name anyone in this subject set? */
-export function matchesSubject(subject, subjects) {
-  const scope = subject?.scope ?? "all";
-  const uuid = subject?.uuid ?? "";
-  if (scope === "all") return true;
-  if (scope === "party") return !!uuid && uuid === (subjects?.partyUuid ?? "");
-  if (scope === "character") return !!uuid && (subjects?.characterUuids ?? []).includes(uuid);
-  if (scope === "faction") return !!uuid && (subjects?.factionUuids ?? []).includes(uuid);
-  return false;
-}
+/** The subject set and its matcher live in lib; a faction's ledger reads them from here. */
+export { subjectsOf, matchesSubject };
 
 /**
  * The standing a ledger holds toward a subject set: the sum of every matching

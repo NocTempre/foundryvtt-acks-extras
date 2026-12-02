@@ -18,6 +18,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc, gmIds, fractionLabel } from "../lib/util.mjs";
 import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
+import { rollThrow, autoVerdict, naturalDecidedLine } from "../lib/throws.mjs";
 import { occupantsOf } from "./occupants.mjs";
 import { isMasterMariner } from "./vehicle-speed.mjs";
 import { WATERS, HAZARD_KINDS, navigationThrow, hazardThrow, hazardSpec, reducedSpeed } from "./navigation.mjs";
@@ -56,8 +57,19 @@ const partsList = (parts) =>
     })
     .join("");
 
-async function whisperThrowCard({ title, parts, target, effective, roll, extra = "", secret = false }) {
-  const success = roll != null && effective != null && roll.total >= effective;
+/**
+ * The verdict of a sea throw: the general rule's reading of the natural die
+ * first (the succeeding edge only for a thrower proficient in the task), the
+ * total against the effective target otherwise. False where nothing was rolled.
+ */
+function seaVerdict({ roll, natural, effective, proficient }) {
+  if (roll == null || effective == null) return false;
+  return autoVerdict(natural, { proficient }) ?? roll.total >= effective;
+}
+
+/** Posts the sea throw's card; `success` is the one verdict the caller settled, the card and any consequence read it alike. */
+async function whisperThrowCard({ title, parts, target, effective, roll, natural = null, success = false, extra = "", secret = false }) {
+  const decided = roll && effective != null ? naturalDecidedLine({ natural, total: roll.total, target: effective, success }) : null;
   const content = `
     <div class="acks-extras-sea-throw-card">
       <header><i class="fa-solid fa-compass"></i> <strong>${title}</strong></header>
@@ -65,6 +77,7 @@ async function whisperThrowCard({ title, parts, target, effective, roll, extra =
       ${effective != null ? `<p>${loc("sea.effective", { target: effective })}</p>` : ""}
       ${roll ? `<p class="acks-extras-sea-throw-result ${success ? "success" : "failure"}">
         ${loc(success ? "sea.made" : "sea.failed", { total: roll.total })}</p>` : ""}
+      ${decided ? `<p class="hint">${decided}</p>` : ""}
       ${extra}
     </div>`;
   await (secret ? postSecretThrow : postToJudges)({
@@ -108,13 +121,23 @@ export async function openNavigationDialog(vehicleActor) {
     pathfinding: !!result.pathfinding,
     navigation: !!result.navigation,
   });
-  const roll = spec.effective != null ? await new Roll("1d20").evaluate() : null;
+  const thrown = spec.effective != null ? await rollThrow() : null;
+  const roll = thrown?.roll ?? null;
+  // The Pathfinding and Navigation boxes are the dialog's statement of who is proficient.
+  const success = seaVerdict({
+    roll,
+    natural: thrown?.natural,
+    effective: spec.effective,
+    proficient: !!result.pathfinding || !!result.navigation,
+  });
   await whisperThrowCard({
     title: loc("sea.navigationTitle"),
     parts: spec.parts,
     target: spec.target,
     effective: spec.effective,
     roll,
+    natural: thrown?.natural,
+    success,
     extra: "",
     secret: true,
   });
@@ -128,7 +151,8 @@ export async function openNavigationDialog(vehicleActor) {
  */
 export async function openHazardDialog(vehicleActor) {
   const { DialogV2 } = foundry.applications.api;
-  const master = isMasterMariner(bestSeafaring(vehicleActor));
+  const seafaring = bestSeafaring(vehicleActor);
+  const master = isMasterMariner(seafaring);
 
   const hazardOptions = Object.entries(HAZARD_KINDS)
     .map(([value, cfg]) => `<option value="${value}">${game.i18n.localize(cfg.label)}</option>`)
@@ -158,12 +182,20 @@ export async function openHazardDialog(vehicleActor) {
     halfSpeed: !!result.halfSpeed,
     shallowDraft: !!result.shallowDraft,
   });
-  const roll = spec.effective != null ? await new Roll("1d20").evaluate() : null;
+  const thrown = spec.effective != null ? await rollThrow() : null;
+  const roll = thrown?.roll ?? null;
+  // The captain's throw is proficient when Seafaring is held aboard or the master-mariner box is ticked.
+  const success = seaVerdict({
+    roll,
+    natural: thrown?.natural,
+    effective: spec.effective,
+    proficient: seafaring > 0 || !!result.masterMariner,
+  });
 
   // A failed throw meets the hazard: state its imported effects — dice,
   // stranding, the slowed passage's reduction — for the Judge to apply.
   let extra = "";
-  if (roll && roll.total < spec.effective) {
+  if (roll && !success) {
     const hz = hazardSpec(result.kind);
     const lines = [];
     if (hz?.damage) {
@@ -186,6 +218,8 @@ export async function openHazardDialog(vehicleActor) {
     target: spec.target,
     effective: spec.effective,
     roll,
+    natural: thrown?.natural,
+    success,
     extra,
   });
   return spec;

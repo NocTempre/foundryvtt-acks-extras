@@ -14,6 +14,7 @@ import { ATTRIBUTE_TOKENS } from "../text-spans.mjs";
 import { catClassRecipe } from "../transforms/cat-classes.mjs";
 import { textClassRecipe } from "../transforms/text-classes.mjs";
 import { templateAbilities, withoutProfCells, setTemplateAbilities } from "../transforms/template-profs.mjs";
+import { CLASSES as AXC_CLASSES, axcClassRecipe, withoutProfList, setAxcFacts } from "../transforms/axc-classes.mjs";
 import { executeEntry } from "../executor.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
@@ -1824,6 +1825,7 @@ async function classBuilder() {
   const helpers = { buildXp, intFrom, capFirst };
   return async (id, entry, node) => {
     let recipe = null;
+    let axc = null;
     if (entry.classTables && node) {
       const tables = {};
       for (const [role, tableId] of Object.entries(entry.classTables)) {
@@ -1836,13 +1838,15 @@ async function classBuilder() {
     } else if (entry.reads?.hashes && node) {
       // A class with text tables whose sentences are read by position (`reads`)
       // takes those facts as given; its tables are read as any text table's are.
-      recipe = textClassRecipe({ entry, node, id });
+      // The AXIOMS beastman classes also state their proficiency list by position.
+      axc = AXC_CLASSES.includes(id) ? axcClassRecipe({ entry, node, surfaces: abilitySurfaceIndex(), id }) : null;
+      recipe = axc ?? textClassRecipe({ entry, node, id });
     }
     // A class whose templates state their Proficiencies cells by position
     // (`templateProfs`) takes those abilities from the transform; the binder is
     // handed the node with the cells blank, so no reader runs on them.
     const profRows = entry.templateProfs && node ? templateAbilities({ entry, node, surfaces: abilitySurfaceIndex(), id }) : null;
-    const built = bindClass(entry, profRows ? withoutProfCells(node) : node, id, {
+    const built = bindClass(entry, axc ? withoutProfList(node) : profRows ? withoutProfCells(node) : node, id, {
       gains: classGainsFor(gainsNode, entry.name),
       commonName,
       gear,
@@ -1851,6 +1855,7 @@ async function classBuilder() {
       recipe,
     });
     if (profRows) setTemplateAbilities(built, profRows);
+    if (axc) setAxcFacts(built, axc);
     built.system.paths = guardPaths(built.system.paths, id);
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
     // Tongues the page states stand for the class's own page having answered.

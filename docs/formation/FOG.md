@@ -19,7 +19,7 @@ Sources: `client/canvas/perception/fog.mjs` (FogManager, 1017 lines), `client/do
 
 - Exploration is persisted as **`FogExploration` documents**: one per `(scene, user, level)`, whose `explored` field is a **base64 webp image** of the explored mask (red channel = explored). There is no vector data — it's a bitmap the size of the scene's fog texture.
 - The scene setting is **`scene.fog.mode`** (`CONST.FOG_EXPLORATION_MODES`): `DISABLED: 0`, `INDIVIDUAL: 1` (per-user fog, the classic behavior), `SHARED: 2` (v14: all players see the **union** of player explorations; unions are recomputed on load and synced live via the core `shareFog` socket).
-  - v13 instead has a boolean `scene.fog.exploration`; v14 shims it (deprecated until v16). **Writing the boolean on v14 fails validation** — module code must write `fog.mode` on v14 (fixed in `scene-sync.mjs`).
+  - v13 instead has a boolean `scene.fog.exploration`; v14 shims it (deprecated until v16). **Writing the boolean on v14 fails validation** — module code must write `fog.mode` on v14.
 
 ### Runtime (`canvas.fog`, a `FogManager`)
 
@@ -32,16 +32,6 @@ Sources: `client/canvas/perception/fog.mjs` (FogManager, 1017 lines), `client/do
 
 - **`CONFIG.Canvas.fogManager` is swappable** — `board.mjs` even re-instantiates the manager if the configured class changes. Protected methods documented for overriding: `_createExplorationDocument`, `_unionizeSharedExploration` ("Override this method to change union rules"), `_applySharedExploration`, `_prepareFogUpdateData`, `_extractBase64`, `_createExplorationObject`.
 - Limits: `load()/save()/commit()` internals use private `#fields` (`#explorationSprite`, `#extractor`, `#queue`), so a subclass can *wrap* the public methods but cannot surgically alter their middles. The design below deliberately avoids needing to.
-
----
-
-## 2. What we already get for free
-
-| Requirement | Status |
-|---|---|
-| Not recorded without a mapper | **Done** (this release): `scene-sync.mjs` sets `fog.mode = DISABLED` when the party is not mapping; `commit()` then records nothing. Restores the original mode when mapping resumes; leaves scenes alone whose fog the GM already disabled. |
-| Party-wide shared map | **Free on v14**: while a mapper is active we restore the scene's mode; a GM can set SHARED so every member sees the same accumulated map. |
-| Blank map after falling through a hole | **Not yet**: DISABLED stops recording, but old FogExploration documents persist in the DB, so prior memory resurfaces when the mode is re-enabled. This is the gap the map-object system closes. |
 
 ---
 
@@ -97,7 +87,7 @@ The one subclass worth shipping: overriding `_unionizeSharedExploration` to also
 
 The VTT renders explored geometry pixel-perfectly, which silently hands every party the benefits of a proficient mapper ("reasonably accurate measurements", RR p. 264). Two complementary mitigations, verified against the v14.364 source:
 
-1. **Fuzzed ruler labels (implementable today, independent of Map items).**
+1. **Fuzzed ruler labels (independent of Map items).**
    Both measurement surfaces are swappable classes with a documented protected
    override for label content:
    - `CONFIG.Canvas.rulerClass` (`foundry.canvas.interaction.Ruler`) — the ruler tool;

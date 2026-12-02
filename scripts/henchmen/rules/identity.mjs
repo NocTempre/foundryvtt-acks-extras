@@ -4,6 +4,7 @@
  * appearance, and (for 0th level) an occupation plus a class trajectory —
  * all generated from the LOCATION's demographics (weighted culture mix).
  */
+import { uniform } from "../../lib/dice-random.mjs";
 import { getTable, optTable } from "./tables.mjs";
 
 function pick(rand, list) {
@@ -345,7 +346,7 @@ export function generateOccupation(rand, race = "human") {
  * @returns {{name, gender, culture, cultureLabel, age (null: not imported), appearance,
  *            occupation, occupationCategory, classKey}}
  */
-export function generateIdentity({ rand = Math.random, demographics = [], level = 0, classKey = "", station = "commoner" } = {}) {
+export function generateIdentity({ rand = uniform, demographics = [], level = 0, classKey = "", station = "commoner" } = {}) {
   const cultures = getTable("people", "cultures").list;
   // GENERATION ORDER: class → culture → sex → name/age/appearance. The
   // class was rolled FIRST (bucket distribution, engine-side); here it

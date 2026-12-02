@@ -252,7 +252,9 @@
           { "edge": [36, 35, "w"], "is": "open" },
           { "edge": [38, 36, "n"], "is": "open" },
           { "edge": [39, 35, "w"], "is": "open" },
-          { "edge": [36, 39, "w"], "is": "open" }
+          { "edge": [36, 39, "w"], "is": "open" },
+          { "edge": [38, 15, "n"], "is": "open" },
+          { "line": [475.89, 210.29, 498.17, 210.29], "is": "invisible" }
         ]
       },
       "places": [
@@ -322,6 +324,16 @@
         { "id": "ax6.areaC18", "at": [543.68, 289.37] },
         { "id": "ax6.areaC19", "at": [456.68, 237.87] },
         { "id": "ax6.areaC20", "at": [538.18, 183.87] }
+      ],
+      "lights": [
+        { "at": [425.75, 227], "light": "fire", "lit": false },
+        { "at": [425.75, 238.14], "light": "fire", "lit": false },
+        { "at": [548.32, 227], "light": "fire", "lit": false },
+        { "at": [548.32, 238.14], "light": "fire", "lit": false },
+        { "at": [470.32, 260.43], "light": "fire", "lit": false },
+        { "at": [503.75, 260.43], "light": "fire", "lit": false },
+        { "at": [487.4, 203.4], "light": "fire" },
+        { "at": [486.8, 237], "light": "magic" }
       ]
     }
   }

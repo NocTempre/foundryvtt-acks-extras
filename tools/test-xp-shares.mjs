@@ -3,7 +3,7 @@
  * people and things that get nothing.
  */
 import assert from "node:assert/strict";
-import { divideXp, shareFor, SHARE_REASON, UNSHARED_BASES } from "../scripts/formation/xp-shares.mjs";
+import { divideXp, shareFor, SHARE_REASON } from "../scripts/formation/xp-shares.mjs";
 import * as tables from "../scripts/lib/tables.mjs";
 
 /* A henchman's share is the record's own figure, else the imported table's,
@@ -25,8 +25,14 @@ const pc = (name, share = 100, extra = {}) => ({
   name, type: "character", system: { details: { xp: { share } } },
   getFlag: () => null, ...extra,
 });
+/* A hireling in service: marked a retainer with an employer, the category its wage basis implies. */
+const UNSHARED = ["mercenary", "specialist"];
 const hireling = (name, terms) => ({
-  name, type: "character", system: { details: { xp: { share: 100 } } },
+  name, type: "character",
+  system: {
+    details: { xp: { share: 100 } },
+    retainer: { enabled: true, managerid: "employer", category: UNSHARED.includes(terms?.wageBasis) ? terms.wageBasis : "henchman" },
+  },
   getFlag: (_m, k) => (k === "record" ? { terms } : null),
 });
 const beast = (name, type = "monster") => ({ name, type, getFlag: () => null });
@@ -67,7 +73,7 @@ for (const terms of [{ wageBasis: "level" }, { xpShare: null, wageBasis: "level"
 importShare();
 
 /* --- mercenaries and specialists are paid in coin, not experience -------- */
-for (const basis of UNSHARED_BASES) {
+for (const basis of UNSHARED) {
   const r = shareFor(hireling("Hired sword", { xpShare: 0.4, wageBasis: basis }));
   assert.equal(r.share, 0, `${basis} takes no share`);
   assert.equal(r.reason, SHARE_REASON.mercenary);
@@ -78,7 +84,7 @@ for (const basis of UNSHARED_BASES) {
  * the wage engine's adoption later gives it a record with no wage basis. */
 const enrolled = (name, category, terms = null) => ({
   name, type: "character",
-  system: { details: { xp: { share: 100 } }, retainer: { enabled: true, category } },
+  system: { details: { xp: { share: 100 } }, retainer: { enabled: true, managerid: "employer", category } },
   getFlag: (_m, k) => (k === "record" && terms ? { terms } : null),
 });
 for (const category of ["mercenary", "specialist"]) {
@@ -96,14 +102,18 @@ assert.deepEqual(shareFor(enrolled("Sworn", "henchman")), { share: 0, reason: SH
 importShare();
 assert.equal(shareFor(enrolled("Sworn", "henchman", { xpShare: 0.4 })).share, 0.4);
 
-/* out of service, the record answers from how they were paid */
-const dismissed = (terms) => ({
-  name: "Dismissed", type: "character",
-  system: { details: { xp: { share: 100 } }, retainer: { enabled: false, category: "henchman" } },
+/* dismissed is no longer a hireling at all: core's dismissal clears the employer and
+ * leaves the mark on, the record stays, and the character takes a full share. */
+const dismissed = (terms, retainer = { enabled: true, managerid: "", category: "henchman" }) => ({
+  name: "Dismissed", type: "character", hasPlayerOwner: true,
+  system: { details: { xp: { share: 100 } }, retainer },
   getFlag: (_m, k) => (k === "record" ? { terms } : null),
 });
-assert.equal(shareFor(dismissed({ wageBasis: "mercenary" })).reason, SHARE_REASON.mercenary);
-assert.equal(shareFor(dismissed({})).reason, SHARE_REASON.henchman);
+for (const terms of [{ wageBasis: "mercenary", xpShare: 0.4 }, { xpShare: 0.4 }, {}]) {
+  assert.deepEqual(shareFor(dismissed(terms)), { share: 1, reason: SHARE_REASON.full }, `a dismissed character with record ${JSON.stringify(terms)} takes a full share`);
+}
+assert.equal(shareFor(dismissed({ xpShare: 0.4 }, { enabled: false, managerid: "", category: "henchman" })).reason, SHARE_REASON.full,
+  "a record with the mark off is no hireling either");
 
 /* --- an NPC's experience is not tracked --------------------------------- */
 assert.deepEqual(shareFor(pc("Innkeeper", 100, { hasPlayerOwner: false })), { share: 0, reason: SHARE_REASON.npc },
@@ -117,7 +127,7 @@ assert.equal(shareFor(beast("Summoned Bear")).share, 0, "a monster with no hirel
 assert.equal(shareFor(null).share, 0);
 
 /* a monster WITH a record is a monster henchman, and does share */
-const bear = { name: "Bound Bear", type: "monster", getFlag: (_m, k) => (k === "record" ? { terms: { xpShare: 0.4, wageBasis: "hd" } } : null) };
+const bear = { name: "Bound Bear", type: "monster", system: { retainer: { enabled: true, managerid: "employer" } }, getFlag: (_m, k) => (k === "record" ? { terms: { xpShare: 0.4, wageBasis: "hd" } } : null) };
 assert.equal(shareFor(bear).share, 0.4, "a monster henchman shares like any other");
 
 /* --- the division ------------------------------------------------------- */
@@ -198,7 +208,7 @@ assert.equal(shareFor(pc("Leader"), treasure).share, 1, "a player character need
 importShare();
 
 /* left out as Deal XP leaves them out; the fallen still count */
-for (const basis of UNSHARED_BASES) {
+for (const basis of UNSHARED) {
   assert.deepEqual(shareFor(hireling("Hired sword", { treasureShare: 0.4, wageBasis: basis }), treasure), { share: 0, reason: SHARE_REASON.mercenary });
 }
 assert.deepEqual(shareFor(enrolled("Hand-enrolled", "mercenary"), treasure), { share: 0, reason: SHARE_REASON.mercenary });

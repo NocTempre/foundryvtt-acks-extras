@@ -14,6 +14,7 @@
  */
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { disguiseData } from "../equipment/disguise-logic.mjs";
+import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { listsGoods, deliverItems, droppedGoods } from "../lib/bundles.mjs";
@@ -105,17 +106,18 @@ function maskOf(item) {
 
 /**
  * The truths a dropped item makes, one per document it delivers (a bundle is
- * several). Knowledge of its magic is read from the live item, since a
- * snapshot cannot see a variation applied inside it.
+ * several). Knowledge of each good's magic is read from its own data, which
+ * carries the markets flag `isMagical` reads.
  */
 export function truthsFromItem(item) {
   const goods = droppedGoods(item);
   const weights = goodsWeights6(goods);
+  // Each good keeps the variations its item held, concealed ones as they are concealed.
+  const variations = variationDataOf(item);
   return goods.map((data, i) => {
-    const live = i === 0 ? item : null;
     const disguise = data.flags?.[MODULE_ID]?.[ITEM_FLAGS.DISGUISE];
-    const known = live ? magicKnowledge(live, { isGM: false }) : { magical: false, detected: true, identified: "none" };
-    const base = { source: { uuid: item.uuid, data }, weight6: weights[i] };
+    const known = magicKnowledge(data, { isGM: false });
+    const base = { source: { uuid: item.uuid, data, variations }, weight6: weights[i] };
     if (data.type === "money") {
       const count = Math.max(0, Math.floor(Number(data.system?.quantity) || 0));
       const cv = Number(data.system?.coppervalue) || 1;
@@ -370,7 +372,10 @@ async function fileAt(pile, place, card) {
     await mintCoin(place, truth.valueGp, { ownerUuid: HOUSE_OWNER });
   } else {
     const data = claimItemData(truth, disguiseData);
-    if (data) await stockProvider(place, [data], { ownerUuid: HOUSE_OWNER });
+    if (data) {
+      const variations = truth.source?.variations ?? [];
+      await stockProvider(place, withVariations([data], variations), { ownerUuid: HOUSE_OWNER, keepId: variations.length > 0 });
+    }
   }
   await pile.cards.get(card.id)?.update({ [`${cardPath}.claimedBy`]: { placeUuid: place.uuid, placeName: place.name } });
 }
@@ -441,7 +446,9 @@ export async function deliverTruth(truth, actorUuid) {
   } else {
     const data = claimItemData(truth, disguiseData);
     if (!data) return { ok: false, reason: REFUSAL.failed };
-    await deliverItems(actor, [data]);
+    // The variations the item held arrive inside it, with their concealed state.
+    const variations = truth.source?.variations ?? [];
+    await deliverItems(actor, withVariations([data], variations), variations.length ? { keepId: true } : {});
   }
   return { ok: true, name: actor.name };
 }
@@ -461,8 +468,8 @@ export const potPartyId = (pile) => resolveParty(potOf(pile), roster()?.list?.()
  * rank a member would pace at bearing `adding6` more. A member whose document
  * is missing or whose sheet lists no goods has no uuid and no figures, so it
  * is shown and takes nothing. `ownerUuid` is the member's world actor, the one
- * ownership is tested on whatever the member's document is. A member at or below zero hit points is a
- * casualty (the contract carries no casualty flag).
+ * ownership is tested on whatever the member's document is. A member the
+ * contract reports `down` is a casualty.
  * @returns {{partyId: string, members: object[], paceWith: (id: string, adding6?: number) => number|null}|null}
  */
 export function partyFigures(pile) {
@@ -472,7 +479,6 @@ export function partyFigures(pile) {
   const members = (party.members(partyId) ?? []).map((row) => {
     const doc = row.document ?? null;
     const carries = !!doc && listsGoods(doc);
-    const hp = row.hp?.value;
     return {
       id: row.actorId,
       uuid: carries ? doc.uuid : null,
@@ -480,7 +486,7 @@ export function partyFigures(pile) {
       name: row.name,
       capacity6: carries ? capacity6(doc) : null,
       load6: carries ? load6(doc) : null,
-      casualty: typeof hp === "number" && hp <= 0,
+      casualty: row.down === true,
       hasDocument: carries,
       items: carries ? physicalItems(doc).length : null,
     };

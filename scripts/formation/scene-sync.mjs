@@ -10,14 +10,14 @@ import { mappingOf } from "./mapping.mjs";
 import { MEASURE_FLAG, MEASURE_OVERRIDE_FLAG, measureOverrideOf } from "./measure-fuzz.mjs";
 import { VISION_MODES, senseProfile } from "../lib/senses.mjs";
 import { SETTING_MANAGE_VISION, applyTokenLight, applyTokenVision, syncTokenFromActor, visionClaimed } from "../lib/token-sync.mjs";
+import { uniform } from "../lib/dice-random.mjs";
 import { gmIds, isPrimaryGM } from "../lib/util.mjs";
 
 /**
  * Keeps the world in step with formation state (runs on the primary GM client
  * after every formation change):
  *
- * - **Fog of war ↔ the mapper.** Fog exploration (`scene.fog.mode` on v14,
- *   `scene.fog.exploration` on v13) stays on only while a formation on the
+ * - **Fog of war ↔ the mapper.** Fog exploration (`scene.fog.mode`) stays on only while a formation on the
  *   scene is mapping (`mapping.mjs`): a Mapper who can work, lit where they
  *   stand when the light requirement is on (RR ch. 6). Otherwise the fog is
  *   fully DISABLED, so no map memory accumulates. The scene's original mode is
@@ -47,19 +47,12 @@ function canMap(formation) {
 }
 
 /* -------------------------------------------- */
-/*  Fog exploration mode (v13 boolean / v14 mode) */
+/*  Fog exploration mode                        */
 /* -------------------------------------------- */
 
-/** v14+ numeric fog modes, or null on v13 where fog.exploration is a boolean. */
-const FOG_MODES = typeof CONST !== "undefined" ? (CONST.FOG_EXPLORATION_MODES ?? null) : null;
+const readFogValue = (scene) => scene.fog.mode;
 
-function readFogValue(scene) {
-  return FOG_MODES ? scene.fog.mode : !!scene.fog.exploration;
-}
-
-function fogIsEnabled(value) {
-  return FOG_MODES ? value !== FOG_MODES.DISABLED : !!value;
-}
+const fogIsEnabled = (value) => value !== CONST.FOG_EXPLORATION_MODES.DISABLED;
 
 /** Whisper the fog closing or reopening to the GMs. */
 async function announceFog(sceneName, restored) {
@@ -83,13 +76,13 @@ async function syncSceneFog(scene, formationsOnScene) {
   // unless they explicitly started a map session here.
   if (original === undefined && !fogIsEnabled(current) && !sessionActive) return;
 
+  const modes = CONST.FOG_EXPLORATION_MODES;
   let target;
-  if (!desired) target = FOG_MODES ? FOG_MODES.DISABLED : false;
-  else if (!FOG_MODES) target = true;
-  else if (sessionActive) target = FOG_MODES.SHARED;
+  if (!desired) target = modes.DISABLED;
+  else if (sessionActive) target = modes.SHARED;
   else {
     const restore = original !== undefined ? original : current;
-    target = fogIsEnabled(restore) ? restore : FOG_MODES.INDIVIDUAL;
+    target = fogIsEnabled(restore) ? restore : modes.INDIVIDUAL;
   }
   if (current === target) return;
 
@@ -98,8 +91,7 @@ async function syncSceneFog(scene, formationsOnScene) {
     original = current;
     await scene.setFlag(MODULE_ID, "fogOriginal", current);
   }
-  if (FOG_MODES) await scene.update({ "fog.mode": target });
-  else await scene.update({ "fog.exploration": target });
+  await scene.update({ "fog.mode": target });
   if (fogIsEnabled(current) !== fogIsEnabled(target)) await announceFog(scene.name, fogIsEnabled(target));
 }
 
@@ -121,7 +113,7 @@ async function syncMeasureFlag(scene, formationsOnScene) {
     override: measureOverrideOf(scene),
   });
   // The hidden error factor is rolled once per scene and kept.
-  const factor = current?.factor ?? Math.round((0.8 + Math.random() * 0.45) * 100) / 100;
+  const factor = current?.factor ?? Math.round((0.8 + uniform() * 0.45) * 100) / 100;
   if (current?.mode === mode && current?.factor === factor) return;
   await scene.setFlag(MODULE_ID, MEASURE_FLAG, { mode, factor });
 }
@@ -158,10 +150,7 @@ async function releaseMeasureFlag(scene) {
 async function releaseSceneFog(scene) {
   const original = scene.getFlag(MODULE_ID, "fogOriginal");
   if (original === undefined) return;
-  if (readFogValue(scene) !== original) {
-    if (FOG_MODES) await scene.update({ "fog.mode": original });
-    else await scene.update({ "fog.exploration": original });
-  }
+  if (readFogValue(scene) !== original) await scene.update({ "fog.mode": original });
   await scene.unsetFlag(MODULE_ID, "fogOriginal");
 }
 

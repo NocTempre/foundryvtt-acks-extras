@@ -21,8 +21,6 @@
         <span class="acks-spacer"></span>
         {{#if (and @root.editing (eq key "listed"))}}
         <input class="acks-input acks-input--line acks-nums is-xs" type="number" name="acksListedPrice" value="{{amount}}" min="0" step="any" aria-label="{{label}}">
-        {{else if notImported}}
-        <span class="acks-extras-item-sheet__fact-value"></span>
         {{else}}
         <span class="acks-extras-item-sheet__fact-value acks-nums">{{runningLabel}}</span>
         {{/if}}
@@ -52,6 +50,24 @@
         <span class="acks-tag acks-tag--ghost">{{localize 'ACKS-EQUIPMENT.itemSheet.variations.none'}}</span>
         {{/each}}
       </div>
+      {{#if details.examine}}
+      <div class="acks-row acks-row--wrap acks-extras-item-sheet__examine">
+        <label class="acks-extras-item-sheet__field is-grow">
+          <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.examine.examiner'}}</span>
+          <select class="acks-input acks-input--line" data-pick="craftExaminer" aria-label="{{localize 'ACKS-EQUIPMENT.examine.examiner'}}" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.examinerHint'}}" {{disabled (not details.examine.ready)}}>
+            {{#each details.examine.options}}
+            <option value="{{value}}"{{#if on}} selected{{/if}}{{#unless ready}} disabled{{/unless}}>{{label}}</option>
+            {{/each}}
+          </select>
+        </label>
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="examineCraft" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.buttonHint'}}" {{disabled (not details.examine.ready)}}><i class="fa-solid fa-magnifying-glass" inert></i>{{localize 'ACKS-EQUIPMENT.examine.button'}}</button>
+      </div>
+      {{#if (eq details.examine.state "none")}}
+      <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{localize 'ACKS-EQUIPMENT.examine.none'}}</span></div>
+      {{else if (eq details.examine.state "blank")}}
+      <div class="acks-row"><span class="acks-extras-item-sheet__rule-note" data-tooltip="{{localize 'ACKS-EQUIPMENT.examine.cite'}}">{{localize 'ACKS-EQUIPMENT.examine.notImportedLine'}}</span></div>
+      {{/if}}
+      {{/if}}
     </div>
   </div>
 

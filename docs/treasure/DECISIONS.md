@@ -267,7 +267,7 @@ open (a party created after the pot opened would never be picked up). **Open
 for the owner:** with two or more parties the pot has none until a picker
 exists (ROADMAP, "Party picker").
 
-## 2026-11-17 — Members come through the roster contract alone
+## 2026-11-17 — Members come through the roster contract alone — SUPERSEDED IN PART 2026-12-01 (the casualty derivation)
 
 `partyFigures` reads `party-roster` (`members`, `pace`) and lib's `capacity6`
 and `load6` on the member's `document`; treasure imports nothing from
@@ -889,3 +889,20 @@ mode is wired" stands: its refusal of OWNER was for the table's Deal press.
 **Counter (medium):** the owner sees the monster rows and letters the Judge staged. **Rejected:** a Player's client
 dealing the pot (the truths would be rolled on the seat that must not see them); a payload carrying letters or the
 lair answer; rows named by index.
+
+## 2026-12-01 — The roster contract says who is down, and a body marked defeated is fallen (T-1116)
+
+**Ruled.** Supersedes in part the 2026-11-17 entry "Members come through the roster contract alone", which derived a
+casualty in the pot from hit points at or below zero and named its own exit: "if formation's own notion differs, the
+contract should carry it and this derivation goes". It differs (down now includes the defeated status), so `party-roster` v8
+gives each member `down` (formation's `isDown`) and `partyFigures` reads it; the hit-point test in the pot is gone. Down,
+not formation's narrower `isCasualty` (a person only): a mule or a wagon at zero hit points takes no goods in a grab, as
+before. **New evidence:** the exit the entry foresaw is now built, and a body marked Dead with hit points left
+(which the Party sheet and Search the fallen already count down) took a share of a grab.
+
+Search the fallen reads one fact per combatant, `down` (`combatantDown`, `docs/lib/DECISIONS.md`, same date), in place
+of the three it kept (the tracker mark, the dead status, the hit points); the cases are the same ones and an
+unmarked combatant at zero hit points is still fallen.
+
+**Counter (weak):** an older provider's row has no `down`, so a reader treats it as not one. Provider and consumer
+ship together, so none exists. **Rejected:** keeping a second hit-point test in the pot beside the contract's.

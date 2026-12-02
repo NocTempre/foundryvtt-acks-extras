@@ -11,10 +11,12 @@
  * a macro only while the pack holds it (2026-10-06)".
  *
  * A script's strings and comments come from a parse, by the acorn Node
- * bundles, which needs `--expose-internals` as `free-variables.mjs` does:
+ * bundles, which needs `--expose-internals`; a run without it starts itself
+ * again with the flag (`expose-internals.mjs`):
  *
- *   node --expose-internals tools/validate-macro-names.mjs
+ *   node tools/validate-macro-names.mjs
  */
+import "./expose-internals.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";

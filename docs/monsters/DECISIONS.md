@@ -1191,7 +1191,7 @@ an individual. The beastman/warband/village tool is separate." Nothing here touc
 - *Example:* a stack rolled with 5 speakers and a mount the library holds draws "Speakers 5" and "Mount: <creature>"
   beside its count, and the second opens the creature's sheet.
 
-## 2026-11-29 — A generation's mount is paired at deploy and gathered at recall
+## 2026-11-29 — A generation's mount is paired at deploy and gathered at recall — SUPERSEDED IN PART 2026-12-01 (what counts as fallen at recall)
 
 The orchestrator ruled it (not an owner ruling), answering the open question of the entry above, which put three
 options for the mount's token: (1) removed with its rider at recall, named by a flag on it; (2) a roster record of
@@ -1230,7 +1230,7 @@ deploy's own behaviour for a stack the generator made.
   tokens, each one space to its rider's right. Recall deletes all six and stores each mount's hit points on its
   rider; one mount that came back at 0 is left on the map, and the next deploy places two mounts.
 
-## 2026-11-29 — A printed loadout is a kit; a dropped creature adds its variant to a kit — SUPERSEDED IN PART 2026-11-30 (the bullet "No stat side and no rank": a leader's or guard's kit names a rank)
+## 2026-11-29 — A printed loadout is a kit; a dropped creature adds its variant to a kit — SUPERSEDED IN PART 2026-11-30 (the bullet "No stat side and no rank": a leader's or guard's kit names a rank), 2026-12-01 (which variant, which words and which items: by position)
 
 The owner's line for the queue: "Build the entire ready to build queue." and "The monster templates is a major
 regression, again they should be the tools to create an individual. The beastman/warband/village tool is separate."
@@ -1400,3 +1400,68 @@ The plan built on them left `main` in 2bea13d25, and they were in no DECISIONS f
 Built on session readings the owner has not confirmed: a gang under a faction's chart shows the Faction line with Leave;
 the pen on a service card is Open; a lord's cards wear no role frame; and the root's "henchmen" count is every lone
 direct follower, mercenaries and specialists included.
+
+## 2026-12-01 — A loadout's variant, name and items are read by position (T-1064)
+
+**Ruled.** The owner: "don't build/repair anything new without the migration"; "A. What was touched (my pick): the book
+or entries being changed move to the new path, and the row shrinks." The rest is the session's pick. Example: the p. 230
+row that names no variant mints a raider kit, because `transforms/mm-loadouts.mjs` states its member.
+
+- Supersedes in part "A printed loadout is a kit" (2026-11-29): its "belongs to the variant option its words name" and
+  its splitting of the list. **New evidence:** the audit of 2026-11-30 found rows the words bind to no variant, and
+  clauses that are no item listed as items.
+- A row states its member, a hash of the stored sentence, the words that name it and the words of each item. Another
+  printing mints nothing. A choice, and a token the library holds no item for, stay the page's words, as before.
+- The words that name a kit are still the page's; a share of a variant is named by the variant and the share.
+- The marines of p. 228 carry their sentence's items and those of the sentence it adds to.
+- `beastmanLoadouts` still reads sentences; its row (M198) stays.
+
+## 2026-12-01 — A deployed body marked Dead is fallen at recall, with hit points left or not (T-1116)
+
+**Ruled (T-1116, call 2, option A), on the owner's words: "Features should be maintained at the lowest level feasible.
+So foundry features > core acks system > acks extras".** Supersedes in part the 2026-11-29 entry "A generation's mount is paired at
+deploy and gathered at recall", whose recall line reads a mount at or below zero hit points as "the test the roster
+uses for a dead body". A body that came off the field is **fallen when its hit points are at or below zero or the
+defeated status is on it** (`bodyDown`, `lib/hp-logic.mjs`). It holds for a stack's bodies (the casualty count a
+recall announces and takes off the stack), for a rider's mount (stays on the scene, recorded dead, never placed
+again), for an individual recalled from a deploy, and for the occupants window's down count.
+
+**New evidence.** The 2026-11-29 entry named hit points alone and never weighed a body the Judge marked Dead on the
+token HUD with hit points left. Core's `Combatant#isDefeated` (`defeated || actor.statuses.has(DEFEATED)`) counts that
+body defeated, and Search the fallen (`docs/treasure/DECISIONS.md`) already looted it, so a recall that brought it
+back living disagreed with both. Six readers of "is this body down" each answered a little differently; they are one
+function now (`docs/lib/DECISIONS.md`, same date).
+
+**Counter (medium):** the 2026-11-29 entry was ruled on its own day and stated the test in passing; a Judge who marks a
+body Dead by mistake and recalls before correcting it now loses that body to the casualty count. **Rejected:** hit
+points alone, as before (a second answer to a question core and Search the fallen already settle).
+- *Example:* a stack's body with hit points left and the Dead status on it comes off the board at recall; the stack
+  shrinks by one and the recall announces it, where before it went back into the stack living.
+
+## 2026-12-01 — A monster saves as its stated class at its stated level, an unstated one by its Hit Dice on the fighter line (T-1157)
+
+**Ruled.** The owner: "follow raw, not every monster is fighter (but non-specified is by HD, per RAW)". A stat block that
+prints a save class saves as that class at its printed level; one that prints none saves on the fighter line at the level
+its Hit Dice give. *Example:* a block printing a crusader save at level 5 writes the crusader's level-5 targets, and a
+block printing none with 3 Hit Dice writes the fighter's level-3 row.
+
+The importer's writers (`importing/monster.mjs` `bindMonster`, `monsterProseChannels`, `templateOption` and `bindNpc`, the
+first three through `transforms/stat-block-saves.mjs`; `leader-roles.mjs` `leaderSaves`; `importing/actor-import.mjs`) read
+the targets from `save-progressions.mjs` `monsterSaveRow({class, level})`: the fighter from the imported `fighterSaves` table
+(`docs/importer/DECISIONS.md`, same date), any other class from the progression its class item publishes
+(`publishedBands`). An abbreviation is read in any letter case (`saveClassOfAbbr`; `NH` is the fighter at level 0), and one
+no class owns writes no class and no targets where it used to become the fighter. A leader keeps its member's class and
+moves its level by the Hit Dice difference. A normal person is the fighter at level 0.
+
+Where nothing is imported for the class and level the row is null and no target is written (the rule of 2026-12-01, "Where
+a figure has more than one source": null, never a stand-in); an adventure NPC lists the save figures unread
+(`derived.unread`). The sheet half is a later slice of the same ticket.
+
+**Supersedes in part** the 2026-11-30 importer entry on AX3's unclassed people (its saves line: the system's grid
+`CONFIG.ACKS.monster_saves`, which `savesForLevel` read and nothing else in core reads, is no longer consulted).
+**New evidence:** the owner's ruling above, and that core's grid is fighter-only and capped, so a crusader or mage line
+could never come out of it.
+
+**Counter (medium):** an import with only the fighter line supplies no non-fighter targets, so a creature printing another
+class's save is blank until that class is imported; the alternative, the fighter row under another class's name, wrote a
+figure the page does not print. **Rejected:** keeping the system grid for the fighter (a second source for one line).

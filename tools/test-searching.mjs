@@ -35,6 +35,7 @@ const SAMPLE = {
     canopyPenalty: -9,
     surveyTarget: 17,
     surveyPerSearch: 3,
+    surveyMisread: 3,
     trackingBonus: 2,
   },
 };
@@ -271,6 +272,7 @@ ok("the assessment improves with ground actually walked", () => {
   assert.equal(surveySpec({ priorSuccesses: 0 }).bonus, 0);
   assert.equal(surveySpec({ priorSuccesses: 2 }).bonus, 6, "cumulative in successful searches");
   assert.equal(surveySpec({ priorSuccesses: 0 }).target, 17);
+  assert.equal(surveySpec({}).misread, 3, "the imported edge rides the spec");
   unregisterTable(SEARCHING_DOC);
   assert.equal(surveySpec({}).missing, "surveyTarget");
 });
@@ -282,11 +284,12 @@ ok("a success reveals the truth", () => {
   assert.equal(r.trustworthy, true);
 });
 
-ok("an unmodified 1 reveals a LIE the party has no reason to doubt", () => {
-  const r = surveyOutcome({ natural: 1, total: 7, target: 17 });
+ok("an unmodified die on the imported edge reveals a LIE the party has no reason to doubt", () => {
+  const r = surveyOutcome({ natural: 1, total: 7, target: 17, misread: 3 });
   assert.equal(r.state, "misread");
   assert.equal(r.reveals, true, "a number IS given");
   assert.equal(r.trustworthy, false, "it is simply wrong");
+  assert.equal(surveyOutcome({ natural: 3, total: 7, target: 17, misread: 3 }).state, "misread", "the edge itself lies");
 });
 
 ok("an ordinary miss reveals nothing, which is not the same as a lie", () => {
@@ -295,11 +298,14 @@ ok("an ordinary miss reveals nothing, which is not the same as a lie", () => {
   assert.equal(r.reveals, false);
 });
 
-ok("a heavily penalised miss is silence, not a lie — only a natural 1 lies", () => {
-  const bad = surveyOutcome({ natural: 2, total: -6, target: 17 });
-  assert.equal(bad.state, "inconclusive", "worse than a 1 in total, but not a 1 on the die");
-  assert.equal(surveyOutcome({ natural: 1, total: 99, target: 17 }).state, "misread",
-    "and a 1 lies however large the bonus");
+ok("a heavily penalised miss is silence, not a lie — only the die lies, and only with an edge", () => {
+  const bad = surveyOutcome({ natural: 5, total: -6, target: 17, misread: 3 });
+  assert.equal(bad.state, "inconclusive", "worse than the edge in total, but not on the die");
+  assert.equal(surveyOutcome({ natural: 1, total: 99, target: 17, misread: 3 }).state, "misread",
+    "and the edge lies however large the bonus");
+  assert.equal(surveyOutcome({ natural: 1, total: 7, target: 17 }).state, "inconclusive",
+    "with no edge imported nothing misreads");
+  assert.equal(surveyOutcome({ natural: 1, total: 7, target: 17, misread: null }).state, "inconclusive");
 });
 
 console.log("\ntest-searching: all " + passed + " checks passed");

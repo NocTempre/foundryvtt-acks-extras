@@ -3,7 +3,7 @@
  * Candidate rolling and the hire pipeline. Rolled results are RECORDED here;
  * generating the people is not this feature's job (docs/ROADMAP.md § Henchmen).
  */
-import { MODULE_ID, HOOKS, FLAG_RECORD, SECONDS_PER_DAY } from "../constants.mjs";
+import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
 import { optTable, optResultText } from "../rules/tables.mjs";
 
@@ -32,8 +32,10 @@ import { hiredClassName, isJudgePick, rollAttributes } from "../rules/candidates
 import { sumEffectModifiers, hasEffectFlag, unvaluedPowers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
-import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
-import { ACTOR_TYPE, ITEM_TYPE } from "../../lib/vocab.mjs";
+import { now } from "../time.mjs";
+import { nextMonthStart } from "../../lib/world-time.mjs";
+import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { abilityRank } from "../../lib/capabilities.mjs";
 import { seededId, escape as esc } from "../../lib/util.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { hirelingBuckets } from "./service-tree.mjs";
@@ -241,7 +243,8 @@ export async function updateSpecialHire(location, specialHireId, changes) {
 /**
  * Register a real actor as a special hire at a location. GM entries have no
  * time limit unless one is set; found recruits default to the end of the
- * current market month. While another client holds the market's write chain
+ * current market month, the calendar month's last second (none where the
+ * calendar has no month). While another client holds the market's write chain
  * the entry is built and written there (`placeSpecialAdd`); the answer is the
  * entry, or null when no GM answered or the sender owns neither the place nor
  * the actor.
@@ -260,9 +263,7 @@ export async function addSpecialHire(location, actor, opts = {}) {
 }
 
 async function writeSpecialHire(location, actor, { origin = "gm", expiresTime = null, notes = "" } = {}) {
-  const { secondsPerMonth } = await import("../time.mjs");
-  const anchor = marketAnchored(location.system) ? location.system.monthAnchorTime : now();
-  const defaultExpiry = origin === "found" ? anchor + secondsPerMonth() : 0;
+  const defaultExpiry = origin === "found" ? (nextMonthStart(now()) ?? 0) : 0;
   const entry = {
     id: foundry.utils.randomID(),
     actorUuid: actor.uuid,
@@ -349,13 +350,11 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
       employerUuid: employer.uuid,
       hiredTime: now(),
       terms: {
-        wageGp: wage || null,
         wageBasis: category === "henchman" ? "level" : category,
         lastPaidTime: now(),
         signingBonusGp: opts.signingBonusGp ?? null,
       },
       loyalty: { start: loyaltyStart, permanents: [] },
-      morale: { base: adapter.getMorale(target) || 0, permanents: [] },
       counters: { calamities: 0, levelsGainedInService: 0, startLevel: adapter.getLevel(target) },
       special: { skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty") },
     });
@@ -367,7 +366,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
     await adapter.setLoyalty(
       target,
       effectiveLoyalty(record.toObject(), {
-        chaLoyalty: adapter.getChaLoyalty(employer),
+        chaLoyalty: adapter.getChaMod(employer),
         baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
       }, adapter.loyaltyBounds(target.type))
     );
@@ -396,7 +395,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
  * settlement behind the hire — a henchman a player brings with them on an
  * imported sheet. The record's origin is `manual`; `loyalty` is the score the
  * henchman HAS, so the record's start is set to whatever gives that score
- * under this employer, and `morale` is written as the base.
+ * under this employer, and `morale` is written to the sheet's own morale field.
  * @param {Actor} employer
  * @param {Actor} actor a character
  * @param {{loyalty?: number|null, morale?: number|null}} [opts]
@@ -404,7 +403,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
  */
 export async function enrollHenchman(employer, actor, { loyalty = null, morale = null } = {}) {
   await actor.update({ ownership: { ...actor.ownership, ...employerOwnership(employer) } });
-  const chaLoyalty = adapter.getChaLoyalty(employer);
+  const chaLoyalty = adapter.getChaMod(employer);
   const baseLoyaltyBonus = sumEffectModifiers(employer, "baseLoyalty");
   const have = Number.isFinite(Number(loyalty)) && loyalty !== null ? Number(loyalty) : null;
   const loyaltyBounds = adapter.loyaltyBounds(actor.type);
@@ -418,9 +417,8 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
     origin: "manual",
     employerUuid: employer.uuid,
     hiredTime: now(),
-    terms: { wageGp: wage, wageBasis: "level", lastPaidTime: now() },
+    terms: { wageBasis: "level", lastPaidTime: now() },
     loyalty: { start, permanents: [] },
-    morale: { base: adapter.getMorale(actor) || 0, permanents: [] },
     counters: { calamities: 0, levelsGainedInService: 0, startLevel: adapter.getLevel(actor) },
     special: { skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty") },
   });
@@ -524,7 +522,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
 
   // Payroll bills a month at a time: a wage the row states per another unit is
   // stated monthly here, and one that cannot be converted is left blank.
-  const wageGp = monthlyWage(candidate.wageGp, candidate.wageUnit, secondsPerMonth() / SECONDS_PER_DAY);
+  const wageGp = monthlyWage(candidate.wageGp, candidate.wageUnit);
 
   // Limit enforcement (setting-gated) — only true henchmen consume slots.
   if (category === "henchman" && !opts.skipLimit && !admitsHenchman(employer)) return { error: "limit" };
@@ -537,6 +535,11 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
     irrefusable: opts.irrefusable ?? null,
     bounds: adapter.loyaltyBounds(ACTOR_TYPE.character),
   });
+
+  // A troop's or specialist's imported morale figure is the sheet's own morale
+  // field, the one store; none imported, the field stays as the system leaves it.
+  const moraleFigure = hiredMorale(category, candidate.troopType, location.system?.market?.compositeVariant, candidate.specialistType);
+  const hiredMoraleField = Number.isFinite(moraleFigure) ? { morale: clampScore(moraleFigure, adapter.moraleBounds(ACTOR_TYPE.character)) } : {};
 
   // 1. Create the hireling actor with retainer fields pre-set so every guard
   //    in core addHenchman passes (actor.mjs:236-272).
@@ -558,6 +561,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
         level: level ?? 0,
         age: candidate.age ?? undefined,
         class: hiredClassName(candidate),
+        ...hiredMoraleField,
       },
     },
   };
@@ -662,14 +666,12 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
       doubleD100: candidate.doubleD100 ?? [],
     },
     terms: {
-      wageGp: wageGp ?? null,
       wageBasis: category === "mercenary" ? "mercenary" : category === "specialist" ? "specialist" : "level",
       signingBonusGp: opts.signingBonusGp ?? null,
       claimedEmployerLevel: claimedLevelFor(location, candidate, employer),
       lastPaidTime: now(),
     },
     loyalty: { start: loyaltyStart, permanents: [] },
-    morale: { base: opts.baseMorale ?? hiredMorale(category, candidate.troopType, location.system?.market?.compositeVariant, candidate.specialistType), permanents: [] },
     counters: { calamities: 0, levelsGainedInService: 0, startLevel: level ?? 0 },
     special: {
       skipCalamityLoyalty: hasEffectFlag(employer, "skipCalamityLoyalty"),
@@ -686,7 +688,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
   // 4. Effective loyalty (employer CHA + baseLoyalty effects) → core field so
   //    the system's own loyalty roll button shows the right score.
   const employerMods = {
-    chaLoyalty: adapter.getChaLoyalty(employer),
+    chaLoyalty: adapter.getChaMod(employer),
     baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
   };
   await adapter.setLoyalty(actor, effectiveLoyalty(record.toObject(), employerMods, adapter.loyaltyBounds(actor.type)));
@@ -728,15 +730,16 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
 }
 
 /** Whether the actor holds the Bribery proficiency, which halves what a signing bonus costs. */
-export function hasBribery(employer) {
-  return (employer?.items ?? []).some((i) => (i.type === ITEM_TYPE.ability || i.type === ITEM_TYPE.item) && /^bribery/i.test(i.name ?? ""));
-}
+export const hasBribery = (employer) => abilityRank(employer, "Bribery") > 0;
 
-/** One refuse-and-slander recorded against the employer's party at this place. */
+/** The subject a refuse-and-slander names: the employer who made the offer. */
+export const slanderSubject = (employer) => ({ scope: "character", uuid: employer.uuid });
+
+/** One refuse-and-slander recorded against the employer who made the offer, at this place. */
 export function slanderEntry(employer, npcName) {
   return {
     id: foundry.utils.randomID(),
-    subject: { scope: "party", uuid: employer.uuid },
+    subject: slanderSubject(employer),
     npcName,
     time: now(),
     note: game.i18n.localize("ACKS-HENCHMEN.recruit.slanderNote"),
@@ -790,7 +793,7 @@ export async function claimResolution(location, payload) {
  * Answer some heads of one market row: the row splits by the answers
  * (`splitBulkRow`), the heads not answered stay on it under its own id, every
  * group that answered alike becomes a row of its own, and each head that
- * refused and slandered speaks against the party as one NPC does. The row's
+ * refused and slandered speaks against the employer as one NPC does. The row's
  * read and both writes sit inside the market's write chain. The heads that
  * accepted come back as `split.hires` for the caller to hire; a press that
  * hires its own heads passes the refusals alone.
@@ -822,7 +825,7 @@ export async function answerRow(location, employer, candidateId, answers) {
     await location.update(update);
     return { tally, split };
   });
-  if (applied?.split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
+  if (applied?.split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: slanderSubject(employer) });
   return applied;
 }
 

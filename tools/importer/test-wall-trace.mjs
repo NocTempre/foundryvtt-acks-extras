@@ -145,22 +145,22 @@ ok("a box must run from a line to a later one", wallsProblems(boxOf([6, 2, 6, 6]
 ok("a box past the lattice is refused", wallsProblems(boxOf([2, 2, 21, 6]), extractionOf(fine)).some((p) => /later one/.test(p)));
 ok("a box names four lattice lines", wallsProblems(boxOf([2, 2, 6]), extractionOf(fine)).some((p) => /box must be/.test(p)));
 ok("a box is terrain", wallsProblems(boxOf([2, 2, 6, 6], "wall"), extractionOf(fine)).some((p) => /for a box/.test(p)));
-// Six boxes weigh 24; with six cells the list sits at the cap of 30.
+// Six boxes weigh 24; with 36 cells the list sits at the cap of 60.
 const heavy = [[1, 1, 3, 3], [5, 1, 7, 3], [9, 1, 11, 3], [13, 1, 15, 3], [1, 5, 3, 7], [5, 5, 7, 7]].map((box) => ({ box, is: "terrain" }))
-  .concat([0, 1, 2, 3, 4, 5].map((c) => ({ cell: [c, 10], is: "floor" })));
+  .concat(Array.from({ length: 36 }, (_, i) => ({ cell: [i % 20, 10 + Math.floor(i / 20)], is: "floor" })));
 check("boxes weigh four against the cap", wallsProblems({ ...fine, corrections: heavy }, extractionOf(fine)), []);
-ok("a box past the cap is refused by its weight", wallsProblems({ ...fine, corrections: [...heavy, { cell: [6, 10], is: "floor" }] }, extractionOf(fine))
-  .some((p) => /weigh 31 \(a box 4\), over the cap of 30/.test(p)));
+ok("a box past the cap is refused by its weight", wallsProblems({ ...fine, corrections: [...heavy, { cell: [16, 11], is: "floor" }] }, extractionOf(fine))
+  .some((p) => /weigh 61 \(a box 4\), over the cap of 60/.test(p)));
 
 // The budget warns between itself and the cap, and is silent on either side.
 const cellsUpTo = (n) => Array.from({ length: n }, (_, i) => ({ cell: [i % 20, Math.floor(i / 20)], is: "floor" }));
 const warnedOf = (list) => wallsWarnings({ ...fine, corrections: list }, extractionOf(fine));
-check("corrections within the budget warn of nothing", warnedOf(cellsUpTo(15)), []);
-check("corrections past the budget hold", wallsProblems({ ...fine, corrections: cellsUpTo(16) }, extractionOf(fine)), []);
-ok("corrections past the budget are warned by their weight", warnedOf(cellsUpTo(16)).length === 1
-  && /weigh 16 \(a box 4\), over the budget of 15/.test(warnedOf(cellsUpTo(16))[0]));
-ok("a box weighs four against the budget", /weigh 17 /.test(warnedOf([...cellsUpTo(13), { box: [1, 11, 3, 13], is: "terrain" }])[0] ?? ""));
-check("corrections past the cap are refused, not warned", warnedOf(cellsUpTo(31)), []);
+check("corrections within the budget warn of nothing, and a point weighs nothing", warnedOf([...cellsUpTo(30), { at: [crop.x + 5, crop.y + 5], drop: "island" }]), []);
+check("corrections past the budget hold", wallsProblems({ ...fine, corrections: cellsUpTo(31) }, extractionOf(fine)), []);
+ok("corrections past the budget are warned by their weight", warnedOf(cellsUpTo(31)).length === 1
+  && /weigh 31 \(a box 4\), over the budget of 30/.test(warnedOf(cellsUpTo(31))[0]));
+ok("a box weighs four against the budget", /weigh 32 /.test(warnedOf([...cellsUpTo(28), { box: [1, 11, 3, 13], is: "terrain" }])[0] ?? ""));
+check("corrections past the cap are refused, not warned", warnedOf(cellsUpTo(61)), []);
 
 const lineOf = (line, is = "door", mode = "grid") => ({ mode, threshold: 160, corrections: [{ line, is }] });
 const slant = [crop.x + 5, crop.y + 5, crop.x + 25, crop.y + 15];
@@ -181,7 +181,7 @@ ok("a rect turned past the crop's edge is refused", wallsProblems(rectOf([crop.x
 ok("a rect runs from its top-left corner", wallsProblems(rectOf([flat[2], flat[1], flat[0], flat[3]]), extractionOf(fine)).some((p) => /top-left/.test(p)));
 ok("a rect names two points and a turn at most", wallsProblems(rectOf(flat.slice(0, 3)), extractionOf(fine)).some((p) => /rect must be/.test(p)));
 ok("a rect is terrain", wallsProblems(rectOf(flat, "wall"), extractionOf(fine)).some((p) => /for a rect/.test(p)));
-ok("a rect weighs four against the budget", /weigh 17 /.test(warnedOf([...cellsUpTo(13), { rect: flat, is: "terrain" }])[0] ?? ""));
+ok("a rect weighs four against the budget", /weigh 32 /.test(warnedOf([...cellsUpTo(28), { rect: flat, is: "terrain" }])[0] ?? ""));
 
 /* ---------------- grid mode ---------------- */
 
@@ -841,8 +841,8 @@ check("grid: a door asserted open is gone", opened.digest.doors, 0);
   ok("storeys: two storeys' crops may not overlap", wallsProblems(rec, extractionOf(rec, { levels: [{ x: crop.x, y: crop.y + 5 * CELL }] })).some((p) => /overlap/.test(p)));
   const lattice = wallLattice(storeyed);
   check("storeys: the cap counts every storey's cells", correctionCap(lattice, 2), 2 * correctionCap(lattice));
-  const points = Array.from({ length: correctionCap(lattice) + 1 }, (_, i) => ({ at: [up.x + 2 * CELL + (i % 15) * CELL, up.y + 2 * CELL + Math.floor(i / 15) * CELL], drop: "island" }));
-  ok("storeys: corrections past one storey's cap and within two storeys' hold", !wallsProblems({ ...rec, corrections: points }, storeyed).some((p) => /over the cap/.test(p)));
+  const drawn = Array.from({ length: correctionCap(lattice) + 1 }, (_, i) => [up.x + (2 + (i % 15)) * CELL, up.y + (2 + Math.floor(i / 15)) * CELL]).map(([x, y]) => ({ line: [x, y, x + 2, y], is: "wall" }));
+  ok("storeys: corrections past one storey's cap and within two storeys' hold", !wallsProblems({ ...rec, corrections: drawn }, storeyed).some((p) => /over the cap/.test(p)));
 }
 
 /* ---------------- refusals ---------------- */

@@ -54,8 +54,7 @@ const hasMarkup = (html) => /<[a-z][\w-]*[\s/>]/i.test(String(html ?? ""));
  * keeps its content. The dice show through Dice So Nice to the GMs.
  *
  * Foundry shows a whisper to its author too unless it is `blind`, so a card
- * holding a Judge secret that a Player's seat can make goes through
- * `postSecretThrow`. A caller that sets `blind` has it carried on the message,
+ * holding a Judge secret goes through `postSecretThrow`. A caller that sets `blind` has it carried on the message,
  * which Foundry answers by showing the author `???` in place of the card, and
  * on the dice shown through Dice So Nice. Without it the message is not blind.
  *
@@ -121,9 +120,10 @@ export async function postNotice({ actor, subtitle } = {}) {
 
 /**
  * Post a throw whose result is the Judges' alone: the public line first, then
- * the card to the GMs. With no actor there is no public line. From a player's seat the card is `blind`, so Foundry
- * shows that player `???` in place of it and the dice are shown blind; from a
- * GM's seat it is not, since a GM is among its readers.
+ * the card to the GMs. With no actor there is no public line. The card is
+ * Foundry's `blind` mode from every seat: whispered to every GM and `blind`, so
+ * the author's seat reads `???` in place of it unless that seat is a GM, and
+ * the dice are shown blind.
  *
  * @param {object} secret
  * @param {Actor} [secret.actor] who threw; with none, no public line
@@ -133,7 +133,7 @@ export async function postNotice({ actor, subtitle } = {}) {
  */
 export async function postSecretThrow({ actor, notice, ...card } = {}) {
   await postNotice({ actor, subtitle: notice });
-  return postToJudges({ ...card, blind: !game.user.isGM });
+  return postToJudges({ ...card, blind: true });
 }
 
 /**

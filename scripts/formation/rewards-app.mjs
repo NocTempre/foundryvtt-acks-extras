@@ -146,6 +146,7 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
     };
     this.#watch = [
       ...["createCard", "updateCard", "deleteCard", "updateCards"].map((name) => [name, Hooks.on(name, soon)]),
+      ["createSetting", Hooks.on("createSetting", onSetting)],
       ["updateSetting", Hooks.on("updateSetting", onSetting)],
       // A Judge connecting or leaving changes whether Divide may move a pot's cards.
       ["userConnected", Hooks.on("userConnected", soon)],

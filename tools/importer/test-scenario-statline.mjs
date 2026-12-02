@@ -10,6 +10,10 @@ import { parseStatline } from "../../scripts/importer/executor.mjs";
 import { scenarioRoutines } from "../../scripts/importer/statline-attacks.mjs";
 import { bindNpc } from "../../scripts/importer/importing/monster.mjs";
 import { MODULE_ID } from "../../scripts/importer/constants.mjs";
+import { registerTable } from "../../scripts/lib/tables.mjs";
+
+// An invented one-band fighter line, so a line's save binds: the imported table the targets are read from.
+registerTable({ id: "monsters", tables: { fighterSaves: { rows: [{ min: 0, max: null, paralysis: 1, death: 2, blast: 3, implements: 4, spells: 5 }] } } });
 
 let n = 0;
 const t = (name, fn) => Promise.resolve(fn()).then(() => {
@@ -149,6 +153,12 @@ await t("hit dice with no hit points printed give the dice's hit points; printed
   assert.equal(dice.system.hp.max, dice.system.hp.value);
   assert.equal(dice.system.hp.hd, "3d8");
   assert.equal(bind("MV 40’, AC 4, HD 3, hp 2, #AT 1 (club 8+: 1d6 bludgeoning), SV F3").system.hp.value, 2);
+});
+
+await t("a save abbreviation no class owns binds no save row and lists the save unread", () => {
+  const b = bind("MV 30’, AC 3, HD 2*, hp 7, #AT 1 (gnaw 9+: 1d6 piercing), SV ZZ2");
+  assert.equal(b.system.saves, undefined);
+  assert.deepEqual(b.statline.unread, ["save"]);
 });
 
 await t("a morale dash binds no morale", () => {

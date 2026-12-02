@@ -48,6 +48,7 @@ import { isCurrency, isGoods } from "../item-model.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { landCoin, listsGoods, refuseGoods } from "../bundles.mjs";
 import { elementOf } from "../util.mjs";
+import { copyVariations } from "../../equipment/variation-items.mjs";
 
 /**
  * Mark every goods row that has no drag handle, then re-bind the sheet's
@@ -117,7 +118,8 @@ function guardMoneySelfDrop(app) {
  * elsewhere goes where `landCoin` sends it when the sheet's actor lists the
  * goods it carries (`listsGoods`), and is refused with a warning — neither
  * moved nor copied — when it does not (`refuseGoods`). A drop within one
- * actor is the base class's own re-sort, which writes no count. Wrapped
+ * actor is the base class's own re-sort, which writes no count. An item copied
+ * onto an actor takes the variations it holds with it (`copyVariations`). Wrapped
  * through libWrapper where it is loaded, so another module's wrapper on the
  * same method composes with this one.
  */
@@ -130,7 +132,13 @@ function guardBaseCoinDrop() {
       else refuseGoods(this.actor);
       return null;
     }
-    return wrapped(event, item, ...rest);
+    const made = await wrapped(event, item, ...rest);
+    // An item copied onto another actor arrives without the variation
+    // documents beside it, which its own data does not carry.
+    if (item.parent?.uuid !== this.actor?.uuid) {
+      for (const copy of [made].flat()) if (copy?.parent?.uuid === this.actor?.uuid) await copyVariations(item, copy);
+    }
+    return made;
   };
   if (globalThis.libWrapper?.register) {
     globalThis.libWrapper.register(MODULE_ID, "foundry.applications.sheets.ActorSheetV2.prototype._onDropItem", guard, "MIXED");

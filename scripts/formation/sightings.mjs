@@ -169,7 +169,7 @@ export async function revealSighting(formation, id, { text = "" } = {}) {
   if (entry.summary === "survey") {
     if (entry.data?.told == null) return null;
     const { tellParty } = await import("./hex-stock-run.mjs");
-    return (await tellParty(formation.id, entry.data.told)) ? true : null;
+    return (await tellParty(formation.id, entry.data.told, { sightingId: entry.id })) ? true : null;
   }
   const words = String(text ?? "").replace(/\s+/g, " ").trim();
   if (entry.summary !== "encounterJudge" || !words) return null;
@@ -184,12 +184,25 @@ export async function revealSighting(formation, id, { text = "" } = {}) {
   return true;
 }
 
+/**
+ * The Judge-only survey entry a count answers, told or not: the one `id`
+ * names, else the one whose chat card is `messageId`, else the newest open
+ * entry that held `told`. Null where none is stored (the feed was cleared); a
+ * card whose entry is gone never borrows another survey's.
+ * @param {object} formation
+ * @param {{id?: string|null, messageId?: string|null, told?: number|string|null}} [by]
+ * @returns {object|null}
+ */
+export function surveySightingFor(formation, { id = null, messageId = null, told = null } = {}) {
+  const surveys = sightingsOf(formation).filter((e) => e.secret && e.summary === "survey");
+  if (id) return surveys.find((e) => e.id === id) ?? null;
+  if (messageId) return surveys.find((e) => e.messageId === messageId) ?? null;
+  return surveys.filter((e) => !e.revealed && Number(e.data?.told) === Number(told)).sort((a, b) => b.at - a.at)[0] ?? null;
+}
+
 /** `tellParty`'s half: the survey entry the Judge's count answers is revealed. */
-export async function closeSurveySighting(formation, told) {
-  const open = sightingsOf(formation)
-    .filter((e) => e.secret && !e.revealed && e.summary === "survey" && Number(e.data?.told) === Number(told))
-    .sort((a, b) => b.at - a.at)[0];
-  return open ? patchSighting(formation, open.id, { revealed: true }) : null;
+export async function closeSurveySighting(formation, entry) {
+  return entry && !entry.revealed ? patchSighting(formation, entry.id, { revealed: true }) : null;
 }
 
 /** A figure's lang line, with the entry's data as its arguments (text arguments pass through as written). */

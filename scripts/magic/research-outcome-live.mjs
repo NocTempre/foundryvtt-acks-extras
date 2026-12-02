@@ -1,4 +1,4 @@
-/* global game, fromUuid, fromUuidSync, Hooks, Roll, Item, ChatMessage */
+/* global game, fromUuid, fromUuidSync, Hooks, Item, ChatMessage */
 /**
  * What a research project's Finish writes in the live world (`research-project.mjs` `finish` is the model and
  * decides the order; this is the half that touches documents): the natural die, the researcher's formulas, the
@@ -129,19 +129,48 @@ export async function takeEffectNow(project) {
   return castFromProject(spell);
 }
 
+/**
+ * The class power whose imported Outcome row narrows the failing band of the holder's research throws (JJ p. 316): the
+ * capability an imported entry answers to, the name a hand-made ability answers to, and the library definition whose
+ * rows a holder copied before the row was imported falls back on. Kept apart from `PROFICIENCY_QUERIES`, which the
+ * travel throws iterate.
+ */
+export const FLAWLESS_PRECISION = Object.freeze({ token: "kw:flawlessprecision", pattern: /flawless\s*precision/i, defId: "def.power.flawlessPrecision" });
+
+/**
+ * The failing band the researcher's own ability narrows a research throw to, from the imported Outcome row of the power
+ * (the holder's own row, else the library definition's): `{naturalMax, label, cite}`, or null for a researcher who holds
+ * none or whose row is not read. A row's `naturalMax` is the natural result at or below which the throw fails.
+ * @param {string} uuid the researcher's actor uuid
+ */
+export async function failBandOf(uuid) {
+  const actor = resolve(uuid) ?? (await resolveAsync(uuid));
+  if (!actor) return null;
+  const { byCookbookIdAsync } = await import("../lib/library.mjs");
+  await byCookbookIdAsync("Item", FLAWLESS_PRECISION.defId, { original: true }).catch(() => null);
+  const { proficiencyRows } = await import("../lib/typed-modifiers.mjs");
+  const found = proficiencyRows(actor, FLAWLESS_PRECISION);
+  if (!found) return null;
+  const fits = (r) => r?.type === "outcome" && r.trigger === "naturalBand" && Number.isInteger(r.naturalMax) && r.naturalMax >= 1;
+  const row = found.rows.find(fits) ?? found.library.find(fits) ?? null;
+  return row ? { naturalMax: row.naturalMax, label: found.label, cite: found.cite } : null;
+}
+
 /** The writers and the card, in the shape `projectOps`'s `deps.outcome` takes. */
 export function outcomeDeps() {
   return {
+    band: failBandOf,
     subject: async (project) => {
       const doc = await resolveAsync(project.subject.uuid);
       return doc?.documentName === "Item" ? { type: doc.type, cookbookId: cookbookId(doc) } : null;
     },
     entries: projectEntries,
     formulas: async (uuid) => formulasOf(uuid),
-    /** The natural die, rolled here; the roll rides on to the card. */
+    /** The die, rolled here as `{die, rolled, roll}` (its first face and its whole total, which differ where the twenties explode); the roll rides on to the card. */
     roll: async (formula) => {
-      const roll = await new Roll(formula).evaluate();
-      return { die: roll.total, roll };
+      const { explodedD20, rollThrow } = await import("../lib/throws.mjs");
+      const { roll, natural, total } = await rollThrow({ formula: explodedD20(formula) });
+      return { die: natural ?? total, rolled: total, roll };
     },
     deliver: async (project) => {
       const { doc, actor } = await parties(project);

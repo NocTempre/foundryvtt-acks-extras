@@ -1,4 +1,4 @@
-/* global game, canvas, ui, foundry, ChatMessage, Roll, CONST */
+/* global game, canvas, ui, foundry, ChatMessage, CONST */
 /**
  * Doors, and the four ways past one (RR ch. 6 "Doors"): a key, picking the
  * lock, battering it down, or bashing it open on a Dungeonbashing throw. A
@@ -18,7 +18,7 @@
 import { MODULE_ID, formationValue } from "./constants.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
-import { isAutoFail, isAutoSucceed, dieFloor, throwFigures } from "../lib/throws.mjs";
+import { autoVerdict, explodesTwenties, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
 import { gmIds, unset } from "../lib/util.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
 
@@ -106,10 +106,8 @@ export function bashStrBonus(strMod) {
  * `{missing: "bashStrengthFactor"}` where the modifier is not zero and the
  * factor is not imported. The one place that figure takes its thrower's
  * Strength: `adventuringThrow` and `resolveCheck` add it, and a surface that
- * itemizes Strength itself (a door bash, which takes the stronger of a pair; a
- * squeeze push) asks them for the figure without it. A container's bash
- * (`equipment/locks.mjs`) rolls the ability's own throw, which neither reads,
- * and adds this part to the roll.
+ * itemizes Strength itself (a bash, which takes the stronger of a pair; a
+ * squeeze push) asks them for the figure without it.
  *
  * @param {Actor} actor
  * @returns {{kind: "strength", label: string, value: number, cite: string}|{missing: string}|null}
@@ -248,7 +246,8 @@ export function bashPlan({ target = null, proficient = false, strMod = 0, pair =
     const { succeedMin } = throwFigures();
     const wanted = target - modifier;
     needs = Math.max(dieFloor() ?? 1, proficient && succeedMin != null ? Math.min(wanted, succeedMin) : wanted);
-    hopeless = DIE_TOP + modifier < target && isAutoSucceed(DIE_TOP, { proficient: !!proficient }) !== true;
+    // An exploding die has no highest total, so no throw is hopeless while the twenties explode.
+    hopeless = !explodesTwenties() && DIE_TOP + modifier < target && isAutoSucceed(DIE_TOP, { proficient: !!proficient }) !== true;
   }
   return { target: noThrow ? null : target, modifier, parts, missing, noThrow, ready, needs, hopeless };
 }
@@ -357,73 +356,100 @@ export async function unspikeDoor(wall) {
 }
 
 /**
- * Heave at the door. Rolls the basher's own Dungeonbashing throw with the
- * plan's modifier, applies the RAW outcome — the door opens at once on a
- * success, and a failure whose natural result falls in the botch band hurts the
- * basher (RR p. 267) — and says what happened. Never consumes the spikes:
- * forcing a spiked door tears it open, so the spikes go with it.
+ * One Dungeonbashing attempt against anything: the basher's own throw, the plan
+ * (`bashPlan`) with Strength, pair, crowbar, size, spikes and the Judge's term,
+ * the die (`rollThrow`), the general rule on the natural die and the botch band
+ * (RR p. 267). A door's bash (`bashDoor`) and a container's (`equipment/locks.mjs`
+ * `bashOpen`) are this one function; it writes nothing and posts nothing, so the
+ * caller applies the outcome and says it (`bashCard`).
  *
  * The natural die is read first: an automatic success (a basher holding the
  * skill) or an automatic failure decides the throw whatever the total, each read
  * through `lib/throws.mjs` and absent until imported; otherwise the total against
- * the target decides. A botch is a failure whose natural result is in the door's
- * own band.
+ * the target decides. A botch is a failure whose natural result is in the
+ * imported band.
  *
- * A bash is refused, before any die is rolled, with `{ok: false, reason: "noThrow"}`
- * where the actor has no Dungeonbashing throw, and `{ok: false, reason: "missing",
- * missing}` where a term it applies is not imported; `missing` names the figures.
- * A pair throws at the basher's own target with the stronger Strength adjustment
- * of the two and the pair term (RR p. 267). With `post` false the result is the
- * caller's to report: no card is made and the dice come back as `roll`.
+ * Refused, before any die is rolled, with `{ok: false, reason: "noThrow"}` where
+ * the actor has no Dungeonbashing throw, and `{ok: false, reason: "missing",
+ * missing}` where a term it applies is not imported; `missing` names the
+ * figures. A pair throws at the basher's own target with the stronger Strength
+ * adjustment of the two and the pair term (RR p. 267).
+ *
+ * @param {object} [o]
+ * @param {Actor|null} [o.actor] the basher
+ * @param {Actor|null} [o.partner] a second basher heaving too
+ * @param {boolean} [o.crowbar]
+ * @param {number} [o.sizeSteps] size categories away from man-sized
+ * @param {number} [o.spikes] spikes holding what is bashed
+ * @param {number} [o.extra] the Judge's own modifier
+ * @returns {Promise<{ok: false, reason: "noThrow"|"missing", missing: string[]}|{ok: true, success: boolean, botch: boolean, natural: number|null, total: number, plan: object, damage: number, roll: object}>}
+ *   `damage` is the rebound a botch costs the basher, 0 otherwise
+ */
+export async function bashAttempt({ actor = null, partner = null, crowbar = false, sizeSteps = 0, spikes = 0, extra = 0 } = {}) {
+  const thrown = await bashThrow(actor);
+  const plan = bashPlan({ target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod: bashStrength(actor, partner), pair: !!partner, crowbar, sizeSteps, spikes, extra });
+  if (!plan.ready) return { ok: false, reason: plan.noThrow ? "noThrow" : "missing", missing: plan.missing };
+
+  const { roll, natural, total } = await rollThrow({ parts: [plan.modifier] });
+  const success = autoVerdict(natural, { proficient: thrown.proficient }) ?? total >= plan.target;
+  const botch = !success && natural >= 1 && natural <= bashBotchBand();
+  return { ok: true, success, botch, natural, total, plan, damage: botch ? bashReboundDamage() : 0, roll };
+}
+
+/**
+ * Post a bash's card: the basher, the total against the target, the outcome
+ * word, and the rebound's damage reported (never written, the way a trap reports
+ * its own). The one card a door's bash and a container's both make; `opened` is
+ * the success word of what was bashed, and a failure reads the door's own
+ * "holds" and rebound words.
+ *
+ * @param {object} o
+ * @param {Actor|null} o.actor
+ * @param {{success: boolean, botch: boolean, total: number, plan: {target: number}, damage: number, roll: object}} o.attempt a rolled `bashAttempt`
+ * @param {string} [o.opened] the localized success word; the door's by default
+ * @param {string} [o.flavor] the localized chat flavour; the door's by default
+ */
+export async function bashCard({ actor = null, attempt, opened = null, flavor = null }) {
+  const { success, botch, total, plan, damage, roll } = attempt;
+  const name = actor?.name ?? game.i18n.localize(`${LANG_PREFIX}.someone`);
+  const damageLine = damage
+    ? `<p><strong>${game.i18n.format(`${LANG_PREFIX}.damageTo`, { name: foundry.utils.escapeHTML(name), damage })}</strong>`
+      + ` <em>${game.i18n.localize(`${LANG_PREFIX}.damageIsReported`)}</em></p>`
+    : "";
+  await ChatMessage.create({
+    speaker: ChatMessage.getSpeaker({ actor }),
+    flavor: flavor ?? game.i18n.localize(`${LANG_PREFIX}.bashFlavor`),
+    content: `<p>${game.i18n.format(`${LANG_PREFIX}.bashResult`, {
+      name,
+      total,
+      target: plan.target,
+      outcome: success ? opened ?? game.i18n.localize(`${LANG_PREFIX}.opened`) : game.i18n.localize(`${LANG_PREFIX}.${botch ? "botched" : "held"}`),
+    })}</p>${damageLine}`,
+    rolls: [roll],
+  });
+}
+
+/**
+ * Heave at the door: a `bashAttempt` against it, with the door's spikes in the
+ * plan. The door opens at once on a success, and its spikes tear out with it;
+ * a failure whose natural result falls in the botch band hurts the basher, and
+ * the card says so. Refusals are `bashAttempt`'s, and a wall that is not a door
+ * answers `notADoor`. With `post` false the result is the caller's to report: no
+ * card is made and the dice come back as `roll`.
  */
 export async function bashDoor(wall, { actor = null, partner = null, crowbar = false, sizeSteps = 0, extra = 0, post = true } = {}) {
   if (!isDoor(wall)) return { ok: false, reason: "notADoor" };
-  const state = doorState(wall);
-  const pair = !!partner;
-  const strMod = bashStrength(actor, partner);
-  const thrown = await bashThrow(actor);
-  const plan = bashPlan({ target: thrown?.target ?? null, proficient: thrown?.proficient ?? false, strMod, pair, crowbar, sizeSteps, spikes: state.spikes, extra });
-  if (!plan.ready) return { ok: false, reason: plan.noThrow ? "noThrow" : "missing", missing: plan.missing };
+  const attempt = await bashAttempt({ actor, partner, crowbar, sizeSteps, spikes: doorState(wall).spikes, extra });
+  if (!attempt.ok) return attempt;
 
-  const roll = await new Roll(`1d20 + ${plan.modifier}`).evaluate();
-  const natural = roll.dice[0]?.results?.[0]?.result ?? roll.total - plan.modifier;
-  const success = isAutoSucceed(natural, { proficient: thrown.proficient }) === true
-    ? true
-    : isAutoFail(natural) === true ? false : roll.total >= plan.target;
-  const band = bashBotchBand();
-  const botch = !success && natural >= 1 && natural <= band;
-
-  if (success) {
+  if (attempt.success) {
     // Forced open: Foundry's own door state opens, and the spikes tore out
     // with it. A door held shut by nothing is no longer locked either.
     await wall.update({ ds: 1 });
     await setDoorState(wall, { spikes: 0, wedged: false });
   }
-
-  const name = actor?.name ?? game.i18n.localize(`${LANG_PREFIX}.someone`);
-  const damage = botch ? bashReboundDamage() : 0;
-  // The rebound's damage is reported on the card and never written to the
-  // sheet, the way a trap reports its own.
-  const damageLine = damage
-    ? `<p><strong>${game.i18n.format(`${LANG_PREFIX}.damageTo`, { name: foundry.utils.escapeHTML(name), damage })}</strong>`
-      + ` <em>${game.i18n.localize(`${LANG_PREFIX}.damageIsReported`)}</em></p>`
-    : "";
-
-  if (post) {
-    await ChatMessage.create({
-      speaker: ChatMessage.getSpeaker({ actor }),
-      flavor: game.i18n.localize(`${LANG_PREFIX}.bashFlavor`),
-      content: `<p>${game.i18n.format(`${LANG_PREFIX}.bashResult`, {
-        name,
-        total: roll.total,
-        target: plan.target,
-        outcome: game.i18n.localize(`${LANG_PREFIX}.${success ? "opened" : botch ? "botched" : "held"}`),
-      })}</p>${damageLine}`,
-      rolls: [roll],
-    });
-  }
-
-  return { ok: true, success, botch, natural, total: roll.total, plan, damage, roll };
+  if (post) await bashCard({ actor, attempt });
+  return attempt;
 }
 
 /**

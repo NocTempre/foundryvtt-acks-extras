@@ -20,6 +20,9 @@
  * `readProfCell`): per entry a span for the name, one for a printed selection and
  * one for a rank, over the cell's folded text (`profCellText`) with a hash of that
  * text beside the row.
+ * A person's weapons are stated the same way over the two texts of its quick-stat
+ * line that name them (`attackTexts`, `weaponSpanProblems`, `readWeapons`): one
+ * span per printed weapon, with one hash of the two texts beside the list.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -361,4 +364,95 @@ export function readProfCell(entries, text, { resolve, nameOf }) {
     });
   }
   return { abilities, skipped };
+}
+
+/** The two texts of a parsed quick-stat line a weapon span can point into: its attack and its damage. */
+export const ATTACK_TEXTS = Object.freeze(["atk", "dmg"]);
+
+/**
+ * The attack's name text and the damage text of an executed quick-stat line, as
+ * the strings a weapon span's characters count in. A part that did not read as a
+ * string is empty.
+ * @param {object} sl the executed statline (`atk.text`, `dmg`)
+ * @returns {{atk: string, dmg: string}}
+ */
+export function attackTexts(sl) {
+  return { atk: typeof sl?.atk?.text === "string" ? sl.atk.text : "", dmg: typeof sl?.dmg === "string" ? sl.dmg : "" };
+}
+
+/** The hash a line's shipped weapons carry: one `textHash` of both attack texts, so another printing reads nothing. */
+export const attackHash = (texts) => textHash(`${texts?.atk ?? ""}\n${texts?.dmg ?? ""}`);
+
+const isSign = (ch) => ch === "+" || ch === "-";
+
+/**
+ * The weapon name a span `[text, from, to]` holds, else undefined: whole words (a
+ * printed bonus sign directly before a figure may open it), no letter or digit
+ * touching either end, no bracket and no "and" or "or" inside. `why` receives
+ * what failed, as a position-free reason.
+ */
+function weaponSlice(texts, span, why = () => {}) {
+  if (!Array.isArray(span) || span.length !== 3 || !ATTACK_TEXTS.includes(span[0])) return void why("names no attack text");
+  const text = texts?.[span[0]] ?? "";
+  const part = sliceOf(text, span[1], span[2]);
+  if (part === null) return void why("is not a range inside its text");
+  const opens = isWordChar(part[0]) || (isSign(part[0]) && part.length > 1 && isDigit(part[1]));
+  const signCut = span[1] > 0 && isSign(text[span[1] - 1]) && isDigit(part[0]);
+  const touches = signCut || (span[1] > 0 && isWordChar(text[span[1] - 1])) || (span[2] < text.length && isWordChar(text[span[2]]));
+  if (!opens || !isWordChar(part[part.length - 1]) || touches) return void why("is not whole words");
+  let word = "";
+  for (const ch of `${part} `) {
+    if (ch === " ") {
+      const w = word.toLowerCase();
+      if (w === "and" || w === "or") return void why("holds a joining word");
+      word = "";
+    } else if (ch === "(" || ch === ")") return void why("holds a bracket");
+    else word += ch;
+  }
+  return part;
+}
+
+/**
+ * What is wrong with a line's weapon spans against its attack texts, as messages
+ * naming the weapon's position, never a word: a span that is no range of its
+ * text, is not whole words, holds a bracket or a joining word, overlaps or
+ * stands before the span above it in the same text, or names a weapon an earlier
+ * span already names. Empty for a sound list (an empty list is sound: the line
+ * prints none).
+ * @param {Array<[string, number, number]>} spans `["atk"|"dmg", from, to]` each
+ * @param {{atk: string, dmg: string}} texts from `attackTexts`
+ * @returns {string[]}
+ */
+export function weaponSpanProblems(spans, texts) {
+  if (!Array.isArray(spans)) return ["weapons is not a list"];
+  const out = [];
+  const last = {};
+  const seen = [];
+  spans.forEach((span, i) => {
+    const where = `weapon ${i}`;
+    const name = weaponSlice(texts, span, (reason) => out.push(`${where} ${reason}`));
+    if (name === undefined) return;
+    const before = last[span[0]];
+    if (before && span[1] < before[1][2]) out.push(`${where} ${span[1] < before[1][1] ? "stands before" : "overlaps"} weapon ${before[0]}`);
+    last[span[0]] = [i, span];
+    const key = name.toLowerCase();
+    if (seen.includes(key)) out.push(`${where} repeats an earlier weapon`);
+    seen.push(key);
+  });
+  return out;
+}
+
+/**
+ * The weapon names a line's `weapons` state, in order, each as printed. Read only
+ * while the line's two attack texts hash to the shipped hash; a list with a span
+ * that does not read stands for no list, so a partly read list is never the page's.
+ * @param {{hash: string, spans: Array<[string, number, number]>}} map the cookbook entry's `weapons`
+ * @param {object} sl the executed statline
+ * @returns {string[]|null} null where the line is not the shipped printing
+ */
+export function readWeapons(map, sl) {
+  const texts = attackTexts(sl);
+  if (!map || map.hash !== attackHash(texts) || !Array.isArray(map.spans)) return null;
+  const names = map.spans.map((span) => weaponSlice(texts, span));
+  return names.some((n) => typeof n !== "string") ? null : names;
 }

@@ -5,12 +5,13 @@
  * Matching on item NAME catches whichever spelling a sheet uses; matching on
  * a `kw:` capability token catches every route to the mechanic. Callers
  * generally want the union of both, since the capability register is only
- * as complete as its contents. Used by the formation feature's ability
- * bridge and by `senses.mjs` (`kw:lightlessvision`). Pure reads; nothing
- * here writes.
+ * as complete as its contents. The readers here (`holdsAbility`, `heldAbility`,
+ * `abilitiesNamed`, `abilityRank`, `rankOf`) are the one place that asks which
+ * proficiencies an actor holds: they read ability items only, never gear. Pure
+ * reads; nothing here writes.
  */
 
-import { satisfies, ITEM_TYPE } from "./vocab.mjs";
+import { satisfies, slug, ITEM_TYPE, CAPABILITY_PREFIX } from "./vocab.mjs";
 import { cookbookId } from "./library.mjs";
 
 /** The abilities feature's own flag scope, holding the abilities effect model. */
@@ -64,21 +65,52 @@ export function itemHasCapability(item, token) {
   return ref ? satisfies([ref], token) : false;
 }
 
+/** The actor's ability items, never its gear: a gear item named like a proficiency is not one. */
+const abilityItems = (actor) => [...(actor?.items ?? [])].filter((item) => item.type === ITEM_TYPE.ability);
+
+/** Does this ability item's name read as `name`: the slug-folded bare name, or "Name (…)" or "Name: …"? */
+function namedAs(item, name) {
+  const n = String(item.name ?? "").trim().toLowerCase();
+  const head = String(name).trim().toLowerCase();
+  return slug(n) === slug(head) || n.startsWith(`${head} (`) || n.startsWith(`${head}:`);
+}
+
 /**
- * How many of this actor's ability items answer to `name` — a proficiency
- * taken three times is three items, which is exactly what a rank is. Counted
- * as the union of a name match and a capability-token match. Vehicle
- * stations read Seafaring ranks through this; the mounted overlay reads its
- * waivers.
+ * The first ability item this actor holds that answers to `token`, else the
+ * first whose name `test` accepts (a RegExp, or a function of the name), or
+ * null. The ONE reading of "does this actor hold that proficiency"; a
+ * renamed import answers to its token, core's own proficiency to its name.
+ * Gear never answers.
  */
-export function abilityRank(actor, name, token = null) {
-  const prefix = String(name).toLowerCase();
-  let rank = 0;
-  for (const item of actor?.items ?? []) {
-    if (item.type !== ITEM_TYPE.ability) continue;
-    const n = (item.name ?? "").trim().toLowerCase();
-    if (n === prefix || n.startsWith(`${prefix} (`) || n.startsWith(`${prefix}:`)) rank++;
-    else if (token && itemHasCapability(item, token)) rank++;
-  }
-  return rank;
+export function heldAbility(actor, token, test = null) {
+  const items = abilityItems(actor);
+  const accepts = typeof test === "function" ? test : (n) => !!test?.test(n);
+  return items.find((item) => token && itemHasCapability(item, token))
+    ?? items.find((item) => accepts(String(item.name ?? "")))
+    ?? null;
+}
+
+/** Does this actor hold an ability answering to `token` or to the name `test` (see `heldAbility`)? */
+export const holdsAbility = (actor, token, test = null) => !!heldAbility(actor, token, test);
+
+/**
+ * Every ability item of this actor that answers to `name` (`namedAs`) or to
+ * `token`, which defaults to the capability the name spells. A proficiency
+ * taken three times is three items.
+ */
+export function abilitiesNamed(actor, name, token = `${CAPABILITY_PREFIX}${slug(name)}`) {
+  return abilityItems(actor).filter((item) => namedAs(item, String(name)) || (token && itemHasCapability(item, token)));
+}
+
+/** How many ability items answer to `name` (`abilitiesNamed`): the actor's rank in the family. */
+export const abilityRank = (actor, name, token) => abilitiesNamed(actor, name, token).length;
+
+/**
+ * An actor's rank in the one ability `item` is: the count of same-named
+ * ability items it carries (rank N is N copies), at least 1.
+ */
+export function rankOf(actor, item) {
+  if (!actor || !item) return 1;
+  const mine = slug(item.name);
+  return Math.max(1, [...actor.items].filter((i) => i.type === item.type && slug(i.name) === mine).length);
 }

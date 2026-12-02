@@ -246,11 +246,6 @@ not only into places a Judge cannot open and read.
 What is still not readable (a book the server holds is already a journal with
 a PDF page, DECISIONS 2026-09-03):
 
-- A book connected on a seat's own disk. Its **connection** is a
-  `FileSystemHandle` in that seat's IndexedDB (`module.mjs`) — per-browser,
-  invisible to other seats, and no world document at all. Putting the book on
-  the server is the route to its journal, and the guide says so; whether a
-  seat-only book should leave any trace in the world is open.
 - The **extracted prose**, as a book. It is materialized into the document each
   extraction creates (`prose.mjs`): a proficiency's paragraphs live in that Item's
   description with the page reference as the closing line. Readable, but only
@@ -478,26 +473,27 @@ leader. Left:
   which half a rider's cell takes and how the mount is named.
 - **The kit on the Full Monster Sheet's speeds.** The kit's move reaches the
   system's movement figure, not the sheet's speed rows.
-- **The classes.** The AXIOMS custom beastman classes, through the class
-  importer, held by the owner (2026-11-05) until directed to resume. Their
-  progression tables read as the title-located grid the class compile already
-  has; no new extraction shape. In order:
-  - **A. The classes, simple mode**: three `kind.class` entries in a new
-    `register/axc/`, anchored on the prime-requisite label; the per-level
-    damage column as a progression ladder, a parenthesised cell read as no
-    bonus at that level; the attack throw from the imported monster column
-    (`monsters`/`attackThrowByHd`), which replaces the page's own progression
-    under the later-printing ruling. The owner prefers the reading that agrees
-    with the Monstrous Manual's (by Hit Dice); `throwStep` reads monster
-    notation and needs an adapter from a class cell's Hit Dice first.
-  - **B. Their character templates**, so a player can pick one at chargen: a
-    compile path for a lone template block and a 3–18 band for it.
-  - **C. Races and the builder**: the race grids, a race value that stacks
-    with the fighting value for attacks only, and a race whose experience
-    keeps doubling past the usual cap.
-  - **D. Mystic paths**: a second level counter with its own caster rows. No
-    ACKS II counterpart; until it is built the paths are awarded powers with
-    their imported text and casting is not automated.
+- **The classes.** The AXIOMS custom beastman classes import as ACKS I
+  classes (DECISIONS 2026-12-02), one each for the orc, the bugbear and the
+  kobold. Not built:
+  - **Lone templates for every ACKS I class**: no ACKS I class reads its
+    template; a compile path for a lone template block and a 3–18 band comes
+    with the first one that needs it.
+  - **Races and the builder** for a Judge's own beastman class: the race grids,
+    a race value that stacks with the fighting value for attacks only, and a
+    race whose experience keeps doubling past the usual cap.
+  - **Mystic paths**: a second level counter with its own caster rows. No
+    ACKS II counterpart; until it is built the paths are power documents with
+    their imported text, granted by a Judge by hand, and casting is not
+    automated.
+  - **Half-level thresholds** of the paths' apprenticeship.
+  - **Natural armour class and per-race encumbrance**: the stone limits and
+    the base armour class are page text, not a class field.
+  - **Tongues**: each class's own list of bonus languages stays the binder's
+    default.
+  - **The kobold's four unnamed growth bullets** (CC p. 55, under Small But
+    Fierce): a bullet with no run-in name has nothing for a row to anchor on, so
+    none is a power document until a locator by position exists.
 
 ## Repair in place: what it does not write yet
 
@@ -584,14 +580,6 @@ organisation has a row. What has none, by shape:
 
 ## The next books, in order
 
-What AX1 and AX3 still leave is
-listed under "What AX1 and AX3 still leave" below.
-
-- **AX1's narrower encounter rules.** The forest's zone carries
-  its list and its chance but not its hourly interval. One hex's crossing
-  throw (p. 35) applies only under a condition a zone cannot state, so it is
-  left unbuilt.
-
 What each book still owes, in the order it is worth doing:
 
 - **AX2 whole.** Its keyed places, chapter notes (pp. 7-24), two characters
@@ -629,7 +617,7 @@ What each book still owes, in the order it is worth doing:
   and links; walls on its p. 27 hall are not built, because the page is a
   freehand sketch the stroke tracer reads as its drawn vines and not its outline,
   nor on p. 26's, whose thin walls need an opening (0.02) at which thresholds 110
-  to 140 leave gaps or read the rubble: past its 89 corrections by eye, uncounted.
+  to 140 leave gaps or read the rubble: unmeasured against the 10%.
   AX5's pp. 52 to 55 are scenes with pins:
   the three oblique plates (pp. 52 to 54) are gridless with no walls, scaled
   from their drawn bars (pp. 52, 53) or their printed ratio (p. 54) along the
@@ -637,7 +625,8 @@ What each book still owes, in the order it is worth doing:
   extraction needs and nothing measures, so its ruler reads no true distance; and
   the tower's floors on p. 55 are insets with lattices fitted by eye, five of
   the six, since the fifth's is too faint to fit. Those five are walled (`hatch`);
-  the second's and fourth's stairs, at the corrections ceiling, are closed blocks.
+  the second's and fourth's stairs are closed blocks, and the sixth's open edge
+  is unwalled.
   AX6's plan (p. 56) is walled on a `grid` trace with `partitions`, 230
   corrections, 8% of its 2880 cells. What it leaves: a floor cell the margin's
   ragged edge flips may still throw a stub; the gray band's dark banks, drawn in
@@ -876,7 +865,7 @@ The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
 
 A book's importer code belongs in `scripts/importer/books/<id>/` (DECISIONS
 2026-11-17, "An ACKS book's importer code lives in its own folder, and the silo
-gate counts what is left"). Five books have a folder (`bta`, `jj`, `mm`, `rr`, `tt`); what
+gate counts what is left"). Nine books have a folder (`ax2`, `ax5`, `bta`, `hfh`, `jj`, `mm`, `pc`, `rr`, `tt`); what
 landed before it is mixed into shared files and moves at the owner's cleanup,
 not before. `tools/importer/silo-baseline.json` is the machine list of the
 `book:` rows and `.book` tests (each count is to shrink to nothing); the
@@ -975,6 +964,15 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
   map only when that book's Adventure is written again with both books open.
 - **A teleport hook.** Whether one can act before core's teleport runs is
   unverified; a teleport into a shelved map goes nowhere until it is taken out.
+
+## A map's lights: what is not built
+
+- **Reading the mark.** A light is a page point written on its map's scene row;
+  nothing reads a brazier, hearth, torch or glowing mark off the page around a
+  seed, so a map has lights only where they were pointed.
+- **Maps not swept.** Pointed so far: AX1's two dungeon levels, room g on its
+  fort19 plan and F on fort24's, and C19 on AX6's plan. Every other room and
+  map is unread.
 
 ## The official ACKS I conversion: what the Custom Power Index does not yet give
 

@@ -8,7 +8,8 @@
  * below is invented.
  *
  * The location sheet's market-week readout is the one reader not run here; it
- * is `marketAnchored` plus `nextMarketRollTime`, both covered.
+ * is `marketAnchored` plus the lib's `nextMonthStart`, which `nextMarketRollTime`
+ * wraps and this file covers.
  *
  * Run: node tools/test-market-anchor.mjs
  */
@@ -93,7 +94,7 @@ globalThis.acksExtras = {
   },
 };
 
-const { marketAnchored, nextMarketRollTime, secondsPerMonth } = await import("../scripts/henchmen/time.mjs");
+const { marketAnchored, nextMarketRollTime } = await import("../scripts/henchmen/time.mjs");
 const { processLocation, createPosting } = await import("../scripts/henchmen/engine/recruitment.mjs");
 const { addSpecialHire } = await import("../scripts/henchmen/engine/hire.mjs");
 
@@ -195,28 +196,34 @@ for (const [label, market] of [
 {
   game.time.calendar = undefined;
   try {
-    const perMonth = secondsPerMonth();
+    const perMonth = MONTH_DAYS * DAY;
     const loc = place();
     assert.strictEqual((await processLocation(loc, 0)).changed, true, "first contact rolls");
     assert.strictEqual(loc.system.monthAnchorTime, 0, "anchored at the clock's start");
     assert.strictEqual(monthRolls(loc), 1, "with one monthRoll entry");
     assert.strictEqual((await processLocation(loc, perMonth - 1)).changed, false, "no roll before a month has passed");
     assert.strictEqual(loc.writes.length, 1, "and no write");
-    assert.strictEqual((await processLocation(loc, perMonth)).changed, true, "a whole month later it rolls");
-    assert.strictEqual(loc.system.monthAnchorTime, perMonth, "and anchors a month on");
-    assert.strictEqual((await processLocation(loc, perMonth + DAY)).changed, false, "and is quiet again");
+    assert.strictEqual((await processLocation(loc, perMonth)).changed, false, "a clock with no calendar has no month to turn, so it never rolls over");
+    assert.strictEqual(loc.system.monthAnchorTime, 0, "and the anchor stays");
+    assert.strictEqual(loc.writes.length, 1, "with no write");
 
-    // ---- nextMarketRollTime reads an anchor of 0 as the clock's start ----
-    assert.strictEqual(nextMarketRollTime(0, 5 * DAY), perMonth, "an anchored market at 0 rolls one month on");
-    assert.strictEqual(nextMarketRollTime(null, 5 * DAY), null, "a missing anchor has no next roll");
-    assert.strictEqual(nextMarketRollTime(undefined, 5 * DAY), null, "an undefined anchor has none either");
-    assert.strictEqual(nextMarketRollTime(100, 5 * DAY), 100 + perMonth, "a later anchor adds a month");
+    // ---- a clock with no calendar has no month, so no next roll ----
+    assert.strictEqual(nextMarketRollTime(5 * DAY), null, "with no calendar there is no next roll");
   } finally {
     game.time.calendar = CALENDAR;
   }
 }
-assert.strictEqual(nextMarketRollTime(0, 5 * DAY), month(1), "in a calendar world the next roll is the next calendar month's start");
-assert.strictEqual(nextMarketRollTime(month(1), month(1) + DAY), month(2), "and from a later month the one after");
+assert.strictEqual(nextMarketRollTime(5 * DAY), month(1), "in a calendar world the next roll is the next calendar month's start");
+assert.strictEqual(nextMarketRollTime(month(1) + DAY), month(2), "and from a later month the one after");
+{
+  const noMonths = { ...CALENDAR, months: { values: [] } };
+  game.time.calendar = noMonths;
+  try {
+    assert.strictEqual(nextMarketRollTime(5 * DAY), null, "a calendar with an empty month list has no next roll");
+  } finally {
+    game.time.calendar = CALENDAR;
+  }
+}
 
 // ---- createPosting: an anchored market at 0 is not rolled again by a posting ----
 {
@@ -238,16 +245,16 @@ assert.strictEqual(nextMarketRollTime(month(1), month(1) + DAY), month(2), "and 
   game.time.worldTime = 0;
 }
 
-// ---- addSpecialHire: a found recruit expires a month after the anchor, 0 included ----
+// ---- addSpecialHire: a found recruit expires at the calendar month's end ----
 {
   const actor = { uuid: "Actor.s", name: "Sam", img: "" };
   game.time.worldTime = 5 * DAY;
   const anchoredAtZero = place({ marketLog: [ROLL_ENTRY] });
   const found = await addSpecialHire(anchoredAtZero, actor, { origin: "found" });
-  assert.strictEqual(found.expiresTime, secondsPerMonth(), "an anchor of 0 is the month's start, not now");
+  assert.strictEqual(found.expiresTime, month(1), "a found recruit's offer ends at the calendar month's end");
   const neverRolled = place();
   const late = await addSpecialHire(neverRolled, actor, { origin: "found" });
-  assert.strictEqual(late.expiresTime, 5 * DAY + secondsPerMonth(), "a never-rolled market counts the month from now");
+  assert.strictEqual(late.expiresTime, month(1), "and so does one at a never-rolled market");
   const placed = await addSpecialHire(place(), actor, { origin: "gm" });
   assert.strictEqual(placed.expiresTime, 0, "a Judge's entry has no limit");
   game.time.worldTime = 0;

@@ -62,6 +62,8 @@ import { hideEditorSecrets, keepHiddenSecrets } from "./secrets.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
+import { installHelpLinks } from "./help-links.mjs";
+import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
 import { keepDetachedMarks, pinFontScale, pinLook, pinTheme } from "./client-pins.mjs";
 import * as moneyLogic from "./money-logic.mjs";
 import * as storage from "./storage.mjs";
@@ -167,7 +169,10 @@ import {
 import {
   SETTING_ADVANCE_WORLD_TIME, SETTING_DAWN_HOUR, SETTING_DUSK_HOUR,
   mayAdvanceWorldTime, onWorldTimeAdvanced, clockReading, darkBounds, isDarkAt,
-  secondsToNextDawn, untilNextDawn, dawnWithin,
+  secondsToNextDawn, untilNextDawn, dawnWithin, warnCalendarDay,
+  DAYS_PER_WEEK, currentCalendar, secondsPerDay, daysPerWeek, secondsPerWeek, monthsPerYear,
+  averageMonthDays, monthsToDays, spanSeconds, spanDays, perMonth, ofMonth, monthKey,
+  monthStart, nextMonthStart, monthsBetween, weekOfMonth, daysUntil,
 } from "./world-time.mjs";
 import * as movementModes from "./movement-modes.mjs";
 import * as survival from "./survival.mjs";
@@ -192,7 +197,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 110,
+  apiVersion: 113,
   vocab,
   fields,
   /**
@@ -265,7 +270,10 @@ const localImpl = Object.freeze({
    * — the hour, the day's length, the dark's bounds from the two hour settings,
    * and whether it is dark now. `isDarkAt`, `darkBounds`, `secondsToNextDawn`
    * and `dawnWithin` are the pure halves; `untilNextDawn` is the seconds from
-   * the clock now to the next dawn.
+   * the clock now to the next dawn. The calendar's units are read here too: the
+   * day, the week, the average month, a duration or rate in months, and a
+   * calendar month's boundaries, each the live calendar's (docs/lib/API.md,
+   * "`worldTime`").
    */
   worldTime: {
     SETTING_ADVANCE_WORLD_TIME,
@@ -279,6 +287,24 @@ const localImpl = Object.freeze({
     secondsToNextDawn,
     untilNextDawn,
     dawnWithin,
+    DAYS_PER_WEEK,
+    currentCalendar,
+    secondsPerDay,
+    daysPerWeek,
+    secondsPerWeek,
+    monthsPerYear,
+    averageMonthDays,
+    monthsToDays,
+    spanSeconds,
+    spanDays,
+    perMonth,
+    ofMonth,
+    monthKey,
+    monthStart,
+    nextMonthStart,
+    monthsBetween,
+    weekOfMonth,
+    daysUntil,
   },
   /**
    * A RollTable drawn with nothing posted (roll-audience.mjs): the dice show
@@ -956,6 +982,9 @@ Hooks.once("init", () => {
     promptUiPreset().catch((err) => console.error(`${MODULE_ID} | the UI preset prompt failed`, err));
   });
 
+  // A Judge is told when the world calendar's day is not the day the rules count in.
+  Hooks.once("ready", () => warnCalendarDay());
+
   // Which palette the ACKS surfaces draw in; stands down under `look: core`.
   game.settings.register(MODULE_ID, CONFIRM_REMOVE_SETTING, {
     name: `${LANG_PREFIX}.settings.confirmRemoveRows.name`,
@@ -1135,6 +1164,12 @@ installWindowResize();
 
 // The Daylight radius field on core's Light Source configuration window.
 installAmbientDaylightField();
+
+// The guide and bug-form links in core's Settings tab, under Help and Documentation.
+installHelpLinks();
+
+// Players-only tiles: the Tile HUD eye button's right-click, and the GM's faint draw.
+installPlayersOnlyTiles();
 
 /**
  * Lock the trash control on module-managed effect rows, wherever core lists
@@ -1451,8 +1486,9 @@ function relightPartyOf(actor) {
 
 // A party record's write can light, douse, shutter or hand over a light in its
 // marching column, which stands on no token: relight each scene a party token
-// stands on (formation's `getPartyToken`, through the namespace).
-Hooks.on("updateSetting", (setting) => {
+// stands on (formation's `getPartyToken`, through the namespace). The first
+// save in a world creates the Setting document, so both hooks carry it.
+const relightFormations = (setting) => {
   if (game.system?.id !== "acks" || setting?.key !== `${MODULE_ID}.formations`) return;
   const partyToken = acksExtras.formation?.getPartyToken;
   if (typeof partyToken !== "function") return;
@@ -1463,7 +1499,9 @@ Hooks.on("updateSetting", (setting) => {
     return;
   }
   for (const record of Object.values(records)) relightNightVision(partyToken(record)?.parent);
-});
+};
+Hooks.on("createSetting", relightFormations);
+Hooks.on("updateSetting", relightFormations);
 
 /**
  * Switch one actor between the Follower Card and its full system sheet.

@@ -149,14 +149,12 @@ export function installDistrictControls() {
     });
 
   Hooks.on("getSceneControlButtons", (controls) => {
+    // Core hands over the controls, and each control's tools, as objects keyed by name.
     const add = (group, tool) => {
-      // v13+ hands these over as an object keyed by name; older builds as an
-      // array. Both shapes are still in the wild across the family's worlds.
-      if (Array.isArray(group.tools)) group.tools.push(tool);
-      else group.tools[tool.name] = tool;
+      group.tools[tool.name] = tool;
     };
 
-    const regions = controls.regions ?? controls.find?.((c) => c.name === "regions");
+    const regions = controls.regions;
     if (regions) {
       add(regions, {
         name: "acksDistrictMark",
@@ -173,7 +171,7 @@ export function installDistrictControls() {
       });
     }
 
-    const walls = controls.walls ?? controls.find?.((c) => c.name === "walls");
+    const walls = controls.walls;
     if (walls) {
       add(walls, {
         name: "acksDistrictFromWalls",

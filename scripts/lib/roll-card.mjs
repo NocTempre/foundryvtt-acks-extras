@@ -61,6 +61,9 @@ const EMPHASIS = Object.freeze({ success: "is-success", failure: "is-failure", n
  *                                 as text and never read as a lang key.
  * @property {string} [detail]     The modifier stack / source, printed small
  *                                 under the name. Escaped here.
+ * @property {string} [decided]    The line naming the natural die where it, and not the
+ *                                 total, gave the verdict (`naturalDecidedLine`), printed
+ *                                 small under the name after `detail`. Escaped here.
  * @property {string} [aside]      A figure beside the name in a column of its own
  *                                 (a distance), headed by `labels.aside`; the
  *                                 column appears only if some row in the section
@@ -130,6 +133,7 @@ function sectionHtml({ title, titleTooltip, rows, chips }, labels = {}) {
     html += `<tr class="${EMPHASIS[row.emphasis] ?? ""}">`;
     html += `<td${row.nameTooltip ? ` data-tooltip-text="${esc(row.nameTooltip)}"` : ""}>${esc(row.name)}`;
     if (row.detail) html += `<span class="acks-extras-roll-detail">${esc(row.detail)}</span>`;
+    if (row.decided) html += `<span class="acks-extras-roll-detail">${esc(row.decided)}</span>`;
     html += `</td>`;
     if (showAside) html += `<td class="acks-nums"${row.aside && row.asideTooltip ? ` data-tooltip-text="${esc(row.asideTooltip)}"` : ""}>${esc(row.aside)}</td>`;
     html += `<td class="acks-nums"${tip}>${esc(row.total)}</td>`;

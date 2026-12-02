@@ -18,7 +18,8 @@ import { conditionEffectId } from "./status-effects.mjs";
 import { numOrNull } from "./util.mjs";
 import { stackCountOf } from "./item-model.mjs";
 import { namesFigure, readReach, resolveFigure } from "./aura-reach-logic.mjs";
-import { isAutoFail, isAutoSucceed } from "./throws.mjs";
+import { isAutoFail, isAutoSucceed, naturalDecidedLine } from "./throws.mjs";
+import { saveSucceeds } from "./saves.mjs";
 import { amountAfter } from "./hp-logic.mjs";
 
 /* -------------------------------------------- */
@@ -496,8 +497,9 @@ export const entryStateOf = (card, subject) => card?.entries?.[subject]?.state ?
  * own the subject, for an item or row that is gone, or for an entry already
  * applied is refused. A Judge's own press carries no `requestUserId`.
  *
- * @param {{requestUserId?: string|null, total?: *, target?: *, declared?: boolean}} req
- * A subject that is `waiting` (listed, its moment not come) is pressed only where
+ * @param {{requestUserId?: string|null, total?: *, natural?: *, target?: *, declared?: boolean}} req
+ * The verdict is the save reader's (`saveSucceeds`) on the request's `natural`, the die's first face the
+ * seat rolled; a request with none lets the total decide. A subject that is `waiting` (listed, its moment not come) is pressed only where
  * `world.judge` (`judgeDeclares(requestUserId)`) holds, and it goes through as an
  * `early` press; any other seat is
  * refused `waiting`. An entry the card no longer holds is `struck`. A row that
@@ -512,7 +514,7 @@ export const entryStateOf = (card, subject) => card?.entries?.[subject]?.state ?
  * for it, ownership and the entry's state included.
  *
  * @param {{item: object|null, row: object|null, subjectOwnerIds?: string[], target: *, entryState?: string, waiting?: boolean, judge?: boolean, struck?: boolean, blankLasts?: boolean}} world
- * @returns {{ok: true, total: number|null, target: number|null, saved: boolean, early: boolean, declared?: true}|{ok: false, reason: string}}
+ * @returns {{ok: true, total: number|null, target: number|null, natural?: number|null, saved: boolean, early: boolean, declared?: true}|{ok: false, reason: string}}
  */
 export function checkPressRequest(req, world) {
   if (!world?.item) return { ok: false, reason: "gone" };
@@ -532,7 +534,22 @@ export function checkPressRequest(req, world) {
   if (numOrNull(req?.target) !== target) return { ok: false, reason: "figure" };
   const total = numOrNull(req?.total);
   if (total === null) return { ok: false, reason: "noRoll" };
-  return { ok: true, total, target, saved: total >= target, early: world.waiting === true };
+  const natural = numOrNull(req?.natural);
+  return { ok: true, total, target, natural, saved: saveSucceeds({ natural, total, target }), early: world.waiting === true };
+}
+
+/**
+ * The card-row field that names the natural die where it decided a stored save
+ * entry's verdict (`naturalDecidedLine`): `{decided}`, or nothing for an entry
+ * that rolled no die (a declared verdict, an entry stored before the die was
+ * kept) or whose total decided.
+ *
+ * @param {{natural?: number|null, total?: number|null, target?: number|null, saved?: boolean}|null} entry
+ * @returns {{decided?: string}}
+ */
+export function decidedRow(entry) {
+  const decided = naturalDecidedLine({ natural: entry?.natural, total: entry?.total, target: entry?.target, success: entry?.saved });
+  return decided ? { decided } : {};
 }
 
 /* -------------------------------------------- */
@@ -565,6 +582,7 @@ export function promptCardModel({ title, subtitle, words, subjects = [], undeter
       name,
       total: entry.total ?? "",
       ...(Number.isFinite(entry.target) ? { target: entry.target } : {}),
+      ...decidedRow(entry),
       outcome: entry.saved ? words.saved : words.failed,
       emphasis: entry.saved ? "success" : "failure",
       ...(actions.length ? { actions } : {}),

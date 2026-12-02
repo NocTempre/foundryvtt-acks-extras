@@ -517,19 +517,8 @@ export function checkRaise(req, world) {
   return { ok: true, rangeFeet, ...(world.down ? { warn: ["down"] } : {}) };
 }
 
-/**
- * Why a bearer is down, or null: `hp` where its hit points are at or below
- * zero, else `defeated` where the defeated status is on it. Hit points come
- * first, so a bearer that is both reads `hp`.
- *
- * @param {{hp: number|null, defeated: boolean}} bearer
- * @returns {"hp"|"defeated"|null}
- */
-export function downCause({ hp, defeated } = {}) {
-  const points = numOrNull(hp);
-  if (points !== null && points <= 0) return "hp";
-  return defeated === true ? "defeated" : null;
-}
+/** Why a bearer is down, or null: `hp-logic.mjs`' `downCause`, kept on this namespace. */
+export { downCause } from "./hp-logic.mjs";
 
 /** The prefix of the activation id an always-on (engaged) reach's Region carries, so a teardown tells it from a raised toggle's. */
 const ENGAGED_ACTIVATION_PREFIX = "engaged:";

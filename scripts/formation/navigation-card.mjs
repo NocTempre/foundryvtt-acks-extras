@@ -24,6 +24,7 @@ import { recordNavigationThrow, rollLandNavigation, travelOf } from "./travel.mj
 import { beginEpisode } from "./lost-episode.mjs";
 import { confirmDiscovery } from "./lost-dialog.mjs";
 import { addSighting } from "./sightings.mjs";
+import { naturalDecidedLine } from "../lib/throws.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -106,7 +107,7 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
   }
   rows.push(`<li>${loc("nav.result", { total: result.total, target: result.target })}</li>`);
   if (result.botched) rows.push(`<li><strong>${loc("nav.botched")}</strong></li>`);
-  else if (result.failMax == null) rows.push(`<li>${loc("nav.noBand", { page: loc("nav.page") })}</li>`);
+  else if (!result.edgeRead) rows.push(`<li>${loc("nav.noBand", { page: loc("nav.page") })}</li>`);
 
   let verdict;
   let verdictKey;
@@ -135,11 +136,14 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
   // No `type` and no `rolls`: `type` is a document SUBTYPE, and a numeric one
   // fails creation without throwing. The throw's total is already in the text.
   verdict = loc(`nav.${verdictKey}`);
+  // A failure on the failing edge already says so (nav.botched); only the succeeding edge is named here.
+  const decided = result.botched ? null : naturalDecidedLine(result);
   const message = await ChatMessage.create({
     speaker: { alias: loc("nav.speaker") },
     whisper: gmIds(),
     content: `<div class="acks-extras-nav-card">`
       + `<h3>${loc("nav.title")}</h3><ul>${rows.join("")}</ul>`
+      + (decided ? `<p class="hint">${decided}</p>` : "")
       + `<p class="acks-extras-nav-verdict">${verdict}</p>`
       + notes.map((note) => `<p class="hint">${note}</p>`).join("")
       + (buttons.length ? `<div class="acks-extras-nav-actions">${buttons.join("")}</div>` : "")

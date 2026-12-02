@@ -28,9 +28,10 @@ import { attackOptionsFor, damageTypeLabel, DAMAGE_TYPE_ICONS, UNTYPED_ICON } fr
 import { profileStrips, isProfileAbility, sizePips } from "./proficiency-strip.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 import { ANIMAL_TRAINING } from "./data/animal-data.mjs";
+import { attackBonusOf, attackTypeOfRow } from "./patches/attack-throw.mjs";
 import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite } from "./score-bounds.mjs";
-import { seesSecrets, stripSecrets } from "./secrets.mjs";
+import { enrichFor, stripSecrets } from "./secrets.mjs";
 import { STAR_FLAG, shownDamageBonus, stones, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, starredRows, casterSlots } from "./follower-card-model.mjs";
 
 export { STAR_FLAG };
@@ -108,16 +109,16 @@ function typeLabel(actor) {
 }
 
 /**
- * The attack bonus the card shows for a kind of attack: an ability mod and the
- * Tweaks adjustment paired with it, both of a body with scores. A creature
- * shows its bare throw. The weapon's own bonus is the weapon's row to state.
+ * The attack bonus the card shows for an attack row: the figure that row's own
+ * press rolls (`attackBonusOf`, the weapon's included), the actor's bare one for
+ * a row with no weapon. 0 where the attack seam cannot be asked.
+ *
+ * @param {Actor} actor
+ * @param {string} type  the row's side, `melee` or `missile`
+ * @param {{item?: Item|null, damageMode?: string|null}} [how]  the row's weapon and the grip its die is shown in
  */
-export function shownAttackBonus(actor, type) {
-  if (!actorProvides(actor, "scores")) return 0;
-  const sys = actor?.system ?? {};
-  return type === "missile"
-    ? num(sys.scores?.dex?.mod) + num(sys.attack?.mod?.missile)
-    : num(sys.scores?.str?.mod) + num(sys.attack?.mod?.melee);
+export function shownAttackBonus(actor, type, { item = null, damageMode = null } = {}) {
+  return attackBonusOf(actor, attackTypeOfRow(item, type), { item, damageMode })?.total ?? 0;
 }
 
 export { shownDamageBonus };
@@ -324,10 +325,7 @@ export async function followerCardContext(actor, { editable = false, interactive
 
   // Enriched for display only; the raw text is what the editor edits (its
   // `value`). Both branches render HTML that core stored as HTML.
-  ctx.notesHTML = await foundry.applications.ux.TextEditor.implementation.enrichHTML(notes, {
-    relativeTo: actor,
-    secrets: seesSecrets(),
-  });
+  ctx.notesHTML = await enrichFor(actor, notes);
 
   // LEVEL / HD — class level where declared, else Hit Dice. `levelPath` null
   // means no editable home here (HD is edited on the full sheet); an empty
@@ -416,7 +414,7 @@ export async function followerCardContext(actor, { editable = false, interactive
   // number to meet, the modifiers are what the die carries. A throw the actor
   // holds no number for is null, and a target built on it reads blank.
   const throwTarget = numOrNull(sys.attack?.throw);
-  const bonusFor = (type) => shownAttackBonus(actor, type);
+  const bonusFor = (type, how) => shownAttackBonus(actor, type, how);
   const dmgModFor = (type, item) => shownDamageBonus(actor, type, item);
 
   const equippedWeapons = weapons.filter((w) => w.system?.equipped);
@@ -447,7 +445,7 @@ export async function followerCardContext(actor, { editable = false, interactive
     ctx.attacks = attackOptionsFor(actor).map((o) => {
       const item = o.itemId ? actor.items.get(o.itemId) : null;
       const ov = atkOv[o.key] ?? {};
-      const baseBonus = bonusFor(o.type);
+      const baseBonus = bonusFor(o.type, { item, damageMode: o.type === "melee" ? (o.damageMode ?? null) : null });
       const baseDmgMod = dmgModFor(o.type === "missile" ? "missile" : "melee", item);
       // The die shown is the one the roll deals: a hand-set die, else the grip's.
       // The edit row keeps the item's own base die, the field an edit writes.

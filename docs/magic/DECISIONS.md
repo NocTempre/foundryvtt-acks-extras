@@ -16,7 +16,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-24 — [One document per printed heading; the reverse is a name on it (2026-09-24)](DECISIONS-through-v11.14.5.md#one-document-per-printed-heading-the-reverse-is-a-name-on-it-2026-09-24)
 - 2026-09-24 — [A damage-type mark in prose becomes its word (2026-09-24)](DECISIONS-through-v11.14.5.md#a-damage-type-mark-in-prose-becomes-its-word-2026-09-24)
 - 2026-09-24 — [Spells land before the classes (2026-09-24)](DECISIONS-through-v11.14.5.md#spells-land-before-the-classes-2026-09-24)
-- 2026-09-24 — [Core's strings are derived (2026-09-24)](DECISIONS-through-v11.14.5.md#cores-strings-are-derived-2026-09-24)
+- 2026-09-24 — [Core's strings are derived (2026-09-24)](DECISIONS-through-v11.14.5.md#cores-strings-are-derived-2026-09-24) — its "a string a Judge typed by hand stays" qualified 2026-12-01 (a string the flag states is a mirror, disabled on the sheet) by [A spell's core strings mirror its shape](#2026-12-01--a-spells-core-strings-mirror-its-shape)
 - 2026-09-24 — [An unread stat line reaches core's string; `unlimited` is a range shape (2026-09-24)](DECISIONS-through-v11.14.5.md#an-unread-stat-line-reaches-cores-string-unlimited-is-a-range-shape-2026-09-24)
 - 2026-09-25 — [An "and" can be a title's own word (2026-09-25)](DECISIONS-through-v11.14.5.md#an-and-can-be-a-titles-own-word-2026-09-25)
 - 2026-09-25 — [A creature's repertoire is drawn to its slots (2026-09-25)](DECISIONS-through-v11.14.5.md#a-creatures-repertoire-is-drawn-to-its-slots-2026-09-25)
@@ -597,7 +597,7 @@ penalty), which way should it round?", the owner chose "Bigger penalty (-3)".
   which is -3, not -2.
 - *Cost:* one point more on every uneven share than the reading this replaces.
 
-## 2026-11-18 — The power ledger and its chip (M-l, ruling 217) — SUPERSEDED IN PART 2026-11-18, 2026-11-25
+## 2026-11-18 — The power ledger and its chip (M-l, ruling 217) — SUPERSEDED IN PART 2026-11-18, 2026-11-25, 2026-12-01, 2026-12-02
 
 Built to board 12, which the owner approved with the v19 canvas: "Approve spell cast
 design". The art rule stands: "Find open art to attribute or better yet art/texture
@@ -2654,3 +2654,54 @@ whose turn it is (a passed turn's lift runs after the tracker moved).
 - **What stays.** A day must be a calendar day, a day already posted or credited is skipped (`duplicate` for a single post), a range is one to `RANGE_MAX` days, and a facility or assistant shortfall blocks a Player and warns a Judge, since severity reads the role.
 
 **Strongest counter, MEDIUM.** A Player can backdate their own days, and so credit research the table never worked, where the Judge saw and edited the record. Held: the owner's rule makes the project its researcher's owner's, the Judge still reads and withdraws a posted day before it is credited, and a day nobody worked is the same kind of entry as a cost or a due a Player already types.
+
+## 2026-12-01 — A spell's core strings mirror its shape
+
+**Ruled.** The owner, 2026-12-01: "that's a defect, to have two entries to the same value not agree"; and "In general a feature is acceptable to just be non-functional without the import so long as it does not impede play or prevent manual entry, don't want or need to invent missing import behaviors". Core's `lvl`, `class`, `range`, `duration` and `save` are a mirror of the spell's flag wherever the flag states them (`spell-logic.mjs` `coreFieldsFrom`): every write of the flag through the sheet (a submit, or a figure store write) rewrites each string the flag states, and that string's input on the Description tab is disabled, its group's tooltip naming the Overview tab. A string the flag does not state (a blank shape with no note) stays the one typed entry. Example: a spell whose imported duration is a fixed number of turns shows exactly that duration in its Duration field, and typing a different one is not offered.
+
+**New evidence.** `formation/tracked-spell-turns.mjs` counts a tracked spell's turns from the flag's shape, while the typed Duration string was kept at every submit that left the shape alone, so a hand-typed string and the party sheet's count were two entries to one fact. The 2026-09-24 ruling knew the string was kept; the hunt of 2026-12-01 found a consumer that disagrees with it.
+
+**Supersedes IN PART:** "Core's strings are derived (2026-09-24)": its "an empty string is filled from the flag, and a string a Judge typed by hand stays until the flag beneath it changes", and its cost line. Still in force: the strings are written from the primitive, only where the flag states them, the importer writes both at once, and the strings are never read back into the flag.
+
+**Rejected.** Reading the typed string back into the shape (a parse that guesses wrong overwrites a shape the Judge set, as the 2026-09-24 entry held). Keeping the strings editable with a warning (two entries remain).
+
+**What it cost.** A string typed over a spell that has a shape is replaced at that spell's next save, and cannot be typed while the shape states it. A string whose shape is cleared afterwards keeps its last value and is typeable again.
+
+**Strongest counter, MEDIUM.** A Judge who wants a spell's level or class to differ from its first list cannot edit core's field. Held: the Overview's lists carry the level per tradition, and the mirror takes the first; the string is the first list's, never a second opinion.
+
+## 2026-12-01 — The strip also deletes the cast records (T-1102)
+
+**Ruled** (owner, on T-1102, the uncalled-API row): "needs more investigation, might need finished not deleted". An example: a Judge about to disable the module runs *Uninstall — Strip Spell Data*, and the Active Effects casts left on characters and unlinked tokens go with the spell primitive, instead of staying behind to apply their statuses and changes with nothing left to end them.
+
+Qualifies "The power ledger and its chip (M-l, ruling 217)": its line "the tool's contract is the spell primitive" now reads the spell primitive and the cast records. The ledger itself is still not stripped, and neither are research, stored scrolls or formulas.
+
+**Decided.** A record's duration lives in `flags.acks-extras.spellEffect`'s mark, which core never expires, so with the module off the record acts for good (equipment's loadout effect is the same leftover: equipment DECISIONS, 2026-11-13). `stripModuleData` deletes every effect carrying the raw mark, whatever its state, on world actors and unlinked token actors, before it strips the spell items: a held cast's end card reads its spell's primitive. The strip runs with the module on, so the deletions fire its own end handlers: a seal's door goes back as the seal found it, a held cast posts its end card and applies what its spell's row says becomes of its creatures, and a declaration is marked lost. The macro's confirm says so.
+
+**Rejected.** Suppressing the end handlers during the strip: the doors and creatures a cast held would be left as the cast changed them, with nothing to end them.
+
+**Cost.** A world with live held casts gets one end card each. A delete that finds its record already gone (a held end deleting recipient records meanwhile) is counted as `failed`, and a second run clears it.
+
+## 2026-12-02 — A lifetime's month is core's month (T-1172)
+
+The owner, 2026-12-01: "use the foundry calendar to implement RAW for the setting, differentiate and resolve between when a month means X days vs Y weeks, vs Z calendar month and store appropriately, do not have competing definitions in the module". A power's lifetime counted in months is a count of days (X): one printed length, one answer.
+
+New evidence: the CD-11 / CR-5 sweep found the module holding four month lengths, two of them in magic. `cast-expiry.mjs` ended a cast at `ceil(count × daysPerYear ÷ months)` days (core's formula, multiplied first), while the ledger rounded the month up to whole days first and then multiplied, so a lifetime of a year of months ran about a week longer than a cast of the same printed length.
+
+**Decided.** Supersedes in part "The power ledger and its chip (M-l, ruling 217)", its bullet "The span is whole calendar days, from the calendar the world runs". A month is now the count times the calendar's average month, rounded up once, and a week is the calendar's weekday count, both read through lib `world-time` (`spanDaysOf` for a lifetime, `spanSeconds` for a cast record's end, `daysPerWeek` for a cast's week). A power lot and a cast of the same length in months end on the same day, and each equals core's own prepared effect duration. `cast-expiry.mjs`'s `calendarSeconds`, `power-ledger-live.mjs`'s `calendarUnitDays` and `power-ledger.mjs`'s `spanDays` and `SPAN_UNITS` are gone. `cast-duration.mjs` keeps Foundry's own `months` unit for the effect (reuse of core); only its week stops being a literal seven. `power-ledger.mjs` stays Foundry-free: it takes the span in days from its live half.
+
+**Rejected.** Keeping a ledger-local month; a calendar-add month (the same day-of-month N months on), which cannot express a fractional month and would disagree with core's effect again.
+
+**Cost.** A lifetime in months shortens by up to a week over a year of months on the default calendar, and a calendar with no month list gives no end (null) for a month lifetime or a month cast record. The week now falls back to the calendar's weekday list where it was null for a calendar with none (`DAYS_PER_WEEK`, JJ p. 97). Nothing stored changes: `expiresDay` is derived at read, and an entry holds the day it was gained.
+
+## 2026-12-02 — Flawless Precision narrows a research throw's failing band (T-1215)
+
+**Ruled** (owner, on the ledger row "research ignores the abilities that narrow its failure band"): "Fix these before release". An example: a researcher holding Flawless Precision finishes a project and rolls a natural result inside the research's printed failing band but above the ability's lower top; the throw is judged on its total instead of failing outright.
+
+**Decided.**
+- The power narrows the band through its imported row: `def.power.flawlessPrecision` carries an Outcome row (`naturalBand`, read into `naturalMax`) from JJ p. 318. A research Finish and a Blood sacrifice read it through `failBandOf` (`research-outcome-live.mjs`) into `throwResult`, whose band is the lesser of the printed top and the ability's: it narrows, never widens.
+- Experimenting (RR p. 110) narrows the band only on an experimenting throw. Experimentation is unbuilt, so that half waits for it (ROADMAP, phase 5).
+- A holder whose row is unread (the world has not imported it, or the figure did not locate) throws the printed band, as a researcher with no such ability does. No figure stands in for it.
+
+**Rejected.** Adding the power to `PROFICIENCY_QUERIES`, which the travel throws iterate. Changing `throwPlan`, which the Research tab and the sacrifice window read synchronously: the band is applied at the throw, not shown beforehand.
+
+**Cost.** Existing worlds get nothing until they re-import the JJ powers or add an Outcome row by hand in the ability's effect editor.

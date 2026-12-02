@@ -26,14 +26,17 @@ import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.m
 import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
-import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
+import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { abilityRank } from "../../lib/capabilities.mjs";
 import { judgesAndOwners, gmIds } from "../../lib/util.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
-import { now, calendarMonthStart, secondsPerMonth } from "../../henchmen/time.mjs";
+import { now } from "../../henchmen/time.mjs";
+import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
+import { variationDataOf, variationsByBase, withVariations } from "../../equipment/variation-items.mjs";
 import { excludedSources, listedSource, shopListsWorld, shopPacks } from "./catalog-sources.mjs";
 import { deliverItems } from "../../lib/bundles.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
@@ -45,9 +48,14 @@ import { marketRules, bargaining, magicPrices, stepFractionFor, printedError } f
 /** Item types the goods market trades. */
 export const TRADE_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.bundle]);
 
-/** Start of the market month containing `t` (calendar-aware, henchmen clock). */
+/**
+ * Start of the market month containing `t`: the first second of the world
+ * calendar's month. A calendar with no month list has none, so one month spans
+ * the whole clock (0): stored anchors still compare as numbers and nothing
+ * rolls over.
+ */
 export function marketMonthStart(t = now()) {
-  return calendarMonthStart(t) ?? Math.floor(t / secondsPerMonth()) * secondsPerMonth();
+  return calendarMonthStart(t) ?? 0;
 }
 
 /**
@@ -89,13 +97,6 @@ function ensureRow(rows, pred, blank) {
   let row = rows.find(pred);
   if (!row) rows.push((row = blank));
   return row;
-}
-
-/** Rank count of a named general proficiency on an actor (abilities model:
- *  rank = count of same-named ability items). */
-export function abilityRanks(actor, name) {
-  const wanted = slug(name);
-  return (actor?.items ?? []).filter((i) => i.type === ITEM_TYPE.ability && slug(i.name) === wanted).length;
 }
 
 /** Masterwork gear is Judge-gated (RR §IV.6); the rule reads in `rules/goods.mjs`. */
@@ -327,22 +328,25 @@ export async function buildCatalog(location) {
       ...extra,
     };
   };
-  const tradeable = (data) => {
+  const tradeable = (data, variations) => {
     if (!TRADE_TYPES.includes(data.type) || data.type === ITEM_TYPE.bundle) return 0;
     const costGp = Number(data.system?.cost ?? 0);
     if (!(costGp > 0)) return 0;
-    if (isMasterwork(data) && !contact) return 0;
+    if (isMasterwork(data, variations) && !contact) return 0;
     return costGp;
   };
-  const consider = (data, sourceUuid) => {
+  const consider = (data, sourceUuid, variations) => {
     if (!shopListable(data)) return;
-    const costGp = tradeable(data);
+    const costGp = tradeable(data, variations);
     if (!costGp) return;
     const key = itemKeyOf(data.name);
     if (byKey.has(key)) return;
     byKey.set(key, rowOf(data, costGp, { sourceUuid }));
   };
-  if (shopListsWorld(excluded)) for (const item of game.items) consider(item.toObject(), item.uuid);
+  if (shopListsWorld(excluded)) {
+    const held = variationsByBase(game.items);
+    for (const item of game.items) consider(item.toObject(), item.uuid, held.get(item.id));
+  }
   for (const pack of shopPacks(excluded)) {
     try {
       const index = await pack.getIndex({ fields: [...CATALOG_INDEX_FIELDS] });
@@ -352,11 +356,12 @@ export async function buildCatalog(location) {
     }
   }
   const held = [];
+  const heldVariations = variationsByBase(location.items ?? []);
   for (const item of location.items ?? []) {
     if (ownerOf(item)) continue; // stored for a character: never the market's to sell
     const data = item.toObject();
     if (!magicBasisOf(data).magic) continue;
-    const costGp = tradeable(data);
+    const costGp = tradeable(data, heldVariations.get(item.id));
     if (!costGp) continue;
     held.push(rowOf(data, costGp, { held: true, heldItemId: item.id, heldQty: quantityOf(data)?.value ?? 1 }));
   }
@@ -417,7 +422,7 @@ async function writePurchase(location, payload) {
   if (heldItemId && (!held || ownerOf(held) || !magicBasisOf(held.toObject()).magic)) return err("heldGone");
   // A catalog row is bought as the document it was listed from; the item's
   // own name, not the request's, keys the month's rows and the ledger.
-  const entry = held ? { data: held.toObject(), uuid: held.uuid, inCompendium: false } : await listedSource({ sourceUuid, itemName });
+  const entry = held ? { data: held.toObject(), uuid: held.uuid, inCompendium: false, variations: variationDataOf(held) } : await listedSource({ sourceUuid, itemName });
   if (!entry) return err("noSource");
   const itemData = entry.data;
   if (!TRADE_TYPES.includes(itemData.type)) return err("untradeable");
@@ -427,7 +432,7 @@ async function writePurchase(location, payload) {
   if (qty > heldQty) return err("heldShort", { remaining: heldQty });
 
   // Masterwork needs the Judge's contact at this market (RR §IV.6).
-  if (isMasterwork(itemData) && !location.system.market.goods.masterworkContact) return err("masterworkGated");
+  if (isMasterwork(itemData, entry.variations) && !location.system.market.goods.masterworkContact) return err("masterworkGated");
 
   // A magic item buys as Tower stock (JJ ch.4): banded by base cost on the
   // transaction grid, priced at the printed share of base, no demand or Bargaining.
@@ -453,7 +458,7 @@ async function writePurchase(location, payload) {
 
   // Price: demand steps by category and the Bargaining swing — or, for a
   // magic item, the flat Tower price.
-  const partyRanks = abilityRanks(buyer, "Bargaining");
+  const partyRanks = abilityRank(buyer, "Bargaining");
   const swing = !magic && (partyRanks > 0 || merchantRanks > 0) ? bargaining() : null;
   if (!magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");
   let opposed = null;
@@ -534,13 +539,16 @@ function takeHeld(held, qty) {
  * bundle drop makes it) and folds into an identical resting row the buyer
  * carries, but gear with Active Effects of its own arrives as a row per unit,
  * each of them never folded. Never as a bundle: no actor sheet lists an
- * embedded one.
+ * embedded one. The variations a source item held (`entry.variations`) are
+ * delivered inside each row, so a masterwork sword is bought as one.
  */
 export async function deliverGoods(buyer, { entry, qty }) {
   const data = foundry.utils.deepClone(entry.data);
   const unit = quantityOf(data);
   if (unit) foundry.utils.setProperty(data, unit.path, 1);
-  return deliverItems(buyer, goodsForRow(data, qty));
+  const variations = entry.variations ?? [];
+  const goods = withVariations(goodsForRow(data, qty), variations);
+  return deliverItems(buyer, goods, variations.length ? { keepId: true } : {});
 }
 
 
@@ -792,7 +800,7 @@ async function writeSale(location, payload) {
 
   // Price first (the plan also names the band value), then availability.
   const goods = goodsOf(location);
-  const partyRanks = abilityRanks(seller, "Bargaining");
+  const partyRanks = abilityRank(seller, "Bargaining");
   const flag = marketsFlag(itemData);
   const swing = !flag.magic && (partyRanks > 0 || merchantRanks > 0) ? bargaining() : null;
   if (!flag.magic && (partyRanks > 0 || merchantRanks > 0) && !swing) return printedError("bargainingProse");
@@ -908,14 +916,14 @@ async function writeSearchDay(location, { actorUuid, requestUserId = null, resol
     category: "",
     cargoSt: 0,
     postedTime: t,
-    resolveTime: t + 86400,
+    resolveTime: t + secondsPerDay(),
     status: "pending",
     detail: "",
   });
   const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   const newLog = appendLog(log, { time: t, type: "extraSearch", note: `${trader.name}: extended search day posted`, actorUuid: trader.uuid, gp: 0 });
   await location.update({ "system.market.goods.actions": actions, "system.market.marketLog": newLog });
-  return { ok: true, resolveTime: t + 86400 };
+  return { ok: true, resolveTime: t + secondsPerDay() };
 }
 
 /**

@@ -15,6 +15,7 @@
  * Arithmetic over plain objects plus registry reads: no documents, no Foundry.
  */
 
+import { uniform } from "../lib/dice-random.mjs";
 import { bracketRow } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { readTable, WEATHER_DOC, WIND, TERRAIN } from "../vehicles/vehicle-speed.mjs";
@@ -246,7 +247,7 @@ export function frontShift(natural, prior) {
  *   precipitation, wind, rolls: {t,p,w}}} — `ok: false` names what the
  *   registry lacks, and the caller leaves the manual picks standing.
  */
-export function generateDay({ climate = "", season = "spring", prior = null, fronts = false, rng = Math.random, rolls = null } = {}) {
+export function generateDay({ climate = "", season = "spring", prior = null, fronts = false, rng = uniform, rolls = null } = {}) {
   const missing = [];
   if (!CLIMATES[climate]) missing.push("climate");
   const mods = readTable(WEATHER_DOC, "climateModifiers")?.[climate]?.[season];

@@ -13,6 +13,7 @@
     "prepare": "git config core.hooksPath .githooks",
     "test": "node tools/run-tests.mjs",
     "test:tree": "node tools/run-tests.mjs --rules",
+    "e2e": "playwright test -c tools/e2e/playwright.config.mjs",
     "find:dead-config": "node tools/find-dead-config.mjs",
     "lint:register": "node tools/importer/lint-register.mjs",
     "icons": "node tools/importer/icon-ledger.mjs",
@@ -28,6 +29,7 @@
   },
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^1.0.0",
+    "@playwright/test": "1.65.1",
     "classic-level": "^3.0.0",
     "handlebars": "^4.7.9",
     "pdfjs-dist": "^4.6.82"

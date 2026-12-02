@@ -1508,6 +1508,12 @@
             "at": 24
           }
         ],
+        "skips": [
+          {
+            "at": 15,
+            "n": 4
+          }
+        ],
         "fingerprint": "n8719l"
       },
       "casting": [
@@ -1915,6 +1921,12 @@
             "at": 29
           }
         ],
+        "skips": [
+          {
+            "at": 20,
+            "n": 4
+          }
+        ],
         "fingerprint": "1w22bmc"
       },
       "casting": [
@@ -2212,6 +2224,1922 @@
             "joinSpace": [
               0,
               1
+            ]
+          }
+        }
+      }
+    },
+    "def.class.orcWarrior": {
+      "kind": "kind.class",
+      "name": "Orc Warrior",
+      "book": "axc",
+      "cite": "AXC p.47",
+      "pages": [
+        49,
+        50,
+        51
+      ],
+      "icon": "icons/equipment/shield/heater-wooden-brown-axe.webp",
+      "meta": {
+        "category": "class",
+        "edition": "acks1",
+        "convertedBy": "def.class.orcWarrior2",
+        "key": "orcWarrior",
+        "chassis": {
+          "saves": "",
+          "attack": ""
+        },
+        "factored": true
+      },
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 11,
+            "n": 3
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "weapons",
+            "at": 15,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 16,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 18,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 19,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 21,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 23,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 24,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 26,
+            "n": 3
+          },
+          {
+            "group": "armour",
+            "at": 32
+          },
+          {
+            "group": "styles",
+            "at": 40,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 45,
+            "n": 2
+          }
+        ],
+        "skips": [
+          {
+            "at": 35
+          }
+        ],
+        "fingerprint": "fnrin3"
+      },
+      "reads": {
+        "hashes": {
+          "body": "11eswrj",
+          "race": "ztntfp",
+          "keyAttribute": "1ff7w0",
+          "requirements": "feejsb"
+        },
+        "attributes": [
+          [
+            "keyAttribute",
+            0,
+            3
+          ]
+        ],
+        "requirements": [
+          {
+            "attr": [
+              "requirements",
+              0,
+              3
+            ],
+            "min": [
+              "requirements",
+              4,
+              5
+            ]
+          }
+        ]
+      },
+      "listProfs": {
+        "hash": "vp6oo4",
+        "entries": [
+          {
+            "name": [
+              0,
+              9
+            ]
+          },
+          {
+            "name": [
+              11,
+              20
+            ]
+          },
+          {
+            "name": [
+              22,
+              36
+            ]
+          },
+          {
+            "name": [
+              38,
+              54
+            ]
+          },
+          {
+            "name": [
+              56,
+              69
+            ]
+          },
+          {
+            "name": [
+              71,
+              85
+            ]
+          },
+          {
+            "name": [
+              87,
+              95
+            ]
+          },
+          {
+            "name": [
+              97,
+              112
+            ]
+          },
+          {
+            "name": [
+              114,
+              129
+            ],
+            "selection": [
+              131,
+              173
+            ]
+          },
+          {
+            "name": [
+              176,
+              183
+            ]
+          },
+          {
+            "name": [
+              185,
+              194
+            ]
+          },
+          {
+            "name": [
+              196,
+              210
+            ]
+          },
+          {
+            "name": [
+              212,
+              228
+            ]
+          },
+          {
+            "name": [
+              230,
+              244
+            ]
+          },
+          {
+            "name": [
+              246,
+              267
+            ]
+          },
+          {
+            "name": [
+              269,
+              285
+            ]
+          },
+          {
+            "name": [
+              287,
+              293
+            ]
+          },
+          {
+            "name": [
+              295,
+              302
+            ]
+          },
+          {
+            "name": [
+              304,
+              313
+            ]
+          },
+          {
+            "name": [
+              315,
+              326
+            ]
+          },
+          {
+            "name": [
+              328,
+              335
+            ]
+          },
+          {
+            "name": [
+              337,
+              345
+            ]
+          },
+          {
+            "name": [
+              347,
+              360
+            ]
+          },
+          {
+            "name": [
+              362,
+              376
+            ]
+          },
+          {
+            "name": [
+              378,
+              390
+            ]
+          }
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 49,
+          "box": {
+            "x0": 315,
+            "x1": 612,
+            "y0": 358.2399,
+            "y1": 370.2399
+          },
+          "text": "Prime Requisite:"
+        },
+        "progression": {
+          "op": "grid",
+          "page": 49,
+          "box": {
+            "x0": 81.1202,
+            "x1": 542.5602,
+            "y0": 104.26969999999994,
+            "y1": 259.23850000000004
+          },
+          "label": {
+            "x0": 276.25955000000005,
+            "x1": 362.22015
+          },
+          "cols": [
+            {
+              "key": "xp",
+              "x0": 81.1202,
+              "x1": 143.3401
+            },
+            {
+              "key": "title",
+              "x0": 143.3401,
+              "x1": 276.25955000000005
+            },
+            {
+              "key": "hd",
+              "x0": 362.22015,
+              "x1": 474.6002
+            },
+            {
+              "key": "damageBonus",
+              "x0": 474.6002,
+              "x1": 542.5602
+            }
+          ],
+          "gapMin": 2
+        },
+        "attackSaves": {
+          "op": "grid",
+          "page": 51,
+          "box": {
+            "x0": 68.76,
+            "x1": 554.4601,
+            "y0": 112.26969999999994,
+            "y1": 279.23850000000004
+          },
+          "label": {
+            "x0": 68.76,
+            "x1": 110.51005
+          },
+          "cols": [
+            {
+              "key": "paralysis",
+              "x0": 110.51005,
+              "x1": 183.6001,
+              "pattern": "intDash"
+            },
+            {
+              "key": "death",
+              "x0": 183.6001,
+              "x1": 262.08015,
+              "pattern": "intDash"
+            },
+            {
+              "key": "blast",
+              "x0": 262.08015,
+              "x1": 340.5601,
+              "pattern": "intDash"
+            },
+            {
+              "key": "implements",
+              "x0": 340.5601,
+              "x1": 419.0401,
+              "pattern": "intDash"
+            },
+            {
+              "key": "spells",
+              "x0": 419.0401,
+              "x1": 497.5201,
+              "pattern": "intDash"
+            },
+            {
+              "key": "attackThrow",
+              "x0": 497.5201,
+              "x1": 554.4601,
+              "pattern": "intDash"
+            }
+          ],
+          "gapMin": 2,
+          "rowBands": [
+            {
+              "y0": 112.26969999999994,
+              "y1": 128.89464999999996
+            },
+            {
+              "y0": 128.90464999999995,
+              "y1": 142.16449999999998
+            },
+            {
+              "y0": 142.17449999999997,
+              "y1": 155.43435
+            },
+            {
+              "y0": 155.44435,
+              "y1": 168.70425
+            },
+            {
+              "y0": 168.71425,
+              "y1": 181.97415
+            },
+            {
+              "y0": 181.98415,
+              "y1": 195.24405000000002
+            },
+            {
+              "y0": 195.25405,
+              "y1": 208.51395000000002
+            },
+            {
+              "y0": 208.52395,
+              "y1": 221.78385000000003
+            },
+            {
+              "y0": 221.79385000000002,
+              "y1": 235.05375000000004
+            },
+            {
+              "y0": 235.06375000000003,
+              "y1": 248.32365000000004
+            },
+            {
+              "y0": 248.33365000000003,
+              "y1": 261.59355000000005
+            },
+            {
+              "y0": 261.60355000000004,
+              "y1": 279.23850000000004
+            }
+          ]
+        },
+        "hitDie": {
+          "op": "value",
+          "page": 49,
+          "box": {
+            "x0": 315,
+            "x1": 612,
+            "y0": 383.2399,
+            "y1": 392.2399
+          },
+          "pattern": "dice",
+          "dropText": [
+            "Hit Dice:"
+          ]
+        },
+        "maximumLevel": {
+          "op": "value",
+          "page": 49,
+          "box": {
+            "x0": 315,
+            "x1": 612,
+            "y0": 394.2399,
+            "y1": 403.2399
+          },
+          "pattern": "int",
+          "dropText": [
+            "Maximum Level:"
+          ]
+        },
+        "keyAttribute": {
+          "op": "value",
+          "page": 49,
+          "box": {
+            "x0": 315,
+            "x1": 612,
+            "y0": 361.2399,
+            "y1": 370.2399
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Prime Requisite:"
+          ]
+        },
+        "requirements": {
+          "op": "value",
+          "page": 49,
+          "box": {
+            "x0": 315,
+            "x1": 612,
+            "y0": 372.2399,
+            "y1": 381.2399
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Requirements:"
+          ]
+        },
+        "profList": {
+          "op": "value",
+          "page": 50,
+          "box": {
+            "x0": 304,
+            "x1": 612,
+            "y0": 439.2699,
+            "y1": 548.2699
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Orc Warrior Proficiency List:"
+          ],
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              7,
+              8,
+              11
+            ],
+            "mergeHyphen": [
+              10,
+              13,
+              15
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 49,
+          "paras": [
+            {
+              "box": {
+                "x0": 319,
+                "x1": 580.0490000000001,
+                "y0": 405.2399,
+                "y1": 729.2399
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  18,
+                  19,
+                  20,
+                  21,
+                  22,
+                  23
+                ],
+                "mergeHyphen": [
+                  9,
+                  17,
+                  25
+                ]
+              }
+            }
+          ]
+        },
+        "body49c0": {
+          "op": "value",
+          "page": 49,
+          "box": {
+            "x0": 30,
+            "x1": 314,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body49c1": {
+          "op": "value",
+          "page": 49,
+          "box": {
+            "x0": 314,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body50c0": {
+          "op": "value",
+          "page": 50,
+          "box": {
+            "x0": 30,
+            "x1": 304,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body50c1": {
+          "op": "value",
+          "page": 50,
+          "box": {
+            "x0": 304,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body51c0": {
+          "op": "value",
+          "page": 51,
+          "box": {
+            "x0": 30,
+            "x1": 324,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body51c1": {
+          "op": "value",
+          "page": 51,
+          "box": {
+            "x0": 324,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 49,
+          "box": {
+            "x0": 322,
+            "x1": 580,
+            "y0": 527,
+            "y1": 596
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              2,
+              3,
+              4
+            ]
+          }
+        }
+      }
+    },
+    "def.class.bugbearWarrior": {
+      "kind": "kind.class",
+      "name": "Bugbear Warrior",
+      "book": "axc",
+      "cite": "AXC p.50",
+      "pages": [
+        52,
+        53,
+        54
+      ],
+      "icon": "icons/equipment/shield/heater-wooden-boss-brown.webp",
+      "meta": {
+        "category": "class",
+        "edition": "acks1",
+        "convertedBy": "def.class.bugbearWarrior2",
+        "key": "bugbearWarrior",
+        "chassis": {
+          "saves": "",
+          "attack": ""
+        },
+        "factored": true
+      },
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 11,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 13,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 15,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 17
+          },
+          {
+            "group": "weapons",
+            "at": 18,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 20,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 21,
+            "as": "item"
+          },
+          {
+            "group": "weapons",
+            "at": 22,
+            "n": 3
+          },
+          {
+            "group": "weapons",
+            "at": 26,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 32,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 36,
+            "n": 2
+          },
+          {
+            "group": "styles",
+            "at": 40,
+            "n": 4
+          },
+          {
+            "group": "armour",
+            "at": 48,
+            "n": 2,
+            "none": true
+          }
+        ],
+        "skips": [
+          {
+            "at": 57
+          }
+        ],
+        "fingerprint": "v532co"
+      },
+      "reads": {
+        "hashes": {
+          "body": "1oog3c2",
+          "race": "ztntfp",
+          "keyAttribute": "1ff7w0",
+          "requirements": "feejsb"
+        },
+        "attributes": [
+          [
+            "keyAttribute",
+            0,
+            3
+          ]
+        ],
+        "requirements": [
+          {
+            "attr": [
+              "requirements",
+              0,
+              3
+            ],
+            "min": [
+              "requirements",
+              4,
+              5
+            ]
+          }
+        ]
+      },
+      "listProfs": {
+        "hash": "vp6oo4",
+        "entries": [
+          {
+            "name": [
+              0,
+              9
+            ]
+          },
+          {
+            "name": [
+              11,
+              20
+            ]
+          },
+          {
+            "name": [
+              22,
+              36
+            ]
+          },
+          {
+            "name": [
+              38,
+              54
+            ]
+          },
+          {
+            "name": [
+              56,
+              69
+            ]
+          },
+          {
+            "name": [
+              71,
+              85
+            ]
+          },
+          {
+            "name": [
+              87,
+              95
+            ]
+          },
+          {
+            "name": [
+              97,
+              112
+            ]
+          },
+          {
+            "name": [
+              114,
+              129
+            ],
+            "selection": [
+              131,
+              173
+            ]
+          },
+          {
+            "name": [
+              176,
+              183
+            ]
+          },
+          {
+            "name": [
+              185,
+              194
+            ]
+          },
+          {
+            "name": [
+              196,
+              210
+            ]
+          },
+          {
+            "name": [
+              212,
+              228
+            ]
+          },
+          {
+            "name": [
+              230,
+              244
+            ]
+          },
+          {
+            "name": [
+              246,
+              267
+            ]
+          },
+          {
+            "name": [
+              269,
+              285
+            ]
+          },
+          {
+            "name": [
+              287,
+              293
+            ]
+          },
+          {
+            "name": [
+              295,
+              302
+            ]
+          },
+          {
+            "name": [
+              304,
+              313
+            ]
+          },
+          {
+            "name": [
+              315,
+              326
+            ]
+          },
+          {
+            "name": [
+              328,
+              335
+            ]
+          },
+          {
+            "name": [
+              337,
+              345
+            ]
+          },
+          {
+            "name": [
+              347,
+              360
+            ]
+          },
+          {
+            "name": [
+              362,
+              376
+            ]
+          },
+          {
+            "name": [
+              378,
+              390
+            ]
+          }
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 52,
+          "box": {
+            "x0": 305,
+            "x1": 612,
+            "y0": 151.59990000000005,
+            "y1": 163.59990000000005
+          },
+          "text": "Prime Requisite:"
+        },
+        "progression": {
+          "op": "grid",
+          "page": 52,
+          "box": {
+            "x0": 60.720200000000006,
+            "x1": 521.1001,
+            "y0": 571.7612,
+            "y1": 726.7301
+          },
+          "label": {
+            "x0": 258.2595,
+            "x1": 343.0201
+          },
+          "cols": [
+            {
+              "key": "xp",
+              "x0": 60.720200000000006,
+              "x1": 126.5401
+            },
+            {
+              "key": "title",
+              "x0": 126.5401,
+              "x1": 258.2595
+            },
+            {
+              "key": "hd",
+              "x0": 343.0201,
+              "x1": 459.53015
+            },
+            {
+              "key": "damageBonus",
+              "x0": 459.53015,
+              "x1": 521.1001
+            }
+          ],
+          "gapMin": 2
+        },
+        "attackSaves": {
+          "op": "grid",
+          "page": 53,
+          "box": {
+            "x0": 64.44,
+            "x1": 553.9115,
+            "y0": 579.0311,
+            "y1": 746
+          },
+          "label": {
+            "x0": 64.44,
+            "x1": 111.05005
+          },
+          "cols": [
+            {
+              "key": "paralysis",
+              "x0": 111.05005,
+              "x1": 195.04295000000002,
+              "pattern": "intDash"
+            },
+            {
+              "key": "death",
+              "x0": 195.04295000000002,
+              "x1": 277.61154999999997,
+              "pattern": "intDash"
+            },
+            {
+              "key": "blast",
+              "x0": 277.61154999999997,
+              "x1": 352.183,
+              "pattern": "intDash"
+            },
+            {
+              "key": "implements",
+              "x0": 352.183,
+              "x1": 426.75440000000003,
+              "pattern": "intDash"
+            },
+            {
+              "key": "spells",
+              "x0": 426.75440000000003,
+              "x1": 502.5258,
+              "pattern": "intDash"
+            },
+            {
+              "key": "attackThrow",
+              "x0": 502.5258,
+              "x1": 553.9115,
+              "pattern": "intDash"
+            }
+          ],
+          "gapMin": 2,
+          "rowBands": [
+            {
+              "y0": 579.0311,
+              "y1": 595.65605
+            },
+            {
+              "y0": 595.66605,
+              "y1": 608.92595
+            },
+            {
+              "y0": 608.9359499999999,
+              "y1": 622.19585
+            },
+            {
+              "y0": 622.2058499999999,
+              "y1": 635.46575
+            },
+            {
+              "y0": 635.47575,
+              "y1": 648.73565
+            },
+            {
+              "y0": 648.74565,
+              "y1": 662.00555
+            },
+            {
+              "y0": 662.01555,
+              "y1": 675.27545
+            },
+            {
+              "y0": 675.28545,
+              "y1": 688.54535
+            },
+            {
+              "y0": 688.55535,
+              "y1": 701.81525
+            },
+            {
+              "y0": 701.82525,
+              "y1": 715.08515
+            },
+            {
+              "y0": 715.09515,
+              "y1": 728.35505
+            },
+            {
+              "y0": 728.36505,
+              "y1": 746
+            }
+          ]
+        },
+        "hitDie": {
+          "op": "value",
+          "page": 52,
+          "box": {
+            "x0": 305,
+            "x1": 612,
+            "y0": 176.59990000000005,
+            "y1": 185.59990000000005
+          },
+          "pattern": "dice",
+          "dropText": [
+            "Hit Dice:"
+          ]
+        },
+        "maximumLevel": {
+          "op": "value",
+          "page": 52,
+          "box": {
+            "x0": 305,
+            "x1": 612,
+            "y0": 187.59990000000005,
+            "y1": 196.59990000000005
+          },
+          "pattern": "int",
+          "dropText": [
+            "Maximum Level:"
+          ]
+        },
+        "keyAttribute": {
+          "op": "value",
+          "page": 52,
+          "box": {
+            "x0": 305,
+            "x1": 612,
+            "y0": 154.59990000000005,
+            "y1": 163.59990000000005
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Prime Requisite:"
+          ]
+        },
+        "requirements": {
+          "op": "value",
+          "page": 52,
+          "box": {
+            "x0": 305,
+            "x1": 612,
+            "y0": 165.59990000000005,
+            "y1": 174.59990000000005
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Requirements:"
+          ]
+        },
+        "profList": {
+          "op": "value",
+          "page": 54,
+          "box": {
+            "x0": 34,
+            "x1": 612,
+            "y0": 248.2699,
+            "y1": 357.2699
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Bugbear Warrior Proficiency List:",
+            "KOBOLD CUSTOM CLASSES"
+          ],
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              4,
+              7
+            ],
+            "mergeHyphen": [
+              3,
+              6,
+              9,
+              11
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 52,
+          "paras": [
+            {
+              "box": {
+                "x0": 301,
+                "x1": 562.049,
+                "y0": 198.59990000000005,
+                "y1": 522.5998999999999
+              },
+              "fixes": {
+                "joinSpace": [
+                  2,
+                  3,
+                  4,
+                  5,
+                  6,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  14,
+                  15,
+                  16,
+                  17,
+                  18,
+                  24,
+                  25,
+                  26,
+                  29
+                ],
+                "mergeHyphen": [
+                  1,
+                  13,
+                  21,
+                  23,
+                  28
+                ]
+              }
+            }
+          ]
+        },
+        "body52c0": {
+          "op": "value",
+          "page": 52,
+          "box": {
+            "x0": 30,
+            "x1": 304,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body52c1": {
+          "op": "value",
+          "page": 52,
+          "box": {
+            "x0": 304,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body53c0": {
+          "op": "value",
+          "page": 53,
+          "box": {
+            "x0": 30,
+            "x1": 314,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body53c1": {
+          "op": "value",
+          "page": 53,
+          "box": {
+            "x0": 314,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body54c0": {
+          "op": "value",
+          "page": 54,
+          "box": {
+            "x0": 30,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 52,
+          "box": {
+            "x0": 304,
+            "x1": 580,
+            "y0": 306,
+            "y1": 406
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              6,
+              7,
+              8
+            ]
+          }
+        }
+      }
+    },
+    "def.class.koboldWarrior": {
+      "kind": "kind.class",
+      "name": "Kobold Warrior",
+      "book": "axc",
+      "cite": "AXC p.54",
+      "pages": [
+        56,
+        57
+      ],
+      "icon": "icons/equipment/shield/kite-wooden-dragon-green.webp",
+      "meta": {
+        "category": "class",
+        "edition": "acks1",
+        "convertedBy": "def.class.koboldWarrior2",
+        "key": "koboldWarrior",
+        "chassis": {
+          "saves": "",
+          "attack": ""
+        },
+        "factored": true
+      },
+      "training": {
+        "reads": [
+          {
+            "group": "weapons",
+            "at": 13
+          },
+          {
+            "group": "weapons",
+            "at": 14
+          },
+          {
+            "group": "weapons",
+            "at": 15
+          },
+          {
+            "group": "weapons",
+            "at": 16
+          },
+          {
+            "group": "weapons",
+            "at": 17,
+            "n": 2
+          },
+          {
+            "group": "weapons",
+            "at": 19
+          },
+          {
+            "group": "weapons",
+            "at": 20
+          },
+          {
+            "group": "weapons",
+            "at": 21,
+            "n": 2
+          },
+          {
+            "group": "armour",
+            "at": 49
+          },
+          {
+            "group": "styles",
+            "at": 57,
+            "n": 3
+          },
+          {
+            "group": "styles",
+            "at": 61,
+            "n": 4
+          }
+        ],
+        "skips": [
+          {
+            "at": 44
+          },
+          {
+            "at": 52
+          }
+        ],
+        "fingerprint": "jii1zb"
+      },
+      "reads": {
+        "hashes": {
+          "body": "xeb0ug",
+          "race": "ztntfp",
+          "keyAttribute": "1ff7w0",
+          "requirements": "8gecix"
+        },
+        "attributes": [
+          [
+            "keyAttribute",
+            0,
+            3
+          ]
+        ],
+        "requirements": [
+          {
+            "attr": [
+              "requirements",
+              0,
+              3
+            ],
+            "min": [
+              "requirements",
+              4,
+              5
+            ]
+          }
+        ]
+      },
+      "listProfs": {
+        "hash": "1v5dtl4",
+        "entries": [
+          {
+            "name": [
+              0,
+              10
+            ]
+          },
+          {
+            "name": [
+              12,
+              21
+            ]
+          },
+          {
+            "name": [
+              23,
+              32
+            ]
+          },
+          {
+            "name": [
+              34,
+              48
+            ]
+          },
+          {
+            "name": [
+              50,
+              66
+            ]
+          },
+          {
+            "name": [
+              68,
+              82
+            ]
+          },
+          {
+            "name": [
+              84,
+              90
+            ]
+          },
+          {
+            "name": [
+              92,
+              100
+            ]
+          },
+          {
+            "name": [
+              102,
+              117
+            ]
+          },
+          {
+            "name": [
+              119,
+              134
+            ],
+            "selection": [
+              136,
+              167
+            ]
+          },
+          {
+            "name": [
+              170,
+              177
+            ]
+          },
+          {
+            "name": [
+              179,
+              194
+            ]
+          },
+          {
+            "name": [
+              196,
+              209
+            ]
+          },
+          {
+            "name": [
+              211,
+              225
+            ]
+          },
+          {
+            "name": [
+              227,
+              241
+            ]
+          },
+          {
+            "name": [
+              243,
+              259
+            ]
+          },
+          {
+            "name": [
+              261,
+              275
+            ]
+          },
+          {
+            "name": [
+              277,
+              298
+            ]
+          },
+          {
+            "name": [
+              300,
+              316
+            ]
+          },
+          {
+            "name": [
+              318,
+              325
+            ]
+          },
+          {
+            "name": [
+              327,
+              338
+            ]
+          },
+          {
+            "name": [
+              340,
+              347
+            ]
+          },
+          {
+            "name": [
+              349,
+              357
+            ]
+          },
+          {
+            "name": [
+              359,
+              372
+            ]
+          },
+          {
+            "name": [
+              374,
+              388
+            ]
+          },
+          {
+            "name": [
+              390,
+              402
+            ]
+          }
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "expect",
+          "page": 56,
+          "box": {
+            "x0": 35,
+            "x1": 304,
+            "y0": 379.4699,
+            "y1": 391.4699
+          },
+          "text": "Prime Requisite:"
+        },
+        "progression": {
+          "op": "grid",
+          "page": 55,
+          "box": {
+            "x0": 81.1202,
+            "x1": 539.1001,
+            "y0": 104.26969999999994,
+            "y1": 259.23850000000004
+          },
+          "label": {
+            "x0": 276.25955000000005,
+            "x1": 362.22015
+          },
+          "cols": [
+            {
+              "key": "xp",
+              "x0": 81.1202,
+              "x1": 143.3401
+            },
+            {
+              "key": "title",
+              "x0": 143.3401,
+              "x1": 276.25955000000005
+            },
+            {
+              "key": "hd",
+              "x0": 362.22015,
+              "x1": 476.33015
+            },
+            {
+              "key": "damageBonus",
+              "x0": 476.33015,
+              "x1": 539.1001
+            }
+          ],
+          "gapMin": 2
+        },
+        "attackSaves": {
+          "op": "grid",
+          "page": 57,
+          "box": {
+            "x0": 65.16,
+            "x1": 557.7515999999999,
+            "y0": 98.26969999999994,
+            "y1": 265.23850000000004
+          },
+          "label": {
+            "x0": 65.16,
+            "x1": 112.13005
+          },
+          "cols": [
+            {
+              "key": "paralysis",
+              "x0": 112.13005,
+              "x1": 196.48295000000002,
+              "pattern": "intDash"
+            },
+            {
+              "key": "death",
+              "x0": 196.48295000000002,
+              "x1": 279.05155,
+              "pattern": "intDash"
+            },
+            {
+              "key": "blast",
+              "x0": 279.05155,
+              "x1": 353.623,
+              "pattern": "intDash"
+            },
+            {
+              "key": "implements",
+              "x0": 353.623,
+              "x1": 428.1944,
+              "pattern": "intDash"
+            },
+            {
+              "key": "spells",
+              "x0": 428.1944,
+              "x1": 502.76585,
+              "pattern": "intDash"
+            },
+            {
+              "key": "attackThrow",
+              "x0": 502.76585,
+              "x1": 557.7515999999999,
+              "pattern": "intDash"
+            }
+          ],
+          "gapMin": 2,
+          "rowBands": [
+            {
+              "y0": 98.26969999999994,
+              "y1": 114.89464999999994
+            },
+            {
+              "y0": 114.90464999999995,
+              "y1": 128.16449999999998
+            },
+            {
+              "y0": 128.17449999999997,
+              "y1": 141.43435
+            },
+            {
+              "y0": 141.44435,
+              "y1": 154.70425
+            },
+            {
+              "y0": 154.71425,
+              "y1": 167.97415
+            },
+            {
+              "y0": 167.98415,
+              "y1": 181.24405000000002
+            },
+            {
+              "y0": 181.25405,
+              "y1": 194.51395000000002
+            },
+            {
+              "y0": 194.52395,
+              "y1": 207.78385000000003
+            },
+            {
+              "y0": 207.79385000000002,
+              "y1": 221.05375000000004
+            },
+            {
+              "y0": 221.06375000000003,
+              "y1": 234.32365000000004
+            },
+            {
+              "y0": 234.33365000000003,
+              "y1": 247.59355000000005
+            },
+            {
+              "y0": 247.60355000000004,
+              "y1": 265.23850000000004
+            }
+          ]
+        },
+        "hitDie": {
+          "op": "value",
+          "page": 56,
+          "box": {
+            "x0": 35,
+            "x1": 304,
+            "y0": 404.4699,
+            "y1": 413.4699
+          },
+          "pattern": "dice",
+          "dropText": [
+            "Hit Dice:"
+          ]
+        },
+        "maximumLevel": {
+          "op": "value",
+          "page": 56,
+          "box": {
+            "x0": 35,
+            "x1": 304,
+            "y0": 415.4699,
+            "y1": 424.4699
+          },
+          "pattern": "int",
+          "dropText": [
+            "Maximum Level:"
+          ]
+        },
+        "keyAttribute": {
+          "op": "value",
+          "page": 56,
+          "box": {
+            "x0": 35,
+            "x1": 304,
+            "y0": 382.4699,
+            "y1": 391.4699
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Prime Requisite:"
+          ]
+        },
+        "requirements": {
+          "op": "value",
+          "page": 56,
+          "box": {
+            "x0": 35,
+            "x1": 304,
+            "y0": 393.4699,
+            "y1": 402.4699
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Requirements:"
+          ]
+        },
+        "profList": {
+          "op": "value",
+          "page": 57,
+          "box": {
+            "x0": 318,
+            "x1": 612,
+            "y0": 401.3899,
+            "y1": 510.3899
+          },
+          "pattern": "raw",
+          "dropText": [
+            "Kobold Warrior Proficiency List:"
+          ],
+          "fixes": {
+            "joinSpace": [
+              0,
+              3,
+              4,
+              5,
+              10
+            ],
+            "mergeHyphen": [
+              2,
+              7,
+              9
+            ]
+          }
+        },
+        "description": {
+          "op": "text",
+          "page": 56,
+          "paras": [
+            {
+              "box": {
+                "x0": 31,
+                "x1": 292.04100000000005,
+                "y0": 426.4699,
+                "y1": 736.4699
+              },
+              "fixes": {
+                "joinSpace": [
+                  0,
+                  1,
+                  2,
+                  3,
+                  4,
+                  7,
+                  8,
+                  9,
+                  10,
+                  11,
+                  12,
+                  13,
+                  14,
+                  15,
+                  18,
+                  19,
+                  20
+                ],
+                "mergeHyphen": [
+                  6,
+                  17,
+                  22
+                ]
+              }
+            }
+          ]
+        },
+        "body56c0": {
+          "op": "value",
+          "page": 56,
+          "box": {
+            "x0": 30,
+            "x1": 304,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body56c1": {
+          "op": "value",
+          "page": 56,
+          "box": {
+            "x0": 304,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body57c0": {
+          "op": "value",
+          "page": 57,
+          "box": {
+            "x0": 30,
+            "x1": 314,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "body57c1": {
+          "op": "value",
+          "page": 57,
+          "box": {
+            "x0": 314,
+            "x1": 582,
+            "y0": 50,
+            "y1": 792
+          },
+          "pattern": "raw"
+        },
+        "trainingProse": {
+          "op": "value",
+          "page": 56,
+          "box": {
+            "x0": 30,
+            "x1": 300,
+            "y0": 562,
+            "y1": 644
+          },
+          "pattern": "raw",
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
             ]
           }
         }

@@ -11,8 +11,12 @@
  * permanents + employer CHA + employer effects) is written back to core
  * `system.retainer.loyalty` so the system's own button agrees.
  *
- * Wages: every `daysPerMonth` of worldTime per hireling, a per-employer
- * whisper offers [Pay] / [Mark missed]; missed wages are calamities (RR 166).
+ * Wages: fall due when a month of the world's calendar ends (JJ p. 98), one
+ * payday for every hireling and unit; a per-employer whisper offers [Pay] /
+ * [Mark missed]; missed wages are calamities (RR 166). A wage clock is the
+ * world time of a month's start (`lastPaidTime`), so the months owed are the
+ * calendar month starts passed since it (`monthsBetween`); a calendar with no
+ * month list owes nothing.
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_MONSTER_LIST, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION } from "../constants.mjs";
 import { isPrimaryGM, locOr } from "../../lib/util.mjs";
@@ -24,6 +28,8 @@ import {
 import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
 import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
+import { termsOf, keepsLoyalty } from "../rules/service.mjs";
+import { dismissHireling } from "./dismiss.mjs";
 import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
@@ -39,7 +45,8 @@ import { resolveActorSync } from "../../lib/storage.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { postEventCard, registerCardAction, postRevealCard } from "../chat/cards.mjs";
 import { getSetting } from "../settings.mjs";
-import { now, secondsPerMonth, daysUntil, onTimeAdvanced } from "../time.mjs";
+import { now, daysUntil, onTimeAdvanced } from "../time.mjs";
+import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 
 /* ------------------------- effective scores ------------------------- */
@@ -48,7 +55,7 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 export function employerLoyaltyMods(employer) {
   if (!employer) return { chaLoyalty: 0, baseLoyaltyBonus: 0 };
   return {
-    chaLoyalty: adapter.getChaLoyalty(employer),
+    chaLoyalty: adapter.getChaMod(employer),
     baseLoyaltyBonus: sumEffectModifiers(employer, "baseLoyalty"),
   };
 }
@@ -90,8 +97,8 @@ export function employerMoraleBase(employer) {
 }
 
 /**
- * Effective morale (record base+permanents, falling back to core morale, plus
- * the employer's powers), held to the range the system gives the hireling's
+ * Effective morale (core's morale field + the record's permanents + the
+ * employer's powers), held to the range the system gives the hireling's
  * own actor type: a monster's morale field is not a character's.
  */
 export function effectiveMoraleFor(actor) {
@@ -143,6 +150,28 @@ export async function addLoyaltyPermanent(actor, delta, reason, note = "") {
   });
   await syncLoyalty(actor);
   Hooks.callAll(HOOKS.LOYALTY_EVENT, { actor, delta, reason, note });
+}
+
+/**
+ * Record a score typed on the sheet's Loyalty field where the record holds a
+ * start: the difference between it and what the record gives is a permanent
+ * ledger entry (a Judge's adjustment), so the sync reproduces the typed score
+ * and core's field stays the value. Nothing is written where the record holds
+ * no start (`adoptSheetLoyalty` takes that case) or the typed score is the
+ * one the record already gives.
+ * @param {Actor} actor
+ * @param {number} typed the figure now in the field
+ * @returns {Promise<boolean>} whether an entry was written
+ */
+export async function recordTypedLoyalty(actor, typed) {
+  const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
+  const start = loyaltyStartOf(record);
+  if (start === null || !Number.isFinite(typed)) return false;
+  const mods = employerLoyaltyMods(adapter.getManager(actor));
+  if (effectiveLoyalty(record, mods, adapter.loyaltyBounds(actor.type)) === typed) return false;
+  // Against the unclamped sum, so a score the bounds held back is not read as an edit.
+  await addLoyaltyPermanent(actor, startFromSheet(record, typed, mods) - start, "other");
+  return true;
 }
 
 /**
@@ -454,8 +483,8 @@ const unitsOf = (employer, reads) => (reads?.units ?? hiredUnitsOf)(employer);
 
 /**
  * The roster entries an employer pays a wage to, each with its record and
- * what a month of it costs. RAW: the FULL monthly wage (RR 168) — the agreed
- * wage, else the sheet's, else, for a henchman, the ladder's for their level —
+ * what a month of it costs. RAW: the FULL monthly wage (RR 168) — the sheet's
+ * wage, else, for a henchman, the ladder's for their level —
  * × retainer quantity for troop-scale entries. The ladder is the henchmen's
  * alone: a mercenary or specialist whose wage is stated nowhere costs nothing
  * until one is. An entry whose wage comes to nothing is not listed, as a unit's
@@ -471,9 +500,11 @@ function wagedOf(employer, reads) {
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     if (record.terms?.vassalDomain) continue;
     const retainer = adapter.getRetainer(actor);
-    const each =
-      Number(record.terms?.wageGp ?? retainer.wage) ||
-      (retainer.category === "henchman" ? henchmanWage(adapter.getWageLevel(actor)) : 0);
+    const { wage: each } = termsOf(record, {
+      sheetWage: retainer.wage,
+      ladder: keepsLoyalty(retainer.category) ? henchmanWage(adapter.getWageLevel(actor)) : 0,
+      category: retainer.category,
+    });
     const monthly = each * Math.max(1, Number(retainer.quantity) || 1);
     if (!(monthly > 0)) continue;
     waged.push({ actor, record, monthly });
@@ -482,8 +513,8 @@ function wagedOf(employer, reads) {
 }
 
 /**
- * Managed hirelings of one employer whose wage month has elapsed, billed the
- * monthly wage × every whole month elapsed since the last payday — no weekly
+ * Managed hirelings of one employer whose wage month has ended, billed the
+ * monthly wage × every calendar month that has ended since the last payday — no weekly
  * division anywhere in wage payment. `reads` is `wagedOf`'s memo.
  */
 function dueHirelings(employer, currentTime, reads) {
@@ -495,8 +526,8 @@ function dueHirelings(employer, currentTime, reads) {
     // DECISIONS.md, "Two repair macros retire into the code that made them
     // unnecessary".
     if (last == null) continue;
-    const months = Math.floor((currentTime - last) / secondsPerMonth());
-    if (months >= 1) due.push({ actor, record, months, monthly, amount: monthly * months, paidThrough: last + months * secondsPerMonth() });
+    const months = monthsBetween(last, currentTime);
+    if (months >= 1) due.push({ actor, record, months, monthly, amount: monthly * months, paidThrough: monthStart(currentTime) });
   }
   return due;
 }
@@ -550,9 +581,9 @@ function dueGroups(employer, currentTime, reads) {
     const pay = group.getFlag(MODULE_ID, FLAG_GROUP_PAY) ?? {};
     const last = pay.lastPaidTime;
     if (last == null) continue; // same epoch trap as dueHirelings — enrollNewcomers starts the clock
-    const months = Math.floor((currentTime - last) / secondsPerMonth());
+    const months = monthsBetween(last, currentTime);
     if (months >= 1) {
-      due.push({ isGroup: true, group, months, monthly, amount: monthly * months, paidThrough: last + months * secondsPerMonth() });
+      due.push({ isGroup: true, group, months, monthly, amount: monthly * months, paidThrough: monthStart(currentTime) });
     }
   }
   return due;
@@ -563,11 +594,11 @@ const dueOf = (employer, currentTime, reads) => [...dueHirelings(employer, curre
 
 /**
  * The world time at which a payday would next bill `employer` more than one
- * at `currentTime` does: the nearest month boundary ahead on any wage clock
- * that has started. Null while none has. `reads` is a render's memo of the roster and unit reads.
+ * at `currentTime` does: the end of the calendar month `currentTime` is in
+ * (`nextMonthStart`), once any wage clock has started. Null while none has,
+ * and where the calendar has no month. `reads` is a render's memo of the roster and unit reads.
  */
 function nextDueOf(employer, currentTime, reads) {
-  const month = secondsPerMonth();
   const clocks = [
     ...wagedOf(employer, reads).map(({ record }) => record.terms?.lastPaidTime ?? record.hiredTime),
     ...unitsOf(employer, reads)
@@ -575,7 +606,7 @@ function nextDueOf(employer, currentTime, reads) {
       .map((group) => group.getFlag(MODULE_ID, FLAG_GROUP_PAY)?.lastPaidTime),
   ].filter((last) => last != null);
   if (!clocks.length) return null;
-  return Math.min(...clocks.map((last) => last + (Math.max(0, Math.floor((currentTime - last) / month)) + 1) * month));
+  return nextMonthStart(currentTime);
 }
 
 /**
@@ -609,7 +640,7 @@ async function adjustGroupMorale(group, delta) {
  * enrolled: anything with retainer.enabled and no lastPaidTime/hiredTime gets
  * its wage clock started from `currentTime`. Pre-existing henchmen paid
  * off-books before the module arrived owe nothing for that past — the first
- * wage prompt they appear in is one month from TODAY. Runs ahead of every
+ * wage prompt they appear in is at the end of TODAY's calendar month. Runs ahead of every
  * due computation and once at ready, and is idempotent.
  */
 export async function enrollNewcomers(employer, currentTime = now()) {
@@ -958,9 +989,12 @@ async function onUpdateActor(actor, changes, options = {}) {
   if (!isPrimaryGM()) return;
   if (!isManagedHireling(actor)) return;
 
-  // --- A score typed on the sheet where the record holds no start: adopted ---
+  // --- A score typed on the sheet: the record's start where it holds none, else a ledger entry ---
   const typed = foundry.utils.getProperty(changes, "system.retainer.loyalty");
-  if (typeof typed === "number" && !options?.[LOYALTY_WRITE_OPTION] && (await adoptSheetLoyalty(actor))) await syncLoyalty(actor);
+  if (typeof typed === "number" && !options?.[LOYALTY_WRITE_OPTION]) {
+    if (await adoptSheetLoyalty(actor)) await syncLoyalty(actor);
+    else await recordTypedLoyalty(actor, typed);
+  }
 
   // --- Calamity: hp crossing to ≤ 0 (guarded against healing yo-yos) ---
   const newHp = foundry.utils.getProperty(changes, "system.hp.value");
@@ -1068,15 +1102,6 @@ export function registerEventEngine() {
   registerCardAction("dismissHireling", async ({ actorUuid, outcome }) => {
     const actor = await fromUuid(actorUuid);
     if (!actor) return;
-    const employer = adapter.getManager(actor);
-    await HenchmanRecord.logEvent(actor, { type: "dismissed", note: outcome ?? "" });
-    if (employer) {
-      try {
-        await adapter.delHenchman(employer, actor.id);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | delHenchman failed`, err);
-      }
-      Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer });
-    }
+    await dismissHireling(adapter.getManager(actor), actor, { note: outcome ?? "" });
   });
 }

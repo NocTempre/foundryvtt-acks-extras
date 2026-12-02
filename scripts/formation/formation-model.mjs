@@ -18,19 +18,19 @@ import {
   ROLE_LABELS,
   SETTING_PARTY_TOKEN_SHAPE,
 } from "./constants.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-logic.mjs";
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
-import { tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
+import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { monsterExplorationSpeed } from "./monster-traits.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
-import { LIGHT_STATE, magicLights } from "../lib/light.mjs";
+import { LIGHT_STATE, actorFlagLights, magicLights, writeActorLights } from "../lib/light.mjs";
 import { speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
-import { announceChange, positiveFigure } from "../lib/util.mjs";
+import { positiveFigure } from "../lib/util.mjs";
 import { equipForRole } from "./judge-override.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { clearShadows } from "./shadow.mjs";
@@ -561,15 +561,16 @@ export function memberActorById(formation, actorId) {
 /** Is this member a summon riding in or deployed from the party, under an id of its own? */
 export const isSummonMember = (member) => !!member?.baseActorId;
 
-/** Does this actor have a proficiency/class power matching the pattern? */
-export function hasAbility(actor, pattern) {
-  return actor?.items?.some((i) => i.type === ITEM_TYPE.ability && pattern.test(i.name)) ?? false;
-}
-
 /** Does this actor hold the Mapping proficiency (RR ch. 3), by its capability or an ability of that name? */
-export function actorMapsProficiently(actor) {
-  return !!actor && (hasCapability(actor, "kw:mapping") || hasAbility(actor, /mapping/i));
-}
+export const actorMapsProficiently = (actor) => holdsAbility(actor, "kw:mapping", /mapping/i);
+
+/**
+ * Whether this member owes no rest: the winded marker skips them, and so does
+ * the turn plan's rest, and the night's allowance reads it. An Endurance
+ * ability, by its capability (an imported one, or any carrying it by
+ * `provides`) or by its name (core's own).
+ */
+export const hasEndurance = (actor) => holdsAbility(actor, "kw:endurance", /\bendurance\b/i);
 
 /**
  * Can this member work the mapper's kit now? Not when the actor is gone, the
@@ -784,13 +785,13 @@ export function memberHp(member, actor = getMemberActor(member)) {
 }
 
 /**
- * Down: at or below zero hit points (carried, dead, or dying). Given the
- * member, it reads the member's own hit points (`memberHp`), which for an
- * unlinked member are not the world actor's.
+ * Down (`bodyDown`): at or below zero hit points, or marked defeated (carried,
+ * dead, or dying). Given the member, it reads the member's own token
+ * (`memberOwnToken`), whose figures for an unlinked member are not the world
+ * actor's.
  */
 export function isDown(actor, member = null) {
-  const hp = member ? memberHp(member, actor)?.value : actor?.system?.hp?.value;
-  return typeof hp === "number" && hp <= 0;
+  return bodyDown(member ? memberOwnToken(member) : null, actor) !== null;
 }
 
 /**
@@ -798,13 +799,11 @@ export function isDown(actor, member = null) {
  * dead member stays on the roster and does not stop the column either way
  * it is handled; an incapacitated member is alive, cannot walk, and stops
  * the column until the party decides to carry or leave them. Read from the
- * `dead` status the system marks — on the member's own token when they are
- * unlinked — or from the member record when a Judge has said so directly.
+ * `dead` status the system marks, on the member's own token when they are
+ * unlinked.
  */
 export function isDead(actor, member = null) {
-  if (member?.dead) return true;
-  const own = member ? memberOwnToken(member) : null;
-  return own ? tokenHasStatus(own, actor, "dead") : !!actor?.statuses?.has?.("dead");
+  return tokenHasStatus(member ? memberOwnToken(member) : null, actor, "dead");
 }
 
 /**
@@ -825,8 +824,7 @@ export const isPerson = (actor) => actor?.type === "character" || actor?.type ==
  * never one: it is no person, and at zero hit points it ends instead
  * (`endFallenSummon`).
  */
-export const isCasualty = (actor, member = null) =>
-  !isSummonMember(member) && isPerson(actor) && (isDown(actor, member) || isDead(actor, member));
+export const isCasualty = (actor, member = null) => !isSummonMember(member) && isPerson(actor) && isDown(actor, member);
 
 /**
  * What a carrier bears before the casualties' share, in stone. A character's is
@@ -1411,7 +1409,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   else formation.members.push(member);
   // Stash before destroy: the member (and its token snapshot) hit storage now.
   await updateFormation(formation);
-  for (const role of member.roles) announceChange("acksExtras.roleChanged", actor, { actorId: actor.id, role, held: true });
+  for (const role of member.roles) Hooks.callAll("acksExtras.roleChanged", actor, { actorId: actor.id, role, held: true });
 
   // The mover leaves the old party only now that the new record holds them and
   // their stash, so a failed write can leave a duplicate, never a lost
@@ -1420,6 +1418,17 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   if (holding) {
     await removeMember(getFormation(holding.id) ?? holding, actor.id, { restore: false });
     ui.notifications.warn(game.i18n.format("ACKS-FORMATION.membership.moved", { name: actor.name, party: holding.name, into: formation.name }));
+  }
+
+  // The lights the actor carries on its own flag (struck alone, or handed back
+  // by the party it just left) burn with this party from here. Stored first and
+  // the flag emptied after, so a failed write leaves a duplicate and never
+  // loses a light.
+  const carried = actorFlagLights(actor);
+  if (carried.length) {
+    formation.lights.push(...carried.map((l) => ({ ...l, bearerId: actor.id })));
+    await updateFormation(formation);
+    await writeActorLights(actor, []);
   }
 
   if (tokenDoc) {
@@ -1773,6 +1782,20 @@ async function restoreMemberTokens(formation, members, { grid = false } = {}) {
 }
 
 /**
+ * Hand the lights each of these members bears back to the member's own flag,
+ * where `bearerLights` reads them once the member is in no party. A summon bears
+ * none of its own: its actor is the copy every creature of its kind shares.
+ */
+async function handBackLights(formation, members) {
+  for (const member of members) {
+    if (!member?.actorId || isSummonMember(member)) continue;
+    const lights = (formation.lights ?? []).filter((l) => l.bearerId === member.actorId);
+    const actor = lights.length ? getMemberActor(member) : null;
+    if (actor) await writeActorLights(actor, [...actorFlagLights(actor), ...lights]);
+  }
+}
+
+/**
  * Take several members out of the formation at the cost of ONE write.
  *
  * The batched primitive: every departing member's token is restored in one
@@ -1806,7 +1829,8 @@ export async function removeMembers(formation, actorIds, { restore = true } = {}
   // A group that names a departing member keeps the roles it held, for a bring-in.
   for (const m of departing) saveSubgroupRoles(formation, m.actorId, m.roles);
   formation.members = formation.members.filter((m) => !(m?.actorId && leaving.has(m.actorId)));
-  // Drop lights borne by, and spells cast by, the departing members.
+  // A leaver's lights go back to its own flag; spells cast by the departing members are dropped.
+  await handBackLights(formation, departing);
   formation.lights = formation.lights.filter((l) => !leaving.has(l.bearerId));
   formation.spells = (formation.spells ?? []).filter((s) => !leaving.has(s.casterId));
 
@@ -1845,6 +1869,11 @@ export async function dissolveFormation(formation) {
     }
   } catch (err) {
     console.error(`${MODULE_ID} | failed to restore member tokens`, err);
+  }
+  try {
+    await handBackLights(formation, formation.members);
+  } catch (err) {
+    console.error(`${MODULE_ID} | failed to hand the members' lights back`, err);
   }
   // The scene can vanish while the restoration above awaits, and its delete can
   // throw regardless; the record goes either way, or it is left orphaned.
@@ -2429,7 +2458,7 @@ export async function toggleRole(formation, actorId, role, { override = false } 
   await updateFormation(formation);
   // A role can fill hands (the mapper's kit), so the equipment feature recomputes
   // the loadout off this exactly as it does off a light being struck.
-  announceChange("acksExtras.roleChanged", getMemberActor(member), {
+  Hooks.callAll("acksExtras.roleChanged", getMemberActor(member), {
     actorId,
     role,
     held: member.roles.includes(role),

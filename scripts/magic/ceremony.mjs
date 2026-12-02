@@ -7,12 +7,15 @@
  *
  * The throw is the natural roll plus its parts (the pace's modifier, the
  * Wisdom modifier, a situational part the Judge or player sets by hand)
- * against the grid's target for the invocation level and invoker level.
+ * against the grid's target for the invocation level and invoker level. The
+ * mishap throw below reads the general rule's two edges before its total.
  *
  * - Success: the total meets the target and the natural roll is outside the
- *   pace's failure band.
+ *   pace's failure band, or the natural roll is the general rule's succeeding
+ *   edge (`lib/throws.mjs`; the invoker holds the power) and outside the band.
  * - Failure: otherwise; no rows run and the stigma a failure leaves is counted.
- * - Botch: the natural roll is in the band, or the invoker was hurt. The
+ * - Botch: the natural roll is in the band or is the general rule's failing
+ *   edge, or the invoker was hurt. The
  *   stigma of a failure and the damage a botch does to the set are counted,
  *   then a mishap throw is made
  *   with the same parts against the same target. Only if it fails is the
@@ -32,6 +35,7 @@
  * is not added.
  */
 import { degreeAt, gridTarget, mishapAt } from "./ceremony-tables.mjs";
+import { autoVerdict, isAutoFail, isAutoSucceed } from "../lib/throws.mjs";
 
 /** A count of marks a book prints: a positive integer, else null. */
 const markCount = (n) => (Number.isInteger(n) && n > 0 ? n : null);
@@ -58,7 +62,9 @@ const inBand = (band, n) => (band.min === null || n >= band.min) && (band.max ==
  *   {stigmaOnFailure, damageOnBotch}}`. `pace` is `hasty|regular|methodical`;
  *   `set` is the implement set held, `{effectiveLevel}`, or null for none;
  *   `natural` may be absent when `hurt` is true. Optional: `extraParts`
- *   (`[{key, value, cite?, byHand?}]`), `stigma` with `threshold`, `inCombat`.
+ *   (`[{key, value, cite?, byHand?}]`), `stigma` with `threshold`, `inCombat`,
+ *   `explosion` and `mishapExplosion` (what the exploded d20 added beyond its
+ *   first face, the natural; absent is none).
  * @param {object|null} tables - from `readCeremonyTables`.
  * @returns {{target: number|null, targetSource: object, parts: object[],
  *   total: number|null, outcome: "success"|"failure"|"botch"|null,
@@ -123,15 +129,16 @@ export function resolveCeremony(input = {}, tables = null) {
 
   const natural = given(input.natural);
   const hurt = Boolean(input.hurt);
-  result.total = natural === null ? null : natural + sum;
+  result.total = natural === null ? null : natural + (given(input.explosion) ?? 0) + sum;
   if (grid.target === null || paceMissing.length) return result;
   if (natural === null && !hurt) {
     blocks.push({ key: "noRoll" });
     return result;
   }
 
-  const botch = hurt || inBand(pace.band, natural);
-  result.outcome = botch ? "botch" : result.total >= grid.target ? "success" : "failure";
+  // The pace's band and the general rule's failing edge both read as the botch; the invoker holds the power, so the succeeding edge passes a throw outside them.
+  const botch = hurt || inBand(pace.band, natural) || isAutoFail(natural) === true;
+  result.outcome = botch ? "botch" : isAutoSucceed(natural, { proficient: true }) === true || result.total >= grid.target ? "success" : "failure";
   result.proceed = result.outcome === "success";
   if (result.outcome === "success") return result;
 
@@ -168,8 +175,9 @@ function mishapThrow(input, tables, pace, target, sum, blocks) {
     m.pending = "mishapNatural";
     return m;
   }
-  m.throw = { natural, total: natural + sum };
-  m.passed = m.throw.total >= target;
+  m.throw = { natural, total: natural + (given(input.mishapExplosion) ?? 0) + sum };
+  // The mishap throw is another invocation throw: the general rule's edges decide it before the total.
+  m.passed = autoVerdict(natural, { proficient: true }) ?? m.throw.total >= target;
   if (m.passed) return m;
 
   if (pace.degreeShift === null) {

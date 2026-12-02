@@ -28,13 +28,6 @@ export const SETTLEMENT_DOC = "cityTravel";
 export const SETTING_STRAGGLING = "settlementStraggling";
 
 /**
- * The die the navigation throw is made on: the game's own throw (JJ p. 79).
- * Not interchangeable with the street's die, since each is made against a
- * target priced on its own scale.
- */
-export const NAVIGATION_DIE = "1d20";
-
-/**
  * The die the street's encounter throw is made on, from the imported `dice`
  * table, or null until it is imported (the caller reports it as not imported).
  * Rebuilt from its integers, since a Judge's override is free text.
@@ -786,10 +779,12 @@ export function readIncident(roll, { night = false, afterDark = 0, rows = null, 
  *
  * Pure: it takes the board and the rolls, and returns the next board plus what
  * happened; the caller owns the dice and the chat card. The party MOVES, then
- * the street gets its chance.
+ * the street gets its chance. `navAuto` is the general rule's verdict on the
+ * navigation die (`lib/throws.mjs` `autoVerdict`): a boolean decides whether
+ * the way was kept whatever the total, null leaves it to the total.
  */
 export function advanceSettlementTurn(board, {
-  headcount = 1, navRoll = null, encounterRoll = null, cadence: given = null,
+  headcount = 1, navRoll = null, navAuto = null, encounterRoll = null, cadence: given = null,
 } = {}) {
   const s = settlementOf({ settlement: board });
   const spec = SETTLEMENT_LOCATIONS[s.where];
@@ -811,7 +806,7 @@ export function advanceSettlementTurn(board, {
     : citySpec({ pace: s.pace, route: s.route });
   if (nav.throws && nav.target != null && navRoll != null) {
     const total = Number(navRoll) + (nav.modifier ?? 0);
-    const kept = total >= nav.target;
+    const kept = navAuto ?? total >= nav.target;
     next.lastThrow = { total, target: nav.target, kept };
     next.lost = !kept;
     if (!kept) {

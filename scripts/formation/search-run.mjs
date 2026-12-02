@@ -19,11 +19,12 @@ import { makeLoc, gmIds, escape as esc } from "../lib/util.mjs";
 import { paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
 import { travelOf } from "./travel.mjs";
 import { expeditionMiles } from "./formation-view.mjs";
-import { getFormation, getMemberActor, getPartyScene, hasAbility, realMembers } from "./formation-model.mjs";
-import { hasCapability } from "./ability-bridge.mjs";
+import { getFormation, getMemberActor, getPartyScene, realMembers } from "./formation-model.mjs";
+import { holdsAbility } from "./ability-bridge.mjs";
 import { hexContext, spendSearchHour } from "./journey.mjs";
 import { searchSpec, searchOutcome, SEARCH_SUBJECTS } from "./searching.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
+import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
@@ -66,7 +67,7 @@ export function storedSearchAnswer(formation) {
 function trackerIn(formation) {
   return realMembers(formation).some((member) => {
     const actor = getMemberActor(member);
-    return !!actor && (hasCapability(actor, "kw:tracking") || hasAbility(actor, /tracking/i));
+    return holdsAbility(actor, "kw:tracking", /tracking/i);
   });
 }
 
@@ -113,6 +114,7 @@ export async function runSearchHour(formation, {
   const fx = weatherEffects(conditionsOf(t.weather), { terrain: t.ground });
   const hoursSearchedToday = t.day.activities
     .filter((a, n) => a === "search" && t.day.done[n]).length + 1;
+  const tracker = trackerIn(formation);
   const spec = searchSpec({
     milesPerDay: expeditionMiles(formation),
     subject,
@@ -120,7 +122,7 @@ export async function runSearchHour(formation, {
     movingQuarry,
     mode: t.movement?.mode === "flying" ? "aerial" : "onFoot",
     terrain: ground,
-    tracking: trackerIn(formation),
+    tracking: tracker,
     weather: throwPenalty(fx, "searching"),
     weatherTracking: throwPenalty(fx, "trackingPerHour") * hoursSearchedToday,
   });
@@ -147,9 +149,10 @@ export async function runSearchHour(formation, {
   const attempts = [];
   let found = false;
   for (let n = 0; n < throws && !found; n++) {
-    const roll = await new Roll(spec.modifier ? `1d20 + ${spec.modifier}` : "1d20").evaluate();
-    const outcome = searchOutcome({ rolled: roll.total, target: spec.target, present: thereIsOne });
-    attempts.push({ total: roll.total, beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
+    const { roll, natural } = await rollThrow({ parts: [spec.modifier] });
+    const auto = autoVerdict(natural, { proficient: tracker });
+    const outcome = searchOutcome({ rolled: roll.total, target: spec.target, present: thereIsOne, auto });
+    attempts.push({ total: roll.total, natural, beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
     if (outcome.found) found = true;
   }
 
@@ -244,9 +247,11 @@ async function whisperSearch({
     }
   }
   for (const a of attempts) {
-    lines.push(a.found
+    const said = a.found
       ? loc("searchRun.found", { total: a.total })
-      : loc(a.reason === "nothingHere" ? "searchRun.nothingHere" : "searchRun.missed", { total: a.total }));
+      : loc(a.reason === "nothingHere" ? "searchRun.nothingHere" : "searchRun.missed", { total: a.total });
+    const decided = naturalDecidedLine({ natural: a.natural, total: a.total, target: spec.target, success: a.beat });
+    lines.push(decided ? `${said}<br><span class="hint">${esc(decided)}</span>` : said);
   }
   if (!found) lines.push(loc("searchRun.silence"));
   lines.push(loc("searchRun.watched"));

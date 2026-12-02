@@ -7,11 +7,6 @@
  */
 import { requireNumber } from "./required.mjs";
 
-/** Seconds in a day. */
-export const SECONDS_PER_DAY = 86400;
-/** Seconds in a week of days. */
-export const SECONDS_PER_WEEK =7 * SECONDS_PER_DAY;
-
 /**
  * The hub kinds an order can source from, each with the key of the market-rules
  * table (`availability.marketRulesProse`) that holds the wait the page prints
@@ -22,21 +17,19 @@ export const HUBS = Object.freeze({
   regional: { waitKey: "regionalHubWait" },
 });
 
-/** The calendar units a printed wait can count in, in seconds. */
-const WAIT_UNITS = Object.freeze({ day: SECONDS_PER_DAY, week: SECONDS_PER_WEEK });
-
 /**
- * Read an imported wait phrase (a single dice term then a calendar unit) into
- * `{dice, unit, seconds}`. Null for anything else: a phrase that names no dice
- * term or no known unit is not a wait.
+ * Read an imported wait phrase (a single dice term then a calendar unit, a day
+ * or a week) into `{dice, unit}`. Null for anything else: a phrase that names no
+ * dice term or no known unit is not a wait. What one unit lasts is the world
+ * calendar's, read by `engine/printed.mjs` `hubWait`.
  * @param {unknown} phrase
- * @returns {{dice: string, unit: "day"|"week", seconds: number}|null}
+ * @returns {{dice: string, unit: "day"|"week"}|null}
  */
 export function parseHubWait(phrase) {
   const m = /(\d+d\d+)\s*(day|week)s?\b/i.exec(String(phrase ?? ""));
   if (!m) return null;
   const unit = m[2].toLowerCase();
-  return { dice: m[1].toLowerCase(), unit, seconds: WAIT_UNITS[unit] };
+  return { dice: m[1].toLowerCase(), unit };
 }
 
 /** The hub's market class an order sources from (smaller number = larger). */

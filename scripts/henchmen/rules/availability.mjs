@@ -3,6 +3,7 @@
  * an injected async roller so Node tests stay deterministic.
  */
 import { getTable, optTable, bracketRow } from "./tables.mjs";
+import { uniform } from "../../lib/dice-random.mjs";
 import { isMissingRow } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
 import { rollAvailability, arrivalSplit } from "./dice.mjs";
@@ -170,7 +171,7 @@ export function rarityExpr(tier, marketClass) {
  *   search directed at one is refused `class-blocked` before any roll
  * @returns {Promise<{quantity:number, detail:string, capExpr?:string, rarity?:string}|{error:string}>}
  */
-export async function rollMonthlyPool(spec, marketClass, rollDice, rand = Math.random, rarityVariant = "default", rarityOverrides = [], blockedClasses = []) {
+export async function rollMonthlyPool(spec, marketClass, rollDice, rand = uniform, rarityVariant = "default", rarityOverrides = [], blockedClasses = []) {
   const mc = clampMarketClass(marketClass);
   if (mc == null) return { error: "no-market-class" };
   if ((spec.kind === "henchmanByClass" || spec.kind === "henchmanByClassProficiency") && classBlocked(blockedClasses, spec.classKey)) {

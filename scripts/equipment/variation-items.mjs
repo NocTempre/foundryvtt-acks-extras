@@ -4,7 +4,10 @@ import { containedIn, contentsIn, siblingsOf } from "../lib/item-model.mjs";
 import { addRefusal, entryOf, definitionFrom, familyOf } from "./variations.mjs";
 import { BASE_TYPE_FLAG, baseTypeAllowed, baseTypeOf } from "./base-types.mjs";
 import { inferBaseType } from "./base-type-infer.mjs";
-import { recomputeItemFields, masterworkTierOf, scavengedOf, silveredFlagOf } from "./properties.mjs";
+import { recomputeItemFields, scavengedOf } from "./properties.mjs";
+import { SILVER } from "./config.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { silverOf } from "../lib/damage-type.mjs";
 
 /**
  * Variations as CONTENTS: applying one puts a variation Item in the same
@@ -15,7 +18,7 @@ import { recomputeItemFields, masterworkTierOf, scavengedOf, silveredFlagOf } fr
  * putting it inside".
  */
 
-/* The three reads below are function DECLARATIONS, not arrows. `properties.mjs`
+/* The reads below are function DECLARATIONS, not arrows. `properties.mjs`
  * imports them and this file imports its `recomputeItemFields`, so the two
  * modules are a cycle; a hoisted declaration is defined whichever one the
  * loader reaches first, where a `const` would depend on the order. */
@@ -25,9 +28,51 @@ export function isVariationItem(item) {
   return item?.type === VARIATION_ITEM_TYPE;
 }
 
+/** The variations among some items, documents or plain data alike. */
+export function variationsAmong(items) {
+  return [...(items ?? [])].filter(isVariationItem);
+}
+
 /** The variations applied to an item, in the order they were put on. */
 export function variationItemsOf(item) {
-  return contentsIn(item).filter(isVariationItem);
+  return variationsAmong(contentsIn(item));
+}
+
+/** The plain data of the variations an item holds, for a record that keeps what an item held without the documents. */
+export function variationDataOf(item) {
+  return variationItemsOf(item).map((v) => v.toObject());
+}
+
+/**
+ * The variations of every item in a collection, grouped by the id of the item
+ * they are applied to: one pass for a caller that asks about many items.
+ * @returns {Map<string, Item[]>}
+ */
+export function variationsByBase(collection) {
+  const byBase = new Map();
+  for (const v of variationsAmong(collection)) {
+    const base = containedIn(v);
+    if (base) byBase.set(base, [...(byBase.get(base) ?? []), v]);
+  }
+  return byBase;
+}
+
+/** May this seat see the variation? The Judge sees all, a player none that is concealed. */
+export function seenByUser(variation) {
+  return !!game.user?.isGM || !variation?.system?.hidden;
+}
+
+/**
+ * The variations of an item that this seat may see. Every display of what an
+ * item holds reads this, so a concealed one is named nowhere a player looks.
+ */
+export function visibleVariationsOf(item) {
+  return variationItemsOf(item).filter(seenByUser);
+}
+
+/** The variations a reader asks for: all of them, or only the ones this seat may see (`seenOnly`). */
+export function variationsFor(item, { seenOnly = false } = {}) {
+  return seenOnly ? visibleVariationsOf(item) : variationItemsOf(item);
 }
 
 /** The item a variation is applied to, or null if it is loose. */
@@ -61,17 +106,23 @@ export async function setBaseType(item, baseType) {
 
 /**
  * Why this variation may not go on this item, or null if it may. The family
- * and base-type rules are `addRefusal`'s; a flag-held family refuses first.
+ * and base-type rules are `addRefusal`'s; a flag-held family refuses first,
+ * and so does a silver plating on a weapon the system already marks silver.
+ * `without` lists held variations to treat as already taken off, for a swap
+ * that is checked before the old one goes.
  */
-export function applyRefusal(base, variation) {
+export function applyRefusal(base, variation, { without = [] } = {}) {
   if (!base || !isVariationItem(variation)) return { reason: "unknownVariation" };
   if (base.id === variation.id) return { reason: "selfContained" };
   const held = legacyFamily(base, familyOf(variation.system?.key));
   if (held) return { reason: "legacyClash", key: held };
-  return addRefusal(variationItemsOf(base).map(entryOf), definitionFrom(variation), {
+  const there = variationItemsOf(base).filter((v) => !without.includes(v));
+  const refusal = addRefusal(there.map(entryOf), definitionFrom(variation), {
     baseType: itemBaseType(base),
-    define: (key) => definitionFrom(variationItemsOf(base).find((v) => v.system?.key === key)),
+    define: (key) => definitionFrom(there.find((v) => v.system?.key === key)),
   });
+  if (refusal) return refusal;
+  return isPlating(variation) && base.type === ITEM_TYPE.weapon && silverOf(base) ? { reason: "alreadySilver" } : null;
 }
 
 /**
@@ -84,12 +135,6 @@ export function applyRefusal(base, variation) {
  */
 function legacyFamily(base, family) {
   switch (family) {
-    case "masterwork": {
-      const tier = masterworkTierOf(base);
-      return tier && tier !== "none" ? tier : null;
-    }
-    case "material":
-      return silveredFlagOf(base) === true ? "silvered" : null;
     case "condition":
       return scavengedOf(base) ? "scavenged" : null;
     case "form":
@@ -111,14 +156,7 @@ function legacyFamily(base, family) {
  */
 export async function applyVariation(base, source, { move = false } = {}) {
   const refusal = applyRefusal(base, source);
-  if (refusal) {
-    ui.notifications?.warn(
-      game.i18n.format(`ACKS-EQUIPMENT.variations.refuse.${refusal.reason}`, {
-        key: refusal.key ?? source?.system?.key ?? source?.name ?? "",
-      }),
-    );
-    return null;
-  }
+  if (refusal) return warnRefusal(refusal, source);
 
   // A moved variation leaves the item it was on, which restates its fields too.
   const from = move ? baseItemOf(source) : null;
@@ -128,24 +166,119 @@ export async function applyVariation(base, source, { move = false } = {}) {
     await source.update({ [`flags.${MODULE_ID}.${ITEM_FLAGS.CONTAINED_IN}`]: base.id });
     applied = source;
   } else {
-    const data = source.toObject();
-    delete data._id;
-    data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ITEM_FLAGS.CONTAINED_IN]: base.id } };
-    const [created] = base.parent
-      ? await base.parent.createEmbeddedDocuments("Item", [data])
-      : [await getDocumentClass("Item").create(data)];
-    applied = created ?? null;
+    [applied = null] = await createVariationsInside(base, [source.toObject()]);
     if (move && source.isOwner) await source.delete();
+  }
+  // A plating is core's silver on a weapon for as long as it is held.
+  if (isPlating(source)) {
+    await markSilver(base, true);
+    if (from && from.id !== base.id) await markSilver(from, false);
   }
   await recomputeItemFields(base);
   if (from && from.id !== base.id) await recomputeItemFields(from);
   return applied ?? null;
 }
 
+/**
+ * Create copies of variations (plain data) inside `base`: beside it where it is
+ * held by an actor, in the world where it is loose, each flagged `containedIn`
+ * at it. A purchase's copy is made from the plain data kept of the variations.
+ * @param {Item} base the item they go inside
+ * @param {object[]} rows variation data
+ * @returns {Promise<Item[]>} the documents made
+ */
+export async function createVariationsInside(base, rows) {
+  const data = rows.map((row) => {
+    const copy = { ...row, flags: { ...(row.flags ?? {}) } };
+    delete copy._id;
+    copy.flags[MODULE_ID] = { ...(copy.flags[MODULE_ID] ?? {}), [ITEM_FLAGS.CONTAINED_IN]: base.id };
+    return copy;
+  });
+  if (!data.length || !base?.id) return [];
+  if (base.parent) return (await base.parent.createEmbeddedDocuments("Item", data)) ?? [];
+  return Promise.all(data.map((d) => getDocumentClass("Item").create(d)));
+}
+
+/**
+ * Arrival data for goods that carry variations: each good gets an id and the
+ * variation rows follow it, flagged `containedIn` at that id, so they land in
+ * one batch (`deliverItems` with `keepId`) and the planned merge sees the
+ * pointers. With no variations the goods come back as they are.
+ * @param {object[]} goods plain item data, one entry per document delivered
+ * @param {object[]} variations the plain data of the variations each good holds
+ * @returns {object[]}
+ */
+export function withVariations(goods, variations) {
+  if (!variations?.length) return goods;
+  return goods.flatMap((good) => {
+    const _id = foundry.utils.randomID();
+    const inside = variations.map((row) => {
+      const copy = structuredClone(row);
+      delete copy._id;
+      copy.flags = { ...(copy.flags ?? {}), [MODULE_ID]: { ...(copy.flags?.[MODULE_ID] ?? {}), [ITEM_FLAGS.CONTAINED_IN]: _id } };
+      return copy;
+    });
+    return [{ ...good, _id }, ...inside];
+  });
+}
+
+/**
+ * Give a copy of an item the variations the original holds. A variation is a
+ * document beside its item, so the plain data of an item (`toObject()`) carries
+ * none of them: whoever makes a copy from that data calls this with the
+ * original and the copy it made, and the copy's own fields, already restated by
+ * the variations, are left as they are.
+ * @param {Item} original the item copied from
+ * @param {Item} copy the item made from its data
+ * @returns {Promise<Item[]>} the variation documents made
+ */
+export function copyVariations(original, copy) {
+  return createVariationsInside(copy, variationDataOf(original));
+}
+
+/** Tell the Judge why a variation was refused, and answer null. */
+function warnRefusal(refusal, source) {
+  ui.notifications?.warn(
+    game.i18n.format(`ACKS-EQUIPMENT.variations.refuse.${refusal.reason}`, {
+      key: refusal.key ?? source?.system?.key ?? source?.name ?? "",
+    }),
+  );
+  return null;
+}
+
+/** Is this variation the silver plating? */
+const isPlating = (variation) => variation?.system?.key === SILVER.variation;
+
+/** Write core's silver field on a weapon, which is what lib's defence stage reads; any other item has no such field. */
+async function markSilver(item, on) {
+  if (item?.type === ITEM_TYPE.weapon) await item.update?.({ "system.special.silver": on });
+}
+
+/**
+ * Put `source` on an item in the place of whatever it holds of `family`, or
+ * only take the family's variations off when `source` is null. The swap is
+ * checked first, so a refusal leaves what the item held.
+ * @returns {Promise<Item|null|boolean>} the applied variation, null if refused, true after a bare removal
+ */
+export async function replaceFamily(base, family, source) {
+  const held = variationItemsOf(base).filter((v) => familyOf(v.system?.key) === family);
+  if (source) {
+    const refusal = applyRefusal(base, source, { without: held });
+    if (refusal) return warnRefusal(refusal, source);
+  }
+  for (const v of held) await v.delete();
+  if (!source) {
+    await recomputeItemFields(base);
+    return true;
+  }
+  return applyVariation(base, source);
+}
+
 /** Take a variation off, deleting the document it is. */
 export async function removeVariation(variation) {
   const base = baseItemOf(variation);
   await variation.delete();
+  if (base && isPlating(variation)) await markSilver(base, false);
   if (base) await recomputeItemFields(base);
   return true;
 }
@@ -161,8 +294,8 @@ export async function updateVariation(variation, patch = {}) {
 }
 
 /**
- * Show or hide one from the players. Un-hiding is the identification step;
- * there is no other.
+ * Show one to the players: the variation stops being hidden. What the item's
+ * magic reveals is the markets identification ladder, not this.
  */
 export const revealVariation = (variation) => updateVariation(variation, { "system.hidden": false });
 

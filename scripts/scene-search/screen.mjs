@@ -242,6 +242,7 @@ export default class SceneSearchScreen extends PicksMixin(HandlebarsApplicationM
       if (potUuid && card?.parent?.uuid === potUuid) this.#renderSoon();
     };
     this.#watch = [
+      ["createSetting", Hooks.on("createSetting", onSetting)],
       ["updateSetting", Hooks.on("updateSetting", onSetting)],
       ["updateActor", Hooks.on("updateActor", onActor)],
       ["createCard", Hooks.on("createCard", onCard)],

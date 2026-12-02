@@ -95,12 +95,12 @@ assert.equal(keepsExperienceOnFlag(null), false);
   });
   // Hired through the module: a record and a retainer, like `hireMonster` writes.
   const wolf = actor("monster", {
-    name: "Pack Wolf", system: { retainer: { enabled: true, category: "henchman" } },
+    name: "Pack Wolf", system: { retainer: { enabled: true, managerid: "employer", category: "henchman" } },
     record: { terms: { xpShare: 0.4, wageBasis: "hd" } },
   });
-  // Enrolled by hand on the sheet: a retainer and a share, with no hire behind it.
+  // Enrolled by hand on the sheet: a retainer under an employer and a share, with no hire behind it.
   const boar = actor("monster", {
-    name: "Tusked Boar", system: { retainer: { enabled: true, category: "henchman" } },
+    name: "Tusked Boar", system: { retainer: { enabled: true, managerid: "employer", category: "henchman" } },
     record: { terms: { xpShare: 0.2 } },
   });
   const division = divideXp([pc("Ada"), pc("Bo"), wolf, boar], 2600);

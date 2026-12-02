@@ -4,7 +4,7 @@ import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engi
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
-import { SECONDS_PER_DAY } from "../../henchmen/constants.mjs";
+import { dayOfWorldTime } from "../../lib/world-time.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -40,7 +40,7 @@ export const beliefFigure = (belief) => dmLabel(belief.dm) ?? t("awaiting");
 export const outcomeLabel = (outcome, isGM) => game.i18n.localize(`${LANG}.report.outcome.${shownOutcome(outcome, isGM)}`);
 
 /** The world day a report's time falls on, as the henchmen market log words it. */
-export const reportDay = (time) => game.i18n.format("ACKS-HENCHMEN.marketLog.day", { day: Math.floor(Number(time) / SECONDS_PER_DAY) });
+export const reportDay = (time) => game.i18n.format("ACKS-HENCHMEN.marketLog.day", { day: dayOfWorldTime(Number(time)) });
 
 /** Does this user own the actor the report is stamped to (or is the Judge)? */
 export function ownsReport(item, user = game.user) {

@@ -1,22 +1,18 @@
 /**
- * What a vehicle has ROOM for, bucket by bucket — and which of those buckets
- * are actually the same room wearing two names.
- *
- * A vehicle is not one pool of space: a team in the traces, someone holding
- * the reins, a crew working it, passengers riding it, cargo in the back —
- * and which of those a given vehicle HAS, and which compete for the same
- * stone, is a property of the vehicle, not of vehicles in general.
+ * What a vehicle's berths and complement mean for its hold: the berth rate,
+ * what the printed Crew column means on this vehicle, the freight of a
+ * non-motive complement's gear, and the stone a vessel gains for each hand
+ * short of her complement.
  *
  *  - A **land vehicle** has no berths: a passenger and the cargo share one
  *    pool, priced at the vehicle's own `cargo.passengerStone` (RR ch. 4),
- *    never a number assumed here — a non-linear printed rate states itself
- *    as speed tiers like any other load.
- *  - A **vessel** has berths, and her crew is not cargo — the two TRADE, at
+ *    never a number assumed here.
+ *  - A **vessel** has berths, and her crew is not cargo: the two TRADE, at
  *    the book's printed rate per hand (RR ch. 7).
  *
  * WHAT "CREW" MEANS IS PER VEHICLE (RR ch. 4): the same field is a driver on
  * a wagon, a fighting complement on a chariot, the passenger list on a
- * howdah — so the bucket carries what it MEANS, not only what it holds.
+ * howdah. `hold.mjs` totals the load these feed.
  */
 
 import { readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
@@ -47,18 +43,6 @@ export const COMPLEMENT_MEANS = Object.freeze({
 });
 
 /**
- * Which buckets THIS vehicle has, in the order a sheet should show them.
- *
- * A land vehicle is pulled and driven; a vessel is crewed. Offering a wagon a
- * crew roster, or a galley a draft team, is how a sheet teaches a Judge the
- * wrong model.
- */
-export function bucketsFor(vehicle) {
-  const sea = vehicle?.kind === "sea";
-  return sea ? ["crew", "passengers", "cargo"] : ["draft", "driver", "passengers", "cargo"];
-}
-
-/**
  * What this vehicle's complement actually IS, which decides what to call it.
  *
  * RR ch. 4 gives one column three meanings, so the vehicle says which it
@@ -70,133 +54,6 @@ export function complementMeans(vehicle) {
   const stated = vehicle?.crew?.means;
   if (stated === "driver" || stated === "warriors" || stated === "passengers" || stated === "crew") return stated;
   return vehicle?.kind === "sea" ? "crew" : "driver";
-}
-
-/**
- * Whether passengers and cargo share one pool of stone on this vehicle. They
- * do on every vehicle: a vessel carries her passengers as cargo at the berth
- * rate (RR ch. 7) as a wagon carries them on its bed (RR ch. 4), and
- * `hold.mjs` charges them the same way. Published on the API, so it stays a
- * function rather than a constant.
- */
-export const poolsPassengersWithCargo = (vehicle) => !!vehicle;
-
-/**
- * How much cargo a vessel could carry if she sailed short-handed, and what
- * it costs her: the book's printed rate per hand left ashore (RR ch. 7),
- * and the speed that missing hand takes with it.
- *
- * Returns null for anything that is not a vessel — a wagon cannot leave its
- * horses behind to make room.
- */
-export function crewCargoTrade(vehicle, handsLeftAshore = 0) {
-  if (vehicle?.kind !== "sea") return null;
-  const roles = vehicle?.crew?.roles ?? [];
-  const required = roles.reduce((sum, r) => sum + (Number(r.required) || 0), 0);
-  const hands = Math.max(0, Math.min(Math.floor(Number(handsLeftAshore) || 0), required));
-  const rate = berthStone();
-  return {
-    hands,
-    stoneGained: rate != null ? hands * rate : null,
-    berthStone: rate,
-    missing: rate == null,
-  };
-}
-
-/**
- * The buckets of one vehicle, filled in: what is in each, what it costs, and
- * where the shared pool stands.
- *
- * `occupants` is what the attachment layer already knows — one entry per actor
- * aboard, carrying its role and what it actually weighs — so this never
- * re-derives a weight the capacity primitive has already answered.
- *
- * @param {object} vehicle the vehicle's `system` data
- * @param {object[]} occupants [{ id, name, role, stone }]
- * @param {number} cargoStone what the hold's own inventory masses
- * @returns {{buckets: object[], pooled: {capacity, used, free, over}, pools: boolean}}
- */
-export function fillBuckets(vehicle, occupants = [], cargoStone = 0) {
-  const order = bucketsFor(vehicle);
-  const pools = poolsPassengersWithCargo(vehicle);
-  const capacity = Number(vehicle?.cargo?.capacityStone) || 0;
-  // The vehicle's own typed rate answers first; the imported general berth
-  // stands behind it; with neither, an unnamed passenger costs nothing the
-  // sheet can price (a zero, visibly short of the truth, not a guess).
-  const per = Number(vehicle?.cargo?.passengerStone) || berthStone() || 0;
-
-  const byRole = (role) => occupants.filter((o) => o.role === role);
-  const stoneOf = (list) => list.reduce((sum, o) => sum + (Number(o.stone) || 0), 0);
-
-  // Unnamed passengers are the ones nobody has put an actor to; they cost the
-  // flat berth, because a passenger takes a passenger's room whether or not
-  // anyone has weighed them.
-  const namedPassengers = byRole("passenger");
-  const unnamed = Math.max(0, Number(vehicle?.cargo?.passengers) || 0);
-  const passengerStone = stoneOf(namedPassengers) + unnamed * per;
-
-  // Actor-shaped freight — a canoe on the wagon — is cargo that happens to
-  // have a sheet: full mass, no berth floor, charged wherever cargo is.
-  const cargoActors = byRole("cargo");
-  const cargoActorStone = stoneOf(cargoActors);
-
-  // The marines rule (RR p. 316): a NON-MOTIVE crew's bodies ride free but
-  // their weapons and armour are freight. The occupant rows say whose gear
-  // charges (`cargoGear`), so a homebrew gunner bench behaves like marines —
-  // and the UNNAMED complement charges too, at each role's typed rate.
-  const namedCrewCount = occupants.filter((o) => o.role === "crew").reduce((n, o) => n + Math.max(0, o.bodies ?? 1), 0);
-  const crewGearStone =
-    occupants.filter((o) => o.cargoGear).reduce((sum, o) => sum + (Number(o.gearStone) || 0), 0) +
-    unnamedCrewGearStone(vehicle);
-
-  const trade = crewTradeCredit(vehicle, namedCrewCount);
-
-  const means = complementMeans(vehicle);
-  const buckets = order.map((key) => {
-    if (key === "cargo") {
-      return { key, counts: "stone", stone: cargoStone + cargoActorStone, members: cargoActors, pooled: pools };
-    }
-    if (key === "passengers") {
-      return {
-        key,
-        counts: "people",
-        members: namedPassengers,
-        unnamed,
-        stone: passengerStone,
-        pooled: pools,
-      };
-    }
-    if (key === "driver") {
-      // The reins are one seat, and only on a vehicle whose complement IS a
-      // driver. A chariot's complement is a driver AND warriors, and a howdah's
-      // is its passengers — so the whole list shows rather than the first of it.
-      const crew = byRole("crew");
-      return {
-        key,
-        means,
-        counts: "people",
-        members: means === "driver" ? crew.slice(0, 1) : crew,
-        proficient: !!vehicle?.driverProficient,
-        pooled: false,
-      };
-    }
-    if (key === "crew") {
-      return { key, means, counts: "people", members: byRole("crew"), roles: vehicle?.crew?.roles ?? [], pooled: false };
-    }
-    return { key, counts: "animals", members: byRole("draft"), pooled: false };
-  });
-
-  // Only what the pool actually holds: freight, actor-shaped cargo, the
-  // marines' gear and the passengers. The empty benches' berths grow it.
-  const effectiveCapacity = capacity + (trade?.stone ?? 0);
-  const used = cargoStone + cargoActorStone + crewGearStone + (pools ? passengerStone : 0);
-  return {
-    buckets,
-    pools,
-    crewGearStone,
-    trade,
-    pooled: { capacity: effectiveCapacity, used, free: effectiveCapacity - used, over: used > effectiveCapacity },
-  };
 }
 
 /**

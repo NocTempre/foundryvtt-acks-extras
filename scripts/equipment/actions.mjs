@@ -1,4 +1,4 @@
-/* global game, ui, CONFIG, Roll */
+/* global game, ui, CONFIG */
 /**
  * Sheet-triggered equipment ACTIONS — the mutations the wear-bucket controls
  * invoke. Kept out of the render code (sheet.mjs) so each is unit-testable
@@ -11,7 +11,7 @@ import { LIGHT_SOURCES } from "../lib/light.mjs";
 import { ITEM_TYPE, isWearSlot, isNaturalMark, slug } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
 import { naturalWeaponDamageMap } from "../monsters/natural-weapons.mjs";
-import { SHIELD_VARIANTS } from "./config.mjs";
+import { SHIELD_VARIANTS, MASTERWORK } from "./config.mjs";
 import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag } from "./profiles.mjs";
 import { consumeItem, roundsOf } from "./ammo.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
@@ -19,11 +19,14 @@ import { unarmedDieOf } from "./attack-mods.mjs";
 import {
   tableFor, importedTable, importedNeedsReroll, accumulateImported,
 } from "./overlays/scavenged.mjs";
-import { recomputeItemFields, withFlatDelta, scavengedOf, itemLossAcOf } from "./properties.mjs";
+import { recomputeItemFields, withFlatDelta, scavengedOf, itemLossAcOf, heldMasterwork } from "./properties.mjs";
+import { replaceFamily, seenByUser } from "./variation-items.mjs";
+import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { unset } from "../lib/util.mjs";
 import { weaponBaseDamage } from "../lib/damage-type.mjs";
 import { isMissingRow } from "../lib/tables.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { rollThrow } from "../lib/throws.mjs";
 import { OPENS_SECRETS } from "../lib/secrets.mjs";
 import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
 
@@ -157,13 +160,24 @@ export const isUnarmedStrike = (item) => item !== null && typeof item === "objec
  * @param {{event?: Event, skipDialog?: boolean}} [options]
  */
 export function rollUnarmed(actor, options = {}) {
-  if (!actor) return null;
-  const cls = CONFIG?.Item?.documentClass;
-  if (!cls) return null;
-  const data = unarmedStrikeData(actor);
-  const weapon = new cls(data, { parent: actor });
-  strikes.add(weapon);
+  const weapon = unarmedStrike(actor);
+  if (!weapon) return null;
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
+}
+
+/**
+ * The unsaved weapon an unarmed strike rolls through, registered as a strike
+ * (`isUnarmedStrike`). A surface that states the strike's attack bonus asks the
+ * attack seam with this weapon, so it reads what the roll reads.
+ * @param {Actor} actor
+ * @returns {Item|null} null without an actor or an item class
+ */
+export function unarmedStrike(actor) {
+  const cls = globalThis.CONFIG?.Item?.documentClass;
+  if (!actor || !cls) return null;
+  const weapon = new cls(unarmedStrikeData(actor), { parent: actor });
+  strikes.add(weapon);
+  return weapon;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -235,15 +249,26 @@ export function naturalStrikeData({ item, row }) {
  * @param {{event?: Event, skipDialog?: boolean}} [options]
  */
 export function rollNatural(actor, entry, options = {}) {
-  const cls = CONFIG?.Item?.documentClass;
-  if (!actor || !entry || !cls) return null;
-  const data = naturalStrikeData(entry);
-  if (!data) {
+  if (!actor || !entry || !globalThis.CONFIG?.Item?.documentClass) return null;
+  const weapon = naturalStrike(actor, entry);
+  if (!weapon) {
     ui.notifications?.warn?.(game.i18n.format("ACKS-EQUIPMENT.action.naturalNoDie", { name: entry.item.name }));
     return null;
   }
-  const weapon = new cls(data, { parent: actor });
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });
+}
+
+/**
+ * The unsaved weapon a power's natural attack rolls through (`naturalStrikeData`),
+ * which a surface stating the attack's bonus asks the attack seam with.
+ * @param {Actor} actor
+ * @param {{item: Item, row: object}} entry  one of `naturalAttackRows`
+ * @returns {Item|null} null where the row has no die or there is no item class
+ */
+export function naturalStrike(actor, entry) {
+  const cls = globalThis.CONFIG?.Item?.documentClass;
+  const data = cls ? naturalStrikeData(entry) : null;
+  return data ? new cls(data, { parent: actor }) : null;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -483,7 +508,7 @@ export async function removeItem(item) {
 }
 
 /* -------------------------------------------------------------------------- */
-/*  #4 Masterwork (RR p159): stamp the tier onto core fields, reversibly       */
+/*  #4 Masterwork (RR p159): a variation of the library, on the item           */
 /* -------------------------------------------------------------------------- */
 
 /** Append a flat +N/−N to a damage die string, combining any existing one. */
@@ -497,50 +522,35 @@ export function masterworkTiersFor(type) {
 }
 
 /**
- * Apply (or clear) a masterwork tier on an item (RR p.159): STAMPS the
- * tier's bonuses onto fields core already reads, rather than adding a
- * roll-time overlay (see config.MASTERWORK; docs/equipment/DECISIONS.md,
- * "Masterwork stamps core fields rather than a roll-time overlay
- * (2026-09-22)").
- *
- * The fields are written by recomputeItemFields from the item's ONE pristine
+ * Apply (or clear) a masterwork tier on an item (RR p.159): the library's
+ * variation for the tier is put on the item in the place of any masterwork
+ * variation it held, and None takes it off. The variation's figures reach the
+ * item's own fields through `recomputeItemFields`, from the item's ONE pristine
  * baseline plus every active layer, so masterwork and a scavenged condition
  * coexist and either can be cleared without disturbing the other.
+ *
+ * A tier whose variation is not imported changes nothing and says so. A swap
+ * the item's other variations refuse (an enchantment supersedes masterwork)
+ * leaves the tier it held, and so does a held tier this seat may not see:
+ * changing it would show the player that it was there.
  * @param {Item} item
  * @param {string|null} tier a config.MASTERWORK key, or "none"/null to clear.
+ * @returns {Promise<Item|boolean|null>} the variation applied, true when cleared, null when nothing changed
  */
 export async function setMasterwork(item, tier) {
-  if (!item) return;
-  const key = tier && tier !== "none" ? tier : null;
-  await recomputeItemFields(item, { masterwork: key });
-  if (key) await item.setFlag?.(MODULE_ID, ITEM_FLAGS.MASTERWORK, { tier: key });
-  else await item.unsetFlag?.(MODULE_ID, ITEM_FLAGS.MASTERWORK);
+  if (!item) return null;
+  const held = heldMasterwork(item);
+  if (held && !seenByUser(held)) return null;
+  const clearing = !tier || tier === "none";
+  if (!clearing && !MASTERWORK[tier]) return null;
+  const source = clearing ? null : await libraryVariationOrWarn(MASTERWORK[tier], game.i18n.localize("ACKS-EQUIPMENT.printed.masterworkPage"));
+  if (!clearing && !source) return null;
+  return replaceFamily(item, "masterwork", source);
 }
 
 /* -------------------------------------------------------------------------- */
 /*  Scavenged equipment (RR p160): roll a condition onto any weapon/armour     */
 /* -------------------------------------------------------------------------- */
-
-const rollD20 = () => 1 + Math.floor(Math.random() * 20);
-
-/**
- * Expand a scavenged roll: a reroll row of the imported table (RR p.160) spawns
- * two more d20s, accumulated in roll order. Bounded so a cascade of rerolls
- * cannot loop. The roller is injectable so tests can drive it deterministically.
- * With no table imported no result is a reroll, so one d20 comes back.
- * @returns {number[]} every d20 rolled, in order.
- */
-export function rollScavengedD20s(tableKey, roll = rollD20) {
-  const rolls = [];
-  const queue = [roll()];
-  let guard = 0;
-  while (queue.length && guard++ < 32) {
-    const r = queue.shift();
-    rolls.push(r);
-    if (importedNeedsReroll(tableKey, r)) queue.push(roll(), roll());
-  }
-  return rolls;
-}
 
 /**
  * Clear a scavenged condition; the fields fall back to the remaining layers,
@@ -644,9 +654,8 @@ export async function scavengeItem(item, { roll } = {}) {
     let v;
     if (roll) v = roll();
     else {
-      // A real d20 through Foundry's roller, so dice-so-nice and the roll log see it.
-      const r = await new Roll("1d20").evaluate();
-      v = r.total;
+      // A real d20 through Foundry's roller, so dice-so-nice and the roll log see it. A table face is no throw: the plain die.
+      v = (await rollThrow({ formula: "1d20" })).total;
     }
     rolls.push(v);
     if (importedNeedsReroll(tableKey, v)) queue.push(0, 0);

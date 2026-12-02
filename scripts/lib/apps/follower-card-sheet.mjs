@@ -1,4 +1,4 @@
-/* global foundry, game, ui, CONFIG, document, Roll, ChatMessage */
+/* global foundry, game, ui, CONFIG, document */
 /**
  * FollowerCardSheet — the compact "Follower Card" as an actor's own sheet.
  *
@@ -24,7 +24,6 @@ import { moveBandIntoHeader } from "../header-band.mjs";
 import { ITEM_TYPE } from "../vocab.mjs";
 import { isEquippable, isWorn, setWorn, wearableSlotsOf, wearAt } from "../item-model.mjs";
 import { skipDialogFor } from "../roll-dialog.mjs";
-import { SECRET_ADVENTURING, rollSecretAdventuring } from "../patches/adventuring-roll.mjs";
 import { promptDivide } from "../stack-prompt.mjs";
 import { showStoredInputs } from "../patches/stored-inputs.mjs";
 
@@ -410,7 +409,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
       item,
       attackType,
       skipDialog: skipDialogFor(event),
-      acksLib: { ...this.#overrideRows(ov, side, stored), ...(damageMode ? { damageMode } : {}) },
+      acksLib: { ...this.#overrideRows(ov, side, stored, target.dataset.damageMode || null), ...(damageMode ? { damageMode } : {}) },
     });
   }
 
@@ -443,7 +442,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
    * bonus is its difference from the shown one. `stored` is the weapon the row
    * rolls, whose own damage bonus is part of the shown figure.
    */
-  #overrideRows(ov, side, stored = null) {
+  #overrideRows(ov, side, stored = null, damageMode = null) {
     if (!ov) return undefined;
     const label = game.i18n.localize("ACKS-LIB.attack.override");
     const terms = [];
@@ -452,30 +451,22 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     // there is nothing to measure it against and no row.
     const held = numOrNull(this.actor.system?.attack?.throw);
     if (ov.target != null && held != null) terms.push({ label, value: held - num(ov.target) });
-    if (ov.bonus != null) terms.push({ label, value: num(ov.bonus) - shownAttackBonus(this.actor, side) });
+    if (ov.bonus != null) terms.push({ label, value: num(ov.bonus) - shownAttackBonus(this.actor, side, { item: stored, damageMode }) });
     if (ov.damageBonus != null) damageTerms.push({ label, value: num(ov.damageBonus) - shownDamageBonus(this.actor, side, stored) });
     return { terms, damageTerms };
   }
 
-  /** Roll an adventuring throw, honouring a card-only override target if set. */
+  /**
+   * Roll an adventuring throw through the system's own method. A figure set on
+   * the card is passed as the target, which the method's wrapper holds on the
+   * stored field with the creature's conditions applied; the actor is not
+   * written. A secret key is posted blind there, as every secret throw is.
+   */
   static #onRollAdventuring(event, target) {
     const key = target.dataset.skill;
     if (!key) return;
     const ov = (this.actor.getFlag(MODULE_ID, "fcOverrides") ?? {}).adventuring ?? {};
-    if (ov[key] == null) {
-      this.actor.rollAdventuring?.(key, { event });
-      return;
-    }
-    // Overridden: roll against the card-only target without writing to the actor.
-    if (SECRET_ADVENTURING.includes(key)) {
-      rollSecretAdventuring(this.actor, key, { event, target: num(ov[key]) });
-      return;
-    }
-    const label = game.i18n.localize(`ACKS.adventuring.${key}`);
-    new Roll("1d20").toMessage({
-      speaker: ChatMessage.getSpeaker({ actor: this.actor }),
-      flavor: `${label} — ${game.i18n.format("ACKS-LIB.followerCard.targetHint", { n: num(ov[key]) })}`,
-    });
+    this.actor.rollAdventuring?.(key, ov[key] == null ? { event } : { event, target: num(ov[key]) });
   }
 
   /* -------------------------------------------- */

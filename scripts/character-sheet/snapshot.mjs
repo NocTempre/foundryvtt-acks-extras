@@ -13,6 +13,7 @@
 import { MODULE_ID, CONDITION_SAVES, RAIL_CONDITIONS, SAVE_KEYS, CLOCK_MARKS } from "./constants.mjs";
 import { summonerOf, summonRecordOf } from "../lib/summons-logic.mjs";
 import { sheetFlag } from "../lib/frame-model.mjs";
+import { inService } from "../lib/actor-read.mjs";
 import { netNumericChange } from "../lib/effect-scan.mjs";
 import { countsOnce } from "../lib/roll-mods.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
@@ -313,8 +314,8 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     hasClass: !!classItem,
     unansweredPaths: classItem ? unansweredGroups(classItem.system, actorPaths(actor)).length : 0,
     pins: Array.isArray(sheetFlag(actor).pins) ? sheetFlag(actor).pins : [],
-    retainer: !!sys.retainer?.enabled,
-    pendingCalamity: sys.retainer?.enabled && actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity ? 1 : 0,
+    retainer: inService(actor),
+    pendingCalamity: inService(actor) && actor.getFlag(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity ? 1 : 0,
   };
 }
 

@@ -3,59 +3,47 @@
  * price to what the item is worth now. Pure: it takes the layers as plain
  * data and returns labelled lines, so the arithmetic can be asserted offline.
  *
- * The order is the rules' own, and it is `properties.mjs`'s order: plating
- * scales the listed price first, flat surcharges are added second, and a
- * condition's resale fraction scales the whole last. This file restates none
- * of those values — every multiplier and surcharge arrives as an argument.
+ * The order is the rules' own, and it is `properties.mjs`'s order: a variation
+ * that scales the listed price (a silver plating) goes first, flat surcharges
+ * (a masterwork tier) are added second, a variation that scales the whole goes
+ * next, and a condition's resale fraction scales the whole last. This file
+ * restates none of those values — every multiplier and surcharge arrives as an
+ * argument.
  */
 
 /**
  * @param {object} p
  * @param {number} p.base              the listed (pristine) price
- * @param {number} [p.silverMul]       silvering's multiplier, when plated; omit when not
- * @param {string} [p.silverTip]       where that multiplier was read from
- * @param {{label:string, add:number, tip?:string}|null} [p.masterwork]   the tier's surcharge
- * @param {{name:string, baseMul?:number, add?:number, mul?:number}[]} [p.variations]
+ * @param {{name:string, baseMul?:number, add?:number, mul?:number, tip?:string}[]} [p.variations]
+ *   the variations the item holds, each with where its figures were read from
  * @param {{label:string, mul:number}|null} [p.condition]  the scavenged resale fraction
- * @param {{key:string, label:string, tip?:string}[]} [p.unstated]  layers set on the item whose
- *   figure is not imported: each is a line whose figure is blank, and moves nothing
- * @returns {{lines:{key:string,label:string,op:string|null,amount:number,running:number,tip?:string,notImported?:boolean}[], final:number}}
+ * @returns {{lines:{key:string,label:string,op:string|null,amount:number,running:number,tip?:string}[], final:number}}
  */
-export function priceLedger({ base = 0, silverMul = null, silverTip = "", masterwork = null, variations = [], condition = null, unstated = [] } = {}) {
+export function priceLedger({ base = 0, variations = [], condition = null } = {}) {
   const lines = [];
   let running = Number(base) || 0;
   lines.push({ key: "listed", label: null, op: null, amount: running, running });
-  for (const u of unstated) {
-    lines.push({ key: `unstated:${u.key}`, label: u.label, op: null, amount: 0, running, notImported: true, ...(u.tip ? { tip: u.tip } : {}) });
-  }
+  const tipOf = (v) => (v.tip ? { tip: v.tip } : {});
 
-  // Base multipliers first: silver, then any variation scaling the listed price.
-  if (silverMul && silverMul !== 1) {
-    running *= silverMul;
-    lines.push({ key: "silver", label: null, op: "mul", amount: silverMul, running, ...(silverTip ? { tip: silverTip } : {}) });
-  }
+  // Base multipliers first: any variation scaling the listed price.
   for (const v of variations) {
     if (v.baseMul && v.baseMul !== 1) {
       running *= v.baseMul;
-      lines.push({ key: `variation:${v.name}`, label: v.name, op: "mul", amount: v.baseMul, running });
+      lines.push({ key: `variation:${v.name}`, label: v.name, op: "mul", amount: v.baseMul, running, ...tipOf(v) });
     }
   }
   // Flat surcharges second.
-  if (masterwork?.add) {
-    running += masterwork.add;
-    lines.push({ key: "masterwork", label: masterwork.label, op: "add", amount: masterwork.add, running, ...(masterwork.tip ? { tip: masterwork.tip } : {}) });
-  }
   for (const v of variations) {
     if (v.add) {
       running += v.add;
-      lines.push({ key: `variation:${v.name}:add`, label: v.name, op: "add", amount: v.add, running });
+      lines.push({ key: `variation:${v.name}:add`, label: v.name, op: "add", amount: v.add, running, ...tipOf(v) });
     }
   }
   // Whole-price multipliers last.
   for (const v of variations) {
     if (v.mul && v.mul !== 1) {
       running *= v.mul;
-      lines.push({ key: `variation:${v.name}:mul`, label: v.name, op: "mul", amount: v.mul, running });
+      lines.push({ key: `variation:${v.name}:mul`, label: v.name, op: "mul", amount: v.mul, running, ...tipOf(v) });
     }
   }
   if (condition?.mul && condition.mul !== 1) {

@@ -416,7 +416,19 @@ const TOLD_ALREADY = Object.freeze({ has: () => true, add() {} });
 export function previewAttack(actor, item, { attackType, damageMode = null } = {}) {
   const model = actor?.system;
   if (!attackType || typeof model?.getAttackThrowModifiers !== "function" || item?.type !== ITEM_TYPE.weapon) return null;
-  const ctx = attackContext(actor, { item, attackType, acksLib: { damageMode } });
+  return readQuietly(actor, attackContext(actor, { item, attackType, acksLib: { damageMode } }), "the parts of an attack could not be read; the sheet shows none", (ctx) => {
+    const attack = [...(model.getAttackThrowModifiers(attackType) ?? []), ...(item.system?.getAttackThrowModifiers?.() ?? [])];
+    const damage = [...(model.getDamageModifiers?.(attackType) ?? []), ...(item.system?.getDamageModifiers?.() ?? [])];
+    return { attack: modifiedFormula("", attack).modifiers, damage: modifiedFormula("", damage).modifiers, ctx };
+  });
+}
+
+/**
+ * Ask `read` with the attack's no-target context `ctx` held for the attacker,
+ * the conditions' and roll modifiers' notices told already, and put back
+ * whatever attack was in flight. Null, logged with `failure`, when `read` throws.
+ */
+function readQuietly(actor, ctx, failure, read) {
   ctx.target = null;
   ctx.targetActor = null;
   ctx.targetName = null;
@@ -425,16 +437,63 @@ export function previewAttack(actor, item, { attackType, damageMode = null } = {
   const prior = inFlight.get(actor) ?? null;
   inFlight.set(actor, ctx);
   try {
-    const attack = [...(model.getAttackThrowModifiers(attackType) ?? []), ...(item.system?.getAttackThrowModifiers?.() ?? [])];
-    const damage = [...(model.getDamageModifiers?.(attackType) ?? []), ...(item.system?.getDamageModifiers?.() ?? [])];
-    return { attack: modifiedFormula("", attack).modifiers, damage: modifiedFormula("", damage).modifiers, ctx };
+    return read(ctx);
   } catch (err) {
-    console.error(`${MODULE_ID} | the parts of an attack could not be read; the sheet shows none`, err);
+    console.error(`${MODULE_ID} | ${failure}`, err);
     return null;
   } finally {
     if (prior) inFlight.set(actor, prior);
     else inFlight.delete(actor);
   }
+}
+
+/**
+ * The attacker's own throw rows for a kind of attack with no weapon, read
+ * quietly (`readQuietly`) and without waiting for any contributor's `ready`.
+ * Null when the attacker's model cannot be asked.
+ */
+function bareRows(actor, attackType, failure) {
+  const model = actor?.system;
+  if (!attackType || typeof model?.getAttackThrowModifiers !== "function") return null;
+  return readQuietly(actor, attackContext(actor, { attackType }), failure, () => modifiedFormula("", [...(model.getAttackThrowModifiers(attackType) ?? [])]).modifiers);
+}
+
+/**
+ * The system's kind of attack a weapon's attack row sends: the melee row is a
+ * melee attack, and the missile row is the system's "thrown" where the weapon
+ * offers it and a missile attack otherwise. The one answer the roll and every
+ * surface that names its parts or its bonus read.
+ *
+ * @param {Item} item the weapon
+ * @param {string} key the row's mode, `melee` or `missile` (the part of `atk:<mode>` after the colon)
+ * @returns {string} `melee`, `missile` or `thrown`
+ */
+export function attackTypeOfRow(item, key) {
+  if (key !== "missile") return "melee";
+  const types = item?.system?.getAttackTypes?.() ?? [];
+  return types.includes("missile") ? "missile" : types.includes("thrown") ? "thrown" : "missile";
+}
+
+/**
+ * The one reader of an attack's bonus on the throw: the sum of the rows the
+ * attack's own press would carry, and the rows themselves for a tooltip. With
+ * a weapon the rows are `previewAttack`'s (the attacker's ability and tweak
+ * rows, the weapon's own, and every contributor's: Weapon Finesse, the
+ * non-proficient penalty, a manoeuvre-free front attack); with none they are
+ * the attacker's own, as the sheet's bare Melee and Missile presses roll. A row
+ * that is a dice fragment adds nothing to the figure. A sheet, a card or an
+ * export that states a character's attack bonus asks here and never adds its
+ * own terms.
+ *
+ * @param {Actor} actor  the attacker
+ * @param {string} attackType  the system's kind the press sends: `melee`, `missile` or `thrown`
+ * @param {{item?: Item|null, damageMode?: string|null}} [how]  the weapon, and the grip the press opens on
+ * @returns {{total: number, parts: Array<{label: string, value: string}>}|null} null when the question cannot be put
+ */
+export function attackBonusOf(actor, attackType, { item = null, damageMode = null } = {}) {
+  const parts = item ? (previewAttack(actor, item, { attackType, damageMode })?.attack ?? null) : bareRows(actor, attackType, "the parts of an itemless attack could not be read");
+  if (!parts) return null;
+  return { total: parts.reduce((sum, { value }) => sum + (Number(value) || 0), 0), parts };
 }
 
 /**
@@ -455,26 +514,9 @@ export function previewAttack(actor, item, { attackType, damageMode = null } = {
  * @returns {Promise<Array<{label: string, value: string}>|null>} signed, nonzero rows; null when the question cannot be put
  */
 export async function attackThrowRowsOf(actor, attackType) {
-  const model = actor?.system;
-  if (!attackType || typeof model?.getAttackThrowModifiers !== "function") return null;
+  if (!attackType || typeof actor?.system?.getAttackThrowModifiers !== "function") return null;
   await contributorsReady({ actor, item: null });
-  const ctx = attackContext(actor, { attackType });
-  ctx.target = null;
-  ctx.targetActor = null;
-  ctx.targetName = null;
-  ctx.conditionsTold = true;
-  ctx.rollModsTold = TOLD_ALREADY;
-  const prior = inFlight.get(actor) ?? null;
-  inFlight.set(actor, ctx);
-  try {
-    return modifiedFormula("", [...(model.getAttackThrowModifiers(attackType) ?? [])]).modifiers;
-  } catch (err) {
-    console.error(`${MODULE_ID} | the parts of an itemless attack could not be read`, err);
-    return null;
-  } finally {
-    if (prior) inFlight.set(actor, prior);
-    else inFlight.delete(actor);
-  }
+  return bareRows(actor, attackType, "the parts of an itemless attack could not be read");
 }
 
 /* -------------------------------------------- */

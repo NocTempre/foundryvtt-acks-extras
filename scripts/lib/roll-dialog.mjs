@@ -44,11 +44,22 @@ export function skipDialogFor(event, explicit) {
 /** The label a situational modifier carries as a roll term. */
 export const situationalLabel = () => loc("situational");
 
+/**
+ * One signed term of a formula, ` + 2[Label]` or ` - 3`, the one spelling of a
+ * term the roller (`throws.mjs` `rollThrow`) and `auditOf` share. The figure is
+ * written as given; zero and anything that is no number write nothing (""),
+ * and the `[label]` only where a label is given, its brackets removed.
+ */
+export function labelledTerm(value, label) {
+  const n = Number(value);
+  if (!n || !Number.isFinite(n)) return "";
+  const tag = label ? `[${String(label).replace(/[[\]]/g, "")}]` : "";
+  return ` ${n > 0 ? "+" : "-"} ${Math.abs(n)}${tag}`;
+}
+
 /** ` + 2[Situational]`, the term a bonus adds to a formula; "" for none. */
 export function situationalTerm(bonus) {
-  const n = Math.trunc(Number(bonus)) || 0;
-  if (!n) return "";
-  return ` ${n > 0 ? "+" : "-"} ${Math.abs(n)}[${situationalLabel().replace(/[[\]]/g, "")}]`;
+  return labelledTerm(Math.trunc(Number(bonus)) || 0, situationalLabel());
 }
 
 /**

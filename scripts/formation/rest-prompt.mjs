@@ -19,11 +19,10 @@
  * client, asked by user when the pressing Judge is another one.
  */
 import { FORMATION_DOC, MODULE_ID, REST_PROMPT_FLAG, SETTING_REST_REQUIRED, restDueFor, restInterval } from "./constants.mjs";
-import { SETTING_FORMATIONS, getFormation, getFormations, getMemberActor, isDown, realMembers } from "./formation-model.mjs";
+import { SETTING_FORMATIONS, getFormation, getFormations, getMemberActor, hasEndurance, isDown, realMembers } from "./formation-model.mjs";
 import { travelOf } from "./travel.mjs";
 import { memberBlock } from "./turn-plan-logic.mjs";
 import { lockPlanAsJudge, planNote, planRefusal, reasonText, readPlan, resolvePlanTurn, activityLabel } from "./turn-plan.mjs";
-import { hasEndurance } from "./turn-engine.mjs";
 import { REST_KEY } from "../lib/turn-activities.mjs";
 import { requestPartyAction } from "./player-requests.mjs";
 import { citeOf, onTablesChanged } from "../lib/tables.mjs";

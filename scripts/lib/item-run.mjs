@@ -1,4 +1,4 @@
-/* global game, Hooks, foundry, fromUuidSync, ui, Roll */
+/* global game, Hooks, foundry, fromUuidSync, ui, Roll, ChatMessage */
 /**
  * The item runner's Foundry half: the carrier that takes the use of an item
  * whose `itemRun.activation` is set (`patches/item-use.mjs` is its one door),
@@ -64,6 +64,7 @@ import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
 import { executeAsGM, executeAsUser, judgeDeclares, registerHandler } from "./sockets.mjs";
+import { attackDie, rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, plainRoll, unset } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
@@ -422,7 +423,7 @@ export const ownerIdsOf = (doc) => (game.users ?? []).filter((u) => doc?.testUse
  * not the Judge's, `judgeOnly`. Answers `{ok, saved, entry}`.
  */
 async function pressHere(payload) {
-  const { itemUuid, subject: subjectUuid, total, target, messageId = "", requestUserId = null } = payload;
+  const { itemUuid, subject: subjectUuid, total, natural, target, messageId = "", requestUserId = null } = payload;
   const { message, card: named } = cardOf(messageId);
   const asked = payload.entryKey ? String(payload.entryKey) : "";
   // An engaged card names no item, row or activation of its own: the entry it holds names them, and the press must match the entry's item.
@@ -450,7 +451,7 @@ async function pressHere(payload) {
     const declared = typeof payload.declared === "boolean" ? payload.declared : undefined;
     if (declared !== undefined && !(outcome && !card.saveName)) return { ok: false, reason: "figure" };
     const verdict = checkPressRequest(
-      { requestUserId, total, target, declared },
+      { requestUserId, total, natural, target, declared },
       {
         item, row, subjectOwnerIds: ownerIdsOf(subjectToken), target: spec?.target ?? null, entryState: entryStateOf(card, key), waiting, judge: judgeDeclares(requestUserId),
         struck: card?.kind !== "once" && !outcome && !!asked && !!card?.entries && !card.entries[asked],
@@ -518,7 +519,7 @@ async function pressHere(payload) {
     }
     const made = !records.length ? [] : timed ? await actor.createEmbeddedDocuments("ActiveEffect", records, { keepId: true }) : await actor.createEmbeddedDocuments("ActiveEffect", records);
     const prior = card?.entries?.[key] ?? {};
-    const entry = { ...prior, subject: subjectUuid, state, saved: verdict.saved, ...(verdict.declared ? { declared: true } : { total: verdict.total, target: verdict.target }), recordIds: made.map((e) => e.id), names, life, presser: requestUserId ?? (payload.presser || game.user?.id) ?? "", ...(hp ? { hp } : {}), ...(amount !== null ? { amount } : {}), ...(why ? { why } : {}), ...(immune !== null ? { immune } : {}), ...(verdict.early ? { early: true } : {}) };
+    const entry = { ...prior, subject: subjectUuid, state, saved: verdict.saved, ...(verdict.declared ? { declared: true } : { total: verdict.total, target: verdict.target, natural: verdict.natural }), recordIds: made.map((e) => e.id), names, life, presser: requestUserId ?? (payload.presser || game.user?.id) ?? "", ...(hp ? { hp } : {}), ...(amount !== null ? { amount } : {}), ...(why ? { why } : {}), ...(immune !== null ? { immune } : {}), ...(verdict.early ? { early: true } : {}) };
     if (prior.momentKey) releaseReachMoment(prior.momentKey);
     if (message && card) {
       const patch = { [`entries.${key}`]: entry };
@@ -590,7 +591,8 @@ function fightNow() {
 
 /**
  * A press on a prompt card's row, from the presser's seat: roll the subject's
- * save here and relay the ids and the total, never a verdict, a window or an
+ * save here and relay the ids, the total and the die's first face (the GM reads the
+ * save's verdict from them), never a verdict, a window or an
  * entry state; the primary GM's window reads those from the card and the item
  * and writes (`pressOnPrimary`), a second GM's press relayed to it. A press
  * carrying `declared` (a boolean) is the Judge's call on an outcome card that
@@ -618,7 +620,7 @@ export async function pressRoll(p) {
   if (figures?.lastsNamed === true && figures.lasts === null && !judgeDeclares()) return { ok: false, reason: "noFigure" };
   const thrown = await saveThrow(actor, name, cardSaveOptions(stored));
   if (thrown.target === null) return { ok: false, reason: "noFigure" };
-  const payload = { itemUuid: p.itemUuid, rowKey: p.rowKey, activationId: p.activationId, subject: p.subject, messageId: p.messageId ?? "", entryKey: p.entryKey ?? "", total: thrown.total, target: thrown.target };
+  const payload = { itemUuid: p.itemUuid, rowKey: p.rowKey, activationId: p.activationId, subject: p.subject, messageId: p.messageId ?? "", entryKey: p.entryKey ?? "", total: thrown.total, natural: thrown.natural, target: thrown.target };
   return pressOnPrimary(payload);
 }
 
@@ -1527,11 +1529,11 @@ async function runFuse({ item, run, actor, token, judge = false }) {
   if (fumble === null) return result;
   const word = resolveFigure(a.proficiency);
   const prof = await proficiencyReader(actor, word);
-  const die = await plainRoll(actor, "1d20", {}, item.name);
-  const natural = Number(die.total);
+  const { roll: die, natural, total } = await rollThrow();
+  await die.toMessage({ speaker: ChatMessage.getSpeaker({ actor }), flavor: item.name });
   const effective = target === null ? null : target - (prof?.bonus ?? 0);
-  result.light = fuseLight({ natural, total: natural, target: effective, fumble, proficient: prof?.proficient === true });
-  result.roll = { natural, total: natural, formula: "1d20", target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
+  result.light = fuseLight({ natural, total, target: effective, fumble, proficient: prof?.proficient === true });
+  result.roll = { natural, total, formula: attackDie(), target: effective, base: target, modifiers: prof?.parts ?? [], proficient: prof?.proficient === true, proficiencyRead: prof != null && prof.read !== false, proficiency: word === null ? "" : String(word) };
   result.outcome = result.light;
   const spot = spotAt(token);
   if (result.light === "fumble") {

@@ -30,7 +30,7 @@ import { breakCamp, campStands } from "./camp.mjs";
 import { shadowFor } from "./shadow.mjs";
 import { postNavigationThrow } from "./navigation-card.mjs";
 import { travelReadout } from "./formation-view.mjs";
-import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
+import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { cadenceMilesFor, encountersOn, maybeHexThrow } from "./encounter-card.mjs";
 import { journeyZones } from "./encounter-zone.mjs";
 import { SLOT_HOURS, cadenceOf, spendMarch } from "./march.mjs";
@@ -529,7 +529,7 @@ export function hexContext(formation, scene = null) {
     sceneId: scene?.id ?? formation?.sceneId ?? null,
     hex: named ? { i: t.hex.i, j: t.hex.j, label: t.hex.label } : null,
     ground: t.ground,
-    encounterTerrain: Object.hasOwn(ENCOUNTER_TERRAINS, t.encounterTerrain) ? t.encounterTerrain : encounterTerrainFor(t.ground),
+    encounterTerrain: encounterTerrainOf(t),
     territory: t.territory,
     lost: !!t.lost?.active,
   };

@@ -6,11 +6,11 @@ writes it.
 Sources, all read and none written: the git refs (main against origin, topic
 and parked branches, worktrees, the version against its tag), the landing
 lease (`<git dir>/acks-lease/landing.json`), the edit ledger
-(`<git dir>/acks-ledger/<session>.jsonl`), the walk runner's results
-(`aia-tmp/live/walk-results.json`), the walks running now (a marker the runner
-keeps in `aia-tmp/live/running/` while one runs; a marker whose pid is gone is
+(`<git dir>/acks-ledger/<session>.jsonl`), the e2e reporter's results
+(`aia-tmp/live/walk-results.json`), the specs running now (a marker a spec file
+keeps in `aia-tmp/live/running/` while it runs; a marker whose pid is gone is
 ignored, never deleted), the seats joined and the last use of each node (the
-capture driver's records in `<git common dir>/acks-seats/`, which name a
+e2e seats' records in `<git common dir>/acks-seats/`, which name a
 session and a user and are read the same way), the test nodes (LOCAL-ONLY list, `ACKS_TEST_NODES`
 else `acks-rules/test-servers/instances.json` beside the repository, read where
 it exists; each node's `/api/status` is asked at most once per REFRESH_S, and
@@ -315,6 +315,28 @@ def read_bug_ledger(path: Path, today: str) -> dict | None:
     return {"by_status": by_status, "claims": claims, "opened_today": opened_today, "closed_today": touched_today}
 
 
+def claim_lease_s(root: Path) -> float:
+    """The claim lease `ledger.mjs` applies, from `ledger-config.json` beside it: 24 hours where it names none."""
+    conf = read_json(root / ".claude" / "skills" / "acks-bug-triage" / "ledger-config.json") or {}
+    hours = conf.get("claimLeaseHours", 24)
+    return float(hours if isinstance(hours, (int, float)) else 24) * 3600
+
+
+def claim_stale(claim: str, today: str, now: float, lease_s: float) -> bool:
+    """Whether a claim may be abandoned: a `<label>@<ISO time>` claim older than the lease, or a `<date> <label>` claim from an earlier day."""
+    timed = re.match(r"^.+@(\d{4}-\d{2}-\d{2}T\S+)$", claim)
+    if timed:
+        try:
+            at = dt.datetime.fromisoformat(timed.group(1).replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=dt.timezone.utc)
+        return now - at.timestamp() > lease_s
+    dated = re.match(r"(\d{4}-\d{2}-\d{2})", claim)
+    return bool(dated and dated.group(1) < today)
+
+
 def read_walks(path: Path, since: float) -> list[dict]:
     data = read_json(path, {}) or {}
     out = []
@@ -335,7 +357,7 @@ def read_walks(path: Path, since: float) -> list[dict]:
 
 
 def read_running(root: Path) -> list[dict]:
-    """The walks running now: the runner's markers in `aia-tmp/live/running/` whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
+    """The walks running now: the spec files' markers in `aia-tmp/live/running/` whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
     d = root / "aia-tmp" / "live" / "running"
     out = []
     for f in d.glob("*.json") if d.is_dir() else []:
@@ -349,7 +371,7 @@ def read_running(root: Path) -> list[dict]:
 
 
 def read_seats(common: Path) -> list[dict]:
-    """The seats joined now: the capture driver's markers in `<git common dir>/acks-seats/seats/` (`markSeat` in `tools/live/_capture.mjs`) whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
+    """The seats joined now: the e2e seats' markers in `<git common dir>/acks-seats/seats/` (`markSeat` in `tools/e2e/seat.mjs`) whose pid is alive, oldest first. A dead marker is skipped and left where it is."""
     d = common / "acks-seats" / "seats"
     out = []
     for f in d.glob("*.json") if d.is_dir() else []:
@@ -700,10 +722,10 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
                            "chips": [[short(lease.get("session")), "sha"], [f"since {age(now, since)}", "warn"]]})
     stale_claims = []
     if bugs:
+        lease_s = claim_lease_s(root)
         for claim, ids in sorted(bugs["claims"].items()):
-            # A claim opens with its date; one older than today is listed on deck as possibly abandoned.
-            dated = re.match(r"(\d{4}-\d{2}-\d{2})", claim)
-            if dated and dated.group(1) < today:
+            # A claim past its lease is listed on deck as possibly abandoned.
+            if claim_stale(claim, today, now, lease_s):
                 stale_claims.append((claim, ids))
                 continue
             working.append({"title": f"Ledger rows claimed: {claim}", "list": [", ".join(ids)], "chips": [[f"{len(ids)} row(s)", ""]]})

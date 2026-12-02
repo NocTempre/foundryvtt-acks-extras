@@ -8,10 +8,11 @@
  * row's record under it when opened, and a drop zone that enrols a character
  * with no hire behind them. The row readings are `rules/service.mjs`.
  */
-import { MODULE_ID, FLAG_RECORD, FLAG_MONSTER_LIST, HOOKS } from "../constants.mjs";
+import { MODULE_ID, FLAG_RECORD, HOOKS } from "../constants.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import { checkHenchmanLimit, enrollHenchman, sameOwnership, transferOwnership } from "../engine/hire.mjs";
 import { assignMonsterEmployer } from "../engine/monster-employer.mjs";
+import { dismissHireling } from "../engine/dismiss.mjs";
 import { rosterOf } from "../engine/service-tree.mjs";
 import { unvaluedPowers } from "../effects.mjs";
 import {
@@ -28,13 +29,13 @@ import {
 } from "../engine/events.mjs";
 import { PENALTY_KINDS, penaltyDelta, penaltyReason, blankLoyaltyCite } from "../rules/loyalty.mjs";
 import { ROSTER_FILTERS, bucketOf, keepsLoyalty, loyaltyParts, slotOf, filterRows, filterCounts } from "../rules/service.mjs";
-import { ledgerRows, eventRows, termsFor, clockFor, clockLine } from "../service-view.mjs";
+import { ledgerRows, eventRows, termsFor, clockFor, clockLine, wageLineKey } from "../service-view.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { dateLabel } from "../time.mjs";
 import { FRAME_CLASS } from "../../lib/frame.mjs";
 import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { signed, clampPct } from "../../lib/frame-model.mjs";
-import { classLevel, monsterHd } from "../../lib/actor-read.mjs";
+import { classLevel } from "../../lib/actor-read.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 
@@ -52,12 +53,17 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   constructor({ employer, ...options } = {}) {
     super(options);
     this.employer = employer;
-    this.#hookId = Hooks.on(HOOKS.ROSTER_CHANGED, ({ employer: changed }) => {
-      if (changed?.id === this.employer.id) this.render();
-    });
   }
 
-  #hookId;
+  /** The hooks the open window listens to, `[hook, id]`. */
+  #watch = [];
+
+  /** The wage rule's figures at the last render (`wageLineKey`). */
+  #wageLine = "";
+
+  #renderSoon = foundry.utils.debounce(() => {
+    if (this.rendered) this.render();
+  }, 100);
 
   /** View state that outlives a render: the bucket filter and the rows whose record is open. */
   #ui = { filter: "all", open: new Set() };
@@ -111,9 +117,29 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     return loc("title", { name: this.employer.name });
   }
 
-  async close(options) {
-    Hooks.off(HOOKS.ROSTER_CHANGED, this.#hookId);
-    return super.close(options);
+  /**
+   * The rows read the employer's and each hireling's own documents, and the
+   * wage rule reads the world's clock, so the window follows all three.
+   * @override
+   */
+  async _onFirstRender(context, options) {
+    await super._onFirstRender(context, options);
+    const follow = (actor) => {
+      if (actor.id === this.employer.id || rosterOf(this.employer).some((a) => a.id === actor.id)) this.#renderSoon();
+    };
+    const pairs = [
+      [HOOKS.ROSTER_CHANGED, ({ employer }) => employer?.id === this.employer.id && this.#renderSoon()],
+      ["updateActor", follow],
+      ["updateWorldTime", () => wageLineKey(this.employer) !== this.#wageLine && this.#renderSoon()],
+    ];
+    for (const [hook, fn] of pairs) this.#watch.push([hook, Hooks.on(hook, fn)]);
+  }
+
+  /** @override */
+  async _onClose(options) {
+    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
+    this.#watch = [];
+    await super._onClose(options);
   }
 
   /** The band goes into the window header; the drop zone takes actors. */
@@ -170,6 +196,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     context.unvaluedNote = unvalued.length ? loc("unvalued", { powers: unvalued.join(", ") }) : "";
 
     const bill = wageBill(employer);
+    this.#wageLine = wageLineKey(employer);
     context.wages = {
       due: bill.due,
       monthly: bill.monthly,
@@ -213,7 +240,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const tags = [{ label: game.i18n.localize(`ACKS-HENCHMEN.category.${category}`) }];
     if (isMonster) {
       tags.push({ label: loc("monster"), title: loc("monsterTitle") });
-      const hd = adapter.getWageLevel(actor) || monsterHd(actor);
+      const hd = adapter.getWageLevel(actor);
       if (hd) tags.push({ label: loc("hd", { n: hd }) });
     } else if (classLevel(actor)) {
       tags.push({ label: [actor.system?.details?.class, classLevel(actor)].filter(Boolean).join(" ") });
@@ -458,20 +485,8 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       content: `<p>${loc("dismissBody", { name: actor.name })}</p>`,
     }).catch(() => false);
     if (!confirmed) return;
-    await HenchmanRecord.logEvent(actor, { type: "dismissed", note: "" });
-    if (actor.type === ACTOR_TYPE.monster) {
-      const list = (this.employer.getFlag(MODULE_ID, FLAG_MONSTER_LIST) ?? []).filter((id) => id !== actor.id);
-      await this.employer.setFlag(MODULE_ID, FLAG_MONSTER_LIST, list);
-      await adapter.setRetainer(actor, { enabled: false, managerid: "" });
-    } else {
-      try {
-        await adapter.delHenchman(this.employer, actor.id);
-      } catch (err) {
-        console.warn(`${MODULE_ID} | delHenchman failed`, err);
-      }
-    }
+    await dismissHireling(this.employer, actor);
     this.#ui.open.delete(actor.id);
-    Hooks.callAll(HOOKS.ROSTER_CHANGED, { employer: this.employer });
     this.render();
   }
 

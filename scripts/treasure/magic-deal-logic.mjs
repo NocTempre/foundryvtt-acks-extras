@@ -131,7 +131,7 @@ export function unknownTruth(truth, placeholder = null) {
     delete markets.curseKnown;
     data.flags[MODULE_ID].markets = markets;
   }
-  return normalizeTruth({ ...truth, source: { uuid: truth.source?.uuid ?? null, data }, pool: POOL.magic, magical: true, detected: false, identified: "none", mask: passesFor(truth, placeholder) });
+  return normalizeTruth({ ...truth, source: { uuid: truth.source?.uuid ?? null, data, variations: truth.source?.variations }, pool: POOL.magic, magical: true, detected: false, identified: "none", mask: passesFor(truth, placeholder) });
 }
 
 /**

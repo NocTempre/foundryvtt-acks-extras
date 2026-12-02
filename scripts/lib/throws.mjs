@@ -14,13 +14,32 @@
  * The natural die is read before the target: a throw whose natural result is
  * automatic never consults the modifiers or the target number. This is the
  * general rule only; a throw that prints a band of its own (a botch band, a
- * wider failure range) keeps its own figures and does not read these.
+ * wider failure range) reads its own band first, and these two edges still
+ * decide whatever its band leaves.
  *
  * Every answer is null while nothing is imported, a figure the Judge has not
  * read or set is never replaced by a default, and a pair of figures that
  * contradict each other (a success edge no higher than the failing one) is read
  * as neither. The caller then lets the target alone decide.
+ *
+ * The file also holds the one roller of a d20 throw (`rollThrow`) and the
+ * reading of its natural die (`naturalOf`, and `d20Natural` for a roll that must
+ * be a single d20); both are importable without Foundry. `autoVerdict` joins the
+ * two edges into the one answer a throw's caller writes as
+ * `autoVerdict(...) ?? total >= target`. A card says so where the natural die
+ * and not the total gave the verdict (`naturalDecided`, `naturalDecidedLine`).
+ *
+ * The optional Exploding 20s rule (JJ ch. 16, Exploding 20s) is the system's
+ * `exploding20s` world setting (`explodesTwenties`). While it is on it reaches
+ * every d20 throw rolled high against a target: the throw rolls the exploding
+ * die (`attackDie`, `explodedD20` for a formula that is not the bare die),
+ * the succeeding edge does not apply (`throwFigures` reports none, so
+ * `isAutoSucceed` and `autoVerdict` answer only the failing edge) and the
+ * exploded total decides. The failing edge is untouched. An attack-shaped
+ * throw mirrors the system's own attack resolution instead of the imported
+ * edges (`attackHits`).
  */
+import { labelledTerm } from "./roll-dialog.mjs";
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
 
@@ -55,8 +74,9 @@ export function throwsCite() {
  * The two edges, each null until read: `failMax`, the highest natural result
  * that fails (zero where a Judge sets none), and `succeedMin`, the lowest that
  * succeeds for a proficient thrower. Both are null when they contradict each
- * other. The Judge's override layer answers first, as everywhere in the
- * registry.
+ * other, and `succeedMin` is null while the twenties explode
+ * (`explodesTwenties`: the succeeding edge does not apply then). The Judge's
+ * override layer answers first, as everywhere in the registry.
  *
  * @returns {{failMax: number|null, succeedMin: number|null, cite: string|null}}
  */
@@ -64,11 +84,63 @@ export function throwFigures() {
   const failMax = whole(printed("autoFailMax"), 0);
   const succeedMin = whole(printed("autoSucceedMin"), 1);
   const contradict = failMax != null && succeedMin != null && succeedMin <= failMax;
-  return { failMax: contradict ? null : failMax, succeedMin: contradict ? null : succeedMin, cite: throwsCite() };
+  return {
+    failMax: contradict ? null : failMax,
+    succeedMin: contradict || explodesTwenties() ? null : succeedMin,
+    cite: throwsCite(),
+  };
 }
 
 /** The natural result as a whole number, or null for anything else. */
-const naturalOf = (natural) => whole(natural, Number.MIN_SAFE_INTEGER);
+const wholeNatural = (natural) => whole(natural, Number.MIN_SAFE_INTEGER);
+
+/**
+ * The natural die of an evaluated throw: its first die's first face, the
+ * reading the system's attack resolution uses (an exploded die reads its first
+ * face, never the sum of the chain). Null when the Roll holds no die; the total
+ * is never a stand-in.
+ *
+ * @param {{dice?: Array<{results?: Array<{result?: number}>}>}|null} roll
+ * @returns {number|null}
+ */
+export function naturalOf(roll) {
+  const face = roll?.dice?.[0]?.results?.[0]?.result;
+  return Number.isFinite(face) ? face : null;
+}
+
+/**
+ * The one roller of a d20 throw. Rolls Foundry's `Roll` and reports what came
+ * up; it holds no target and no edge, decides nothing and posts nothing, so the
+ * caller reads `natural` and `total` and settles the throw itself (the general
+ * rule through `isAutoFail` / `isAutoSucceed`, or a band of its own) and posts
+ * the `roll` as its audience requires. `Roll` is read when the function runs, so
+ * the file loads without Foundry.
+ *
+ * `parts` are the terms written after `formula`, ` + 2` or ` - 3`: each a bare
+ * value or `{value, label}`, the `[label]` written only where one is given.
+ * `null`, `undefined` and `""` write no term; any other value is coerced with
+ * `Number()`, zero writes no term, and a non-finite result throws a TypeError (a
+ * caller rolling a figure it does not hold is the bug, never a silent zero). A
+ * figure is written as given, unrounded.
+ *
+ * @param {object} [opts]
+ * @param {string} [opts.formula]  the die and any term the caller already wrote; the d20 throw's die (`attackDie`) by default, so a caller rolling anything else names it
+ * @param {Array<number|string|null|undefined|{value: number|string|null|undefined, label?: string}>} [opts.parts]
+ * @param {object} [opts.data]  roll data for `@` references
+ * @returns {Promise<{roll: object, natural: number|null, total: number}>} `roll` is what `evaluate()` resolved to
+ */
+export async function rollThrow({ formula = attackDie(), parts = [], data = {} } = {}) {
+  let written = formula;
+  for (const part of parts) {
+    const { value, label } = part !== null && typeof part === "object" ? part : { value: part };
+    if (value === null || value === undefined || value === "") continue;
+    const n = Number(value);
+    if (!Number.isFinite(n)) throw new TypeError(`rollThrow: a part that is no finite number (${String(value)})`);
+    written += labelledTerm(n, label);
+  }
+  const roll = await new globalThis.Roll(written, data).evaluate();
+  return { roll, natural: naturalOf(roll), total: Number(roll?.total) };
+}
 
 /**
  * Whether a natural result fails the throw whatever the modifiers and the
@@ -76,7 +148,7 @@ const naturalOf = (natural) => whole(natural, Number.MIN_SAFE_INTEGER);
  * `natural` is no whole number.
  */
 export function isAutoFail(natural) {
-  const n = naturalOf(natural);
+  const n = wholeNatural(natural);
   const { failMax } = throwFigures();
   return n == null || failMax == null ? null : n <= failMax;
 }
@@ -86,17 +158,125 @@ export function isAutoFail(natural) {
  * target. The page grants it to a thrower proficient in the task only, so the
  * answer takes `proficient`: false is never an automatic success, and a thrower
  * whose proficiency is not stated (anything but a boolean) is null, never
- * assumed. Null as well where the succeeding edge is not imported or `natural`
- * is no whole number.
+ * assumed. Null as well where the succeeding edge is not imported (or does not
+ * apply, the twenties exploding: `throwFigures`) or `natural` is no whole number.
  *
  * @param {number} natural
  * @param {{proficient?: boolean}} [who]
  */
 export function isAutoSucceed(natural, { proficient } = {}) {
-  const n = naturalOf(natural);
+  const n = wholeNatural(natural);
   const { succeedMin } = throwFigures();
   if (n == null || succeedMin == null || typeof proficient !== "boolean") return null;
   return proficient && n >= succeedMin;
+}
+
+/**
+ * The general rule's verdict on a natural result: true where the succeeding edge
+ * passes it, false where the failing edge fails it, null where the total decides
+ * (nothing imported, an unstated proficiency, or a natural between the edges).
+ * A caller writes `autoVerdict(natural, {proficient}) ?? total >= target`.
+ *
+ * @param {number|null} natural
+ * @param {{proficient?: boolean}} [who]
+ * @returns {boolean|null}
+ */
+export function autoVerdict(natural, { proficient } = {}) {
+  if (isAutoSucceed(natural, { proficient }) === true) return true;
+  if (isAutoFail(natural) === true) return false;
+  return null;
+}
+
+/**
+ * Whether the natural die, and not the total against the target, gave a throw
+ * its verdict: true only where the throw's verdict (`success`, a boolean) is the
+ * opposite of what `total >= target` alone would give, that is a success under
+ * the target (the succeeding edge) or a failure at or over it (the failing
+ * edge). False where the two agree, and false where any figure is missing or not
+ * a finite number (nothing imported means the total decided anyway).
+ *
+ * @param {{natural?: number|null, total?: number, target?: number, success?: boolean}} [throwRead]
+ * @returns {boolean}
+ */
+export function naturalDecided({ natural, total, target, success } = {}) {
+  if (typeof success !== "boolean" || natural == null || !Number.isFinite(natural)) return false;
+  if (typeof total !== "number" || typeof target !== "number" || !Number.isFinite(total) || !Number.isFinite(target)) return false;
+  return success !== (total >= target);
+}
+
+/**
+ * The one muted card line that names the natural die where it, and not the
+ * total, decided the throw (`naturalDecided`), worded identically on every
+ * card; null where it did not or no localizer is up.
+ *
+ * @param {{natural?: number|null, total?: number, target?: number, success?: boolean}} [throwRead]
+ * @returns {string|null}
+ */
+export function naturalDecidedLine(throwRead = {}) {
+  const i18n = globalThis.game?.i18n;
+  if (!i18n || !naturalDecided(throwRead)) return null;
+  return i18n.format("ACKS-LIB.throw.naturalDecided", { natural: throwRead.natural });
+}
+
+/**
+ * The natural die of a roll whose first die is a single d20, else null: a throw
+ * whose formula is its own (2d6, 1d6) is not read by the d20 general rule.
+ *
+ * @param {{dice?: Array<{number?: number, faces?: number, results?: Array<{result?: number}>}>}|null} roll
+ * @returns {number|null}
+ */
+export function d20Natural(roll) {
+  const die = roll?.dice?.[0];
+  return die?.number === 1 && die?.faces === 20 ? naturalOf(roll) : null;
+}
+
+/**
+ * Whether the system rolls its attack die with the twenties exploding (its
+ * `exploding20s` world setting); false where the setting cannot be read.
+ */
+export function explodesTwenties() {
+  try {
+    return !!globalThis.game.settings.get("acks", "exploding20s");
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The die of a d20 throw rolled high against a target: exploding while the
+ * system's switch is on, else a plain d20. It is the die the system rolls an
+ * attack on, and the module rolls every such throw on it.
+ */
+export function attackDie() {
+  return explodesTwenties() ? "1d20x" : "1d20";
+}
+
+/**
+ * A throw's formula with its leading single d20 made the exploding die while
+ * the twenties explode; any other formula (a different die, a count of dice, a
+ * die that already carries modifiers) and every formula while the switch is off
+ * come back as given.
+ */
+export function explodedD20(formula) {
+  if (typeof formula !== "string" || !explodesTwenties()) return formula;
+  return formula.replace(/^(\s*1d20)(?![\w])/i, "$1x");
+}
+
+/**
+ * Whether an attack-shaped throw hits, mirroring the system's attack resolution:
+ * the die's lowest face misses, its highest face hits unless the twenties
+ * explode, and any other natural lets the total decide. These are the system's
+ * own faces, not the imported general rule's edges. A natural that is no whole
+ * face lets the total decide.
+ *
+ * @param {{natural: number|null, total: number, target: number, exploding?: boolean}} read
+ *   `exploding` defaults to the system's setting (`explodesTwenties`)
+ * @returns {boolean}
+ */
+export function attackHits({ natural, total, target, exploding = explodesTwenties() } = {}) {
+  if (natural === 1) return false;
+  if (natural === 20 && !exploding) return true;
+  return total >= target;
 }
 
 /**

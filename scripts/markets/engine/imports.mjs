@@ -25,17 +25,17 @@ import { placesReady } from "../../lib/place.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
 import { findRow } from "../../lib/tables.mjs";
 import { now, onTimeAdvanced } from "../../henchmen/time.mjs";
-import { getSetting as henchmenSetting } from "../../henchmen/settings.mjs";
+import { daysUntil, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { listedSource, orderedSource } from "./catalog-sources.mjs";
 import { partyOf } from "./parties.mjs";
 import { processVentureActions } from "./ventures.mjs";
+import { abilityRank } from "../../lib/capabilities.mjs";
 import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 import {
   TRADE_TYPES,
   deliverGoods,
-  abilityRanks,
   isMasterwork,
   buyQuote,
   marketMonthStart,
@@ -46,8 +46,6 @@ import {
   awayFromMarket,
   noteCapWaived,
 } from "./trade.mjs";
-
-const SECONDS_PER_DAY = 86400;
 
 const err = (error, data = {}) => ({ error, ...data });
 
@@ -105,11 +103,12 @@ async function writeImportOrder(location, payload) {
   if (!TRADE_TYPES.includes(itemData.type) || itemData.type === ITEM_TYPE.bundle) return err("untradeable");
   const costGp = Number(itemData.system?.cost ?? 0);
   if (!(costGp > 0)) return err("untradeable");
-  if (isMasterwork(itemData) && !goods.masterworkContact) return err("masterworkGated");
+  if (isMasterwork(itemData, entry.variations) && !goods.masterworkContact) return err("masterworkGated");
 
   const hubRules = marketRules(["localHubShift", "regionalHubShift", "lostOnRoll"]);
   const wait = hubWait(hub);
-  if (!hubRules || !wait) return printedError("marketRulesProse");
+  // A wait the calendar cannot count (no readable calendar) is no wait: refuse before the roll throws.
+  if (!hubRules || !wait || !(wait.seconds > 0)) return printedError("marketRulesProse");
   const localClass = effectiveMarketClass(location, buyer);
   if (localClass == null) return err("tablesMissing");
   const sourceClass = hubClass(localClass, hub === "regional" ? hubRules.regionalHubShift : hubRules.localHubShift);
@@ -140,7 +139,7 @@ async function writeImportOrder(location, payload) {
 
   // Price as a local purchase (demand and Bargaining still apply; the hub's
   // advantage is availability, not price).
-  const partyRanks = abilityRanks(buyer, "Bargaining");
+  const partyRanks = abilityRank(buyer, "Bargaining");
   const bargain = magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: null });
   const priced = buyQuote({ itemData, costGp, magic, magicBaseGp, goods, bargain });
   if (priced.error) return priced;
@@ -190,7 +189,7 @@ async function writeImportOrder(location, payload) {
       `${game.i18n.format(`${LANG}.imports.paid`, { total: totalGp })}`
   );
   Hooks.callAll(HOOKS.IMPORT_ORDERED, { location, buyer, itemName: itemData.name, qty, totalGp });
-  return { ok: true, totalGp, etaDays: Math.ceil((plan.arrivalTime - t) / 86400), ...(grid.fallback ? { gridFallback: true } : {}), ...(capWaived != null ? { capWaived } : {}) };
+  return { ok: true, totalGp, etaDays: daysUntil(plan.arrivalTime, t), ...(grid.fallback ? { gridFallback: true } : {}), ...(capWaived != null ? { capWaived } : {}) };
 }
 
 /**
@@ -359,16 +358,13 @@ async function writeCommission(location, payload) {
   const costGp = Number(itemData.system?.cost ?? 0);
   if (!(costGp > 0)) return err("untradeable");
   // A masterwork is a grandmaster's work — the same contact gate (RR §IV.6).
-  if (isMasterwork(itemData) && !goods.masterworkContact) return err("masterworkGated");
+  if (isMasterwork(itemData, entry.variations) && !goods.masterworkContact) return err("masterworkGated");
 
   const rateRow = findRow(optTable("construction", "wageAndConstructionRates")?.rows ?? [], (r) => r.worker === worker);
   if (!rateRow) return err("noRates");
-  const plan = commissionPlan({
-    costCp: Math.round(costGp * 100) * qty,
-    rateRow,
-    daysPerMonth: Number(henchmenSetting("daysPerMonth")) || 28,
-  });
-  if (!plan) return err("noRates");
+  const plan = commissionPlan({ costCp: Math.round(costGp * 100) * qty, rateRow });
+  // A calendar with no month has no wage to state: refuse rather than charge a guess.
+  if (!plan || plan.wagesCp == null) return err("noRates");
 
   const wagesGp = toGp(plan.wagesCp);
   const paid = await adapter.spendGold(buyer, wagesGp, game.i18n.format(`${LANG}.commissions.payReason`, { qty, name: itemData.name }), { to: location, at: location, within: location, judge: judgeDeclares(requestUserId) });
@@ -385,7 +381,7 @@ async function writeCommission(location, payload) {
     worker,
     wagesCp: plan.wagesCp,
     placedTime: t,
-    completionTime: t + plan.days * SECONDS_PER_DAY,
+    completionTime: t + plan.days * secondsPerDay(),
     status: "building",
     lastResolutionId: "",
   };

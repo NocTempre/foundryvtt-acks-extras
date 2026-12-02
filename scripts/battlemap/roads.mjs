@@ -448,7 +448,7 @@ function installRoadRow(app, element) {
  */
 export function installRoadControls() {
   Hooks.on("getSceneControlButtons", (controls) => {
-    const walls = controls.walls ?? controls.find?.((c) => c.name === "walls");
+    const walls = controls.walls;
     if (!walls) return;
     const tool = {
       name: "acksRoadFromSelection",
@@ -463,9 +463,6 @@ export function installRoadControls() {
       // The tool marks the road preset in hand: its surface, its street.
       onChange: () => roadFromSelection(armedRoad()),
     };
-    // v13+ hands the tools over as an object keyed by name; older builds as an
-    // array. Both shapes are still in the wild across the family's worlds.
-    if (Array.isArray(walls.tools)) walls.tools.push(tool);
-    else walls.tools[tool.name] = tool;
+    walls.tools[tool.name] = tool;
   });
 }

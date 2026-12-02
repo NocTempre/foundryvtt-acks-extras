@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ChatMessage, Roll */
+/* global game, foundry, Hooks, ChatMessage */
 /**
  * Magic-item identification (JJ ch.4 "Identifying Magic Items"): the method
  * ladder, automated. Each method checks what the identifier IS (proficient,
@@ -19,33 +19,48 @@
  * a default.
  */
 import { MODULE_ID, LANG, ITEM_FLAG, HOOKS } from "../constants.mjs";
-import { abilityRanks } from "./trade.mjs";
 import { identification, printedError, tableLabel } from "./printed.mjs";
 import { inBackfireBand } from "../rules/identification.mjs";
 import { getLevel } from "../../henchmen/acks-adapter.mjs";
-import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
-import { markIdentified } from "../../lib/item-model.mjs";
+import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { abilitiesNamed, abilityRank } from "../../lib/capabilities.mjs";
+import { isMagical, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
+import { actingActors } from "../../lib/acting-actors.mjs";
+import { rollThrow, autoVerdict } from "../../lib/throws.mjs";
 
 const flagOf = (item) => item.getFlag(MODULE_ID, ITEM_FLAG) ?? {};
 
 /** True when the actor can conduct magic research: the printed caster level, or Loremastery. */
 function canResearch(actor, { researchCasterLevel }) {
-  if (abilityRanks(actor, "Loremastery") > 0) return true;
+  if (abilityRank(actor, "Loremastery") > 0) return true;
   const casts = actor.items.some((i) => i.type === ITEM_TYPE.spell);
   return casts && researchCasterLevel !== null && getLevel(actor) >= researchCasterLevel;
 }
 
 /**
- * The proficiency-throw target the identifier's own ability item prints (the
- * imported proficiency carries it), or null when the identifier has no such
- * item or the item prints none.
+ * The proficiency-throw target the identifier's own ability item prints, read
+ * through the abilities feature (`rollsOf` and `targetOf`, so the figure is the
+ * one at the character's rank with its standing bonuses), or null when the
+ * identifier has no such item, the item states no throw figure, or the
+ * abilities feature is not loaded. The `identify` throw is read first, else the
+ * first "roll this or higher" throw that resolves; a flat figure of zero or
+ * less is the importer's "no number read" mark and is no figure.
  */
 function throwTarget(actor, abilityName) {
-  const wanted = slug(abilityName);
-  const ability = actor.items.find((i) => i.type === ITEM_TYPE.ability && slug(i.name) === wanted);
-  const target = Number(ability?.system?.rollTarget ?? 0);
-  return target > 0 ? target : null;
+  const api = globalThis.acksExtras?.abilities;
+  if (!api?.rollsOf || !api?.targetOf) return null;
+  const ability = abilitiesNamed(actor, abilityName)[0];
+  if (!ability) return null;
+  const rolls = (api.rollsOf(ability) ?? []).filter((r) => (r?.rollType || "above") === "above");
+  const ordered = [...rolls.filter((r) => r.key === "identify"), ...rolls.filter((r) => r.key !== "identify")];
+  for (const roll of ordered) {
+    const flat = typeof roll.target === "number" ? roll.target : (roll.target?.kind ?? "flat") === "flat" ? roll.target?.flat : undefined;
+    if (flat !== undefined && !(Number(flat) > 0)) continue;
+    const target = Number(api.targetOf(roll, actor, ability));
+    if (target > 0) return target;
+  }
+  return null;
 }
 
 /**
@@ -88,7 +103,7 @@ export const METHODS = Object.freeze({
     /** Potions only. */
     applies: (f) => f.kind === "potion",
     /** An identifier with the Alchemy proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Alchemy") > 0,
+    qualifies: (actor) => abilityRank(actor, "Alchemy") > 0,
     throwOf: "Alchemy",
     depth: "full",
   },
@@ -96,7 +111,7 @@ export const METHODS = Object.freeze({
     /** Miscellaneous magic items and scrolls. */
     applies: (f) => ["misc", "scroll"].includes(f.kind),
     /** An identifier with the Arcane Dabbling proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Arcane Dabbling") > 0,
+    qualifies: (actor) => abilityRank(actor, "Arcane Dabbling") > 0,
     throwOf: "Arcane Dabbling",
     depth: "partial",
     backfires: true, // the printed band of the unmodified die backfires
@@ -106,7 +121,7 @@ export const METHODS = Object.freeze({
     /** Items whose rarity is one of the imported engineering tiers. */
     applies: (f, item, printed) => printed.engineeringTiers.has(f.rarity ?? "common"),
     /** An identifier with the Magical Engineering proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Magical Engineering") > 0,
+    qualifies: (actor) => abilityRank(actor, "Magical Engineering") > 0,
     throwOf: "Magical Engineering",
     depth: "partial",
     recognizes: true,
@@ -116,7 +131,7 @@ export const METHODS = Object.freeze({
     /** Items whose rarity is outside the imported engineering tiers. */
     applies: (f, item, printed) => !printed.engineeringTiers.has(f.rarity ?? "common"),
     /** An identifier with the Loremastery proficiency. */
-    qualifies: (actor) => abilityRanks(actor, "Loremastery") > 0,
+    qualifies: (actor) => abilityRank(actor, "Loremastery") > 0,
     throwOf: "Loremastery",
     depth: "partial",
     recognizes: true,
@@ -139,7 +154,7 @@ const supported = (spec, printed) => (spec.needs ?? []).every((key) => printed[k
 /** Methods this identifier could attempt on this item right now. */
 export function availableMethods(item, identifier) {
   const f = flagOf(item);
-  if (!f.magic) return [];
+  if (!isMagical(item)) return [];
   const tried = f.triedAt ?? {};
   const printed = identification();
   return Object.entries(METHODS)
@@ -163,8 +178,8 @@ export function availableMethods(item, identifier) {
  * @returns {{method: string, why: "table"|"target", table?: string, ability?: string}[]}
  */
 export function methodGaps(item, identifier) {
+  if (!isMagical(item)) return [];
   const f = flagOf(item);
-  if (!f.magic) return [];
   const printed = identification();
   const gaps = [];
   for (const [method, m] of Object.entries(METHODS)) {
@@ -186,7 +201,7 @@ export function methodGaps(item, identifier) {
 export async function identifyAttempt(item, { identifier, method }) {
   const f = flagOf(item);
   const spec = METHODS[method];
-  if (!f.magic || !spec) return { error: "noMethod" };
+  if (!isMagical(item) || !spec) return { error: "noMethod" };
   const printed = identification();
   if (!supported(spec, printed)) return printedError("identifyProse");
   if (!spec.applies(f, item, printed)) return { error: "notApplicable" };
@@ -203,14 +218,14 @@ export async function identifyAttempt(item, { identifier, method }) {
     if (gate != null && getLevel(identifier) <= gate) return { error: "mustLevel" };
     const target = throwTarget(identifier, spec.throwOf);
     if (target === null) return { error: "noTarget", ability: spec.throwOf };
-    const roll = await new Roll("1d20").evaluate();
-    const natural = roll.total;
+    const { natural, total } = await rollThrow();
     if (spec.backfires && inBackfireBand(natural, printed.dabblingBackfire)) {
       success = false;
       detail = game.i18n.format(`${LANG}.identify.backfire`, { natural });
     } else {
-      success = natural >= target;
-      detail = `d20 ${natural} vs ${target}+`;
+      // Only a qualified identifier reaches the throw, so the succeeding edge applies.
+      success = autoVerdict(natural, { proficient: true }) ?? total >= target;
+      detail = `d20 ${total} vs ${target}+`;
     }
     if (!success) {
       await item.setFlag(MODULE_ID, ITEM_FLAG, {
@@ -247,18 +262,9 @@ export async function identifyAttempt(item, { identifier, method }) {
   return { ok: true, success, depth: success ? spec.depth : current, detail };
 }
 
-/** Candidate identifiers a user may act through: their characters and those
- *  characters' henchmen (a sage in the retinue identifies as well as a PC). */
+/** Candidate identifiers a user may act through: the actors they may act as
+ *  (`actingActors`), a hireling among them where the seat owns it (a sage in
+ *  the retinue identifies as well as a PC). */
 export function candidateIdentifiers() {
-  const mine = game.actors.filter(
-    (a) => a.type === "character" && (game.user.isGM || a.testUserPermission(game.user, "OWNER"))
-  );
-  const out = new Map(mine.map((a) => [a.id, a]));
-  for (const owner of mine) {
-    for (const id of owner.system?.henchmenList ?? []) {
-      const h = game.actors.get(id);
-      if (h) out.set(h.id, h);
-    }
-  }
-  return [...out.values()];
+  return actingActors();
 }

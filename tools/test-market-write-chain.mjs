@@ -38,7 +38,15 @@ const PLAYER = { id: "player", isGM: false };
 const cards = [];
 globalThis.game = {
   i18n: { localize: (k) => k, format: (k) => k },
-  time: { worldTime: 0, calendar: null },
+  // A calendar that names its day and month list and nothing that bounds a month: a
+  // commission's wage divides by its average month, and the market month stays one span.
+  time: {
+    worldTime: 0,
+    calendar: {
+      days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: 366 },
+      months: { values: Array.from({ length: 12 }, (_, i) => ({ days: i % 2 ? 30 : 31 })) },
+    },
+  },
   settings: { get: () => null },
   users: { filter: () => [], get: () => null, activeGM: null },
   user: GM,

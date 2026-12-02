@@ -20,7 +20,7 @@
  */
 import { FLAG_ITEM_RUN_CARD, MODULE_ID } from "./constants.mjs";
 import { isUnset, numOrNull, unset } from "./util.mjs";
-import { burstAmount } from "./item-run-logic.mjs";
+import { burstAmount, decidedRow } from "./item-run-logic.mjs";
 import { readTurnLife } from "./turn-life.mjs";
 
 /** The tooltip of a figure read from an imported table: the row's label, the figure and the page the importer read it from. Null where there is no page to point at. */
@@ -257,7 +257,7 @@ function reachRowOf(r, { words, ids, seat }) {
       const entry = r.entry ?? {};
       const undo = seat.mayUndo?.(entry, r.key) === true && entry.recordIds?.length ? [{ action: "itemRun.undo", label: words.undo, icon: "fa-solid fa-rotate-left", data: { ...data, entryKey: r.entryKey }, tooltip: words.undoTip }] : [];
       return {
-        ...base, ...history, ...target, total: entry.total ?? "", outcome: entry.saved ? words.saved : words.failed, emphasis: entry.saved ? "success" : "failure",
+        ...base, ...history, ...target, total: entry.total ?? "", ...decidedRow(entry), outcome: entry.saved ? words.saved : words.failed, emphasis: entry.saved ? "success" : "failure",
         ...(undo.length ? { actions: undo } : {}),
       };
     }
@@ -339,7 +339,7 @@ export function saveCardModel({ title, subtitle, words, target, targetTip = null
   const tgt = numOrNull(target) !== null ? { target, ...(targetTip ? { targetTooltip: targetTip } : {}) } : {};
   const state = entry?.state ?? "open";
   const line = { name: words.save, total: "", ...tgt };
-  if (state === "applied") Object.assign(line, { total: entry.total ?? "", outcome: entry.saved ? words.saved : words.failed, emphasis: entry.saved ? "success" : "failure" });
+  if (state === "applied") Object.assign(line, { total: entry.total ?? "", ...decidedRow(entry), outcome: entry.saved ? words.saved : words.failed, emphasis: entry.saved ? "success" : "failure" });
   else if (state === "undone") Object.assign(line, { outcome: words.undone, emphasis: "muted" });
   else if (state === "closed") Object.assign(line, { outcome: closedWord || words.asked, emphasis: "muted" });
   else if (canPress) line.actions = [{ action: "itemRun.roll", label: words.rollSave, icon: "fa-solid fa-dice-d20", data: { ...ids, subject, entryKey, messageId }, tooltip: words.saveTip }];
@@ -650,7 +650,7 @@ function outcomeRowOf(r, { words, ids, seat, messageId, canSave }) {
   switch (r.state) {
     case "applied": {
       const undo = seat.mayUndo?.(entry, r.key) === true && (entry.recordIds?.length || entry.hp?.length) ? [{ action: "itemRun.undo", label: words.undo, icon: "fa-solid fa-rotate-left", data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.undoOutcomeTip, ariaLabel: words.undoOutcomeAria.replace("{name}", r.name) }] : [];
-      return { ...verdict, emphasis: entry.saved ? "success" : "failure", ...(undo.length ? { actions: undo } : {}) };
+      return { ...verdict, ...decidedRow(entry), emphasis: entry.saved ? "success" : "failure", ...(undo.length ? { actions: undo } : {}) };
     }
     case "judge": return { ...verdict, emphasis: "muted" };
     case "undone": return { ...base, total: "", ...figure, outcome: words.undone, emphasis: "muted" };
@@ -817,7 +817,7 @@ function engagedRowOf(r, { words, seat }) {
     default: {
       const saved = r.entry.saved === true;
       return {
-        ...base, ...target, total: r.entry.total ?? "", outcome: saved ? (r.holds?.text ?? words.saved) : words.failed, emphasis: saved ? "success" : "failure",
+        ...base, ...target, total: r.entry.total ?? "", ...decidedRow(r.entry), outcome: saved ? (r.holds?.text ?? words.saved) : words.failed, emphasis: saved ? "success" : "failure",
         ...(saved && r.holds?.tip ? { outcomeTooltip: r.holds.tip } : {}),
         ...(undo.length && r.entry.recordIds?.length ? { actions: undo } : {}),
       };

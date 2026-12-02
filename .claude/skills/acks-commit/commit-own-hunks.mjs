@@ -98,9 +98,10 @@
  */
 import { spawn, spawnSync, execFileSync } from "node:child_process";
 import fs from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blame, writersOf, soleWriter, readRecords, prune, keyOf, ORIGIN, NOBODY } from "./ledger.mjs";
+import { blame, writersOf, soleWriter, soleSince, readRecords, prune, keyOf, ORIGIN, NOBODY } from "./ledger.mjs";
 import { acquire, holds } from "./lease.mjs";
 
 const EXIT = { refused: 1, usage: 2, movedBase: 3, peerStaging: 4, leaseHeld: 5 };
@@ -109,9 +110,10 @@ const CHANGE_KEYS = ["files", "added", "removed", "mode", "mine", "leave", "adop
 /**
  * Paths whose added lines are checks and documents. `CHANGELOG.md` is
  * compiled, the site under `docs/site/` is code, and `docs/releases/` holds
- * pictures: none of the three is either.
+ * pictures: none of the three is either. A spec under `tools/e2e/` has no
+ * ceiling and waits for no ask; the harness beside it has both.
  */
-const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/(live|toolchain-tests)\/|docs\/(?!site\/|releases\/)|(?!CHANGELOG\.md$)[^/]+\.md$)/;
+const UPKEEP = /^(tools\/(.*\/)?test-[^/]*$|tools\/toolchain-tests\/|tools\/e2e\/(?!.*\.spec\.mjs$)|docs\/(?!site\/|releases\/)|(?!CHANGELOG\.md$)[^/]+\.md$)/;
 /** The standing budget, read from the tree a change commits. A repository without one has none. */
 const BUDGET_FILE = ".claude/skills/acks-commit/upkeep-budget.json";
 /**
@@ -120,7 +122,7 @@ const BUDGET_FILE = ".claude/skills/acks-commit/upkeep-budget.json";
  * log is frozen, so neither can be brought back under a ceiling.
  */
 const BUDGET = {
-  checks: ["tools/test-*", "tools/toolchain-tests", "tools/live"],
+  checks: ["tools/test-*", "tools/toolchain-tests", "tools/e2e", ":(exclude)*.spec.mjs"],
   importerChecks: ["tools/importer/test-*"],
   docs: ["docs", ":(glob)*.md", ":(exclude)docs/site", ":(exclude)docs/releases", ":(exclude,glob)docs/**/wip/**", ":(exclude,glob)**/DECISIONS*.md", ":(exclude,glob)**/*-through-v*.md", ":(exclude,glob)CHANGELOG*.md"],
   plans: [":(glob)docs/**/wip/**"],
@@ -324,6 +326,23 @@ function refuseBudget(from, to, asked) {
 /** Whether a text holds the owner's quoted ask, whatever its line breaks. */
 const holdsAsk = (text, asked) => text.replace(/\s+/gu, " ").includes(asked.replace(/\s+/gu, " ").trim());
 
+/** The spec harness's value test (`worth`), which a repository with Playwright specs keeps; a repository without it has no such refusal. */
+const WORTH_FILE = "tools/e2e/results.mjs";
+
+/**
+ * Refuse a change that edits a spec the value test marks for deletion; deleting
+ * the spec passes, and no ask lifts it. The module loads where it stands, and a
+ * repository with no run record marks nothing (`worth`).
+ */
+function refuseMarkedSpecs(from, to) {
+  if (!inTree(WORTH_FILE)) return;
+  const marked = createRequire(import.meta.url)(path.join(REPO, WORTH_FILE)).worth().filter((w) => w.remove.length);
+  const edited = git(["diff", "--name-only", "--no-renames", "--diff-filter=M", from, to]).split("\n");
+  for (const w of marked) {
+    if (edited.includes(`tools/e2e/${w.spec}.spec.mjs`)) refuse(`tools/e2e/${w.spec}.spec.mjs only costs (${w.remove.join("; ")}; \`node tools/e2e/results.mjs worth\`): delete it, which passes, or leave it as it is`);
+  }
+}
+
 /**
  * Refuse a change that adds a new file of checks or documents, or more lines
  * of them than of product past the allowance, where change.json quotes no
@@ -332,6 +351,7 @@ const holdsAsk = (text, asked) => text.replace(/\s+/gu, " ").includes(asked.repl
  */
 function refuseUpkeep(from, to, asked) {
   refuseBudget(from, to, asked);
+  refuseMarkedSpecs(from, to);
   if (asked) return;
   const born = git(["diff", "--name-only", "--no-renames", "--diff-filter=A", from, to]).split("\n").filter((file) => UPKEEP.test(file));
   if (born.length) refuse(`the change adds ${born.length} new file(s) of checks or documents: ${born.join(", ")}. A new suite, walk or document waits for the owner's ask (CLAUDE.md, "Sizing the task"): drop it, or quote the owner's ask for it under "asked" in change.json and in the commit message`);
@@ -508,6 +528,9 @@ function committed(file, content) {
   }
 }
 
+/** Whether a file's content is exactly what HEAD holds of it. */
+const atHead = (file, content) => content !== null && git(["hash-object", "--stdin", "--path", file], { input: content }).trim() === revParse(`HEAD:${file}`);
+
 /** The writers of a hunk as the listing names them. */
 const tagOf = (v) => (v ? ` [${[(v.mine || v.tied) && "me", ...v.peers.map((s) => `session ${short(s)}`), v.unknown && "no record"].filter(Boolean).join(" + ")}]` : "");
 
@@ -613,8 +636,18 @@ function record({ pin = null } = {}) {
     const byLedger = !spec.whole && !own;
     // Where this change's sessions are the file's only writers since a
     // committed content, every hunk is theirs whatever lines git pairs up to
-    // make it. Elsewhere each hunk is read by the lines it holds.
-    const sole = byLedger && blamed !== null && soleWriter(blamed, ledger.mine) && committed(file, blamed.origin);
+    // make it: from the ledger's first record, or since HEAD's content where
+    // every other writer left the file as HEAD holds it (its work landed,
+    // nothing in flight). A replay that pairs identical lines (a blank, a
+    // brace) differently from git would otherwise give such a line to a
+    // landed peer and leave it out. Elsewhere each hunk is read by the lines
+    // it holds.
+    const since = byLedger && blamed !== null ? soleSince(ledger.gitDir, file, workingText(file), ledger.mine, ledger.records) : null;
+    const sole =
+      byLedger &&
+      blamed !== null &&
+      ((soleWriter(blamed, ledger.mine) && committed(file, blamed.origin)) ||
+        (since !== null && [since.start, ...since.others].every((content) => atHead(file, content))));
     const read = new Map(all.map((h) => [h, sole ? { whose: "mine", peers: [], mine: h.plus.length + h.minus.length, unknown: 0, keep: null } : verdictOf(ledger, blamed, h, all)]));
     let mine = all;
     if (byLedger) mine = all.filter((h) => read.get(h)?.whose === "mine" || read.get(h)?.keep);
@@ -739,6 +772,7 @@ function build({ shared = false } = {}) {
   }
 
   const leftOut = {};
+  const linesLeft = {};
   for (const [file, spec] of Object.entries(change.files)) {
     const headMode = headEntry(file).split(/\s+/)[0];
     if (!headMode) refuse(`${file}: HEAD no longer tracks it`);
@@ -766,6 +800,8 @@ function build({ shared = false } = {}) {
         return keep ? { ...h, plus: keep.map((k) => h.plus[k]) } : h;
       });
       const content = applyHunks(file, git(["show", `HEAD:${file}`]).split("\n"), taken).join("\n");
+      linesLeft[file] = picked.reduce((n, h, i) => n + h.plus.length - taken[i].plus.length, 0);
+      if (leftOut[file] || linesLeft[file]) refuseUnparsable(file, content, leftOut[file], linesLeft[file]);
       sha = git(["hash-object", "-w", "--stdin"], { input: content }).trim();
     }
     refuseCarriageReturns(sha, file);
@@ -798,13 +834,48 @@ function build({ shared = false } = {}) {
   // The owner's words are quoted where git keeps them, so a later reader can find who asked for what.
   const unheld = unheldQuotes(change, fs.existsSync(at("commit-msg.txt")) ? fs.readFileSync(at("commit-msg.txt"), "utf8") : "");
   if (unheld.length) refuse(`change.json quotes the owner's words under ${unheld.map((k) => `"${k}"`).join(" and ")} and commit-msg.txt does not hold them; quote them in the commit message too`);
-  return { tree, head: revParse("HEAD"), leftOut };
+  return { tree, head: revParse("HEAD"), leftOut, linesLeft };
 }
 
-const report = ({ tree, head, leftOut }) => {
+const report = ({ tree, head, leftOut, linesLeft = {} }) => {
   console.log(`base ${head}\ntree ${tree}`);
   for (const [file, n] of Object.entries(leftOut)) if (n) console.log(`left out: ${n} hunk(s) in ${file} that are not this change's`);
+  for (const [file, n] of Object.entries(linesLeft)) if (n) console.log(`left out: ${n} line(s) of divided hunks in ${file}, given to another writer`);
 };
+
+/** Extensions whose content a parse can check, and the check: true where the text parses. */
+const PARSERS = {
+  ".json": (text) => {
+    try {
+      JSON.parse(text);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  ...Object.fromEntries([".mjs", ".js", ".cjs"].map((ext) => [ext, (text) => {
+    const probe = at(`parse-probe${ext}`);
+    fs.writeFileSync(probe, text);
+    try {
+      return spawnSync(process.execPath, ["--check", probe], { windowsHide: true }).status === 0;
+    } finally {
+      fs.rmSync(probe, { force: true });
+    }
+  }])),
+};
+
+/**
+ * Refuse a file committed in part whose committed content no longer parses
+ * while its working copy does: what was left out of it (a hunk, or the lines
+ * of a divided hunk given to another writer) broke it, and that commit would
+ * ship a file nobody wrote.
+ */
+function refuseUnparsable(file, content, hunks, lines) {
+  const parses = PARSERS[path.extname(file).toLowerCase()];
+  if (!parses || parses(content) || !parses(workingText(file))) return;
+  const what = [hunks && `${hunks} hunk(s)`, lines && `${lines} line(s) of divided hunks`].filter(Boolean).join(" and ");
+  refuse(`${file}: with ${what} left out, the content to commit does not parse and the working copy does. Read the listing: where the left lines are this change's, take the file whole (under "adopt" where the ledger names another session)`);
+}
 
 /**
  * Remove every link in the clone, each as the link itself and never through
@@ -1204,6 +1275,8 @@ function land() {
   }
   MODES.clean();
   console.log(`landed ${sha} ${pushed}; gate: ${stages.join(", ") || "no stages"}; ${log}`);
+  // What the commit left of the working tree is said beside it, not only in the log.
+  for (const left of new Set(last.match(/^left out: .*$/gm) ?? [])) console.log(left);
 }
 
 const MODES = {

@@ -1196,6 +1196,17 @@
   font-style: italic;
 }
 
+/* The examiner pick and its button wrap under the chips when the window is narrow; the pick keeps a floor so its names stay readable. */
+.acks-extras-item-sheet__examine {
+  align-items: center;
+  gap: var(--acks-sp-3) var(--acks-sp-4);
+  padding-bottom: var(--acks-sp-3);
+}
+
+.acks-extras-item-sheet__examine .acks-extras-item-sheet__field {
+  flex: 1 1 calc(180px * var(--acks-extras-k));
+}
+
 .acks-extras-item-sheet__tag-x {
   display: inline-grid;
   place-items: center;

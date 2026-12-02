@@ -2,10 +2,9 @@
  * Monster stat-block extraction.
  *
  * MM stat tables are bold-label/regular-value pairs. `extractStatPairs`
- * collects them from a page's text stream; `parseHitDice` and `savesForLevel`
- * read the values. Nothing here ships content: the monster saves grid is the
- * `acks` system's own (`CONFIG.ACKS.monster_saves`), read when asked for and
- * never copied into this module.
+ * collects them from a page's text stream; `parseHitDice` and `parseSaveAs`
+ * read the values. Nothing here ships content: the targets a save class
+ * stands for come from what the Judge imported (`monsters/save-progressions.mjs`).
  */
 
 /** The fractions the books set as single glyphs. */
@@ -38,30 +37,17 @@ export function parseHitDice(text) {
   return null;
 }
 
-/** The system grid's one-letter save keys → this module's save keys, in the order a row lists them. */
-const SYSTEM_SAVE_KEYS = Object.freeze({ p: "paralysis", d: "death", b: "blast", w: "implements", s: "spell" });
-
 /**
- * The monster save row for a save-as level: the system's own grid
- * (`CONFIG.ACKS.monster_saves`, keyed by the lowest level of each band) read at
- * call time, floored to the band the level falls in and returned under this
- * module's save keys as `{paralysis, death, blast, implements, spell}`. An
- * empty row where the system exposes no grid, so no figure is written in its
- * place.
+ * A printed "Saves as" figure as `{abbr, level}`: the class abbreviation in
+ * upper case (any letter case reads) and its level, 0 where none is printed or
+ * for the normal-human abbreviation. Null where the text leads with no letters.
+ * What class the abbreviation names is `monsters/save-progressions.mjs`'s.
  */
-export function savesForLevel(level) {
-  const grid = globalThis.CONFIG?.ACKS?.monster_saves;
-  if (!grid || typeof grid !== "object") return {};
-  let chosen = null;
-  for (const band of Object.keys(grid).map(Number).sort((a, b) => a - b)) {
-    if (chosen === null || level >= band) chosen = band;
-  }
-  const row = grid[chosen] ?? {};
-  return Object.fromEntries(
-    Object.entries(SYSTEM_SAVE_KEYS)
-      .filter(([sys]) => Number.isFinite(row[sys]))
-      .map(([sys, key]) => [key, row[sys]]),
-  );
+export function parseSaveAs(text) {
+  const m = /^([A-Za-z]+)\s*(\d+)?/.exec(String(text ?? "").trim());
+  if (!m) return null;
+  const abbr = m[1].toUpperCase();
+  return { abbr, level: abbr === "NH" ? 0 : parseInt(m[2] ?? "0", 10) || 0 };
 }
 
 const LABEL_RE = /^[A-Z][A-Za-z ()'/]{0,28}:$/;

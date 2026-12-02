@@ -152,11 +152,14 @@ export function searchesAvailable({ slots = [], forced = false } = {}) {
  * Whether a search of this hex can find anything at all.
  *
  * Separate from the throw: a caller must roll even when `present` is false, or
- * the absence of a roll would reveal that the hex is empty.
+ * the absence of a roll would reveal that the hex is empty. `auto` is the
+ * general rule's verdict on the natural die (`lib/throws.mjs` `autoVerdict`):
+ * true or false decides the throw whatever the total, null leaves it to the
+ * total.
  */
-export function searchOutcome({ rolled = 0, target = null, present = false } = {}) {
+export function searchOutcome({ rolled = 0, target = null, present = false, auto = null } = {}) {
   if (target == null) return { found: false, reason: "unpriced" };
-  const beat = Number(rolled) >= Number(target);
+  const beat = auto ?? Number(rolled) >= Number(target);
   if (!beat) return { found: false, reason: "missed" };
   // Beating the target on empty ground still tells the party nothing.
   return present ? { found: true } : { found: false, reason: "nothingHere" };
@@ -186,6 +189,10 @@ export function splitSearch({ groups = 1, mutuallySupporting = false } = {}) {
  * `weather` is the sky's signed modifier on the survey (RR 277-279), folded
  * into `bonus`; a nonzero figure is also a `{key: "weather", value}` entry of
  * `parts`.
+ *
+ * `misread` is the imported edge of the false reading (RR ch. 6, "Land
+ * Surveying"), null when the registry holds none; the survey still throws
+ * and simply never misreads.
  */
 export function surveySpec({ priorSuccesses = 0, weather = 0 } = {}) {
   const target = numOrNull(table("surveyTarget"));
@@ -200,17 +207,22 @@ export function surveySpec({ priorSuccesses = 0, weather = 0 } = {}) {
     bonus += sky;
     parts.push({ key: "weather", value: sky });
   }
-  return { ok: true, target, bonus, parts, priorSuccesses: n };
+  return { ok: true, target, bonus, parts, priorSuccesses: n, misread: numOrNull(table("surveyMisread")) };
 }
 
 /**
  * What the surveyor concluded, and whether it is true. `natural` is the
- * unmodified die: the false reading hangs on it alone, and any other miss is silence.
+ * unmodified die: the false reading hangs on it alone (at or under `misread`,
+ * the spec's edge; with none, nothing misreads), and any other miss is silence.
+ * `auto` is the general rule's verdict on the natural die (`autoVerdict`); it
+ * decides an assessment the band did not catch, and null leaves it to the total.
  */
-export function surveyOutcome({ natural = null, total = null, target = null } = {}) {
+export function surveyOutcome({ natural = null, total = null, target = null, misread = null, auto = null } = {}) {
   if (target == null) return { state: "unpriced" };
-  if (Number(natural) === 1) return { state: "misread", reveals: true, trustworthy: false };
-  if (Number(total) >= Number(target)) return { state: "assessed", reveals: true, trustworthy: true };
+  if (numOrNull(misread) != null && numOrNull(natural) != null && Number(natural) <= Number(misread)) {
+    return { state: "misread", reveals: true, trustworthy: false };
+  }
+  if (auto ?? Number(total) >= Number(target)) return { state: "assessed", reveals: true, trustworthy: true };
   return { state: "inconclusive", reveals: false };
 }
 

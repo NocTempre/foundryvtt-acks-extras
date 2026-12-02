@@ -32,7 +32,8 @@ import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, textHashes, profCellText, profCellHash, profCellProblems } from "../../scripts/importer/text-spans.mjs";
+import { classTexts, readsProblems, textHashes, profCellText, profCellHash, profCellProblems, attackTexts, attackHash, weaponSpanProblems } from "../../scripts/importer/text-spans.mjs";
+import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
 import { slug } from "../../scripts/lib/vocab.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
@@ -3478,9 +3479,25 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
     const art = await axPickArt(doc, fields, [], assists);
     if (art) fields.art = art;
   }
+  // A person the page prints in full whose book states its weapons by position
+  // (`weapons`, one span per weapon over the executed line's attack and damage
+  // texts) points only at characters of the texts the shipped executor reads.
+  // The spans are proven against them and the texts' hash ships, so another
+  // printing reads nothing. Such a book's person with no `weapons` is refused.
+  let weaponsOut = null;
+  if (entry.weapons !== undefined || (entry.book === WEAPONS_BOOK && entry.meta?.actor === "character")) {
+    if (entry.weapons === undefined) throw new Error("weapons: a person of this book states its weapons by position and this row states none");
+    const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields: { statline: fields.statline } } } };
+    const sl = (await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields.statline;
+    if (!sl || typeof sl !== "object") throw new Error("weapons: the statline did not read");
+    const texts = attackTexts(sl);
+    const problems = weaponSpanProblems(entry.weapons, texts);
+    if (problems.length) throw new Error(`weapons: ${problems.join("; ")}`);
+    weaponsOut = { hash: attackHash(texts), spans: entry.weapons };
+  }
   const out = {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
-    ...(entry.meta ? { meta: entry.meta } : {}), fields,
+    ...(entry.meta ? { meta: entry.meta } : {}), ...(weaponsOut ? { weapons: weaponsOut } : {}), fields,
   };
   const skipsOut2 = await axResidueAll(doc, entry.id, fields, { [page]: pd });
   axAssistSkips(skipsOut2, assists, page);
@@ -4608,7 +4625,10 @@ async function compileClass(doc, entry, kindRow) {
   const spec = entry.class ?? {};
   const page = entry.pages[0];
   const pd = await pageItems(doc, page);
-  const cols = detectColumns(pd.items);
+  const assists = entry.assists ?? {};
+  // `assists.pageColumns` states the anchor page's columns where detection cuts the
+  // header box short of its values, as it does for a continuation page below.
+  const cols = assists.pageColumns?.[page] ?? detectColumns(pd.items);
   const fields = {};
   const fold = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -4618,7 +4638,6 @@ async function compileClass(doc, entry, kindRow) {
   // A spread whose title is set as art anchors on its first header label
   // instead (`anchor.label`, a body-size run-in): the expect text is the
   // label, and the class is named by the register row.
-  const assists = entry.assists ?? {};
   const anchorLabel = entry.anchor?.label ?? null;
   const anchors = listHeadings(pd).filter((a) => a.mode === "display");
   // `anchor.hash` locates a display heading whose words the row does not spell:
@@ -5555,6 +5574,18 @@ async function compileClass(doc, entry, kindRow) {
     templateProfsOut = { hashes: rows.map((r) => profCellHash(r.cells.proficiencies)), rows: spec.templateProfs };
   }
 
+  // A class whose proficiency list is stated by position (`profList.spans`) is proven the
+  // way a template's cell is: the spans against the folded list the executor reads, here;
+  // that the names resolve once every content cookbook is known (`proveListProfs`).
+  let listProfsOut = null;
+  if (spec.profList?.spans) {
+    const cell = (await executedFields()).profList;
+    const problems = profCellProblems(spec.profList.spans, profCellText(cell));
+    if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
+    LIST_PROF_CELLS.set(entry.id, profCellText(cell));
+    listProfsOut = { hash: profCellHash(cell), entries: spec.profList.spans };
+  }
+
   return {
     kind: entry.kind,
     name: entry.name,
@@ -5610,6 +5641,7 @@ async function compileClass(doc, entry, kindRow) {
     ...(spec.classTables ? { classTables: spec.classTables } : {}),
     ...(readsOut ? { reads: readsOut } : {}),
     ...(templateProfsOut ? { templateProfs: templateProfsOut } : {}),
+    ...(listProfsOut ? { listProfs: listProfsOut } : {}),
     fields,
   };
 }
@@ -5634,6 +5666,24 @@ function proveTemplateProfs(classes, entryById) {
     });
   }
   if (problems.length) throw new Error(`templateProfs: ${problems.join("; ")}`);
+}
+
+/** The folded proficiency list of each class compiled with `profList.spans`, by entry id, until `proveListProfs` reads them. */
+const LIST_PROF_CELLS = new Map();
+
+/**
+ * Proves that each compiled class's list spans name the library, as `proveTemplateProfs` does a template's.
+ * @param {Map<string, object>} classes the compiled classes, by entry id
+ * @param {Map<string, object>} entryById every content entry, this run's and the earlier runs'
+ */
+function proveListProfs(classes, entryById) {
+  const surfaces = abilitySurfaceIndex(entryById);
+  const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? null, exists: (ref) => entryById.has(ref) };
+  const problems = [];
+  for (const [id, e] of classes) {
+    for (const m of profCellProblems(e.listProfs?.entries, LIST_PROF_CELLS.get(id) ?? "", prove)) problems.push(`${id} profList spans ${m}`);
+  }
+  if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
 }
 
 /**
@@ -7648,6 +7698,7 @@ async function main() {
   }
   const knownIds = new Set(entryById.keys());
   proveTemplateProfs(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.templateProfs)), entryById);
+  proveListProfs(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.listProfs)), entryById);
 
   // Pass 1: what each cross-reference points at, before anything is rewritten.
   const aliasTarget = new Map();

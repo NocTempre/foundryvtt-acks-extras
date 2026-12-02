@@ -77,9 +77,7 @@ grid it already is before you draw anything.
 ![](../releases/v5.5.0/battlemap-hex.png)
 
 *The same map after Apply, its window reopened: it says what grid the scene
-already is. On the map, a character one hex wide on six-mile hexes carries
-the not-to-scale mark, and hovering it reads the size it is drawn at against
-its footprint.*
+already is.*
 
 ## Teaching it the grid
 
@@ -235,20 +233,6 @@ A line under the controls says whether tokens placed on the scene are
 auto-sized, and where to change it. At a mile or more a cell the section is
 one line saying tokens there are not sized to footprints, and none of its
 controls is drawn.
-
-### The not-to-scale mark
-
-A token drawn at a size other than its footprint at the scene's scale
-carries a frame like a magnifying glass: a pink rim along the token's shape
-and a short handle from its lower right. A character one hex wide on a
-six-mile map has it, so nobody judges distance by the size of the token.
-Hover the token to read which way it is off and the size it is drawn at in
-the scene's units; you, and the token's owner, also read its footprint in
-feet and where that comes from. A party token and a place's, organisation's
-or domain's token never carry it, and a token with a size category does not
-until the Monstrous Manual's frontage is imported. Every player sees it; each can turn it off for
-themselves in **Settings tab → Game Settings → ACKS II — Extras →
-Not-to-scale mark on tokens**.
 
 ## Painting the country
 

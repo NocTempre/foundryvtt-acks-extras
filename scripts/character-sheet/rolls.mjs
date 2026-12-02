@@ -26,12 +26,15 @@
  */
 import { LANG, SAVE_KEYS, ADVENTURING_KEYS } from "./constants.mjs";
 import { makeLoc, numOrNull, plainRoll } from "../lib/util.mjs";
+import { inService } from "../lib/actor-read.mjs";
 import { FRAME_LANG_PREFIX } from "../lib/frame.mjs";
 import { carriesMorale, signed } from "./view-model.mjs";
 import { rollGroups as itemRollGroups, rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
-import { rollUnarmed, rollNatural, naturalAttackRows, naturalAttackType } from "../equipment/actions.mjs";
-import { unarmedDieOf, unarmedDieSource, unarmedDieCite } from "../equipment/attack-mods.mjs";
-import { bestAttackBonus, getLoadout } from "../equipment/loadout.mjs";
+import { rollUnarmed, rollNatural, naturalAttackRows, naturalAttackType, unarmedStrike, naturalStrike } from "../equipment/actions.mjs";
+import { unarmedDieOf, unarmedDieSource, unarmedDieCite, attackTypeOfRow, heldGrip } from "../equipment/attack-mods.mjs";
+import { getLoadout } from "../equipment/loadout.mjs";
+import { attackBonusOf } from "../lib/patches/attack-throw.mjs";
+import { partsText } from "./attack-tip-text.mjs";
 import { containedIn } from "../equipment/containers.mjs";
 import { rollsOf, keyOf, rollAbility, throwText, throwProvenance, noteProvenance, autoText, grantedThrows, availableThrows, rollGrantedThrow, scoreTerm, scoreText, rollLabels } from "../abilities/ability-rolls.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -144,12 +147,15 @@ export function rollInventory(actor, { loadout: held } = {}) {
   // The throw leads each attack's figure; an actor with no number for it shows the bonus alone.
   const T = numOrNull(sys.attack?.throw);
   const lead = T == null ? "" : `${T}+ · `;
-  const melee = bestAttackBonus(actor, "melee");
-  const missile = bestAttackBonus(actor, "missile");
+  // Every attack row states the figure its own press rolls (`attackBonusOf`) and lists its parts.
+  const figure = (f) => (f ? `${lead}${signed(f.total)}` : lead.replace(/ · $/, ""));
+  const parts = (f) => (f?.parts.length ? { tip: partsText(f.parts) } : {});
+  const melee = attackBonusOf(actor, "melee");
+  const missile = attackBonusOf(actor, "missile");
   const loadout = held ?? getLoadout(actor);
   const attackRows = [
-    row("atk:melee", game.i18n.localize("ACKS.Melee"), `${lead}${signed(melee.total)}`, { big: true }),
-    row("atk:missile", game.i18n.localize("ACKS.Missile"), `${lead}${signed(missile.total)}`, { big: true }),
+    row("atk:melee", game.i18n.localize("ACKS.Melee"), figure(melee), { big: true, ...parts(melee) }),
+    row("atk:missile", game.i18n.localize("ACKS.Missile"), figure(missile), { big: true, ...parts(missile) }),
   ];
   const wielded = new Set(loadout.weapons.map((w) => w.item.id));
   const weapons = actor.items.filter((i) => i.type === ITEM_TYPE.weapon);
@@ -160,10 +166,12 @@ export function rollInventory(actor, { loadout: held } = {}) {
     const state = weaponState(actor, item, loadout);
     for (const mode of modes) {
       const missileMode = mode.id === "atk:missile";
-      const bonus = (missileMode ? missile.total : melee.total) + num(item.system?.bonus?.attack);
+      const key = missileMode ? "missile" : "melee";
+      const rolled = attackBonusOf(actor, attackTypeOfRow(item, key), { item, damageMode: missileMode ? null : heldGrip(actor, item).mode });
       const suffix = mode.twoHanded ? loc("rolls.mode.twoHanded") : missileMode && item.system?.melee ? loc("rolls.mode.thrown") : "";
       attackRows.push(
-        row(`wpn:${item.id}:${mode.id}`, suffix ? `${item.name}, ${suffix}` : item.name, `${lead}${signed(bonus)}`, {
+        row(`wpn:${item.id}:${mode.id}`, suffix ? `${item.name}, ${suffix}` : item.name, figure(rolled), {
+          ...parts(rolled),
           line: [`${mode.v} ${typeLabel}`.trim(), state].filter(Boolean).join(" · "),
           lineTip: mode.tip ?? "",
           eq: wielded.has(item.id),
@@ -175,13 +183,17 @@ export function rollInventory(actor, { loadout: held } = {}) {
     }
   }
   if (!loadout.weapons.length) {
-    attackRows.push(row("unarmed", game.i18n.localize("ACKS-EQUIPMENT.action.unarmed"), `${lead}${signed(melee.total)}`, unarmedRowParts(actor)));
+    const strike = attackBonusOf(actor, "melee", { item: unarmedStrike(actor) });
+    attackRows.push(row("unarmed", game.i18n.localize("ACKS-EQUIPMENT.action.unarmed"), figure(strike), { ...parts(strike), ...unarmedRowParts(actor) }));
   }
   // A natural attack a power's row grants: its own row, never a weapon of the character's, so it stands whatever is in hand.
   for (const entry of naturalAttackRows(actor)) {
     const typeKey = naturalAttackType(entry.row);
     const line = [String(entry.row.roll ?? "").trim(), typeKey ? damageTypeLabel(typeKey) : "", loc("rolls.state.natural")].filter(Boolean).join(" · ");
-    attackRows.push(row(`nat:${entry.item.id}:${entry.key}`, entry.item.name, `${lead}${signed(melee.total)}`, { line, item: entry.item.id }));
+    // A row with no die rolls nothing; its figure is the character's own melee throw.
+    const strike = naturalStrike(actor, entry);
+    const natural = strike ? attackBonusOf(actor, "melee", { item: strike }) : melee;
+    attackRows.push(row(`nat:${entry.item.id}:${entry.key}`, entry.item.name, figure(natural), { line, item: entry.item.id, ...parts(natural) }));
   }
   groups.push({ key: "attack", name: loc("rolls.group.attack"), note: loc("rolls.note.throwBonus"), rows: attackRows });
 
@@ -257,7 +269,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
     const score = numOrNull(sys.retainer?.loyalty);
     return row("loyalty", game.i18n.localize("ACKS.Loyalty"), score === null ? "" : signed(score), score === null ? { tip: blankLoyaltyCite() } : {});
   };
-  if (sys.retainer?.enabled) {
+  if (inService(actor)) {
     groups.push({
       key: "retainer",
       name: loc("rolls.group.retainer"),
@@ -341,9 +353,11 @@ export async function rollById(actor, id, { event } = {}) {
       await actor.makeAttackThrow({ attackType: a, skipDialog: skipDialogFor(event) });
       return true;
     case "init": {
-      const combatant = game.combat?.combatants?.find((c) => c.actorId === actor.id) ?? null;
-      if (combatant && game.combat) {
-        await game.combat.rollInitiative([combatant.id]);
+      // A token's synthetic actor answers for its own token's combatant, a linked actor for its own
+      // (the world actor's sheet leaves out the combatants of unlinked tokens, as `Actor#rollInitiative` does).
+      const combatants = (game.combat?.getCombatantsByActor(actor) ?? []).filter((c) => actor.isToken || c.actor === actor);
+      if (combatants.length) {
+        await game.combat.rollInitiative(combatants.map((c) => c.id));
         return true;
       }
       const formula = CONFIG.Combat?.initiative?.formula || "1d6 + @initiative.value";

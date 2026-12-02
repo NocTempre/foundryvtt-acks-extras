@@ -14,7 +14,8 @@ globalThis.game = { packs: [], actors: [], items: [], journal: [], tables: [], f
 globalThis.foundry = { utils: { deepClone: (o) => JSON.parse(JSON.stringify(o)), escapeHTML: (s) => String(s) } };
 globalThis.Hooks = { on() {}, once() {}, call() {}, callAll() {} };
 
-const { companionSlots, isAnimal, hitDiceOf, underOneHitDie, offersPicker, companionCandidates, FLAG_COMPANION } = await import("../scripts/abilities/companions.mjs");
+const { companionSlots, isAnimal, underOneHitDie, offersPicker, companionCandidates, FLAG_COMPANION } = await import("../scripts/abilities/companions.mjs");
+const { monsterHitDice } = await import("../scripts/lib/actor-read.mjs");
 const { isUnattended, unattendedOperation } = await import("../scripts/lib/constants.mjs");
 
 let n = 0;
@@ -36,12 +37,12 @@ t("an animal is one by the importer's type record or by being the animal sub-typ
 });
 
 t("the rating comes from the importer's record first, then from the roll formula", () => {
-  assert.deepEqual(hitDiceOf(animal({ hd: { count: 0.5, bonus: null } }, "1d8")), { count: 0.5, bonus: 0 }, "the record wins over the formula");
-  assert.deepEqual(hitDiceOf(animal({ hd: { count: 1, bonus: -1 } }, "1d8")), { count: 1, bonus: -1 });
-  assert.deepEqual(hitDiceOf(animal({}, "1d4")), { count: 0.5, bonus: 0 }, "a scaled die reads back as its fraction");
-  assert.deepEqual(hitDiceOf(animal({}, "1d8-1")), { count: 1, bonus: -1 });
-  assert.deepEqual(hitDiceOf(animal({}, "3d8+1")), { count: 3, bonus: 1 });
-  assert.deepEqual(hitDiceOf({ system: {} }), { count: 0, bonus: 0 }, "no rating at all is zero, not a throw");
+  assert.deepEqual(monsterHitDice(animal({ hd: { count: 0.5, bonus: null } }, "1d8")), { count: 0.5, bonus: 0 }, "the record wins over the formula");
+  assert.deepEqual(monsterHitDice(animal({ hd: { count: 1, bonus: -1 } }, "1d8")), { count: 1, bonus: -1 });
+  assert.deepEqual(monsterHitDice(animal({}, "1d4")), { count: 0.5, bonus: 0 }, "a scaled die reads back as its fraction");
+  assert.deepEqual(monsterHitDice(animal({}, "1d8-1")), { count: 1, bonus: -1 });
+  assert.deepEqual(monsterHitDice(animal({}, "3d8+1")), { count: 3, bonus: 1 });
+  assert.deepEqual(monsterHitDice({ system: {} }), { count: 0, bonus: 0 }, "no rating at all is zero, not a throw");
 });
 
 t("under one Hit Die is a fraction of a die, or one die with a penalty", () => {

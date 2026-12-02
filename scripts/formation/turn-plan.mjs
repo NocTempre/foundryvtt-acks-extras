@@ -39,9 +39,9 @@ import {
   turnActivity,
 } from "../lib/turn-activities.mjs";
 import { cancelForMove, lockForJudge, lockForMember, memberBlock, queueGroup, runPlanRound, runPlanTurn } from "./turn-plan-logic.mjs";
-import { getFormation, getMemberActor, getPartyActor, isDown, isHurried, memberActorById, realMembers } from "./formation-model.mjs";
+import { getFormation, getMemberActor, getPartyActor, hasEndurance, isDown, isHurried, memberActorById, realMembers } from "./formation-model.mjs";
 import { PARTY_CHECKS, resolveCheck, rollPartyCheck } from "./party-rolls.mjs";
-import { advanceTurns, hasEndurance, postNotesCard } from "./turn-engine.mjs";
+import { advanceTurns, postNotesCard } from "./turn-engine.mjs";
 import { attemptDisarm, disarmGate, disarmRefusal, knownPlacementsNear } from "./trap-zone.mjs";
 import { postThrowCard } from "./turn-throw.mjs";
 import { DOOR_ORDER, doorRefusalHeld, flushDoorGroup, isDoorGroup, isDoorKey, postDoorsCard } from "./door-plan.mjs";

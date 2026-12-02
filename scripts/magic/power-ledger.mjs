@@ -18,7 +18,8 @@
  * entry where the same user wrote it the same day with the same sign and mark.
  *
  * Nothing here is a figure: the lifetime is an imported span (`{count, unit}`,
- * `research-tables.mjs`), converted to days by the calendar the world runs, and a
+ * `research-tables.mjs`), converted to days by the calendar the world runs (lib
+ * `world-time` `spanDaysOf`, read by `power-ledger-live.mjs`), and a
  * span that is absent, unreadable or not convertible means nothing expires. The
  * balance is a pure function of `(entries, today, span)`: spent power takes from
  * the oldest fading lot that still stands and only then from the lots that stay,
@@ -40,9 +41,6 @@ export const POWER_OP = Object.freeze({ gain: "gain", spend: "spend", undo: "und
 
 /** The key a bucket's power row carries after `power:` (`powerEntry`'s uuid). */
 export const POWER_ROW_PREFIX = "power:";
-
-/** The units a span's word may name; any other is not a unit the ledger converts. */
-const SPAN_UNITS = Object.freeze(["day", "week", "month", "year"]);
 
 const isKind = (kind) => POWER_KINDS.includes(kind);
 
@@ -92,20 +90,6 @@ export function cleanCount(raw) {
 export function readLedger(raw) {
   const list = (kind) => (Array.isArray(raw?.[kind]?.entries) ? raw[kind].entries : []).map(cleanEntry).filter(Boolean);
   return { divine: { entries: list(POWER_KIND.divine) }, arcane: { entries: list(POWER_KIND.arcane), count: cleanCount(raw?.arcane?.count) } };
-}
-
-/**
- * A span of `{count, unit}` as whole days. `unitDays` maps each unit word to the
- * days one of it is in the calendar the world runs; a unit it does not map, a
- * count that is not positive and a span that is absent are null, which means
- * nothing expires. A fraction of a day rounds up.
- */
-export function spanDays(lifetime, unitDays) {
-  const count = Number(lifetime?.count);
-  const unit = String(lifetime?.unit ?? "");
-  const per = Number(unitDays?.[unit]);
-  if (!SPAN_UNITS.includes(unit) || !Number.isFinite(count) || !(count > 0) || !Number.isFinite(per) || !(per > 0)) return null;
-  return Math.ceil(count * per);
 }
 
 /**

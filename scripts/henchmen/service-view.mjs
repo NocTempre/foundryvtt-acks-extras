@@ -7,7 +7,7 @@
  * `rules/service.mjs`; this file reads the world and puts words on them.
  */
 import { MODULE_ID, FLAG_RECORD } from "./constants.mjs";
-import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase } from "./engine/events.mjs";
+import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase, wageBill } from "./engine/events.mjs";
 import { reasonKey, blankLoyaltyCite, isTamperingEntry } from "./rules/loyalty.mjs";
 import { henchmanWage, henchmanWageCite, importedShare, importedShareCite } from "./rules/wages.mjs";
 import {
@@ -15,8 +15,8 @@ import {
   offersClassPick,
 } from "./rules/service.mjs";
 import * as adapter from "./acks-adapter.mjs";
-import { now, secondsPerMonth, dateLabel } from "./time.mjs";
-import { SECONDS_PER_DAY } from "./constants.mjs";
+import { now, dateLabel, daysUntil } from "./time.mjs";
+import { monthsBetween, monthStart, nextMonthStart, secondsPerDay } from "../lib/world-time.mjs";
 import { locOr, makeLoc } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { classLevel } from "../lib/actor-read.mjs";
@@ -26,6 +26,18 @@ import { ACTOR_TYPE } from "../lib/vocab.mjs";
 /** The lang root of the panel's strings. */
 export const SERVICE_LANG_PREFIX = "ACKS-HENCHMEN.service";
 const loc = makeLoc(SERVICE_LANG_PREFIX);
+
+/**
+ * The figures `actor`'s wage line reads, as one string: what is due, and the
+ * days until more is. Two that are equal draw the same line and the same
+ * Pay control.
+ * @param {Actor} actor
+ * @param {ReturnType<typeof import("./engine/service-tree.mjs").serviceReads>} [reads] the render's memo of roster reads, where the key is taken during a render
+ */
+export function wageLineKey(actor, reads) {
+  const bill = wageBill(actor, undefined, reads);
+  return `${bill.due}|${bill.nextDue == null ? "" : daysUntil(bill.nextDue)}`;
+}
 
 /** How many events the panel lists, newest first; the record itself keeps more. */
 export const EVENTS_SHOWN = 50;
@@ -130,13 +142,16 @@ export function termsFor(actor, record, retainer) {
   });
 }
 
-/** The wage clock of one hireling, read at `currentTime`. */
+/** The wage clock of one hireling, read at `currentTime` on the world's calendar. */
 export function clockFor(record, currentTime = now()) {
+  const lastPaid = record?.terms?.lastPaidTime ?? record?.hiredTime ?? null;
   return wageClock({
-    lastPaid: record?.terms?.lastPaidTime ?? record?.hiredTime ?? null,
+    lastPaid,
     now: currentTime,
-    month: secondsPerMonth(),
-    day: SECONDS_PER_DAY,
+    behind: lastPaid == null ? 0 : monthsBetween(lastPaid, currentTime),
+    monthStart: monthStart(currentTime),
+    nextMonthStart: nextMonthStart(currentTime),
+    day: secondsPerDay(),
   });
 }
 
@@ -152,7 +167,6 @@ function partsTip(parts, total, key) {
 
 /** Where the wage in force came from, as `termsOf` names it, with the ladder's page where it was read. */
 function wageTip(terms, { actor }) {
-  if (terms.wageFrom === "agreed") return loc("tip.wageAgreed");
   if (terms.wageFrom === "sheet") return loc("tip.wageSheet");
   if (terms.wageFrom === "ladder") {
     return loc(actor.type === ACTOR_TYPE.monster ? "tip.wageHd" : "tip.wageLevel", {
@@ -185,10 +199,11 @@ function scoresTip(scores) {
   return `${named} · ${loc("tip.scoresPage")}`;
 }
 
-/** The clock's one-line reading: behind, unset, or since and until. */
+/** The clock's one-line reading: behind, unset, or since and until. Blank where the calendar has no month to count to. */
 export function clockLine(clock) {
   if (clock.unset) return loc("clockUnset");
   if (clock.behind > 0) return loc("clockBehind", { n: clock.behind });
+  if (clock.untilDays == null) return "";
   return loc("clockLine", { since: clock.sinceDays, until: clock.untilDays });
 }
 
@@ -239,7 +254,7 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
     morale: {
       value: moraleValue,
       tip: partsTip([
-        [loc(morale.from === "sheet" ? "tip.baseSheet" : "tip.base"), morale.base],
+        [loc("tip.baseSheet"), morale.base],
         [loc("tip.permanents"), morale.permanents],
         [loc("loyaltyPowers"), morale.powers],
       ], morale.total, "tip.morale"),

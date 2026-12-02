@@ -1,12 +1,14 @@
 ---
 paths:
-  - "tools/live/**"
+  - "tools/e2e/**"
 ---
 # Live testing (canonical — every other statement points here)
 
 Read this before any live test, live check, or release gate. A release's live
-gate is the smoke walk alone (TOOLCHAIN §4a); a walk script is written, and a
-passed walk run again, only where the owner asks. The release procedure is
+gate is the smoke walk alone (TOOLCHAIN §4a). A surface's spec (`tools/e2e`) is
+written with the fix or slice that touches it, and the feature's specs run in
+place of a hand walk of what they reach; a passed run is repeated only where
+the owner asks. The release procedure is
 `/acks-release`.
 
 ## Why this is a gate
@@ -64,7 +66,7 @@ test server tags one (TOOLCHAIN §4a).
    again by its **marker**, `flags.world.fixture` set to the
    `<feature>/<name>` the check that built it gave it, and never by its
    document name, which two sessions spell alike as a matter of course. The
-   capture driver's `api.fixture(marker, kind, data)` is the
+   specs' `ledger.fixture(marker, kind, data)` is the
    lookup: it returns the one document carrying the marker, or builds one
    from `data` carrying it and tracks that, and it throws on two, since a
    twin is two runs that both missed and both built. A document with no
@@ -82,8 +84,8 @@ test server tags one (TOOLCHAIN §4a).
    only reads or renders serves every session at once. One a walk moves,
    fights, bills or edits has two writers the moment a peer walks the same
    surface. Before driving one, find out who is seated (Concurrency, below);
-   where a peer is on the same surface, build your own: connect with
-   `own: <tag>`, and every marker the run looks up or builds becomes
+   where a peer is on the same surface, build your own: set
+   `FIXTURE_OWN=<tag>`, and every marker the run looks up or builds becomes
    `<feature>/<name>@<tag>`, which never meets the plain marker or a peer's.
 
    **Delete a fixture only where setup is the subject.** A check of how a
@@ -91,18 +93,18 @@ test server tags one (TOOLCHAIN §4a).
    or create hook, an import's first run (a standing import blocks the fresh
    create), the DELETE path (Driving techniques, below), a migration of a
    pre-upgrade shape. That check deletes the fixture first, under the
-   seated-peer rule above, with `api.retire(marker, kind)`, which tracks the
+   seated-peer rule above, with `ledger.retire(marker, kind)`, which tracks the
    lookup's one document and sweeps it alone. It then runs the setup under
    test, and what the setup produced is the fixture from then on:
-   `api.mark(uuid, marker)` puts the marker on it.
+   `ledger.mark(uuid, marker)` puts the marker on it.
 
-   **Every delete is by the run's own ids; the capture driver's fixture
-   ledger is the mechanism.** `api.create(kind, data)` records the uuid of
-   what it makes; `api.track(uuidOrId, kind)` records a document made any
+   **Every delete is by the run's own ids; the fixture ledger
+   (`tools/e2e/ledger.mjs`) is the mechanism.** `ledger.create(kind, data)` records the uuid of
+   what it makes; `ledger.track(uuidOrId, kind)` records a document made any
    other way, including one the feature wrote itself once its id is read
    back from the action's result, and a kept fixture a setup check retires
    once its marker lookup returns it. The ledger is the run's record of what
-   it built, and `api.sweepTracked()` deletes exactly that list and returns
+   it built, and `ledger.sweepTracked()` deletes exactly that list and returns
    what it removed, what it could not find and what refused, and the report
    quotes that object. A delete keyed on anything else — a name, a name
    prefix, a folder, a type, a time window, a pattern over markers, "looks
@@ -111,8 +113,8 @@ test server tags one (TOOLCHAIN §4a).
    Every `track` prints its uuid, so a run's log holds every id it built,
    and a setup check that dies before its sweep re-tracks those ids on the
    next run and never goes looking by name. A session driving a browser pane
-   instead of the driver keeps the same list by hand and deletes by it, with
-   the driver's exported `pageSweep(entries)` as the expression.
+   instead of a spec keeps the same list by hand and deletes by it, with
+   the ledger's exported `pageSweep(entries)` as the expression.
 
    **A run's own leavings are its own to remove, and nobody is asked.** A
    run that hangs or dies leaves what it made before it could track it: the
@@ -148,7 +150,7 @@ test server tags one (TOOLCHAIN §4a).
    close it. Quote the ledger, with each fixture's marker, as the record of
    what the run built and kept, and a setup check's sweep result — removed,
    could not find, refused — as the record of what it deleted. A release's
-   smoke walk is recorded in the runner's result file and judged by the
+   smoke is recorded in the result file and judged by the
    preflight's `live-walks` check (TOOLCHAIN §4a).
 
    **A claim is as wide as the check behind it.** Sort the report three ways:
@@ -257,8 +259,8 @@ records is the WORLD's creations and not yours — and sweeping it deletes a
 peer's fixtures by exactly the route step 4 exists to close, wearing the shape
 of compliance. Arm one to prove a run created NOTHING, which is what it is good
 for, and take teardown from the ledger that records only what YOU asked for
-(`api.create` / `api.track` / `api.sweepTracked`). Where a feature reports
-counts rather than ids, `api.track` the ids read back from the action's own
+(`ledger.create` / `ledger.track` / `ledger.sweepTracked`). Where a feature reports
+counts rather than ids, `ledger.track` the ids read back from the action's own
 result, read the moment it resolves: a presence claim is per CLIENT, so two
 sessions handed the same not-yet-imported id both miss and both build, and an
 id read back late may be the other one's. Three sessions reached for a

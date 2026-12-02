@@ -2,8 +2,7 @@
 /**
  * The shared item baseline: the one place that answers "is this a thing?",
  * "can it be worn?" and "what does it weigh?" by reading the system's schema
- * rather than a per-module type list, plus the field builders a module's own
- * item sub-type should use to match the system exactly.
+ * rather than a per-module type list.
  */
 
 import { MODULE_ID, FLAG_GEAR, VARIATION_TYPE } from "./constants.mjs";
@@ -12,33 +11,6 @@ import { containedInOf, quantityOf, isStackable, stackSignature } from "./storag
 import { setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
-
-const F = () => foundry.data.fields;
-
-/* -------------------------------------------- */
-/*  Field builders — for a module's own sub-type */
-/* -------------------------------------------- */
-
-/**
- * Cost and weight, matching the system's ItemPhysicalTemplate exactly.
- * `weight6` is SIXTHS OF A STONE — the family's only weight unit.
- * @returns {object} schema fields
- */
-export function physicalFields() {
-  const { NumberField } = F();
-  return {
-    cost: new NumberField({ initial: 0, min: 0 }),
-    weight6: new NumberField({ initial: 0 }),
-  };
-}
-
-/** Physical, plus the worn/wielded flag the system puts on weapon and armor. */
-export function equippableFields() {
-  return {
-    ...physicalFields(),
-    equipped: new (F().BooleanField)({ initial: false }),
-  };
-}
 
 /* -------------------------------------------- */
 /*  Accessors — one answer per question          */
@@ -224,17 +196,14 @@ export const weightStoneOf = (item) => weight6Of(item) / STONE;
 export const isClothing = (item) => item?.type === ITEM_TYPE.item && item?.system?.subtype === "clothing";
 
 /**
- * Is this item magic? Two stores say so, and either is enough: the markets
- * feature's declaration on the item (`flags.acks-extras.markets.magic`, the
- * Judge's toggle on the Construction tab), and a magical variation applied to
- * it — a variation document inside it whose kind or key family is magical.
+ * Is this item magic? The markets flag (`flags.acks-extras.markets.magic`) is
+ * the one store: written by the Magic checkbox on the Details and Appearance
+ * tabs, the importer, deals and purchases. A variation never makes an item
+ * magic, whatever its kind or key. The answer is the same for a document and
+ * for plain item data.
  */
 export function isMagical(item) {
-  const declared = item?.getFlag?.(MODULE_ID, "markets")?.magic ?? item?.flags?.[MODULE_ID]?.markets?.magic;
-  if (declared) return true;
-  return contentsIn(item).some(
-    (v) => v?.type === VARIATION_TYPE && (v.system?.kind === "magical" || String(v.system?.key ?? "").split(".")[0] === "magical"),
-  );
+  return !!(item?.getFlag?.(MODULE_ID, "markets")?.magic ?? item?.flags?.[MODULE_ID]?.markets?.magic);
 }
 
 /**
@@ -367,15 +336,21 @@ export function physicalItems(actor) {
 export const hasStock = (item) => (stackCountOf(item) ?? 1) > 0;
 
 /**
+ * Does a variation document sit inside this item? A copy made from the item's
+ * data gets none of them, and the recompute of its fields would strip the bonus
+ * they baked in, so a row that holds one is never divided or split.
+ */
+export const holdsVariation = (item) => contentsIn(item).some((v) => v?.type === VARIATION_TYPE);
+
+/**
  * Can this row be divided at all? A holder that can take a new row beside it,
  * a stackable row (`isStackable`) holding more than one, and no variation
- * document stored inside it: a copy would get none of the variations, and the
- * recompute of its fields would strip the bonus the variation baked in.
+ * document stored inside it (`holdsVariation`).
  */
 export function canDivide(item) {
   const q = quantityOf(item);
   if (!q || !isStackable(item) || !(q.value > 1) || !item?.parent?.createEmbeddedDocuments) return false;
-  return !contentsIn(item).some((v) => v?.type === VARIATION_TYPE);
+  return !holdsVariation(item);
 }
 
 /**

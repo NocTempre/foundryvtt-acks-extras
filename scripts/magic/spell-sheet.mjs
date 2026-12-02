@@ -9,10 +9,11 @@
  * folded in below them, as the abilities sheet does.
  *
  * Core's own `lvl`, `class`, `range`, `duration` and `save` strings stay on
- * the description tab, editable, and FOLLOW the flag: a submit that changes a
- * shape rewrites the string it expresses, and a string that is empty is
- * filled from the flag. A string a Judge typed by hand stays until the flag
- * beneath it changes (`docs/magic/DECISIONS.md`, "Core's strings are derived").
+ * the description tab and MIRROR the flag: every write of the flag rewrites
+ * each string it states (`coreFieldsFrom`), and that string's input is
+ * disabled while the flag states it. A string the flag does not state stays
+ * the one typed entry (`docs/magic/DECISIONS.md`, "A spell's core strings
+ * mirror its shape").
  */
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX } from "./constants.mjs";
 import SpellExtras from "./spell-extras.mjs";
@@ -125,7 +126,7 @@ function levelValue(path, value, label, { cite = "", drafts, idBase, editable })
 /**
  * The store over the spell's level-value figures: reads one off the spell's
  * flag by its path and writes it back through the flag's normalisation as a
- * sheet submit would, letting core's strings follow a shape that changed.
+ * sheet submit would, mirroring the flag into core's strings.
  * @param {Item} item the spell
  */
 export function spellFigureStore(item) {
@@ -133,16 +134,11 @@ export function spellFigureStore(item) {
     cite: () => SpellExtras.fromItem(item).toObject().cite,
     read: (path) => foundry.utils.getProperty(SpellExtras.fromItem(item).toObject(), path),
     write: async (path, levelValue) => {
-      const stored = SpellExtras.fromItem(item).toObject();
-      const data = foundry.utils.deepClone(stored);
+      const data = foundry.utils.deepClone(SpellExtras.fromItem(item).toObject());
       foundry.utils.setProperty(data, path, levelValue);
       const clean = SpellExtras.normalize(data);
       const update = { [`${FLAG_PATH}.${path}`]: foundry.utils.getProperty(clean, path) };
-      const before = coreFieldsFrom(SpellExtras.normalize(stored));
-      for (const [key, value] of Object.entries(coreFieldsFrom(clean))) {
-        const current = item.system?.[key];
-        if (before[key] !== value || current == null || current === "") update[`system.${key}`] = value;
-      }
+      for (const [key, value] of Object.entries(coreFieldsFrom(clean))) update[`system.${key}`] = value;
       await item.update(update);
       return update[`${FLAG_PATH}.${path}`];
     },
@@ -327,6 +323,23 @@ export function createSpellSheet(Base) {
     async _onRender(context, options) {
       await super._onRender(context, options);
       wireRungs(this);
+      this.#lockMirrored();
+    }
+
+    /**
+     * Disables each of core's string inputs the flag states, with a tooltip on
+     * its group naming where the value is set; an input the flag does not
+     * state stays typeable. Core's description part draws the inputs, so they
+     * are reached by name.
+     */
+    #lockMirrored() {
+      for (const key of Object.keys(coreFieldsFrom(SpellExtras.fromItem(this.item).toObject()))) {
+        const input = this.element?.querySelector(`[name="system.${key}"]`);
+        if (!input) continue;
+        input.disabled = true;
+        const group = input.closest(".form-group") ?? input;
+        group.dataset.tooltipText = loc("overview.mirroredTip");
+      }
     }
 
     /** @override */
@@ -448,8 +461,8 @@ export function createSpellSheet(Base) {
 
     /**
      * Merge the submitted flag over the stored one (a field no input renders
-     * survives), run it through the schema, and let core's strings follow
-     * the shapes that changed.
+     * survives), run it through the schema, and write every core string the
+     * flag states.
      * @override
      */
     _prepareSubmitData(event, form, formData, updateData) {
@@ -472,20 +485,7 @@ export function createSpellSheet(Base) {
         return submitData;
       }
       foundry.utils.setProperty(submitData, FLAG_PATH, clean);
-      let before = {};
-      try {
-        before = coreFieldsFrom(SpellExtras.normalize(stored));
-      } catch {
-        before = {};
-      }
-      const after = coreFieldsFrom(clean);
-      for (const [key, value] of Object.entries(after)) {
-        // A string is empty when the document holds none, and when this very
-        // submit clears it: the clear and the refill are one write.
-        const current = foundry.utils.getProperty(submitData, `system.${key}`) ?? this.item.system?.[key];
-        const empty = current == null || current === "";
-        if (before[key] !== value || empty) foundry.utils.setProperty(submitData, `system.${key}`, value);
-      }
+      for (const [key, value] of Object.entries(coreFieldsFrom(clean))) foundry.utils.setProperty(submitData, `system.${key}`, value);
       return submitData;
     }
 

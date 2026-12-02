@@ -15,11 +15,10 @@
  * and "A proficiency's term on a crossing is its own imported row, read once".
  */
 
-import { hasCapability } from "../lib/capabilities.mjs";
+import { holdsAbility } from "../lib/capabilities.mjs";
 import { getMonsterExtras } from "../lib/senses.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { carriedBody, formationValue } from "./constants.mjs";
-import { hasAbility } from "./formation-model.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.swimming";
 const SWIMMING = /\bswimming\b/i;
@@ -90,7 +89,7 @@ export const breathRounds = () => formationValue("breathRounds");
  * entry answers to, or by a hand-made ability of that name. The same union
  * `rest.mjs` reads for Endurance.
  */
-export const holdsSwimming = (actor) => !!actor && (hasCapability(actor, "kw:swimming") || hasAbility(actor, SWIMMING));
+export const holdsSwimming = (actor) => holdsAbility(actor, "kw:swimming", SWIMMING);
 
 /**
  * Whether a water penalty is one the page lets a Judge set: none, an imported

@@ -145,8 +145,8 @@ export function itemsWithProficiencyRows(actor, groups) {
 }
 
 /**
- * The actor's HD (monsters) or class level (characters), used for the bribe fee.
- * Parses monster `system.hp.hd` strings like "3d8", "1/2", "2+1".
+ * The actor's HD (monsters, as the lib reads a creature's Hit Dice) or class
+ * level (characters), used for the bribe fee.
  */
 export const getActorHD = hitDiceOrLevel;
 

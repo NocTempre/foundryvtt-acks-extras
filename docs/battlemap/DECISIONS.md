@@ -925,3 +925,21 @@ a hex box carries no cell count, and a loose fit warns and never blocks Apply.
   it is no longer refused with no way in, and no box is ticked for the Judge.
 - A ticked box that is not one hex is fitted as one: the Judge's word stands and
   the loose-fit and out-of-reach lines are the only check on it.
+
+## 2026-12-02 — The not-to-scale mark is turned off until it has a new look
+
+The owner: "The pink "magnifying glasses" need to go. Not the look I meant and
+they don't look good. Turn off for now and make a note that the feature needs a
+new UI built".
+
+**Decision.** The battlemap entry no longer installs the mark: no token draws
+it, no hover readout is drawn, and its client setting is not registered, so no
+inert toggle is left in the settings. `scale-mark.mjs` stays, since the Map
+setup card reads its `sourceLine`, and the mark's verdict and figures are what
+a new look will show. The new look is ROADMAP row 13.
+
+**Rejected.** Keeping the mark behind its setting, off by default: a setting
+whose only state is the look the owner ruled out is a control for nothing.
+
+**Cost.** A token drawn at a size other than its footprint carries no sign of it
+until the new look ships.

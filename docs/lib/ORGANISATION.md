@@ -479,14 +479,3 @@ feature's `rollOrganisation`, and writes at once: there is nothing to save, no r
 Who serves
 whom is not read here: a character's service tree is henchmen's `serviceNodes`, passed in to the service
 contexts above, and lib imports no feature's reader.
-
-## Verification
-
-Offline: `tools/test-org-tree.mjs` (the node, the plans, the views, the morale walk
-and the affiliation list), `tools/test-org.mjs` (the index and its deletes, the
-writes over mocked documents and their order, a follower sent out and recalled by uuid, the twin a stopped join leaves),
-`tools/test-org-run.mjs` (the executor and Delete), `tools/test-group-command.mjs` (command morale through the real getter) and
-`tools/test-factions.mjs` (the affiliation readers), `tools/test-org-write.mjs` (the
-Roll, Add and Edit plans), `tools/test-group-faction.mjs` (the faction line and its
-presses) and `tools/test-org-service.mjs` (a lord's service tree through the chart's and
-the Locations rows' adapters).

@@ -1,30 +1,97 @@
 /* global game, ui */
 /**
- * Leave-no-trace cleanup: strip everything this module wrote from the world so
- * it can be disabled or uninstalled without leftovers.
+ * Leave-no-trace cleanup: strip what the equipment feature wrote from the
+ * world so it can be disabled or uninstalled without leftovers.
  *
- * What the module persists, and what happens to each here:
+ * What the feature persists, and what happens to each here:
  *
  *   • The managed "Equipment Loadout" Active Effect on characters — DELETED.
  *   • Disguised items (the GM apparent-value mask) — ALWAYS revealed, since the
  *     mask writes fake name/cost/damage/AC into core fields with the truth kept
- *     only in our flag.
+ *     only in our flag; the reveal also drops the mask flag.
  *   • Masterwork / scavenged / item-loss stat layers — OPTIONALLY reverted to
  *     the pristine snapshot (`revertLayers`, off by default). Named-item rungs
  *     already unlocked stay in core fields either way.
- *   • Every `flags.acks-extras.*` on actors and items — REMOVED.
+ *   • The flags only equipment reads or writes (`OWN_ITEM_FLAGS`,
+ *     `OWN_ACTOR_FLAGS`) — REMOVED, each by its own key.
+ *
+ * Flags another feature also reads or writes are NOT touched, and neither is
+ * any key of the `flags.acks-extras` scope this file does not name — the scope
+ * is shared by every feature of the module (monster extras, class and ability
+ * data, the importer's provenance stamp, storage, markets, formation):
+ *
+ *   • item: `container`, `containedIn`, `gear` and `thrownAway` (lib's storage
+ *     and capacity model), `splitFrom` (storage), `hand`, `grip` and `strap`
+ *     (lib's stack merge reads them as wear leftovers), `drink` (lib's swig),
+ *     `disguise` (markets and treasure read it; only the reveal drops it),
+ *     `scavenged` (markets prices read it) with the layer bookkeeping that
+ *     keeps a recompute exact (`pristine`, `itemLossAc`: they go only through
+ *     `revertLayers`, which also takes off the masterwork and silver-plating
+ *     variations an item holds), `destroyed`
+ *     (magic's casting reads it), `naturalWeapon` (monsters), `hooked`,
+ *     `onHit`, `nocked` and `shieldVariant` (the monster generator and the
+ *     importer's refresh write them), `provision` and `shelter` (formation),
+ *     the `markets` record.
+ *   • actor: `styles`, `weaponProficiency` and `armorMax` (written by class
+ *     training and read by lib's proficiency strip).
  *
  * Scope: world actors (with their items), world items, and the synthetic
  * actors of unlinked scene tokens. World compendiums are not touched.
  *
  * Order matters per item: reveal/revert first (those functions read and write
- * our flags), THEN strip the flag namespace in one batched update per actor.
+ * our flags), THEN strip the keys in one batched update per actor.
  */
-import { MODULE_ID, LOADOUT_EFFECT_FLAG, ITEM_FLAGS } from "./constants.mjs";
+import { MODULE_ID, LOADOUT_EFFECT_FLAG, ITEM_FLAGS, ACTOR_FLAGS, SHEET_FLAGS } from "./constants.mjs";
 import { revealItem } from "./actions.mjs";
 import { recomputeItemFields } from "./properties.mjs";
+import { variationItemsOf, removeVariation } from "./variation-items.mjs";
+import { familyOf } from "./variations.mjs";
+import { CHART_FLAG } from "./item-sheet/chart.mjs";
+import { BASE_TYPE_FLAG } from "./base-types.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { unset } from "../lib/util.mjs";
+
+/** The item flag keys only the equipment feature reads or writes; a strip unsets each. */
+const OWN_ITEM_FLAGS = Object.freeze([
+  ITEM_FLAGS.PROFILE_KEY,
+  ITEM_FLAGS.SIZE,
+  ITEM_FLAGS.GRIPS,
+  ITEM_FLAGS.CATEGORY,
+  ITEM_FLAGS.STYLE,
+  ITEM_FLAGS.HELMET,
+  ITEM_FLAGS.MATERIAL,
+  ITEM_FLAGS.LOSS_CATEGORY,
+  ITEM_FLAGS.LAYER,
+  ITEM_FLAGS.HARNESS,
+  ITEM_FLAGS.BOWQUIVER,
+  ITEM_FLAGS.NAMED,
+  ITEM_FLAGS.SPELLBOOK,
+  CHART_FLAG,
+  BASE_TYPE_FLAG,
+  SHEET_FLAGS.PINS,
+  SHEET_FLAGS.VALUE_MODE,
+  SHEET_FLAGS.DISGUISABLE,
+  "rounds", // an ammunition stack's count where the item carries no quantity of its own (ammo.mjs)
+]);
+
+/** The variation families a revert takes off an item: the tiers and platings the Construction tab puts on. */
+const REVERTED_FAMILIES = Object.freeze(["masterwork", "material"]);
+
+/** The actor flag keys only the equipment feature reads or writes; a strip unsets each. */
+const OWN_ACTOR_FLAGS = Object.freeze([
+  ACTOR_FLAGS.ACTIVE_STYLE,
+  ACTOR_FLAGS.UNARMED_DIE,
+  ACTOR_FLAGS.HANDS_SETTLING,
+  ACTOR_FLAGS.WEAPON_SETS,
+]);
+
+/** The update that unsets whichever of `keys` the document holds under this module's scope, or null when it holds none. */
+function stripUpdate(doc, keys) {
+  const flags = doc.flags?.[MODULE_ID];
+  const update = {};
+  for (const key of keys) if (flags?.[key] !== undefined) update[`flags.${MODULE_ID}.${key}`] = unset();
+  return Object.keys(update).length ? update : null;
+}
 
 /** All actors the cleanup must visit: world actors + unlinked token actors. */
 function* allActors() {
@@ -38,27 +105,39 @@ function* allActors() {
 
 async function cleanItems(parent, items, counts, { revertLayers }) {
   const strips = [];
-  for (const item of items) {
-    const flags = item.flags?.[MODULE_ID];
-    if (!flags) continue;
+  // The variations a revert deletes are in the list being walked; they are
+  // skipped once gone, and the list is a copy so the deletes do not shorten it.
+  const gone = new Set();
+  for (const item of Array.from(items)) {
+    if (gone.has(item.id)) continue;
+    const flags = item.flags?.[MODULE_ID] ?? {};
     if (flags[ITEM_FLAGS.DISGUISE]) {
       await revealItem(item);
       counts.revealed++;
     }
-    if (revertLayers && (flags[ITEM_FLAGS.MASTERWORK] || flags.scavenged || flags[ITEM_FLAGS.ITEM_LOSS_AC] || flags.pristine)) {
-      await recomputeItemFields(item, { masterwork: null, scavenged: null, itemLossAc: 0 });
-      counts.reverted++;
+    if (revertLayers) {
+      const stamped = variationItemsOf(item).filter((v) => REVERTED_FAMILIES.includes(familyOf(v.system?.key)));
+      if (stamped.length || flags.scavenged || flags[ITEM_FLAGS.ITEM_LOSS_AC] || flags.pristine) {
+        for (const v of stamped) {
+          gone.add(v.id);
+          await removeVariation(v);
+        }
+        await recomputeItemFields(item, { scavenged: null, itemLossAc: 0 });
+        counts.reverted++;
+      }
     }
-    strips.push({ _id: item.id, [`flags.${MODULE_ID}`]: unset() });
+    const update = stripUpdate(item, OWN_ITEM_FLAGS);
+    if (update) strips.push({ _id: item.id, ...update });
   }
-  if (!strips.length) return;
-  if (parent) await parent.updateEmbeddedDocuments("Item", strips);
-  else for (const strip of strips) await game.items.get(strip._id)?.update({ [`flags.${MODULE_ID}`]: unset() });
-  counts.items += strips.length;
+  const live = strips.filter((u) => !gone.has(u._id));
+  if (!live.length) return;
+  if (parent) await parent.updateEmbeddedDocuments("Item", live);
+  else for (const { _id, ...update } of live) await game.items.get(_id)?.update(update);
+  counts.items += live.length;
 }
 
 /**
- * Strip this module's data from the world. GM only.
+ * Strip the equipment feature's own data from the world. GM only.
  * @param {object} [options]
  * @param {boolean} [options.revertLayers=false] also restore masterwork/scavenged
  *   items to their pristine stats (named-item rungs and hand edits stay).
@@ -79,8 +158,9 @@ export async function stripModuleData({ revertLayers = false } = {}) {
       counts.effects += loadouts.length;
     }
     await cleanItems(actor, actor.items, counts, { revertLayers });
-    if (actor.flags?.[MODULE_ID]) {
-      await actor.update({ [`flags.${MODULE_ID}`]: unset() });
+    const update = stripUpdate(actor, OWN_ACTOR_FLAGS);
+    if (update) {
+      await actor.update(update);
       counts.actors++;
     }
   }

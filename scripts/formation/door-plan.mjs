@@ -45,7 +45,7 @@ import { bashDoor, bashPlan, bashStrength, batterDoor, batterPlan, doorState, ma
 import { doorsNear, seatOf } from "./door-reach.mjs";
 import { durationTurns } from "./turn-throw.mjs";
 import { carriesTools } from "./trap-zone.mjs";
-import { repeatLocked } from "./trap-rules.mjs";
+import { lockLevelOf, repeatLocked } from "./trap-rules.mjs";
 import { FLAG_SEALED_BY, sealHolds } from "../magic/cast-seal.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -306,9 +306,6 @@ function pickFigure(actor, mode) {
   return { check, item, duration: durationOf(roll) };
 }
 
-/** The level a character's failed hasty pick is recorded against. */
-const levelOf = (actor) => Number(actor?.system?.details?.level) || 1;
-
 /** The key activity: the member tries the keys they carry against a shut door. Never refused for want of a key, so a refusal cannot tell which door a carried item fits. */
 function registerKey() {
   registerTurnActivity({
@@ -360,7 +357,7 @@ function registerPick(mode) {
       if (state.jammed) return "door:jammed";
       if (!carriesTools(actor)) return "door:noTools";
       if (wearingGloves(actor)) return "door:gloved";
-      return hasty && repeatLocked(state.pickLock, actor.id, levelOf(actor)) ? "door:alreadyFailedHasty" : null;
+      return hasty && repeatLocked(state.pickLock, actor.id, lockLevelOf(actor)) ? "door:alreadyFailedHasty" : null;
     },
     figure: (actor) => {
       const found = pickFigure(actor, mode);
@@ -390,7 +387,7 @@ function registerPick(mode) {
         return done(loc("plan.door.card.picked"), "success", shown, roll);
       }
       if (jams) await setDoorTraits(wall, { jammed: true });
-      if (hasty) await setFailedPick(wall, actor.id, levelOf(actor));
+      if (hasty) await setFailedPick(wall, actor.id, lockLevelOf(actor));
       return done(loc(jams ? "plan.door.card.missedJam" : "plan.door.card.missed"), "failure", shown, roll);
     },
   });

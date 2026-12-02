@@ -148,7 +148,7 @@ same("the editor text is the inverse", htmlToNotes(notesToHtml("a <i>b</i>\nc & 
 
 /* ------------------------- who is a trader ------------------------- */
 
-check("a Bargaining ability makes a trader", isTraderProfile({ abilityNames: ["Bargaining"] }));
+check("a Bargaining ability makes a trader", isTraderProfile({ bargains: true }));
 check("a merchant profession makes a trader", isTraderProfile({ abilityNames: ["Profession (merchant)"] }));
 check("a Profession of anything else does not", !isTraderProfile({ abilityNames: ["Profession (sailor)", "Art/Craft (weaving)"] }));
 check("the Mercantile Network effect makes a trader", isTraderProfile({ hasNetwork: true }));

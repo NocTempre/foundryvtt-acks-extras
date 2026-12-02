@@ -37,7 +37,7 @@ import { buildClassTab } from "./tabs/class.mjs";
 import { buildAbilitiesTab } from "./tabs/abilities.mjs";
 import { buildMagicTab } from "./tabs/magic.mjs";
 import { buildTraderTab, bindTraderTab, traderTabShown, TRADER_TAB_ACTIONS } from "../markets/apps/trader-tab.mjs";
-import { FOLLOWERS_VIEWS, buildFollowersTab, wageLineKey } from "./tabs/followers.mjs";
+import { FOLLOWERS_VIEWS, buildFollowersTab } from "./tabs/followers.mjs";
 import { buildNotesTab } from "./tabs/notes.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
@@ -75,8 +75,9 @@ import { LANGUAGE_ACTIONS } from "../abilities/language-slots.mjs";
 import { addProficiency } from "../abilities/add-proficiency.mjs";
 import { openRosterApp } from "../henchmen/apps/roster-app.mjs";
 import { dismissMonster } from "../henchmen/apps/hirelings-grid.mjs";
+import { dismissHireling } from "../henchmen/engine/dismiss.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
-import { buildServicePanel } from "../henchmen/service-view.mjs";
+import { buildServicePanel, wageLineKey } from "../henchmen/service-view.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
@@ -125,6 +126,8 @@ const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallb
 const PARTY_TOKEN_KEYS = Object.freeze(["actorId", "actorLink", "name", "texture", "delta"]);
 
 /** A movement figure in its mode's unit: feet for the round and turn scales, miles for the day. */
+/** The corner mark of a slowed movement cell by its level: one chevron slowed, two badly slowed. */
+const SLOWED_MARK = Object.freeze({ 1: "fa-solid fa-angle-down", 2: "fa-solid fa-angles-down" });
 const moveFigure = (modeKey, value) => (MOVE_MODES.find((m) => m.key === modeKey)?.unit === "perDay" ? `${value} mi` : `${value}′`);
 const enrich = (html, actor) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html ?? "", { relativeTo: actor, secrets: seesSecrets() });
@@ -374,7 +377,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
       ["updateActor", watchActor], ["deleteActor", watchActor], ["deleteActor", watchPile],
       ["createItem", watchItem], ["updateItem", watchItem], ["deleteItem", watchItem],
       ["createToken", watchToken], ["updateToken", watchTokenUpdate], ["deleteToken", watchToken],
-      ["canvasReady", () => this.#renderSoon()], ["updateSetting", watchSetting],
+      ["canvasReady", () => this.#renderSoon()], ["createSetting", watchSetting], ["updateSetting", watchSetting],
       ["acksExtras.lightChanged", watchMine], ["acksExtras.roleChanged", watchMine],
       ["updateCombat", () => this.#renderSoon()], ["deleteCombat", () => this.#renderSoon()],
       ["updateWorldTime", watchClock],
@@ -622,7 +625,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
         title: r.ac.title,
         inside: r.ac.mode === "none" ? { n: r.ac.n, dash: true } : { icon: r.ac.mode === "shield" ? "fa-solid fa-shield-halved" : "fa-solid fa-shirt", n: r.ac.n },
       },
-      { key: "move", action: "moveMenu", cls: r.move.tone ? `is-${r.move.tone}` : "", title: r.move.title, icon: r.move.icon, sub: moveFigure(r.move.key, r.move.value) },
+      // One chevron in the corner for slowed, two for badly slowed; the cell's name says it in words.
+      { key: "move", action: "moveMenu", cls: r.move.tone ? `is-${r.move.tone}` : "", title: r.move.title, label: r.move.title, icon: r.move.icon, sub: moveFigure(r.move.key, r.move.value), corner: SLOWED_MARK[r.move.level] ?? null },
       { key: "grip", action: "gripMenu", cls: r.grip.tone ? `is-${r.grip.tone}` : "", title: r.grip.title, hands: r.grip.hands.map((h) => HAND[h]), joined: r.grip.joined, sub: r.grip.sub },
       { key: "light", action: "lightMenu", cls: r.light.tone ? `is-${r.light.tone}` : "", fill: r.light.pct, title: r.light.title, icon: r.light.icon, sub: r.light.sub },
       this.#partyCellDef(r),
@@ -679,8 +683,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
   #partyCellDef(r) {
     const p = r.party;
     const tone = p.tone ? ` is-${p.tone}` : "";
-    if (p.mode === "formation") return { key: "party", action: "formation", cls: `is-btn${tone}`, icon: p.icon, sub: p.sub, title: r.partyTitle };
-    return { key: "party", action: "partyMenu", cls: p.pad ? `is-pad${tone}` : `is-btn${tone}`, icon: p.icon, sub: p.sub, title: r.partyTitle };
+    // A calamity among the henchmen is a warning mark and its count in the cell's corners, as well as the red.
+    const calamity = p.calamity ? { corner: "fa-solid fa-triangle-exclamation", count: p.calamity } : {};
+    if (p.mode === "formation") return { key: "party", action: "formation", cls: `is-btn${tone}`, icon: p.icon, sub: p.sub, title: r.partyTitle, label: r.partyTitle, ...calamity };
+    return { key: "party", action: "partyMenu", cls: p.pad ? `is-pad${tone}` : `is-btn${tone}`, icon: p.icon, sub: p.sub, title: r.partyTitle, label: r.partyTitle, ...calamity };
   }
 
   /** The folded bar: starred rolls, timers and counts, in that order. */
@@ -688,7 +694,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
     const rows = rolls.groups.flatMap((g) => g.rows).filter((r) => r.pinned);
     return {
       rolls: rows.map((r) => ({ id: r.id, label: r.label, value: r.value, eq: r.eq, post: !!r.post, title: r.post ? frameLoc("post") : r.value })),
-      timers: effects.timers.filter((t) => t.pinned).map((t) => ({ id: t.id, label: t.name, pct: t.pct, tone: t.tone, icon: t.icon ?? null, img: t.img ?? null })),
+      timers: effects.timers.filter((t) => t.pinned).map((t) => ({ id: t.id, label: t.name, pct: t.pct, tone: t.tone, toneIcon: t.toneIcon, toneLabel: t.toneLabel, icon: t.icon ?? null, img: t.img ?? null })),
       resources: effects.resources.filter((r) => r.pinned).map((r) => ({ id: r.id, label: r.name, count: r.count, icon: r.icon })),
       any: rows.length + effects.timers.filter((t) => t.pinned).length + effects.resources.filter((r) => r.pinned).length > 0,
       emptyLabel: frameLoc("fold.noPins"),
@@ -1695,7 +1701,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
       });
       if (!ok) return;
     }
-    await this.actor.delHenchman?.(h.id);
+    await dismissHireling(this.actor, h);
   }
 
   static #onEditNotes() {

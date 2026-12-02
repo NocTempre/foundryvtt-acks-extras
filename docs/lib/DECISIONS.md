@@ -14,7 +14,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-08 — [a caption names every control in its group, not only the one](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-07 — [extras guards the system's round counter, and the guard is](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-02 — [hiding compendiums was a BAD DIRECTION. Explored, shipped,](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
-- 2026-09-02 — [the library reads every shelf, and a caller that cannot](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared) and 2026-11-28: [no warm at `ready`](#2026-11-28--no-warm-at-ready-and-no-read-loads-a-shelf)
+- 2026-09-02 — [the library reads every shelf, and a caller that cannot](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared) and 2026-11-28: [no warm at `ready`](#2026-11-28--no-warm-at-ready-and-no-read-loads-a-shelf--superseded-in-part-2026-11-29)
 - 2026-09-01 — [the system's compendium tree is the system's, and the library](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-30 — [a missing-tables notice asks which TABLES are readable, never](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-25 — [the effects the module maintains refuse hand-deletion, and](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
@@ -40,7 +40,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-05 — [Goods the system leaves un-draggable are marked — and only those (2026-08-05)](DECISIONS-through-v11.14.5.md#goods-the-system-leaves-un-draggable-are-marked--and-only-those-2026-08-05) — qualified by "2026-11-24 — A goods row is marked draggable only when it has no handle"
 - 2026-08-05 — [The attack roll delegates its audience to core, and offers four modes (2026-08-05)](DECISIONS-through-v11.14.5.md#the-attack-roll-delegates-its-audience-to-core-and-offers-four-modes-2026-08-05)
 - 2026-08-07 — [The look becomes a setting; the palette is handed back rather than withheld (2026-08-07)](DECISIONS-through-v11.14.5.md#the-look-becomes-a-setting-the-palette-is-handed-back-rather-than-withheld-2026-08-07)
-- 2026-08-11 — [A character alone can strike a light (2026-08-11)](DECISIONS-through-v11.14.5.md#a-character-alone-can-strike-a-light-2026-08-11)
+- 2026-08-11 — [A character alone can strike a light (2026-08-11)](DECISIONS-through-v11.14.5.md#a-character-alone-can-strike-a-light-2026-08-11), qualified 2026-12-01: [a party takes an actor's own lights when it joins and hands them back when it leaves](#2026-12-01--a-party-takes-an-actors-own-lights-when-it-joins-and-hands-them-back-when-it-leaves-t-1129)
 - 2026-08-11 — [Surprise results consolidate onto one card](DECISIONS-through-v11.14.5.md#2026-08-11--surprise-results-consolidate-onto-one-card)
 - 2026-08-11 — [One renderer for every card where several people roll](DECISIONS-through-v11.14.5.md#2026-08-11--one-renderer-for-every-card-where-several-people-roll), qualified 2026-11-25: [four emphases, and an aside column](#2026-11-25--the-shared-card-gains-a-fourth-emphasis-and-an-aside-column)
 - 2026-08-14 — [Tokens split colour from structure; the light palette is a real branch](DECISIONS-through-v11.14.5.md#2026-08-14--tokens-split-colour-from-structure-the-light-palette-is-a-real-branch)
@@ -69,7 +69,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-04 — [An axis with one option left is no choice on the builder](DECISIONS-through-v11.14.5.md#2026-11-04--an-axis-with-one-option-left-is-no-choice-on-the-builder)
 - 2026-11-10 — [A CSV grant is a union](DECISIONS-through-v11.14.5.md#2026-11-10--a-csv-grant-is-a-union)
 - 2026-11-11 — [A magic light shines where its holder lets it](DECISIONS-through-v11.14.5.md#2026-11-11--a-magic-light-shines-where-its-holder-lets-it)
-- 2026-11-10 — [A magic light is an effect the Judge sizes](DECISIONS-through-v11.14.5.md#2026-11-10--a-magic-light-is-an-effect-the-judge-sizes) — superseded in part by "2026-11-11 — A magic light shines where its holder lets it"
+- 2026-11-10 — [A magic light is an effect the Judge sizes](DECISIONS-through-v11.14.5.md#2026-11-10--a-magic-light-is-an-effect-the-judge-sizes) — superseded in part by "2026-11-11 — A magic light shines where its holder lets it" and by ["2026-12-02 — Every light the module draws reads one table of kinds, each with a look of its own"](#2026-12-02--every-light-the-module-draws-reads-one-table-of-kinds-each-with-a-look-of-its-own) (a magic light pulses)
 - 2026-11-11 — [One owner of the cast seam: lib](DECISIONS-through-v11.14.5.md#2026-11-11--one-owner-of-the-cast-seam-lib)
 - 2026-11-11 — [The turn plan's registry is lib's, and its entries carry their length](DECISIONS-through-v11.14.5.md#2026-11-11--the-turn-plans-registry-is-libs-and-its-entries-carry-their-length)
 - 2026-11-11 — [A row takes the kind its sub-header mates agree on](DECISIONS-through-v11.14.5.md#2026-11-11--a-row-takes-the-kind-its-sub-header-mates-agree-on)
@@ -173,7 +173,7 @@ reads", shows the loads gone.
 
 *Cost:* a Judge's mis-click deposits goods to a place the character cannot reach, with a warning and no confirmation; the move is the ordinary retrieve to undo.
 
-## 2026-11-14 — A rider's body weight is imported; an unknown one makes a load unknown and a test unapplied
+## 2026-11-14 — A rider's body weight is imported; an unknown one makes a load unknown and a test unapplied — SUPERSEDED IN PART 2026-12-01
 
 **Ruled.** The weight of a man-sized body for purposes of carrying capacity is printed on RR p. 161 (Encumbrance and Equipment). The module holds no figure for it: a `proseValues` recipe, `capacity.riderBody` (`importer/table-recipes.mjs`), reads it from the Judge's own Revised Rulebook into a lib-owned `capacity` document, and `capacity.mjs` `riderBody6()` answers it, `null` until it is imported. The recipe is its own read: the swimming rescue's sentence on RR p. 271 prints a different figure, so `formation` `carriedBodyStone` is not reused and nothing is derived from it in code. A creature's own stated `extras.bodyStone` still outranks it; a stored null or empty string there is no statement and no longer reads as a body of nothing. Nothing is shown where the figure is not known: its tooltip names RR p. 161 alone.
 
@@ -3659,7 +3659,7 @@ offline suite can show; the live walk does (TESTING, "The attack dialog reads
 the side from the map", step 8), and a stand-down on a hand-picked flank is
 ledger row T-0960.
 
-## 2026-11-28 — A secret throw announces who tried what (T-0057)
+## 2026-11-28 — A secret throw announces who tried what (T-0057) — SUPERSEDED IN PART 2026-12-01
 
 Builds on "The throws the Judge makes in secret are posted blind by the
 adventuring throw's one wrapper": that ruling kept the throw's result off every
@@ -3672,7 +3672,8 @@ seat but the Judges'. This one adds the line that says a throw was made.
   `hasPlayerOwner`, which is Foundry's own test; a Judge's throw for an actor no
   player owns announces nothing.
 - `postSecretThrow` posts the line, then the card through `postToJudges` with
-  `blind` set when the roller is not a GM. The roller's log holds the line and
+  `blind` set when the roller is not a GM (superseded 2026-12-01: `blind` from
+  every seat, "A Judge's secret throw takes one path"). The roller's log holds the line and
   Foundry's own `???` stub, the other players' the line alone, the Judges both.
   With no GM connected both messages still post.
 - `postToJudges` hands `data.blind` to `showDice`; no caller passed it before.
@@ -4090,3 +4091,253 @@ no second die; a hand-made medium one deals the system's die in two hands.
 another die gets the row's. Until the repair tool's two-handed row check writes
 the row's die, the system's inventory line still shows the stored one. A weapon
 stored blank under the patch stays blank.
+
+## 2026-12-01 — A creature states its own body in `extras.mass.stone` (T-1113)
+
+**Ruled.** Supersedes in part the 2026-11-14 entry above, which named
+`extras.bodyStone` as the creature's own stated weight. Nothing wrote that key:
+the importer and the monster sheet's Classification tab write
+`extras.mass.stone`, so a monster mount never outranked the imported man-sized
+body. `statedBodyStone` reads `mass.stone` and the old key is gone. A blank or a
+zero is no statement (the field's schema says blank is unspecified, and a body
+of nothing is no body) and falls through to the imported man-sized body. The
+figure is one body's, and `borneBy6` multiplies it by the stack's living bodies.
+Example: a mount stated at a stone figure now weighs that on its carrier; before,
+the same mount weighed the man-sized figure.
+
+## 2026-12-01 — One test for a body being down: hit points at zero, or the defeated status (T-1116)
+
+**Ruled, on the owner's words: "Features should be maintained at the lowest level feasible. So foundry features > core
+acks system > acks extras".** "Is this body down" was asked ten ways. Core settles it for a combatant:
+`Combatant#isDefeated` is the tracker's mark or the defeated status on the actor, and it never reads hit points. This
+module's own readers added hit points and disagreed on the rest: the party's `isDown` and `isCasualty`, a recall, the
+occupants window, the attack dialog, the reach bearer, an officer, Search the fallen and the outnumbering gate. They are
+`bodyDown(token, baseActor)` and `combatantDown(combatant)` in `lib/hp-logic.mjs` now: down is hit points at or below
+zero **or** the defeated status (`CONFIG.specialStatusEffects.DEFEATED`), read on the token's own figures
+(`tokenHitPoints`, `tokenHasStatus`). `bodyDown` answers the cause (`hp` or `defeated`) because a reach's bearer-down
+hook carries it; `downCause` moved there and `aura-reach-logic` re-exports it.
+
+- **Where it changes an answer.** A party member marked Dead with hit points left is a casualty and is down (turn plan,
+  rest, party checks and saves, camp, detach, forage's named thrower); before, the pace and the carry treated them as a
+  casualty while the checks still let them act. An ally at zero hit points and unmarked no longer counts on its side of
+  the outnumbering gate. A recall counts a Dead-marked body fallen (`docs/monsters/DECISIONS.md`, same date).
+- **Where it does not.** A delayed damage and a grog's breakage stay on the defeated status alone
+  (`docs/monsters/DECISIONS.md`, 2026-11-25, "A grog breaks on its beastman bearer's defeated or dead status, never on
+  its hit points"). `isDead` stays beside `isDown`: it keeps the mouths a party feeds, the mapper kit, the rest's refusal
+  and the row's Dead mark.
+- **The member record's `dead` field is gone from `isDead`.** Nothing in `scripts/` wrote it.
+
+**Counter (weak):** `lib/hp-logic.mjs` read "is a body down" nowhere before; the reach logic held `downCause`. **Rejected:**
+a swap of the party's sites to `isCasualty` (it excludes the wagons and summons `isDown` blocks today), and a
+`formation`-side copy for the party (the second answer is the fault).
+
+## 2026-12-01 — A party takes an actor's own lights when it joins and hands them back when it leaves (T-1129)
+
+**Ruled.** Qualifies "A character alone can strike a light (2026-08-11)", which names two stores for a light (the
+party's record, and the lone actor's own flag) and says nothing of the move between them (its "Cost: no burn-down outside a formation" is the lone half only).
+`bearerLights` asks the party first, so a character who struck a torch alone and then joined a party read as carrying
+none: the flag record stayed lit and never burned, and on leaving the same record was lit again with its spent count
+unchanged. One record owns an actor's lights at a time, across the move: `addMember` takes the actor's flag lights into the party's
+record (after a mover has left its old party, whose `removeMembers` handed theirs back), and the flag is emptied once the
+record is stored, so a failed write leaves a duplicate and never loses a light. `removeMembers` and `dissolveFormation`
+hand a leaver's lights back to its own flag (`writeActorLights`); before, they dropped them. A summon bears none of its
+own: its actor is the copy every creature of its kind shares. The hand-over spends no fuel and runs on the Judge's
+client, where a party is written.
+
+**Counter (medium):** a light that did not burn while its bearer was alone now burns with the party. That is the party's
+clock doing what it does for every light a member carries. **Rejected:** reading both stores in `bearerLights` (two
+owners again, and a light lit in both burns in one).
+
+## 2026-12-01 — A monster reads its Hit Dice on a level ladder (T-1122)
+
+**Ruled.** The owner: "Hit Dice and level are usually synonymous unless stated otherwise. (and acks has a special "HD"
+scale for PC levels past 9)". `ladderLevel` reads `hitDiceOrLevel`: a character's class level, a monster's Hit Dice
+(MM 351), and 1 below 1, since ladders open at 1. It reaches a monster holding an ability whose figure grows by level,
+and a monster member of a party on a climb, a party check or a crossing lead. **Counter (weak):** before, every reader
+gave a monster 1. **Open:** a creature the book states acts at some level other than its Hit Dice has no field for it.
+
+## 2026-12-01 — An item is magic by its markets flag alone (T-1155)
+
+**Ruled, on the owner's words: "that's a defect, to have two entries to the same value not agree" and "Features should be
+maintained at the lowest level feasible. So foundry features > core acks system > acks extras".** `isMagical` read two
+stores, the markets flag `magic` and a variation inside the item whose kind or key family was magical, so the Details
+tab's checkbox (the flag) and the Appearance tab's (`isMagical`) disagreed on an item made magic by a variation. Core and
+Foundry hold no magic marker on an item (the one near it is a weapon's `damage.base.extraordinary`, a damage property
+other types lack), so the lowest level that can hold it is the module flag on the item. `lib/item-model.mjs` `isMagical`
+reads that flag alone, on a document or plain data alike, and a variation never makes an item magic. `magical` left
+`VARIATION_KIND`, and the variation `kind` field takes any string, so a world's stored `magical` still loads (a
+schema `choices` list would drop the variation at load). Example: an item whose only magic was a variation of kind
+Magical is mundane until its box is ticked, and both boxes then agree.
+
+- **Where it changes an answer.** Such an item loses its Appearance tab (unless disguisable), the identify control and
+  the magic panel, its place in a location's magic count, its magic-stock price and the `weaponMagical` gate, and its
+  curse marks are hidden. The variation's own bonuses and costs still apply; stored `identified`, `detected` and `cursed`
+  marks return when Magic is ticked. A dropped good's magic is read from its own data, so a good after the first in a
+  bundle now goes to the magic pile when flagged.
+- **Qualifies** "2026-09-05 — Magic slots and equip slots are different counts" (character sheet): its "Magic" is the
+  markets declaration alone.
+
+**Counter (medium-weak):** "A variation is a document, and applying it is putting it inside (2026-08-15)" calls the
+item flags a bridge toward variation documents. It names masterwork, silver and the shield forms, which carry figures a
+document holds; magic carries none, and silver has since moved down to core's own field. **Rejected:** the variation as
+the store with the checkbox adding one (an invented figureless document for a yes/no fact, every writer and plain-data
+reader rewritten, `canDivide` blocking every magic stack, every existing magic item mundane with no migration); both
+stores kept in step by a hook (still two); core's `damage.base.extraordinary` as the marker; keeping `choices` with
+`magical` accepted but unoffered (a shim for a retired value).
+
+## 2026-12-01 — Dismissed is no longer a hireling: one reader, `inService`, answers who is hired (T-1175)
+
+The owner, 2026-12-01: "dismissed is no longer a hireling at all, no share".
+
+**Ruled.** `inService` (the system's retainer mark and a named employer) is the only answer to "is this actor a hireling", and `hirelingKind` answers a kind only for an actor in service. A character the system dismissed (core clears `managerid` and leaves the mark on) takes a full share like any other character, carries no henchman tag on the Train tab and no Loyalty row, and a henchmen record left behind hires nobody. Every reader that spelled `retainer.enabled` alone for this question now reads `inService`: `xp-shares` through `hirelingKind`, the Train tab's tags, the character sheet's roll rows, snapshot band, stats block and `carriesMorale`, and the monster sheet's Loyalty and employer. Example: a player-owned character a market dismissed splits adventure experience as one full share, where it was a henchman's imported share before.
+
+**Why.** The old reading answered "hired?" two ways: markets and occupants called a dismissed character free (`inService`) while the experience division and the Train tab still called it a henchman (`hirelingKind`, from the mark or from a record's wage basis), so one actor held two states.
+
+**Rejected.** Keeping the record fallback in `hirelingKind` for a dismissed hireling's wage basis: it is the second reader this ruling removes, and `UNSHARED_BASES` went with it. A hand-enrolled retainer with no employer is not in service, so it takes no henchman share; the test doubles that pinned that reading now name an employer.
+
+**Cost.** `isRetainer` (the mark alone) stays for the wage engine, which adopts any marked actor, so a dismissed character is still marked in its payroll scans.
+
+## 2026-12-01 — An attack's bonus has one reader, the figure its press rolls (T-1173)
+
+The owner: "fix finesse". Four readers of a character's bare melee or missile bonus disagreed: the Follower Card (ability mod plus `system.attack.mod`, no finesse), the Rolls tab and the PDF export (`bestAttackBonus`: ability mod, finesse, never the mod), the weapon rows (that plus the weapon's own bonus), and the equipment tab's tooltips (`previewAttack`, the roll's own rows). A henchman with an effect on the melee mod, or a finesse weapon with better Dexterity, printed different figures on card and sheet for one throw.
+
+**Ruled.** `attackBonusOf(actor, attackType, {item, damageMode})` in `lib/patches/attack-throw.mjs` is the one reader: the sum of the rows the attack's own press would carry (`previewAttack`'s rows for a weapon, the attacker's own rows for none) and the rows themselves, which the Rolls tab lists as the figure's tooltip. The card, the Rolls tab, the PDF's weapon throw and the card's override delta all ask it; `bestAttackBonus` (and its `acksExtras.equipment` export) and the card's own sum are deleted. Example: STR +1, DEX +3, an effect of +2 on the melee mod, Weapon Finesse and a finesse-sized weapon in hand: the weapon's row, the card and the PDF each state +5 (Dexterity's +3 through finesse, the effect's +2) plus the weapon's own bonus, where the card stated +3 (no finesse) and the sheet +3 (no effect).
+
+**Supersedes** the archived 2026-09-22 ruling "The Melee/Ranged boxes show the base throw and stat alone" (`DECISIONS-through-v11.14.5.md`), which kept `system.attack.mod` and every weapon term out of the sheet's figure. The new evidence is the owner's ruling above, and what it showed: the two figures did not both match the dice, the stated bonus left out terms the roll carries.
+
+**Bare presses stay bare.** The sheet's own Melee and Missile rows press core's attack with no weapon, so they state the attacker's own rows and no finesse; Weapon Finesse is a weapon's row (`weaponThrowRows`), and the rows for an unarmed strike and a power's natural attack are read with the same unsaved weapon their press builds (`unarmedStrike`, `naturalStrike`). A row whose seam cannot be asked states no bonus; no sum of the actor's own fields stands in.
+
+**Moved.** `attackTypeOfRow` (the kind a weapon's melee or missile row sends) lives with the reader in the seam, so the card reads the kind the roll sends; `equipment/attack-mods.mjs` re-exports it.
+
+**Cost.** A weapon's figure is a read of the seam, which rebuilds the loadout per question, once per weapon mode on the Rolls tab and once per weapon row on the card.
+
+## 2026-12-01 — The item field builders leave the lib API (T-1102)
+
+The owner, on the uncalled-API row: "needs more investigation, might need finished not deleted". The investigation found no caller of `itemModel.physicalFields` or `itemModel.equippableFields` since the eight-module merge, and no module Item sub-type that is physical, so no sub-type to build one for.
+
+**Ruled.** Both are deleted from `lib/item-model.mjs` and `docs/lib/API.md`, and lib's `apiVersion` is 112. Example: a macro that built a sub-type schema from `physicalFields()` reads the system's own template instead.
+
+**Rejected.** Finishing them by adding the `quantity` field the system's template now declares: it is a hand copy of a schema the module cannot import, so it would drift again, and nothing would call it.
+
+**Cost.** An outside module calling either breaks at `apiVersion` 112.
+
+## 2026-12-01 — No state is told by hue alone (T-0652)
+
+The owner, on the colour-blind request: "tie into 3, should be easier to build now". An audit of every rule spending the state tokens found five surfaces on the character sheet where two states of one element differed by colour alone, which the appearance guide's "No distinction in this module is carried by hue alone" already claimed was never so.
+
+**Ruled.** The archived 2026-08-05 rule that category is not encoded by hue extends from category to state (severity, polarity, on and off): each such signal also carries a glyph, a mark or a word, in every look and scheme. The cues, all Font Awesome classes the module references, never art it makes:
+
+- A timer's bar tone (condition, effect, light or other timer, spell) gets a kind glyph at its row's start and on its folded-card chip, with the kind word as its accessible name and tooltip (`tabs/effects.mjs` `TONE_KINDS`).
+- The lantern shutter and the place pin swap their glyph by state, as the pin star does, and carry `aria-pressed` and an accessible name.
+- The movement cell wears one chevron in its corner when slowed and two when badly slowed (`moveCell` exposes `level`).
+- The party cell wears a warning mark and the count while a henchman suffers a calamity.
+
+Example: a lantern light and a spell's timer, both bars drawn in a hue a red-green reader cannot tell from a condition's, now read as an hourglass, a wand and a triangle before their names.
+
+**Closed as reinforcing.** The shared roll card's rows: every row that carries a success or failure emphasis also carries the verdict word (a grep of every `emphasis` site, 72, found none without one), so the Result column states what the colour says. Text that is itself the message in a state ink stays as it was.
+
+**Not done.** Canvas layers told by hue (terrain, territory, road surface) are `docs/battlemap/ROADMAP.md`'s; a palette cannot carry more than twenty categories. A switch that moves the state hues themselves is not built by this ruling.
+
+## 2026-12-01 — A month is a calendar month, a count of days, or a rate, and the world's calendar answers each (T-1172)
+
+The owner: "use the foundry calendar to implement RAW for the setting, differentiate and resolve between when a month means X days vs Y weeks, vs Z calendar month and store appropriately, do not have competing definitions in the module".
+
+The module held four month lengths (a setting, the calendar's boundaries, core's average rounded two ways) and two pay ratios that disagreed. Every world runs a calendar (`game.time.calendar`), so the setting's only job, a no-calendar fallback, had no case. A rule's "month" is classified by the question it asks, and `lib/world-time.mjs` answers each from the calendar:
+
+- **A calendar month (a cadence).** "Each month", "at the month's end" (JJ pp. 97-98; RR p. 173). Resolved on the calendar's month boundaries (`monthStart`, `nextMonthStart`, `monthsBetween`) and stored as the world time of a boundary (an anchor, a `lastPaidTime`, an `expiresTime`), never as a length.
+- **A month of days (a duration).** "Lasts or takes N months", fractions included (RR p. 431; spell durations). `ceil(N × daysPerYear / monthsPerYear)` whole days, Foundry's own formula for an effect lasting months, so a record and the effect's prepared duration end on the same day. Stored as the rule's `{value, unit}` and resolved when read; a date already told to a player is stored resolved.
+- **A month as a rate (a conversion, no time passes).** A day's, week's, month's or year's pay (RR p. 162, p. 174). The calendar's average month, unrounded (`perMonth`, `ofMonth`). Stored as the printed figure and its printed unit.
+- **A week (a count).** Week 1, 2, 3, a fee or a wait per week (RR p. 162, p. 333; JJ p. 97). The calendar's weekday list.
+
+The day, the week and the average month are the calendar's. The generic day (`time-unit`'s hour constants) and `DAYS_PER_WEEK` stand only where there is no calendar, which is Node tooling; they are the units the rules count in, not printed figures (the 2026-11-25 test). The month and the year have no constant. A calendar with no month list has no month: every month reader answers null and `monthsBetween` answers 0, so nothing falls due and nothing throws.
+
+Rejected: a new `lib` file (the calendar readings, and the pure-and-bound pairing, already live in `world-time.mjs`); a kept "days per month" setting as a fallback or an override (a second month the calendar contradicts, which is the competing definition the ruling forbids); asking Foundry to add a month (`componentsToTime` ignores the month component, so the boundaries are computed from `timeToComponents` and the month lengths).
+
+Nothing in force is superseded here. Time-unit's turn, round, hour and day constants are untouched. The call sites move in their own features' slices.
+
+## 2026-12-01 — One roller for a throw, and the caller reads its die (T-1125)
+
+The owner: "only need one d20 roller, it should report raw and total as the result and let the caller decide what to do with it. use core's roller". Builds on 2026-11-18, "The natural die of a throw has one reader": that entry made the general rule's edges one reader, and left each caller to build its own Roll and spell its own natural (first face, die total, or the total itself).
+
+**Ruled.** `rollThrow({formula = "1d20", parts, data})` in `lib/throws.mjs` rolls Foundry's `Roll` and answers `{roll, natural, total}`, and decides nothing and posts nothing: the caller settles the throw (the general rule through `isAutoFail` / `isAutoSucceed`, or a band of its own) and posts `roll` as its audience requires. `naturalOf(roll)` is the first face of the first die (the reading the system's attack resolution takes, so an exploded die reads its first face), null for a Roll with no die and never the total. `parts` are terms written after the formula, spelled by `labelledTerm` in `lib/roll-dialog.mjs`, which `situationalTerm` is now built on, so a situational part is written as the term `auditOf` reads back. A part that is no finite number throws. Example: a disarm asks for `1d20 + 2`, gets `{natural: 1, total: 3}` and decides by the imported general rule and its own botch band; the roller says nothing of either. `saveThrow` rolls through it and returns `natural` beside `total`; `runFuse` rolls it and posts the d20 itself, as `plainRoll` did.
+
+"Core's roller" is read as Foundry's `Roll` (inferred: the system's own `AcksDice.roll` is bundled into its module, not reachable, and it decides success and posts a card, which the ruling gives to the caller). The roller is module-internal: not on `acksExtras.lib`, no `apiVersion` change.
+
+**Rejected.** A roller that takes a target and answers success or flags the automatic edges: it decides, and the edges are imported figures it would have to hold. A roller that posts: visibility differs per caller. A formula-less `rollD20`: an ability throw's die is its own stored formula, a hook throw may explode, a save's formula has non-numeric terms. The natural as the dice term's total (`roll.dice[0].total`): on an exploding d20 it reads the chain's sum where the card means the first face. A label on every converted site: it changes what the dice box prints for no ruling.
+
+**Not ruled.** The 2d6 throws (henchmen, influence, markets) are not d20 throws and keep their own reading of the dice total. The encounter engine's seeded draws and the synchronous `evaluateSync` bridges stay as they are.
+
+**Cost.** A caller that took the die from `total` now reads the face, so a stub that fed the die through `total` carries `dice: [{results: [{result}]}]`. The call sites outside `saveThrow` and `runFuse` move slice by slice.
+
+## 2026-12-01 — A Judge's secret throw takes one path: the notice, and a blind card to every Judge (T-1181)
+
+The owner: "One roll, follow foundry permission setup on what is visible to who". Supersedes in part "2026-11-28 — A secret throw announces who tried what (T-0057)", its clause "with `blind` set when the roller is not a GM", and the abilities entry "2026-11-28 — A throw states who reads it and the time it takes (T-0057, T-0060)", its clause "The dialog states `blind` on a player's seat and `gm` on a Judge's". Both are under seven days old; the evidence they did not know is the owner's ruling and a case of two Judges seated: Judge A rolls a character's Listening from the sheet's adventuring row and only Judge A reads it, while the same Listening rolled as a proficiency throw reaches both. Example: after this both rolls post the public line and a `blind` card to every GM, and both Judges read it.
+
+**Ruled.** (Inferred reading of "follow foundry permission setup": keep the public line, and use Foundry's `blind` audience for the card; the Roll-attached reading was not taken.)
+- `postSecretThrow` passes `blind: true` from every seat. With the whisper `postToJudges` builds (`gmIds()`, the `isGM` set Foundry's own `blind` mode computes) that is Foundry's `blind` mode: every GM reads the card, a GM author included (`ChatMessage#isContentVisible` withholds from a non-GM author only), a Player author reads `???`.
+- `rollSecretAdventuring` rolls through `rollThrow` and posts through `postSecretThrow`; its own notice, dice display and message creation are gone. The Roll goes to the dice display only; `postToJudges` strips it, so the card carries none.
+- A secret ability throw's dialog states `blind` on every seat; `castThrow` rolls through `rollThrow`.
+- T-0057's public line and the stripped Roll stand.
+
+**Rejected.** Attaching the Roll and letting Foundry's "privately rolled" line stand in for the notice: it reverses T-0057 and the rule that a Judge-only card carries no Roll three days after the owner's words were used to rule them, and that line names the user, not the throw. Keeping a Judge's own secret throw to that Judge: that is the system's self-roll mapping, not Foundry's `blind` mode, and it made the two paths disagree.
+
+**Cost.** The module keeps its own public line beside Foundry's modes. A second Judge reads a card they did not before, and a Judge's dialog opens on `blind` where it opened on the GM mode. Dice So Nice shows a GM's secret dice blind; inferred, checked live.
+
+## 2026-12-02 — The calendar's day and the rules' day agree, and a Judge is told when they do not (T-1172)
+
+The owner, asked whether the turns in a day follow the calendar's hours or the book's day: "a and b should match". Example: a world calendar of 20-hour days counts a rest's day in 20 hours while a day of dungeon turns counts 24 hours of turns; a Judge's seat now shows one warning at load that the two disagree, and a player's seat shows nothing.
+
+**Ruled.** The calendar stays the one source every day, week and month reader answers from (2026-12-01, T-1172). `time-unit.mjs`'s hours and seconds per day are the day the rules count in (2026-11-25). `calendarDayDiffersOf` compares the calendar's hours per day and seconds per day with them; a calendar that states no day, or no calendar, agrees. `warnCalendarDay` runs once at `ready` on a GM's client and raises a Foundry warning naming no figure. Nothing substitutes one day for the other: players get blocks, judges get warnings, and this blocks nothing.
+
+**Rejected.** Reading the turns per day off the calendar: a turn's length is the book's unit, and a calendar's day would change what a turn is. Silently preferring either day: two readers would disagree with nothing to say so. A setting to pick a day: a second definition, which 2026-12-01 forbids.
+
+**Cost.** A world with a non-standard calendar sees the warning every load until its calendar's day is set to match.
+
+## 2026-12-02 — Every light the module draws reads one table of kinds, each with a look of its own
+
+The owner, of a light's effects: "PS I believe foundry offers effects for lights, not just brightness. It would be a nice touch to match those. Could help distinguish even those with similar light but different sources"; of where they are defined: "Ideally lights are defined for the module globally and all these effects, including held torches, just reference them"; and of the board drawn from both: "Build as drawn". Example: a bearer who puts down a torch and lifts a lantern keeps the same radius, since the books print the two alike, and their token redraws from the torch's orange flicker to the lantern's steadier flame; on AX6's plan, C19's rune circle pulses blue where its hearth flickers.
+
+**Ruled.** `light-kinds.mjs` `LIGHT_KIND_TABLE` defines every kind of light the module draws, once: torch, lantern, candle, fire, lamp, magic. Each kind has a look, a colour, an alpha and one of core's animations (`lightLook`), and a token's light (`token-sync.mjs`), the marching column's points (`formation/column-light.mjs`) and an imported map's lights (`importer/scene-binding.mjs`, `lightSources`) all draw from it. A drawn kind that borrows a carried source's reach names the source and the multiple there (`lightBorrow`): the importer's rulings of today, a fire at twice a torch and magic at a candle, moved out of the importer's `SCENE_LIGHT_REACH_OF`. No reach is in the table: every radius still arrives through the import. A carried light draws as its brightest source's kind (`emittedLight`), and an effect light that outshines the flames draws as magic (`mergeLight`), so a spell's light pulses as a rune does. A token wearing another kind's look is redrawn even when its radii stand; a look no kind has, such as one a Judge set by hand, is left alone.
+
+**Supersedes in part** "2026-11-10 — A magic light is an effect the Judge sizes" (its "a magic light is drawn steady, with no animation and no tint") and importer "2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark" (its rejection of a look per kind). The new evidence is the owner's ask above, made after both. The looks are the module's pick among core's own animations, not a page's: no book prints a light's colour or flicker, and they draw no picture.
+
+**Rejected.** A spell's light drawn apart from a rune's: the board's other choice for magic, which the owner did not take.
+
+**Cost.** A token lit by an effect before this change keeps the steady look until its reach next changes. A map already taken out keeps its plain lights until the Judge deletes it and takes it out afresh. A token draws one look, so a candle carried beside a torch draws as the torch.
+
+## 2026-12-02 — Every d20 throw the module resolves reads the general rule on its natural die (T-1125)
+
+The owner: "follow RAW, I believe there are optional rules to consider to". Direction recorded with it: the general rule (RR p. 10, "Automatic Success and Failure") applies to every d20 throw the module makes, with the exceptions the book prints; an optional rule the book offers about it becomes a world setting, off unless the book makes it default. Builds on 2026-11-18 (the edges stay imported; with nothing imported every verdict is today's) and 2026-12-01 (the caller reads the die). Example: a wilderness search hour whose total meets its target on a failing-edge natural finds nothing, and a Swimming holder on the succeeding edge stays afloat whatever they carry.
+
+**Ruled.**
+- `autoVerdict(natural, {proficient})` is the one verdict reader (true, false, or null for the total); a site writes `autoVerdict(...) ?? total >= target`. `d20Natural(roll)` reads the die only of a single d20, so a throw with a formula of its own (2d6, 1d6) is not read.
+- Reach: ability throws, party checks, trap sweep, disarm and re-arm, foraging, wilderness searching, land and city navigation, surveying, sleeping in armour, the crossing family, sea throws, identification, research, invocation and its mishap, and the module's saves (RR p. 303). Excluded: throws the system rolls and posts its own verdict on (balance, wiggle, the jump's landing, the secret adventuring throw, a spell's thrown rows, a lost-on-failed-save status), non-throws (table draws, encounter checks, counts, damage, durations), and 2d6 throws.
+- Ability throws decide in `castThrow`, the one place each is evaluated, for type "above" with a target and a single d20 only; the thrower is proficient when an actor holds it.
+- Proficient is named per throw from the proficiency the page ties to it: saves and attacks every thrower, foraging Survival, navigation Navigation or Pathfinding, squeezing Contortionism, swimming Swimming, checks their own flag. Inferred (alternative in brackets): wilderness searching a Tracking holder (no one), city navigation a Navigation holder (as the wild), the sea hazard Seafaring held aboard or the master-mariner box (the box alone), the belay the belay figure's flag (unchecked against the page), research, sacrifice, invocation, mishap and identify true because only a qualified thrower reaches them (no succeeding edge), sleeping in armour false (the same result).
+- A throw's own band keeps its effect (jam, trigger, rebound, botch, stuck, danger, misread, backfire); the general rule decides success. A wider failing band the page prints (research, the invocation paces) fails alongside the failing edge, and the succeeding edge applies to both.
+- Attack-shaped throws mirror the system's attack resolution, not the imported edges: `attackDie()`, `attackHits({natural, total, target, exploding})` and `explodesTwenties()`, which reads the system's `exploding20s`. Where the system reads the natural die the module mirrors it; where it does not, the module follows RAW through the imported edges.
+- No new setting: the one optional rule with a module surface, Exploding 20s, already has the system's world switch.
+
+**Orchestrator rulings (2026-12-02, not the owner's).** Q1 yes: the module's own saves read the general rule. Q2: Exploding 20s reaches attack-shaped throws only, as the system applies it, pending the owner's answer; a wider reach adds one slice. Q3: no new card text, the verdict word moves; the shared natural-die note is its own row, T-1216.
+
+**Rejected.** A module setting for Exploding 20s. The general rule at system-rolled throws (the system's card beside it would show another verdict on the same roll). Deciding ability throws in `evaluateThrow` only (the sheet and the pick fallback would keep the total). The imported edges at a trap's attack (a trap and a monster would read one die two ways).
+
+**Cost.** A save the system rolls from the sheet still reads its total alone, so one save can pass from the sheet and fail on a module card. Some cards show a verdict the die decided with no line naming it (T-1216).
+
+*Qualified 2026-12-02 by the next entry: Exploding 20s reaches every d20 throw the module rolls, not attack-shaped throws only.*
+
+## 2026-12-02 — Exploding 20s reaches every d20 throw the module rolls, as the optional rule is written (T-1125)
+
+The owner: "follow RAW on exploding 20s, pretty sure that's an optional rule and/or unlocked by ability". The optional rule (JJ ch. 16, Exploding 20s) is written of throws generally, and no ability unlocks it. The system's `exploding20s` world setting is its switch, and it is off unless a Judge turns it on.
+
+**Ruled.**
+
+- While the switch is on, every d20 throw the module rolls high against a target rolls the exploding die (`attackDie()`, and `explodedD20(formula)` for an ability's own stored formula) and the exploded total decides. The succeeding edge does not apply: `throwFigures()` reports none, so `isAutoSucceed` and `autoVerdict` answer only the failing edge. The failing edge is untouched. With the switch off every verdict and formula is as before.
+- `rollThrow`'s default die is `attackDie()`. A caller that rolls anything else (a table face, the system's own adventuring throw) names its die.
+- Reach: the module's saves (`saveSpec`'s formula), ability throws rolled high against a target on a single d20, a party's checks, trap sweeps, disarms and re-arms, foraging, searching, surveying, navigation on land, in a city and at sea, sleeping in armour, obstacles, swimming, squeezing, belaying, a Cat Burglary catch, identifying, research, a sacrifice, a gnosis invocation and its mishap throw, a lit fuse, and a door bash.
+- A throw the system rolls and posts itself stays on the system's die and verdict (balance, the wiggle, a jump's landing save, secret adventuring). A throw rolled low or exactly, a table die and a 2d6 throw are not d20 throws rolled high.
+- Where a site read the natural as the whole throw it now keeps the first face for the edges and its bands and adds the die's whole total for the target: identifying, a lit fuse, research and a sacrifice (`throwResult`'s `rolled`), and an invocation (`explosion` and `mishapExplosion` on the ceremony's input). A door bash is never hopeless while the twenties explode, since the die has no highest total. The GM's check of a relayed spell save bounds an exploding throw from below alone.
+
+**Rejected.** Attack-shaped throws only, which is how the system applies its own switch: the rule is written of throws generally, and a module throw that read the succeeding edge beside an exploding attack would be two readings of one switch. A module setting for it (the system's is the world's). An ability gate (nothing in the rule names one).
+
+**Cost.** A throw's card shows the first face as its natural and a total that can exceed the die plus its modifiers; the shared natural-die note (T-1216) is where that is explained. A throw the system rolls itself keeps the system's die and reading.

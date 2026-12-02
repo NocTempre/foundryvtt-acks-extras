@@ -32,7 +32,6 @@ import {
   realMembers,
   getPartyScene,
   getPartyToken,
-  hasAbility,
   holdsColumn,
   isDown,
   blindedSpeedShare,
@@ -114,13 +113,15 @@ import {
   generatorReady,
 } from "./weather.mjs";
 import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
+import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { expeditionFrom, expeditionTip } from "../lib/movement-scales.mjs";
 import { countKey, fractionLabel, makeLoc } from "../lib/util.mjs";
 import { collectMapItems, heldByCombat } from "./map-items.mjs";
 import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
 import { planView } from "./turn-plan.mjs";
 import { buildCrossingView, canCross } from "./crossing.mjs";
-import { formatTurns, parseSpellTurns, SPELL_SOURCES, turnDistance } from "./turn-engine.mjs";
+import { formatTurns, SPELL_SOURCES, turnDistance } from "./turn-engine.mjs";
+import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { EPSILON, isFoundWater, provisionForecast, provisionOf, tidy } from "./provisions.mjs";
 import { survivalStateOf, foodDaysOf, waterDaysOf } from "./provision-day.mjs";
@@ -130,7 +131,7 @@ import {
 import { MOVEMENT_MODES, composeMovement } from "../lib/movement-modes.mjs";
 import { flightMultiplier, FLIGHT_LOADS } from "./flight.mjs";
 import { FORAGE_KINDS, forageSpecsOf, huntSpec, standingWaterOf } from "./foraging.mjs";
-import { forageThrowers } from "./forage-run.mjs";
+import { forageThrowers, holdsSurvival } from "./forage-run.mjs";
 import { headOf } from "./camp-head.mjs";
 import { campHeadsView } from "./camp-heads-view.mjs";
 import { searchSpec, searchesAvailable } from "./searching.mjs";
@@ -1699,7 +1700,7 @@ function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   // the order's throws carry and, where they differ, the highest (`bonusTop`);
   // the party's one throw (`perParty`) shows its own.
   const traits = mouths.rows.filter((r) => r.actor).map(({ member, actor }) => ({
-    survival: hasAbility(actor, /survival/i),
+    survival: holdsSurvival(actor),
     willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
   }));
   const kinds = ["food", "water", "firewood"].filter((k) => slots.includes("forage") || k === "food");
@@ -2237,7 +2238,7 @@ function buildCountryView(formation, t, { judge = !!game.user?.isGM } = {}) {
     };
   };
   const drawn = judge ? trueTravelOf(formation) : t;
-  const table = Object.hasOwn(ENCOUNTER_TERRAINS, drawn.encounterTerrain) ? drawn.encounterTerrain : encounterTerrainFor(drawn.ground);
+  const table = encounterTerrainOf(drawn);
   return {
     cards: COUNTRY_CARDS.map(card),
     // The climate is the map's setting, never a hex's, so its card has no brush.
@@ -2454,17 +2455,18 @@ export function buildGMExtras(formation) {
 /* -------------------------------------------- */
 
 /**
- * The known spells of `actors`, one picker row each, with the duration parsed at
- * the caster's level.
+ * The known spells of `actors`, one picker row each, with the count the spell
+ * starts tracking at (`trackedSpellTurns`; a dice duration shows none, being
+ * rolled when the spell is tracked).
  * @returns {{key: string, label: string}[]}  `key` is `<actorId>|<itemId>`
  */
 function knownSpellRows(actors) {
   const rows = [];
   for (const actor of actors) {
-    const level = actor.system?.details?.level ?? 1;
+    const call = {};
     for (const item of actor.items ?? []) {
       if (item.type !== ITEM_TYPE.spell) continue;
-      const turns = parseSpellTurns(item.system?.duration, level);
+      const turns = trackedSpellTurns(actor, item, { call });
       rows.push({
         key: `${actor.id}|${item.id}`,
         label: `${item.name} — ${actor.name}${turns ? ` (${turns})` : ""}`,

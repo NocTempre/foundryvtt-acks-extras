@@ -211,21 +211,18 @@ their own (Treasure Tome).
 
 Any weapon can be silvered, not only the one the price list names (RR p. 159).
 Open the weapon, go to its **Details** tab, then **Construction**, and set
-*Silver* to **Silvered** — the price is scaled by the silvering figure your
-import read from your own book, and nothing else about the weapon changes. With
-the figure not imported, the field shows no figure and applies nothing; a
-variation of your own can stand in
-([writing your own](#writing-your-own)).
-
-| Choice | Means |
-|---|---|
-| *Auto (…)* | leave the weapon as its Silver quality (Details tab) already has it, and take back any plating charge; the bracket says what that is. A weapon is silver by that quality alone, never by its name |
-| *Silvered* | plate this weapon now, at the silvering's price figure, and mark it silver |
-| *Not silvered* | take the silver mark off and take back any plating charge, whatever the weapon is called |
+*Plated* to **Yes** — the silver plating variation from your import is put in
+the weapon, the price is scaled by its figure, and the weapon's Silver quality
+is ticked. **No** takes the plating off and clears the quality. A weapon that is
+already silver cannot be plated, and while the plating is held the Silver chip
+under *Qualities* is greyed. With the plating variation not imported, *Yes* is
+greyed; a variation of your own can stand in
+([writing your own](#writing-your-own)). A weapon is silver by its Silver
+quality alone, never by its name.
 
 ![](../releases/v3.3.0/equipment-item-sheet.png)
 
-*A silvered weapon's Details tab, under Construction: the Silver control, and
+*A silvered weapon's Details tab, under Construction: the Plated control, and
 what the plating buys.*
 
 Silver is not a bonus on the weapon's numbers. It changes what the blade
@@ -374,10 +371,10 @@ recomputed from its plain self, so what you see is always the sum of what is on
 it now — take everything off and the item is exactly what it was.
 
 **Conceal** hides a variation from the players. They see the item without it and
-priced without it, while everything it does still applies: a disguised magic
-sword hits as a magic sword. Revealing one is what identifying an item *is* —
-there is no separate step. **Legible** is the other question: an inscription in
-a tongue nobody present reads is seen and not understood.
+priced without it, while everything it does still applies. Whether the item is
+magical is its own box, **This item is magical**, not a variation's. **Legible**
+is the other question: an inscription in a tongue nobody present reads is seen
+and not understood.
 
 ### Writing your own
 
@@ -396,11 +393,12 @@ your variations exclude each other. Everything after the dot is yours to name.
 The three cost fields are applied in the order the rules use them: the item's
 listed price is scaled, the flat surcharge is added, then the whole is scaled.
 
-> **Masterwork, Silver and the shield variant are controls of their own** under
-> Construction on the same tab, with their own figures. Whichever of the two you
-> use owns that kind of difference — put a masterwork variation on an item whose
-> Masterwork field is set and it is refused by name, so the same change can
-> never be counted twice.
+> **Masterwork and Plated are these variations**, picked under Construction on
+> the same tab: *Masterwork* puts the library's variation for the tier on the
+> item in place of any masterwork one it holds, and *Plated* does the same for
+> the silver plating. The shield variant is a control of its own, with its own
+> figures; put a shield-form variation on an item whose Shield variant field is
+> set and it is refused by name, so the same change can never be counted twice.
 
 ## Named items and overlays
 
@@ -418,7 +416,8 @@ Game Settings → ACKS II — Extras** (world settings, Judge only):
 | **Overlay: enclosing helmet** | an enclosing helmet's modifiers on its wearer (RR p. 140) |
 
 Masterwork is not an overlay: it is the *Masterwork* control on the item's
-Details tab.
+Details tab, which puts a variation in the item; a tier you have not imported is
+greyed.
 
 An item made from another wears a badge naming what it was made from, so an
 embellished blade is never mistaken for the plain one it copies.
@@ -539,7 +538,7 @@ button on the block to show it to players, and write a Secret block of your own
 in any description to keep a note from them. Only the Judge reads Secret blocks
 on an item, character or monster sheet. The false name, value, damage, AC and
 picture are the disguise's own: core has no Secret for those. Reading it on a
-character sheet is under [Notes](character-sheet.md#notes-and-biography).
+character sheet is under [Notes](character-sheet.md#class-magic-followers-notes-effects).
 
 A disguised or unidentified item shows a player no **Effect rows** (Details tab)
 and, on a character sheet's Equipment tab or a monster sheet's Inventory, no
@@ -621,9 +620,10 @@ character when nothing is selected.
 - **Annotate Equipment (RAW profiles)** stamps the feature's profiles onto the
   actor's gear, or onto every item in the world when nothing is selected
   (above).
-- **Uninstall — Strip Equipment Data** removes everything the equipment
-  feature wrote to the world (GM only), for a world that is leaving the
-  module.
+- **Uninstall — Strip Equipment Data** removes the equipment feature's own
+  data from the world (GM only), for a world that is leaving the module. Flags
+  another feature also reads, such as a container's record or an item's place
+  in a container, stay.
 
 ## Common problems
 
