@@ -252,7 +252,9 @@
           { "edge": [36, 35, "w"], "is": "open" },
           { "edge": [38, 36, "n"], "is": "open" },
           { "edge": [39, 35, "w"], "is": "open" },
-          { "edge": [36, 39, "w"], "is": "open" }
+          { "edge": [36, 39, "w"], "is": "open" },
+          { "edge": [38, 15, "n"], "is": "open" },
+          { "line": [475.89, 210.29, 498.17, 210.29], "is": "invisible" }
         ]
       },
       "places": [
@@ -330,7 +332,7 @@
         { "at": [548.32, 238.14], "light": "fire", "lit": false },
         { "at": [470.32, 260.43], "light": "fire", "lit": false },
         { "at": [503.75, 260.43], "light": "fire", "lit": false },
-        { "at": [487.4, 213.5], "light": "fire" },
+        { "at": [487.4, 203.4], "light": "fire" },
         { "at": [486.8, 237], "light": "magic" }
       ]
     }
