@@ -23,6 +23,8 @@ export const CORE_REF = "release-14.2.0";
 const ARCHIVE_PATHS = ["e2e", "scripts/common.mjs", "src/system.json", "src/module/migration"];
 /** A spec file that calls this needs the system's `schema-version.mjs` served. */
 const NEEDS_SCHEMA_VERSION = /\b(reloadWorld|migrateWorldFrom)\b/u;
+/** Core tests this module fails by a ruling, by name: each is printed BY DESIGN with the ruling, not as ours. */
+const BY_DESIGN = { "core/status-effects > the token HUD offers the ACKS Conditions and the kept core effects only": "the module's own statuses are on the HUD (docs/lib/DECISIONS.md, 2026-11-25 \"A condition's name, icon and id are the system's\")" };
 /** Where the exports are unpacked, inside this tree so `@playwright/test` resolves to this tree's copy. Ignored by git. */
 const EXPORTS = path.join(ROOT, "aia-tmp", "core-e2e");
 
@@ -137,28 +139,28 @@ export async function run({ ref = CORE_REF } = {}) {
   const sha = resolveRef(ref);
   const dir = extractCore(sha);
   const skipped = await skippedSpecs(dir, origin);
-  const json = path.join(ROOT, "aia-tmp", "core-e2e-out", `${hostDir()}.json`);
-  fs.mkdirSync(path.dirname(json), { recursive: true });
+  const json = (extras) => path.join(ROOT, "aia-tmp", "core-e2e-out", `${hostDir()}-extras-${extras}.json`);
+  fs.mkdirSync(path.dirname(json("on")), { recursive: true });
   console.log(`core ${ref} = ${sha.slice(0, 12)}; node ${new URL(origin).host}`);
 
   worldCommand(origin, "test", "on", sha);
   process.once("SIGINT", () => { switchWorld(origin, "test", "on", sha).finally(() => process.exit(130)); });
   try {
     await switchWorld(origin, "clean", "on", sha);
-    const first = pass({ sha, extras: "on", lastFailed: false, json });
+    const first = pass({ sha, extras: "on", lastFailed: false, json: json("on") });
     const red = first.filter((t) => t.status === "unexpected");
     const count = (s) => first.filter((t) => t.status === s).length;
     console.log(`first pass (extras on): ${count("expected")} passed, ${red.length} failed, ${count("flaky")} flaky, ${count("skipped")} skipped, ${skipped.length} spec file(s) not run`);
     let verdict = { ours: [], core: [], unknown: [] };
     if (red.length) {
       await switchWorld(origin, "clean", "off", sha);
-      const control = pass({ sha, extras: "off", lastFailed: true, json });
+      const control = pass({ sha, extras: "off", lastFailed: true, json: json("off") });
       verdict = classify(red.map((t) => t.name), control);
       console.log(`control (extras off): ${control.filter((t) => t.status === "expected").length} of ${red.length} reran green`);
     }
-    for (const t of red) console.log(`${verdict.ours.includes(t.name) ? "OURS      " : verdict.core.includes(t.name) ? "CORE/ENV  " : "UNKNOWN   "} ${t.name}\n           ${t.error}`);
+    for (const t of red) console.log(`${BY_DESIGN[t.name] ? "BY DESIGN " : verdict.ours.includes(t.name) ? "OURS      " : verdict.core.includes(t.name) ? "CORE/ENV  " : "UNKNOWN   "} ${t.name}\n           ${BY_DESIGN[t.name] ?? t.error}`);
     for (const f of skipped) console.log(`not run    core/${f} (calls reloadWorld; the node's system does not serve schema-version.mjs)`);
-    return red.length ? 1 : 0;
+    return red.some((t) => !BY_DESIGN[t.name]) ? 1 : 0;
   } finally {
     await switchWorld(origin, "test", "on", sha).catch((err) => console.error(`the node is NOT back on world test (${err.message}): run the world switch to test once nobody is seated`));
   }
