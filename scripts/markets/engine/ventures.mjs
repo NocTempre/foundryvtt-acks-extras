@@ -41,8 +41,8 @@ import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { judgesAndOwners, isPrimaryGM } from "../../lib/util.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
-import { dayOfWorldTime } from "../../lib/world-time.mjs";
-import { now, nextMarketRollTime, secondsPerMonth } from "../../henchmen/time.mjs";
+import { dayOfWorldTime, nextMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
+import { now } from "../../henchmen/time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { partyOf, partyMembers } from "./parties.mjs";
 import { marketMonthStart, storedTime, awayFromMarket } from "./trade.mjs";
@@ -58,7 +58,6 @@ import { stackCountOf } from "../../lib/item-model.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 
-const SECONDS_PER_DAY = 86400;
 const err = (error, data = {}) => ({ error, ...data });
 
 const clone = (rows) => (rows ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
@@ -403,7 +402,7 @@ async function writeVentureAction(location, payload) {
     cargoSt: kind === "enter" ? capacitySt : 0,
     vehicleUuids: brought.uuids,
     postedTime: t,
-    resolveTime: t + SECONDS_PER_DAY,
+    resolveTime: t + secondsPerDay(),
     status: "pending",
     detail,
     natural,
@@ -589,10 +588,10 @@ async function ensureMerchPrice(goods, merchPrices, category, marketClass, month
   return row;
 }
 
-/** The calendar day a market month that began at `monthStart` ends on. */
+/** The calendar day a market month that began at `monthStart` ends on; null where the calendar has no month. */
 function lastDayOfMonth(monthStart) {
-  const next = nextMarketRollTime(monthStart, monthStart) ?? monthStart + secondsPerMonth();
-  return dayOfWorldTime(next - 1);
+  const next = nextMonthStart(monthStart);
+  return next == null ? null : dayOfWorldTime(next - 1);
 }
 
 /**
@@ -609,7 +608,9 @@ async function settleEndedStays(location, ventures, log, t, monthStart) {
   const esc = foundry.utils.escapeHTML;
   for (const row of ventures) {
     if (!row.entered || row.staySettled || !(Number(row.stayCpPerDay) > 0) || !(Number(row.monthStartTime) < monthStart)) continue;
-    const owed = stayOwed({ cpPerDay: row.stayCpPerDay, arrivalDay: dayOfWorldTime(row.enteredTime), departureDay: lastDayOfMonth(Number(row.monthStartTime)) });
+    const departureDay = lastDayOfMonth(Number(row.monthStartTime));
+    if (departureDay == null) continue;
+    const owed = stayOwed({ cpPerDay: row.stayCpPerDay, arrivalDay: dayOfWorldTime(row.enteredTime), departureDay });
     const doc = row.payerUuid ? await fromUuid(row.payerUuid).catch(() => null) : null;
     const payer = doc?.actor ?? doc;
     let why = "";

@@ -32,7 +32,8 @@ import { judgesAndOwners, gmIds } from "../../lib/util.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
-import { now, calendarMonthStart, secondsPerMonth } from "../../henchmen/time.mjs";
+import { now } from "../../henchmen/time.mjs";
+import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { excludedSources, listedSource, shopListsWorld, shopPacks } from "./catalog-sources.mjs";
@@ -46,9 +47,14 @@ import { marketRules, bargaining, magicPrices, stepFractionFor, printedError } f
 /** Item types the goods market trades. */
 export const TRADE_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.bundle]);
 
-/** Start of the market month containing `t` (calendar-aware, henchmen clock). */
+/**
+ * Start of the market month containing `t`: the first second of the world
+ * calendar's month. A calendar with no month list has none, so one month spans
+ * the whole clock (0): stored anchors still compare as numbers and nothing
+ * rolls over.
+ */
 export function marketMonthStart(t = now()) {
-  return calendarMonthStart(t) ?? Math.floor(t / secondsPerMonth()) * secondsPerMonth();
+  return calendarMonthStart(t) ?? 0;
 }
 
 /**
@@ -902,14 +908,14 @@ async function writeSearchDay(location, { actorUuid, requestUserId = null, resol
     category: "",
     cargoSt: 0,
     postedTime: t,
-    resolveTime: t + 86400,
+    resolveTime: t + secondsPerDay(),
     status: "pending",
     detail: "",
   });
   const log = (location.system.market.marketLog ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   const newLog = appendLog(log, { time: t, type: "extraSearch", note: `${trader.name}: extended search day posted`, actorUuid: trader.uuid, gp: 0 });
   await location.update({ "system.market.goods.actions": actions, "system.market.marketLog": newLog });
-  return { ok: true, resolveTime: t + 86400 };
+  return { ok: true, resolveTime: t + secondsPerDay() };
 }
 
 /**

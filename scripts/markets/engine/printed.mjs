@@ -24,6 +24,7 @@ import { diceRange, parseStayFee } from "../rules/arbitrage.mjs";
 import { parseDiceTerm } from "../rules/gate-toll.mjs";
 import { parseMiles } from "../rules/routes.mjs";
 import { findRow, isMissingRow } from "../../lib/tables.mjs";
+import { spanSecondsOf, currentCalendar } from "../../lib/world-time.mjs";
 import { merchandiseFor } from "./merchandise.mjs";
 
 /** A prose table is a flat object of keys; anything else is not one. */
@@ -72,12 +73,15 @@ export const marketRules = (names) => numbersOf(optTable("availability", "market
 /**
  * How long an order from a hub waits, as the page prints it: `{dice, unit,
  * seconds}`, or null when the market rules are not imported or hold no wait
- * for that hub.
+ * for that hub. `seconds` is one unit on the world calendar, so a wait in weeks
+ * counts the calendar's week; it is null where no calendar is readable.
  * @param {string} hub - a key of `HUBS`
+ * @param {object} [cal] The world calendar; the live one when omitted.
  */
-export const hubWait = (hub) => {
+export const hubWait = (hub, cal = currentCalendar()) => {
   const key = Object.hasOwn(HUBS, hub) ? HUBS[hub].waitKey : null;
-  return key ? parseHubWait(flat(optTable("availability", "marketRulesProse"))?.[key]) : null;
+  const wait = key ? parseHubWait(flat(optTable("availability", "marketRulesProse"))?.[key]) : null;
+  return wait && { ...wait, seconds: spanSecondsOf(1, wait.unit, cal) };
 };
 
 /** The Bargaining proficiency's printed swing: `{buyPct, sellPct, rankBonus}`, or null. */
