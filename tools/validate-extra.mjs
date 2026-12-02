@@ -249,7 +249,12 @@ apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-si
    tool, which has a base. It parses with the same bundled acorn as §7. */
 apart.push(["--expose-internals", path.join(ROOT, "tools", "importer", "check-ratchet.mjs")]);
 
-/* --- 10c. Every field the importer's types declare is written or accounted for
+/* --- 10c. Each lang root is one block -------------------------------------
+   `lang-groups.mjs` fails a key that sits apart from the rest of its root, so
+   two features' new keys never share a hunk; `--fix` regroups. */
+apart.push([path.join(ROOT, "tools", "lang-groups.mjs")]);
+
+/* --- 10d. Every field the importer's types declare is written or accounted for
    `tools/importer/write-contract.json` names, per sub-type the importer
    creates, the files that write it and the fields set some other way;
    `check-write-contract.mjs` fails a field neither covers and a table row the

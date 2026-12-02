@@ -1005,3 +1005,11 @@ to go stays.
 **Cost.** A broad delete in a world a peer is walking can take that peer's
 fixture mid-walk; a peer driving a fixture still takes its own
 (`FIXTURE_OWN`), and a seated peer is still found before a shutdown.
+
+## 2026-12-02 — The language file stays one file, and each root is one block in it
+
+**Ruled.** Offered a split of `lang/en.json` into one file per feature root, the owner first chose it and then, before any of it was built: "Wait no, just guard the one file", and "I don't want to spread language around the module". Example: an `ACKS-LIB` key added between two `ACKS-MARKETS` keys fails `tools/lang-groups.mjs` (run by `validate-extra.mjs` §10c), and `--fix` moves it to the `ACKS-LIB` block.
+
+- *Why a block per root.* Two sessions adding keys for two features then edit different parts of the file, so neither's rebase conflicts with the other's. At adoption 59 keys sat outside their root's block; `--fix` moved them, and no key or value changed.
+- *Rejected: one file per root.* It spreads the language through the module, and about 50 tools and tests read the one file.
+- *Kept as it was.* A key that is both a string and a parent still fails §4.
