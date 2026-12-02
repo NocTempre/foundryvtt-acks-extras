@@ -7,19 +7,25 @@
 import { MODULE_ID, ITEM_FLAG } from "../constants.mjs";
 import { FLAG_TEMPLATE_PART } from "../../classes/constants.mjs";
 import { isMagical } from "../../lib/item-model.mjs";
+import { variationsAmong } from "../../equipment/variation-items.mjs";
+import { familyOf } from "../../equipment/variations.mjs";
 
 /** The markets flag bag on plain item data ({magic, apparentValueGp, identified…}). */
 export const marketsFlagOf = (itemData) => itemData?.flags?.[MODULE_ID]?.[ITEM_FLAG] ?? {};
 
 /**
- * Masterwork gear is Judge-gated (RR §IV.6). Two readers, most specific
- * first: the markets flag's explicit override, then the item's name. A
- * masterwork variation an item holds is a document beside it, which plain item
- * data does not carry.
+ * Masterwork gear is Judge-gated (RR §IV.6). Three readers, most specific
+ * first: the markets flag's explicit override, a `masterwork.*` variation the
+ * item holds, then the item's name. A held variation is a document beside the
+ * item, which plain item data does not carry, so the caller passes what the
+ * item holds (documents or plain data; whatever is not a variation is ignored).
+ * @param {object} itemData the item's plain data
+ * @param {Array<object>} [contents] the items stored inside it
  */
-export function isMasterwork(itemData) {
+export function isMasterwork(itemData, contents = []) {
   const explicit = marketsFlagOf(itemData).masterwork;
   if (explicit != null) return !!explicit;
+  if (variationsAmong(contents).some((v) => familyOf(v.system?.key) === "masterwork")) return true;
   return /masterwork/i.test(String(itemData?.name ?? ""));
 }
 

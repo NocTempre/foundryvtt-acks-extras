@@ -14,6 +14,7 @@
 import { CATALOG_EXCLUDED_SETTING, CATALOG_JUDGE_INCLUDED_SETTING } from "../constants.mjs";
 import { getSetting } from "../settings.mjs";
 import { findGearEntry } from "../../equipment/grant.mjs";
+import { variationDataOf } from "../../equipment/variation-items.mjs";
 import { openPacks, importedPacks, isJudgeLine } from "../../lib/library.mjs";
 import { WORLD_SOURCE, normalizeExcluded, effectiveExcluded, sourceAllowed, sourceOfUuid } from "../rules/sources.mjs";
 
@@ -55,11 +56,11 @@ export function shopPacks(excluded = excludedSources()) {
   return openPacks("Item").filter((p) => sourceAllowed(p.collection, excluded));
 }
 
-/** A world or compendium Item's creatable data and address; null for anything else, an embedded item included. */
+/** A world or compendium Item's creatable data, address and the plain data of the variations it holds (a compendium's hold none); null for anything else, an embedded item included. */
 async function entryOf(uuid) {
   const doc = await fromUuid(uuid).catch(() => null);
   if (!doc || doc.documentName !== "Item" || doc.parent) return null;
-  return { data: doc.toObject(), uuid: doc.uuid, inCompendium: !!doc.pack };
+  return { data: doc.toObject(), uuid: doc.uuid, inCompendium: !!doc.pack, variations: variationDataOf(doc) };
 }
 
 /**
@@ -68,7 +69,7 @@ async function entryOf(uuid) {
  * source the shop leaves out. Without one it is the first item of the name
  * among the sources the shop lists.
  * @param {{sourceUuid?: string, itemName?: string}} named
- * @returns {Promise<{data: object, uuid: string, inCompendium: boolean}|null>}
+ * @returns {Promise<{data: object, uuid: string, inCompendium: boolean, variations: object[]}|null>}
  */
 export async function listedSource({ sourceUuid = "", itemName = "" } = {}) {
   const excluded = excludedSources();
@@ -82,7 +83,7 @@ export async function listedSource({ sourceUuid = "", itemName = "" } = {}) {
  * else the first of its name anywhere but a Judge shelf the shop leaves out.
  * An order that stores no source has only the name.
  * @param {{sourceUuid?: string, itemName?: string}} order
- * @returns {Promise<{data: object, uuid: string, inCompendium: boolean}|null>}
+ * @returns {Promise<{data: object, uuid: string, inCompendium: boolean, variations: object[]}|null>}
  */
 export async function orderedSource({ sourceUuid = "", itemName = "" } = {}) {
   const placed = sourceOfUuid(sourceUuid) ? await entryOf(sourceUuid) : null;

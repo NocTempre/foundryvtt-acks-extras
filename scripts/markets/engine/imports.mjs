@@ -103,7 +103,7 @@ async function writeImportOrder(location, payload) {
   if (!TRADE_TYPES.includes(itemData.type) || itemData.type === ITEM_TYPE.bundle) return err("untradeable");
   const costGp = Number(itemData.system?.cost ?? 0);
   if (!(costGp > 0)) return err("untradeable");
-  if (isMasterwork(itemData) && !goods.masterworkContact) return err("masterworkGated");
+  if (isMasterwork(itemData, entry.variations) && !goods.masterworkContact) return err("masterworkGated");
 
   const hubRules = marketRules(["localHubShift", "regionalHubShift", "lostOnRoll"]);
   const wait = hubWait(hub);
@@ -358,7 +358,7 @@ async function writeCommission(location, payload) {
   const costGp = Number(itemData.system?.cost ?? 0);
   if (!(costGp > 0)) return err("untradeable");
   // A masterwork is a grandmaster's work — the same contact gate (RR §IV.6).
-  if (isMasterwork(itemData) && !goods.masterworkContact) return err("masterworkGated");
+  if (isMasterwork(itemData, entry.variations) && !goods.masterworkContact) return err("masterworkGated");
 
   const rateRow = findRow(optTable("construction", "wageAndConstructionRates")?.rows ?? [], (r) => r.worker === worker);
   if (!rateRow) return err("noRates");

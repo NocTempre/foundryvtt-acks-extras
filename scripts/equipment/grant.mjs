@@ -15,6 +15,7 @@ import { quantityOf } from "../lib/storage-logic.mjs";
 import { openPacks } from "../lib/library.mjs";
 import { getLoadout, releaseOrder } from "./loadout.mjs";
 import { sheatheItem } from "./actions.mjs";
+import { variationDataOf } from "./variation-items.mjs";
 
 /**
  * A piece of gear a caller wants present on an actor.
@@ -54,14 +55,14 @@ export async function findGearSource(name) {
  * and `pack` is asked of each Item compendium before it is searched.
  * @param {string} name
  * @param {{world?: boolean, pack?: (pack: object) => boolean}} [scope]
- * @returns {Promise<{data: object, uuid: string, inCompendium: boolean}|null>}
+ * @returns {Promise<{data: object, uuid: string, inCompendium: boolean, variations: object[]}|null>}
  */
 export async function findGearEntry(name, { world: searchWorld = true, pack: packAllowed = null } = {}) {
   if (!name) return null;
   const wanted = name.toLowerCase();
 
   const world = searchWorld ? game.items?.find?.((i) => i.name?.toLowerCase() === wanted) : null;
-  if (world) return { data: world.toObject(), uuid: world.uuid, inCompendium: false };
+  if (world) return { data: world.toObject(), uuid: world.uuid, inCompendium: false, variations: variationDataOf(world) };
 
   for (const pack of openPacks("Item")) {
     if (packAllowed && !packAllowed(pack)) continue;
@@ -69,7 +70,7 @@ export async function findGearEntry(name, { world: searchWorld = true, pack: pac
     if (!entry) continue;
     try {
       const doc = await pack.getDocument(entry._id);
-      if (doc) return { data: doc.toObject(), uuid: doc.uuid, inCompendium: true };
+      if (doc) return { data: doc.toObject(), uuid: doc.uuid, inCompendium: true, variations: [] };
     } catch (err) {
       console.warn(`acks-extras | could not read ${name} from ${pack.collection}`, err);
     }

@@ -36,6 +36,7 @@ import { now } from "../../henchmen/time.mjs";
 import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
+import { variationDataOf, variationsByBase } from "../../equipment/variation-items.mjs";
 import { excludedSources, listedSource, shopListsWorld, shopPacks } from "./catalog-sources.mjs";
 import { deliverItems } from "../../lib/bundles.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
@@ -327,22 +328,25 @@ export async function buildCatalog(location) {
       ...extra,
     };
   };
-  const tradeable = (data) => {
+  const tradeable = (data, variations) => {
     if (!TRADE_TYPES.includes(data.type) || data.type === ITEM_TYPE.bundle) return 0;
     const costGp = Number(data.system?.cost ?? 0);
     if (!(costGp > 0)) return 0;
-    if (isMasterwork(data) && !contact) return 0;
+    if (isMasterwork(data, variations) && !contact) return 0;
     return costGp;
   };
-  const consider = (data, sourceUuid) => {
+  const consider = (data, sourceUuid, variations) => {
     if (!shopListable(data)) return;
-    const costGp = tradeable(data);
+    const costGp = tradeable(data, variations);
     if (!costGp) return;
     const key = itemKeyOf(data.name);
     if (byKey.has(key)) return;
     byKey.set(key, rowOf(data, costGp, { sourceUuid }));
   };
-  if (shopListsWorld(excluded)) for (const item of game.items) consider(item.toObject(), item.uuid);
+  if (shopListsWorld(excluded)) {
+    const held = variationsByBase(game.items);
+    for (const item of game.items) consider(item.toObject(), item.uuid, held.get(item.id));
+  }
   for (const pack of shopPacks(excluded)) {
     try {
       const index = await pack.getIndex({ fields: [...CATALOG_INDEX_FIELDS] });
@@ -352,11 +356,12 @@ export async function buildCatalog(location) {
     }
   }
   const held = [];
+  const heldVariations = variationsByBase(location.items ?? []);
   for (const item of location.items ?? []) {
     if (ownerOf(item)) continue; // stored for a character: never the market's to sell
     const data = item.toObject();
     if (!magicBasisOf(data).magic) continue;
-    const costGp = tradeable(data);
+    const costGp = tradeable(data, heldVariations.get(item.id));
     if (!costGp) continue;
     held.push(rowOf(data, costGp, { held: true, heldItemId: item.id, heldQty: quantityOf(data)?.value ?? 1 }));
   }
@@ -417,7 +422,7 @@ async function writePurchase(location, payload) {
   if (heldItemId && (!held || ownerOf(held) || !magicBasisOf(held.toObject()).magic)) return err("heldGone");
   // A catalog row is bought as the document it was listed from; the item's
   // own name, not the request's, keys the month's rows and the ledger.
-  const entry = held ? { data: held.toObject(), uuid: held.uuid, inCompendium: false } : await listedSource({ sourceUuid, itemName });
+  const entry = held ? { data: held.toObject(), uuid: held.uuid, inCompendium: false, variations: variationDataOf(held) } : await listedSource({ sourceUuid, itemName });
   if (!entry) return err("noSource");
   const itemData = entry.data;
   if (!TRADE_TYPES.includes(itemData.type)) return err("untradeable");
@@ -427,7 +432,7 @@ async function writePurchase(location, payload) {
   if (qty > heldQty) return err("heldShort", { remaining: heldQty });
 
   // Masterwork needs the Judge's contact at this market (RR §IV.6).
-  if (isMasterwork(itemData) && !location.system.market.goods.masterworkContact) return err("masterworkGated");
+  if (isMasterwork(itemData, entry.variations) && !location.system.market.goods.masterworkContact) return err("masterworkGated");
 
   // A magic item buys as Tower stock (JJ ch.4): banded by base cost on the
   // transaction grid, priced at the printed share of base, no demand or Bargaining.

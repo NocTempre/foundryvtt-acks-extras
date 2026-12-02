@@ -18,7 +18,7 @@ import { silverOf } from "../lib/damage-type.mjs";
  * putting it inside".
  */
 
-/* The three reads below are function DECLARATIONS, not arrows. `properties.mjs`
+/* The reads below are function DECLARATIONS, not arrows. `properties.mjs`
  * imports them and this file imports its `recomputeItemFields`, so the two
  * modules are a cycle; a hoisted declaration is defined whichever one the
  * loader reaches first, where a `const` would depend on the order. */
@@ -28,9 +28,46 @@ export function isVariationItem(item) {
   return item?.type === VARIATION_ITEM_TYPE;
 }
 
+/** The variations among some items, documents or plain data alike. */
+export function variationsAmong(items) {
+  return [...(items ?? [])].filter(isVariationItem);
+}
+
 /** The variations applied to an item, in the order they were put on. */
 export function variationItemsOf(item) {
-  return contentsIn(item).filter(isVariationItem);
+  return variationsAmong(contentsIn(item));
+}
+
+/** The plain data of the variations an item holds, for a record that keeps what an item held without the documents. */
+export function variationDataOf(item) {
+  return variationItemsOf(item).map((v) => v.toObject());
+}
+
+/**
+ * The variations of every item in a collection, grouped by the id of the item
+ * they are applied to: one pass for a caller that asks about many items.
+ * @returns {Map<string, Item[]>}
+ */
+export function variationsByBase(collection) {
+  const byBase = new Map();
+  for (const v of variationsAmong(collection)) {
+    const base = containedIn(v);
+    if (base) byBase.set(base, [...(byBase.get(base) ?? []), v]);
+  }
+  return byBase;
+}
+
+/** May this seat see the variation? The Judge sees all, a player none that is concealed. */
+export function seenByUser(variation) {
+  return !!game.user?.isGM || !variation?.system?.hidden;
+}
+
+/**
+ * The variations of an item that this seat may see. Every display of what an
+ * item holds reads this, so a concealed one is named nowhere a player looks.
+ */
+export function visibleVariationsOf(item) {
+  return variationItemsOf(item).filter(seenByUser);
 }
 
 /** The item a variation is applied to, or null if it is loose. */
@@ -124,13 +161,7 @@ export async function applyVariation(base, source, { move = false } = {}) {
     await source.update({ [`flags.${MODULE_ID}.${ITEM_FLAGS.CONTAINED_IN}`]: base.id });
     applied = source;
   } else {
-    const data = source.toObject();
-    delete data._id;
-    data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ITEM_FLAGS.CONTAINED_IN]: base.id } };
-    const [created] = base.parent
-      ? await base.parent.createEmbeddedDocuments("Item", [data])
-      : [await getDocumentClass("Item").create(data)];
-    applied = created ?? null;
+    [applied = null] = await createVariationsInside(base, [source.toObject()]);
     if (move && source.isOwner) await source.delete();
   }
   // A plating is core's silver on a weapon for as long as it is held.
@@ -141,6 +172,40 @@ export async function applyVariation(base, source, { move = false } = {}) {
   await recomputeItemFields(base);
   if (from && from.id !== base.id) await recomputeItemFields(from);
   return applied ?? null;
+}
+
+/**
+ * Create copies of variations (plain data) inside `base`: beside it where it is
+ * held by an actor, in the world where it is loose, each flagged `containedIn`
+ * at it. A purchase's copy is made from the plain data kept of the variations.
+ * @param {Item} base the item they go inside
+ * @param {object[]} rows variation data
+ * @returns {Promise<Item[]>} the documents made
+ */
+export async function createVariationsInside(base, rows) {
+  const data = rows.map((row) => {
+    const copy = { ...row, flags: { ...(row.flags ?? {}) } };
+    delete copy._id;
+    copy.flags[MODULE_ID] = { ...(copy.flags[MODULE_ID] ?? {}), [ITEM_FLAGS.CONTAINED_IN]: base.id };
+    return copy;
+  });
+  if (!data.length || !base?.id) return [];
+  if (base.parent) return (await base.parent.createEmbeddedDocuments("Item", data)) ?? [];
+  return Promise.all(data.map((d) => getDocumentClass("Item").create(d)));
+}
+
+/**
+ * Give a copy of an item the variations the original holds. A variation is a
+ * document beside its item, so the plain data of an item (`toObject()`) carries
+ * none of them: whoever makes a copy from that data calls this with the
+ * original and the copy it made, and the copy's own fields, already restated by
+ * the variations, are left as they are.
+ * @param {Item} original the item copied from
+ * @param {Item} copy the item made from its data
+ * @returns {Promise<Item[]>} the variation documents made
+ */
+export function copyVariations(original, copy) {
+  return createVariationsInside(copy, variationDataOf(original));
 }
 
 /** Tell the Judge why a variation was refused, and answer null. */
