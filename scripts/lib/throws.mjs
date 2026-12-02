@@ -22,7 +22,12 @@
  * as neither. The caller then lets the target alone decide.
  *
  * The file also holds the one roller of a d20 throw (`rollThrow`) and the
- * reading of its natural die (`naturalOf`); both are importable without Foundry.
+ * reading of its natural die (`naturalOf`, and `d20Natural` for a roll that must
+ * be a single d20); both are importable without Foundry. `autoVerdict` joins the
+ * two edges into the one answer a throw's caller writes as
+ * `autoVerdict(...) ?? total >= target`. An attack-shaped throw mirrors the
+ * system's own attack resolution instead of the imported edges: `attackDie`,
+ * `attackHits` and `explodesTwenties` (the system's exploding-twenties switch).
  */
 import { labelledTerm } from "./roll-dialog.mjs";
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
@@ -149,6 +154,68 @@ export function isAutoSucceed(natural, { proficient } = {}) {
   const { succeedMin } = throwFigures();
   if (n == null || succeedMin == null || typeof proficient !== "boolean") return null;
   return proficient && n >= succeedMin;
+}
+
+/**
+ * The general rule's verdict on a natural result: true where the succeeding edge
+ * passes it, false where the failing edge fails it, null where the total decides
+ * (nothing imported, an unstated proficiency, or a natural between the edges).
+ * A caller writes `autoVerdict(natural, {proficient}) ?? total >= target`.
+ *
+ * @param {number|null} natural
+ * @param {{proficient?: boolean}} [who]
+ * @returns {boolean|null}
+ */
+export function autoVerdict(natural, { proficient } = {}) {
+  if (isAutoSucceed(natural, { proficient }) === true) return true;
+  if (isAutoFail(natural) === true) return false;
+  return null;
+}
+
+/**
+ * The natural die of a roll whose first die is a single d20, else null: a throw
+ * whose formula is its own (2d6, 1d6) is not read by the d20 general rule.
+ *
+ * @param {{dice?: Array<{number?: number, faces?: number, results?: Array<{result?: number}>}>}|null} roll
+ * @returns {number|null}
+ */
+export function d20Natural(roll) {
+  const die = roll?.dice?.[0];
+  return die?.number === 1 && die?.faces === 20 ? naturalOf(roll) : null;
+}
+
+/**
+ * Whether the system rolls its attack die with the twenties exploding (its
+ * `exploding20s` world setting); false where the setting cannot be read.
+ */
+export function explodesTwenties() {
+  try {
+    return !!globalThis.game.settings.get("acks", "exploding20s");
+  } catch {
+    return false;
+  }
+}
+
+/** The die of an attack-shaped throw as the system rolls it: exploding while the system's switch is on, else a plain d20. */
+export function attackDie() {
+  return explodesTwenties() ? "1d20x" : "1d20";
+}
+
+/**
+ * Whether an attack-shaped throw hits, mirroring the system's attack resolution:
+ * the die's lowest face misses, its highest face hits unless the twenties
+ * explode, and any other natural lets the total decide. These are the system's
+ * own faces, not the imported general rule's edges. A natural that is no whole
+ * face lets the total decide.
+ *
+ * @param {{natural: number|null, total: number, target: number, exploding?: boolean}} read
+ *   `exploding` defaults to the system's setting (`explodesTwenties`)
+ * @returns {boolean}
+ */
+export function attackHits({ natural, total, target, exploding = explodesTwenties() } = {}) {
+  if (natural === 1) return false;
+  if (natural === 20 && !exploding) return true;
+  return total >= target;
 }
 
 /**
