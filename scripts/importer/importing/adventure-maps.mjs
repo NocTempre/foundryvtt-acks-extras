@@ -536,7 +536,8 @@ export function gridScenePlan(extraction, scene) {
  * `travel` is the travel system the map declares, and a `part` is named for
  * its place and number. Its `lights` become the scene's ambient lights, each
  * radius read through `lightFigures` from the world's imported light table,
- * for a drawn kind through the source it borrows (`SCENE_LIGHT_REACH_OF`), 0
+ * for a drawn kind through the source it borrows at that source's multiple
+ * (`SCENE_LIGHT_REACH_OF`), 0
  * where none is imported, and written in the scene's own distance units; a
  * map with none carries no `lights` key. Exported so the offline suite can
  * build both.
@@ -609,10 +610,11 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   const lights = lightSources(extraction.lights, frame, {
     extraction,
     radius: (kind) => {
-      const { bright, dim } = lightFigures(SCENE_LIGHT_REACH_OF[kind] ?? kind);
+      const { of = kind, times = 1 } = SCENE_LIGHT_REACH_OF[kind] ?? {};
+      const { bright, dim } = lightFigures(of);
       return {
-        bright: bright === null ? null : feetToUnits(bright, made.grid.units),
-        dim: dim === null ? null : feetToUnits(dim, made.grid.units),
+        bright: bright === null ? null : feetToUnits(bright * times, made.grid.units),
+        dim: dim === null ? null : feetToUnits(dim * times, made.grid.units),
       };
     },
     name: lightName,

@@ -4066,7 +4066,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *Rejected:* a template block (no ACKS I class reads its template), an ACKS II conversion row (`meta.convertedBy` names `def.class.orcWarrior2` and its siblings with no row, the conversion source being absent from every staged book), and renaming the classes.
 - *Cost:* the bugbear's page is set so that its detected columns end the header box before the values, so its row states the page's columns (`assists.pageColumns`, which `compileClass` now reads for a class's anchor page as it already did for a continuation page) and anchors on the label as its siblings do. The training vocabulary holds the phrase for fighting with two weapons as a dual style word (`STYLE_WORDS`), which the bugbear and the kobold read; any other class row that reads training and whose text prints the phrase must cover it by a read or a skip: the AXIOMS Wizard and the Elven Wizard print it as a refusal and each gains a skip, their granted training unchanged.
 
-## 2026-12-02 — A magic light on a map sheds a candle's reach
+## 2026-12-02 — A magic light on a map sheds a candle's reach — SUPERSEDED IN PART 2026-12-02 (a fire sheds a torch's light at twice its range)
 
 **Supersedes in part** "2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark" (its "Every other kind is written at 0"). The new evidence is the owner's ruling, made after that entry: "Give runes the same light as a candle by default". Example: C19's rune circle on AX6's plan, a `magic` point, is placed with the bright and dim reach the world's light table gives a candle, and sheds it on the Player seat with nothing typed.
 
@@ -4075,3 +4075,14 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - A fire and a lamp still borrow nothing. RR p. 265's light table prints no campfire, hearth, brazier or lamp, and no other ACKS II book prints a reach for one.
 - *Rejected:* `magic` as a carried source in `LIGHT_SOURCES`, which would put it on the character sheet and the formation as a light a character holds.
 - *Cost:* a map already taken out keeps radius 0 on its magic lights until the Judge deletes it and takes it out afresh.
+
+## 2026-12-02 — A fire on a map sheds a torch's light at twice its range
+
+**Supersedes in part** "2026-12-02 — A magic light on a map sheds a candle's reach" (its "A fire and a lamp still borrow nothing"). The new evidence is the owner's ruling, made after that entry, once the owner was shown every light the books print and that none is a campfire, hearth or brazier: "Let's go with torch light double range, justified as torch/fire source but as if a band of light higher", "so normal vision hearth = torch under low light", "and low light hearth will get double that". Example: C19's hearth on AX6's plan, a `fire` point, is placed with twice the bright and twice the dim reach the world's light table gives a torch.
+
+- `SCENE_LIGHT_REACH_OF` gives each borrowing kind its source and a multiple (`times`), applied to bright and dim alike: `fire` takes the torch's at 2, `magic` the candle's at 1. The one `fire` kind covers a hearth, a brazier and a furnace alike. A hidden (unlit) fire carries the reach and sheds nothing until the Judge shows it.
+- The figure is the owner's, not a page's. The nearest page is TT p. 164, which likens a hearth's bright light to the band RR p. 228 calls torchlight. The multiple is the owner's structure and the torch's reach still arrives through the import, so with no light table a fire is placed at 0.
+- "Low light hearth will get double that" needs no code here: Night Vision (`lib/senses.mjs`, MM §5) multiplies the brightest light reaching a token, a placed light included (`brightestLightReaching`), by the imported factor.
+- A lamp still borrows nothing.
+- *Rejected:* perpetual illumination's bands for a fire (a daylight core no flame has, and a lookup of an imported spell at Adventure build); a `hearth` kind apart from braziers (a register and compile change for one map's room).
+- *Cost:* a map already taken out keeps its fires at the reach it was given until the Judge deletes it and takes it out afresh.
