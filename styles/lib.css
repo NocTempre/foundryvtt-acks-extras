@@ -2091,7 +2091,7 @@ body .attack-throw-dialog label.acks-extras-attack-side__pick {
 
 /* The Tile HUD's eye button on a players-only tile (players-only-tile.mjs):
    core's pressed look, in core's info colour where Hidden wears its warm one. */
-.placeable-hud .control-icon.acks-extras-players-only {
+body .placeable-hud .control-icon.acks-extras-players-only {
   --control-bg-color: var(--control-active-bg-color);
   --control-hover-bg-color: var(--control-active-bg-color);
   --control-border-color: var(--color-level-info);
