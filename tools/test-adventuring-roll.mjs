@@ -79,7 +79,7 @@ class CoreActor {
 }
 globalThis.CONFIG = { Actor: { documentClass: CoreActor }, sounds: { dice: "dice.wav" }, ChatMessage: { modes: {} } };
 
-const { installAdventuringRollPatch, rollSecretAdventuring, SECRET_ADVENTURING } = await import("../scripts/lib/patches/adventuring-roll.mjs");
+const { installAdventuringRollPatch, SECRET_ADVENTURING } = await import("../scripts/lib/patches/adventuring-roll.mjs");
 installAdventuringRollPatch();
 
 const SKIP = { event: { ctrlKey: true } };
@@ -162,15 +162,6 @@ await ok("the target is the one stored when the throw was asked for", async () =
   actor.system.adventuring.listening = 99;
   await pending;
   assert.equal(seen.rendered[0].data.result.target, 18);
-});
-
-await ok("a stated target replaces the stored one", async () => {
-  reset(PLAYER);
-  next.total = 12;
-  const actor = new CoreActor();
-  await rollSecretAdventuring(actor, "searching", { ...SKIP, target: 11 });
-  assert.deepEqual(seen.rendered[0].data.result, { isSuccess: true, isFailure: false, target: 11 });
-  assert.equal(seen.created[0].blind, true);
 });
 
 await ok("a card that cannot render keeps the body core withholds", async () => {

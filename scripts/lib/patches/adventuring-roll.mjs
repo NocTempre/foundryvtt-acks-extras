@@ -43,20 +43,18 @@ const esc = (text) => foundry.utils.escapeHTML?.(String(text ?? "")) ?? String(t
  * thrown against. The dialog states the visibility and asks only for a
  * situational modifier; the system's skip key rolls without it.
  *
- * The wrapper's own route for a secret key, and the route of a surface that
- * throws against a figure the actor does not store: `target` replaces the
- * stored one, and the creature's conditions are then the caller's to apply.
+ * The wrapper's own route for a secret key. A figure stated by the caller
+ * reaches it through the wrapper, which holds it on the stored field.
  *
  * @param {Actor} actor
  * @param {string} advKey one of `SECRET_ADVENTURING`
  * @param {object} [opts]
  * @param {Event} [opts.event]    the gesture that asked, read for the skip key
- * @param {number} [opts.target]  thrown against in place of the stored target
  * @returns {Promise<Roll|undefined>} the Roll, or undefined when the dialog is
  *   closed — what core's own roll answers
  */
-export async function rollSecretAdventuring(actor, advKey, { event, target: stated } = {}) {
-  const target = stated ?? actor.system?.adventuring?.[advKey];
+async function rollSecretAdventuring(actor, advKey, { event } = {}) {
+  const target = actor.system?.adventuring?.[advKey];
   const title = game.i18n.format("ACKS.roll.adventuring", { adventuring: game.i18n.localize(`ACKS.adventuring.${advKey}`) });
   let bonus = 0;
   if (!skipDialogFor(event)) {

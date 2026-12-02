@@ -1432,7 +1432,6 @@
   "ACKS-LIB.followerCard.addSkill": "Add a quick skill",
   "ACKS-LIB.followerCard.newAttack": "New Attack",
   "ACKS-LIB.followerCard.newSkill": "New Skill",
-  "ACKS-LIB.followerCard.targetHint": "target {n}+",
   "ACKS-LIB.frame.fold.open": "Folded — click to open the sheet",
   "ACKS-LIB.frame.fold.close": "Open — click to fold to the table card",
   "ACKS-LIB.frame.fold.noPins": "Star a roll, a timer or a count to keep it here.",
