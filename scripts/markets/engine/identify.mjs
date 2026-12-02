@@ -39,14 +39,28 @@ function canResearch(actor, { researchCasterLevel }) {
 }
 
 /**
- * The proficiency-throw target the identifier's own ability item prints (the
- * imported proficiency carries it), or null when the identifier has no such
- * item or the item prints none.
+ * The proficiency-throw target the identifier's own ability item prints, read
+ * through the abilities feature (`rollsOf` and `targetOf`, so the figure is the
+ * one at the character's rank with its standing bonuses), or null when the
+ * identifier has no such item, the item states no throw figure, or the
+ * abilities feature is not loaded. The `identify` throw is read first, else the
+ * first "roll this or higher" throw that resolves; a flat figure of zero or
+ * less is the importer's "no number read" mark and is no figure.
  */
 function throwTarget(actor, abilityName) {
+  const api = globalThis.acksExtras?.abilities;
+  if (!api?.rollsOf || !api?.targetOf) return null;
   const ability = abilitiesNamed(actor, abilityName)[0];
-  const target = Number(ability?.system?.rollTarget ?? 0);
-  return target > 0 ? target : null;
+  if (!ability) return null;
+  const rolls = (api.rollsOf(ability) ?? []).filter((r) => (r?.rollType || "above") === "above");
+  const ordered = [...rolls.filter((r) => r.key === "identify"), ...rolls.filter((r) => r.key !== "identify")];
+  for (const roll of ordered) {
+    const flat = typeof roll.target === "number" ? roll.target : (roll.target?.kind ?? "flat") === "flat" ? roll.target?.flat : undefined;
+    if (flat !== undefined && !(Number(flat) > 0)) continue;
+    const target = Number(api.targetOf(roll, actor, ability));
+    if (target > 0) return target;
+  }
+  return null;
 }
 
 /**
