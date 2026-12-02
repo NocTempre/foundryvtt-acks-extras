@@ -62,6 +62,7 @@ import { hideEditorSecrets, keepHiddenSecrets } from "./secrets.mjs";
 import { watchWindowTitle } from "./window-title.mjs";
 import { installWindowResize } from "./window-resize.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
+import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
 import { keepDetachedMarks, pinFontScale, pinLook, pinTheme } from "./client-pins.mjs";
 import * as moneyLogic from "./money-logic.mjs";
 import * as storage from "./storage.mjs";
@@ -1135,6 +1136,9 @@ installWindowResize();
 
 // The Daylight radius field on core's Light Source configuration window.
 installAmbientDaylightField();
+
+// Players-only tiles: the Tile HUD eye button's right-click, and the GM's faint draw.
+installPlayersOnlyTiles();
 
 /**
  * Lock the trash control on module-managed effect rows, wherever core lists
