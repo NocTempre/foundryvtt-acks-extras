@@ -1,56 +1,37 @@
 /* global game, foundry, fromUuidSync, ui */
 /**
  * The power ledger as the live world has it (`power-ledger.mjs` is the model):
- * the flag on the actor, the calendar's unit lengths, the imported lifetimes,
+ * the flag on the actor, the imported lifetimes in the calendar's days,
  * the write a seat makes or asks the GM's client to make, and the API the
  * ritual and sacrifice slices call. Magic owns the ledger; the classes feature
  * hosts its chip (`classes/power-chip.mjs`) and reads it through here.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_POWER, POWER_HANDLER } from "./constants.mjs";
 import { castsKind, readRecord } from "./sacrifice-record-live.mjs";
-import { POWER_KIND, POWER_KINDS, POWER_OP, POWER_ROW_PREFIX, powerOps, powerRow, kindOfRow, readLedger, nextExpiry, spanDays, chipModel, checkPowerRequest } from "./power-ledger.mjs";
+import { POWER_KIND, POWER_KINDS, POWER_OP, POWER_ROW_PREFIX, powerOps, powerRow, kindOfRow, readLedger, nextExpiry, chipModel, checkPowerRequest } from "./power-ledger.mjs";
 import { readDivineLifetime, readArcaneLifetime } from "./research-tables.mjs";
-import { dayOfWorldTime } from "../lib/world-time.mjs";
+import { currentCalendar, dayOfWorldTime, spanDaysOf } from "../lib/world-time.mjs";
 
 /** A string of the ledger's lang group. */
 const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.power.${key}`, data ?? {});
-
-/** A calendar figure as a number of at least one, else null. */
-const figure = (n) => (Number.isFinite(Number(n)) && Number(n) >= 1 ? Number(n) : null);
-
-/**
- * How many days each unit a lifetime may name is in the calendar the world runs:
- * a day is one, a year is the calendar's days per year, a month is that over its
- * months (whole days, rounded up, as core converts an effect's month) and a week
- * is the calendar's own list of weekdays. A unit the calendar cannot say is null,
- * so a lifetime in it never expires anything.
- */
-export function calendarUnitDays(calendar = game.time?.calendar) {
-  const year = figure(calendar?.days?.daysPerYear);
-  const months = figure(calendar?.months?.values?.length);
-  return {
-    day: 1,
-    week: Array.isArray(calendar?.days?.values) ? figure(calendar.days.values.length) : null,
-    month: year && months ? Math.ceil(year / months) : null,
-    year,
-  };
-}
 
 /**
  * Both powers' lifetimes as the chip and the expiry read them: `{divine, arcane}`,
  * each `{span, lifetime, cite, byHand}`. Divine's `{count, unit}` is imported
  * whole. Arcane's page names the unit and no count, so its count is the ledger's
- * own (written by hand, blank until set). `span` is whole days, or null where
- * nothing is imported, the count is blank or the calendar cannot say the unit.
+ * own (written by hand, blank until set). `span` is whole days on the world's
+ * calendar (lib `world-time` `spanDaysOf`: a month is the count times the
+ * average month, rounded up once, as core converts an effect's month and so as a
+ * cast of the same length ends), or null where nothing is imported, the count is
+ * blank or the calendar cannot say the unit.
  */
-export function lifetimesFor(ledger, { lookup, calendar } = {}) {
-  const units = calendarUnitDays(calendar);
+export function lifetimesFor(ledger, { lookup, calendar = currentCalendar() } = {}) {
   const divine = readDivineLifetime(lookup);
   const arcane = readArcaneLifetime(lookup);
   const arcaneSpan = arcane.lifetime ? { unit: arcane.lifetime.unit, count: ledger.arcane.count } : null;
   return {
-    divine: { lifetime: divine.lifetime, span: spanDays(divine.lifetime, units), cite: divine.cite, byHand: divine.byHand },
-    arcane: { lifetime: arcaneSpan, span: spanDays(arcaneSpan, units), cite: arcane.cite, byHand: arcane.byHand },
+    divine: { lifetime: divine.lifetime, span: spanDaysOf(divine.lifetime, calendar), cite: divine.cite, byHand: divine.byHand },
+    arcane: { lifetime: arcaneSpan, span: spanDaysOf(arcaneSpan, calendar), cite: arcane.cite, byHand: arcane.byHand },
   };
 }
 

@@ -597,7 +597,7 @@ penalty), which way should it round?", the owner chose "Bigger penalty (-3)".
   which is -3, not -2.
 - *Cost:* one point more on every uneven share than the reading this replaces.
 
-## 2026-11-18 — The power ledger and its chip (M-l, ruling 217) — SUPERSEDED IN PART 2026-11-18, 2026-11-25, 2026-12-01
+## 2026-11-18 — The power ledger and its chip (M-l, ruling 217) — SUPERSEDED IN PART 2026-11-18, 2026-11-25, 2026-12-01, 2026-12-02
 
 Built to board 12, which the owner approved with the v19 canvas: "Approve spell cast
 design". The art rule stands: "Find open art to attribute or better yet art/texture
@@ -2680,3 +2680,15 @@ Qualifies "The power ledger and its chip (M-l, ruling 217)": its line "the tool'
 **Rejected.** Suppressing the end handlers during the strip: the doors and creatures a cast held would be left as the cast changed them, with nothing to end them.
 
 **Cost.** A world with live held casts gets one end card each. A delete that finds its record already gone (a held end deleting recipient records meanwhile) is counted as `failed`, and a second run clears it.
+
+## 2026-12-02 — A lifetime's month is core's month (T-1172)
+
+The owner, 2026-12-01: "use the foundry calendar to implement RAW for the setting, differentiate and resolve between when a month means X days vs Y weeks, vs Z calendar month and store appropriately, do not have competing definitions in the module". A power's lifetime counted in months is a count of days (X): one printed length, one answer.
+
+New evidence: the CD-11 / CR-5 sweep found the module holding four month lengths, two of them in magic. `cast-expiry.mjs` ended a cast at `ceil(count × daysPerYear ÷ months)` days (core's formula, multiplied first), while the ledger rounded the month up to whole days first and then multiplied, so a lifetime of a year of months ran about a week longer than a cast of the same printed length.
+
+**Decided.** Supersedes in part "The power ledger and its chip (M-l, ruling 217)", its bullet "The span is whole calendar days, from the calendar the world runs". A month is now the count times the calendar's average month, rounded up once, and a week is the calendar's weekday count, both read through lib `world-time` (`spanDaysOf` for a lifetime, `spanSeconds` for a cast record's end, `daysPerWeek` for a cast's week). A power lot and a cast of the same length in months end on the same day, and each equals core's own prepared effect duration. `cast-expiry.mjs`'s `calendarSeconds`, `power-ledger-live.mjs`'s `calendarUnitDays` and `power-ledger.mjs`'s `spanDays` and `SPAN_UNITS` are gone. `cast-duration.mjs` keeps Foundry's own `months` unit for the effect (reuse of core); only its week stops being a literal seven. `power-ledger.mjs` stays Foundry-free: it takes the span in days from its live half.
+
+**Rejected.** Keeping a ledger-local month; a calendar-add month (the same day-of-month N months on), which cannot express a fractional month and would disagree with core's effect again.
+
+**Cost.** A lifetime in months shortens by up to a week over a year of months on the default calendar, and a calendar with no month list gives no end (null) for a month lifetime or a month cast record. The week now falls back to the calendar's weekday list where it was null for a calendar with none (`DAYS_PER_WEEK`, JJ p. 97). Nothing stored changes: `expiresDay` is derived at read, and an entry holds the day it was gained.

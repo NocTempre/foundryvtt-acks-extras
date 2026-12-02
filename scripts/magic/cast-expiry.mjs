@@ -14,7 +14,10 @@
  * The end is this file's own reading of the record, start time plus duration
  * on the world clock, never core's `duration.expired`. A `rounds` record counts
  * its rounds at the round's length in seconds (`lib/time-unit.mjs`
- * `roundSeconds`); a record with no duration never ends here.
+ * `roundSeconds`); every other unit counts on the world's calendar through lib
+ * `world-time` `spanSeconds`, whose month is core's own (the count times the
+ * average month, rounded up once) and which answers null for a turn;
+ * a record with no duration never ends here.
  * Only a step of the clock decides, read on the one window that runs the
  * automation (`onWorldTimeAdvanced`).
  *
@@ -39,7 +42,7 @@ import { spellEffectOf } from "./spell-effect.mjs";
 import { turnGoverns, clockAfterTurns } from "./cast-life.mjs";
 import { roundSeconds } from "../lib/time-unit.mjs";
 import { summonerOf, summonRecordOf, summonOwnership } from "../lib/summons-logic.mjs";
-import { onWorldTimeAdvanced } from "../lib/world-time.mjs";
+import { onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { docOf, escape as esc, isPrimaryGM } from "../lib/util.mjs";
@@ -258,25 +261,6 @@ export async function convertEndedFight(actors, { combatId, combatantId = null, 
 /** A string of this file's lang group. */
 const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.castEnded.${key}`, data ?? {});
 
-/** Core's own singular for each calendar unit an effect duration stores. */
-const SINGULAR = Object.freeze({ seconds: "second", minutes: "minute", hours: "hour", days: "day", years: "year" });
-
-/**
- * A calendar duration in seconds, as core converts one for an effect: a month
- * is the calendar's year over its months, in whole days rounded up.
- */
-function calendarSeconds(value, units) {
-  const calendar = game.time?.calendar;
-  if (!calendar) return null;
-  if (units === "months") {
-    const months = calendar.months?.values?.length;
-    if (!months) return null;
-    return calendar.componentsToTime({ day: Math.ceil((value * calendar.days.daysPerYear) / months) });
-  }
-  const unit = SINGULAR[units];
-  return unit ? calendar.componentsToTime({ [unit]: value }) : null;
-}
-
 /** The record's stamp, written by the GM's own window. */
 const stampEnded = (effect, worldTime) => effect.update({ [`flags.${MODULE_ID}.${FLAG_SPELL_EFFECT}.ended`]: worldTime });
 
@@ -357,7 +341,7 @@ const turnHolds = (life) => turnGoverns(life, { combatOf: (id) => game.combats?.
 /** The live dependencies of a sweep. */
 const liveDeps = (worldTime) => ({
   worldTime,
-  secondsOf: calendarSeconds,
+  secondsOf: spanSeconds,
   fightHolds: turnHolds,
   stamp: stampEnded,
   remove: removeRecord,
@@ -419,7 +403,7 @@ function settleFight({ combatId, combatantId = null }) {
     return life?.combatId === combatId && (!combatantId || life.combatantId === combatantId);
   }, { inherited: true });
   const now = game.time.worldTime;
-  convertEndedFight(actors, { combatId, combatantId, now, roundSeconds: roundSeconds(), secondsOf: calendarSeconds, write: writeClock })
+  convertEndedFight(actors, { combatId, combatantId, now, roundSeconds: roundSeconds(), secondsOf: spanSeconds, write: writeClock })
     .then(() => sweepEndedCasts(actors, liveDeps(Math.floor(game.time.worldTime))))
     .catch((err) => console.error(`${MODULE_ID} | an ended fight's records could not be settled`, err));
 }
