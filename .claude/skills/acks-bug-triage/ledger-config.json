@@ -1,0 +1,5 @@
+{
+  "claimLeaseHours": 24,
+  "agentSources": ["derived", "finding", "sweep", "audit", "hunt", "review", "walk", "tooltip", "live"],
+  "agentOpenCeiling": 100
+}

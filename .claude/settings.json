@@ -102,6 +102,17 @@
             "timeout": 20
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write|MultiEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/ledger-guard.mjs\"",
+            "statusMessage": "Checking for a direct bug-ledger write"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -146,6 +157,16 @@
             "type": "command",
             "shell": "bash",
             "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/branch-guard.mjs\" session-start"
+          }
+        ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "bash",
+            "command": "node \"${CLAUDE_PROJECT_DIR:-.}/.claude/hooks/session-count.mjs\"",
+            "timeout": 10
           }
         ]
       },
