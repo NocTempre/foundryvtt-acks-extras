@@ -46,6 +46,7 @@ import { splitOne, restack, canSplit, splitFromOf } from "./stack.mjs";
 import { ACCEPT_KINDS } from "./accept-kinds.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { SecretsMixin, seesSecrets, stripSecrets } from "../../lib/secrets.mjs";
+import { examineItem, examineSnapshot } from "../craft-examine.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -116,6 +117,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       addVariation: AcksItemSheet.#onAddVariation,
       removeVariation: AcksItemSheet.#onRemoveVariation,
       toggleVariationHidden: AcksItemSheet.#onToggleVariationHidden,
+      examineCraft: AcksItemSheet.#onExamineCraft,
       toggleHolds: AcksItemSheet.#onToggleHolds,
       toggleDisguisable: AcksItemSheet.#onToggleDisguisable,
       toggleAccept: AcksItemSheet.#onToggleAccept,
@@ -215,7 +217,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       enrich(item.system?.description, item, showSecrets),
       gm && disguised ? enrich(item.system?.description, item, false) : Promise.resolve(""),
     ]);
-    const snap = snapshotItem(item, { gm, descriptionHTML, apparentDescriptionHTML, redraw: this });
+    const examine = await examineSnapshot(item);
+    const snap = snapshotItem(item, { gm, descriptionHTML, apparentDescriptionHTML, redraw: this, examine });
     const model = buildItemSheetModel(snap, {
       isGM: gm,
       editable: this.isEditable,
@@ -857,6 +860,13 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     const v = siblingsOf(this.item)?.get?.(target.dataset.variation);
     if (!v) return;
     await (v.system?.hidden ? revealVariation(v) : concealVariation(v));
+  }
+
+  /** Examine the item with the craft examiner picked beside the button, whichever way the pencil stands. */
+  static async #onExamineCraft(event) {
+    const pick = this.element.querySelector('[data-pick="craftExaminer"]');
+    if (!pick?.value) return;
+    await examineItem(this.item, pick.value, { event });
   }
 
   /** "Holds other items": declared with no stated size until a capacity is typed; off clears both. */

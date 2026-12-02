@@ -603,12 +603,13 @@ export function effectsConcealed(item, { gm }) {
 /**
  * Read the item.
  * @param {Item} item
- * @param {{gm:boolean, descriptionHTML?:string, apparentDescriptionHTML?:string, redraw?: object}} opts
+ * @param {{gm:boolean, descriptionHTML?:string, apparentDescriptionHTML?:string, redraw?: object, examine?: {held: boolean, options: object[]}}} opts
  *   `descriptionHTML` is what this seat reads of the description (a Judge's with its Secret blocks);
  *   `apparentDescriptionHTML` is what a player reads of it, the disguise's mask box
  *   `redraw` is the window re-rendered when what the snapshot reads loads
+ *   `examine` is `examineSnapshot`'s answer, which the sheet awaits first (it loads the abilities roller)
  */
-export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentDescriptionHTML = "", redraw = null } = {}) {
+export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentDescriptionHTML = "", redraw = null, examine = null } = {}) {
   const actor = item.parent ?? null;
   const baseType = itemBaseType(item);
   const gear = inferGear(item);
@@ -701,6 +702,7 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentD
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
     price: priceOf(item, markets),
     variations: variationItemsOf(item).map((v) => ({ id: v.id, name: v.name, key: v.system?.key ?? "", hidden: !!v.system?.hidden })),
+    examine: examine ?? { held: false, options: [] },
     acceptKinds: [...ACCEPT_KINDS],
     kinds: [...kindsOf({ type: item.type, name: item.name, baseType, clothing: isClothing(item), ammo: isAmmoItem(item), chart: isChart(item) })],
     pins: item.getFlag(MODULE_ID, SHEET_FLAGS.PINS) ?? [],

@@ -2731,6 +2731,21 @@
       "coin": "Coin",
       "tradeGood": "Trade good"
     },
+    "examine": {
+      "examiner": "Examiner",
+      "examinerHint": "The character and craft that roll the throw.",
+      "button": "Examine",
+      "buttonHint": "Roll the chosen examiner's throw on this item.",
+      "none": "None of your characters holds Art/Craft.",
+      "notImportedLine": "No Art/Craft throw is imported. Import the Revised Rulebook's proficiencies to roll one.",
+      "notImported": "That Art/Craft states no throw ({cite}), so nothing was rolled.",
+      "cite": "Art/Craft (RR p.107)",
+      "found": "{name} examined {item} and found: {found}.",
+      "foundNone": "{name} examined {item} and found nothing to name.",
+      "failed": "{name} examined {item} and learned nothing.",
+      "secret": "{name}'s examination of {item} was rolled in secret, so nothing was written. A success would show: {found}.",
+      "secretNone": "{name}'s examination of {item} was rolled in secret, so nothing was written. A success would have nothing to show."
+    },
     "variations": {
       "baseType": "This item is",
       "remove": "Remove",

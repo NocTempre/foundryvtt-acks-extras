@@ -31,6 +31,7 @@
  *   price      {lines[], final, apparent, seen{lines[], final}}    valueMode "priced"|"unknown"|"na"
  *              (`seen` is the ledger without the concealed variations, which a non-Judge view reads)
  *   variations [{id,name,hidden}]
+ *   examine    {held, options[{value,label,ready}]} — the craft examiner pick (`craft-examine.mjs`)
  *   pins       string[] (roll ids the item pins to its art)
  */
 import { DASH, gpLabel, stoneLabel, countLabel, initialOf, pctLabel } from "./format.mjs";
@@ -191,6 +192,21 @@ export function concealment({ gm, magic = { is: false, aura: null, identified: "
   const undetected = !gm && magic.is && magic.known === false;
   const masked = !gm && !!disguise?.active;
   return { know, hideMagic, undetected, masked, concealed: masked || hideMagic || undetected };
+}
+
+/**
+ * The craft examiner row: the options with the first ready one chosen, and
+ * which of the three states it is in — `none` (no examiner to pick), `blank`
+ * (examiners with no throw to roll) or `ready`.
+ */
+function examineView(options) {
+  const ready = options.filter((o) => o.ready);
+  const first = ready[0]?.value ?? null;
+  return {
+    options: options.map((o) => ({ ...o, on: o.value === first })),
+    state: !options.length ? "none" : ready.length ? "ready" : "blank",
+    ready: ready.length > 0,
+  };
 }
 
 /**
@@ -520,6 +536,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       // Currency is never appraised, so it is offered no mode to be put in.
       valueModes: coin ? [] : VALUE_MODES.map((k) => ({ key: k, on: (snap.valueMode ?? "priced") === k })),
       variations,
+      // Drawn on every held item the seat owns, the pencil off included, so its presence says nothing of what is concealed.
+      examine: editable && snap.examine?.held ? examineView(snap.examine.options) : null,
       holds: !!container?.holds,
       holdsDeclared: !!container?.declared,
       capacityStone: container?.capacityStone ?? null,
