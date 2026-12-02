@@ -11,7 +11,7 @@
  * creation, location writes) execute on the GM client. A Hire as Group press
  * rolls the same offer for every head it reaches (`rollGroupHire`).
  */
-import { MODULE_ID, HOOKS, SECONDS_PER_DAY } from "../constants.mjs";
+import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { openThrowDialog } from "./throw-dialog.mjs";
 import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
@@ -22,7 +22,7 @@ import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 import { hostsModes, openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
-import { now, secondsPerMonth } from "../time.mjs";
+import { now } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { stackBaseUuids } from "../../lib/group-logic.mjs";
@@ -277,7 +277,7 @@ export async function openRecruitDialog(location, candidateId, preferredEmployer
       name: bulk ? game.i18n.format("ACKS-HENCHMEN.recruit.headsName", { name: candidate.name, n: heads }) : candidate.name,
       // A candidate is a henchman unless it was rolled as a mercenary or a
       // specialist, as `hire` reads the same kind.
-      wage: offerWage(monthlyWage(candidate.wageGp, candidate.wageUnit, secondsPerMonth() / SECONDS_PER_DAY), !["mercenary", "specialist"].includes(candidate.kind), () => candidate.level ?? 0),
+      wage: offerWage(monthlyWage(candidate.wageGp, candidate.wageUnit), !["mercenary", "specialist"].includes(candidate.kind), () => candidate.level ?? 0),
       refusals: (candidate.refusals ?? []).length,
     },
   });

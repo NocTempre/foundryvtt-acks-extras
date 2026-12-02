@@ -24,15 +24,14 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-22 — [A month roll never fires against an unloaded table registry (2026-09-22)](DECISIONS-through-v11.14.5.md#a-month-roll-never-fires-against-an-unloaded-table-registry-2026-09-22)
 - 2026-09-22 — [Insufficient wages is a stop, not a silent miss (2026-09-22)](DECISIONS-through-v11.14.5.md#insufficient-wages-is-a-stop-not-a-silent-miss-2026-09-22)
 - 2026-09-22 — [Candidate class and level are fixed at the market roll, not at hire (2026-09-22)](DECISIONS-through-v11.14.5.md#candidate-class-and-level-are-fixed-at-the-market-roll-not-at-hire-2026-09-22)
-- 2026-09-22 — [Wage pay-period conversions match the influence feature's bribe tiers (2026-09-22)](DECISIONS-through-v11.14.5.md#wage-pay-period-conversions-match-the-influence-features-bribe-tiers-2026-09-22)
 - 2026-09-22 — [History the source comments carried, recorded (2026-09-22)](DECISIONS-through-v11.14.5.md#history-the-source-comments-carried-recorded-2026-09-22)
 - 2026-09-30 — [A troop prototype is created through the base `Actor.create` (2026-09-30)](DECISIONS-through-v11.14.5.md#a-troop-prototype-is-created-through-the-base-actorcreate-2026-09-30) — qualified in part 2026-11-24 (the entry of that date below: the base call stands for `isNew` and the coin rows, and no longer because the override replaces `system`)
 - 2026-10-01 — [A hired unit rolls morale on the Combat Morale page (2026-10-01)](DECISIONS-through-v11.14.5.md#a-hired-unit-rolls-morale-on-the-combat-morale-page-2026-10-01)
 - 2026-10-01 — [A wage is paid into the purse, and a refused payment books no payday (2026-10-01)](DECISIONS-through-v11.14.5.md#a-wage-is-paid-into-the-purse-and-a-refused-payment-books-no-payday-2026-10-01)
 - 2026-10-01 — [A wage draws on what the employer can pay with, and the hook reports what moved (2026-10-01)](DECISIONS-through-v11.14.5.md#a-wage-draws-on-what-the-employer-can-pay-with-and-the-hook-reports-what-moved-2026-10-01)
-- 2026-10-01 — [Pay wages is one payday on either sheet, and it pays what is due (2026-10-01)](DECISIONS-through-v11.14.5.md#pay-wages-is-one-payday-on-either-sheet-and-it-pays-what-is-due-2026-10-01)
+- 2026-10-01 — [Pay wages is one payday on either sheet, and it pays what is due (2026-10-01)](DECISIONS-through-v11.14.5.md#pay-wages-is-one-payday-on-either-sheet-and-it-pays-what-is-due-2026-10-01) — qualified in part 2026-12-01 (the entry of that date below: "the whole months that have gone by" are the calendar months that have ended)
 - 2026-10-06 — [A payday handed over and refused whole is told to the seat that asked (2026-10-06)](DECISIONS-through-v11.14.5.md#a-payday-handed-over-and-refused-whole-is-told-to-the-seat-that-asked-2026-10-06)
-- 2026-10-06 — [A payday that is not yet due says when it will be (2026-10-06)](DECISIONS-through-v11.14.5.md#a-payday-that-is-not-yet-due-says-when-it-will-be-2026-10-06)
+- 2026-10-06 — [A payday that is not yet due says when it will be (2026-10-06)](DECISIONS-through-v11.14.5.md#a-payday-that-is-not-yet-due-says-when-it-will-be-2026-10-06) — qualified in part 2026-12-01 (the entry of that date below: its rejected bullet's reason, that the wage clock counted months in days of the world's own setting, is void; the countdown stands)
 - 2026-10-15 — [The sheet's hireling category decides what kind of hireling an actor is (2026-10-15)](DECISIONS-through-v11.14.5.md#the-sheets-hireling-category-decides-what-kind-of-hireling-an-actor-is-2026-10-15)
 - 2026-10-15 — [An offer to a bulk row reaches the heads named, and each answers for itself (2026-10-15)](DECISIONS-through-v11.14.5.md#an-offer-to-a-bulk-row-reaches-the-heads-named-and-each-answers-for-itself-2026-10-15)
 - 2026-10-15 — [The network's class step is read from the page, and no name supplies it (2026-10-15)](DECISIONS-through-v11.14.5.md#the-networks-class-step-is-read-from-the-page-and-no-name-supplies-it-2026-10-15)
@@ -46,7 +45,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-23 — [The level-gain morale bonuses and the apparent-level figure are imported (2026-10-23)](DECISIONS-through-v11.14.5.md#the-level-gain-morale-bonuses-and-the-apparent-level-figure-are-imported-2026-10-23)
 - 2026-10-23 — [The record is read on the lib frame, once, from both sides (2026-10-23)](DECISIONS-through-v11.14.5.md#the-record-is-read-on-the-lib-frame-once-from-both-sides-2026-10-23) — qualified in part 2026-11-25 (the roster entry below: the compensated toggle follows the hireling's ownership; the throws stay the Judge's)
 - 2026-10-24 — [Every figure on the Service panel names its source, and Obedience reads morale (2026-10-24)](DECISIONS-through-v11.14.5.md#every-figure-on-the-service-panel-names-its-source-and-obedience-reads-morale-2026-10-24)
-- 2026-10-28 — [Wage reminders post once per month owed, and walks leave the module's cards alone (2026-10-28)](DECISIONS-through-v11.14.5.md#wage-reminders-post-once-per-month-owed-and-walks-leave-the-modules-cards-alone-2026-10-28)
+- 2026-10-28 — [Wage reminders post once per month owed, and walks leave the module's cards alone (2026-10-28)](DECISIONS-through-v11.14.5.md#wage-reminders-post-once-per-month-owed-and-walks-leave-the-modules-cards-alone-2026-10-28) — qualified in part 2026-12-01 (the entry of that date below: the boundary a reminder is held against is a calendar month's start; the mechanism stands)
 - 2026-11-04 — [A market's classes never offered are a list on the market, and a draw rolls again on one (2026-11-04)](DECISIONS-through-v11.14.5.md#a-markets-classes-never-offered-are-a-list-on-the-market-and-a-draw-rolls-again-on-one-2026-11-04)
 - 2026-11-05 — [A directed search applies imported steps or none (2026-11-05)](DECISIONS-through-v11.14.5.md#a-directed-search-applies-imported-steps-or-none-2026-11-05)
 - 2026-11-05 — [The Random Henchman Level die is read off the table's own bands (2026-11-05)](DECISIONS-through-v11.14.5.md#the-random-henchman-level-die-is-read-off-the-tables-own-bands-2026-11-05)
@@ -318,13 +317,13 @@ them.
   make it at hire). *Cost:* no world rolls attributes at hire until the people
   tables are imported.
 
-## 2026-11-17 — A hire states its wage monthly, and an old group is keyed by a repair check — SUPERSEDED IN PART 2026-11-30 (the repair check)
+## 2026-11-17 — A hire states its wage monthly, and an old group is keyed by a repair check — SUPERSEDED IN PART 2026-11-30 (the repair check) and 2026-12-01 (the month's length)
 
 - **Payroll bills a month, so a hire writes a month.** A specialist's
   availability row carries the unit its wage was printed in, and the candidate
   keeps it for the row's display. `hire` and the offer dialog convert a day or
   a week figure to a monthly one (`rules/wages.mjs` `monthlyWage`, by the
-  market month's length in days); a unit it cannot convert is left blank for
+  calendar's average month — 2026-12-01, below); a unit it cannot convert is left blank for
   the Judge, since a figure billed as monthly in its place is wrong.
 - **Groups hired before the wage type was stored are repaired, not billed by
   guess.** `henchmen.wageType` finds a mercenary group's combined
@@ -821,7 +820,7 @@ ruling of the owner's, and it is put to the owner with the board.
 - Rejected: one roll per formation (RR 428). *Counter (moderate):* quicker, and a company is all-or-nothing. *Answer:* RR 162 and the bulk-offer ruling answer for each potential hireling.
 - As with a single hire, the dice are the asking seat's, so a modified client could send answers it did not roll.
 
-## 2026-11-30 — Training and inspection run on one trainer read, for a character and a marshal alike
+## 2026-11-30 — Training and inspection run on one trainer read, for a character and a marshal alike — SUPERSEDED IN PART 2026-12-01 (the end's month)
 
 **Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release", and: "Not clear if covered, certain proficiencies allow PCs to command and train mercs directly, that should be covered with the same hooks as the NPCs that do that job." What follows is the orchestrator's pick, overrulable. Example: the employer holding Manual of Arms ranks and a hired marshal press the same Train on a conscript stack and get the same dialog; the one function that tells what each can train is `troopCapability(...).train`, and the begin, finish and inspect code never asks which of them it is.
 
@@ -924,4 +923,21 @@ Roster, the roll and the follower card all show that number.
 - **Cost.** A market hire made before this change reads its sheet's Morale
   field, which holds core's initial figure, until the Judge retypes it; a
   loyalty edit already overwritten stays lost.
+
+## 2026-12-01 — Wages fall due at the calendar month's end (T-1172)
+
+**Ruled.** The owner: "use the foundry calendar to implement RAW for the setting, differentiate and resolve between when a month means X days vs Y weeks, vs Z calendar month and store appropriately, do not have competing definitions in the module". Example: a hireling's wage falls due when the world's calendar month ends (JJ p. 98), a training time of a month and a half is that many of the calendar's average month in days rounded up (RR p. 431), a day-rate is stated monthly by that average month (RR p. 162), and a search fee per week counts the calendar's weeks. The reading lives once, in `lib/world-time.mjs` (docs/lib/DECISIONS.md, 2026-12-01); this entry is what henchmen does with it.
+
+**New evidence** (2026-11-30 is less than a week old, so it is named). The module held four month lengths and two pay ratios that disagreed: the `daysPerMonth` setting drove the wage month, the found-hire month, the training month and the commission month, while the market followed the calendar's months, so on the default calendar a year held one more payday than market months. The 2026-11-30 phrase "the world clock's own months" meant that setting, a second month.
+
+- **Cadence (a calendar month).** A wage is due for each calendar month that has ended since `lastPaidTime` (`monthsBetween`); a payday writes `lastPaidTime = monthStart(now)`, so every hireling and unit shares one payday and it lines up with the market month. The Service panel's bar and days, the roster and Followers countdown (`nextDueOf` is `nextMonthStart`) and a found recruit's offer (it ends at the month's end, as its docstring said) read the same boundaries. A calendar with no month list owes nothing and counts down to nothing.
+- **A hire's first month.** A hire made mid-month is billed that month's whole wage at its end: the book prices hirelings by the month (RR p. 162, p. 168), pays wages at the End of Month stage (JJ p. 98) and prints no part month. Hires keep writing `lastPaidTime: now()`.
+- **Duration (a count of days).** A training or inspection time stored as `{value, unit}` ends `Math.round(spanSeconds(value, unit))` seconds on (`engine/training.mjs`); a month is `ceil(value × daysPerYear / monthsPerYear)` days, Foundry's own effect formula, a fractional month included. A batch already begun keeps its stored `until`.
+- **Rate (a month's share).** `monthlyWage` and `payPeriodCost` take the calendar last (`cal = currentCalendar()`) and convert through `perMonthOf` / `ofMonthOf`: a day, week or year is that share of the calendar's average month, its week and its months a year. Influence prices bribe tiers through `payPeriodCost`, so a bribe or signing bonus of a day's or week's pay comes out slightly lower on the default calendar; a year's is unchanged.
+- **Weeks.** The recruiting tranches, the weekly churn and a posting's weekly fees count `secondsPerWeek()`, the calendar's weekday list, with no change on a seven-day week.
+- Supersedes: 2026-09-22 "Wage pay-period conversions match the influence feature's bribe tiers" (the periods are the calendar's shares of its average month; its row leaves *In force*); 2026-11-30's end of a training batch (above).
+- Qualifies: 2026-10-01 "Pay wages is one payday…" (the whole months that have gone by are calendar months ended), 2026-10-06 "A payday that is not yet due…" (its rejected bullet's reason is void; the countdown stands), 2026-10-28 "Wage reminders post once per month owed…" (the boundary is a calendar month start; the mechanism stands), 2026-11-17 "A hire states its wage monthly…" (the average month is the calendar's).
+- Rejected: pro-rating the first month by days served (unprinted arithmetic is a house rule; JJ p. 97 names spreading expenses across the month as an extraordinary case, not the default); paydays on the hire's day of the month (not RAW, and they scatter away from the market month).
+- **Counter (medium):** a hire on a month's last day owes a whole month the next morning, where the old fixed span gave a full span first. *Why medium:* JJ p. 97 sets recruiting inside the month's weeks and pays at its end, so the case is the edge of the designed flow, and the Judge still holds the sheet wage, Pay and Mark missed.
+- **Answerable alternative:** the first month's end bills the share of that month served, in whole calendar days; a one-function change in `dueHirelings` and `dueGroups`.
 

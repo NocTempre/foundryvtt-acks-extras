@@ -14,7 +14,7 @@
  * reaches answers the Reaction to Hiring Offer first (`rollGroupHire`); the
  * writes here hire the heads that said yes. Army-scale command is not this file's.
  */
-import { MODULE_ID, HOOKS, SECONDS_PER_DAY } from "../constants.mjs";
+import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE, commandByLeader, commandStatus, officerUnitFields, worldGroups } from "../../lib/group-logic.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { hireHere, employerOwnership, writePlaceList, actorAt, senderOwns, answerRow, claimResolution, hasBribery, tryAgainContent } from "./hire.mjs";
@@ -32,7 +32,7 @@ import { troopCapability } from "./troop-capability.mjs";
 import { hiredClassName } from "../rules/candidates.mjs";
 import { CONSCRIPT_TYPE, TROOP_KINDS, printedHp, serviceFigures, serviceOfKind, troopClassName, troopKitRef, troopRow, veteranFits } from "../rules/troops.mjs";
 import { byCookbookIdAsync } from "../../lib/library.mjs";
-import { now, secondsPerMonth } from "../time.mjs";
+import { now } from "../time.mjs";
 
 /** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). The write runs on the client that holds the market's chain, and a refusal there stops the hire. */
 async function takeCandidateHeads(location, candidateId, count) {
@@ -490,7 +490,7 @@ function signingGpOf(employer, tier, wage) {
 }
 
 /** The monthly wage a row's heads are priced a signing bonus on: what their stack bills, else the wage the row states. */
-const wageOfHeads = (candidate, service) => serviceFigures(service)?.each ?? monthlyWage(candidate.wageGp, candidate.wageUnit, secondsPerMonth() / SECONDS_PER_DAY);
+const wageOfHeads = (candidate, service) => serviceFigures(service)?.each ?? monthlyWage(candidate.wageGp, candidate.wageUnit);
 
 /**
  * The writes of a settled hire. Each troop line is hired for the heads whose
@@ -590,7 +590,7 @@ async function writeGroupHire(location, employer, picks, settled, requesterId) {
   let officerError = null;
   const employerLevel = Number(employer.system?.details?.level ?? 0) || 0;
   if (settled.officerCandidateId && officerHired) {
-    const signingBonusGp = signingGpOf(employer, tier, monthlyWage(officerRow?.wageGp, officerRow?.wageUnit, secondsPerMonth() / SECONDS_PER_DAY));
+    const signingBonusGp = signingGpOf(employer, tier, monthlyWage(officerRow?.wageGp, officerRow?.wageUnit));
     const result = await hireHere(location, settled.officerCandidateId, employer, {
       category: "specialist",
       ...(officerAnswer === "acceptElan" ? { elan: true } : {}),

@@ -19,14 +19,15 @@
  * the group, the trainer and the payer. A Player's seat is held to the figures
  * (`trainingProblems`) and to the clock; a Judge's seat is warned and goes on.
  */
-import { MODULE_ID, FLAG_RECORD, SECONDS_PER_DAY } from "../constants.mjs";
+import { MODULE_ID, FLAG_RECORD } from "../constants.mjs";
 import { billedGroups, rosterOf } from "./service-tree.mjs";
 import { MOUNTED_TYPES, billedRootOf, dressStack, troopBodyFlags } from "./hire-group.mjs";
 import { troopCapability } from "./troop-capability.mjs";
 import { roleOfType } from "../rules/troop-capability.mjs";
 import { CONSCRIPT_TYPE, printedHp, serviceFigures, serviceOfKind, troopClassName, troopRow } from "../rules/troops.mjs";
-import { inspectionFigures, qualifying, trainingFigures, trainingProblems, unitSeconds } from "../rules/training.mjs";
-import { dateLabel, now, secondsPerMonth } from "../time.mjs";
+import { inspectionFigures, qualifying, trainingFigures, trainingProblems } from "../rules/training.mjs";
+import { dateLabel, now } from "../time.mjs";
+import { spanSeconds } from "../../lib/world-time.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { splitPlan } from "../../lib/group-logic.mjs";
 import { countKey, docOf, locOr } from "../../lib/util.mjs";
@@ -36,9 +37,6 @@ const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.train.${key}`
 const countText = (key, n) => loc(countKey(key, n), { n });
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const acksGroups = () => globalThis.acksExtras?.lib?.groups ?? null;
-
-/** The world's own day and month lengths, for the stored time units. */
-const clock = () => ({ secondsPerDay: SECONDS_PER_DAY, secondsPerMonth: secondsPerMonth() });
 
 /** Say a refusal or a warning in the module's words. */
 const tell = (level, key, data) => ui.notifications?.[level](loc(key, data));
@@ -136,9 +134,9 @@ export async function beginTraining(group, stackKey, { trainerUuid, type, count 
     if (!judge) return refuse(plan.problems[0], "problem", { problem: problemText(plan.problems[0]) });
     for (const code of plan.problems) ui.notifications?.warn(problemText(code));
   }
-  const seconds = plan.figures?.time ? unitSeconds(plan.figures.time.unit, clock()) : null;
+  const seconds = plan.figures?.time ? spanSeconds(plan.figures.time.value, plan.figures.time.unit) : null;
   const from = now();
-  const until = seconds === null ? null : from + Math.round(plan.figures.time.value * seconds);
+  const until = seconds === null ? null : from + Math.round(seconds);
   const total = plan.figures?.total ?? null;
   if (total > 0) {
     const paid = await adapter.spendGold(employer, total, loc("reason", { count, type: typeText(type), group: group.name }), { judge });
@@ -285,12 +283,12 @@ export async function inspectUnit(group, inspectorUuid) {
     return { ok: false, reason: "nothing" };
   }
   const figures = inspectionFigures(bodies);
-  const seconds = figures ? unitSeconds(figures.lasts.unit, clock()) : null;
+  const seconds = figures ? spanSeconds(figures.lasts.value, figures.lasts.unit) : null;
   if (!figures || seconds === null) {
     tell("warn", "refused.unread");
     return { ok: false, reason: "unread" };
   }
-  const until = now() + Math.round(figures.lasts.value * seconds);
+  const until = now() + Math.round(seconds);
   for (const card of new Set(mine.map((m) => m.card))) {
     const keys = new Set(mine.filter((m) => m.card === card).map((m) => m.stack.key));
     const stacks = card.system.toObject().stacks;

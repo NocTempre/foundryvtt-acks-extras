@@ -90,9 +90,14 @@ export async function sidebarTab(page, id) {
   return page.locator(`#${id}`);
 }
 
-/** Let `n` of the world's months pass on the game clock, the month as the module's `daysPerMonth` setting has it. */
+/** Move the game clock to the start of the world calendar's next month, `n` times over: each step lands on a month's first second. */
 export function advanceMonths(page, n) {
-  return page.evaluate((months) => game.time.advance(months * game.settings.get("acks-extras", "daysPerMonth") * 86400), n);
+  return page.evaluate(async (months) => {
+    for (let i = 0; i < months; i++) {
+      const next = acksExtras.lib.worldTime.nextMonthStart(game.time.worldTime);
+      await game.time.advance(next - game.time.worldTime);
+    }
+  }, n);
 }
 
 /** The open dialog that shows `text`. Foundry gives a dialog no accessible name, so it is found by what it says. */

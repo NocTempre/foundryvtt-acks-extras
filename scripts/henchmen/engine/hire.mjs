@@ -3,7 +3,7 @@
  * Candidate rolling and the hire pipeline. Rolled results are RECORDED here;
  * generating the people is not this feature's job (docs/ROADMAP.md § Henchmen).
  */
-import { MODULE_ID, HOOKS, FLAG_RECORD, SECONDS_PER_DAY } from "../constants.mjs";
+import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
 import { optTable, optResultText } from "../rules/tables.mjs";
 
@@ -32,7 +32,8 @@ import { hiredClassName, isJudgePick, rollAttributes } from "../rules/candidates
 import { sumEffectModifiers, hasEffectFlag, unvaluedPowers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
-import { now, secondsPerMonth, marketAnchored } from "../time.mjs";
+import { now } from "../time.mjs";
+import { nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { seededId, escape as esc } from "../../lib/util.mjs";
@@ -242,7 +243,8 @@ export async function updateSpecialHire(location, specialHireId, changes) {
 /**
  * Register a real actor as a special hire at a location. GM entries have no
  * time limit unless one is set; found recruits default to the end of the
- * current market month. While another client holds the market's write chain
+ * current market month, the calendar month's last second (none where the
+ * calendar has no month). While another client holds the market's write chain
  * the entry is built and written there (`placeSpecialAdd`); the answer is the
  * entry, or null when no GM answered or the sender owns neither the place nor
  * the actor.
@@ -261,9 +263,7 @@ export async function addSpecialHire(location, actor, opts = {}) {
 }
 
 async function writeSpecialHire(location, actor, { origin = "gm", expiresTime = null, notes = "" } = {}) {
-  const { secondsPerMonth } = await import("../time.mjs");
-  const anchor = marketAnchored(location.system) ? location.system.monthAnchorTime : now();
-  const defaultExpiry = origin === "found" ? anchor + secondsPerMonth() : 0;
+  const defaultExpiry = origin === "found" ? (nextMonthStart(now()) ?? 0) : 0;
   const entry = {
     id: foundry.utils.randomID(),
     actorUuid: actor.uuid,
@@ -522,7 +522,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
 
   // Payroll bills a month at a time: a wage the row states per another unit is
   // stated monthly here, and one that cannot be converted is left blank.
-  const wageGp = monthlyWage(candidate.wageGp, candidate.wageUnit, secondsPerMonth() / SECONDS_PER_DAY);
+  const wageGp = monthlyWage(candidate.wageGp, candidate.wageUnit);
 
   // Limit enforcement (setting-gated) — only true henchmen consume slots.
   if (category === "henchman" && !opts.skipLimit && !admitsHenchman(employer)) return { error: "limit" };

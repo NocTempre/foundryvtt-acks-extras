@@ -25,7 +25,7 @@
  * All processing is idempotent (worldTime watermarks) — updateWorldTime
  * re-fires are safe.
  */
-import { MODULE_ID, HOOKS, SECONDS_PER_DAY, SECONDS_PER_WEEK } from "../constants.mjs";
+import { MODULE_ID, HOOKS } from "../constants.mjs";
 import {
   rollMonthlyPool,
   arrivalSplit,
@@ -46,7 +46,8 @@ import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
-import { now, secondsPerMonth, calendarMonthStart, sameMarketMonth, marketAnchored } from "../time.mjs";
+import { now, marketAnchored } from "../time.mjs";
+import { monthKey, monthStart as monthStartAt, secondsPerWeek } from "../../lib/world-time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
@@ -302,7 +303,7 @@ async function buildCandidates({ location, spec, total, marketClass, segment, pr
     // Late rolls schedule from the roll time, not the month start — see
     // docs/henchmen/DECISIONS.md, "Late market rolls schedule from the roll,
     // not the month start".
-    const availableFromTime = Math.max(monthStart + (week - 1) * SECONDS_PER_WEEK, notBefore + (week - 1) * SECONDS_PER_WEEK);
+    const availableFromTime = Math.max(monthStart + (week - 1) * secondsPerWeek(), notBefore + (week - 1) * secondsPerWeek());
     const base = {
       segment: segment ?? "",
       privateToUuid: privateToUuid ?? "",
@@ -695,7 +696,8 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
         p.status === "active" &&
         p.employerUuid === (employer?.uuid ?? "") &&
         (p.spec.toObject?.() ?? p.spec)?.kind === spec.kind &&
-        sameMarketMonth(p.monthStartTime, currentTime)
+        monthKey(currentTime) != null &&
+        monthKey(p.monthStartTime) === monthKey(currentTime)
     );
     if (dup) return { error: "duplicate-spec-this-month" };
   }
@@ -875,14 +877,13 @@ async function processLocationNow(location, currentTime) {
   // 0. Month anchor: the WHOLE market rolls at the start of every month,
   // hiring or no hiring. With a world calendar the market month IS the
   // calendar month (anchor = the month's first second, so week-1 arrivals
-  // land in its first week); day-counted months are the fallback. Initialize
-  // on first contact; on rollover, purge all public rows (hired candidates
-  // are actors now) and re-roll. Multiple unobserved months: only the
-  // current one matters.
+  // land in its first week); a calendar with no month never rolls over after
+  // its first roll. Initialize on first contact; on rollover, purge all
+  // public rows (hired candidates are actors now) and re-roll. Multiple
+  // unobserved months: only the current one matters.
   let monthRolled = false;
-  const calStart = calendarMonthStart(currentTime);
-  const rolledOver =
-    anchored && (calStart != null ? monthAnchorTime < calStart : currentTime - monthAnchorTime >= secondsPerMonth());
+  const calStart = monthStartAt(currentTime);
+  const rolledOver = anchored && calStart != null && monthAnchorTime < calStart;
   // Rolling REPLACES the whole shared market, so never roll while the
   // availability tables are unloaded — that would persist an empty market
   // over a full one. Keep the existing market intact and retry on the next
@@ -919,8 +920,6 @@ async function processLocationNow(location, currentTime) {
       monthAnchorTime = calStart ?? currentTime;
     } else if (calStart != null) {
       monthAnchorTime = calStart;
-    } else {
-      while (currentTime - monthAnchorTime >= secondsPerMonth()) monthAnchorTime += secondsPerMonth();
     }
     const month = await rollMonth(location, monthAnchorTime, currentTime);
     // Replaced directed results (monthLong) belong to the ENDED month and
@@ -988,7 +987,7 @@ async function processLocationNow(location, currentTime) {
   // found stays available the whole month instead of the weekly rotation.
   const before = candidates.length;
   candidates = candidates.filter(
-    (c) => !(c.status === "available" && !c.monthLong && currentTime - c.availableFromTime >= SECONDS_PER_WEEK)
+    (c) => !(c.status === "available" && !c.monthLong && currentTime - c.availableFromTime >= secondsPerWeek())
   );
   if (candidates.length !== before) changed = true;
 
@@ -1013,7 +1012,7 @@ async function processLocationNow(location, currentTime) {
     try {
       const employerDoc = posting.employerUuid ? await fromUuid(posting.employerUuid).catch(() => null) : null;
       const employer = employerDoc?.actor ?? employerDoc;
-      const weeksElapsed = Math.floor((currentTime - posting.createdTime) / SECONDS_PER_WEEK) + 1;
+      const weeksElapsed = Math.floor((currentTime - posting.createdTime) / secondsPerWeek()) + 1;
       const feesPaid = posting.feesPaid.length;
       const feeClass = feeMarketClass(location, employer, posting);
       for (let w = feesPaid; w < weeksElapsed && feeClass != null; w++) {
@@ -1046,7 +1045,7 @@ async function processLocationNow(location, currentTime) {
   // on ties; each consumes replacement targets before the next.
   const duePrivates = postings.filter((p) => {
     if (p.status !== "active" || !PRIVATE_KINDS.includes(p.spec.kind)) return false;
-    return calStart != null ? p.monthStartTime < calStart : currentTime - p.monthStartTime >= secondsPerMonth();
+    return calStart != null && p.monthStartTime < calStart;
   });
   duePrivates.sort(
     (a, b) =>

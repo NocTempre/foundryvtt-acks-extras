@@ -3,8 +3,8 @@
  * Time helpers — all recruitment/wage state is anchored on
  * `game.time.worldTime` seconds so any worldTime-driven clock (the core
  * combat tracker, Simple Timekeeping, manual advance buttons) moves it.
- * Month length is the `daysPerMonth` world setting wherever the calendar keeps
- * no month; with one, a month is the calendar's (`lib/world-time.mjs`).
+ * A month is the calendar's (`lib/world-time.mjs`); `secondsPerMonth` below is
+ * only the fixed-month fallback of `sameMarketMonth` and `nextMarketRollTime`.
  */
 import { SECONDS_PER_DAY } from "./constants.mjs";
 import { getSetting } from "./settings.mjs";
@@ -15,6 +15,9 @@ import {
   monthStart,
   nextMonthStart,
   onWorldTimeAdvanced,
+  dayOfWorldTime,
+  daysUntil as calendarDaysUntil,
+  secondsPerDay,
 } from "../lib/world-time.mjs";
 
 /** The world time in whole seconds. */
@@ -94,12 +97,12 @@ export function dateLabel(t) {
       /* fall through to the day count */
     }
   }
-  return game.i18n.format("ACKS-HENCHMEN.time.day", { n: Math.floor(Number(t) / SECONDS_PER_DAY) + 1 });
+  return game.i18n.format("ACKS-HENCHMEN.time.day", { n: dayOfWorldTime(Number(t)) + 1 });
 }
 
-/** Days from `t0` until `t1`, a part day counted as a whole one: 1 at the least. */
+/** Calendar days from `t0` until `t1`, a part day counted as a whole one: 1 at the least. */
 export function daysUntil(t1, t0 = now()) {
-  return Math.max(1, Math.ceil((t1 - t0) / SECONDS_PER_DAY));
+  return Math.max(1, calendarDaysUntil(t1, t0));
 }
 
 /**
@@ -120,7 +123,7 @@ export async function advanceDays(days) {
     ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.time.advanceDisabled"));
     return;
   }
-  await game.time.advance(days * SECONDS_PER_DAY);
+  await game.time.advance(days * secondsPerDay());
 }
 
 /**

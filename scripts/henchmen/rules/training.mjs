@@ -3,8 +3,10 @@
  * as plain decisions over the stored `wages` tables (`rules/troops.mjs`): what a
  * batch takes in time and gold, how many of a stack's conscripts qualify for a
  * type, what a trainer may hold in training at once, and what an inspection
- * takes and gives. Pure: the engine reads the world and the clock and hands the
- * numbers here. A table not imported or a cell left blank reads as null, never
+ * takes and gives. Pure: the engine reads the world and hands the numbers here.
+ * A time stored in a unit is a count of days on the world's calendar, resolved
+ * by the engine through `lib/world-time.mjs` `spanSeconds` (a month is the
+ * calendar's average month in whole days, a fractional month included). A table not imported or a cell left blank reads as null, never
  * as zero and never as a stand-in; where the page's figures differ between its
  * two places (RR 114 prose and the RR 431 table) the table is the one read.
  */
@@ -12,24 +14,6 @@ import { conscriptShare, manualOfArms, troopTraining } from "./troops.mjs";
 
 /** A whole count of at least zero from a number, else 0. */
 const count = (v) => Math.max(0, Math.floor(Number(v)) || 0);
-
-/**
- * The seconds one stored time unit lasts, given the world's own day and month
- * lengths, or null for a unit this does not know. The unit is the table's own word
- * ("month", "day", "week", "hour").
- * @param {string|null|undefined} unit
- * @param {{secondsPerDay: number, secondsPerMonth: number}} clock
- * @returns {number|null}
- */
-export function unitSeconds(unit, { secondsPerDay, secondsPerMonth }) {
-  switch (String(unit ?? "").toLowerCase()) {
-    case "hour": return secondsPerDay / 24;
-    case "day": return secondsPerDay;
-    case "week": return secondsPerDay * 7;
-    case "month": return secondsPerMonth;
-    default: return null;
-  }
-}
 
 /**
  * What training `n` conscripts into `type` takes and costs: the table's time as

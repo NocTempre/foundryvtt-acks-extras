@@ -11,8 +11,12 @@
  * permanents + employer CHA + employer effects) is written back to core
  * `system.retainer.loyalty` so the system's own button agrees.
  *
- * Wages: every `daysPerMonth` of worldTime per hireling, a per-employer
- * whisper offers [Pay] / [Mark missed]; missed wages are calamities (RR 166).
+ * Wages: fall due when a month of the world's calendar ends (JJ p. 98), one
+ * payday for every hireling and unit; a per-employer whisper offers [Pay] /
+ * [Mark missed]; missed wages are calamities (RR 166). A wage clock is the
+ * world time of a month's start (`lastPaidTime`), so the months owed are the
+ * calendar month starts passed since it (`monthsBetween`); a calendar with no
+ * month list owes nothing.
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_MONSTER_LIST, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION } from "../constants.mjs";
 import { isPrimaryGM, locOr } from "../../lib/util.mjs";
@@ -41,7 +45,8 @@ import { resolveActorSync } from "../../lib/storage.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { postEventCard, registerCardAction, postRevealCard } from "../chat/cards.mjs";
 import { getSetting } from "../settings.mjs";
-import { now, secondsPerMonth, daysUntil, onTimeAdvanced } from "../time.mjs";
+import { now, daysUntil, onTimeAdvanced } from "../time.mjs";
+import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 
 /* ------------------------- effective scores ------------------------- */
@@ -508,8 +513,8 @@ function wagedOf(employer, reads) {
 }
 
 /**
- * Managed hirelings of one employer whose wage month has elapsed, billed the
- * monthly wage × every whole month elapsed since the last payday — no weekly
+ * Managed hirelings of one employer whose wage month has ended, billed the
+ * monthly wage × every calendar month that has ended since the last payday — no weekly
  * division anywhere in wage payment. `reads` is `wagedOf`'s memo.
  */
 function dueHirelings(employer, currentTime, reads) {
@@ -521,8 +526,8 @@ function dueHirelings(employer, currentTime, reads) {
     // DECISIONS.md, "Two repair macros retire into the code that made them
     // unnecessary".
     if (last == null) continue;
-    const months = Math.floor((currentTime - last) / secondsPerMonth());
-    if (months >= 1) due.push({ actor, record, months, monthly, amount: monthly * months, paidThrough: last + months * secondsPerMonth() });
+    const months = monthsBetween(last, currentTime);
+    if (months >= 1) due.push({ actor, record, months, monthly, amount: monthly * months, paidThrough: monthStart(currentTime) });
   }
   return due;
 }
@@ -576,9 +581,9 @@ function dueGroups(employer, currentTime, reads) {
     const pay = group.getFlag(MODULE_ID, FLAG_GROUP_PAY) ?? {};
     const last = pay.lastPaidTime;
     if (last == null) continue; // same epoch trap as dueHirelings — enrollNewcomers starts the clock
-    const months = Math.floor((currentTime - last) / secondsPerMonth());
+    const months = monthsBetween(last, currentTime);
     if (months >= 1) {
-      due.push({ isGroup: true, group, months, monthly, amount: monthly * months, paidThrough: last + months * secondsPerMonth() });
+      due.push({ isGroup: true, group, months, monthly, amount: monthly * months, paidThrough: monthStart(currentTime) });
     }
   }
   return due;
@@ -589,11 +594,11 @@ const dueOf = (employer, currentTime, reads) => [...dueHirelings(employer, curre
 
 /**
  * The world time at which a payday would next bill `employer` more than one
- * at `currentTime` does: the nearest month boundary ahead on any wage clock
- * that has started. Null while none has. `reads` is a render's memo of the roster and unit reads.
+ * at `currentTime` does: the end of the calendar month `currentTime` is in
+ * (`nextMonthStart`), once any wage clock has started. Null while none has,
+ * and where the calendar has no month. `reads` is a render's memo of the roster and unit reads.
  */
 function nextDueOf(employer, currentTime, reads) {
-  const month = secondsPerMonth();
   const clocks = [
     ...wagedOf(employer, reads).map(({ record }) => record.terms?.lastPaidTime ?? record.hiredTime),
     ...unitsOf(employer, reads)
@@ -601,7 +606,7 @@ function nextDueOf(employer, currentTime, reads) {
       .map((group) => group.getFlag(MODULE_ID, FLAG_GROUP_PAY)?.lastPaidTime),
   ].filter((last) => last != null);
   if (!clocks.length) return null;
-  return Math.min(...clocks.map((last) => last + (Math.max(0, Math.floor((currentTime - last) / month)) + 1) * month));
+  return nextMonthStart(currentTime);
 }
 
 /**
@@ -635,7 +640,7 @@ async function adjustGroupMorale(group, delta) {
  * enrolled: anything with retainer.enabled and no lastPaidTime/hiredTime gets
  * its wage clock started from `currentTime`. Pre-existing henchmen paid
  * off-books before the module arrived owe nothing for that past — the first
- * wage prompt they appear in is one month from TODAY. Runs ahead of every
+ * wage prompt they appear in is at the end of TODAY's calendar month. Runs ahead of every
  * due computation and once at ready, and is idempotent.
  */
 export async function enrollNewcomers(employer, currentTime = now()) {

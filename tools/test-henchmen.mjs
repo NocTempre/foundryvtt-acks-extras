@@ -512,16 +512,33 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   // at a time; a unit that cannot be converted is left blank, never billed as
   // monthly. The figures are invented.
   const { monthlyWage } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
-  assert.strictEqual(monthlyWage(6, "month", 30), 6, "a month's figure is itself");
-  assert.strictEqual(monthlyWage(6, undefined, 30), 6, "and so is one with no unit");
-  assert.strictEqual(monthlyWage("6", "", 30), 6, "a text figure reads as a number");
-  assert.strictEqual(monthlyWage(2, "day", 30), 60, "a day's figure scales by the month's days");
-  assert.strictEqual(monthlyWage(7, "Week", 28), 28, "a week's figure scales by the month's weeks, the unit's case aside");
-  assert.strictEqual(monthlyWage(1, "week", 30), 4.29, "a part week rounds to the coin's hundredth");
-  assert.strictEqual(monthlyWage(2, "day", 0), null, "no month length, no conversion");
-  assert.strictEqual(monthlyWage(2, "year", 30), null, "a unit it cannot convert is blank");
-  assert.strictEqual(monthlyWage(null, "day", 30), null, "no figure stays none");
-  assert.strictEqual(monthlyWage("", "month", 30), null, "an empty figure is none, not zero");
+  // The calendar is a stub with uneven months (31, 30, 31, 30: an average of 30.5 days) and a week of its own length.
+  const stubCalendar = (weekdays, months = [31, 30, 31, 30]) => ({
+    days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: months.reduce((a, b) => a + b, 0), values: Array.from({ length: weekdays }, () => ({})) },
+    months: { values: months.map((days) => ({ days })) },
+  });
+  const fiveDay = stubCalendar(5);
+  const sevenDay = stubCalendar(7);
+  const noMonths = stubCalendar(5, []);
+  assert.strictEqual(monthlyWage(6, "month", fiveDay), 6, "a month's figure is itself");
+  assert.strictEqual(monthlyWage(6, "month"), 6, "with or without a calendar");
+  assert.strictEqual(monthlyWage(6, undefined, fiveDay), 6, "and so is one with no unit");
+  assert.strictEqual(monthlyWage("6", "", fiveDay), 6, "a text figure reads as a number");
+  assert.strictEqual(monthlyWage(2, "day", fiveDay), 61, "a day's figure scales by the calendar's average month");
+  assert.strictEqual(monthlyWage(5, "Week", fiveDay), 30.5, "a week's figure scales by the weeks the calendar's month holds, the unit's case aside");
+  assert.strictEqual(monthlyWage(1, "week", sevenDay), 4.36, "a part week rounds to the coin's hundredth");
+  assert.strictEqual(monthlyWage(2, "day", noMonths), null, "a calendar with no month, no conversion");
+  assert.strictEqual(monthlyWage(2, "day", null), null, "no calendar, no conversion");
+  assert.strictEqual(monthlyWage(2, "year", fiveDay), null, "a unit it cannot convert is blank");
+  assert.strictEqual(monthlyWage(null, "day", fiveDay), null, "no figure stays none");
+  assert.strictEqual(monthlyWage("", "month", fiveDay), null, "an empty figure is none, not zero");
+  const { payPeriodCost } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
+  assert.deepStrictEqual(payPeriodCost("day", 61, fiveDay), { gp: 2, wages: "day" }, "a day's pay is the average month's day, rounded up to the gp");
+  assert.deepStrictEqual(payPeriodCost("week", 61, fiveDay), { gp: 10, wages: "week" }, "a week's pay is the calendar's week of it");
+  assert.deepStrictEqual(payPeriodCost("year", 10, fiveDay), { gp: 40, wages: "year" }, "a year's pay is the calendar's months of it");
+  assert.deepStrictEqual(payPeriodCost("month", 10, noMonths), { gp: 10, wages: "month" }, "a month's pay stands where the calendar has none");
+  assert.strictEqual(payPeriodCost("day", 61, noMonths), null, "a day's pay does not");
+  assert.strictEqual(payPeriodCost("fortnight", 61, fiveDay), null, "a period it does not know is none");
 
   // The specialists' base morale: three figures, each after the clause that
   // names its group, read by the extraction from invented filler; the officer-role

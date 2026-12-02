@@ -25,25 +25,33 @@ export const keepsLoyalty = (category) => bucketOf(category) === "henchmen";
 /**
  * The wage clock's reading. `lastPaid` null is a clock never started (an
  * enrolled hireling owes nothing until the engine adopts them); otherwise
- * `behind` is whole months owed, `pct` the fill of the month under way (full
- * while behind), `sinceDays` the days since the last payday and `untilDays`
- * the days until the next falls due (0 while behind, 1 at the least).
- * @param {{lastPaid: number|null, now: number, month: number, day: number}} clock
+ * `behind` is the calendar months owed, `pct` the fill of the calendar month
+ * under way (full while behind), `sinceDays` the days since the last payday and
+ * `untilDays` the days until the month's end, when the next falls due (0 while
+ * behind, 1 at the least). The caller reads the calendar: `behind` is
+ * `monthsBetween(lastPaid, now)`, `monthStart` and `nextMonthStart` bound the
+ * month `now` is in, and `day` is the calendar's day in seconds. With no month
+ * (`monthStart` or `nextMonthStart` null) the fill and the countdown are blank.
+ * @param {{lastPaid: number|null, now: number, behind: number, monthStart: number|null, nextMonthStart: number|null, day: number}} clock
  */
-export function wageClock({ lastPaid, now, month, day }) {
+export function wageClock({ lastPaid, now, behind, monthStart, nextMonthStart, day }) {
   if (lastPaid == null || !Number.isFinite(Number(lastPaid))) {
     return { unset: true, behind: 0, pct: 0, tone: null, sinceDays: null, untilDays: null };
   }
   const elapsed = Math.max(0, num(now) - Number(lastPaid));
-  const behind = month > 0 ? Math.floor(elapsed / month) : 0;
-  const into = elapsed - behind * month;
+  const owed = Math.max(0, Math.floor(num(behind)));
+  const span = nextMonthStart != null && monthStart != null ? Number(nextMonthStart) - Number(monthStart) : 0;
+  const into = span > 0 ? num(now) - Number(monthStart) : 0;
+  let untilDays = null;
+  if (owed > 0) untilDays = 0;
+  else if (span > 0 && day > 0) untilDays = Math.max(1, Math.ceil((Number(nextMonthStart) - num(now)) / day));
   return {
     unset: false,
-    behind,
-    pct: behind > 0 ? 100 : clampPct((into / month) * 100),
-    tone: behind > 0 ? "neg" : null,
+    behind: owed,
+    pct: owed > 0 ? 100 : span > 0 ? clampPct((into / span) * 100) : 0,
+    tone: owed > 0 ? "neg" : null,
     sinceDays: day > 0 ? Math.floor(elapsed / day) : 0,
-    untilDays: behind > 0 ? 0 : Math.max(1, Math.ceil((month - into) / day)),
+    untilDays,
   };
 }
 

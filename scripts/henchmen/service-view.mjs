@@ -15,8 +15,8 @@ import {
   offersClassPick,
 } from "./rules/service.mjs";
 import * as adapter from "./acks-adapter.mjs";
-import { now, secondsPerMonth, dateLabel, daysUntil } from "./time.mjs";
-import { SECONDS_PER_DAY } from "./constants.mjs";
+import { now, dateLabel, daysUntil } from "./time.mjs";
+import { monthsBetween, monthStart, nextMonthStart, secondsPerDay } from "../lib/world-time.mjs";
 import { locOr, makeLoc } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { classLevel } from "../lib/actor-read.mjs";
@@ -142,13 +142,16 @@ export function termsFor(actor, record, retainer) {
   });
 }
 
-/** The wage clock of one hireling, read at `currentTime`. */
+/** The wage clock of one hireling, read at `currentTime` on the world's calendar. */
 export function clockFor(record, currentTime = now()) {
+  const lastPaid = record?.terms?.lastPaidTime ?? record?.hiredTime ?? null;
   return wageClock({
-    lastPaid: record?.terms?.lastPaidTime ?? record?.hiredTime ?? null,
+    lastPaid,
     now: currentTime,
-    month: secondsPerMonth(),
-    day: SECONDS_PER_DAY,
+    behind: lastPaid == null ? 0 : monthsBetween(lastPaid, currentTime),
+    monthStart: monthStart(currentTime),
+    nextMonthStart: nextMonthStart(currentTime),
+    day: secondsPerDay(),
   });
 }
 
@@ -196,10 +199,11 @@ function scoresTip(scores) {
   return `${named} · ${loc("tip.scoresPage")}`;
 }
 
-/** The clock's one-line reading: behind, unset, or since and until. */
+/** The clock's one-line reading: behind, unset, or since and until. Blank where the calendar has no month to count to. */
 export function clockLine(clock) {
   if (clock.unset) return loc("clockUnset");
   if (clock.behind > 0) return loc("clockBehind", { n: clock.behind });
+  if (clock.untilDays == null) return "";
   return loc("clockLine", { since: clock.sinceDays, until: clock.untilDays });
 }
 

@@ -9,7 +9,10 @@ import { test, expect, live, label, openSheet, tab, dialog, coin, stored, advanc
 
 live(import.meta.url);
 
-test("payday bills the wage typed on the sheet", { annotation: { type: "replaces", description: "T-1106" } }, async ({ judge, ledger }) => {
+test("payday bills the wage typed on the sheet", { annotation: [{ type: "replaces", description: "T-1106" }, { type: "replaces", description: "T-1172" }] }, async ({ judge, ledger }) => {
+  // Wages fall due at a calendar month's end, so the clock starts on a month's first second: every month passed below is one month owed.
+  await advanceMonths(judge, 1);
+
   // Arbitrary figures of the test's own: the character's differs from the one it held when enrolled.
   const wageAtDrop = 10 + Math.floor(Math.random() * 40);
   const wageTyped = wageAtDrop + 7;
@@ -72,4 +75,8 @@ test("payday bills the wage typed on the sheet", { annotation: { type: "replaces
   await expect(roster.getByText(label("ACKS-HENCHMEN.roster.wagesMonthly", { monthly: owed }))).toBeVisible();
   await expect.poll(() => coin(judge, employer.uuid)).toBe(before - owed * 100);
   await expect.poll(() => coin(judge, hand.uuid)).toBe(wageTyped * 100);
+
+  // T-1172: twelve calendar month starts on, twelve months are owed, however long the calendar's months run.
+  await advanceMonths(judge, 12);
+  await expect(roster.getByText(label("ACKS-HENCHMEN.roster.wagesDue", { due: owed * 12, monthly: owed }))).toBeVisible();
 });
