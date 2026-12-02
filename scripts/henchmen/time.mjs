@@ -3,16 +3,11 @@
  * Time helpers — all recruitment/wage state is anchored on
  * `game.time.worldTime` seconds so any worldTime-driven clock (the core
  * combat tracker, Simple Timekeeping, manual advance buttons) moves it.
- * A month is the calendar's (`lib/world-time.mjs`); `secondsPerMonth` below is
- * only the fixed-month fallback of `sameMarketMonth` and `nextMarketRollTime`.
+ * A month is the calendar's (`lib/world-time.mjs`); this file holds no month.
  */
-import { SECONDS_PER_DAY } from "./constants.mjs";
-import { getSetting } from "./settings.mjs";
 import {
   mayAdvanceWorldTime,
   monthCalendar as calendarOf,
-  monthKey,
-  monthStart,
   nextMonthStart,
   onWorldTimeAdvanced,
   dayOfWorldTime,
@@ -23,30 +18,6 @@ import {
 /** The world time in whole seconds. */
 export function now() {
   return Math.floor(game.time.worldTime);
-}
-
-/** The length of a market month in seconds: the `daysPerMonth` setting, a fallback where it is unset. */
-export function secondsPerMonth() {
-  // No-calendar fallback: a month of whole weeks, for the weekly market cadence.
-  return (Number(getSetting("daysPerMonth")) || 28) * SECONDS_PER_DAY;
-}
-
-/* ------------------------- calendar alignment ------------------------- */
-/**
- * When the world runs a calendar, market months LINE UP WITH IT: the month
- * rolls over when the calendar month changes and anchors at the calendar
- * month's first second (so week-1 arrivals land in the month's first week).
- * The month readers are `lib/world-time.mjs`'s; these are the names this
- * feature's callers import.
- */
-export { monthKey as calendarMonthKey, monthStart as calendarMonthStart };
-
-/** True when t0 and t1 fall in the same market month (calendar-aware). */
-export function sameMarketMonth(t0, t1) {
-  const k0 = monthKey(t0);
-  const k1 = monthKey(t1);
-  if (k0 != null && k1 != null) return k0 === k1;
-  return Math.floor(t0 / secondsPerMonth()) === Math.floor(t1 / secondsPerMonth());
 }
 
 /**
@@ -67,16 +38,12 @@ export function marketAnchored(system) {
 }
 
 /**
- * When the NEXT market month begins (the next whole-market roll), given the
- * current anchor. Calendar worlds: the next calendar month's first second
- * (`nextMonthStart`); day-counted: anchor + month. An anchor of 0 is the
- * clock's start, so the day-counted answer is one month; only a missing anchor
- * (null or undefined) answers null.
+ * When the NEXT market month begins (the next whole-market roll): the next
+ * calendar month's first second, null for a calendar with no months. Market
+ * months line up with the calendar's, so no anchor enters the answer.
  */
-export function nextMarketRollTime(monthAnchorTime, t = now()) {
-  if (monthKey(t) != null) return nextMonthStart(t);
-  if (!Number.isFinite(monthAnchorTime)) return null;
-  return monthAnchorTime + secondsPerMonth();
+export function nextMarketRollTime(t = now()) {
+  return nextMonthStart(t);
 }
 
 /**

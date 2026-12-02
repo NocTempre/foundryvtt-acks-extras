@@ -169,7 +169,7 @@ import {
 import {
   SETTING_ADVANCE_WORLD_TIME, SETTING_DAWN_HOUR, SETTING_DUSK_HOUR,
   mayAdvanceWorldTime, onWorldTimeAdvanced, clockReading, darkBounds, isDarkAt,
-  secondsToNextDawn, untilNextDawn, dawnWithin,
+  secondsToNextDawn, untilNextDawn, dawnWithin, warnCalendarDay,
   DAYS_PER_WEEK, currentCalendar, secondsPerDay, daysPerWeek, secondsPerWeek, monthsPerYear,
   averageMonthDays, monthsToDays, spanSeconds, spanDays, perMonth, ofMonth, monthKey,
   monthStart, nextMonthStart, monthsBetween, weekOfMonth, daysUntil,
@@ -981,6 +981,9 @@ Hooks.once("init", () => {
     refreshSheetDefaults();
     promptUiPreset().catch((err) => console.error(`${MODULE_ID} | the UI preset prompt failed`, err));
   });
+
+  // A Judge is told when the world calendar's day is not the day the rules count in.
+  Hooks.once("ready", () => warnCalendarDay());
 
   // Which palette the ACKS surfaces draw in; stands down under `look: core`.
   game.settings.register(MODULE_ID, CONFIRM_REMOVE_SETTING, {

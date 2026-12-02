@@ -25,7 +25,6 @@ import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { inService } from "../../lib/actor-read.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { acksExtras } from "../../namespace.mjs";
-import { SECONDS_PER_DAY } from "../../henchmen/constants.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { coinStores } from "../../lib/money.mjs";
@@ -57,7 +56,7 @@ import { marketKnownTo, knownMarketsOf, setMarketKnown } from "../engine/known-m
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { networkSteps } from "../engine/network.mjs";
-import { dayOfWorldTime } from "../../lib/world-time.mjs";
+import { dayOfWorldTime, daysUntil as calendarDaysUntil } from "../../lib/world-time.mjs";
 import { assessmentBands, cityGateTolls, impactLimits, printedError } from "../engine/printed.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
 import { assessmentBribeBasisHd } from "../engine/assessment.mjs";
@@ -81,7 +80,7 @@ const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 
 const plain = (row) => row.toObject?.() ?? foundry.utils.deepClone(row);
 const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
-const daysUntil = (time, t) => Math.max(0, Math.ceil((Number(time) - t) / SECONDS_PER_DAY));
+const daysUntil = (time, t) => Math.max(0, calendarDaysUntil(Number(time), t));
 
 /**
  * The coin denominations the change dialog offers, as `[copperValue, name]`

@@ -8,7 +8,8 @@
  * below is invented.
  *
  * The location sheet's market-week readout is the one reader not run here; it
- * is `marketAnchored` plus `nextMarketRollTime`, both covered.
+ * is `marketAnchored` plus the lib's `nextMonthStart`, which `nextMarketRollTime`
+ * wraps and this file covers.
  *
  * Run: node tools/test-market-anchor.mjs
  */
@@ -93,7 +94,7 @@ globalThis.acksExtras = {
   },
 };
 
-const { marketAnchored, nextMarketRollTime, secondsPerMonth } = await import("../scripts/henchmen/time.mjs");
+const { marketAnchored, nextMarketRollTime } = await import("../scripts/henchmen/time.mjs");
 const { processLocation, createPosting } = await import("../scripts/henchmen/engine/recruitment.mjs");
 const { addSpecialHire } = await import("../scripts/henchmen/engine/hire.mjs");
 
@@ -195,7 +196,7 @@ for (const [label, market] of [
 {
   game.time.calendar = undefined;
   try {
-    const perMonth = secondsPerMonth();
+    const perMonth = MONTH_DAYS * DAY;
     const loc = place();
     assert.strictEqual((await processLocation(loc, 0)).changed, true, "first contact rolls");
     assert.strictEqual(loc.system.monthAnchorTime, 0, "anchored at the clock's start");
@@ -206,17 +207,23 @@ for (const [label, market] of [
     assert.strictEqual(loc.system.monthAnchorTime, 0, "and the anchor stays");
     assert.strictEqual(loc.writes.length, 1, "with no write");
 
-    // ---- nextMarketRollTime reads an anchor of 0 as the clock's start ----
-    assert.strictEqual(nextMarketRollTime(0, 5 * DAY), perMonth, "an anchored market at 0 rolls one month on");
-    assert.strictEqual(nextMarketRollTime(null, 5 * DAY), null, "a missing anchor has no next roll");
-    assert.strictEqual(nextMarketRollTime(undefined, 5 * DAY), null, "an undefined anchor has none either");
-    assert.strictEqual(nextMarketRollTime(100, 5 * DAY), 100 + perMonth, "a later anchor adds a month");
+    // ---- a clock with no calendar has no month, so no next roll ----
+    assert.strictEqual(nextMarketRollTime(5 * DAY), null, "with no calendar there is no next roll");
   } finally {
     game.time.calendar = CALENDAR;
   }
 }
-assert.strictEqual(nextMarketRollTime(0, 5 * DAY), month(1), "in a calendar world the next roll is the next calendar month's start");
-assert.strictEqual(nextMarketRollTime(month(1), month(1) + DAY), month(2), "and from a later month the one after");
+assert.strictEqual(nextMarketRollTime(5 * DAY), month(1), "in a calendar world the next roll is the next calendar month's start");
+assert.strictEqual(nextMarketRollTime(month(1) + DAY), month(2), "and from a later month the one after");
+{
+  const noMonths = { ...CALENDAR, months: { values: [] } };
+  game.time.calendar = noMonths;
+  try {
+    assert.strictEqual(nextMarketRollTime(5 * DAY), null, "a calendar with an empty month list has no next roll");
+  } finally {
+    game.time.calendar = CALENDAR;
+  }
+}
 
 // ---- createPosting: an anchored market at 0 is not rolled again by a posting ----
 {

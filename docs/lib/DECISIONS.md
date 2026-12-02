@@ -4282,3 +4282,13 @@ The owner: "One roll, follow foundry permission setup on what is visible to who"
 **Rejected.** Attaching the Roll and letting Foundry's "privately rolled" line stand in for the notice: it reverses T-0057 and the rule that a Judge-only card carries no Roll three days after the owner's words were used to rule them, and that line names the user, not the throw. Keeping a Judge's own secret throw to that Judge: that is the system's self-roll mapping, not Foundry's `blind` mode, and it made the two paths disagree.
 
 **Cost.** The module keeps its own public line beside Foundry's modes. A second Judge reads a card they did not before, and a Judge's dialog opens on `blind` where it opened on the GM mode. Dice So Nice shows a GM's secret dice blind; inferred, checked live.
+
+## 2026-12-02 — The calendar's day and the rules' day agree, and a Judge is told when they do not (T-1172)
+
+The owner, asked whether the turns in a day follow the calendar's hours or the book's day: "a and b should match". Example: a world calendar of 20-hour days counts a rest's day in 20 hours while a day of dungeon turns counts 24 hours of turns; a Judge's seat now shows one warning at load that the two disagree, and a player's seat shows nothing.
+
+**Ruled.** The calendar stays the one source every day, week and month reader answers from (2026-12-01, T-1172). `time-unit.mjs`'s hours and seconds per day are the day the rules count in (2026-11-25). `calendarDayDiffersOf` compares the calendar's hours per day and seconds per day with them; a calendar that states no day, or no calendar, agrees. `warnCalendarDay` runs once at `ready` on a GM's client and raises a Foundry warning naming no figure. Nothing substitutes one day for the other: players get blocks, judges get warnings, and this blocks nothing.
+
+**Rejected.** Reading the turns per day off the calendar: a turn's length is the book's unit, and a calendar's day would change what a turn is. Silently preferring either day: two readers would disagree with nothing to say so. A setting to pick a day: a second definition, which 2026-12-01 forbids.
+
+**Cost.** A world with a non-standard calendar sees the warning every load until its calendar's day is set to match.

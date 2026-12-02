@@ -87,7 +87,5 @@ export const HOOKS = Object.freeze({
   SLANDER_CHANGED: `${NAMESPACE}.slanderChanged`,
 });
 
-/** Seconds per day/week for worldTime math (month length is a setting). */
+/** Seconds per day for worldTime math; the calendar's own day is `lib/world-time.mjs` `secondsPerDay`. */
 export const SECONDS_PER_DAY = 86400;
-/** Seconds in a week of days. */
-export const SECONDS_PER_WEEK =7 * SECONDS_PER_DAY;

@@ -1,4 +1,4 @@
-/* global game, Hooks */
+/* global game, Hooks, ui */
 /**
  * The module's world-clock policy — the one switch deciding whether this module
  * writes to `game.time`, the one place features WATCH it from, and the one
@@ -198,6 +198,31 @@ export function secondsPerDayOf(cal) {
 }
 /** `secondsPerDayOf` the live calendar. */
 export const secondsPerDay = () => secondsPerDayOf(currentCalendar());
+
+/**
+ * Whether the calendar's day is not the day the rules count in, the hours and
+ * seconds `time-unit` states (turns, rests and every span counted in days
+ * follow that day). Hours or seconds differing is a difference; a calendar that
+ * states no day, or no calendar, agrees.
+ */
+export function calendarDayDiffersOf(cal) {
+  const d = cal?.days;
+  if (!d) return false;
+  const hours = positive(d.hoursPerDay);
+  if (hours != null && hours !== HOURS_PER_DAY) return true;
+  return secondsPerDayOf(cal) !== SECONDS_PER_HOUR * HOURS_PER_DAY;
+}
+
+/**
+ * Warn the Judge, once per client at `ready`, when the world calendar's day is
+ * not the day the rules count in. A player sees nothing, and nothing
+ * substitutes: every reader keeps answering from the calendar.
+ */
+export function warnCalendarDay() {
+  if (!game.user?.isGM) return;
+  if (!calendarDayDiffersOf(currentCalendar())) return;
+  ui.notifications.warn(game.i18n.localize("ACKS-LIB.calendar.dayDiffers"));
+}
 
 /** Days in the calendar's week, its weekday list's length; `DAYS_PER_WEEK` where the list is empty. */
 export function daysPerWeekOf(cal) {
