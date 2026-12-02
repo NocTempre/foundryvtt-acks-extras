@@ -315,6 +315,28 @@ def read_bug_ledger(path: Path, today: str) -> dict | None:
     return {"by_status": by_status, "claims": claims, "opened_today": opened_today, "closed_today": touched_today}
 
 
+def claim_lease_s(root: Path) -> float:
+    """The claim lease `ledger.mjs` applies, from `ledger-config.json` beside it: 24 hours where it names none."""
+    conf = read_json(root / ".claude" / "skills" / "acks-bug-triage" / "ledger-config.json") or {}
+    hours = conf.get("claimLeaseHours", 24)
+    return float(hours if isinstance(hours, (int, float)) else 24) * 3600
+
+
+def claim_stale(claim: str, today: str, now: float, lease_s: float) -> bool:
+    """Whether a claim may be abandoned: a `<label>@<ISO time>` claim older than the lease, or a `<date> <label>` claim from an earlier day."""
+    timed = re.match(r"^.+@(\d{4}-\d{2}-\d{2}T\S+)$", claim)
+    if timed:
+        try:
+            at = dt.datetime.fromisoformat(timed.group(1).replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        if at.tzinfo is None:
+            at = at.replace(tzinfo=dt.timezone.utc)
+        return now - at.timestamp() > lease_s
+    dated = re.match(r"(\d{4}-\d{2}-\d{2})", claim)
+    return bool(dated and dated.group(1) < today)
+
+
 def read_walks(path: Path, since: float) -> list[dict]:
     data = read_json(path, {}) or {}
     out = []
@@ -700,10 +722,10 @@ def build(p: dict, now: float, remote_sha: str | None, nodes: list[dict] | None 
                            "chips": [[short(lease.get("session")), "sha"], [f"since {age(now, since)}", "warn"]]})
     stale_claims = []
     if bugs:
+        lease_s = claim_lease_s(root)
         for claim, ids in sorted(bugs["claims"].items()):
-            # A claim opens with its date; one older than today is listed on deck as possibly abandoned.
-            dated = re.match(r"(\d{4}-\d{2}-\d{2})", claim)
-            if dated and dated.group(1) < today:
+            # A claim past its lease is listed on deck as possibly abandoned.
+            if claim_stale(claim, today, now, lease_s):
                 stale_claims.append((claim, ids))
                 continue
             working.append({"title": f"Ledger rows claimed: {claim}", "list": [", ".join(ids)], "chips": [[f"{len(ids)} row(s)", ""]]})
