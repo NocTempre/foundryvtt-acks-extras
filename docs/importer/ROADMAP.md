@@ -969,8 +969,9 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **Reading the mark.** A light is a page point written on its map's scene row;
   nothing reads a brazier, hearth, torch or glowing mark off the page around a
   seed, so a map has lights only where they were pointed.
-- **Maps not swept.** Pointed so far: AX1's fort19 and fort24 plans and both
-  dungeon levels, and C19 on AX6's plan. Every other room and map is unread.
+- **Maps not swept.** Pointed so far: AX1's two dungeon levels, room g on its
+  fort19 plan and F on fort24's, and C19 on AX6's plan. Every other room and
+  map is unread.
 
 ## The official ACKS I conversion: what the Custom Power Index does not yet give
 
