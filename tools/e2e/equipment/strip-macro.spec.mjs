@@ -10,7 +10,7 @@
  *
  * It reaches every actor and item of the world, so it runs by name only.
  */
-import { test, expect, live, label, openSheet, opens, tab, sidebarTab, shut, stored } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, opens, tab, sidebarTab, shut, stored, heldVariations } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -119,15 +119,9 @@ test("the strip macro takes equipment's own data and no other feature's @world-w
   await stored(judge, packed.uuid, `${FLAGS}.containedIn`).toBe(box.id);
   await shut(sheet);
 
-  /** The key of the masterwork variation the weapon holds, as stored. */
-  const tierKey = () => expect.poll(() => judge.evaluate(async (ref) => {
-    const weapon = await fromUuid(ref);
-    return weapon.parent.items.find((i) => i.type === "acks-extras.variation" && i._source.flags["acks-extras"]?.containedIn === weapon.id)?._source.system.key ?? null;
-  }, packed.uuid));
-
   /** What the other features keep, as stored. */
   const kept = async () => {
-    await tierKey().toBe(TIER_KEY);
+    await heldVariations(judge, packed.uuid).toEqual([TIER_KEY]);
     await stored(judge, packed.uuid, `${FLAGS}.containedIn`).toBe(box.id);
     await stored(judge, box.uuid, `${FLAGS}.gear.holds`).toBe(true);
     await stored(judge, box.uuid, `${FLAGS}.container.refusal`).toBe(refusal);

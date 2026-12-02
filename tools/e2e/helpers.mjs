@@ -119,6 +119,14 @@ export function stored(page, uuid, at) {
   return expect.poll(() => page.evaluate(async ([ref, key]) => foundry.utils.getProperty((await fromUuid(ref))?._source ?? {}, key) ?? null, [uuid, at]));
 }
 
+/** Expect on the stored keys of the variations an item holds, sorted, asked until it holds: `await heldVariations(judge, uuid).toEqual([key])`. */
+export function heldVariations(page, uuid) {
+  return expect.poll(() => page.evaluate(async (ref) => {
+    const item = await fromUuid(ref);
+    return (item?.parent?.items ?? []).filter((i) => i.type === "acks-extras.variation" && i._source.flags["acks-extras"]?.containedIn === item.id).map((i) => i._source.system.key).sort();
+  }, uuid));
+}
+
 /** What the coin an actor carries is worth, in copper. */
 export function coin(page, uuid) {
   return page.evaluate(async (ref) => (await fromUuid(ref)).itemTypes.money
