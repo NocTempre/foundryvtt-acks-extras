@@ -58,3 +58,9 @@ Re-issued 2026-11-14.
     read that way these already follow Foundry and the row closes unbuilt. 1 surface, 10 role reads.
 12. **Canvas layers told by hue alone.** Terrain, territory (`terrain-paint.mjs`, `map-modes.mjs`) and road tints
     (`road-markers.mjs`) need a label or pattern per hex or segment; a palette cannot separate twenty categories.
+13. **A new look for the not-to-scale mark.** The mark (`scale-mark.mjs`) is not
+    installed: the owner, 2026-12-02, "The pink "magnifying glasses" need to
+    go. Not the look I meant and they don't look good. Turn off for now and
+    make a note that the feature needs a new UI built". What a token drawn off
+    its footprint shows, and its hover readout, start again from a design
+    board; the verdict (`scaleMismatch`) and the readout's figures stand.

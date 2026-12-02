@@ -4,6 +4,11 @@
  * footprint at the scene's scale, drawn as a magnifying glass (a rim along the
  * token's own shape and a short handle from its lower right).
  *
+ * **Not installed.** The battlemap entry does not call `installScaleMark`, so
+ * no mark is drawn and its client setting is not registered; `sourceLine` is
+ * still read by the Map setup card. The mark waits on a new look
+ * (`docs/battlemap/ROADMAP.md`).
+ *
  * **One owner, on hooks alone.** Each marked token carries one `PIXI.Graphics`
  * child named `SCALE_MARK_NAME`, deaf to pointer events and first among the
  * token's children. It rides the token, so fog and a hidden token hide it. The

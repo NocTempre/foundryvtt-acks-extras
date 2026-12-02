@@ -1,0 +1,1 @@
+- The not-to-scale mark, the frame drawn on a token shown at a size other than its footprint at the scene's scale, is turned off until it has a new look, and its setting is gone with it (was: Settings tab → Game Settings → ACKS II — Extras → Not-to-scale mark on tokens).
