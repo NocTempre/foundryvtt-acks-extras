@@ -4034,7 +4034,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - Stage 1 only: this entry covers the read. Its reader and the binders that write a monster's saves from it are the same ticket's later slices. The cookbook and the register are unchanged, since a table extraction lives in `table-extractions.mjs` and is read at import, not compiled.
 - *Rejected:* the crusader, mage and thief lines. The class pages' own save progressions are imported with each class (`acks.classProgressions`) and are not read twice.
 
-## 2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark — SUPERSEDED IN PART 2026-12-02 (a magic light sheds a candle's reach; each kind has a look, lib 2026-12-02)
+## 2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark — SUPERSEDED IN PART 2026-12-02 (a magic light sheds a candle's reach; each kind has a look, lib 2026-12-02; a lamp sheds a lantern's light)
 
 **Ruled.** The owner asked to "investigate if lights (campfires, torches, lava) can be correctly ID'd", and to "Build Design 10 (lights and open sky)?" answered "Yes, build it". Of how a light is found: "Detection of a symbol/pattern/shape is ideal. But coordinate seeds on the map are fine. They fall well below the threshold." Example: AX6's C19 draws six braziers that its text leaves unlit. Its scene row lists six `fire` points with `lit: false`, and the map taken out of the Adventure holds six hidden lights at radius 0 until the Judge types one.
 
@@ -4077,7 +4077,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *Rejected:* `magic` as a carried source in `LIGHT_SOURCES`, which would put it on the character sheet and the formation as a light a character holds.
 - *Cost:* a map already taken out keeps radius 0 on its magic lights until the Judge deletes it and takes it out afresh.
 
-## 2026-12-02 — A fire on a map sheds a torch's light at twice its range
+## 2026-12-02 — A fire on a map sheds a torch's light at twice its range — SUPERSEDED IN PART 2026-12-02 (a lamp sheds a lantern's light)
 
 **Supersedes in part** "2026-12-02 — A magic light on a map sheds a candle's reach" (its "A fire and a lamp still borrow nothing"). The new evidence is the owner's ruling, made after that entry, once the owner was shown every light the books print and that none is a campfire, hearth or brazier: "Let's go with torch light double range, justified as torch/fire source but as if a band of light higher", "so normal vision hearth = torch under low light", "and low light hearth will get double that". Example: C19's hearth on AX6's plan, a `fire` point, is placed with twice the bright and twice the dim reach the world's light table gives a torch.
 
@@ -4087,3 +4087,13 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - A lamp still borrows nothing.
 - *Rejected:* perpetual illumination's bands for a fire (a daylight core no flame has, and a lookup of an imported spell at Adventure build); a `hearth` kind apart from braziers (a register and compile change for one map's room).
 - *Cost:* a map already taken out keeps its fires at the reach it was given until the Judge deletes it and takes it out afresh.
+
+## 2026-12-02 — A lamp on a map sheds a lantern's light
+
+**Supersedes in part** "2026-12-02 — A fire on a map sheds a torch's light at twice its range" (its "A lamp still borrows nothing") and "2026-12-02 — A map's lights are points on its scene row, and a light no import gives a radius is placed dark" (its "A lamp is not read as a lantern"). The new evidence is the owner's ruling, made after both, once the owner was told the four lamps on AX1's first dungeon level stay dark because no book prints a lamp's reach: "Lamp = lantern". Example: AX1 level 1's rooms 16 and 17, four `lamp` points, are placed with the bright and dim reach the world's light table gives a lantern.
+
+- A lamp borrows the lantern's reach at a multiple of 1 (`lightBorrow`, lib's `light-kinds.mjs`), so with no light table imported a lamp is placed at 0 as before.
+- A lamp keeps its own look beside the lantern's: the owner asked that lights of one reach be told apart by their source ("Could help distinguish even those with similar light but different sources", lib 2026-12-02).
+- The figure is the owner's, not a page's: RR p. 265's light table prints a lantern and no lamp.
+- *Rejected:* `lamp` read as `lantern` at compile, which would rename the light a room's text calls a lamp and drop its look.
+- *Cost:* a map already taken out keeps its lamps dark until the Judge deletes it and takes it out afresh.

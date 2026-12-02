@@ -29,7 +29,7 @@ export const LIGHT_KIND_TABLE = Object.freeze({
   lantern: Object.freeze({ look: look("#ffc477", 0.25, "flame", 1, 1) }),
   candle: Object.freeze({ look: look("#ffd59a", 0.2, "flame", 3, 2) }),
   fire: Object.freeze({ borrows: Object.freeze({ of: "torch", times: 2 }), look: look("#ff7a2b", 0.4, "flame", 4, 5) }),
-  lamp: Object.freeze({ look: look("#ffcf8a", 0.25, "flame", 1, 2) }),
+  lamp: Object.freeze({ borrows: Object.freeze({ of: "lantern", times: 1 }), look: look("#ffcf8a", 0.25, "flame", 1, 2) }),
   magic: Object.freeze({ borrows: Object.freeze({ of: "candle", times: 1 }), look: look("#9ec5ff", 0.35, "pulse", 2, 3) }),
 });
 
