@@ -24,7 +24,7 @@ import { identification, printedError, tableLabel } from "./printed.mjs";
 import { inBackfireBand } from "../rules/identification.mjs";
 import { getLevel } from "../../henchmen/acks-adapter.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
-import { markIdentified } from "../../lib/item-model.mjs";
+import { isMagical, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 
 const flagOf = (item) => item.getFlag(MODULE_ID, ITEM_FLAG) ?? {};
@@ -139,7 +139,7 @@ const supported = (spec, printed) => (spec.needs ?? []).every((key) => printed[k
 /** Methods this identifier could attempt on this item right now. */
 export function availableMethods(item, identifier) {
   const f = flagOf(item);
-  if (!f.magic) return [];
+  if (!isMagical(item)) return [];
   const tried = f.triedAt ?? {};
   const printed = identification();
   return Object.entries(METHODS)
@@ -163,8 +163,8 @@ export function availableMethods(item, identifier) {
  * @returns {{method: string, why: "table"|"target", table?: string, ability?: string}[]}
  */
 export function methodGaps(item, identifier) {
+  if (!isMagical(item)) return [];
   const f = flagOf(item);
-  if (!f.magic) return [];
   const printed = identification();
   const gaps = [];
   for (const [method, m] of Object.entries(METHODS)) {
@@ -186,7 +186,7 @@ export function methodGaps(item, identifier) {
 export async function identifyAttempt(item, { identifier, method }) {
   const f = flagOf(item);
   const spec = METHODS[method];
-  if (!f.magic || !spec) return { error: "noMethod" };
+  if (!isMagical(item) || !spec) return { error: "noMethod" };
   const printed = identification();
   if (!supported(spec, printed)) return printedError("identifyProse");
   if (!spec.applies(f, item, printed)) return { error: "notApplicable" };

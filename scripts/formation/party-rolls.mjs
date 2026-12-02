@@ -1,4 +1,5 @@
 /* global game, Roll, ui */
+import { ladderLevel } from "../lib/actor-read.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -315,7 +316,7 @@ export function resolveCheck(actor, cfg, { auto = false, strength = true } = {})
   if (best) {
     const parts = abilityParts(best.found.parts);
     if (best.mod) parts.push({ label: loc("rolls.partThrowBonus"), value: best.mod });
-    const level = Number(actor.system?.details?.level) || 1;
+    const level = ladderLevel(actor);
     const modTag = best.mod ? ` [${best.mod > 0 ? "+" : ""}${best.mod}]` : "";
     found = {
       target: best.target,

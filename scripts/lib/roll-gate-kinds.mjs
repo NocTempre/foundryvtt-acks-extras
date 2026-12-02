@@ -23,6 +23,7 @@ import { CONDITIONS, conditionSet } from "./conditions.mjs";
 import { areEnemies } from "./actor-read.mjs";
 import { tokenGapFeet } from "./distance-units.mjs";
 import { bodyCount } from "./group-logic.mjs";
+import { combatantDown } from "./hp-logic.mjs";
 
 /** The bands a `rangeBand` gate names: melee, and the three bands of a ranged weapon, nearest first. */
 export const RANGE_BANDS = Object.freeze(["melee", "short", "medium", "long"]);
@@ -83,16 +84,14 @@ export function combatRoundHolds(gate, ctx) {
   return exact === null ? null : round === exact;
 }
 
-/** Whether a combatant is out of the fight: defeated, by core's own reading. */
-const isDown = (combatant) => (combatant?.isDefeated ?? combatant?.defeated) === true;
-
 /**
  * Whether the attacker's side outnumbers the opposing side by at least
  * `gate.ratio` (the attackers' count against ratio times the opponents'), or
  * with `gate.side: "against"` the opposing side the attacker's.
  *
  * Sides are the friendly and the hostile token dispositions (`areEnemies`),
- * counted among the undefeated combatants of the attacker's own combat, the
+ * counted among the combatants of the attacker's own combat that are not down
+ * (`combatantDown`: defeated, or at zero hit points or below), the
  * attacker included in its side. A combatant counts the bodies it stands for
  * (`bodyCount`: a stack its living bodies, any other actor one; a combatant
  * whose actor cannot be read counts one). A neutral or secret attacker, a token
@@ -114,7 +113,7 @@ export function outnumberingHolds(gate, ctx) {
   let opposing = 0;
   for (const combatant of combat.combatants ?? []) {
     const token = combatant?.token;
-    if (!token || isDown(combatant)) continue;
+    if (!token || combatantDown(combatant)) continue;
     const enemies = areEnemies(ctx.token, token);
     if (enemies === null) continue;
     const actor = combatant.actor ?? token.actor ?? null;

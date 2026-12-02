@@ -18,7 +18,7 @@ import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { hasCapability } from "../lib/capabilities.mjs";
-import { abilityMod } from "../lib/actor-read.mjs";
+import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { auditLine, rollDetailsDialog, situationalTerm, skipDialogFor } from "../lib/roll-dialog.mjs";
@@ -40,7 +40,7 @@ export function rankOf(actor, item) {
 /** The scales a target may be keyed on, for this actor holding this item. */
 export function scalesFor(actor, item) {
   return {
-    level: Number(actor?.system?.details?.level ?? actor?.system?.level ?? 1) || 1,
+    level: ladderLevel(actor),
     rank: rankOf(actor, item),
   };
 }

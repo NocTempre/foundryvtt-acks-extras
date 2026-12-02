@@ -26,6 +26,7 @@ import { marketClassFromFamilies, clampMarketClass } from "../../henchmen/rules/
 import { acksCompatStubs } from "../../lib/actor-compat.mjs";
 import { liveRows } from "../../lib/group-logic.mjs";
 import { headcount } from "../../lib/place-logic.mjs";
+import { matchesSubject } from "../../lib/subject-logic.mjs";
 // `num`/`str`/`int` are the lib's leaf field-builders; `fields` serves the
 // non-leaf types. `occupantField` is the roster row a place and a faction share.
 import { num, str, int, occupantField } from "../../lib/fields.mjs";
@@ -309,15 +310,15 @@ function marketSchema() {
     slander: new fields.ArrayField(
       new fields.SchemaField({
         id: str(),
-        // Who the entry applies to: a party (employer uuid) or an individual
-        // character, so a subject is counted once across a party and its members.
+        // Who the entry applies to: everyone, a party (its party actor's uuid),
+        // or one character (the recruiter a refusal was made to).
         subject: new fields.SchemaField({
           scope: new fields.StringField({
             required: true,
             initial: "all",
             choices: ["all", "party", "character"],
           }),
-          uuid: str(), // employer/party actor uuid, or character uuid; "" when scope="all"
+          uuid: str(), // party actor uuid, or character uuid; "" when scope="all"
         }),
         npcName: str(),
         time: int(),
@@ -505,20 +506,12 @@ export class LocationData extends foundry.abstract.TypeDataModel {
   }
 
   /**
-   * Count of active refuse-and-slander entries that apply to a recruiting
-   * subject. Accepts `{ employerUuid, characterUuid }`. Each entry matches at
-   * most one scope branch, so it is counted once. A place with no market
-   * returns 0.
+   * Count of refuse-and-slander entries that name anyone in a subject set
+   * (lib `subjectsOf`): the recruiter, and the party they march in. Each
+   * entry matches at most one scope branch, so it is counted once. A place
+   * with no market returns 0.
    */
-  slanderCountFor(query) {
-    const { employerUuid = "", characterUuid = "" } = query ?? {};
-    return (this.slander ?? []).filter((s) => {
-      const scope = s.subject?.scope ?? "all";
-      const uuid = s.subject?.uuid ?? "";
-      if (scope === "all") return true;
-      if (scope === "party") return !!employerUuid && uuid === employerUuid;
-      if (scope === "character") return !!characterUuid && uuid === characterUuid;
-      return false;
-    }).length;
+  slanderCountFor(subjects) {
+    return (this.slander ?? []).filter((s) => matchesSubject(s.subject, subjects)).length;
   }
 }

@@ -1115,7 +1115,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
         },
       ],
       footnote: outcome === "failed" && mode === "hasty"
-        ? loc("stateFailedHasty", { name: actor.name, level: Number(actor?.system?.details?.level) || 1 })
+        ? loc("stateFailedHasty", { name: actor.name, level: lockLevelOf(actor) })
         : undefined,
     }),
     formation,

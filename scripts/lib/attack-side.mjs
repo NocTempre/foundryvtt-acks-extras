@@ -46,9 +46,9 @@ import { attackSide, facingStep, isAdjacent, FACING_KEYS } from "./facing.mjs";
 import { attackMath, conditionSet, subjectOf } from "./conditions.mjs";
 import { attackInFlight } from "./patches/attack-throw.mjs";
 import { CARRY_KEY, sameToken } from "./attack-retarget.mjs";
-import { downCause, engagementHolds } from "./aura-reach-logic.mjs";
+import { engagementHolds } from "./aura-reach-logic.mjs";
 import { areEnemies } from "./actor-read.mjs";
-import { tokenHasStatus, tokenHitPoints } from "./hp-logic.mjs";
+import { bodyDown } from "./hp-logic.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { shownTokenName } from "./item-run-card-logic.mjs";
 
@@ -340,13 +340,6 @@ function readFor(context) {
   return read ? { read, ctx, attacker: ctx.token, target: ctx.target } : { read: null };
 }
 
-/** Whether a token is down: hit points at or below zero, or the defeated status. */
-const tokenDown = (token) =>
-  downCause({
-    hp: tokenHitPoints(token, token.baseActor)?.value ?? null,
-    defeated: tokenHasStatus(token, token.baseActor, globalThis.CONFIG?.specialStatusEffects?.DEFEATED ?? "dead"),
-  }) !== null;
-
 /** The read for one attack kind: `{read, kind, down, hold}`. */
 function viewOf(entry, kind) {
   const { read, ctx, attacker, target } = entry;
@@ -357,7 +350,7 @@ function viewOf(entry, kind) {
         read, kind, attacker, target,
         others: [...(target.parent?.tokens ?? [])],
         conditionsOf: (actor) => conditionSet(actor?.statuses ?? []),
-        isDown: tokenDown,
+        isDown: bodyDown,
         isMarker: isMarkerActor,
         seen: (token) => game.user?.isGM === true || token.hidden !== true,
       })

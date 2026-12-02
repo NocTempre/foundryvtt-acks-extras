@@ -15,7 +15,7 @@ import { RARITIES, MAGIC_KINDS, ID_STATES } from "../config.mjs";
 import { availableMethods, methodGaps, identifyAttempt, candidateIdentifiers } from "../engine/identify.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { makeLoc, el } from "../../lib/util.mjs";
-import { magicKnowledge, markIdentified } from "../../lib/item-model.mjs";
+import { isMagical, magicKnowledge, markIdentified } from "../../lib/item-model.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -55,10 +55,12 @@ export function buildMagicPanel(item) {
   const flag = () => item.getFlag(MODULE_ID, ITEM_FLAG) ?? {};
   const setFlag = (patch) => item.setFlag(MODULE_ID, ITEM_FLAG, { ...flag(), ...patch });
   const f = flag();
+  const magical = isMagical(item);
 
   // The panel names the item's magic and its identification state, so a player
-  // is shown it only once the magic is known (`magicKnowledge`).
-  if (f.magic && !game.user.isGM && !magicKnowledge(item).known) {
+  // is shown it only once the magic is known (`magicKnowledge`). The checkbox
+  // edits the item's own declaration; the panel under it stands on `isMagical`.
+  if (magical && !game.user.isGM && !magicKnowledge(item).known) {
     root.remove();
     return root;
   }
@@ -73,7 +75,7 @@ export function buildMagicPanel(item) {
     root.appendChild(labeled("magic.isMagic", magicToggle));
   }
 
-  if (!f.magic) {
+  if (!magical) {
     if (!game.user.isGM) root.remove();
     return root;
   }

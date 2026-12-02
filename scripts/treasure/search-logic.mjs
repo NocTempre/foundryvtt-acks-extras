@@ -14,9 +14,7 @@
  * @property {string} name
  * @property {string|null} actorUuid uuid of the actor behind the token, null when there is none
  * @property {number|null} disposition the token's disposition, null with no token
- * @property {boolean} flagged the tracker marks the combatant defeated
- * @property {boolean} dead the creature carries the dead status
- * @property {number|null} hp hit points read through the token, null when it has none
+ * @property {boolean} down the combatant is out of the fight (`combatantDown`)
  */
 import { MODULE_ID } from "./constants.mjs";
 import { isNaturalMark } from "../lib/vocab.mjs";
@@ -47,17 +45,7 @@ export function heldDraw(flag, combatantId) {
 export const isHostile = (disposition, hostile) => disposition != null && hostile != null && disposition === hostile;
 
 /**
- * Whether a combatant is defeated: the tracker marks it, it carries the dead
- * status, or its hit points read zero or below. No hit points to read is not
- * defeat.
- * @param {Pick<CombatantFacts, "flagged"|"dead"|"hp">} facts
- */
-export function isDefeated({ flagged = false, dead = false, hp = null } = {}) {
-  return !!flagged || !!dead || (typeof hp === "number" && Number.isFinite(hp) && hp <= 0);
-}
-
-/**
- * The combatants that count as fallen: defeated, hostile, and standing on an
+ * The combatants that count as fallen: down, hostile, and standing on an
  * actor. A defeated friend, a hostile still on its feet, and a combatant with
  * no token or no actor are left out.
  * @param {CombatantFacts[]} facts
@@ -65,7 +53,7 @@ export function isDefeated({ flagged = false, dead = false, hp = null } = {}) {
  * @returns {CombatantFacts[]}
  */
 export function fallenOf(facts, { hostile }) {
-  return (Array.isArray(facts) ? facts : []).filter((f) => f?.actorUuid && isDefeated(f) && isHostile(f.disposition, hostile));
+  return (Array.isArray(facts) ? facts : []).filter((f) => f?.actorUuid && f.down === true && isHostile(f.disposition, hostile));
 }
 
 /**

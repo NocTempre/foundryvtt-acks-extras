@@ -36,6 +36,7 @@ import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope } fro
 import { cookbookId, cookbookCite, byCookbookId, libraryDocsWhere } from "./library.mjs";
 import { itemHasCapability } from "./capabilities.mjs";
 import { RELEASED_SAVE_KEYS } from "./actor-compat.mjs";
+import { ladderLevel } from "./actor-read.mjs";
 import { LIGHT_LEVELS, lightAtLeast, lightLevelOf } from "./light.mjs";
 import { AC_WAIVER_TARGET } from "./conditions.mjs";
 
@@ -348,12 +349,6 @@ function ownEffectPaths(item) {
   return out;
 }
 
-/** The actor's level for a value ladder; 1 where it states none. */
-function levelOf(actor) {
-  const raw = Number(actor?.system?.details?.level ?? actor?.system?.level);
-  return Number.isFinite(raw) && raw > 0 ? raw : 1;
-}
-
 /** The ability's rank on this actor: the abilities feature's count when live, else the copies and stated count. */
 function rankFor(actor, item, copies) {
   const api = globalThis.acksExtras?.abilities;
@@ -399,7 +394,7 @@ function resolveValue(value, scales, resolve) {
 export function modifierValue(actor, item, spec, { resolve = defaultResolve } = {}) {
   const key = definitionKey(item);
   const copies = [...(actor?.items ?? [])].filter((i) => i?.type === "ability" && definitionKey(i) === key).length || 1;
-  const scales = { level: levelOf(actor), rank: rankFor(actor, item, copies) };
+  const scales = { level: ladderLevel(actor), rank: rankFor(actor, item, copies) };
   return { value: resolveValue(spec?.value, scales, resolve), level: scales.level, rank: scales.rank };
 }
 
@@ -754,7 +749,7 @@ export function standingModifiers(actor, { ctx = {}, resolve = defaultResolve } 
   const result = { parts: [], listed: [] };
   const actorType = actor?.type;
   if (!MODIFIER_PATHS[actorType] || !actor?.items) return result;
-  const level = levelOf(actor);
+  const level = ladderLevel(actor);
 
   // Copies of one definition are one ability at a rank.
   const groups = new Map();

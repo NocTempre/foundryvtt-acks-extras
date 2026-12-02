@@ -10,7 +10,7 @@ import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
 import { figureOf, tidy } from "./provisions.mjs";
-import { getMemberActor, realMembers, hasAbility, mouthsOf } from "./formation-model.mjs";
+import { getMemberActor, realMembers, hasAbility, isDown, mouthsOf } from "./formation-model.mjs";
 import { travelOf } from "./travel.mjs";
 import { forageSpecsOf, huntSpec, forageYield, partyThrows, standingWaterOf, FORAGE_KINDS } from "./foraging.mjs";
 import { headOf } from "./camp-head.mjs";
@@ -80,7 +80,8 @@ async function depositNow(actor, kind, days) {
  * The members who throw a day's foraging, each with what prices their own
  * throw: that actor's Survival and that head's willingness to steal
  * (`camp-head.mjs`). A member who has left and a vehicle throw as they always
- * did but are never named the party's best (`eligible`). The party sheet's
+ * did but are never named the party's best (`eligible`), nor is a member who is
+ * down (`isDown`). The party sheet's
  * thrower pick reads the same list, so what it marks best is what the run
  * throws.
  * @param {object} formation
@@ -96,7 +97,7 @@ export function forageThrowers(formation, t = travelOf(formation)) {
       actor,
       survival: hasAbility(actor, /survival/i),
       willingToSteal: headOf(t.camp.heads[member.actorId]).steal,
-      eligible: !member.left && actor.type !== VEHICLE_TYPE,
+      eligible: !member.left && actor.type !== VEHICLE_TYPE && !isDown(actor, member),
     }));
 }
 

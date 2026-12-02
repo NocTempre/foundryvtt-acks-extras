@@ -7,6 +7,7 @@
 import { MODULE_ID, ITEM_FLAG } from "../constants.mjs";
 import { ITEM_FLAGS } from "../../equipment/constants.mjs";
 import { FLAG_TEMPLATE_PART } from "../../classes/constants.mjs";
+import { isMagical } from "../../lib/item-model.mjs";
 
 /** The markets flag bag on plain item data ({magic, apparentValueGp, identified…}). */
 export const marketsFlagOf = (itemData) => itemData?.flags?.[MODULE_ID]?.[ITEM_FLAG] ?? {};
@@ -38,13 +39,14 @@ export function isTemplateCopy(itemData) {
 /**
  * Whether an item trades as magic-item stock, and the base cost its
  * availability band and price read (the flag's `baseCostGp`, else the item's
- * own cost). A mundane item reports a zero base.
+ * own cost). A mundane item reports a zero base. Magic is `isMagical`: given
+ * an item document it counts a magical variation applied to it, given plain
+ * data it reads the flag alone.
  * @returns {{magic: boolean, baseGp: number}}
  */
 export function magicBasisOf(itemData) {
-  const flag = marketsFlagOf(itemData);
-  if (!flag.magic) return { magic: false, baseGp: 0 };
-  return { magic: true, baseGp: Number(flag.baseCostGp ?? itemData?.system?.cost ?? 0) };
+  if (!isMagical(itemData)) return { magic: false, baseGp: 0 };
+  return { magic: true, baseGp: Number(marketsFlagOf(itemData).baseCostGp ?? itemData?.system?.cost ?? 0) };
 }
 
 /**

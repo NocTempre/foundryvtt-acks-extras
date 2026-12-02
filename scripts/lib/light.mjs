@@ -302,8 +302,13 @@ export async function prepareToLight(actor, type, { override = false } = {}) {
 // alone can strike a light (2026-08-11)". Every write goes through the
 // actor's own flag, so its owner needs no GM in the loop.
 
-/** Write the light list back, dropping the flag entirely when it empties. */
-async function writeActorLights(actor, lights) {
+/**
+ * Write the actor's own light list, dropping the flag entirely when it empties.
+ * A party takes an actor's lights into its record by reading `actorFlagLights`
+ * and emptying the flag here, and hands them back through here when the actor
+ * leaves, so one record owns an actor's lights at a time.
+ */
+export async function writeActorLights(actor, lights) {
   if (!lights.length) return actor.unsetFlag(MODULE_ID, FLAG_LIGHTS);
   return actor.setFlag(MODULE_ID, FLAG_LIGHTS, lights);
 }

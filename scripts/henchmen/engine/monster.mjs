@@ -19,11 +19,6 @@ import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
 import { now } from "../time.mjs";
 import { assignMonsterEmployer } from "./monster-employer.mjs";
 
-/** HD for recruitment/wages: monster extras when present, else parsed. */
-export function monsterHd(monster) {
-  return adapter.getWageLevel(monster);
-}
-
 /**
  * MM 351 validation: HD must be LESS than employer level; animals need an
  * unlocked recruit kind (Beast Friendship / Friends of Birds and Beasts).
@@ -32,7 +27,7 @@ export function monsterHd(monster) {
 export function validateMonsterRecruit(monster, employer) {
   const errors = [];
   const warnings = [];
-  const hd = monsterHd(monster);
+  const hd = adapter.getWageLevel(monster);
   const level = adapter.getLevel(employer);
   if (hd >= level) {
     errors.push(game.i18n.format("ACKS-HENCHMEN.monster.hdCap", { hd, level }));
@@ -108,8 +103,8 @@ export function recruitMonster(monster, employer, { captured = false } = {}) {
     dynamicModifiers,
     infoText: game.i18n.format("ACKS-HENCHMEN.monster.info", {
       name: monster.name,
-      hd: monsterHd(monster),
-      wage: henchmanWage(monsterHd(monster)),
+      hd: adapter.getWageLevel(monster),
+      wage: henchmanWage(adapter.getWageLevel(monster)),
     }),
     onResolve: async (result) => {
       const outcome = result.outcome;
@@ -143,7 +138,7 @@ export async function applyIrrefusableOutcome(monster, employer, outcome) {
  * with HD-based wage (MM 351: substitute HD for level).
  */
 export async function hireMonster(monster, employer, opts = {}) {
-  const hd = monsterHd(monster);
+  const hd = adapter.getWageLevel(monster);
   const wage = henchmanWage(hd);
   // An Irrefusable Offer start is the whole start: no élan figure rides on it.
   // Any other hire begins where the loyalty page puts it, or at none.

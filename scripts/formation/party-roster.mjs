@@ -25,6 +25,10 @@
  * Contract v7 adds `changeStashedHp`: a stashed member's hit points written
  * from any seat, through the Judge's client for one that is not a Judge's. A
  * reader takes it as optional.
+ *
+ * Contract v8 adds `down` to each member: at or below zero hit points or marked
+ * defeated (`isDown`), whatever kind of body the member is. A reader takes it as
+ * optional.
  */
 import * as services from "../lib/services.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
@@ -47,6 +51,7 @@ import {
   getFormation,
   getMemberActor,
   ejectSummonMembers,
+  isDown,
   isSummonMember,
   memberHp,
   memberOwnToken,
@@ -73,6 +78,7 @@ function rosterMember(member) {
     stashed: !member.deployedTokenId && !member.deployedStack,
     unlinked: !!own,
     hp: memberHp(member, actor),
+    down: isDown(actor, member),
     summonedBy,
     summon,
   };

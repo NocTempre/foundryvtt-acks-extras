@@ -1,9 +1,10 @@
 /**
  * Hit-point arithmetic and reads, Foundry-free. `planHpChange` computes what
  * core's `AcksActor#applyDamage` would write, so a preview states the write
- * exactly; `hpEligibility` says whose hit points the tool may adjust; and the
+ * exactly; `hpEligibility` says whose hit points the tool may adjust; the
  * token reads find an unlinked token's own hit points and statuses, on a live
- * token or in token data kept off the canvas.
+ * token or in token data kept off the canvas; and `bodyDown` / `combatantDown`
+ * say whether a body or a combatant is down, over those reads.
  */
 import { GROUP_TYPE, KEEP_HIT_POINTS_OPTION, MODULE_ID, TEMPLATE_TYPE } from "./constants.mjs";
 
@@ -250,4 +251,45 @@ export function tokenHasStatus(token, baseActor, status) {
   for (const e of delta?.effects ?? []) merged.set(e._id, e);
   for (const e of merged.values()) if (!e.disabled && holds(e.statuses, status)) return true;
   return false;
+}
+
+/**
+ * Why a body is down, or null: `hp` where its hit points are at or below zero,
+ * else `defeated` where the defeated status is on it. Hit points come first, so
+ * a body that is both reads `hp`.
+ *
+ * @param {{hp: number|null, defeated: boolean}} body
+ * @returns {"hp"|"defeated"|null}
+ */
+export function downCause({ hp, defeated } = {}) {
+  if (isNumber(hp) && hp <= 0) return "hp";
+  return defeated === true ? "defeated" : null;
+}
+
+/**
+ * Whether a body is down, and why (`downCause`): its hit points at or below
+ * zero (`tokenHitPoints`) or the defeated status core's tracker reads
+ * (`tokenHasStatus`, over `CONFIG.specialStatusEffects.DEFEATED`, "dead" where
+ * core names none). The one test of a body being down; core's
+ * `Combatant#isDefeated` reads the status alone, so a body at zero hit points
+ * and unmarked is down here and not there.
+ * @param {object|null} token a TokenDocument, plain token data, or null for an actor on no token
+ * @param {object|null} [baseActor] the actor the token was made from, or the actor itself with no token; the token's own when omitted
+ * @returns {"hp"|"defeated"|null} null when it stands
+ */
+export function bodyDown(token, baseActor = token?.baseActor ?? null) {
+  const status = globalThis.CONFIG?.specialStatusEffects?.DEFEATED ?? "dead";
+  return downCause({ hp: tokenHitPoints(token, baseActor)?.value ?? null, defeated: tokenHasStatus(token, baseActor, status) });
+}
+
+/**
+ * Whether a combatant is out of the fight: the tracker marks it defeated
+ * (`isDefeated`, which core derives from the defeated status) or its body is
+ * down (`bodyDown`).
+ * @param {object|null} combatant
+ */
+export function combatantDown(combatant) {
+  if (!combatant) return false;
+  if (combatant.isDefeated === true || combatant.defeated === true) return true;
+  return bodyDown(combatant.token ?? null, combatant.token?.baseActor ?? combatant.actor ?? null) !== null;
 }

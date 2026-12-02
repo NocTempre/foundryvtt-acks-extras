@@ -68,18 +68,6 @@ export function isAnimal(actor) {
 }
 
 /**
- * Hit Dice as the rule counts them: the importer's structured record when the
- * creature was imported, else the roll formula read back.
- * @returns {{count: number, bonus: number}}
- */
-export function hitDiceOf(actor) {
-  const hd = actor?.flags?.[MODULE_ID]?.extras?.hd;
-  const count = Number(hd?.count);
-  if (Number.isFinite(count) && count > 0) return { count, bonus: Number(hd.bonus) || 0 };
-  return monsterHitDice(actor);
-}
-
-/**
  * Under one Hit Die: a fraction of a die, or one die with a penalty (RR
  * p. 113). The test is structural; which animals pass it is read off the
  * imported creatures.
@@ -94,7 +82,7 @@ export const underOneHitDie = ({ count, bonus } = {}) => count > 0 && (count < 1
  */
 export async function companionCandidates() {
   const animals = (await libraryDocsWhere("Actor", isAnimal)).sort((a, b) => a.name.localeCompare(b.name));
-  const eligible = animals.filter((a) => underOneHitDie(hitDiceOf(a)));
+  const eligible = animals.filter((a) => underOneHitDie(monsterHitDice(a)));
   return { eligible, other: animals.filter((a) => !eligible.includes(a)) };
 }
 

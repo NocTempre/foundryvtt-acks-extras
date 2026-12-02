@@ -13,11 +13,9 @@ import { sumEffectModifiers } from "./effects.mjs";
 import { henchmanLimitBase } from "./rules/wages.mjs";
 import { clampScore, loyaltyBounds, moraleBounds } from "../lib/score-bounds.mjs";
 // Generic actor reads (ability mod, class level, HD parse) live once in the
-// lib subsystem — the influence feature reads the same schema. `monsterHd`'s
-// union also covers the "1/2"-HD form. Henchman-specific reads (retainer,
-// henchmenList, gold) stay here.
-import { abilityMod, classLevel, inService, monsterHd } from "../lib/actor-read.mjs";
-import { ACTOR_TYPE } from "../lib/vocab.mjs";
+// lib subsystem — the influence feature reads the same schema. Henchman-specific
+// reads (retainer, henchmenList, gold) stay here.
+import { abilityMod, classLevel, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
 // A bare `export … from` re-export creates no local binding — spendGold's
 // receipt whisper needs the import itself.
 import { gmIds } from "../lib/util.mjs";
@@ -122,22 +120,8 @@ export function getHenchmenIds(actor) {
   return Array.isArray(actor?.system?.henchmenList) ? [...actor.system.henchmenList] : [];
 }
 
-/** A monster's HD rating from `system.hp.hd` (lib's union parser). */
-export const getMonsterHd = monsterHd;
-
-/**
- * "Level" for wage purposes: class level for characters, HD for monsters
- * (MM 351 — substitute Hit Dice for level). Monster extras win when
- * present (integrations/monsters.mjs passes them through here).
- */
-export function getWageLevel(actor) {
-  if (actor?.type === ACTOR_TYPE.monster) {
-    const extras = game.modules.get("acks-extras")?.api?.monsters?.getExtras?.(actor);
-    const hd = Number(extras?.hd?.count);
-    return Number.isFinite(hd) && hd > 0 ? hd : getMonsterHd(actor);
-  }
-  return getLevel(actor);
-}
+/** "Level" for wage purposes: class level for characters, Hit Dice for monsters (MM 351 — substitute Hit Dice for level). */
+export const getWageLevel = hitDiceOrLevel;
 
 /* ------------------------------ coins ------------------------------ */
 

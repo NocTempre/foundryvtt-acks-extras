@@ -40,7 +40,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-05 — [Goods the system leaves un-draggable are marked — and only those (2026-08-05)](DECISIONS-through-v11.14.5.md#goods-the-system-leaves-un-draggable-are-marked--and-only-those-2026-08-05) — qualified by "2026-11-24 — A goods row is marked draggable only when it has no handle"
 - 2026-08-05 — [The attack roll delegates its audience to core, and offers four modes (2026-08-05)](DECISIONS-through-v11.14.5.md#the-attack-roll-delegates-its-audience-to-core-and-offers-four-modes-2026-08-05)
 - 2026-08-07 — [The look becomes a setting; the palette is handed back rather than withheld (2026-08-07)](DECISIONS-through-v11.14.5.md#the-look-becomes-a-setting-the-palette-is-handed-back-rather-than-withheld-2026-08-07)
-- 2026-08-11 — [A character alone can strike a light (2026-08-11)](DECISIONS-through-v11.14.5.md#a-character-alone-can-strike-a-light-2026-08-11)
+- 2026-08-11 — [A character alone can strike a light (2026-08-11)](DECISIONS-through-v11.14.5.md#a-character-alone-can-strike-a-light-2026-08-11), qualified 2026-12-01: [a party takes an actor's own lights when it joins and hands them back when it leaves](#2026-12-01--a-party-takes-an-actors-own-lights-when-it-joins-and-hands-them-back-when-it-leaves-t-1129)
 - 2026-08-11 — [Surprise results consolidate onto one card](DECISIONS-through-v11.14.5.md#2026-08-11--surprise-results-consolidate-onto-one-card)
 - 2026-08-11 — [One renderer for every card where several people roll](DECISIONS-through-v11.14.5.md#2026-08-11--one-renderer-for-every-card-where-several-people-roll), qualified 2026-11-25: [four emphases, and an aside column](#2026-11-25--the-shared-card-gains-a-fourth-emphasis-and-an-aside-column)
 - 2026-08-14 — [Tokens split colour from structure; the light palette is a real branch](DECISIONS-through-v11.14.5.md#2026-08-14--tokens-split-colour-from-structure-the-light-palette-is-a-real-branch)
@@ -4103,3 +4103,54 @@ of nothing is no body) and falls through to the imported man-sized body. The
 figure is one body's, and `borneBy6` multiplies it by the stack's living bodies.
 Example: a mount stated at a stone figure now weighs that on its carrier; before,
 the same mount weighed the man-sized figure.
+
+## 2026-12-01 — One test for a body being down: hit points at zero, or the defeated status (T-1116)
+
+**Ruled, on the owner's words: "Features should be maintained at the lowest level feasible. So foundry features > core
+acks system > acks extras".** "Is this body down" was asked ten ways. Core settles it for a combatant:
+`Combatant#isDefeated` is the tracker's mark or the defeated status on the actor, and it never reads hit points. This
+module's own readers added hit points and disagreed on the rest: the party's `isDown` and `isCasualty`, a recall, the
+occupants window, the attack dialog, the reach bearer, an officer, Search the fallen and the outnumbering gate. They are
+`bodyDown(token, baseActor)` and `combatantDown(combatant)` in `lib/hp-logic.mjs` now: down is hit points at or below
+zero **or** the defeated status (`CONFIG.specialStatusEffects.DEFEATED`), read on the token's own figures
+(`tokenHitPoints`, `tokenHasStatus`). `bodyDown` answers the cause (`hp` or `defeated`) because a reach's bearer-down
+hook carries it; `downCause` moved there and `aura-reach-logic` re-exports it.
+
+- **Where it changes an answer.** A party member marked Dead with hit points left is a casualty and is down (turn plan,
+  rest, party checks and saves, camp, detach, forage's named thrower); before, the pace and the carry treated them as a
+  casualty while the checks still let them act. An ally at zero hit points and unmarked no longer counts on its side of
+  the outnumbering gate. A recall counts a Dead-marked body fallen (`docs/monsters/DECISIONS.md`, same date).
+- **Where it does not.** A delayed damage and a grog's breakage stay on the defeated status alone
+  (`docs/monsters/DECISIONS.md`, 2026-11-25, "A grog breaks on its beastman bearer's defeated or dead status, never on
+  its hit points"). `isDead` stays beside `isDown`: it keeps the mouths a party feeds, the mapper kit, the rest's refusal
+  and the row's Dead mark.
+- **The member record's `dead` field is gone from `isDead`.** Nothing in `scripts/` wrote it.
+
+**Counter (weak):** `lib/hp-logic.mjs` read "is a body down" nowhere before; the reach logic held `downCause`. **Rejected:**
+a swap of the party's sites to `isCasualty` (it excludes the wagons and summons `isDown` blocks today), and a
+`formation`-side copy for the party (the second answer is the fault).
+
+## 2026-12-01 — A party takes an actor's own lights when it joins and hands them back when it leaves (T-1129)
+
+**Ruled.** Qualifies "A character alone can strike a light (2026-08-11)", which names two stores for a light (the
+party's record, and the lone actor's own flag) and says nothing of the move between them (its "Cost: no burn-down outside a formation" is the lone half only).
+`bearerLights` asks the party first, so a character who struck a torch alone and then joined a party read as carrying
+none: the flag record stayed lit and never burned, and on leaving the same record was lit again with its spent count
+unchanged. One record owns an actor's lights at a time, across the move: `addMember` takes the actor's flag lights into the party's
+record (after a mover has left its old party, whose `removeMembers` handed theirs back), and the flag is emptied once the
+record is stored, so a failed write leaves a duplicate and never loses a light. `removeMembers` and `dissolveFormation`
+hand a leaver's lights back to its own flag (`writeActorLights`); before, they dropped them. A summon bears none of its
+own: its actor is the copy every creature of its kind shares. The hand-over spends no fuel and runs on the Judge's
+client, where a party is written.
+
+**Counter (medium):** a light that did not burn while its bearer was alone now burns with the party. That is the party's
+clock doing what it does for every light a member carries. **Rejected:** reading both stores in `bearerLights` (two
+owners again, and a light lit in both burns in one).
+
+## 2026-12-01 — A monster reads its Hit Dice on a level ladder (T-1122)
+
+**Ruled.** The owner: "Hit Dice and level are usually synonymous unless stated otherwise. (and acks has a special "HD"
+scale for PC levels past 9)". `ladderLevel` reads `hitDiceOrLevel`: a character's class level, a monster's Hit Dice
+(MM 351), and 1 below 1, since ladders open at 1. It reaches a monster holding an ability whose figure grows by level,
+and a monster member of a party on a climb, a party check or a crossing lead. **Counter (weak):** before, every reader
+gave a monster 1. **Open:** a creature the book states acts at some level other than its Hit Dice has no field for it.

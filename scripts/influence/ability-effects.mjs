@@ -15,6 +15,7 @@
  * that sheet.
  */
 import { CHANGE_KEY_FAMILY, ROLL_FAMILY } from "./constants.mjs";
+import { ladderLevel } from "../lib/actor-read.mjs";
 import { resolveLevelValue } from "../lib/vocab.mjs";
 import { gateVerdict } from "../lib/typed-modifiers.mjs";
 import { actorToken } from "../lib/patches/attack-throw.mjs";
@@ -24,12 +25,6 @@ const ABILITIES_FLAG = "acks-extras";
 
 /** The roll families this roller hosts, keyed by the lib subsystem's MODIFIER_TARGETS. */
 const SOCIAL_TARGETS = new Set([ROLL_FAMILY.REACTION, ROLL_FAMILY.LOYALTY, ROLL_FAMILY.MORALE]);
-
-/** A character's class level, for resolving level-scaling values. */
-function actorLevel(actor) {
-  const level = Number(actor?.system?.details?.level);
-  return Number.isFinite(level) && level > 0 ? level : 1;
-}
 
 /**
  * Social-roll modifiers from an actor's abilities.
@@ -50,7 +45,7 @@ function actorLevel(actor) {
  */
 export function getAbilityReactionMods(actor, skipItemIds = new Set()) {
   if (!actor?.items) return [];
-  const level = actorLevel(actor);
+  const level = ladderLevel(actor);
   const out = [];
 
   for (const item of actor.items) {

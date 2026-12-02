@@ -32,11 +32,11 @@
  * config and does nothing.
  */
 import { AURA_BEHAVIOR_TYPE, BEARER_DOWN_HOOK, MODULE_ID, LANG_PREFIX, TURN_BEGAN_HOOK } from "./constants.mjs";
-import { carriesItem, checkRaise, downCause, engagedActivationId, engagementHolds, isEngagedActivation, figureNumber, groupByKind, groupVerdict, holdMoment, pruneMoments, readAuraConfig, readReach, reachAdmits, releaseMoment, snapshotRegionData, turnStamp } from "./aura-reach-logic.mjs";
+import { carriesItem, checkRaise, engagedActivationId, engagementHolds, isEngagedActivation, figureNumber, groupByKind, groupVerdict, holdMoment, pruneMoments, readAuraConfig, readReach, reachAdmits, releaseMoment, snapshotRegionData, turnStamp } from "./aura-reach-logic.mjs";
 import { alwaysOn, itemRunRowsOf, kindKeyOf } from "./item-run-logic.mjs";
 import { attachedToken, behaviorsUnder } from "./regions.mjs";
 import { executeAsGM, registerHandler } from "./sockets.mjs";
-import { tokenHasStatus, tokenHitPoints } from "./hp-logic.mjs";
+import { bodyDown } from "./hp-logic.mjs";
 import { STATUS_DEAD } from "./status-effects.mjs";
 import { isPrimaryGM, makeLoc } from "./util.mjs";
 import { isMarkerActor } from "./place.mjs";
@@ -307,12 +307,6 @@ function say(reason, { judge }) {
   (judge ? ui.notifications?.warn : ui.notifications?.error)?.call(ui.notifications, text);
 }
 
-/** Whether a token's bearer is down (hit points at or below zero, or the defeated status). */
-function bearerDown(token) {
-  const defeated = globalThis.CONFIG?.specialStatusEffects?.DEFEATED ?? STATUS_DEAD;
-  return downCause({ hp: tokenHitPoints(token, token.baseActor)?.value ?? null, defeated: tokenHasStatus(token, token.baseActor, defeated) });
-}
-
 /**
  * The one writer of a reach's Region: core's `createTokenEmanation`, grid
  * based, hidden as the token is, holding the `aura` behavior whose config names
@@ -351,7 +345,7 @@ async function raiseHere({ tokenUuid, sourceUuid, rowKey, activationId, requestU
       found: !!token && !!item && !!reach,
       ownerIds: ownersOf(token),
       carries: carriesItem(item?.actor, token),
-      down: token ? !!bearerDown(token) : false,
+      down: token ? !!bodyDown(token) : false,
       rangeFeet: reach ? figureNumber(reach.radius) : null,
     },
   );
@@ -451,7 +445,7 @@ export async function lowerForBearer(actor) {
   const out = [];
   for (const token of tokensOfBearer(actor)) {
     if (!token) continue;
-    const cause = bearerDown(token);
+    const cause = bodyDown(token);
     if (!cause) continue;
     await deleteRegions(reachesOf(token));
     Hooks.callAll(BEARER_DOWN_HOOK, token, { cause });
@@ -564,7 +558,7 @@ export async function ensureEngagedReaches(combat, { combatants = null } = {}) {
       refused.push(loc("aura.engaged.noToken", { name: combatant.name ?? "" }));
       continue;
     }
-    if (token.hidden || bearerDown(token)) {
+    if (token.hidden || bodyDown(token)) {
       out.skipped += 1;
       continue;
     }
@@ -643,7 +637,7 @@ const tokensOfBearer = (actor) => (actor?.isToken ? [actor.token] : (actor?.getD
 /** A bearer is up: each of its tokens that fights has its always-on reaches again, where it was down before. */
 async function reviveEngaged(actor) {
   for (const token of tokensOfBearer(actor)) {
-    if (token && !bearerDown(token)) await ensureForToken(token);
+    if (token && !bodyDown(token)) await ensureForToken(token);
   }
 }
 

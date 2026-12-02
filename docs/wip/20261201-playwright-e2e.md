@@ -118,14 +118,9 @@ Each lands alone; none is started while its files hold a peer's uncommitted hunk
 
 | # | Slice | Agent, and why | Proven by |
 |---|---|---|---|
-| S5 | First batch B (two Judge windows, ownership, world-wide) | general-purpose on opus for the first two-seat spec, implementer after it | as S4 |
 | S6 | After one release on `smoke`: delete `tools/live`, its suites and cases; ceilings | implementer, mechanical | gates; `git grep tools/live` empty but for logs |
 | S7 | Conversions and suite swaps, one spec at a time, with the surface's next change | implementer | `worth` later |
 
-
-**S5, first batch B:**
-- `formation/survey-tell`, T-1108: stock the hex by its dialog, survey, press Tell on the card in both Judge windows; one public line, one sighting on the party sheet. Blocked with no imported survey figure.
-- `equipment/strip-macro`, T-1076 (`world-wide`): ACKS Extras Macros, Uninstall — Strip Equipment Data, confirm; equipment data gone, every other feature's data on the same item and actor still shown. First its Cancel: nothing changes.
 
 ## 8. Risks
 

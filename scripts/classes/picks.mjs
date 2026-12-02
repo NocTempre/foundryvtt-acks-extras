@@ -13,6 +13,7 @@
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { optionsForChoice, ownsRef } from "./grants.mjs";
+import { ladderLevel } from "../lib/actor-read.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 
 /**
@@ -56,19 +57,13 @@ export const answeredByTemplate = (award) => ["classInventory", "generalList"].i
  * ones held now.
  */
 export function rungOptions(choice, classItem, actor = null, granted = null, { level = null, lists = null } = {}) {
-  return optionsForChoice(choice, classItem, { level: level ?? actorLevel(actor), lists })
+  return optionsForChoice(choice, classItem, { level: level ?? ladderLevel(actor), lists })
     .filter((o) => !isGranted(granted, o))
     .map((o) => ({
       ...o,
       owned: !!actor && ownsRef(actor, o.ref),
     }));
 }
-
-/** The level an actor stands at, 1 for one with none set or none at all. */
-const actorLevel = (actor) => {
-  const n = Number(actor?.system?.details?.level);
-  return Number.isFinite(n) && n > 0 ? n : 1;
-};
 
 /** Does a chosen package already hand this option over? Matched on ref where
  *  the entry carries one and on name otherwise (template-packages.mjs). */

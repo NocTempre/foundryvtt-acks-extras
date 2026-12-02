@@ -35,7 +35,7 @@ import { dateLabel } from "../time.mjs";
 import { FRAME_CLASS } from "../../lib/frame.mjs";
 import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { signed, clampPct } from "../../lib/frame-model.mjs";
-import { classLevel, monsterHd } from "../../lib/actor-read.mjs";
+import { classLevel } from "../../lib/actor-read.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 
@@ -240,7 +240,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const tags = [{ label: game.i18n.localize(`ACKS-HENCHMEN.category.${category}`) }];
     if (isMonster) {
       tags.push({ label: loc("monster"), title: loc("monsterTitle") });
-      const hd = adapter.getWageLevel(actor) || monsterHd(actor);
+      const hd = adapter.getWageLevel(actor);
       if (hd) tags.push({ label: loc("hd", { n: hd }) });
     } else if (classLevel(actor)) {
       tags.push({ label: [actor.system?.details?.class, classLevel(actor)].filter(Boolean).join(" ") });

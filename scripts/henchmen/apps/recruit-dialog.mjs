@@ -16,12 +16,12 @@ import { openThrowDialog } from "./throw-dialog.mjs";
 import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
-import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, tryAgainContent } from "../engine/hire.mjs";
+import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
 import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-group.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
-import { hostsModes, openHiringViaInfluence } from "../integrations/influence.mjs";
+import { hostsModes, openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
 import { now, secondsPerMonth } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { stackBaseUuids } from "../../lib/group-logic.mjs";
@@ -127,7 +127,7 @@ function pressSigningSetup(employer) {
 /** Shared launcher for candidates, special hires and a Hire as Group press (`offer.press`, with its `signing` choices). */
 async function launchOffer({ location, employer, offer }) {
   const signing = offer.signing ?? signingSetup(employer, offer.wage);
-  const slanderCount = location.system.slanderCountFor?.({ employerUuid: employer.uuid, characterUuid: employer.uuid }) ?? 0;
+  const slanderCount = location.system.slanderCountFor?.(slanderSubjectsOf(employer)) ?? 0;
 
   if (hostsModes()) {
     openHiringViaInfluence({
@@ -620,7 +620,7 @@ async function handleOutcome({ location, candidateId, specialHireId, employer, r
         const slander = [...marketRows(location, "slander"), slanderEntry(employer, npcName)];
         return location.update({ "system.market.slander": slander });
       });
-      Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
+      Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: slanderSubject(employer) });
       break;
     }
   }

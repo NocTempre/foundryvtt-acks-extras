@@ -20,15 +20,16 @@ import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, gmIds, elementOf, escape as esc, unset } from "../lib/util.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
-import { hexLabelFromOffset, isHexScene, paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
+import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { readTable } from "../vehicles/vehicle-speed.mjs";
 import { getFormation, getMemberActor, getPartyScene, getPartyToken, hasAbility, realMembers } from "./formation-model.mjs";
 import { hasCapability } from "./ability-bridge.mjs";
-import { TERRITORY_KEYS, travelOf } from "./travel.mjs";
+import { TERRITORY_KEYS, travelOf, trueTravelOf } from "./travel.mjs";
 import { lostOf } from "./lost.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { truePositionToken } from "./shadow.mjs";
-import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
+import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
+import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
@@ -141,19 +142,6 @@ export async function stockFromInputs(formation, { terrain, territory, substitut
   return { ok: true, record: result.record, key: here.key };
 }
 
-/**
- * The pick the dialog opens on: the journey's own, else what the TRUE hex is
- * painted (its own pick at the book's grain, or the one its ground answers
- * for), else the one the journey's ground answers for.
- */
-function defaultTerrain(formation, here) {
-  const t = travelOf(formation);
-  if (ENCOUNTER_TERRAINS[t.encounterTerrain]) return t.encounterTerrain;
-  const painted = here.center ? paintedTerrainAt(here.scene, here.center) : null;
-  if (painted?.encounterTerrain) return painted.encounterTerrain;
-  return encounterTerrainFor(painted?.ground ?? t.ground);
-}
-
 /** The dialog's template context for the given field values. */
 function dialogContext(values, needs) {
   const dice = readTable(ENCOUNTERS_DOC, "lairsPerHex");
@@ -229,8 +217,9 @@ export async function openStockDialog(formation) {
     }).catch(() => null);
     if (!replace) return null;
   }
-  const t = travelOf(formation);
-  let values = { terrain: defaultTerrain(formation, here), territory: t.territory, substitute: false, judgeCount: null };
+  // The dialog opens on the country the party really stands in, as the encounter throws read it.
+  const t = trueTravelOf(formation);
+  let values = { terrain: encounterTerrainOf(t), territory: t.territory, substitute: false, judgeCount: null };
   let needs = null;
   for (;;) {
     const picked = await askStockInputs(values, needs);

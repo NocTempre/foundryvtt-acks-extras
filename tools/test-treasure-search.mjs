@@ -6,7 +6,7 @@
  */
 import assert from "node:assert/strict";
 import {
-  DRAW_REQUEST, actorOfDoc, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, holdsAnything, isDefeated, isHostile, isNaturalWeapon, letterOf, needsTakeOff,
+  DRAW_REQUEST, actorOfDoc, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, holdsAnything, isHostile, isNaturalWeapon, letterOf, needsTakeOff,
   dealChoicesOf, normalizeRecord, planTakeOff, recordOf, settleSheetButtons, settleTableButtons, specOfResult, tableExists, uuidOfLink,
 } from "../scripts/treasure/search-logic.mjs";
 import { DEAL_STYLE, normalizePot, seedDeal } from "../scripts/treasure/pot-logic.mjs";
@@ -27,7 +27,7 @@ const NEUTRAL = 0;
 const FRIENDLY = 1;
 
 const facts = (over = {}) => ({
-  id: "c1", name: "Mossback", actorUuid: "Actor.a1", disposition: HOSTILE, flagged: false, dead: false, hp: 5, ...over,
+  id: "c1", name: "Mossback", actorUuid: "Actor.a1", disposition: HOSTILE, down: false, ...over,
 });
 const idsOf = (list) => list.map((f) => f.id);
 
@@ -40,44 +40,22 @@ const idsOf = (list) => list.map((f) => f.id);
   ok(!isHostile(HOSTILE, null), "no constant to compare with is never hostile");
 }
 
-/* --- defeat --- */
+/* --- who counts as fallen: the down x hostile matrix --- */
 {
-  ok(!isDefeated(), "no facts is not defeated");
-  ok(isDefeated({ flagged: true, hp: 9 }), "the tracker's mark defeats");
-  ok(isDefeated({ dead: true, hp: 9 }), "the dead status defeats");
-  ok(isDefeated({ hp: 0 }), "zero hit points defeat");
-  ok(isDefeated({ hp: -3 }), "below zero defeats");
-  ok(!isDefeated({ hp: 1 }), "one hit point is standing");
-  ok(!isDefeated({ hp: null }), "hit points that cannot be read are not defeat");
-  ok(!isDefeated({ hp: Number.NaN }), "a NaN is not defeat");
-  ok(!isDefeated({ hp: "0" }), "a string is not a reading");
-}
-
-/* --- who counts as fallen: the defeated x hostile matrix --- */
-{
-  const alive = { hp: 5 };
-  const downs = { flagged: { flagged: true, hp: 5 }, dead: { dead: true, hp: 5 }, hpZero: { hp: 0 } };
   const rows = [];
   let n = 0;
   for (const [dispName, disposition] of [["hostile", HOSTILE], ["friendly", FRIENDLY], ["neutral", NEUTRAL], ["none", null]]) {
-    rows.push({ key: `${dispName}/alive`, expect: false, f: facts({ id: `r${n++}`, disposition, ...alive }) });
-    for (const [downName, down] of Object.entries(downs)) {
-      rows.push({
-        key: `${dispName}/${downName}`,
-        expect: disposition === HOSTILE,
-        f: facts({ id: `r${n++}`, disposition, ...down }),
-      });
-    }
+    rows.push({ key: `${dispName}/standing`, expect: false, f: facts({ id: `r${n++}`, disposition, down: false }) });
+    rows.push({ key: `${dispName}/down`, expect: disposition === HOSTILE, f: facts({ id: `r${n++}`, disposition, down: true }) });
   }
   const got = new Set(idsOf(fallenOf(rows.map((r) => r.f), { hostile: HOSTILE })));
   for (const r of rows) eq(got.has(r.f.id), r.expect, `${r.key}: ${r.expect ? "fallen" : "not fallen"}`);
-  eq(got.size, 3, "exactly the three defeated hostile rows");
+  eq(got.size, 1, "exactly the down hostile row");
 
-  eq(idsOf(fallenOf([facts({ actorUuid: null, flagged: true })], { hostile: HOSTILE })), [], "no actor, nothing to search");
-  eq(idsOf(fallenOf([facts({ disposition: null, flagged: true })], { hostile: HOSTILE })), [], "no token, no disposition, left out");
+  eq(idsOf(fallenOf([facts({ actorUuid: null, down: true })], { hostile: HOSTILE })), [], "no actor, nothing to search");
+  eq(idsOf(fallenOf([facts({ disposition: null, down: true })], { hostile: HOSTILE })), [], "no token, no disposition, left out");
   eq(fallenOf(null, { hostile: HOSTILE }), [], "no list is no fallen");
   eq(fallenOf([null, undefined, {}], { hostile: HOSTILE }), [], "junk rows are skipped");
-  eq(idsOf(fallenOf([facts({ id: "z", hp: -2 }), facts({ id: "y", hp: 4 })], { hostile: HOSTILE })), ["z"], "a hostile at zero or below is fallen");
 }
 
 /* --- a creature's own body is not carried goods --- */

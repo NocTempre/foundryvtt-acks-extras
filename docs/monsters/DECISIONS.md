@@ -1191,7 +1191,7 @@ an individual. The beastman/warband/village tool is separate." Nothing here touc
 - *Example:* a stack rolled with 5 speakers and a mount the library holds draws "Speakers 5" and "Mount: <creature>"
   beside its count, and the second opens the creature's sheet.
 
-## 2026-11-29 — A generation's mount is paired at deploy and gathered at recall
+## 2026-11-29 — A generation's mount is paired at deploy and gathered at recall — SUPERSEDED IN PART 2026-12-01 (what counts as fallen at recall)
 
 The orchestrator ruled it (not an owner ruling), answering the open question of the entry above, which put three
 options for the mount's token: (1) removed with its rider at recall, named by a flag on it; (2) a roster record of
@@ -1415,3 +1415,25 @@ row that names no variant mints a raider kit, because `transforms/mm-loadouts.mj
 - The words that name a kit are still the page's; a share of a variant is named by the variant and the share.
 - The marines of p. 228 carry their sentence's items and those of the sentence it adds to.
 - `beastmanLoadouts` still reads sentences; its row (M198) stays.
+
+## 2026-12-01 — A deployed body marked Dead is fallen at recall, with hit points left or not (T-1116)
+
+**Ruled (T-1116, call 2, option A), on the owner's words: "Features should be maintained at the lowest level feasible.
+So foundry features > core acks system > acks extras".** Supersedes in part the 2026-11-29 entry "A generation's mount is paired at
+deploy and gathered at recall", whose recall line reads a mount at or below zero hit points as "the test the roster
+uses for a dead body". A body that came off the field is **fallen when its hit points are at or below zero or the
+defeated status is on it** (`bodyDown`, `lib/hp-logic.mjs`). It holds for a stack's bodies (the casualty count a
+recall announces and takes off the stack), for a rider's mount (stays on the scene, recorded dead, never placed
+again), for an individual recalled from a deploy, and for the occupants window's down count.
+
+**New evidence.** The 2026-11-29 entry named hit points alone and never weighed a body the Judge marked Dead on the
+token HUD with hit points left. Core's `Combatant#isDefeated` (`defeated || actor.statuses.has(DEFEATED)`) counts that
+body defeated, and Search the fallen (`docs/treasure/DECISIONS.md`) already looted it, so a recall that brought it
+back living disagreed with both. Six readers of "is this body down" each answered a little differently; they are one
+function now (`docs/lib/DECISIONS.md`, same date).
+
+**Counter (medium):** the 2026-11-29 entry was ruled on its own day and stated the test in passing; a Judge who marks a
+body Dead by mistake and recalls before correcting it now loses that body to the casualty count. **Rejected:** hit
+points alone, as before (a second answer to a question core and Search the fallen already settle).
+- *Example:* a stack's body with hit points left and the Dead status on it comes off the board at recall; the stack
+  shrinks by one and the recall announces it, where before it went back into the stack living.

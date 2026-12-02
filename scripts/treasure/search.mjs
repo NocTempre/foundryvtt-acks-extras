@@ -21,10 +21,9 @@
  * is found, and only from a body that still exists.
  */
 import { gmIds, isPrimaryGM, makeLoc } from "../lib/util.mjs";
-import { tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
+import { combatantDown } from "../lib/hp-logic.mjs";
 import { isGoods } from "../lib/item-model.mjs";
 import { drawQuietly } from "../lib/roll-audience.mjs";
-import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { ARMS_LAST_FLAG, LANG, MODULE_ID, POT_FLAG } from "./constants.mjs";
 import { potOf, truthsFromItem } from "./pot.mjs";
@@ -92,9 +91,7 @@ function factsOf(combatant) {
     name: combatant.name ?? actor?.name ?? "",
     actorUuid: actor?.uuid ?? null,
     disposition: token ? (token.disposition ?? null) : null,
-    flagged: !!(combatant.defeated || combatant.isDefeated),
-    dead: actor ? tokenHasStatus(token, actor, STATUS_DEAD) : false,
-    hp: actor ? (tokenHitPoints(token, actor)?.value ?? null) : null,
+    down: combatantDown(combatant),
   };
 }
 

@@ -1,4 +1,4 @@
-# lib API (apiVersion 110)
+# lib API (apiVersion 111)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 110,
+  apiVersion: 111,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -92,6 +92,7 @@ acksExtras.lib = {
   // 108: the `troop-capability` service contract (below, "Contract `troop-capability` v1"); `org.employerOf(group)`; `groupLogic.officerUnitFields`; `org.editRow`'s officer change carries `level` (below, "apiVersion 108")
   // 109: the `unit-command` service contract (below, "Contract `unit-command` v1"); a stack's `service` object; `groupLogic.commandByLeader`
   // 110: `groups.splitStack`; a stack's `inspected {until, bonus}` read by `unitMoraleOf`; the `unit-inspect` service contract (below, "Contract `unit-inspect` v1"); `groupLogic.splitPlan`, `inspectionBonus`
+  // 111: the party-roster contract's v8 `down` on each member (below, "Contract `party-roster` v8"); light.writeActorLights
 }
 ```
 
@@ -251,7 +252,7 @@ else importing the definition from its own pipeline — and reports what it
 could not resolve; it never throws on content. The specialty suffix lands
 on the embedded copy's name only. No provider ⇒ consumers skip granting.
 
-### Contract `party-roster` v7
+### Contract `party-roster` v8
 
 Provider: formation (`scripts/formation/party-roster.mjs`). Consumers: the
 hit-point tool (`lib/hp.mjs`), which works on a whole party at once, the
@@ -265,7 +266,7 @@ the share-out tests ownership on each row's `actor`). Shape:
 {
   list() → [{id, name}],                    // every party in the world
   partyOf(tokenDoc) → id | null,            // the party whose token this is
-  members(id) → [{actorId, actor, name, document, stashed, unlinked, hp, summonedBy, summon}],
+  members(id) → [{actorId, actor, name, document, stashed, unlinked, hp, down, summonedBy, summon}],
   adjustStashedHp(partyId, actorId, next) → Promise<{before, after, max} | null>,
   memberOfToken(tokenDoc) → {partyId, actorId} | null,
   release(partyId, ids) → Promise<{released: number}>,
@@ -280,8 +281,12 @@ the share-out tests ownership on each row's `actor`). Shape:
   ejectSummons(partyId, actorIds, edit) → Promise<{left: {actorId, name, tokenUuid, deployed}[], kept: {actorId, name}[], amended: string[]}>,
   // v7 (additive)
   changeStashedHp(partyId, actorId, {mode, amount, multiplier, floorAtZero}) → Promise<{ok: true, before, after, max} | {ok: false, why}>
+  // v8 (additive): each member carries `down`
 }
 ```
+
+`down` is true for a member at or below zero hit points or marked defeated (`isDown`), a person, an animal, a vehicle
+or a summon alike. It is optional to a consumer; the treasure pot reads it in place of a hit-point test of its own.
 
 `summonedBy`, `summon`, `memberOfToken`, `release`, `pace`, `summonerParty`,
 `admitSummons`, `amendSummons` and `ejectSummons` are optional to a consumer: each is read with an optional call,

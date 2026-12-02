@@ -153,13 +153,15 @@ Hooks.once("setup", async () => {
     validateMonsterRecruit,
     openFollowersDialog,
     openInfluenceFor,
-    // "Where am I slandered?" — the party/character-side reader over the
-    // location-held slander registries (a read helper, not a second store).
-    slanderedAt: (query = {}) =>
-      game.actors
+    // "Where am I slandered?" — the reader over the location-held slander
+    // registries for one actor (a read helper, not a second store).
+    slanderedAt: (actor = null) => {
+      const subjects = influenceIntegration.slanderSubjectsOf(actor);
+      return game.actors
         .filter((a) => a.type === LOCATION_TYPE)
-        .map((location) => ({ location, count: location.system.slanderCountFor?.(query) ?? 0 }))
-        .filter((r) => r.count > 0),
+        .map((location) => ({ location, count: location.system.slanderCountFor?.(subjects) ?? 0 }))
+        .filter((r) => r.count > 0);
+    },
     integrations: { influence: influenceIntegration },
     facts,
     // engine

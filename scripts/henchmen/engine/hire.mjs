@@ -730,11 +730,14 @@ export function hasBribery(employer) {
   return (employer?.items ?? []).some((i) => (i.type === ITEM_TYPE.ability || i.type === ITEM_TYPE.item) && /^bribery/i.test(i.name ?? ""));
 }
 
-/** One refuse-and-slander recorded against the employer's party at this place. */
+/** The subject a refuse-and-slander names: the employer who made the offer. */
+export const slanderSubject = (employer) => ({ scope: "character", uuid: employer.uuid });
+
+/** One refuse-and-slander recorded against the employer who made the offer, at this place. */
 export function slanderEntry(employer, npcName) {
   return {
     id: foundry.utils.randomID(),
-    subject: { scope: "party", uuid: employer.uuid },
+    subject: slanderSubject(employer),
     npcName,
     time: now(),
     note: game.i18n.localize("ACKS-HENCHMEN.recruit.slanderNote"),
@@ -788,7 +791,7 @@ export async function claimResolution(location, payload) {
  * Answer some heads of one market row: the row splits by the answers
  * (`splitBulkRow`), the heads not answered stay on it under its own id, every
  * group that answered alike becomes a row of its own, and each head that
- * refused and slandered speaks against the party as one NPC does. The row's
+ * refused and slandered speaks against the employer as one NPC does. The row's
  * read and both writes sit inside the market's write chain. The heads that
  * accepted come back as `split.hires` for the caller to hire; a press that
  * hires its own heads passes the refusals alone.
@@ -820,7 +823,7 @@ export async function answerRow(location, employer, candidateId, answers) {
     await location.update(update);
     return { tally, split };
   });
-  if (applied?.split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: { scope: "party", uuid: employer.uuid } });
+  if (applied?.split.slandered) Hooks.callAll(HOOKS.SLANDER_CHANGED, { location, subject: slanderSubject(employer) });
   return applied;
 }
 

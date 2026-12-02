@@ -71,7 +71,7 @@
     {{/if}}
     {{#if gm}}
     <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.magicHint'}}">
-      <input type="checkbox" data-action="toggleMagic" {{checked snap.magic.is}} {{disabled (not editing)}}>
+      <input type="checkbox" data-action="toggleMagic" {{checked snap.magic.marked}} {{disabled (not editing)}}>
       <span>{{localize 'ACKS-MARKETS.magic.isMagic'}}</span>
     </label>
     <label class="acks-check" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.options.disguisableHint'}}">

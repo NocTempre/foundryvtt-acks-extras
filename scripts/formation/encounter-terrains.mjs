@@ -53,3 +53,14 @@ export function encounterTerrainFor(ground) {
   for (const [key, cfg] of Object.entries(ENCOUNTER_TERRAINS)) if (cfg.groundDefault && cfg.ground === ground) return key;
   return "";
 }
+
+/**
+ * The encounter table a resolved travel subtree draws on: its own pick when it
+ * names a register entry, else the pick its ground answers for (`encounterTerrainFor`),
+ * else "". Every reader of "which table" goes through this.
+ */
+export function encounterTerrainOf(travel) {
+  return Object.hasOwn(ENCOUNTER_TERRAINS, travel?.encounterTerrain)
+    ? travel.encounterTerrain
+    : encounterTerrainFor(travel?.ground);
+}

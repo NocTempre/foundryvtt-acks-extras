@@ -571,12 +571,15 @@ function namedSnapshot(item, gm) {
  */
 export function magicSnapshotOf(item, markets) {
   const curse = curseKnowledge(item, { isGM: false });
+  const knowledge = magicKnowledge(item, { isGM: false });
   return {
-    is: !!markets.magic,
+    is: knowledge.magical,
+    // The Magic checkbox edits this mark alone; a magical variation makes the item magical without it.
+    marked: !!markets.magic,
     aura: markets.aura ?? null,
     identified: markets.identified ?? "none",
-    known: magicKnowledge(item, { isGM: false }).known,
-    detected: magicKnowledge(item, { isGM: false }).detected,
+    known: knowledge.known,
+    detected: knowledge.detected,
     cursed: curse.cursed,
     curseKnown: curse.curseKnown,
     curseShown: curse.showCurse,

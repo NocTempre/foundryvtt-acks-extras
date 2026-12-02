@@ -17,7 +17,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - undated — [Reaction effects are shared with influence (founding)](DECISIONS-through-v11.14.5.md#reaction-effects-are-shared-with-influence-founding)
 - 2026-08-05 — [Attributes outside Foundry's allowlist are set from the render callback (2026-08-05)](DECISIONS-through-v11.14.5.md#attributes-outside-foundrys-allowlist-are-set-from-the-render-callback-2026-08-05)
 - 2026-08-05 — [The ready-time table check names only ids an import can supply (2026-08-05)](DECISIONS-through-v11.14.5.md#the-ready-time-table-check-names-only-ids-an-import-can-supply-2026-08-05) — qualified in part 2026-11-14 (the followers entry below: `followers` is declared with `expectTables` and not announced in `RULEDATA`) and again 2026-11-28 (the entry of that date below: its four tables have a producer, so `followers` is announced)
-- 2026-07-22 — [Attitude and slander match conventions, and share no primitive (2026-07-22)](DECISIONS-through-v11.14.5.md#attitude-and-slander-match-conventions-and-share-no-primitive-2026-07-22)
+- 2026-07-22 — [Attitude and slander match conventions, and share no primitive (2026-07-22)](DECISIONS-through-v11.14.5.md#attitude-and-slander-match-conventions-and-share-no-primitive-2026-07-22) — qualified in part 2026-12-01 (the entry of that date below: a shared matcher is not a shared store)
 - 2026-09-16 — [Rarity overrides are rows on the market, not a second table variant (2026-09-16)](DECISIONS-through-v11.14.5.md#rarity-overrides-are-rows-on-the-market-not-a-second-table-variant-2026-09-16)
 - 2026-09-22 — [Unit morale interpretation stays with the Judge, not auto-verdicted (2026-09-22)](DECISIONS-through-v11.14.5.md#unit-morale-interpretation-stays-with-the-judge-not-auto-verdicted-2026-09-22)
 - 2026-09-22 — [Directed searches replace pool members, and contend most-specific-first (2026-09-22)](DECISIONS-through-v11.14.5.md#directed-searches-replace-pool-members-and-contend-most-specific-first-2026-09-22)
@@ -853,4 +853,31 @@ the sweep at ready and the repair tool's `henchmen.references` check remain.
 New evidence: system 14.2.0's `getTotalWages` skips an id with no actor
 (`if (henchman)` before it reads the wage), so the throw the wrap caught no
 longer happens and the wrap only reproduced core's own sum.
+
+## 2026-12-01 — A place's slander is read by the one subject matcher in lib
+
+**Ruled.** Whether a row names a character or the party is `matchesSubject` in
+`lib/subject-logic.mjs`, the matcher the faction ledger already used
+(`subjectsOf` moved there with it). `slanderCountFor` takes a subject set and
+counts the rows that match it, and the copy of the scope test in
+`location-data` is gone. Qualifies "Attitude and slander match conventions,
+and share no primitive" (2026-07-22, In force). The sentence that limits it:
+"each feature keeps its own store, and only the shape agrees." It rejects a
+shared registry of relationship edges. A matcher holds no edges: the slander
+rows stay on the place, the ledger's stay on the faction, and each feature
+puts its own characters in the set.
+
+**Ruled.** A refuse-and-slander writes scope `character` with the employer who
+made the offer (RR 162), not scope `party` with the employer's uuid. The
+slander reader's set (`slanderSubjectsOf`, `integrations/influence.mjs`) holds
+the actor alone as its character and the party it marches in as its party, so
+a Judge's Party row (the party actor's uuid) counts for every member and an
+employer's own row counts for the employer only. It does not use
+`subjectsOfActor`, whose set lists every formation member as a character and
+would count one recruiter's refusal against a second.
+
+**Cost.** Rows already stored with scope `party` and an employer's uuid stop
+counting until a Judge sets them to Character; no migration is written.
+`acksExtras.henchmen.slanderedAt` takes an actor in place of the old
+`{employerUuid, characterUuid}` query.
 

@@ -88,7 +88,7 @@ import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
 import { traverseLoadPerRope } from "./rope-figures.mjs";
 import { belayFall, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
-import { abilityMod, enteredScore } from "../lib/actor-read.mjs";
+import { abilityMod, enteredScore, ladderLevel } from "../lib/actor-read.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { bodyWeight6, capacityStone, loadStone, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
@@ -584,7 +584,6 @@ export function leadMarks(formation) {
  *   `rigged` where that is the rigger and no mark of theirs
  */
 function leadInputs(formation, { member, actor }, crossing = null) {
-  const levelOf = (body) => Number(body.system?.details?.level) || 1;
   const marks = leadMarks(formation);
   const mine = holdsMountaineering(actor);
   const kit = marks[member.actorId]?.kit === true;
@@ -610,7 +609,7 @@ function leadInputs(formation, { member, actor }, crossing = null) {
   const out = { inputs, lead: { mountaineering: own, mark: { kit, assistedBy: rigged ? null : by }, leader: null } };
   if (mine) {
     inputs.leaderFace = own?.face ?? null;
-    if (kit) inputs.ladder = climbingFigure(actor, levelOf(actor));
+    if (kit) inputs.ladder = climbingFigure(actor, ladderLevel(actor));
   }
   if (!by) return out;
   const members = crossingMembers(formation);
@@ -623,11 +622,11 @@ function leadInputs(formation, { member, actor }, crossing = null) {
     holds: true,
     kit,
     assistantKit: marks[by]?.kit === true,
-    figure: climbingFigure(actor, levelOf(lead.actor)),
+    figure: climbingFigure(actor, ladderLevel(lead.actor)),
     cap: theirs?.cap ?? null,
     rank,
   };
-  out.lead.leader = { id: by, name: lead.actor.name, level: levelOf(lead.actor), cite: theirs?.cite ?? null, cap: theirs?.cap ?? null, rank, rigged };
+  out.lead.leader = { id: by, name: lead.actor.name, level: ladderLevel(lead.actor), cite: theirs?.cite ?? null, cap: theirs?.cap ?? null, rank, rigged };
   return out;
 }
 

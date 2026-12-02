@@ -461,8 +461,8 @@ export const potPartyId = (pile) => resolveParty(potOf(pile), roster()?.list?.()
  * rank a member would pace at bearing `adding6` more. A member whose document
  * is missing or whose sheet lists no goods has no uuid and no figures, so it
  * is shown and takes nothing. `ownerUuid` is the member's world actor, the one
- * ownership is tested on whatever the member's document is. A member at or below zero hit points is a
- * casualty (the contract carries no casualty flag).
+ * ownership is tested on whatever the member's document is. A member the
+ * contract reports `down` is a casualty.
  * @returns {{partyId: string, members: object[], paceWith: (id: string, adding6?: number) => number|null}|null}
  */
 export function partyFigures(pile) {
@@ -472,7 +472,6 @@ export function partyFigures(pile) {
   const members = (party.members(partyId) ?? []).map((row) => {
     const doc = row.document ?? null;
     const carries = !!doc && listsGoods(doc);
-    const hp = row.hp?.value;
     return {
       id: row.actorId,
       uuid: carries ? doc.uuid : null,
@@ -480,7 +479,7 @@ export function partyFigures(pile) {
       name: row.name,
       capacity6: carries ? capacity6(doc) : null,
       load6: carries ? load6(doc) : null,
-      casualty: typeof hp === "number" && hp <= 0,
+      casualty: row.down === true,
       hasDocument: carries,
       items: carries ? physicalItems(doc).length : null,
     };

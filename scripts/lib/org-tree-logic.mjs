@@ -13,9 +13,7 @@
  * refusal is a `reason` and no ops.
  */
 import { OCCUPANT_KIND, ancestorUuids, descendantUuids, indexPlaces } from "./place-logic.mjs";
-
-/** The system's own marker for a creature that has fallen (`CONFIG.specialStatusEffects.DEFEATED`). */
-const STATUS_DEAD = "dead";
+import { bodyDown } from "./hp-logic.mjs";
 
 /* -------------------------------------------- */
 /*  Nodes and walks                              */
@@ -325,15 +323,13 @@ export function twinKeys(hosts) {
 /* -------------------------------------------- */
 
 /**
- * Is this officer up? Resolved, not marked dead and not at zero hit points. A
- * missing figure is no evidence of a fall, so only a read one counts against.
+ * Is this officer up? Resolved and not down (`bodyDown`: at zero hit points or
+ * marked defeated). A missing figure is no evidence of a fall, so only a read
+ * one counts against.
  * @param {object|null} actor the officer's actor, null where it does not resolve
  */
 export function isOfficerUp(actor) {
-  if (!actor) return false;
-  const hp = actor.system?.hp?.value;
-  if (typeof hp === "number" && hp <= 0) return false;
-  return actor.statuses?.has?.(STATUS_DEAD) !== true;
+  return !!actor && bodyDown(null, actor) === null;
 }
 
 /**

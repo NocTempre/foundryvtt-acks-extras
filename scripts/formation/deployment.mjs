@@ -1,6 +1,7 @@
 /* global game, foundry */
 import { KEEP_HIT_POINTS_OPTION, MODULE_ID } from "../lib/constants.mjs";
 import { GROUP_FLAG, deployedTree, groupTree } from "../lib/group-logic.mjs";
+import { bodyDown } from "../lib/hp-logic.mjs";
 import {
   blockOrigin,
   cellPosition,
@@ -283,7 +284,7 @@ function settledAnchor(token, scene) {
  * and reports losses under the actor's own name, one entry per body.
  *
  * @returns {Promise<{fallen: string[], anchor: {x, y}|null}>} the names of any
- *   who came back at 0 hp (to be carried or abandoned), and the position to
+ *   who came back down (`bodyDown`: to be carried or abandoned), and the position to
  *   re-anchor the party token and its movement tracking at.
  */
 export async function recallMembers(formation, { members = formation.members } = {}) {
@@ -330,8 +331,7 @@ export async function recallMembers(formation, { members = formation.members } =
     const [token] = bodies;
     if (!token) continue; // token already gone; keep the pre-deploy stash
 
-    const hp = token.actor?.system?.hp?.value;
-    if (typeof hp === "number" && hp <= 0 && !isSummonMember(member)) fallen.push(token.actor?.name ?? token.name);
+    if (bodyDown(token) && !isSummonMember(member)) fallen.push(token.actor?.name ?? token.name);
 
     member.tokenData = token.toObject();
     toDelete.push(token);

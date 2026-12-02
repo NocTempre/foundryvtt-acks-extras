@@ -14,6 +14,7 @@
  * throw that catches a fall costs (`catBurglaryTerm`), and what it adds to the
  * balance save (`catBurglarySaveTerm`).
  */
+import { ladderLevel } from "../lib/actor-read.mjs";
 import { hasCapability, itemHasCapability } from "../lib/capabilities.mjs";
 import { byCookbookId } from "../lib/library.mjs";
 import { PROFICIENCY_QUERIES, proficiencyRows, proficiencyTerm } from "../lib/typed-modifiers.mjs";
@@ -96,7 +97,7 @@ const wholeAbove = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 export function mountaineeringOf(actor) {
   const found = proficiencyRows(actor, PROFICIENCY_QUERIES.mountaineering);
   if (!found) return null;
-  const level = Number(actor.system?.details?.level) || 1;
+  const level = ladderLevel(actor);
   const row = (test) => found.rows.find(test) ?? found.library.find(test) ?? null;
   const limit = (condition) => row((r) => r?.type === "limitation" && r.condition === condition);
   const words = (condition) => {

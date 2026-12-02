@@ -145,11 +145,11 @@ export function delayedDamageEffectData({ amount, formula, source, cite = "", du
   return { name: name ?? source, ...(img ? { img } : {}), flags: { [MODULE_ID]: { [FLAG_DELAYED_DAMAGE]: record } } };
 }
 
-/** Whether a combatant is out of the fight: defeated, or its actor marked dead. */
-const isDown = (combatant) => combatant?.isDefeated === true || combatant?.defeated === true || combatant?.actor?.statuses?.has?.("dead") === true;
-
 /** Whether an actor is marked dead. */
 const actorDown = (actor) => actor?.statuses?.has?.("dead") === true;
+
+/** Whether a combatant is out of the fight: defeated by core's reading (`isDefeated`), or its actor marked dead. */
+const isDown = (combatant) => combatant?.isDefeated === true || actorDown(combatant?.actor);
 
 /** Every delayed-damage effect on `actors`, once each (one actor behind two combatants holds each record once). */
 function* recordEffects(actors) {

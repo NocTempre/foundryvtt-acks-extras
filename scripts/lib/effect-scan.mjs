@@ -27,6 +27,7 @@
  *  - henchmen's seenItems dedupe, influence-reaction pass and NAME_PRESENCE
  *    reads; equipment's abilities-bridge pass.
  */
+import { ladderLevel } from "./actor-read.mjs";
 import { locOr } from "./util.mjs";
 import { resolveLevelValue, scopeApplies } from "./vocab.mjs";
 
@@ -251,8 +252,7 @@ export function sumModifiers(mods) {
  */
 export function abilityModifiers(actor, target, { skipItemIds = new Set(), scope = {}, appliesTo = "self" } = {}) {
   if (!actor?.items) return [];
-  const raw = Number(actor.system?.details?.level);
-  const level = Number.isFinite(raw) && raw > 0 ? raw : 1;
+  const level = ladderLevel(actor);
   const items = [...actor.items];
   const rankOf = (item) => {
     const api = globalThis.acksExtras?.abilities;

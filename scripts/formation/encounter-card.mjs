@@ -35,7 +35,6 @@ import {
   ENCOUNTER_TERRAINS,
   detection,
   die,
-  encounterTerrainFor,
   evasionModifiers,
   evasionTarget,
   flattenTerrainDraw,
@@ -43,6 +42,7 @@ import {
   runEncounter,
   visibilityMax,
 } from "./encounters.mjs";
+import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { turnSeconds as importedTurnSeconds } from "../lib/time-unit.mjs";
 import { cadenceOf } from "./march.mjs";
 import { conditionsOf } from "./weather.mjs";
@@ -182,7 +182,7 @@ function partyHeads(formation) {
  */
 export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = Math.random, day = null } = {}) {
   const t = trueTravelOf(formation);
-  const terrain = ENCOUNTER_TERRAINS[t.encounterTerrain] ? t.encounterTerrain : encounterTerrainFor(t.ground);
+  const terrain = encounterTerrainOf(t);
   const zones = journeyZones(formation, { night });
   const chain = runEncounter({
     territory: t.territory,
