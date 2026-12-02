@@ -4384,3 +4384,13 @@ module's Running state both draw Foundry's wingfoot icon, told apart by name.
 **Supersedes, in part,** the second bullet of "The palette is an adapter over
 the system's conditions, combat states and setting" (2026-11-24), which has no
 In-force row.
+
+## 2026-12-02 — The six rune tones stay the module's own colours after a check of the books
+
+The owner, asked whether the tones of "A magic light glows in one of six tones" (same day) should be retinted toward the books' colours: "Keep as built". Example: C19's Chaotic circle keeps its violet Ghost Light.
+
+**Ruled.** The six looks in `light-kinds.mjs` stand as the module's own picks, not readings of a page. The books were checked: RR p. 214 and JJ p. 346 print a colour for each detection spell's glow, which only the caster sees and which keys to evil, good, magic and the like, a narrower test than alignment. The one printed rune glow is JJ p. 174's Holy/Lawful item trait, and the Lawful look agrees with it. JJ p. 175's Unholy/Chaotic runes and JJ ch. 15's shades print no colour, and AX6 neither prints C19's circle as glowing nor pictures it in colour.
+
+**Rejected.** Retinting the alignments to the detection colours. Those colours are a caster's sight, not a rune's light. Taken from the page, they would raise an import question for a look. Chaotic would also land on black's hue, leaving black to be redrawn.
+
+**Cost.** A Judge who knows the detection spells may expect a Chaotic rune to glow as evil does, and sees violet.
