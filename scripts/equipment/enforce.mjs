@@ -14,10 +14,10 @@
  * holds (`handsHeld`, hands-settle.mjs): the import settles the hands once
  * instead. Every other violation is enforced as usual meanwhile.
  */
-import { MODULE_ID, SETTINGS, ENFORCE, HOOKS } from "./constants.mjs";
+import { MODULE_ID, SETTINGS, ENFORCE, HOOKS, LOADOUT_PARTS_FLAG } from "./constants.mjs";
 import { getLoadout, VIOLATION, heldHandsClause } from "./loadout.mjs";
-import { syncLoadoutEffect } from "./effects.mjs";
-import { rowsSettled } from "./weapon-rows.mjs";
+import { syncLoadoutEffect, buildLoadoutParts, changesHash, findLoadoutEffect } from "./effects.mjs";
+import { rowsSettled, rowsInHand } from "./weapon-rows.mjs";
 import { isEquippable, foldIntoRest } from "../lib/item-model.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { isPrimaryGM } from "../lib/util.mjs";
@@ -256,4 +256,122 @@ export async function refreshLoadout(actor) {
     await syncLoadoutEffect(actor, loadout);
     Hooks.callAll(HOOKS.LOADOUT_CHANGED, actor, loadout);
   });
+}
+
+/* -------------------------------------------- */
+/*  The hold: the loadout, current at the write  */
+/* -------------------------------------------- */
+
+/**
+ * The longest a hold stands without the responder's effect write arriving, in
+ * milliseconds: a timing choice, not a rule. Past it the actor prepares from
+ * the stored effect alone.
+ */
+export const LOADOUT_HOLD_MS = 3000;
+
+/**
+ * The loadout changes held per actor until the effect's own sync lands:
+ * `{changes, from, timer}`, where `from` is the hash of the stored effect the
+ * changes were computed against. Keyed by the actor instance the item hook ran
+ * on, so a hold dies with it.
+ */
+const holds = new WeakMap();
+
+/** Actors with a hold computation already queued for this tick. */
+const queuedHolds = new WeakSet();
+
+/** Whether a change model carries a phase (v14 and later), which core's loop filters on. */
+const changesCarryPhase = () => !!foundry.documents?.ActiveEffect?.implementation?.CHANGE_PHASES;
+
+/** The hash of the loadout effect as stored; a missing effect hashes as no changes. */
+function storedHash(actor) {
+  const effect = findLoadoutEffect(actor);
+  return changesHash(effect?.changes ?? [], effect?.flags?.[MODULE_ID]?.[LOADOUT_PARTS_FLAG] ?? []);
+}
+
+/** Forget an actor's hold and its timer, without touching the actor. */
+function forgetHold(actor) {
+  const hold = holds.get(actor);
+  if (!hold) return false;
+  clearTimeout(hold.timer);
+  holds.delete(actor);
+  return true;
+}
+
+/**
+ * Compute the loadout the actor would have once the sync lands and, when it
+ * differs from the stored effect, hold it and prepare the actor again; when it
+ * is the same, release any hold. Reads the loadout once, whatever number of
+ * item events asked.
+ */
+function settleHold(actor) {
+  if (!rowsInHand()) return;
+  const { changes, parts } = buildLoadoutParts(actor, getLoadout(actor));
+  const from = storedHash(actor);
+  if (changesHash(changes, parts) === from) {
+    if (forgetHold(actor)) actor.reset();
+    return;
+  }
+  forgetHold(actor);
+  const phased = changesCarryPhase() ? changes.map((c) => ({ ...c, phase: "initial" })) : changes.map((c) => ({ ...c }));
+  const hold = {
+    changes: phased,
+    from,
+    timer: setTimeout(() => {
+      if (holds.get(actor) !== hold) return;
+      holds.delete(actor);
+      try {
+        actor.reset();
+      } catch (err) {
+        console.warn(`${MODULE_ID} | could not prepare ${actor.name} again once its loadout hold ran out`, err);
+      }
+    }, LOADOUT_HOLD_MS),
+  };
+  holds.set(actor, hold);
+  actor.reset();
+}
+
+/**
+ * Make an equip write resolve with the loadout current. Called synchronously
+ * from the create, update and delete hooks of an item that moves the loadout:
+ * Foundry prepares the actor before those hooks and resolves the caller only
+ * after them, so a hold in place by the end of the tick is what the caller's
+ * next read sees, where the effect sync is one round trip later. One
+ * computation runs per actor and tick however many items the operation
+ * touched, on a microtask, which runs before any continuation the operation's
+ * own promises hand the caller. Acts on a seat owning the actor, whether or not
+ * it is the one that writes the effect, and only while the weapon rows are in
+ * hand (`rowsInHand`): a loadout read from a stale row table is left to the
+ * sync.
+ * @param {Actor} actor
+ */
+export function holdLoadout(actor) {
+  if (!managesLoadout(actor) || !actor.isOwner || queuedHolds.has(actor)) return;
+  queuedHolds.add(actor);
+  queueMicrotask(() => {
+    queuedHolds.delete(actor);
+    try {
+      settleHold(actor);
+    } catch (err) {
+      console.error(`${MODULE_ID} | holding the loadout failed; the sync writes it`, err);
+    }
+  });
+}
+
+/**
+ * The provider `lib/patches/prepared-changes.mjs` reads: the changes held for
+ * an actor, or null where none stand. A hold ends here, without a prepare of
+ * its own, once the stored effect differs from the one it was computed against,
+ * since the effect write has landed and the actor prepares from it.
+ * @param {Actor} actor
+ * @returns {object[]|null}
+ */
+export function heldLoadout(actor) {
+  const hold = holds.get(actor);
+  if (!hold) return null;
+  if (storedHash(actor) !== hold.from) {
+    forgetHold(actor);
+    return null;
+  }
+  return hold.changes;
 }

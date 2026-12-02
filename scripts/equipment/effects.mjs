@@ -10,7 +10,10 @@
  * holds — into changes on the real
  * core fields (`system.ac.mod`, `system.initiative.mod`, `system.attack.mod.*`,
  * `system.damage.mod.melee`) so core's own AC computation and attack throw
- * consume them with zero patching.
+ * consume them. The effect is written by a sync after the item write resolves;
+ * in between, `enforce.mjs` `holdLoadout` presents the same changes to the
+ * actor's preparation through `lib/patches/prepared-changes.mjs`, so a read
+ * right after the write sees the figures the sync is about to store.
  */
 import { EFFECT_PREFIX, MODULE_ID, EFFECT_DOMAINS, LOADOUT_EFFECT_NAME, LOADOUT_EFFECT_FLAG, LOADOUT_EFFECT_ID, LOADOUT_PARTS_FLAG } from "./constants.mjs";
 import { STYLE } from "./config.mjs";
@@ -301,7 +304,7 @@ export function buildLoadoutParts(actor, loadout) {
  * is hashed with the changes in document order, so a renamed ability or a
  * part that moved rewrites the effect even where the sums are unchanged.
  */
-function changesHash(changes, parts = []) {
+export function changesHash(changes, parts = []) {
   // Read `type`, never `mode`: touching the shimmed `mode` getter logs a v14
   // deprecation warning on every rebuild.
   return JSON.stringify([changes.map((c) => [c.key, c.type, String(c.value)]), parts]);

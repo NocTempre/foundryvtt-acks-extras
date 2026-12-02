@@ -215,6 +215,14 @@ function announceRowsChanged() {
 export const rowsReady = () => _first;
 
 /**
+ * Whether the weapon rows are in hand this instant: the first publication has
+ * landed and no change waits to be read. The synchronous counterpart of
+ * `rowsSettled`, for a reader that cannot wait and answers nothing from a
+ * partial read (the loadout's hold, `enforce.mjs`).
+ */
+export const rowsInHand = () => _settled && !republisher.whenCurrent();
+
+/**
  * `rowsReady` for an ACTION a user starts (a draw, a readied torch, a loadout
  * rebuild, an attack throw), which classifies a weapon from the rows. A world
  * with no weapon rows settles too, and so does a republish that a hook has

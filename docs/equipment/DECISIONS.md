@@ -771,3 +771,13 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 - **Notices.** One whisper to the Judges and the owners of the item and the examiner: what was found, or that nothing was. A failure reads the same whatever the item holds. There is no retry lock, since none is printed.
 
 **Rejected.** The markets identification ladder as owner (its proficiency method reads `system.rollTarget`, always 0 on an imported proficiency); `evaluateThrow` with a card of this file's own; settling natural-die edges here; a retry lock; a control drawn only where something is concealed (it would tell a player there is something); a relay to the Judge for an unowned item; a Judge confirmation on every success.
+
+## 2026-12-02 — An equip write resolves with the loadout current (T-1225)
+
+**Ruled** (architect): an item write that moves the loadout resolves with the actor already prepared with the loadout effect's new changes. On a seat owning the actor, the create, update and delete hooks of a wearable or ability item call `holdLoadout` (`enforce.mjs`), which computes the changes the sync will store and, when they differ from the stored effect, holds them and prepares the actor again. `lib/patches/prepared-changes.mjs` presents the held changes to the `initial` phase in place of the stored effect's; the hold ends when the stored effect changes, or after `LOADOUT_HOLD_MS`. The sync (`syncLoadoutEffect`) is unchanged and still the only writer. An example: unequipping every item and reading `actor.system.ac.value` on the next line gives the unarmoured figure, where it gave the armoured one until the effect write landed.
+
+**Why.** The stale read is a state that never existed: the new items with the old shield cut, or the old items with the new figures. Foundry prepares the actor before the hooks and resolves the caller after them, so work done in the hook's tick is what the caller's await resumes on.
+
+**Rejected.** (a) Leaving it: a script reading after the write got figures one effect round trip old. (b) Recomputing the figures in preparation from scratch: the dex modifier, encumbrance and statuses the loadout reads are not ready in the `initial` pass. (c) A local `updateSource` of the effect: the sync compares the stored changes by hash and would find nothing to write. (d) Awaiting the sync inside an `updateDocuments` wrapper: it holds every item write behind an effect write.
+
+**Cost.** One `getLoadout` per wearable or ability event per owner seat. A change of an ability score or an actor flag still reaches the figures one round trip late, as no item event announces it.

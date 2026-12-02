@@ -16,7 +16,9 @@ import { registerSettings } from "./settings.mjs";
 import { buildApi } from "./api.mjs";
 import VariationData from "./data/variation-data.mjs";
 import { registerVariationSheet } from "./variation-sheet.mjs";
-import { onPreUpdateEquip, foldOnUnequip, onUpdateItem, refreshLoadout, primaryResponder, managesLoadout } from "./enforce.mjs";
+import { onPreUpdateEquip, foldOnUnequip, onUpdateItem, refreshLoadout, primaryResponder, managesLoadout, holdLoadout, heldLoadout } from "./enforce.mjs";
+import { registerPreparedChanges } from "../lib/patches/prepared-changes.mjs";
+import { findLoadoutEffect } from "./effects.mjs";
 import { clearStrandedHolds } from "./hands-settle.mjs";
 import { releaseContents } from "./containers.mjs";
 import { registerClothingDeclaration } from "./clothing-declaration.mjs";
@@ -48,6 +50,12 @@ Hooks.once("init", () => {
   registerSettings({ refreshLoadout });
   // The loadout effect is machinery, not a note: a hand must not delete it.
   registerManagedEffect(LOADOUT_EFFECT_FLAG, "ACKS-LIB.managedEffect.ownerLoadout");
+  // Between an item write and the effect's own sync, the actor prepares with
+  // the loadout the sync is about to store (enforce.mjs `holdLoadout`).
+  registerPreparedChanges((actor) => {
+    const changes = heldLoadout(actor);
+    return changes ? { effect: findLoadoutEffect(actor), changes } : null;
+  });
   buildApi();
   // A spell record's buff on a weapon resolves against the masterwork figure
   // core already carries in the weapon's bonus (lib's attack seam).
@@ -253,6 +261,7 @@ Hooks.on("preUpdateItem", (item, changes) => {
 });
 
 Hooks.on("updateItem", (item, changes, _options, userId) => {
+  holdLoadoutFor(item);
   onUpdateItem(item, changes).catch((err) => console.error(`${MODULE_ID} | updateItem enforcement failed`, err));
   foldOnUnequip(item, changes, userId)?.catch((err) => console.error(`${MODULE_ID} | folding a row back into its stack failed`, err));
   // An equip toggle rebuilds inside onUpdateItem. Any other edit to a wearable
@@ -269,6 +278,13 @@ Hooks.on("updateItem", (item, changes, _options, userId) => {
 function affectsLoadout(item) {
   return isWearable(item) || item?.type === ITEM_TYPE.ability;
 }
+/* The write's caller reads the loadout's figures the moment it resolves, so the
+ * hold (enforce.mjs) starts in the same tick as the hook, on any seat that owns
+ * the actor, before the responder's own sync. */
+function holdLoadoutFor(item) {
+  const actor = item?.parent;
+  if (actor?.documentName === "Actor" && affectsLoadout(item)) holdLoadout(actor);
+}
 function onLoadoutItemChange(item) {
   const actor = item?.parent;
   if (
@@ -280,6 +296,8 @@ function onLoadoutItemChange(item) {
     refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | item loadout sync failed`, err));
   }
 }
+Hooks.on("createItem", holdLoadoutFor);
+Hooks.on("deleteItem", holdLoadoutFor);
 Hooks.on("createItem", onLoadoutItemChange);
 Hooks.on("deleteItem", onLoadoutItemChange);
 

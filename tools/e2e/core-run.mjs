@@ -24,7 +24,7 @@ const ARCHIVE_PATHS = ["e2e", "scripts/common.mjs", "src/system.json", "src/modu
 /** A spec file that calls this needs the system's `schema-version.mjs` served. */
 const NEEDS_SCHEMA_VERSION = /\b(reloadWorld|migrateWorldFrom)\b/u;
 /** Core tests this module fails by a ruling, by name: each is printed BY DESIGN with the ruling, not as ours. */
-const BY_DESIGN = { "core/status-effects > the token HUD offers the ACKS Conditions and the kept core effects only": "the module's own statuses are on the HUD (docs/lib/DECISIONS.md, 2026-11-25 \"A condition's name, icon and id are the system's\")" };
+const BY_DESIGN = { "core/status-effects > the token HUD offers the ACKS Conditions and the kept core effects only": "the module's own statuses are on the HUD (docs/lib/DECISIONS.md, 2026-11-25 \"A condition's name, icon and id are the system's\")", "core/armor-class > equipping a Heavy Helmet keeps the AC of armor and shield, in any item order": "a shield gives no AC without the Weapon & Shield style (docs/equipment/DECISIONS.md, 2026-11-24 \"Armour class is the system's sum\")" };
 /** Where the exports are unpacked, inside this tree so `@playwright/test` resolves to this tree's copy. Ignored by git. */
 const EXPORTS = path.join(ROOT, "aia-tmp", "core-e2e");
 
