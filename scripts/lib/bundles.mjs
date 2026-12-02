@@ -36,10 +36,11 @@ export const refuseGoods = (actor) => ui.notifications?.warn(game.i18n.format(`$
 /**
  * Create `goods` (arrival-shaped plain item data) on `actor`, folding each
  * stackable into an identical stack it already carries (`landGoods`). Coin
- * among them goes where the actor keeps arriving coin on their person.
+ * among them goes where the actor keeps arriving coin on their person. `opts`
+ * are `landGoods`': `keepId` where goods carry ids that other goods point at.
  * @returns {Promise<{created: Item[], updated: Item[]}>}
  */
-export const deliverItems = (actor, goods) => landGoods(actor, goods, { coinInto: coinContainerOf(actor) });
+export const deliverItems = (actor, goods, opts = {}) => landGoods(actor, goods, { coinInto: coinContainerOf(actor), ...opts });
 
 /** An item's data as a copy made of it would carry it, compendium bookkeeping cleared. */
 const copyDataOf = (item) => (item.inCompendium ? game.items.fromCompendium(item, { clearFolder: true }) : item.toObject());

@@ -36,7 +36,7 @@ import { now } from "../../henchmen/time.mjs";
 import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
-import { variationDataOf, variationsByBase } from "../../equipment/variation-items.mjs";
+import { variationDataOf, variationsByBase, withVariations } from "../../equipment/variation-items.mjs";
 import { excludedSources, listedSource, shopListsWorld, shopPacks } from "./catalog-sources.mjs";
 import { deliverItems } from "../../lib/bundles.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
@@ -539,13 +539,16 @@ function takeHeld(held, qty) {
  * bundle drop makes it) and folds into an identical resting row the buyer
  * carries, but gear with Active Effects of its own arrives as a row per unit,
  * each of them never folded. Never as a bundle: no actor sheet lists an
- * embedded one.
+ * embedded one. The variations a source item held (`entry.variations`) are
+ * delivered inside each row, so a masterwork sword is bought as one.
  */
 export async function deliverGoods(buyer, { entry, qty }) {
   const data = foundry.utils.deepClone(entry.data);
   const unit = quantityOf(data);
   if (unit) foundry.utils.setProperty(data, unit.path, 1);
-  return deliverItems(buyer, goodsForRow(data, qty));
+  const variations = entry.variations ?? [];
+  const goods = withVariations(goodsForRow(data, qty), variations);
+  return deliverItems(buyer, goods, variations.length ? { keepId: true } : {});
 }
 
 

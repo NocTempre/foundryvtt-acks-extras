@@ -336,15 +336,21 @@ export function physicalItems(actor) {
 export const hasStock = (item) => (stackCountOf(item) ?? 1) > 0;
 
 /**
+ * Does a variation document sit inside this item? A copy made from the item's
+ * data gets none of them, and the recompute of its fields would strip the bonus
+ * they baked in, so a row that holds one is never divided or split.
+ */
+export const holdsVariation = (item) => contentsIn(item).some((v) => v?.type === VARIATION_TYPE);
+
+/**
  * Can this row be divided at all? A holder that can take a new row beside it,
  * a stackable row (`isStackable`) holding more than one, and no variation
- * document stored inside it: a copy would get none of the variations, and the
- * recompute of its fields would strip the bonus the variation baked in.
+ * document stored inside it (`holdsVariation`).
  */
 export function canDivide(item) {
   const q = quantityOf(item);
   if (!q || !isStackable(item) || !(q.value > 1) || !item?.parent?.createEmbeddedDocuments) return false;
-  return !contentsIn(item).some((v) => v?.type === VARIATION_TYPE);
+  return !holdsVariation(item);
 }
 
 /**
