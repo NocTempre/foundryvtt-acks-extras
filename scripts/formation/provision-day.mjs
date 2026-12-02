@@ -42,6 +42,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
+import { naturalDecidedLine } from "../lib/throws.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { makeLoc, numOrNull } from "../lib/util.mjs";
 
@@ -176,10 +177,12 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
     let thrown = 0;
     let last = null;
     let target = null;
+    let decided = null;
     for (let h = 1; h <= hours && failedAt == null; h++) {
       const made = await throwDeath(actor);
       if (made.success === null) break;
       last = made.total;
+      decided = naturalDecidedLine(made);
       target = made.target;
       thrown = h;
       if (!made.success) failedAt = h;
@@ -187,14 +190,15 @@ async function weatherToll(actor, { fx, band, hours, warm, state, dueDiseases })
     if (failedAt != null) {
       await setConditionStacks(actor, "fatigued", conditionStacksOf(actor, "fatigued") + 1);
     }
-    if (thrown) toll.heatSaves = { hours: thrown, failedAt, total: last, target };
+    if (thrown) toll.heatSaves = { hours: thrown, failedAt, total: last, target, ...(decided ? { decided } : {}) };
   }
 
   if (fx.frostbite && state.exposure === "hypothermic") {
     const made = await throwDeath(actor);
     if (made.success !== null) {
       if (!made.success) await actor.toggleStatusEffect("frostbitten", { active: true });
-      toll.frostbite = { total: made.total, target: made.target, failed: !made.success, die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
+      const decided = naturalDecidedLine(made);
+      toll.frostbite = { total: made.total, target: made.target, failed: !made.success, ...(decided ? { decided } : {}), die: fx.frostbite.die ?? null, row: fx.frostbite.row ?? null };
     }
   }
 
@@ -224,11 +228,12 @@ function tollSections(report) {
   add("heat", rowsFor((r) => r.heatSaves && {
     total: r.heatSaves.total ?? "", target: r.heatSaves.target,
     detail: loc("toll.heat.detail", { hours: r.heatSaves.hours }),
+    decided: r.heatSaves.decided,
     outcome: loc(r.heatSaves.failedAt == null ? "toll.saved" : "toll.heat.failed", { hour: r.heatSaves.failedAt }),
     emphasis: r.heatSaves.failedAt == null ? "success" : "failure",
   }));
   add("frostbite", rowsFor((r) => r.frostbite && {
-    total: r.frostbite.total, target: r.frostbite.target,
+    total: r.frostbite.total, target: r.frostbite.target, decided: r.frostbite.decided,
     detail: r.frostbite.failed && (r.frostbite.die || r.frostbite.row)
       ? loc("toll.frostbite.detail", { die: r.frostbite.die ?? "", row: r.frostbite.row ?? "" }) : undefined,
     outcome: loc(r.frostbite.failed ? "toll.frostbite.failed" : "toll.saved"),

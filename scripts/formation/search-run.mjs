@@ -24,7 +24,7 @@ import { holdsAbility } from "./ability-bridge.mjs";
 import { hexContext, spendSearchHour } from "./journey.mjs";
 import { searchSpec, searchOutcome, SEARCH_SUBJECTS } from "./searching.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
-import { autoVerdict, rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { postEncounterThrow } from "./encounter-card.mjs";
@@ -152,7 +152,7 @@ export async function runSearchHour(formation, {
     const { roll, natural } = await rollThrow({ parts: [spec.modifier] });
     const auto = autoVerdict(natural, { proficient: tracker });
     const outcome = searchOutcome({ rolled: roll.total, target: spec.target, present: thereIsOne, auto });
-    attempts.push({ total: roll.total, beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
+    attempts.push({ total: roll.total, natural, beat: outcome.found || outcome.reason === "nothingHere", ...outcome });
     if (outcome.found) found = true;
   }
 
@@ -247,9 +247,11 @@ async function whisperSearch({
     }
   }
   for (const a of attempts) {
-    lines.push(a.found
+    const said = a.found
       ? loc("searchRun.found", { total: a.total })
-      : loc(a.reason === "nothingHere" ? "searchRun.nothingHere" : "searchRun.missed", { total: a.total }));
+      : loc(a.reason === "nothingHere" ? "searchRun.nothingHere" : "searchRun.missed", { total: a.total });
+    const decided = naturalDecidedLine({ natural: a.natural, total: a.total, target: spec.target, success: a.beat });
+    lines.push(decided ? `${said}<br><span class="hint">${esc(decided)}</span>` : said);
   }
   if (!found) lines.push(loc("searchRun.silence"));
   lines.push(loc("searchRun.watched"));

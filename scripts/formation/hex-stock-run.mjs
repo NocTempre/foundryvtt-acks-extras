@@ -31,7 +31,7 @@ import { truePositionToken } from "./shadow.mjs";
 import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
-import { autoVerdict, rollThrow } from "../lib/throws.mjs";
+import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
 import { announce } from "./announce.mjs";
@@ -336,7 +336,7 @@ function whisperCard(lines, tail = "") {
     speaker: { alias: loc("hexStock.survey.speaker") },
     whisper: gmIds(),
     content: `<div class="acks-extras-search-card"><h3>${esc(loc("hexStock.survey.title"))}</h3>`
-      + `<ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${tail}</div>`,
+      + `<ul>${lines.map((l) => (l?.hint ? `<li><span class="hint">${esc(l.hint)}</span></li>` : `<li>${esc(l)}</li>`)).join("")}</ul>${tail}</div>`,
   });
 }
 
@@ -389,6 +389,11 @@ export async function surveyHex(formation, { auto = false } = {}) {
   }
 
   const lines = [loc("hexStock.survey.throw", { total: roll.total, target: spec.target })];
+  // A misread is the band's own verdict, not the general rule's, so it takes no line.
+  const decided = outcome.state === "misread"
+    ? null
+    : naturalDecidedLine({ natural, total: roll.total, target: spec.target, success: outcome.state === "assessed" });
+  if (decided) lines.push({ hint: decided });
   const sky = spec.parts.find((p) => p.key === "weather");
   if (sky) lines.push(loc("hexStock.weather", { value: sky.value > 0 ? `+${sky.value}` : `${sky.value}` }));
   lines.push(loc(`hexStock.survey.${outcome.state}`));

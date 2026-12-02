@@ -26,7 +26,8 @@
  * reading of its natural die (`naturalOf`, and `d20Natural` for a roll that must
  * be a single d20); both are importable without Foundry. `autoVerdict` joins the
  * two edges into the one answer a throw's caller writes as
- * `autoVerdict(...) ?? total >= target`.
+ * `autoVerdict(...) ?? total >= target`. A card says so where the natural die
+ * and not the total gave the verdict (`naturalDecided`, `naturalDecidedLine`).
  *
  * The optional Exploding 20s rule (JJ ch. 16, Exploding 20s) is the system's
  * `exploding20s` world setting (`explodesTwenties`). While it is on it reaches
@@ -184,6 +185,37 @@ export function autoVerdict(natural, { proficient } = {}) {
   if (isAutoSucceed(natural, { proficient }) === true) return true;
   if (isAutoFail(natural) === true) return false;
   return null;
+}
+
+/**
+ * Whether the natural die, and not the total against the target, gave a throw
+ * its verdict: true only where the throw's verdict (`success`, a boolean) is the
+ * opposite of what `total >= target` alone would give, that is a success under
+ * the target (the succeeding edge) or a failure at or over it (the failing
+ * edge). False where the two agree, and false where any figure is missing or not
+ * a finite number (nothing imported means the total decided anyway).
+ *
+ * @param {{natural?: number|null, total?: number, target?: number, success?: boolean}} [throwRead]
+ * @returns {boolean}
+ */
+export function naturalDecided({ natural, total, target, success } = {}) {
+  if (typeof success !== "boolean" || natural == null || !Number.isFinite(natural)) return false;
+  if (typeof total !== "number" || typeof target !== "number" || !Number.isFinite(total) || !Number.isFinite(target)) return false;
+  return success !== (total >= target);
+}
+
+/**
+ * The one muted card line that names the natural die where it, and not the
+ * total, decided the throw (`naturalDecided`), worded identically on every
+ * card; null where it did not or no localizer is up.
+ *
+ * @param {{natural?: number|null, total?: number, target?: number, success?: boolean}} [throwRead]
+ * @returns {string|null}
+ */
+export function naturalDecidedLine(throwRead = {}) {
+  const i18n = globalThis.game?.i18n;
+  if (!i18n || !naturalDecided(throwRead)) return null;
+  return i18n.format("ACKS-LIB.throw.naturalDecided", { natural: throwRead.natural });
 }
 
 /**

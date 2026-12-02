@@ -1698,6 +1698,7 @@
   "ACKS-LIB.rollDialog.bonusHint": "Added to the roll.",
   "ACKS-LIB.rollDialog.roll": "Roll",
   "ACKS-LIB.rollDialog.audit": "Natural {natural}{terms} = {total}",
+  "ACKS-LIB.throw.naturalDecided": "The natural {natural} decided it, not the total (RR p. 10).",
   "ACKS-LIB.followerCard.stylesShort": "Style",
   "ACKS-LIB.followerCard.weaponShort": "Weapons",
   "ACKS-LIB.followerCard.armourShort": "Armour",

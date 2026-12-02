@@ -47,6 +47,7 @@ export function postRollCard({ formation, actor, rolled, outcome }) {
                 total: row.total,
                 target: row.target,
                 targetTooltip: game.i18n.format("ACKS-FORMATION.audit.checkTip", { target: `${row.target}+`, source: row.sourceTip }),
+                decided: row.decided,
                 outcome: game.i18n.localize(`ACKS-FORMATION.rolls.${row.success ? "success" : "failure"}`),
                 emphasis: row.success ? "success" : "failure",
               },

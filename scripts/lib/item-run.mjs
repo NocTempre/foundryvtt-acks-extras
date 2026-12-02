@@ -519,7 +519,7 @@ async function pressHere(payload) {
     }
     const made = !records.length ? [] : timed ? await actor.createEmbeddedDocuments("ActiveEffect", records, { keepId: true }) : await actor.createEmbeddedDocuments("ActiveEffect", records);
     const prior = card?.entries?.[key] ?? {};
-    const entry = { ...prior, subject: subjectUuid, state, saved: verdict.saved, ...(verdict.declared ? { declared: true } : { total: verdict.total, target: verdict.target }), recordIds: made.map((e) => e.id), names, life, presser: requestUserId ?? (payload.presser || game.user?.id) ?? "", ...(hp ? { hp } : {}), ...(amount !== null ? { amount } : {}), ...(why ? { why } : {}), ...(immune !== null ? { immune } : {}), ...(verdict.early ? { early: true } : {}) };
+    const entry = { ...prior, subject: subjectUuid, state, saved: verdict.saved, ...(verdict.declared ? { declared: true } : { total: verdict.total, target: verdict.target, natural: verdict.natural }), recordIds: made.map((e) => e.id), names, life, presser: requestUserId ?? (payload.presser || game.user?.id) ?? "", ...(hp ? { hp } : {}), ...(amount !== null ? { amount } : {}), ...(why ? { why } : {}), ...(immune !== null ? { immune } : {}), ...(verdict.early ? { early: true } : {}) };
     if (prior.momentKey) releaseReachMoment(prior.momentKey);
     if (message && card) {
       const patch = { [`entries.${key}`]: entry };

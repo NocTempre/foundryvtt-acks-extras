@@ -18,7 +18,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc, gmIds, fractionLabel } from "../lib/util.mjs";
 import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
-import { rollThrow, autoVerdict } from "../lib/throws.mjs";
+import { rollThrow, autoVerdict, naturalDecidedLine } from "../lib/throws.mjs";
 import { occupantsOf } from "./occupants.mjs";
 import { isMasterMariner } from "./vehicle-speed.mjs";
 import { WATERS, HAZARD_KINDS, navigationThrow, hazardThrow, hazardSpec, reducedSpeed } from "./navigation.mjs";
@@ -68,7 +68,8 @@ function seaVerdict({ roll, natural, effective, proficient }) {
 }
 
 /** Posts the sea throw's card; `success` is the one verdict the caller settled, the card and any consequence read it alike. */
-async function whisperThrowCard({ title, parts, target, effective, roll, success = false, extra = "", secret = false }) {
+async function whisperThrowCard({ title, parts, target, effective, roll, natural = null, success = false, extra = "", secret = false }) {
+  const decided = roll && effective != null ? naturalDecidedLine({ natural, total: roll.total, target: effective, success }) : null;
   const content = `
     <div class="acks-extras-sea-throw-card">
       <header><i class="fa-solid fa-compass"></i> <strong>${title}</strong></header>
@@ -76,6 +77,7 @@ async function whisperThrowCard({ title, parts, target, effective, roll, success
       ${effective != null ? `<p>${loc("sea.effective", { target: effective })}</p>` : ""}
       ${roll ? `<p class="acks-extras-sea-throw-result ${success ? "success" : "failure"}">
         ${loc(success ? "sea.made" : "sea.failed", { total: roll.total })}</p>` : ""}
+      ${decided ? `<p class="hint">${decided}</p>` : ""}
       ${extra}
     </div>`;
   await (secret ? postSecretThrow : postToJudges)({
@@ -134,6 +136,7 @@ export async function openNavigationDialog(vehicleActor) {
     target: spec.target,
     effective: spec.effective,
     roll,
+    natural: thrown?.natural,
     success,
     extra: "",
     secret: true,
@@ -215,6 +218,7 @@ export async function openHazardDialog(vehicleActor) {
     target: spec.target,
     effective: spec.effective,
     roll,
+    natural: thrown?.natural,
     success,
     extra,
   });

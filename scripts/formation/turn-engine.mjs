@@ -4,6 +4,7 @@ import { announceShift, shiftSources } from "./encounter-scaling.mjs";
 import { clockReading, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
+import { naturalDecidedLine } from "../lib/throws.mjs";
 import { drawForJudges, postToJudges } from "../lib/roll-audience.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { delveZones } from "./encounter-zone.mjs";
@@ -983,7 +984,7 @@ export async function rollPartySave(formation, save, { magical = true, only = nu
     const made = await saveThrow(actor, save, { magical, conditions: false });
     if (!made.roll) continue;
     rolls.push(made.roll);
-    rows.push({ name: actor.name, total: made.total, target: made.target, success: made.success });
+    rows.push({ name: actor.name, total: made.total, target: made.target, success: made.success, decided: naturalDecidedLine(made) });
   }
   if (!rows.length) return;
 
@@ -998,6 +999,7 @@ export async function rollPartySave(formation, save, { magical = true, only = nu
           name: row.name,
           total: row.total,
           target: row.target,
+          decided: row.decided,
           outcome: game.i18n.localize(`ACKS-FORMATION.rolls.${row.success ? "success" : "failure"}`),
           emphasis: row.success ? "success" : "failure",
         })),

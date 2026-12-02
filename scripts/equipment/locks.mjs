@@ -177,7 +177,7 @@ async function askPickMode(modes, name) {
 /** The pick's card in chat: the throw's own row, and what it did to the lock. */
 async function postPickCard(actor, container, { roll, row }, outcome, emphasis, detail) {
   const { renderRollCard } = await import("../lib/roll-card.mjs");
-  const shown = { name: actor.name, detail, total: row.total, ...(row.target == null ? {} : { target: row.target }), targetTooltip: row.sourceTip, outcome, emphasis };
+  const shown = { name: actor.name, detail, total: row.total, ...(row.target == null ? {} : { target: row.target }), targetTooltip: row.sourceTip, decided: row.decided, outcome, emphasis };
   const content = renderRollCard({ title: game.i18n.format("ACKS-EQUIPMENT.lock.pickCard", { name: container.name }), subtitle: actor.name, sections: [{ rows: [shown] }] });
   await ChatMessage.create({ content, speaker: ChatMessage.getSpeaker({ actor }), ...(roll ? { rolls: [roll] } : {}) });
 }

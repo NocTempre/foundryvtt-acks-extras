@@ -7,7 +7,7 @@ import { advanceRounds, advanceTurns } from "./turn-engine.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
-import { attackDie, attackHits, autoVerdict, rollThrow } from "../lib/throws.mjs";
+import { attackDie, attackHits, autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { centreOffset, tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -538,6 +538,7 @@ export async function sweepForTraps(formation, { from = null, to = null, hurried
         total: roll.total,
         target: check.target,
         detail: breakdown.length ? `${check.source}; ${breakdown.join(", ")}` : check.source,
+        decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
         outcome: game.i18n.localize(`${LANG_PREFIX}.${success ? "spotted" : "sawNothing"}`),
         emphasis: success ? "success" : "failure",
       };
@@ -861,6 +862,7 @@ async function fireTrap(formation, placement, trap, caught, { preface = [], roll
           save: game.i18n.localize(`ACKS.saves.${plan.saveKey}.long`),
           bonus: plan.saveBonus,
         }),
+        decided: naturalDecidedLine(thrown),
         outcome: game.i18n.localize(`${LANG_PREFIX}.${made ? "saved" : "failedSave"}`),
         emphasis: made ? "success" : "failure",
       });
@@ -1103,6 +1105,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
               total: roll.total,
               target: check.target,
               detail: breakdown.length ? `${check.source}; ${breakdown.join(", ")}` : check.source,
+              decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
               outcome: loc(`disarmOutcome.${outcome}`),
               emphasis: outcome === STATES.disarmed ? "success" : "failure",
             },
@@ -1242,6 +1245,7 @@ export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
               total: roll.total,
               target: check.target,
               detail: check.source,
+              decided: naturalDecidedLine({ natural, total: roll.total, target: check.target, success }),
               outcome: loc(success ? "rearmed" : "rearmFailed"),
               emphasis: success ? "success" : "failure",
             },
