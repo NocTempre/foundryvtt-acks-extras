@@ -299,7 +299,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/mouth-smile-deception-purple.webp",
+      "icon": "icons/creatures/abilities/mouth-teeth-crooked-blue.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -351,7 +351,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/buff-strength-muscle-damage.webp",
+      "icon": "icons/creatures/magical/humanoid-giant-forest-blue.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -409,7 +409,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/holy/prayer-hands-glowing-yellow.webp",
+      "icon": "icons/magic/death/skull-cattle-totem-glow-red.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -461,7 +461,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/death/skull-energy-light-purple.webp",
+      "icon": "icons/magic/control/voodoo-doll-pain-damage-green.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -513,7 +513,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+      "icon": "icons/environment/wilderness/cave-entrance-rocky.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -565,7 +565,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/defensive/armor-stone-skin.webp",
+      "icon": "icons/magic/earth/strike-body-stone-crumble.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -626,7 +626,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/fear-fright-mask-orange.webp",
+      "icon": "icons/magic/control/fear-fright-monster-grin-red-orange.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -676,7 +676,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/mouth-smile-deception-purple.webp",
+      "icon": "icons/creatures/abilities/mouth-teeth-rows-red.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -728,7 +728,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+      "icon": "icons/skills/melee/strike-axe-blood-red.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -783,7 +783,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/buff-strength-muscle-damage.webp",
+      "icon": "icons/creatures/mammals/bull-horned-blue.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -848,7 +848,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/creatures/abilities/cougar-pounce-stalk-black.webp",
+      "icon": "icons/magic/nature/stealth-hide-eyes-pink.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -898,7 +898,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/holy/prayer-hands-glowing-yellow.webp",
+      "icon": "icons/magic/death/skull-horned-goat-pentagram-red.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -950,7 +950,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/death/skull-energy-light-purple.webp",
+      "icon": "icons/magic/control/voodoo-doll-pain-damage-tan.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1002,7 +1002,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/creatures/abilities/paw-glowing-yellow.webp",
+      "icon": "icons/creatures/abilities/paw-print-tan.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1057,7 +1057,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/defensive/armor-stone-skin.webp",
+      "icon": "icons/magic/earth/strike-fist-stone.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1112,7 +1112,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+      "icon": "icons/environment/wilderness/cave-entrance-mountain.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1163,7 +1163,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/fear-fright-mask-orange.webp",
+      "icon": "icons/magic/control/fear-fright-monster-grin-purple-blue.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1213,7 +1213,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/mouth-smile-deception-purple.webp",
+      "icon": "icons/creatures/abilities/mouth-teeth-tongue-purple.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1265,7 +1265,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/creatures/invertebrates/ant-strength-green.webp",
+      "icon": "icons/creatures/abilities/fang-tooth-blood-red.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1319,7 +1319,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/holy/prayer-hands-glowing-yellow.webp",
+      "icon": "icons/magic/death/skull-trio-badge-purple.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1371,7 +1371,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/death/skull-energy-light-purple.webp",
+      "icon": "icons/magic/control/voodoo-doll-pain-damage-yellow.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1423,7 +1423,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+      "icon": "icons/environment/wilderness/cave-entrance.webp",
       "fields": {
         "name": {
           "op": "expect",
@@ -1474,7 +1474,7 @@
       "meta": {
         "category": "classPower"
       },
-      "icon": "icons/magic/control/fear-fright-mask-orange.webp",
+      "icon": "icons/magic/control/fear-fright-shadow-monster-green.webp",
       "fields": {
         "name": {
           "op": "expect",

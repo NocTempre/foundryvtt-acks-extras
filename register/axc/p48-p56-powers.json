@@ -1,7 +1,7 @@
 [
   {
     "id": "def.power.axcOrcBestialTongues",
-    "icon": "icons/magic/control/mouth-smile-deception-purple.webp",
+    "icon": "icons/creatures/abilities/mouth-teeth-crooked-blue.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Bestial Tongues (Orc)",
@@ -12,7 +12,7 @@
   },
   {
     "id": "def.power.axcOrcFearsomeSize",
-    "icon": "icons/magic/control/buff-strength-muscle-damage.webp",
+    "icon": "icons/creatures/magical/humanoid-giant-forest-blue.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Fearsome Size (Orc)",
@@ -23,7 +23,7 @@
   },
   {
     "id": "def.power.axcOrcPathOfTheShaman",
-    "icon": "icons/magic/holy/prayer-hands-glowing-yellow.webp",
+    "icon": "icons/magic/death/skull-cattle-totem-glow-red.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Path of the Shaman (Orc)",
@@ -34,7 +34,7 @@
   },
   {
     "id": "def.power.axcOrcPathOfTheWitchDoctor",
-    "icon": "icons/magic/death/skull-energy-light-purple.webp",
+    "icon": "icons/magic/control/voodoo-doll-pain-damage-green.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Path of the Witch Doctor (Orc)",
@@ -45,7 +45,7 @@
   },
   {
     "id": "def.power.axcOrcSubterranean",
-    "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+    "icon": "icons/environment/wilderness/cave-entrance-rocky.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Subterranean (Orc)",
@@ -56,7 +56,7 @@
   },
   {
     "id": "def.power.axcOrcSturdy",
-    "icon": "icons/magic/defensive/armor-stone-skin.webp",
+    "icon": "icons/magic/earth/strike-body-stone-crumble.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Sturdy (Orc)",
@@ -67,7 +67,7 @@
   },
   {
     "id": "def.power.axcOrcUnempathic",
-    "icon": "icons/magic/control/fear-fright-mask-orange.webp",
+    "icon": "icons/magic/control/fear-fright-monster-grin-red-orange.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Unempathic (Orc)",
@@ -78,7 +78,7 @@
   },
   {
     "id": "def.power.axcBugbearBestialTongues",
-    "icon": "icons/magic/control/mouth-smile-deception-purple.webp",
+    "icon": "icons/creatures/abilities/mouth-teeth-rows-red.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Bestial Tongues (Bugbear)",
@@ -89,7 +89,7 @@
   },
   {
     "id": "def.power.axcBugbearBattleborn",
-    "icon": "icons/creatures/abilities/bear-roar-bite-brown.webp",
+    "icon": "icons/skills/melee/strike-axe-blood-red.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Battleborn (Bugbear)",
@@ -100,7 +100,7 @@
   },
   {
     "id": "def.power.axcBugbearFearsomeSize",
-    "icon": "icons/magic/control/buff-strength-muscle-damage.webp",
+    "icon": "icons/creatures/mammals/bull-horned-blue.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Fearsome Size (Bugbear)",
@@ -111,7 +111,7 @@
   },
   {
     "id": "def.power.axcBugbearNaturallyStealthy",
-    "icon": "icons/creatures/abilities/cougar-pounce-stalk-black.webp",
+    "icon": "icons/magic/nature/stealth-hide-eyes-pink.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Naturally Stealthy (Bugbear)",
@@ -122,7 +122,7 @@
   },
   {
     "id": "def.power.axcBugbearPathOfTheShaman",
-    "icon": "icons/magic/holy/prayer-hands-glowing-yellow.webp",
+    "icon": "icons/magic/death/skull-horned-goat-pentagram-red.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Path of the Shaman (Bugbear)",
@@ -133,7 +133,7 @@
   },
   {
     "id": "def.power.axcBugbearPathOfTheWitchDoctor",
-    "icon": "icons/magic/death/skull-energy-light-purple.webp",
+    "icon": "icons/magic/control/voodoo-doll-pain-damage-tan.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Path of the Witch Doctor (Bugbear)",
@@ -144,7 +144,7 @@
   },
   {
     "id": "def.power.axcBugbearShaggyHide",
-    "icon": "icons/creatures/abilities/paw-glowing-yellow.webp",
+    "icon": "icons/creatures/abilities/paw-print-tan.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Shaggy Hide (Bugbear)",
@@ -155,7 +155,7 @@
   },
   {
     "id": "def.power.axcBugbearSturdy",
-    "icon": "icons/magic/defensive/armor-stone-skin.webp",
+    "icon": "icons/magic/earth/strike-fist-stone.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Sturdy (Bugbear)",
@@ -166,7 +166,7 @@
   },
   {
     "id": "def.power.axcBugbearSubterranean",
-    "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+    "icon": "icons/environment/wilderness/cave-entrance-mountain.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Subterranean (Bugbear)",
@@ -177,7 +177,7 @@
   },
   {
     "id": "def.power.axcBugbearUnempathic",
-    "icon": "icons/magic/control/fear-fright-mask-orange.webp",
+    "icon": "icons/magic/control/fear-fright-monster-grin-purple-blue.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Unempathic (Bugbear)",
@@ -188,7 +188,7 @@
   },
   {
     "id": "def.power.axcKoboldBestialTongues",
-    "icon": "icons/magic/control/mouth-smile-deception-purple.webp",
+    "icon": "icons/creatures/abilities/mouth-teeth-tongue-purple.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Bestial Tongues (Kobold)",
@@ -199,7 +199,7 @@
   },
   {
     "id": "def.power.axcKoboldSmallButFierce",
-    "icon": "icons/creatures/invertebrates/ant-strength-green.webp",
+    "icon": "icons/creatures/abilities/fang-tooth-blood-red.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Small But Fierce (Kobold)",
@@ -210,7 +210,7 @@
   },
   {
     "id": "def.power.axcKoboldPathOfTheShaman",
-    "icon": "icons/magic/holy/prayer-hands-glowing-yellow.webp",
+    "icon": "icons/magic/death/skull-trio-badge-purple.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Path of the Shaman (Kobold)",
@@ -221,7 +221,7 @@
   },
   {
     "id": "def.power.axcKoboldPathOfTheWitchDoctor",
-    "icon": "icons/magic/death/skull-energy-light-purple.webp",
+    "icon": "icons/magic/control/voodoo-doll-pain-damage-yellow.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Path of the Witch Doctor (Kobold)",
@@ -232,7 +232,7 @@
   },
   {
     "id": "def.power.axcKoboldSubterranean",
-    "icon": "icons/environment/wilderness/cave-entrance-dwarven-hill.webp",
+    "icon": "icons/environment/wilderness/cave-entrance.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Subterranean (Kobold)",
@@ -243,7 +243,7 @@
   },
   {
     "id": "def.power.axcKoboldUnempathic",
-    "icon": "icons/magic/control/fear-fright-mask-orange.webp",
+    "icon": "icons/magic/control/fear-fright-shadow-monster-green.webp",
     "kind": "kind.power",
     "book": "axc",
     "name": "Unempathic (Kobold)",
