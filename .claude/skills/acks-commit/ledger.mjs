@@ -277,6 +277,44 @@ export function soleWriter(blamed, mine) {
   return blamed.owners.every((who) => who === ORIGIN || mine.has(who)) && blamed.removed.every((gap) => gap.every((line) => mine.has(line.by)));
 }
 
+/**
+ * Where the sessions in `mine` became a file's only writers, what the file
+ * held then and what each other writer left it as last; null where they are
+ * not its last writers. `start` is the `pre` of the first record in the
+ * trailing run of the file's records that are all theirs, where each record
+ * of the run starts from the content the one before it left and the working
+ * file is what the last one left: no other writer, seen or unseen, came
+ * between. `others` holds each other session's latest `post` of the file.
+ * Where `start` and every one of `others` are what HEAD holds, every other
+ * writer's work has landed and none is in flight, so the file's whole
+ * difference from HEAD is theirs.
+ *
+ * @param {string} gitDir
+ * @param {string} file
+ * @param {string} working The file's content now.
+ * @param {Set<string>} mine
+ * @param {Map<string, object[]>} [records]
+ * @returns {null | {start: string|null, others: (string|null)[]}}
+ */
+export function soleSince(gitDir, file, working, mine, records = readRecords(gitDir)) {
+  const list = records.get(keyOf(file)) ?? [];
+  let first = list.length;
+  while (first > 0 && mine.has(list[first - 1].session)) first--;
+  if (first === list.length) return null;
+  const cache = new Map();
+  const same = (a, b) => a !== null && b !== null && toLines(a).join("\n") === toLines(b).join("\n");
+  const start = readBlob(gitDir, list[first].pre, cache);
+  let at = start;
+  for (const rec of list.slice(first)) {
+    if (!same(readBlob(gitDir, rec.pre, cache), at)) return null;
+    at = readBlob(gitDir, rec.post, cache);
+  }
+  if (!same(at, working)) return null;
+  const last = new Map();
+  for (const rec of list.slice(0, first)) if (!mine.has(rec.session)) last.set(rec.session, rec.post);
+  return { start, others: [...last.values()].map((id) => readBlob(gitDir, id, cache)) };
+}
+
 /** Whether a tombstone's line stood once step `s` of the replay was done. */
 const stoodAfter = (e, s) => e.born <= s && e.gone > s;
 

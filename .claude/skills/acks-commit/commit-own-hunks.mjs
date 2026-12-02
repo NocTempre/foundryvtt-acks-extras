@@ -101,7 +101,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { blame, writersOf, soleWriter, readRecords, prune, keyOf, ORIGIN, NOBODY } from "./ledger.mjs";
+import { blame, writersOf, soleWriter, soleSince, readRecords, prune, keyOf, ORIGIN, NOBODY } from "./ledger.mjs";
 import { acquire, holds } from "./lease.mjs";
 
 const EXIT = { refused: 1, usage: 2, movedBase: 3, peerStaging: 4, leaseHeld: 5 };
@@ -528,6 +528,9 @@ function committed(file, content) {
   }
 }
 
+/** Whether a file's content is exactly what HEAD holds of it. */
+const atHead = (file, content) => content !== null && git(["hash-object", "--stdin", "--path", file], { input: content }).trim() === revParse(`HEAD:${file}`);
+
 /** The writers of a hunk as the listing names them. */
 const tagOf = (v) => (v ? ` [${[(v.mine || v.tied) && "me", ...v.peers.map((s) => `session ${short(s)}`), v.unknown && "no record"].filter(Boolean).join(" + ")}]` : "");
 
@@ -633,8 +636,18 @@ function record({ pin = null } = {}) {
     const byLedger = !spec.whole && !own;
     // Where this change's sessions are the file's only writers since a
     // committed content, every hunk is theirs whatever lines git pairs up to
-    // make it. Elsewhere each hunk is read by the lines it holds.
-    const sole = byLedger && blamed !== null && soleWriter(blamed, ledger.mine) && committed(file, blamed.origin);
+    // make it: from the ledger's first record, or since HEAD's content where
+    // every other writer left the file as HEAD holds it (its work landed,
+    // nothing in flight). A replay that pairs identical lines (a blank, a
+    // brace) differently from git would otherwise give such a line to a
+    // landed peer and leave it out. Elsewhere each hunk is read by the lines
+    // it holds.
+    const since = byLedger && blamed !== null ? soleSince(ledger.gitDir, file, workingText(file), ledger.mine, ledger.records) : null;
+    const sole =
+      byLedger &&
+      blamed !== null &&
+      ((soleWriter(blamed, ledger.mine) && committed(file, blamed.origin)) ||
+        (since !== null && [since.start, ...since.others].every((content) => atHead(file, content))));
     const read = new Map(all.map((h) => [h, sole ? { whose: "mine", peers: [], mine: h.plus.length + h.minus.length, unknown: 0, keep: null } : verdictOf(ledger, blamed, h, all)]));
     let mine = all;
     if (byLedger) mine = all.filter((h) => read.get(h)?.whose === "mine" || read.get(h)?.keep);
@@ -759,6 +772,7 @@ function build({ shared = false } = {}) {
   }
 
   const leftOut = {};
+  const linesLeft = {};
   for (const [file, spec] of Object.entries(change.files)) {
     const headMode = headEntry(file).split(/\s+/)[0];
     if (!headMode) refuse(`${file}: HEAD no longer tracks it`);
@@ -786,6 +800,8 @@ function build({ shared = false } = {}) {
         return keep ? { ...h, plus: keep.map((k) => h.plus[k]) } : h;
       });
       const content = applyHunks(file, git(["show", `HEAD:${file}`]).split("\n"), taken).join("\n");
+      linesLeft[file] = picked.reduce((n, h, i) => n + h.plus.length - taken[i].plus.length, 0);
+      if (leftOut[file] || linesLeft[file]) refuseUnparsable(file, content, leftOut[file], linesLeft[file]);
       sha = git(["hash-object", "-w", "--stdin"], { input: content }).trim();
     }
     refuseCarriageReturns(sha, file);
@@ -818,13 +834,48 @@ function build({ shared = false } = {}) {
   // The owner's words are quoted where git keeps them, so a later reader can find who asked for what.
   const unheld = unheldQuotes(change, fs.existsSync(at("commit-msg.txt")) ? fs.readFileSync(at("commit-msg.txt"), "utf8") : "");
   if (unheld.length) refuse(`change.json quotes the owner's words under ${unheld.map((k) => `"${k}"`).join(" and ")} and commit-msg.txt does not hold them; quote them in the commit message too`);
-  return { tree, head: revParse("HEAD"), leftOut };
+  return { tree, head: revParse("HEAD"), leftOut, linesLeft };
 }
 
-const report = ({ tree, head, leftOut }) => {
+const report = ({ tree, head, leftOut, linesLeft = {} }) => {
   console.log(`base ${head}\ntree ${tree}`);
   for (const [file, n] of Object.entries(leftOut)) if (n) console.log(`left out: ${n} hunk(s) in ${file} that are not this change's`);
+  for (const [file, n] of Object.entries(linesLeft)) if (n) console.log(`left out: ${n} line(s) of divided hunks in ${file}, given to another writer`);
 };
+
+/** Extensions whose content a parse can check, and the check: true where the text parses. */
+const PARSERS = {
+  ".json": (text) => {
+    try {
+      JSON.parse(text);
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  ...Object.fromEntries([".mjs", ".js", ".cjs"].map((ext) => [ext, (text) => {
+    const probe = at(`parse-probe${ext}`);
+    fs.writeFileSync(probe, text);
+    try {
+      return spawnSync(process.execPath, ["--check", probe], { windowsHide: true }).status === 0;
+    } finally {
+      fs.rmSync(probe, { force: true });
+    }
+  }])),
+};
+
+/**
+ * Refuse a file committed in part whose committed content no longer parses
+ * while its working copy does: what was left out of it (a hunk, or the lines
+ * of a divided hunk given to another writer) broke it, and that commit would
+ * ship a file nobody wrote.
+ */
+function refuseUnparsable(file, content, hunks, lines) {
+  const parses = PARSERS[path.extname(file).toLowerCase()];
+  if (!parses || parses(content) || !parses(workingText(file))) return;
+  const what = [hunks && `${hunks} hunk(s)`, lines && `${lines} line(s) of divided hunks`].filter(Boolean).join(" and ");
+  refuse(`${file}: with ${what} left out, the content to commit does not parse and the working copy does. Read the listing: where the left lines are this change's, take the file whole (under "adopt" where the ledger names another session)`);
+}
 
 /**
  * Remove every link in the clone, each as the link itself and never through
@@ -1224,6 +1275,8 @@ function land() {
   }
   MODES.clean();
   console.log(`landed ${sha} ${pushed}; gate: ${stages.join(", ") || "no stages"}; ${log}`);
+  // What the commit left of the working tree is said beside it, not only in the log.
+  for (const left of new Set(last.match(/^left out: .*$/gm) ?? [])) console.log(left);
 }
 
 const MODES = {
