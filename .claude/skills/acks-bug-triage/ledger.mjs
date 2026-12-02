@@ -22,6 +22,7 @@
  *   node ledger.mjs stats <ledger.csv>
  *       Prints opened, closed and open counts and the median claim-to-close
  *       time, by source kind (the source up to its first `:`).
+ *
  * A row is open while its status is `new`, `claimed` or `deferred`; every
  * other status is closed. A claim is live while the row is `claimed` and the
  * claim is younger than the lease in `ledger-config.json`. A claim written
@@ -57,6 +58,7 @@ const STALE_MS = 10 * 60_000;
 const OPEN = new Set(["new", "claimed", "deferred"]);
 const BUSY = new Set(["EPERM", "EBUSY", "EACCES"]);
 const CONFIG_FILE = path.join(path.dirname(fileURLToPath(import.meta.url)), "ledger-config.json");
+
 /** `ledger-config.json`: the claim lease, which sources are agent-made, and their open-row ceiling. */
 const config = (() => {
   let raw = {};
@@ -188,6 +190,7 @@ function write(ledger, { eol, header, rows }) {
     }
   }
 }
+
 /** A claim's label and time (ms), or null for an empty claim; time is null when the claim carries none. */
 function parseClaim(value) {
   if (!value) return null;
@@ -281,6 +284,7 @@ if (command === "mint") {
       noBreaks(value, pair.slice(0, at));
       if (data.header[col] === "blocked_by" && value && !/^T-\d+( T-\d+)*$/.test(value)) usage("blocked_by takes space-separated ticket ids");
       row[col] = value;
+    }
     if ("status" in data.col && "closed_at" in data.col) {
       const nowOpen = isOpen(field(data, row, "status"));
       if (wasOpen && !nowOpen) {
