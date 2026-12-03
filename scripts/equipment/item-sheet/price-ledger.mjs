@@ -53,3 +53,23 @@ export function priceLedger({ base = 0, variations = [], condition = null } = {}
   const final = Math.round(running * 100) / 100;
   return { lines: lines.map((l) => ({ ...l, running: Math.round(l.running * 100) / 100 })), final };
 }
+
+/**
+ * The full ledger and the one a seat that may not see concealed variations
+ * reads (the same ledger without the variations flagged `hidden`), with the
+ * figure each seat is shown. The document's own price is the truth the ledger
+ * explains: where it disagrees with the full ledger (a hand-edited cost) it is
+ * every seat's figure, so a price a concealed variation explains is never read
+ * as a hand edit.
+ * @param {object} p  `priceLedger`'s inputs, each variation also carrying `hidden`
+ * @param {number|null} [p.current]  the document's own price; omitted, the full ledger's
+ * @returns {{ledger: object, seenLedger: object, current: number, disagrees: boolean, seenFinal: number}}
+ */
+export function priceViews({ current = null, ...inputs } = {}) {
+  const variations = inputs.variations ?? [];
+  const ledger = priceLedger(inputs);
+  const seenLedger = variations.some((v) => v.hidden) ? priceLedger({ ...inputs, variations: variations.filter((v) => !v.hidden) }) : ledger;
+  const price = current ?? ledger.final;
+  const disagrees = Math.abs(price - ledger.final) >= 0.005;
+  return { ledger, seenLedger, current: price, disagrees, seenFinal: disagrees ? price : seenLedger.final };
+}

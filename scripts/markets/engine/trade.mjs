@@ -37,6 +37,7 @@ import { monthStart as calendarMonthStart, secondsPerDay } from "../../lib/world
 import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { variationDataOf, variationsByBase, withVariations } from "../../equipment/variation-items.mjs";
+import { costSeenBy } from "../../equipment/properties.mjs";
 import { excludedSources, listedSource, shopListsWorld, shopPacks } from "./catalog-sources.mjs";
 import { deliverItems } from "../../lib/bundles.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
@@ -675,11 +676,14 @@ const marketsFlag = marketsFlagOf;
  * which prints the equipment availability cells and substitutes for them when
  * a world has not imported it separately. The printed figures are read here;
  * `missing` names the imported table (`printedError`'s id) a price could not
- * be worked without, and the price is then zero.
+ * be worked without, and the price is then zero. `costGp` is the unit cost
+ * the seller's seat reads (`costSeenBy`): a preview and the payout pass the
+ * same one, so a sale never pays what its preview did not show. Omitted, the
+ * item data's own `system.cost`, which holds every variation.
  * @returns {{unitCp:number, basis:string, bandValueGp:number, magic:boolean, breakdown:object[], missing:string|null}}
  */
-export function salePlan(itemData, { demandSteps = 0, bargain = null } = {}) {
-  const costGp = Number(itemData.system?.cost ?? 0);
+export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: seatCostGp = null } = {}) {
+  const costGp = seatCostGp ?? Number(itemData.system?.cost ?? 0);
   const flag = marketsFlag(itemData);
   if (flag.magic) {
     const m = magicQuote({
@@ -809,7 +813,8 @@ async function writeSale(location, payload) {
     opposed = await opposedBargain({ trader: seller, partyRanks, merchantRanks, merchantCha, rankBonus: swing.rankBonus });
   }
   const bargain = flag.magic ? null : bargainWinner({ partyRanks, merchantRanks, opposedWinner: opposed?.winner ?? null });
-  const plan = salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain });
+  // The price is the one the requesting seat reads, whichever client runs the write.
+  const plan = salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), bargain, costGp: costSeenBy(item, { gm: judgeDeclares(requestUserId) }) });
   if (plan.missing) return printedError(plan.missing);
   if (!(plan.unitCp > 0) || !(plan.bandValueGp > 0)) return err("untradeable");
 

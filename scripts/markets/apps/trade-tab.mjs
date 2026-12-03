@@ -29,6 +29,7 @@ import { now } from "../../henchmen/time.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { coinStores } from "../../lib/money.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
+import { costSeenBy } from "../../equipment/properties.mjs";
 import { coinCount, coinRate } from "../../lib/money-logic.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engine/merchandise.mjs";
 import { writeDemand } from "../engine/demand.mjs";
@@ -280,7 +281,7 @@ export async function prepareTradeTab(sheet, context) {
         .filter((i) => ["weapon", "armor", "item"].includes(i.type) && !i.getFlag(MODULE_ID, "markets")?.merchandise)
         .map((i) => {
           const data = i.toObject();
-          const plan = salePlan(data, { demandSteps: demandStepsFor(goods, categoryOf(data)) });
+          const plan = salePlan(data, { demandSteps: demandStepsFor(goods, categoryOf(data)), costGp: costSeenBy(i, { gm: isGM }) });
           return plan.unitCp > 0 && plan.bandValueGp > 0
             ? {
                 id: i.id,

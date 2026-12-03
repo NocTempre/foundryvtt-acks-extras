@@ -21,6 +21,7 @@ import { provenanceTip, sourceOf } from "./printed-layers.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { sumDeltas, entryOf, definitionFrom, familyOf } from "./variations.mjs";
 import { variationItemsOf, variationsFor, visibleVariationsOf } from "./variation-items.mjs";
+import { priceViews } from "./item-sheet/price-ledger.mjs";
 
 /** The flag holding the item's unmodified field values. */
 export const PRISTINE = "pristine";
@@ -211,6 +212,43 @@ export function layerProvenance(item) {
   return visibleVariationsOf(item)
     .map((v) => `${v.name}: ${provenanceTip(sourceOf(v))}`)
     .join(" · ");
+}
+
+/**
+ * The price ledger's inputs, read off an item's layers: the listed price, each
+ * variation it holds (concealed ones flagged `hidden`, with where its figures
+ * were read from) and the scavenged resale fraction as `condition`
+ * (`labels` joined, empty when none was named).
+ */
+export function priceInputsOf(item) {
+  const sc = scavengedOf(item);
+  return {
+    base: Number(pristineOf(item).cost ?? item?.system?.cost ?? 0),
+    variations: variationItemsOf(item).map((v) => ({
+      name: v.name,
+      hidden: !!v.system?.hidden,
+      tip: provenanceTip(sourceOf(v)),
+      baseMul: Number(v.system?.cost?.baseMul ?? 1),
+      add: Number(v.system?.cost?.add ?? 0),
+      mul: Number(v.system?.cost?.mul ?? 1),
+    })),
+    condition: sc && Number.isFinite(sc.valueMultiplier) && sc.valueMultiplier !== 1 ? { label: (sc.labels ?? []).join("; "), mul: sc.valueMultiplier } : null,
+  };
+}
+
+/**
+ * The unit price of an item as a seat reads it: the Judge's (`gm`) is the
+ * document's own `system.cost`, which holds every variation; any other seat's
+ * leaves out the concealed ones, the figure the item sheet shows it. The
+ * reader decides by the seat it is told, never by the client it runs on, so a
+ * request relayed to a Judge's client prices as the user who asked would see.
+ * @param {Item} item
+ * @param {{gm: boolean}} seat
+ */
+export function costSeenBy(item, { gm }) {
+  const current = Number(item?.system?.cost ?? 0);
+  if (gm || !variationItemsOf(item).some((v) => v.system?.hidden)) return current;
+  return priceViews({ ...priceInputsOf(item), current }).seenFinal;
 }
 
 /** Human summary of what the layers are doing, for the sheet. */

@@ -14,8 +14,8 @@ import { makeLoc } from "../../lib/util.mjs";
 import { finesseTakes, finesseSizesImported } from "../attack-mods.mjs";
 import { isDisguised, readiedWeaponData } from "../actions.mjs";
 import { trueIdentityOf } from "../disguise-logic.mjs";
-import { scavengedOf, itemLossAcOf, pristineOf, layerDeltas } from "../properties.mjs";
-import { provenanceTip, sourceOf, capacityTip } from "../printed-layers.mjs";
+import { scavengedOf, itemLossAcOf, pristineOf, layerDeltas, priceInputsOf } from "../properties.mjs";
+import { capacityTip } from "../printed-layers.mjs";
 import { variationItemsOf, itemBaseType } from "../variation-items.mjs";
 import { containerOf, isContainer, isLocked, canSeeInside } from "../containers.mjs";
 import { isSpellbook, spellbookSpells, pagesUsed, pagesCapacity, spellbookFigureTip } from "../spellbook.mjs";
@@ -47,7 +47,7 @@ import { rollGroups } from "./rolls.mjs";
 import { chartSnapshot, isChart } from "./chart.mjs";
 import { splitFromOf, canSplit } from "./stack.mjs";
 import { ACCEPT_KINDS, kindsOf, cleanAccepts } from "./accept-kinds.mjs";
-import { priceLedger } from "./price-ledger.mjs";
+import { priceViews } from "./price-ledger.mjs";
 import { provisionView } from "./provision-fields.mjs";
 import { weatherView } from "./weather-fields.mjs";
 import { implementSnapshot } from "./implement-set.mjs";
@@ -312,29 +312,13 @@ function priceOf(item, marketsFlag) {
     const worth = coinTotalGC([item]);
     return { base: worth, lines: [{ key: "coin", label: loc("itemSheet.ledger.coin"), op: null, amount: worth, running: worth }], final: worth, apparent: null };
   }
-  const base = Number(pristineOf(item).cost ?? item.system?.cost ?? 0);
-  const sc = scavengedOf(item);
-  const ledgerOver = (variations) => priceLedger({
-    base,
-    variations: variations.map((v) => ({
-      name: v.name,
-      tip: provenanceTip(sourceOf(v)),
-      baseMul: Number(v.system?.cost?.baseMul ?? 1),
-      add: Number(v.system?.cost?.add ?? 0),
-      mul: Number(v.system?.cost?.mul ?? 1),
-    })),
-    condition: sc && Number.isFinite(sc.valueMultiplier) && sc.valueMultiplier !== 1
-      ? { label: (sc.labels ?? []).join("; ") || loc("itemSheet.ledger.condition"), mul: sc.valueMultiplier }
-      : null,
-  });
-  const all = variationItemsOf(item);
-  const ledger = ledgerOver(all);
-  const seenLedger = all.some((v) => v.system?.hidden) ? ledgerOver(all.filter((v) => !v.system?.hidden)) : ledger;
+  const inputs = priceInputsOf(item);
+  const base = inputs.base;
+  if (inputs.condition) inputs.condition.label ||= loc("itemSheet.ledger.condition");
   // The document's own price is the truth the ledger explains; when the two
   // disagree (a hand-edited cost with no layers) the document wins and the
   // ledger says so with a correction line.
-  const current = Number(item.system?.cost ?? ledger.final);
-  const disagrees = Math.abs(current - ledger.final) >= 0.005;
+  const { ledger, seenLedger, current, disagrees, seenFinal } = priceViews({ ...inputs, current: item.system?.cost == null ? null : Number(item.system.cost) });
   const linesOf = (l) => l.lines.map((line) => ({
     ...line,
     label: line.key === "listed" ? loc("itemSheet.ledger.listed") : line.label,
@@ -352,7 +336,7 @@ function priceOf(item, marketsFlag) {
     lines,
     final: current,
     // The ledger a seat that may not see the concealed variations reads: no line and no effect of one.
-    seen: { lines: seenLines, final: disagrees ? current : seenLedger.final },
+    seen: { lines: seenLines, final: seenFinal },
     apparent: Number.isFinite(apparent) && apparent > 0 ? apparent : null,
   };
 }

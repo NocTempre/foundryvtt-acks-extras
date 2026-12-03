@@ -8,6 +8,7 @@ import { MODULE_ID, LANG } from "../constants.mjs";
 import { performSell, salePlan, demandStepsFor, categoryOf, availabilityFor } from "../engine/trade.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
 import { toGp, typedFigure } from "../rules/pricing.mjs";
+import { costSeenBy } from "../../equipment/properties.mjs";
 import { magicKnowledge, stackCountOf } from "../../lib/item-model.mjs";
 import { offersCount } from "../../lib/storage-logic.mjs";
 
@@ -44,8 +45,10 @@ export class SellDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     context.isGM = game.user.isGM;
     const itemData = this.item.toObject();
     const goods = this.location.system.market.goods;
-    const plan = salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)) });
-    context.item = { name: this.item.name, img: this.item.img, costGp: Number(itemData.system?.cost ?? 0) };
+    // The seat's own reading of the price: the preview and the payout (`performSell`) both price at it.
+    const costGp = costSeenBy(this.item, { gm: game.user.isGM });
+    const plan = salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), costGp });
+    context.item = { name: this.item.name, img: this.item.img, costGp };
     context.previewGp = toGp(plan.unitCp);
     // "Apparent value (unidentified)" says the item is magic, so a player whose
     // item is undetected reads the ordinary basis; the figure is the same.
