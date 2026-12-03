@@ -943,3 +943,96 @@ whose only state is the look the owner ruled out is a control for nothing.
 
 **Cost.** A token drawn at a size other than its footprint carries no sign of it
 until the new look ships.
+
+## 2026-12-03 — A wall's sector is its own colour on the Walls layer
+
+The owner, shown a joined picture of AX2's map with area O's walls brown and
+every other area's red: "The brown walls looked correct, and I like the idea of
+different color walls for each zone as a Judge UI enhancement, should back rule
+that to AX-1 for the different faction regions." Then: "The backfill is for
+another session."
+
+**Ruled** (the architect's design on those words, 2026-12-03; only the quotes
+are the owner's):
+
+- **The thing is a sector.** The owner's "zone" there meant a lettered section
+  of AX2's map (area O), and AX1's "faction regions" are the same thing: a set
+  of walls the Judge sees in one colour. "Zone" stays the encounter zone's
+  (`kind.sceneZone`, a Region with the encounter-zone behaviour), and AX2's
+  `ax2.zone1` spans sections A and C, so the two cannot share a word. "Region"
+  stays core's document. No feature, lang key, register or cookbook names a
+  sector today.
+- **A wall carries `flags["acks-extras"].sector = {key}`.** `key` is a locator:
+  the letter or number the map's key opens with ("O"), or an ordinal for a
+  group whose printed name is content ("3" for a faction region). It is a wall
+  layer, read and written through `lib/wall-layers.mjs` like the road and water
+  layers. Nothing is stored on the scene. The one label shown is the neutral
+  "Sector O", built from the key; no printed name is carried or shown.
+- **The colour comes from the key**, through a new lib `color.mjs`
+  `keyColor(key)`: a letter or number becomes an ordinal (A = 0; "12" = 12),
+  the hue steps by the golden angle per ordinal and the tone cycles in a short
+  second band, so neighbouring keys sit far apart; any other key falls back to
+  a mixed hash. It is the same on every client and never written.
+  `hashedColor` is neither used nor retuned: A to T hash to twenty olives
+  (`#9ca630` to `#77a630`), and `domainColors` defaults to it. The palette's
+  figures are the design board's.
+- **It is drawn by one wrap**: a libWrapper WRAPPER on
+  `foundry.canvas.placeables.Wall.prototype._getWallColor`, the method's one
+  owner, in `lib/patches/wall-tint.mjs` with a `registerWallTint(fn)` seam. The
+  battlemap's sector tint answers for category `normal` only; every other
+  category and every door state (open, locked, secret, terrain, invisible,
+  ethereal, window, blank) keeps core's colour, which carries what a sector
+  cannot. The line, the endpoints and the direction icon take the one value.
+  A change under the module's flags on a wall sets that wall's `refreshLine`
+  (an `updateWall` hook), since core's `_onUpdate` does not for a flag; the
+  toggle runs `canvas.walls.setAllRenderFlags({refreshLine: true})`; the
+  colour is cached per key, since core refreshes every wall at each Walls tool
+  change.
+- **Who sees it is core's decision.** Wall lines draw only while the Walls
+  layer is active, and core shows the Walls control to a GM alone
+  (`client/canvas/layers/walls.mjs`). The feature adds no role test. The
+  Judge's control is a toggle tool, "Sector colours", on the Walls scene
+  control, its state a client setting, on by default and kept out of the
+  settings window. A scene with no sectors looks exactly as core draws it.
+- **The hand path:** a Sector row on the wall's configuration sheet
+  (`wallSheetFields`), the key with its swatch, an empty key clearing it; and a
+  "Set sector…" button on the Walls control that writes the selected walls in
+  one `updateEmbeddedDocuments`, an empty key clearing. Core's preset slot is
+  not armed.
+- **The import contract.** A traced segment may carry `sector` (a string
+  locator), and `wallSources` passes it into the flag; a segment without one
+  writes no `flags` key, so every shipped scene stays byte-identical. Whichever
+  reader made the wall sets it, as with `storey`: AX2's area O came off the
+  plate and the other sections off their detail maps (kit data), and AX1's
+  regions may come from a recipe block. A tracer whose output starts carrying
+  `sector` bumps `WALL_TRACE_VERSION` (importer, 2026-11-19, "Wall traces ride
+  in the saved text").
+
+**Rejected.**
+- Colouring every category by sector: a door, a secret door or a terrain wall
+  would stop reading as one.
+- The sector on the stroke and the category on the endpoints: both read
+  `_getWallColor`, so it takes a second wrapped method, and the endpoints of
+  7,700 walls overlap.
+- An overlay like `road-markers.mjs`: it redraws everything on every wall
+  update, draws every line twice, and needs a role test of its own, which the
+  wrap inherits from core.
+- Following a Region's colour: AX2's sections have no Regions, and its
+  encounter zones span several sections.
+- A colour override per sector stored on the scene, or core's preset armed with
+  a sector: the first is a surface nobody asked for; the second falls off at the
+  next Door or Terrain press, which replaces the whole slot
+  (`WallPalette.onClickPreset`).
+- Touching the sidebar Walls tab, which groups by category.
+
+**Left out, built only on an ask:** a legend of the scene's sectors, printed
+sector names by import, select-by-sector, a colour override per sector.
+
+**Cost.** A door, terrain or invisible wall shows no sector. Two keys that are
+not letters or numbers can come out close in colour, and the Judge cannot
+change it.
+
+*Strongest counter (medium):* a section's boundary is often drawn by its doors
+and terrain walls, which keep core's colour, so the Judge reads the boundary
+from the normal walls around them. Medium and not high because doors are short
+runs between normal walls: in the AX2 kit, 7,582 of 7,695 walls are door 0.
