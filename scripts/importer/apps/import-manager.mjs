@@ -3,8 +3,8 @@
  * The import manager: one window for the importer's controls, in five tabs.
  * Books — every book this build reads, whether it is open on this seat, the
  * server shelf, and the controls that connect them; the first-run walkthrough
- * heads it, and the web posts the class variants are read from (`posts-panel.mjs`)
- * close it. Import — the chain, in its order, run whole or one step at a time,
+ * heads it, the map files band (`raster-panel.mjs`) follows the books, and the
+ * web posts the class variants are read from (`posts-panel.mjs`) close it. Import — the chain, in its order, run whole or one step at a time,
  * and every open book repaired in place at once. Rebuild — a shelf, a book or
  * the rules tables, repaired in place. Adventures — each adventure book open
  * on this seat, and every book whose Adventure is on a shelf this seat opens,
@@ -24,6 +24,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
 import { postsContext, loadPostFiles, holdPastedPost } from "./posts-panel.mjs";
+import { rastersContext, holdRasterFiles, useRasterAs, stageRasters, canStageNow, needPick, removeRasters, beginPick, cancelStagePick } from "./raster-panel.mjs";
 import { ARB_SOURCE } from "../arb/posts.mjs";
 import { cookbookPostRows } from "../importing/state.mjs";
 
@@ -82,6 +83,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       merchandise: ImportManagerApp.#onTool,
       refresh: ImportManagerApp.#onRefresh,
       loadPostFiles: ImportManagerApp.#onLoadPostFiles,
+      pickRasterFiles: ImportManagerApp.#onPickRasterFiles,
+      stageRasters: ImportManagerApp.#onStageRasters,
+      removeRasters: ImportManagerApp.#onRemoveRasters,
+      useRasterAs: ImportManagerApp.#onUseRasterAs,
       tokenArtApply: ImportManagerApp.#onTokenArt,
       tokenArtRestore: ImportManagerApp.#onTokenArt,
     },
@@ -173,8 +178,11 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** @override */
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
-    // The posts band sits in the Books tab, after the books' own panel, and draws from the staging store.
-    if (partId === "body") part.posts = part.ready ? postsContext({ mapOf }) : null;
+    // The map files band and the posts band sit in the Books tab, after the books' own panel: the first draws from the picture-file shelf, the second from the staging store.
+    if (partId === "body") {
+      part.rasters = part.ready ? rastersContext() : null;
+      part.posts = part.ready ? postsContext({ mapOf }) : null;
+    }
     return part;
   }
 
@@ -194,6 +202,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       postsFile.value = "";
       if (files.length) this.#run(loc("posts.load"), () => loadPostFiles(files, { mapOf }));
     });
+    this.#wireRasters();
     this.#wirePaste();
     // `toggle` does not bubble, so each list is listened to on its own.
     for (const details of this.element?.querySelectorAll?.("details[data-maps-book]") ?? []) {
@@ -205,6 +214,31 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     this.element?.querySelector?.("[data-rebuild-form]")?.addEventListener("change", (event) => {
       if (event.target?.name === "pick") this.#rebuildPick = event.target.value;
+    });
+  }
+
+  /** The map files band's picker and drop target: a pick or a drop holds every file it carries, as one job. */
+  #wireRasters() {
+    const band = this.element?.querySelector?.("[data-rasters-band]");
+    const input = band?.querySelector("[data-raster-file]");
+    if (!input) return;
+    const hold = (files) => this.#run(loc("rasters.load"), () => holdRasterFiles(files, { update: () => this.render() }));
+    input.addEventListener("change", () => {
+      const files = [...input.files];
+      input.value = "";
+      if (files.length) hold(files);
+      else cancelStagePick();
+    });
+    input.addEventListener("cancel", () => cancelStagePick());
+    band.addEventListener("dragover", (event) => {
+      if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
+    });
+    band.addEventListener("drop", (event) => {
+      const files = [...(event.dataTransfer?.files ?? [])];
+      if (!files.length) return;
+      event.preventDefault();
+      event.stopPropagation();
+      hold(files);
     });
   }
 
@@ -308,6 +342,40 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   static #onLoadPostFiles() {
     if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
     this.element?.querySelector?.("[data-posts-file]")?.click();
+  }
+
+  /** Open the picker of Add files… (GM seats only); the chosen files are read by the input's change listener. */
+  static #onPickRasterFiles() {
+    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    beginPick();
+    this.element?.querySelector?.("[data-raster-file]")?.click();
+  }
+
+  /**
+   * Copy a source's held files to the server. A file not on this seat is picked
+   * first: the picker opens in this press, before anything is awaited, and the
+   * held files go up once the pick is held.
+   */
+  static #onStageRasters(_event, target) {
+    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    const source = target.dataset.source;
+    if (!canStageNow(source)) {
+      needPick(source);
+      this.element?.querySelector?.("[data-raster-file]")?.click();
+      return this.render();
+    }
+    return this.#run(loc("rasters.stage"), () => stageRasters(source, { update: () => this.render() }));
+  }
+
+  /** Forget a source's files in this world. */
+  static #onRemoveRasters(_event, target) {
+    return this.#run(loc("rasters.remove"), () => removeRasters(target.dataset.source));
+  }
+
+  /** Hold an offered file as the copy a result line's button names. */
+  static #onUseRasterAs(_event, target) {
+    const { token, source, file } = target.dataset;
+    return this.#run(loc("rasters.load"), () => useRasterAs(token, source, file, { update: () => this.render() }));
   }
 
   /** Hold arrived posts as the window's one job, after any job already running, reporting a failure the way `#run` does. */

@@ -399,6 +399,66 @@
   min-width: 0;
 }
 
+/* The map files band: a line per file with its state at the right, a dashed
+   target for the picker and the drop, and the lines of the last result. */
+.acks-extras-importer-raster-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  margin: var(--acks-sp-1) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.acks-extras-importer-raster-file {
+  display: flex;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  background: var(--acks-tint);
+}
+
+.acks-extras-importer-raster-file > :first-child {
+  flex: 1 1 auto;
+}
+
+.acks-extras-importer-band-actions.acks-extras-importer-raster-drop {
+  padding: var(--acks-sp-2) var(--acks-sp-3);
+  border: 1px dashed var(--acks-spot);
+}
+
+.acks-extras-importer-raster-note {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+
+.acks-extras-importer-raster-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-1);
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink);
+}
+
+.acks-extras-importer-raster-result--danger {
+  color: var(--acks-danger-ink);
+}
+
+.acks-extras-importer-raster-result--soft {
+  color: var(--acks-ink-soft);
+}
+
+/* A file offered to be held by choice: a warning, with its two buttons inside. */
+.acks-extras-importer-raster-result--warn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--acks-sp-2);
+  padding: var(--acks-sp-2);
+  border-left: 3px solid var(--acks-warning);
+  background: var(--acks-warning-tint);
+  color: var(--acks-warning-ink);
+}
+
 /* Book groups collapse behind their count. This is what a twenty-book shelf
    needed and a six-row `<select>` could never give: the books WAITING stay
    open, and the ones with nothing to ask for fold away. A summary is a list

@@ -29,3 +29,7 @@ aia-tmp/
 ruledata/
 tools/rules-tests/
 design/
+
+# Map-file sources the importer holds by size (never committed)
+*.tif
+*.tiff

@@ -10,7 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { REGISTRY } from "../../scripts/importer/books.mjs";
+import { REGISTRY, RASTERS } from "../../scripts/importer/books.mjs";
 import {
   SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
@@ -57,9 +57,10 @@ const PRINT_KEY = /^[0-9a-z]{1,7}$/;
 // sub-heading alone on its line (the definition compiler).
 const ANCHOR_SORTS = ["display", "runin", "label", "subheading"];
 const PATTERNS = new Set(["raw", "statValue", "int", "dice", "countWord", "throw", "rollTarget", "refList", "parenSplit", "spoilList", "statline", "writeup", "countParen", "perUnit", "factor"]);
-// The raster registry an output's `rasters` are checked against: none is wired
-// into the lint, so an output naming a raster source is refused.
-const RASTER_REGISTRY = {};
+// The strings an output's `rasters` entries may carry: this module's own source
+// and file keys (`RASTERS`, held to the registry by `outputProblems`) and an
+// audience, never a printed word.
+const RASTER_WORDS = new Set(["scene.rasters.key", "scene.rasters.source", "scene.rasters.file", "scene.rasters.audience"]);
 // The keys a scene extraction's `grid` block and a zone row's `zone` block may carry.
 const GRID_KEYS = new Set(["family", "even", "box", "centre", "distance", "units", "pixels", "note"]);
 const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
@@ -671,15 +672,18 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         // A region's output and its input pictures state their own fields; any
         // one of the fields asks for its block, so a half-written row is read.
         if (["frame", "show", "decode", "rasters"].some((k) => e.scene?.[k] !== undefined)) {
-          for (const problem of outputProblems(e.scene, RASTER_REGISTRY)) err(`${id}: scene.${problem}`);
+          for (const problem of outputProblems(e.scene, RASTERS)) err(`${id}: scene.${problem}`);
         }
         for (const problem of inputProblems(e.scene)) err(`${id}: scene.${problem}`);
         const words = [];
+        // A raster's key stands in `show` and `decode` where a row id would, but only the key of an entry of this same row's `rasters`.
+        const rasterKeys = new Set((Array.isArray(e.scene?.rasters) ? e.scene.rasters : []).map((r) => r?.key).filter((k) => typeof k === "string"));
         const walk = (v, key, path) => {
           if (typeof v === "string") {
             if (key === "note" || COMPOSITE_ID.test(v) || /^#[0-9a-f]{6}$/i.test(v) || bandOfSection(v)) return;
             if (path === "scene.grid.family" || path === "scene.grid.units" || path === "scene.cell.units" || path === "scene.travel" || path === "scene.audience") return;
-            if (WALL_WORDS.has(path) || LIGHT_WORDS.has(path)) return;
+            if (WALL_WORDS.has(path) || LIGHT_WORDS.has(path) || RASTER_WORDS.has(path)) return;
+            if ((path === "scene.show" || path === "scene.decode") && rasterKeys.has(v)) return;
             words.push(v);
           } else if (Array.isArray(v)) v.forEach((x) => walk(x, key, path));
           else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k, `${path}.${k}`);
@@ -940,7 +944,7 @@ for (const problem of magicItemPairProblems(allRows, coreTypeOf)) err(problem);
 for (const problem of marketColumnProblems(allRows)) err(problem);
 for (const problem of erratumProblems(allRows, errataIdsOf(fs.existsSync(ERRATA) ? fs.readFileSync(ERRATA, "utf8") : ""))) err(problem);
 for (const problem of regionMapProblems(allRows)) err(problem);
-for (const problem of regionInputProblems(allRows, RASTER_REGISTRY, REGISTRY)) err(problem);
+for (const problem of regionInputProblems(allRows, RASTERS, REGISTRY)) err(problem);
 for (const problem of isolationProblems(allRows, REGISTRY)) err(problem);
 for (const problem of scenePartProblems(allRows)) err(problem);
 for (const e of linkRows) for (const problem of sceneLinkProblems(e, allRows)) err(problem);
