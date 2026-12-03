@@ -227,8 +227,9 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     for (const row of this.element?.querySelectorAll?.("[data-raster-file-row]") ?? []) {
       const { source, file } = row.dataset;
       const input = row.querySelector("[data-raster-file]");
+      if (!input) continue;
       const hold = (files) => this.#run(loc("rasters.load"), () => holdRasterFiles(source, file, files, { update: () => this.render() }));
-      input?.addEventListener("change", () => {
+      input.addEventListener("change", () => {
         const files = [...input.files];
         input.value = "";
         if (files.length) hold(files);
@@ -242,7 +243,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       row.addEventListener("drop", (event) => {
         row.classList.remove("is-drop");
         const files = [...(event.dataTransfer?.files ?? [])];
-        if (!files.length || !game.user?.isGM) return;
+        if (!files.length) return;
         event.preventDefault();
         event.stopPropagation();
         hold(files);
