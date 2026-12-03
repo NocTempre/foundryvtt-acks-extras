@@ -14,7 +14,7 @@ import {
 } from "../../scripts/importer/scene-binding.mjs";
 import { CORRECTION_CEILING, CORRECTION_SHARE } from "../../scripts/importer/wall-trace.mjs";
 import { frameCells } from "../../scripts/importer/transforms/hex-decode.mjs";
-import { countryProblems, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
+import { countryProblems, keyedOverlaps, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
 
 /** A row id of some book: `ax1.fort9a`. */
 const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
@@ -451,6 +451,7 @@ export const ORDINAL_KINDS = Object.freeze({
   "kind.prose": { label: "Prose", stem: "prose", anchor: "hash" },
   "kind.adventureItem": { label: "Item", stem: "item", anchor: "hash" },
   "kind.sceneLink": { label: "Link", stem: "link", anchor: "none" },
+  "kind.terrainKey": { label: "Terrain key", stem: "terrainKey", anchor: "none" },
   "kind.domainRecord": { label: "Domain", stem: "dom", anchor: "hash" },
 });
 
@@ -856,7 +857,8 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
  * recipe weighs what it states: its stated cells and stated regions (an area a
  * seed, the default ground or an exclusion marks weighs nothing, and so
  * does every row that applies an imported value to an area: a zone, a link's
- * box, a place). No weight needs the page, so each figure is exact. A recipe's
+ * box, a place, and a keyed ring, whose ground the Judge's copy gives:
+ * `weighedCells` and its `KEYED_RING_WEIGHS`). No weight needs the page, so each figure is exact. A recipe's
  * share is the largest, over the pictures it serves, of its weighed cells over
  * that picture's cells (inside its placed crop, and inside its `window` where it
  * has one); the build's is the same recipe's weighed cells, once each, over the
@@ -905,6 +907,8 @@ export function regionShares(rows, rasters = {}) {
         if (!cells) continue;
         const frame = { cells, n: cells.length, indexOf: (q, r) => cells.findIndex((c) => c.q === q && c.r === r) };
         const weighed = weighedCells(frame, item);
+        const twice = keyedOverlaps(frame, item);
+        if (twice) result.warnings.push(`${o.id}: terrain recipe ${i} on ${id} has ${twice} cell(s) that two keyed rings claim; the later point's key wins them`);
         for (const k of weighed) build.add(keyOf(cells[k]));
         const s = cells.length ? weighed.size / cells.length : 0;
         if (s >= share) { share = s; top = { id, weighed: weighed.size, cells: cells.length }; }
@@ -914,6 +918,54 @@ export function regionShares(rows, rasters = {}) {
     });
   }
   return result;
+}
+
+/** The keys a hint row's `terrainKey` block may carry. */
+const TERRAIN_KEY_KEYS = Object.freeze(["box", "hash", "at", "name"]);
+
+/**
+ * The hint rows (`kind.terrainKey`) against their shape, and every `keyFrom` of a
+ * region output's recipe against the rows. A hint row reads one page, has a
+ * `terrainKey` block of `box` (a box over whole lines), `hash` and `name` (each a
+ * `printKey`, the name omitted for an area with none) and `at` (`[from, to]`, whole
+ * numbers, from before to), and no other key: a hint ships positions and hashes,
+ * never a word. A recipe point's `keyFrom` names only hint rows, and no two of
+ * them from one book, since a book states its one hint for an area.
+ * @param {Map<string, object>} rows
+ * @returns {string[]}
+ */
+export function terrainKeyProblems(rows) {
+  const out = [];
+  const printKey = (v) => typeof v === "string" && /^[0-9a-z]{1,7}$/.test(v);
+  for (const r of rows.values()) {
+    if (r?.kind !== "kind.terrainKey") continue;
+    const id = r.id ?? "?";
+    if (!Array.isArray(r.pages) || r.pages.length !== 1) out.push(`${id}: a terrain key reads one page`);
+    const t = r.terrainKey;
+    if (!t || typeof t !== "object" || Array.isArray(t)) { out.push(`${id}: a terrain key needs a "terrainKey" block`); continue; }
+    for (const k of Object.keys(t)) if (!TERRAIN_KEY_KEYS.includes(k)) out.push(`${id}: terrainKey has an unknown key "${k}"`);
+    if (!isBox(t.box)) out.push(`${id}: terrainKey.box is {x0, x1, y0, y1} over the lines`);
+    if (!printKey(t.hash)) out.push(`${id}: terrainKey.hash is a hash of the box's text (base 36)`);
+    if (t.name !== undefined && !printKey(t.name)) out.push(`${id}: terrainKey.name is the key of the area's name word (base 36), or absent`);
+    if (!Array.isArray(t.at) || t.at.length !== 2 || !t.at.every((n) => Number.isInteger(n) && n >= 0) || t.at[0] >= t.at[1]) out.push(`${id}: terrainKey.at is [from, to], whole numbers, from before to`);
+  }
+  for (const o of rows.values()) {
+    if (o?.kind !== "kind.scene" || !o.scene || typeof o.scene !== "object" || !Array.isArray(o.scene.country)) continue;
+    o.scene.country.forEach((item, i) => {
+      (Array.isArray(item?.points) ? item.points : []).forEach((p, k) => {
+        if (!Array.isArray(p?.keyFrom)) return;
+        const where = `${o.id}: country[${i}].points[${k}].keyFrom`;
+        const books = new Map();
+        for (const id of p.keyFrom) {
+          const hint = rows.get(id);
+          if (hint?.kind !== "kind.terrainKey") { out.push(`${where} names ${JSON.stringify(id)}, which is no terrain key row`); continue; }
+          if (books.has(hint.book)) out.push(`${where} names ${books.get(hint.book)} and ${id}, two hints of one book for one point`);
+          else books.set(hint.book, id);
+        }
+      });
+    });
+  }
+  return out;
 }
 
 /**

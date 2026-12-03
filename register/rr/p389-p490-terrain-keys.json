@@ -1,0 +1,71 @@
+[
+  {
+    "id": "rr.terrainKey1",
+    "kind": "kind.terrainKey",
+    "book": "rr",
+    "name": "Terrain key 1",
+    "pages": [
+      389
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 400,
+        "x1": 570,
+        "y0": 707,
+        "y1": 717
+      },
+      "hash": "e86o61",
+      "at": [
+        34,
+        40
+      ],
+      "name": "vaxumq"
+    }
+  },
+  {
+    "id": "rr.terrainKey2",
+    "kind": "kind.terrainKey",
+    "book": "rr",
+    "name": "Terrain key 2",
+    "pages": [
+      490
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 295,
+        "x1": 545,
+        "y0": 451,
+        "y1": 471
+      },
+      "hash": "1t2ir66",
+      "at": [
+        66,
+        72
+      ],
+      "name": "zbbph1"
+    }
+  },
+  {
+    "id": "rr.terrainKey3",
+    "kind": "kind.terrainKey",
+    "book": "rr",
+    "name": "Terrain key 3",
+    "pages": [
+      490
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 295,
+        "x1": 545,
+        "y0": 531,
+        "y1": 541
+      },
+      "hash": "1pr6cw0",
+      "at": [
+        30,
+        39
+      ],
+      "name": "14rzjyn"
+    }
+  }
+]

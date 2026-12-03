@@ -1,0 +1,5 @@
+{
+  "id": "kind.terrainKey",
+  "role": "terrainKey",
+  "note": "One printed hint of an area's ground: a box over the whole lines that carry it, the hash of their text, the span of the ground word in it and, for a named area, the key of its name word. Positions and hashes only; the terrain is read from the Judge's copy. Named Terrain key <n>, id <book>.terrainKey<n>, no text anchor. A region recipe's point names its hints (keyFrom)."
+}

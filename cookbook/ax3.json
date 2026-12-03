@@ -42842,6 +42842,197 @@
     ]
   },
   "scenes": {
+    "ax3.terrainKey1": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 1",
+      "cite": "AX3 p.14",
+      "pages": [
+        16
+      ],
+      "key": {
+        "hash": "11ni1t3",
+        "at": [
+          8,
+          14
+        ],
+        "name": "vaxumq",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 16,
+            "box": {
+              "x0": 300,
+              "x1": 570,
+              "y0": 75,
+              "y1": 85
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "ax3.terrainKey2": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 2",
+      "cite": "AX3 p.14",
+      "pages": [
+        16
+      ],
+      "key": {
+        "hash": "3f2fyk",
+        "at": [
+          7,
+          13
+        ],
+        "name": "h5w9hp",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 16,
+            "box": {
+              "x0": 300,
+              "x1": 570,
+              "y0": 431,
+              "y1": 441
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "ax3.terrainKey3": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 3",
+      "cite": "AX3 p.14",
+      "pages": [
+        16
+      ],
+      "key": {
+        "hash": "1k4nv83",
+        "at": [
+          7,
+          16
+        ],
+        "name": "14rzjyn",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 16,
+            "box": {
+              "x0": 300,
+              "x1": 570,
+              "y0": 647,
+              "y1": 671
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ax3.terrainKey4": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 4",
+      "cite": "AX3 p.15",
+      "pages": [
+        17
+      ],
+      "key": {
+        "hash": "2qjt95",
+        "at": [
+          10,
+          16
+        ],
+        "name": "7kjnis",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 17,
+            "box": {
+              "x0": 50,
+              "x1": 300,
+              "y0": 179,
+              "y1": 203
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ax3.terrainKey5": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 5",
+      "cite": "AX3 p.15",
+      "pages": [
+        17
+      ],
+      "key": {
+        "hash": "16crkmf",
+        "at": [
+          8,
+          14
+        ],
+        "name": "1ca30ab",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 17,
+            "box": {
+              "x0": 50,
+              "x1": 300,
+              "y0": 373,
+              "y1": 383
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "ax3.terrainKey6": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 6",
+      "cite": "AX3 p.15",
+      "pages": [
+        17
+      ],
+      "key": {
+        "hash": "6m4jgf",
+        "at": [
+          158,
+          165
+        ],
+        "name": "zbbph1",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 17,
+            "box": {
+              "x0": 50,
+              "x1": 300,
+              "y0": 475,
+              "y1": 521
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0,
+                1,
+                2
+              ]
+            }
+          }
+        }
+      }
+    },
     "ax3.regionMap": {
       "kind": "kind.scene",
       "name": "Region Map",

@@ -158,5 +158,99 @@
         }
       }
     }
+  },
+  "scenes": {
+    "rr.terrainKey1": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 1",
+      "cite": "RR p.387",
+      "pages": [
+        389
+      ],
+      "key": {
+        "hash": "e86o61",
+        "at": [
+          34,
+          40
+        ],
+        "name": "vaxumq",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 389,
+            "box": {
+              "x0": 400,
+              "x1": 570,
+              "y0": 707,
+              "y1": 717
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "rr.terrainKey2": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 2",
+      "cite": "RR p.488",
+      "pages": [
+        490
+      ],
+      "key": {
+        "hash": "1t2ir66",
+        "at": [
+          66,
+          72
+        ],
+        "name": "zbbph1",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 490,
+            "box": {
+              "x0": 295,
+              "x1": 545,
+              "y0": 451,
+              "y1": 471
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "rr.terrainKey3": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 3",
+      "cite": "RR p.488",
+      "pages": [
+        490
+      ],
+      "key": {
+        "hash": "1pr6cw0",
+        "at": [
+          30,
+          39
+        ],
+        "name": "14rzjyn",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 490,
+            "box": {
+              "x0": 295,
+              "x1": 545,
+              "y0": 531,
+              "y1": 541
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    }
   }
 }

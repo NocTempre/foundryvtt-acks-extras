@@ -15,6 +15,7 @@ import {
   SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, isRegionOutput, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
+import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
 import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
@@ -24,7 +25,7 @@ import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/m
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
   KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems,
-  sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems,
+  sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
 } from "./register-rules.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -717,6 +718,10 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         // block checked against every scene row once all are read.
         for (const problem of ordinalProblems(e, bookId)) err(problem);
         linkRows.push(e);
+      } else if (e.kind === "kind.terrainKey") {
+        // A hint is a box over a printing, proved by the compiler: no text
+        // anchor, and a label and id built from its ordinal.
+        for (const problem of ordinalProblems(e, bookId)) err(problem);
       } else {
         // One locator per anchor. `as` is not a second one: it says which sort
         // of heading a hash is to be sought among, because a hash locates a
@@ -949,6 +954,7 @@ const shares = regionShares(allRows, RASTERS);
 for (const problem of shares.problems) err(problem);
 for (const advice of shares.warnings) console.error(`WARN ${advice}`);
 for (const problem of isolationProblems(allRows, REGISTRY)) err(problem);
+for (const problem of terrainKeyProblems(allRows)) err(problem);
 for (const problem of scenePartProblems(allRows)) err(problem);
 for (const e of linkRows) for (const problem of sceneLinkProblems(e, allRows)) err(problem);
 
@@ -1028,6 +1034,15 @@ if (fs.existsSync(COOKBOOK)) {
       if (sc.kind === SCENE_LINK_KIND) {
         if (!isLinkRow(sc)) err(`${label}: scenes.${id} is a link with no mode or fewer than two ends`);
         if (sc.link?.note !== undefined || (sc.link?.ends ?? []).some((end) => end?.note !== undefined)) err(`${label}: scenes.${id} ships its authoring note`);
+        continue;
+      }
+      // A hint is the box that holds its line, the hash and span the compiler
+      // proved, and the name key; nothing printed rides along.
+      if (sc.kind === TERRAIN_KEY_KIND) {
+        const instr = sc.key?.fields?.text;
+        if (!sc.key || typeof sc.key.hash !== "string" || !Array.isArray(sc.key.at)) err(`${label}: scenes.${id} is a terrain key without its hash and span`);
+        if (instr?.op !== "value" || instr.pattern !== "raw") err(`${label}: scenes.${id}.text must be a raw value instruction`);
+        for (const k of Object.keys(sc.key ?? {})) if (!["hash", "at", "name", "fields"].includes(k)) err(`${label}: scenes.${id} has an unknown key "${k}"`);
         continue;
       }
       if (sc.kind !== "kind.scene") err(`${label}: scenes.${id} has kind "${sc.kind}"`);

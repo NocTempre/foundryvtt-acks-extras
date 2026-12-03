@@ -1,0 +1,140 @@
+[
+  {
+    "id": "ax3.terrainKey1",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 1",
+    "pages": [
+      16
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 75,
+        "y1": 85
+      },
+      "hash": "11ni1t3",
+      "at": [
+        8,
+        14
+      ],
+      "name": "vaxumq"
+    }
+  },
+  {
+    "id": "ax3.terrainKey2",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 2",
+    "pages": [
+      16
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 431,
+        "y1": 441
+      },
+      "hash": "3f2fyk",
+      "at": [
+        7,
+        13
+      ],
+      "name": "h5w9hp"
+    }
+  },
+  {
+    "id": "ax3.terrainKey3",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 3",
+    "pages": [
+      16
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 647,
+        "y1": 671
+      },
+      "hash": "1k4nv83",
+      "at": [
+        7,
+        16
+      ],
+      "name": "14rzjyn"
+    }
+  },
+  {
+    "id": "ax3.terrainKey4",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 4",
+    "pages": [
+      17
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 50,
+        "x1": 300,
+        "y0": 179,
+        "y1": 203
+      },
+      "hash": "2qjt95",
+      "at": [
+        10,
+        16
+      ],
+      "name": "7kjnis"
+    }
+  },
+  {
+    "id": "ax3.terrainKey5",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 5",
+    "pages": [
+      17
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 50,
+        "x1": 300,
+        "y0": 373,
+        "y1": 383
+      },
+      "hash": "16crkmf",
+      "at": [
+        8,
+        14
+      ],
+      "name": "1ca30ab"
+    }
+  },
+  {
+    "id": "ax3.terrainKey6",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 6",
+    "pages": [
+      17
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 50,
+        "x1": 300,
+        "y0": 475,
+        "y1": 521
+      },
+      "hash": "6m4jgf",
+      "at": [
+        158,
+        165
+      ],
+      "name": "zbbph1"
+    }
+  }
+]

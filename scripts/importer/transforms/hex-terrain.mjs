@@ -34,9 +34,14 @@
  *   two pairings claim keeps its coarse key and is reported.
  * - **Only stated cells weigh.** `weighedCells` is what the recipe states by
  *   cell or by region, and every `else` polygon, fired or not, and `cellShare`
- *   its share of a frame; a seed, a join, the default and an exclusion weigh
- *   nothing. The bands that judge a share are applied by the tools that import
- *   this, never here.
+ *   its share of a frame; a seed, a join, the default, an exclusion and a keyed
+ *   ring weigh nothing. The bands that judge a share are applied by the tools
+ *   that import this, never here.
+ * - **A keyed ring states an area, and the Judge's copy names its ground.** A
+ *   region or cell point with `keyFrom` states its cells like any other, and
+ *   the read leaves their key open (`by: "keyed"`, with the point's index);
+ *   `applyKeys` puts in the key `terrain-keys.mjs` read, and an area whose hints
+ *   read nothing is left out of the answer, never defaulted.
  *
  * Every length is in cells of the picture's own lattice (`raster.cell`
  * pixels), so one recipe serves every picture of the lattice at any size.
@@ -613,19 +618,45 @@ export function regionCells(frame, ring) {
  * earlier ones. With the `else` polygons (`elseCells`), the only things that weigh.
  * @param {{cells: object[], indexOf: (q: number, r: number) => number}} frame
  * @param {{points?: object[]}} recipe a `scene.country` item
- * @returns {Map<number, string>} frame cell index to the terrain it is stated as
+ * @returns {Map<number, string|{point: number}>} frame cell index to the terrain it is stated as, or `{point}` (the point's index in the recipe) where a keyed point states it
  */
 export function statedCells(frame, recipe) {
   const out = new Map();
-  for (const p of recipe?.points ?? []) {
+  (recipe?.points ?? []).forEach((p, k) => {
+    const value = Array.isArray(p?.keyFrom) ? { point: k } : p?.terrain;
     if (Array.isArray(p?.cell)) {
       const i = frame.indexOf(p.cell[0], p.cell[1]);
-      if (i >= 0) out.set(i, p.terrain);
+      if (i >= 0) out.set(i, value);
     } else if (Array.isArray(p?.region) && !p.exclude) {
-      for (const i of regionCells(frame, p.region)) out.set(i, p.terrain);
+      for (const i of regionCells(frame, p.region)) out.set(i, value);
+    }
+  });
+  return out;
+}
+
+/** Whether a stated cell's value is a keyed point's placeholder, `{point}` (the recipe's own index of the point), and not a terrain. */
+export const isKeyedValue = (value) => !!value && typeof value === "object";
+
+/**
+ * The count of frame cells that two keyed points of a recipe both claim: the
+ * later point's key wins them (`statedCells`), and the register lint reports
+ * the count so a ring that overlaps another is seen.
+ * @param {{cells: object[], indexOf: (q: number, r: number) => number}} frame
+ * @param {{points?: object[]}} recipe a `scene.country` item
+ * @returns {number}
+ */
+export function keyedOverlaps(frame, recipe) {
+  const seen = new Set();
+  let twice = 0;
+  for (const p of recipe?.points ?? []) {
+    if (!Array.isArray(p?.keyFrom) || p.exclude) continue;
+    const own = Array.isArray(p.cell) ? [frame.indexOf(p.cell[0], p.cell[1])].filter((i) => i >= 0) : Array.isArray(p.region) ? regionCells(frame, p.region) : [];
+    for (const i of own) {
+      if (seen.has(i)) twice++;
+      else seen.add(i);
     }
   }
-  return out;
+  return twice;
 }
 
 /**
@@ -644,14 +675,27 @@ export function elseCells(frame, recipe) {
 }
 
 /**
+ * Whether a keyed ring (a region or cell point that takes its terrain from the
+ * Judge's copy, `keyFrom`) weighs in a recipe's share. It does not: the ring
+ * applies an imported terrain to an area, which counts for nothing (docs/importer/DECISIONS.md,
+ * "A region recipe's area may take its terrain from a word the Judge's copy prints
+ * about it"). This is the one line that makes it weigh like a stated area again.
+ */
+export const KEYED_RING_WEIGHS = false;
+
+/**
  * The cells of a frame a recipe weighs, as a set of frame indices: its stated
  * cells and stated regions, and every `else` polygon whether or not its point
- * is ever refused. A seed, a join, the default ground and an exclusion weigh
- * nothing.
+ * is ever refused. A seed, a join, the default ground, an exclusion and a keyed
+ * ring (unless `KEYED_RING_WEIGHS`) weigh nothing.
+ * @param {object} frame
+ * @param {object} recipe
+ * @param {{keyed?: boolean}} [options] `keyed` overrides `KEYED_RING_WEIGHS`
  * @returns {Set<number>}
  */
-export function weighedCells(frame, recipe) {
-  return new Set([...statedCells(frame, recipe).keys(), ...elseCells(frame, recipe).keys()]);
+export function weighedCells(frame, recipe, { keyed = KEYED_RING_WEIGHS } = {}) {
+  const stated = [...statedCells(frame, recipe)].filter(([, value]) => keyed || !isKeyedValue(value)).map(([i]) => i);
+  return new Set([...stated, ...elseCells(frame, recipe).keys()]);
 }
 
 /**
@@ -677,7 +721,7 @@ export function terrainGround(terrain) {
 }
 
 /**
- * Settle the pieces into one key per frame cell. A stated cell wins, then a
+ * Settle the pieces into one key per frame cell. A stated cell wins (a cell a keyed point states is `{q, r, key: null, by: "keyed", point}`, its key resolved later by `applyKeys`), then a
  * `fallback` cell (the polygon of a point that was refused, `by: "else"`); else an
  * exclusion leaves the cell unread; else the key whose pieces cover at least
  * `minCover` of the cell (the largest cover, the earliest piece on a tie); a cell
@@ -690,8 +734,8 @@ export function terrainGround(terrain) {
  * `minCover` of it: the cell takes the pairing's `key`, `by: "pair"`. A cell two
  * pairings claim keeps the key the vote gave it and is listed in `conflicts`.
  * @param {{cells: {q: number, r: number}[], n: number}} frame
- * @param {{pieces: {terrain: string, kind: string, cover: Float32Array, mask?: object}[], stated: Map<number, string>, fallback?: Map<number, string>, excluded: Set<number>, minCover?: number, fine?: {of: string[], key: string}[]}} read
- * @returns {{cells: {q: number, r: number, key: string, by: string}[], defaulted: {q: number, r: number}[], excluded: {q: number, r: number}[], conflicts: {q: number, r: number, keys: string[]}[]}}
+ * @param {{pieces: {terrain: string, kind: string, cover: Float32Array, mask?: object}[], stated: Map<number, string|{point: number}>, fallback?: Map<number, string>, excluded: Set<number>, minCover?: number, fine?: {of: string[], key: string}[]}} read
+ * @returns {{cells: {q: number, r: number, key: string|null, by: string, point?: number}[], defaulted: {q: number, r: number}[], excluded: {q: number, r: number}[], conflicts: {q: number, r: number, keys: string[]}[]}}
  */
 export function voteCells(frame, { pieces, stated, fallback = new Map(), excluded, minCover = MIN_COVER, fine = [] }) {
   const raster = frame.raster;
@@ -716,7 +760,11 @@ export function voteCells(frame, { pieces, stated, fallback = new Map(), exclude
   const voted = new Map();
   for (let i = 0; i < frame.n; i++) {
     const { q, r } = frame.cells[i];
-    if (stated.has(i)) { cells.push({ q, r, key: stated.get(i), by: "stated" }); continue; }
+    if (stated.has(i)) {
+      const value = stated.get(i);
+      cells.push(isKeyedValue(value) ? { q, r, key: null, by: "keyed", point: value.point } : { q, r, key: value, by: "stated" });
+      continue;
+    }
     if (fallback.has(i)) { cells.push({ q, r, key: fallback.get(i), by: "else" }); continue; }
     if (excluded.has(i)) { left.push({ q, r }); continue; }
     let top = null;
@@ -752,6 +800,30 @@ export function voteCells(frame, { pieces, stated, fallback = new Map(), exclude
   return { cells, defaulted, excluded: left, conflicts };
 }
 
+/**
+ * Put the keys the Judge's copy gave a read's keyed points into its cells. A cell
+ * of a keyed point (`by: "keyed"`) takes its point's key; a point with no key
+ * (`keys[point]` null or absent: the area's hints did not read) leaves its cells
+ * out of the answer, listed in `report.keyed.blank`, for the brush: they are
+ * never defaulted and never guessed. Every other cell, and a read with no keyed
+ * point, comes back as it was.
+ * @param {{cells: object[], report: object}} read a decode (`decodeHexMap`)
+ * @param {Record<number, string|null>} keys the key of each keyed point, by its index in the recipe
+ * @returns {{cells: object[], report: object}} the read with its keyed cells resolved
+ */
+export function applyKeys(read, keys) {
+  if (!read.cells.some((c) => c.by === "keyed")) return read;
+  const cells = [];
+  const blank = [];
+  for (const c of read.cells) {
+    const key = c.by === "keyed" ? keys?.[c.point] : null;
+    if (c.by !== "keyed") cells.push(c);
+    else if (typeof key === "string" && key) cells.push({ ...c, key });
+    else blank.push({ q: c.q, r: c.r, point: c.point });
+  }
+  return { ...read, cells, report: { ...read.report, keyed: { cells: cells.filter((c) => c.by === "keyed").length, blank } } };
+}
+
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -760,7 +832,7 @@ const isRing = (v) => Array.isArray(v) && v.length >= 6 && v.length % 2 === 0 &&
 /** The keys a `country` item, each of its `fine` pairings and each of its points may carry. */
 const ITEM_KEYS = Object.freeze(["serves", "ground", "outside", "points", "fine", "note"]);
 const FINE_KEYS = Object.freeze(["of", "key", "ref"]);
-const POINT_KEYS = Object.freeze(["at", "cell", "region", "join", "terrain", "reach", "max", "mode", "else", "exclude", "ref", "note"]);
+const POINT_KEYS = Object.freeze(["at", "cell", "region", "join", "terrain", "keyFrom", "reach", "max", "mode", "else", "exclude", "ref", "note"]);
 
 /** What is wrong with a name used as a point's terrain or a pairing's key, as the rest of a sentence; null when it stands on a ground. */
 function terrainProblem(name) {
@@ -818,7 +890,10 @@ function fineProblems(fine, at) {
  * `exclude: true`, no terrain). A flood, mode or glyph point may carry an `else`
  * polygon (a flat ring), the region it states if the point is refused. A stated
  * cell, region or `else` takes its ground from the book's text and the point
- * carries the page `ref` it is read from.
+ * carries the page `ref` it is read from; a region or cell may instead take it
+ * from the Judge's copy, `keyFrom` listing the hint rows (`kind.terrainKey`, one per
+ * book at most, which the register lint checks) its ground is read from, with no
+ * `terrain` and no `ref` of its own.
  * @param {*} country the output's `scene.country`
  * @param {string[]} [decode] the output's `scene.decode`
  */
@@ -857,9 +932,17 @@ export function countryProblems(country, decode = null) {
         for (const key of ["terrain", "max", "mode", "else", "ref"]) if (p[key] !== undefined) out.push(`${where} is a join and states no ${key}`);
         return;
       }
+      const keyed = p.keyFrom !== undefined;
+      if (keyed) {
+        if (forms[0] !== "region" && forms[0] !== "cell") out.push(`${where}.keyFrom belongs to a region or a cell`);
+        if (p.exclude) out.push(`${where} is an exclusion and takes no keyFrom`);
+        if (p.terrain !== undefined) out.push(`${where} takes its terrain from keyFrom or states it, not both`);
+        if (!Array.isArray(p.keyFrom) || !p.keyFrom.length || p.keyFrom.some((id) => typeof id !== "string" || !id.includes("."))) out.push(`${where}.keyFrom must list hint row ids`);
+        else if (new Set(p.keyFrom).size !== p.keyFrom.length) out.push(`${where}.keyFrom lists a hint row twice`);
+      }
       if (p.exclude) {
         if (p.terrain !== undefined) out.push(`${where} is an exclusion and states no terrain`);
-      } else {
+      } else if (!keyed) {
         const why = terrainProblem(p.terrain);
         if (why) out.push(`${where}.terrain ${why}`);
       }
@@ -879,7 +962,7 @@ export function countryProblems(country, decode = null) {
         }
       } else {
         if (p.reach !== undefined || p.max !== undefined || p.mode !== undefined || p.else !== undefined) out.push(`${where}.reach, max, mode and else belong to a point on the picture`);
-        if (!p.exclude && !(typeof p.ref === "string" && p.ref)) out.push(`${where} states terrain from the text and needs a ref`);
+        if (!p.exclude && !keyed && !(typeof p.ref === "string" && p.ref)) out.push(`${where} states terrain from the text and needs a ref`);
       }
       if (forms[0] === "cell" && !(Array.isArray(p.cell) && p.cell.length === 2 && p.cell.every(Number.isInteger))) out.push(`${where}.cell must be [q, r], whole numbers`);
       if (forms[0] === "region" && !isRing(p.region)) out.push(`${where}.region needs at least three numeric points`);

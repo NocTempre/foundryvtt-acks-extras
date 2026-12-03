@@ -30,6 +30,7 @@ import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, isRegionOutput, outputProblems, placementHolding, extractionContext, extractionProblems, zoneProblems } from "../../scripts/importer/scene-binding.mjs";
 import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { countryProblems } from "../../scripts/importer/transforms/hex-terrain.mjs";
+import { TERRAIN_KEY_KIND, hintProblems } from "../../scripts/importer/transforms/terrain-keys.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
@@ -4689,6 +4690,36 @@ function compileSceneLink(entry) {
   };
 }
 
+/**
+ * kind.terrainKey — a printed hint of an area's ground: a box over the whole
+ * lines that carry it, the hash of their text, the span of the ground word and
+ * the key of the area's name word. The text proved is what the executor reads
+ * from the shipped instruction (`joinRuns` with the shipped fixes, then its
+ * clean-up), the text a Judge's copy gives at import; `hintProblems` holds it
+ * to the row. The row ships the box, the hash, the span and the name key, and
+ * never a word.
+ *
+ * It THROWS where the hint does not prove. The book loop's `catch` only warns
+ * and drops an entry, and a hint dropped that way leaves a recipe's `keyFrom`
+ * naming nothing, so this compile is run outside it.
+ * @param {object} doc the open book
+ * @param {object} entry the register row
+ * @param {Record<string, string>} words `registers.tables.terrainWord`
+ */
+export async function compileTerrainKey(doc, entry, words) {
+  const { box, hash, at, name } = entry.terrainKey ?? {};
+  const page = entry.pages[0];
+  const pd = await pageItems(doc, page);
+  const instr = withFixes({ op: "value", page, box: { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 }, pattern: "raw" }, pd);
+  const text = joinRuns(runsIn(pd, instr), instr.fixes).replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim();
+  const bad = hintProblems(text, { hash, at, name }, words);
+  if (bad.length) throw new Error(`${entry.id}: terrain key on p.${page}: ${bad.join("; ")}`);
+  return {
+    kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
+    key: { hash, at, ...(name !== undefined ? { name } : {}), fields: { text: instr } },
+  };
+}
+
 /* -------------------------------------------- */
 /*  Class compilation (kind.class)              */
 /* -------------------------------------------- */
@@ -7565,7 +7596,7 @@ async function main() {
         }
         continue;
       }
-      if (entry.kind === "kind.scene" || entry.kind === SCENE_ZONE_KIND || entry.kind === SCENE_LINK_KIND) {
+      if (entry.kind === "kind.scene" || entry.kind === SCENE_ZONE_KIND || entry.kind === SCENE_LINK_KIND || entry.kind === TERRAIN_KEY_KIND) {
         // Compiled last, over what the rest of the book compiled to.
         pendingScenes.push(entry);
         continue;
@@ -7746,6 +7777,13 @@ async function main() {
       }
     }
     for (const entry of pendingScenes) {
+      if (entry.kind === TERRAIN_KEY_KIND) {
+        // Outside the `try` below on purpose: a hint that does not prove stops the compile.
+        const key = await compileTerrainKey(doc, entry, registers.tables.terrainWord);
+        (out.scenes ??= {})[entry.id] = key;
+        console.error(`OK   ${entry.id}: terrain key`);
+        continue;
+      }
       try {
         if (entry.kind === SCENE_ZONE_KIND) {
           const zone = await compileSceneZone(doc, entry, out.entries);

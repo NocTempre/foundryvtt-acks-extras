@@ -7094,6 +7094,18 @@
       "dire": {
         "key": "dire"
       }
+    },
+    "terrainWord": {
+      "barrens": "barrens",
+      "desert": "desert",
+      "forest": "forest",
+      "grassland": "grassland",
+      "hills": "hills",
+      "jungle": "jungle",
+      "mountains": "mountains",
+      "scrubland": "scrubland",
+      "swamp": "swamp",
+      "barrens (rocky/sandy)": "barrensRocky"
     }
   },
   "nodes": {

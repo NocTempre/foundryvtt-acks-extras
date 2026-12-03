@@ -35,12 +35,12 @@
  */
 import { hash36 } from "../printed-name.mjs";
 import { inCropOf, inputPlacement, latticeCell, placedCrop } from "../scene-binding.mjs";
-import { MIN_COVER, closeMask, drawStroke, floodPiece, glyphPiece, inwardField, inwardPiece, joinEnds, maskCover, massPiece, nearestPaper, regionCells, statedCells, voteCells } from "./hex-terrain.mjs";
+import { MIN_COVER, closeMask, drawStroke, floodPiece, glyphPiece, inwardField, inwardPiece, isKeyedValue, joinEnds, maskCover, massPiece, nearestPaper, regionCells, statedCells, voteCells } from "./hex-terrain.mjs";
 
 export { closeMask };
 
 /** The version of the decode's rules; a saved decode of another version is stale. */
-export const HEX_DECODE_VERSION = 3;
+export const HEX_DECODE_VERSION = 4;
 
 /** The share of the page below which a pixel is the page's dark, the share below which it is paper, and the least gap between them that is contrast. */
 const DARK_PERCENTILE = 0.03;
@@ -211,6 +211,10 @@ export function decodeStamp(input, recipe, size) {
  * that polygon's cells instead. Each refusal is reported with the point's index
  * (`p<index>`), never thrown.
  *
+ * A region or cell point with `keyFrom` states its cells with no key yet: each is
+ * `{q, r, key: null, by: "keyed", point}` (`point` the point's index in `recipe.points`)
+ * for `applyKeys` to resolve from the Judge's copy before any Region is written; a
+ * decode never reads a hint, so its stamp and its saved answer hold no key.
  * `cells` holds the cells the read decides, each `{q, r, key, by}` with `key` the
  * terrain of the point that decided it (a ground or an encounter terrain on one)
  * and `by` the kind of point (`stated`, `else`, `flood`, `inward`, `mass`,
@@ -254,7 +258,7 @@ export function decodeHexMap(image, frame, recipe) {
       outside[found[1] * raster.width + found[0]] = 1;
     }
   }
-  const stated = statedCells(frame, { points: recipe.points.filter((p) => !p.exclude) });
+  const stated = statedCells(frame, recipe);
   const excluded = new Set();
   for (const p of recipe.points) if (p.exclude && Array.isArray(p.region)) for (const i of regionCells(frame, p.region)) excluded.add(i);
   for (const p of recipe.points) {
@@ -299,9 +303,10 @@ export function decodeHexMap(image, frame, recipe) {
       joins,
       pieces: pieces.map((p) => ({ id: p.id, kind: p.kind, terrain: p.terrain, instances: p.instances, cells: frame.cells.filter((c, i) => p.cover[i] >= MIN_COVER).map((c) => [c.q, c.r]) })),
       ink: { ok: ink.ok, level: ink.T },
-      stated: stated.size,
+      stated: [...stated.values()].filter((v) => !isKeyedValue(v)).length,
       defaulted: { ground: recipe.ground ?? null, count: vote.defaulted.length, cells: vote.defaulted },
       excluded: { count: vote.excluded.length, cells: vote.excluded },
+      ...(vote.cells.some((c) => c.by === "keyed") ? { keyed: { cells: vote.cells.filter((c) => c.by === "keyed").length } } : {}),
       ...(recipe.fine ? { fine: { composed: vote.cells.filter((c) => c.by === "pair").length, conflicts: vote.conflicts } } : {}),
     },
   };

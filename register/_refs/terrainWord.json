@@ -1,0 +1,17 @@
+{
+  "registry": "terrainWord",
+  "shape": "table",
+  "note": "The ground nouns English calls country by, each to the ground the module keys it as, and the phrases equal to one of the module's own encounter-terrain names, each to that key; read by the terrain-key reader, which folds a word to its letters first. Language, not book content: no place name, figure or sentence, and a word the table lacks reads nothing.",
+  "table": {
+    "barrens": "barrens",
+    "desert": "desert",
+    "forest": "forest",
+    "grassland": "grassland",
+    "hills": "hills",
+    "jungle": "jungle",
+    "mountains": "mountains",
+    "scrubland": "scrubland",
+    "swamp": "swamp",
+    "barrens (rocky/sandy)": "barrensRocky"
+  }
+}
