@@ -1036,15 +1036,6 @@ if (fs.existsSync(COOKBOOK)) {
         if (sc.link?.note !== undefined || (sc.link?.ends ?? []).some((end) => end?.note !== undefined)) err(`${label}: scenes.${id} ships its authoring note`);
         continue;
       }
-      // A hint is the box that holds its line, the hash and span the compiler
-      // proved, and the name key; nothing printed rides along.
-      if (sc.kind === TERRAIN_KEY_KIND) {
-        const instr = sc.key?.fields?.text;
-        if (!sc.key || typeof sc.key.hash !== "string" || !Array.isArray(sc.key.at)) err(`${label}: scenes.${id} is a terrain key without its hash and span`);
-        if (instr?.op !== "value" || instr.pattern !== "raw") err(`${label}: scenes.${id}.text must be a raw value instruction`);
-        for (const k of Object.keys(sc.key ?? {})) if (!["hash", "at", "name", "fields"].includes(k)) err(`${label}: scenes.${id} has an unknown key "${k}"`);
-        continue;
-      }
       if (sc.kind !== "kind.scene") err(`${label}: scenes.${id} has kind "${sc.kind}"`);
       const r = sc.scene ?? {};
       // A region's output has a frame and no page of its own: it is held to
@@ -1059,6 +1050,17 @@ if (fs.existsSync(COOKBOOK)) {
       if (!r.placement || ["x", "y", "w", "h"].some((k) => typeof r.placement[k] !== "number")) err(`${label}: scenes.${id} carries no baked image placement`);
       if (r.note !== undefined) err(`${label}: scenes.${id} ships its authoring note`);
       for (const problem of extractionProblems(r, known)) err(`${label}: scenes.${id} ${problem}`);
+    }
+    // A hint is the box that holds its line, the hash and span the compiler
+    // proved, and the name key; nothing printed rides along. Hints sit apart
+    // from `scenes`, which every reader takes as the book's maps.
+    for (const [id, tk] of Object.entries(cb.terrainKeys ?? {})) {
+      if (cb.entries?.[id] || cb.scenes?.[id]) err(`${label}: terrainKeys.${id} shares its id with an entry or a scene`);
+      if (tk.kind !== TERRAIN_KEY_KIND) err(`${label}: terrainKeys.${id} has kind "${tk.kind}"`);
+      const instr = tk.key?.fields?.text;
+      if (!tk.key || typeof tk.key.hash !== "string" || !Array.isArray(tk.key.at)) err(`${label}: terrainKeys.${id} is a terrain key without its hash and span`);
+      if (instr?.op !== "value" || instr.pattern !== "raw") err(`${label}: terrainKeys.${id}.text must be a raw value instruction`);
+      for (const k of Object.keys(tk.key ?? {})) if (!["hash", "at", "name", "fields"].includes(k)) err(`${label}: terrainKeys.${id} has an unknown key "${k}"`);
     }
     // A picture extraction is read by the `ocr` instructions of its page; a page
     // may have one, and an instruction names a page that does.

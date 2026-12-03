@@ -33383,7 +33383,7 @@
       ]
     }
   },
-  "scenes": {
+  "terrainKeys": {
     "jj.terrainKey1": {
       "kind": "kind.terrainKey",
       "name": "Terrain key 1",
@@ -33573,6 +33573,77 @@
         }
       }
     },
+    "jj.terrainKey6": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 6",
+      "cite": "JJ p.207",
+      "pages": [
+        209
+      ],
+      "key": {
+        "hash": "6bavs4",
+        "at": [
+          8,
+          14
+        ],
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 209,
+            "box": {
+              "x0": 65,
+              "x1": 320,
+              "y0": 641,
+              "y1": 651
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5,
+                6,
+                7
+              ]
+            }
+          }
+        }
+      }
+    },
+    "jj.terrainKey7": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 7",
+      "cite": "JJ p.210",
+      "pages": [
+        212
+      ],
+      "key": {
+        "hash": "19wf9zy",
+        "at": [
+          11,
+          17
+        ],
+        "name": "h5w9hp",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 212,
+            "box": {
+              "x0": 40,
+              "x1": 290,
+              "y0": 171,
+              "y1": 181
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    }
+  },
+  "scenes": {
     "jj.regionMap": {
       "kind": "kind.scene",
       "name": "Region Map",
@@ -33721,75 +33792,6 @@
             "audience": "judge"
           }
         ]
-      }
-    },
-    "jj.terrainKey6": {
-      "kind": "kind.terrainKey",
-      "name": "Terrain key 6",
-      "cite": "JJ p.207",
-      "pages": [
-        209
-      ],
-      "key": {
-        "hash": "6bavs4",
-        "at": [
-          8,
-          14
-        ],
-        "fields": {
-          "text": {
-            "op": "value",
-            "page": 209,
-            "box": {
-              "x0": 65,
-              "x1": 320,
-              "y0": 641,
-              "y1": 651
-            },
-            "pattern": "raw",
-            "fixes": {
-              "joinSpace": [
-                0,
-                1,
-                2,
-                3,
-                4,
-                5,
-                6,
-                7
-              ]
-            }
-          }
-        }
-      }
-    },
-    "jj.terrainKey7": {
-      "kind": "kind.terrainKey",
-      "name": "Terrain key 7",
-      "cite": "JJ p.210",
-      "pages": [
-        212
-      ],
-      "key": {
-        "hash": "19wf9zy",
-        "at": [
-          11,
-          17
-        ],
-        "name": "h5w9hp",
-        "fields": {
-          "text": {
-            "op": "value",
-            "page": 212,
-            "box": {
-              "x0": 40,
-              "x1": 290,
-              "y0": 171,
-              "y1": 181
-            },
-            "pattern": "raw"
-          }
-        }
       }
     },
     "jj.scenario1Map": {

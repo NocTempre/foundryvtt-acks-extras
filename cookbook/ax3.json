@@ -42841,7 +42841,7 @@
       }
     ]
   },
-  "scenes": {
+  "terrainKeys": {
     "ax3.terrainKey1": {
       "kind": "kind.terrainKey",
       "name": "Terrain key 1",
@@ -43032,7 +43032,9 @@
           }
         }
       }
-    },
+    }
+  },
+  "scenes": {
     "ax3.regionMap": {
       "kind": "kind.scene",
       "name": "Region Map",

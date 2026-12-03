@@ -159,7 +159,7 @@
       }
     }
   },
-  "scenes": {
+  "terrainKeys": {
     "rr.terrainKey1": {
       "kind": "kind.terrainKey",
       "name": "Terrain key 1",

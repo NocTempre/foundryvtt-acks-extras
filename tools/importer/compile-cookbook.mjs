@@ -7779,8 +7779,9 @@ async function main() {
     for (const entry of pendingScenes) {
       if (entry.kind === TERRAIN_KEY_KIND) {
         // Outside the `try` below on purpose: a hint that does not prove stops the compile.
+        // Filed apart from `scenes`, which every reader takes as the book's maps.
         const key = await compileTerrainKey(doc, entry, registers.tables.terrainWord);
-        (out.scenes ??= {})[entry.id] = key;
+        (out.terrainKeys ??= {})[entry.id] = key;
         console.error(`OK   ${entry.id}: terrain key`);
         continue;
       }
