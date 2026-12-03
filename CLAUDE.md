@@ -163,9 +163,11 @@ module-breaking bug in this family passed them.
 **There is one release path and no release kind.** The owner: "The whole
 concept of hotfix, minor and major are retired. We're going to rolling
 release." A release is cut from `main` when the owner calls for one, and no
-session asks for or names a kind. Its live gate is the smoke walk alone, a
-real load with no thrown error on the release's own runtime tree; no walk is
-required beside it, and a walk is run again only on the owner's ask. No
+session asks for or names a kind. Its live gates are the smoke walk, a real
+load with no thrown error on the release's own runtime tree, and the system's
+own specs with no test counted as ours (TOOLCHAIN §4); no walk of the
+module's own is required beside the smoke, and a walk is run again only on
+the owner's ask. No
 release owes a screenshot, a guide step or a gallery row: documentation is
 its own task. A changelog bullet says where its feature is found
 (`.claude/rules/docs-doctrine.md`). `/acks-release` walks the steps with

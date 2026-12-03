@@ -158,7 +158,7 @@ export async function run({ ref = CORE_REF } = {}) {
     }
     for (const t of red) console.log(`${BY_DESIGN[t.name] ? "BY DESIGN " : verdict.ours.includes(t.name) ? "OURS      " : verdict.core.includes(t.name) ? "CORE/ENV  " : "UNKNOWN   "} ${t.name}\n           ${BY_DESIGN[t.name] ?? t.error}`);
     for (const f of skipped) console.log(`not run    core/${f} (calls reloadWorld; the node's system does not serve schema-version.mjs)`);
-    return red.some((t) => !BY_DESIGN[t.name]) ? 1 : 0;
+    return [...verdict.ours, ...verdict.unknown].some((name) => !BY_DESIGN[name]) ? 1 : 0;
   } finally {
     await switchWorld(origin, "test", "on", sha).catch((err) => console.error(`the node is NOT back on world test (${err.message}): run the world switch to test once nobody is seated`));
   }

@@ -118,7 +118,12 @@ the full pipeline (build + validate, no publish) is available anytime:
    non-pass that is the walk's own fault is classified, never repaired in a
    loop:
    `node tools/e2e/results.mjs classify smoke <T-id> defect|world-state|stale-walk|environment`
-   (a `defect` ships only when its row is `deferred`).
+   (a `defect` ships only when its row is `deferred`). Then run the system's
+   own specs on a node nobody is seated on, in the background (about a
+   quarter of an hour): `npm run e2e:core`, with `CAPTURE_ORIGIN` and
+   `E2E_WORLD_CMD` as the machine file's "The clean world" gives them. Its
+   exit is 0 when no test is ours; a test it prints as `OURS` is a defect,
+   fixed like a thrown error, and the run repeated on the new tree.
 6. **Preflight on the commit.** With the world still up:
    `node tools/release-preflight.mjs --at <sha>`, `<sha>` the release commit.
    It judges that commit and takes no `--live-pending`: a smoke walk not run or

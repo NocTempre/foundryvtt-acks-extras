@@ -196,6 +196,7 @@ subject is `Release <version> — …`.
 |---|---|
 | Offline | the commit tool's clone gate on the release commit: `build:packs`, `validate`, `test` |
 | Live (§4a) | the smoke walk, passed on the release's own runtime tree |
+| Core (§4a) | the system's own specs (`npm run e2e:core`) on a test node's clean world, with no test counted as ours |
 | Logs | the changelog compiled from its fragments |
 | Version | the day's next |
 

@@ -1014,7 +1014,7 @@ fixture mid-walk; a peer driving a fixture still takes its own
 - *Rejected: one file per root.* It spreads the language through the module, and about 50 tools and tests read the one file.
 - *Kept as it was.* A key that is both a string and a parent still fails §4.
 
-## 2026-12-02 — Core's own specs run beside ours, on a node's clean world
+## 2026-12-02 — Core's own specs run beside ours, on a node's clean world — SUPERSEDED IN PART 2026-12-02
 
 The owner: "Including cores checks as part of the extra check suite sounds value add", after "Clean world tests are important too".
 
@@ -1025,3 +1025,11 @@ The owner: "Including cores checks as part of the extra check suite sounds value
 - It runs where a change touches a core method this module wraps, and before a new system release is adopted (on the node serving that build). Whether it also gates a release waits for the owner.
 
 **Cost.** A run switches the node's world, so it waits for nobody to be seated, and takes about a quarter of an hour. On a release build the system's specs that import its source files fail with acks-extras off too, so they report nothing about this module.
+
+## 2026-12-02 — Every release runs the system's own specs
+
+**Ruled.** The owner, asked whether the system's specs gate a release or run only when needed: "Core's checks should get run unless I find them too slow later and reverse." A release runs `npm run e2e:core` beside its smoke walk (`acks-release` step 5), and a test the run counts as ours is a defect the release fixes before it tags (TOOLCHAIN §4). The runner's exit is 1 only for such a test, so the system's and the environment's own failures do not stop a release. Example: a release whose run lists only `BY DESIGN` and `CORE/ENV` lines tags; one with an `OURS` line does not.
+
+**New evidence.** The owner's answer to the question the entry above left open. Supersedes in part "Core's own specs run beside ours, on a node's clean world" (its last ruled bullet).
+
+**Cost.** About a quarter of an hour on a node per release, which the owner may weigh and reverse.
