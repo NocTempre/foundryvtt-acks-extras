@@ -1,0 +1,1 @@
+- The region map's two picture files can be added beside the books, recognised by their size and held per world, with Add to server so another GM seat need not pick them again; a copy saved again by another program is offered as the Judge's or the players' copy with a warning (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Books tab → Map files)
