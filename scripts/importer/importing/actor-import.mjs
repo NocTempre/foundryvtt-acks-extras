@@ -427,7 +427,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
   const weapons = weaponsOf({ entry: { ...found.entry, book: bookOf(found) }, sl, id });
   // A row that states its equipment by position answers here; null leaves the reading of the line's words.
   const equipment = equipmentOf({ entry: found.entry, sl, id });
-  // A person whose class, level and proficiencies a row states by position answers here; null leaves the reading of the line's words.
+  // A person whose class, level, save, proficiencies and spells a row states by position answers here; null leaves the reading of the line's words.
   // A proficiency the library does not answer for stays as printed, so the sheet import reports it as it does any other.
   let surfaces = null;
   const index = () => (surfaces ??= abilitySurfaceIndex());
@@ -439,7 +439,17 @@ async function importCharacter(bookId, id, folderId, node, found) {
       nameOf: (ref) => index().menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name,
     },
   });
-  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons, equipment, facts });
+  // A class the library does not answer by its printed words is the library class the row's ref names, and the difference is a read of the name.
+  if (facts?.class?.ref && !matchers.matchClass(facts.class.name)) {
+    const { findByRef } = await import("../../classes/registry.mjs");
+    const named = findByRef(facts.class.ref)?.name ?? cookbookEntry(facts.class.ref)?.entry?.name;
+    if (named) facts.class = { ...facts.class, name: named };
+  }
+  // A class the row states by a part of the printed name (the words before an "of", behind a qualifier), or by a ref, is a read of that name, as `rename` records one.
+  const derive = () => {
+    if (facts?.class && sl.class?.name && sl.class.name !== facts.class.name) read.push({ printed: sl.class.name, as: facts.class.name });
+    return sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons, equipment, facts });
+  };
   let derived = derive();
   // A spell the library lacks is imported from its book where one is open, and
   // the boxes are derived again so the name is read against the library as it

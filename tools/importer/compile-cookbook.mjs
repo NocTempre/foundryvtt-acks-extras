@@ -2787,17 +2787,64 @@ function axHeadBox(line, head) {
 }
 
 /**
+ * Every run-in title the line breaks: a line of nothing but title runs, and
+ * under it the line whose head closes the title (`axRuninHeads`). The title is
+ * read in two parts, the line's own runs and the head, the second glued on
+ * where a hyphen broke a word (a hyphen hung past the line's last run, or one
+ * ending its last word, which the first part then drops) and set after a space
+ * where none did. Each part is boxed as the title would ship.
+ * @returns {{line: object, headLine: object, col: number, head: object[], parts: object[]}[]}
+ *   `line` the title's first line, `headLine` and `head` its last with the runs
+ *   that close it, `parts` the two boxes with their `glue` and `fixes`
+ */
+function axRuninWraps(pd, cols) {
+  const bodyFace = axBodyFace(pd);
+  const lines = axRuninLines(pd, cols);
+  const out = [];
+  for (const h of axRuninHeads(pd, cols)) {
+    const above = lines
+      .filter((l) => l.col === h.col && l.line.y < h.line.y - 6 && l.line.y > h.line.y - 18)
+      .sort((p, q) => q.line.y - p.line.y)[0];
+    if (!above || above.line.items.some((it) => it.alias === bodyFace)) continue;
+    const box = axNameBox(pd, cols, above, true);
+    // A hyphen hung in the gutter is a run of its own, which the next column's line may hold.
+    const hung = pd.items.find((it) => AX_LONE_HYPHEN.test(it.str) && Math.abs(it.y - above.line.y) < 2 && it.x >= above.x1 - 4 && it.x <= box.x1);
+    const words = above.line.items.filter((it) => !AX_LONE_HYPHEN.test(it.str));
+    const own = !hung && /[-‐‑]\s*$/u.test(words[words.length - 1]?.str ?? "");
+    const first = withFixes({ box: hung ? { ...box, x1: Math.min(box.x1, hung.x - 0.5) } : box }, pd);
+    if (own) first.fixes = { ...first.fixes, mergeHyphen: [runsIn(pd, first).length - 1] };
+    const second = withFixes({ box: axHeadBox(h.line, h.head) }, pd);
+    if (hung || own) second.glue = true;
+    out.push({ line: above.line, headLine: h.line, col: h.col, head: h.head, parts: [first, second] });
+  }
+  return out;
+}
+
+/** What a heading's parts read as, the way the executor joins them: a space between parts unless one is glued on. */
+function axPartsRead(pd, parts) {
+  return parts.reduce((title, part) => {
+    const piece = joinRuns(runsIn(pd, part), part.fixes).replace(/\s+/g, " ").trim();
+    return title && !part.glue ? `${title} ${piece}` : `${title}${piece}`;
+  }, "");
+}
+
+/**
  * Every run-in title of a page with the key `anchor.hash` would find it by,
  * read through the box it would ship. For authoring a row anchored by hash on
- * a title its prose runs on from; it prints no word of a title.
- * @returns {{y: number, x0: number, col: number, hash: string}[]}
+ * a title its prose runs on from, or on one the line breaks (read in two
+ * parts); it prints no word of a title.
+ * @returns {{y: number, x0: number, col: number, hash: string, wrap?: true, headHash?: string}[]}
+ *   a title the line breaks has `wrap` and, in `headHash`, the key of the head line alone
  */
 export function axRuninHeadKeys(pd, assists = {}) {
   const cols = axColumns(pd, assists);
-  return axRuninHeads(pd, cols).map((h) => {
-    const instr = withFixes({ box: axHeadBox(h.line, h.head) }, pd);
-    return { y: h.line.y, x0: h.line.x0, col: h.col, hash: printKey(joinRuns(runsIn(pd, instr), instr.fixes)) };
-  });
+  return [
+    ...axRuninHeads(pd, cols).map((h) => {
+      const instr = withFixes({ box: axHeadBox(h.line, h.head) }, pd);
+      return { y: h.line.y, x0: h.line.x0, col: h.col, hash: printKey(joinRuns(runsIn(pd, instr), instr.fixes)) };
+    }),
+    ...axRuninWraps(pd, cols).map((w) => ({ y: w.line.y, x0: w.line.x0, col: w.col, hash: printKey(axPartsRead(pd, w.parts)), wrap: true, headHash: printKey(joinRuns(runsIn(pd, { box: axHeadBox(w.headLine, w.head) })).replace(/\s+/g, " ").trim()) })),
+  ];
 }
 
 /**
@@ -2957,8 +3004,17 @@ export async function axOpen(doc, entry) {
       name = axSetInCapitals(read) ? { ...instr, caps: true } : instr;
       break;
     }
+    // A title the line breaks reads in two parts. It is anchored at its first line, which the entry above
+    // stops at, and the flow starts on the line that closes it, as a title of one line does.
+    for (const w of runin && !a && !assists.aside ? axRuninWraps(pd, cols) : []) {
+      const read = axPartsRead(pd, w.parts);
+      if (printKey(read) !== hash) continue;
+      a = { line: w.line, col: w.col, endY: w.headLine.y - 6, x1: w.head[w.head.length - 1].x, head: new Set(w.head) };
+      name = { op: "heading", page, parts: w.parts, hash, ...(axSetInCapitals(read) ? { caps: true } : {}) };
+      break;
+    }
     if (!a) throw new Error(`no ${runin ? "run-in line" : "heading"} on p.${page} answers to the anchor hash`);
-    return { assists, page, pd, cols, a, name: axSplitFusedKey(pd, name) };
+    return { assists, page, pd, cols, a, name: name.parts ? name : axSplitFusedKey(pd, name) };
   }
   if (runin) {
     const want = collapse(assists.anchor ?? entry.anchor.runin);

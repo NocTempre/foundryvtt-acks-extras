@@ -179,10 +179,11 @@ export function ownedChoice(names, owns) {
  * @param {string[]|null} [options.equipment]
  *   the equipment pieces a transform stated for this line (`transforms/person-equipment.mjs`); they stand in place of
  *   the pieces split out of the line's equipment text. Null leaves that reading
- * @param {{class: {name: string, level: number}|null, proficiencies: object[]}|null} [options.facts]
- *   the class, level and proficiencies a transform stated for this line (`transforms/person-facts.mjs`); they stand
- *   in place of the line's own class and proficiency reading, and a class stated as none leaves the class and level
- *   boxes blank. The class is written as stated, for the sheet import to match. Null leaves the line's reading
+ * @param {{class: {name: string, level: number}|null, unclassed: boolean, proficiencies: object[], perDay: Record<string, number>, repertoire: Array<{level: number, names: string[]}>}|null} [options.facts]
+ *   the class, level, proficiencies and spells a transform stated for this line (`transforms/person-facts.mjs`); they
+ *   stand in place of the line's own class, proficiency and spell reading, and a class stated as none leaves the class
+ *   and level boxes blank, or at level 0 where `unclassed` says the person is a normal one. The class is written as
+ *   stated, for the sheet import to match; a spell's name still goes to `rename`. Null leaves the line's reading
  * @returns {{values: Record<string, string>, morale: number|null, unplaced: Array<{kind: string, name: string}>}}
  *   `unplaced` is what the sheet has no row left for; a book's spell with no level is among them
  */
@@ -192,7 +193,7 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
   const set = (key, value) => {
     if (value !== null && value !== undefined && value !== "") values[key] = String(value);
   };
-  const unclassed = !facts && isUnclassedPerson(sl);
+  const unclassed = facts ? facts.unclassed : isUnclassedPerson(sl);
   const printedClass = facts ? facts.class : sl.class;
   if (printedClass?.name) {
     set("class", facts ? printedClass.name : rename("class", printedClass.name));
@@ -228,7 +229,7 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
     });
     return over;
   };
-  const general = facts ? facts.proficiencies.map((p) => ({ name: abilityLabel(p), throw: null })) : (sl.proficiencies ?? []).map(profOf).filter(Boolean);
+  const general = facts ? facts.proficiencies.map((p) => ({ name: abilityLabel(p), throw: p.throw ?? null })) : (sl.proficiencies ?? []).map(profOf).filter(Boolean);
   // A write-up splits its proficiencies by kind, and each kind fills its own
   // rows; a quick-stat line does not, so its one list fills the general rows
   // and runs on into the class rows.
@@ -257,14 +258,16 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
 
   (weapons ?? weaponNames(sl, { unclassed })).forEach((name, i) => (i < SHEET_ROWS.weapon ? set(`weapon.${i}.name`, name) : unplaced.push({ kind: "weapon", name })));
 
-  const perDay = {};
-  for (const m of String(sl.spells ?? "").matchAll(/(\d+)\s*(\d)(?:st|nd|rd|th)\b/gi)) {
-    perDay[m[2]] = (perDay[m[2]] ?? 0) + Number(m[1]);
+  const perDay = facts ? { ...facts.perDay } : {};
+  if (!facts) {
+    for (const m of String(sl.spells ?? "").matchAll(/(\d+)\s*(\d)(?:st|nd|rd|th)\b/gi)) {
+      perDay[m[2]] = (perDay[m[2]] ?? 0) + Number(m[1]);
+    }
   }
   for (const [level, count] of Object.entries(perDay)) set(`spells.perDay.${level}`, count);
   const spellKey = (name) => String(name).trim().toLowerCase();
   const printed = new Set();
-  for (const { level, names } of repertoireLevels(sl.repertoire)) {
+  for (const { level, names } of facts ? facts.repertoire : repertoireLevels(sl.repertoire)) {
     names.forEach((n, r) => {
       const name = rename("spell", n);
       printed.add(spellKey(name));
