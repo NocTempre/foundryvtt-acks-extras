@@ -38,6 +38,7 @@ import { MODULE_ID, LANG_PREFIX, SUMMONS_PLACED_HOOK, SUMMONS_DISMISSED_HOOK, TE
 import { docOf, makeLoc } from "./util.mjs";
 import { centreOfToken, pointGapFeet } from "./distance-units.mjs";
 import * as services from "./services.mjs";
+import { confirmDelete } from "./confirm-delete.mjs";
 import { libraryPacks, byCookbookIdAsync, libraryTwinReady } from "./library.mjs";
 import {
   SUMMON_COPY_FLAG,
@@ -916,13 +917,8 @@ export async function dismissSummons(summoner, { tokens, entries, held, scene = 
   const total = verdict.tokens.length + verdict.held.length;
   if (!total) return refused("none");
   if (confirm) {
-    const yes = await foundry.applications.api.DialogV2.confirm({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("dismissTitle") },
-      content: `<p>${foundry.utils.escapeHTML(loc("dismissConfirm", { n: total, name: summoner.name }))}</p>`,
-      rejectClose: false,
-    });
-    if (yes !== true) return refused("declined");
+    const yes = await confirmDelete({ title: loc("dismissTitle"), text: loc("dismissConfirm", { n: total, name: summoner.name }) });
+    if (!yes) return refused("declined");
   }
   const payload = { op: "dismiss", summonerUuid: summoner.uuid, tokenUuids: verdict.tokens.map((t) => t.uuid) };
   if (verdict.held.length) payload.held = verdict.held.map(({ partyId, actorId }) => ({ partyId, actorId }));

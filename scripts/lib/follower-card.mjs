@@ -33,9 +33,7 @@ import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite } from "./score-bounds.mjs";
 import { enrichFor, stripSecrets } from "./secrets.mjs";
 import { stoneLabel } from "./figure-text.mjs";
-import { STAR_FLAG, shownDamageBonus, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, starredRows, casterSlots } from "./follower-card-model.mjs";
-
-export { STAR_FLAG };
+import { shownDamageBonus, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, casterSlots } from "./follower-card-model.mjs";
 
 /** The path of the template both card surfaces render. */
 export const FOLLOWER_CARD_TEMPLATE =`modules/${MODULE_ID}/templates/lib/follower-card.hbs`;
@@ -193,10 +191,6 @@ export async function followerCardContext(actor, { editable = false, interactive
   // Commit bakes them into the real base fields. Shape: { ac, adventuring: {key} }.
   const overrides = actor?.getFlag?.(MODULE_ID, "fcOverrides") ?? {};
   const advOv = overrides.adventuring ?? {};
-  // The powers starred on the follower's own card are the ones the employer's
-  // compact card lists; the flag holds their item ids.
-  const starred = actor?.getFlag?.(MODULE_ID, STAR_FLAG) ?? [];
-
   const weapons = items.filter((i) => i.type === ITEM_TYPE.weapon);
   // Powers/prof and equipment carry ids so the editable sheet can roll them and
   // toggle equipped state; the read-only grid just reads `.name`. `rollable`
@@ -212,7 +206,9 @@ export async function followerCardContext(actor, { editable = false, interactive
       rollable: !!i.system?.roll,
       hasText: !!stripSecrets(i.system?.description),
       line: oneLine(stripSecrets(i.system?.description)),
-      starred: starred.includes(i.id),
+      // The ability's own favourite, the one the character sheet's Abilities
+      // star writes; the employer's compact card lists the favourites.
+      starred: !!i.system?.favorite,
     }));
   // Coin is gear like the rest: a purse that holds anything is listed, always
   // with its count; an emptied one is not. A stack divides on the card's own
@@ -279,7 +275,7 @@ export async function followerCardContext(actor, { editable = false, interactive
     loyaltyTip: loyalty === null ? blankLoyaltyCite() : "",
     attackThrow: numOrNull(sys.attack?.throw),
     powers,
-    starredRows: starredRows(powers, starred),
+    starredRows: powers.filter((p) => p.starred),
     equipment,
     worn: equipment.filter((e) => e.equipped || isCurrency(items.find((i) => i.id === e.id))),
     purse: purse?.shown ? purse : null,

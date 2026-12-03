@@ -52,3 +52,11 @@ Rejected: matching a page row on a land value the seat is not shown, which would
 **Also:** a place this domain holds only by a hidden row is refused to a seat that is not the Judge's in the words
 for a place held elsewhere, and is not released by it; a vassal list names, and the tribute sum counts, only domains the seat can see (limited or
 better); a painted hex is kept into a territory row by its id, not its place in the list.
+
+## 2026-12-03 — The ruler's and the liege's names follow the link (T-1162)
+
+**Ruled.** The orchestrator, on the owner's "follow Foundry permissions, invent none" and the Q4 yes (the liege is treated as the
+ruler is): while an actor is linked as ruler, or a domain as liege, the Overview's name field shows that document's current name
+and is not typed in; clearing the link blanks the stored name (`setLiege(domain, null)` does it for every unlink, a vassal's
+release included, since a name left behind still made `hasLiege` and the tribute owed true). The Realm tab and the PDF export read
+one answer, `rulerNameOf` (the linked actor's name, else the record's word), where they read the two in opposite orders.

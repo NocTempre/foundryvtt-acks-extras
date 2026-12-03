@@ -35,7 +35,7 @@ import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow, r
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
 import {
-  allDomains, familiesOf, foundSettlement, hold, isDomain, ledgerFor, promoteVassal, seenVassalsOf, setLiege, shelfRealmReady, wouldCycle,
+  allDomains, familiesOf, foundSettlement, hold, isDomain, ledgerFor, liegeNameOf, promoteVassal, rulerNameOf, seenVassalsOf, setLiege, shelfRealmReady, wouldCycle,
 } from "../domains.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../../lib/sheet-rows.mjs";
 import { isLocation, isMarkerActor } from "../../lib/place.mjs";
@@ -203,6 +203,9 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
     // --- who rules it, and under whom -----------------------------------
     context.ruler = refOf(sys.rulerUuid);
     context.liege = refOf(sys.parentUuid);
+    // The Overview's name fields: while an actor or domain is linked the field shows its current name and is not typed in.
+    context.rulerField = { name: rulerNameOf(actor), linked: !!sys.rulerUuid };
+    context.liegeField = { name: liegeNameOf(actor), linked: !!sys.parentUuid };
     context.classificationOptions = [
       opt("", loc("sheet.unclassified"), !sys.classification),
       ...CLASSIFICATIONS.map((k) => opt(k, loc(`classification.${k}`), k === sys.classification)),
@@ -301,7 +304,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
         name: d.name,
         // Releasing writes the vassal, so it is drawn where this seat owns that one.
         canRelease: context.canEdit && d.isOwner,
-        ruler: refOf(d.system.rulerUuid)?.name || d.system.rulerName || "",
+        ruler: rulerNameOf(d),
         families: f.peasant + f.urban,
         tributeShown: shownFigure(d.system.tributeGp),
       };
@@ -477,7 +480,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   }
 
   static async #onClearRuler() {
-    await this.actor.update({ "system.rulerUuid": "" });
+    await this.actor.update({ "system.rulerUuid": "", "system.rulerName": "" });
   }
 
   /** Choose the liege from every other domain the seat can see that would not close a loop. */

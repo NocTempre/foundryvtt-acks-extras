@@ -38,6 +38,7 @@ import { signed, clampPct } from "../../lib/frame-model.mjs";
 import { classLevel } from "../../lib/actor-read.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { confirmDelete } from "../../lib/confirm-delete.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -477,12 +478,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onDismiss(_event, target) {
     const actor = this.#actor(target);
     if (!actor) return;
-    const confirmed = await foundry.applications.api.DialogV2.confirm({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("dismissTitle", { name: actor.name }) },
-      content: `<p>${loc("dismissBody", { name: actor.name })}</p>`,
-    }).catch(() => false);
-    if (!confirmed) return;
+    if (!(await confirmDelete({ title: loc("dismissTitle", { name: actor.name }), text: loc("dismissBody", { name: actor.name }) }))) return;
     await dismissHireling(this.employer, actor);
     this.#ui.open.delete(actor.id);
     this.render();

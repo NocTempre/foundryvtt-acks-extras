@@ -82,6 +82,7 @@ import * as groupEncounter from "./group-encounter.mjs";
 import * as org from "./org.mjs";
 import { ORG_PARTIALS, redrawWindowsNaming } from "./org-chart-ui.mjs";
 import { CONFIRM_REMOVE_SETTING } from "./org-chart-ui-logic.mjs";
+import { CONFIRM_DELETE_SETTING } from "./confirm-delete.mjs";
 import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING } from "./org-delete-logic.mjs";
 import * as templateLogic from "./template-logic.mjs";
 import { GroupSheet } from "./apps/group-sheet.mjs";
@@ -995,6 +996,17 @@ Hooks.once("init", () => {
   game.settings.register(MODULE_ID, CONFIRM_REMOVE_SETTING, {
     name: `${LANG_PREFIX}.settings.confirmRemoveRows.name`,
     hint: `${LANG_PREFIX}.settings.confirmRemoveRows.hint`,
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: true,
+  });
+
+  // Whether a press that deletes or dismisses asks first (confirm-delete.mjs); the dialog's
+  // "Don't ask again" turns it off for this client, and this entry turns it back on.
+  game.settings.register(MODULE_ID, CONFIRM_DELETE_SETTING, {
+    name: `${LANG_PREFIX}.settings.confirmDelete.name`,
+    hint: `${LANG_PREFIX}.settings.confirmDelete.hint`,
     scope: "client",
     config: true,
     type: Boolean,

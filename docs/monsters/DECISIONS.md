@@ -1465,3 +1465,16 @@ could never come out of it.
 **Counter (medium):** an import with only the fighter line supplies no non-fighter targets, so a creature printing another
 class's save is blank until that class is imported; the alternative, the fighter row under another class's name, wrote a
 figure the page does not print. **Rejected:** keeping the system grid for the fighter (a second source for one line).
+
+## 2026-12-03 — The five save targets follow Saves As; a typed figure stands over the row (T-1157)
+
+**Ruled.** The owner: "priority is hand-set, then import, then system, then foundry, then safe-null". The Classification tab's
+five targets stay editable. While Saves As resolves to an imported row (`monsterSaveRow`), a target that is core's untouched row
+(all five equal to the schema's initials, which read blank) or equals the row the stored Saves As gave takes the submitted
+Saves As' row on the next submit; a figure typed over it, or any stored figure that matches neither, is hand-set, stands, and
+shows the overridden mark with a reset to the row (`save-progressions.mjs` `saveTargetWrites`). *Example:* a crusader stated at
+level 5 whose Judge changes Saves As to level 6 has its five targets move to the level-6 row; one the Judge had typed stays.
+An empty input submits nothing. **Rejected:** locking the inputs while a row resolves (no way to state a creature that saves
+off the page), and writing the row on render (a render never writes). **Cost:** a creature whose real targets equal core's
+initial row reads blank; a creature imported before this keeps its stored fighter targets, which read as hand-set against its
+Saves As row until reset. Completes the sheet half named above.

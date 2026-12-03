@@ -46,6 +46,7 @@ import { buildServicePanel } from "../henchmen/service-view.mjs";
 import { openLoyaltyRoll, openObedienceRoll, payWagesFor, setPermanentCompensated } from "../henchmen/engine/events.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
 import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
+import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { bindItemRunRows, itemRunRowFor, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 
@@ -107,6 +108,18 @@ const TOOLS = Object.freeze([
 const attr = (o) => Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
 const localize = (key) => (key ? game.i18n.localize(key) : "");
 const labelOf = (table, key) => (key ? localize(table?.[key]?.label ?? key) : "");
+
+/** The five stored save targets by key (what a submit writes back, never an effect's result). */
+const storedSaves = (actor) => Object.fromEntries(SAVE_KEYS.map((k) => [k, (actor._source ?? actor).system?.saves?.[k]?.value]));
+
+/** The schema's initial figure for each save target: core's row for a creature nothing was written to. */
+function saveInitials(actor) {
+  return Object.fromEntries(SAVE_KEYS.map((k) => {
+    const schema = CONFIG.Actor?.dataModels?.[actor.type]?.schema ?? actor.system?.schema;
+    const initial = schema?.getField?.(`saves.${k}.value`)?.initial;
+    return [k, typeof initial === "function" ? initial() : initial];
+  }));
+}
 
 /**
  * Derived monster encumbrance, read through lib's capacity primitive (the
@@ -344,14 +357,33 @@ export function createFullMonsterSheet(Base) {
         : null;
       // Pre-localized save rows for the Classification tab; each logical save
       // is the system's own key.
-      const sysSaves = actor.system?.saves ?? {};
+      // The inputs show the STORED targets (a submit writes them back), as the
+      // row Saves As resolves to fills them: see `save-progressions.mjs`.
       const saveKeys = Object.fromEntries(SAVE_KEYS.map((k) => [k, k]));
-      context.saveRows = SAVE_KEYS.map((logical) => ({
-        key: saveKeys[logical],
-        value: sysSaves[saveKeys[logical]]?.value,
-        label: loc(`save.${logical}`),
-        tip: game.i18n.localize(`ACKS.saves.${saveKeys[logical]}.long`),
-      }));
+      const saveAs = extras.saveAs ?? {};
+      const saveRow = monsterSaveRow(saveAs);
+      const saveCite = saveRow ? monsterSaveCite(saveAs.class) : null;
+      const saveFrom = saveRow
+        ? loc("hint.saveFrom", { class: labelOf(CFG.SAVE_CLASSES, saveAs.class), level: saveAs.level, page: saveCite ? ` · ${saveCite}` : "" })
+        : "";
+      const targets = saveTargetView({ held: storedSaves(actor), initials: saveInitials(actor), row: saveRow });
+      context.saveRows = SAVE_KEYS.map((logical) => {
+        const key = saveKeys[logical];
+        const t = targets[key];
+        const tip = !saveRow ? "" : t.overridden ? loc("hint.saveHand", { value: t.rowValue, from: saveFrom }) : t.blank ? loc("hint.saveFill", { value: t.rowValue, from: saveFrom }) : saveFrom;
+        return {
+          key,
+          value: t.value,
+          overridden: t.overridden,
+          canReset: t.overridden && editable,
+          tip: game.i18n.localize(`ACKS.saves.${key}.long`),
+          inputTip: tip,
+          resetTip: loc("hint.saveReset", { value: t.rowValue }),
+          label: loc(`save.${logical}`),
+        };
+      });
+      // A class named with no imported row for its level: the page that prints the tables, nothing in place of a figure.
+      context.noSaveProgression = !!saveAs.class && !saveRow;
       const def = extras.defenses ?? {};
       context.selected = {
         types: Array.from(extras.types ?? []),
@@ -928,14 +960,35 @@ export function createFullMonsterSheet(Base) {
     /* -------------------------------------------- */
 
     /**
+     * A save target left empty (the five read blank while they are core's
+     * untouched row) submits nothing: core's number field takes no blank, and
+     * an empty input is not a figure the Judge typed.
+     * @override
+     */
+    _processFormData(event, form, formData) {
+      const data = super._processFormData(event, form, formData);
+      const saves = data?.system?.saves;
+      if (saves && typeof saves === "object") {
+        for (const key of SAVE_KEYS) {
+          const typed = saves[key]?.value;
+          if (typed === null || typed === undefined || typed === "" || Number.isNaN(typed)) delete saves[key];
+        }
+      }
+      return data;
+    }
+
+    /**
      * Merge submitted extras over the stored flag (unrendered fields survive;
      * arrays replace), run through the schema (null-safe), and mirror the
      * primary number-appearing formulas into the reused core details.appearing.
+     * The five save targets take the row the submitted Saves As resolves to
+     * (`saveTargetWrites`): a figure typed in this submit stands as typed.
      * @override
      */
     _prepareSubmitData(event, form, formData, updateData) {
       const submitData = super._prepareSubmitData(event, form, formData, updateData);
       const path = `flags.${MODULE_ID}.${FLAG_EXTRAS}`;
+      const storedAs = this.actor.getFlag(MODULE_ID, FLAG_EXTRAS)?.saveAs ?? {};
       const raw = foundry.utils.getProperty(submitData, path);
       if (raw && typeof raw === "object") {
         const stored = foundry.utils.deepClone(this.actor.getFlag(MODULE_ID, FLAG_EXTRAS) ?? {});
@@ -960,6 +1013,16 @@ export function createFullMonsterSheet(Base) {
           foundry.utils.setProperty(submitData, "system.hp.hd", formula);
         }
       }
+      const nextAs = foundry.utils.getProperty(submitData, `${path}.saveAs`) ?? storedAs;
+      const typed = Object.fromEntries(SAVE_KEYS.map((k) => [k, foundry.utils.getProperty(submitData, `system.saves.${k}.value`)]));
+      const writes = saveTargetWrites({
+        held: storedSaves(this.actor),
+        initials: saveInitials(this.actor),
+        typed,
+        before: monsterSaveRow(storedAs),
+        after: monsterSaveRow(nextAs),
+      });
+      for (const [key, value] of Object.entries(writes)) foundry.utils.setProperty(submitData, `system.saves.${key}.value`, value);
       return submitData;
     }
   };

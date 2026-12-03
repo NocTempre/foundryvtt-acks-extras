@@ -1,4 +1,4 @@
-/* global game */
+/* global game, foundry, CONFIG */
 /**
  * Who stands in a party, as a player decides it: which of their own actors
  * they may bring in or take out, and the list the Order tab offers. The writes
@@ -12,7 +12,7 @@
  * Judge's own drop, HUD button and remove control pass through none of this.
  */
 import { MODULE_ID, FLAG_FORMATION_ID, PARTY_TYPE } from "./constants.mjs";
-import { addSummonMembers, addSummonStashes, getFormation, getFormations, getMemberActor, getPartyToken, isPerson, isSummonMember } from "./formation-model.mjs";
+import { addSummonMembers, addSummonStashes, getFormation, getFormations, getMemberActor, getPartyToken, isPerson, isSummonMember, memberOwnToken } from "./formation-model.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
 import { summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
@@ -55,8 +55,9 @@ export function bringInRefusal(formation, actor, user, token = null) {
  * @returns {{key: string}|null}
  */
 export function takeOutRefusal(formation, actorId, user) {
-  if (!formation.members.some((m) => m?.actorId === actorId)) return { key: "notMember" };
-  if (!game.actors.get(actorId)?.testUserPermission(user, "OWNER")) return { key: "notYours" };
+  const member = formation.members.find((m) => m?.actorId === actorId);
+  if (!member) return { key: "notMember" };
+  if (!ownsMember(member, user)) return { key: "notYours" };
   return null;
 }
 
@@ -65,12 +66,44 @@ export function takeOutRefusal(formation, actorId, user) {
 /* -------------------------------------------- */
 
 /**
- * Does this user hold OWNER, by Foundry's own test, of the world actor a member
- * row stands for (`getMemberActor`: a summon's row id is its own and its actor
- * is the base creature)? The one reading of who owns a member: every ownership
- * question about a party's member, on a seat or in the GM's relay, ends here.
+ * The actor whose ownership says who owns a member: the actor of the member's
+ * own token while it is deployed (Foundry's synthetic actor of an unlinked
+ * token, `token.actor`), the actor the stashed token data would make while a
+ * summon rides inside the party token, and the world actor for everyone else.
+ * A summon's owners are written on its token's delta, which only these two
+ * actors carry; the world copy every creature of its kind shares carries none.
+ * @param {object} member
+ * @returns {Actor|null}
  */
-export const ownsMember = (member, user) => !!getMemberActor(member)?.testUserPermission?.(user, "OWNER");
+export function ownerActorOf(member) {
+  const own = memberOwnToken(member);
+  if (own?.documentName === "Token") return own.actor ?? getMemberActor(member);
+  if (own && isSummonMember(member)) {
+    return new CONFIG.Token.documentClass(foundry.utils.deepClone(own)).actor ?? getMemberActor(member);
+  }
+  return getMemberActor(member);
+}
+
+/**
+ * Does this user hold OWNER, by Foundry's own test, of the actor a member row
+ * stands for (`ownerActorOf`)? The one reading of who owns a member: every
+ * ownership question about a party's member, on a seat or in the GM's relay,
+ * ends here.
+ */
+export const ownsMember = (member, user) => !!ownerActorOf(member)?.testUserPermission?.(user, "OWNER");
+
+/**
+ * Does this user own the member this row id names, or, where no party holds
+ * the id, the world actor of that id? A summon's row id is no actor id, so the
+ * member is found first.
+ * @param {string} actorId
+ * @param {User} user
+ * @param {object|null} [formation]  the party to look in; the one holding the id when omitted
+ */
+export function ownsRow(actorId, user, formation = partyHolding(actorId)) {
+  const member = formation?.members?.find((m) => m?.actorId === actorId);
+  return member ? ownsMember(member, user) : !!game.actors.get(actorId)?.testUserPermission?.(user, "OWNER");
+}
 
 /**
  * Whether a user holds OWNER of any member of the formation, or of the one
@@ -84,11 +117,10 @@ export function userOwnsMember(formation, user, actorId = null) {
 
 /**
  * May this user act on this actor: the Judge, or the actor's OWNER by Foundry's
- * own test. An actor that no longer exists is the Judge's alone. A summon's row
- * id is no actor id, so a summon is the Judge's here: a summon's owners are
- * written on its token's delta, which no reader of a member's actor sees.
+ * own test (`ownsRow`: a summon's row id is read through its token's actor). An
+ * actor that no longer exists is the Judge's alone.
  */
-export const mayActOn = (user, actorId) => !!user?.isGM || !!game.actors.get(actorId)?.testUserPermission?.(user, "OWNER");
+export const mayActOn = (user, actorId) => !!user?.isGM || ownsRow(actorId, user);
 
 /** Does this user own any member of the party (the Judge always does)? */
 export const ownsAnyMember = (formation, user) => !!user?.isGM || userOwnsMember(formation, user);
@@ -156,7 +188,7 @@ export function refusalText({ key, party }, actor) {
  */
 export function partyOnScene(scene, user) {
   const here = Object.values(getFormations()).filter((f) => f.sceneId === scene?.id && f.tokenId && scene.tokens.get(f.tokenId));
-  const theirs = here.find((f) => f.members.some((m) => getMemberActor(m ?? {})?.testUserPermission(user, "OWNER")));
+  const theirs = here.find((f) => userOwnsMember(f, user));
   return theirs ?? here[0] ?? null;
 }
 

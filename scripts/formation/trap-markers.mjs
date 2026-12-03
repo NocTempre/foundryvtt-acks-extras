@@ -1,4 +1,4 @@
-/* global game, canvas, ui, Hooks, PIXI, fromUuidSync */
+/* global game, canvas, ui, Hooks, PIXI, foundry, fromUuidSync */
 import { MODULE_ID, TRAP_ZONE_TYPE } from "./constants.mjs";
 import { STATES } from "./trap-rules.mjs";
 import { wallTrap } from "./trap-walls.mjs";
@@ -24,12 +24,15 @@ import { wallTrap } from "./trap-walls.mjs";
  * trap reaches a player's client through this file.
  */
 
-/** The glyph and colour each state is drawn in. */
+/**
+ * The core icon each state is told by, with the tint it takes. The texture
+ * carries the state; the tint only repeats it.
+ */
 const MARKS = Object.freeze({
-  [STATES.armed]: { glyph: "▲", color: 0xa3312c }, // filled triangle, danger
-  [STATES.found]: { glyph: "△", color: 0xc8862a }, // hollow triangle, spotted
-  [STATES.disarmed]: { glyph: "✓", color: 0x4a7a46 }, // a tick, made safe
-  [STATES.discharged]: { glyph: "×", color: 0x6b6b6b }, // spent, and grey
+  [STATES.armed]: { icon: "icons/svg/trap.svg", color: 0xa3312c },
+  [STATES.found]: { icon: "icons/svg/hazard.svg", color: 0xc8862a },
+  [STATES.disarmed]: { icon: "icons/svg/shield.svg", color: 0x4a7a46 },
+  [STATES.discharged]: { icon: "icons/svg/cancel.svg", color: 0x6b6b6b },
 });
 
 /**
@@ -61,52 +64,48 @@ function markerLayer() {
 /*  One marker                                  */
 /* -------------------------------------------- */
 
+/** The side of a marker: core's standard control-icon size, scaled as core scales its own. */
+const markerSize = () => 40 * (canvas.dimensions?.uiScale ?? 1);
+
 /**
  * Build one trap's marker — and, for a Judge in trap-editing mode, its control.
  *
- * A factory, not a `PIXI.Container` subclass, since the offline suite imports
- * this file where PIXI does not exist. The documents are captured, never a
- * placement: a gesture reads the document again before it writes.
+ * A core `ControlIcon`, the element door controls and note pins are drawn
+ * with, so the backing, the border and the hit area are core's. It is looked
+ * up when called, since the offline suite imports this file where `foundry`
+ * does not exist. Its own tooltip is core's elevation readout and is left
+ * alone; the hover readout is `control.readout`, drawn by `showLabel`. The
+ * documents are captured, never a placement: a gesture reads the document
+ * again before it writes.
  *
  * @param {object} mark the marker's state, position and what it stands for
  * @param {boolean} interactive may this client work the trap from here?
- * @returns {PIXI.Container}
+ * @returns {ControlIcon}
  */
 function makeTrapControl(mark, interactive) {
   const { state, known, trapUuid, target } = mark;
-  const glyphMark = MARKS[state] ?? MARKS[STATES.armed];
-  const size = Math.max(16, (canvas.grid?.size ?? 100) * 0.34);
-  const box = size * 1.3;
+  const stateMark = MARKS[state] ?? MARKS[STATES.armed];
+  const size = markerSize();
 
-  const control = new PIXI.Container();
+  const control = new foundry.canvas.containers.ControlIcon({
+    texture: stateMark.icon,
+    size,
+    tint: stateMark.color,
+  });
   control.position.set(mark.x, mark.y);
-
-  const bg = control.addChild(new PIXI.Graphics());
-  bg.beginFill(0x000000, 1).drawRoundedRect(-box / 2, -box / 2, box, box, box * 0.2).endFill();
-  bg.alpha = 0;
+  control.border.visible = false;
+  // A failed texture load or a marker destroyed mid-draw leaves the marker
+  // out; the next redraw replaces it.
+  control.draw().catch(() => {});
 
   // A ring says the party can see this one; for the Judge only, since every
-  // marker a player is shown is known.
+  // marker a player is shown is known. The icon's pivot is its middle, so the
+  // ring is centred on half the size.
   if (known && game.user?.isGM) {
-    control.addChild(new PIXI.Graphics())
-      .lineStyle(Math.max(1.5, size * 0.07), glyphMark.color, 0.9)
-      .drawCircle(0, 0, box * 0.56);
+    const ring = control.addChild(new PIXI.Graphics());
+    ring.eventMode = "none";
+    ring.lineStyle(Math.max(1.5, size * 0.07), stateMark.color, 0.9).drawCircle(size / 2, size / 2, size * 0.78);
   }
-
-  const glyph = control.addChild(
-    new PIXI.Text(glyphMark.glyph, {
-      fontFamily: "Signika, sans-serif",
-      fontSize: size,
-      fill: glyphMark.color,
-      stroke: 0x000000,
-      strokeThickness: Math.max(2, size * 0.14),
-    }),
-  );
-  glyph.anchor.set(0.5);
-
-  const border = control.addChild(new PIXI.Graphics());
-  border.lineStyle(Math.max(1, size * 0.05), 0xff5500, 0.8).drawRoundedRect(-box / 2, -box / 2, box, box, box * 0.2);
-  border.visible = false;
 
   /** What the hover readout says about this trap. */
   control.readout = () => {
@@ -150,21 +149,15 @@ function makeTrapControl(mark, interactive) {
       .catch((err) => console.error(`${MODULE_ID} | trap marker gesture failed`, err));
   };
 
-  control.eventMode = "static";
-  control.interactiveChildren = false;
-  control.hitArea = new PIXI.Rectangle(-box / 2, -box / 2, box, box);
-  control.cursor = "pointer";
-
+  // The icon is already `static`, with core's hit area and pointer cursor.
   control.on("pointerover", (event) => {
     event.stopPropagation();
-    border.visible = true;
-    bg.alpha = 0.3;
+    control.border.visible = true;
     showLabel(control);
   });
   control.on("pointerout", (event) => {
     event.stopPropagation();
-    border.visible = false;
-    bg.alpha = 0;
+    control.border.visible = false;
     hideLabel();
   });
 
@@ -221,7 +214,7 @@ function showLabel(control) {
     label.eventMode = "none";
   }
   label.text = control.readout();
-  label.position.set(control.position.x, control.position.y - (canvas.grid?.size ?? 100) * 0.28);
+  label.position.set(control.position.x, control.position.y - control.size * 0.7);
   label.visible = true;
   container.setChildIndex(label, container.children.length - 1);
 }
@@ -280,12 +273,12 @@ export function refreshTrapMarkers() {
     });
   }
 
-  for (const mark of spread(marks)) container.addChild(makeTrapControl(mark, interactive));
+  for (const mark of spread(marks, markerSize() * 1.15)) container.addChild(makeTrapControl(mark, interactive));
 }
 
 /**
  * Nudge markers that land on the same spot into a row, left to right and
- * centred on the shared point, so stacked glyphs do not read as one trap.
+ * centred on the shared point, so stacked icons do not read as one trap.
  */
 export function spread(marks, gap = 18) {
   const buckets = new Map();

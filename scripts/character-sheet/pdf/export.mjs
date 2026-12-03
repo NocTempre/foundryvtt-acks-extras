@@ -15,7 +15,7 @@
 import { MODULE_ID } from "../../lib/constants.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
 import { figure, normalizeDomain } from "../../domains/domain-logic.mjs";
-import { allDomains, domainsRuledBy, familiesOf, isDomain, ledgerFor, seenVassalsOf } from "../../domains/domains.mjs";
+import { allDomains, domainsRuledBy, familiesOf, isDomain, ledgerFor, rulerNameOf, seenVassalsOf } from "../../domains/domains.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { isAdventuring } from "../../classes/grants.mjs";
@@ -175,14 +175,13 @@ export function sheetDomain(actor, { name = "" } = {}) {
  * only the vassals it can see.
  */
 function domainValues(actor, domain, record) {
-  const rulerOf = (d) => d.system.rulerName || docOf(d.system.rulerUuid)?.name || "";
   return domainPageValues(normalizeDomain(domain.toObject().system), {
     name: domain.name,
-    rulerName: domain.system.rulerUuid === actor.uuid ? actor.name : rulerOf(domain),
+    rulerName: domain.system.rulerUuid === actor.uuid ? actor.name : rulerNameOf(domain),
     families: familiesOf(domain),
     ledger: ledgerFor(domain),
     seesSecrets: !!game.user?.isGM,
-    vassalDomains: seenVassalsOf(domain).map((d) => ({ name: d.name, rulerName: rulerOf(d), tributeGp: figure(d.system.tributeGp) })),
+    vassalDomains: seenVassalsOf(domain).map((d) => ({ name: d.name, rulerName: rulerNameOf(d), tributeGp: figure(d.system.tributeGp) })),
     recorded: record,
   });
 }

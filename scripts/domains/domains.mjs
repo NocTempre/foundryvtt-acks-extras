@@ -124,6 +124,21 @@ export function seenVassalsOf(domainOrUuid) {
   return vassalsOf(domainOrUuid).filter((d) => d.testUserPermission(game.user, "LIMITED"));
 }
 
+/**
+ * The name of a domain's ruler: the linked actor's current name, else the
+ * record's own word for a ruler with no actor (a link to an actor that is gone
+ * falls to the record's word). The one reader every surface that names the
+ * ruler goes through.
+ */
+export function rulerNameOf(domain) {
+  return docOf(domain?.system?.rulerUuid)?.name || domain?.system?.rulerName || "";
+}
+
+/** The name of a domain's liege, read as `rulerNameOf` reads the ruler's: the linked domain's current name, else the record's word. */
+export function liegeNameOf(domain) {
+  return docOf(domain?.system?.parentUuid)?.name || domain?.system?.liegeName || "";
+}
+
 /** The liege domain of this one, or null where it has none or the liege is gone. */
 export function liegeOf(domain) {
   const doc = docOf(domain?.system?.parentUuid);
@@ -139,7 +154,9 @@ export function wouldCycle(domain, liege) {
 /**
  * Set or clear a domain's liege. The write is on `domain`, the vassal, so the
  * seat must own that one; the liege is only read. A liege that would make the
- * domain its own overlord is refused.
+ * domain its own overlord is refused. The record's word for the liege follows
+ * the link: it is written with a liege and blanked with none, since a name left
+ * behind would still make the domain answer to a liege.
  * @returns {Promise<{ok: boolean, reason?: "notOwner"|"cycle"|"notDomain"}>}
  */
 export async function setLiege(domain, liege) {
@@ -147,7 +164,7 @@ export async function setLiege(domain, liege) {
   if (!domain.isOwner) return { ok: false, reason: "notOwner" };
   if (liege && !isDomain(liege)) return { ok: false, reason: "notDomain" };
   if (liege && wouldCycle(domain, liege)) return { ok: false, reason: "cycle" };
-  await domain.update({ "system.parentUuid": liege?.uuid ?? "" });
+  await domain.update({ "system.parentUuid": liege?.uuid ?? "", "system.liegeName": liege?.name ?? "" });
   return { ok: true };
 }
 

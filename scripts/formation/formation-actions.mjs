@@ -42,7 +42,7 @@ import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolveP
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
 import { markFell, rigPress, setBelay, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
 import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer } from "./player-requests.mjs";
-import { userOwnsMember } from "./membership.mjs";
+import { ownsRow, userOwnsMember } from "./membership.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
@@ -126,10 +126,9 @@ function seatCanSaveOrders() {
   return !!game.user.can?.("SETTINGS_MODIFY");
 }
 
-/** Does the current (non-GM) user own this member's actor? */
+/** Does the current (non-GM) user own this member's actor (a summon's, by its token)? */
 function ownsActor(actorId) {
-  const actor = game.actors.get(actorId);
-  return actor?.testUserPermission?.(game.user, "OWNER") ?? false;
+  return ownsRow(actorId, game.user);
 }
 
 /**

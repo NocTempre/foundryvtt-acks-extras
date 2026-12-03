@@ -10,6 +10,7 @@
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import MonsterExtras from "./monster-extras.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { monsterSaveRow } from "./save-progressions.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { HOOKS } from "../henchmen/constants.mjs";
 import { assignMonsterEmployer } from "../henchmen/engine/monster-employer.mjs";
@@ -58,6 +59,17 @@ function rollSave(event, target) {
     return;
   }
   this.actor.rollSave(save, { event });
+}
+
+/**
+ * Put one save target back to the figure the stored Saves As resolves to,
+ * where a figure set by hand stands in for it. Nothing resolves, nothing moves.
+ */
+async function resetSave(event, target) {
+  const key = target?.dataset?.save;
+  const row = monsterSaveRow(MonsterExtras.fromActor(this.actor)?.saveAs ?? {});
+  if (!row || !Object.hasOwn(row, key)) return;
+  await this.actor.update({ [`system.saves.${key}.value`]: row[key] });
 }
 
 /** Create a generic item pre-flagged as a spoil (so it lands on the Spoils tab). */
@@ -149,4 +161,4 @@ async function dealTreasure() {
 }
 
 /** The monster sheet's action handlers, keyed by the `data-action` name each control carries. */
-export const ACTIONS = { addRow, removeRow, serveAsHenchman, createSpoil, rollSave, rollHitPoints, dealTreasure };
+export const ACTIONS = { addRow, removeRow, serveAsHenchman, createSpoil, rollSave, resetSave, rollHitPoints, dealTreasure };

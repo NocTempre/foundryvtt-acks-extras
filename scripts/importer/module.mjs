@@ -2740,7 +2740,7 @@ let artListing = null;
 function artIndex(FP) {
   // The promise is cached, so concurrent import workers share one listing.
   artListing ??= (async () => {
-    const map = new Map();
+    const map = new ArtIndex();
     try {
       const listing = await FP.browse("data", ART_DIR);
       for (const f of listing?.files ?? []) map.set(f.split("/").pop(), f);
@@ -2780,17 +2780,59 @@ function ensureDirectory(FP, dir) {
  */
 const cachedArt = (id) => cachedFile(`${String(id).replaceAll(".", "-")}.png`);
 
-/** The usable file of this name already in the art directory, or null — the check `cachedArt` describes. */
+/** The image extensions Foundry serves, lower-case; an upload converter may turn a png into any of them. */
+const imageExtensions = () =>
+  new Set(Object.keys(globalThis.CONST?.IMAGE_FILE_EXTENSIONS ?? {}).concat(["png", "webp", "jpg", "jpeg", "avif", "gif", "svg", "bmp"]));
+
+/** A listing name split at its last dot: `{stem, ext}`, the extension lower-case. */
+function splitArtName(name) {
+  const dot = name.lastIndexOf(".");
+  return dot < 0 ? { stem: name, ext: "" } : { stem: name.slice(0, dot), ext: name.slice(dot + 1).toLowerCase() };
+}
+
+/**
+ * The art listing: filename → path. `set` keys an entry by the name's stem and
+ * the extension of the path it is given, so an upload that a converter renamed
+ * (png to webp) is recorded as the file that is there. An entry set again moves
+ * to the end, which is the most recent.
+ */
+class ArtIndex extends Map {
+  set(name, path) {
+    const ext = splitArtName(String(path).split("?")[0].split("/").pop()).ext || splitArtName(name).ext;
+    const key = `${splitArtName(name).stem}.${ext}`;
+    this.delete(key);
+    return super.set(key, path);
+  }
+}
+
+/**
+ * The usable file already in the art directory with this filename's stem and any
+ * image extension, or null — the check `cachedArt` describes. When several
+ * extensions are held (a converter left the png beside its webp), the file with
+ * the latest Last-Modified wins; a tie, or a server that sends none, takes the
+ * one listed or uploaded last. The path returned is the file that is there.
+ */
 async function cachedFile(filename) {
   const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
   const index = await artIndex(FP);
-  const existing = index.get(filename);
-  if (!existing) return null;
-  const head = await fetch(existing, { method: "HEAD" }).catch(() => null);
-  const size = parseInt(head?.headers?.get("content-length") ?? "0", 10);
-  if (head?.ok && size >= 1024) return existing;
-  index.delete(filename);
-  return null;
+  const exts = imageExtensions();
+  const stem = splitArtName(filename).stem;
+  const held = [...index].filter(([name]) => {
+    const parts = splitArtName(name);
+    return parts.stem === stem && exts.has(parts.ext);
+  });
+  let best = null;
+  for (const [name, path] of held.reverse()) {
+    const head = await fetch(path, { method: "HEAD" }).catch(() => null);
+    const size = parseInt(head?.headers?.get("content-length") ?? "0", 10);
+    if (!head?.ok || size < 1024) {
+      index.delete(name);
+      continue;
+    }
+    const time = Date.parse(head.headers.get("last-modified") ?? "") || 0;
+    if (!best || time > best.time) best = { path, time };
+  }
+  return best?.path ?? null;
 }
 
 /**
@@ -2850,7 +2892,7 @@ async function uploadSceneMap(doc, id, extraction, { pixelsPerPoint } = {}) {
 /**
  * Cuts and uploads one picture of a book's art extraction, a sibling of
  * `uploadSceneMap`: `{path, cached}`, or `{reason}` when it cannot be made.
- * The file is `<stem>.webp` or `<stem>.png` in the art directory, and one
+ * The file is `<stem>.<image extension>` in the art directory, and one
  * already there (`cachedFile`) answers with no PDF read. A picture
  * (`box` and `size`) is selected by its box and verified by its size
  * (`placedPicture`), then encoded (`pictureBlob`); a picture that does not

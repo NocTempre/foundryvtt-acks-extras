@@ -4395,7 +4395,7 @@ The owner, asked whether the tones of "A magic light glows in one of six tones" 
 
 **Cost.** A Judge who knows the detection spells may expect a Chaotic rune to glow as evil does, and sees violet.
 
-## 2026-12-03 — Whether a place is dark has one reader, and whether it is night has one (T-1117)
+## 2026-12-03 — Whether a place is dark has one reader, and whether it is night has one (T-1117) — SUPERSEDED IN PART 2026-12-03
 
 **Evidence.** The dedup sweep (CS-7) found "is it dark here" read four ways and the hour's word-over-clock rule hand-written in five places. Foundry's scene schema starts `environment.globalLight.enabled` off, and the importer writes a dark scene as `darknessLevel: 1`. Owner priority for a disagreement: "hand-set, then import, then system, then foundry, then safe-null". Example: a scene at darkness 0 with Global Illumination left off read "day" on the sheet, no blinded pace and a lit mapper, yet its Light here line read dark.
 
@@ -4417,7 +4417,7 @@ Supersedes in part the archived 2026-10-01 entry "Coin is kept in stores, and a 
 
 **Cost.** A kit dragged out of a vehicle's hold onto a group is refused by the vehicles hook in the keeps-no-goods words before the group's kit drop sees it; kits are used from a library or the Items tab.
 
-## 2026-12-03 — Where a character stands, whether a member is out on the scene, which fight a token is in, and who an employer's hirelings are, each have one reader (T-1119, T-1120)
+## 2026-12-03 — Where a character stands, whether a member is out on the scene, which fight a token is in, and who an employer's hirelings are, each have one reader (T-1119, T-1120) — SUPERSEDED IN PART 2026-12-03
 
 Several readers answered each question differently. One reader each, the others routed through it and deleted.
 
@@ -4430,3 +4430,38 @@ Several readers answered each question differently. One reader each, the others 
 - **Who owns what a document is made from: `lib/util` `ownerGrant`.** The explicit OWNER entries of an ownership map, GMs included (their entry mirrors the source's); a summons' grant passes the seat check to leave GMs out. `default` stays the caller's: NONE on a vault and a companion, none on a hireling.
 
 **Cost.** A coin transfer between two members of one party whose party token is on no scene is refused where a leftover token of one of them used to carry it. A summon riding stashed in a party token, named by its world copy, is refused as standing nowhere where T-0160 let it pay. A member deployed on another scene than its party's is no longer slept or woken by the camp from the party's scene (`campTokens` read the body on its own scene; `deployedTokens` reads the scene it is asked about). A dismissed character left in an employer's list is out of its Followers tab and its coin reach until the list is repaired.
+
+## 2026-12-03 — The follower card's star is the ability's own favourite (T-1180)
+
+Supersedes in part the archived 2026-10-23 entry "The card is drawn on the frame, in two faces, and a feature speaks through a hook" (`DECISIONS-through-v11.14.5.md`), whose bullet made the starred powers a lib flag (`fcStarred`, item ids) toggled on the follower's sheet. That entry has no row under "In force", so none changes.
+
+**Evidence.** The owner, 2026-12-01: "deduplicate". The card's star wrote `fcStarred` while the character sheet's Abilities tab star wrote the ability's core `system.favorite`, so one power could be starred on one and not the other.
+
+**Ruled.** The card's star reads and writes `system.favorite` of the ability, the field the Abilities tab star writes. Its tooltips are core's Add to / Remove from favorites strings, and the employer's compact card lists the follower's favourites. `fcStarred` is read by nothing; a list left on an actor is not migrated.
+
+**Cost.** One favourite now drives the Abilities tab star, the Rolls tab pin (`rolls.mjs`, which pins an ability by `system.favorite`) and the employer's compact card together: starring a power on the card pins its roll, and a favourite set before shows on the card where a Judge had chosen none.
+
+## 2026-12-03 — Outdoors follows day and night, and indoors is dark unless lit (T-1246)
+
+Supersedes in part "Whether a place is dark has one reader, and whether it is night has one" (T-1117, same day), whose ruling that a scene's darkness slider alone decides the sky is replaced; the one reader, the Global Illumination rejection and the journey's own night stand.
+
+**Evidence.** The owner, asked about T-1117's call that a scene at darkness 0 with Global Illumination off reads daylight: "unclear, outdoors should follow day/night, indoors is dark unless lit". Example: a wilderness scene left at darkness 0, with the world clock at midnight, reads dark on the sheet and the party's pace, the mapper and Light here; the same scene at noon reads daylight. A room under a Region flagged indoors reads dark at noon until a light reaches it.
+
+**Ruled.** `skyIsDaylight` / `sceneIsDark` in `lib/light.mjs` read one of two ways. A scene that states its darkness, a level above zero or a locked one (`environment.darknessLock`), is read by that line, below half being daylight and the hour not asked: by "hand-set, then import, then system, then foundry, then safe-null" a darkness a Judge set or an import wrote outranks the world clock, which is the system's. A scene that states none follows `isNightNow()`, the Judge's day and dark bounds on the world clock; where the clock keeps no hour the reading is day. A journey's own word on the hour still replaces the sky (`daylit`). Indoors is a Region flagged `cookbook.indoors` (no scene-level mark exists, and none is made): a point under one has no sky and reads dark unless a light reaches it, in `lightLevelAt` as before and now in the party's pace (`isPartyInDark`, which reads the party token's own place, and a journey's night as `lightHere` does) and in each mapper's day (`ambientBright`, given the mapper's place). The Judge's control for a pinned sky is the scene's own darkness: set it, or lock it at zero for a day that no hour darkens.
+
+**Rejected.**
+- Following the clock even on a scene with a darkness set: a Judge's slider or the importer's dark walled map would read daylight at noon.
+- Reading darkness 0 as hand-set: Foundry's default is 0, so every untouched scene would be pinned to day and the clock never asked.
+- A new scene-level indoors mark: the Region flag already says where a roof is.
+
+**Cost.** A world whose clock was never advanced stands at hour 0, which is night under the default bounds, so each outdoor scene left at darkness 0 reads dark there until the Judge sets the hour, states a darkness or locks it at zero. There is no "clock in use" test; the reading cannot tell a stopped clock from midnight. A scene darkened to 0.3 by hand reads daylight at midnight.
+
+## 2026-12-03 — A summon's owner is read from its token's actor, and a second Judge's coin moves run on the active Judge's window (T-1242, T-1235)
+
+**Owner.** "Follow Foundry's permissions; invent none." Settles the sentence "Not settled" in the owner-reader bullet of "Where a character stands, …" (2026-12-03, T-1119, T-1120). **New evidence:** Foundry's own `ActorDelta` merges a token delta's `ownership` over the world actor's (`applyDelta`), and `TokenDocument#actor` is the result, so the token's actor, not the shared world copy, is what Foundry tests for a summon's owner. `formation/membership` `ownerActorOf` reads it: the live token's `actor` while the member is deployed; for a summon stashed in the party token (no document), the actor of a `TokenDocument` built from the stash data, which is the token the party would create; the world actor for every other member. `ownsMember`, `ownsRow` (a row id, falling back to the world actor of that id when no party holds it), `mayActOn`, `takeOutRefusal` and the party sheet's `ownsActor` read it, so a summon's owner can press for it and a hostile summon's zeroed owners cannot. Groups still refuse a summon (`cannotMarch`).
+
+**Money.** `moveCoin`, `exchangeCoins` and `moveGive` relay on `writerElsewhere()`, so a second Judge's coin moves run on the active GM's window like a player's. A Judge's relay carries what only a Judge may decide: `allowMint` (`libMoveCoin`) and `gate`, which a Judge's window sets false once it has gated and noted the reach itself (`libExchangeCoins`, `libGiveCoin`). The handlers read them only where `requestUserId` is null, the sender Foundry attests as a GM; a player's payload never grants them.
+
+**Rejected.** *Reading `tokenData.delta.ownership` as a map and applying the level rule by hand:* it would restate Foundry's merge and its default level. *Naming the party's scene as the stash token's parent:* the synthetic actor needs only the world actor. *Relaying the Judge's mint writers (`mintCoin`, `creditCoin`):* they stay local writes, reported for a ruling; `sinkCoin` goes through `moveCoin` and is relayed with it.
+
+**Cost.** A summon on the party sheet builds a `TokenDocument` for each ownership read while it rides stashed. Offline checks use a mocked `game`; the real `ActorDelta` was read, not run.

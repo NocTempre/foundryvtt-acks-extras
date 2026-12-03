@@ -1,14 +1,10 @@
 /**
  * The Follower Card's decisions on plain data: how a
  * Hit Dice rating and a damage line read, what the rank under the name says,
- * which save targets a body has, how a power's text shortens to a line, and
- * which rows are starred. `follower-card.mjs` reads an actor through these;
- * `tools/test-follower-card.mjs` pins them.
+ * which save targets a body has, and how a power's text shortens to a line.
+ * `follower-card.mjs` reads an actor through these.
  */
-import { num, signed, SAVE_KEYS, togglePin } from "./frame-model.mjs";
-
-/** The flag that lists the item ids starred on a follower's own card. */
-export const STAR_FLAG = "fcStarred";
+import { num, signed, SAVE_KEYS } from "./frame-model.mjs";
 
 /** Hit Dice as the printed card writes them: an integer, or the fraction glyph. */
 export function hdText(hd) {
@@ -98,12 +94,6 @@ export function oneLine(text, { max = 72, min = 24 } = {}) {
   return cut.length < plain.length ? `${cut.trimEnd()}…` : cut;
 }
 
-/** The rows a starred-id list picks out of a list of `{id}` rows, in the list's order. */
-export function starredRows(rows, starredIds) {
-  const ids = new Set(starredIds ?? []);
-  return (rows ?? []).filter((r) => ids.has(r.id));
-}
-
 /**
  * The caster strip's slots, one per spell level that has a slot or a cast:
  * the system's `spells[n].max` beside the sum of `system.cast` over the
@@ -123,5 +113,3 @@ export function casterSlots(coreSpells, spells) {
     .filter((slot) => slot.max > 0 || slot.used > 0);
 }
 
-/** Star or unstar one id; the pin toggle, which answers a new list. */
-export const toggleStar = togglePin;

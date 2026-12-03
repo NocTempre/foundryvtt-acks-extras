@@ -41,7 +41,7 @@ import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { isGroundPile, isLocation } from "./place.mjs";
 import { openPacks } from "./library.mjs";
 import { inService } from "./actor-read.mjs";
-import { registerHandler, executeAsGM } from "./sockets.mjs";
+import { registerHandler, executeAsGM, writerElsewhere } from "./sockets.mjs";
 
 // The sentinel is storage-logic's; it is offered here because coin is what it
 // is asked about.
@@ -726,14 +726,14 @@ function writesOf(pay, from, to, scope) {
  * The coins paid land before they are taken, and change lands before it is
  * taken, so a payment cut short leaves a duplicate and never a loss.
  *
- * A payment is written by one seat: with a GM connected a player's seat hands
- * it over whole, because two seats paying one place write its coin from two
- * clients and only one client's queue (`goods-turn.mjs`) is in order. The
- * relay is made outside the turn.
+ * A payment is written by one window: with a GM connected, any seat but the
+ * active GM's (a player's, or a second Judge's) hands it over whole, because two
+ * seats paying one place write its coin from two clients and only one client's
+ * queue (`goods-turn.mjs`) is in order. The relay is made outside the turn.
  * @returns {Promise<object>} `transferCoin`'s result; a reach refusal carries `outOfReach: true`
  */
 async function moveCoin(ask) {
-  if (!game.user?.isGM && game.users?.activeGM) return relayMove(ask);
+  if (writerElsewhere()) return relayMove(ask);
   const done = await inGoodsTurn(() => payNow(ask));
   return done === RELAY ? relayMove(ask) : done;
 }
@@ -742,9 +742,9 @@ async function moveCoin(ask) {
 const RELAY = Symbol("relay");
 
 /** The payment handed to the GM's seat (`libMoveCoin`), which plans it again from the same arguments. */
-async function relayMove({ from, to = null, needCp, at = null, gate = true, upTo = false, within = null }) {
+async function relayMove({ from, to = null, needCp, at = null, gate = true, allowMint = false, upTo = false, within = null }) {
   const relayed = await executeAsGM("libMoveCoin", {
-    fromUuid: from.uuid, toUuid: to?.uuid ?? null, atUuid: at?.uuid ?? null, needCp, gate, upTo, within: scopeToWire(within),
+    fromUuid: from.uuid, toUuid: to?.uuid ?? null, atUuid: at?.uuid ?? null, needCp, gate, allowMint, upTo, within: scopeToWire(within),
   });
   return relayed ?? { ok: false, reason: "noGm" };
 }
@@ -785,8 +785,9 @@ async function payNow({ from, to = null, needCp, at = null, gate = true, allowMi
 
 // The relayed payment: the sender must own the payer whose coin moves, and
 // the GM's seat runs the whole of `moveCoin` again — gate, reach and plan. A
-// relayed call never mints: liquidity is a market's own, paid from its seat.
-registerHandler("libMoveCoin", async ({ fromUuid, toUuid = null, atUuid = null, needCp, gate = true, upTo = false, within = null, requestUserId = null } = {}) => {
+// player's relayed call never mints: liquidity is a market's own, paid from its
+// seat, so `allowMint` is read only from a Judge's window (no `requestUserId`).
+registerHandler("libMoveCoin", async ({ fromUuid, toUuid = null, atUuid = null, needCp, gate = true, allowMint = false, upTo = false, within = null, requestUserId = null } = {}) => {
   const from = resolveActorSync(fromUuid);
   const to = toUuid ? resolveActorSync(toUuid) : null;
   if (!from || (toUuid && !to) || !(Number(needCp) > 0)) return { ok: false, reason: "missing" };
@@ -796,7 +797,7 @@ registerHandler("libMoveCoin", async ({ fromUuid, toUuid = null, atUuid = null, 
   }
   return moveCoin({
     from, to, needCp: Math.round(Number(needCp)), at: atUuid ? resolveActorSync(atUuid) : null,
-    gate: gate !== false, upTo: !!upTo, within: scopeFromWire(within),
+    gate: gate !== false, allowMint: !requestUserId && allowMint === true, upTo: !!upTo, within: scopeFromWire(within),
   });
 });
 
@@ -924,8 +925,11 @@ export async function transferCoin({ from, to, gp, reason = "", at = null, gate 
  * coin, so the actor never loses value to the split.
  *
  * The exchange writes BOTH sides: the actor's coin goes down and the till's
- * goes up. A seat that cannot write the place, or any seat while a GM is
- * connected, relays the whole exchange to the GM instead (`libExchangeCoins`); the result shape is the same either way.
+ * goes up. A seat that cannot write the place, or any seat but the active GM's
+ * while a GM is connected, relays the whole exchange to the active GM
+ * (`libExchangeCoins`); the result shape is the same either way. A Judge's
+ * relay says its reach was settled here, so the active GM's window does not
+ * ask it again or note the override a second time.
  * `judge` is `transferCoin`'s: the Judge's own exchange is carried past a
  * reach refusal and says so.
  * @returns {{ok: boolean, reason?: string, paidOutCp?: number}}
@@ -944,8 +948,8 @@ export async function exchangeCoins({ actor, place, itemId, count, toCv, gate = 
     }
     if (!reach.can) noteJudgeOverride(reach, actor, place);
   }
-  if (!game.user.isGM && (game.users?.activeGM || !place.isOwner)) {
-    const relayed = await executeAsGM("libExchangeCoins", { actorUuid: actor.uuid, placeUuid: place.uuid, itemId, count, toCv });
+  if (writerElsewhere() || (!game.user.isGM && !place.isOwner)) {
+    const relayed = await executeAsGM("libExchangeCoins", { actorUuid: actor.uuid, placeUuid: place.uuid, itemId, count, toCv, gate: !game.user.isGM });
     return relayed ?? { ok: false, reason: "noGm" };
   }
   return inGoodsTurn(() => applyExchange({ actor, place, itemId, count, toCv }));
@@ -981,7 +985,7 @@ async function applyExchange({ actor, place, itemId, count, toCv }) {
 // The relayed exchange: the sender must own the actor whose coin moves, and
 // the GM's own preflight (terms, reach) runs again — nothing the seat checked
 // is taken on trust, and a relayed exchange is never the Judge's own.
-registerHandler("libExchangeCoins", async ({ actorUuid, placeUuid, requestUserId = null, ...rest }) => {
+registerHandler("libExchangeCoins", async ({ actorUuid, placeUuid, requestUserId = null, gate = true, ...rest }) => {
   const actor = resolveActorSync(actorUuid);
   const place = resolveActorSync(placeUuid);
   if (!actor || !place) return { ok: false, reason: "missing" };
@@ -989,7 +993,8 @@ registerHandler("libExchangeCoins", async ({ actorUuid, placeUuid, requestUserId
     const user = game.users.get(requestUserId);
     if (!user?.isGM && !actor.testUserPermission(user, "OWNER")) return { ok: false, reason: "notYours" };
   }
-  return exchangeCoins({ actor, place, ...rest, gate: true, judge: false });
+  // A Judge's window settled the reach before it relayed; a player's is asked again.
+  return exchangeCoins({ actor, place, ...rest, gate: !!requestUserId || gate !== false, judge: false });
 });
 
 /* -------------------------------------------- */
@@ -1050,8 +1055,9 @@ function planGive(from, to, coins) {
 /**
  * The write behind `giveCoin`, with no warning raised: the caller's seat says
  * why a refusal happened. A seat that does not own the payer is refused, and a
- * seat that does not own the place, or any seat while a GM is connected, hands
- * the whole call to the GM, whose seat plans and gates it again. The coins land before they are taken, so a payment
+ * seat that does not own the place, or any seat but the active GM's while a GM
+ * is connected, hands the whole call to the active GM, whose seat plans and
+ * gates it again. The coins land before they are taken, so a payment
  * cut short leaves a duplicate and never a loss.
  */
 async function moveGive({ from, to, coins, gate = true }) {
@@ -1062,8 +1068,8 @@ async function moveGive({ from, to, coins, gate = true }) {
     if (!reach.can) return { ok: false, reason: reach.reason ?? "outOfReach", scene: reach.scene ?? "", outOfReach: true };
   }
   if (!game.user?.isGM && !from.isOwner) return { ok: false, reason: "notYours" };
-  if (!game.user?.isGM && (game.users?.activeGM || !to.isOwner)) {
-    const relayed = await executeAsGM("libGiveCoin", { fromUuid: from.uuid, toUuid: to.uuid, coins: plan.takes.map((t) => ({ id: t.id, count: t.take })) });
+  if (writerElsewhere() || (!game.user?.isGM && !to.isOwner)) {
+    const relayed = await executeAsGM("libGiveCoin", { fromUuid: from.uuid, toUuid: to.uuid, coins: plan.takes.map((t) => ({ id: t.id, count: t.take })), gate: !game.user?.isGM });
     return relayed ?? { ok: false, reason: "noGm" };
   }
   return inGoodsTurn(async () => {
@@ -1088,8 +1094,8 @@ const GIVE_REFUSALS = ["shut", "notCoin", "notPlace", "nothing", "notYours"];
  *
  * The payer must be in reach of the place (`coinReach`) and the Judge's own
  * payment is carried past a refusal and says so (`judge`, as in
- * `transferCoin`). A seat that does not own the place, or any seat while a GM
- * is connected, relays the whole payment to the GM (`libGiveCoin`), which refuses a sender who does not own the payer
+ * `transferCoin`). A seat that does not own the place, or any seat but the
+ * active GM's while a GM is connected, relays the whole payment to the active GM (`libGiveCoin`), which refuses a sender who does not own the payer
  * and never treats the relayed payment as the Judge's.
  * @param {object} opts
  * @param {Actor} opts.from  the payer
@@ -1111,9 +1117,10 @@ export async function giveCoin({ from, to, coins, gate = true, judge = false } =
 }
 
 // The relayed payment: the sender must own the payer whose coin leaves, and
-// the GM's seat runs the whole of `moveGive` again, gate and plan. It is never
-// the Judge's own: the reach is not waived for a player's request.
-registerHandler("libGiveCoin", async ({ fromUuid, toUuid, coins = [], requestUserId = null } = {}) => {
+// the GM's seat runs the whole of `moveGive` again, gate and plan. The reach is
+// not waived for a player's request; a Judge's window that waived it says so in
+// `gate`, which only a Judge's relay (no `requestUserId`) is read for.
+registerHandler("libGiveCoin", async ({ fromUuid, toUuid, coins = [], gate = true, requestUserId = null } = {}) => {
   const from = resolveActorSync(fromUuid);
   const to = resolveActorSync(toUuid);
   if (!from || !to) return { ok: false, reason: "missing" };
@@ -1121,5 +1128,5 @@ registerHandler("libGiveCoin", async ({ fromUuid, toUuid, coins = [], requestUse
     const user = game.users.get(requestUserId);
     if (!user || (!user.isGM && !from.testUserPermission(user, "OWNER"))) return { ok: false, reason: "notYours" };
   }
-  return moveGive({ from, to, coins, gate: true });
+  return moveGive({ from, to, coins, gate: !!requestUserId || gate !== false });
 });

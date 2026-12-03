@@ -22,6 +22,7 @@ import { hirelingsOf } from "../../lib/actor-read.mjs";
 import { dismissHireling } from "../engine/dismiss.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { elementOf } from "../../lib/util.mjs";
+import { confirmDelete } from "../../lib/confirm-delete.mjs";
 
 const GRID_CLASS = "acks-henchmen-follower-grid";
 
@@ -104,11 +105,10 @@ function onMonsterAction(ev, employer) {
 
 /** Dismiss a monster henchman once the employer's seat confirms. */
 export async function dismissMonster(employer, monster) {
-  const confirmed = await foundry.applications.api.DialogV2.confirm({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title: game.i18n.format("ACKS-HENCHMEN.roster.dismissTitle", { name: monster.name }) },
-    content: `<p>${game.i18n.format("ACKS-HENCHMEN.roster.dismissBody", { name: monster.name })}</p>`,
-  }).catch(() => false);
+  const confirmed = await confirmDelete({
+    title: game.i18n.format("ACKS-HENCHMEN.roster.dismissTitle", { name: monster.name }),
+    text: game.i18n.format("ACKS-HENCHMEN.roster.dismissBody", { name: monster.name }),
+  });
   if (!confirmed) return;
   await dismissHireling(employer, monster); // the roster change re-renders the employer's sheet, which rebuilds the grid
 }

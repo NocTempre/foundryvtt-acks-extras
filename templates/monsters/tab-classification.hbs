@@ -86,13 +86,17 @@
           <span class="acks-extras-frame__fact-of">–</span>
           <input class="acks-input acks-extras-frame__fact-input" type="number" name="{{x}}.saveAs.levelMax" value="{{extras.saveAs.levelMax}}" aria-label="{{localize 'ACKS-MONSTERS.field.saveLevelMax'}}"/>
         </div>
+        {{#if noSaveProgression}}<div class="acks-extras-frame__hint">{{localize "ACKS-MONSTERS.hint.noSaveProgression"}}</div>{{/if}}
         {{#each saveRows as |s|}}
         <div class="acks-extras-frame__fact">
           <button type="button" class="acks-extras-frame__fact-icon acks-extras-monster__factroll" data-action="rollSave" data-save="{{s.key}}" data-tooltip="{{s.tip}}">
             <i class="fa-solid fa-dice-d20" inert></i><span class="acks-sr-only">{{s.label}}</span>
           </button>
           <label class="acks-extras-frame__fact-label">{{s.label}}</label>
-          <input class="acks-input acks-extras-frame__fact-input" type="text" data-dtype="Number" name="system.saves.{{s.key}}.value" value="{{s.value}}"/>
+          <input class="acks-input acks-extras-frame__fact-input{{#if s.overridden}} is-overridden{{/if}}" type="text" data-dtype="Number" name="system.saves.{{s.key}}.value" value="{{s.value}}"{{#if s.inputTip}} data-tooltip-text="{{s.inputTip}}"{{/if}}/>
+          {{#if s.canReset}}
+          <button type="button" class="acks-extras-frame__fact-icon acks-extras-monster__factroll" data-action="resetSave" data-save="{{s.key}}" data-tooltip-text="{{s.resetTip}}" aria-label="{{s.resetTip}}"><i class="fa-solid fa-rotate-left" inert></i></button>
+          {{/if}}
         </div>
         {{/each}}
         <label class="acks-extras-frame__fact">

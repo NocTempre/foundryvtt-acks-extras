@@ -26,6 +26,7 @@ import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { monsterExplorationSpeed } from "./monster-traits.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
 import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
+import { isNightNow } from "../lib/world-time.mjs";
 import { speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
@@ -1078,17 +1079,22 @@ export function formationHasLight(formation) {
 export { canSeeInDark };
 
 /**
- * Is the party effectively in darkness? Only when the scene itself is dark
- * (so daylight travel is unaffected), no unshuttered light is lit among the
- * members (`formationHasLight`, which counts a shining light whose reach is
- * blank), and nothing placed on the scene lights the party token's own place
- * (`lightLevelOf`, the reading the Light here line and the mapper take).
+ * Is the party effectively in darkness? Only when no unshuttered light is lit
+ * among the members (`formationHasLight`, which counts a shining light whose
+ * reach is blank) and the party token's own place is dark (`lightLevelOf`, the
+ * reading the Light here line takes: the sky outdoors, none under an indoors
+ * Region, and what is placed on the scene). A journey's sky is its own night
+ * (the Judge's word on the hour, else the clock), as `lightHere` reads it. With
+ * no token on the scene the scene's sky decides (`sceneIsDark`).
  */
 export function isPartyInDark(formation) {
-  if (!sceneIsDark(getPartyScene(formation))) return false;
-  if (formationHasLight(formation)) return false;
-  const ground = getPartyToken(formation) ? lightLevelOf(getPartyToken(formation)) : null;
-  return !ground || ground.level === "dark";
+  const scene = getPartyScene(formation);
+  if (!scene || formationHasLight(formation)) return false;
+  const token = getPartyToken(formation);
+  const journeying = formation?.travel?.mode === "journey";
+  const ground = token ? lightLevelOf(token, journeying ? { daylit: !isNightNow(formation.travel.hour) } : {}) : null;
+  if (ground) return ground.level === "dark";
+  return journeying ? isNightNow(formation.travel.hour) : sceneIsDark(scene);
 }
 
 /**

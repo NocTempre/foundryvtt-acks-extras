@@ -101,8 +101,8 @@ test("the Followers tab's Dismiss takes a character off the list", { annotation:
 
   const cardOf = sheet.locator(`[data-actor-id="${hand.id}"]`);
   await expect(cardOf).toBeVisible();
-  // Core's Confirm Deletion setting is off at its default, so the press dismisses at once.
   await cardOf.locator('[data-action="hirelingDelete"]').click();
+  await dialog(judge, label("ACKS-CHARACTER.followers.dismissConfirm", { name: hand.name })).locator('[data-action="yes"]').click();
   await expect(cardOf).toHaveCount(0);
   await expectDismissed(judge, employer, hand);
 });

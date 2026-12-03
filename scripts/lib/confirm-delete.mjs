@@ -1,40 +1,84 @@
 /* global game, foundry */
 /**
- * The ONE way a press that deletes a Document asks first. The system's
- * "Confirm Item Deletion" world setting (`acks.confirmDeletion`, off by
- * default) decides whether a press asks at all, as it does for the system's own
- * sheets: with the setting off the press goes ahead, with it on the seat is
- * asked and a refusal or a closed dialog stops the delete. A press that always
- * asks, because what it destroys is more than a row, keeps its own dialog and
- * does not come through here.
+ * The ONE way a press that deletes or dismisses asks first. It asks every
+ * time, until the seat ticks "Don't ask again" in the dialog: that ticks off
+ * this client's `confirmDelete` setting, which the module's settings list turns
+ * back on. The system's "Confirm Item Deletion" world setting (`acks.confirmDeletion`)
+ * is the Judge's own switch for the world: while it is on, every seat is asked
+ * whatever its own setting says, and the dialog offers no tick, since a tick
+ * would change nothing. The system's setting is never what makes a press ask; the
+ * module's setting does. A press whose dialog asks more than yes or no (a choice,
+ * a tick that changes what is deleted) keeps its own dialog and does not come
+ * through here.
  */
+import { MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
 
 const loc = makeLoc("ACKS-LIB");
 
+/** The client setting a seat's "Don't ask again" turns off; true asks. */
+export const CONFIRM_DELETE_SETTING = "confirmDelete";
+
+/** Whether the system's world setting makes every seat ask (off, or missing, when the setting is absent). */
+function worldAsks() {
+  try {
+    return !!game.settings.get("acks", "confirmDeletion");
+  } catch {
+    return false;
+  }
+}
+
+/** Whether this client has not yet dismissed the question (true when the setting cannot be read). */
+function seatAsks() {
+  try {
+    return game.settings.get(MODULE_ID, CONFIRM_DELETE_SETTING) !== false;
+  } catch {
+    return true;
+  }
+}
+
 /**
- * Whether a delete press may go ahead. Resolves true at once where the system
- * setting is off (or missing); otherwise asks and resolves true only on a yes.
+ * Whether a delete or dismiss press may go ahead. Asks unless this seat ticked
+ * "Don't ask again" and the world's setting is off; resolves true only on a yes,
+ * so a refusal or a closed dialog stops the press. A tick is saved only on a yes.
  * @param {object} [what]
  * @param {string} [what.name] what is being deleted, named in the default question
- * @param {string} [what.text] the question, already localized, in place of the default
+ * @param {string} [what.text] the question, already localized and unescaped, in place of the default
  * @param {string} [what.title] the dialog title; defaults to the system's "Delete"
+ * @param {string} [what.html] markup shown under the question, already escaped (a tally, a note)
+ * @param {string} [what.yes] the yes button's label; defaults to the dialog's own
+ * @param {boolean} [what.always] ask whatever the seat dismissed, with no tick: a bulk wipe is never silenced by a tick given on a single press
  * @returns {Promise<boolean>}
  */
-export async function confirmDelete({ name, text, title } = {}) {
-  let asks = false;
-  try {
-    asks = !!game.settings.get("acks", "confirmDeletion");
-  } catch {
-    asks = false;
-  }
-  if (!asks) return true;
+export async function confirmDelete({ name, text, title, html = "", yes, always = false } = {}) {
+  const worldForces = worldAsks() || always;
+  if (!worldForces && !seatAsks()) return true;
   const question = text ?? (name ? loc("confirmDelete.named", { name }) : loc("confirmDelete.body"));
+  const tick = worldForces
+    ? ""
+    : `<div class="form-group"><label class="checkbox" data-tooltip-text="${foundry.utils.escapeHTML(loc("confirmDelete.dontAskTip"))}"><input type="checkbox" name="dontAsk" /> ${foundry.utils.escapeHTML(loc("confirmDelete.dontAsk"))}</label></div>`;
+  let dismissed = false;
   const ok = await foundry.applications.api.DialogV2.confirm({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: title ?? game.i18n.localize("ACKS.Delete") },
-    content: `<p>${foundry.utils.escapeHTML(question)}</p>`,
+    content: `<p>${foundry.utils.escapeHTML(question)}</p>${html}${tick}`,
     rejectClose: false,
+    yes: {
+      ...(yes ? { label: yes } : {}),
+      callback: (_event, button) => {
+        dismissed = !!button.form?.elements?.namedItem("dontAsk")?.checked;
+        return true;
+      },
+    },
+    no: { callback: () => false },
   }).catch(() => false);
-  return !!ok;
+  if (ok !== true) return false;
+  if (dismissed) {
+    try {
+      await game.settings.set(MODULE_ID, CONFIRM_DELETE_SETTING, false);
+    } catch (err) {
+      console.warn(`${MODULE_ID} | the dismissed delete question could not be saved`, err);
+    }
+  }
+  return true;
 }

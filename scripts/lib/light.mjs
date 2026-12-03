@@ -30,6 +30,7 @@ import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
 import { tokenCentre } from "./token-centre.mjs";
 import { locOr, positiveFigure } from "./util.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
+import { isNightNow } from "./world-time.mjs";
 
 /**
  * World setting deciding how hard the equipment requirement bites:
@@ -875,26 +876,53 @@ export function lightAtLeast(level, floor) {
 const isIndoors = (region) => !!(region?.getFlag?.(MODULE_ID, "cookbook")?.indoors ?? region?.flags?.[MODULE_ID]?.cookbook?.indoors);
 
 /**
- * Whether the scene itself is dark: its darkness level reads half or more. The
- * one place that line is drawn; no scene reads as not dark. A reader that asks
- * about a point of the scene asks `lightLevelAt` instead, which also reads what
- * is placed on it.
+ * Whether the scene states its own darkness: a level above zero (Foundry's
+ * default is zero, so a nonzero level was set by a hand or an import) or a
+ * locked level, which pins the scene at any figure, zero included.
  */
-export function sceneIsDark(scene) {
-  return !!scene && darknessOf(scene) >= 0.5;
+function statesDarkness(scene) {
+  return darknessOf(scene) > 0 || scene?.environment?.darknessLock === true;
 }
 
 /**
- * Whether the scene's own sky is daylight: its darkness level reads below half.
- * The scene's Global Illumination setting is not asked, so a scene whose
- * darkness is below half is daylight whether or not it is on. False for no scene.
+ * Whether the world's clock says it is night, false where it keeps no hour to
+ * read (`isNightNow`'s own reading) or cannot be asked yet.
+ */
+function clockSaysNight() {
+  try {
+    return isNightNow();
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Whether the scene's own sky is daylight. A scene that states its darkness
+ * (`statesDarkness`) is read by that line, below half being daylight, and the
+ * hour is not asked: a hand-set or imported darkness outranks the system's
+ * clock. A scene that states none follows the world's day and night
+ * (`isNightNow`; a world with no clock reads day). The scene's Global
+ * Illumination setting is not asked. False for no scene. Whether a point under
+ * a roof sees the sky is `lightLevelAt`'s.
  */
 export function skyIsDaylight(scene) {
-  return !!scene && !sceneIsDark(scene);
+  if (!scene) return false;
+  if (statesDarkness(scene)) return darknessOf(scene) < 0.5;
+  return !clockSaysNight();
+}
+
+/**
+ * Whether the scene's own sky is dark, the other side of `skyIsDaylight`. The
+ * one place that line is drawn; no scene reads as not dark. A reader that asks
+ * about a point of the scene asks `lightLevelAt` instead, which also reads what
+ * roofs and what is placed on it.
+ */
+export function sceneIsDark(scene) {
+  return !!scene && !skyIsDaylight(scene);
 }
 
 /** Whether the point stands in a Region flagged indoors, at `elevation`. */
-function indoorsAt(scene, point, elevation) {
+export function indoorsAt(scene, point, elevation = 0) {
   for (const region of scene.regions ?? []) {
     if (!isIndoors(region)) continue;
     try {
@@ -907,9 +935,21 @@ function indoorsAt(scene, point, elevation) {
 }
 
 /**
+ * Whether the sky's daylight falls on a point: the sky is daylight (`daylit`
+ * where a caller states it, else `skyIsDaylight`) and the point is not under a
+ * Region flagged indoors. Indoors is dark unless a light reaches it, whatever
+ * the sky.
+ */
+export function daylightFallsAt(scene, point, { daylit, elevation = 0 } = {}) {
+  if (!scene || !Number.isFinite(point?.x) || !Number.isFinite(point?.y)) return false;
+  const sky = typeof daylit === "boolean" ? daylit : skyIsDaylight(scene);
+  return sky && !indoorsAt(scene, point, elevation);
+}
+
+/**
  * How brightly a point of a scene is lit: `{level, by, source}` with `level` one
- * of `LIGHT_LEVELS` and `by` what decided it: `"sky"` (the scene's daylight, with
- * the point not inside an indoors Region), `"light"` (a source's daylight,
+ * of `LIGHT_LEVELS` and `by` what decided it: `"sky"` (the scene's daylight,
+ * `skyIsDaylight`, with the point not inside an indoors Region), `"light"` (a source's daylight,
  * bright or dim reach, `brightestLightAt`'s reading) or `"none"` (dark).
  * Straight-line, ignoring walls, and answers for a scene nobody is viewing.
  * Daylight from a light is a placed light's flag (`ambientDaylight`), a token's
@@ -932,15 +972,14 @@ function indoorsAt(scene, point, elevation) {
  * @param {{x: number, y: number, bright?: number, dim?: number, daylight?: number}[]} [opts.extra]
  *   further light points the caller reads from its own record, radii in scene units
  * @param {boolean} [opts.daylit] replaces the scene's own sky reading (a journey's
- *   clock states the hour the scene's darkness does not); an indoors Region still roofs the point
+ *   hour word states the day the clock does not); an indoors Region still roofs the point
  * @param {number} [opts.elevation] the point's elevation, for a Region bounded in height
  * @returns {{level: string, by: string, source: {kind: string, name: string|null, cite: string|null, id: string|null}|null}|null}
  *   null with no scene or no point
  */
 export function lightLevelAt(scene, point, { extra = [], daylit, elevation = 0 } = {}) {
   if (!scene || !Number.isFinite(point?.x) || !Number.isFinite(point?.y)) return null;
-  const sky = typeof daylit === "boolean" ? daylit : skyIsDaylight(scene);
-  if (sky && !indoorsAt(scene, point, elevation)) return { level: "daylight", by: "sky", source: { kind: "sky", name: null, cite: SKY_CITE, id: null } };
+  if (daylightFallsAt(scene, point, { daylit, elevation })) return { level: "daylight", by: "sky", source: { kind: "sky", name: null, cite: SKY_CITE, id: null } };
   for (const band of ["daylight", "bright", "dim"]) {
     const { reach, source } = strongestSource(scene, point, { strict: true, extra, band });
     if (reach > 0) return { level: band, by: "light", source };

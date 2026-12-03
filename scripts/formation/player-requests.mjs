@@ -1,6 +1,6 @@
 /* global game, foundry, ChatMessage, ui, fromUuid, fromUuidSync */
 import { makeLoc } from "../lib/util.mjs";
-import { addMember, arrowDelta, getFormation, getFrontage, getPartyActor, getPartyScene, removeMember, swapCells, toggleRole } from "./formation-model.mjs";
+import { addMember, arrowDelta, getFormation, getFrontage, getPartyActor, getPartyScene, memberActorById, removeMember, swapCells, toggleRole } from "./formation-model.mjs";
 import { ROLE_LABELS, LIGHT_SOURCES } from "./constants.mjs";
 import { anchorMap } from "./map-items.mjs";
 import { toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
@@ -522,7 +522,7 @@ async function executeRequest(formation, user, type, payload) {
     }
     case "takeOut": {
       if (takeOutRefusal(formation, payload.actorId, user)) return;
-      const name = game.actors.get(payload.actorId)?.name ?? "?";
+      const name = memberActorById(formation, payload.actorId)?.name ?? "?";
       await removeMember(formation, payload.actorId);
       await announceDeclaration(formation, user, loc("request.takeOut", { name: foundry.utils.escapeHTML(name) }));
       break;
@@ -695,7 +695,7 @@ export async function requestBringIn(formation, actor, token = null) {
 /** A player's own actor out of the party, refused the same way. */
 export async function requestTakeOut(formation, actorId) {
   const refused = takeOutRefusal(formation, actorId, game.user);
-  if (refused) return void ui.notifications.warn(refusalText(refused, game.actors.get(actorId)));
+  if (refused) return void ui.notifications.warn(refusalText(refused, memberActorById(formation, actorId)));
   await requestPartyAction(formation.id, "takeOut", { actorId });
 }
 

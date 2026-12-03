@@ -17,6 +17,7 @@
 import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { partyOf, partyMembers } from "../engine/parties.mjs";
@@ -263,13 +264,7 @@ export const TRADER_TAB_ACTIONS = {
   async traderDiscard(_event, target) {
     const item = await reportOf(target);
     if (!item) return;
-    const sure = await foundry.applications.api.DialogV2.confirm({
-      classes: DIALOG_CLASSES,
-      window: { title: loc("trader.discardTitle") },
-      content: `<p>${loc("trader.discardBody")}</p>`,
-      rejectClose: false,
-    }).catch(() => false);
-    if (!sure) return;
+    if (!(await confirmDelete({ title: loc("trader.discardTitle"), text: loc("trader.discardBody") }))) return;
     reportResult(await performRetire(item), loc("trader.discarded"));
   },
 

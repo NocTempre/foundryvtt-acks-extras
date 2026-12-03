@@ -16,6 +16,7 @@ import {
 } from "./target.mjs";
 import { bindAbility, languageGrantPatch, ABILITY_EXTRAS_OPTIONAL, allAbilities, idForName, abilityNameIndex } from "./abilities.mjs";
 import { laddersForEntry } from "./classes.mjs";
+import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { importAbility, abilityData, resolveCompanions } from "./actor-import.mjs";
 
 /* -------------------------------------------- */
@@ -527,11 +528,11 @@ export async function cookbookPruneAbilities() {
   const rows = stale
     .map((i) => `<li>${esc(i.name)} <code>${esc(i.getFlag(MODULE_ID, "cookbook").id)}</code></li>`)
     .join("");
-  const ok = await foundry.applications.api.DialogV2.confirm({
-    window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.pruneTitle`) },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    content: `<p>${game.i18n.format(`${LANG_PREFIX}.ui.prunePrompt`, { n: stale.length })}</p>
-      <ul class="acks-extras-importer-browse-list">${rows}</ul>`,
+  const ok = await confirmDelete({
+    title: game.i18n.localize(`${LANG_PREFIX}.ui.pruneTitle`),
+    text: game.i18n.format(`${LANG_PREFIX}.ui.prunePrompt`, { n: stale.length }),
+    html: `<ul class="acks-extras-importer-browse-list">${rows}</ul>`,
+    always: true,
   });
   if (!ok) return null;
   await deleteImported("Item", stale);

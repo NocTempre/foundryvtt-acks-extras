@@ -45,7 +45,7 @@
         </div>
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.class"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.details.class" value="{{c.className}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.details.class" value="{{c.classField}}" {{#if c.boundName}}data-tooltip-text="{{localize 'ACKS-CHARACTER.class.nameTip' name=c.boundName}}"{{/if}} {{disabled (not @root.editable)}}>
         </div>
       </div>
       {{#if c.preview}}

@@ -5,14 +5,14 @@
   <div class="acks-extras-domain-sheet__block">
     <h3 class="acks-extras-domain-sheet__block-title">{{localize "ACKS-DOMAINS.sheet.rule"}}</h3>
     <div class="acks-extras-domain-fields">
-      <label class="acks-extras-domain-field">
+      <label class="acks-extras-domain-field"{{#if rulerField.linked}} data-tooltip="ACKS-DOMAINS.hint.rulerLinked"{{/if}}>
         <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.rulerName"}}</span>
-        <input type="text" name="system.rulerName" value="{{system.rulerName}}" {{lock}}
+        <input type="text" name="system.rulerName" value="{{rulerField.name}}" {{#if rulerField.linked}}disabled{{else}}{{lock}}{{/if}}
                placeholder="{{localize 'ACKS-DOMAINS.hint.rulerName'}}" />
       </label>
-      <label class="acks-extras-domain-field">
+      <label class="acks-extras-domain-field"{{#if liegeField.linked}} data-tooltip="ACKS-DOMAINS.hint.liegeLinked"{{/if}}>
         <span class="acks-extras-domain-label">{{localize "ACKS-DOMAINS.field.liegeName"}}</span>
-        <input type="text" name="system.liegeName" value="{{system.liegeName}}" {{lock}}
+        <input type="text" name="system.liegeName" value="{{liegeField.name}}" {{#if liegeField.linked}}disabled{{else}}{{lock}}{{/if}}
                placeholder="{{localize 'ACKS-DOMAINS.hint.liegeName'}}" />
       </label>
       <label class="acks-extras-domain-field">

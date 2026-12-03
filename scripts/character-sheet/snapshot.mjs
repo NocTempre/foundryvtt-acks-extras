@@ -276,7 +276,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     img: actor.img,
     cls: {
       bound: !!classItem,
-      name: classItem?.name ?? String(sys.details?.class ?? ""),
+      name: String(sys.details?.class ?? "") || (classItem?.name ?? ""),
       img: classItem?.img ?? null,
       level,
       title: String(sys.details?.title ?? ""),

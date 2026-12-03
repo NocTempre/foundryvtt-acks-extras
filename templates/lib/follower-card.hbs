@@ -111,7 +111,7 @@
       </div>
       {{#each powers}}
       <div class="acks-extras-frame__row is-bare">
-        <button type="button" class="acks-extras-frame__pin{{#if this.starred}} is-on{{/if}}" data-action="fcStar" data-item-id="{{this.id}}" data-tooltip="{{#if this.starred}}{{localize 'ACKS-LIB.followerCard.unstar'}}{{else}}{{localize 'ACKS-LIB.followerCard.star'}}{{/if}}" aria-pressed="{{this.starred}}"></button>
+        <button type="button" class="acks-extras-frame__pin{{#if this.starred}} is-on{{/if}}" data-action="fcStar" data-item-id="{{this.id}}" data-tooltip="{{#if this.starred}}{{localize 'ACKS.items.RemoveFromFavorites'}}{{else}}{{localize 'ACKS.items.AddToFavorites'}}{{/if}}" aria-pressed="{{this.starred}}"></button>
         <span class="acks-extras-frame__row-label is-plain">{{this.name}}</span>
         <span class="acks-extras-frame__row-line acks-lib-follower-card__line">{{this.line}}</span>
         <span class="acks-extras-frame__ctls">
@@ -247,7 +247,7 @@
 {{else}}
 
   {{!-- The compact card: name, rank and the host's controls on the head row;
-        the six readings; the attacks; what the Judge starred; the build. --}}
+        the six readings; the attacks; the follower's favourites; the build. --}}
   <div class="acks-lib-follower-card__head">
     {{#if img}}{{#if frame}}<span class="acks-extras-pf acks-extras-pf--{{frame.role}}" role="group" aria-label="{{frame.label}}"><img class="acks-lib-follower-card__portrait" src="{{img}}" alt="" inert>{{#each frame.badges}}<button type="button" class="acks-extras-pf__badge acks-extras-pf__badge--{{this.corner}}{{#if this.byHand}} is-hand{{/if}}" data-action="orgBadge" data-tooltip-text="{{this.tip}}" aria-label="{{this.label}}"><img src="{{this.icon}}" alt="" inert></button>{{/each}}</span>{{else}}<img class="acks-lib-follower-card__portrait" src="{{img}}" alt="" inert>{{/if}}{{/if}}
     <div class="acks-lib-follower-card__who">

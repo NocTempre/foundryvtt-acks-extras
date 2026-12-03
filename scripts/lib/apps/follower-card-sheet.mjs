@@ -17,8 +17,7 @@
  */
 import { toNum as num, numOrNull, unset } from "../util.mjs";
 import { MODULE_ID } from "../constants.mjs";
-import { actorProvides, followerCardContext, shownAttackBonus, shownDamageBonus, FOLLOWER_CARD_TEMPLATE, STAR_FLAG } from "../follower-card.mjs";
-import { toggleStar } from "../follower-card-model.mjs";
+import { actorProvides, followerCardContext, shownAttackBonus, shownDamageBonus, FOLLOWER_CARD_TEMPLATE } from "../follower-card.mjs";
 import { FRAME_CLASS } from "../frame.mjs";
 import { moveBandIntoHeader } from "../header-band.mjs";
 import { ITEM_TYPE } from "../vocab.mjs";
@@ -160,11 +159,10 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     };
   }
 
-  /** Star or unstar a power for the employer's compact card. */
+  /** Toggle a power's own favourite, the one the Abilities tab star writes; the employer's compact card lists the favourites. */
   static async #onStar(_event, target) {
-    const id = target.dataset.itemId;
-    if (!id) return;
-    await this.actor.setFlag(MODULE_ID, STAR_FLAG, toggleStar(this.actor.getFlag(MODULE_ID, STAR_FLAG) ?? [], id));
+    const item = this.actor.items.get(target.dataset.itemId);
+    if (item && "favorite" in (item.system ?? {})) await item.update({ "system.favorite": !item.system.favorite });
   }
 
   /** @override — the band into the header, the override inputs, the view-only actions and the Expand button. */

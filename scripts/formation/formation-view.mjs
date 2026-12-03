@@ -94,7 +94,7 @@ import { delveZones, journeyTravel } from "./encounter-zone.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { hunterName } from "./hunt.mjs";
-import { userOwnsMember } from "./membership.mjs";
+import { ownsMember, userOwnsMember } from "./membership.mjs";
 import { TERRAIN, travelMultiplier } from "../vehicles/vehicle-speed.mjs";
 import { carrierPool, wheelsEnter } from "./conveyance.mjs";
 import { buildMemberConveyance, buildMovementView, paceSetterNote } from "./movement-view.mjs";
@@ -386,7 +386,7 @@ export function buildFormationView(formation) {
     // Whoever holds the column at nothing reads 0 and is the slowest mark; with none held, the members at the party's figure carry it, a casualty walking nothing aside.
     const halts = !!actor && holdsColumn(actor, member, load);
     const memberSpeed = halts ? 0 : (actor && memberPace(formation, member, actor, load)) ?? explorationSpeedOf(actor);
-    const owned = actor?.testUserPermission?.(game.user, "OWNER") ?? false;
+    const owned = ownsMember(member, game.user);
     const sight = senseProfile(actor);
     const encFigure = encFigureOf(actor, loadedCarrier(load, member, actor), load);
     const detachKey = detachRefusal(formation, member, actor, { override: game.user.isGM });

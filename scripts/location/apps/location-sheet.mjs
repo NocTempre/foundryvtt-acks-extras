@@ -21,6 +21,7 @@ import { droppedGoods } from "../../lib/bundles.mjs";
 import { variationDataOf, withVariations } from "../../equipment/variation-items.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
+import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { lairState, rollLair } from "../../lib/lair.mjs";
 import { emptyMarket } from "../data/location-data.mjs";
 import { GATE_ROLE, gateMarketOf } from "../gate.mjs";
@@ -1455,11 +1456,11 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const detail = tally.length
       ? `<ul>${tally.map((row) => `<li>${row.n} × ${game.i18n.localize(`${LANG_PREFIX}.place.discard.${row.key}`)}</li>`).join("")}</ul>`
       : `<p>${game.i18n.localize(`${LANG_PREFIX}.place.discardNothing`)}</p>`;
-    const ok = await foundry.applications.api.DialogV2.confirm({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: game.i18n.format(`${LANG_PREFIX}.place.removeMarketTitle`, { name: this.actor.name }) },
-      content: `<p>${game.i18n.localize(`${LANG_PREFIX}.place.removeMarketWarn`)}</p>${detail}`,
-    }).catch(() => false);
+    const ok = await confirmDelete({
+      title: game.i18n.format(`${LANG_PREFIX}.place.removeMarketTitle`, { name: this.actor.name }),
+      text: game.i18n.localize(`${LANG_PREFIX}.place.removeMarketWarn`),
+      html: detail,
+    });
     if (!ok) return;
     await this.actor.update({ "system.market": null });
     this.tabGroups.primary = "contents";

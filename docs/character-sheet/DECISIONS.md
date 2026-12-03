@@ -249,3 +249,15 @@ The attack button and the damage line of a wielded weapon on the Equipment tab l
 **Only wielded rows ask, and the button's tooltip carries no throw target.** The loadout under the contributors is rebuilt for each question, so a read per carried weapon on every render is not cheap; a wielded weapon is a few. The throw target would need the modifiers netted against the stored throw, and a modifier can be a dice fragment. The tooltip closes on the page reference of the attack procedure, a new lang citation (`ACKS-CHARACTER.equipment.tip.attackCite`), since none was shipped before.
 
 *Cost:* an unwielded weapon's button keeps its plain tooltip. A cold sheet whose weapon rows or library variations have not loaded reads the contributors without them until the next render, and the read never waits. Whether a first render of a cold sheet shows the gap is a live check.
+
+## 2026-12-03 — The Class tab shows the name the character carries, and a typed name is kept (T-1158)
+
+**Ruled.** The orchestrator, on the owner's "priority is hand-set, then import, then system, then foundry, then safe-null": the
+Class field and the tab's head read `system.details.class` (the name every other surface reads), so a typed name is shown, not
+hidden under the bound class's own. Binding a class (`applyClass`) writes the name once; a name typed afterwards is hand-set and
+kept, and the character stays bound: `classForActor` resolves the flag's key before the typed name. The field's tooltip names the
+bound class. *Example:* a character bound to a class and retitled by the Judge reads the Judge's title in the head, the field and
+the sheet's overline, and the tooltip still says which class document it is bound to. A bound character whose name is cleared
+reads under the class's own name in the head and shows the field blank. **Rejected:** a field disabled while bound (the owner's
+choice was to keep it editable).
+

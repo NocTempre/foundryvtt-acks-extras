@@ -14,7 +14,7 @@ import {
 } from "./formation-model.mjs";
 import { formationMapping, mapperLit } from "./mapper-logic.mjs";
 import { feetToUnits } from "../lib/distance-units.mjs";
-import { brightestLightAt, effectLight, LIGHT_STATE, lightFigures, magicLights, sceneIsDark, shedLight } from "../lib/light.mjs";
+import { brightestLightAt, daylightFallsAt, effectLight, LIGHT_STATE, lightFigures, magicLights, sceneIsDark, shedLight } from "../lib/light.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 
@@ -34,11 +34,15 @@ import { isNightNow } from "../lib/world-time.mjs";
 /**
  * Is the day outside bright around the party? A journey answers to the Judge's
  * word on the hour, else the clock (a scene's darkness is not its day); anything
- * else to the scene's darkness.
+ * else to the scene's sky (`sceneIsDark`). With `place`, a pixel point, a point
+ * under a Region flagged indoors has no day whatever the sky says
+ * (`daylightFallsAt`).
  */
-export function ambientBright(formation, scene) {
-  if (formation?.travel?.mode === "journey") return !isNightNow(formation.travel.hour);
-  return !sceneIsDark(scene);
+export function ambientBright(formation, scene, place = null) {
+  const journeying = formation?.travel?.mode === "journey";
+  const daylit = journeying ? !isNightNow(formation.travel.hour) : undefined;
+  if (place) return daylightFallsAt(scene, place, { daylit });
+  return journeying ? daylit : !sceneIsDark(scene);
 }
 
 /**
@@ -128,7 +132,6 @@ export function mappersOf(formation, { needsLight = mappingNeedsLight() } = {}) 
   const token = getPartyToken(formation);
   const gs = Number(scene?.grid?.size) || 0;
   const at = needsLight && token && gs > 0 ? columnFor(formation, token) : null;
-  const ambient = ambientBright(formation, scene);
   const record = needsLight ? recordLights(formation, scene, at, gs) : { points: [], unimportedFlame: false };
   const placed = new Set(mapperMembers(formation));
   const out = [];
@@ -136,9 +139,10 @@ export function mappersOf(formation, { needsLight = mappingNeedsLight() } = {}) 
     if (!placed.has(member)) return;
     const actor = getMemberActor(member);
     const working = memberCanWork(member, actor) && !standsElsewhere(formation, member, scene);
+    const place = placeOf(formation, member, index, scene, at);
+    const ambient = ambientBright(formation, scene, place);
     let reach = 0;
     if (needsLight && working && !ambient) {
-      const place = placeOf(formation, member, index, scene, at);
       if (place) reach = brightestLightAt(scene, place, { extra: record.points });
       else reach = partySheds(formation, record.points) ? 1 : 0;
     }

@@ -11,7 +11,7 @@
  * Reads are pure lookups over what was published; a world with no class
  * documents publishes nothing and every resolver degrades to null.
  */
-import { registerTable, unregisterTable, PRIORITY, bracketRow, getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
+import { registerTable, unregisterTable, PRIORITY, bracketRow, citeOf, getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
 import {
   resolveLevelValue as libResolveLevelValue,
   resolveLevelOutcome as libResolveLevelOutcome,
@@ -249,8 +249,9 @@ function warmDocument(uuid, actor = null) {
 }
 
 /**
- * The class Item a character is bound to: the flag's uuid first, then a
- * name/key match on the free-text `details.class` the system stores. A bound
+ * The class Item a character is bound to: the flag's uuid first, then the
+ * flag's key, then a name/key match on the free-text `details.class` the
+ * system stores. A bound
  * class whose pack has gone cold answers as unbound while it reloads;
  * `classForActorAsync` is the read for a caller that can wait for it. `redraw`
  * is a window that shows the answer and is not the actor's own (an item sheet):
@@ -266,6 +267,11 @@ export function classForActor(actor, redraw = null) {
       if (redraw) redrawOnRead({ pending: load.then(() => {}) }, redraw);
       return null;
     }
+  }
+  // The binding's own key outranks the typed name, which is the Judge's to word as they like.
+  if (flag?.key) {
+    const bound = classByKey(flag.key, redraw ?? undefined);
+    if (bound) return bound;
   }
   const name = String(actor?.system?.details?.class ?? "").trim().toLowerCase();
   if (!name) return null;
@@ -465,6 +471,20 @@ export function publishedBands(key, kind) {
   const docId = `${CLASS_DOC_PREFIX}${k}`;
   const own = hasTableDoc(docId) ? getTableDoc(docId).tables?.[kind] : null;
   return Array.isArray(own) ? own : [];
+}
+
+/**
+ * The page the bands `publishedBands(key, kind)` answers with were read from:
+ * the chassis table's citation where the chassis table is the answer, else the
+ * class's own table's. Null where the class names no page or nothing is
+ * published.
+ */
+export function publishedBandsCite(key, kind) {
+  const k = String(key ?? "").toLowerCase();
+  if (!k) return null;
+  const chassis = hasTableDoc(PROGRESSIONS_DOC_ID) ? getTableDoc(PROGRESSIONS_DOC_ID).tables?.[k]?.[kind] : null;
+  if (chassis?.length) return citeOf(PROGRESSIONS_DOC_ID, k);
+  return citeOf(`${CLASS_DOC_PREFIX}${k}`, kind);
 }
 
 /**

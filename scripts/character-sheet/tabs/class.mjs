@@ -109,6 +109,7 @@ export function buildClassTab(actor) {
   const sys = actor.system ?? {};
   // The inputs render `stored`; the level the tab reasons about is `sys`'s.
   const stored = storedSystem(actor);
+  const storedName = String(stored.details?.class ?? "");
   const classItem = classForActor(actor);
   // A 0th-level character's threshold is the gate's.
   const zero = isZeroLevel(actor);
@@ -120,7 +121,11 @@ export function buildClassTab(actor) {
   const out = {
     // Bound means applied: a class found only by the typed name has had no training written.
     bound: classIsApplied(actor, classItem),
-    className: classItem?.name ?? String(sys.details?.class ?? ""),
+    // The name the character carries (`system.details.class`) is what the head and the Class field show; the bound class's own name rides in `boundName`.
+    // A bound character whose name was cleared reads under the class's own.
+    className: storedName || (classItem?.name ?? ""),
+    classField: storedName,
+    boundName: classItem && classIsApplied(actor, classItem) ? classItem.name : "",
     img: classItem?.img ?? null,
     uuid: classItem?.uuid ?? null,
     level,

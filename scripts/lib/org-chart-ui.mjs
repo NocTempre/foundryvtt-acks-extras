@@ -28,6 +28,7 @@ import { startChartOffered } from "./org-write-logic.mjs";
 import { isLocation, packIdOf } from "./place.mjs";
 import { outputActorType } from "./template-generate.mjs";
 import { docOf, escape, makeLoc } from "./util.mjs";
+import { confirmDelete } from "./confirm-delete.mjs";
 
 const loc = makeLoc(ORG_LANG_PREFIX);
 
@@ -998,14 +999,10 @@ async function onDeleteLeaderActor(_event, target) {
   if (!officer) return render(this);
   if (!mayDeleteActor(officer, game.user)) return refuse({ reason: "noDelete", name: officer.name ?? "" });
   if (!host.isOwner || !group?.isOwner) return refuse({ reason: "notOwner", name: (group ?? host).name });
-  const { DialogV2 } = foundry.applications.api;
-  const yes = await DialogV2.confirm({
-    classes: DIALOG_CLASSES,
-    window: { title: loc("officer.deleteTitle", { name: officer.name ?? "" }) },
-    content: `<p>${loc("officer.deleteAsk", { name: escape(officer.name ?? ""), card: escape(row?.label ?? "") })}</p>`,
-    rejectClose: false,
-    yes: { label: loc("officer.deletePress"), callback: () => true },
-    no: { callback: () => false },
+  const yes = await confirmDelete({
+    title: loc("officer.deleteTitle", { name: officer.name ?? "" }),
+    text: loc("officer.deleteAsk", { name: officer.name ?? "", card: row?.label ?? "" }),
+    yes: loc("officer.deletePress"),
   });
   if (!yes) return;
   const cleared = await org.editRow(host, key, { officer: { officer: "", moraleBonus: null } });

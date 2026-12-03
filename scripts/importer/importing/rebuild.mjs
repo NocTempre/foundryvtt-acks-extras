@@ -57,6 +57,7 @@ import { cookbookImportMagicItems, magicItemEntries } from "./magic-items.mjs";
 import { BOOK_ART_SOURCE } from "./book-art.mjs";
 import { importMany, importOne } from "./actor-import.mjs";
 import { cookbookImportAbilities, cookbookUpdateAbilities } from "./abilities-import.mjs";
+import { confirmDelete } from "../../lib/confirm-delete.mjs";
 
 /* -------------------------------------------- */
 /*  Repair in place                             */
@@ -2093,12 +2094,12 @@ export async function cookbookRemoveImports() {
     ...(materialized ? [`${materialized} materialized rules-table document(s)`] : []),
   ].join(", ");
   const kept = game.actors.filter((d) => mine(d) && playersCharacter(d)).length;
-  const ok = await foundry.applications.api.DialogV2.confirm({
-    window: { title: "ACKS Extras — Remove Imports" },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    content: `<p>Delete <strong>${total}</strong> imported document(s): ${lines}?</p>
-      <p class="notes">Only documents this module imported are removed. Extracted art files stay on disk and are reused by the next import.</p>
+  const ok = await confirmDelete({
+    title: "ACKS Extras — Remove Imports",
+    text: `Delete ${total} imported document(s): ${lines}?`,
+    html: `<p class="notes">Only documents this module imported are removed. Extracted art files stay on disk and are reused by the next import.</p>
       ${kept ? `<p class="notes">${kept} imported character(s) a player owns stay.</p>` : ""}`,
+    always: true,
   });
   if (!ok) return null;
   for (const [type, docs] of groups) {

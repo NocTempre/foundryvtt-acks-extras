@@ -417,7 +417,7 @@ function cut(rows, max, table, overflow, nameOf) {
  * @param {object} record the domain's record
  * @param {object} ctx
  * @param {string} ctx.name the domain's name
- * @param {string} [ctx.rulerName] the ruler's name, for a record that names none
+ * @param {string} [ctx.rulerName] the ruler's name as the caller read it (`rulerNameOf`); it wins over the record's own word
  * @param {{peasant: number, urban: number, urbanUnknown: number}} ctx.families `familiesOf`
  * @param {object} ctx.ledger `ledgerFor`
  * @param {Array<{name: string, rulerName: string, tributeGp: number|null}>} [ctx.vassalDomains] the vassal domain actors
@@ -437,7 +437,7 @@ export function domainPageValues(record, { name = "", rulerName = "", families, 
   };
 
   set("name", name);
-  set("ruler", rec.rulerName || rulerName);
+  set("ruler", rulerName || rec.rulerName);
   if (REGION_KEYS.includes(rec.classification)) set(`region.${REGION_KEYS.indexOf(rec.classification)}`, true);
 
   cut(rec.structures, DOMAIN_ROWS.structure, "structure", overflow, (s) => s.name).forEach((s, i) => {

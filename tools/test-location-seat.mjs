@@ -329,7 +329,7 @@ ok("Remove market on a seat that is not a Judge's counts no slander and still re
     const system = { hasMarket: true, postings: [1], candidates: [1, 2], specialHires: [], slander: [1, 2, 3] };
     const globals = {
       game: { user: { isGM }, i18n: { localize: (k) => k, format: (k) => k } },
-      foundry: { applications: { api: { DialogV2: { confirm: async (o) => ((content = o.content), true) } } } },
+      confirmDelete: async (o) => ((content = o.html), true),
       LANG_PREFIX: "L",
     };
     const sheetMock = { isEditable, actor: { name: "Market", system, update: async (u) => (update = u) }, tabGroups: {}, render() {} };
