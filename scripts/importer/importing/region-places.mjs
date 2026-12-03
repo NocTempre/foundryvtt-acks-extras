@@ -1,0 +1,380 @@
+/**
+ * Importing runtime: a region's places, written from the staging records the
+ * region press puts (`../region-press.mjs`) through the transform that builds
+ * them (`../transforms/region-places.mjs`). This file holds the writes and
+ * opens no book: a row's heading and text arrive as a build the press and the
+ * transform made, asked for only where a place still needs one.
+ *
+ * It also holds the join helpers a place another book prints too is written
+ * through (`pairedPlace`, `joinPaired`, `claimMarketPlace`) and the shared
+ * answers about where a site lands (`regionSiteClaim`, `siteBindPatch`), which
+ * the keyed-place and market steps in `adventure-places.mjs` use.
+ */
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { keepParagraphs, sumsUpdate } from "../prose.mjs";
+import { bindPatch, claimIds, siteNamePatch, takeoverPatch } from "../place-pair.mjs";
+import { heldErratumNotes, marketActorData, marketEntryId, marketOrdinal } from "../market-profile-binding.mjs";
+import {
+  isPoiEntry, isRegionSite, regionPlaceId, regionPlaceData, keyedParentId, isKeyedPlace, poiLocationData, adventurePlaceData,
+  adventurePlaceId,
+} from "../poi-binding.mjs";
+import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
+import { isPlaceRole } from "../../location/constants.mjs";
+import { pressRegionRow } from "../region-press.mjs";
+import { placeBuild, placeNode } from "../transforms/region-places.mjs";
+import { lineOf, bookOfCookbookId, data, bookLabel, claimedId } from "./state.mjs";
+import {
+  blockTarget, writeRowBlock, isRewriting, claimActorImport, importedActor, ensureFolderPath, createDoc,
+} from "./target.mjs";
+
+/**
+ * An Actor folder's id, asked for by name and made on the first call. A path
+ * that may create nothing (a row joining a place another book made, a place
+ * already held) takes it inside its create closure, so it leaves no empty folder.
+ * @returns {() => Promise<string|null>} the same promise on every call
+ */
+export const lazyActorFolder = (path, line) => {
+  let pending;
+  return () => (pending ??= ensureFolderPath("Actor", path, line).then((folder) => folder?.id ?? null));
+};
+
+/**
+ * Where a region's keyed site lands, as the cookbook id of the place it is
+ * claimed under: the market record's place when its row names a market
+ * (`meta.market`), the book's own settlement when it says `place: "adventure"`
+ * or names a market whose record does, else a place of its own under its own
+ * id. One answer for the place step and the map step, so a site's token stands
+ * on the document its text was written to.
+ *
+ * @param {string} bookId
+ * @param {object} entry the site's cookbook entry
+ * @param {string} id the site's cookbook id
+ * @param {Record<string, object>} [entries] the book's entries, to read a named market's record
+ * @returns {{claimId: string, onto: "market"|"adventure"|"site"}}
+ */
+export function regionSiteClaim(bookId, entry, id, entries = {}) {
+  const market = entry?.meta?.market;
+  if (market) {
+    const claimId = marketEntryId(bookId, market);
+    return entries[claimId]?.meta?.place === "adventure" ? { claimId: adventurePlaceId(bookId), onto: "adventure" } : { claimId, onto: "market" };
+  }
+  if (entry?.meta?.place === "adventure") return { claimId: adventurePlaceId(bookId), onto: "adventure" };
+  return { claimId: id, onto: "site" };
+}
+
+/**
+ * The update that binds a site onto a place another row already owns: its
+ * notes, its parent and its role, each written only where the place holds
+ * none, so the Judge's text and the record's own writes are left standing.
+ * A place is never made its own parent.
+ * @returns {Record<string, string>} an update payload, empty when nothing is owed
+ */
+export function siteBindPatch(target, { notes = "", parentUuid = "", role = "" } = {}) {
+  const sys = target?.system ?? {};
+  const patch = {};
+  // A market step that ran first may have left an erratum note, which is not
+  // the site's text: the site's notes land ahead of it.
+  const errata = heldErratumNotes(sys.notes, claimIds(target?.flags?.[MODULE_ID]?.cookbook));
+  if (notes && !errata.rest.trim()) patch["system.notes"] = `${notes}${errata.blocks.join("")}`;
+  if (parentUuid && !sys.parentUuid && parentUuid !== target?.uuid) patch["system.parentUuid"] = parentUuid;
+  if (isPlaceRole(role) && !sys.role) patch["system.role"] = role;
+  return patch;
+}
+
+/**
+ * A row's build as `rowBlockPatch` writes it onto `target`: an earlier pair
+ * row on the place the later row has taken over keeps its block to the
+ * paragraphs only it prints, set after the later row's; any other row is
+ * written as built.
+ */
+export function pairRow(pairs, row, target) {
+  const pair = pairs?.get(row.id);
+  if (pair?.earlier !== row.id || claimedId(target) !== pair.later) return row;
+  return { ...row, notes: keepParagraphs(row.notes, pair.unique), after: pair.later };
+}
+
+/**
+ * The place a row's pair already stands as, or null: the earlier book's place
+ * when `id` is the later row (`takesOver`), the later book's when it is the
+ * earlier. The library's own document answers, never a world copy.
+ * @returns {Promise<{pair: {earlier: string, later: string, unique: number[]}, place: Actor, takesOver: boolean}|null>}
+ */
+export async function pairedPlace(pairs, id) {
+  const pair = pairs?.get(id);
+  if (!pair) return null;
+  const takesOver = pair.later === id;
+  const place = await importedActor(takesOver ? pair.earlier : pair.later, { copies: false });
+  return place ? { pair, place, takesOver } : null;
+}
+
+/**
+ * Join an arriving row to the place its pair stands as (`pairedPlace`): the
+ * later row takes the place over, the earlier row binds onto it, its block
+ * kept to the paragraphs its pair names. `built` is the arriving row's own
+ * build — id, book, read name, materialized notes, parent, region, role and
+ * roster. The earlier row's side of a takeover is what its own build wrote:
+ * the parent its row names and its book's label. A market column is no row of
+ * its own and wrote no parent.
+ * @returns {Promise<Actor>} the place joined
+ */
+export async function joinPaired({ pair, place, takesOver }, built) {
+  const source = { ...place.toObject(), uuid: place.uuid };
+  let patch;
+  if (takesOver) {
+    const book = bookOfCookbookId(pair.earlier);
+    const entry = data.books.get(book)?.entries?.[pair.earlier];
+    const parentId = !entry ? null : isRegionSite(entry) ? regionPlaceId(book) : keyedParentId(entry, book);
+    const parent = parentId ? await importedActor(parentId, { copies: false }) : null;
+    patch = takeoverPatch(source, built, { id: pair.earlier, parentUuid: parent?.uuid ?? "", region: bookLabel(book), unique: pair.unique });
+  } else {
+    patch = bindPatch(source, { ...built, notes: keepParagraphs(built.notes, pair.unique) });
+  }
+  if (Object.keys(patch).length) await place.update(patch);
+  return place;
+}
+
+/**
+ * The place a market is claimed as: the one that answers for `id` already,
+ * else the place its pair stands as, joined (`joinPaired` with `built`), else
+ * a fresh one from `build`. One answer for a market record's site, a book's
+ * market step and an earlier book's market column, so whichever lands first,
+ * the other joins it.
+ * @returns {Promise<{place: Actor|null, paired: boolean, fresh: boolean}>}
+ */
+export async function claimMarketPlace(id, pairs, built, build) {
+  const held = await importedActor(id, { copies: false });
+  if (held) return { place: held, paired: false, fresh: false };
+  const paired = await pairedPlace(pairs, id);
+  if (paired) return { place: await joinPaired(paired, built), paired: true, fresh: false };
+  let fresh = false;
+  const place = await claimActorImport(id, () => {
+    fresh = true;
+    return build();
+  });
+  return { place, paired: false, fresh };
+}
+
+/**
+ * Whether a book carries a region's map extraction. The map stands on the
+ * region's place and waits for it, so the places step makes that place for
+ * such a book whether or not a row of it needs a parent.
+ */
+const carriesRegionMap = (bookId) =>
+  Object.values(data.books.get(bookId)?.scenes ?? {}).some((row) => isSceneExtraction(row) && isRegionExtraction(row.scene));
+
+/**
+ * Whether joining a row onto the place its pair stands as can write the
+ * region as that place's parent: a bind fills a parent only where the place
+ * holds none, and a takeover moves the parent of the place it takes over
+ * (`bindPatch`, `takeoverPatch`).
+ */
+const pairWritesParent = ({ place, takesOver }) => takesOver || !place.system?.parentUuid;
+
+/** The neutral label a market carries until a page names it: the market step's fallback and the one a region site yields to. */
+export const marketPlaceholder = (market) => game.i18n.format(`${LANG_PREFIX}.markets.label`, { n: marketOrdinal(market) });
+
+/**
+ * A row's build from the press: `{name, notes}` and the node the binders read,
+ * or null where the press put no record (the book is not open, the page did
+ * not match the row's anchor).
+ */
+async function pressedRow(bookId, id, e) {
+  const records = await pressRegionRow({ bookId, id });
+  const built = placeBuild(records, { id, entry: e });
+  return built ? { ...built, node: placeNode(records, id) } : null;
+}
+
+/**
+ * One region row, as `cookbookImportPoiPlaces` takes a quarter's: the
+ * region's place (`regionPlaceData`, once per book) is claimed on the first
+ * need of this book's rows. Its overview is that place's notes; a site is a
+ * place under it, or is bound onto the market or settlement its row names
+ * (`regionSiteClaim`), or joins the place its pair already stands as
+ * (`joinPaired`). A bound or paired place takes the region as parent only where
+ * it holds none; a book that carries a region's map always makes the place,
+ * for the map stands on it. Presence and held notes are asked of the library's
+ * own document before the row is pressed. Counts into `tally`; a place it makes
+ * is listed in `run.created`.
+ */
+export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
+  const cb = data.books.get(bookId);
+  const label = bookLabel(bookId);
+  const folder = lazyActorFolder([label, "Places"], lineOf(bookId));
+  let regionPlace;
+  const claimRegion = async () => {
+    if (regionPlace !== undefined) return regionPlace;
+    const held = await importedActor(regionPlaceId(bookId), { copies: false });
+    regionPlace = held ?? (await claimActorImport(regionPlaceId(bookId), async () =>
+      createDoc(Actor, regionPlaceData({ book: bookId, bookLabel: label, folderId: await folder() }))));
+    if (regionPlace && !held) run.created.places.push(regionPlace.uuid);
+    return regionPlace;
+  };
+  // The region's uuid for a place that may take it as parent, "" where it is owed none.
+  const parentFor = async (owed) => (owed ? (await claimRegion())?.uuid ?? "" : "");
+  if (carriesRegionMap(bookId)) await claimRegion();
+  const read = () => pressedRow(bookId, id, e);
+  const role = e.meta?.role ?? "";
+
+  // A repair writes this row's block over in place on the place it
+  // shares (`blockTarget`); what a Judge changed there is held (`rowBlockPatch`).
+  const block = blockTarget(id);
+  if (block) {
+    const built = await read();
+    if (!built) return void tally.refused++;
+    const siteName = built.name;
+    await writeRowBlock(block, pairRow(run.pairs, { id, name: siteName, notes: built.notes, cite: e.cite ?? "" }, block));
+    await nameBoundMarket(block, regionSiteClaim(bookId, e, id, cb.entries), e, siteName);
+    return;
+  }
+
+  if (region === "overview") {
+    const place = await claimRegion();
+    if (!place || place.system?.notes) return void tally.already++;
+    const built = await read();
+    if (!built) return void tally.refused++;
+    const notes = built.notes;
+    await place.update({ "system.notes": notes, ...sumsUpdate(notes, "system.notes") });
+    return void tally.regions++;
+  }
+
+  const claim = regionSiteClaim(bookId, e, id, cb.entries);
+  const held = await importedActor(claim.claimId, { copies: false });
+  if (claim.onto === "site" && held && !isRewriting(claim.claimId)) {
+    if (isPlaceRole(role) && !held.system?.role) {
+      await held.update({ "system.role": role });
+      tally.stamped++;
+    }
+    return void tally.already++;
+  }
+  // A bound place whose notes are written needs no page: only its parent and
+  // role can still be owed. An erratum note alone is not its text.
+  if (held && !isRewriting(claim.claimId) && heldErratumNotes(held.system?.notes, claimIds(held.getFlag?.(MODULE_ID, "cookbook"))).rest.trim()) {
+    const patch = siteBindPatch(held, { parentUuid: await parentFor(!held.system?.parentUuid), role });
+    if (Object.keys(patch).length) await held.update(patch);
+    return void tally.already++;
+  }
+  const built = await read();
+  if (!built) return void tally.refused++;
+  const { name, notes } = built;
+  if (claim.onto === "site") {
+    const paired = await pairedPlace(run.pairs, id);
+    if (paired) {
+      const parentUuid = await parentFor(pairWritesParent(paired));
+      await joinPaired(paired, { id, book: bookId, name, notes, parentUuid, region: label, role });
+      return void tally.paired++;
+    }
+    const parentUuid = await parentFor(true);
+    const made = await claimActorImport(id, async () =>
+      createDoc(Actor, poiLocationData({ name, entryId: id, notes, book: bookId, bookLabel: label, parentUuid, folderId: await folder(), role })));
+    if (made && !isRewriting(id)) {
+      tally.made++;
+      run.created.places.push(made.uuid);
+    }
+    return;
+  }
+  // A place made here holds no parent, so the region is claimed ahead of it; a
+  // held one or a pair's place is owed the region only where it holds none.
+  const pair = held || claim.onto !== "market" ? null : await pairedPlace(run.pairs, claim.claimId);
+  const parentUuid = await parentFor(held ? !held.system?.parentUuid : !pair || pairWritesParent(pair));
+  let target = held;
+  if (!target && claim.onto === "market") {
+    // A market an earlier book's grid already made is taken over, not doubled.
+    const claimed = await claimMarketPlace(claim.claimId, run.pairs,
+      { id: claim.claimId, book: bookId, name, notes, parentUuid, region: label, role },
+      async () => createDoc(Actor, marketActorData({ name, entryId: claim.claimId, book: bookId, bookLabel: label, folderId: await folder() })));
+    if (claimed.paired) return void tally.paired++;
+    target = claimed.place;
+    if (target) run.created.places.push(target.uuid);
+  } else if (!target) {
+    target = await claimActorImport(claim.claimId, async () =>
+      createDoc(Actor, adventurePlaceData({ book: bookId, bookLabel: label, folderId: await folder() })));
+    if (target) run.created.places.push(target.uuid);
+  }
+  if (!target) return void tally.refused++;
+  const patch = siteBindPatch(target, { notes, parentUuid, role });
+  if (Object.keys(patch).length) await target.update(patch);
+  await nameBoundMarket(target, claim, e, name);
+  tally.bound++;
+}
+
+/**
+ * A region site bound onto a market's place yields the place's name to the
+ * market step: it writes its heading only where the place still holds the
+ * neutral label (`siteNamePatch`). A site bound anywhere else names nothing.
+ * @param {Actor} place the place the site's text was written onto
+ * @param {{claimId: string, onto: string}} claim `regionSiteClaim`'s answer for the site
+ * @param {object} entry the site's cookbook entry
+ * @param {string} name the site's read heading
+ */
+async function nameBoundMarket(place, claim, entry, name) {
+  if (claim.onto !== "market") return;
+  const patch = siteNamePatch({ ...place.toObject(), uuid: place.uuid }, { id: claim.claimId, name, placeholder: marketPlaceholder(entry.meta?.market) });
+  if (Object.keys(patch).length) await place.update(patch);
+}
+
+/**
+ * One keyed place a book's region pairs with, as `cookbookImportPoiPlaces`
+ * writes a key space: a place inside the one it sits in (`keyedParentId`: a
+ * keyed place, else the book's own), which is asked for first. A held place,
+ * the library's own document and never a world copy, is not pressed again;
+ * one with no parent, or one whose parent no longer exists, is given it. One
+ * whose pair another book's place already stands as joins that place
+ * (`joinPaired`). A new one is named by the heading its row presses to, takes
+ * the text as its notes, and its roster is `run.occupantRows`.
+ * @param {string} bookId
+ * @param {string} id the row's cookbook id
+ * @param {object} run the places step's run state (`keyedRun`)
+ * @returns {Promise<Actor|null>} the place, held, joined or made; null when its page did not match
+ */
+export async function writeKeyedRegionPlace(bookId, id, run) {
+  const { tally } = run;
+  const cb = data.books.get(bookId);
+  const e = cb.entries[id];
+  const label = bookLabel(bookId);
+  // A row's group is its folder beside the book's places.
+  const folder = lazyActorFolder([label, e.meta?.group || "Places"], lineOf(bookId));
+  const parentId = keyedParentId(e, bookId);
+  const parent = isKeyedPlace(cb.entries[parentId], parentId, run.spacesOf(bookId))
+    ? await run.placeFor(bookId, parentId)
+    : (isPoiEntry(cb.entries[parentId]) && (await importedActor(parentId, { copies: false }))) || (await run.bookPlaceFor(bookId));
+  // A place a repair holds is built again and written over (`withRewrite`);
+  // one it writes this row's block onto is read for the block alone.
+  const block = blockTarget(id);
+  const held = isRewriting(id) || block ? null : await importedActor(id, { copies: false });
+  if (held) {
+    const patch = siteBindPatch(held, { parentUuid: parent?.uuid ?? "" });
+    // A parent made again is a new document: the uuid the place names is then
+    // nothing's, and is replaced. One that still resolves is the Judge's move.
+    const was = held.system?.parentUuid;
+    if (parent && was && was !== parent.uuid && !(await fromUuid(was).catch(() => null))) patch["system.parentUuid"] = parent.uuid;
+    if (Object.keys(patch).length) await held.update(patch);
+    tally.already++;
+    return held;
+  }
+  const built = await pressedRow(bookId, id, e);
+  if (!built) {
+    tally.refused++;
+    return null;
+  }
+  const { name, notes } = built;
+  if (block) return writeRowBlock(block, pairRow(run.pairs, { id, name, notes, cite: e.cite ?? "" }, block));
+  const paired = await pairedPlace(run.pairs, id);
+  if (paired) {
+    // Only a bind fills a roster, and only an empty one.
+    const fills = !paired.takesOver && !paired.place.system?.roster?.length;
+    const roster = fills ? await run.occupantRows(bookId, id, built.node) : [];
+    tally.paired++;
+    return joinPaired(paired, { id, book: bookId, name, notes, parentUuid: parent?.uuid ?? "", region: label, roster });
+  }
+  const roster = await run.occupantRows(bookId, id, built.node);
+  const place = await claimActorImport(id, async () =>
+    createDoc(Actor, poiLocationData({
+      name, entryId: id, notes, book: bookId, bookLabel: label, parentUuid: parent?.uuid ?? "", folderId: await folder(), roster,
+      lairOf: e.meta?.of ?? "",
+    })));
+  if (place && !isRewriting(id)) {
+    tally.made++;
+    run.created.places.push(place.uuid);
+  }
+  return place;
+}

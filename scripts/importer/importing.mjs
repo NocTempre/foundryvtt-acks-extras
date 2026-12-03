@@ -47,9 +47,9 @@ export {
   importMerchandise, bindVariation, importVariations, splitTrapTiers, bindTrap, importTraps, bindSpell, importSpells,
 } from "./importing/variations.mjs";
 export {
-  cookbookImportJournals, cookbookImportPoiPlaces, regionSiteClaim, siteBindPatch, marketTakes,
-  cookbookImportMarketProfiles, cookbookImportFactions,
+  cookbookImportJournals, cookbookImportPoiPlaces, marketTakes, cookbookImportMarketProfiles, cookbookImportFactions,
 } from "./importing/adventure-places.mjs";
+export { regionSiteClaim, siteBindPatch } from "./importing/region-places.mjs";
 export {
   cookbookImportRollTables, rewriteTable, cookbookImportAdventureItems, adventureItemData, cookbookImportScenes,
   gridScenePlan, mapCreateData, repairHeldMap, cookbookImportLinks, cookbookImportAdventures, bookCensus, adventureShelf, placeMap, takeOutMaps, restoreMissing,

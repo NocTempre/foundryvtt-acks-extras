@@ -46,7 +46,8 @@ import { repairFromEntry, noticingOwed, owePictures } from "./read.mjs";
 import {
   packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
-import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
+import { heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
+import { regionSiteClaim } from "./region-places.mjs";
 import {
   regionRoute, pictureOf, regionZone, outputFacts, pictureQueue, texturePlacement, regionPins, regionLinkPlace,
 } from "../transforms/region-scene.mjs";

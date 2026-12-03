@@ -1,8 +1,9 @@
 /**
- * The region press: the source adapter for a region's maps and the zones laid
- * over them. It reads the seat's open book (`ctx.sessionDocs`) and returns
- * staging records in memory, `{source, entry, field, value, in}`, which
- * `transforms/region-scene.mjs` reads and nothing else does.
+ * The region press: the source adapter for a region's maps, the zones laid
+ * over them and its places' headings and text. It reads the seat's open book
+ * (`ctx.sessionDocs`) and returns staging records in memory, `{source, entry,
+ * field, value, in}`, which `transforms/region-scene.mjs` and
+ * `transforms/region-places.mjs` read and nothing else does.
  *
  * A map's picture is checked against the extraction's anchor first (the page's
  * placements must hold the extraction's), then cut and uploaded as
@@ -137,6 +138,31 @@ export async function pressRegionZone({ bookId, id, row }) {
   const node = await executeEntry(session.doc, view, data.registers, id).catch(() => null);
   if (!node?.ok) return [];
   return Object.entries(node.fields ?? {}).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: { pages: row.pages ?? [] } }));
+}
+
+/**
+ * Press one region place's row: the row's compiled fields run through the
+ * executor as the one entry of a view of its own book, a record for each field
+ * the read returned and always one for `name` and `description` (null where the
+ * row reads none), each carrying the entry's book and first page in `in`. None
+ * where the book is not open, the read threw or the page did not match the
+ * row's anchor; the caller owes a refusal for that.
+ *
+ * @param {object} o
+ * @param {string} o.bookId the row's own book
+ * @param {string} o.id the row's cookbook id
+ * @returns {Promise<{source: string, entry: string, field: string, value: *, in: {book: string|null, page: number|null}}[]>}
+ */
+export async function pressRegionRow({ bookId, id }) {
+  const session = ctx.sessionDocs.get(bookId);
+  const cookbook = data.books.get(bookId);
+  const row = cookbook?.entries?.[id];
+  if (!session || !row) return [];
+  const view = { ...cookbook, entries: { [id]: row } };
+  const node = await executeEntry(session.doc, view, data.registers, id).catch(() => null);
+  if (!node?.ok) return [];
+  const where = { book: node.book ?? null, page: node.page ?? null };
+  return Object.entries({ name: null, description: null, ...node.fields }).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: where }));
 }
 
 /**
