@@ -957,3 +957,37 @@
 .acks-extras-clear-unused .acks-extras-clear-subject:focus-visible {
   outline: 2px solid var(--acks-spot);
 }
+
+/* The Region map picture window: a radio row per picture with its tags, a Judge's copy followed by its warning. */
+.acks-extras-importer-picture-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.acks-extras-importer-picture-row {
+  display: flex;
+  gap: var(--acks-sp-2);
+  align-items: center;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  border-bottom: 1px solid var(--acks-spot);
+}
+
+.acks-extras-importer-picture-row > label {
+  display: flex;
+  flex: 1 1 auto;
+  gap: var(--acks-sp-2);
+  align-items: center;
+}
+
+.acks-extras-importer-picture-row.is-selected {
+  background: var(--acks-tint);
+}
+
+.acks-extras-importer-picture-warn {
+  margin: 0;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+  border-left: 3px solid var(--acks-warning);
+  background: var(--acks-warning-tint);
+  color: var(--acks-warning-ink);
+  font-size: var(--acks-fs-label);
+}
