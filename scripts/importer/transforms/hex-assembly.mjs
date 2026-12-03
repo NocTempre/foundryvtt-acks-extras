@@ -120,7 +120,7 @@ function baseOf(decode, stamp, order) {
   if (decode === null || decode === undefined) return { base: null, state: "none", why: "no decode is saved for this region" };
   if (!isObject(decode)) return { base: null, state: "malformed", refuse: refusal("base-malformed", null, "", "the saved decode is not an object") };
   if (order.base === null || decode.base !== order.base) {
-    const why = order.base === null ? "no picture the output decodes from is held" : `the decode was read from ${String(decode.base)}, and the base picture now is ${order.base}`;
+    const why = order.base === null ? "no picture the output decodes from is held and decodable" : `the decode was read from ${String(decode.base)}, and the base picture now is ${order.base}`;
     return { base: null, state: "other", refuse: refusal("base-other", null, String(decode.base ?? ""), why) };
   }
   if (typeof stamp !== "string" || !stamp || decode.stamp !== stamp) {
