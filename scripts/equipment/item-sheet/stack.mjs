@@ -8,8 +8,9 @@
  * - A stack of what core cannot equip (a flask, a torch, a garment) SPLITS on
  *   the EQP cell: one item leaves the bundle as its own document, flagged with
  *   the stack it came from, and is worn in the slot the stack declares.
- *   Clicking again restacks it: the split document is deleted and the bundle's
- *   count rises by one.
+ *   Clicking again restacks it: when it is still the bundle's own thing, the
+ *   split document is deleted and the bundle's count rises by one; one edited
+ *   while worn is taken off and stays beside the bundle.
  * - A stack of what core equips (a weapon, a suit of armour) is divided at the
  *   equip write itself (`divertsEquip`, `takeOneToEquip`): the row that was
  *   clicked keeps its id and ends up equipped holding one, the rest stay a
@@ -25,7 +26,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, divideStack, oneAtATime } from "../../lib/item-model.mjs";
-import { quantityOf, isStackable } from "../../lib/storage-logic.mjs";
+import { quantityOf, isStackable, stackSignature } from "../../lib/storage-logic.mjs";
 import { copyIdFor, createCopyBeside } from "../../lib/stack-copy.mjs";
 import { setPath } from "../../lib/dotted-path.mjs";
 import { wearableSlots } from "../profiles.mjs";
@@ -190,8 +191,36 @@ export async function splitOne(item) {
 }
 
 /**
- * Return a split item to its stack. The stack may have been deleted since —
- * then the split item simply stands on its own and stays.
+ * Is this split item still the stack it came from, once it is taken off? Both
+ * are read as they rest and compared by `stackSignature` (the whole document
+ * but its count, owner included). What the split made itself, and so is no edit
+ * of the user's, is put back first: the equipped mark, the place it is worn at,
+ * and the one slot `splitOne` declared on it where the stack declares none or
+ * more. An edit made while it was worn, an effect included, leaves the
+ * signatures apart.
+ */
+function matchesStack(split, stack) {
+  const resting = split.toObject();
+  if (resting.system && "equipped" in resting.system) resting.system.equipped = false;
+  const gear = resting.flags?.[MODULE_ID]?.gear;
+  if (gear) {
+    delete gear.wornAt;
+    if (JSON.stringify(gear.slots) === JSON.stringify([wearSlotFor(stack)])) {
+      const declared = stack.toObject().flags?.[MODULE_ID]?.gear?.slots;
+      if (declared === undefined) delete gear.slots;
+      else gear.slots = declared;
+    }
+  }
+  const signature = stackSignature(resting, { byOwner: true });
+  return signature !== null && signature === stackSignature(stack.toObject(), { byOwner: true });
+}
+
+/**
+ * Return a split item to its stack, when it is still the same thing as the
+ * stack (`matchesStack`). One edited while it was worn stays a row of its own:
+ * it is taken off, loses its mark of where it came from, and nothing is deleted.
+ * The stack may have been deleted since — then the split item simply stands on
+ * its own and stays.
  * @returns {Promise<boolean>} whether it rejoined a stack
  */
 export async function restack(split) {
@@ -200,6 +229,11 @@ export async function restack(split) {
   const stack = siblingsOf(split)?.get?.(stackId) ?? null;
   const into = stack && isStackable(stack) ? quantityOf(stack) : null;
   if (!into) {
+    await split.unsetFlag(MODULE_ID, SPLIT_FROM);
+    return false;
+  }
+  if (!matchesStack(split, stack)) {
+    await setWorn(split, null);
     await split.unsetFlag(MODULE_ID, SPLIT_FROM);
     return false;
   }
