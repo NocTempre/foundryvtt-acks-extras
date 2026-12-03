@@ -9,7 +9,7 @@ import { meetsQuantity } from "../lib/tables.mjs";
 import { inferRace, optionalRuleEnabled, parseKindList } from "./racial.mjs";
 // Ability mod and level-or-HD read once from the lib subsystem (the
 // henchmen feature reads the same schema).
-import { abilityMod, hitDiceOrLevel } from "../lib/actor-read.mjs";
+import { abilityMod, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
 import { ITEM_TYPE, alignmentKey } from "../lib/vocab.mjs";
 
 const GENERIC_IMG = "icons/svg/mystery-man.svg";
@@ -193,8 +193,11 @@ export function resolveParties(actor, targetActor) {
 /**
  * The morale a creature rolls on. A group actor has no single score: it rolls
  * on its command morale (leader and officer), with its troop type's base
- * added when the group is one stack and so has one base to add. Anything else
- * reads the sheet's own score, which core's schema holds to its type's range.
+ * added when the group is one stack and so has one base to add. A hireling in
+ * service rolls on the effective morale the henchmen feature answers (the
+ * sheet's score with the record's permanents and the employer's powers), read
+ * through the api at call time so this feature never imports that one. Anything
+ * else reads the sheet's own score, which core's schema holds to its type's range.
  */
 export function moraleRatingOf(actor) {
   const system = actor?.system;
@@ -203,6 +206,8 @@ export function moraleRatingOf(actor) {
     const stacks = Array.isArray(system.stacks) ? system.stacks : [];
     return Number(stacks.length === 1 ? system.unitMoraleOf(stacks[0]) : system.commandMorale) || 0;
   }
+  const effective = globalThis.acksExtras?.henchmen?.effectiveMoraleFor;
+  if (typeof effective === "function" && inService(actor)) return Number(effective(actor)) || 0;
   return Number(system.details?.morale ?? 0);
 }
 

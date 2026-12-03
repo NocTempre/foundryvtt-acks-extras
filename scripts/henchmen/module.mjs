@@ -9,6 +9,7 @@
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, LOCATION_TYPE, HOOKS, FLAG_RECORD } from "./constants.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
+import { signed } from "../lib/frame-model.mjs";
 import { registerDeletionCleanup, sweepAtReady, repairWorld, repairActor, scanActor, describeRepair } from "./repair.mjs";
 import * as config from "./config.mjs";
 import { registerHenchmenRepairChecks } from "./repair-checks.mjs";
@@ -265,8 +266,12 @@ Hooks.once("ready", () => {
 Hooks.on("renderChatMessageHTML", (_message, html) => bindCardListeners(html));
 
 /* The Follower Card asks what a feature knows of the actor: a calamity still
- * owing its loyalty throw dots the follower's name on the employer's card. */
+ * owing its loyalty throw dots the follower's name on the employer's card, and
+ * a hireling in service reads its effective morale (the figure the Roster shows
+ * and the Morale roll uses) where the card's roll button and readout print it.
+ * The card's editable field stays the sheet's own score. */
 Hooks.on(FOLLOWER_CARD_HOOK, (actor, ctx) => {
+  if (adapter.isInService(actor)) ctx.moraleSigned = signed(effectiveMoraleFor(actor));
   if (!actor?.getFlag?.(MODULE_ID, FLAG_RECORD)?.special?.pendingCalamity) return;
   ctx.pending = { title: game.i18n.localize("ACKS-HENCHMEN.roster.pending") };
 });

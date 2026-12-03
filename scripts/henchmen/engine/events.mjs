@@ -496,7 +496,7 @@ const unitsOf = (employer, reads) => (reads?.units ?? hiredUnitsOf)(employer);
 function wagedOf(employer, reads) {
   const waged = [];
   for (const actor of rosterOf(employer, reads)) {
-    if (!adapter.isRetainer(actor)) continue;
+    if (!adapter.isInService(actor)) continue;
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     if (record.terms?.vassalDomain) continue;
     const retainer = adapter.getRetainer(actor);
@@ -637,7 +637,7 @@ async function adjustGroupMorale(group, delta) {
 
 /**
  * Adopt every managed hireling/group of `employer` the module has never
- * enrolled: anything with retainer.enabled and no lastPaidTime/hiredTime gets
+ * enrolled: anything in service and with no lastPaidTime/hiredTime gets
  * its wage clock started from `currentTime`. Pre-existing henchmen paid
  * off-books before the module arrived owe nothing for that past — the first
  * wage prompt they appear in is at the end of TODAY's calendar month. Runs ahead of every
@@ -645,7 +645,7 @@ async function adjustGroupMorale(group, delta) {
  */
 export async function enrollNewcomers(employer, currentTime = now()) {
   for (const actor of rosterOf(employer)) {
-    if (!adapter.isRetainer(actor)) continue;
+    if (!adapter.isInService(actor)) continue;
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
     if (record.terms?.lastPaidTime != null || record.hiredTime != null) continue;
     await actor.setFlag(MODULE_ID, FLAG_RECORD, {
@@ -735,7 +735,7 @@ export async function forgiveWageDebts(employer) {
 }
 
 /** The documents a payday writes besides the employer: each managed hireling and each paid unit with the cards of its billed tree, whose morale a missed month lowers. */
-const payrollOf = (employer) => [...rosterOf(employer).filter((a) => adapter.isRetainer(a)), ...hiredUnitsOf(employer).flatMap(billedGroups)];
+const payrollOf = (employer) => [...rosterOf(employer).filter((a) => adapter.isInService(a)), ...hiredUnitsOf(employer).flatMap(billedGroups)];
 
 /**
  * Tell this seat's user what a payday did. One handed to no GM has already
@@ -982,7 +982,7 @@ export function queueWagesDue(worldTime) {
 /* ------------------------- watchers ------------------------- */
 
 function isManagedHireling(actor) {
-  return actor?.type !== undefined && adapter.isRetainer(actor) && !!adapter.getManager(actor);
+  return actor?.type !== undefined && adapter.isInService(actor) && !!adapter.getManager(actor);
 }
 
 async function onUpdateActor(actor, changes, options = {}) {

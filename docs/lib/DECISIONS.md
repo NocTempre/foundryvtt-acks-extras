@@ -4185,7 +4185,7 @@ reader rewritten, `canDivide` blocking every magic stack, every existing magic i
 stores kept in step by a hook (still two); core's `damage.base.extraordinary` as the marker; keeping `choices` with
 `magical` accepted but unoffered (a shim for a retired value).
 
-## 2026-12-01 — Dismissed is no longer a hireling: one reader, `inService`, answers who is hired (T-1175)
+## 2026-12-01 — Dismissed is no longer a hireling: one reader, `inService`, answers who is hired (T-1175) — SUPERSEDED IN PART 2026-12-03 (its Cost: the wage engine reads `inService` too)
 
 The owner, 2026-12-01: "dismissed is no longer a hireling at all, no share".
 

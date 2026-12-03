@@ -96,16 +96,12 @@ export function getRetainer(actor) {
   };
 }
 
-/** True where the actor's retainer block is enabled. */
-export function isRetainer(actor) {
-  return !!actor?.system?.retainer?.enabled;
-}
-
 /**
  * True where the actor is in an employer's service, as lib's `inService`
  * reads it. Core's `delHenchman` clears `managerid` and leaves `enabled` on,
- * so a dismissed character is still `isRetainer` yet has no employer, and is
- * free to take on or be taken on.
+ * so a dismissed character keeps the retainer mark yet has no employer: it is
+ * no hireling, is neither paid nor counted, and is free to take on or be taken
+ * on. The mark alone is never read as service.
  */
 export const isInService = inService;
 

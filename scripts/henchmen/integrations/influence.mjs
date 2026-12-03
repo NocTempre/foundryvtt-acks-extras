@@ -241,7 +241,7 @@ export function registerInfluenceIntegration() {
       }
       // --- Core-tone rolls against managed hirelings: log them ---
       const target = payload?.target;
-      if (!target || !adapter.isRetainer(target)) return;
+      if (!target || !adapter.isInService(target)) return;
       if (!isPrimaryGM()) return;
       await HenchmanRecord.logEvent(target, {
         type: "adjustment",

@@ -941,3 +941,9 @@ Roster, the roll and the follower card all show that number.
 - **Counter (medium):** a hire on a month's last day owes a whole month the next morning, where the old fixed span gave a full span first. *Why medium:* JJ p. 97 sets recruiting inside the month's weeks and pays at its end, so the case is the edge of the designed flow, and the Judge still holds the sheet wage, Pay and Mark missed.
 - **Answerable alternative:** the first month's end bills the share of that month served, in whole calendar days; a one-function change in `dueHirelings` and `dueGroups`.
 
+## 2026-12-03 — The wage engine and the Morale reads take the in-service reader (T-1184, T-1171)
+
+Supersedes the Cost of the lib 2026-12-01 entry "Dismissed is no longer a hireling": `isRetainer` (the mark alone) is deleted, and every payroll read asks `inService`. **New evidence:** the owner's 2026-12-01 ruling, "dismissed is no longer a hireling at all", was applied to the experience division and the sheets but not to the wage engine, so a character core dismissed (managerid cleared, mark left on) was still enrolled, billed and written to by a payday. Example: a dismissed character with a wage on its sheet is no longer listed in its former employer's wage bill and is no longer given a wage clock at enrolment.
+
+A hireling in service rolls Morale on, and the Follower Card's roll button and readout print, `effectiveMoraleFor` (the sheet's score with the record's permanents and the employer's powers), the figure the Roster shows. The card's editable field stays the sheet's own score. Example: a hireling whose sheet reads +1 with a permanent of -2 shows -1 on the Roster, rolls on -1, and the card reads -1. This qualifies "A hireling's morale is core's field" (2026-12-01): the field is the one store, and the effective figure is what is read from it.
+
