@@ -7022,6 +7022,14 @@
         "key": "preciseShootingLevel1PlusOnly"
       }
     },
+    "routeWord": {
+      "brook": "river",
+      "creek": "river",
+      "river": "river",
+      "rivulet": "river",
+      "stream": "river",
+      "watercourse": "river"
+    },
     "size": {
       "Small": {
         "key": "small"

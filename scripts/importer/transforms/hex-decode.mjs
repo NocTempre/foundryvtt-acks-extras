@@ -36,12 +36,13 @@
  *   raster's pixels the image contract's gray.
  */
 import { inCropOf, inputPlacement, latticeCell, placedCrop } from "../scene-binding.mjs";
+import { readRoutes } from "./hex-lines.mjs";
 import { MIN_COVER, closeMask, drawStroke, floodPiece, glyphPiece, inwardField, inwardPiece, isKeyedValue, joinEnds, maskCover, massPiece, nearestPaper, regionCells, statedCells, voteCells } from "./hex-terrain.mjs";
 
 export { closeMask };
 
 /** The version of the decode's rules; a saved decode of another version is stale. */
-export const HEX_DECODE_VERSION = 4;
+export const HEX_DECODE_VERSION = 5;
 
 /** The share of the page below which a pixel is the page's dark, the share below which it is paper, and the least gap between them that is contrast. */
 const DARK_PERCENTILE = 0.03;
@@ -117,7 +118,7 @@ export function frameCells({ output, picture }) {
  * the mean of the three neighbour distances), `area` (a cell's pixels), `cellOf`
  * (each pixel's frame cell, -1 for none), `pix` (each cell's pixel count) and
  * `toImage` (an output page point to image pixel coordinates, pixel `(x, y)`
- * centred at `(x, y)`).
+ * centred at `(x, y)`) and `toPage` (its inverse).
  * @param {{output: object, picture: object, image?: {width: number, height: number}}} args
  */
 export function hexFrame({ output, picture, image = null }) {
@@ -148,7 +149,8 @@ export function hexFrame({ output, picture, image = null }) {
       if (i !== undefined) { cellOf[y * width + x] = i; pix[i]++; }
     }
   }
-  frame.raster = { width, height, cell, area: SQ3 * cell * cell, cellOf, pix, n: cells.length, toImage };
+  const toPage = (p) => [origin[0] + (p[0] + 0.5) * dx[0] + (p[1] + 0.5) * dy[0], origin[1] + (p[0] + 0.5) * dx[1] + (p[1] + 0.5) * dy[1]];
+  frame.raster = { width, height, cell, area: SQ3 * cell * cell, cellOf, pix, n: cells.length, toImage, toPage };
   return frame;
 }
 
@@ -323,12 +325,20 @@ export function uprightGray(image, turn = 0) {
  * paints are listed in `report.defaulted`, the exclusions in `report.excluded`, and
  * neither is in `cells`. `report.joins` lists each join that closed a gap, with the
  * gap's length in cells.
+ *
+ * `routes` are the `scene.routes` items that serve this picture (`hex-lines.mjs`);
+ * none given leaves `routes` empty and `report` without a `routes` entry. Items are
+ * read apart from the terrain and give centre lines in the output's page points,
+ * `{kind, line}`, that weigh nothing, with one `report.routes` entry per item. A
+ * river comes back as its stated line with its `keyFrom`, for `applyRouteKeys` to
+ * keep or drop once the Judge's copy has been read; a decode reads no hint.
  * @param {{width: number, height: number, gray: Uint8Array}} image see the image contract above
  * @param {object} frame `hexFrame` built with this image's size
  * @param {{points: object[], outside?: number[][], ground?: string, fine?: object[]}} recipe a `scene.country` item
+ * @param {object[]} [routes] the `scene.routes` items that serve the picture
  * @returns {{version: number, cells: object[], ground: string|null, routes: object[], report: object}}
  */
-export function decodeHexMap(image, frame, recipe) {
+export function decodeHexMap(image, frame, recipe, routes = []) {
   const { raster } = frame;
   const ink = inkLevel(image);
   const refusals = [];
@@ -391,12 +401,13 @@ export function decodeHexMap(image, frame, recipe) {
     }
     pieces.push({ id, kind, terrain: p.terrain, at: p.at, mask: read.mask, cover: maskCover(raster, read.mask), instances: read.instances });
   });
+  const lines = routes.length ? readRoutes({ items: routes, frame, ink }) : null;
   const vote = voteCells(frame, { pieces, stated, fallback, excluded, fine: recipe.fine ?? [] });
   return {
     version: HEX_DECODE_VERSION,
     cells: vote.cells,
     ground: recipe.ground ?? null,
-    routes: [],
+    routes: lines?.routes ?? [],
     report: {
       refusals,
       joins,
@@ -406,6 +417,7 @@ export function decodeHexMap(image, frame, recipe) {
       defaulted: { ground: recipe.ground ?? null, count: vote.defaulted.length, cells: vote.defaulted },
       excluded: { count: vote.excluded.length, cells: vote.excluded },
       ...(vote.cells.some((c) => c.by === "keyed") ? { keyed: { cells: vote.cells.filter((c) => c.by === "keyed").length } } : {}),
+      ...(lines ? { routes: lines.report } : {}),
       ...(recipe.fine ? { fine: { composed: vote.cells.filter((c) => c.by === "pair").length, conflicts: vote.conflicts } } : {}),
     },
   };

@@ -31,6 +31,7 @@ import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, isRegionOutput, outputP
 import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { countryProblems } from "../../scripts/importer/transforms/hex-terrain.mjs";
 import { TERRAIN_KEY_KIND, hintProblems } from "../../scripts/importer/transforms/terrain-keys.mjs";
+import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
@@ -4631,13 +4632,14 @@ async function compileScene(doc, entry, compiled) {
  * laid on. It has a `frame` and no `crop`, and no page picture of its own, so
  * like a link it needs no PDF: the block passes through less its authoring note
  * once `outputProblems` holds it, and its terrain recipes (`country`, carried
- * whole) once `countryProblems` holds them (the picture files it names are the `RASTERS`
+ * whole) once `countryProblems` holds them, and its `routes` once `routesProblems` holds
+ * them (a river's hint rows are the lint's to check against every row; the picture files it names are the `RASTERS`
  * registry's). Which of its `show` ids are real input rows across the books is
  * the coherence test's to say.
  */
 function compileSceneOutput(entry) {
   const { note: _note, ...scene } = entry.scene ?? {};
-  const problems = [...outputProblems(scene, RASTERS), ...countryProblems(scene.country, scene.decode)];
+  const problems = [...outputProblems(scene, RASTERS), ...countryProblems(scene.country, scene.decode), ...routesProblems(scene.routes, scene.decode)];
   if (problems.length) throw new Error(`scene output: ${problems.join("; ")}`);
   return { kind: entry.kind, name: entry.name, cite: citeFor(entry.book, entry.pages[0]), pages: entry.pages, scene };
 }
@@ -4693,7 +4695,8 @@ function compileSceneLink(entry) {
 /**
  * kind.terrainKey — a printed hint of an area's ground: a box over the whole
  * lines that carry it, the hash of their text, the span of the ground word and
- * the key of the area's name word. The text proved is what the executor reads
+ * the key of the area's name word. (`kind.routeKey`, a river's hint, is the same row
+ * read against `routeWord`; `compileRouteKey`.) The text proved is what the executor reads
  * from the shipped instruction (`joinRuns` with the shipped fixes, then its
  * clean-up), the text a Judge's copy gives at import; `hintProblems` holds it
  * to the row. The row ships the box, the hash, the span and the name key, and
@@ -4707,13 +4710,30 @@ function compileSceneLink(entry) {
  * @param {Record<string, string>} words `registers.tables.terrainWord`
  */
 export async function compileTerrainKey(doc, entry, words) {
-  const { box, hash, at, name } = entry.terrainKey ?? {};
+  return compileHint(doc, entry, words, "terrainKey", "terrain key");
+}
+
+/**
+ * kind.routeKey — a printed hint that a line of a region map is a river, proved
+ * as `compileTerrainKey` proves a terrain key, with the `routeWord` table. It
+ * THROWS where the hint does not prove.
+ * @param {object} doc the open book
+ * @param {object} entry the register row
+ * @param {Record<string, string>} words `registers.tables.routeWord`
+ */
+export async function compileRouteKey(doc, entry, words) {
+  return compileHint(doc, entry, words, "routeKey", "route key");
+}
+
+/** One hint row proved against its printing: `block` is the row's key for the hint, `what` its name in a refusal. */
+async function compileHint(doc, entry, words, block, what) {
+  const { box, hash, at, name } = entry[block] ?? {};
   const page = entry.pages[0];
   const pd = await pageItems(doc, page);
   const instr = withFixes({ op: "value", page, box: { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 }, pattern: "raw" }, pd);
   const text = joinRuns(runsIn(pd, instr), instr.fixes).replace(/[\uE000-\uF8FF]/g, "").replace(/\s+/g, " ").trim();
   const bad = hintProblems(text, { hash, at, name }, words);
-  if (bad.length) throw new Error(`${entry.id}: terrain key on p.${page}: ${bad.join("; ")}`);
+  if (bad.length) throw new Error(`${entry.id}: ${what} on p.${page}: ${bad.join("; ")}`);
   return {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
     key: { hash, at, ...(name !== undefined ? { name } : {}), fields: { text: instr } },
@@ -7596,7 +7616,7 @@ async function main() {
         }
         continue;
       }
-      if (entry.kind === "kind.scene" || entry.kind === SCENE_ZONE_KIND || entry.kind === SCENE_LINK_KIND || entry.kind === TERRAIN_KEY_KIND) {
+      if (entry.kind === "kind.scene" || entry.kind === SCENE_ZONE_KIND || entry.kind === SCENE_LINK_KIND || entry.kind === TERRAIN_KEY_KIND || entry.kind === ROUTE_KEY_KIND) {
         // Compiled last, over what the rest of the book compiled to.
         pendingScenes.push(entry);
         continue;
@@ -7783,6 +7803,13 @@ async function main() {
         const key = await compileTerrainKey(doc, entry, registers.tables.terrainWord);
         (out.terrainKeys ??= {})[entry.id] = key;
         console.error(`OK   ${entry.id}: terrain key`);
+        continue;
+      }
+      if (entry.kind === ROUTE_KEY_KIND) {
+        // Proved as a terrain key is, and filed apart from `scenes` and `terrainKeys`.
+        const key = await compileRouteKey(doc, entry, registers.tables.routeWord);
+        (out.routeKeys ??= {})[entry.id] = key;
+        console.error(`OK   ${entry.id}: route key`);
         continue;
       }
       try {

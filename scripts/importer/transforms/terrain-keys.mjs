@@ -8,7 +8,8 @@
  * text the executor reads from a printing and turns the span into a ground.
  *
  * It holds no Foundry global, opens no file and reads no source: the text, the
- * hint and the word table (`register/_refs/terrainWord.json`) arrive as plain
+ * hint and the word table (`register/_refs/terrainWord.json`, or `routeWord.json`
+ * for a river's hint, which this module reads the same way) arrive as plain
  * data, and which of two books is the later printing arrives as a function.
  *
  * What it guards:
@@ -75,7 +76,7 @@ export function hintProblems(text, hint, table) {
   if (hash36(text) !== hint?.hash) return ["the box does not hold the printing the hint was written for"];
   const out = [];
   if (spanText(text, hint.at) === null) out.push("at is not a [from, to] range inside the box's text");
-  else if (wordOf(text, hint.at, table) === null) out.push("the span reads no word of the terrain word table");
+  else if (wordOf(text, hint.at, table) === null) out.push("the span reads no word of the word table");
   if (hint.name !== undefined && !holdsKey(text, hint.name)) out.push("the box holds no word whose key is the area's name");
   return out;
 }

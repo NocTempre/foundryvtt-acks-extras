@@ -15,6 +15,7 @@ import {
 import { CORRECTION_CEILING, CORRECTION_SHARE } from "../../scripts/importer/wall-trace.mjs";
 import { frameCells } from "../../scripts/importer/transforms/hex-decode.mjs";
 import { countryProblems, keyedOverlaps, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
+import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 
 /** A row id of some book: `ax1.fort9a`. */
 const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
@@ -452,6 +453,7 @@ export const ORDINAL_KINDS = Object.freeze({
   "kind.adventureItem": { label: "Item", stem: "item", anchor: "hash" },
   "kind.sceneLink": { label: "Link", stem: "link", anchor: "none" },
   "kind.terrainKey": { label: "Terrain key", stem: "terrainKey", anchor: "none" },
+  "kind.routeKey": { label: "Route key", stem: "routeKey", anchor: "none" },
   "kind.domainRecord": { label: "Domain", stem: "dom", anchor: "hash" },
 });
 
@@ -920,8 +922,38 @@ export function regionShares(rows, rasters = {}) {
   return result;
 }
 
-/** The keys a hint row's `terrainKey` block may carry. */
-const TERRAIN_KEY_KEYS = Object.freeze(["box", "hash", "at", "name"]);
+/** The keys a hint row's block (`terrainKey`, `routeKey`) may carry. */
+const HINT_KEYS = Object.freeze(["box", "hash", "at", "name"]);
+
+/**
+ * Hint rows of one kind against their shape: one page and a `block` (`terrainKey`
+ * or `routeKey`) of `box` (a box over whole lines), `hash` and `name` (each a
+ * `printKey`, the name omitted for an area with none) and `at` (`[from, to]`,
+ * whole numbers, from before to), and no other key: a hint ships positions and
+ * hashes, never a word.
+ * @param {Map<string, object>} rows
+ * @param {string} kind the row kind
+ * @param {string} block the row's block key, also the sentence's name for it
+ * @param {string} what what the row is called in a sentence
+ * @returns {string[]}
+ */
+function hintRowProblems(rows, kind, block, what) {
+  const out = [];
+  const printKey = (v) => typeof v === "string" && /^[0-9a-z]{1,7}$/.test(v);
+  for (const r of rows.values()) {
+    if (r?.kind !== kind) continue;
+    const id = r.id ?? "?";
+    if (!Array.isArray(r.pages) || r.pages.length !== 1) out.push(`${id}: a ${what} reads one page`);
+    const t = r[block];
+    if (!t || typeof t !== "object" || Array.isArray(t)) { out.push(`${id}: a ${what} needs a "${block}" block`); continue; }
+    for (const k of Object.keys(t)) if (!HINT_KEYS.includes(k)) out.push(`${id}: ${block} has an unknown key "${k}"`);
+    if (!isBox(t.box)) out.push(`${id}: ${block}.box is {x0, x1, y0, y1} over the lines`);
+    if (!printKey(t.hash)) out.push(`${id}: ${block}.hash is a hash of the box's text (base 36)`);
+    if (t.name !== undefined && !printKey(t.name)) out.push(`${id}: ${block}.name is the key of the area's name word (base 36), or absent`);
+    if (!Array.isArray(t.at) || t.at.length !== 2 || !t.at.every((n) => Number.isInteger(n) && n >= 0) || t.at[0] >= t.at[1]) out.push(`${id}: ${block}.at is [from, to], whole numbers, from before to`);
+  }
+  return out;
+}
 
 /**
  * The hint rows (`kind.terrainKey`) against their shape, and every `keyFrom` of a
@@ -935,20 +967,7 @@ const TERRAIN_KEY_KEYS = Object.freeze(["box", "hash", "at", "name"]);
  * @returns {string[]}
  */
 export function terrainKeyProblems(rows) {
-  const out = [];
-  const printKey = (v) => typeof v === "string" && /^[0-9a-z]{1,7}$/.test(v);
-  for (const r of rows.values()) {
-    if (r?.kind !== "kind.terrainKey") continue;
-    const id = r.id ?? "?";
-    if (!Array.isArray(r.pages) || r.pages.length !== 1) out.push(`${id}: a terrain key reads one page`);
-    const t = r.terrainKey;
-    if (!t || typeof t !== "object" || Array.isArray(t)) { out.push(`${id}: a terrain key needs a "terrainKey" block`); continue; }
-    for (const k of Object.keys(t)) if (!TERRAIN_KEY_KEYS.includes(k)) out.push(`${id}: terrainKey has an unknown key "${k}"`);
-    if (!isBox(t.box)) out.push(`${id}: terrainKey.box is {x0, x1, y0, y1} over the lines`);
-    if (!printKey(t.hash)) out.push(`${id}: terrainKey.hash is a hash of the box's text (base 36)`);
-    if (t.name !== undefined && !printKey(t.name)) out.push(`${id}: terrainKey.name is the key of the area's name word (base 36), or absent`);
-    if (!Array.isArray(t.at) || t.at.length !== 2 || !t.at.every((n) => Number.isInteger(n) && n >= 0) || t.at[0] >= t.at[1]) out.push(`${id}: terrainKey.at is [from, to], whole numbers, from before to`);
-  }
+  const out = hintRowProblems(rows, "kind.terrainKey", "terrainKey", "terrain key");
   for (const o of rows.values()) {
     if (o?.kind !== "kind.scene" || !o.scene || typeof o.scene !== "object" || !Array.isArray(o.scene.country)) continue;
     o.scene.country.forEach((item, i) => {
@@ -963,6 +982,35 @@ export function terrainKeyProblems(rows) {
           else books.set(hint.book, id);
         }
       });
+    });
+  }
+  return out;
+}
+
+/**
+ * The river hint rows (`kind.routeKey`) against their shape, and every river
+ * item of a region output's `routes` against `routesProblems` with the rows as
+ * the ids it may name. A river item's `keyFrom` names only route key rows, and no
+ * two of them from one book, since a book states its one hint for a river.
+ * @param {Map<string, object>} rows
+ * @returns {string[]}
+ */
+export function routeKeyProblems(rows) {
+  const out = hintRowProblems(rows, ROUTE_KEY_KIND, "routeKey", "route key");
+  const known = (id) => rows.get(id)?.kind === ROUTE_KEY_KIND;
+  for (const o of rows.values()) {
+    if (o?.kind !== "kind.scene" || !o.scene || typeof o.scene !== "object" || o.scene.routes === undefined) continue;
+    for (const problem of routesProblems(o.scene.routes, o.scene.decode, known)) out.push(`${o.id}: ${problem}`);
+    if (!Array.isArray(o.scene.routes)) continue;
+    o.scene.routes.forEach((item, i) => {
+      if (item?.kind !== "river" || !Array.isArray(item.keyFrom)) return;
+      const books = new Map();
+      for (const id of item.keyFrom) {
+        const hint = rows.get(id);
+        if (hint?.kind !== ROUTE_KEY_KIND) continue;
+        if (books.has(hint.book)) out.push(`${o.id}: routes[${i}].keyFrom names ${books.get(hint.book)} and ${id}, two hints of one book for one river`);
+        else books.set(hint.book, id);
+      }
     });
   }
   return out;

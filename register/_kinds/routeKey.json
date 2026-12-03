@@ -1,0 +1,5 @@
+{
+  "id": "kind.routeKey",
+  "role": "routeKey",
+  "note": "One printed hint that a region map's line is a river: a box over the whole lines that carry it, the hash of their text, the span of the water-line word and, for a named river, the key of its name word. Positions and hashes only. Named Route key <n>, id <book>.routeKey<n>, no text anchor; a river item's keyFrom names it."
+}

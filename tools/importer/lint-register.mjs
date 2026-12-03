@@ -16,6 +16,7 @@ import {
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
+import { ROUTE_KEY_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { ABILITY_CATEGORIES, ROLL_SECRECY, TRAVEL_MODES, WEAR_SLOTS, capabilityForId, isWearSlot } from "../../scripts/lib/vocab.mjs";
 import { scenarioProblems, rosterProblems } from "./scenario-rules.mjs";
@@ -25,7 +26,7 @@ import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/m
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
   KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems,
-  sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
+  routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
 } from "./register-rules.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -718,7 +719,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         // block checked against every scene row once all are read.
         for (const problem of ordinalProblems(e, bookId)) err(problem);
         linkRows.push(e);
-      } else if (e.kind === "kind.terrainKey") {
+      } else if (e.kind === "kind.terrainKey" || e.kind === ROUTE_KEY_KIND) {
         // A hint is a box over a printing, proved by the compiler: no text
         // anchor, and a label and id built from its ordinal.
         for (const problem of ordinalProblems(e, bookId)) err(problem);
@@ -955,6 +956,7 @@ for (const problem of shares.problems) err(problem);
 for (const advice of shares.warnings) console.error(`WARN ${advice}`);
 for (const problem of isolationProblems(allRows, REGISTRY)) err(problem);
 for (const problem of terrainKeyProblems(allRows)) err(problem);
+for (const problem of routeKeyProblems(allRows)) err(problem);
 for (const problem of scenePartProblems(allRows)) err(problem);
 for (const e of linkRows) for (const problem of sceneLinkProblems(e, allRows)) err(problem);
 
@@ -1054,13 +1056,16 @@ if (fs.existsSync(COOKBOOK)) {
     // A hint is the box that holds its line, the hash and span the compiler
     // proved, and the name key; nothing printed rides along. Hints sit apart
     // from `scenes`, which every reader takes as the book's maps.
-    for (const [id, tk] of Object.entries(cb.terrainKeys ?? {})) {
-      if (cb.entries?.[id] || cb.scenes?.[id]) err(`${label}: terrainKeys.${id} shares its id with an entry or a scene`);
-      if (tk.kind !== TERRAIN_KEY_KIND) err(`${label}: terrainKeys.${id} has kind "${tk.kind}"`);
-      const instr = tk.key?.fields?.text;
-      if (!tk.key || typeof tk.key.hash !== "string" || !Array.isArray(tk.key.at)) err(`${label}: terrainKeys.${id} is a terrain key without its hash and span`);
-      if (instr?.op !== "value" || instr.pattern !== "raw") err(`${label}: terrainKeys.${id}.text must be a raw value instruction`);
-      for (const k of Object.keys(tk.key ?? {})) if (!["hash", "at", "name", "fields"].includes(k)) err(`${label}: terrainKeys.${id} has an unknown key "${k}"`);
+    // A river's hints sit in `routeKeys`, shaped the same.
+    for (const [section, kind, what] of [["terrainKeys", TERRAIN_KEY_KIND, "terrain key"], ["routeKeys", ROUTE_KEY_KIND, "route key"]]) {
+      for (const [id, tk] of Object.entries(cb[section] ?? {})) {
+        if (cb.entries?.[id] || cb.scenes?.[id]) err(`${label}: ${section}.${id} shares its id with an entry or a scene`);
+        if (tk.kind !== kind) err(`${label}: ${section}.${id} has kind "${tk.kind}"`);
+        const instr = tk.key?.fields?.text;
+        if (!tk.key || typeof tk.key.hash !== "string" || !Array.isArray(tk.key.at)) err(`${label}: ${section}.${id} is a ${what} without its hash and span`);
+        if (instr?.op !== "value" || instr.pattern !== "raw") err(`${label}: ${section}.${id}.text must be a raw value instruction`);
+        for (const k of Object.keys(tk.key ?? {})) if (!["hash", "at", "name", "fields"].includes(k)) err(`${label}: ${section}.${id} has an unknown key "${k}"`);
+      }
     }
     // A picture extraction is read by the `ocr` instructions of its page; a page
     // may have one, and an instruction names a page that does.
