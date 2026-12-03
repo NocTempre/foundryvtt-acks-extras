@@ -101,6 +101,7 @@ export class RasterShelf {
    * @param {Record<string, object>} [o.registry] the sources; defaults to `RASTERS`
    * @param {() => boolean} o.isGM whether this seat is a GM's
    * @param {(source: string) => {source: string, files: Record<string, object>}|null} o.record the record this seat may read
+   * @param {(source: string) => boolean} [o.unseen] whether the source has a record this seat may not read
    * @param {(source: string, file: string, entry: object) => Promise<void>} o.writeFile store one held file's entry, making the record when it is not there
    * @param {(source: string) => Promise<void>} o.dropRecord delete the record
    * @param {(name: string, file: File) => Promise<string>} o.uploadRaw put a file in the staging directory; resolves its path
@@ -137,6 +138,11 @@ export class RasterShelf {
   /** Whether this file of the source is held. */
   held(source, file) {
     return !!this.#entry(source, file);
+  }
+
+  /** Whether the source has a record this seat may not read, so that `held` cannot tell this seat what is held. */
+  unseen(source) {
+    return !!this.#p.unseen?.(source);
   }
 
   /** The files of the source that are held, in the registry's order. */
@@ -386,6 +392,7 @@ export function worldRasterShelf() {
   return new RasterShelf({
     isGM: () => !!game.user?.isGM,
     record: (source) => readableJournal(source)?.getFlag(MODULE_ID, RASTER_FLAG) ?? null,
+    unseen: (source) => !!game.journal?.get(journalId(source)) && !readableJournal(source),
     writeFile: (source, file, entry) => writeFile(source, file, entry, game.i18n.localize(RASTERS[source]?.labelKey ?? source)),
     dropRecord: async (source) => void (await game.journal.get(journalId(source))?.delete()),
     uploadRaw: async (name, upload) => {

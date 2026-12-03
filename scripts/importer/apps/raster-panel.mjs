@@ -6,9 +6,12 @@
  * to its place by its size and pixel size (never its name) and held. A file with
  * the right pixel size and storage but another byte size is not refused: the
  * Judge may hold it by choice, as either copy, and the record marks it. A seat
- * that is not a GM sees the rows and their states, no controls. Every seat sees
- * the one line that names the books the region map needs, while files are held
- * and none of those books is open.
+ * that is not a GM sees the rows and their states, no controls, where it may
+ * read every source's record; a seat that may not (a player, under the record's
+ * default ownership) sees no band, since it cannot tell a held file from one
+ * not held. Every seat that sees the band reads the one line that names the
+ * books the region map needs, while files are held and none of those books is
+ * open.
  *
  * The file name a Judge picked is shown in a result line and is never stored.
  * The band holds nothing of its own beyond this session's progress and result
@@ -93,16 +96,17 @@ export function carrierLine({ held, carriers, isOpen }) {
 /**
  * What the template draws: a row per source, its files' lines and, for a GM
  * seat, the controls and the last result lines. `carriers` is the band's line
- * about the books the region map needs, "" when it does not apply; every seat
- * reads it.
+ * about the books the region map needs, "" when it does not apply. Null, and no
+ * band, where a source's record is one this seat may not read.
  *
  * @param {object} [o]
  * @param {import("../raster-shelf.mjs").RasterShelf} [o.held] the shelf
  * @param {string[]} [o.carriers] the carrier books (`carrierBooks`)
  * @param {(book: string) => boolean} [o.isOpen] whether a book is open on this seat
- * @returns {{canAdd: boolean, carriers: string, rows: object[], results: object[]}}
+ * @returns {{canAdd: boolean, carriers: string, rows: object[], results: object[]}|null}
  */
 export function rastersContext({ held = worldShelf(), carriers = carrierBooks(), isOpen = openRegionBook } = {}) {
+  if (Object.keys(RASTERS).some((source) => held.unseen(source))) return null;
   const isGM = !!game.user?.isGM;
   return {
     canAdd: isGM,
