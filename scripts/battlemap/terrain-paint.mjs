@@ -698,6 +698,31 @@ function regionVisibilityOf(spec) {
 }
 
 /**
+ * The data of a Region that holds a layer's value over cells: named and tinted by
+ * the layer's own label and colour functions (never the frozen maps: an imported
+ * terrain has no entry in either, and `TERRAIN[key].label` would throw on it),
+ * one core `grid` shape of the cells, the layer's value flag. The brush's own
+ * Regions are unlocked, so core's grid tool reaches the cells, and take the
+ * layer's visibility; an import draws its Regions locked and may state theirs.
+ * @param {string} layer a registered layer's key
+ * @param {*} value the layer's value the cells hold
+ * @param {string[]} keys the cells' `i:j` keys
+ * @param {{locked?: boolean, visibility?: number}} [options] `visibility` is core's `REGION_VISIBILITY`
+ * @returns {object} creation data for `Scene#createEmbeddedDocuments("Region", …)`
+ */
+export function layerRegionData(layer, value, keys, { locked = false, visibility = null } = {}) {
+  const spec = layerSpec(layer);
+  return {
+    name: layerLabelFor(value, layer),
+    color: layerColorFor(value, layer),
+    visibility: visibility ?? regionVisibilityOf(spec),
+    locked,
+    shapes: withCellsAdded([], keys).shapes,
+    flags: { [MODULE_ID]: { [spec.flag]: value } },
+  };
+}
+
+/**
  * A brush's cells painted together, read and written as one step of the
  * scene's queue: the cells leave the layer's other regions and join the
  * value's in one update call, a region left empty goes in one delete call, and
@@ -720,21 +745,7 @@ async function paintCells(scene, spec, keys, value, layer) {
     return true;
   }
   await sendRegionWrites(scene, { updates, removals });
-  await scene.createEmbeddedDocuments("Region", [
-    {
-      // The layer's label and colour functions, never the frozen maps: an
-      // imported terrain has no entry in either, and TERRAIN[key].label
-      // would throw on it.
-      name: layerLabelFor(value, layer),
-      color: layerColorFor(value, layer),
-      visibility: regionVisibilityOf(spec),
-      // Unlocked, so core's grid tool reaches the cells; locking is for the
-      // regions an import draws.
-      locked: false,
-      shapes: withCellsAdded([], keys).shapes,
-      flags: { [MODULE_ID]: { [spec.flag]: value } },
-    },
-  ]);
+  await scene.createEmbeddedDocuments("Region", [layerRegionData(layer, value, keys)]);
   return true;
 }
 

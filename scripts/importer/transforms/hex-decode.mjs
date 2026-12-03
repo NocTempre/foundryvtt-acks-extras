@@ -31,9 +31,10 @@
  *   stroke is added to the closed ink floods, inward reads and masses stop at; a
  *   glyph still sees the page's own ink. A join weighs nothing and its length is
  *   reported.
- * - **A stamp names the decode's inputs, never a file's bytes.**
+ * - **A stamp is the decode's inputs, compared whole; never a file's bytes.**
+ *   `regionDecodeInputs` builds it, and `grayOf`, `cutGray` and `uprightGray` make a
+ *   raster's pixels the image contract's gray.
  */
-import { hash36 } from "../printed-name.mjs";
 import { inCropOf, inputPlacement, latticeCell, placedCrop } from "../scene-binding.mjs";
 import { MIN_COVER, closeMask, drawStroke, floodPiece, glyphPiece, inwardField, inwardPiece, isKeyedValue, joinEnds, maskCover, massPiece, nearestPaper, regionCells, statedCells, voteCells } from "./hex-terrain.mjs";
 
@@ -185,18 +186,116 @@ export function inkLevel(image) {
   return { ink, T, dark, paper, ok };
 }
 
+/** A value as JSON with every object's keys sorted and undefined members dropped, so two spellings of one value are one string. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map((v) => canonical(v ?? null)).join(",")}]`;
+  if (value && typeof value === "object") {
+    return `{${Object.keys(value).filter((k) => value[k] !== undefined).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(",")}}`;
+  }
+  return JSON.stringify(value) ?? "null";
+}
+
 /**
- * A short key for what a decode was made from: the version, the picture's
- * placement and window, the recipe and the image size. Equal inputs give equal
- * stamps; the key never reads a file's bytes.
- * @param {object} input the picture's scene block (`crop`, `turn`, `grid`, `anchor`, `window`)
- * @param {object} recipe the `country` item read
- * @param {{width: number, height: number}} size the image's pixel size
- * @returns {string}
+ * What a decode was made from, as one canonical string a saved decode carries
+ * and a reader compares whole (a hash only names the file): the decode version,
+ * the base picture's id, the output's `frame`, `turn` and `grid` (a cell is a
+ * lattice cell of the output), the serving `country` item whole (so every point
+ * and every `keyFrom` id it states is covered) and the picture itself. A picture
+ * file is its hold-and-placement key (`RasterShelf#inputKey`) and its held pixel
+ * size; a page picture is its scene block's `page`, `placement`, `crop`, `turn`,
+ * `grid`, `anchor` and `window` and the pdf.js build that renders it, with no
+ * pixel size (the fingerprinted printing fixes the pixels, and a seat with no
+ * PDF opened must still compute the stamp). The routes' items, when any are
+ * given, are folded whole; none given and an empty list are the same stamp. No
+ * key map is folded: a keyed cell saves unresolved. Nothing reads a file's bytes.
+ * Null when there is no output, recipe or picture to stamp.
+ * @param {object} o
+ * @param {{frame: object, turn?: number, grid: object}} o.output the output's scene block
+ * @param {string} o.base the base picture's id
+ * @param {object} o.recipe the `country` item that serves the base (`servingRecipe`)
+ * @param {{file: {key: string, width: number, height: number}}|{page: object, pdf: string}} o.source the base's own facts: a held file's `inputKey` and pixel size, or a page row's scene block and the pdf.js version
+ * @param {object[]|null} [o.routes] the output's `scene.routes` items that serve the base
+ * @returns {string|null}
  */
-export function decodeStamp(input, recipe, size) {
-  const { crop, turn, grid, anchor, window } = input ?? {};
-  return hash36(JSON.stringify([HEX_DECODE_VERSION, crop, turn ?? 0, grid, anchor, window ?? null, recipe, size?.width, size?.height]));
+export function regionDecodeInputs({ output, base, recipe, source, routes = null }) {
+  if (!output || typeof base !== "string" || !base || !recipe || typeof recipe !== "object") return null;
+  let picture = null;
+  if (source?.file) picture = { file: { key: source.file.key, width: source.file.width, height: source.file.height } };
+  else if (source?.page) {
+    const { page, placement, crop, turn, grid, anchor, window } = source.page;
+    picture = { page: { page, placement, crop, turn: turn ?? 0, grid, anchor, window: window ?? null }, pdf: source.pdf ?? null };
+  }
+  if (!picture) return null;
+  return canonical({
+    version: HEX_DECODE_VERSION, base, frame: output.frame, turn: output.turn ?? 0, grid: output.grid, country: recipe, picture,
+    ...(Array.isArray(routes) && routes.length ? { routes } : {}),
+  });
+}
+
+/**
+ * A raster's pixels as the decode reads them: Rec. 601 luma of the colour over
+ * white, rounded, one byte per pixel (0 black to 255 paper). An opaque pixel is
+ * its own colour.
+ * @param {{width: number, height: number, data: ArrayLike<number>}} image RGBA, four bytes per pixel, top-left first
+ * @returns {{width: number, height: number, gray: Uint8Array}}
+ */
+export function grayOf({ width, height, data }) {
+  const n = width * height;
+  const gray = new Uint8Array(n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) {
+    const a = data[j + 3] ?? 255;
+    if (a === 255) { gray[i] = Math.round(0.299 * data[j] + 0.587 * data[j + 1] + 0.114 * data[j + 2]); continue; }
+    const over = (c) => (c * a + 255 * (255 - a)) / 255;
+    gray[i] = Math.round(0.299 * over(data[j]) + 0.587 * over(data[j + 1]) + 0.114 * over(data[j + 2]));
+  }
+  return { width, height, gray };
+}
+
+/**
+ * The part of a gray image a crop covers, rounded to whole pixels and clamped to
+ * the image. `box` is the crop in the units of `over` (the image's own box, as the
+ * placement an embedded picture stands at on its page), or in pixels when `over`
+ * is null. Null when the cut holds no pixel.
+ * @param {{width: number, height: number, gray: Uint8Array}} image
+ * @param {{x: number, y: number, w: number, h: number}} box
+ * @param {{x: number, y: number, w: number, h: number}|null} [over]
+ * @returns {{width: number, height: number, gray: Uint8Array}|null}
+ */
+export function cutGray(image, box, over = null) {
+  const kx = over ? image.width / over.w : 1;
+  const ky = over ? image.height / over.h : 1;
+  const sx = Math.max(0, Math.round((box.x - (over?.x ?? 0)) * kx));
+  const sy = Math.max(0, Math.round((box.y - (over?.y ?? 0)) * ky));
+  const width = Math.min(image.width - sx, Math.round(box.w * kx));
+  const height = Math.min(image.height - sy, Math.round(box.h * ky));
+  if (!(width > 0) || !(height > 0)) return null;
+  const gray = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) gray.set(image.gray.subarray((sy + y) * image.width + sx, (sy + y) * image.width + sx + width), y * width);
+  return { width, height, gray };
+}
+
+/**
+ * A crop's gray stood upright, the inverse of `cropFraction`: pixel `(x, y)` of the
+ * result is the crop's pixel that `cropFraction(turn, …)` puts at that upright
+ * point, so the result is the image the contract above describes. An odd `turn`
+ * swaps width and height; `turn` is in counter-clockwise quarter turns, any integer.
+ * @param {{width: number, height: number, gray: Uint8Array}} image the crop's pixels as the page holds them
+ * @param {number} [turn]
+ * @returns {{width: number, height: number, gray: Uint8Array}}
+ */
+export function uprightGray(image, turn = 0) {
+  const t = (((Math.round(Number(turn)) || 0) % 4) + 4) % 4;
+  if (!t) return image;
+  const width = t % 2 ? image.height : image.width;
+  const height = t % 2 ? image.width : image.height;
+  const gray = new Uint8Array(width * height);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const [a, b] = cropFraction(t, (x + 0.5) / width, (y + 0.5) / height);
+      gray[y * width + x] = image.gray[Math.floor(b * image.height) * image.width + Math.floor(a * image.width)];
+    }
+  }
+  return { width, height, gray };
 }
 
 /**

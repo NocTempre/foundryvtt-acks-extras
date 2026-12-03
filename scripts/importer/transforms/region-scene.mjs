@@ -223,8 +223,10 @@ export function regionContributions({ books, outputId, open }) {
 
 /**
  * One region output's facts for the books held: `assembleRegion` over every
- * loaded book's rows, with the pictures held as `pictureHeld` says and no saved
- * decode (`base` stays null). `prior` is what a held scene already has.
+ * loaded book's rows, with the pictures held as `pictureHeld` says. `base` stays
+ * null unless a saved `decode` and the `stamp` of the inputs it must answer are
+ * given; `decodable` narrows the pictures that may be the base to the ones given
+ * (the held pictures when absent). `prior` is what a held scene already has.
  * @param {object} o
  * @param {string} o.outputId
  * @param {object} o.row the output's cookbook row
@@ -232,17 +234,32 @@ export function regionContributions({ books, outputId, open }) {
  * @param {(bookId: string) => boolean} o.open whether a book is open
  * @param {(source: string, file: string) => boolean} o.rasterHeld
  * @param {object|null} [o.prior]
+ * @param {Iterable<string>|((id: string) => boolean)} [o.decodable] the pictures terrain may be read from
+ * @param {object|null} [o.decode] the saved decode, as `assembleRegion` takes it
+ * @param {string|null} [o.stamp] the current decode inputs (`regionDecodeInputs`) the decode's must equal
  * @returns {{scene: object, extraction: object, inputs: Record<string, object>, assembled: object}}
  */
-export function outputFacts({ outputId, row, books, open, rasterHeld, prior = null }) {
+export function outputFacts({ outputId, row, books, open, rasterHeld, prior = null, decodable, decode = null, stamp = null }) {
   const scene = row.scene;
   const inputs = regionInputs(books, outputId);
   const held = (id) => pictureHeld(id, { rasters: scene.rasters, bookHeld: open, rasterHeld });
   const assembled = assembleRegion({
-    output: { id: outputId, scene }, held, inputs, prior,
+    output: { id: outputId, scene }, held, decodable, decode, stamp, inputs, prior,
     contributions: regionContributions({ books, outputId, open }),
   });
   return { scene, extraction: outputExtraction(scene), inputs, assembled };
+}
+
+/**
+ * The `country` item that serves a picture of an output: the recipe its terrain
+ * is decoded with, or null when the scene states none or none names the picture.
+ * @param {{country?: {serves?: string[]}[]}} scene the output's scene block
+ * @param {string} id a picture's id
+ * @returns {object|null}
+ */
+export function servingRecipe(scene, id) {
+  const items = Array.isArray(scene?.country) ? scene.country : [];
+  return items.find((item) => Array.isArray(item?.serves) && item.serves.includes(id)) ?? null;
 }
 
 /**

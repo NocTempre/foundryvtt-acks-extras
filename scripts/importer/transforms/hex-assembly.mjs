@@ -11,7 +11,7 @@
  * What it guards:
  * - **The base is taken whole or not at all.** The decode is used only when it
  *   was read from the picture the output's `decode` order puts first among the
- *   held (`pictureOrder().base`) and its stamp is the current one. Nothing is
+ *   held and decodable (`pictureOrder().base`) and its stamp is the current one. Nothing is
  *   chosen per cell. Any other decode gives no base and a refusal that says why.
  * - **A book states only its own rows.** A row naming another adventure's row is
  *   refused (`foreign-row`), except a place's `sameAs` pair and a zone's or link
@@ -127,7 +127,7 @@ function baseOf(decode, stamp, order) {
     return { base: null, state: "stale", refuse: refusal("base-stale", null, decode.base, "the decode's stamp is not the current one of the base picture") };
   }
   if (!Array.isArray(decode.cells)) return { base: null, state: "malformed", refuse: refusal("base-malformed", null, decode.base, "the decode holds no cells list") };
-  return { base: { id: decode.base, ground: decode.ground, cells: decode.cells, routes: decode.routes ?? [] }, state: "taken", why: "" };
+  return { base: { id: decode.base, ground: decode.ground, cells: decode.cells, defaulted: decode.defaulted ?? [], routes: decode.routes ?? [] }, state: "taken", why: "" };
 }
 
 /**
@@ -298,14 +298,15 @@ function repairOf(prior, result) {
  * @param {{id?: string, scene?: object}} args.output the output row (`id` and its `scene` block), or its scene block with `outputId`
  * @param {string} [args.outputId] the output's id when `output` carries none
  * @param {Iterable<string>|((id: string) => boolean)} args.held which of the output's pictures are held
- * @param {{base: string, stamp: string, cells: object[], ground?: *, routes?: object[]}|null} [args.decode] the saved decode, or null
+ * @param {Iterable<string>|((id: string) => boolean)} [args.decodable] which of the held pictures terrain may be read from (a file not aligned, a picture no recipe serves, is not); the held pictures when absent
+ * @param {{base: string, stamp: string, cells: object[], defaulted?: object[], ground?: *, routes?: object[]}|null} [args.decode] the saved decode, or null
  * @param {string|null} [args.stamp] the current stamp of the base picture, which the decode's must equal; absent means the decode is stale
  * @param {Record<string, object>} [args.inputs] every registered input's scene block by id, held or not
  * @param {Array<{book: string, places?: object[], zones?: object[], links?: object[]}>} [args.contributions]
  * @param {{picture?: string, places?: string[], zones?: string[], links?: string[]}|null} [args.prior] what a held scene already has
  * @returns {{
  *   order: {shown: string|null, base: string|null, listed: string[]},
- *   base: {id: string, ground: *, cells: object[], routes: object[]}|null,
+ *   base: {id: string, ground: *, cells: object[], defaulted: object[], routes: object[]}|null,
  *   places: object[], zones: object[], links: object[],
  *   repair: {picture: string|null, add: object, kept: object, absent: object}|null,
  *   refused: Array<{code: string, book: string|null, id: string, why: string}>,
@@ -328,7 +329,8 @@ export function assembleRegion(args) {
     return { ...empty, refused, report: { base: { state: "none", why: "no output" }, merged: [], books: {} } };
   }
 
-  const order = pictureOrder(scene, held);
+  const decodable = typeof args?.decodable === "function" || typeof args?.decodable?.[Symbol.iterator] === "function" ? args.decodable : undefined;
+  const order = pictureOrder(scene, held, decodable);
   const taken = baseOf(decode, stamp, order);
   if (taken.refuse) refused.push(taken.refuse);
 

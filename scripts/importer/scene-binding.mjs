@@ -720,16 +720,21 @@ export const outputExtraction = (scene) => ({ crop: { ...scene.frame }, turn: sc
 /**
  * Which of a region output's pictures are on the shelf, in the order the output
  * ranks them. `shown` is the first held of `show`, `base` the first held of
- * `decode` (the picture terrain is read from), `listed` every held picture of
- * `show`, for a toggle between them.
+ * `decode` that is held and decodable (the picture terrain is read from), `listed`
+ * every held picture of `show`, for a toggle between them. A held picture that
+ * is not decodable (a file not aligned, a picture no recipe serves) is shown and
+ * listed but never the base; `decodable` is the held pictures when not given.
  * @param {{show: string[], decode?: string[]}} output an output's scene block
  * @param {Iterable<string>|((id: string) => boolean)} held the held pictures' ids, or a test of one
+ * @param {Iterable<string>|((id: string) => boolean)} [decodable] the pictures terrain may be read from, or a test of one
  * @returns {{shown: string|null, base: string|null, listed: string[]}}
  */
-export function pictureOrder(output, held) {
-  const has = typeof held === "function" ? held : ((set) => (id) => set.has(id))(new Set(held ?? []));
+export function pictureOrder(output, held, decodable = held) {
+  const test = (set) => (typeof set === "function" ? set : ((ids) => (id) => ids.has(id))(new Set(set ?? [])));
+  const has = test(held);
+  const can = decodable === held ? has : test(decodable);
   const listed = (output?.show ?? []).filter(has);
-  return { shown: listed[0] ?? null, base: (output?.decode ?? []).find(has) ?? null, listed };
+  return { shown: listed[0] ?? null, base: (output?.decode ?? []).find((id) => has(id) && can(id)) ?? null, listed };
 }
 
 /** The keys a region output may not carry: they belong to its pictures, or are drawn from them. */
@@ -1005,11 +1010,14 @@ export const GRID_SCENE_PADDING = 0.05;
  *   where the first level's picture sits inside the scene rectangle (core's level
  *   `textures` placement, in scene pixels, its offsets whole numbers); the picture
  *   fills the rectangle when none is given
+ * @param {object[]} [p.routes] a region output's route rows (roads, rivers), in
+ *   the shape of `walls`, appended to the scene's walls after the indoor test, so
+ *   a route never makes a map indoors or turns on walled sight
  */
 export function sceneData({
   id, book, name, extraction, src, incidents = null, folderId = null, locationUuid = "", level = { id: "defaultLevel0000", name: "Level" },
   regions = [], tokens = [], grid = extraction?.grid ?? null, pixelsPerPoint = null, shiftX = 0, shiftY = 0, mapSystem = null, walls = [],
-  storeys = [], indoorName = "", canvas = null, textures = null,
+  storeys = [], indoorName = "", canvas = null, textures = null, routes = [],
 }) {
   const frame = grid ? sceneFrame({ ...extraction, grid }, { pixelsPerPoint: pixelsPerPoint ?? gridScale({ grid }) }) : sceneFrame(extraction);
   const cell = !grid && cellScale(extraction) ? extraction.cell : null;
@@ -1065,7 +1073,7 @@ export function sceneData({
     ...(walls.length ? structuredClone(WALLED_SIGHT) : { tokenVision: false, fog: { mode: FOG_DISABLED } }),
     regions: [...regions, ...indoors],
     tokens: tokens.map((token) => ({ ...token, level: level.id })),
-    walls,
+    walls: routes.length ? [...walls, ...routes] : walls,
     flags: {
       [MODULE_ID]: {
         cookbook: { id, book, kind: SCENE_KIND },
