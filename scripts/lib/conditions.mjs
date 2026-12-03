@@ -588,12 +588,17 @@ export function acWaiverSources(actor) {
 
 /**
  * Does the actor hold an equipped shield? True for an armour item of the
- * shield type that is equipped. With none, false for a character, whose
- * armour the sheet records, and null for any other actor type, whose Armor
- * Class is typed by hand and whose carried gear nothing imports: no item reads
- * as unknown there, not as absent. Read off the items, never off
- * `system.ac.shield`, which is the sum of the shields' Armor Class values and
- * reads as none for an equipped shield whose Armor Class is blank.
+ * shield type that is equipped and not slung on the back: a back-strapped
+ * shield is not in a hand and protects only from behind, and the Defend
+ * action does not read it (JJ pp. 407-408, shield variants). The equipment
+ * module owns the carry position (`strapOf`, which reads "hand" with the
+ * shield-variants overlay off); with it absent every equipped shield reads as
+ * held. With none held, false for a character, whose armour the sheet records,
+ * and null for any other actor type, whose Armor Class is typed by hand and
+ * whose carried gear nothing imports: no item reads as unknown there, not as
+ * absent. Read off the items, never off `system.ac.shield`, which is the sum of
+ * the shields' Armor Class values and reads as none for an equipped shield
+ * whose Armor Class is blank.
  *
  * The item test is `item-model.mjs`'s `isShield` and `isWorn` for an armour
  * item, spelled out here with bare literals as `waivedBy` does: `vocab.mjs`
@@ -605,8 +610,9 @@ export function acWaiverSources(actor) {
  */
 export function shieldOf(actor) {
   if (!actor) return null;
+  const strapOf = globalThis.acksExtras?.equipment?.strapOf;
   for (const item of actor.items ?? []) {
-    if (item?.type === "armor" && item.system?.type === "shield" && item.system.equipped) return true;
+    if (item?.type === "armor" && item.system?.type === "shield" && item.system.equipped && strapOf?.(item) !== "back") return true;
   }
   return actor.type === "character" ? false : null;
 }

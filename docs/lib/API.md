@@ -1287,7 +1287,7 @@ acksExtras.lib.conditions = {
   conditionValues(),            // → the registered rows, {} when none
   conditionsReady(),            // → whether any row is registered
   subjectOf(actor),             // → {statuses, counts, sources, gifts, id, acWaived, implied, shield} | null
-  shieldOf(actor),              // → true | false | null: an equipped shield item; none reads false for a character, null for any other type
+  shieldOf(actor),              // → true | false | null: an equipped shield item not slung on the back; none reads false for a character, null for any other type
   acWaivedSet(subject),         // → Set of ids: the conditions whose Armor Class figure the subject does not suffer
   giverOf(effect, actor),       // → the combatant that gave `actor` the effect's state, or null for its own (apiVersion 82: null as well when `actor` has no combatant in the fight the effect was stamped with)
   forbiddenBy(set, act),        // → the ids in a closed set that take `act` away
@@ -1408,7 +1408,7 @@ marked `state` is filed under States on the palette.
 `defending` carries the melee row
 and, under `when: "shield"`, the thrown, missile and Blast rows.
 `subjectOf(actor).shield` is `shieldOf(actor)`: `true` for an equipped armour
-item of the shield type, else `false` for a character and `null` for any other
+item of the shield type that is not back-strapped, else `false` for a character and `null` for any other
 actor type, which reads as unknown. A subject with no `shield` field is also
 unknown. A `shield` row is applied for `true`, left out for `false`, and
 returned in `pending` as `when: "shield"` for `null`. For a state another

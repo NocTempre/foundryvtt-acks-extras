@@ -104,13 +104,15 @@ export function nextAcMode(mode) {
 /**
  * The AC cell: the number inside the glyph for the reading in force. A
  * character with no shield equipped has no "with the shield" reading, so
- * the shield mode collapses onto the armour one.
+ * the shield mode collapses onto the armour one. `shielded` says whether a
+ * shield item is equipped, which the `shield` figure cannot: an equipped
+ * shield whose Armor Class is blank sums to none.
  */
-export function acCell({ value, shield, naked }, mode = "shield") {
+export function acCell({ value, shield, naked, shielded }, mode = "shield") {
   const withShield = num(value);
   const shieldPart = num(shield);
   const bare = num(naked);
-  const has = shieldPart > 0;
+  const has = !!shielded;
   const m = mode === "shield" && !has ? "armour" : mode;
   const n = m === "none" ? bare : m === "armour" ? withShield - shieldPart : withShield;
   return { mode: m, n, hasShield: has };

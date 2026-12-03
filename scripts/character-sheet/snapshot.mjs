@@ -279,7 +279,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     },
     xp: { value: num(sys.details?.xp?.value), next: threshold ?? num(sys.details?.xp?.next), bonus: num(sys.details?.xp?.bonus) },
     hp: { value: num(sys.hp?.value), max: num(sys.hp?.max) },
-    ac: { value: num(sys.ac?.value), shield: num(sys.ac?.shield), naked: num(sys.ac?.naked) },
+    ac: { value: num(sys.ac?.value), shield: num(sys.ac?.shield), naked: num(sys.ac?.naked), shielded: (loadout.shields?.length ?? 0) > 0 },
     acMode: sheetFlag(actor).acMode ?? "shield",
     move: {
       modes: Object.fromEntries(Object.entries(sys.movementacks ?? {}).map(([k, v]) => [k, num(v)])),
