@@ -92,7 +92,8 @@
     .acks-extras-importer-gs-action,
     .acks-extras-importer-band-actions,
     .acks-extras-importer-abil-filters,
-    .acks-extras-importer-abil-actions
+    .acks-extras-importer-abil-actions,
+    .acks-extras-importer-placement-field
   ) {
   overflow-wrap: break-word;
 }
@@ -426,6 +427,30 @@
 .acks-extras-importer-raster-file.is-drop {
   outline: 1px dashed var(--acks-spot);
   outline-offset: -1px;
+}
+
+/* The Placement… dialog's moves by a hex: the four arrows as a cross, up above, left and down and right below. */
+.acks-extras-importer-placement-moves {
+  display: grid;
+  grid-template-columns: repeat(3, 2.5em);
+  grid-template-areas: ". up ." "left down right";
+  gap: var(--acks-sp-1);
+}
+
+.acks-extras-importer-placement-move--up {
+  grid-area: up;
+}
+
+.acks-extras-importer-placement-move--left {
+  grid-area: left;
+}
+
+.acks-extras-importer-placement-move--down {
+  grid-area: down;
+}
+
+.acks-extras-importer-placement-move--right {
+  grid-area: right;
 }
 
 /* A copy that is not aligned wears the warning tones; the design system has no warn tag. */

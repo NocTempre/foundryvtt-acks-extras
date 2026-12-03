@@ -66,9 +66,9 @@ const FORMATS = Object.freeze({
   avif: { mime: "image/avif", ext: "avif" },
 });
 
-/** Why the shelf cannot answer: `nofile` (no File this session and none staged), `size` (the file is not the picture held), `notheld`, `notgm` (a write from a seat that is not a GM's), `encode`. */
+/** Why the shelf cannot answer: `nofile` (no File this session and none staged), `size` (the file is not the picture held), `notheld`, `notgm` (a write from a seat that is not a GM's), `encode`, `placement` (a placement that is not usable). */
 export class RasterError extends Error {
-  /** @param {"nofile"|"size"|"notheld"|"notgm"|"encode"} kind */
+  /** @param {"nofile"|"size"|"notheld"|"notgm"|"encode"|"placement"} kind */
   constructor(kind, message = kind) {
     super(`raster: ${message}`);
     this.name = "RasterError";
@@ -259,19 +259,22 @@ export class RasterShelf {
    * hold registered to `expected` (`registration`). `decodes` is true only for
    * a placement a Judge set or one the found lattice confirms; a picture that
    * does not decode is still laid on the map at its placement. `grid` and
-   * `anchor` are null where there is no register entry to place by.
+   * `anchor` are null where there is no register entry to place by. With
+   * `byHand` false the saved placement is left out, which is how a dialog reads
+   * what the picture would be placed by without it.
    *
    * @param {string} source
    * @param {string} file
    * @param {{grid: {box: {w: number, h: number}}, anchor: {at: number[], on: number[]}}|null} [expected] the register's raster entry of this file (`regionRasterEntry`)
+   * @param {{byHand?: boolean}} [o]
    * @returns {{grid: ?{box: {w: number, h: number}}, anchor: ?{at: number[], on: number[]}, crop: {x: number, y: number, w: number, h: number},
    *   state: "found"|"unaligned"|"hand", why: ?("nogrid"|"disagrees"|"skewed"), decodes: boolean}}
    */
-  placement(source, file, expected = null) {
+  placement(source, file, expected = null, { byHand = true } = {}) {
     const entry = this.#need(source, file);
     const ref = this.#registry[source].files[file];
     const found = registration(entry.lattice, expected, ref, { width: entry.width, height: entry.height });
-    const hand = usableHand(entry.hand, expected);
+    const hand = byHand ? usableHand(entry.hand, expected) : null;
     if (hand) return { grid: { box: { w: hand.box.w, h: hand.box.h } }, anchor: { at: [...hand.at], on: [...hand.on] }, crop: found.crop, state: "hand", why: null, decodes: true };
     const { grid, anchor, crop, state, why, decodes } = found;
     return { grid, anchor, crop, state, why, decodes };
@@ -292,6 +295,33 @@ export class RasterShelf {
     const { grid, anchor } = this.placement(source, file, expected);
     const where = grid && anchor ? `${milli(grid.box.w)}x${milli(grid.box.h)}+${milli(anchor.at[0])},${milli(anchor.at[1])}` : "none";
     return `${source}.${file}.${hold}@${where}`;
+  }
+
+  /**
+   * Save the Judge's own placement of a held file, or clear it with null. The
+   * whole entry is written, the lattice found at the hold and the staged path
+   * as they were; only `hand` changes, so a clear leaves the entry as it was
+   * before a placement was saved. The figures are kept to a thousandth of a
+   * pixel, the precision `inputKey` reads. A GM seat only.
+   *
+   * @param {string} source
+   * @param {string} file
+   * @param {{box: {w: number, h: number}, at: number[], on: number[]}|null} hand `box` the hex's width and height in the file's pixels, `at` the pixel the anchor hex's centre is at, `on` the anchor hex as the register names it
+   * @returns {Promise<object>} the entry written
+   * @throws {RasterError} `notgm`, `notheld`, or `placement` where a figure is not finite or a box side is not positive
+   */
+  async setPlacement(source, file, hand) {
+    this.#gm();
+    const entry = this.#need(source, file);
+    let stored = null;
+    if (hand) {
+      const figures = [hand.box?.w, hand.box?.h, ...(hand.at ?? []), ...(hand.on ?? [])];
+      if (figures.length !== 6 || !figures.every(Number.isFinite) || !(hand.box.w > 0) || !(hand.box.h > 0)) throw new RasterError("placement", `${source}.${file}: not a usable placement`);
+      stored = { box: { w: milli(hand.box.w), h: milli(hand.box.h) }, at: [milli(hand.at[0]), milli(hand.at[1])], on: [hand.on[0], hand.on[1]] };
+    }
+    const written = { ...entry, hand: stored };
+    await this.#p.writeFile(source, file, written);
+    return written;
   }
 
   /**

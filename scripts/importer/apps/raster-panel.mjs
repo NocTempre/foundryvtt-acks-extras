@@ -2,7 +2,8 @@
 /**
  * The map files band of Manage imports → Books: each source of picture files
  * (`RASTERS`) as a row with its state, a line per copy (the Judge's, the
- * players'), and the controls that hold a file as that copy. Each copy's line
+ * players'), and the controls that hold a file as that copy and set where it
+ * lies (Placement…, `raster-placement.mjs`). Each copy's line
  * has its own picker and is its own drop target: the Judge says which copy a
  * file is, since nothing in a picture names it. Any picture the browser reads
  * is held (`raster-shelf.mjs`), laid on the region map by the hex grid found in
@@ -26,6 +27,7 @@ import { data as cookbook } from "../importing/state.mjs";
 import { openRegionBook } from "../region-press.mjs";
 import { refusalKey } from "../tiff-raster.mjs";
 import { PictureRefusal, RasterError, worldRasterShelf } from "../raster-shelf.mjs";
+import { openPlacementDialog } from "./raster-placement.mjs";
 
 const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.rasters.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.rasters.${key}`));
 
@@ -274,13 +276,37 @@ export async function removeRasters(source) {
 }
 
 /**
- * The Placement… control of a held copy: where its dialog opens, with the
- * source and the copy's file, and `update` to redraw the band once a placement
- * is saved or cleared. The dialog is `raster-placement.mjs`'s; until it exists
- * this opens nothing.
+ * The Placement… control of a held copy: opens its dialog (`raster-placement.mjs`)
+ * on the placement in use, and redraws the band once a placement is saved or
+ * cleared or a write fails. A copy that is not held, or a seat that is not a
+ * GM's, opens nothing. Where the register's entry to place the copy by is not
+ * there (the cookbook has not loaded), the band says so and no dialog opens.
  *
- * @param {string} _source
- * @param {string} _file
- * @param {{update?: () => void}} [_o]
+ * @param {string} source
+ * @param {string} file the copy, one of the source's files
+ * @param {{update?: () => void}} [o] `update` redraws the band
  */
-export async function openPlacement(_source, _file, _o = {}) {}
+export async function openPlacement(source, file, { update } = {}) {
+  results = [];
+  const shelf = worldRasterShelf();
+  if (!game.user?.isGM || !Object.hasOwn(RASTERS[source]?.files ?? {}, file) || !shelf.held(source, file)) return;
+  const expected = regionRasterEntry(cookbook.books, source, file);
+  const copy = loc(`file.${file}`);
+  if (!expected?.anchor?.on) {
+    line("danger", loc("result.placementNoRegister", { copy }));
+    return update?.();
+  }
+  let failed = false;
+  const done = await openPlacementDialog({
+    shelf,
+    source,
+    file,
+    expected,
+    copy,
+    fail: (error) => {
+      failed = true;
+      line("danger", loc("result.placementFailed", { copy, error: error?.message ?? error }));
+    },
+  });
+  if (done || failed) update?.();
+}
