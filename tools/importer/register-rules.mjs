@@ -2,12 +2,16 @@
  * Register rules over an adventure's rows that a suite can feed invented rows:
  * key spaces and parents, the monster a lair is the lair of, the pairing of a place two books print, the places
  * a market grid's columns name, the printing errors its rows declare, revisions,
- * the kinds labelled by ordinal, the shape of a scene link, and a book's one
- * region map. `lint-register.mjs` reports what they return. Each returns a
- * list of problems, every one opening with the row's id, and never throws.
+ * the kinds labelled by ordinal, the shape of a scene link, a book's lone
+ * region map, the pictures laid on a region output, and the isolation of an
+ * ACKS adventure's rows from each other. `lint-register.mjs` reports what they
+ * return. Each returns a list of problems, every one opening with the row's id,
+ * and never throws.
  */
-import { laterBook } from "../../scripts/importer/books.mjs";
-import { isRegionExtraction } from "../../scripts/importer/scene-binding.mjs";
+import { REGISTRY, laterBook } from "../../scripts/importer/books.mjs";
+import {
+  gridProblems, inputPlacement, inputProblems, isRegionExtraction, isRegionInput, isRegionOutput, latticeCell, outputProblems, placedCrop,
+} from "../../scripts/importer/scene-binding.mjs";
 
 /** A row id of some book: `ax1.fort9a`. */
 const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
@@ -681,19 +685,188 @@ const storeyCorner = (scene, level) => (level ? scene?.levels?.[level - 1] : sce
 export const LINK_MODES = Object.freeze(["teleport", "level"]);
 
 /**
- * A book's region maps (`isRegionExtraction`) among every row (`rows`: id -> row):
- * one at most. A grid plan that names no place reads as the region's map and
- * would stand on the region's place, so a second is a plan missing its
- * `place`.
+ * A book's lone region maps (`isRegionExtraction`) among every row (`rows`: id
+ * -> row): one at most. A grid plan that names no place reads as the region's
+ * map and would stand on the region's place, so a second is a plan missing its
+ * `place`. A region output and the pictures that are its inputs are not lone
+ * maps and are skipped: `regionInputProblems` holds them.
  */
 export function regionMapProblems(rows) {
   const out = [];
   const first = new Map(); // book -> the first region map's id
   for (const r of rows.values()) {
-    if (r?.kind !== "kind.scene" || !isRegionExtraction(r.scene)) continue;
+    if (r?.kind !== "kind.scene" || !isRegionExtraction(r.scene) || isRegionOutput(r.scene) || isRegionInput(r.scene)) continue;
     const book = r.book ?? bookOf(r.id);
     if (!first.has(book)) first.set(book, r.id);
     else out.push(`${r.id}: a grid map that names no place is ${book}'s region map, and ${first.get(book)} already is one; a plan names the place it draws (scene.place)`);
+  }
+  return out;
+}
+
+/** How far a picture's drawn cell may differ in aspect from the output's, as a share. Corners and flats swapped is about 13%. */
+const REGION_ASPECT_SLACK = 0.05;
+/** How far an anchor point may sit from a cell centre of its lattice, in cells. */
+const REGION_ANCHOR_SLACK = 0.1;
+/** How far a placed crop may lie off the output's frame, and the frame beyond the placed crops' union, in cells. */
+const REGION_FRAME_SLACK = 0.5;
+
+const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
+const fmt = (n) => Math.round(n * 100) / 100;
+
+/**
+ * The pictures laid on each region output, over every row at once (`rows`: id
+ * -> row). Every id in an output's `show` is a picture row whose
+ * `scene.inputOf` names the output, or one of its own `rasters` (checked
+ * against `rasters`, the raster registry), and every such picture is in `show`;
+ * `inputOf` names an output. Each picture is held to the output's lattice: the
+ * same `grid.family` (a raster entry states none), a drawn cell within five
+ * percent of the output's in aspect, `anchor.at` within a tenth of a cell of
+ * its own lattice (a raster entry states no lattice) and `anchor.on` within a
+ * tenth of a cell of the output's; a picture anchored at the same point it
+ * stands on carries the output's box exactly; its crop, placed on the output,
+ * lies within half a cell of the `frame`, and the `frame` exceeds the union of
+ * the placed crops by no more than half a cell a side. A picture of a book
+ * outside the ACKS adventure line states no `country` or `routes`. Where a place
+ * on one picture is the same place (`meta.sameAs`) as a place on another of the
+ * output, both points stand in one cell of the output's lattice.
+ * A picture or output whose own shape is wrong is reported by `inputProblems`
+ * and `outputProblems` and its geometry skipped here.
+ * @param {Map<string, object>} rows
+ * @param {Record<string, {files: Record<string, {width: number, height: number}>}>} [rasters]
+ * @param {object} [registry] the book registry, which says which books are ACKS adventures
+ */
+export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
+  const out = [];
+  const scenes = [...rows.values()].filter((r) => r?.kind === "kind.scene" && r.scene && typeof r.scene === "object");
+  for (const r of scenes) {
+    if (!isRegionInput(r.scene)) continue;
+    const to = rows.get(r.scene.inputOf);
+    if (to?.kind !== "kind.scene" || !isRegionOutput(to.scene)) out.push(`${r.id}: scene.inputOf names ${r.scene.inputOf}, which is no region output`);
+  }
+  const outputs = scenes.filter((r) => isRegionOutput(r.scene));
+  for (const o of outputs) {
+    const O = o.scene;
+    const outputSound = outputProblems(O, rasters).length === 0;
+    const members = new Map(); // picture id -> {id, who, scene, raster}
+    for (const r of scenes) {
+      if (isRegionInput(r.scene) && r.scene.inputOf === o.id) members.set(r.id, { id: r.id, who: r.id, scene: r.scene, raster: false, book: r.book });
+    }
+    for (const entry of Array.isArray(O.rasters) ? O.rasters : []) {
+      if (!entry || typeof entry.key !== "string") continue;
+      const file = rasters?.[entry.source]?.files?.[entry.file];
+      const crop = file ? { x: 0, y: 0, w: file.width, h: file.height } : undefined;
+      members.set(entry.key, { id: entry.key, who: `${o.id}: raster ${entry.key}`, scene: { grid: entry.grid, anchor: entry.anchor, crop }, raster: true });
+    }
+    const show = O.show.filter((id) => typeof id === "string");
+    for (const id of show) {
+      if (!members.has(id)) out.push(`${o.id}: show names ${id}, which is no input of ${o.id} (a picture row whose scene.inputOf names it, or one of its rasters)`);
+    }
+    for (const m of members.values()) if (!show.includes(m.id)) out.push(`${m.raster ? m.who : `${m.id}:`} is an input of ${o.id}, whose show does not list it`);
+    if (!outputSound) continue;
+
+    const flats = O.grid.family === "hexCols" ? O.grid.box.h : O.grid.box.w;
+    const slack = REGION_FRAME_SLACK * flats;
+    const f = O.frame;
+    const placed = new Map(); // picture id -> {toRef, crop}
+    for (const m of members.values()) {
+      const sc = m.scene;
+      const usable = m.raster
+        ? !!sc.crop && sc.grid && sc.grid.box && sc.grid.box.w > 0 && sc.grid.box.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
+        : !inputProblems(sc).length && !gridProblems(sc.grid).length;
+      if (!usable) continue;
+      const lead = m.raster ? m.who : m.id;
+      const aspect = sc.grid.box.w / sc.grid.box.h / (O.grid.box.w / O.grid.box.h);
+      if (!m.raster && sc.grid.family !== O.grid.family) out.push(`${lead}: scene.grid.family ${sc.grid.family} is not ${o.id}'s (${O.grid.family})`);
+      if (Math.abs(aspect - 1) > REGION_ASPECT_SLACK) out.push(`${lead}: its drawn cell's aspect differs from ${o.id}'s by ${fmt(Math.abs(aspect - 1) * 100)}%, over ${REGION_ASPECT_SLACK * 100}%`);
+      if (!m.raster) {
+        const own = latticeCell(sc.grid, sc.turn, sc.anchor.at).off;
+        if (own > REGION_ANCHOR_SLACK) out.push(`${lead}: anchor.at lies ${fmt(own)} cell from a cell centre of its own lattice, over ${REGION_ANCHOR_SLACK}`);
+      }
+      const onOff = latticeCell(O.grid, O.turn, sc.anchor.on).off;
+      if (onOff > REGION_ANCHOR_SLACK) out.push(`${lead}: anchor.on lies ${fmt(onOff)} cell from a cell centre of ${o.id}'s lattice, over ${REGION_ANCHOR_SLACK}`);
+      if (!m.raster && sc.anchor.at[0] === sc.anchor.on[0] && sc.anchor.at[1] === sc.anchor.on[1] && (sc.grid.box.w !== O.grid.box.w || sc.grid.box.h !== O.grid.box.h)) {
+        out.push(`${lead}: anchor.at is anchor.on, so the picture is the output's own and carries its grid.box exactly`);
+      }
+      const crop = placedCrop(sc, O);
+      placed.set(m.id, { crop, toRef: inputPlacement(sc, O).toRef });
+      if (crop.x < f.x - slack || crop.y < f.y - slack || crop.x + crop.w > f.x + f.w + slack || crop.y + crop.h > f.y + f.h + slack) {
+        out.push(`${lead}: its crop, placed on ${o.id}, lies more than half a cell off the frame`);
+      }
+      if (!m.raster && !Number.isInteger(registry?.[m.book]?.seriesOrder)) {
+        for (const k of ["country", "routes"]) {
+          if (sc[k] !== undefined) out.push(`${lead}: scene.${k} is not an input picture's; an input states its geometry and places only`);
+        }
+      }
+    }
+    if (placed.size) {
+      const crops = [...placed.values()].map((p) => p.crop);
+      const sides = {
+        left: Math.min(...crops.map((c) => c.x)) - f.x, top: Math.min(...crops.map((c) => c.y)) - f.y,
+        right: f.x + f.w - Math.max(...crops.map((c) => c.x + c.w)), bottom: f.y + f.h - Math.max(...crops.map((c) => c.y + c.h)),
+      };
+      for (const [side, gap] of Object.entries(sides)) {
+        if (gap > slack) out.push(`${o.id}: its frame exceeds its pictures' placed crops by ${fmt(gap / flats)} cell at the ${side}, over ${REGION_FRAME_SLACK}`);
+      }
+    }
+    const cellOf = (m, p) => latticeCell(O.grid, O.turn, placed.get(m.id).toRef(p));
+    for (const a of members.values()) {
+      if (a.raster || !placed.has(a.id)) continue;
+      for (const pl of Array.isArray(a.scene.places) ? a.scene.places : []) {
+        const twin = rows.get(pl?.id)?.meta?.sameAs;
+        if (typeof twin !== "string" || !isPoint(pl.at)) continue;
+        for (const b of members.values()) {
+          if (b === a || b.raster || !placed.has(b.id)) continue;
+          const other = (Array.isArray(b.scene.places) ? b.scene.places : []).find((x) => x?.id === twin);
+          if (!other || !isPoint(other.at)) continue;
+          const ca = cellOf(a, pl.at);
+          const cb = cellOf(b, other.at);
+          if (ca.q !== cb.q || ca.r !== cb.r) out.push(`${a.id}: ${pl.id} and ${twin} are one place and stand in different cells of ${o.id}'s lattice (${ca.q},${ca.r} and ${cb.q},${cb.r})`);
+        }
+      }
+    }
+  }
+  return out;
+}
+
+/**
+ * An ACKS adventure's rows (a row of a book whose registry entry has an integer
+ * `seriesOrder`) among every row (`rows`: id -> row): none names another
+ * adventure's rows, so the book can be held or left out without breaking
+ * another's. Every string of a row is read, `note` keys aside, and one that opens
+ * with another such book's id and a stop is refused, whether or not the row it
+ * names exists. Excepted: `meta.sameAs` and `meta.markets.<column>.sameAs`,
+ * which pair a place the later book prints, and a zone's `scene` and a link
+ * end's `scene` when they name a region map, which is how a rule or a way is laid
+ * over the map. Such a row states no `country` or `routes`, at its top level or
+ * in its `scene`.
+ * @param {Map<string, object>} rows
+ * @param {object} [registry] the book registry
+ */
+export function isolationProblems(rows, registry = REGISTRY) {
+  const out = [];
+  const isAx = (book) => Number.isInteger(registry?.[book]?.seriesOrder);
+  const regionMap = (id) => {
+    const t = rows.get(id);
+    return t?.kind === "kind.scene" && (isRegionExtraction(t.scene) || isRegionInput(t.scene) || isRegionOutput(t.scene));
+  };
+  const exempt = (path, value) =>
+    path === "meta.sameAs" || /^meta\.markets\.[^.]+\.sameAs$/.test(path) || ((path === "zone.scene" || /^link\.ends\[\d+\]\.scene$/.test(path)) && regionMap(value));
+  for (const r of rows.values()) {
+    const own = r?.book ?? bookOf(r?.id);
+    if (!isAx(own)) continue;
+    for (const k of ["country", "routes"]) {
+      if (r[k] !== undefined) out.push(`${r.id}: ${k} is not an ACKS adventure row's; ${own} keeps to its own rows`);
+      if (r.scene?.[k] !== undefined) out.push(`${r.id}: scene.${k} is not an ACKS adventure row's; ${own} keeps to its own rows`);
+    }
+    const walk = (v, key, path) => {
+      if (key === "note") return;
+      if (typeof v === "string") {
+        const book = /^([a-z][a-z0-9]{1,3})\./.exec(v)?.[1];
+        if (book && book !== own && isAx(book) && !exempt(path, v)) out.push(`${r.id}: ${path} names ${v}, a row of another ACKS adventure; ${own}'s rows refer to its own`);
+      } else if (Array.isArray(v)) v.forEach((x, i) => walk(x, key, `${path}[${i}]`));
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k, path ? `${path}.${k}` : k);
+    };
+    walk(r, "", "");
   }
   return out;
 }

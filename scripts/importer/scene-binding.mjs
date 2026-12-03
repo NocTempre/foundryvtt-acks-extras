@@ -500,12 +500,275 @@ export function lightsProblems(lights, extraction) {
 }
 
 /**
- * Whether an extraction is a region's map: built on a grid of drawn cells, with no
- * quarters, and naming no place of its own. A plan names the place it draws,
- * and a dungeon's plan is drawn on a grid too, so a book holds one region map
- * at most (the register lint's `regionMapProblems`).
+ * Whether an extraction is a grid map that names no place and has no quarters: the
+ * shape a region's map takes. A plan names the place it draws, and a dungeon's
+ * plan is drawn on a grid too, so a book's lone map of this shape is its region
+ * map and a second one is a plan missing its `place` (the register lint's
+ * `regionMapProblems`). A map that is the input of a region output
+ * (`isRegionInput`), or the output itself (`isRegionOutput`), is held to
+ * `regionInputProblems` instead, and a region may have several.
  */
 export const isRegionExtraction = (extraction) => !!extraction?.grid && !extraction.districts?.length && !extraction.place;
+
+/** The audiences a region picture may be shown to: the players' copy or the Judge's. */
+export const REGION_AUDIENCES = Object.freeze(["players", "judge"]);
+
+/** A row id of some book: `ax1.fort9a`. */
+const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
+
+/**
+ * Whether a scene block is a region's output: the one scene several pictures
+ * of a region are laid on. It carries a `frame` (the bounding box, in page
+ * points, of every picture's placed crop) and a `show` list in place of a crop.
+ */
+export const isRegionOutput = (scene) => !!scene?.frame && typeof scene.frame === "object" && Array.isArray(scene?.show);
+
+/** Whether a scene block is an input of a region output: it names one in `inputOf`. */
+export const isRegionInput = (scene) => typeof scene?.inputOf === "string" && !!scene.inputOf;
+
+/**
+ * The region output a scene row belongs to: the row's own id when it is an
+ * output, its `scene.inputOf` when it is an input whose target is an output,
+ * else null.
+ * @param {string} id a scene row's id
+ * @param {(id: string) => object|undefined} rowOf looks a register or cookbook row up by id
+ * @returns {string|null}
+ */
+export function outputOf(id, rowOf) {
+  const row = rowOf(id);
+  if (row?.kind !== SCENE_KIND) return null;
+  if (isRegionOutput(row.scene)) return id;
+  if (!isRegionInput(row.scene)) return null;
+  const target = rowOf(row.scene.inputOf);
+  return target?.kind === SCENE_KIND && isRegionOutput(target.scene) ? row.scene.inputOf : null;
+}
+
+/** A quarter-turn count folded to 0-3. */
+const quarterTurns = (turn) => (((Math.trunc(Number(turn)) || 0) % 4) + 4) % 4;
+
+/**
+ * An offset in page points carried to the map as it stands upright after
+ * `turn` counter-clockwise quarter turns: the rotation `sceneFrame`'s
+ * `toScene` applies to a point, less its translation.
+ * @returns {[number, number]}
+ */
+const uprightOffset = (turn, dx, dy) => {
+  if (turn === 1) return [dy, -dx];
+  if (turn === 2) return [-dx, -dy];
+  if (turn === 3) return [-dy, dx];
+  return [dx, dy];
+};
+
+/** The inverse of `uprightOffset`: an upright offset carried back to page points. */
+const pageOffset = (turn, x, y) => {
+  if (turn === 1) return [-y, x];
+  if (turn === 2) return [-x, -y];
+  if (turn === 3) return [y, -x];
+  return [x, y];
+};
+
+/**
+ * The cell of a grid's lattice nearest a page point, measured on the map as it
+ * stands upright (`turn` quarter turns): its column `q` and row `r`, its centre
+ * in page points, and `off`, how far the point is from that centre in cells
+ * (distance over the cell's across-flats size). A hex lattice staggers its odd
+ * columns (`hexCols`) or rows (`hexRows`) half a cell, counted from the
+ * column or row the grid's `centre` is in, so `even` is not read.
+ * @param {{family: string, box: {w: number, h: number}, centre: number[]}} grid
+ * @param {number} turn quarter turns that stand the picture upright
+ * @param {number[]} point `[x, y]` in page points
+ * @returns {{q: number, r: number, centre: [number, number], off: number}}
+ */
+export function latticeCell(grid, turn, point) {
+  const t = quarterTurns(turn);
+  const [X, Y] = uprightOffset(t, point[0] - grid.centre[0], point[1] - grid.centre[1]);
+  const { w, h } = grid.box;
+  const odd = (n) => (n & 1) === 1;
+  let best = null;
+  const consider = (q, r, cx, cy) => {
+    const d = Math.hypot(X - cx, Y - cy);
+    if (!best || d < best.d) best = { q, r, cx, cy, d };
+  };
+  if (grid.family === "hexCols") {
+    const pitch = 0.75 * w;
+    for (const q of new Set([Math.floor(X / pitch), Math.ceil(X / pitch)])) {
+      const half = odd(q) ? 0.5 : 0;
+      const r = Math.round(Y / h - half);
+      consider(q, r, q * pitch, (r + half) * h);
+    }
+  } else if (grid.family === "hexRows") {
+    const pitch = 0.75 * h;
+    for (const r of new Set([Math.floor(Y / pitch), Math.ceil(Y / pitch)])) {
+      const half = odd(r) ? 0.5 : 0;
+      const q = Math.round(X / w - half);
+      consider(q, r, (q + half) * w, r * pitch);
+    }
+  } else {
+    const q = Math.round(X / w);
+    const r = Math.round(Y / h);
+    consider(q, r, q * w, r * h);
+  }
+  const [dx, dy] = pageOffset(t, best.cx, best.cy);
+  return { q: best.q, r: best.r, centre: [grid.centre[0] + dx, grid.centre[1] + dy], off: best.d / acrossFlats(grid) };
+}
+
+/**
+ * How one input picture lies on a region output: scaled per axis by the ratio
+ * of the two drawn cells' boxes (the pictures' hexes differ a little in shape),
+ * turned by the difference of their quarter turns, and set so the input's
+ * `anchor.at` falls on `anchor.on` in the output's page points. A picture
+ * carrying no `turn` (a raster entry) stands upright.
+ *
+ * @param {{grid: {box: {w: number, h: number}}, turn?: number, anchor: {at: number[], on: number[]}}} input
+ *   a picture's scene block, or a raster entry
+ * @param {{grid: {box: {w: number, h: number}}, turn?: number}} output the output's scene block
+ * @returns {{sx: number, sy: number, quarter: number, toRef: (p: number[]) => [number, number]}}
+ *   `toRef` carries a point of the input's own coordinates to the output's page points
+ */
+export function inputPlacement(input, output) {
+  const sx = output.grid.box.w / input.grid.box.w;
+  const sy = output.grid.box.h / input.grid.box.h;
+  const from = quarterTurns(input.turn);
+  const to = quarterTurns(output.turn);
+  const { at, on } = input.anchor;
+  const toRef = (p) => {
+    const [ux, uy] = uprightOffset(from, p[0] - at[0], p[1] - at[1]);
+    const [dx, dy] = pageOffset(to, ux * sx, uy * sy);
+    return [on[0] + dx, on[1] + dy];
+  };
+  return { sx, sy, quarter: (((from - to) % 4) + 4) % 4, toRef };
+}
+
+/**
+ * The box an input's crop covers on the output, in the output's page points:
+ * the bounding box of its four crop corners carried through `inputPlacement`.
+ * @param {object} input as `inputPlacement`, with a `crop` `{x, y, w, h}`
+ * @param {object} output
+ * @returns {{x: number, y: number, w: number, h: number}}
+ */
+export function placedCrop(input, output) {
+  const { toRef } = inputPlacement(input, output);
+  const { x, y, w, h } = input.crop;
+  const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map(toRef);
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  return { x: Math.min(...xs), y: Math.min(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys) };
+}
+
+/**
+ * A region output as the extraction `sceneFrame` frames: its `frame` as the
+ * crop, with its turn and grid.
+ * @param {object} scene an output's scene block
+ */
+export const outputExtraction = (scene) => ({ crop: { ...scene.frame }, turn: scene.turn ?? 0, grid: scene.grid });
+
+/**
+ * Which of a region output's pictures are on the shelf, in the order the output
+ * ranks them. `shown` is the first held of `show`, `base` the first held of
+ * `decode` (the picture its places and zones are read from), `listed` every
+ * held picture of `show`, for a toggle between them.
+ * @param {{show: string[], decode?: string[]}} output an output's scene block
+ * @param {Iterable<string>|((id: string) => boolean)} held the held pictures' ids, or a test of one
+ * @returns {{shown: string|null, base: string|null, listed: string[]}}
+ */
+export function pictureOrder(output, held) {
+  const has = typeof held === "function" ? held : ((set) => (id) => set.has(id))(new Set(held ?? []));
+  const listed = (output?.show ?? []).filter(has);
+  return { shown: listed[0] ?? null, base: (output?.decode ?? []).find(has) ?? null, listed };
+}
+
+/** The keys a region output may not carry: they belong to its pictures, or are drawn from them. */
+const OUTPUT_REFUSED = Object.freeze(["crop", "places", "place", "districts", "walls", "levels", "lights"]);
+
+/** Whether a value is `[x, y]`, two finite numbers. */
+const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
+
+/** The problems of an `anchor` block, as sentences prefixed with `at`. */
+function anchorProblems(anchor, at) {
+  if (!anchor || typeof anchor !== "object" || Array.isArray(anchor)) return [`${at} needs {at: [x, y], on: [x, y]}`];
+  const out = [];
+  if (!isPoint(anchor.at)) out.push(`${at}.at must be [x, y]`);
+  if (!isPoint(anchor.on)) out.push(`${at}.on must be [x, y]`);
+  return out;
+}
+
+/**
+ * Everything wrong with a region output's scene block, as sentences; empty when
+ * it holds together. The `frame` is a numeric box, `turn` is 0-3, `grid` is
+ * the drawn lattice (`gridProblems`, its centre inside the frame), `show` lists
+ * at least one picture once each and `decode` lists a subset of them once each.
+ * Each entry of `show` and `decode` is a row id or the `key` of one of the
+ * output's `rasters`. A raster entry names a `source` of the raster registry
+ * and one of its `files`, is keyed `<source>.<file>`, and carries a positive
+ * `grid.box`, an `anchor` and an `audience`. The output carries none of
+ * `OUTPUT_REFUSED`.
+ *
+ * @param {object} scene the row's `scene` block
+ * @param {Record<string, {files: Record<string, object>}>} [rasters] the raster registry
+ */
+export function outputProblems(scene, rasters = {}) {
+  const out = [];
+  const f = scene?.frame;
+  const frameOk = !!f && typeof f === "object" && ["x", "y", "w", "h"].every((k) => isNum(f[k])) && f.w > 0 && f.h > 0;
+  if (!frameOk) out.push("frame needs numeric x, y and positive w, h");
+  if (scene?.turn !== undefined && ![0, 1, 2, 3].includes(scene.turn)) out.push("turn must be 0, 1, 2 or 3 quarter turns");
+  out.push(...gridProblems(scene?.grid, frameOk ? f : null));
+  const listProblems = (name) => {
+    const list = scene?.[name];
+    if (!Array.isArray(list) || list.some((id) => typeof id !== "string" || !id)) return void out.push(`${name} must list picture ids`);
+    if (new Set(list).size !== list.length) out.push(`${name} lists a picture twice`);
+    return list;
+  };
+  const show = scene?.show === undefined ? void out.push("show must list at least one picture") : listProblems("show");
+  if (Array.isArray(show) && !show.length) out.push("show must list at least one picture");
+  if (scene?.decode !== undefined) {
+    const decode = listProblems("decode");
+    if (Array.isArray(decode) && Array.isArray(show)) for (const id of decode) if (!show.includes(id)) out.push(`decode names ${id}, which show does not list`);
+  }
+  for (const k of OUTPUT_REFUSED) if (scene?.[k] !== undefined) out.push(`${k} belongs to the pictures an output is laid from, not to the output`);
+  if (scene?.rasters !== undefined) {
+    if (!Array.isArray(scene.rasters)) out.push("rasters must be a list");
+    else {
+      const seen = new Set();
+      scene.rasters.forEach((r, i) => {
+        const at = `rasters[${i}]`;
+        if (!r || typeof r !== "object" || Array.isArray(r)) return void out.push(`${at} must be an object`);
+        const source = Object.hasOwn(rasters ?? {}, r.source) ? rasters[r.source] : null;
+        if (!source) out.push(`${at}.source "${r.source}" is no raster source`);
+        else if (!Object.hasOwn(source.files ?? {}, r.file)) out.push(`${at}.file "${r.file}" is no file of ${r.source}`);
+        if (r.key !== `${r.source}.${r.file}`) out.push(`${at}.key must be "${r.source}.${r.file}"`);
+        if (seen.has(r.key)) out.push(`${at}.key "${r.key}" repeats`);
+        seen.add(r.key);
+        if (!isNum(r.grid?.box?.w) || !isNum(r.grid?.box?.h) || !(r.grid.box.w > 0) || !(r.grid.box.h > 0)) out.push(`${at}.grid.box needs positive w and h`);
+        out.push(...anchorProblems(r.anchor, `${at}.anchor`));
+        if (!REGION_AUDIENCES.includes(r.audience)) out.push(`${at}.audience must be ${REGION_AUDIENCES.join(", ")}`);
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * Everything wrong with the fields a picture's scene block carries as an input
+ * of a region output, as sentences; empty for a block with none of them.
+ * `inputOf` is a row id, `anchor` pairs a point of the picture (`at`) with the
+ * output's page point it stands on (`on`), `audience` is one of
+ * `REGION_AUDIENCES`, and the block carries the `crop` and `grid` the placement
+ * is read from. Which output the id names, and how the picture fits it, is
+ * `regionInputProblems`, over every row.
+ * @param {object} scene the row's `scene` block
+ */
+export function inputProblems(scene) {
+  if (scene?.inputOf === undefined && scene?.anchor === undefined && scene?.audience === undefined) return [];
+  const out = [];
+  if (typeof scene.inputOf !== "string" || !ROW_ID.test(scene.inputOf)) out.push("inputOf must be the row id of a region output");
+  out.push(...anchorProblems(scene.anchor, "anchor"));
+  if (!REGION_AUDIENCES.includes(scene.audience)) out.push(`audience must be ${REGION_AUDIENCES.join(", ")}`);
+  const c = scene.crop;
+  if (!c || !["x", "y", "w", "h"].every((k) => isNum(c[k])) || !(c.w > 0) || !(c.h > 0)) out.push("an input needs a crop with numeric x, y and positive w, h");
+  if (!scene.grid || typeof scene.grid !== "object") out.push("an input needs a grid");
+  return out;
+}
 
 /**
  * Everything wrong with an extraction, as sentences; empty when it holds together.

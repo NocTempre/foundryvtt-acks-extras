@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REGISTRY } from "../../scripts/importer/books.mjs";
 import {
-  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, isLinkRow, lightsProblems, extractionContext, extractionProblems, zoneProblems,
+  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
@@ -23,7 +23,7 @@ import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/import
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
-  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionMapProblems, profListSpanProblems, replacementProblems, rowMetaProblems,
+  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, profListSpanProblems, replacementProblems, rowMetaProblems,
   sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems,
 } from "./register-rules.mjs";
 
@@ -57,6 +57,9 @@ const PRINT_KEY = /^[0-9a-z]{1,7}$/;
 // sub-heading alone on its line (the definition compiler).
 const ANCHOR_SORTS = ["display", "runin", "label", "subheading"];
 const PATTERNS = new Set(["raw", "statValue", "int", "dice", "countWord", "throw", "rollTarget", "refList", "parenSplit", "spoilList", "statline", "writeup", "countParen", "perUnit", "factor"]);
+// The raster registry an output's `rasters` are checked against: none is wired
+// into the lint, so an output naming a raster source is refused.
+const RASTER_REGISTRY = {};
 // The keys a scene extraction's `grid` block and a zone row's `zone` block may carry.
 const GRID_KEYS = new Set(["family", "even", "box", "centre", "distance", "units", "pixels", "note"]);
 const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
@@ -665,11 +668,17 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           const cropOk = c && ["x", "y", "w", "h"].every((k) => typeof c[k] === "number");
           if (cropOk) for (const problem of lightsProblems(e.scene.lights, e.scene)) err(`${id}: scene.${problem}`);
         }
+        // A region's output and its input pictures state their own fields; any
+        // one of the fields asks for its block, so a half-written row is read.
+        if (["frame", "show", "decode", "rasters"].some((k) => e.scene?.[k] !== undefined)) {
+          for (const problem of outputProblems(e.scene, RASTER_REGISTRY)) err(`${id}: scene.${problem}`);
+        }
+        for (const problem of inputProblems(e.scene)) err(`${id}: scene.${problem}`);
         const words = [];
         const walk = (v, key, path) => {
           if (typeof v === "string") {
             if (key === "note" || COMPOSITE_ID.test(v) || /^#[0-9a-f]{6}$/i.test(v) || bandOfSection(v)) return;
-            if (path === "scene.grid.family" || path === "scene.grid.units" || path === "scene.cell.units" || path === "scene.travel") return;
+            if (path === "scene.grid.family" || path === "scene.grid.units" || path === "scene.cell.units" || path === "scene.travel" || path === "scene.audience") return;
             if (WALL_WORDS.has(path) || LIGHT_WORDS.has(path)) return;
             words.push(v);
           } else if (Array.isArray(v)) v.forEach((x) => walk(x, key, path));
@@ -921,7 +930,7 @@ for (const { id, scene, table, place } of zoneRows) {
   }
 }
 
-/* --- between rows: key spaces and parents, pairs across books, scene links, a book's region map --- */
+/* --- between rows: key spaces and parents, pairs across books, scene links, a book's region map, the pictures of a region output, ACKS adventure isolation --- */
 for (const problem of spaceProblems(allRows)) err(problem);
 for (const problem of lairOfProblems(allRows)) err(problem);
 for (const problem of pairProblems(allRows)) err(problem);
@@ -931,6 +940,8 @@ for (const problem of magicItemPairProblems(allRows, coreTypeOf)) err(problem);
 for (const problem of marketColumnProblems(allRows)) err(problem);
 for (const problem of erratumProblems(allRows, errataIdsOf(fs.existsSync(ERRATA) ? fs.readFileSync(ERRATA, "utf8") : ""))) err(problem);
 for (const problem of regionMapProblems(allRows)) err(problem);
+for (const problem of regionInputProblems(allRows, RASTER_REGISTRY, REGISTRY)) err(problem);
+for (const problem of isolationProblems(allRows, REGISTRY)) err(problem);
 for (const problem of scenePartProblems(allRows)) err(problem);
 for (const e of linkRows) for (const problem of sceneLinkProblems(e, allRows)) err(problem);
 
