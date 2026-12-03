@@ -979,3 +979,7 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **Levels for the Chosen's and the Elven Courtier's appended powers.** Both classes' own pages (HFH, PC) print each power's level in a run-in heading; a position read of those headings would replace "level unresolved" on the awards the Index appended. Every appended award is level 0 until then.
 - **Brackets that name a group.** A bracket naming a people ("Elves", three entries) or a cult-specific Elven Cultist (fourteen entries) matches no stored class by name; whether the group reaches the elven classes is the owner's, and no group-to-class table is built before the ruling.
 - **The Custom Drawbacks (JJ p. 331 on)** close with the same bracket form and are not read; none of their brackets names a class a world holds.
+
+## The importer ratchet: what its diff rule cannot see
+
+- **A `"*"` scene row cannot shrink by id.** `check-ratchet.mjs`'s `touch` rule widens a `"*"` or `null` base through `universe`, which reads a cookbook's `entries` and not its `scenes`, so a row serving a book's maps, zones or links as `"*"` (M286, M285, M317, M314) can only lose that book whole. Narrowing such a row to an id list first, in a change that leaves its symbol alone, is the way through until `universe` reads scenes as well.

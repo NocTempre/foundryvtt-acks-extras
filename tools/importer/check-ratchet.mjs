@@ -376,9 +376,14 @@ export function diffProblems({ changes, from, to, entries }) {
     if (now !== null) {
       for (const [bk, v] of was) {
         const n = now.get(bk);
-        if (n === undefined) removed.push(bk);
-        else if (v === "*" && n !== "*") for (const id of universe(bk, base.kinds)) if (!n.has(id)) removed.push(id);
-        else if (v !== "*" && n !== "*") for (const id of v) if (!n.has(id)) removed.push(id);
+        // A scene row shrinks by id only from an explicit list: `universe` reads `doc.entries`, and scene, zone and link rows live in `doc.scenes`, so a `"*"` or `null` base cannot be narrowed by scene id.
+        if (n === undefined) {
+          removed.push(bk);
+        } else if (v === "*" && n !== "*") {
+          for (const id of universe(bk, base.kinds)) if (!n.has(id)) removed.push(id);
+        } else if (v !== "*" && n !== "*") {
+          for (const id of v) if (!n.has(id)) removed.push(id);
+        }
       }
     }
     const readsDown = row !== null ? sum(row.sourceReads) < sum(base.sourceReads) : sum(base.sourceReads) > 0;
