@@ -11,11 +11,12 @@
     {{!-- The panel is built and wired by the importer (booksPanel): its markup is escaped where it is written. --}}
     {{{booksHtml}}}
     {{#if rasters}}
-    {{!-- The map files band: a row per source with its state, a line per file, and for a GM seat the picker, the drop target and the result of the last pick. A file's name is shown in a result line, escaped, and never kept. --}}
+    {{!-- The map files band: a row per source with its state and a line per copy, each its own drop target with its state, placement tag and, for a GM seat, its pick and Placement… controls; the note and the result of the last pick follow. A file's name is shown in a result line, escaped, and never kept. --}}
     <div class="acks-extras-importer-books">
       <section class="acks-extras-importer-band" data-rasters-band>
         <h4>{{localize "ACKS-IMPORTER.rasters.head"}}</h4>
         {{#if rasters.carriers}}<p class="notes" data-raster-carriers>{{rasters.carriers}}</p>{{/if}}
+        {{#if rasters.canAdd}}<p class="notes" data-raster-note>{{localize "ACKS-IMPORTER.rasters.note"}}</p>{{/if}}
         {{#each rasters.rows as |r|}}
         <div class="acks-extras-importer-reconnect-row" data-raster-source="{{r.source}}">
           <div class="acks-extras-importer-reconnect-head">
@@ -29,34 +30,23 @@
           {{#if r.fromLine}}<p class="notes">{{r.fromLine}}</p>{{/if}}
           <ul class="acks-extras-importer-raster-files">
             {{#each r.files as |f|}}
-            <li class="acks-extras-importer-raster-file" data-raster-file-row="{{f.file}}">
+            <li class="acks-extras-importer-raster-file" data-raster-file-row="{{f.file}}" data-source="{{r.source}}" data-file="{{f.file}}">
               <span data-tooltip-text="{{f.tip}}">{{f.label}}</span>
-              <span class="acks-tag {{f.chip}}" {{#if f.chipTip}}data-tooltip-text="{{f.chipTip}}"{{/if}}>{{f.state}}</span>
+              <span class="acks-tag {{f.chip}}">{{f.state}}</span>
+              {{#if f.place}}<span class="acks-tag {{f.place.chip}}" {{#if f.place.tip}}data-tooltip-text="{{f.place.tip}}"{{/if}}>{{f.place.text}}</span>{{/if}}
+              {{#if f.canChoose}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickRasterFile" data-tooltip-text="{{f.chooseTip}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.choose"}}</button>{{/if}}
+              {{#if f.canReplace}}<button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickRasterFile" data-tooltip-text="{{f.replaceTip}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.replace"}}</button>{{/if}}
+              {{#if f.canPlace}}<button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="placeRaster" data-tooltip-text="{{f.placementTip}}" {{disabled @root.busy}}>{{localize "ACKS-IMPORTER.rasters.placement"}}</button>{{/if}}
+              {{#if f.canPick}}<input type="file" hidden accept=".tif,.tiff,image/*" data-raster-file aria-label="{{f.label}}">{{/if}}
             </li>
             {{/each}}
           </ul>
         </div>
         {{/each}}
         {{#if rasters.canAdd}}
-        <div class="acks-extras-importer-band-actions acks-extras-importer-raster-drop" data-rasters-controls>
-          <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="pickRasterFiles" data-tooltip="ACKS-IMPORTER.rasters.addTip" {{disabled busy}}>{{localize "ACKS-IMPORTER.rasters.add"}}</button>
-          <span class="acks-extras-importer-raster-note">{{localize "ACKS-IMPORTER.rasters.dropNote"}}</span>
-          <input type="file" hidden accept=".tif,.tiff,image/tiff" multiple data-raster-file aria-label="{{localize 'ACKS-IMPORTER.rasters.add'}}">
-        </div>
         <div class="acks-extras-importer-raster-results" role="status" aria-live="polite">
           {{#each rasters.results as |res|}}
-          {{#if res.buttons}}
-          <div class="acks-extras-importer-raster-result acks-extras-importer-raster-result--warn">
-            <span><strong>{{res.lead}}</strong> {{res.body}}</span>
-            <div class="acks-extras-importer-band-actions">
-              {{#each res.buttons as |b|}}
-              <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="useRasterAs" data-token="{{res.token}}" data-source="{{b.source}}" data-file="{{b.file}}" data-tooltip-text="{{b.tip}}" {{disabled @root.busy}}>{{b.label}}</button>
-              {{/each}}
-            </div>
-          </div>
-          {{else}}
           <span class="acks-extras-importer-raster-result acks-extras-importer-raster-result--{{res.tone}}">{{res.text}}</span>
-          {{/if}}
           {{/each}}
         </div>
         {{/if}}

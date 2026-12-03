@@ -50,7 +50,7 @@ import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps 
 import {
   regionRoute, pictureOf, regionZone, outputFacts, pictureQueue, texturePlacement, regionPins, regionLinkPlace,
 } from "../transforms/region-scene.mjs";
-import { openRegionBook, pressRegionPicture, pressRegionRaster, pressRegionZone, regionRasterHeld } from "../region-press.mjs";
+import { openRegionBook, pressRegionPicture, pressRegionRaster, pressRegionZone, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -1004,7 +1004,8 @@ async function repairOutput({ id, row }, counts) {
  * The picture of a region's output for an Adventure: the held pictures in the
  * output's order, the first one that can be made. A page picture is pressed
  * upright at its own turn from its own crop; a picture file comes from the
- * shelf. Returns where it lies in the scene rectangle (`texturePlacement`).
+ * shelf, laid where the shelf places it (found by its drawn grid, or set by a
+ * Judge), aligned or not. Returns where it lies in the scene rectangle (`texturePlacement`).
  * Throws the last refusal where none can be made.
  * @returns {Promise<{id: string, path: string, textures: object}>}
  */
@@ -1012,7 +1013,7 @@ async function pressOutputPicture({ outputId, facts, plan }) {
   const { scene, inputs, assembled } = facts;
   const frame = sceneFrame(facts.extraction, { pixelsPerPoint: plan.pixelsPerPoint });
   let refusal = null;
-  for (const item of pictureQueue(scene, inputs, assembled.order.listed)) {
+  for (const item of pictureQueue(scene, inputs, assembled.order.listed, (source, file, entry) => (regionRasterHeld(source, file) ? regionRasterPlacement(source, file, entry) : null))) {
     try {
       let path;
       if (item.raster) path = pictureOf(await pressRegionRaster({ id: outputId, ...item.raster }), outputId);

@@ -576,6 +576,28 @@ export function regionOutputs(books) {
   return out;
 }
 
+/**
+ * The register's raster entry of one picture file: the first region output, in
+ * the books given, whose `rasters` names this `source` and `file`. It carries
+ * the hex box (`grid.box`) and the anchor the register measures that file's
+ * placement by, which seed, prior and check an alignment and are never a held
+ * file's own placement.
+ * @param {Iterable<[string, {scenes?: Record<string, object>}|undefined]>} books `[bookId, cookbook]` pairs, as `data.books`
+ * @param {string} source a registered source of picture files
+ * @param {string} file one of its files
+ * @returns {{key: string, source: string, file: string, grid: {box: {w: number, h: number}}, anchor: {at: number[], on: number[]}, audience?: string}|null}
+ */
+export function regionRasterEntry(books, source, file) {
+  for (const [, cb] of books) {
+    for (const row of Object.values(cb?.scenes ?? {})) {
+      if (row?.kind !== SCENE_KIND || !isRegionOutput(row.scene)) continue;
+      const found = (row.scene.rasters ?? []).find((r) => r?.source === source && r?.file === file);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
 /** A quarter-turn count folded to 0-3. */
 const quarterTurns = (turn) => (((Math.trunc(Number(turn)) || 0) % 4) + 4) % 4;
 

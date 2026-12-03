@@ -3,8 +3,9 @@
  * and the picture files the importer takes beside them.
  * A PDF's fingerprint is page count plus metadata title, never a file hash (the
  * retailer watermarks each customer's copy, so bytes differ per person).
- * A picture file has no pages or title to read: `RASTERS` names each by its
- * byte size and pixel size, and a Judge's copy matches only when both agree.
+ * A picture file has no pages or title to read, and nothing drawn from its
+ * bytes or pixels names it: `RASTERS` holds the pixel size each copy is
+ * measured on, never an identity.
  *
  * A book id is a promise that connecting that PDF unlocks something; a book
  * that unlocks nothing is not registered.
@@ -290,43 +291,25 @@ export const BOOKS = { ...REGISTRY };
 /**
  * The picture-file sources, beside `REGISTRY` and never inside it: a book is a
  * PDF with pages, and every reader of `BOOKS` assumes one. A source's `files`
- * are keyed by the audience each copy is for (`judge`, `players`), each with
- * the byte size and the pixel size that name it. The file is the edition: a copy
- * saved again by another program changes its bytes, so it is not matched (the
- * Judge may still hold it by choice, `raster-shelf.mjs`). `labelKey` is the
- * source's lang key; `from` says where a Judge gets the files, and stays empty
- * until that is known (the importer draws a line only while it is not).
- * Nothing here is a book id: no cookbook file, citation or shelf record names
- * one.
+ * are the copies a Judge may hold, keyed by the audience each is for (`judge`,
+ * `players`), each with the pixel size the register's placement is measured on
+ * (the seed, prior and check of an alignment; a held file's own size is its
+ * record's, `raster-shelf.mjs`). Nothing here recognises a file: a Judge holds
+ * any picture as either copy. `labelKey` is the source's lang key; `from` says
+ * where a Judge gets the files, and stays empty until that is known (the
+ * importer draws a line only while it is not). Nothing here is a book id: no
+ * cookbook file, citation or shelf record names one.
  */
 export const RASTERS = Object.freeze({
   regionmap1: Object.freeze({
     labelKey: "ACKS-IMPORTER.rasters.regionMapFiles",
     from: "",
     files: Object.freeze({
-      judge: Object.freeze({ bytes: 33660656, width: 3300, height: 2550 }),
-      players: Object.freeze({ bytes: 33660660, width: 3300, height: 2550 }),
+      judge: Object.freeze({ width: 3300, height: 2550 }),
+      players: Object.freeze({ width: 3300, height: 2550 }),
     }),
   }),
 });
-
-/**
- * Which picture file a size names: `{source, file}` when exactly one file of
- * `rasters` has this byte size and these pixel dimensions, else null. Pure.
- *
- * @param {{bytes: number, width: number, height: number}} found the file's byte size and pixel size
- * @param {Record<string, {files: Record<string, {bytes: number, width: number, height: number}>}>} [rasters] defaults to `RASTERS`
- * @returns {{source: string, file: string}|null}
- */
-export function identifyRaster({ bytes, width, height }, rasters = RASTERS) {
-  const hits = [];
-  for (const [source, entry] of Object.entries(rasters)) {
-    for (const [file, size] of Object.entries(entry.files)) {
-      if (size.bytes === bytes && size.width === width && size.height === height) hits.push({ source, file });
-    }
-  }
-  return hits.length === 1 ? hits[0] : null;
-}
 
 /**
  * The per-book cookbook files to fetch: the ids a compiled index lists, in the

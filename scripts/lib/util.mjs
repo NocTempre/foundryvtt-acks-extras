@@ -16,6 +16,15 @@ import { automationSettled, isLeadClient } from "./automation-client.mjs";
  */
 export const unset = () => new foundry.data.operators.ForcedDeletion();
 
+/**
+ * A value that replaces the key it is assigned to whole: `{key: replaced(v)}`
+ * in an update stores exactly `v` there, where a plain object would be merged
+ * into what the key holds and leave its other fields standing. Foundry's own
+ * operator (`ForcedReplacement.create`), spelled once here.
+ * @param {*} value the whole new value
+ */
+export const replaced = (value) => foundry.data.operators.ForcedReplacement.create(value);
+
 /** Whether an update's value is a forced deletion — what `unset()` and core's `unsetFlag` write. */
 export const isUnset = (value) => value instanceof foundry.data.operators.ForcedDeletion;
 

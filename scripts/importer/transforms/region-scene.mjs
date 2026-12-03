@@ -21,7 +21,6 @@
  * with no record is 0, as an unreadable one always was.
  */
 import { LANG_PREFIX } from "../constants.mjs";
-import { RASTERS } from "../books.mjs";
 import {
   zoneRegionData, ringToScene, coversCrop, offsetsInside, isRegionInput, isZoneRow, isLinkRow, inputPlacement, outputExtraction,
 } from "../scene-binding.mjs";
@@ -249,18 +248,23 @@ export function outputFacts({ outputId, row, books, open, rasterHeld, prior = nu
 /**
  * The pictures to press, in the order they are tried: the held pictures in
  * `show` order, each with the scene block it is placed by and its own crop. A
- * picture file's crop is its pixel box.
+ * picture file is placed where the shelf puts it (`placementOf`: its found or
+ * hand-set lattice registered to the register's entry) and its crop is the
+ * whole picture at its own pixel size; one the shelf cannot place is left out.
+ * A picture that does not decode is still queued: it is laid on the map where
+ * it is placed.
  * @param {object} scene the output's scene block
  * @param {Record<string, object>} inputs `regionInputs`
  * @param {string[]} listed `assembled.order.listed`
+ * @param {(source: string, file: string, entry: object) => ?{grid: ?object, anchor: ?object, crop: object}} placementOf the shelf's placement of a held file, given the register's raster entry; null where the file is not held
  * @returns {{id: string, input: object, crop: object, raster: {source: string, file: string}|null}[]}
  */
-export function pictureQueue(scene, inputs, listed) {
+export function pictureQueue(scene, inputs, listed, placementOf) {
   return listed.flatMap((id) => {
     const file = (scene.rasters ?? []).find((r) => r.key === id);
     if (file) {
-      const size = RASTERS[file.source]?.files?.[file.file];
-      return size ? [{ id, input: file, crop: { x: 0, y: 0, w: size.width, h: size.height }, raster: { source: file.source, file: file.file } }] : [];
+      const placed = placementOf(file.source, file.file, file);
+      return placed?.grid && placed.anchor ? [{ id, input: { grid: placed.grid, anchor: placed.anchor }, crop: placed.crop, raster: { source: file.source, file: file.file } }] : [];
     }
     return inputs[id] ? [{ id, input: inputs[id], crop: inputs[id].crop, raster: null }] : [];
   });

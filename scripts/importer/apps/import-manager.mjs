@@ -24,7 +24,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
 import { postsContext, loadPostFiles, holdPastedPost } from "./posts-panel.mjs";
-import { rastersContext, holdRasterFiles, useRasterAs, stageRasters, canStageNow, needPick, removeRasters, beginPick, cancelStagePick } from "./raster-panel.mjs";
+import { rastersContext, holdRasterFiles, stageRasters, removeRasters, openPlacement } from "./raster-panel.mjs";
 import { ARB_SOURCE } from "../arb/posts.mjs";
 import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
 import { regionOutputs } from "../scene-binding.mjs";
@@ -84,10 +84,10 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       merchandise: ImportManagerApp.#onTool,
       refresh: ImportManagerApp.#onRefresh,
       loadPostFiles: ImportManagerApp.#onLoadPostFiles,
-      pickRasterFiles: ImportManagerApp.#onPickRasterFiles,
+      pickRasterFile: ImportManagerApp.#onPickRasterFile,
+      placeRaster: ImportManagerApp.#onPlaceRaster,
       stageRasters: ImportManagerApp.#onStageRasters,
       removeRasters: ImportManagerApp.#onRemoveRasters,
-      useRasterAs: ImportManagerApp.#onUseRasterAs,
       tokenArtApply: ImportManagerApp.#onTokenArt,
       tokenArtRestore: ImportManagerApp.#onTokenArt,
     },
@@ -218,29 +218,36 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     });
   }
 
-  /** The map files band's picker and drop target: a pick or a drop holds every file it carries, as one job. */
+  /**
+   * The map files band's pickers and drop targets: each copy's line has its own
+   * hidden picker and takes a drop of its own, and a pick or a drop holds the file
+   * as that copy.
+   */
   #wireRasters() {
-    const band = this.element?.querySelector?.("[data-rasters-band]");
-    const input = band?.querySelector("[data-raster-file]");
-    if (!input) return;
-    const hold = (files) => this.#run(loc("rasters.load"), () => holdRasterFiles(files, { update: () => this.render() }));
-    input.addEventListener("change", () => {
-      const files = [...input.files];
-      input.value = "";
-      if (files.length) hold(files);
-      else cancelStagePick();
-    });
-    input.addEventListener("cancel", () => cancelStagePick());
-    band.addEventListener("dragover", (event) => {
-      if (event.dataTransfer?.types?.includes("Files")) event.preventDefault();
-    });
-    band.addEventListener("drop", (event) => {
-      const files = [...(event.dataTransfer?.files ?? [])];
-      if (!files.length) return;
-      event.preventDefault();
-      event.stopPropagation();
-      hold(files);
-    });
+    for (const row of this.element?.querySelectorAll?.("[data-raster-file-row]") ?? []) {
+      const { source, file } = row.dataset;
+      const input = row.querySelector("[data-raster-file]");
+      const hold = (files) => this.#run(loc("rasters.load"), () => holdRasterFiles(source, file, files, { update: () => this.render() }));
+      input?.addEventListener("change", () => {
+        const files = [...input.files];
+        input.value = "";
+        if (files.length) hold(files);
+      });
+      row.addEventListener("dragover", (event) => {
+        if (!event.dataTransfer?.types?.includes("Files")) return;
+        event.preventDefault();
+        row.classList.add("is-drop");
+      });
+      row.addEventListener("dragleave", () => row.classList.remove("is-drop"));
+      row.addEventListener("drop", (event) => {
+        row.classList.remove("is-drop");
+        const files = [...(event.dataTransfer?.files ?? [])];
+        if (!files.length || !game.user?.isGM) return;
+        event.preventDefault();
+        event.stopPropagation();
+        hold(files);
+      });
+    }
   }
 
   /**
@@ -348,38 +355,28 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     this.element?.querySelector?.("[data-posts-file]")?.click();
   }
 
-  /** Open the picker of Add files… (GM seats only); the chosen files are read by the input's change listener. */
-  static #onPickRasterFiles() {
+  /** Open the picker of Choose… or Replace… on a copy's line (GM seats only); the chosen file is held by the input's change listener. */
+  static #onPickRasterFile(_event, target) {
     if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
-    beginPick();
-    this.element?.querySelector?.("[data-raster-file]")?.click();
+    target.closest("[data-raster-file-row]")?.querySelector?.("[data-raster-file]")?.click();
   }
 
-  /**
-   * Copy a source's held files to the server. A file not on this seat is picked
-   * first: the picker opens in this press, before anything is awaited, and the
-   * held files go up once the pick is held.
-   */
+  /** Open the Placement… dialog of a held copy (GM seats only). */
+  static #onPlaceRaster(_event, target) {
+    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    const { source, file } = target.closest("[data-raster-file-row]")?.dataset ?? {};
+    return openPlacement(source, file, { update: () => this.render() });
+  }
+
+  /** Copy a source's held files to the server. */
   static #onStageRasters(_event, target) {
     if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
-    const source = target.dataset.source;
-    if (!canStageNow(source)) {
-      needPick(source);
-      this.element?.querySelector?.("[data-raster-file]")?.click();
-      return this.render();
-    }
-    return this.#run(loc("rasters.stage"), () => stageRasters(source, { update: () => this.render() }));
+    return this.#run(loc("rasters.stage"), () => stageRasters(target.dataset.source, { update: () => this.render() }));
   }
 
   /** Forget a source's files in this world. */
   static #onRemoveRasters(_event, target) {
     return this.#run(loc("rasters.remove"), () => removeRasters(target.dataset.source));
-  }
-
-  /** Hold an offered file as the copy a result line's button names. */
-  static #onUseRasterAs(_event, target) {
-    const { token, source, file } = target.dataset;
-    return this.#run(loc("rasters.load"), () => useRasterAs(token, source, file, { update: () => this.render() }));
   }
 
   /** Hold arrived posts as the window's one job, after any job already running, reporting a failure the way `#run` does. */

@@ -10,12 +10,14 @@
  * so a file made by either is the other's cache. A zone's figures are the
  * values its `zone.fields` instructions read, run through the executor as the
  * one entry of a view of the zone's own book. A picture file a world holds
- * (`worldRasterShelf`) is pressed too: its picture is the file's own pixels.
+ * (`worldRasterShelf`) is pressed too: its picture is the file's own pixels, and
+ * `regionRasterPlacement` and `regionRasterDecodes` say where it lies on the
+ * region map and whether its terrain may be read.
  */
 import { ctx, data } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
 import { pageArtPlacements, extractPageMap } from "./extract.mjs";
-import { placementMatches, sceneFrame, turnMatrix, pictureKey } from "./scene-binding.mjs";
+import { placementMatches, sceneFrame, turnMatrix, pictureKey, regionRasterEntry } from "./scene-binding.mjs";
 import { worldRasterShelf } from "./raster-shelf.mjs";
 
 /** The world data directory a map's picture is uploaded into; art must render on every client's canvas. */
@@ -40,6 +42,28 @@ export const openRegionBook = (bookId) => ctx.sessionDocs.has(bookId);
  * @returns {boolean}
  */
 export const regionRasterHeld = (source, file) => !!worldRasterShelf().entry(source, file)?.picture;
+
+/**
+ * Where a held picture file lies on a region map, from the shelf: `{grid,
+ * anchor, crop, state, why, decodes}` in the file's own pixels, what
+ * `inputPlacement` takes (`RasterShelf#placement`). Throws where the file is not
+ * held.
+ * @param {string} source the registered source
+ * @param {string} file one of its files
+ * @param {object|null} [entry] the register's raster entry of the file; defaults to the loaded cookbook's (`regionRasterEntry`)
+ */
+export const regionRasterPlacement = (source, file, entry = regionRasterEntry(data.books, source, file)) => worldRasterShelf().placement(source, file, entry);
+
+/**
+ * Whether the pixels of a held picture file may be read as the map: the file is
+ * held and its placement is one the found lattice confirms or a Judge set. A
+ * picture that is not aligned is laid on the map but never read for terrain.
+ * @param {string} source the registered source
+ * @param {string} file one of its files
+ * @param {object|null} [entry] the register's raster entry, as `regionRasterPlacement`
+ * @returns {boolean}
+ */
+export const regionRasterDecodes = (source, file, entry = regionRasterEntry(data.books, source, file)) => worldRasterShelf().held(source, file) && worldRasterShelf().placement(source, file, entry).decodes;
 
 /** The path of a usable file of this name in the art directory, or null. */
 async function heldPicture(FP, name) {
