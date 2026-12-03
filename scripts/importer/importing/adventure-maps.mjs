@@ -15,7 +15,7 @@ import {
   worldCopySource, placementMatches, afterDarkShift, OPEN_REACH, bandOfSection, isZoneRow, gridScale, ringToScene,
   offsetsInside, zoneRegionData, coversCrop, wallSources, isRegionExtraction, storeyCrops, storeyLevelId, isLinkRow,
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
-  isRegionOutput, regionCarriers, inputPlacement, outputExtraction,
+  isRegionOutput, regionCarriers, outputExtraction,
 } from "../scene-binding.mjs";
 import { lightFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
 import { lightBorrow } from "../../lib/light-kinds.mjs";
@@ -49,9 +49,9 @@ import {
 import { heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
 import { regionSiteClaim } from "./region-places.mjs";
 import {
-  regionRoute, pictureOf, regionZone, outputFacts, pictureQueue, texturePlacement, regionPins, regionLinkPlace,
+  regionRoute, regionZone, outputFacts, pictureQueue, regionPins, regionLinkPlace,
 } from "../transforms/region-scene.mjs";
-import { openRegionBook, pressRegionPicture, pressRegionRaster, pressRegionZone, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
+import { openRegionBook, pressOutputItem, pressRegionZone, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -1016,16 +1016,7 @@ async function pressOutputPicture({ outputId, facts, plan }) {
   let refusal = null;
   for (const item of pictureQueue(scene, inputs, assembled.order.listed, (source, file, entry) => (regionRasterHeld(source, file) ? regionRasterPlacement(source, file, entry) : null))) {
     try {
-      let path;
-      if (item.raster) path = pictureOf(await pressRegionRaster({ id: outputId, ...item.raster }), outputId);
-      else {
-        const { sx, sy } = inputPlacement(item.input, scene);
-        path = pictureOf(await pressRegionPicture({
-          bookId: bookOfCookbookId(item.id), id: item.id, extraction: item.input, pixelsPerPoint: plan.pixelsPerPoint * Math.sqrt(sx * sy),
-        }), item.id);
-      }
-      if (!path) throw new Error(`map ${item.id}: its picture could not be made`);
-      return { id: item.id, path, textures: texturePlacement({ input: item.input, crop: item.crop, output: scene, frame }) };
+      return await pressOutputItem({ outputId, item, scene, frame, pixelsPerPoint: plan.pixelsPerPoint });
     } catch (err) {
       refusal = err;
       if (!isPixelMiss(err)) console.error(`${MODULE_ID} | picture ${item.id} for ${outputId} refused`, err);

@@ -14,13 +14,17 @@
  * one entry of a view of the zone's own book. A picture file a world holds
  * (`worldRasterShelf`) is pressed too: its picture is the file's own pixels, and
  * `regionRasterPlacement` and `regionRasterDecodes` say where it lies on the
- * region map and whether its terrain may be read.
+ * region map and whether its terrain may be read. `pressOutputItem` presses one
+ * picture of a region's output and, with `pictureOf` and `texturePlacement` from
+ * that transform, hands back its path and where it lies in the scene rectangle;
+ * `pressedRegionPicture` only finds a page picture already on the server.
  */
-import { ctx, data } from "./importing/state.mjs";
+import { ctx, data, bookOfCookbookId } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
 import { pageArtPlacements, extractPageMap } from "./extract.mjs";
-import { placementMatches, sceneFrame, turnMatrix, pictureKey, regionRasterEntry } from "./scene-binding.mjs";
+import { placementMatches, sceneFrame, turnMatrix, pictureKey, regionRasterEntry, inputPlacement } from "./scene-binding.mjs";
 import { worldRasterShelf } from "./raster-shelf.mjs";
+import { pictureOf, texturePlacement } from "./transforms/region-scene.mjs";
 
 /** The world data directory a map's picture is uploaded into; art must render on every client's canvas. */
 const ART_DIR = "acks-extras-art";
@@ -76,15 +80,35 @@ async function heldPicture(FP, name) {
   return head?.ok && parseInt(head.headers?.get("content-length") ?? "0", 10) >= MIN_PICTURE_BYTES ? path : null;
 }
 
-/** A map's picture: the file already held, else the page cut at the extraction's frame and uploaded. Null when it cannot be made. */
-async function pictureFile(doc, id, extraction, pixelsPerPoint) {
+/** The name, without its extension, a map's picture is held and uploaded under: its id and the key of the extraction it is cut by. */
+const pictureStem = (id, extraction) => `${String(id).replaceAll(".", "-")}-${pictureKey(extraction)}`;
+
+/**
+ * The path of a map's picture already on the server, made by the press or by
+ * `uploadSceneMap`, or null where none is there or the file is too small to be
+ * a picture. It reads the art directory and the file's head; it opens no book
+ * and makes nothing.
+ * @param {string} id the map's cookbook id
+ * @param {object} extraction the extraction its picture is cut by
+ * @returns {Promise<string|null>}
+ */
+export async function pressedRegionPicture(id, extraction) {
   const FP = filePicker();
-  const frame = sceneFrame(extraction, { pixelsPerPoint });
-  const stem = `${String(id).replaceAll(".", "-")}-${pictureKey(extraction)}`;
+  const stem = pictureStem(id, extraction);
   for (const ext of ["webp", "png"]) {
     const held = await heldPicture(FP, `${stem}.${ext}`);
     if (held) return held;
   }
+  return null;
+}
+
+/** A map's picture: the file already held, else the page cut at the extraction's frame and uploaded. Null when it cannot be made. */
+async function pictureFile(doc, id, extraction, pixelsPerPoint) {
+  const held = await pressedRegionPicture(id, extraction);
+  if (held) return held;
+  const FP = filePicker();
+  const frame = sceneFrame(extraction, { pixelsPerPoint });
+  const stem = pictureStem(id, extraction);
   const art = await extractPageMap(doc, extraction.page, extraction.crop, frame, turnMatrix(frame));
   if (!art) return null;
   // Core refuses a directory that exists, which is the usual case.
@@ -195,4 +219,33 @@ export async function pressMarketRows({ bookId, ids }) {
 export async function pressRegionRaster({ id, source, file }) {
   const made = await worldRasterShelf().picture(source, file);
   return [{ source, entry: id, field: "picture", value: made.path, in: { file, width: made.width, height: made.height } }];
+}
+
+/**
+ * Press one queued picture of a region output and say where it lies: a picture
+ * file from the shelf, a page picture upright at its own turn from its own crop
+ * (made by `pressRegionPicture` where it is not on the server). Throws where the
+ * picture cannot be made, the page does not match its extraction or the book
+ * cannot be read for want of its file (a pixel miss, which the caller owes a
+ * notice for).
+ *
+ * @param {object} o
+ * @param {string} o.outputId the output's cookbook id
+ * @param {{id: string, input: object, crop: object, raster: {source: string, file: string}|null}} o.item a row of `pictureQueue`
+ * @param {object} o.scene the output's scene block
+ * @param {object} o.frame `sceneFrame` of the output at its scale
+ * @param {number} o.pixelsPerPoint the output's scale (`gridScenePlan`)
+ * @returns {Promise<{id: string, path: string, textures: object}>} `textures` is where it lies in the scene rectangle (`texturePlacement`)
+ */
+export async function pressOutputItem({ outputId, item, scene, frame, pixelsPerPoint }) {
+  let path;
+  if (item.raster) path = pictureOf(await pressRegionRaster({ id: outputId, ...item.raster }), outputId);
+  else {
+    const { sx, sy } = inputPlacement(item.input, scene);
+    path = pictureOf(await pressRegionPicture({
+      bookId: bookOfCookbookId(item.id), id: item.id, extraction: item.input, pixelsPerPoint: pixelsPerPoint * Math.sqrt(sx * sy),
+    }), item.id);
+  }
+  if (!path) throw new Error(`map ${item.id}: its picture could not be made`);
+  return { id: item.id, path, textures: texturePlacement({ input: item.input, crop: item.crop, output: scene, frame }) };
 }

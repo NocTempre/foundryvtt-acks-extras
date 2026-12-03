@@ -264,7 +264,8 @@ export function servingRecipe(scene, id) {
 
 /**
  * The pictures to press, in the order they are tried: the held pictures in
- * `show` order, each with the scene block it is placed by and its own crop. A
+ * `show` order, each with the scene block it is placed by, its own crop and the
+ * audience the register gives it. A
  * picture file is placed where the shelf puts it (`placementOf`: its found or
  * hand-set lattice registered to the register's entry) and its crop is the
  * whole picture at its own pixel size; one the shelf cannot place is left out.
@@ -274,17 +275,56 @@ export function servingRecipe(scene, id) {
  * @param {Record<string, object>} inputs `regionInputs`
  * @param {string[]} listed `assembled.order.listed`
  * @param {(source: string, file: string, entry: object) => ?{grid: ?object, anchor: ?object, crop: object}} placementOf the shelf's placement of a held file, given the register's raster entry; null where the file is not held
- * @returns {{id: string, input: object, crop: object, raster: {source: string, file: string}|null}[]}
+ * @returns {{id: string, input: object, crop: object, raster: {source: string, file: string}|null, audience?: string}[]} `audience` is the register's, `players` or `judge`
  */
 export function pictureQueue(scene, inputs, listed, placementOf) {
   return listed.flatMap((id) => {
     const file = (scene.rasters ?? []).find((r) => r.key === id);
     if (file) {
       const placed = placementOf(file.source, file.file, file);
-      return placed?.grid && placed.anchor ? [{ id, input: { grid: placed.grid, anchor: placed.anchor }, crop: placed.crop, raster: { source: file.source, file: file.file } }] : [];
+      return placed?.grid && placed.anchor ? [{ id, input: { grid: placed.grid, anchor: placed.anchor }, crop: placed.crop, raster: { source: file.source, file: file.file }, audience: file.audience }] : [];
     }
-    return inputs[id] ? [{ id, input: inputs[id], crop: inputs[id].crop, raster: null }] : [];
+    return inputs[id] ? [{ id, input: inputs[id], crop: inputs[id].crop, raster: null, audience: inputs[id].audience }] : [];
   });
+}
+
+/**
+ * The pictures a region map may be switched to, as a window lists them: every
+ * queued picture in the queue's order (`show`), none dropped and none disabled,
+ * whoever asks. The caller leaves in the queue the pictures this seat can offer.
+ * A Judge's copy (`audience` is `judge`) is flagged so the window can warn; the
+ * flag is read from the row, never from an id. The shown row is the one whose
+ * path is the level's `background.src`; none is marked where that is another file.
+ *
+ * @param {{id: string, input: object, crop: object, raster: ?object, audience?: string}[]} queue `pictureQueue`
+ * @param {object} o
+ * @param {Record<string, string|null>} o.paths the path of each picture already on the server, by id; one with none is made when it is shown
+ * @param {string|null} o.shown the level's `background.src` now
+ * @returns {{item: object, id: string, judge: boolean, path: string|null, made: boolean, shown: boolean}[]} `made` is whether its picture is on the server
+ */
+export function switchChoices(queue, { paths = {}, shown = null } = {}) {
+  return queue.map((item) => {
+    const path = paths[item.id] || null;
+    return { item, id: item.id, judge: item.audience === "judge", path, made: path !== null, shown: path !== null && path === shown };
+  });
+}
+
+/** The fields of a level's `textures` a picture is placed by. */
+const TEXTURE_FIELDS = Object.freeze(["fit", "anchorX", "anchorY", "scaleX", "scaleY", "offsetX", "offsetY"]);
+
+/**
+ * The update that shows another picture on a region map's level: its
+ * background file and the seven fields that lay it in the scene rectangle
+ * (`texturePlacement`), and nothing else, so no grid, token, Region or wall
+ * field is written.
+ *
+ * @param {string} levelId the level's id
+ * @param {string} path the picture's path
+ * @param {object} textures `texturePlacement`
+ * @returns {{_id: string, background: {src: string}, textures: Record<string, number|string>}}
+ */
+export function levelSwitch(levelId, path, textures) {
+  return { _id: levelId, background: { src: path }, textures: Object.fromEntries(TEXTURE_FIELDS.map((key) => [key, textures[key]])) };
 }
 
 /**
