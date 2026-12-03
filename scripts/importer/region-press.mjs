@@ -71,11 +71,14 @@ export const regionRasterPlacement = (source, file, entry = regionRasterEntry(da
  */
 export const regionRasterDecodes = (source, file, entry = regionRasterEntry(data.books, source, file)) => worldRasterShelf().held(source, file) && worldRasterShelf().placement(source, file, entry).decodes;
 
-/** The path of a usable file of this name in the art directory, or null. */
-async function heldPicture(FP, name) {
-  const listing = await FP.browse("data", ART_DIR).catch(() => null);
-  const path = (listing?.files ?? []).find((f) => String(f).slice(String(f).lastIndexOf("/") + 1) === name);
-  if (!path) return null;
+/**
+ * The path of a usable file of this name in the art directory, or null. It asks
+ * the file's own head and never lists the directory: browsing needs Foundry's
+ * Browse File Explorer permission, which a player the Judge made Owner of the
+ * scene lacks by default, while the file itself is served to every seat.
+ */
+async function heldPicture(name) {
+  const path = `${ART_DIR}/${name}`;
   const head = await fetch(path, { method: "HEAD" }).catch(() => null);
   return head?.ok && parseInt(head.headers?.get("content-length") ?? "0", 10) >= MIN_PICTURE_BYTES ? path : null;
 }
@@ -86,17 +89,16 @@ const pictureStem = (id, extraction) => `${String(id).replaceAll(".", "-")}-${pi
 /**
  * The path of a map's picture already on the server, made by the press or by
  * `uploadSceneMap`, or null where none is there or the file is too small to be
- * a picture. It reads the art directory and the file's head; it opens no book
- * and makes nothing.
+ * a picture. It reads the file's head on any seat; it opens no book and makes
+ * nothing.
  * @param {string} id the map's cookbook id
  * @param {object} extraction the extraction its picture is cut by
  * @returns {Promise<string|null>}
  */
 export async function pressedRegionPicture(id, extraction) {
-  const FP = filePicker();
   const stem = pictureStem(id, extraction);
   for (const ext of ["webp", "png"]) {
-    const held = await heldPicture(FP, `${stem}.${ext}`);
+    const held = await heldPicture(`${stem}.${ext}`);
     if (held) return held;
   }
   return null;
