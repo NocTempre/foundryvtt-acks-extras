@@ -42271,6 +42271,39 @@
         ]
       }
     },
+    "ax1.link21": {
+      "kind": "kind.sceneLink",
+      "name": "Link 21",
+      "cite": "AX1 p.37",
+      "pages": [
+        38
+      ],
+      "link": {
+        "mode": "teleport",
+        "ends": [
+          {
+            "scene": "ax3.regionMap",
+            "box": {
+              "x0": 220.6,
+              "x1": 229.1,
+              "y0": 302.9,
+              "y1": 315.4
+            },
+            "place": "ax1.l1"
+          },
+          {
+            "scene": "ax1.level1Map",
+            "box": {
+              "x0": 305.49,
+              "x1": 332.46,
+              "y0": 742.28,
+              "y1": 755.78
+            },
+            "place": "ax1.l1"
+          }
+        ]
+      }
+    },
     "ax1.zone5": {
       "kind": "kind.sceneZone",
       "name": "Zone 5",

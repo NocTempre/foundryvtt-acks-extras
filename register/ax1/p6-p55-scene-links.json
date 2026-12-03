@@ -298,5 +298,20 @@
       ],
       "note": "The plan and the drawing under it, both ways; each end asks first, so a party walking the plan is not diverted."
     }
+  },
+  {
+    "id": "ax1.link21",
+    "kind": "kind.sceneLink",
+    "book": "ax1",
+    "name": "Link 21",
+    "pages": [38],
+    "link": {
+      "mode": "teleport",
+      "ends": [
+        { "scene": "ax3.regionMap", "box": { "x0": 220.6, "x1": 229.1, "y0": 302.9, "y1": 315.4 }, "place": "ax1.l1", "note": "Inside the hex the later book's recipe places its site 27 at, which is this level." },
+        { "scene": "ax1.level1Map", "box": { "x0": 305.49, "x1": 332.46, "y0": 742.28, "y1": 755.78 }, "place": "ax1.l1", "note": "The open ground outside the plan's key 1, the end link 2 stands on; the two rows share it, so it offers both region maps." }
+      ],
+      "note": "The first level's plan and the later book's region map, both ways. The later book's site is this level."
+    }
   }
 ]
