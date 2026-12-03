@@ -782,7 +782,7 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 
 **Cost.** One `getLoadout` per wearable or ability event per owner seat. A change of an ability score or an actor flag still reaches the figures one round trip late, as no item event announces it.
 
-## 2026-12-03 — The shield forms are an imported table, and a shield without a profile is the plain shield (T-1230)
+## 2026-12-03 — The shield forms are an imported table, and a shield without a profile is the plain shield (T-1230) — SUPERSEDED IN PART 2026-12-03
 
 **Ruled** (the printed-value rule, `.claude/rules/ip-doctrine.md`): the six forms' profiles are the `shieldVariants` table of the `equipment` ruledata document, assembled from the shield usage grid (JJ p. 408) by `importer/transforms/shield-variants.mjs`; `config.SHIELD_VARIANTS` and its labels are gone. The form keys stay as structure: each is the generic word for a shield's shape, the same word the importer's `shieldVariant` flag carries. A shield whose form is not in the table (nothing imported, no form set, a form the table lacks) is the plain shield: it grants its AC in hand, is never cut, and weighs what the item says. The picker offers the table's forms and says which book to import when it is empty.
 
@@ -795,3 +795,11 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 **Rejected.** A cell pattern in `applyCellPattern`: it is on the importer ratchet (M244, all books), and the change would be a touch of a shared reader with its row unshrunk. The cells are typed instead by a transform over the stored raw cell text, whose patterns carry `ratchet-ok` reasons.
 
 **Cost.** The equipment API's `SHIELD_VARIANT_KEYS` constant is now the function `shieldVariantKeys()`. The equipment API carries no `apiVersion`.
+
+## 2026-12-03 — The shield grid is typed by position, with no excuse (T-1230) — supersedes in part "The shield forms are an imported table, and a shield without a profile is the plain shield"
+
+**Ruled.** The "Rejected" paragraph of that entry, which typed the grid's cells with word patterns excused by `// ratchet-ok`, is replaced. New evidence: the owner's ruling on the seven excuses, "do not accept, repair", and the ratchet's `parse` rule, which allows that excuse for a mechanical pattern and three of the seven matched phrases. `importer/transforms/shield-variants.mjs` now holds the stored cells' positions (`CELLS`: the hash of each cell's text and the word positions of its parts) and a hashed vocabulary (`TERMS`), the way `gear-terms.mjs` and `mm-loadouts.mjs` hold theirs. Figures are read from their words by a pattern with no letters, and a cell whose text no longer matches its hash leaves its fields out and warns once for its form. The profiles it gives are the ones the pattern reader gave; the rest of the entry stands.
+
+**Rejected.** Keeping the patterns with a stronger excuse: the excuse is for a mechanical pattern, and a phrase pattern is a word the ratchet cannot see.
+
+**Cost.** A reprint that moves a word in a cell, or adds a form, reads nothing for that form until its entry in `CELLS` is re-derived.

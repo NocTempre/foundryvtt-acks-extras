@@ -3,7 +3,7 @@
  * the shield usage grid (JJ p. 408): one row per shield form, and for each
  * carry position (equipped dismounted, equipped mounted, strapped on the back,
  * strapped on the front) a cell of lines, plus the Defend action column. Geometry
- * and anchors only; the raw cells stay text, and `shield-variants-binding.mjs`
+ * and anchors only; the raw cells stay text, and `importer/transforms/shield-variants.mjs`
  * assembles the typed `shieldVariants` table `scripts/equipment/overlays/shield-variants.mjs`
  * reads. A file here never imports another book's folder or `table-extractions.mjs`.
  */
