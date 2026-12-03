@@ -461,6 +461,9 @@ carry; the repair counts both. Connect the book and repair again.
   attacks and abilities its page yields replace the imported ones. Attacks you
   added stay.
 - **An ability** is refreshed wherever it is carried, characters included.
+- **A spell** is written over in the library and on every character that
+  carries a copy, keeping each copy's cast count, memorized mark and
+  favourite star.
 - **An item a book introduces** gets the transferred effects its grants make
   that it lacks (**Manage imports** → **Import** tab → **Repair everything**). An effect already on the
   item is left as it stands, a Judge's own effects are untouched, and one a

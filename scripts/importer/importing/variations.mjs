@@ -547,6 +547,29 @@ export async function importSpellEntry(id, entry, passed = null) {
 }
 
 /**
+ * Write a fresh read over every copy of an imported spell a world actor carries,
+ * under the same policy as the library's document (`REPAIR.spell`: the cast
+ * counter, memorized mark and favourite stay play's). A copy is found by its
+ * cookbook stamp; one whose entry `only` leaves out, or that this build has no
+ * entry for, is left as it is. A copy taken from a library document is a
+ * snapshot, so repairing the library alone leaves every character holding what
+ * the import wrote then.
+ * @param {{only?: Set<string>|null, repair: object}} options
+ */
+export async function repairCarriedSpells({ only = null, repair }) {
+  const entries = new Map(spellEntries());
+  for (const actor of game.actors ?? []) {
+    for (const item of actor.items) {
+      if (item.type !== SPELL_TYPE) continue;
+      const id = item.flags?.[MODULE_ID]?.cookbook?.id;
+      const entry = id ? entries.get(id) : null;
+      if (!entry || (only && !only.has(id))) continue;
+      countRepair(repair, await repairFromEntry(item, id, (node) => bindSpellNamed(entry, node, id), REPAIR.spell, repair));
+    }
+  }
+}
+
+/**
  * Import the printed spells, one core spell Item per printed entry, its stat
  * block on the primitive and its prose as the description. GM only.
  *
@@ -569,6 +592,7 @@ export async function importSpells({ only = null, repair = null } = {}) {
     const doc = await importSpellEntry(id, entry, passed);
     if (doc) made.push(doc);
   }
+  if (repair) await repairCarriedSpells({ only, repair });
   ui.notifications?.info(
     `${MODULE_ID} | spells: ${made.length} imported, ${skipped} already present${repair ? ", repaired in place" : ""}${passed.clause}.`,
   );
