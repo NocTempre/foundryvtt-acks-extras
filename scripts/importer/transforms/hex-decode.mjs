@@ -40,7 +40,7 @@ import { MIN_COVER, closeMask, drawStroke, floodPiece, glyphPiece, inwardField, 
 export { closeMask };
 
 /** The version of the decode's rules; a saved decode of another version is stale. */
-export const HEX_DECODE_VERSION = 2;
+export const HEX_DECODE_VERSION = 3;
 
 /** The share of the page below which a pixel is the page's dark, the share below which it is paper, and the least gap between them that is contrast. */
 const DARK_PERCENTILE = 0.03;
@@ -211,15 +211,18 @@ export function decodeStamp(input, recipe, size) {
  * that polygon's cells instead. Each refusal is reported with the point's index
  * (`p<index>`), never thrown.
  *
- * `cells` holds the cells the read decides, each `{q, r, key, by}` with `by` the
- * kind of point that decided it (`stated`, `else`, `flood`, `inward`, `mass`,
- * `glyph`). The default `ground` is the recipe's, reported apart: the cells nothing
+ * `cells` holds the cells the read decides, each `{q, r, key, by}` with `key` the
+ * terrain of the point that decided it (a ground or an encounter terrain on one)
+ * and `by` the kind of point (`stated`, `else`, `flood`, `inward`, `mass`,
+ * `glyph`), or `pair` where the recipe's `fine` pairing composed the cell from two
+ * grounds' marks (`voteCells`; `report.fine` counts them and lists the cells two
+ * pairings claim, which keep their coarse key). The default `ground` is the recipe's, reported apart: the cells nothing
  * paints are listed in `report.defaulted`, the exclusions in `report.excluded`, and
  * neither is in `cells`. `report.joins` lists each join that closed a gap, with the
  * gap's length in cells.
  * @param {{width: number, height: number, gray: Uint8Array}} image see the image contract above
  * @param {object} frame `hexFrame` built with this image's size
- * @param {{points: object[], outside?: number[][], ground?: string}} recipe a `scene.country` item
+ * @param {{points: object[], outside?: number[][], ground?: string, fine?: object[]}} recipe a `scene.country` item
  * @returns {{version: number, cells: object[], ground: string|null, routes: object[], report: object}}
  */
 export function decodeHexMap(image, frame, recipe) {
@@ -285,7 +288,7 @@ export function decodeHexMap(image, frame, recipe) {
     }
     pieces.push({ id, kind, terrain: p.terrain, at: p.at, mask: read.mask, cover: maskCover(raster, read.mask), instances: read.instances });
   });
-  const vote = voteCells(frame, { pieces, stated, fallback, excluded });
+  const vote = voteCells(frame, { pieces, stated, fallback, excluded, fine: recipe.fine ?? [] });
   return {
     version: HEX_DECODE_VERSION,
     cells: vote.cells,
@@ -299,6 +302,7 @@ export function decodeHexMap(image, frame, recipe) {
       stated: stated.size,
       defaulted: { ground: recipe.ground ?? null, count: vote.defaulted.length, cells: vote.defaulted },
       excluded: { count: vote.excluded.length, cells: vote.excluded },
+      ...(recipe.fine ? { fine: { composed: vote.cells.filter((c) => c.by === "pair").length, conflicts: vote.conflicts } } : {}),
     },
   };
 }

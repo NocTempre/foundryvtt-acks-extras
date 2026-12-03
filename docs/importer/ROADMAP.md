@@ -641,7 +641,7 @@ What each book still owes, in the order it is worth doing:
   is read and the Judge paints it. Unbuilt: the HQ and JJ recipes (their stated
   regions are past the 20% ceiling until the `join`, `inward`, `mass` and `else`
   points that read forest outlines, the open region and the mountain masses
-  exist), the fine key two symbols make together, and the import that saves a
+  exist), and the import that saves a
   decode (`transforms/hex-decode.mjs` and `hex-terrain.mjs` read, and
   `regionShares` measures, once a recipe is there).
 - **Military forces** the adventures print, as the factions feature's

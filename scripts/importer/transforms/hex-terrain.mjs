@@ -1,10 +1,11 @@
 /**
  * Stage 2 transform: the terrain a recipe's points read off a region picture.
- * A recipe point is a place on the picture and the ground it stands for; this
- * module is what each kind of point does there, and how the readings of every
- * point settle into one ground per cell. It works on typed arrays and plain
- * data, holds no Foundry global, opens no file and reads no source: the picture
- * arrives as the ink mask and the cell raster `hex-decode.mjs` builds.
+ * A recipe point is a place on the picture and the ground, or the encounter
+ * terrain on a ground, it stands for; this module is what each kind of point
+ * does there, and how the readings of every point settle into one key per cell.
+ * It works on typed arrays and plain data, holds no Foundry global, opens no
+ * file and reads no source: the picture arrives as the ink mask and the cell
+ * raster `hex-decode.mjs` builds.
  *
  * What it guards:
  * - **A flood is refused, never trimmed.** A flood that reaches an `outside`
@@ -22,10 +23,15 @@
  *   `join` point closes a gap between two ink ends for every read after it and
  *   paints nothing itself, so it is refused `join-no-ends` where no two ends
  *   face each other.
- * - **A cell takes the ground that covers half of it or more.** A stated cell
+ * - **A cell takes the key that covers half of it or more.** A stated cell
  *   or region wins outright, then the `else` polygon of a point that was
  *   refused, an exclusion is left unread, and a cell nothing paints is reported
  *   as the recipe's default ground, kept out of `cells`.
+ * - **A pairing composes only what the page decided.** Where the pieces on each
+ *   of a pairing's two grounds cover a cell that the vote read from the page, the
+ *   cell takes the pairing's encounter terrain (`by: "pair"`); a stated or
+ *   `else` cell, an exclusion and a defaulted cell never compose, and a cell
+ *   two pairings claim keeps its coarse key and is reported.
  * - **Only stated cells weigh.** `weighedCells` is what the recipe states by
  *   cell or by region, and every `else` polygon, fired or not, and `cellShare`
  *   its share of a frame; a seed, a join, the default and an exclusion weigh
@@ -38,7 +44,7 @@
 import { ENCOUNTER_TERRAINS } from "../../formation/encounter-terrains.mjs";
 import { pointInRing } from "../scene-binding.mjs";
 
-/** The coarse grounds a point's `terrain` may be: the `ground` of every encounter terrain that has one. */
+/** The coarse grounds: the `ground` of every encounter terrain that has one. A point's `terrain` is one of these or an encounter terrain that stands on one. */
 export const GROUNDS = Object.freeze([...new Set(Object.values(ENCOUNTER_TERRAINS).map((t) => t.ground).filter(Boolean))].sort());
 
 /** The refusal codes a flood, a glyph, a mode, a join, a stated cell or an outside point is answered with. */
@@ -659,35 +665,55 @@ export function cellShare(frame, recipe) {
 }
 
 /**
- * Settle the pieces into one ground per frame cell. A stated cell wins, then a
- * `fallback` cell (the polygon of a point that was refused, `by: "else"`); else an
- * exclusion leaves the cell unread; else the ground whose pieces cover at least
- * `minCover` of the cell (the largest cover, the earliest piece on a tie); a cell
- * nothing paints is `defaulted`, never put in `cells`.
- * @param {{cells: {q: number, r: number}[], n: number}} frame
- * @param {{pieces: {terrain: string, kind: string, cover: Float32Array, mask?: object}[], stated: Map<number, string>, fallback?: Map<number, string>, excluded: Set<number>, minCover?: number}} read
- * @returns {{cells: {q: number, r: number, key: string, by: string}[], defaulted: {q: number, r: number}[], excluded: {q: number, r: number}[]}}
+ * The ground a point's `terrain` stands for: the terrain itself where it is a
+ * ground, else the `ground` of the encounter terrain it names; null for a name
+ * the register lacks and for a route, which stands on no ground.
+ * @param {*} terrain
+ * @returns {string|null}
  */
-export function voteCells(frame, { pieces, stated, fallback = new Map(), excluded, minCover = MIN_COVER }) {
-  const keys = [...new Set(pieces.map((p) => p.terrain))];
-  const cover = new Map();
-  for (const key of keys) {
+export function terrainGround(terrain) {
+  if (GROUNDS.includes(terrain)) return terrain;
+  return typeof terrain === "string" && Object.hasOwn(ENCOUNTER_TERRAINS, terrain) ? ENCOUNTER_TERRAINS[terrain].ground ?? null : null;
+}
+
+/**
+ * Settle the pieces into one key per frame cell. A stated cell wins, then a
+ * `fallback` cell (the polygon of a point that was refused, `by: "else"`); else an
+ * exclusion leaves the cell unread; else the key whose pieces cover at least
+ * `minCover` of the cell (the largest cover, the earliest piece on a tie); a cell
+ * nothing paints is `defaulted`, never put in `cells`. A key is the point's
+ * `terrain`: a ground or an encounter terrain that stands on one.
+ *
+ * Then each `fine` pairing `{of: [groundA, groundB], key}` composes the cells the
+ * vote decided from the page (never a stated, `else`, excluded or defaulted cell)
+ * where the pieces standing on each ground (`terrainGround`) cover at least
+ * `minCover` of it: the cell takes the pairing's `key`, `by: "pair"`. A cell two
+ * pairings claim keeps the key the vote gave it and is listed in `conflicts`.
+ * @param {{cells: {q: number, r: number}[], n: number}} frame
+ * @param {{pieces: {terrain: string, kind: string, cover: Float32Array, mask?: object}[], stated: Map<number, string>, fallback?: Map<number, string>, excluded: Set<number>, minCover?: number, fine?: {of: string[], key: string}[]}} read
+ * @returns {{cells: {q: number, r: number, key: string, by: string}[], defaulted: {q: number, r: number}[], excluded: {q: number, r: number}[], conflicts: {q: number, r: number, keys: string[]}[]}}
+ */
+export function voteCells(frame, { pieces, stated, fallback = new Map(), excluded, minCover = MIN_COVER, fine = [] }) {
+  const raster = frame.raster;
+  const coverOf = (test) => {
     const sum = new Float32Array(frame.n);
-    const raster = frame.raster;
     const paint = new Uint8Array(raster.width * raster.height);
     for (const p of pieces) {
-      if (p.terrain !== key) continue;
+      if (!test(p)) continue;
       const { x0, y0, w, h, data } = p.mask;
       for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (data[y * w + x]) paint[(y0 + y) * raster.width + x0 + x] = 1;
     }
     const counts = new Int32Array(frame.n);
     for (let i = 0; i < paint.length; i++) if (paint[i] && raster.cellOf[i] >= 0) counts[raster.cellOf[i]]++;
     for (let i = 0; i < frame.n; i++) sum[i] = raster.pix[i] ? counts[i] / raster.pix[i] : 0;
-    cover.set(key, sum);
-  }
+    return sum;
+  };
+  const keys = [...new Set(pieces.map((p) => p.terrain))];
+  const cover = new Map(keys.map((key) => [key, coverOf((p) => p.terrain === key)]));
   const cells = [];
   const defaulted = [];
   const left = [];
+  const voted = new Map();
   for (let i = 0; i < frame.n; i++) {
     const { q, r } = frame.cells[i];
     if (stated.has(i)) { cells.push({ q, r, key: stated.get(i), by: "stated" }); continue; }
@@ -703,9 +729,27 @@ export function voteCells(frame, { pieces, stated, fallback = new Map(), exclude
     let by = "flood";
     let most = 0;
     for (const p of pieces) if (p.terrain === top && p.cover[i] > most) { most = p.cover[i]; by = p.kind; }
+    voted.set(i, cells.length);
     cells.push({ q, r, key: top, by });
   }
-  return { cells, defaulted, excluded: left };
+  const onGround = new Map();
+  const claims = new Map();
+  for (const { of, key } of fine) {
+    const [a, b] = of;
+    for (const g of [a, b]) if (!onGround.has(g)) onGround.set(g, coverOf((p) => terrainGround(p.terrain) === g));
+    for (const i of voted.keys()) {
+      if (onGround.get(a)[i] < minCover || onGround.get(b)[i] < minCover) continue;
+      if (!claims.has(i)) claims.set(i, []);
+      claims.get(i).push(key);
+    }
+  }
+  const conflicts = [];
+  for (const [i, claimed] of [...claims].sort((x, y) => x[0] - y[0])) {
+    const { q, r } = frame.cells[i];
+    if (claimed.length === 1) cells[voted.get(i)] = { q, r, key: claimed[0], by: "pair" };
+    else conflicts.push({ q, r, keys: claimed });
+  }
+  return { cells, defaulted, excluded: left, conflicts };
 }
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -714,16 +758,58 @@ const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isRing = (v) => Array.isArray(v) && v.length >= 6 && v.length % 2 === 0 && v.every(isNum);
 
 /** The keys a `country` item and each of its points may carry. */
-const ITEM_KEYS = Object.freeze(["serves", "ground", "outside", "points", "note"]);
+const ITEM_KEYS = Object.freeze(["serves", "ground", "outside", "points", "fine", "note"]);
+const FINE_KEYS = Object.freeze(["of", "key", "ref"]);
 const POINT_KEYS = Object.freeze(["at", "cell", "region", "join", "terrain", "reach", "max", "mode", "else", "exclude", "ref", "note"]);
+
+/** What is wrong with a name used as a point's terrain or a pairing's key, as the rest of a sentence; null when it stands on a ground. */
+function terrainProblem(name) {
+  if (terrainGround(name)) return null;
+  const shown = JSON.stringify(name);
+  if (typeof name === "string" && Object.hasOwn(ENCOUNTER_TERRAINS, name)) return `${shown} is a route, which stands on no ground`;
+  return `${shown} is neither a ground nor a key of the encounter terrain register`;
+}
+
+/** Everything wrong with an item's `fine` pairings, as sentences: see `countryProblems`. */
+function fineProblems(fine, at) {
+  if (!Array.isArray(fine)) return [`${at} must list pairings`];
+  const out = [];
+  const stated = new Map();
+  fine.forEach((f, k) => {
+    const where = `${at}[${k}]`;
+    if (!isObject(f)) return void out.push(`${where} must be an object`);
+    for (const key of Object.keys(f)) if (!FINE_KEYS.includes(key)) out.push(`${where} has an unknown key "${key}"`);
+    const members = Array.isArray(f.of) && f.of.length === 2 ? f.of : null;
+    if (!members) out.push(`${where}.of must name two grounds`);
+    else {
+      for (const m of members) if (!GROUNDS.includes(m)) out.push(`${where}.of names ${JSON.stringify(m)}, which is not a ground`);
+      if (members[0] === members[1]) out.push(`${where}.of must name two different grounds`);
+      else if (members.every((m) => GROUNDS.includes(m))) {
+        const pair = [...members].sort().join("|");
+        if (stated.has(pair)) out.push(`${where} pairs ${members.join(" and ")} again, as ${at}[${stated.get(pair)}] does`);
+        else stated.set(pair, k);
+      }
+    }
+    const named = typeof f.key === "string" && Object.hasOwn(ENCOUNTER_TERRAINS, f.key);
+    if (!named) out.push(`${where}.key ${JSON.stringify(f.key)} is not a key of the encounter terrain register`);
+    else if (!terrainGround(f.key)) out.push(`${where}.key ${JSON.stringify(f.key)} is a route, which stands on no ground`);
+    else if (members && !members.includes(terrainGround(f.key))) out.push(`${where}.key ${JSON.stringify(f.key)} stands on ${terrainGround(f.key)}, which is neither of ${members.join(" and ")}`);
+    if (typeof f.ref !== "string" || !f.ref) out.push(`${where} needs the page ref of the legend that draws the two symbols`);
+  });
+  return out;
+}
 
 /**
  * Everything wrong with a region output's `country`, as sentences; empty when it
- * holds together. `country` lists items `{serves, ground?, outside, points}`:
+ * holds together. `country` lists items `{serves, ground?, outside, points, fine?}`:
  * `serves` names pictures of the output's `decode` (`decode`, when given), each
  * picture served by one item at most and every `decode` picture served by one;
- * `ground` and every point's `terrain` is a ground of `GROUNDS`; `outside` lists
- * `[x, y]` page points. A point is a flood (`at`, optional `max` in cells; with
+ * `ground` is a ground of `GROUNDS` and every point's `terrain` a ground or a key of
+ * `ENCOUNTER_TERRAINS` that has one (`terrainGround`; a route and a name the
+ * register lacks are refused); `outside` lists `[x, y]` page points. `fine` lists
+ * pairings `{of, key, ref}`: `of` two different grounds, `key` an encounter terrain
+ * standing on one of them, `ref` the legend page that draws the two symbols
+ * together, each pair of grounds stated once. A point is a flood (`at`, optional `max` in cells; with
  * a `mode` of `MODES` it reads inward, which needs the item's `outside`, or as a
  * mass, which needs a `max` or an `outside`), a glyph (`at` and a `reach`), a join
  * (`join` `[x, y]` and an optional `reach` in cells; no terrain, it paints
@@ -755,6 +841,7 @@ export function countryProblems(country, decode = null) {
     }
     if (item.ground !== undefined && !GROUNDS.includes(item.ground)) out.push(`${at}.ground must be one of ${GROUNDS.join(", ")}`);
     if (!Array.isArray(item.outside) || !item.outside.every(isPoint)) out.push(`${at}.outside must list [x, y] points`);
+    if (item.fine !== undefined) out.push(...fineProblems(item.fine, `${at}.fine`));
     if (!Array.isArray(item.points) || !item.points.length) return void out.push(`${at}.points must list at least one point`);
     item.points.forEach((p, k) => {
       const where = `${at}.points[${k}]`;
@@ -772,7 +859,10 @@ export function countryProblems(country, decode = null) {
       }
       if (p.exclude) {
         if (p.terrain !== undefined) out.push(`${where} is an exclusion and states no terrain`);
-      } else if (!GROUNDS.includes(p.terrain)) out.push(`${where}.terrain must be one of ${GROUNDS.join(", ")}`);
+      } else {
+        const why = terrainProblem(p.terrain);
+        if (why) out.push(`${where}.terrain ${why}`);
+      }
       if (forms[0] === "at") {
         if (!isPoint(p.at)) out.push(`${where}.at must be [x, y]`);
         if (p.reach !== undefined && !(isNum(p.reach) && p.reach > 0)) out.push(`${where}.reach must be a positive number of cells`);
