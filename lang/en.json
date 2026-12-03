@@ -12177,7 +12177,7 @@
   "ACKS-IMPORTER.rasters.result.failed": "{name}: could not be held ({error}).",
   "ACKS-IMPORTER.rasters.result.noUpload": "This account may not upload files, so no picture can be made from a map file.",
   "ACKS-IMPORTER.rasters.result.staged": "{copy} is on the server.",
-  "ACKS-IMPORTER.rasters.result.stageNoFile": "{copy}: no file is in this browser to copy. Pick it again with Add files…",
+  "ACKS-IMPORTER.rasters.result.stageNoFile": "{copy}: no file is on this seat to copy. Pick it again with Add files…",
   "ACKS-IMPORTER.rasters.result.stageFailed": "{copy}: could not be copied to the server ({error}).",
   "ACKS-IMPORTER.rasters.result.pickToStage": "Pick the files to copy to the server.",
   "ACKS-IMPORTER.rasters.result.removed": "This world no longer uses the files; they stay on the server.",
