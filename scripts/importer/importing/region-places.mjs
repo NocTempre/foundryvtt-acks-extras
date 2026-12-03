@@ -5,23 +5,35 @@
  * opens no book: a row's heading and text arrive as a build the press and the
  * transform made, asked for only where a place still needs one.
  *
+ * The market step (`cookbookImportMarketProfiles`) is written here too: its
+ * grids and records arrive as `pressMarketRows` records, built by
+ * `marketBuild`.
+ *
  * It also holds the join helpers a place another book prints too is written
  * through (`pairedPlace`, `joinPaired`, `claimMarketPlace`) and the shared
- * answers about where a site lands (`regionSiteClaim`, `siteBindPatch`), which
- * the keyed-place and market steps in `adventure-places.mjs` use.
+ * answers about where a site lands (`regionSiteClaim`, `siteBindPatch`,
+ * `marketPlaceId`), which the keyed-place step in `adventure-places.mjs` uses and
+ * the domain step reaches through that file's re-export.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { keepParagraphs, sumsUpdate } from "../prose.mjs";
-import { bindPatch, claimIds, siteNamePatch, takeoverPatch } from "../place-pair.mjs";
-import { heldErratumNotes, marketActorData, marketEntryId, marketOrdinal } from "../market-profile-binding.mjs";
+import { bindPatch, claimIds, placePairs, rowBlockPatch, siteNamePatch, takeoverPatch } from "../place-pair.mjs";
+import { unrepaired } from "../refresh.mjs";
+import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
+import { progressBar } from "../progress.mjs";
+import {
+  goodLabel, goodsResolver, heldErratumNotes, marketActorData, marketEntryId, marketOrdinal, marketProfiles, marketProfileUpdate,
+  placeName, unprintedMarketUpdate, withErratumNote,
+} from "../market-profile-binding.mjs";
+import { merchandiseCatalog, primeMerchandiseCatalog } from "../../markets/engine/merchandise.mjs";
 import {
   isPoiEntry, isRegionSite, regionPlaceId, regionPlaceData, keyedParentId, isKeyedPlace, poiLocationData, adventurePlaceData,
   adventurePlaceId,
 } from "../poi-binding.mjs";
 import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
 import { isPlaceRole } from "../../location/constants.mjs";
-import { pressRegionRow } from "../region-press.mjs";
-import { placeBuild, placeNode } from "../transforms/region-places.mjs";
+import { openRegionBook, pressMarketRows, pressRegionRow } from "../region-press.mjs";
+import { marketBuild, placeBuild, placeNode } from "../transforms/region-places.mjs";
 import { lineOf, bookOfCookbookId, data, bookLabel, claimedId } from "./state.mjs";
 import {
   blockTarget, writeRowBlock, isRewriting, claimActorImport, importedActor, ensureFolderPath, createDoc,
@@ -377,4 +389,243 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
     run.created.places.push(place.uuid);
   }
   return place;
+}
+
+/**
+ * The cookbook id of the place a market stands on: the place a grid column
+ * names (`meta.markets`), else the one its record names (`meta.place`), where
+ * "adventure" is the book's own settlement (`adventurePlaceId`); a market
+ * that names none stands on a place of its own (`marketEntryId`). The market
+ * step and the domain step name the same place by it.
+ * @param {string} bookId
+ * @param {string} market the market's ordinal key (`mkt<n>`)
+ * @param {Record<string, object>} entries the book's cookbook entries
+ * @returns {string}
+ */
+export function marketPlaceId(bookId, market, entries) {
+  const all = Object.values(entries ?? {});
+  const column = all.find((e) => e.kind === "kind.marketGrid" && e.meta?.markets?.[market]?.place)?.meta.markets[market].place;
+  const record = all.find((e) => e.kind === "kind.marketRecord" && e.meta?.market === market && e.meta?.place)?.meta.place;
+  const at = column ?? record ?? null;
+  return at === "adventure" ? adventurePlaceId(bookId) : at ?? marketEntryId(bookId, market);
+}
+
+/**
+ * Write the name the market step read (`printed`: a record's heading or a
+ * column's header) onto the place that is the market's own, and onto no other:
+ * a place claimed under another id (a pair another book took over, the
+ * settlement) is named by its own row. The name follows only while the place
+ * still holds the one the import last wrote (`rowBlockPatch`); a Judge's
+ * rename stands, and under a merged repair is listed in the tally's `edits`
+ * until a decision takes it.
+ */
+async function nameMarketPlace(place, entryId, printed, cite, repair) {
+  const stored = { ...place.toObject(), uuid: place.uuid };
+  if (stored.flags?.[MODULE_ID]?.cookbook?.id !== entryId) return;
+  const merged = !!repair && "decision" in repair;
+  const { update, edits } = rowBlockPatch(stored, { id: entryId, name: printed, cite }, { decision: merged ? repair.decision : null });
+  if (merged && edits.length) (repair.edits ??= []).push(...edits);
+  if (!Object.keys(update).length) return;
+  await place.update(update);
+  if ((repair?.force || merged) && unrepaired(repair, place)) repair.replaced++;
+}
+
+/**
+ * Which of a place's market figures a repair under a `decision` writes over
+ * what the place holds (`marketProfileUpdate`'s per-field `force`): each of
+ * the class, the family count and the base demand that only a forced write
+ * would change, and that the place holds differently from the page
+ * (`coversFigure`), is an edit, marked `unstamped` since no read stamp covers
+ * it. One the decision takes is forced; the rest are listed in `repair.edits`.
+ * @returns {{marketClass?: true, families?: true, demand?: true}}
+ */
+export function marketTakes(place, profile, source, { corrected = false, repair, cite = "" }) {
+  const market = place.toObject?.().system?.market ?? place.system?.market ?? null;
+  const plain = marketProfileUpdate(market, profile, source, { corrected });
+  const forced = marketProfileUpdate(market, profile, source, { corrected, force: true });
+  const take = {};
+  for (const [field, path, current, page] of [
+    ["marketClass", "system.market.marketClassOverride", market?.marketClassOverride, profile.marketClass],
+    ["families", "system.market.urbanFamilies", market?.urbanFamilies, profile.families],
+    ["demand", "system.market.goods.demand", market?.goods?.demand, profile.demand],
+  ]) {
+    if (!forced.wrote[field] || plain.wrote[field] || coversFigure(current, page)) continue;
+    const edit = heldEdit({ uuid: place.uuid ?? "", name: place.name ?? "", path, current, page, cite, unstamped: true });
+    if (decides(repair.decision, edit.key) === "take") take[field] = true;
+    else (repair.edits ??= []).push(edit);
+  }
+  return take;
+}
+
+/**
+ * Market profiles: a setting book's regional demand grid and domain records,
+ * as market class, urban families and base demand on location actors
+ * (`market-profile-binding.mjs` holds the translation and the write rule). A
+ * market with a domain record is named by the heading the Judge's page prints,
+ * one a sideways grid heads by its column's header, and the rest keep their
+ * neutral label. A record marked `place: "adventure"` binds onto the book's
+ * own city, the actor the POI step nests under; a grid column's
+ * `meta.markets` may name that city, a place another row builds (waited for,
+ * never stubbed), or a later book's market it pairs with (`claimMarketPlace`).
+ * A class or family count the place already holds is left standing, and a
+ * base demand unless an earlier printing wrote it (`baseIsImportable`). Goods
+ * that translate to no merchandise, and a record whose class differs from its
+ * grid row unless the record declares the grid's class a misprint
+ * (`meta.gridClassErratum`), are reported. A record that declares its own
+ * family count a misprint (`meta.familiesErratum`) writes none onto its place.
+ * A place carries one erratum note, its citation on the page the misprint is
+ * on. A market the grid's `meta.errata`
+ * names carries a note citing the page, and one no band holds is cleared of
+ * what this page wrote (`unprintedMarketUpdate`). See docs/markets/DECISIONS.md,
+ * "A setting book's market profile lands as the base", "A later printing's
+ * demand replaces an earlier one's" and "AX3's demand grid is corrected as
+ * printing errata".
+ *
+ * `repair`, a forced tally (`repairTally({force: true})`), writes the class and
+ * the families over what a place holds and the base demand over any base but
+ * one a later printing wrote (`marketProfileUpdate`'s `force`); a tally that
+ * carries a `decision` writes each of the three that way only where the
+ * decision takes it (`marketTakes`); an ordinary run and an unforced tally
+ * keep the write rule above.
+ */
+export async function cookbookImportMarketProfiles({ books: only = null, repair = null } = {}) {
+  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  const books = [...data.books.keys()]
+    .filter((b) => openRegionBook(b) && (!only || only.includes(b)))
+    .map((bookId) => {
+      const entries = Object.entries(data.books.get(bookId).entries);
+      return {
+        bookId,
+        grids: entries.filter(([, e]) => e.kind === "kind.marketGrid"),
+        records: entries.filter(([, e]) => e.kind === "kind.marketRecord"),
+      };
+    })
+    .filter((b) => b.grids.length);
+  // Narrowed to books that print no grid, the step has nothing to say.
+  if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : ui.notifications.warn(`${MODULE_ID} | no market grids in any open book.`);
+  await primeMerchandiseCatalog().catch(() => null);
+  const resolve = goodsResolver(merchandiseCatalog());
+  const pairs = placePairs(data.books);
+  const counts = { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 };
+  const unmapped = new Map();
+  const duplicates = new Map();
+  const conflicts = [];
+  for (const { bookId, grids, records } of books) {
+    const cb = data.books.get(bookId);
+    const pressed = await pressMarketRows({ bookId, ids: [...records, ...grids].map(([id]) => id) });
+    const built = marketBuild(pressed, { records, grids });
+    const { recordOf } = built;
+    counts.refused += built.refused;
+    const label = bookLabel(bookId);
+    const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressMarkets`), grids.length);
+    try {
+      for (const [id, e] of grids) {
+        bar.step(e.name);
+        const grid = built.grids.get(id);
+        if (!grid) {
+          counts.refused++;
+          continue;
+        }
+        const source = { book: bookId, page: e.cite ?? "" };
+        const folder = lazyActorFolder([label, "Places"], lineOf(bookId));
+        // A market the grid's errata names carries a note citing this page,
+        // so the Judge can see what was corrected and open the printing.
+        const errata = e.meta?.errata ?? {};
+        // The citation opens the grid's page, or `at`'s where the misprint is
+        // on a record's.
+        const noteErratum = async (place, entryId, key, erratum, at = { cite: e.cite ?? "", page: e.pages?.[0] }) => {
+          const text = game.i18n.format(`${LANG_PREFIX}.markets.${key}`, { id: erratum });
+          const notes = withErratumNote(place.system?.notes ?? "", { entryId, text, cite: at.cite, book: bookId, page: at.page });
+          if (notes !== null) await place.update({ "system.notes": notes });
+        };
+        for (const profile of marketProfiles({ grids: [grid], records: recordOf, resolve })) {
+          const record = recordOf[profile.market] ?? null;
+          for (const u of profile.unmapped) unmapped.set(u.column, u.header);
+          for (const column of profile.duplicates) duplicates.set(column, goodLabel(grid, column));
+          if (profile.classConflict) conflicts.push(record?.name || profile.market);
+          const entryId = marketEntryId(bookId, profile.market);
+          // A grid printed sideways heads each market's column with its name,
+          // as text; one printed the other way keys its rows by position.
+          const printedName = record?.name || placeName(grid.header?.[profile.market]);
+          const name = printedName || marketPlaceholder(profile.market);
+          // A column may name the place it is (`meta.markets`): the book's own
+          // settlement, a place another row builds, or another book's market.
+          const placeId = marketPlaceId(bookId, profile.market, cb.entries);
+          let place = null;
+          let fresh = false;
+          let paired = false;
+          if (placeId === adventurePlaceId(bookId)) {
+            place = await claimActorImport(placeId, async () =>
+              createDoc(Actor, adventurePlaceData({ book: bookId, bookLabel: label, folderId: await folder() })));
+          } else if (placeId !== entryId) {
+            // That row's own step builds it from its page; a stub here would
+            // keep its text from ever landing.
+            place = await importedActor(placeId, { copies: false });
+            if (!place) {
+              counts.waiting++;
+              continue;
+            }
+          } else {
+            ({ place, fresh, paired } = await claimMarketPlace(entryId, pairs, { id: entryId, book: bookId, name, notes: "", region: label },
+              async () => createDoc(Actor, marketActorData({ name, entryId, book: bookId, bookLabel: label, folderId: await folder() }))));
+            // This step owns the name it reads, on a place a region site made
+            // first as on one a repair finds held.
+            if (place && printedName) await nameMarketPlace(place, entryId, printedName, e.cite ?? "", repair);
+          }
+          if (!place) {
+            counts.refused++;
+            continue;
+          }
+          const corrected = errata[profile.market] ?? null;
+          const merged = !!repair && "decision" in repair;
+          const force = merged ? marketTakes(place, profile, source, { corrected: !!corrected, repair, cite: e.cite ?? "" }) : !!repair?.force;
+          const { update, wrote } = marketProfileUpdate(place.system?.market ?? null, profile, source, { corrected: !!corrected, force });
+          if (Object.keys(update).length) {
+            await place.update(update);
+            // A forced or merged repair counts each place it wrote a profile onto, once.
+            if ((repair?.force || merged) && unrepaired(repair, place)) repair.replaced++;
+          }
+          if (corrected) await noteErratum(place, entryId, "erratumMoved", corrected);
+          else if (record?.gridClassErratum) await noteErratum(place, entryId, "erratumClass", record.gridClassErratum);
+          else if (record?.familiesErratum) await noteErratum(place, entryId, "erratumFamilies", record.familiesErratum, record);
+          if (fresh) counts.made++;
+          else if (paired) counts.paired++;
+          else if (wrote.marketClass || wrote.families || wrote.demand || wrote.gateToll) counts.updated++;
+          else counts.kept++;
+        }
+        // A corrected market no band holds: the page prints its name and no
+        // figures of its own, so what an earlier import wrote from it goes.
+        // Its place is found as a banded market's is, and never made.
+        const banded = new Set((grid.rows ?? []).map((row) => row?.key));
+        for (const [market, erratum] of Object.entries(errata)) {
+          if (banded.has(market)) continue;
+          const entryId = marketEntryId(bookId, market);
+          const place = await importedActor(marketPlaceId(bookId, market, cb.entries), { copies: false });
+          if (!place) continue;
+          const update = unprintedMarketUpdate(place.system?.market ?? null, source);
+          if (Object.keys(update).length) {
+            await place.update(update);
+            counts.updated++;
+          }
+          await noteErratum(place, entryId, "erratumUnprinted", erratum);
+        }
+      }
+    } finally {
+      bar.finish();
+    }
+  }
+  if (unmapped.size) {
+    const list = [...unmapped].map(([column, header]) => `${header} (${column})`).join("; ");
+    console.warn(`${MODULE_ID} | market profiles: goods with no merchandise match — ${list}`);
+    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.unmapped`, { n: unmapped.size, list })}`);
+  }
+  if (duplicates.size) {
+    const list = [...duplicates].map(([column, header]) => `${header} (${column})`).join("; ");
+    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.duplicates`, { n: duplicates.size, list })}`);
+  }
+  if (conflicts.length) {
+    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.classConflict`, { list: conflicts.join(", ") })}`);
+  }
+  ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.done`, counts)}`);
+  return { ...counts, unmapped: [...unmapped.keys()], duplicates: [...duplicates.keys()], conflicts };
 }

@@ -1,6 +1,7 @@
 /**
  * The region press: the source adapter for a region's maps, the zones laid
- * over them and its places' headings and text. It reads the seat's open book
+ * over them, its places' headings and text, and its markets' grids and
+ * records. It reads the seat's open book
  * (`ctx.sessionDocs`) and returns staging records in memory, `{source, entry,
  * field, value, in}`, which `transforms/region-scene.mjs` and
  * `transforms/region-places.mjs` read and nothing else does.
@@ -163,6 +164,22 @@ export async function pressRegionRow({ bookId, id }) {
   if (!node?.ok) return [];
   const where = { book: node.book ?? null, page: node.page ?? null };
   return Object.entries({ name: null, description: null, ...node.fields }).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: where }));
+}
+
+/**
+ * Press a book's market rows: each of `ids` (its market grids and market
+ * records) as `pressRegionRow` presses a place's row, so a row the read did not
+ * run for puts no record. The caller names the rows; the press holds no kind.
+ *
+ * @param {object} o
+ * @param {string} o.bookId the rows' own book
+ * @param {string[]} o.ids the cookbook ids of the rows to press
+ * @returns {Promise<{source: string, entry: string, field: string, value: *, in: {book: string|null, page: number|null}}[]>}
+ */
+export async function pressMarketRows({ bookId, ids }) {
+  const records = [];
+  for (const id of ids) records.push(...(await pressRegionRow({ bookId, id })));
+  return records;
 }
 
 /**

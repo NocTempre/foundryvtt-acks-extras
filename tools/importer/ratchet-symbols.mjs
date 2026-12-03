@@ -42,7 +42,7 @@ const IMPORTER = "scripts/importer/";
  * extraction map or hold the map, `books.mjs`, `books/**`, the training
  * reader, `arb/extract.mjs`, which reads a hosted post through its map,
  * `arb/press.mjs`, which runs that read, and `region-press.mjs`, which reads a
- * region's maps and zones from the seat's open book.
+ * region's maps, zones, place rows and market rows from the seat's open book.
  * Anything under `vendor/pdfjs/` is one too.
  */
 export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|region-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|extractions|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;

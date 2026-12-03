@@ -1,17 +1,19 @@
 /**
- * Stage 2 transform: a region's places, from the staging records the region
- * press puts for each row (`region-press.mjs` `pressRegionRow`). It reads
- * records only: it opens no book and matches no word.
+ * Stage 2 transform: a region's places and markets, from the staging records
+ * the region press puts for each row (`region-press.mjs` `pressRegionRow`,
+ * `pressMarketRows`). It reads records only: it opens no book and matches no
+ * word.
  *
- * `REGION_PLACES` names the cookbook rows that stand on this path: the region
- * rows of the books that print a region (its overview and its sites) and the
- * keyed place a book's region pairs with. A row's build is the same whether or
- * not it is listed (`placeBuild`), so a book that prints a region and is not
- * listed yet is built the same way; the list is what a ratchet row's `sources`
- * leaves out.
+ * `REGION_PLACES` and `REGION_MARKETS` name the cookbook rows that stand on this
+ * path: the region rows of the books that print a region (its overview and its
+ * sites), the keyed place a book's region pairs with, and the market grids and
+ * records. A row's build is the same whether or not it is listed (`placeBuild`,
+ * `marketBuild`), so a book that prints one and is not listed yet is built the
+ * same way; the lists are what a ratchet row's `sources` leaves out.
  */
 import { printedNameOf } from "../printed-name.mjs";
 import { entryText } from "../prose.mjs";
+import { placeName } from "../market-profile-binding.mjs";
 
 /** The keyed places that stand on this path: a book's own place that a region site pairs with. */
 export const REGION_KEYED = Object.freeze(["ax1.l1"]);
@@ -31,6 +33,16 @@ export const REGION_PLACES = Object.freeze([
   "ax3.site42", "ax3.site43", "ax3.site44", "ax3.site45", "ax3.site46", "ax3.site47", "ax3.site48", "ax3.site49",
   "ax3.site50", "ax3.site51", "ax3.site52", "ax3.site53",
   ...REGION_KEYED,
+]);
+
+/**
+ * The cookbook ids of the market rows this transform stands for: each market
+ * grid and each market record of the books that print them.
+ */
+export const REGION_MARKETS = Object.freeze([
+  "ax1.marketGrid1", "ax1.mkt2",
+  "ax3.marketGrid1", "ax3.marketGrid2",
+  "ax3.mkt2", "ax3.mkt5", "ax3.mkt6", "ax3.mkt10", "ax3.mkt19", "ax3.mkt20", "ax3.mkt21",
 ]);
 
 /**
@@ -66,4 +78,38 @@ export function placeBuild(records, { id, entry }) {
   const node = placeNode(records, id);
   if (!node) return null;
   return { name: printedNameOf(node, entry.name), notes: entryText(node, id, entry.cite) };
+}
+
+/**
+ * A book's market rows from the records the press put: each market record's
+ * figures, printed name and erratum marks keyed by its market, and each grid's
+ * rows. A record whose row did not run, or names no market, is counted refused;
+ * a grid whose row did not run, or read no grid, maps to null (the caller
+ * counts it).
+ * @param {{entry: string, field: string, value: *, in: object}[]} records the press's records for the book's market rows
+ * @param {{records: [string, object][], grids: [string, object][]}} rows the book's market record and market grid entries as `[id, entry]`
+ * @returns {{recordOf: Record<string, object>, grids: Map<string, object|null>, refused: number}}
+ */
+export function marketBuild(records, { records: recordRows, grids: gridRows }) {
+  const recordOf = {};
+  let refused = 0;
+  for (const [id, e] of recordRows) {
+    const node = placeNode(records, id);
+    if (!node || !e.meta?.market) {
+      refused++;
+      continue;
+    }
+    recordOf[e.meta.market] = {
+      families: node.fields.families,
+      marketClass: node.fields.marketClass,
+      name: placeName(printedNameOf(node, "")),
+      gridClassErratum: e.meta.gridClassErratum ?? null,
+      familiesErratum: e.meta.familiesErratum ?? null,
+      gateToll: e.meta.gateToll ?? null,
+      cite: e.cite ?? "",
+      page: e.pages?.[0],
+    };
+  }
+  const grids = new Map(gridRows.map(([id]) => [id, placeNode(records, id)?.fields?.grids?.markets ?? null]));
+  return { recordOf, grids, refused };
 }
