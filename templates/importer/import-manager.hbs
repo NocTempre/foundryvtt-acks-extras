@@ -15,6 +15,7 @@
     <div class="acks-extras-importer-books">
       <section class="acks-extras-importer-band" data-rasters-band>
         <h4>{{localize "ACKS-IMPORTER.rasters.head"}}</h4>
+        {{#if rasters.carriers}}<p class="notes" data-raster-carriers>{{rasters.carriers}}</p>{{/if}}
         {{#each rasters.rows as |r|}}
         <div class="acks-extras-importer-reconnect-row" data-raster-source="{{r.source}}">
           <div class="acks-extras-importer-reconnect-head">
@@ -170,7 +171,7 @@
           <ol>
             {{#each a.maps.rows as |m|}}
             <li class="acks-extras-importer-manager-map">
-              <span class="acks-extras-importer-manager-map-name">{{m.name}}</span>
+              <span class="acks-extras-importer-manager-map-name" {{#if m.regionTip}}data-tooltip-text="{{m.regionTip}}"{{/if}}>{{m.name}}</span>
               <span class="notes" data-tooltip="ACKS-IMPORTER.manager.mapCiteTip">{{m.cite}}</span>
               {{#if m.inWorld}}
               <span class="notes" data-tooltip-text="{{m.worldTip}}">{{localize "ACKS-IMPORTER.manager.mapInWorld"}}</span>

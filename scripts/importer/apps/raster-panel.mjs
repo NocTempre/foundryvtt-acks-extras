@@ -6,14 +6,18 @@
  * to its place by its size and pixel size (never its name) and held. A file with
  * the right pixel size and storage but another byte size is not refused: the
  * Judge may hold it by choice, as either copy, and the record marks it. A seat
- * that is not a GM sees the rows and their states, no controls.
+ * that is not a GM sees the rows and their states, no controls. Every seat sees
+ * the one line that names the books the region map needs, while files are held
+ * and none of those books is open.
  *
  * The file name a Judge picked is shown in a result line and is never stored.
  * The band holds nothing of its own beyond this session's progress and result
  * lines: the states are the shelf's (`raster-shelf.mjs`).
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
-import { RASTERS } from "../books.mjs";
+import { BOOKS, RASTERS } from "../books.mjs";
+import { regionCarriers, regionOutputs } from "../scene-binding.mjs";
+import { data as cookbook, cookbookSessionDoc } from "../importing/state.mjs";
 import { refusalKey } from "../tiff-raster.mjs";
 import { RasterError, judgeTiff, worldRasterShelf } from "../raster-shelf.mjs";
 
@@ -51,17 +55,57 @@ const figure = (n) => Number(n).toLocaleString(game.i18n?.lang);
 const line = (tone, text, extra = {}) => results.push({ tone, text, ...extra });
 
 /**
+ * The books that give the held files a picture to lay them on: every book with
+ * an input of a region output laid from one of `RASTERS`' sources, in the
+ * registry's order. Empty until the cookbook has loaded.
+ *
+ * @param {Iterable<[string, object]>} [books] the loaded cookbook files by book id
+ * @returns {string[]} book ids
+ */
+export function carrierBooks(books = cookbook.books) {
+  const scenes = [...books].map(([id, cb]) => [id, cb?.scenes]);
+  const carriers = new Set();
+  for (const output of regionOutputs(scenes)) {
+    if (!output.sources.some((source) => Object.hasOwn(RASTERS, source))) continue;
+    for (const id of regionCarriers(scenes, output.id)) carriers.add(id);
+  }
+  return Object.keys(BOOKS).filter((id) => carriers.has(id));
+}
+
+/**
+ * The band's one line about the books the region map needs: set while at least
+ * one map file is held and none of the carrier books is open on this seat
+ * (`isOpen`, the Books tab's own Open group), else "".
+ *
+ * @param {{held: import("../raster-shelf.mjs").RasterShelf, carriers: string[], isOpen: (book: string) => boolean}} o
+ * @returns {string}
+ */
+export function carrierLine({ held, carriers, isOpen }) {
+  if (!carriers.length || carriers.some(isOpen)) return "";
+  if (!Object.keys(RASTERS).some((source) => held.heldFiles(source).length)) return "";
+  const names = carriers.map((id) => BOOKS[id].short ?? id);
+  const last = names.pop();
+  const books = names.length ? loc("carriersOr", { rest: names.join(loc("carriersSep")), last }) : last;
+  return loc("carriers", { books });
+}
+
+/**
  * What the template draws: a row per source, its files' lines and, for a GM
- * seat, the controls and the last result lines.
+ * seat, the controls and the last result lines. `carriers` is the band's line
+ * about the books the region map needs, "" when it does not apply; every seat
+ * reads it.
  *
  * @param {object} [o]
  * @param {import("../raster-shelf.mjs").RasterShelf} [o.held] the shelf
- * @returns {{canAdd: boolean, rows: object[], results: object[]}}
+ * @param {string[]} [o.carriers] the carrier books (`carrierBooks`)
+ * @param {(book: string) => boolean} [o.isOpen] whether a book is open on this seat
+ * @returns {{canAdd: boolean, carriers: string, rows: object[], results: object[]}}
  */
-export function rastersContext({ held = worldShelf() } = {}) {
+export function rastersContext({ held = worldShelf(), carriers = carrierBooks(), isOpen = (book) => !!cookbookSessionDoc(book) } = {}) {
   const isGM = !!game.user?.isGM;
   return {
     canAdd: isGM,
+    carriers: carrierLine({ held, carriers, isOpen }),
     results: isGM ? results : [],
     rows: Object.entries(RASTERS).map(([source, entry]) => {
       const files = Object.keys(entry.files).map((file) => {

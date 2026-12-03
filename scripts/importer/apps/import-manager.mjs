@@ -26,7 +26,8 @@ import { openClearUnused } from "./clear-unused-app.mjs";
 import { postsContext, loadPostFiles, holdPastedPost } from "./posts-panel.mjs";
 import { rastersContext, holdRasterFiles, useRasterAs, stageRasters, canStageNow, needPick, removeRasters, beginPick, cancelStagePick } from "./raster-panel.mjs";
 import { ARB_SOURCE } from "../arb/posts.mjs";
-import { cookbookPostRows } from "../importing/state.mjs";
+import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
+import { regionOutputs } from "../scene-binding.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -276,12 +277,15 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /**
    * One book of the Adventures tab as the template draws it: the shelf's row
    * (`adventureShelf`) with its census line and, for each map, the words its
-   * tooltips and its button's name are assembled from.
+   * tooltips and its button's name are assembled from. A region output's row
+   * (the one scene several books add to, listed under each) carries `regionTip`.
    */
   #adventureRow(row) {
     const maps = row.maps;
+    const outputs = new Set(regionOutputs([...cookbook.books].map(([id, cb]) => [id, cb?.scenes])).map((o) => o.id));
     const rows = (maps?.rows ?? []).map((m) => ({
       ...m,
+      regionTip: outputs.has(m.recipe) ? loc("manager.mapRegionTip") : "",
       worldTip: loc("manager.mapWorldTip", { name: m.name }),
       shelfTip: loc("manager.mapShelfTip", { book: row.label }),
       takeLabel: loc("manager.mapTakeLabel", { name: m.name }),

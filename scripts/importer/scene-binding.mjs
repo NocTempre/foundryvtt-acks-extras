@@ -543,6 +543,39 @@ export function outputOf(id, rowOf) {
   return target?.kind === SCENE_KIND && isRegionOutput(target.scene) ? row.scene.inputOf : null;
 }
 
+/**
+ * The books that carry a picture of a region output: each book whose scene rows
+ * include an input naming `outputId` in `inputOf` and whose output row is a
+ * region output. The output's own book counts only through an input row of its own.
+ * @param {Iterable<[string, Record<string, object>|undefined]>} books `[bookId, scenes]` pairs: a loaded cookbook file's `scenes`
+ * @param {string} outputId a region output's row id
+ * @returns {string[]} book ids, in the order `books` lists them
+ */
+export function regionCarriers(books, outputId) {
+  const rows = [...books];
+  const isOutput = rows.some(([, scenes]) => isRegionOutput(scenes?.[outputId]?.scene));
+  if (!isOutput) return [];
+  return rows
+    .filter(([, scenes]) => Object.values(scenes ?? {}).some((row) => row?.kind === SCENE_KIND && isRegionInput(row.scene) && row.scene.inputOf === outputId))
+    .map(([bookId]) => bookId);
+}
+
+/**
+ * The region outputs a set of books' scene rows hold, each with the picture
+ * sources (`scene.rasters[].source`) it is laid from.
+ * @param {Iterable<[string, Record<string, object>|undefined]>} books `[bookId, scenes]` pairs
+ * @returns {{id: string, sources: string[]}[]}
+ */
+export function regionOutputs(books) {
+  const out = [];
+  for (const [, scenes] of books) {
+    for (const [id, row] of Object.entries(scenes ?? {})) {
+      if (row?.kind === SCENE_KIND && isRegionOutput(row.scene)) out.push({ id, sources: (row.scene.rasters ?? []).map((r) => r?.source).filter(Boolean) });
+    }
+  }
+  return out;
+}
+
 /** A quarter-turn count folded to 0-3. */
 const quarterTurns = (turn) => (((Math.trunc(Number(turn)) || 0) % 4) + 4) % 4;
 
