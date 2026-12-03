@@ -209,7 +209,10 @@ address, port or login enters a repo, the main server's included.
 - **A node's world starts empty.** Its fixtures are built by the first walk
   that needs them and kept under their markers (step 4); an imported corpus
   is per node. A check whose subject is setup, such as an import's first
-  run, belongs on a node whose world does not hold the result yet.
+  run, belongs on a node whose world does not hold the result yet. A node's
+  clean world, emptied and seeded by the machine tool, runs core's own specs
+  (`npm run e2e:core`) and the module's specs not tagged `@corpus`
+  (`docs/DECISIONS.md`, 2026-12-02, "Core's own specs run beside ours").
 - **A node is kept like the main server.** Its Foundry build and its `acks`
   system match the main server's before a result from it is compared with
   one from there. Its licence and its passwords are the owner's. The staged

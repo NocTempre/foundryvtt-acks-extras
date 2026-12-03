@@ -77,7 +77,7 @@ test("the Roster's Dismiss takes a monster off the list", { annotation: { type: 
   await expectDismissed(judge, employer, beast, { monster: true });
 });
 
-test("the loyalty card's Remove from roster takes a monster off the list", { annotation: { type: "replaces", description: "T-1107" } }, async ({ judge, ledger }) => {
+test("the loyalty card's Remove from roster takes a monster off the list @corpus", { annotation: { type: "replaces", description: "T-1107" } }, async ({ judge, ledger }) => {
   const { employer, beast } = await staff(ledger, { loyalty: 2 });
   await attach(judge, employer, beast);
   const { roster } = await openRoster(judge, employer);

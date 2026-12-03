@@ -33,9 +33,7 @@ const coreRepo = () => process.env.CORE_REPO || "C:/Proj/foundryvtt-acks-core";
 const git = (...args) => execFileSync("git", ["-C", coreRepo(), ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
 
 /** The commit a core ref names. Throws where the checkout does not hold it. */
-export function resolveRef(ref = CORE_REF) {
-  return git("rev-parse", "--verify", `${ref}^{commit}`);
-}
+export const resolveRef = (ref = CORE_REF) => git("rev-parse", "--verify", `${ref}^{commit}`);
 
 /** Unpack core's specs and what they import at `sha` into `aia-tmp/core-e2e/<sha>`, once a commit (a completion marker), and return the directory. */
 export function extractCore(sha) {

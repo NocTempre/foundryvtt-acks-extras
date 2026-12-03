@@ -1013,3 +1013,15 @@ fixture mid-walk; a peer driving a fixture still takes its own
 - *Why a block per root.* Two sessions adding keys for two features then edit different parts of the file, so neither's rebase conflicts with the other's. At adoption 59 keys sat outside their root's block; `--fix` moved them, and no key or value changed.
 - *Rejected: one file per root.* It spreads the language through the module, and about 50 tools and tests read the one file.
 - *Kept as it was.* A key that is both a string and a parent still fails §4.
+
+## 2026-12-02 — Core's own specs run beside ours, on a node's clean world
+
+The owner: "Including cores checks as part of the extra check suite sounds value add", after "Clean world tests are important too".
+
+**Ruled.**
+- `npm run e2e:core` (`tools/e2e/core-run.mjs`) runs the system's Playwright specs, read from its checkout at a ref, in a test node's clean world seeded with the system's sheets as defaults. The default ref is the release the nodes serve; a node serving another build is run at the commit it serves (`--ref`). A test red with acks-extras on reruns with it off: red in both is the system's or the environment's, red only with it on is ours.
+- A system test this module fails by one of its rulings is listed in the runner's `BY_DESIGN`, with the ruling it follows, and is not counted as ours. Example: the system's Heavy Helmet test expects a shield's AC, and this module cancels it for a character without the Weapon & Shield style (`docs/equipment/DECISIONS.md`, 2026-11-24).
+- The module's own specs run in the clean world too, seeded with this module's sheets. A test that needs a book imported is tagged `@corpus` in its title and left out there (`--grep-invert @corpus`); it still runs in the corpus world.
+- It runs where a change touches a core method this module wraps, and before a new system release is adopted (on the node serving that build). Whether it also gates a release waits for the owner.
+
+**Cost.** A run switches the node's world, so it waits for nobody to be seated, and takes about a quarter of an hour. On a release build the system's specs that import its source files fail with acks-extras off too, so they report nothing about this module.

@@ -11,7 +11,7 @@ import { test, expect, live, label, openSheet, sidebarTab, rig, shut, card, stor
 
 live(import.meta.url);
 
-test("a trap's save counts the member's condition", { annotation: { type: "replaces", description: "T-1109" } }, async ({ judge, ledger }) => {
+test("a trap's save counts the member's condition @corpus", { annotation: { type: "replaces", description: "T-1109" } }, async ({ judge, ledger }) => {
   // The test's own figures: the condition's step, and the die every roll reads (0.5 reads the middle face of any die).
   const step = -(1 + Math.floor(Math.random() * 3));
   const die = 10;

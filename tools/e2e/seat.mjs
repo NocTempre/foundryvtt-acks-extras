@@ -142,6 +142,8 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 
     await page.goto(`${origin}/join`);
+    // A new world starts Foundry's welcome tour, whose overlay takes every click: each in-world tour is marked done (progress = its step count) before the join reads `core.tourProgress`.
+    await page.evaluate(async (tours) => localStorage.setItem("core.tourProgress", JSON.stringify({ core: Object.fromEntries(await Promise.all(Object.entries(tours).map(async ([id, file]) => [id, (await (await fetch(`tours/${file}.json`)).json()).steps.length]))) })), { welcome: "welcome", uiOverview: "ui-overview", sidebar: "sidebar", canvasControls: "canvas-controls" });
     const form = page.locator("select[name=userId]");
     await form.locator("option[value]:not([value=''])").first().waitFor({ state: "attached", timeout: 30_000 })
       .catch(() => blocked("the join form lists no user: is a world running"));

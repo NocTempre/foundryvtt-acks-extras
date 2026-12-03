@@ -28,7 +28,7 @@ async function journey(judge, ledger, tag) {
   return { party, sheet };
 }
 
-test("a survey's count is told once from two Judges' windows", { annotation: { type: "replaces", description: "T-1108" } }, async ({ judge, judge2, player, ledger }) => {
+test("a survey's count is told once from two Judges' windows @corpus", { annotation: { type: "replaces", description: "T-1108" } }, async ({ judge, judge2, player, ledger }) => {
   // Chat keeps the cards of earlier runs, so this run's party has a name of its own; the count is the test's own.
   const tag = Math.random().toString(36).slice(2, 8);
   const count = 3 + Math.floor(Math.random() * 6);
