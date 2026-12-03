@@ -883,11 +883,17 @@ export function regionShares(rows, rasters = {}) {
     const O = o.scene;
     if (O.country === undefined || outputProblems(O, rasters).length || countryProblems(O.country, O.decode).length) continue;
     const members = outputMembers(scenes, o, rasters);
-    const usable = (m) => (m.raster ? !!m.scene.crop && gridProblems(m.scene.grid).length === 0 : !inputProblems(m.scene).length && !gridProblems(m.scene.grid).length);
+    // a raster entry states no lattice of its own, only its box and anchor (as `regionInputProblems` reads one)
+    const usable = (m) => {
+      const sc = m.scene;
+      return m.raster
+        ? !!sc.crop && sc.grid?.box?.w > 0 && sc.grid?.box?.h > 0 && isPoint(sc.anchor?.at) && isPoint(sc.anchor?.on)
+        : !inputProblems(sc).length && !gridProblems(sc.grid).length;
+    };
     const frames = new Map();
     for (const id of O.decode ?? []) {
       const m = members.get(id);
-      if (m && usable(m) && m.scene.crop && m.scene.anchor) frames.set(id, frameCells({ output: O, picture: m.scene }));
+      if (m && usable(m)) frames.set(id, frameCells({ output: O, picture: m.scene }));
     }
     const everyCell = new Set([...frames.values()].flatMap((cells) => cells.map(keyOf)));
     O.country.forEach((item, i) => {
