@@ -391,6 +391,13 @@ async function importCharacter(bookId, id, folderId, node, found) {
   }
   const actor = await createDoc(Actor, shell, { keepId: true });
   if (!actor) return null;
+  // A character a rewrite holds carries the items an earlier import stamped
+  // `minted`; they are removed so the sheet import below grants them afresh
+  // and none stands twice. An item with no stamp is a Judge's and stays.
+  if (isRewriting(id)) {
+    const earlier = actor.items.filter((i) => i.flags?.[MODULE_ID]?.minted).map((i) => i.id);
+    if (earlier.length) await actor.deleteEmbeddedDocuments("Item", earlier);
+  }
   const standing = new Set(actor.items.map((i) => i.id));
   // Loaded on use: the sheet import's tree registers hooks as it loads, and
   // this module is also loaded where no Foundry runs.
