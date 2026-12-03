@@ -160,6 +160,9 @@ export async function pictureWindowContext({ scene, output, books = data.books, 
   };
 }
 
+/** A failure said where the Judge is looking, with the module id every notice leads with. */
+const fail = (key, values) => ui.notifications.error(`${MODULE_ID} | ${loc(key, values)}`);
+
 /** One tag as markup; its tooltip is localized text. */
 const tagHtml = (tag) => `<span class="acks-tag ${tag.chip}"${tag.tip ? ` data-tooltip="${esc(tag.tip)}"` : ""}>${esc(tag.text)}</span>`;
 
@@ -210,16 +213,16 @@ export async function showPicture({ scene, output, choice, label, seat = liveSea
       textures = texturePlacement({ input: item.input, crop: item.crop, output: block, frame });
     } else {
       if (!item.raster && !seat.bookOpen(bookOfCookbookId(choice.id))) {
-        ui.notifications.error(loc("regionPicture.openBook", { label }));
+        fail("regionPicture.openBook", { label });
         return false;
       }
       ({ path, textures } = await pressOutputItem({ outputId: output.id, item, scene: block, frame, pixelsPerPoint: output.pixelsPerPoint }));
     }
   } catch (err) {
-    if (isPixelMiss(err)) ui.notifications.error(loc("regionPicture.openBook", { label }));
+    if (isPixelMiss(err)) fail("regionPicture.openBook", { label });
     else {
       console.error(`${MODULE_ID} | region picture ${choice.id} could not be made`, err);
-      ui.notifications.error(loc("regionPicture.failed", { label }));
+      fail("regionPicture.failed", { label });
     }
     return false;
   }
@@ -280,7 +283,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
     visible: mayShowPicture(canvas?.scene, game.user),
     onChange: () => openRegionPicture().catch((err) => {
       console.error(`${MODULE_ID} | region map picture`, err);
-      ui.notifications?.error(loc("regionPicture.failed", { label: loc("regionPicture.tool") }));
+      fail("regionPicture.failed", { label: loc("regionPicture.tool") });
     }),
   };
   if (Array.isArray(tokens.tools)) tokens.tools.push(tool);

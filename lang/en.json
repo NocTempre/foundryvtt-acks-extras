@@ -12211,7 +12211,7 @@
   "ACKS-IMPORTER.rasters.dialog.move.right": "Move the anchor to the hex at its lower right",
   "ACKS-IMPORTER.rasters.dialog.move.up": "Move the anchor to the hex above it",
   "ACKS-IMPORTER.rasters.dialog.move.down": "Move the anchor to the hex below it",
-  "ACKS-IMPORTER.rasters.dialog.sceneNote": "A scene already written keeps its picture where it is until it is written again.",
+  "ACKS-IMPORTER.rasters.dialog.sceneNote": "A scene already written keeps its picture where it is until it is written again or its picture is shown again.",
   "ACKS-IMPORTER.rasters.dialog.save": "Save",
   "ACKS-IMPORTER.rasters.dialog.clear": "Clear hand placement",
   "ACKS-IMPORTER.rasters.dialog.cancel": "Cancel",
