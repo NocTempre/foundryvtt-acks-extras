@@ -972,18 +972,25 @@ export const GRID_SCENE_PADDING = 0.05;
  * @param {string} [p.indoorName] what a walled map's indoor Region is called
  * @param {{width: number, height: number}|null} [p.canvas] the padded canvas a
  *   grid extraction is laid on (`gridScenePlan`); the picture's own size otherwise
+ * @param {{fit: string, anchorX: number, anchorY: number, scaleX: number, scaleY: number, offsetX: number, offsetY: number}|null} [p.textures]
+ *   where the first level's picture sits inside the scene rectangle (core's level
+ *   `textures` placement, in scene pixels, its offsets whole numbers); the picture
+ *   fills the rectangle when none is given
  */
 export function sceneData({
   id, book, name, extraction, src, incidents = null, folderId = null, locationUuid = "", level = { id: "defaultLevel0000", name: "Level" },
   regions = [], tokens = [], grid = extraction?.grid ?? null, pixelsPerPoint = null, shiftX = 0, shiftY = 0, mapSystem = null, walls = [],
-  storeys = [], indoorName = "", canvas = null,
+  storeys = [], indoorName = "", canvas = null, textures = null,
 }) {
   const frame = grid ? sceneFrame({ ...extraction, grid }, { pixelsPerPoint: pixelsPerPoint ?? gridScale({ grid }) }) : sceneFrame(extraction);
   const cell = !grid && cellScale(extraction) ? extraction.cell : null;
   const storey = Number(grid?.distance) * 4;
   const above = grid ? storeys : [];
   const levels = [
-    { _id: level.id, name: level.name, background: { src, color: "#ffffff" }, ...(above.length ? { elevation: { bottom: 0, top: storey } } : {}) },
+    {
+      _id: level.id, name: level.name, background: { src, color: "#ffffff" }, ...(above.length ? { elevation: { bottom: 0, top: storey } } : {}),
+      ...(textures ? { textures: { ...textures } } : {}),
+    },
     ...above.map((s, i) => ({
       _id: storeyLevelId(i + 1), name: s.name, background: { src: s.src, color: "#ffffff" },
       elevation: { bottom: (i + 1) * storey, top: (i + 2) * storey },

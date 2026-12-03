@@ -20,7 +20,7 @@ import {
 import { isOrganisationRow, isStrengthGridRow } from "../faction-binding.mjs";
 import { isDomainRow } from "../domain-record-binding.mjs";
 import { reimportEverything } from "../everything.mjs";
-import { isSceneExtraction, isZoneRow, isLinkRow } from "../scene-binding.mjs";
+import { isSceneExtraction, isZoneRow, isLinkRow, isRegionOutput, isRegionInput } from "../scene-binding.mjs";
 import { BOOKS, bookIsJudges } from "../books.mjs";
 import { TABLE_EXTRACTIONS } from "../table-extractions.mjs";
 import { ownerOfClaim, rebuildVerdict } from "../rebuild-guard.mjs";
@@ -1630,8 +1630,12 @@ const isJournalClaim = (claim) => {
   return data.books.has(book) && String(claim).startsWith(`${book}.journal-`);
 };
 
-/** Whether a cookbook scene row is one the scenes step reads: a map's extraction, a zone laid over one, or a link between maps. */
-const isSceneRow = (row) => isSceneExtraction(row) || isZoneRow(row) || isLinkRow(row);
+/**
+ * Whether a cookbook scene row is one the scenes step reads: a map's extraction,
+ * a region's output, a zone laid over one, or a link between maps. A picture of
+ * a region's output is an extraction too, but no scene of its own.
+ */
+const isSceneRow = (row) => (isSceneExtraction(row) && !isRegionInput(row.scene)) || isRegionOutput(row?.scene) || isZoneRow(row) || isLinkRow(row);
 
 /** The `[claim, row]` pairs of every book's scene rows. */
 const sceneRows = () => [...data.books.values()].flatMap((cb) => Object.entries(cb.scenes ?? {}).filter(([, row]) => isSceneRow(row)));
@@ -1753,7 +1757,11 @@ const BOOK_STEP_KINDS = [
     key: "Scenes",
     type: "Scene",
     entries: () => sceneRows(),
-    owns: (claim) => isSceneRow(data.books.get(bookOfCookbookId(claim))?.scenes?.[claim]),
+    // A scene held under a picture's old id is still the scenes step's.
+    owns: (claim) => {
+      const row = data.books.get(bookOfCookbookId(claim))?.scenes?.[claim];
+      return isSceneRow(row) || isRegionInput(row?.scene);
+    },
     book: (claim) => bookOfCookbookId(claim),
     make: { run: "cookbookImportScenes", takes: ["books"] },
     own: true,

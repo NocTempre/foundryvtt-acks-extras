@@ -5,8 +5,15 @@
  *
  * `REGION_ENTRIES` is the guard. An id it does not list gets no answer, so the
  * readers that still serve every other map and zone are never mistaken for it.
- * A listed id is one of two routes: `build`, which this transform answers, and
- * `wait`, a row of the region's output that nothing builds yet.
+ * A listed id is one of three routes (`regionRoute`): the region's `output`, the
+ * one scene built from its pictures; a `picture` of it, which is no scene of its
+ * own; and a `zone` laid over it.
+ *
+ * The output is assembled here from plain rows (`outputFacts`, over
+ * `assembleRegion`): which pictures are held, which of them shows, where its
+ * texture sits in the scene rectangle (`texturePlacement`), and the pins its
+ * places make (`regionPins`). Nothing here opens a book or a file; what is
+ * open or held is passed in.
  *
  * A picture's record is `{field: "picture", value: <file path>}` and a storey's
  * `{field: "storey<n>"}`. A zone's records are the fields its `zone.fields`
@@ -14,36 +21,41 @@
  * with no record is 0, as an unreadable one always was.
  */
 import { LANG_PREFIX } from "../constants.mjs";
-import { zoneRegionData, ringToScene, coversCrop, offsetsInside } from "../scene-binding.mjs";
+import { RASTERS } from "../books.mjs";
+import {
+  zoneRegionData, ringToScene, coversCrop, offsetsInside, isRegionInput, isZoneRow, isLinkRow, inputPlacement, outputExtraction,
+} from "../scene-binding.mjs";
+import { assembleRegion } from "./hex-assembly.mjs";
 
 /**
- * The cookbook ids of a region's maps and zones this transform names: the two
- * maps that stand as their own, the zones laid over them, and the rows that
- * are the region output's pictures.
+ * The cookbook ids of a region's rows this transform names: the output, the
+ * rows that are its pictures, and the zones laid over it.
  */
 export const REGION_ENTRIES = Object.freeze([
   "ax1.regionMap", "ax3.regionMap", "ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1",
   "jj.region1Map", "jj.regionMap", "ax6.regionMap", "ax1.p76Map",
 ]);
 
-/** The entries of `REGION_ENTRIES` a press feeds today: a map built as its own, and a zone laid over one. */
-const BUILT = Object.freeze([
-  "ax1.regionMap", "ax3.regionMap", "ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1",
-]);
+/** The pictures of the region's output: rows that stand in no scene of their own. */
+const PICTURES = Object.freeze(["ax1.regionMap", "ax3.regionMap", "jj.regionMap", "ax6.regionMap", "ax1.p76Map"]);
+
+/** The zones laid over the region's output. */
+const ZONES = Object.freeze(["ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1"]);
 
 /** The figures a zone's Region carries, each read as a number. */
 const FIGURES = Object.freeze(["target", "targetNight", "every", "dungeonLevel", "dayThrows", "nightThrows", "travel"]);
 
 /**
- * How a cookbook id is served: `"build"` when this transform builds it from
- * records, `"wait"` when it is a region row no step builds yet, null for every
- * other id.
+ * How a cookbook id is served: `"output"` for the region's one scene,
+ * `"picture"` for a row that is only a picture of it, `"zone"` for a zone laid
+ * over it, null for every other id.
  * @param {string} id
- * @returns {"build"|"wait"|null}
+ * @returns {"output"|"picture"|"zone"|null}
  */
 export function regionRoute(id) {
   if (!REGION_ENTRIES.includes(id)) return null;
-  return BUILT.includes(id) ? "build" : "wait";
+  if (ZONES.includes(id)) return "zone";
+  return PICTURES.includes(id) ? "picture" : "output";
 }
 
 /** The records of one entry. */
@@ -115,4 +127,186 @@ export function regionZone({ id, bookShort, bookId, row, extraction, records, pl
     // A delve's lists share one plane, so even a partial zone stays off the Judge's fill, which hides pins.
     whole: whole || extraction.travel === "delve",
   });
+}
+
+/** The book id a row id opens with, or "" when it has no stop. */
+const bookOfRow = (id) => {
+  const at = typeof id === "string" ? id.indexOf(".") : -1;
+  return at > 0 ? id.slice(0, at) : "";
+};
+
+/**
+ * Whether one of the output's pictures is held: a page picture when its book is
+ * open, a picture file when the shelf holds it. A `rasters` key names a file
+ * (`source` and `file`); any other id is a row of a book.
+ * @param {string} id a picture's id
+ * @param {object} o
+ * @param {{key: string, source: string, file: string}[]} [o.rasters] the output's picture files
+ * @param {(bookId: string) => boolean} o.bookHeld
+ * @param {(source: string, file: string) => boolean} o.rasterHeld
+ * @returns {boolean}
+ */
+export function pictureHeld(id, { rasters = [], bookHeld, rasterHeld }) {
+  const file = rasters.find((r) => r?.key === id);
+  return file ? !!rasterHeld(file.source, file.file) : !!bookHeld(bookOfRow(id));
+}
+
+/**
+ * Where a picture sits in the scene rectangle, as a level's `textures`: the
+ * picture's crop carried through its placement on the output (`inputPlacement`)
+ * and the output's frame to scene pixels, then written as an anchor at the
+ * rectangle's top-left, a scale of its size over the rectangle's, and an offset
+ * from the rectangle's centre. Offsets are whole numbers, as the level field is.
+ *
+ * @param {object} o
+ * @param {object} o.input the picture's scene block, or a picture file's entry
+ * @param {{x: number, y: number, w: number, h: number}} o.crop the picture's own crop, in its own points or pixels
+ * @param {object} o.output the output's scene block
+ * @param {{width: number, height: number, toScene: (x: number, y: number) => number[]}} o.frame `sceneFrame` of the output at its scale
+ * @returns {{fit: string, anchorX: number, anchorY: number, scaleX: number, scaleY: number, offsetX: number, offsetY: number}}
+ */
+export function texturePlacement({ input, crop, output, frame }) {
+  const { toRef } = inputPlacement(input, output);
+  const { x, y, w, h } = crop;
+  const corners = [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].map((c) => frame.toScene(...toRef(c)));
+  const xs = corners.map((c) => c[0]);
+  const ys = corners.map((c) => c[1]);
+  const left = Math.min(...xs);
+  const top = Math.min(...ys);
+  return {
+    fit: "fill", anchorX: 0, anchorY: 0,
+    scaleX: (Math.max(...xs) - left) / frame.width, scaleY: (Math.max(...ys) - top) / frame.height,
+    offsetX: Math.round(left - frame.width / 2), offsetY: Math.round(top - frame.height / 2),
+  };
+}
+
+/**
+ * Every registered input of an output, by row id: the scene blocks of the
+ * books' rows that name it in `inputOf`, held or not.
+ * @param {Iterable<[string, {scenes?: Record<string, object>}]>} books `[bookId, cookbook]` pairs
+ * @param {string} outputId
+ * @returns {Record<string, object>}
+ */
+export function regionInputs(books, outputId) {
+  const out = {};
+  for (const [, cb] of books) {
+    for (const [id, row] of Object.entries(cb?.scenes ?? {})) if (isRegionInput(row?.scene) && row.scene.inputOf === outputId) out[id] = row.scene;
+  }
+  return out;
+}
+
+/**
+ * Each loaded book's own rows on an output, as `assembleRegion` takes them.
+ * A book's places and zones count only while it is open; a link is ids and
+ * boxes, so a book's link rows count open or not. A place carries the point it
+ * is drawn at on its own picture and its `meta.sameAs`.
+ * @param {object} o
+ * @param {Iterable<[string, {scenes?: object, entries?: object}]>} o.books
+ * @param {string} o.outputId
+ * @param {(bookId: string) => boolean} o.open
+ * @returns {{book: string, places: object[], zones: object[], links: object[]}[]}
+ */
+export function regionContributions({ books, outputId, open }) {
+  const inputs = regionInputs(books, outputId);
+  const out = [];
+  for (const [book, cb] of books) {
+    const rows = Object.entries(cb?.scenes ?? {});
+    const mine = open(book);
+    const places = !mine ? [] : rows.flatMap(([id, row]) => (inputs[id] && inputs[id] === row.scene
+      ? (row.scene.places ?? []).map((p) => ({ id: p.id, picture: id, at: p.at, sameAs: cb.entries?.[p.id]?.meta?.sameAs }))
+      : []));
+    const zones = !mine ? [] : rows.filter(([, row]) => isZoneRow(row) && inputs[row.zone.scene]).map(([id, row]) => ({ ...row, id }));
+    const links = rows.filter(([, row]) => isLinkRow(row) && row.link.ends.some((e) => inputs[e.scene])).map(([id, row]) => ({ ...row, id }));
+    if (places.length || zones.length || links.length) out.push({ book, places, zones, links });
+  }
+  return out;
+}
+
+/**
+ * One region output's facts for the books held: `assembleRegion` over every
+ * loaded book's rows, with the pictures held as `pictureHeld` says and no saved
+ * decode (`base` stays null). `prior` is what a held scene already has.
+ * @param {object} o
+ * @param {string} o.outputId
+ * @param {object} o.row the output's cookbook row
+ * @param {Iterable<[string, object]>} o.books `[bookId, cookbook]` pairs
+ * @param {(bookId: string) => boolean} o.open whether a book is open
+ * @param {(source: string, file: string) => boolean} o.rasterHeld
+ * @param {object|null} [o.prior]
+ * @returns {{scene: object, extraction: object, inputs: Record<string, object>, assembled: object}}
+ */
+export function outputFacts({ outputId, row, books, open, rasterHeld, prior = null }) {
+  const scene = row.scene;
+  const inputs = regionInputs(books, outputId);
+  const held = (id) => pictureHeld(id, { rasters: scene.rasters, bookHeld: open, rasterHeld });
+  const assembled = assembleRegion({
+    output: { id: outputId, scene }, held, inputs, prior,
+    contributions: regionContributions({ books, outputId, open }),
+  });
+  return { scene, extraction: outputExtraction(scene), inputs, assembled };
+}
+
+/**
+ * The pictures to press, in the order they are tried: the held pictures in
+ * `show` order, each with the scene block it is placed by and its own crop. A
+ * picture file's crop is its pixel box.
+ * @param {object} scene the output's scene block
+ * @param {Record<string, object>} inputs `regionInputs`
+ * @param {string[]} listed `assembled.order.listed`
+ * @returns {{id: string, input: object, crop: object, raster: {source: string, file: string}|null}[]}
+ */
+export function pictureQueue(scene, inputs, listed) {
+  return listed.flatMap((id) => {
+    const file = (scene.rasters ?? []).find((r) => r.key === id);
+    if (file) {
+      const size = RASTERS[file.source]?.files?.[file.file];
+      return size ? [{ id, input: file, crop: { x: 0, y: 0, w: size.width, h: size.height }, raster: { source: file.source, file: file.file } }] : [];
+    }
+    return inputs[id] ? [{ id, input: inputs[id], crop: inputs[id].crop, raster: null }] : [];
+  });
+}
+
+/**
+ * The pins an output's places make: one per actor. A place may stand for
+ * several ids (a pair a later book took over), so `actorFor` is asked each of
+ * the place's ids in turn and the first answer is the place's actor; a place
+ * with none makes no pin, and a place whose actor already has a pin makes
+ * none.
+ * @param {{ids: string[], at: number[]}[]} places `assembled.places`
+ * @param {(placeId: string) => {claim: string, actor: object}|null} actorFor
+ * @returns {{id: string, claim: string, actor: object, at: number[]}[]} `claim` is the id the actor was found under; `at` is in the output's page points
+ */
+export function regionPins(places, actorFor) {
+  const seen = new Set();
+  const pins = [];
+  for (const place of places) {
+    let found = null;
+    for (const id of place.ids) {
+      found = actorFor(id);
+      if (found) break;
+    }
+    if (!found || seen.has(found.actor)) continue;
+    seen.add(found.actor);
+    pins.push({ id: place.ids[0], claim: found.claim, actor: found.actor, at: place.at });
+  }
+  return pins;
+}
+
+/**
+ * The region place a region output's scene is the map of: the first held
+ * carrier of `show` whose region place `hasPlace` reports, else the output's
+ * own book's.
+ * @param {object} scene the output's scene block
+ * @param {string} outputBook the output row's book
+ * @param {string[]} carriers the books that carry a picture of it
+ * @param {(book: string) => string} placeOf a book's region place id
+ * @param {(placeId: string) => boolean} hasPlace
+ * @returns {string}
+ */
+export function regionLinkPlace(scene, outputBook, carriers, placeOf, hasPlace) {
+  for (const id of scene.show) {
+    const book = bookOfRow(id);
+    if (carriers.includes(book) && hasPlace(placeOf(book))) return placeOf(book);
+  }
+  return placeOf(outputBook);
 }

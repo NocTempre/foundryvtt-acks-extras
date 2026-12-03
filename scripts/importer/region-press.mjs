@@ -9,12 +9,14 @@
  * `<id>-<pictureKey>` in the art directory, the name `uploadSceneMap` gives it,
  * so a file made by either is the other's cache. A zone's figures are the
  * values its `zone.fields` instructions read, run through the executor as the
- * one entry of a view of the zone's own book.
+ * one entry of a view of the zone's own book. A picture file a world holds
+ * (`worldRasterShelf`) is pressed too: its picture is the file's own pixels.
  */
 import { ctx, data } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
 import { pageArtPlacements, extractPageMap } from "./extract.mjs";
 import { placementMatches, sceneFrame, turnMatrix, pictureKey } from "./scene-binding.mjs";
+import { worldRasterShelf } from "./raster-shelf.mjs";
 
 /** The world data directory a map's picture is uploaded into; art must render on every client's canvas. */
 const ART_DIR = "acks-extras-art";
@@ -30,6 +32,14 @@ const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation 
  * @returns {boolean}
  */
 export const openRegionBook = (bookId) => ctx.sessionDocs.has(bookId);
+
+/**
+ * Whether this world holds a picture file and has made its picture.
+ * @param {string} source the registered source
+ * @param {string} file one of its files
+ * @returns {boolean}
+ */
+export const regionRasterHeld = (source, file) => !!worldRasterShelf().entry(source, file)?.picture;
 
 /** The path of a usable file of this name in the art directory, or null. */
 async function heldPicture(FP, name) {
@@ -103,4 +113,19 @@ export async function pressRegionZone({ bookId, id, row }) {
   const node = await executeEntry(session.doc, view, data.registers, id).catch(() => null);
   if (!node?.ok) return [];
   return Object.entries(node.fields ?? {}).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: { pages: row.pages ?? [] } }));
+}
+
+/**
+ * Press one held picture file: the shelf's picture of it, made when it is not
+ * on the server. Throws where the shelf cannot make it.
+ *
+ * @param {object} o
+ * @param {string} o.id the cookbook id the record is put under
+ * @param {string} o.source the registered source
+ * @param {string} o.file one of its files
+ * @returns {Promise<{source: string, entry: string, field: string, value: string, in: object}[]>}
+ */
+export async function pressRegionRaster({ id, source, file }) {
+  const made = await worldRasterShelf().picture(source, file);
+  return [{ source, entry: id, field: "picture", value: made.path, in: { file, width: made.width, height: made.height } }];
 }

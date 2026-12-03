@@ -15,11 +15,12 @@ import {
   worldCopySource, placementMatches, afterDarkShift, OPEN_REACH, bandOfSection, isZoneRow, gridScale, ringToScene,
   offsetsInside, zoneRegionData, coversCrop, wallSources, isRegionExtraction, storeyCrops, storeyLevelId, isLinkRow,
   linkBoxOnFirstStorey, linkEndKey, linkRect, linkRegionData, compassOf, spanOf, linkQuestion, lightSources,
+  isRegionOutput, regionCarriers, inputPlacement, outputExtraction,
 } from "../scene-binding.mjs";
 import { lightFigures, LIGHT_SOURCES } from "../../lib/light.mjs";
 import { lightBorrow } from "../../lib/light-kinds.mjs";
 import { feetToUnits } from "../../lib/distance-units.mjs";
-import { answersFor } from "../place-pair.mjs";
+import { answersFor, claimIds } from "../place-pair.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
 import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { LOCATION_TYPE } from "../../location/constants.mjs";
@@ -46,8 +47,10 @@ import {
   packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
 import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
-import { regionRoute, pictureOf, regionZone } from "../transforms/region-scene.mjs";
-import { openRegionBook, pressRegionPicture, pressRegionZone } from "../region-press.mjs";
+import {
+  regionRoute, pictureOf, regionZone, outputFacts, pictureQueue, texturePlacement, regionPins, regionLinkPlace,
+} from "../transforms/region-scene.mjs";
+import { openRegionBook, pressRegionPicture, pressRegionRaster, pressRegionZone, regionRasterHeld } from "../region-press.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -348,6 +351,10 @@ async function importAdventureItem(bookId, id, entry) {
  * "A printed map is an extraction of geometry over its page" and "A map comes into
  * the world on a press, and an import makes none".
  *
+ * A region's output (`repairOutput`) is repaired once per run whatever books
+ * carry it: it gains the pins and zones the open books add and never a new
+ * picture. A scene the world holds under one of its pictures' old ids is left alone.
+ *
  * Zones follow the maps (`ensureZone`): each open book's zone rows are laid
  * over whichever map they name that the world holds. `books` narrows the run
  * to the open books it names; without it every open book's maps are read. With
@@ -362,14 +369,14 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
   const zoneJobs = [];
   for (const bookId of openBooks) {
     for (const [id, row] of Object.entries(data.books.get(bookId).scenes ?? {})) {
-      // A region's rows are the region step's (`regionJobs`), built through its press and transform.
+      // A region's rows are its output's: kept current by `repairOutput`, never a scene of their own.
       if (regionRoute(id)) continue;
       if (isSceneExtraction(row)) jobs.push({ bookId, id, row });
       else if (isZoneRow(row)) zoneJobs.push({ bookId, id, row });
     }
   }
-  const region = regionJobs(wanted);
-  if (!jobs.length && !zoneJobs.length && !region.maps.length && !region.zones.length) {
+  const region = regionOutputJobs(wanted);
+  if (!jobs.length && !zoneJobs.length && !region.length) {
     if (quiet || books) return null;
     const carriers = [...data.books.keys()]
       .filter((b) => Object.keys(data.books.get(b).scenes ?? {}).length)
@@ -382,18 +389,26 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
     ...linkCounts(),
     created: { regions: [] },
   };
-  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressScenes`), jobs.length + zoneJobs.length + region.maps.length + region.zones.length);
+  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressScenes`), jobs.length + zoneJobs.length + region.length);
   try {
-    for (const job of [...jobs, ...region.maps]) {
+    for (const job of jobs) {
       bar.step(job.row.name);
       await importScene(job, counts).catch((err) => {
         counts.refused++;
         console.error(`${MODULE_ID} | map ${job.id} failed`, err);
       });
     }
-    for (const job of [...zoneJobs, ...region.zones]) {
+    // A region's output is held once however many books carry it: its pins, zones and links are repaired once per run.
+    for (const job of region) {
       bar.step(job.row.name);
-      await ensureZone(job, counts, regionRoute(job.id) ? regionZoneSource : zoneSource).catch((err) => {
+      await repairOutput(job, counts).catch((err) => {
+        counts.refused++;
+        console.error(`${MODULE_ID} | map ${job.id} failed`, err);
+      });
+    }
+    for (const job of zoneJobs) {
+      bar.step(job.row.name);
+      await ensureZone(job, counts, zoneSource).catch((err) => {
         counts.zonesRefused++;
         console.error(`${MODULE_ID} | zone ${job.id} failed`, err);
       });
@@ -557,8 +572,10 @@ export function gridScenePlan(extraction, scene) {
  *   a plan of storeys' (`traceStoreys`) each stand on their storey's level
  * @param {string[]} [p.storeys] uploaded pictures of the storeys above the
  *   first (`storeyCrops`), bottom up; each storey is named by its number
+ * @param {object|null} [p.textures] where the picture sits in the scene rectangle (`texturePlacement`)
+ * @param {string|null} [p.name] the scene's name where it is not its place's (a region's output)
  */
-export async function mapCreateData({ bookId, id, extraction, ids, actors, tableOf, src, folderId, fallbackName, grid = null, walls = null, storeys = [] }) {
+export async function mapCreateData({ bookId, id, extraction, ids, actors, tableOf, src, folderId, fallbackName, grid = null, walls = null, storeys = [], textures = null, name: given = null }) {
   const list = extraction.incidents?.table ? await tableOf(extraction.incidents.table) : null;
   const incidents = list
     ? {
@@ -569,7 +586,7 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
     : null;
   const city = actors.get(ids.mapPlaceId) ?? null;
   // A part of a place is named for it and its number: the place's own map keeps the place's name.
-  const name = extraction.part && city ? game.i18n.format(`${LANG_PREFIX}.ui.scenePart`, { place: city.name, n: extraction.part }) : (city?.name ?? fallbackName);
+  const name = given ?? (extraction.part && city ? game.i18n.format(`${LANG_PREFIX}.ui.scenePart`, { place: city.name, n: extraction.part }) : (city?.name ?? fallbackName));
   const frame = placedFrame(grid ? sceneFrame(extraction, { pixelsPerPoint: grid.pixelsPerPoint }) : sceneFrame(extraction), grid?.origin);
   const regions = [];
   for (const [i, district] of (extraction.districts ?? []).entries()) {
@@ -601,7 +618,7 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
     id, book: bookId, name, extraction, src, incidents, folderId,
     locationUuid: city?.uuid ?? "",
     level,
-    regions, tokens, walls: wallData, mapSystem, indoorName,
+    regions, tokens, walls: wallData, mapSystem, indoorName, textures,
     ...(grid
       ? {
         canvas: grid.canvas,
@@ -730,8 +747,18 @@ function zoneRowById(zoneId, book = null) {
   return null;
 }
 
-/** A scene extraction by its cookbook id, in whichever book carries it, or null. */
+/**
+ * A scene extraction by its cookbook id, in whichever book carries it, or null.
+ * A region output answers as the extraction of its frame; a picture of one is
+ * no map of its own and answers null.
+ */
 function extractionById(sceneId) {
+  const route = regionRoute(sceneId);
+  if (route === "picture") return null;
+  if (route === "output") {
+    const output = regionOutputRows().find((o) => o.id === sceneId);
+    return output ? outputExtraction(output.row.scene) : null;
+  }
   const own = data.books.get(bookOfCookbookId(sceneId))?.scenes?.[sceneId];
   if (isSceneExtraction(own)) return own.scene;
   for (const cb of data.books.values()) if (isSceneExtraction(cb.scenes?.[sceneId])) return cb.scenes[sceneId].scene;
@@ -886,34 +913,123 @@ async function zoneSource({ bookId, id, row }, extraction, scene, tableFor, plac
 }
 
 /**
- * The region rows the press and transform build, in the open books `wanted`
- * names (every open book without it): the maps standing as their own and the
- * zones laid over them. A row of the region nothing builds yet is left out.
- * @returns {{maps: {bookId: string, id: string, row: object}[], zones: {bookId: string, id: string, row: object}[]}}
+ * The region outputs this run keeps current: each loaded output one of the open
+ * books named by `wanted` (every open book without it) adds rows to.
+ * @returns {{id: string, row: object}[]}
  */
-function regionJobs(wanted) {
-  const out = { maps: [], zones: [] };
-  for (const [bookId, cb] of data.books) {
-    if (!openRegionBook(bookId) || (wanted && !wanted.has(bookId))) continue;
-    for (const [id, row] of Object.entries(cb.scenes ?? {})) {
-      if (regionRoute(id) !== "build") continue;
-      if (isSceneExtraction(row)) out.maps.push({ bookId, id, row });
-      else if (isZoneRow(row)) out.zones.push({ bookId, id, row });
-    }
+function regionOutputJobs(wanted) {
+  const jobs = [];
+  for (const { id, row } of regionOutputRows()) {
+    const adds = outputFacts({ outputId: id, row, books: data.books, open: openRegionBook, rasterHeld: regionRasterHeld }).assembled.report.books;
+    if (Object.entries(adds).some(([bookId, n]) => (n.places || n.zones) && openRegionBook(bookId) && (!wanted || wanted.has(bookId)))) jobs.push({ id, row });
   }
-  return out;
+  return jobs;
+}
+
+/** Every region output the loaded cookbooks hold, as `{id, row}`. */
+const regionOutputRows = () => [...data.books.values()].flatMap((cb) => Object.entries(cb.scenes ?? {})
+  .filter(([id, row]) => regionRoute(id) === "output" && isRegionOutput(row?.scene))
+  .map(([id, row]) => ({ id, row })));
+
+/** A cookbook id of a place that a region row names, as the place's actor is claimed under it (`regionSiteClaim`, in the row's own book). */
+function claimOfPlace(id) {
+  const book = bookOfCookbookId(id);
+  const entries = data.books.get(book)?.entries ?? {};
+  return regionSiteClaim(book, entries[id], id, entries).claimId;
+}
+
+/** The page of the first picture of an output that this book prints, in the output's own order, or 0. */
+function ownPageOf(bookId, facts) {
+  const id = facts.scene.show.find((pic) => facts.inputs[pic] && bookOfCookbookId(pic) === bookId);
+  return id ? Number(facts.inputs[id].page) || 0 : 0;
 }
 
 /**
- * A region map's picture file for its book's Adventure: pressed from the page
- * and read back from its record. Throws where the press does, and where the
- * record says no file.
- * @param {string} field `picture`, or `storey<n>` for a storey above the first
+ * What a held output scene already has, as `assembleRegion` reads it: the
+ * cookbook ids of the places its pins stand for (the ids their actors answer
+ * for, and each region row's place whose actor that is), the zone and link rows
+ * its Regions were laid for, and its picture.
  */
-async function regionPicture(bookId, id, extraction, pixelsPerPoint, field = "picture") {
-  const path = pictureOf(await pressRegionPicture({ bookId, id, extraction, pixelsPerPoint, field }), id, field);
-  if (!path) throw new Error(`map ${id}: its picture could not be made`);
-  return path;
+function heldOutputPrior(scene) {
+  const claims = new Set();
+  for (const token of scene.tokens ?? []) {
+    const actor = token.actor ?? game.actors.get(token.actorId);
+    for (const id of claimIds(actor?.getFlag?.(MODULE_ID, "cookbook"))) claims.add(id);
+  }
+  const places = [...claims];
+  for (const cb of data.books.values()) {
+    for (const row of Object.values(cb.scenes ?? {})) {
+      for (const place of row?.scene?.inputOf ? row.scene.places ?? [] : []) if (claims.has(claimOfPlace(place.id))) places.push(place.id);
+    }
+  }
+  const regions = [...(scene.regions ?? [])];
+  return {
+    picture: [...(scene.levels ?? [])][0]?.background?.src ?? "",
+    places,
+    zones: regions.map(zoneIdOf).filter(Boolean),
+    links: regions.flatMap((r) => r.getFlag?.(MODULE_ID, "cookbook")?.links ?? []),
+  };
+}
+
+/**
+ * A held output scene brought up to the books open now, and nothing it holds
+ * changed: the pins its places lack, the zones it lacks (`ensureZone`) and the
+ * links `repairHeldMap` and the link pass repair. Never a new picture, never a
+ * pin moved. A scene the world does not hold is counted as on the shelf.
+ */
+async function repairOutput({ id, row }, counts) {
+  const held = heldMapOf(id);
+  if (!held) return void counts.shelved++;
+  counts.held++;
+  const facts = outputFacts({ outputId: id, row, books: data.books, open: openRegionBook, rasterHeld: regionRasterHeld, prior: heldOutputPrior(held) });
+  counts.repaired += await repairHeldMap(facts.extraction, held);
+  const pins = regionPins(facts.assembled.repair.add.places, (placeId) => {
+    const claim = claimOfPlace(placeId);
+    const actor = worldPlace(claim);
+    return actor ? { claim, actor } : null;
+  });
+  const { placed } = liveFrame(facts.extraction, held);
+  const tokens = [];
+  for (const pin of pins) tokens.push((await pin.actor.getTokenDocument({ ...placeTokenAt(pin.at, placed), hidden: true })).toObject());
+  if (tokens.length) counts.repaired += ((await held.createEmbeddedDocuments("Token", tokens)) ?? []).length;
+  for (const zone of facts.assembled.zones) {
+    await ensureZone({ bookId: zone.book, id: zone.id, row: zone }, counts, regionZoneSource).catch((err) => {
+      counts.zonesRefused++;
+      console.error(`${MODULE_ID} | zone ${zone.id} failed`, err);
+    });
+  }
+}
+
+/**
+ * The picture of a region's output for an Adventure: the held pictures in the
+ * output's order, the first one that can be made. A page picture is pressed
+ * upright at its own turn from its own crop; a picture file comes from the
+ * shelf. Returns where it lies in the scene rectangle (`texturePlacement`).
+ * Throws the last refusal where none can be made.
+ * @returns {Promise<{id: string, path: string, textures: object}>}
+ */
+async function pressOutputPicture({ outputId, facts, plan }) {
+  const { scene, inputs, assembled } = facts;
+  const frame = sceneFrame(facts.extraction, { pixelsPerPoint: plan.pixelsPerPoint });
+  let refusal = null;
+  for (const item of pictureQueue(scene, inputs, assembled.order.listed)) {
+    try {
+      let path;
+      if (item.raster) path = pictureOf(await pressRegionRaster({ id: outputId, ...item.raster }), outputId);
+      else {
+        const { sx, sy } = inputPlacement(item.input, scene);
+        path = pictureOf(await pressRegionPicture({
+          bookId: bookOfCookbookId(item.id), id: item.id, extraction: item.input, pixelsPerPoint: plan.pixelsPerPoint * Math.sqrt(sx * sy),
+        }), item.id);
+      }
+      if (!path) throw new Error(`map ${item.id}: its picture could not be made`);
+      return { id: item.id, path, textures: texturePlacement({ input: item.input, crop: item.crop, output: scene, frame }) };
+    } catch (err) {
+      refusal = err;
+      if (!isPixelMiss(err)) console.error(`${MODULE_ID} | picture ${item.id} for ${outputId} refused`, err);
+    }
+  }
+  throw refusal ?? new Error(`map ${outputId}: no picture of it is held`);
 }
 
 /**
@@ -1010,7 +1126,7 @@ function linkEndLevels(slot) {
  * @param {(cookbookId: string) => string|null|undefined} [placeName]
  * @returns {Map<object, string>} each slot's name
  */
-function linkEndNames(slots, placeName = (id) => game.actors.find((a) => cookbookId(a) === id)?.name) {
+function linkEndNames(slots, placeName = (id) => game.actors.find((a) => answersFor(a.getFlag(MODULE_ID, "cookbook"), id))?.name) {
   const nameOf = (slot) => {
     const place = slot.place ? placeName(slot.place) : null;
     const n = Number(/(\d+)$/.exec([...slot.links][0] ?? "")?.[1]) || 1;
@@ -1036,13 +1152,30 @@ function linkEndNames(slots, placeName = (id) => game.actors.find((a) => cookboo
 }
 
 /**
+ * The link rows that have an end on a picture of a region's output, each as
+ * the output carries it (`assembleRegion`): that end's scene is the output and
+ * its box is in the output's page points. A row the assembly refuses is left out.
+ * @returns {Map<string, object>} the carried rows by cookbook id
+ */
+function outputLinks() {
+  const out = new Map();
+  for (const { id, row } of regionOutputRows()) {
+    const facts = outputFacts({ outputId: id, row, books: data.books, open: () => false, rasterHeld: () => false });
+    for (const link of facts.assembled.links) out.set(link.id, link);
+  }
+  return out;
+}
+
+/**
  * Every cookbook's link rows gathered into their ends, one per end key however
  * many rows name it, each on the map `mapOf` gives for its scene id. A
  * `teleport` end leads to every other end of each row naming it (from the
  * first end only where the row says `both: false`) and asks where a row says
  * `confirm`; a `level` row is one end over its storeys. A row with an end
  * `mapOf` has no map for waits, and one naming a map no cookbook carries is
- * refused, each counted into `counts` when it is given.
+ * refused, each counted into `counts` when it is given. A row with an end on a
+ * picture of a region's output is read as the output carries it: that end is
+ * on the output, its box in the output's frame (`outputLinks`).
  * @param {(sceneId: string) => object|null} mapOf the Scene an end stands on
  * @param {object|null} [counts] `linkCounts`
  * @returns {Map<string, object>} the ends by `linkEndKey`
@@ -1053,9 +1186,11 @@ function linkSlots(mapOf, counts = null) {
     if (!ends.has(key)) ends.set(key, { key, dests: new Set(), links: new Set(), levels: new Set(), asks: false, ...init });
     return ends.get(key);
   };
+  const onOutput = outputLinks();
   for (const [bookId, cb] of data.books) {
-    for (const [id, row] of Object.entries(cb.scenes ?? {})) {
-      if (!isLinkRow(row)) continue;
+    for (const [id, own] of Object.entries(cb.scenes ?? {})) {
+      if (!isLinkRow(own)) continue;
+      const row = onOutput.get(id) ?? own;
       const link = row.link;
       const resolved = link.ends.map((end) => {
         const extraction = extractionById(end.scene);
@@ -1541,10 +1676,15 @@ const worldFolderOf = (type, name, parentId) =>
  * only source there is. A class template's part, and a second document of one
  * cookbook id, are never taken. Sorted by the id each is carried under. A
  * document is `filed` where the world files it: under its twin's folders when
- * there is one.
+ * there is one. `also` names cookbook ids of other books' places the Adventure
+ * carries too (the places a region's output stands its pins on): an actor
+ * answering for one of them is carried as the book's own is.
+ * @param {string} bookId
+ * @param {{also?: string[]}} [options]
  * @returns {Promise<{type: string, doc: object, filed: object, id: string, uuids: string[], worldOnly: boolean}[]>}
  */
-export async function bookDocuments(bookId) {
+export async function bookDocuments(bookId, { also = [] } = {}) {
+  const alsoIds = new Set(also);
   // A content row stamped with the book is the library's, not the book's
   // bundle: a series' classes stand on its open shelf for a player to pick,
   // and the Adventure carries the Judge's half alone.
@@ -1555,6 +1695,7 @@ export async function bookDocuments(bookId) {
     const flag = flags?.[MODULE_ID]?.cookbook;
     if (!flag?.id || isContentId(flag.id) || flags[MODULE_ID].templatePart) return false;
     if (bookOfCookbookId(flag.id, flag.book) === bookId) return true;
+    if (type === "Actor" && claimIds(flag).some((id) => alsoIds.has(id))) return true;
     return type === "Actor" && (flag.merged ?? []).some((id) => bookOfCookbookId(id) === bookId);
   };
   const out = [];
@@ -1634,7 +1775,20 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     carried.push(entry);
     return entry;
   };
-  for (const { type, doc, filed, id, uuids, worldOnly: only } of await bookDocuments(bookId)) {
+  // The region outputs this book carries a picture of, with every held book's rows on them.
+  const outputs = new Map();
+  const carrierScenes = [...data.books].map(([b, cb]) => [b, cb.scenes]);
+  for (const { id, row } of regionOutputRows()) {
+    if (!regionCarriers(carrierScenes, id).includes(bookId)) continue;
+    const facts = outputFacts({ outputId: id, row, books: data.books, open: openRegionBook, rasterHeld: regionRasterHeld });
+    outputs.set(id, { row, facts });
+  }
+  // The places a pin stands for are other books' too, and so is each carrier's region place.
+  const also = [...outputs].flatMap(([id, { facts }]) => [
+    ...facts.assembled.places.flatMap((p) => p.ids.map(claimOfPlace)),
+    ...regionCarriers(carrierScenes, id).map(regionPlaceId),
+  ]);
+  for (const { type, doc, filed, id, uuids, worldOnly: only } of await bookDocuments(bookId, { also })) {
     carry(type, doc, id, uuids, filed);
     if (only) worldOnly++;
   }
@@ -1659,30 +1813,39 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
   // world one's name, uuid and token.
   const actorsNow = () => carried.filter((e) => e.type === "Actor").map((e) => adventureRefs("Actor", e.source, uuidMap));
   const standIns = standInsByClaim(actorsNow(), (a) => new Actor.implementation(a));
-  // A map of a region that nothing builds yet is left out (`regionRoute`).
-  const extractions = Object.entries(data.books.get(bookId)?.scenes ?? {})
-    .filter(([id, row]) => isSceneExtraction(row) && regionRoute(id) !== "wait")
-    .sort(([, a], [, b]) => (Number(a.scene.page) || 0) - (Number(b.scene.page) || 0));
+  // A region's pictures are no maps of their own (`regionRoute`); the output stands in their place, listed at this book's own page of it.
+  const pageOf = (id, row) => (outputs.has(id) ? ownPageOf(bookId, outputs.get(id).facts) : Number(row.scene.page) || 0);
+  const extractions = [
+    ...Object.entries(data.books.get(bookId)?.scenes ?? {}).filter(([id, row]) => isSceneExtraction(row) && !regionRoute(id)),
+    ...[...outputs].map(([id, { row }]) => [id, row]),
+  ].sort(([ia, a], [ib, b]) => pageOf(ia, a) - pageOf(ib, b));
+  for (const [id, { facts }] of outputs) {
+    const pins = regionPins(facts.assembled.places, (placeId) => {
+      const claim = claimOfPlace(placeId);
+      const actor = standIns.get(claim);
+      return actor ? { claim, actor } : null;
+    });
+    const mapPlaceId = regionLinkPlace(facts.scene, bookOfCookbookId(id), regionCarriers(carrierScenes, id), regionPlaceId, (placeId) => standIns.has(placeId));
+    outputs.get(id).ids = { mapPlaceId, districtIds: [], placeIds: pins.map((p) => p.claim), all: [mapPlaceId], region: true };
+    outputs.get(id).extraction = { ...facts.extraction, places: pins.map((p) => ({ id: p.id, at: p.at })) };
+  }
   const scenes = [];
   const sceneOf = new Map();
   const maps = [];
   let cover = null;
   // One map built from its extraction, with the world's ids where it holds the map.
   const buildMap = async (id, row, ids) => {
-    const extraction = row.scene;
+    const output = outputs.get(id) ?? null;
+    const extraction = output ? output.extraction : row.scene;
     // The grid plan the map's creation data takes, solved on an unsaved scene.
     const grid = extraction.grid ? gridScenePlan(extraction, new Scene({ name: row.name })) : null;
     if (extraction.grid && !grid) throw new Error(`map ${id}: its grid could not be fitted`);
-    const region = regionRoute(id) === "build";
-    const picture = region
-      ? await regionPicture(bookId, id, extraction, grid?.pixelsPerPoint)
-      : await sceneMapPath(bookId, id, extraction, grid?.pixelsPerPoint);
+    const shown = output ? await pressOutputPicture({ outputId: id, facts: output.facts, plan: grid }) : null;
+    const picture = shown ? shown.path : await sceneMapPath(bookId, id, extraction, grid?.pixelsPerPoint);
     cover ??= picture;
     const storeys = [];
-    for (const [i, crop] of storeyCrops(extraction).entries()) {
-      storeys.push(region
-        ? await regionPicture(bookId, id, { ...extraction, crop }, grid?.pixelsPerPoint, `storey${i + 1}`)
-        : await sceneMapPath(bookId, id, { ...extraction, crop }, grid?.pixelsPerPoint));
+    for (const [i, crop] of (output ? [] : storeyCrops(extraction)).entries()) {
+      storeys.push(await sceneMapPath(bookId, id, { ...extraction, crop }, grid?.pixelsPerPoint));
     }
     const held = heldMapOf(id);
     const traced = extraction.walls ? await ctx.traceSceneWalls(ctx.sessionDocs.get(bookId).doc, id, extraction) : null;
@@ -1692,8 +1855,9 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
       if (prior.get(id)?.walls?.length) return prior.get(id);
     }
     const built = await mapCreateData({
-      bookId, id, extraction, ids, actors: standIns, tableOf, src: picture, folderId: null,
+      bookId: output ? bookOfCookbookId(id) : bookId, id, extraction, ids, actors: standIns, tableOf, src: picture, folderId: null,
       fallbackName: row.name, grid, walls: traced?.walls ?? null, storeys,
+      ...(output ? { textures: shown.textures, name: row.name } : {}),
     });
     const scene = withWorldIds(built, held?.toObject() ?? null, adventureCookbookId(id), prior.get(id) ?? null);
     scene.thumb = null;
@@ -1719,7 +1883,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     return scene;
   };
   for (const [id, row] of extractions) {
-    const ids = mapIds(bookId, row.scene);
+    const ids = outputs.get(id)?.ids ?? mapIds(bookId, row.scene);
     let scene;
     try {
       scene = await buildMap(id, row, ids);
@@ -1733,7 +1897,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
       if (!scene) continue;
     }
     maps.push({
-      recipe: id, scene: scene._id, place: ids.mapPlaceId, page: Number(row.scene.page) || 0, name: scene.name,
+      recipe: id, scene: scene._id, place: ids.mapPlaceId, page: pageOf(id, row), name: scene.name,
       ...(row.scene.part ? { part: row.scene.part } : {}),
     });
     scenes.push(scene);
@@ -1752,8 +1916,9 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
   // A row whose own book is not open keeps what the stored Adventure carried.
   for (const [id, scene] of sceneOf) {
     const extraction = extractionById(id);
-    const rows = [];
-    for (const [zoneBook, cb] of data.books) {
+    // An output's zones are the assembly's: the open books' rows, outlines carried onto its frame.
+    const rows = (outputs.get(id)?.facts.assembled.zones ?? []).map((zone) => ({ id: zone.id, bookId: zone.book, row: zone }));
+    for (const [zoneBook, cb] of outputs.has(id) ? [] : data.books) {
       for (const [zoneId, row] of Object.entries(cb.scenes ?? {})) {
         if (isZoneRow(row) && row.zone.scene === id) rows.push({ id: zoneId, bookId: zoneBook, row });
       }
@@ -1764,7 +1929,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
       lay: async (r) => {
         // The list is carried even where the zone is not laid, for the Region kept in its place.
         if (r.row.zone.table) await tableOf(r.row.zone.table);
-        const region = regionRoute(r.id) === "build";
+        const region = outputs.has(id);
         if (!region && !ctx.sessionDocs.has(r.bookId)) return null;
         return (region ? regionZoneSource : zoneSource)(r, extraction, framed.get(id), tableOf, (cbId) => standIns.get(cbId) ?? null).catch((err) => {
           console.error(`${MODULE_ID} | zone ${r.id} not laid for the Adventure`, err);
@@ -1775,7 +1940,7 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     scene.regions = [...(scene.regions ?? []), ...laid];
   }
   const ends = linkSlots((id) => framed.get(id) ?? null);
-  const names = placeLinkEnds(ends, (id) => carried.find((e) => e.type === "Actor" && e.cbId === id)?.source.name);
+  const names = placeLinkEnds(ends, (id) => carried.find((e) => e.type === "Actor" && claimIds(e.source.flags?.[MODULE_ID]?.cookbook).includes(id))?.source.name);
   withAdventureLinks({
     scenes: sceneOf,
     ends,
