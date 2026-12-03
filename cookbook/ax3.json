@@ -14788,81 +14788,6 @@
               "box": {
                 "x0": 306,
                 "x1": 572,
-                "y0": 331.4699,
-                "y1": 409.4699
-              },
-              "fixes": {
-                "joinSpace": [
-                  2,
-                  3,
-                  4,
-                  5,
-                  6,
-                  7
-                ],
-                "mergeHyphen": [
-                  1
-                ]
-              }
-            },
-            {
-              "box": {
-                "x0": 306,
-                "x1": 572,
-                "y0": 424.4699,
-                "y1": 478.4699
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4,
-                  5
-                ]
-              }
-            },
-            {
-              "box": {
-                "x0": 306,
-                "x1": 572,
-                "y0": 493.4699,
-                "y1": 547.4699
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3,
-                  4
-                ]
-              }
-            },
-            {
-              "box": {
-                "x0": 306,
-                "x1": 572,
-                "y0": 562.4699,
-                "y1": 616.4699
-              },
-              "fixes": {
-                "joinSpace": [
-                  0,
-                  1,
-                  2,
-                  3
-                ],
-                "mergeHyphen": [
-                  5
-                ]
-              }
-            },
-            {
-              "box": {
-                "x0": 306,
-                "x1": 572,
                 "y0": 631.4699,
                 "y1": 685.4699
               },
@@ -15092,6 +15017,70 @@
         }
       }
     },
+    "ax3.npc78": {
+      "kind": "kind.npc",
+      "name": "NPC 78",
+      "cite": "AX3 p.106",
+      "pages": [
+        108
+      ],
+      "meta": {
+        "group": "Festival District — Notable Residents",
+        "actor": "character"
+      },
+      "weapons": {
+        "hash": "1lqnhjk",
+        "spans": [
+          [
+            "atk",
+            0,
+            20
+          ],
+          [
+            "atk",
+            27,
+            33
+          ]
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 108,
+          "box": {
+            "x0": 321,
+            "x1": 572,
+            "y0": 329.4699,
+            "y1": 338.4699
+          },
+          "hash": "180zc4i"
+        },
+        "statline": {
+          "op": "value",
+          "page": 108,
+          "pattern": "statline",
+          "box": {
+            "x0": 321,
+            "x1": 561.0329999999998,
+            "y0": 342.4699,
+            "y1": 410.4699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4,
+              5
+            ],
+            "drop": [
+              0
+            ]
+          }
+        }
+      }
+    },
     "ax3.npc17": {
       "kind": "kind.npc",
       "name": "NPC 17",
@@ -15248,6 +15237,64 @@
             "y1": 670.1699
           },
           "hash": "1idknmt"
+        }
+      }
+    },
+    "ax3.npc79": {
+      "kind": "kind.npc",
+      "name": "NPC 79",
+      "cite": "AX3 p.107",
+      "pages": [
+        109
+      ],
+      "meta": {
+        "group": "Festival District — Notable Residents",
+        "actor": "character"
+      },
+      "weapons": {
+        "hash": "1082qq3",
+        "spans": [
+          [
+            "atk",
+            0,
+            5
+          ]
+        ]
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 109,
+          "box": {
+            "x0": 69.72,
+            "x1": 306.288,
+            "y0": 581.6699,
+            "y1": 590.6699
+          },
+          "hash": "1rhuap8"
+        },
+        "statline": {
+          "op": "value",
+          "page": 109,
+          "pattern": "statline",
+          "box": {
+            "x0": 69.72,
+            "x1": 309.75000000000006,
+            "y0": 594.6699,
+            "y1": 650.6699
+          },
+          "fixes": {
+            "joinSpace": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ],
+            "drop": [
+              0
+            ]
+          }
         }
       }
     },

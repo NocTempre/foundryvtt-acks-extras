@@ -69,6 +69,9 @@ function weaponNames(sl, { unclassed = false } = {}) {
   return out;
 }
 
+/** A stated proficiency as the sheet's name box holds it: its name, its pick in brackets, its rank where above one. */
+export const abilityLabel = ({ name, selection = "", rank = 1 }) => `${name}${selection ? ` (${selection})` : ""}${rank > 1 ? ` ${rank}` : ""}`;
+
 /** A proficiency token with its name renamed, its pick and rank kept as printed. */
 function renamedAbility(token, rename) {
   const entry = abilityEntry(token);
@@ -176,19 +179,24 @@ export function ownedChoice(names, owns) {
  * @param {string[]|null} [options.equipment]
  *   the equipment pieces a transform stated for this line (`transforms/person-equipment.mjs`); they stand in place of
  *   the pieces split out of the line's equipment text. Null leaves that reading
+ * @param {{class: {name: string, level: number}|null, proficiencies: object[]}|null} [options.facts]
+ *   the class, level and proficiencies a transform stated for this line (`transforms/person-facts.mjs`); they stand
+ *   in place of the line's own class and proficiency reading, and a class stated as none leaves the class and level
+ *   boxes blank. The class is written as stated, for the sheet import to match. Null leaves the line's reading
  * @returns {{values: Record<string, string>, morale: number|null, unplaced: Array<{kind: string, name: string}>}}
  *   `unplaced` is what the sheet has no row left for; a book's spell with no level is among them
  */
-export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null, normalSaves = () => ({}), weapons = null, equipment = null } = {}) {
+export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null, normalSaves = () => ({}), weapons = null, equipment = null, facts = null } = {}) {
   const values = {};
   const unplaced = [];
   const set = (key, value) => {
     if (value !== null && value !== undefined && value !== "") values[key] = String(value);
   };
-  const unclassed = isUnclassedPerson(sl);
-  if (sl.class?.name) {
-    set("class", rename("class", sl.class.name));
-    set("level", sl.class.level);
+  const unclassed = !facts && isUnclassedPerson(sl);
+  const printedClass = facts ? facts.class : sl.class;
+  if (printedClass?.name) {
+    set("class", facts ? printedClass.name : rename("class", printedClass.name));
+    set("level", printedClass.level);
   } else if (unclassed) {
     set("level", 0);
     const hd = parseHitDice(sl.hd);
@@ -220,7 +228,7 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
     });
     return over;
   };
-  const general = (sl.proficiencies ?? []).map(profOf).filter(Boolean);
+  const general = facts ? facts.proficiencies.map((p) => ({ name: abilityLabel(p), throw: null })) : (sl.proficiencies ?? []).map(profOf).filter(Boolean);
   // A write-up splits its proficiencies by kind, and each kind fills its own
   // rows; a quick-stat line does not, so its one list fills the general rows
   // and runs on into the class rows.

@@ -128,7 +128,11 @@
       "actor": "character"
     },
     "assists": {
-      "statLabelKey": "1az2xxx"
+      "statLabelKey": "1az2xxx",
+      "descAppend": [
+        { "x0": 306, "x1": 572, "y0": 631.4699, "y1": 685.4699 },
+        { "x0": 306, "x1": 572, "y0": 700.4699, "y1": 742.4699 }
+      ]
     }
   },
   {
@@ -255,6 +259,48 @@
     },
     "assists": {
       "anchorAtStatline": true
+    }
+  },
+  {
+    "id": "ax3.npc78",
+    "weapons": [["atk", 0, 20], ["atk", 27, 33]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 78",
+    "anchor": {
+      "hash": "180zc4i",
+      "as": "runin"
+    },
+    "pages": [
+      108
+    ],
+    "meta": {
+      "group": "Festival District — Notable Residents",
+      "actor": "character"
+    },
+    "assists": {
+      "statLabelKey": "wplx4"
+    }
+  },
+  {
+    "id": "ax3.npc79",
+    "weapons": [["atk", 0, 5]],
+    "kind": "kind.npc",
+    "book": "ax3",
+    "name": "NPC 79",
+    "anchor": {
+      "hash": "1rhuap8",
+      "as": "runin"
+    },
+    "pages": [
+      109
+    ],
+    "meta": {
+      "group": "Festival District — Notable Residents",
+      "actor": "character"
+    },
+    "assists": {
+      "statLabelKey": "16er2hu"
     }
   },
   {

@@ -34,6 +34,7 @@ import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-lab
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
 import { classTexts, readsProblems, textHashes, profCellText, profCellHash, profCellProblems, attackTexts, attackHash, weaponSpanProblems, equipmentSpanProblems, lineHash } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
+import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
 import { slug } from "../../scripts/lib/vocab.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
@@ -3472,7 +3473,7 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
     };
     const segs = await axFlow(doc, entry, assists, { page, pd, cols, col: a.col, endY: a.endY }, clusterItems, flowOpts);
     const { paras } = axParas(segs, page, { iconTags: entry.book === "ax2", joinTurns: assists.joinTurns === true });
-    if (paras.length) fields.description = { op: "text", page, paras };
+    if (paras.length) fields.description = { op: "text", page, paras: appendFrames(paras, assists, pd) };
   }
 
   if (assists.artName) {
@@ -3488,7 +3489,7 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
   // piece over the line's whole printed text), proven and hashed alike.
   let weaponsOut = null;
   let equipmentOut = null;
-  if (entry.weapons !== undefined || entry.equipment !== undefined || (entry.book === WEAPONS_BOOK && entry.meta?.actor === "character")) {
+  if (entry.weapons !== undefined || entry.equipment !== undefined || personFactsRowProblems(entry.id, {}) !== null || (entry.book === WEAPONS_BOOK && entry.meta?.actor === "character")) {
     if (entry.weapons === undefined && entry.book === WEAPONS_BOOK && entry.meta?.actor === "character") throw new Error("weapons: a person of this book states its weapons by position and this row states none");
     const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields: { statline: fields.statline } } } };
     const sl = (await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields.statline;
@@ -3504,6 +3505,9 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
       if (problems.length) throw new Error(`equipment: ${problems.join("; ")}`);
       equipmentOut = { hash: lineHash(sl), spans: entry.equipment };
     }
+    // A person `transforms/person-facts.mjs` states the class, level, save and proficiencies of is proven against the line.
+    const factProblems = personFactsRowProblems(entry.id, sl);
+    if (factProblems?.length) throw new Error(`person facts: ${factProblems.join("; ")}`);
   }
   const out = {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,

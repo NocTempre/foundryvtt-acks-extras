@@ -16,7 +16,8 @@ import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
 import { monsterSaveRow } from "../../monsters/save-progressions.mjs";
 import { weaponsOf } from "../transforms/ax3-weapons.mjs";
 import { equipmentOf } from "../transforms/person-equipment.mjs";
-import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
+import { personFactsOf } from "../transforms/person-facts.mjs";
+import { sheetValuesFromStatline, asPrintedBlock, abilityLabel, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
 import { importSpellEntry } from "./variations.mjs";
@@ -30,7 +31,7 @@ import {
   bindMonster, monsterProseChannels, warmCasterReads, mintLeaderTemplate, importFamily, importTemplate, deferTarget,
   bindLegacyMonster, bindNpc, artWanted,
 } from "./monster.mjs";
-import { laddersForEntry, liftBookSpells } from "./classes.mjs";
+import { laddersForEntry, liftBookSpells, abilitySurfaceIndex } from "./classes.mjs";
 
 /**
  * Run a list of entry ids through importOne with a progress bar, at most
@@ -426,7 +427,19 @@ async function importCharacter(bookId, id, folderId, node, found) {
   const weapons = weaponsOf({ entry: { ...found.entry, book: bookOf(found) }, sl, id });
   // A row that states its equipment by position answers here; null leaves the reading of the line's words.
   const equipment = equipmentOf({ entry: found.entry, sl, id });
-  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons, equipment });
+  // A person whose class, level and proficiencies a row states by position answers here; null leaves the reading of the line's words.
+  // A proficiency the library does not answer for stays as printed, so the sheet import reports it as it does any other.
+  let surfaces = null;
+  const index = () => (surfaces ??= abilitySurfaceIndex());
+  const facts = personFactsOf({
+    id,
+    sl,
+    lookup: {
+      resolve: (name) => index().byKey.get(slug(name)) ?? { ref: "", name },
+      nameOf: (ref) => index().menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name,
+    },
+  });
+  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons, equipment, facts });
   let derived = derive();
   // A spell the library lacks is imported from its book where one is open, and
   // the boxes are derived again so the name is read against the library as it
@@ -440,7 +453,7 @@ async function importCharacter(bookId, id, folderId, node, found) {
   // The sheet import grants what the library holds, so a proficiency the
   // cookbook supplies is imported first; what nothing supplies is reported
   // below as unmatched.
-  await resolveAbilities([...(sl.proficiencies ?? []), ...(sl.classProficiencies ?? [])]);
+  await resolveAbilities(facts ? facts.proficiencies.map(abilityLabel) : [...(sl.proficiencies ?? []), ...(sl.classProficiencies ?? [])]);
   const report = await importSheet({ actor, values, writeDomain: false, unattended: true, record: false, fixedAwards: true });
   // What the sheet import granted is the import's own, stamped so a repair can
   // tell it from an item a Judge gave the character.

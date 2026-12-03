@@ -26,6 +26,9 @@
  * A person's equipment is stated over the line's whole printed text
  * (`equipmentSpanProblems`, `readEquipment`): one span per piece of the list, so
  * a clause that sets a condition and a joining word stand in no span.
+ * A person's class, level, save and proficiencies are stated over the same text
+ * (`personFactsProblems`, `readPersonFacts`), the proficiencies as a template
+ * cell's entries are.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -524,4 +527,61 @@ export function readEquipment(map, sl) {
   if (!map || map.hash !== lineHash(sl) || !Array.isArray(map.spans)) return null;
   const pieces = map.spans.map((span) => equipmentSlice(sl.text, span));
   return pieces.some((p) => typeof p !== "string") ? null : pieces;
+}
+
+/**
+ * A line's proficiency list as a cell of its own: the text of the range `span`
+ * with every entry's spans moved to that text's offsets, so the coverage proof
+ * of `profCellProblems` holds the list and nothing else of the line.
+ */
+function profList(line, span, entries) {
+  const text = Array.isArray(span) ? sliceOf(line, span[0], span[1]) : null;
+  const moved = (e) => Object.fromEntries(Object.entries(e).map(([k, v]) => [k, Array.isArray(v) ? v.map((n) => n - span[0]) : v]));
+  return text === null ? null : { text, entries: entries.map(moved) };
+}
+
+/**
+ * What is wrong with a person's facts against its line, as messages naming the
+ * fact, never a word. A row is `{hash, class, level, save, list, profs}`: `hash` the
+ * `lineHash` of the line it was written for, `class` and `save` spans of whole
+ * words, `level` a span of one figure, `list` the range of the proficiency list and
+ * `profs` its entries as `profCellProblems` takes them, so every word of the list is in
+ * a span and none is dropped. A row that states no proficiencies has neither. Empty for a sound row.
+ * @param {object} row
+ * @param {object} sl the executed statline
+ * @param {{resolve?: Function, exists?: Function}} [prove] as `profCellProblems` takes them
+ * @returns {string[]}
+ */
+export function personFactsProblems(row, sl, prove = {}) {
+  if (row?.hash !== lineHash(sl)) return ["the line is not the printing the facts were written for"];
+  const line = sl.text;
+  const out = [];
+  if (nameOfSpan(line, row.class) === null) out.push("class is not whole words");
+  if (!Array.isArray(row.level) || wholeFigure(line, row.level[0], row.level[1]) === null) out.push("level is not one figure");
+  if (nameOfSpan(line, row.save) === null) out.push("save is not whole words");
+  if (row.profs?.length) {
+    const list = profList(line, row.list, row.profs);
+    out.push(...(list ? profCellProblems(list.entries, list.text, prove) : ["no range of the line"]).map((m) => `proficiencies: ${m}`));
+  }
+  return out;
+}
+
+/**
+ * The facts a person's row states, read from its line: the class as printed with its level, the save as printed, and
+ * the proficiencies in the shape `readProfCell` gives. Read only while the line hashes to the row's hash; a fact that
+ * does not read stands for none of them, so a partly read person is never the page's.
+ * @param {object} row see `personFactsProblems`
+ * @param {object} sl the executed statline
+ * @param {{resolve: Function, nameOf: Function}} lookup as `readProfCell` takes it
+ * @returns {{class: {name: string, level: number}, save: string, proficiencies: Array<{ref: string, name: string, rank: number, selection: string}>}|null}
+ *   null where the line is not the shipped printing or a span does not read
+ */
+export function readPersonFacts(row, sl, lookup) {
+  if (!row || row.hash !== lineHash(sl)) return null;
+  const line = sl.text;
+  const name = nameOfSpan(line, row.class);
+  const level = Array.isArray(row.level) ? wholeFigure(line, row.level[0], row.level[1]) : null;
+  const save = nameOfSpan(line, row.save);
+  const { abilities, skipped } = readProfCell(row.profs, line, lookup);
+  return name === null || level === null || save === null || skipped ? null : { class: { name, level }, save, proficiencies: abilities };
 }
