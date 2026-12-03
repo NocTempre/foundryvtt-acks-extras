@@ -15,13 +15,22 @@
  *   under its seed as the mark and spreads over the like ones within `reach`;
  *   a seed on nothing, on a component too big or too small for a mark, is
  *   refused by name.
+ * - **A mode is a way of reading under the same refusal rules.** `mode: "inward"`
+ *   takes the paper a flood from the `outside` points never reached, and
+ *   `mode: "mass"` the closed ink component at its seed; each is refused by name
+ *   (`seed-outside`, `seed-no-ink`, `leak`) and paints nothing when refused. A
+ *   `join` point closes a gap between two ink ends for every read after it and
+ *   paints nothing itself, so it is refused `join-no-ends` where no two ends
+ *   face each other.
  * - **A cell takes the ground that covers half of it or more.** A stated cell
- *   or region wins outright, an exclusion is left unread, and a cell nothing
- *   paints is reported as the recipe's default ground, kept out of `cells`.
+ *   or region wins outright, then the `else` polygon of a point that was
+ *   refused, an exclusion is left unread, and a cell nothing paints is reported
+ *   as the recipe's default ground, kept out of `cells`.
  * - **Only stated cells weigh.** `weighedCells` is what the recipe states by
- *   cell or by region, and `cellShare` its share of a frame; a seed,
- *   the default and an exclusion weigh nothing. The bands that judge a share
- *   are applied by the tools that import this, never here.
+ *   cell or by region, and every `else` polygon, fired or not, and `cellShare`
+ *   its share of a frame; a seed, a join, the default and an exclusion weigh
+ *   nothing. The bands that judge a share are applied by the tools that import
+ *   this, never here.
  *
  * Every length is in cells of the picture's own lattice (`raster.cell`
  * pixels), so one recipe serves every picture of the lattice at any size.
@@ -32,10 +41,23 @@ import { pointInRing } from "../scene-binding.mjs";
 /** The coarse grounds a point's `terrain` may be: the `ground` of every encounter terrain that has one. */
 export const GROUNDS = Object.freeze([...new Set(Object.values(ENCOUNTER_TERRAINS).map((t) => t.ground).filter(Boolean))].sort());
 
-/** The refusal codes a flood, a glyph, a stated cell or an outside point is answered with. */
+/** The refusal codes a flood, a glyph, a mode, a join, a stated cell or an outside point is answered with. */
 export const TERRAIN_REFUSALS = Object.freeze([
-  "leak", "unbounded", "outside-on-nothing", "no-contrast", "seed-on-nothing", "seed-no-ink", "not-a-mark", "cell-outside-frame",
+  "leak", "unbounded", "outside-on-nothing", "no-contrast", "seed-on-nothing", "seed-no-ink", "not-a-mark", "cell-outside-frame", "join-no-ends", "seed-outside",
 ]);
+
+/** The modes a flood point may read in besides the plain flood: the ink a flood from outside never reached, the closed ink component at the seed. */
+export const MODES = Object.freeze(["inward", "mass"]);
+
+/** How far a join looks for ink ends, in cells, where its point states no `reach`. */
+export const JOIN_REACH = 2;
+/** The cosine two ends' directions from the join's point must lie under to face each other, and the width of a join's stroke in cells. */
+const JOIN_OPPOSITE = -0.8;
+const JOIN_PEN = 0.05;
+/** The gap a mode's piece is closed over before its holes are filled, in cells. */
+const MODE_CLOSING = 0.1;
+/** How much further than the ordinary closing the ink is closed for the outside flood an inward read takes its complement of, in cells: it stops the flood at an outline's small gaps, and never shrinks what the read takes. */
+const INWARD_WIDEN = 0.1;
 
 /** The share of a cell a seed may be moved to reach paper, and the reach of a mark's own pixel lookup, in cells. */
 export const SEED_MOVE = 0.15;
@@ -50,8 +72,9 @@ const MARK_DISC = 0.55;
 export const MIN_COVER = 0.5;
 
 /**
- * A boolean raster closed by a square of `radius` pixels: every pixel within
- * `radius` of a set one is set. Separable, so a large raster costs two passes.
+ * A boolean raster grown by a square of `radius` pixels (the closing a barrier
+ * takes over gaps): every pixel within `radius` of a set one is set. Separable,
+ * so a large raster costs two passes.
  * @param {Uint8Array} mask `width * height` of 0 and 1
  * @returns {Uint8Array}
  */
@@ -70,6 +93,25 @@ export function closeMask(mask, width, height, radius) {
     for (let y = 0; y < height; y++) b[y * width + x] = prefix[Math.min(height, y + radius + 1)] - prefix[Math.max(0, y - radius)] > 0 ? 1 : 0;
   }
   return b;
+}
+
+/**
+ * A boolean raster closed in the morphological sense: grown by a square of
+ * `radius` pixels, then shrunk by the same, so a crack or sliver narrower than
+ * the square fills and the rest keeps its shape. The raster's edge decides
+ * neither pass.
+ * @param {Uint8Array} mask `width * height` of 0 and 1
+ * @returns {Uint8Array}
+ */
+export function shutMask(mask, width, height, radius) {
+  if (radius <= 0) return mask;
+  const grown = closeMask(mask, width, height, radius);
+  const unset = new Uint8Array(width * height);
+  for (let i = 0; i < unset.length; i++) unset[i] = grown[i] ? 0 : 1;
+  const eaten = closeMask(unset, width, height, radius);
+  const out = new Uint8Array(width * height);
+  for (let i = 0; i < out.length; i++) out[i] = eaten[i] ? 0 : 1;
+  return out;
 }
 
 /** A mask with every hole filled: the pixels of the unset ground not connected to the border join it. */
@@ -119,10 +161,10 @@ export function maskCover(raster, mask) {
 }
 
 /**
- * The nearest pixel to `(x, y)` that is paper (not ink), searched in growing
- * squares up to `SEED_MOVE` cells, or null.
+ * The nearest pixel to `(x, y)` for which `test(index)` holds, searched in
+ * growing squares up to `SEED_MOVE` cells, or null.
  */
-export function nearestPaper(raster, ink, x, y) {
+function nearestWhere(raster, test, x, y) {
   const { width, height } = raster;
   const radius = Math.ceil(SEED_MOVE * raster.cell);
   const sx = Math.round(x);
@@ -133,11 +175,19 @@ export function nearestPaper(raster, ink, x, y) {
         if (Math.max(Math.abs(dx), Math.abs(dy)) !== d) continue;
         const px = sx + dx;
         const py = sy + dy;
-        if (px >= 0 && py >= 0 && px < width && py < height && !ink[py * width + px]) return [px, py];
+        if (px >= 0 && py >= 0 && px < width && py < height && test(py * width + px)) return [px, py];
       }
     }
   }
   return null;
+}
+
+/**
+ * The nearest pixel to `(x, y)` that is paper (not ink), searched in growing
+ * squares up to `SEED_MOVE` cells, or null.
+ */
+export function nearestPaper(raster, ink, x, y) {
+  return nearestWhere(raster, (i) => !ink[i], x, y);
 }
 
 /**
@@ -315,6 +365,231 @@ export function glyphPiece(raster, ink, at, reach) {
 }
 
 /**
+ * The two ink ends a join point closes: the ink pixel nearest the point within
+ * `reach` cells, and the nearest ink pixel on the far side of the point from it
+ * (the direction from the point to the two lies under `JOIN_OPPOSITE`, the
+ * wall program's rule for an opening between two open ends). A point on ink, with
+ * no ink in reach or with no end facing the first, is refused `join-no-ends`.
+ * @param {{width: number, height: number, cell: number}} raster
+ * @param {{ok: boolean, ink: Uint8Array}} ink
+ * @param {number[]} at the point, in pixels
+ * @param {number} [reach] in cells
+ * @returns {{from: number[], to: number[], length: number}|{refusal: string, detail?: string}} `length` is in cells
+ */
+export function joinEnds(raster, ink, at, reach = JOIN_REACH) {
+  if (!ink.ok) return { refusal: "no-contrast" };
+  const { width: W, height: H, cell } = raster;
+  const R = reach * cell;
+  const ends = [];
+  const x0 = Math.max(0, Math.floor(at[0] - R));
+  const y0 = Math.max(0, Math.floor(at[1] - R));
+  const x1 = Math.min(W - 1, Math.ceil(at[0] + R));
+  const y1 = Math.min(H - 1, Math.ceil(at[1] + R));
+  let first = null;
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      if (!ink.ink[y * W + x]) continue;
+      const d = Math.hypot(x - at[0], y - at[1]);
+      if (d > R) continue;
+      ends.push([x, y, d]);
+      if (!first || d < first[2]) first = [x, y, d];
+    }
+  }
+  if (!first) return { refusal: "join-no-ends", detail: "no ink within reach" };
+  if (first[2] < 1) return { refusal: "join-no-ends", detail: "the point stands on ink" };
+  const ux = (first[0] - at[0]) / first[2];
+  const uy = (first[1] - at[1]) / first[2];
+  let far = null;
+  for (const [x, y, d] of ends) {
+    if (((x - at[0]) * ux + (y - at[1]) * uy) / d < JOIN_OPPOSITE && (!far || d < far[2])) far = [x, y, d];
+  }
+  if (!far) return { refusal: "join-no-ends", detail: "no end faces the nearest" };
+  return { from: [first[0], first[1]], to: [far[0], far[1]], length: Math.hypot(far[0] - first[0], far[1] - first[1]) / cell };
+}
+
+/**
+ * Draw a straight stroke between two pixels into a mask, `JOIN_PEN` cells wide
+ * (never under three pixels), so a flood cannot pass between its pixels.
+ * @param {Uint8Array} mask `width * height`, set in place
+ * @param {{width: number, height: number, cell: number}} raster
+ * @param {number[]} from
+ * @param {number[]} to
+ */
+export function drawStroke(mask, raster, from, to) {
+  const { width: W, height: H, cell } = raster;
+  const r = Math.max(1, Math.round((JOIN_PEN * cell) / 2));
+  const steps = Math.ceil(Math.hypot(to[0] - from[0], to[1] - from[1]) * 2) + 1;
+  for (let t = 0; t <= steps; t++) {
+    const x = Math.round(from[0] + ((to[0] - from[0]) * t) / steps);
+    const y = Math.round(from[1] + ((to[1] - from[1]) * t) / steps);
+    for (let dy = -r; dy <= r; dy++) {
+      for (let dx = -r; dx <= r; dx++) {
+        const X = x + dx;
+        const Y = y + dy;
+        if (X >= 0 && Y >= 0 && X < W && Y < H) mask[Y * W + X] = 1;
+      }
+    }
+  }
+}
+
+/**
+ * What an inward read takes from: the paper pixels a flood from the `outside`
+ * pixels never reaches (4-connected, stopped by the barrier `ink.bar` closed a
+ * further `INWARD_WIDEN` cells), closed over `MODE_CLOSING` cells so the pockets
+ * a drawing's strokes split an outline's inside into join up.
+ * @param {{width: number, height: number, cell: number}} raster
+ * @param {{bar: Uint8Array}} ink
+ * @param {Uint8Array} outside the outside pixels
+ * @returns {Uint8Array} 1 where the closed, unreached paper lies
+ */
+export function inwardField(raster, ink, outside) {
+  const { width: W, height: H } = raster;
+  const barrier = INWARD_WIDEN > 0 ? closeMask(ink.bar, W, H, Math.round(INWARD_WIDEN * raster.cell)) : ink.bar;
+  const reached = new Uint8Array(W * H);
+  const queue = new Int32Array(W * H);
+  let head = 0;
+  let tail = 0;
+  for (let i = 0; i < outside.length; i++) if (outside[i] && !barrier[i]) { reached[i] = 1; queue[tail++] = i; }
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % W;
+    const y = (i / W) | 0;
+    for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, y > 0 ? i - W : -1, y < H - 1 ? i + W : -1]) {
+      if (j < 0 || reached[j] || barrier[j]) continue;
+      reached[j] = 1;
+      queue[tail++] = j;
+    }
+  }
+  const unreached = new Uint8Array(W * H);
+  for (let i = 0; i < unreached.length; i++) unreached[i] = reached[i] || barrier[i] ? 0 : 1;
+  return shutMask(unreached, W, H, Math.round(MODE_CLOSING * raster.cell));
+}
+
+/**
+ * The 8-connected component of the pixels `test` holds that contains `start`,
+ * as its pixel indices, or null where it passes `limit` pixels.
+ */
+function componentFrom(W, H, test, start, limit) {
+  const seen = new Uint8Array(W * H);
+  const queue = new Int32Array(Number.isFinite(limit) ? Math.min(W * H, limit + 8) : W * H);
+  let head = 0;
+  let tail = 0;
+  queue[tail++] = start;
+  seen[start] = 1;
+  while (head < tail) {
+    const i = queue[head++];
+    const x = i % W;
+    const y = (i / W) | 0;
+    for (let dy = -1; dy <= 1; dy++) {
+      for (let dx = -1; dx <= 1; dx++) {
+        const X = x + dx;
+        const Y = y + dy;
+        if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+        const j = Y * W + X;
+        if (seen[j] || !test(j)) continue;
+        if (tail >= queue.length) return null;
+        seen[j] = 1;
+        queue[tail++] = j;
+      }
+    }
+  }
+  return queue.subarray(0, tail);
+}
+
+/**
+ * A mode's piece from the pixels of its component: the pixels set in a mask
+ * with a margin, closed over `MODE_CLOSING` cells, every hole filled. A piece
+ * whose area passes `limit` pixels, or that holds an `outside` pixel, is the
+ * refusal `leak`.
+ */
+function modePiece(raster, list, limit, outside, max, rim = 0) {
+  const { width: W, height: H, cell } = raster;
+  const r = Math.max(1, Math.round(MODE_CLOSING * cell), Math.round(rim * cell));
+  let x0 = W;
+  let y0 = H;
+  let x1 = 0;
+  let y1 = 0;
+  for (const i of list) {
+    const x = i % W;
+    const y = (i / W) | 0;
+    if (x < x0) x0 = x;
+    if (x > x1) x1 = x;
+    if (y < y0) y0 = y;
+    if (y > y1) y1 = y;
+  }
+  const cx0 = Math.max(0, x0 - r - 1);
+  const cy0 = Math.max(0, y0 - r - 1);
+  const w = Math.min(W - 1, x1 + r + 1) - cx0 + 1;
+  const h = Math.min(H - 1, y1 + r + 1) - cy0 + 1;
+  let data = new Uint8Array(w * h);
+  for (const i of list) data[((i / W | 0) - cy0) * w + (i % W - cx0)] = 1;
+  if (rim > 0) data = closeMask(data, w, h, Math.round(rim * cell));
+  data = fillHoles(shutMask(data, w, h, Math.max(1, Math.round(MODE_CLOSING * cell))), w, h);
+  let area = 0;
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      if (!data[y * w + x]) continue;
+      area++;
+      if (outside?.[(cy0 + y) * W + cx0 + x]) return { refusal: "leak", detail: "piece holds an outside point" };
+    }
+  }
+  if (area > limit) return { refusal: "leak", detail: `piece past ${max} cells` };
+  return { mask: { x0: cx0, y0: cy0, w, h, data }, pixels: area };
+}
+
+/**
+ * Read inward: the closed paper a flood from the `outside` pixels never reached
+ * (`inwardField`). The seed moves to the nearest such pixel within `SEED_MOVE`
+ * cells (`seed-outside` where there is none: the seed stands in what outside
+ * reaches); the piece is that pixel's 8-connected component, a `FLOOD_RIM` of
+ * cells beyond it, holes filled. It is refused `leak` past `max` cells or where
+ * it holds an outside pixel, and `unbounded` where the recipe states no outside
+ * point.
+ * @param {{width: number, height: number, cell: number, area: number}} raster
+ * @param {{ok: boolean}} ink
+ * @param {number[]} at the seed, in pixels
+ * @param {{max?: number, outside?: Uint8Array|null, field?: Uint8Array|null}} [options] `field` is `inwardField`'s answer for the same ink
+ * @returns {{mask: object, seed: number[], pixels: number}|{refusal: string, detail?: string}}
+ */
+export function inwardPiece(raster, ink, at, { max, outside = null, field = null } = {}) {
+  if (!ink.ok) return { refusal: "no-contrast" };
+  if (!outside || !field) return { refusal: "unbounded" };
+  const { width: W, height: H } = raster;
+  const seed = nearestWhere(raster, (i) => field[i], at[0], at[1]);
+  if (!seed) return { refusal: "seed-outside" };
+  const limit = max > 0 ? max * raster.area : Infinity;
+  const list = componentFrom(W, H, (i) => field[i], seed[1] * W + seed[0], limit);
+  if (!list) return { refusal: "leak", detail: `component past ${max} cells` };
+  const piece = modePiece(raster, list, limit, outside, max, FLOOD_RIM);
+  return piece.refusal ? piece : { ...piece, seed };
+}
+
+/**
+ * Read as a mass: the 8-connected component of the closed ink barrier (`ink.bar`)
+ * at the seed, closed over `MODE_CLOSING` cells and filled. The seed moves to
+ * the nearest barrier pixel within `SEED_MOVE` cells (`seed-no-ink` where there
+ * is none); a component or piece past `max` cells, or one holding an outside
+ * pixel, is `leak`; with neither `max` nor an outside pixel it is `unbounded`.
+ * @param {{width: number, height: number, cell: number, area: number}} raster
+ * @param {{ok: boolean, bar?: Uint8Array}} ink
+ * @param {number[]} at the seed, in pixels
+ * @param {{max?: number, outside?: Uint8Array|null}} [options]
+ * @returns {{mask: object, seed: number[], pixels: number}|{refusal: string, detail?: string}}
+ */
+export function massPiece(raster, ink, at, { max, outside = null } = {}) {
+  if (!ink.ok) return { refusal: "no-contrast" };
+  if (!(max > 0) && !outside) return { refusal: "unbounded" };
+  const { width: W, height: H } = raster;
+  const seed = nearestWhere(raster, (i) => ink.bar[i], at[0], at[1]);
+  if (!seed) return { refusal: "seed-no-ink" };
+  const limit = max > 0 ? max * raster.area : Infinity;
+  const list = componentFrom(W, H, (i) => ink.bar[i], seed[1] * W + seed[0], limit);
+  if (!list) return { refusal: "leak", detail: `component past ${max} cells` };
+  const piece = modePiece(raster, list, limit, outside, max);
+  return piece.refusal ? piece : { ...piece, seed };
+}
+
+/**
  * The frame cells whose centre a ring holds, in frame order.
  * @param {{cells: {x: number, y: number}[]}} frame
  * @param {number[]} ring flat `[x, y, x, y, ...]` in output page points
@@ -329,7 +604,7 @@ export function regionCells(frame, ring) {
 /**
  * The frame cells a recipe's points state: every `cell` point's cell and every
  * stated `region`'s cells (an exclusion is no statement), later points over
- * earlier ones. The only things that weigh.
+ * earlier ones. With the `else` polygons (`elseCells`), the only things that weigh.
  * @param {{cells: object[], indexOf: (q: number, r: number) => number}} frame
  * @param {{points?: object[]}} recipe a `scene.country` item
  * @returns {Map<number, string>} frame cell index to the ground it is stated as
@@ -348,13 +623,29 @@ export function statedCells(frame, recipe) {
 }
 
 /**
+ * The frame cells the `else` polygons of a recipe's points hold, each with the
+ * terrain of the point that carries it (later points over earlier ones).
+ * @param {{cells: object[]}} frame
+ * @param {{points?: object[]}} recipe a `scene.country` item
+ * @returns {Map<number, string>} frame cell index to the ground
+ */
+export function elseCells(frame, recipe) {
+  const out = new Map();
+  for (const p of recipe?.points ?? []) {
+    if (Array.isArray(p?.else)) for (const i of regionCells(frame, p.else)) out.set(i, p.terrain);
+  }
+  return out;
+}
+
+/**
  * The cells of a frame a recipe weighs, as a set of frame indices: its stated
- * cells and stated regions. A seed, the default ground and an exclusion weigh
+ * cells and stated regions, and every `else` polygon whether or not its point
+ * is ever refused. A seed, a join, the default ground and an exclusion weigh
  * nothing.
  * @returns {Set<number>}
  */
 export function weighedCells(frame, recipe) {
-  return new Set(statedCells(frame, recipe).keys());
+  return new Set([...statedCells(frame, recipe).keys(), ...elseCells(frame, recipe).keys()]);
 }
 
 /**
@@ -368,15 +659,16 @@ export function cellShare(frame, recipe) {
 }
 
 /**
- * Settle the pieces into one ground per frame cell. A stated cell wins; else an
+ * Settle the pieces into one ground per frame cell. A stated cell wins, then a
+ * `fallback` cell (the polygon of a point that was refused, `by: "else"`); else an
  * exclusion leaves the cell unread; else the ground whose pieces cover at least
  * `minCover` of the cell (the largest cover, the earliest piece on a tie); a cell
  * nothing paints is `defaulted`, never put in `cells`.
  * @param {{cells: {q: number, r: number}[], n: number}} frame
- * @param {{pieces: {terrain: string, kind: string, cover: Float32Array, mask?: object}[], stated: Map<number, string>, excluded: Set<number>, minCover?: number}} read
+ * @param {{pieces: {terrain: string, kind: string, cover: Float32Array, mask?: object}[], stated: Map<number, string>, fallback?: Map<number, string>, excluded: Set<number>, minCover?: number}} read
  * @returns {{cells: {q: number, r: number, key: string, by: string}[], defaulted: {q: number, r: number}[], excluded: {q: number, r: number}[]}}
  */
-export function voteCells(frame, { pieces, stated, excluded, minCover = MIN_COVER }) {
+export function voteCells(frame, { pieces, stated, fallback = new Map(), excluded, minCover = MIN_COVER }) {
   const keys = [...new Set(pieces.map((p) => p.terrain))];
   const cover = new Map();
   for (const key of keys) {
@@ -399,6 +691,7 @@ export function voteCells(frame, { pieces, stated, excluded, minCover = MIN_COVE
   for (let i = 0; i < frame.n; i++) {
     const { q, r } = frame.cells[i];
     if (stated.has(i)) { cells.push({ q, r, key: stated.get(i), by: "stated" }); continue; }
+    if (fallback.has(i)) { cells.push({ q, r, key: fallback.get(i), by: "else" }); continue; }
     if (excluded.has(i)) { left.push({ q, r }); continue; }
     let top = null;
     let best = 0;
@@ -418,10 +711,11 @@ export function voteCells(frame, { pieces, stated, excluded, minCover = MIN_COVE
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const isRing = (v) => Array.isArray(v) && v.length >= 6 && v.length % 2 === 0 && v.every(isNum);
 
 /** The keys a `country` item and each of its points may carry. */
 const ITEM_KEYS = Object.freeze(["serves", "ground", "outside", "points", "note"]);
-const POINT_KEYS = Object.freeze(["at", "cell", "region", "terrain", "reach", "max", "exclude", "ref", "note"]);
+const POINT_KEYS = Object.freeze(["at", "cell", "region", "join", "terrain", "reach", "max", "mode", "else", "exclude", "ref", "note"]);
 
 /**
  * Everything wrong with a region output's `country`, as sentences; empty when it
@@ -429,12 +723,16 @@ const POINT_KEYS = Object.freeze(["at", "cell", "region", "terrain", "reach", "m
  * `serves` names pictures of the output's `decode` (`decode`, when given), each
  * picture served by one item at most and every `decode` picture served by one;
  * `ground` and every point's `terrain` is a ground of `GROUNDS`; `outside` lists
- * `[x, y]` page points. A point is a flood (`at`, optional `max` in cells), a
- * glyph (`at` and a `reach`), a stated cell (`cell` `[q, r]`, whole numbers), a
- * stated region (`region`, a flat ring of at least three points) or an
- * exclusion (`region` and `exclude: true`, no terrain). A stated cell or region
- * takes its ground from the book's text and carries the page `ref` it is read
- * from.
+ * `[x, y]` page points. A point is a flood (`at`, optional `max` in cells; with
+ * a `mode` of `MODES` it reads inward, which needs the item's `outside`, or as a
+ * mass, which needs a `max` or an `outside`), a glyph (`at` and a `reach`), a join
+ * (`join` `[x, y]` and an optional `reach` in cells; no terrain, it paints
+ * nothing), a stated cell (`cell` `[q, r]`, whole numbers), a stated region
+ * (`region`, a flat ring of at least three points) or an exclusion (`region` and
+ * `exclude: true`, no terrain). A flood, mode or glyph point may carry an `else`
+ * polygon (a flat ring), the region it states if the point is refused. A stated
+ * cell, region or `else` takes its ground from the book's text and the point
+ * carries the page `ref` it is read from.
  * @param {*} country the output's `scene.country`
  * @param {string[]} [decode] the output's `scene.decode`
  */
@@ -462,10 +760,16 @@ export function countryProblems(country, decode = null) {
       const where = `${at}.points[${k}]`;
       if (!isObject(p)) return void out.push(`${where} must be an object`);
       for (const key of Object.keys(p)) if (!POINT_KEYS.includes(key)) out.push(`${where} has an unknown key "${key}"`);
-      const forms = ["at", "cell", "region"].filter((f) => p[f] !== undefined);
-      if (forms.length !== 1) return void out.push(`${where} must state exactly one of at, cell, region`);
+      const forms = ["at", "cell", "region", "join"].filter((f) => p[f] !== undefined);
+      if (forms.length !== 1) return void out.push(`${where} must state exactly one of at, cell, region, join`);
       if (p.ref !== undefined && (typeof p.ref !== "string" || !p.ref)) out.push(`${where}.ref must be a page reference`);
       if (p.exclude !== undefined && (p.exclude !== true || forms[0] !== "region")) out.push(`${where}.exclude is true on a region only`);
+      if (forms[0] === "join") {
+        if (!isPoint(p.join)) out.push(`${where}.join must be [x, y]`);
+        if (p.reach !== undefined && !(isNum(p.reach) && p.reach > 0)) out.push(`${where}.reach must be a positive number of cells`);
+        for (const key of ["terrain", "max", "mode", "else", "ref"]) if (p[key] !== undefined) out.push(`${where} is a join and states no ${key}`);
+        return;
+      }
       if (p.exclude) {
         if (p.terrain !== undefined) out.push(`${where} is an exclusion and states no terrain`);
       } else if (!GROUNDS.includes(p.terrain)) out.push(`${where}.terrain must be one of ${GROUNDS.join(", ")}`);
@@ -473,12 +777,22 @@ export function countryProblems(country, decode = null) {
         if (!isPoint(p.at)) out.push(`${where}.at must be [x, y]`);
         if (p.reach !== undefined && !(isNum(p.reach) && p.reach > 0)) out.push(`${where}.reach must be a positive number of cells`);
         if (p.max !== undefined && !(isNum(p.max) && p.max > 0)) out.push(`${where}.max must be a positive number of cells`);
+        if (p.mode !== undefined) {
+          if (!MODES.includes(p.mode)) out.push(`${where}.mode must be one of ${MODES.join(", ")}`);
+          else if (p.reach !== undefined) out.push(`${where}.mode belongs to a flood, which has no reach`);
+          else if (p.mode === "inward" && !(Array.isArray(item.outside) && item.outside.length)) out.push(`${where} reads inward and needs outside points`);
+          else if (p.mode === "mass" && !(p.max > 0) && !(Array.isArray(item.outside) && item.outside.length)) out.push(`${where} reads a mass and needs a max or outside points`);
+        }
+        if (p.else !== undefined) {
+          if (!isRing(p.else)) out.push(`${where}.else needs at least three numeric points`);
+          if (!(typeof p.ref === "string" && p.ref)) out.push(`${where} states an else region from the text and needs a ref`);
+        }
       } else {
-        if (p.reach !== undefined || p.max !== undefined) out.push(`${where}.reach and max belong to a point on the picture`);
+        if (p.reach !== undefined || p.max !== undefined || p.mode !== undefined || p.else !== undefined) out.push(`${where}.reach, max, mode and else belong to a point on the picture`);
         if (!p.exclude && !(typeof p.ref === "string" && p.ref)) out.push(`${where} states terrain from the text and needs a ref`);
       }
       if (forms[0] === "cell" && !(Array.isArray(p.cell) && p.cell.length === 2 && p.cell.every(Number.isInteger))) out.push(`${where}.cell must be [q, r], whole numbers`);
-      if (forms[0] === "region" && !(Array.isArray(p.region) && p.region.length >= 6 && p.region.length % 2 === 0 && p.region.every(isNum))) out.push(`${where}.region needs at least three numeric points`);
+      if (forms[0] === "region" && !isRing(p.region)) out.push(`${where}.region needs at least three numeric points`);
     });
   });
   if (decode) for (const id of decode) if (!served.has(id)) out.push(`decode names ${id}, which no country item serves`);

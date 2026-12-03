@@ -27,16 +27,20 @@
  *   paper its 75th; ink is gray at or below a third of the way up. A page whose
  *   paper is under 80 above its dark has no contrast and every point refuses
  *   `no-contrast`.
+ * - **A join is read before any other point and shapes the barrier only.** Its
+ *   stroke is added to the closed ink floods, inward reads and masses stop at; a
+ *   glyph still sees the page's own ink. A join weighs nothing and its length is
+ *   reported.
  * - **A stamp names the decode's inputs, never a file's bytes.**
  */
 import { hash36 } from "../printed-name.mjs";
 import { inCropOf, inputPlacement, latticeCell, placedCrop } from "../scene-binding.mjs";
-import { MIN_COVER, closeMask, floodPiece, glyphPiece, maskCover, nearestPaper, statedCells, regionCells, voteCells } from "./hex-terrain.mjs";
+import { MIN_COVER, closeMask, drawStroke, floodPiece, glyphPiece, inwardField, inwardPiece, joinEnds, maskCover, massPiece, nearestPaper, regionCells, statedCells, voteCells } from "./hex-terrain.mjs";
 
 export { closeMask };
 
 /** The version of the decode's rules; a saved decode of another version is stale. */
-export const HEX_DECODE_VERSION = 1;
+export const HEX_DECODE_VERSION = 2;
 
 /** The share of the page below which a pixel is the page's dark, the share below which it is paper, and the least gap between them that is contrast. */
 const DARK_PERCENTILE = 0.03;
@@ -196,18 +200,23 @@ export function decodeStamp(input, recipe, size) {
 }
 
 /**
- * Read a picture with a recipe. Every point of `recipe.points` is read in order:
+ * Read a picture with a recipe. A `join` point is read first and its stroke closes
+ * the barrier for every point after it. Then every other point is read in order:
  * a `cell` or a stated `region` states its cells, an exclusion region leaves its
- * cells unread, a point with a `reach` is a glyph and any other `at` a flood
- * (`floodPiece`, `glyphPiece`). `recipe.outside` lists page points that lie outside
+ * cells unread, a point with a `reach` is a glyph, an `at` with a `mode` is read
+ * inward or as a mass, and any other `at` is a flood (`floodPiece`, `glyphPiece`,
+ * `inwardPiece`, `massPiece`). `recipe.outside` lists page points that lie outside
  * every outline; each moves to the nearest paper within 0.15 cell or is reported
- * `outside-on-nothing` and not used. Each refusal is reported with the point's
- * index (`p<index>`), never thrown.
+ * `outside-on-nothing` and not used. A refused point with an `else` polygon states
+ * that polygon's cells instead. Each refusal is reported with the point's index
+ * (`p<index>`), never thrown.
  *
  * `cells` holds the cells the read decides, each `{q, r, key, by}` with `by` the
- * kind of point that decided it (`stated`, `flood`, `glyph`). The default `ground`
- * is the recipe's, reported apart: the cells nothing paints are listed in
- * `report.defaulted`, the exclusions in `report.excluded`, and neither is in `cells`.
+ * kind of point that decided it (`stated`, `else`, `flood`, `inward`, `mass`,
+ * `glyph`). The default `ground` is the recipe's, reported apart: the cells nothing
+ * paints are listed in `report.defaulted`, the exclusions in `report.excluded`, and
+ * neither is in `cells`. `report.joins` lists each join that closed a gap, with the
+ * gap's length in cells.
  * @param {{width: number, height: number, gray: Uint8Array}} image see the image contract above
  * @param {object} frame `hexFrame` built with this image's size
  * @param {{points: object[], outside?: number[][], ground?: string}} recipe a `scene.country` item
@@ -216,8 +225,22 @@ export function decodeStamp(input, recipe, size) {
 export function decodeHexMap(image, frame, recipe) {
   const { raster } = frame;
   const ink = inkLevel(image);
-  if (ink.ok) ink.bar = closeMask(ink.ink, raster.width, raster.height, Math.round(CLOSING * raster.cell));
   const refusals = [];
+  const joins = [];
+  let strokes = null;
+  recipe.points.forEach((p, k) => {
+    if (!Array.isArray(p.join)) return;
+    const id = `p${k}`;
+    const read = joinEnds(raster, ink, raster.toImage(p.join), p.reach);
+    if (read.refusal) { refusals.push({ id, kind: "join", at: p.join, refusal: read.refusal, detail: read.detail }); return; }
+    strokes ??= new Uint8Array(raster.width * raster.height);
+    drawStroke(strokes, raster, read.from, read.to);
+    joins.push({ id, at: p.join, cells: read.length });
+  });
+  if (ink.ok) {
+    const shut = strokes ? ink.ink.map((v, i) => v | strokes[i]) : ink.ink;
+    ink.bar = closeMask(shut, raster.width, raster.height, Math.round(CLOSING * raster.cell));
+  }
   let outside = null;
   if (ink.ok) {
     for (const p of recipe.outside ?? []) {
@@ -235,16 +258,34 @@ export function decodeHexMap(image, frame, recipe) {
     if (Array.isArray(p.cell) && frame.indexOf(p.cell[0], p.cell[1]) < 0) refusals.push({ id: `p${recipe.points.indexOf(p)}`, kind: "cell", terrain: p.terrain, at: p.cell, refusal: "cell-outside-frame" });
   }
   const pieces = [];
+  const fallback = new Map();
+  let field = null;
   recipe.points.forEach((p, k) => {
     if (!Array.isArray(p.at)) return;
     const id = `p${k}`;
     const at = raster.toImage(p.at);
     const glyph = typeof p.reach === "number";
-    const read = glyph ? glyphPiece(raster, ink, at, p.reach) : floodPiece(raster, ink, at, { max: p.max, outside });
-    if (read.refusal) { refusals.push({ id, kind: glyph ? "glyph" : "flood", terrain: p.terrain, at: p.at, refusal: read.refusal, detail: read.detail }); return; }
-    pieces.push({ id, kind: glyph ? "glyph" : "flood", terrain: p.terrain, at: p.at, mask: read.mask, cover: maskCover(raster, read.mask), instances: read.instances });
+    const kind = glyph ? "glyph" : (p.mode ?? "flood");
+    let read;
+    if (glyph) read = glyphPiece(raster, ink, at, p.reach);
+    else if (p.mode === "inward") {
+      if (ink.ok && outside) field ??= inwardField(raster, ink, outside);
+      read = inwardPiece(raster, ink, at, { max: p.max, outside, field });
+    } else if (p.mode === "mass") read = massPiece(raster, ink, at, { max: p.max, outside });
+    else read = floodPiece(raster, ink, at, { max: p.max, outside });
+    if (read.refusal) {
+      const refused = { id, kind, terrain: p.terrain, at: p.at, refusal: read.refusal, detail: read.detail };
+      if (Array.isArray(p.else)) {
+        const cells = regionCells(frame, p.else);
+        for (const i of cells) fallback.set(i, p.terrain);
+        refused.else = cells.length;
+      }
+      refusals.push(refused);
+      return;
+    }
+    pieces.push({ id, kind, terrain: p.terrain, at: p.at, mask: read.mask, cover: maskCover(raster, read.mask), instances: read.instances });
   });
-  const vote = voteCells(frame, { pieces, stated, excluded });
+  const vote = voteCells(frame, { pieces, stated, fallback, excluded });
   return {
     version: HEX_DECODE_VERSION,
     cells: vote.cells,
@@ -252,6 +293,7 @@ export function decodeHexMap(image, frame, recipe) {
     routes: [],
     report: {
       refusals,
+      joins,
       pieces: pieces.map((p) => ({ id: p.id, kind: p.kind, terrain: p.terrain, instances: p.instances, cells: frame.cells.filter((c, i) => p.cover[i] >= MIN_COVER).map((c) => [c.q, c.r]) })),
       ink: { ok: ink.ok, level: ink.T },
       stated: stated.size,
