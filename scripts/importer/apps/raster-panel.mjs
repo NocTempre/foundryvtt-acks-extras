@@ -17,7 +17,8 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { BOOKS, RASTERS } from "../books.mjs";
 import { regionCarriers, regionOutputs } from "../scene-binding.mjs";
-import { data as cookbook, cookbookSessionDoc } from "../importing/state.mjs";
+import { data as cookbook } from "../importing/state.mjs";
+import { openRegionBook } from "../region-press.mjs";
 import { refusalKey } from "../tiff-raster.mjs";
 import { RasterError, judgeTiff, worldRasterShelf } from "../raster-shelf.mjs";
 
@@ -101,7 +102,7 @@ export function carrierLine({ held, carriers, isOpen }) {
  * @param {(book: string) => boolean} [o.isOpen] whether a book is open on this seat
  * @returns {{canAdd: boolean, carriers: string, rows: object[], results: object[]}}
  */
-export function rastersContext({ held = worldShelf(), carriers = carrierBooks(), isOpen = (book) => !!cookbookSessionDoc(book) } = {}) {
+export function rastersContext({ held = worldShelf(), carriers = carrierBooks(), isOpen = openRegionBook } = {}) {
   const isGM = !!game.user?.isGM;
   return {
     canAdd: isGM,
