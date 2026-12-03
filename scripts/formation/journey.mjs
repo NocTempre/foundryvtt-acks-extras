@@ -34,7 +34,6 @@ import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { cadenceMilesFor, encountersOn, maybeHexThrow } from "./encounter-card.mjs";
 import { journeyZones } from "./encounter-zone.mjs";
 import { SLOT_HOURS, cadenceOf, spendMarch } from "./march.mjs";
-import { isNight } from "./settlement.mjs";
 import {
   burnTurns,
   expiredEffectNotes,
@@ -44,7 +43,7 @@ import {
   storedPosition,
 } from "./turn-engine.mjs";
 import { DISTANCE_UNITS, feetPerUnit, sceneMilesPerCell } from "../lib/distance-units.mjs";
-import { clockReading, mayAdvanceWorldTime } from "../lib/world-time.mjs";
+import { clockReading, isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { routesOf, stepBetweenHexes } from "../battlemap/hex-routes.mjs";
 
@@ -393,7 +392,7 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
     const fresh = getFormation(formationId);
     if (fresh) {
       const context = hexContext(fresh, scene);
-      const night = journeyNight(travelOf(fresh));
+      const night = isNightNow(travelOf(fresh).hour);
       for (let n = 0; n < spent.units; n++) {
         Hooks.callAll("acksExtras.hexEntered", {
           formationId,
@@ -533,9 +532,4 @@ export function hexContext(formation, scene = null) {
     territory: t.territory,
     lost: !!t.lost?.active,
   };
-}
-
-/** Whether the journey stands after dark: the Judge's word on the hour, else the world clock's. */
-export function journeyNight(travel) {
-  return isNight({ hour: travel?.hour }, { dark: clockReading()?.dark ?? null });
 }

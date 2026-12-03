@@ -19,7 +19,7 @@ import { abilityMod, classLevel, hitDiceOrLevel, inService } from "../lib/actor-
 // A bare `export … from` re-export creates no local binding — spendGold's
 // receipt whisper needs the import itself.
 import { gmIds } from "../lib/util.mjs";
-import { gpText } from "../lib/money-logic.mjs";
+import { gpText } from "../lib/figure-text.mjs";
 import { acksExtras } from "../namespace.mjs";
 
 /* ------------------------------ reads ------------------------------ */
@@ -109,11 +109,6 @@ export const isInService = inService;
 export function getManager(actor) {
   const id = actor?.system?.retainer?.managerid;
   return id ? game.actors.get(id) : null;
-}
-
-/** Actor ids in the employer's core henchmen list. */
-export function getHenchmenIds(actor) {
-  return Array.isArray(actor?.system?.henchmenList) ? [...actor.system.henchmenList] : [];
 }
 
 /** "Level" for wage purposes: class level for characters, Hit Dice for monsters (MM 351 — substitute Hit Dice for level). */

@@ -8,7 +8,7 @@
 import { MODULE_ID, ITEM_FLAGS, ACTOR_FLAGS, SETTINGS } from "./constants.mjs";
 import { STYLE } from "./config.mjs";
 import { classifyWeapon, handCost, inferStyle, isHelmet, isShield } from "./profiles.mjs";
-import { collectStringFlags, sumEffectModifiers, wearerMarkedPieces } from "./effects.mjs";
+import { collectStringFlags, shieldACCut, sumEffectModifiers, wearerMarkedPieces } from "./effects.mjs";
 import { EFFECT_DOMAINS } from "./constants.mjs";
 import { weaponProficiency, isWeaponProficient, weaponProficiencyDecided, armorMax, isArmorProficient, enforcementActive } from "./proficiency.mjs";
 import { armourLimitedAbilities } from "./armour-limits.mjs";
@@ -169,6 +169,21 @@ export function specializedStyles(actor) {
     if (kind === "spec") set.add(style);
   }
   return set;
+}
+
+/**
+ * The shield's share of the character's prepared `system.ac.value`: core's
+ * `system.ac.shield`, less the part the loadout effect cancelled where a strap
+ * or a style makes the shield grant nothing. Subtracting this from the value
+ * gives the armour reading; subtracting core's figure would take a cancelled
+ * shield off a second time.
+ * @param {Actor} actor
+ * @param {Loadout} [loadout]
+ * @returns {number}
+ */
+export function shieldACInForce(actor, loadout = getLoadout(actor)) {
+  const shield = Number(actor.system?.ac?.shield) || 0;
+  return Math.min(shield, Math.max(0, shield + shieldACCut(actor, loadout)));
 }
 
 /**

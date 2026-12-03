@@ -35,8 +35,8 @@ import { networkSteps } from "./network.mjs";
 import { marketKnownTo } from "./known-market.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
-import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
-import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
+import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { serializeMarketWrite } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { judgesAndOwners, isPrimaryGM } from "../../lib/util.mjs";
 import { coinReach } from "../../lib/money.mjs";
@@ -1099,7 +1099,7 @@ registerHandler("marketsVentureTrade", async ({ locationUuid, ...payload }) => {
  * market's chain.
  */
 async function dispatch(handler, fn, location, payload) {
-  if (writerElsewhere()) return relayToWriter(handler, { locationUuid: location.uuid, ...payload });
+  if (writerElsewhere()) return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
   const target = payload.actorUuid ? await fromUuid(payload.actorUuid).catch(() => null) : null;
   // A trade that loads a vehicle writes to it too, so its hold must be this
   // seat's to write before the trade may run here.

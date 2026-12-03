@@ -10,6 +10,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { CONTROL_ENDS } from "./magic-vocab.mjs";
+import { ownerGrant } from "./util.mjs";
 
 /** The actor flag naming the character a creature was summoned by (an actor uuid). */
 export const SUMMON_FLAG = "summonedBy";
@@ -219,8 +220,7 @@ export function placedPositions(documents) {
  * @param {(id: string) => boolean} [isGM]  whether a user id is a GM seat
  */
 export function summonOwnership(ownership, also = [], isGM = () => false) {
-  const out = {};
-  for (const [id, level] of Object.entries(ownership ?? {})) if (id !== "default" && level >= OWNER_LEVEL && !isGM(id)) out[id] = OWNER_LEVEL;
+  const out = ownerGrant(ownership, isGM);
   for (const id of also) if (id && !isGM(id)) out[id] = OWNER_LEVEL;
   return out;
 }

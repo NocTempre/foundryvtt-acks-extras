@@ -19,7 +19,7 @@
  * and reports the answer's provenance.
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
-import { SIZE, STYLE, WEAPON_CATEGORY, IMPROVISED_THROWN, gearProfileFor, clothingSlotsFor } from "./config.mjs";
+import { SIZE, STYLE, WEAPON_CATEGORY, SYSTEM_WEAPON_CATEGORY, IMPROVISED_THROWN, gearProfileFor, clothingSlotsFor } from "./config.mjs";
 import { slotsOf, declaresSlots, isClothing, isShield } from "../lib/item-model.mjs";
 import { ownDamageType } from "../lib/damage-type.mjs";
 import { SLOT, slug, nameKeys, ITEM_TYPE, retrievalAccess } from "../lib/vocab.mjs";
@@ -470,8 +470,11 @@ export function classifyWeapon(item) {
     // The item's own base type outranks the row's, which stays the answer for a
     // weapon that states none (it picks the condition table the weapon rolls on).
     type: ownDamageType(item) ?? base?.type ?? "",
-    // The declared class outranks the row's; an unknown value is no declaration.
-    cat: WEAPON_CATEGORY_VALUES.has(flag(ITEM_FLAGS.CATEGORY)) ? flag(ITEM_FLAGS.CATEGORY) : base?.cat ?? null,
+    // The declared class (the module's override, then the system's own
+    // category where it is not `other`) outranks the row's; an unknown value
+    // is no declaration.
+    cat: (WEAPON_CATEGORY_VALUES.has(flag(ITEM_FLAGS.CATEGORY)) ? flag(ITEM_FLAGS.CATEGORY) : null)
+      ?? SYSTEM_WEAPON_CATEGORY[item.system?.category] ?? base?.cat ?? null,
     special: base?.special ?? [],
     anyoneThrows: false,
     grips: GRIPS.has(flag(ITEM_FLAGS.GRIPS)) ? flag(ITEM_FLAGS.GRIPS) : null,

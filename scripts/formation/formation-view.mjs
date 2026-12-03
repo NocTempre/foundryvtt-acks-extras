@@ -50,7 +50,7 @@ import { campNightView, campTabStands } from "./camp.mjs";
 import { isTemporaryAlly, summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
 import { trapFigures } from "./trap-rules.mjs";
 import { LIT_BY, MAP_BLOCK } from "./mapper-logic.mjs";
-import { journeyIsNight, mappingNeedsLight, mappingOf } from "./mapping.mjs";
+import { mappingNeedsLight, mappingOf } from "./mapping.mjs";
 import { bringableActors } from "./membership.mjs";
 import { buildGroupsView, memberGroupCell } from "./subgroups-view.mjs";
 import { subgroupOf } from "./subgroups.mjs";
@@ -81,20 +81,20 @@ import { COUNTRY_KEYS } from "../battlemap/country.mjs";
 import { ROAD_TINT, WATER_TINT } from "../battlemap/road-markers.mjs";
 import { sceneBlockFeet, sceneIncidents } from "../battlemap/scene-setup.mjs";
 import { feetPerUnit, isExpeditionScale, sceneMilesPerCell } from "../lib/distance-units.mjs";
-import { clockReading } from "../lib/world-time.mjs";
+import { clockReading, clockText, isNightNow, isNightOf } from "../lib/world-time.mjs";
 import {
   SETTLEMENT_PACES, SETTLEMENT_LOCATIONS, ROUTE_KNOWLEDGE,
   SETTLEMENT_INTENTS, CONVEYANCES, HOUR_MODES,
   blocksPerTurn, citySpec, streetCadence, strayBlocks,
   resolveCityCadence, cadenceAttribution, districtReaction,
-  pickIncidentSource, incidentRouting, isNight,
+  pickIncidentSource, incidentRouting,
 } from "./settlement.mjs";
 import { streetUnder } from "./zones.mjs";
 import { delveZones, journeyTravel } from "./encounter-zone.mjs";
 import { zoneAnswers } from "./zone-layers.mjs";
 import { findDistrict } from "./district-zone.mjs";
 import { hunterName } from "./hunt.mjs";
-import { userOwnsMember } from "./player-requests.mjs";
+import { userOwnsMember } from "./membership.mjs";
 import { TERRAIN, travelMultiplier } from "../vehicles/vehicle-speed.mjs";
 import { carrierPool, wheelsEnter } from "./conveyance.mjs";
 import { buildMemberConveyance, buildMovementView, paceSetterNote } from "./movement-view.mjs";
@@ -182,24 +182,25 @@ const LIGHT_HERE_KINDS = Object.freeze({
  * stage's name (`ACKS-LIB.light.level.*`, the four `LIGHT_LEVELS`); `tip` names what decided it as a provenance, its
  * kind in words, its own name where it has one, and the page the reading cites
  * where one stands, joined by " · ". A dark point has no deciding source, so
- * its tip is empty. Null, and the tab then draws no line, where the party is
- * journeying (the journey's night is `journeyIsNight`, and this reads the
- * scene's sky, so the two could disagree on one sheet), has no token on its
- * scene, or has a hidden token (`strongestSource` skips a hidden token, so the
- * point no longer says where the party stands), or the reading finds nothing.
+ * its tip is empty. A journey's sky is its own night (the Judge's word on the
+ * hour, else the clock, `isNightNow`) rather than the scene's darkness, passed
+ * to the reading as `daylit`. Null, and the tab then draws no line, where the
+ * party has no token on its scene, or has a hidden token (`strongestSource`
+ * skips a hidden token, so the point no longer says where the party stands), or
+ * the reading finds nothing.
  *
  * Where the party stands is its linked token, the scene `isPartyInDark` reads.
  * @param {object} formation a formation record
- * @param {(token: TokenDocument) => object|null} [read] answers `{level, by, source}`
- *   for a token, as `lightLevelOf` does
+ * @param {(token: TokenDocument, opts?: {daylit?: boolean}) => object|null} [read]
+ *   answers `{level, by, source}` for a token, as `lightLevelOf` does
  * @param {(source: object) => boolean} [canName] whether the seat may be told
  *   the deciding source's name; a source it refuses is named by its kind alone
  */
 export function lightHere(formation, read = lightLevelOf, canName = () => true) {
-  if (formation?.travel?.mode === "journey") return null;
   const token = getPartyToken(formation);
   if (!token || token.hidden) return null;
-  const reading = read(token);
+  const journeying = formation?.travel?.mode === "journey";
+  const reading = read(token, journeying ? { daylit: !isNightNow(formation.travel.hour) } : {});
   if (!reading?.level) return null;
   const source = reading.source;
   const kindKey = LIGHT_HERE_KINDS[source?.kind];
@@ -720,7 +721,7 @@ export const hostileReadingMoved = (changes) => !!changes && typeof changes === 
 export function buildWarnings(formation, speed) {
   const warnings = [];
   const journeying = travelOf(formation).mode === "journey";
-  const inDark = journeying ? journeyIsNight(formation) : isPartyInDark(formation);
+  const inDark = journeying ? isNightNow(travelOf(formation).hour) : isPartyInDark(formation);
   // By daylight a journey needs no lantern: its light warnings are the night's.
   const lightMatters = !journeying || inDark;
   // A closed lantern sheds no light at all; a member's magic light does.
@@ -983,7 +984,7 @@ const tenths = (n) => Math.round((Number(n) || 0) * 10) / 10;
  */
 function journeyClock(t) {
   const reading = clockReading();
-  const night = isNight({ hour: t.hour }, { dark: reading?.dark ?? null });
+  const night = isNightOf(t.hour, reading?.dark);
   const out = {
     time: "",
     dark: night,
@@ -995,8 +996,7 @@ function journeyClock(t) {
     hoursToDawn: null,
   };
   if (!reading) return out;
-  const pad = (n) => String(n).padStart(2, "0");
-  out.time = `${pad(reading.hour)}:${pad(reading.minute)}`;
+  out.time = clockText(reading);
   if (reading.dawn === reading.dusk) return out;
   const now = reading.hour + (reading.minute + reading.second / 60) / 60;
   const until = (target) => {
@@ -1256,8 +1256,7 @@ function nameOfUuid(uuid) {
  * world keeps no calendar to read. `clock` is `clockReading()`'s answer.
  */
 function clockLine(board, clock) {
-  const pad = (n) => String(n).padStart(2, "0");
-  const time = clock ? `${pad(clock.hour)}:${pad(clock.minute)}` : "";
+  const time = clockText(clock);
   if (board.hour !== "clock") return clock ? game.i18n.format("ACKS-FORMATION.settlement.clock.overridden", { time }) : "";
   if (!clock) return game.i18n.localize("ACKS-FORMATION.settlement.clock.unread");
   return game.i18n.format(`ACKS-FORMATION.settlement.clock.${clock.dark ? "night" : "day"}`, {
@@ -1312,7 +1311,7 @@ function buildSettlementView(formation, t) {
   // cadence that changed at dusk is explained where it is shown. It is read
   // before the zones, which state a target after dark.
   const clock = clockReading();
-  const night = isNight(s, { dark: clock?.dark ?? null });
+  const night = isNightOf(s.hour, clock?.dark);
   const zoneHit = delveZones(formation, { night });
   const districtHit = findDistrict(formation);
   const zone = zoneHit.fields;

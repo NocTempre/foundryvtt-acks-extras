@@ -19,6 +19,8 @@ import { MODULE_ID, ACTOR_FLAGS, EFFECT_DOMAINS, SETTINGS } from "./constants.mj
 import { ARMOR_LADDER } from "./config.mjs";
 import { slug, SELECTION_VOCAB, matchSelectionKey } from "../lib/vocab.mjs";
 import { keyForName, hasWeaponRows } from "../lib/weapons.mjs";
+import { load6 } from "../lib/capacity.mjs";
+import { STONE } from "../lib/item-model.mjs";
 import { abilityContributions, abilityGrants, weaponTokenClasses } from "../lib/proficiency-strip.mjs";
 import { collectStringFlags, sumEffectModifiers } from "./effects.mjs";
 
@@ -328,6 +330,7 @@ export function lightlyEquipped(actor, loadout, { armourMax = "", loadMax = null
   const cap = Number(loadMax);
   if (!armourMax || armorRank(armourMax) < 0 || loadMax === null || loadMax === "" || !Number.isFinite(cap)) return null;
   const armorCat = loadout?.armor?.system?.type ?? "unarmored";
-  const enc = Number(actor.system?.encumbrance?.value ?? 0);
+  // The load in whole stone, as core rounds the figure it shows.
+  const enc = Math.round((load6(actor) ?? 0) / STONE);
   return armorRank(armorCat) <= armorRank(armourMax) && enc <= cap;
 }

@@ -32,6 +32,8 @@ import { advanceWieldedOnLevelUp, levelsGained } from "./overlays/named.mjs";
 import { registerMountedOverlay } from "./overlays/mounted.mjs";
 import { isWearable, registerWearInference } from "../lib/item-model.mjs";
 import { registerGearConcealment } from "../lib/gear-concealment.mjs";
+import { registerItemWorthReader } from "../lib/item-worth.mjs";
+import { costSeenBy } from "./properties.mjs";
 import { effectsConcealed } from "./item-sheet/snapshot.mjs";
 import { inferGear } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
@@ -69,6 +71,7 @@ Hooks.once("init", () => {
   // from its name through this, and wear it as the equipment tab does.
   registerWearInference({ slots: (item) => inferGear(item).slots, wear: wearItem });
   registerGearConcealment(effectsConcealed);
+  registerItemWorthReader(costSeenBy);
   // The non-proficient package's, the dual weapon style's and the heavy
   // helmet's figures are imported; the import names these tables as missing
   // until the Judge's books supply them, and so are the sizes Weapon Finesse
@@ -99,6 +102,10 @@ Hooks.once("init", () => {
   // What each step of changing the weapons in hand costs in actions
   // (`switch-costs.mjs` SWITCH_TABLE), written as a literal for the same reason.
   expectTables(RULEDATA_DOC, ["weaponSwitch"]);
+
+  // The shield forms' profiles (`overlays/shield-variants.mjs` VARIANTS_TABLE),
+  // written as a literal for the same reason.
+  expectTables(RULEDATA_DOC, ["shieldVariants"]);
 
   // Every weapon reader asks the weapon seam; this is the source behind it, the
   // imported rows placed against the imported lists.
@@ -157,13 +164,14 @@ Hooks.once("setup", () => {
   // A load is weighed the same whatever the roll setting says: the
   // encumbrance wrapper is registered before that setting is read.
   try {
-    registerEncumbranceWrap();
     // The world's actors are prepared before `setup` fires, so every character
     // already in the world was weighed by core alone. Each is derived again
     // now that the encumbrance wrapper is in place, or its load would be one
     // figure at load and another after its first edit.
-    for (const actor of game.actors) {
-      if (actor.type === ACTOR_TYPE.character) actor.reset();
+    if (registerEncumbranceWrap()) {
+      for (const actor of game.actors) {
+        if (actor.type === ACTOR_TYPE.character) actor.reset();
+      }
     }
   } catch (err) {
     console.error(`${MODULE_ID} | failed to register the encumbrance wrapper; core's load stands`, err);

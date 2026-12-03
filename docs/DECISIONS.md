@@ -1033,3 +1033,11 @@ The owner: "Including cores checks as part of the extra check suite sounds value
 **New evidence.** The owner's answer to the question the entry above left open. Supersedes in part "Core's own specs run beside ours, on a node's clean world" (its last ruled bullet).
 
 **Cost.** About a quarter of an hour on a node per release, which the owner may weigh and reverse.
+
+## 2026-12-03 — Nothing is built ahead for the system's unreleased branch
+
+The owner, of T-1104 ("what the system's master branch will change for us"): "don't chase moving targets. Can use as a work priority filter (don't build something that master is already working on when there is other work to do) or a decision tipper when there are multiple valid solutions, but not as something to prebuild for".
+
+**Ruled.** The system's unreleased branch decides two things only. It decides order: work the branch is already changing waits while other work is open. It breaks a tie: between valid solutions, the one that matches where the branch is going wins. Nothing is built, shimmed or designed in advance against it. Its changes are met when a system release that carries them is adopted, as any release is. Example: the encumbrance wrapper takes a guard so it stands down where its core target is missing (T-1229). It is not rebuilt on the branch's encumbrance model until a release ships that model.
+
+**Cost.** A system release that changes a wrapped method is met after it ships, by the work it then forces.

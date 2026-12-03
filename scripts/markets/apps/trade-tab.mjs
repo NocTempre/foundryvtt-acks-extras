@@ -57,7 +57,7 @@ import { marketKnownTo, knownMarketsOf, setMarketKnown } from "../engine/known-m
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
 import { networkSteps } from "../engine/network.mjs";
-import { dayOfWorldTime, daysUntil as calendarDaysUntil } from "../../lib/world-time.mjs";
+import { dateLabel, dayOfWorldTime, daysUntil as calendarDaysUntil } from "../../lib/world-time.mjs";
 import { assessmentBands, cityGateTolls, impactLimits, printedError } from "../engine/printed.mjs";
 import { refusalText, availabilityText } from "../engine/refusal.mjs";
 import { assessmentBribeBasisHd } from "../engine/assessment.mjs";
@@ -67,7 +67,7 @@ import { historyContext } from "./trader-tab.mjs";
 import { partyOf, partiesConfig, partyMembers, DEFAULT_PARTY_ID } from "../engine/parties.mjs";
 import { objectsAt, plainReport } from "../engine/trade-objects.mjs";
 import { beliefsFor, heldByParty, isAwaiting, dmLabel } from "../rules/reports.mjs";
-import { outcomeLabel, reportDay, beliefTipText } from "./report-sheet.mjs";
+import { outcomeLabel, beliefTipText } from "./report-sheet.mjs";
 import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
@@ -356,7 +356,7 @@ export async function prepareTradeTab(sheet, context) {
     context.demandRows = beliefsFor(reports, { ...who, marketUuid: location.uuid }).map((b) => ({
       label: goodLabel(b.category),
       modifier: dmLabel(b.dm),
-      tip: beliefTipText(b, { outcome: b.outcome, isGM, goods: null, day: reportDay(b.time), assessor: actorOfUuid(b.assessorUuid)?.name ?? "" }),
+      tip: beliefTipText(b, { outcome: b.outcome, isGM, goods: null, day: dateLabel(b.time), assessor: actorOfUuid(b.assessorUuid)?.name ?? "" }),
     }));
   } else {
     context.demandRows = [];
@@ -369,7 +369,7 @@ export async function prepareTradeTab(sheet, context) {
     .sort((a, b) => b.time - a.time)
     .map((r) => ({
       uuid: r.uuid,
-      when: reportDay(r.time),
+      when: dateLabel(r.time),
       assessorName: actorOfUuid(r.assessorUuid)?.name ?? "",
       ownerName: r.ownerName,
       outcomeLabel: outcomeLabel(r.outcome, isGM),
@@ -466,10 +466,10 @@ function partyBlocks(goods, monthStart, reports, cityToll = false) {
       beliefs: mine.map((k) => ({
         label: goodLabel(k.category),
         modifier: dmLabel(k.dm),
-        when: reportDay(k.time),
+        when: dateLabel(k.time),
         // The Judge's copy marks a belief a false assessment left, and every chip names where its figure came from.
         isFalse: k.outcome === "false",
-        tip: beliefTipText(k, { outcome: k.outcome, isGM: true, goods, day: reportDay(k.time), assessor: actorOfUuid(k.assessorUuid)?.name ?? "" }),
+        tip: beliefTipText(k, { outcome: k.outcome, isGM: true, goods, day: dateLabel(k.time), assessor: actorOfUuid(k.assessorUuid)?.name ?? "" }),
       })),
       ventureLines: rows.map((venture) =>
         [

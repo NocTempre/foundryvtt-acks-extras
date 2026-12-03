@@ -15,7 +15,8 @@ import { RARITIES, MAGIC_KINDS, ID_STATES } from "../config.mjs";
 import { availableMethods, methodGaps, identifyAttempt, candidateIdentifiers } from "../engine/identify.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { makeLoc, el } from "../../lib/util.mjs";
-import { isMagical, magicKnowledge, markIdentified } from "../../lib/item-model.mjs";
+import { priceInputsOf, setListedPrice } from "../../equipment/properties.mjs";
+import { isMagical, magicKindOf, magicKnowledge, markIdentified } from "../../lib/item-model.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -85,7 +86,7 @@ export function buildMagicPanel(item) {
   const owns = !!item.isOwner;
   if (game.user.isGM) {
     root.appendChild(
-      labeled("magic.kind", select(MAGIC_KINDS.map((v) => ({ v, label: loc(`magic.kinds.${v}`) })), f.kind ?? "misc", (v) => setFlag({ kind: v })))
+      labeled("magic.kind", select(MAGIC_KINDS.map((v) => ({ v, label: loc(`magic.kinds.${v}`) })), magicKindOf(item), (v) => setFlag({ kind: v })))
     );
     root.appendChild(
       labeled("magic.rarity", select(RARITIES.map((v) => ({ v, label: loc(`magic.rarities.${v}`) })), f.rarity ?? "common", (v) => setFlag({ rarity: v })))
@@ -95,7 +96,9 @@ export function buildMagicPanel(item) {
     root.appendChild(el("p", "hint", game.i18n.format(`${LANG}.magic.stateLine`, { state: loc(`magic.states.${state}`) })));
   }
   if (owns) root.appendChild(labeled("magic.apparentValue", numberInput(f.apparentValueGp ?? 0, (v) => setFlag({ apparentValueGp: v }))));
-  if (game.user.isGM) root.appendChild(labeled("magic.baseCost", numberInput(f.baseCostGp ?? Number(item.system?.cost ?? 0), (v) => setFlag({ baseCostGp: v }))));
+  // Base cost is the item's listed price, the one store of its worth: the same
+  // figure the Details tab's Listed price control edits.
+  if (game.user.isGM) root.appendChild(labeled("magic.baseCost", numberInput(priceInputsOf(item).base, (v) => setListedPrice(item, v))));
   if (owns) {
     const selfMade = document.createElement("input");
     selfMade.type = "checkbox";

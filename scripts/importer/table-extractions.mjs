@@ -384,6 +384,29 @@ const monsterGrid = (page, locate, [c, u, r, v]) => {
   };
 };
 
+/**
+ * The notes printed under each monster grid, read as one prose block per grid
+ * (a block id is its grid's raw key): the sentences that say which creature a
+ * label stands in for or which family it belongs to. The notes run the full
+ * page width, so the reading order is one column (`colSplit` past the right
+ * bound), and each block opens where the notes' lead-in sentence ends.
+ */
+const monsterNotes = (grids) => {
+  const own = Object.entries(grids).filter(([key, grid]) => /^monsters.*Raw$/.test(key) && grid.shape === "gridRows");
+  return {
+    shape: "proseValues",
+    book: own[0][1].book,
+    colSplit: 700,
+    valueBlocks: own.map(([key, grid]) => ({
+      id: key,
+      printedPage: grid.printedPage,
+      locate: grid.locate,
+      column: { xMin: 40, xMax: 592 },
+      values: [{ key: "notes", find: "better reflect the species", take: "window", span: 1500 }],
+    })),
+  };
+};
+
 // The 20-band civilized grids: two stacked full-width halves sharing one
 // page, told apart by startAfter.
 const CIV_BAND_ROWS = Array.from({ length: 20 }, (_, i) => {
@@ -5504,6 +5527,9 @@ const SHARED_TABLE_EXTRACTIONS = {
     },
   },
 };
+
+// The notes read beside the grids they sit under, so the pages and headings the grids name are named once.
+SHARED_TABLE_EXTRACTIONS.encounters.tables.monsterNotesProse = monsterNotes(SHARED_TABLE_EXTRACTIONS.encounters.tables);
 
 /**
  * The table extractions by ruledata document id: the shared ones, then each book's

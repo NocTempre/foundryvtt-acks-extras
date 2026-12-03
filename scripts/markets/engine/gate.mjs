@@ -28,6 +28,8 @@ import { coinReach } from "../../lib/money.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { isMagical, stackCountOf, weightStoneOf } from "../../lib/item-model.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { judgeDeclares } from "../../lib/sockets.mjs";
+import { costSeenBy } from "../../equipment/properties.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
 import { merchandiseFor } from "./merchandise.mjs";
 import { manifestOf } from "./manifest.mjs";
@@ -90,10 +92,14 @@ export const goodKey = (holderUuid, itemId) => `${holderUuid}|${itemId}`;
  * they carry that is not a load and not magic, has a merchandise type
  * (`categoryOf`: the item's own override, else the type its kind belongs
  * to), has a cost, and is in hand.
- * `weightSt` is the stack's weight in stone.
+ * `weightSt` is the stack's weight in stone. `costGp` is the unit price the
+ * declaring seat reads (`costSeenBy`): a player's leaves out a concealed
+ * variation, so the duty the gate takes on it is on the price they were shown.
+ * @param {Actor} member
+ * @param {{gm?: boolean}} [seat]  whether the declaring seat is a Judge's; a seat not told is a player's
  * @returns {{itemId: string, name: string, category: string, quantity: number, costGp: number, weightSt: number}[]}
  */
-export function saleCandidates(member) {
+export function saleCandidates(member, { gm = false } = {}) {
   const out = [];
   for (const item of member?.items ?? []) {
     if (!SALE_TYPES.has(item.type)) continue;
@@ -102,7 +108,7 @@ export function saleCandidates(member) {
     const category = categoryOf(data);
     if (!category || !merchandiseFor(category)) continue;
     const quantity = stackCountOf(item) ?? 1;
-    const costGp = Number(data.system?.cost) || 0;
+    const costGp = Number(costSeenBy(item, { gm })) || 0;
     if (quantity > 0 && costGp > 0) out.push({ itemId: item.id, name: item.name, category, quantity, costGp, weightSt: weightStoneOf(item) });
   }
   return out;
@@ -128,9 +134,10 @@ export function saleCandidates(member) {
  * @param {string[]} [o.forSale] - `goodKey`s of items declared for sale
  * @param {string[]} [o.smuggled] - `goodKey`s of goods smuggled
  * @param {boolean} [o.sneak] - the party sneaks in
+ * @param {boolean} [o.gm] - the declaring seat is a Judge's (`saleCandidates`' seat)
  * @returns {{loads: object[], smuggled: object[]}}
  */
-export function enteringLoads({ members, owners = members, vehicles = [], forSale = [], smuggled = [], sneak = false }) {
+export function enteringLoads({ members, owners = members, vehicles = [], forSale = [], smuggled = [], sneak = false, gm = false }) {
   const hidden = new Set(smuggled ?? []);
   const out = { loads: [], smuggled: [] };
   const place = (row) => (sneak || hidden.has(row.key) ? out.smuggled : out.loads).push(row);
@@ -145,7 +152,7 @@ export function enteringLoads({ members, owners = members, vehicles = [], forSal
   }
   const brought = new Set([...(forSale ?? []), ...hidden]);
   for (const member of members) {
-    for (const c of saleCandidates(member)) {
+    for (const c of saleCandidates(member, { gm })) {
       const key = goodKey(member.uuid, c.itemId);
       if (!brought.has(key)) continue;
       const { tier, exempt } = goodOf(c.category);
@@ -333,7 +340,7 @@ export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSa
   if (!ch) return { error: "noCharacteristics" };
   const { members, owners } = gateHolders(location, trader, { separately, user: requestUserId ? game.users.get(requestUserId) : game.user });
   const sneaked = !!sneak;
-  const sorted = enteringLoads({ members, owners, vehicles, forSale, smuggled, sneak: sneaked });
+  const sorted = enteringLoads({ members, owners, vehicles, forSale, smuggled, sneak: sneaked, gm: judgeDeclares(requestUserId) });
   const stay = stayOf(vehicles, { at: stayAt, animals, stabled });
   if (stay.error === "noShp") return { error: "stayNoShp", vehicle: stay.name };
   if (stay.error) return printedError("moorageRates");

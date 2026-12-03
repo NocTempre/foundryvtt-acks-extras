@@ -1,24 +1,23 @@
 /* global game, ui, Hooks */
 /**
- * Dangling-reference repair: ids in `system.henchmenList`, the monster list
- * and `retainer.managerid` that name an actor no longer in the world, and ids
+ * Dangling-reference repair: ids in `system.henchmenList` and
+ * `retainer.managerid` that name an actor no longer in the world, and ids
  * listed twice.
  *
  * Entry points: `registerDeletionCleanup` (prune on delete), `sweepAtReady`
  * (one-time world sweep), `repairWorld` / `repairActor` (the tool).
  */
-import { MODULE_ID, FLAG_MONSTER_LIST } from "./constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { isPrimaryGM, primaryGMSettled } from "../lib/util.mjs";
 
 const isMissing = (id) => !!id && !game.actors.get(id);
 
 /**
  * Dangling references held by one actor.
- * @returns {{henchmen: string[], monsters: string[], manager: string|null, duplicates: string[]}}
+ * @returns {{henchmen: string[], manager: string|null, duplicates: string[]}}
  */
 export function scanActor(actor) {
   const henchmenList = Array.isArray(actor?.system?.henchmenList) ? actor.system.henchmenList : [];
-  const monsterList = actor?.getFlag?.(MODULE_ID, FLAG_MONSTER_LIST) ?? [];
   const managerid = actor?.system?.retainer?.managerid ?? "";
 
   const seen = new Set();
@@ -30,7 +29,6 @@ export function scanActor(actor) {
 
   return {
     henchmen: henchmenList.filter(isMissing),
-    monsters: (Array.isArray(monsterList) ? monsterList : []).filter(isMissing),
     manager: isMissing(managerid) ? managerid : null,
     duplicates,
   };
@@ -38,7 +36,7 @@ export function scanActor(actor) {
 
 /** True when `scanActor` found nothing to do. */
 export function isClean(found) {
-  return !found.henchmen.length && !found.monsters.length && !found.manager && !found.duplicates.length;
+  return !found.henchmen.length && !found.manager && !found.duplicates.length;
 }
 
 /**
@@ -57,10 +55,6 @@ export async function repairActor(actor, { dryRun = false } = {}) {
       seen.add(id);
       return true;
     });
-  }
-  if (found.monsters.length) {
-    const list = actor.getFlag(MODULE_ID, FLAG_MONSTER_LIST) ?? [];
-    update[`flags.${MODULE_ID}.${FLAG_MONSTER_LIST}`] = list.filter((id) => !isMissing(id));
   }
   // An orphaned manager pointer leaves a hireling "retained" by nobody: clear
   // the pointer but keep `enabled`, so the GM can see it needs a new employer.
@@ -92,7 +86,6 @@ export async function repairWorld({ dryRun = false, actors = null } = {}) {
 export function describeRepair(result) {
   const bits = [];
   if (result.henchmen.length) bits.push(`${result.henchmen.length} henchman`);
-  if (result.monsters.length) bits.push(`${result.monsters.length} monster`);
   if (result.duplicates.length) bits.push(`${result.duplicates.length} duplicate`);
   if (result.manager) bits.push("manager pointer");
   return `${result.actor.name}: ${bits.join(", ")}`;
@@ -112,14 +105,11 @@ export function registerDeletionCleanup() {
     for (const other of game.actors.contents) {
       if (goneWith.has(other.id) || !game.actors.has(other.id)) continue;
       const inList = Array.isArray(other.system?.henchmenList) && other.system.henchmenList.includes(id);
-      const monsters = other.getFlag?.(MODULE_ID, FLAG_MONSTER_LIST) ?? [];
-      const inMonsters = Array.isArray(monsters) && monsters.includes(id);
       const isManager = other.system?.retainer?.managerid === id;
-      if (!inList && !inMonsters && !isManager) continue;
+      if (!inList && !isManager) continue;
 
       const update = {};
       if (inList) update["system.henchmenList"] = other.system.henchmenList.filter((x) => x !== id);
-      if (inMonsters) update[`flags.${MODULE_ID}.${FLAG_MONSTER_LIST}`] = monsters.filter((x) => x !== id);
       if (isManager) update["system.retainer.managerid"] = "";
       try {
         await other.update(update);

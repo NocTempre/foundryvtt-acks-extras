@@ -16,8 +16,8 @@ import { makeLoc } from "../lib/util.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { announce } from "./announce.mjs";
 import { arrangeAtDawn } from "./conveyance.mjs";
-import { campActors, campEffects, campTokens, sleepBody, wakeBody, CAMP_SLEEP_FLAG, CAMP_STATUS } from "./camp-sleep.mjs";
-import { gatherRecalled, isMemberDeployed, deployMembers, recallMembers } from "./deployment.mjs";
+import { campActors, campEffects, sleepBody, wakeBody, CAMP_SLEEP_FLAG, CAMP_STATUS } from "./camp-sleep.mjs";
+import { gatherRecalled, isMemberDeployed, deployMembers, deployedTokens, recallMembers } from "./deployment.mjs";
 import { getFormation, getMemberActor, getPartyToken, isDown, patchDeployments, realMembers } from "./formation-model.mjs";
 import { SETTLEMENT_LOCATIONS } from "./settlement.mjs";
 import { travelOf } from "./travel.mjs";
@@ -94,7 +94,7 @@ export async function makeCamp(formationId, { user = game.user } = {}) {
   const names = [];
   const unmarked = [];
   for (const member of campers) {
-    const bodies = campActors(member, campTokens(member, scene));
+    const bodies = campActors(member, deployedTokens(member, scene));
     if (!bodies.length) unmarked.push(getMemberActor(member)?.name ?? "");
     let slept = false;
     for (const actor of bodies) slept = (await sleepBody(actor, formationId)) || slept;
@@ -126,7 +126,7 @@ export async function breakCamp(formationId, { dawn = false } = {}) {
   const gathering = campers.filter((m) => !m.deployedCombatId);
 
   for (const member of fighting) {
-    for (const actor of campActors(member, campTokens(member, scene))) await wakeBody(actor);
+    for (const actor of campActors(member, deployedTokens(member, scene))) await wakeBody(actor);
     delete member.camped;
   }
   if (fighting.length) await patchDeployments(formation, fighting);
@@ -151,7 +151,7 @@ export async function wakeCamper(formationId, actorId) {
   const scene = getPartyToken(formation ?? {})?.parent ?? game.scenes.get(formation?.sceneId);
   if (!member) return false;
   let woke = false;
-  for (const actor of campActors(member, campTokens(member, scene))) woke = (await wakeBody(actor)) || woke;
+  for (const actor of campActors(member, deployedTokens(member, scene))) woke = (await wakeBody(actor)) || woke;
   return woke;
 }
 
@@ -162,7 +162,7 @@ export async function sleepCamper(formationId, actorId) {
   const scene = getPartyToken(formation ?? {})?.parent ?? game.scenes.get(formation?.sceneId);
   if (!member) return false;
   let slept = false;
-  for (const actor of campActors(member, campTokens(member, scene))) slept = (await sleepBody(actor, formationId)) || slept;
+  for (const actor of campActors(member, deployedTokens(member, scene))) slept = (await sleepBody(actor, formationId)) || slept;
   return slept;
 }
 
@@ -201,7 +201,7 @@ export async function sweepStrayCampSleep(formations) {
   for (const record of Object.values(formations)) {
     const scene = game.scenes?.get(record.sceneId);
     for (const member of record.members ?? []) {
-      if (member?.camped) for (const actor of campActors(member, campTokens(member, scene))) held.add(actor.uuid);
+      if (member?.camped) for (const actor of campActors(member, deployedTokens(member, scene))) held.add(actor.uuid);
     }
   }
   let swept = 0;
@@ -235,7 +235,7 @@ export function campNightView(formation, { isGM }) {
       if (member.detached || member.left) return { ...base, ...state("out") };
       return { ...base, ...state(isDown(actor, member) ? "down" : "awake") };
     }
-    const bodies = campActors(member, campTokens(member, scene));
+    const bodies = campActors(member, deployedTokens(member, scene));
     if (!bodies.length) return { ...base, ...state("unmarked") };
     const asleep = bodies.filter((a) => a.statuses?.has?.(CAMP_STATUS));
     if (!asleep.length) return { ...base, ...state("awake", { canSleep: isGM }) };

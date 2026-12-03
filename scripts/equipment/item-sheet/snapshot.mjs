@@ -33,7 +33,7 @@ import { isSilvered, platingOf } from "../silver.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../../markets/constants.mjs";
 import {
   isWearable, isWorn, wornSlotOf, sheathedSlotOf, capacityOf, contentsIn, contentsWeight6, siblingsOf, weight6Of, bundleSizeOf, isClothing, isAmmoItem, STONE,
-  isCurrency, perStoneOf, systemCoinsPerStone, stackCountOf, gearOf, holdsGear, magicKnowledge, curseKnowledge,
+  isCurrency, perStoneOf, systemCoinsPerStone, stackCountOf, gearOf, holdsGear, magicKnowledge, curseKnowledge, apparentValueOf,
 } from "../../lib/item-model.mjs";
 import { coinTotalGC } from "../../lib/money-logic.mjs";
 import { isStackable } from "../../lib/storage-logic.mjs";
@@ -305,7 +305,7 @@ function declaredPerStone(item) {
  * disagrees with the full ledger, so a price the concealed variation explains
  * never reads as a hand edit.
  */
-function priceOf(item, marketsFlag) {
+function priceOf(item) {
   // Currency has no listed price to build on: it is worth its count at its
   // rate, and the ledger is that one line.
   if (isCurrency(item)) {
@@ -330,14 +330,13 @@ function priceOf(item, marketsFlag) {
     lines.push(set);
     seenLines.push({ ...set });
   }
-  const apparent = Number(marketsFlag?.apparentValueGp);
   return {
     base,
     lines,
     final: current,
     // The ledger a seat that may not see the concealed variations reads: no line and no effect of one.
     seen: { lines: seenLines, final: seenFinal },
-    apparent: Number.isFinite(apparent) && apparent > 0 ? apparent : null,
+    apparent: apparentValueOf(item),
   };
 }
 
@@ -684,7 +683,7 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentD
     implement: implementSnapshot(item, { holderClass: actor?.type === ACTOR_TYPE.character ? classForActor(actor, redraw) : null }),
     rolls: rollGroups(item),
     effects: { own: ownEffects(item), inherited: inheritedGrants(item, actor) },
-    price: priceOf(item, markets),
+    price: priceOf(item),
     variations: variationItemsOf(item).map((v) => ({ id: v.id, name: v.name, key: v.system?.key ?? "", hidden: !!v.system?.hidden })),
     examine: examine ?? { held: false, options: [] },
     acceptKinds: [...ACCEPT_KINDS],

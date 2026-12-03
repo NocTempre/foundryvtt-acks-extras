@@ -7,6 +7,7 @@
  * signed coin movement, `gp`) as it writes.
  */
 import { toCopper, toGp } from "./pricing.mjs";
+import { DASH, gpText } from "../../lib/figure-text.mjs";
 
 /** The row types a trader's history shows; every other ledger row is the market's own business. */
 export const HISTORY_TYPES = Object.freeze([
@@ -72,5 +73,5 @@ export const historyNetGp = (rows) => toGp((rows ?? []).reduce((sum, r) => sum +
 /** A gp figure as the history prints it: to the copper, signed, and a dash for nothing. */
 export const signedGp = (gp) => {
   const n = toGp(toCopper(gp));
-  return n === 0 ? "—" : n > 0 ? `+${n}` : `${n}`;
+  return n === 0 ? DASH : n > 0 ? `+${gpText(n)}` : gpText(n);
 };

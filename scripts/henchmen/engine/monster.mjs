@@ -1,9 +1,10 @@
 /* global game, ui, Hooks, ChatMessage */
 /**
  * Monstrous henchmen (MM 351). Core `addHenchman` accepts only `character`
- * actors, so monster henchmen live on the employer flag `monsterHenchmenList`
- * and are merged into the roster by RosterApp / checkHenchmanLimit. Monsters
- * carry the shared `retainer` schema, so wage, loyalty and manager fields apply.
+ * actors, so a monster hireling is held by its `retainer.managerid` alone
+ * (`lib/actor-read.mjs` `monstersOf`) and is merged into the roster by
+ * RosterApp / checkHenchmanLimit. Monsters carry the shared `retainer` schema,
+ * so wage, loyalty and manager fields apply.
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
@@ -17,7 +18,6 @@ import * as adapter from "../acks-adapter.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
 import { now } from "../time.mjs";
-import { assignMonsterEmployer } from "./monster-employer.mjs";
 
 /**
  * MM 351 validation: HD must be LESS than employer level; animals need an
@@ -134,7 +134,7 @@ export async function applyIrrefusableOutcome(monster, employer, outcome) {
 
 /**
  * Wire an existing monster actor into the employer's service: retainer
- * fields on the monster, id onto the employer's monster list, HenchmanRecord
+ * fields on the monster (its `managerid` names the employer), HenchmanRecord
  * with HD-based wage (MM 351: substitute HD for level).
  */
 export async function hireMonster(monster, employer, opts = {}) {
@@ -153,6 +153,8 @@ export async function hireMonster(monster, employer, opts = {}) {
   const { employerOwnership } = await import("./hire.mjs");
   await monster.update({ ownership: { ...monster.ownership, ...employerOwnership(employer) } });
 
+  // The employer it served before, told of the move once the hire is made.
+  const formerEmployer = adapter.getManager(monster);
   // Core's field is emptied here and written with the effective score once
   // the record holds the start (see `hireExistingActor`).
   await adapter.setRetainer(monster, {
@@ -166,7 +168,6 @@ export async function hireMonster(monster, employer, opts = {}) {
 
   const record = new HenchmanRecord({
     origin: "adventure",
-    employerUuid: employer.uuid,
     hiredTime: now(),
     terms: { wageBasis: "hd", lastPaidTime: now() },
     loyalty: { start: loyaltyStart, permanents: [] },
@@ -174,8 +175,7 @@ export async function hireMonster(monster, employer, opts = {}) {
     special: { irrefusableResult: opts.irrefusableOutcome ?? "" },
   });
   await monster.setFlag(MODULE_ID, FLAG_RECORD, record.toObject());
-  // After the record, which already names the new employer.
-  const { previous } = await assignMonsterEmployer(monster, employer);
+  const previous = formerEmployer && formerEmployer.id !== employer.id ? [formerEmployer] : [];
   await HenchmanRecord.logEvent(monster, {
     type: "hired",
     note: [game.i18n.format("ACKS-HENCHMEN.monster.hiredNote", { employer: employer.name, hd }), opts.startOrigin].filter(Boolean).join(" · "),

@@ -18,6 +18,7 @@ import {
 } from "./standing-logic.mjs";
 import { getFormationForActor, readFormations } from "../formation/formation-model.mjs";
 import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
+import { regionOfLocation } from "../location/scene-link.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
 
 /** Is this document a faction actor? */
@@ -61,7 +62,7 @@ export function factionsAt(place) {
   const nodes = allPlaces({ pack: placePackOf(place) });
   const index = indexPlaces(nodes);
   const chain = new Set([place.uuid, ...ancestorUuids(place.uuid, index)]);
-  const region = place.system?.regionUuid ?? "";
+  const region = regionOfLocation(place)?.uuid ?? "";
   return allFactions().filter((f) =>
     f.system.placeUuids.some((uuid) => chain.has(uuid)) || (region && f.system.controlsRegion(region)));
 }

@@ -24,11 +24,11 @@ import { enrichFor } from "../../lib/secrets.mjs";
 import { lairState, rollLair } from "../../lib/lair.mjs";
 import { emptyMarket } from "../data/location-data.mjs";
 import { GATE_ROLE, gateMarketOf } from "../gate.mjs";
-import { linkScene, unlinkScene } from "../scene-link.mjs";
+import { linkScene, unlinkScene, sceneOfLocation, regionOfLocation } from "../scene-link.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, PLACE_ROLES } from "../constants.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { HOOKS } from "../../henchmen/constants.mjs";
-import { dayOfWorldTime, daysPerWeek, daysUntil, nextMonthStart, spanSeconds, weekOfMonth } from "../../lib/world-time.mjs";
+import { dateLabel, daysPerWeek, daysUntil, nextMonthStart, spanSeconds, weekOfMonth } from "../../lib/world-time.mjs";
 import { RARITY_TIERS } from "../../henchmen/config.mjs";
 import { openStashDialog } from "./stash-dialog.mjs";
 import { openOccupants } from "./occupants-window.mjs";
@@ -37,8 +37,7 @@ import { coinParts } from "../pay-house-logic.mjs";
 import { getTable, optTable } from "../../henchmen/rules/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
 import { processLocation, closePosting, setPostingDetails, candidateMasked, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
-import { executeAsGM } from "../../lib/sockets.mjs";
-import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
+import { executeAsGM, writerElsewhere } from "../../lib/sockets.mjs";
 import { addSpecialHire, writePlaceList, marketRows, changedMarketRows } from "../../henchmen/engine/hire.mjs";
 import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
@@ -174,10 +173,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       addMarket: LocationSheet.#onAddMarket,
       removeMarket: LocationSheet.#onRemoveMarket,
     },
-    // Culture mix by drag-and-drop: drop a RollTable of cultures on the
-    // demographics block to SET this town's mix (result text = culture,
-    // weight = result weight/range width). The exported mix round-trips.
-    dragDrop: [{ dropSelector: ".demographics-block" }],
   };
 
   static PARTS = {
@@ -364,7 +359,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // Occupants: the stored roster, plus whoever is standing on the linked
     // scene, filtered to what this viewer may see (place-logic.mjs owns the
     // order of those three steps).
-    const scene = actor.system.sceneUuid ? this.#linkedScene() : null;
+    const scene = this.#linkedScene();
     const ownedUuids = game.user.isGM
       ? []
       : game.actors.filter((a) => a.testUserPermission(game.user, "OWNER")).map((a) => a.uuid);
@@ -478,7 +473,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       if (holding?.hidden && !game.user.isGM) continue;
       rows.push({ uuid: faction.uuid, name: faction.name, label: label(seat ? "seat" : "holds"), note: holding?.note ?? "" });
     }
-    const region = this.actor.system.regionUuid;
+    const region = regionOfLocation(this.actor)?.uuid ?? "";
     for (const faction of (region ? (api.factionsControlling?.(region) ?? []) : [])) {
       if (rows.some((r) => r.uuid === faction.uuid)) continue;
       rows.push({ uuid: faction.uuid, name: faction.name, label: label("controls"), note: "" });
@@ -533,16 +528,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     }
   }
 
-  /** The scene this place is, or null when the link is dead. */
+  /** The scene this place is, or null when the link is dead or the scene names another place. */
   #linkedScene() {
-    const uuid = this.actor.system.sceneUuid;
-    if (!uuid) return null;
-    try {
-      const scene = fromUuidSync(uuid);
-      return scene?.documentName === "Scene" ? scene : null;
-    } catch {
-      return null;
-    }
+    return sceneOfLocation(this.actor);
   }
 
   /** Everything the four market tabs render. Only called when there IS a market. */
@@ -788,7 +776,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       .map((l) => ({
         ...l,
         typeLabel: game.i18n.localize(game.i18n.has(`ACKS-MARKETS.history.type.${l.type}`) ? `ACKS-MARKETS.history.type.${l.type}` : `ACKS-HENCHMEN.marketLog.${l.type}`),
-        when: game.i18n.format("ACKS-HENCHMEN.marketLog.day", { day: dayOfWorldTime(l.time) }),
+        when: dateLabel(l.time),
       }));
   }
 
@@ -811,9 +799,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     return this.actor;
   }
 
-  /** DragDrop instances for the declared configs; _onRender only re-binds them. */
-  #dragDrop;
-
   /**
    * Candidate-list ergonomics for big markets: a text filter and
    * click-to-sort headers, both pure DOM (no re-render, keeps the sheet
@@ -826,18 +811,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     bindTradeTab(this);
     bindResearchTab(this);
     bindKeyingTab(this);
-
-    // The GM-only permission gates the bind itself: a player's demographics
-    // block gets no drop handlers at all.
-    this.#dragDrop ??= (this.options.dragDrop ?? []).map(
-      (config) =>
-        new foundry.applications.ux.DragDrop.implementation({
-          ...config,
-          permissions: { drop: () => this.isEditable },
-          callbacks: { drop: (ev) => this.#onDropDemographics(ev) },
-        })
-    );
-    for (const dragDrop of this.#dragDrop) dragDrop.bind(root);
 
     // One filter per candidate tab, scoped to its own tables.
     root.querySelectorAll("[data-candidate-filter]").forEach((filterInput) => {
@@ -960,7 +933,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // board) close directly; only permission-less seats relay.
     // With a GM connected on another client the write runs there, on that client's chain.
     if (writerElsewhere()) {
-      await relayToWriter("closePosting", { locationUuid: this.actor.uuid, postingId: posting.id });
+      await executeAsGM("closePosting", { locationUuid: this.actor.uuid, postingId: posting.id });
     } else if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
       await closePosting(this.actor, posting.id, { requestUserId: game.user.isGM ? null : game.user.id });
     } else {
@@ -978,7 +951,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     if (!posting) return;
     const value = !posting.playersSeeDetails;
     if (writerElsewhere()) {
-      await relayToWriter("setPostingDetails", { locationUuid: this.actor.uuid, postingId: posting.id, value });
+      await executeAsGM("setPostingDetails", { locationUuid: this.actor.uuid, postingId: posting.id, value });
     } else if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
       await setPostingDetails(this.actor, posting.id, value, { requestUserId: game.user.isGM ? null : game.user.id });
     } else {
@@ -1059,11 +1032,17 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /**
    * Core's `_onDropDocument` has cases for ActiveEffect, Actor, Item and
-   * Folder only; this adds the Scene case.
+   * Folder only; this adds the Scene case, and the RollTable case, which sets
+   * the culture mix where it lands on the demographics block (core's drop
+   * reaches this sheet only for a seat that can edit it, the place's owner).
    * @override
    */
   async _onDropDocument(event, document) {
     if (document?.documentName === "Scene") return (await this._onDropScene(event, document)) ?? null;
+    if (document?.documentName === "RollTable") {
+      if (event?.target?.closest?.(".demographics-block")) await this.#onDropCultureTable(document);
+      return null;
+    }
     return super._onDropDocument(event, document);
   }
 
@@ -1157,15 +1136,12 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     await writePlaceList(this.actor, "removeBlocked", { value });
   }
 
-  /** Drop a RollTable on the demographics block → set the culture mix. */
-  async #onDropDemographics(event) {
-    // Without this the drop bubbles to the sheet root, where ActorSheetV2's own
-    // DragDrop would treat it as a document drop on the actor.
-    event.stopPropagation();
-    const dropData = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    if (dropData?.type !== "RollTable") return;
-    const table = await fromUuid(dropData.uuid).catch(() => null);
-    if (!table) return;
+  /**
+   * A RollTable of cultures dropped on the demographics block sets this town's
+   * mix (result text = culture, weight = result weight or range width). The
+   * exported mix round-trips.
+   */
+  async #onDropCultureTable(table) {
     const cultures = optTable("people", "cultures")?.list ?? {};
     const byLabel = Object.fromEntries(
       Object.entries(cultures).map(([id, c]) => [String(c.label ?? id).toLowerCase(), id])

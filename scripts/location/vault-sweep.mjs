@@ -15,26 +15,19 @@
  * resume pass reads the ledger.
  * See docs/location/DECISIONS.md, "The banked-coin column is retired, and the sweep is the migration (2026-08-01)".
  */
-import { makeLoc, gmIds, libStorage as storage } from "../lib/util.mjs";
+import { makeLoc, gmIds, ownerGrant, libStorage as storage } from "../lib/util.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, FLAG_PENDING_DEPOSIT } from "./constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { coinCount } from "../lib/money-logic.mjs";
 import { mintCoin } from "../lib/money.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
-import { executeAsUser, getSocket, registerHandler } from "../lib/sockets.mjs";
+import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
 /** Owner entries for a vault: the character's own players, and nobody else. */
 function vaultOwnership(character) {
-  const ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
-  for (const [userId, level] of Object.entries(character.ownership ?? {})) {
-    if (userId === "default") continue;
-    if (level >= CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER) {
-      ownership[userId] = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
-    }
-  }
-  return ownership;
+  return { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE, ...ownerGrant(character.ownership) };
 }
 
 /**
@@ -192,10 +185,10 @@ export function planVaultSweep() {
  * @returns {Promise<{swept: number, gp: number}>}
  */
 export async function runVaultSweep({ announce = true, only = null } = {}) {
-  const gm = game.users?.activeGM;
-  if (!game.user?.isGM || !gm || gm.id === game.user.id || !getSocket()) return queueSweep({ announce, only });
-  const done = await executeAsUser(SWEEP_HANDLER, gm.id, { announce, only: only ? [...only] : null });
-  if (!done) throw new Error(loc("sweep.noAnswer", { name: gm.name }));
+  if (!game.user?.isGM || !writerElsewhere()) return queueSweep({ announce, only });
+  const name = game.users.activeGM.name;
+  const done = await executeAsGM(SWEEP_HANDLER, { announce, only: only ? [...only] : null });
+  if (!done) throw new Error(loc("sweep.noAnswer", { name }));
   return done;
 }
 

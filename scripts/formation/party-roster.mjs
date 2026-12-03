@@ -35,7 +35,7 @@ import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
 import { hpChangeOf, planHpChange } from "../lib/hp-logic.mjs";
 import { summonOfData } from "../lib/summons-logic.mjs";
 import { ATTACH_ROLES, attachmentOf, rootCarrierOf } from "../lib/attachment.mjs";
-import { capacityStone, explorationSpeedBearing } from "../lib/capacity.mjs";
+import { capacityStone, explorationSpeedBearing, load6 } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { ROLES } from "./constants.mjs";
@@ -45,7 +45,6 @@ import { admitSummons, summonerParty } from "./membership.mjs";
 import {
   carriedLoad,
   carrierSpeedFor,
-  encumbranceOf,
   explorationSpeedOf,
   formationForToken,
   getFormation,
@@ -298,9 +297,7 @@ export async function endFallenSummon(actor) {
 function bearingWith(actor, adding6, share = 0) {
   const max = capacityStone(actor);
   if (max == null) return null;
-  const exact = Number(actor.system?.encumbrance?.value6);
-  const base6 = Number.isFinite(exact) ? exact : encumbranceOf(actor) * STONE;
-  const stone = Math.round((base6 + adding6) / STONE) + (Number(share) || 0);
+  const stone = Math.round((load6(actor) + adding6) / STONE) + (Number(share) || 0);
   return explorationSpeedBearing({ stone, max, mod: actor.system?.movement?.mod });
 }
 

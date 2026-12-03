@@ -28,6 +28,7 @@ import { canBrowseTables, dealLines, dealMessages, dealOptionsView, lairWarning,
 import { armsSource, dealLettersIntoPot } from "./deal.mjs";
 import { armsBandParts } from "./magic-deal-logic.mjs";
 import { hoardTypes, styleCite } from "./hoard.mjs";
+import { gpText, stoneLabel } from "../lib/figure-text.mjs";
 import {
   addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, removeDealRow, removeStaged, setDealMetInLair, setDealOption, setDealToggle, setMode, stepDealRow, truthsFromItem, viewOf,
 } from "./pot.mjs";
@@ -38,16 +39,11 @@ const loc = makeLoc(LANG);
 /** The classes every dialog this feature opens names: the module's own, and the scroll contract. */
 const DIALOG_CLASSES = ["acks-ui", "acks", "acks-extras", "acks-extras-scroll", "acks-extras-treasure-dialog"];
 
-/** A gp figure to the copper, without a trailing zero. */
-const gpText = (gp) => (Math.round(gp * 100) / 100).toLocaleString(game.i18n.lang);
 /** A card's true name (the Judge's own view), or empty where no Card answers. */
 const bucketNameOf = (view, id) => view.cards.find((c) => c.id === id)?.truth.label ?? "";
 
-/** A weight in sixths of a stone, as the stones it is. */
-const stoneText = (w6) => loc("card.weight", { n: Math.round((w6 / 6) * 10) / 10 });
-
-/** A weight in sixths of a stone as a figure in stone, one decimal at most. */
-const stoneFigure = (w6) => Math.round((w6 / 6) * 10) / 10;
+/** A card's weight in stone, in its sentence. */
+const stoneText = (w6) => loc("card.weight", { n: stoneLabel(w6) });
 
 /**
  * A refusal said to the seat that asked, or a Judge's warning that went
@@ -352,8 +348,8 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
         speedTip: speed === null ? cite : loc("tip.memberSpeed", { name: m.name, n: speed, cite }),
         pct: stated && m.capacity6 > 0 ? Math.min(100, Math.round((m.load6 / m.capacity6) * 100)) : 0,
         over: stated && m.load6 > m.capacity6,
-        loadText: stated ? loc("party.load", { load: stoneFigure(m.load6), cap: stoneFigure(m.capacity6), items: m.items ?? 0 }) : "—",
-        loadTip: stated ? loc("tip.memberLoad", { name: m.name, load: stoneFigure(m.load6), cap: stoneFigure(m.capacity6), cite }) : cite,
+        loadText: stated ? loc("party.load", { load: stoneLabel(m.load6), cap: stoneLabel(m.capacity6), items: m.items ?? 0 }) : "—",
+        loadTip: stated ? loc("tip.memberLoad", { name: m.name, load: stoneLabel(m.load6), cap: stoneLabel(m.capacity6), cite }) : cite,
         note,
       };
     });

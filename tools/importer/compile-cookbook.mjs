@@ -32,7 +32,7 @@ import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, textHashes, profCellText, profCellHash, profCellProblems, attackTexts, attackHash, weaponSpanProblems } from "../../scripts/importer/text-spans.mjs";
+import { classTexts, readsProblems, textHashes, profCellText, profCellHash, profCellProblems, attackTexts, attackHash, weaponSpanProblems, equipmentSpanProblems, lineHash } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
 import { slug } from "../../scripts/lib/vocab.mjs";
@@ -3484,20 +3484,30 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
   // texts) points only at characters of the texts the shipped executor reads.
   // The spans are proven against them and the texts' hash ships, so another
   // printing reads nothing. Such a book's person with no `weapons` is refused.
+  // A row may state its equipment list the same way (`equipment`, one span per
+  // piece over the line's whole printed text), proven and hashed alike.
   let weaponsOut = null;
-  if (entry.weapons !== undefined || (entry.book === WEAPONS_BOOK && entry.meta?.actor === "character")) {
-    if (entry.weapons === undefined) throw new Error("weapons: a person of this book states its weapons by position and this row states none");
+  let equipmentOut = null;
+  if (entry.weapons !== undefined || entry.equipment !== undefined || (entry.book === WEAPONS_BOOK && entry.meta?.actor === "character")) {
+    if (entry.weapons === undefined && entry.book === WEAPONS_BOOK && entry.meta?.actor === "character") throw new Error("weapons: a person of this book states its weapons by position and this row states none");
     const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields: { statline: fields.statline } } } };
     const sl = (await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields.statline;
     if (!sl || typeof sl !== "object") throw new Error("weapons: the statline did not read");
-    const texts = attackTexts(sl);
-    const problems = weaponSpanProblems(entry.weapons, texts);
-    if (problems.length) throw new Error(`weapons: ${problems.join("; ")}`);
-    weaponsOut = { hash: attackHash(texts), spans: entry.weapons };
+    if (entry.weapons !== undefined) {
+      const texts = attackTexts(sl);
+      const problems = weaponSpanProblems(entry.weapons, texts);
+      if (problems.length) throw new Error(`weapons: ${problems.join("; ")}`);
+      weaponsOut = { hash: attackHash(texts), spans: entry.weapons };
+    }
+    if (entry.equipment !== undefined) {
+      const problems = equipmentSpanProblems(entry.equipment, sl.text);
+      if (problems.length) throw new Error(`equipment: ${problems.join("; ")}`);
+      equipmentOut = { hash: lineHash(sl), spans: entry.equipment };
+    }
   }
   const out = {
     kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages,
-    ...(entry.meta ? { meta: entry.meta } : {}), ...(weaponsOut ? { weapons: weaponsOut } : {}), fields,
+    ...(entry.meta ? { meta: entry.meta } : {}), ...(weaponsOut ? { weapons: weaponsOut } : {}), ...(equipmentOut ? { equipment: equipmentOut } : {}), fields,
   };
   const skipsOut2 = await axResidueAll(doc, entry.id, fields, { [page]: pd });
   axAssistSkips(skipsOut2, assists, page);

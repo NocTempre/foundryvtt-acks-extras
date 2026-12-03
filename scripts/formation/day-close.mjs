@@ -7,7 +7,6 @@
  */
 import { travelOf, storedTravelOf, endDay, setDayKind, dayBudget, dayIsSpent } from "./travel.mjs";
 import { travelReadout } from "./formation-view.mjs";
-import { journeyNight } from "./journey.mjs";
 import { getFormation, partySpeed, patchFormation } from "./formation-model.mjs";
 import { rollDayEncounters } from "./encounter-card.mjs";
 import { runRestNight } from "./rest.mjs";
@@ -15,7 +14,7 @@ import { arrangeAtDawn } from "./conveyance.mjs";
 import { campRefusal, campStands, makeCamp } from "./camp.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { calendarDay } from "../lib/world-time.mjs";
+import { calendarDay, isNightNow } from "../lib/world-time.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -88,7 +87,7 @@ export async function offerDayEnd(formationId) {
   // spent by hours and only a step after dusk asks.
   const readout = travelReadout(formation, partySpeed(formation, { dark: false }));
   const budget = dayBudget(t, readout.milesPerHour ?? null);
-  const dark = journeyNight(t);
+  const dark = isNightNow(t.hour);
   if (!dayIsSpent(t.day, budget, { dark })) return null;
 
   const canCamp = !campStands(formation) && !campRefusal(formation, game.user);

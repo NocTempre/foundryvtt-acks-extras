@@ -22,17 +22,18 @@ import { monsterHd } from "./actor-read.mjs";
 import { isCurrency, canWear, isWorn, stackCountOf } from "./item-model.mjs";
 import { offersCount } from "./storage-logic.mjs";
 import { divertsEquip } from "../equipment/item-sheet/stack.mjs";
-import { borneWeight6 } from "./capacity.mjs";
+import { characterSpeeds, load6 } from "./capacity.mjs";
 import { coinOrderView } from "./coin-order.mjs";
 import { attackOptionsFor, damageTypeLabel, DAMAGE_TYPE_ICONS, UNTYPED_ICON } from "./damage-type.mjs";
 import { profileStrips, isProfileAbility, sizePips } from "./proficiency-strip.mjs";
-import { ITEM_TYPE } from "./vocab.mjs";
+import { ITEM_TYPE, scoreLabel } from "./vocab.mjs";
 import { ANIMAL_TRAINING } from "./data/animal-data.mjs";
 import { attackBonusOf, attackTypeOfRow } from "./patches/attack-throw.mjs";
 import { signed } from "./frame-model.mjs";
 import { blankLoyaltyCite } from "./score-bounds.mjs";
 import { enrichFor, stripSecrets } from "./secrets.mjs";
-import { STAR_FLAG, shownDamageBonus, stones, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, starredRows, casterSlots } from "./follower-card-model.mjs";
+import { stoneLabel } from "./figure-text.mjs";
+import { STAR_FLAG, shownDamageBonus, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, starredRows, casterSlots } from "./follower-card-model.mjs";
 
 export { STAR_FLAG };
 
@@ -47,15 +48,8 @@ export const FOLLOWER_CARD_TEMPLATE =`modules/${MODULE_ID}/templates/lib/followe
  */
 export const FOLLOWER_CARD_HOOK = "acksExtrasFollowerCardContext";
 
-/** Printed-card ability order. "WIL" is the label; the system stores it as `wis`. */
-const ABILITY_ROW = [
-  { key: "str", label: "STR" },
-  { key: "int", label: "INT" },
-  { key: "wis", label: "WIL" },
-  { key: "dex", label: "DEX" },
-  { key: "con", label: "CON" },
-  { key: "cha", label: "CHA" },
-];
+/** Printed-card ability order, each labelled by the system's own short name (`scoreLabel`); Will is stored as `wis`. */
+const ABILITY_ROW = ["str", "int", "wis", "dex", "con", "cha"];
 
 /** The character adventuring throws (RR 17), each rolled via actor.rollAdventuring. */
 const ADVENTURING = [
@@ -370,9 +364,9 @@ export async function followerCardContext(actor, { editable = false, interactive
   // no other type, so there is nothing to show for a creature.
   ctx.hasAbilities = hasScores;
   ctx.abilities = hasScores
-    ? ABILITY_ROW.map(({ key, label }) => ({
+    ? ABILITY_ROW.map((key) => ({
         key,
-        label,
+        label: scoreLabel(key),
         value: num(sys.scores?.[key]?.value),
         mod: signed(num(sys.scores?.[key]?.mod)),
       }))
@@ -382,7 +376,8 @@ export async function followerCardContext(actor, { editable = false, interactive
   // creature's base rate and printed movement string. The primary rate takes
   // an override like AC does; the secondary stays derived.
   if (actorProvides(actor, "movementacks.combat")) {
-    ctx.speed = { primary: num(sys.movementacks?.combat), secondary: num(sys.movementacks?.exploration) };
+    const speeds = characterSpeeds(actor);
+    ctx.speed = { primary: num(speeds.combat), secondary: num(speeds.exploration) };
   } else if (actorProvides(actor, "movement.base")) {
     ctx.speed = { primary: num(sys.movement?.base), secondary: sys.movement?.value ?? "" };
   } else {
@@ -393,15 +388,14 @@ export async function followerCardContext(actor, { editable = false, interactive
     ctx.speed.overridden = true;
   }
 
-  // Encumbrance — only for a model with a carrying limit. Core's `value6` is
-  // computed for an owner/GM viewer only (`computeEncumbrance` gates on
-  // `isOwner || game.user.isGM`), so a non-owner viewer falls back to the
-  // lib's own item-weight sum. `max` reads the declared limit, not the
-  // ephemeral `max6`.
+  // Encumbrance — only for a model with a carrying limit. The load is lib's
+  // `load6`, which answers on every seat (core derives `value6` for an
+  // owner/GM viewer only). `max` reads the declared limit, not the ephemeral
+  // `max6`.
   ctx.enc = actorProvides(actor, "encumbrance.max")
     ? {
-        value: stones(Number.isFinite(sys.encumbrance?.value6) ? sys.encumbrance.value6 : borneWeight6(actor)),
-        max: stones(num(sys.encumbrance?.max, 20) * 6),
+        value: stoneLabel(load6(actor)),
+        max: stoneLabel(num(sys.encumbrance?.max, 20) * 6),
       }
     : null;
   if (ctx.enc && overrides.enc != null) {

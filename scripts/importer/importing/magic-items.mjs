@@ -30,7 +30,11 @@ export const CATEGORY_CORE_TYPE = Object.freeze({ swords: "weapon", weapons: "we
 /** The core item type of a category (`item` for any not mapped). */
 export const coreTypeOf = (category) => CATEGORY_CORE_TYPE[category] ?? "item";
 
-/** The two figures a header line prints, as the kind's locators name them: the located leaf of the markets flag. */
+/**
+ * The two figures a header line prints, as the kind's locators name them: the
+ * base cost is the item's listed price (`system.cost`), the apparent value a
+ * leaf of the markets flag.
+ */
 export const MARKET_FIGURES = Object.freeze(["baseCostGp", "apparentValueGp"]);
 
 /** Every magic item the open or closed books introduce, as `[id, entry]` rows: a source of the entry picker. */
@@ -82,10 +86,13 @@ export const cookbookItemsProvider = Object.freeze({
  * the name (read from the page, else the row's label), the description and the
  * two located figures; whatever else the executor's scans produced for the
  * entry (`effects`, `defenses`, `rolls`, a derived key) is never read. The
- * markets flag holds `magic: true` and only the figures the page's locators
- * found, so a figure not read is absent and never 0. The figures are also
- * recorded in the cookbook stamp (`read.markets`), where a repair finds what the
- * import last wrote. The core type comes from the row's `meta.category`; the
+ * base cost is the item's listed price (`system.cost`, the one store of a magic
+ * item's worth); the markets flag holds `magic: true` and the located apparent
+ * value. A figure the page did not give is absent, never 0: with no base cost
+ * the item's cost is core's initial, and a repair leaves a price a Judge set. The
+ * figures are also recorded in the cookbook stamp (`read.markets`, and `read.cost`
+ * for the price), where a repair finds what the import last wrote. The core
+ * type comes from the row's `meta.category`; the
  * rarity, the cursed mark and the play marks are not built here. `folder` is
  * the created item's; a repair writes none. Exported for the offline suite;
  * Foundry-free.
@@ -95,19 +102,27 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
   for (const spec of node.fields?.values ?? []) {
     if (MARKET_FIGURES.includes(spec?.field) && Number.isFinite(spec.amount)) located[spec.field] = spec.amount;
   }
+  const { baseCostGp, ...marketFigures } = located;
+  const read = {
+    ...(Object.keys(marketFigures).length ? { markets: { ...marketFigures } } : {}),
+    ...(baseCostGp !== undefined ? { cost: baseCostGp } : {}),
+  };
   const flags = {
     cookbook: {
       id, book: bookId, kind: entry.kind, cite: entry.cite, unaudited: !entry.audited,
-      ...(Object.keys(located).length ? { read: { markets: { ...located } } } : {}),
+      ...(Object.keys(read).length ? { read } : {}),
     },
-    markets: { magic: true, ...located },
+    markets: { magic: true, ...marketFigures },
   };
   return {
     name: printedNameOf(node, entry.name),
     type: coreTypeOf(entry.meta?.category),
     img: DEFAULT_IMG.ITEM,
     folder,
-    system: { description: entryText(node, id, entry.cite), subtype: "item", quantity: 1, cost: 0, weight: 0, weight6: 0 },
+    system: {
+      description: entryText(node, id, entry.cite), subtype: "item", quantity: 1, weight: 0, weight6: 0,
+      ...(baseCostGp !== undefined ? { cost: baseCostGp } : {}),
+    },
     flags: { [MODULE_ID]: flags },
   };
 }

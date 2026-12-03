@@ -5,7 +5,7 @@
  * write, so `purchase`, `sell`, `placeImportOrder`, `placeCommission`,
  * `createItemSearch` and `cancelItemSearch` each run entirely inside the
  * market's write chain (`serializeMarketWrite`), and while a GM is connected
- * the seat's dispatch relays them to that GM's client (`relayToWriter`).
+ * the seat's dispatch relays them to that GM's client (`executeAsGM`).
  * Every figure, name and table below is invented.
  *
  * Run: node tools/test-market-write-chain.mjs
@@ -239,7 +239,7 @@ for (const [name, [call, handler]] of Object.entries(DISPATCH)) {
     game.users = { get: () => null, filter: () => [], activeGM: { id: "judge" } };
     assert.strictEqual(await call(owned), undefined, "the relay answers nothing without socketlib");
     assert.deepStrictEqual([owned.updates.length, trace.length], [0, 0], "an owner's seat neither reads nor writes a market a GM is connected to");
-    assert.deepStrictEqual(emitted.map((m) => [m.action, m.payload.locationUuid, m.payload.requestUserId]), [[handler, "Actor.place", "player"]], "it asks the GM, as itself");
+    assert.deepStrictEqual(emitted.map((m) => [m.action, m.payload.locationUuid]), [[handler, "Actor.place"]], "it asks the GM; the sender is the one the server attests (runRelayed), not a payload field");
 
     // A GM who is not the active one asks the active one and writes nothing here.
     emitted.length = 0;

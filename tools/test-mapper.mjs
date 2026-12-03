@@ -401,9 +401,9 @@ await test("a fight or a hurried pace pauses the party's mapping whatever the li
 });
 
 await test("the scene's darkness read is shared: a scene is dark at half and above, and no scene is not dark", () => {
-  assert.equal(model.sceneIsDark(sceneOf("s.half", { darkness: 0.5 })), true);
-  assert.equal(model.sceneIsDark(sceneOf("s.quarter", { darkness: 0.49 })), false);
-  assert.equal(model.sceneIsDark(null), false);
+  assert.equal(light.sceneIsDark(sceneOf("s.half", { darkness: 0.5 })), true);
+  assert.equal(light.sceneIsDark(sceneOf("s.quarter", { darkness: 0.49 })), false);
+  assert.equal(light.sceneIsDark(null), false);
 });
 
 console.log(`\n${passed} passed`);

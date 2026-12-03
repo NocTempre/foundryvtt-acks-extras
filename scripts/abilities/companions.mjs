@@ -29,7 +29,7 @@ import { ANIMAL_TYPE, isUnattended } from "../lib/constants.mjs";
 import { monsterHitDice } from "../lib/actor-read.mjs";
 import { libraryDocsWhere } from "../lib/library.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
-import { docOf, escape as esc } from "../lib/util.mjs";
+import { docOf, escape as esc, ownerGrant } from "../lib/util.mjs";
 
 /** Flag on a companion actor and its folder: which character's slot it fills. */
 export const FLAG_COMPANION = "companion";
@@ -163,10 +163,7 @@ async function companionFolder() {
 
 /** OWNER on the companion for every user who owns the character, and nobody else by default. */
 function ownershipLike(owner) {
-  const OWNER = CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER;
-  const out = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };
-  for (const [id, level] of Object.entries(owner?.ownership ?? {})) if (id !== "default" && level >= OWNER) out[id] = OWNER;
-  return out;
+  return { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE, ...ownerGrant(owner?.ownership) };
 }
 
 /**

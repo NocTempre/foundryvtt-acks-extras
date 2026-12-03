@@ -42,14 +42,17 @@ export function isTemplateCopy(itemData) {
 
 /**
  * Whether an item trades as magic-item stock, and the base cost its
- * availability band and price read (the flag's `baseCostGp`, else the item's
- * own cost). A mundane item reports a zero base. Magic is `isMagical`, read
- * alike on a document or plain data.
+ * availability band and price read: the item's listed price (`system.cost`,
+ * the one store of a magic item's worth), or `costGp` where the caller reads
+ * the cost as its seat sees it. A mundane item reports a zero base. Magic is
+ * `isMagical`, read alike on a document or plain data.
+ * @param {object} itemData
+ * @param {number} [costGp]  the cost the base is; omitted, the item's own `system.cost`
  * @returns {{magic: boolean, baseGp: number}}
  */
-export function magicBasisOf(itemData) {
+export function magicBasisOf(itemData, costGp = itemData?.system?.cost) {
   if (!isMagical(itemData)) return { magic: false, baseGp: 0 };
-  return { magic: true, baseGp: Number(marketsFlagOf(itemData).baseCostGp ?? itemData?.system?.cost ?? 0) };
+  return { magic: true, baseGp: Number(costGp ?? 0) };
 }
 
 /**

@@ -11,6 +11,14 @@
 
 import { ACTOR_TYPE, alignmentKey } from "./vocab.mjs";
 import { summonerOf } from "./summons-logic.mjs";
+import { ANIMAL_TYPE } from "./constants.mjs";
+
+/**
+ * Is this a creature on the monster chassis: the system's monster, or the
+ * module's animal, which is built on it? Both carry a load of their own, move at
+ * their own speeds and hold weapons that are their body.
+ */
+export const isMonsterChassis = (actor) => actor?.type === ACTOR_TYPE.monster || actor?.type === ANIMAL_TYPE;
 
 /**
  * The monster stat block's flag, where a monster's `types` and its entered
@@ -357,6 +365,43 @@ export function areEnemies(tokenA, tokenB) {
 }
 
 /**
+ * The started fights a token is a combatant of, as `{combat, combatants}`: every
+ * combat in the world is read through Foundry's `getCombatantsByToken`, never the
+ * one the seat views (`game.combat`), since a press runs on a Judge's window and
+ * its subject may fight on another map. A combat that has not started holds
+ * nobody. A combatant names its own scene, else the combat's does, and a fight on
+ * no scene holds the token wherever it stands. Empty for a token with no id. The
+ * one answer to "which fight is this token in".
+ * @param {{id?: string, parent?: {id?: string}}|null} token  a token document
+ * @returns {{combat: Combat, combatants: Combatant[]}[]}
+ */
+export function fightsOf(token) {
+  const out = [];
+  const sceneId = token?.parent?.id ?? null;
+  if (!token?.id) return out;
+  for (const combat of globalThis.game?.combats ?? []) {
+    if (!combat?.started) continue;
+    const all = combat.getCombatantsByToken?.(token.id) ?? [...(combat.combatants ?? [])].filter((c) => c?.tokenId === token.id);
+    const combatants = all.filter((c) => {
+      const own = c.sceneId || combat.scene?.id || null;
+      return !own || own === sceneId;
+    });
+    if (combatants.length) out.push({ combat, combatants });
+  }
+  return out;
+}
+
+/**
+ * The first started fight `fightsOf` finds for a token with its combatant in
+ * it, or null where none holds it.
+ * @returns {{combat: Combat, combatant: Combatant}|null}
+ */
+export function fightOf(token) {
+  const first = fightsOf(token)[0];
+  return first ? { combat: first.combat, combatant: first.combatants[0] } : null;
+}
+
+/**
  * True where `actor` is in an employer's service: the system marks them a
  * retainer and names an employer. This is the one answer to "is this actor a
  * hireling": core's dismissal clears the employer and leaves the mark on, so a
@@ -369,6 +414,20 @@ export function inService(actor) {
 }
 
 /**
+ * The monsters in `employer`'s service: those `inService` whose retainer
+ * `managerid` is the employer's id. Core's roster refuses a monster, so this
+ * is the one answer to which monsters an employer holds; the system's
+ * `managerid` is its only store.
+ * @param {{id: string}|null} employer
+ * @param {{filter: Function}} [actors]  a collection or array to search; the world's by default
+ * @returns {object[]}
+ */
+export function monstersOf(employer, actors = globalThis.game?.actors ?? []) {
+  if (!employer?.id) return [];
+  return actors.filter((a) => a?.type === ACTOR_TYPE.monster && inService(a) && a.system.retainer.managerid === employer.id);
+}
+
+/**
  * Which kind of hireling `actor` is — `henchman`, `mercenary` or `specialist`
  * — or null when they are not in service (`inService`). The system's retainer
  * category answers: it is what their sheet shows and what core sorts its
@@ -377,6 +436,47 @@ export function inService(actor) {
 export function hirelingKind(actor) {
   if (!inService(actor)) return null;
   return actor.system.retainer.category || "henchman";
+}
+
+/**
+ * An employer's hirelings as live world actors, by kind, in roster order: the
+ * characters its system `henchmenList` names that are in its service
+ * (`hirelingKind`, so a dismissed character left on the list is no hireling),
+ * sorted into `henchmen`, `mercenaries` and `specialists` as core's
+ * `getHirelings` sorts them (an unnamed category is a henchman), with the
+ * monsters in its service (`monstersOf`) after the character henchmen. An id the world no longer holds is dropped. Core's `getHirelings`
+ * duplicates every actor it lists, so this reads the world's own documents
+ * instead. The one answer to "who are this employer's henchmen" for the
+ * Followers tab, the roster, the sheet, the PDF and the party count.
+ * @param {Actor|null} employer
+ * @returns {{henchmen: Actor[], mercenaries: Actor[], specialists: Actor[]}}
+ */
+export function hirelingsOf(employer) {
+  const actors = globalThis.game?.actors;
+  const out = { henchmen: [], mercenaries: [], specialists: [] };
+  const list = employer?.system?.henchmenList;
+  for (const id of Array.isArray(list) ? list : []) {
+    const actor = actors?.get(id);
+    const kind = actor ? hirelingKind(actor) : null;
+    if (!kind) continue;
+    (kind === "mercenary" ? out.mercenaries : kind === "specialist" ? out.specialists : out.henchmen).push(actor);
+  }
+  for (const actor of monstersOf(employer, actors)) {
+    if (!out.henchmen.includes(actor)) out.henchmen.push(actor);
+  }
+  return out;
+}
+
+/**
+ * Every hireling of an employer as one list in roster order, henchmen then
+ * mercenaries then specialists (`hirelingsOf`): the whole roster a sheet, a PDF
+ * or a head-count reads.
+ * @param {Actor|null} employer
+ * @returns {Actor[]}
+ */
+export function hirelingRoster(employer) {
+  const { henchmen, mercenaries, specialists } = hirelingsOf(employer);
+  return [...henchmen, ...mercenaries, ...specialists];
 }
 
 /**

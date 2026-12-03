@@ -36,14 +36,14 @@ import { now } from "../time.mjs";
 import { nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
-import { seededId, escape as esc } from "../../lib/util.mjs";
+import { seededId, escape as esc, ownerGrant } from "../../lib/util.mjs";
 import { RARITY_TIERS } from "../config.mjs";
-import { hirelingBuckets } from "./service-tree.mjs";
+import { hirelingsOf } from "../../lib/actor-read.mjs";
 import { rankLevelOf } from "./troop-capability.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
-import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
-import { registerHandler } from "../../lib/sockets.mjs";
-import { gpText } from "../../lib/money-logic.mjs";
+import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
+import { executeAsGM, registerHandler, writerElsewhere } from "../../lib/sockets.mjs";
+import { gpText } from "../../lib/figure-text.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
 import { splitBulkRow, takeFromRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
@@ -155,12 +155,7 @@ async function rollHireHitPoints(actor) {
  * player who owns the employer actor becomes owner of the hireling.
  */
 export function employerOwnership(employer) {
-  const OWNER = CONST.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
-  return Object.fromEntries(
-    Object.entries(employer?.ownership ?? {})
-      .filter(([id, level]) => id !== "default" && level >= OWNER)
-      .map(([id]) => [id, OWNER])
-  );
+  return ownerGrant(employer?.ownership);
 }
 
 /**
@@ -256,7 +251,7 @@ export async function addSpecialHire(location, actor, opts = {}) {
   if (!location?.system?.hasMarket) return null;
   if (writerElsewhere()) {
     const { origin = "gm", expiresTime = null, notes = "" } = opts;
-    const answer = await relayToWriter("placeSpecialAdd", { locationUuid: location.uuid, actorUuid: actor.uuid, origin, expiresTime, notes });
+    const answer = await executeAsGM("placeSpecialAdd", { locationUuid: location.uuid, actorUuid: actor.uuid, origin, expiresTime, notes });
     return answer?.entry ?? null;
   }
   return writeSpecialHire(location, actor, opts);
@@ -347,7 +342,6 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
       origin: entry.origin === "found" ? "adventure" : "manual",
       locationUuid: location.uuid,
       settlementName: location.name,
-      employerUuid: employer.uuid,
       hiredTime: now(),
       terms: {
         wageBasis: category === "henchman" ? "level" : category,
@@ -415,7 +409,6 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
   await adapter.addHenchman(employer, actor.id);
   const record = new HenchmanRecord({
     origin: "manual",
-    employerUuid: employer.uuid,
     hiredTime: now(),
     terms: { wageBasis: "level", lastPaidTime: now() },
     loyalty: { start, permanents: [] },
@@ -431,7 +424,7 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
 
 /**
  * Henchman-limit check for an employer: `adapter.getRetainMax` against core
- * the henchmen the Followers tab shows (`hirelingBuckets`), minus record.special.noSlot members
+ * the henchmen the Followers tab shows (`hirelingsOf`), minus record.special.noSlot members
  * (follower companions). `max` is null where the employer has no Charisma
  * score or the world has not imported the limit's base, `why` says which
  * ("charisma" | "import", null with a figure), and such an employer is always
@@ -441,7 +434,7 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
 export function checkHenchmanLimit(employer) {
   const max = adapter.getRetainMax(employer);
   let count = 0;
-  for (const actor of hirelingBuckets(employer).henchmen) {
+  for (const actor of hirelingsOf(employer).henchmen) {
     if (actor.system?.retainer?.category && actor.system.retainer.category !== "henchman") continue;
     const record = actor.getFlag(MODULE_ID, FLAG_RECORD);
     if (record?.special?.noSlot) continue;
@@ -644,7 +637,6 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
     origin: opts.origin ?? "market",
     locationUuid: location.uuid,
     settlementName: location.name,
-    employerUuid: employer.uuid,
     hiredTime: now(),
     identity: {
       gender: candidate.gender ?? "",
@@ -964,7 +956,7 @@ const SPECIAL_FIELDS = ["expiresTime", "notes"];
  * @returns {Promise<{error?: string}|undefined>}
  */
 export function writePlaceList(location, op, args = {}) {
-  if (writerElsewhere()) return relayToWriter("placeListWrite", { locationUuid: location.uuid, op, args });
+  if (writerElsewhere()) return executeAsGM("placeListWrite", { locationUuid: location.uuid, op, args });
   return runPlaceListWrite(location, op, args);
 }
 
@@ -1015,7 +1007,7 @@ registerHandler("placeSpecialAdd", async ({ locationUuid, actorUuid, origin, exp
  * would have: the hired actor, or `{error}`. No answer reads as `no-writer`.
  */
 async function relayHire(kind, location, id, employer, opts) {
-  const answer = await relayToWriter("placeHire", { locationUuid: location.uuid, kind, id, employerUuid: employer?.uuid ?? "", opts });
+  const answer = await executeAsGM("placeHire", { locationUuid: location.uuid, kind, id, employerUuid: employer?.uuid ?? "", opts });
   if (!answer) return { error: "no-writer" };
   if (answer.error) return { error: answer.error };
   return { actor: await actorAt(answer.actorUuid) };

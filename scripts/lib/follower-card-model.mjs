@@ -1,5 +1,5 @@
 /**
- * The Follower Card's decisions on plain data: how a weight prints, how a
+ * The Follower Card's decisions on plain data: how a
  * Hit Dice rating and a damage line read, what the rank under the name says,
  * which save targets a body has, how a power's text shortens to a line, and
  * which rows are starred. `follower-card.mjs` reads an actor through these;
@@ -9,17 +9,6 @@ import { num, signed, SAVE_KEYS, togglePin } from "./frame-model.mjs";
 
 /** The flag that lists the item ids starred on a follower's own card. */
 export const STAR_FLAG = "fcStarred";
-
-/**
- * A 1/6-stone weight as the printed figure: whole stones, then the sixths
- * ("3 2/6"). A purse weighs a fraction of a sixth and rounds to the nearest.
- */
-export function stones(value6) {
-  const n = Math.max(0, Math.round(num(value6)));
-  const whole = Math.floor(n / 6);
-  const sixths = n % 6;
-  return sixths ? `${whole} ${sixths}/6` : String(whole);
-}
 
 /** Hit Dice as the printed card writes them: an integer, or the fraction glyph. */
 export function hdText(hd) {

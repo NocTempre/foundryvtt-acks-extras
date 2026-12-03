@@ -16,7 +16,7 @@ import { resolveLanguage } from "../../classes/languages.mjs";
 import { ownCoin } from "../../lib/money.mjs";
 import { isWorn, stackCountOf } from "../../lib/item-model.mjs";
 import { isStackable } from "../../lib/storage-logic.mjs";
-import { henchmanIds } from "../snapshot.mjs";
+import { hirelingRoster } from "../../lib/actor-read.mjs";
 
 /**
  * The rows of one stack, among the unclaimed items carried under a gear line's
@@ -171,11 +171,47 @@ export const matchLanguage = (name) => resolveLanguage(name);
 export const ownedNamed = (actor, name, types = null) =>
   actor.items.find((i) => (!types || types.includes(i.type)) && slug(i.name) === slug(name)) ?? null;
 
+/** A printed bonus: a sign directly before a figure, standing apart from the word before it. */
+const BONUS_RE = /(?<![\w])[+-]\d+(?!\d)/g;
+
+/**
+ * A weapon's identity apart from how a list words it: the name with its
+ * bracketed notes lifted out and its bare printed bonuses set aside, folded.
+ * "+2 sword" and "sword +2" share one, and "short bow" and "shortbow" do; a
+ * note in brackets ("(+1 to hit)") is no part of it, and a bonus that differs
+ * is another weapon.
+ * @param {string} name
+ * @returns {string} "" where the name holds no word
+ */
+export function weaponKey(name) {
+  const text = String(name ?? "").replace(/\([^)]*\)/g, " ");
+  const core = slug(text.replace(BONUS_RE, " "));
+  return core ? `${core}|${(text.match(BONUS_RE) ?? []).map(Number).sort((a, b) => a - b).join(",")}` : "";
+}
+
+/**
+ * The actor's item a weapons-table row names: a weapon carried under the same
+ * name, else one carrying the same `weaponKey`, else an item (a weapon the
+ * library lacks lands as plain gear) of that key. A gear line naming the weapon
+ * in another wording thus answers its row, and the row lands nothing twice.
+ * @param {Actor} actor
+ * @param {string} name the weapons-table row's name
+ * @returns {Item|null}
+ */
+export function ownedWeapon(actor, name) {
+  const exact = ownedNamed(actor, name, [ITEM_TYPE.weapon]);
+  if (exact) return exact;
+  const key = weaponKey(name);
+  if (!key) return null;
+  const same = (types) => actor.items.find((i) => types.includes(i.type) && weaponKey(i.name) === key) ?? null;
+  return same([ITEM_TYPE.weapon]) ?? same([ITEM_TYPE.item]);
+}
+
 /** The roster member a henchman slot names, or null. */
 export function matchHenchman(employer, name) {
   const s = slug(name);
   if (!s) return null;
-  return henchmanIds(employer).map((id) => game.actors?.get(id)).find((a) => a && slug(a.name) === s) ?? null;
+  return hirelingRoster(employer).find((a) => slug(a.name) === s) ?? null;
 }
 
 /**

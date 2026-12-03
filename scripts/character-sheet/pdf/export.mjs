@@ -20,7 +20,7 @@ import { cookbookId } from "../../lib/library.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { isAdventuring } from "../../classes/grants.mjs";
 import { rollsOf, throwText } from "../../abilities/ability-rolls.mjs";
-import { getLoadout } from "../../equipment/loadout.mjs";
+import { getLoadout, shieldACInForce } from "../../equipment/loadout.mjs";
 import { attackTypeOfRow, heldGrip } from "../../equipment/attack-mods.mjs";
 import { attackBonusOf } from "../../lib/patches/attack-throw.mjs";
 import { wearLocation } from "../../equipment/wear.mjs";
@@ -28,7 +28,8 @@ import { containedIn, isConcealed, isContainer } from "../../equipment/container
 import { WEAR } from "../../equipment/config.mjs";
 import { damageFormulaOf } from "../../equipment/properties.mjs";
 import { PDF_RECORD_FLAG as RECORD_FLAG } from "../constants.mjs";
-import { saveSystemKey, henchmanIds } from "../snapshot.mjs";
+import { saveSystemKey } from "../snapshot.mjs";
+import { hirelingRoster } from "../../lib/actor-read.mjs";
 import { finite, numText, signedText } from "./parse.mjs";
 import { docOf } from "../../lib/util.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, GEAR_PLACES, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, SHEET_ROWS, buildPlan } from "./plan.mjs";
@@ -277,7 +278,7 @@ export function sheetValues(actor) {
   if (finite(sys.attack?.throw)) for (let n = 0; n <= 10; n++) set(`attack.${n}`, throwOf(Number(sys.attack.throw) + n));
   const ac = sys.ac ?? {};
   set("ac.shield", numText(ac.value));
-  set("ac.armour", finite(ac.value) ? numText(Number(ac.value) - (Number(ac.shield) || 0)) : "");
+  set("ac.armour", finite(ac.value) ? numText(Number(ac.value) - shieldACInForce(actor)) : "");
   set("ac.naked", numText(ac.naked));
   for (const m of MOVE_KEYS) set(`move.${m}`, numText(sys.movementacks?.[m]));
   if (finite(sys.initiative?.value)) set("initiative", signedText(sys.initiative.value));
@@ -350,9 +351,7 @@ export function sheetValues(actor) {
 
   // Henchmen, in roster order; what the system keeps no field for comes from
   // the record's slot of the same name.
-  const henchmen = henchmanIds(actor)
-    .map((id) => game.actors?.get(id))
-    .filter(Boolean);
+  const henchmen = hirelingRoster(actor);
   const recordSlot = (name) => Array.from({ length: SHEET_ROWS.henchmen }, (_, s) => s).find((s) => slug(record[`hench.${s}.name`]) === slug(name));
   cut(henchmen, SHEET_ROWS.henchmen, "hench", overflow).forEach((h, slot) => {
     const hs = h.system ?? {};

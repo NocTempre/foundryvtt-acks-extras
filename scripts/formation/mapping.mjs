@@ -11,14 +11,12 @@ import {
   isHurried,
   mapperMembers,
   memberCanWork,
-  sceneIsDark,
 } from "./formation-model.mjs";
 import { formationMapping, mapperLit } from "./mapper-logic.mjs";
-import { isNight } from "./settlement.mjs";
 import { feetToUnits } from "../lib/distance-units.mjs";
-import { brightestLightAt, effectLight, LIGHT_STATE, lightFigures, magicLights, shedLight } from "../lib/light.mjs";
+import { brightestLightAt, effectLight, LIGHT_STATE, lightFigures, magicLights, sceneIsDark, shedLight } from "../lib/light.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
-import { clockReading } from "../lib/world-time.mjs";
+import { isNightNow } from "../lib/world-time.mjs";
 
 /**
  * The world-reading half of mapping (RR ch. 6, "Marching and Mapping"): where
@@ -34,20 +32,12 @@ import { clockReading } from "../lib/world-time.mjs";
  */
 
 /**
- * Whether the journey stands after dark: the Judge's word on the hour, else the
- * world clock. The same answer the journey makes (`journey.mjs`), which this
- * file cannot import.
- */
-export function journeyIsNight(formation) {
-  return isNight({ hour: formation?.travel?.hour }, { dark: clockReading()?.dark ?? null });
-}
-
-/**
- * Is the day outside bright around the party? A journey answers to the clock
- * (a scene's darkness is not its day); anything else to the scene's darkness.
+ * Is the day outside bright around the party? A journey answers to the Judge's
+ * word on the hour, else the clock (a scene's darkness is not its day); anything
+ * else to the scene's darkness.
  */
 export function ambientBright(formation, scene) {
-  if (formation?.travel?.mode === "journey") return !journeyIsNight(formation);
+  if (formation?.travel?.mode === "journey") return !isNightNow(formation.travel.hour);
   return !sceneIsDark(scene);
 }
 

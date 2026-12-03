@@ -1066,7 +1066,7 @@ await ta("a row naming a creature grants nothing: a named creature the asking se
 /*  A cast's end                                                       */
 /* ------------------------------------------------------------------ */
 
-const { castRecordEnd, castEnded, castTokens, castEndedRecipients, announceEndedCast, sweepEndedCasts, postEnded, endedContent, bindCard: bindEndedCard } = await import("../scripts/magic/cast-expiry.mjs");
+const { castRecordEnd, castEnded, castTokens, announceEndedCast, sweepEndedCasts, postEnded, endedContent, bindCard: bindEndedCard } = await import("../scripts/magic/cast-expiry.mjs");
 
 /** An invented calendar: a minute of 50 seconds, an hour of 40 minutes; any other unit is unknown. */
 const SECS = { seconds: 1, minutes: 50, hours: 2000 };
@@ -1106,10 +1106,6 @@ t("a cast's tokens are found on every scene, by the caster and the cast id, and 
   const tok = (summoner, castId) => ({ actor: { getFlag: (_s, key) => (key === "summonedBy" ? summoner : castId ? { castId } : null) } });
   const scenes = [{ tokens: [tok("Actor.c1", "cast7"), tok("Actor.c1", "cast8"), tok("Actor.c2", "cast7")] }, { tokens: [tok("Actor.c1", "cast7"), tok("Actor.c1", null)] }];
   assert.equal(castTokens(scenes, "Actor.c1", "cast7").length, 2);
-});
-t("the card goes to every GM and every other owner of the caster", () => {
-  const isGM = (id) => id === "gm1";
-  assert.deepEqual(castEndedRecipients({ default: 0, gm1: 3, p1: 3, p2: 2, p3: 3 }, ["gm1"], isGM).sort(), ["gm1", "p1", "p3"]);
 });
 await ta("an ended cast is stamped before its card, and a second call finds it closed", async () => {
   const doc = castRecordDoc();
@@ -1185,7 +1181,7 @@ await ta("the ended card's flag carries the outcome the control ended in, and a 
   globalThis.ChatMessage = { getSpeaker: () => ({}), create: async (data) => (made.push(data), data) };
   globalThis.fromUuidSync = () => null;
   try {
-    const effect = { name: "Invented", parent: { uuid: "Actor.c1", name: "Invented Caster", ownership: { default: 0, p1: 3 } } };
+    const effect = { name: "Invented", parent: { uuid: "Actor.c1", name: "Invented Caster", ownership: { default: 0, p1: 3 }, testUserPermission: (user) => user.id === "p1" } };
     const record = { spellUuid: "Actor.c1.Item.sp1", castId: "cast7", casterUuid: "Actor.c1" };
     await postEnded({ effect, record, tokens: [{}], outcome: "hostile" });
     await postEnded({ effect, record, tokens: [{}], outcome: "stays" });

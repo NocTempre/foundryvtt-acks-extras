@@ -1413,12 +1413,9 @@ export function effectScan(paras, registers) {
     push({ type: "resource", resource: kind, action: /gain|recover/i.test(m[1]) ? "gain" : "spend" });
   }
 
-  /* --- Caster-level equivalence: a count of caster levels counted above actual (RR pp. 73, 74, 108, 115; JJ pp. 311, 312, 317, 319) --- */
-  const WORD_NUM = { one: 1, two: 2, three: 3, four: 4, five: 5 };
-  for (const m of text.matchAll(/\b(one|two|three|four|five|\d+)\s+(?:class|caster)\s+levels?\s+higher\s+than\s+(?:(?:his|her|their|its)\s+)?actual/gi)) {
-    const n = WORD_NUM[m[1].toLowerCase()] ?? parseInt(m[1], 10);
-    if (n) push({ type: "spellcastingMod", casterLevelDelta: n });
-  }
+  /* A caster-level equivalence ("N levels higher than actual", RR pp. 73, 74, 108, 115) is no scanned row: the cast reads a
+   * `spellcastingMod` row only through its `target` bucket and the spells it narrows to, and the same phrase also
+   * governs research and experimenting eligibility, which no cast reads. An entry's extraction authors the row. */
 
   /* --- Movement grant: a mode word, then a movement-rate lead-in and a distance (RR p. 448, JJ p. 316) --- */
   for (const m of text.matchAll(/\b(flying|climbing|swimming|burrowing)\s+movement rate of\s+(\d+)/gi)) {
@@ -1665,10 +1662,10 @@ function applyPattern(raw, instr, registers, misses) {
       // A printed "not applicable" is not zero: "N/A" is kept distinct so the
       // binding leaves the field blank.
       if (/^\s*(n\s*[/\\]?\s*a|nil|not applicable|—)\s*$/i.test(text)) return "N/A";
-      const m = /(-?[\d,]+)/.exec(text);
+      // The figure opens on a digit, so a comma or a dash ahead of it is no
+      // match: no number is `null`, never NaN.
+      const m = /(-?\d[\d,]*)/.exec(text);
       if (!m) return null;
-      // The match can be punctuation with no digit (a bare "," or "-"), which
-      // parseInt turns into NaN; no number is `null`, never NaN.
       const n = parseInt(m[1].replace(/,/g, ""), 10);
       return Number.isFinite(n) ? n : null;
     }
@@ -2297,7 +2294,8 @@ async function execInstruction(instr, ctx) {
           const quality = colors?.[gi] ?? null;
           gi++;
           return {
-            name: ne?.name ?? null,
+            // A name that still ends in a ladder of slash-joined throws keeps only its words.
+            name: ne?.name?.replace(/(?:\s*-?\d+\+\s*\/?)+$/, "").trim() || null,
             naturalWeapon: ne?.nw ?? null,
             damage: DICE_RE.exec(clean(seg))?.[0] ?? clean(seg),
             damageType: damageTypeOf(seg),
@@ -2307,7 +2305,7 @@ async function execInstruction(instr, ctx) {
       }));
       return {
         text: [attacksText, clean(damageRaw)].filter(Boolean).join(" — "),
-        throw: outModes[0]?.throw ?? null,
+        throw: outModes.find((mode) => mode.throw != null)?.throw ?? null,
         alternatives: outModes.length > 1, // modes are OR-alternatives, GM picks
         modes: outModes,
       };

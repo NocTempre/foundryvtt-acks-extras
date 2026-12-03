@@ -55,6 +55,7 @@ import * as services from "../services.mjs";
 import { docOf, makeLoc } from "../util.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
 import { coinCount, coinTotalGC } from "../money-logic.mjs";
+import { gpText } from "../figure-text.mjs";
 import { ownCoin } from "../money.mjs";
 import { coinOrderView } from "../coin-order.mjs";
 import { isCurrency } from "../item-model.mjs";
@@ -173,7 +174,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     // The purse: the coin the group holds, which is where a unit's pay lands.
     const coin = ownCoin(this.actor);
     const order = coinOrderView(this.actor);
-    const gold = (rows) => coinTotalGC(rows).toLocaleString(game.i18n.lang);
+    const gold = (rows) => gpText(coinTotalGC(rows));
     context.isMonsterBand = sys.unit?.category === "monster";
     // A blank unit loyalty carries the page that prints the figures, nothing else.
     context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
@@ -271,20 +272,13 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
   }
 
   /**
-   * @override — bind the sheet's own drop (formation's PartySheet pattern) and
-   * wire the per-stack count inputs, which are NOT form fields (see the class
-   * note). The drop bound here replaces the base class's on the same element,
-   * so an item reaches `#onDropItem` and never the base's copy-on-drop. The
-   * base class binds every `.draggable`, a stack's grip and a purse row alike.
-   * A sheet this seat cannot edit still takes the drop, so a row dropped on it
-   * says why it did not move; `#onDrop` refuses everything else there.
+   * @override — wire the per-stack count inputs, which are NOT form fields
+   * (see the class note), and the officers' drops. The base class binds the
+   * drag and the one drop of every actor sheet, a stack's grip and a purse row
+   * alike.
    */
   async _onRender(context, options) {
     await super._onRender(context, options);
-    new foundry.applications.ux.DragDrop.implementation({
-      permissions: { drop: () => true },
-      callbacks: { drop: (event) => this.#onDrop(event) },
-    }).bind(this.element);
     bindOfficerDrops(this);
     restoreHeldDrafts(this);
     if (!this.isEditable) return;
@@ -319,11 +313,11 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
    * gives kits takes (the `group-kits` service's `drop`, told the stack and the
    * body the drop landed on) is its own; lib names no kit.
    */
-  async #onDropItem(data, where) {
-    const item = await foundry.utils.getDocumentClass("Item").fromDropData(data);
-    if (!item || item.parent?.uuid === this.actor.uuid) return;
+  async _onDropItem(_event, item) {
+    if (!item || item.parent?.uuid === this.actor.uuid) return null;
     if (isCurrency(item)) await landCoin(this.actor, item);
-    else if (!(await services.get("group-kits")?.drop?.(this.actor, item, where))) refuseGoods(this.actor);
+    else if (!(await services.get("group-kits")?.drop?.(this.actor, item, this.#dropWhere))) refuseGoods(this.actor);
+    return null;
   }
 
   /** Another group's row moves here. Its own row dropped back moves nothing. */
@@ -335,28 +329,56 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     ui.notifications.info(loc("move.done", { name: result.name, group: this.actor.name }));
   }
 
-  async #onDrop(event) {
+  /** The stack and body rows the drop in hand landed on, read before core awaits (the event's target does not outlive it). */
+  #dropWhere = { stackKey: "", memberKey: "" };
+
+  /**
+   * @override — every seat takes a drop, so a stack row dropped on a sheet this
+   * seat cannot edit says why it did not move (`moveStack` refuses it); `_onDrop`
+   * lets nothing else through there.
+   */
+  _canDragDrop() {
+    return true;
+  }
+
+  /**
+   * @override — a stack dragged from another group is this sheet's own drag type,
+   * which core cannot resolve to a document, so it is answered here. Everything
+   * else is core's drop: the `dropActorSheetData` hook, then the document
+   * (`_onDropItem`, `_onDropActor`), on a sheet this seat can edit.
+   */
+  async _onDrop(event) {
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     if (data?.type === groups.STACK_DRAG_TYPE) return this.#onDropStack(data);
     if (!this.isEditable) return;
-    if (data?.type === "Item") {
-      // Read before the await in the drop: the event's target does not outlive it.
-      const target = event.target?.closest ? event.target : null;
-      return this.#onDropItem(data, {
-        stackKey: target?.closest("[data-stack-key]")?.dataset.stackKey ?? "",
-        memberKey: target?.closest("[data-member-key]")?.dataset.memberKey ?? "",
-      });
-    }
-    if (data?.type !== "Actor") return;
-    const dropped = await foundry.utils.getDocumentClass("Actor").fromDropData(data);
-    if (!dropped) return;
+    const target = event.target?.closest ? event.target : null;
+    this.#dropWhere = {
+      stackKey: target?.closest("[data-stack-key]")?.dataset.stackKey ?? "",
+      memberKey: target?.closest("[data-member-key]")?.dataset.memberKey ?? "",
+    };
+    return super._onDrop(event);
+  }
+
+  /** @override — a group keeps no effects or folders; an item or an actor is the whole of what it takes. */
+  async _onDropDocument(event, document) {
+    if (document?.documentName !== "Item" && document?.documentName !== "Actor") return null;
+    return super._onDropDocument(event, document);
+  }
+
+  /**
+   * @override — an actor dropped onto a stack re-points it, elsewhere adds a
+   * stack; a group or the group itself is no prototype.
+   */
+  async _onDropActor(_event, dropped) {
+    if (!dropped) return null;
     if (dropped.uuid === this.actor.uuid || groups.isGroup(dropped)) {
-      return ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.badPrototype"));
+      ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.badPrototype"));
+      return null;
     }
-    // Read before the dialog a family opens: the event's target does not outlive it.
-    const stackKey = event.target?.closest?.("[data-stack-key]")?.dataset?.stackKey;
+    // Read before the dialog a family opens.
+    const { stackKey } = this.#dropWhere;
     const source = dropped.type === TEMPLATE_TYPE ? await GroupSheet.#pickVariant(dropped) : dropped;
-    if (!source) return;
+    if (!source) return null;
     // Dropped ONTO a stack → re-point that stack; dropped elsewhere → add a stack.
     if (stackKey) {
       await groups.setStackPrototype(this.actor, stackKey, source);
@@ -366,6 +388,7 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
       ui.notifications.info(game.i18n.format("ACKS-LIB.group.info.stackAdded", { name: source.name }));
     }
     this.render();
+    return dropped;
   }
 
   /**

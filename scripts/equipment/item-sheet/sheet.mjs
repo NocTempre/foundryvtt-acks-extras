@@ -17,6 +17,7 @@
 import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "../constants.mjs";
 import { LANG } from "../constants.mjs";
 import { makeLoc, atTypeScale } from "../../lib/util.mjs";
+import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { buildConstructionPanel } from "./construction.mjs";
 import { buildMagicPanel } from "../../markets/apps/magic-panel.mjs";
@@ -742,7 +743,9 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
   }
 
   static async #onDeleteEffect(event, target) {
-    await this.item.effects.get(target.dataset.effect)?.delete();
+    const effect = this.item.effects.get(target.dataset.effect);
+    if (!effect || !(await confirmDelete({ name: effect.name }))) return;
+    await effect.delete();
   }
 
   /** Shutter a magic light effect, or open it again; a play control, so it needs no armed edit. */
@@ -853,7 +856,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
 
   static async #onRemoveVariation(event, target) {
     const v = siblingsOf(this.item)?.get?.(target.dataset.variation);
-    if (v) await removeVariation(v);
+    if (v && (await confirmDelete({ name: v.name }))) await removeVariation(v);
   }
 
   static async #onToggleVariationHidden(event, target) {

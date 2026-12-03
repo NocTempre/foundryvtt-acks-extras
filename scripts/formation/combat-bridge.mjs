@@ -23,7 +23,7 @@ import {
   standsElsewhere,
 } from "./deployment.mjs";
 import { advanceRounds, storedPosition } from "./turn-engine.mjs";
-import { campActors, campTokens, sleepBody } from "./camp-sleep.mjs";
+import { campActors, sleepBody } from "./camp-sleep.mjs";
 
 /**
  * Combat integration (runs on the primary GM client): adding the party token
@@ -263,7 +263,7 @@ async function deployFor(combatant, tokenDoc, formationId) {
   const camping = fighters.filter((m) => m.camped === "in" && !isMemberDeployed(m));
   await deployMembers(formation, { members: fighters, combatId: combat.id });
   for (const member of camping) {
-    for (const actor of campActors(member, campTokens(member, scene))) await sleepBody(actor, formation.id);
+    for (const actor of campActors(member, deployedTokens(member, scene))) await sleepBody(actor, formation.id);
   }
 
   // Every body its own combatant, gathered per member: a member with a body on
@@ -271,7 +271,7 @@ async function deployFor(combatant, tokenDoc, formationId) {
   const takenOver = [];
   const combatants = [];
   for (const member of fighters.filter(isMemberDeployed)) {
-    const bodies = await deployedTokens(member, scene);
+    const bodies = deployedTokens(member, scene);
     if (!bodies.length) continue;
     takenOver.push(member);
     for (const token of bodies) {

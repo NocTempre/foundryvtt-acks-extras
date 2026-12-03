@@ -30,7 +30,7 @@ const gameStub = {
   user: gm, time: { worldTime: 0 }, scenes: [], actors: { get: (id) => Object.values(uuids).find((d) => d.documentName === "Actor" && d.id === id) ?? null, [Symbol.iterator]: function* () {} }, combat: null,
   socket: { emit: (...args) => emitted.push(args) },
 };
-gameStub.users.activeGM = { isSelf: true };
+gameStub.users.activeGM = { id: "gm", isSelf: true };
 globalThis.game = gameStub;
 globalThis.ui = { notifications: { warn: (text) => notes.push(["warn", text]), error: (text) => notes.push(["error", text]) } };
 globalThis.CONFIG = { statusEffects: [{ id: "held", name: "Held Name" }] };
@@ -138,7 +138,7 @@ const cardAt = (id) => messages.get(id).flags["acks-extras"].itemRunCard;
 const reset = () => {
   presented.length = 0; posted.length = 0; order.length = 0; notes.length = 0; emitted.length = 0;
   RollStub.queue.length = 0; RollStub.made.length = 0;
-  gameStub.combat = null; gameStub.user = gm; gameStub.users.activeGM = { isSelf: true };
+  gameStub.combats = []; gameStub.user = gm; gameStub.users.activeGM = { id: "gm", isSelf: true };
 };
 
 const priorOn = globalThis.Hooks.on;
@@ -311,7 +311,7 @@ await t("a passed swig save heals the successHealDice through adjustHp and store
 
 await t("a failed swig save writes the condition record ending at its bearer's turn end, once, and outside a fight the mark", async () => {
   const { actor, card } = await swigCard();
-  gameStub.combat = { id: "c9", combatants: [{ id: "m9", tokenId: actor.id }] };
+  gameStub.combats = [{ id: "c9", started: true, combatants: [{ id: "m9", tokenId: actor.id }] }];
   const out = await press(card, `T.${actor.id}`, 5);
   assert.deepEqual([out.ok, out.saved, out.entry.state, out.entry.recordIds, out.entry.names, out.entry.life, out.entry.hp], [true, false, "applied", ["E0"], ["Held Name"], "turn", undefined]);
   const record = actor.created[0];

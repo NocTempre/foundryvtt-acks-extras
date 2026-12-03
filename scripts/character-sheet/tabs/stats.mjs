@@ -17,7 +17,7 @@ import { EFFECT_DOMAINS } from "../../equipment/constants.mjs";
 import { weaponProficiency, isWeaponProficient, armorMax, grantMatches } from "../../equipment/proficiency.mjs";
 import { focusGroup } from "../../equipment/profiles.mjs";
 import { collectStringFlags, findLoadoutEffect, loadoutPart, partSource } from "../../equipment/effects.mjs";
-import { getLoadout } from "../../equipment/loadout.mjs";
+import { getLoadout, shieldACInForce } from "../../equipment/loadout.mjs";
 import { armourTrainingRows } from "../../equipment/abilities-bridge.mjs";
 import { standingModifiers } from "../../lib/typed-modifiers.mjs";
 import { SHORTCUT_LISTS, TRAINING_VIEWS, arrangeUnits, coverageOf, coveredUnits, shortcuts } from "../../equipment/training-view.mjs";
@@ -662,7 +662,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
     hd: String(stored.hp?.hd ?? ""),
     ac: [
       { icon: "fa-solid fa-shield-halved", label: loc("vitals.acShield"), value: num(sys.ac?.value), tip: acTip.shield, shown: num(sys.ac?.shield) > 0 },
-      { icon: "fa-solid fa-shirt", label: loc("vitals.acArmour"), value: num(sys.ac?.value) - num(sys.ac?.shield), tip: acTip.armour, shown: true },
+      { icon: "fa-solid fa-shirt", label: loc("vitals.acArmour"), value: num(sys.ac?.value) - shieldACInForce(actor, loadout), tip: acTip.armour, shown: true },
       { icon: "fa-regular fa-square", label: loc("vitals.acNaked"), value: num(sys.ac?.naked), tip: acTip.naked, shown: true },
     ].filter((r) => r.shown),
     acMod: num(stored.ac?.mod),

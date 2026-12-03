@@ -33,10 +33,12 @@ import { occupantsOf, draftPullOf, derivedSkills } from "./occupants.mjs";
 import { stationsFor, effectiveCrewRoles } from "./stations.mjs";
 import { routeActorDrop } from "./drop-dialog.mjs";
 import { fractionLabel } from "../lib/util.mjs";
+import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { boardForBestPace, reboardLast } from "./boarding.mjs";
 import { explorationSpeedOf, getMemberActor } from "../formation/formation-model.mjs";
 import { STONE, encumbering6, isCurrency, stackCountOf } from "../lib/item-model.mjs";
-import { landCoin } from "../lib/bundles.mjs";
+import { deliverDrop, dropBundle, landCoin } from "../lib/bundles.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { expeditionFrom, expeditionTip, TRAVEL_PACE } from "../lib/movement-scales.mjs";
 import { enrichFor } from "../lib/secrets.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../markets/constants.mjs";
@@ -400,31 +402,37 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
   }
 
   /**
-   * An item dropped anywhere on the sheet is being loaded; an actor dropped on
-   * a station takes that seat, and anywhere else asks which.
+   * An item dropped anywhere on the sheet is being loaded. Core's own drop runs
+   * (the `dropActorSheetData` hook, then the document), and this is its item
+   * case.
    *
    * Freight off an actor is MOVED through the family's one transfer, never
    * copied: loading a cart must not double the party's supplies, and a drop
    * from a sheet this user does not control is refused rather than duplicated.
+   * Goods from outside any actor arrive as the stack they are, folding into an
+   * identical one already aboard (`deliverDrop`), and a bundle as the goods it
+   * lists (`dropBundle`).
+   */
+  async _onDropItem(_event, item) {
+    if (!item || item.parent === this.actor) return null;
+    // Coin goes where it goes on every sheet (`landCoin`): moved off an actor
+    // like the rest, and from nobody onto the hold's row of its own kind — a
+    // copy would be a second purse, at whatever count the shelf's is.
+    if (isCurrency(item)) await landCoin(this.actor, item);
+    else if (item.parent instanceof Actor) await handOver(item.parent, this.actor, [{ id: item.id }]);
+    else if (item.type === ITEM_TYPE.bundle) await dropBundle(this.actor, item);
+    else await deliverDrop(this.actor, item);
+    this.render();
+    return null;
+  }
+
+  /**
+   * An actor dropped on a station takes that seat, and anywhere else asks which.
    * An animal is bound by uuid, never moved: the horse is still its own actor,
    * and a Judge who deletes the wagon has not deleted the team.
    */
-  async _onDrop(event) {
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    if (data?.type === "Item") {
-      const item = await fromUuid(data.uuid);
-      if (!item || item.parent === this.actor) return;
-      // Coin goes where it goes on every sheet (`landCoin`): moved off an actor
-      // like the rest, and from nobody onto the hold's row of its own kind — a
-      // copy would be a second purse, at whatever count the shelf's is.
-      if (isCurrency(item)) await landCoin(this.actor, item);
-      else if (item.parent instanceof Actor) await handOver(item.parent, this.actor, [{ id: item.id }]);
-      else await this.actor.createEmbeddedDocuments("Item", [item.toObject()]);
-      return this.render();
-    }
-    if (data?.type !== "Actor") return;
-    const doc = await fromUuid(data.uuid);
-    if (!doc || doc.documentName !== "Actor") return;
+  async _onDropActor(event, doc) {
+    if (!doc || doc.documentName !== "Actor") return null;
     // A drop on a SPECIFIC station is unambiguous and attaches directly; a
     // drop anywhere else asks, preselecting the hold or team target so the
     // drop stays one click.
@@ -437,14 +445,15 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
           ? "team"
           : null);
     const pick = await routeActorDrop(this.actor, doc, { preselect, auto: !!seat });
-    if (!pick) return;
+    if (!pick) return null;
     const res = await attach(doc, this.actor, pick.role, { station: pick.station, kind: pick.kind });
     if (!res.ok) {
       const key = res.reason === "circular" ? "team.circular" : "team.cantHitch";
       ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.${key}`, { name: doc.name }));
-      return;
+      return null;
     }
     this.render();
+    return doc;
   }
 
   /**
@@ -549,7 +558,7 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
   /** Take it off the wagon. It is deleted, not dropped on the road. */
   static async #unloadCargo(_e, target) {
     const item = this.actor.items.get(target.dataset.itemId);
-    if (!item) return;
+    if (!item || !(await confirmDelete({ name: item.name }))) return;
     await item.delete();
     this.render();
   }

@@ -40,8 +40,8 @@ import { coinMayEnter, consolidateMoney, providers, resolveActorSync, vaultOwner
 import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { isGroundPile, isLocation } from "./place.mjs";
 import { openPacks } from "./library.mjs";
+import { inService } from "./actor-read.mjs";
 import { registerHandler, executeAsGM } from "./sockets.mjs";
-import * as services from "./services.mjs";
 
 // The sentinel is storage-logic's; it is offered here because coin is what it
 // is asked about.
@@ -76,42 +76,20 @@ export function exchangeTermsAt(place) {
 }
 
 /**
- * Does this actor have a token on this scene? An unlinked (synthetic) token
- * actor is matched by its own token uuid, never by `id` — see
- * docs/lib/DECISIONS.md, "A reach check matches an unlinked token by its own
- * token, never by actor id (2026-09-22)".
- */
-function standsOn(scene, actor) {
-  if (!actor) return false;
-  if (!actor.isToken) return scene.tokens.some((t) => t.actorId === actor.id);
-  const own = actor.token?.uuid ?? null;
-  return !!own && scene.tokens.some((t) => t.uuid === own);
-}
-
-/**
- * The scenes where a member riding inside a party token stands: the scenes the
- * party's token stands on. A member stashed in the party token has no token of
- * its own, so `standsOn` cannot find it. The parties are read through the
- * `party-roster` contract (docs/lib/API.md), and an unlinked member's stash
- * belongs to its party like a linked member's, so both are matched by the world
- * actor the row was made from. An actor that is itself a scene token is matched
- * by that token alone, and a deployed member has one. Empty with no provider.
+ * The scenes where `actor` stands, from the location feature's one reading of
+ * where a character is (`reach.standingSpots`): the party token's scene for a
+ * member riding in it, the deployed body alone for a member sent out, else the
+ * character's own tokens (an unlinked token actor by its own token, never by
+ * actor id; docs/lib/DECISIONS.md, 2026-09-22). A token left behind by an
+ * earlier deployment stands for nobody, so the reach gate, a place's deposit
+ * check and a transaction's scene scope all agree. Empty with no location
+ * feature.
  * @param {Actor|null} actor
- * @returns {Set<Scene>}
+ * @returns {Scene[]}
  */
-function scenesRiddenBy(actor) {
-  const roster = services.get("party-roster");
-  const out = new Set();
-  if (!actor || actor.isToken || typeof roster?.list !== "function" || typeof roster.members !== "function" || typeof roster.partyOf !== "function") return out;
-  const parties = new Set();
-  for (const party of roster.list() ?? []) {
-    if ((roster.members(party.id) ?? []).some((row) => row?.stashed && row.actor?.id === actor.id)) parties.add(party.id);
-  }
-  if (!parties.size) return out;
-  for (const scene of game.scenes ?? []) {
-    if (scene.tokens.some((t) => parties.has(roster.partyOf(t)))) out.add(scene);
-  }
-  return out;
+function scenesStoodOn(actor) {
+  const spots = (actor && acksExtras.location?.reach?.standingSpots?.(actor)) || [];
+  return [...new Set(spots.map((spot) => spot.scene))];
 }
 
 /**
@@ -127,27 +105,17 @@ export function coinReach(from, to) {
   if (isLocation(to)) return atPlace(from, to);
   // A till pays out under the same rule the depositor used to reach it.
   if (isLocation(from)) return atPlace(to, from);
-  // An employer and their hireling travel together: the roster IS the reach.
-  const rosterOf = (a) => (Array.isArray(a?.system?.henchmenList) ? a.system.henchmenList : []);
-  const managerOf = (a) => a?.system?.retainer?.managerid ?? null;
-  if (rosterOf(from).includes(to.id) || rosterOf(to).includes(from.id)) return { can: true, reason: null };
-  if (managerOf(to) === from.id || managerOf(from) === to.id) return { can: true, reason: null };
+  // An employer and their hireling travel together: the hireling in service
+  // (`inService`) names the employer, and a dismissed one names nobody.
+  const servedBy = (hireling, employer) => inService(hireling) && hireling.system.retainer.managerid === employer.id;
+  if (servedBy(to, from) || servedBy(from, to)) return { can: true, reason: null };
   // A paid unit sits on nobody's roster: the employer its own actor names is
   // the same link.
   const employerOf = (a) => a?.system?.unit?.employerUuid || null;
   if ((employerOf(to) && employerOf(to) === from.uuid) || (employerOf(from) && employerOf(from) === to.uuid)) return { can: true, reason: null };
   // Otherwise, actor to actor: they share a scene.
-  for (const scene of game.scenes ?? []) {
-    if (standsOn(scene, from) && standsOn(scene, to)) return { can: true, reason: null };
-  }
-  // A member riding inside a party token stands where that token does.
-  const fromRides = scenesRiddenBy(from);
-  const toRides = scenesRiddenBy(to);
-  if (fromRides.size || toRides.size) {
-    for (const scene of game.scenes ?? []) {
-      if ((fromRides.has(scene) || standsOn(scene, from)) && (toRides.has(scene) || standsOn(scene, to))) return { can: true, reason: null };
-    }
-  }
+  const toScenes = scenesStoodOn(to);
+  if (scenesStoodOn(from).some((scene) => toScenes.includes(scene))) return { can: true, reason: null };
   return { can: false, reason: "notTogether" };
 }
 
@@ -262,10 +230,8 @@ function placeStores(holder) {
 function sceneOf(holder) {
   const linked = isLocation(holder) ? (acksExtras.location?.scenes?.sceneOfLocation?.(holder) ?? null) : null;
   if (linked) return linked;
-  const active = game.scenes?.active ?? null;
-  if (active && standsOn(active, holder)) return active;
-  for (const scene of game.scenes ?? []) if (standsOn(scene, holder)) return scene;
-  return null;
+  const stood = scenesStoodOn(holder);
+  return stood.find((scene) => scene === game.scenes?.active) ?? stood[0] ?? null;
 }
 
 /**

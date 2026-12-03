@@ -53,6 +53,7 @@ import { pickPoint } from "./point-pick.mjs";
 import { admittedWithCount, blankBurstModel, blankTip, burstCardModel, burstDamageOf, countSubjectAction, damageTip, defenseStepsOf, fuseCardModel, healTip, importTip, outcomeCardModel, resultCardModel, swigUnknownModel, throwTip, engagedCardKey, engagedCardModel, engagedEntry, isCountedIn, newEngagedCard, openEngagedOf, ownsEveryBearer, patchEngagedPrompt, patchForget, patchOut, patchPrompt, patchSubject, patchUncount, patchUndetermined, reachCardModel, rowStateOf, safeKey, saveCardModel, saveTip, newCard, signedFigure, standingPartTip, unsettledRows } from "./item-run-card-logic.mjs";
 import { applyAllEntries, applyEntry, cardOf, cardSaveOptions, handOn, kindKeyOf, moveFuseSpot, notEngaged, onActivationLifted, ownerIdsOf, patchCard, pressRoll, saveNameOf, serialized, setFuseOffNow, setPressListener, setUsePresenter, swigAskSave, swigHeal, tickBearer, tickSubject, undoCardEntry, untickBearer } from "./item-run.mjs";
 import { saveSpec } from "./saves.mjs";
+import { fightOf } from "./actor-read.mjs";
 import { namesDefense, stepLine } from "./attack-apply.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
 import { executeAsGM, judgeDeclares, registerHandler } from "./sockets.mjs";
@@ -250,7 +251,7 @@ async function whisperSave({ message, key, subjectToken, item, rowKey, activatio
   const row = itemRunRowsOf(item).find((r) => r?.key === rowKey);
   const w = words();
   const { target, tip } = saveFigureOf(subjectToken.actor, row, item);
-  const inFight = !!game.combat?.combatants?.find?.((c) => c.tokenId === subjectToken.id);
+  const inFight = !!fightOf(subjectToken);
   const names = conditionNames(row).join(", ");
   const model = saveCardModel({
     title: loc(engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item.name }), subtitle: subjectToken.name, words: w, target, targetTip: tip, ids: { itemUuid: item.uuid, rowKey, activationId }, subject: subjectToken.uuid, entryKey: key, messageId: message.id,
@@ -866,7 +867,7 @@ function whisperBody(w) {
   return renderRollCard(saveCardModel({
     title: loc(w.engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item?.name ?? "" }), subtitle: token?.name ?? "", words: words(), target, targetTip: tip, ids: { itemUuid: w.itemUuid, rowKey: w.rowKey, activationId: w.activationId },
     subject: w.subject, entryKey: w.entryKey, messageId: w.messageId, entry: card ? entry : null, canPress: mine && (entry?.state ?? "open") === "open" && !!entry,
-    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(row, !!game.combat?.combatants?.find?.((c) => c.tokenId === token?.id))) }) : "",
+    ifFails: names ? loc("itemRun.card.ifFails", { names, life: lifeWord(failLife(row, !!fightOf(token))) }) : "",
     ...(entry?.state === "closed" ? { closedWord: loc("itemRun.card.closedBy", { name: entry.closedBy?.name ?? "" }) } : {}),
   }));
 }

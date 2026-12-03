@@ -65,14 +65,33 @@ export function takeOutRefusal(formation, actorId, user) {
 /* -------------------------------------------- */
 
 /**
+ * Does this user hold OWNER, by Foundry's own test, of the world actor a member
+ * row stands for (`getMemberActor`: a summon's row id is its own and its actor
+ * is the base creature)? The one reading of who owns a member: every ownership
+ * question about a party's member, on a seat or in the GM's relay, ends here.
+ */
+export const ownsMember = (member, user) => !!getMemberActor(member)?.testUserPermission?.(user, "OWNER");
+
+/**
+ * Whether a user holds OWNER of any member of the formation, or of the one
+ * member `actorId` (the row's id) names. The relay's seat check and a sheet's
+ * seat fields both read it.
+ */
+export function userOwnsMember(formation, user, actorId = null) {
+  const members = actorId ? (formation?.members ?? []).filter((m) => m.actorId === actorId) : (formation?.members ?? []);
+  return members.some((m) => ownsMember(m, user));
+}
+
+/**
  * May this user act on this actor: the Judge, or the actor's OWNER by Foundry's
- * own test. An actor that no longer exists is the Judge's alone.
+ * own test. An actor that no longer exists is the Judge's alone. A summon's row
+ * id is no actor id, so a summon is the Judge's here: a summon's owners are
+ * written on its token's delta, which no reader of a member's actor sees.
  */
 export const mayActOn = (user, actorId) => !!user?.isGM || !!game.actors.get(actorId)?.testUserPermission?.(user, "OWNER");
 
 /** Does this user own any member of the party (the Judge always does)? */
-export const ownsAnyMember = (formation, user) =>
-  !!user?.isGM || (formation?.members ?? []).some((m) => m?.actorId && !m.blank && game.actors.get(m.baseActorId ?? m.actorId)?.testUserPermission?.(user, "OWNER"));
+export const ownsAnyMember = (formation, user) => !!user?.isGM || userOwnsMember(formation, user);
 
 /**
  * Why this user may not start a group, or reorder the groups, or null: the

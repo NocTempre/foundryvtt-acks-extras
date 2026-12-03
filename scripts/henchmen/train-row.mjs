@@ -14,7 +14,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { inMercenaryCompany } from "./service-row.mjs";
 import { CONSCRIPT_TYPE } from "./rules/troops.mjs";
 import { finishTraining, inspectionOf, stopTraining } from "./engine/training.mjs";
-import { dateLabel, now } from "./time.mjs";
+import { now } from "./time.mjs";
+import { dateLabel } from "../lib/world-time.mjs";
 import { locOr } from "../lib/util.mjs";
 
 const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.train.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.train.${key}`));

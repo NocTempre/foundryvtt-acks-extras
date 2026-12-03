@@ -118,7 +118,7 @@ const makeScene = () => {
     grid: { units: "ft", measurePath: ([a, b]) => ({ distance: Math.hypot(b.x - a.x, b.y - a.y) / 10 }) },
     tokens: [],
   };
-  const token = { id: "t1", parent: scene, actor: { uuid: "Actor.c1" }, x: 0, y: 0, width: 1, height: 1, getCenterPoint: ({ x, y }) => ({ x: x + 50, y: y + 50 }) };
+  const token = { id: "t1", parent: scene, actor: { uuid: "Actor.c1" }, x: 0, y: 0, width: 1, height: 1, getCenterPoint(at = this) { return { x: at.x + 50, y: at.y + 50 }; } };
   scene.tokens = [token];
   scene.tokens.get = (id) => scene.tokens.find((t) => t.id === id);
   return { scene, token };

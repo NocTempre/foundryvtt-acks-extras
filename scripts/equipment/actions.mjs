@@ -11,7 +11,7 @@ import { LIGHT_SOURCES } from "../lib/light.mjs";
 import { ITEM_TYPE, isWearSlot, isNaturalMark, slug } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
 import { naturalWeaponDamageMap } from "../monsters/natural-weapons.mjs";
-import { SHIELD_VARIANTS, MASTERWORK } from "./config.mjs";
+import { MASTERWORK } from "./config.mjs";
 import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag } from "./profiles.mjs";
 import { consumeItem, roundsOf } from "./ammo.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
@@ -750,14 +750,12 @@ export function isDisguised(item) {
 /*  Shield variant (JJ pp407-408): make any shield a buckler/kite/etc.        */
 /* -------------------------------------------------------------------------- */
 
-/** Every shield-variant key (standard + the six JJ variants). */
-export const SHIELD_VARIANT_KEYS = Object.keys(SHIELD_VARIANTS);
-
 /**
  * Set (or clear) a shield's variant. The AC correction, encumbrance, strap
  * validity, and Specialization rules all read this flag live through the
- * shield-variant overlay, so a plain shield becomes a buckler/kite/etc. with no
- * field stamping — clearing back to "standard" removes the flag.
+ * shield-variant overlay (the form's key in the imported `shieldVariants`
+ * table), so a plain shield becomes that form with no field stamping —
+ * clearing back to "standard" (the plain shield) removes the flag.
  */
 export async function setShieldVariant(item, key) {
   if (!item) return;

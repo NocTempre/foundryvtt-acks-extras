@@ -75,6 +75,19 @@ function namedAs(item, name) {
   return slug(n) === slug(head) || n.startsWith(`${head} (`) || n.startsWith(`${head}:`);
 }
 
+/** The name test `heldAbility` takes (a RegExp, or a function of the name) as a function. */
+const nameTest = (test) => (typeof test === "function" ? test : (n) => !!test?.test(n));
+
+/**
+ * Does this one item answer to `token`, or to the name `test`, as an ability?
+ * The per-item form of `heldAbility`, for a caller that already walks an
+ * actor's items. Gear never answers.
+ */
+export function answersTo(item, token, test = null) {
+  if (item?.type !== ITEM_TYPE.ability) return false;
+  return !!(token && itemHasCapability(item, token)) || nameTest(test)(String(item.name ?? ""));
+}
+
 /**
  * The first ability item this actor holds that answers to `token`, else the
  * first whose name `test` accepts (a RegExp, or a function of the name), or
@@ -84,7 +97,7 @@ function namedAs(item, name) {
  */
 export function heldAbility(actor, token, test = null) {
   const items = abilityItems(actor);
-  const accepts = typeof test === "function" ? test : (n) => !!test?.test(n);
+  const accepts = nameTest(test);
   return items.find((item) => token && itemHasCapability(item, token))
     ?? items.find((item) => accepts(String(item.name ?? "")))
     ?? null;

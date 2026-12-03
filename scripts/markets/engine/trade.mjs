@@ -22,9 +22,10 @@ import {
 import { quote, magicQuote, magicBandValueGp, bargainWinner, merchantFigures, toGp } from "../rules/pricing.mjs";
 import { demandFor } from "./merchandise.mjs";
 import { marketsFlagOf, isMasterwork, isTemplateCopy, magicBasisOf, capVerdict } from "../rules/goods.mjs";
-import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
-import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
+import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { serializeMarketWrite } from "./market-writes.mjs";
 import { coinReach } from "../../lib/money.mjs";
+import { apparentValueOf } from "../../lib/item-model.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
@@ -38,6 +39,7 @@ import * as adapter from "../../henchmen/acks-adapter.mjs";
 import { effectiveMarketClass } from "../../henchmen/engine/recruitment.mjs";
 import { variationDataOf, variationsByBase, withVariations } from "../../equipment/variation-items.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
+import { costSeenFrom } from "../../equipment/item-sheet/price-ledger.mjs";
 import { excludedSources, listedSource, shopListsWorld, shopPacks } from "./catalog-sources.mjs";
 import { deliverItems } from "../../lib/bundles.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
@@ -308,14 +310,19 @@ export function shopListable(data) {
  * and price read; 0 when mundane). The market's own holdings follow: each
  * magic item a sale left embedded on the location is a row of its own
  * (`held`, `heldItemId`, `heldQty`), bought by moving that item rather than
- * copying a source.
+ * copying a source. Every price on a row, its magic base included, is the
+ * figure the seat building the catalog (`gm`, this client's user) reads, with
+ * any concealed variation left out for a player (`costSeenFrom`); the purchase
+ * charges the same figure for the same seat (`unitCostFor`).
+ * @param {Actor} location
+ * @param {{gm?: boolean}} [seat]
  */
-export async function buildCatalog(location) {
+export async function buildCatalog(location, { gm = !!game.user?.isGM } = {}) {
   const contact = !!location.system.market?.goods?.masterworkContact;
   const excluded = excludedSources();
   const byKey = new Map();
   const rowOf = (data, costGp, extra = {}) => {
-    const { magic, baseGp } = magicBasisOf(data);
+    const { magic, baseGp } = magicBasisOf(data, costGp);
     return {
       key: itemKeyOf(data.name),
       name: data.name,
@@ -331,7 +338,7 @@ export async function buildCatalog(location) {
   };
   const tradeable = (data, variations) => {
     if (!TRADE_TYPES.includes(data.type) || data.type === ITEM_TYPE.bundle) return 0;
-    const costGp = Number(data.system?.cost ?? 0);
+    const costGp = costSeenFrom(data, variations ?? [], { gm });
     if (!(costGp > 0)) return 0;
     if (isMasterwork(data, variations) && !contact) return 0;
     return costGp;
@@ -385,6 +392,20 @@ export function purchase(location, payload) {
   return serializeMarketWrite(location, () => writePurchase(location, payload));
 }
 
+/**
+ * The unit price a listed item (`listedSource`'s entry, or a held one's) is
+ * charged at for the seat that asked: the Judge's, the item's own `system.cost`,
+ * for a request no user relayed from a Judge's client; any other seat's, with
+ * the concealed variations the entry holds left out. A relayed request prices as
+ * the user who made it, whichever client runs it, so the catalog row's figure
+ * and the charge are the one number.
+ * @param {{data: object, variations?: object[]}} entry
+ * @param {string|null} [requestUserId]
+ */
+export function unitCostFor(entry, requestUserId = null) {
+  return costSeenFrom(entry.data, entry.variations ?? [], { gm: judgeDeclares(requestUserId) });
+}
+
 /** `purchase` run inside the market's write chain. */
 async function writePurchase(location, payload) {
   const {
@@ -427,7 +448,7 @@ async function writePurchase(location, payload) {
   if (!entry) return err("noSource");
   const itemData = entry.data;
   if (!TRADE_TYPES.includes(itemData.type)) return err("untradeable");
-  const costGp = Number(itemData.system?.cost ?? 0);
+  const costGp = unitCostFor(entry, requestUserId);
   if (!(costGp > 0)) return err("untradeable");
   const heldQty = held ? quantityOf(itemData)?.value ?? 1 : Infinity;
   if (qty > heldQty) return err("heldShort", { remaining: heldQty });
@@ -437,7 +458,7 @@ async function writePurchase(location, payload) {
 
   // A magic item buys as Tower stock (JJ ch.4): banded by base cost on the
   // transaction grid, priced at the printed share of base, no demand or Bargaining.
-  const { magic, baseGp: magicBaseGp } = magicBasisOf(itemData);
+  const { magic, baseGp: magicBaseGp } = magicBasisOf(itemData, costGp);
   const goods = goodsOf(location);
   let monthState = null;
   let capWaived = null;
@@ -679,16 +700,18 @@ const marketsFlag = marketsFlagOf;
  * be worked without, and the price is then zero. `costGp` is the unit cost
  * the seller's seat reads (`costSeenBy`): a preview and the payout pass the
  * same one, so a sale never pays what its preview did not show. Omitted, the
- * item data's own `system.cost`, which holds every variation.
+ * item data's own `system.cost`, which holds every variation; a seat that reads
+ * no figure (null: a magic item it has not identified, with no apparent value
+ * printed) prices at zero, never at the item's own `system.cost`.
  * @returns {{unitCp:number, basis:string, bandValueGp:number, magic:boolean, breakdown:object[], missing:string|null}}
  */
-export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: seatCostGp = null } = {}) {
-  const costGp = seatCostGp ?? Number(itemData.system?.cost ?? 0);
+export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: seatCostGp } = {}) {
+  const costGp = seatCostGp === undefined ? Number(itemData.system?.cost ?? 0) : Number(seatCostGp ?? 0);
   const flag = marketsFlag(itemData);
   if (flag.magic) {
     const m = magicQuote({
-      baseCostGp: flag.baseCostGp ?? costGp,
-      apparentValueGp: flag.apparentValueGp ?? 0,
+      baseCostGp: costGp,
+      apparentValueGp: apparentValueOf(itemData) ?? 0,
       identified: flag.identified ?? "none",
       selfMade: !!flag.selfMade,
       direction: "sell",
@@ -697,19 +720,20 @@ export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: se
     return {
       unitCp: m.unitCp,
       basis: m.basis,
-      bandValueGp: magicBandValueGp({ baseCostGp: flag.baseCostGp ?? costGp, apparentValueGp: flag.apparentValueGp ?? 0, identified: flag.identified ?? "none" }),
+      bandValueGp: magicBandValueGp({ baseCostGp: costGp, apparentValueGp: apparentValueOf(itemData) ?? 0, identified: flag.identified ?? "none" }),
       magic: true,
       breakdown: [{ label: m.basis, cp: m.unitCp }],
       missing: m.unpriced ? "priceProse" : null,
     };
   }
-  const valueMult = Number(itemData.flags?.[MODULE_ID]?.scavenged?.valueMultiplier ?? 1) || 1;
+  // `costGp` is the item's price after every layer, a scavenged condition's
+  // resale fraction included (`recomputeItemFields`), so the fraction is not
+  // applied again here.
   const swing = bargain ? bargaining() : null;
   const category = categoryOf(itemData);
   const priced = quote({
     costGp,
     direction: "sell",
-    valueMult,
     demandSteps,
     stepFraction: stepFractionFor(category),
     bargain: swing ? bargain : null,
@@ -718,7 +742,7 @@ export function salePlan(itemData, { demandSteps = 0, bargain = null, costGp: se
   return {
     unitCp: priced.unitCp,
     basis: "base",
-    bandValueGp: costGp * valueMult,
+    bandValueGp: costGp,
     magic: false,
     breakdown: priced.breakdown,
     missing: bargain && !swing ? "bargainingProse" : null,
@@ -1015,7 +1039,7 @@ export function noteCapWaived(result) {
  * write here when this seat owns the location and the buyer, else ask the GM.
  */
 export async function performPurchase(location, payload) {
-  if (writerElsewhere()) return noteCapWaived(await relayToWriter("marketsPurchase", { locationUuid: location.uuid, ...payload }));
+  if (writerElsewhere()) return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload }));
   const canLocal =
     game.user.isGM ||
     (location.testUserPermission(game.user, "OWNER") &&
@@ -1026,7 +1050,7 @@ export async function performPurchase(location, payload) {
 
 /** Sell, routed as `performPurchase` is, by the seller's ownership. */
 export async function performSell(location, payload) {
-  if (writerElsewhere()) return noteCapWaived(await relayToWriter("marketsSale", { locationUuid: location.uuid, ...payload }));
+  if (writerElsewhere()) return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload }));
   const canLocal =
     game.user.isGM ||
     (location.testUserPermission(game.user, "OWNER") &&
@@ -1037,7 +1061,7 @@ export async function performSell(location, payload) {
 
 /** Post an extended-search day: relayed to the connected GM's client, else written here by a seat that owns the location. */
 export async function performSearchDay(location, payload) {
-  if (writerElsewhere()) return relayToWriter("marketsSearchDay", { locationUuid: location.uuid, ...payload });
+  if (writerElsewhere()) return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload });
   const canLocal = game.user.isGM || location.testUserPermission(game.user, "OWNER");
   if (canLocal) return postSearchDay(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
   return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });

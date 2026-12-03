@@ -115,12 +115,19 @@ function onComputeEncumbrance(wrapped, ...args) {
 /**
  * Register the encumbrance wrapper. What a character carries is weighed the
  * same whether or not rolls are automated, so this is registered apart from
- * the attack contributor and answers to no setting.
+ * the attack contributor and answers to no setting. A system whose actor class
+ * has no `computeEncumbrance` (the load is computed in the actor data model)
+ * leaves nothing to wrap: the registration is skipped with one debug line.
+ * @returns {boolean} Whether the wrapper was registered.
  */
 export function registerEncumbranceWrap() {
+  if (typeof CONFIG.Actor.documentClass?.prototype?.computeEncumbrance !== "function") {
+    console.debug(`${MODULE_ID} | encumbrance wrapper skipped: the actor class has no computeEncumbrance.`);
+    return false;
+  }
   libWrapper.register(MODULE_ID, "CONFIG.Actor.documentClass.prototype.computeEncumbrance", onComputeEncumbrance, "WRAPPER");
   console.debug(`${MODULE_ID} | encumbrance wrapper registered.`);
-  void CONFIG;
+  return true;
 }
 
 /**

@@ -12,7 +12,6 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
-import { deployedTree } from "../lib/group-logic.mjs";
 import { getMemberActor, isStackMember, memberStash } from "./formation-model.mjs";
 
 /** Flag key under `flags["acks-extras"]` on a camp's sleep; its value is the party's id. */
@@ -53,18 +52,6 @@ export async function wakeBody(actor, formationId = null) {
 }
 
 /**
- * The tokens this member stands as on `scene`: the one an individual went out
- * under, every body of a stack; none for a member inside the party token.
- */
-export function campTokens(member, scene) {
-  if (!scene) return [];
-  if (member?.deployedStack) return deployedTree(getMemberActor(member), [scene]);
-  const id = member?.deployedTokenId;
-  const token = id ? game.scenes.get(member.deployedSceneId)?.tokens.get(id) : null;
-  return token ? [token] : [];
-}
-
-/**
  * The actors a member's sleep is held on. A body standing on the map holds it
  * on its token's actor, which for an unlinked token is the token's own copy and
  * never the world actor everyone placed from it shares. A member inside the
@@ -72,7 +59,7 @@ export function campTokens(member, scene) {
  * nothing otherwise: an unlinked member is only a stash, and a stack has no
  * body to hold it.
  * @param {object} member
- * @param {TokenDocument[]} tokens the member's bodies on the map (`campTokens`)
+ * @param {TokenDocument[]} tokens the member's bodies on the map (`deployedTokens`)
  * @returns {Actor[]}
  */
 export function campActors(member, tokens) {

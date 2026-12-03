@@ -13,7 +13,7 @@ live(import.meta.url);
 /** The kinds a trader's history words, then the hiring kinds the ledger words beside them: `[kind, label key]`. */
 const kindsOf = (prefix) => Object.keys(langFile()).filter((key) => key.startsWith(prefix)).map((key) => [key.slice(prefix.length), key]);
 const TRADE_KINDS = kindsOf("ACKS-MARKETS.history.type.");
-const HIRING_KINDS = kindsOf("ACKS-HENCHMEN.marketLog.").filter(([kind]) => kind !== "day");
+const HIRING_KINDS = kindsOf("ACKS-HENCHMEN.marketLog.");
 
 test("a market's ledger labels every row and the trader's history holds the settled stay", { annotation: { type: "replaces", description: "T-1111" } }, async ({ judge, ledger }) => {
   // Arbitrary figures of the test's own.
@@ -51,7 +51,10 @@ test("a market's ledger labels every row and the trader's history holds the sett
     await expect(shown, `the ledger row of kind ${kind}`).toContainText(label(key));
   }
   const settled = rows.find((row) => row.kind === "ventureStay");
-  await expect(ledgerBox.locator("tr").filter({ hasText: settled.note })).toContainText(label("ACKS-HENCHMEN.marketLog.day", { day: day + rows.indexOf(settled) }));
+  // The day reads as every other past date does (lib `dateLabel`: a month and day), never the old lower-case day count.
+  const settledRow = ledgerBox.locator("tr").filter({ hasText: settled.note });
+  await expect(settledRow).toContainText(/\d/);
+  await expect(settledRow).not.toContainText(/\bday \d+/);
 
   // Trade tab: the trader's history holds the withdrawn day, the leaving and the settled stay, and its net sums what they paid.
   await tab(sheet, "trade");

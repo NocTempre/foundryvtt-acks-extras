@@ -10,6 +10,8 @@
  * restates none of those values — every multiplier and surcharge arrives as an
  * argument.
  */
+import { MODULE_ID } from "../constants.mjs";
+import { magicKnowledge, apparentValueOf } from "../../lib/item-model.mjs";
 
 /**
  * @param {object} p
@@ -72,4 +74,67 @@ export function priceViews({ current = null, ...inputs } = {}) {
   const price = current ?? ledger.final;
   const disagrees = Math.abs(price - ledger.final) >= 0.005;
   return { ledger, seenLedger, current: price, disagrees, seenFinal: disagrees ? price : seenLedger.final };
+}
+
+/**
+ * The ledger's inputs read off an item's data (a document serves as well) and
+ * the variations it holds, each a document or its plain data: the listed price
+ * (the pristine snapshot's, else the item's own), each variation's `hidden`
+ * flag and cost terms, and the scavenged resale fraction. Pure.
+ * @param {object} data  the item's data or document
+ * @param {object[]} [variations]
+ * @returns {{base: number, variations: {hidden: boolean, baseMul: number, add: number, mul: number}[], condition: {label: string, mul: number}|null}}
+ */
+export function costInputsFrom(data, variations = []) {
+  const flags = data?.flags?.[MODULE_ID] ?? {};
+  const sc = flags.scavenged;
+  return {
+    base: Number(flags.pristine?.cost ?? data?.system?.cost ?? 0),
+    variations: variations.map((v) => ({
+      hidden: !!v.system?.hidden,
+      baseMul: Number(v.system?.cost?.baseMul ?? 1),
+      add: Number(v.system?.cost?.add ?? 0),
+      mul: Number(v.system?.cost?.mul ?? 1),
+    })),
+    condition: sc && Number.isFinite(sc.valueMultiplier) && sc.valueMultiplier !== 1 ? { label: (sc.labels ?? []).join("; "), mul: sc.valueMultiplier } : null,
+  };
+}
+
+/**
+ * The unit price of an item as a seat reads it, from its data and the
+ * variations it holds (`costInputsFrom`'s). The Judge's (`gm`) is the item's
+ * own `system.cost`, which holds every variation; any other seat's leaves out
+ * the concealed ones (`priceViews`' seen figure). With no concealed variation
+ * every seat reads the item's own price.
+ * @param {object} data
+ * @param {object[]} [variations]
+ * @param {{gm?: boolean}} [seat]
+ * @returns {number}
+ */
+export function costSeenFrom(data, variations = [], { gm = false } = {}) {
+  const current = Number(data?.system?.cost ?? 0);
+  if (gm || !variations.some((v) => v?.system?.hidden)) return current;
+  return priceViews({ ...costInputsFrom(data, variations), current }).seenFinal;
+}
+
+/**
+ * What a seat holding an item is shown it is worth: `costSeenFrom`'s figure,
+ * except for a magic item the seat has not fully identified. Its `system.cost`
+ * is its true worth, which that seat is not told (the item sheet's value badge
+ * reads the same line), so it reads the apparent figure the markets flag holds
+ * (`apparentValueOf`), or null where none is printed. A Judge's seat, a seat
+ * that has fully identified the item and a mundane item read `costSeenFrom`'s.
+ * Reads the holder's knowledge, so a shop pricing its own stock keeps
+ * `costSeenFrom`.
+ * @param {object} data
+ * @param {object[]} [variations]
+ * @param {{gm?: boolean}} [seat]
+ * @returns {number|null}
+ */
+export function worthSeenFrom(data, variations = [], { gm = false } = {}) {
+  if (!gm) {
+    const { magical, identified } = magicKnowledge(data, { isGM: false });
+    if (magical && identified !== "full") return apparentValueOf(data);
+  }
+  return costSeenFrom(data, variations, { gm });
 }

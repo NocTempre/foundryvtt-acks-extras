@@ -45,6 +45,7 @@ import { xpPartValue } from "../lib/bucket-value.mjs";
 import { POWER_KIND, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { foldName } from "../lib/spell-sources.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { gpText } from "../lib/figure-text.mjs";
 import { autoVerdict } from "../lib/throws.mjs";
 
 /** The kinds of project: what the facility check reads, not what any of them costs. */
@@ -1125,8 +1126,8 @@ export const POWER_PILLS = Object.freeze([POWER_KIND.arcane, POWER_KIND.divine])
 /** The most cells the day strip draws; the count it labels is always the whole. */
 const STRIP_MAX = 60;
 
-/** A gold figure as a panel prints it: whole where it is whole, else to two places. */
-const goldText = (n) => (n === null || n === undefined ? "" : Number.isInteger(n) ? String(n) : n.toFixed(2));
+/** A gold figure as a panel prints it (lib's `gpText`); an absent one stays blank. */
+const goldText = (n) => (n === null || n === undefined ? "" : gpText(n));
 
 /**
  * What the Research tab renders. `loc(key, data)` is the localizer of the

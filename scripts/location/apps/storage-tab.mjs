@@ -227,37 +227,29 @@ async function onAction(event, actor) {
 
 /**
  * Dropping a PLACE on a character's sheet pins it to them, one of the ways to
- * reach an unlinked place (reach.mjs). Capture phase, so the core sheet's own
- * drop handler never embeds a location actor as an owned item.
+ * reach an unlinked place (reach.mjs). Answered in core's `dropActorSheetData`
+ * hook, which runs before the sheet's own drop would embed a location actor as
+ * an owned item and only on a sheet whose seat can edit it. The module's own
+ * character sheet pins in its `_onDropActor` and is left to it. The pin is
+ * async, so it is voided here and the hook answers `false` at once.
  */
-function bindPlaceDrop(root, actor) {
-  if (root.dataset.acksPlaceDrop) return;
-  root.dataset.acksPlaceDrop = "1";
-  root.addEventListener(
-    "drop",
-    (event) => {
-      let data;
-      try {
-        data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-      } catch {
-        return;
-      }
-      if (data?.type !== "Actor" || !data.uuid) return;
-      const dropped = storage()?.resolveActorSync?.(data.uuid);
-      if (!dropped || !storage()?.isProvider?.(dropped)) return;
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      // A pin would put a pile in reach from anywhere, and reaching a pile is taking from it.
-      if (isGroundPile(dropped)) return void ui.notifications.warn(loc("storage.pileNoPin", { name: dropped.name }));
-      setPinnedPlace(actor, dropped.uuid, true)
-        .then(() => {
-          ui.notifications.info(loc("storage.pinned", { name: dropped.name }));
-          refresh(actor);
-        })
-        .catch((err) => console.error(`${MODULE_ID} | pinning a place failed`, err));
-    },
-    { capture: true },
-  );
+function pinDroppedPlace(target, sheet, data) {
+  if (game.system?.id !== "acks" || ownsSheet(sheet) || target?.type !== ACTOR_TYPE.character) return undefined;
+  if (data?.type !== "Actor" || !data.uuid) return undefined;
+  const dropped = storage()?.resolveActorSync?.(data.uuid);
+  if (!dropped || !storage()?.isProvider?.(dropped)) return undefined;
+  // A pin would put a pile in reach from anywhere, and reaching a pile is taking from it.
+  if (isGroundPile(dropped)) {
+    ui.notifications.warn(loc("storage.pileNoPin", { name: dropped.name }));
+    return false;
+  }
+  void setPinnedPlace(target, dropped.uuid, true)
+    .then(() => {
+      ui.notifications.info(loc("storage.pinned", { name: dropped.name }));
+      refresh(target);
+    })
+    .catch((err) => console.error(`${MODULE_ID} | pinning a place failed`, err));
+  return false;
 }
 
 /* -------------------------------------------- */
@@ -274,6 +266,8 @@ export function installStorageTab() {
   // A second render of a sheet can start while its first awaits; only the
   // newest pass may touch its DOM.
   const epochs = new WeakMap();
+
+  Hooks.on("dropActorSheetData", pinDroppedPlace);
 
   Hooks.on("renderActorSheetV2", async (app, element) => {
     try {
@@ -313,7 +307,6 @@ export function installStorageTab() {
       }
       injectSummary(root, data);
       injectTab(app, root, actor, html, picks);
-      bindPlaceDrop(root, actor);
     } catch (err) {
       console.error(`${MODULE_ID} | storage tab injection failed`, err);
     }

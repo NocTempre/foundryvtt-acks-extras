@@ -10,9 +10,8 @@
  * rosters.
  */
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { inService } from "../../lib/actor-read.mjs";
-import { getHenchmenIds, getManager } from "../../henchmen/acks-adapter.mjs";
-import { getSetting } from "../settings.mjs";
+import { hirelingsOf, inService } from "../../lib/actor-read.mjs";
+import { getManager } from "../../henchmen/acks-adapter.mjs";import { getSetting } from "../settings.mjs";
 
 /** The implicit whole-table party id. */
 export const DEFAULT_PARTY_ID = "default";
@@ -59,7 +58,7 @@ export function partyOf(actor) {
  */
 export function partySize(partyId) {
   let n = 0;
-  for (const actor of partyMembers(partyId)) n += 1 + getHenchmenIds(actor).length;
+  for (const actor of partyMembers(partyId)) n += 1 + hirelingsOf(actor).henchmen.length;
   return n;
 }
 

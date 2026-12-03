@@ -40,6 +40,7 @@ import { bodyDown } from "./hp-logic.mjs";
 import { STATUS_DEAD } from "./status-effects.mjs";
 import { isPrimaryGM, makeLoc } from "./util.mjs";
 import { isMarkerActor } from "./place.mjs";
+import { fightsOf } from "./actor-read.mjs";
 import { conditionSet } from "./conditions.mjs";
 import { engagementFeet, feetToUnits, sceneFeetPerCell } from "./distance-units.mjs";
 import { postToJudges } from "./roll-audience.mjs";
@@ -593,7 +594,7 @@ export async function ensureEngagedReaches(combat, { combatants = null } = {}) {
 
 /** Whether a token is a combatant of a started combat other than `combat`. */
 function inOtherStartedCombat(token, combat) {
-  return [...(game.combats ?? [])].some((other) => other.id !== combat?.id && other.started && [...(other.combatants ?? [])].some((c) => c.tokenId === token.id && (!c.sceneId || c.sceneId === token.parent?.id)));
+  return fightsOf(token).some((fight) => fight.combat.id !== combat?.id);
 }
 
 /**
@@ -615,20 +616,9 @@ async function lowerEngagedFor(combat, combatants) {
   }
 }
 
-/** The started combats a token is a combatant of, as `{combat, combatants}`. */
-function startedCombatsOf(token) {
-  const out = [];
-  for (const combat of game.combats ?? []) {
-    if (!combat.started) continue;
-    const combatants = [...(combat.combatants ?? [])].filter((c) => c.tokenId === token.id && (!c.sceneId || c.sceneId === token.parent?.id));
-    if (combatants.length) out.push({ combat, combatants });
-  }
-  return out;
-}
-
 /** Ensure a token's reaches in every started combat it fights in: a bearer revived or revealed has them back. */
 async function ensureForToken(token) {
-  for (const { combat, combatants } of startedCombatsOf(token)) await ensureEngagedReaches(combat, { combatants });
+  for (const { combat, combatants } of fightsOf(token)) await ensureEngagedReaches(combat, { combatants });
 }
 
 /** The tokens a bearer's actor stands behind: a synthetic actor's own, else its linked tokens. */

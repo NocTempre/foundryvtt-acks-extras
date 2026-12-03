@@ -24,7 +24,7 @@ import { inBackfireBand } from "../rules/identification.mjs";
 import { getLevel } from "../../henchmen/acks-adapter.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilitiesNamed, abilityRank } from "../../lib/capabilities.mjs";
-import { isMagical, markIdentified } from "../../lib/item-model.mjs";
+import { isMagical, magicKindOf, markIdentified } from "../../lib/item-model.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { rollThrow, autoVerdict } from "../../lib/throws.mjs";
@@ -83,7 +83,7 @@ export const METHODS = Object.freeze({
   },
   sipPotion: {
     /** Potions only. */
-    applies: (f) => f.kind === "potion",
+    applies: (f, item) => magicKindOf(item) === "potion",
     /** Any identifier. */
     qualifies: () => true,
     throwOf: null,
@@ -101,7 +101,7 @@ export const METHODS = Object.freeze({
   },
   alchemy: {
     /** Potions only. */
-    applies: (f) => f.kind === "potion",
+    applies: (f, item) => magicKindOf(item) === "potion",
     /** An identifier with the Alchemy proficiency. */
     qualifies: (actor) => abilityRank(actor, "Alchemy") > 0,
     throwOf: "Alchemy",
@@ -109,7 +109,7 @@ export const METHODS = Object.freeze({
   },
   arcaneDabbling: {
     /** Miscellaneous magic items and scrolls. */
-    applies: (f) => ["misc", "scroll"].includes(f.kind),
+    applies: (f, item) => ["misc", "scroll"].includes(magicKindOf(item)),
     /** An identifier with the Arcane Dabbling proficiency. */
     qualifies: (actor) => abilityRank(actor, "Arcane Dabbling") > 0,
     throwOf: "Arcane Dabbling",

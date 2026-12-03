@@ -173,10 +173,13 @@ export function ownedChoice(names, owns) {
  * @param {string[]|null} [options.weapons]
  *   the weapon names a transform stated for this line (`transforms/ax3-weapons.mjs`), `[]` for none; they fill the
  *   weapons table in place of the names read out of the line's attack and damage words. Null leaves that reading
+ * @param {string[]|null} [options.equipment]
+ *   the equipment pieces a transform stated for this line (`transforms/person-equipment.mjs`); they stand in place of
+ *   the pieces split out of the line's equipment text. Null leaves that reading
  * @returns {{values: Record<string, string>, morale: number|null, unplaced: Array<{kind: string, name: string}>}}
  *   `unplaced` is what the sheet has no row left for; a book's spell with no level is among them
  */
-export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null, normalSaves = () => ({}), weapons = null } = {}) {
+export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, bookSpells = () => [], spellLevel = () => null, normalSaves = () => ({}), weapons = null, equipment = null } = {}) {
   const values = {};
   const unplaced = [];
   const set = (key, value) => {
@@ -230,7 +233,7 @@ export function sheetValuesFromStatline(sl, { rename = (kind, name) => name, boo
   const coins = {};
   const bookNames = [];
   // A thousands comma is part of its number, not a list's separator.
-  for (const piece of splitOutside(String(sl.equipment ?? "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1"), /[,;]/)) {
+  for (const piece of equipment ?? splitOutside(String(sl.equipment ?? "").replace(/(\d),(?=\d{3}(?!\d))/g, "$1"), /[,;]/)) {
     // A coin's closing bracket is a note about it ("(banked)"), not a piece of gear.
     const coin = COIN_RE.exec(piece.replace(/\s*\([^()]*\)\s*$/, "").trim());
     if (coin) {

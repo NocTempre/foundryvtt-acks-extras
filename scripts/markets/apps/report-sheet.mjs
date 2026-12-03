@@ -4,7 +4,7 @@ import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "../engi
 import { plainReport, performNotes, performChoose, answerFromMarket } from "../engine/trade-objects.mjs";
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
-import { dayOfWorldTime } from "../../lib/world-time.mjs";
+import { dateLabel } from "../../lib/world-time.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -38,9 +38,6 @@ export const beliefFigure = (belief) => dmLabel(belief.dm) ?? t("awaiting");
 
 /** The outcome's display label, masked for a non-GM. */
 export const outcomeLabel = (outcome, isGM) => game.i18n.localize(`${LANG}.report.outcome.${shownOutcome(outcome, isGM)}`);
-
-/** The world day a report's time falls on, as the henchmen market log words it. */
-export const reportDay = (time) => game.i18n.format("ACKS-HENCHMEN.marketLog.day", { day: dayOfWorldTime(Number(time)) });
 
 /** Does this user own the actor the report is stamped to (or is the Judge)? */
 export function ownsReport(item, user = game.user) {
@@ -94,7 +91,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
       ? await TextEditor.enrichHTML(`@UUID[${report.marketUuid}]{${foundry.utils.escapeHTML(market.name)}}`, { relativeTo: this.item })
       : "";
     context.marketName = market?.name ?? report.marketName;
-    context.dayLabel = reportDay(report.time);
+    context.dayLabel = dateLabel(report.time);
     context.assessorName = resolveActorSync(report.assessorUuid)?.name ?? "";
     context.outcomeLabel = outcomeLabel(report.outcome, isGM);
     context.outcomeChoices = REPORT_OUTCOMES.map((value) => ({

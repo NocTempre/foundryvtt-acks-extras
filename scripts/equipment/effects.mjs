@@ -205,6 +205,23 @@ export function partSource(part) {
 }
 
 /**
+ * The correction the loadout effect writes to `system.ac.mod`, a negative
+ * figure or 0. Core's AC computation adds every equipped shield's AC
+ * unconditionally; two rules can say a shield grants nothing (its variant and
+ * strap, the fighting style), and each cancels the AC of the shields it
+ * covers. The more cancelling of the two stands.
+ * @param {Actor} actor
+ * @param {import("./loadout.mjs").Loadout} loadout
+ * @returns {number}
+ */
+export function shieldACCut(actor, loadout) {
+  const hasShieldSpec = specializedIn(actor).has(STYLE.WEAPON_SHIELD.toLowerCase());
+  const variantCut = shieldACCorrection(loadout, hasShieldSpec, actor);
+  const styleCut = loadout.shieldStyled === false ? -(loadout.shields ?? []).reduce((n, s) => n + Number(s.system?.ac?.value ?? 0), 0) : 0;
+  return Math.min(variantCut, styleCut);
+}
+
+/**
  * Compute the loadout Active Effect changes for the current loadout.
  * Returns AE `changes` entries; `buildLoadoutParts` adds the ledger naming
  * each one.
@@ -251,8 +268,6 @@ export function buildLoadoutParts(actor, loadout) {
   // Fighting Style Specialization's bonuses are the proficiency's own typed
   // modifiers, gated `specializedStyle`, and arrive with the abilities' parts
   // below. The specialized styles still decide the shield correction.
-  const spec = specializedIn(actor);
-
   // The dual weapon style's own modifier (RR ch. 10, "Fighting Style"):
   // independent of Specialization, whose bonus adds to it. Untrained use still
   // takes the non-proficiency penalty, applied per-weapon in attack-mods.mjs.
@@ -281,14 +296,9 @@ export function buildLoadoutParts(actor, loadout) {
     add("system.ac.mod", -Math.max(0, Number(actor.system?.scores?.dex?.mod ?? 0)), rule("ACKS-EQUIPMENT.part.nonProficient"));
   }
 
-  // Core's AC computation adds every equipped shield's AC unconditionally; two
-  // rules can say a shield grants nothing, and each cancels the AC of the
-  // shields it covers.
   // The armour part of AC is core's alone: it sums every equipped armour that is
   // not a shield, a helmet included, and this effect writes nothing for it.
-  const variantCut = shieldACCorrection(loadout, spec.has(STYLE.WEAPON_SHIELD.toLowerCase()), actor);
-  const styleCut = loadout.shieldStyled === false ? -(loadout.shields ?? []).reduce((n, s) => n + Number(s.system?.ac?.value ?? 0), 0) : 0;
-  add("system.ac.mod", Math.min(variantCut, styleCut), rule("ACKS-EQUIPMENT.part.shield"));
+  add("system.ac.mod", shieldACCut(actor, loadout), rule("ACKS-EQUIPMENT.part.shield"));
 
   // Enclosing (heavy) helmet (RR ch. 4, "Helmet, Heavy"): affects the field
   // the surprise matrix reads (system.surprise.avoidsurprise), by the figure

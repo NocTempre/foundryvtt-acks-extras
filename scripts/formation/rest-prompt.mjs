@@ -26,7 +26,7 @@ import { lockPlanAsJudge, planNote, planRefusal, reasonText, readPlan, resolvePl
 import { REST_KEY } from "../lib/turn-activities.mjs";
 import { requestPartyAction } from "./player-requests.mjs";
 import { citeOf, onTablesChanged } from "../lib/tables.mjs";
-import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
+import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { ROW_STATES, judgeStartsTicked, promptWanted, restPromptKey, restRowState, seatKind } from "./rest-prompt-logic.mjs";
 
@@ -300,10 +300,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await this.close();
       return;
     }
-    const active = game.users.activeGM;
-    let answer;
-    if (active && active.id !== game.user.id) answer = await executeAsUser(JUDGE_HANDLER, active.id, { formationId: formation.id, actorIds: ids, turn, by: game.user.id });
-    answer ??= await lockAsJudge(formation, ids, turn, game.user.id);
+    const answer = (writerElsewhere() ? await executeAsGM(JUDGE_HANDLER, { formationId: formation.id, actorIds: ids, turn, by: game.user.id }) : undefined) ?? (await lockAsJudge(formation, ids, turn, game.user.id));
     for (const { actorId, ok, reason } of answer.results ?? []) {
       if (!reason) continue;
       this.#note(actorId, planNote(ok ? "warned" : "refused", reason, game.actors.get(actorId), turn)?.text);

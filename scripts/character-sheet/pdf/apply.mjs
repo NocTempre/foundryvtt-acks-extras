@@ -33,6 +33,7 @@ import { buildGearData } from "../../classes/template-packages.mjs";
 import { HAND_PLACES, placeItem } from "../../equipment/placement.mjs";
 import { handsLabel, holdHands, settleHands } from "../../equipment/hands-settle.mjs";
 import { wearLocation } from "../../equipment/wear.mjs";
+import { shieldACInForce } from "../../equipment/loadout.mjs";
 import { containedIn, isContainer, storeIn } from "../../equipment/containers.mjs";
 import { isInUse, isStackable } from "../../lib/storage-logic.mjs";
 import { oneAtATime } from "../../lib/item-model.mjs";
@@ -49,7 +50,7 @@ import { DOMAIN_TYPE } from "../../domains/constants.mjs";
 import { normalizeDomain } from "../../domains/domain-logic.mjs";
 import { creatorOwns, familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from "../../domains/domains.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
-import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed } from "./match.mjs";
+import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
 
 const loc = makeLoc(LANG);
@@ -311,7 +312,7 @@ export async function landGear(actor, gear, report, deps = {}) {
 /** The weapons table: matched to the weapons now carried, the rest landed loose. */
 async function landWeapons(actor, weapons, report) {
   for (const row of weapons) {
-    let item = ownedNamed(actor, row.name, [ITEM_TYPE.weapon]);
+    let item = ownedWeapon(actor, row.name);
     if (!item) {
       const { data, resolution } = await buildGearData({ name: row.name, qty: 1 });
       // A weapon nothing in the library answers for takes its numbers from the sheet.
@@ -481,14 +482,14 @@ function verify(actor, plan, report) {
   for (let n = 1; n <= 10; n++) check(`attack.${n}`, plan.attack[n], finite(sys.attack?.throw) ? T + n : null);
   const ac = sys.ac ?? {};
   check("ac.shield", plan.ac.shield, ac.value);
-  check("ac.armour", plan.ac.armour, finite(ac.value) ? Number(ac.value) - (Number(ac.shield) || 0) : null);
+  check("ac.armour", plan.ac.armour, finite(ac.value) ? Number(ac.value) - shieldACInForce(actor) : null);
   check("ac.naked", plan.ac.naked, ac.naked);
   if (sys.config?.movementAuto !== false) for (const m of MOVE_KEYS) check(`move.${m}`, plan.move[m], sys.movementacks?.[m]);
   check("initiative", plan.initiative, sys.initiative?.value);
   check("encumbrance", plan.encumbrance, finite(sys.encumbrance?.value6) ? Math.floor(Number(sys.encumbrance.value6) / 6) : null);
   for (const row of plan.weapons) {
-    const item = ownedNamed(actor, row.name, [ITEM_TYPE.weapon]);
-    const inForce = item ? weaponThrow(actor, item) : null;
+    const item = ownedWeapon(actor, row.name);
+    const inForce = item?.type === ITEM_TYPE.weapon ? weaponThrow(actor, item) : null;
     if (finite(row.attack) && finite(inForce) && Number(row.attack) !== inForce) {
       report.checks.push({ label: loc("pdf.field.weaponAttack", { name: item.name }), sheet: row.attackText, inForce: `${inForce}+` });
     }

@@ -25,7 +25,8 @@ import { objectsOf, allReports, plainReport, performGive, performRetire } from "
 import { beliefsFor, compareBeliefs, groupByMarket, heldByParty, isTraderProfile, isAwaiting, dmLabel } from "../rules/reports.mjs";
 import { historyRows, historyNetGp, signedGp } from "../rules/ledger.mjs";
 import { resolveActorSync } from "../../lib/storage.mjs";
-import { outcomeLabel, reportDay, ownsReport, beliefTipText, beliefFigure } from "./report-sheet.mjs";
+import { dateLabel } from "../../lib/world-time.mjs";
+import { outcomeLabel, ownsReport, beliefTipText, beliefFigure } from "./report-sheet.mjs";
 
 /** Every market's ledger, as the history reader takes them. */
 export function marketLedgers() {
@@ -37,7 +38,7 @@ export function marketLedgers() {
 /** History rows as a table renders them: the day, the kind's label, the note, the signed gp. */
 export function historyContext(rows) {
   return {
-    rows: rows.map((r) => ({ ...r, when: reportDay(r.time), typeLabel: game.i18n.localize(`${LANG}.history.type.${r.type}`), gp: signedGp(r.gp) })),
+    rows: rows.map((r) => ({ ...r, when: dateLabel(r.time), typeLabel: game.i18n.localize(`${LANG}.history.type.${r.type}`), gp: signedGp(r.gp) })),
     net: signedGp(historyNetGp(rows)),
   };
 }
@@ -142,7 +143,7 @@ export function buildTraderTab(actor, { compare = null } = {}) {
     marketName: group.marketName,
     reports: group.reports.map((r) => {
       const item = items.find((i) => i.uuid === r.uuid);
-      const when = reportDay(r.time);
+      const when = dateLabel(r.time);
       const assessorName = resolveActorSync(r.assessorUuid)?.name ?? "";
       // Only the Judge's tooltips read the market's demand.
       const goods = isGM ? marketGoodsSync(r.marketUuid) : null;

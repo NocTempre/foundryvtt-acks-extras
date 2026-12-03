@@ -36,6 +36,8 @@ import { applyConditionsImport, CONDITIONS_DOC_ID } from "./conditions-binding.m
 import { applyForagingImport, FORAGING_DOC_ID } from "./foraging-binding.mjs";
 import { applySearchingImport, SEARCHING_DOC_ID } from "./searching-binding.mjs";
 import { applySurveyMisreadImport } from "./transforms/survey-misread.mjs";
+import { applyShieldVariantsImport, SHIELD_VARIANTS_DOC_ID } from "./transforms/shield-variants.mjs";
+import { applyMonsterStandInsImport } from "./transforms/monster-stand-ins.mjs";
 import { applyCityTravelImport, CITY_TRAVEL_DOC_ID } from "./city-travel-binding.mjs";
 import { applyFlightImport, FLIGHT_DOC_ID } from "./flight-binding.mjs";
 import { applyFormationImport, FORMATION_DOC_ID } from "./formation-binding.mjs";
@@ -65,6 +67,10 @@ export const SIMPLE_BINDINGS = Object.freeze([
   { id: SEARCHING_DOC_ID, apply: applySearchingImport },
   // The survey's misread edge joins the searching document the binding above assembles.
   { id: SEARCHING_DOC_ID, apply: applySurveyMisreadImport },
+  // The shield usage grid (JJ p. 408) joins the equipment document the weapon-switch read fills.
+  { id: SHIELD_VARIANTS_DOC_ID, apply: applyShieldVariantsImport },
+  // The labels a monster grid's notes explain join the encounters document the binding above assembles.
+  { id: ENCOUNTERS_DOC_ID, apply: applyMonsterStandInsImport },
   { id: CITY_TRAVEL_DOC_ID, apply: applyCityTravelImport },
   { id: FLIGHT_DOC_ID, apply: applyFlightImport },
   { id: FORMATION_DOC_ID, apply: applyFormationImport },

@@ -11,6 +11,7 @@
  * big, img, inside, hands, joined, sub, corner, count, disabled}`.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { RELEASED_SAVE_KEYS as SAVE_KEYS } from "./actor-compat.mjs";
 
 /** How many rail cells a side. */
 export const RAIL_ROWS = 6;
@@ -32,7 +33,7 @@ export const SHEET_FLAG = "sheet";
 export const sheetFlag = (doc) => doc?.getFlag?.(MODULE_ID, SHEET_FLAG) ?? {};
 
 /** The five saving throws, in the printed order, keyed as the released system stores them. */
-export const SAVE_KEYS = Object.freeze(["paralysis", "death", "blast", "implements", "spell"]);
+export { SAVE_KEYS };
 
 /** The glyph each save cell wears (Font Awesome). See docs/character-sheet/DECISIONS.md, "The rails draw Foundry's icons". */
 export const SAVE_ICONS = Object.freeze({

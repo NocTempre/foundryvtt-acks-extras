@@ -45,6 +45,7 @@
   <p class="acks-extras-encounter-card-creature">
     <strong>{{creature.roll}}</strong> →
     {{#if creature.link}}{{creature.link}}{{else}}<strong>{{creature.name}}</strong>{{/if}}
+    {{#if creature.note}}<span class="hint">{{creature.note}}</span>{{/if}}
   </p>
   {{/if}}
 
@@ -64,7 +65,7 @@
   <ul class="acks-extras-enc-lines">
     {{#each terrainLines}}
     <li class="acks-extras-enc-line acks-extras-enc-depth-{{depth}} acks-extras-enc-{{kind}}">
-      {{text}}{{#if die}} <span class="hint">d{{die}}</span>{{/if}}{{#if roll}} — <strong>{{roll}}</strong>{{/if}}{{#if name}}{{#if roll}} →{{else}}:{{/if}} {{#if link}}{{link}}{{else}}<strong>{{name}}</strong>{{/if}}{{/if}}
+      {{text}}{{#if die}} <span class="hint">d{{die}}</span>{{/if}}{{#if roll}} — <strong>{{roll}}</strong>{{/if}}{{#if name}}{{#if roll}} →{{else}}:{{/if}} {{#if link}}{{link}}{{else}}<strong>{{name}}</strong>{{/if}}{{/if}}{{#if note}} <span class="hint">{{note}}</span>{{/if}}
       {{#if trap}}<br><span class="acks-extras-enc-trap">{{localize "ACKS-FORMATION.travel.enc.draw.trap"}}: <strong>{{trap}}</strong></span>{{/if}}
     </li>
     {{/each}}

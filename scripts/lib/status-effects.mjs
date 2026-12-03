@@ -35,7 +35,7 @@ import { expectTables } from "./tables.mjs";
 import { signed } from "./frame-model.mjs";
 import { elementOf, isPrimaryGM, numOrNull, seededId } from "./util.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
-import { sizeRank } from "./actor-read.mjs";
+import { fightOf, sizeRank } from "./actor-read.mjs";
 import { STATUS_RUNNING } from "./perception.mjs";
 import { addAttackContributor, POST_ATTACK_HOOK } from "./patches/attack-throw.mjs";
 import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, countsOnce, kindedLabel, moraleShift, sheetSaveShift, stepLabel, sumSteps, tellRollMods } from "./roll-mods.mjs";
@@ -1150,12 +1150,12 @@ function registerLosses() {
   // Before a round's initiative is rolled nobody acts, and a move there costs nothing.
   Hooks.on("moveToken", (token, movement, _operation, user) => {
     if (!user?.isSelf || movement?.method === "undo") return;
-    const combat = game.combat;
-    if (!combat?.started || !token?.actor) return;
-    const acting = combat.combatant;
+    const fight = token?.actor ? fightOf(token) : null;
+    if (!fight) return;
+    const acting = fight.combat.combatant;
     if (acting?.initiative == null) return;
-    const own = combat.combatants.find((c) => c.tokenId === token.id && c.sceneId === token.parent?.id);
-    if (!own || acting === own) return;
+    const own = fight.combatant;
+    if (acting === own) return;
     void loseStates(token.actor, "moved");
   });
 }

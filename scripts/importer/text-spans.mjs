@@ -23,6 +23,9 @@
  * A person's weapons are stated the same way over the two texts of its quick-stat
  * line that name them (`attackTexts`, `weaponSpanProblems`, `readWeapons`): one
  * span per printed weapon, with one hash of the two texts beside the list.
+ * A person's equipment is stated over the line's whole printed text
+ * (`equipmentSpanProblems`, `readEquipment`): one span per piece of the list, so
+ * a clause that sets a condition and a joining word stand in no span.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -455,4 +458,70 @@ export function readWeapons(map, sl) {
   if (!map || map.hash !== attackHash(texts) || !Array.isArray(map.spans)) return null;
   const names = map.spans.map((span) => weaponSlice(texts, span));
   return names.some((n) => typeof n !== "string") ? null : names;
+}
+
+/** The hash a line's shipped equipment carries: one `textHash` of the whole printed line, so another printing reads nothing. */
+export const lineHash = (sl) => textHash(typeof sl?.text === "string" ? sl.text : "");
+
+/**
+ * The equipment piece a span `[from, to]` holds in a line, else undefined: it
+ * opens on a letter or digit, closes on anything but a space or a list
+ * separator, touches no word character outside, and holds no list separator
+ * (a comma or a semicolon) outside its brackets, so one span is one piece of
+ * the list. `why` receives what failed, as a position-free reason.
+ */
+function equipmentSlice(line, span, why = () => {}) {
+  const part = Array.isArray(span) && span.length === 2 ? sliceOf(line, span[0], span[1]) : null;
+  if (part === null) return void why("is not a range inside the line");
+  const last = part[part.length - 1];
+  if (!isWordChar(part[0]) || last === " " || last === "," || last === ";") return void why("does not open on a word or close on a piece's end");
+  if ((span[0] > 0 && isWordChar(line[span[0] - 1])) || (span[1] < line.length && isWordChar(line[span[1]]))) return void why("is not whole words");
+  let depth = 0;
+  for (let i = 0; i < part.length; i++) {
+    const ch = part[i];
+    // A comma between a figure and three digits is the figure's thousands mark.
+    const thousands = ch === "," && isDigit(part[i - 1] ?? "") && /^\d{3}(?!\d)/.test(part.slice(i + 1));
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (depth <= 0 && (ch === ";" || (ch === "," && !thousands))) return void why("holds a list separator");
+    if (depth < 0) return void why("closes a bracket it did not open");
+  }
+  return depth === 0 ? part : void why("leaves a bracket open");
+}
+
+/**
+ * What is wrong with a line's equipment spans against its printed text, as
+ * messages naming the piece's position, never a word: a span that is no range
+ * of the line, is not whole words, holds a list separator outside a bracket,
+ * leaves a bracket unbalanced, or overlaps or stands before the span above it.
+ * Empty for a sound list.
+ * @param {Array<[number, number]>} spans `[from, to]` each, over the line's `text`
+ * @param {string} line the executed statline's whole printed `text`
+ * @returns {string[]}
+ */
+export function equipmentSpanProblems(spans, line) {
+  if (!Array.isArray(spans) || !spans.length) return ["equipment is not a list of spans"];
+  const out = [];
+  let end = 0;
+  spans.forEach((span, i) => {
+    const where = `piece ${i}`;
+    if (equipmentSlice(String(line ?? ""), span, (reason) => out.push(`${where} ${reason}`)) === undefined) return;
+    if (span[0] < end) out.push(`${where} ${i && span[0] < spans[i - 1][0] ? "stands before" : "overlaps"} piece ${i - 1}`);
+    end = span[1];
+  });
+  return out;
+}
+
+/**
+ * The equipment pieces a line's `equipment` state, in order, each as printed.
+ * Read only while the line's printed text hashes to the shipped hash; a list
+ * with a span that does not read stands for no list.
+ * @param {{hash: string, spans: Array<[number, number]>}} map the cookbook entry's `equipment`
+ * @param {object} sl the executed statline
+ * @returns {string[]|null} null where the line is not the shipped printing
+ */
+export function readEquipment(map, sl) {
+  if (!map || map.hash !== lineHash(sl) || !Array.isArray(map.spans)) return null;
+  const pieces = map.spans.map((span) => equipmentSlice(sl.text, span));
+  return pieces.some((p) => typeof p !== "string") ? null : pieces;
 }

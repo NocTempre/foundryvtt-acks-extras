@@ -283,7 +283,7 @@ const { rollGateRows } = await import("../scripts/lib/roll-gates.mjs");
 const tokenIn = ({ day = true, lights = [] } = {}) => {
   const scene = {
     grid: { size: 100, distance: 10, units: "ft" },
-    environment: { darknessLevel: day ? 0 : 0.9, globalLight: { enabled: day, darkness: { min: 0, max: 1 } } },
+    environment: { darknessLevel: day ? 0 : 0.9 },
     lights,
     tokens: [],
     regions: [],

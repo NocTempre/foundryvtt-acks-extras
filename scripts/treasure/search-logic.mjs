@@ -17,7 +17,8 @@
  * @property {boolean} down the combatant is out of the fight (`combatantDown`)
  */
 import { MODULE_ID } from "./constants.mjs";
-import { isNaturalMark } from "../lib/vocab.mjs";
+import { ANIMAL_TYPE } from "../lib/constants.mjs";
+import { WIELDED_WEAPON, isNaturalMark } from "../lib/vocab.mjs";
 
 /** Flag key, under the module's scope, of the chat card that carries a fight's record. */
 export const SEARCH_FLAG = "treasureSearch";
@@ -59,15 +60,21 @@ export function fallenOf(facts, { hostile }) {
 /**
  * Whether an item is the creature's own body rather than something it carries:
  * a weapon the monster sheet marks as a natural weapon
- * (`flags["acks-extras"].naturalWeapon`), or, on a monster, a weapon that
- * states no cost, since an imported attack row carries no flag and taking it
- * off a linked actor would strip the creature's attack. Such an item never
- * becomes a card and is never taken off its owner.
+ * (`flags["acks-extras"].naturalWeapon`), or, on a creature on the monster
+ * chassis, a weapon that carries no mark and states no cost, since an imported
+ * attack row carries no flag and taking it off a linked actor would strip the
+ * creature's attack. A weapon marked as the wielded kind (`WIELDED_WEAPON`) is a
+ * manufactured one the creature holds, whatever its cost: it is loot. Such an
+ * item never becomes a card and is never taken off its owner.
  * @param {object} item
  * @param {{ownerType?: string}} [o] the owning actor's type
  */
-export const isNaturalWeapon = (item, { ownerType = null } = {}) =>
-  item?.type === "weapon" && (isNaturalMark(item.flags?.[MODULE_ID]?.naturalWeapon) || (ownerType === "monster" && !(Number(item.system?.cost) > 0)));
+export const isNaturalWeapon = (item, { ownerType = null } = {}) => {
+  if (item?.type !== "weapon") return false;
+  const mark = item.flags?.[MODULE_ID]?.naturalWeapon;
+  if (isNaturalMark(mark)) return true;
+  return (ownerType === "monster" || ownerType === ANIMAL_TYPE) && mark !== WIELDED_WEAPON && !(Number(item.system?.cost) > 0);
+};
 
 /** The uuid inside a `@UUID[...]{label}` link string, or null. */
 export function uuidOfLink(link) {

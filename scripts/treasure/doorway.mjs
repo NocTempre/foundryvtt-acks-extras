@@ -8,6 +8,7 @@
  * from then on there is nothing here to fill.
  */
 import { makeLoc } from "../lib/util.mjs";
+import { gpText } from "../lib/figure-text.mjs";
 import { LANG, MODULE_ID, PHASE, POT_FLAG } from "./constants.mjs";
 import { seatCards } from "./pot-logic.mjs";
 import { findPot, progressOf } from "./pot.mjs";
@@ -33,7 +34,7 @@ function fill(el) {
   // A pot offered to the table is still in staging: its cards are the Judge's, so the card reports none of them.
   const shown = view.pot.phase === PHASE.staging ? { turned: 0, count: 0, gp: 0, cards: [] } : { turned, count, gp: haul.totalGp, cards: seatCards(view) };
   el.querySelector('[data-field="turned"]').textContent = loc("door.turned", { turned: shown.turned, count: shown.count });
-  el.querySelector('[data-field="haul"]').textContent = loc("door.gp", { gp: Math.round(shown.gp * 100) / 100 });
+  el.querySelector('[data-field="haul"]').textContent = loc("door.gp", { gp: gpText(shown.gp) });
   const pips = el.querySelector('[data-field="pips"]');
   pips.replaceChildren(
     ...shown.cards.map((card) => {

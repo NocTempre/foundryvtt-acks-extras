@@ -98,12 +98,33 @@ Hooks.once("socketlib.ready", () => {
 });
 
 /**
- * Run an action on the active GM's client (runs locally when we ARE the GM).
+ * Does the GM who runs the world's writes sit on another client? True while a
+ * GM is connected (Foundry's `game.users.activeGM`) and is not this user. With
+ * no GM connected a seat that may write does so here. The one reading of
+ * "which Judge window writes"; `executeAsGM` is built on it.
+ * @returns {boolean}
+ */
+export function writerElsewhere() {
+  const gm = game.users?.activeGM;
+  return !!gm && gm.id !== game.user?.id;
+}
+
+/**
+ * Run an action on the active GM's client, the one chooser of where a GM-side
+ * write runs. A Player's seat sends it to the active GM through socketlib. A GM
+ * who is the active GM runs it here. A GM who is not asks the active GM by user
+ * (`executeAsUser`), so two Judges' presses write on one window, in order, and
+ * the handler sees the second Judge as a GM sender (`runRelayed`: no
+ * `requestUserId`); a payload that must name the presser carries it itself. A
+ * second Judge's call needs socketlib for the answer: with none, or with the
+ * active GM's window not answering, the result is undefined and nothing ran
+ * twice.
  * @returns {Promise<*>} the handler result on the socketlib path; resolves on
  * dispatch (without a result) on the native fallback.
  */
 export async function executeAsGM(action, payload) {
   if (game.user.isGM) {
+    if (writerElsewhere()) return executeAsUser(action, game.users.activeGM.id, payload);
     const handler = handlers.get(action);
     if (handler) return handler(payload);
     return;

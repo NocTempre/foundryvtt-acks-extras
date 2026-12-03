@@ -166,6 +166,10 @@ export function withBlockSums(data) {
  * - `readStamped` — `{path, stamp}`: a node under the module's flags whose
  *   leaves the build wrote and recorded in the cookbook stamp at `stamp`
  *   (`read.spell`). A leaf a Judge changed since is held, not written over.
+ * - `heldPrices` — `[{path, stamp}]`: a `system` price the build writes only
+ *   where the held one is zero or still what the import last read (the leaf at
+ *   `stamp` under the cookbook stamp); any other positive price is a Judge's
+ *   and is not written over.
  */
 export const REPAIR = Object.freeze({
   trap: { keep: ["level"], prose: ["description"] },
@@ -186,15 +190,16 @@ export const REPAIR = Object.freeze({
   // the binder's flags, its cost is the page's; how many a Judge holds is play's.
   // The effects its grants make are created where the item lacks them.
   adventureItem: { keep: ["quantity"], prose: ["description"], flags: ["gear", "markets"], addMissing: ["effects"] },
-  // A magic item a book prints: its description and the two located figures of
-  // the markets flag are the build's, and a figure a Judge changed since the
-  // import is held (`read.markets`). How many a Judge holds and whether it is
-  // worn are play's.
+  // A magic item a book prints: its description, its listed price (the located
+  // base cost) and the located apparent value of the markets flag are the
+  // build's, and a figure a Judge changed since the import is held
+  // (`read.markets`). How many a Judge holds and whether it is worn are play's.
   magicItem: {
     keep: ["quantity", "equipped"],
     prose: ["description"],
     flags: ["markets"],
     readStamped: [{ path: "markets", stamp: "read.markets" }],
+    heldPrices: [{ path: "cost", stamp: "read.cost" }],
   },
   monster: {
     retract: REFILL_STAT_PATHS,
@@ -360,6 +365,15 @@ export function refreshPlan(source, built, policy = {}) {
       if (!old) continue;
       for (const field of fields) if (unread(row[field]) && !unread(old[field])) row[field] = old[field];
     }
+  }
+
+  // A price the page states is written over zero or over what the import last
+  // read (`stamp`); a positive price that is neither is a Judge's, and stays.
+  for (const { path, stamp: stampPath } of policy.force ? [] : policy.heldPrices ?? []) {
+    const page = getPath(system, path);
+    const have = Number(getPath(stored, path));
+    if (page === undefined || !(have > 0) || sameValue(have, page)) continue;
+    if (!sameValue(have, getPath(source?.flags?.[MODULE_ID]?.cookbook, stampPath))) dropPath(system, path.split("."));
   }
 
   const update = {};

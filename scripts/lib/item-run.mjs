@@ -48,7 +48,7 @@ import {
   standingPartId, standingPartRecordData, turnLifeToAdopt, undoGuard, undoPlan, litCountOf, secondLight,
 } from "./item-run-logic.mjs";
 import { stackCountOf } from "./item-model.mjs";
-import { creatureKinds, racesReady } from "./actor-read.mjs";
+import { creatureKinds, fightOf, racesReady } from "./actor-read.mjs";
 import { DRINKER_KIND, drinkerKindOf, readDrink, swigOutcome, swigStampPlan } from "./swig-logic.mjs";
 import { adjustHp, resolveTargets } from "./hp.mjs";
 import { HP_MODE, HP_REASON, hpEligibility } from "./hp-logic.mjs";
@@ -63,7 +63,7 @@ import { actorsHolding } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
-import { executeAsGM, executeAsUser, judgeDeclares, registerHandler } from "./sockets.mjs";
+import { executeAsGM, judgeDeclares, registerHandler } from "./sockets.mjs";
 import { attackDie, rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, plainRoll, unset } from "./util.mjs";
@@ -540,33 +540,23 @@ function saveSpecOf(actor, row) {
 }
 
 /**
- * A condition's clock: the `edge` ("start" by default, or "end") of the subject's next turn where it is in a
- * fight; outside one, the mark lib's turn start lifts at its first initiative in a fight.
+ * A condition's clock: the `edge` ("start" by default, or "end") of the subject's next turn where a started
+ * fight holds it (`fightOf`); outside one, the mark lib's turn start lifts at its first initiative in a fight.
  */
 function lifeOf(subjectToken, edge = "start") {
-  const combat = game.combat;
-  const combatant = combat?.combatants?.find?.((c) => c.tokenId === subjectToken?.id);
-  return combatant ? { turnLife: { combatId: combat.id, combatantId: combatant.id, edge, count: 1 } } : { mark: true };
+  const fight = fightOf(subjectToken);
+  return fight ? { turnLife: { combatId: fight.combat.id, combatantId: fight.combatant.id, edge, count: 1 } } : { mark: true };
 }
 
 /**
  * The turn-life flag a record due on the world clock at `dueAt` also carries
- * when its subject stands in a fight, else null (the record then ends on the
- * clock alone). The fight is the first in `game.combats` that has started and
- * holds a combatant of the subject's token on its scene: world time does not
- * move while a combat runs, so the clock alone would outlast the subject's
- * turns. The seat's own `game.combat` is never the question, since the press
- * runs on the Judge's window and the subject may fight elsewhere.
+ * when its subject stands in a fight (`fightOf`), else null (the record then ends on the
+ * clock alone): world time does not move while a combat runs, so the clock alone would outlast
+ * the subject's turns.
  */
 function turnLifeInFight(subjectToken, dueAt) {
-  const sceneId = subjectToken?.parent?.id;
-  if (!subjectToken?.id || !sceneId) return null;
-  for (const combat of game.combats ?? []) {
-    if (!combat?.started) continue;
-    const combatant = [...(combat.combatants ?? [])].find((c) => c?.tokenId === subjectToken.id && c?.sceneId === sceneId);
-    if (combatant) return fightTurnLife({ dueAt, now: game.time?.worldTime, roundSeconds: roundSeconds(), combatId: combat.id, combatantId: combatant.id });
-  }
-  return null;
+  const fight = fightOf(subjectToken);
+  return fight ? fightTurnLife({ dueAt, now: game.time?.worldTime, roundSeconds: roundSeconds(), combatId: fight.combat.id, combatantId: fight.combatant.id }) : null;
 }
 
 /**
@@ -627,16 +617,14 @@ export async function pressRoll(p) {
 /**
  * A press's write, on the primary GM's window, where the card's press listener
  * answers it (the whisper marked answered, an early press told to the Judges):
- * here on that window, relayed to the active GM from a second GM's window
- * (`runRelayed` stamps a GM sender as the Judge's own, so the pressing Judge's
- * id rides as `presser`, which `pressHere` reads only where no Player's id was
- * stamped), and through `executeAsGM` from a Player's.
+ * here on that window, otherwise through `executeAsGM`, which reaches the
+ * active GM from a second GM's window and from a Player's. `runRelayed` stamps
+ * a GM sender as the Judge's own, so the pressing Judge's id rides as
+ * `presser`, which `pressHere` reads only where no Player's id was stamped.
  */
 async function pressOnPrimary(payload) {
   if (isPrimaryGM()) return pressHere(payload);
-  const primary = game.user.isGM ? game.users.activeGM : null;
-  const relay = primary && !primary.isSelf ? executeAsUser(HANDLER.press, primary.id, { ...payload, presser: game.user.id }) : executeAsGM(HANDLER.press, payload);
-  return (await relay) ?? { ok: false, reason: "relay" };
+  return (await executeAsGM(HANDLER.press, { ...payload, presser: game.user.id })) ?? { ok: false, reason: "relay" };
 }
 
 /**
@@ -1082,7 +1070,7 @@ export async function handleReachMoment({ moment, config, item, row, reach, subj
   const { card } = cardOfActivation(config.activationId);
   const verdict = undecided ? admittedWithCount(admitted, card, subject.token?.uuid) : admitted;
   const counted = undecided && verdict === true;
-  const onTurn = !!game.combat?.started && !!subject.token?.id && game.combat.combatant?.tokenId === subject.token.id;
+  const onTurn = !!subject.token?.id && fightOf(subject.token)?.combat.combatant?.tokenId === subject.token.id;
   const act = pulseAct({ pulse: reach.pulse, moment, admitted: verdict, immune, onTurn });
   if (act === "none" || !subject.actor) return null;
   if (act === "refuse" && isMarkerActor(subject.actor)) return null;
@@ -1547,11 +1535,11 @@ async function runFuse({ item, run, actor, token, judge = false }) {
   if (dice === null || !Roll.validate(String(dice))) return { ...result, outcome: null, blank: [...result.blank, "fuseDice"] };
   const count = Math.floor(Number((await plainRoll(actor, String(dice), {}, item.name)).total));
   if (!(count >= 1) || !spot) return { ...result, outcome: null, blank: [...result.blank, count >= 1 ? "spot" : "fuseDice"] };
-  const combat = game.combat?.started ? game.combat : null;
-  const combatant = combat?.combatants?.find?.((c) => c.tokenId === token.id) ?? null;
+  const fight = fightOf(token);
+  const combatant = fight?.combatant ?? null;
   const source = item.uuid;
   const activationId = result.activationId;
-  const flag = combatant ? fuseFlag({ source, activationId, spot, combatId: combat.id, combatantId: combatant.id, count }) : fuseWorldFlag({ source, activationId, spot, rounds: count, now: game.time?.worldTime, roundSeconds: roundSeconds() });
+  const flag = combatant ? fuseFlag({ source, activationId, spot, combatId: fight.combat.id, combatantId: combatant.id, count }) : fuseWorldFlag({ source, activationId, spot, rounds: count, now: game.time?.worldTime, roundSeconds: roundSeconds() });
   if (!flag) return { ...result, outcome: null, blank: [...result.blank, "round"] };
   const [made] = await actor.createEmbeddedDocuments("ActiveEffect", [fuseRecordData({ name: item.name, source, flag })]);
   return { ...result, recordId: made?.id ?? "", fuse: { count, combat: !!combatant, ...(combatant ? {} : { dueAt: flag.dueAt }), spot } };

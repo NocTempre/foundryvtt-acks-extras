@@ -15,6 +15,7 @@ import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
 import { monsterSaveRow } from "../../monsters/save-progressions.mjs";
 import { weaponsOf } from "../transforms/ax3-weapons.mjs";
+import { equipmentOf } from "../transforms/person-equipment.mjs";
 import { sheetValuesFromStatline, asPrintedBlock, classBehindQualifier, classBeforeOf, alternativesHeld, ownedChoice } from "../character-binding.mjs";
 import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { lineOfData, data, ctx, cookbookEntry, bookOf, characterEntry, spellEntries } from "./state.mjs";
@@ -423,7 +424,9 @@ async function importCharacter(bookId, id, folderId, node, found) {
   };
   // A book that states its people's weapons by position answers here; null leaves the reading of the line's words.
   const weapons = weaponsOf({ entry: { ...found.entry, book: bookOf(found) }, sl, id });
-  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons });
+  // A row that states its equipment by position answers here; null leaves the reading of the line's words.
+  const equipment = equipmentOf({ entry: found.entry, sl, id });
+  const derive = () => sheetValuesFromStatline(printedLine, { rename, bookSpells, spellLevel, normalSaves: () => monsterSaveRow({ class: "fighter", level: 0 }) ?? {}, weapons, equipment });
   let derived = derive();
   // A spell the library lacks is imported from its book where one is open, and
   // the boxes are derived again so the name is read against the library as it

@@ -251,7 +251,7 @@ async function syncDeployedMemberTokens(formation) {
   if (!scene) return;
   for (const member of formation.members) {
     if (!isMemberDeployed(member)) continue;
-    for (const token of await deployedTokens(member, scene)) await syncTokenFromActor(token);
+    for (const token of deployedTokens(member, scene)) await syncTokenFromActor(token);
   }
 }
 

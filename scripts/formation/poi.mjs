@@ -163,15 +163,18 @@ export async function promoteIncident(note, { name = "" } = {}) {
  * hidden from players when `hidden`. A place behind a hidden token is made
  * closed to players (`promotedPlaceData`) and opens when its token is shown
  * (`installHiddenPlaceReveal`). A token's own x/y is its top-left corner, so
- * the centre is shifted by half a grid cell.
+ * the corner comes from the centre through `tokenCorner`, which reads the
+ * token's own footprint on the scene's grid (a hex cell or a large token
+ * included).
  * @returns {Promise<Actor|null>} the actor, or null when it could not be made
  */
 export async function placeTokenAt({ scene, x, y, name = "", text = "", parentUuid = "", hidden = false } = {}) {
   const actor = await Actor.create(promotedPlaceData({ name, text, parentUuid, img: PLACE_ICON, hidden: !!hidden }));
   if (!actor) return null;
-  const gs = scene.grid.size;
-  const tokenDoc = await actor.getTokenDocument({ x: x - gs / 2, y: y - gs / 2, hidden: !!hidden });
-  await scene.createEmbeddedDocuments("Token", [tokenDoc.toObject()]);
+  const tokenDoc = await actor.getTokenDocument({ hidden: !!hidden }, { parent: scene });
+  const data = tokenDoc.toObject();
+  Object.assign(data, tokenCorner({ x, y }, tokenDoc, scene));
+  await scene.createEmbeddedDocuments("Token", [data]);
   return actor;
 }
 

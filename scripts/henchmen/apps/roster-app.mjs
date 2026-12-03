@@ -31,7 +31,7 @@ import { PENALTY_KINDS, penaltyDelta, penaltyReason, blankLoyaltyCite } from "..
 import { ROSTER_FILTERS, bucketOf, keepsLoyalty, loyaltyParts, slotOf, filterRows, filterCounts } from "../rules/service.mjs";
 import { ledgerRows, eventRows, termsFor, clockFor, clockLine, wageLineKey } from "../service-view.mjs";
 import * as adapter from "../acks-adapter.mjs";
-import { dateLabel } from "../time.mjs";
+import { dateLabel } from "../../lib/world-time.mjs";
 import { FRAME_CLASS } from "../../lib/frame.mjs";
 import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { signed, clampPct } from "../../lib/frame-model.mjs";
@@ -436,22 +436,20 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!newEmployer) return;
     try {
       if (actor.type === ACTOR_TYPE.monster) {
-        // Core's roster takes characters only, so a monster moves on the lists
-        // this module keeps.
+        // Core's roster takes characters only, so a monster moves by its
+        // retainer's manager.
         await assignMonsterEmployer(actor, newEmployer);
       } else {
         await adapter.delHenchman(this.employer, actor.id);
         await adapter.addHenchman(newEmployer, actor.id);
       }
     } catch (err) {
-      // The employment record must keep pointing at whoever actually holds the
-      // hireling — a failed move must not rewrite it to the intended employer.
+      // A failed move stops here: the ownership, loyalty and event writes
+      // below describe a move that did not happen.
       console.warn(`${MODULE_ID} | transfer roster ops failed`, err);
       ui.notifications?.error(loc("transferFailed", { name: actor.name }));
       return;
     }
-    const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
-    await actor.setFlag(MODULE_ID, FLAG_RECORD, { ...record, employerUuid: newEmployer.uuid });
     // The hireling's owners follow its employer, as a hire grants them. The
     // whole map is written as a replacement, and read back: core answers a
     // write it refuses with its own notice and no throw. If the map did not

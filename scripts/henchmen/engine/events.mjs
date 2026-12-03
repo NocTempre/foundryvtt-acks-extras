@@ -18,7 +18,7 @@
  * calendar month starts passed since it (`monthsBetween`); a calendar with no
  * month list owes nothing.
  */
-import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_MONSTER_LIST, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION } from "../constants.mjs";
+import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION } from "../constants.mjs";
 import { isPrimaryGM, locOr } from "../../lib/util.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import {
@@ -39,7 +39,7 @@ import { importedOrganisation } from "../../monsters/organisation.mjs";
 import { collectEffectModifiers, sumEffectModifiers, toDialogModifiers, hasEffectFlag, unvaluedDialogModifiers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
-import { gpText } from "../../lib/money-logic.mjs";
+import { gpText } from "../../lib/figure-text.mjs";
 import { registerHandler, executeAsGM } from "../../lib/sockets.mjs";
 import { resolveActorSync } from "../../lib/storage.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
@@ -675,12 +675,13 @@ export async function enrollNewcomers(employer, currentTime = now()) {
 /** Every potential employer in the world (mirrors checkWagesDue's filter). */
 export function allEmployers() {
   const anyGroups = game.actors.some((g) => g.type === GROUP_TYPE);
+  const monsterManagers = new Set(game.actors.filter((m) => m.type === ACTOR_TYPE.monster && adapter.isInService(m)).map((m) => m.system.retainer.managerid));
   return game.actors.filter(
     (a) =>
       a.type === ACTOR_TYPE.character &&
       !adapter.isInService(a) &&
       (a.system?.henchmenList?.length ||
-        (a.getFlag(MODULE_ID, FLAG_MONSTER_LIST) ?? []).length ||
+        monsterManagers.has(a.id) ||
         (anyGroups && hiredUnitsOf(a).length)),
   );
 }

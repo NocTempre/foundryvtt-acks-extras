@@ -11,8 +11,9 @@
  * unchanged by answering `null`: a miss is a book line, not an error, and
  * nothing is imported by the draw.
  */
-import { foldCreatureNames, joinCreatureNames, looseCreatureName, nameKeys } from "../lib/vocab.mjs";
+import { foldCreatureNames, joinCreatureNames, looseCreatureName, nameKeys, qualifierKeys, slug } from "../lib/vocab.mjs";
 import { libraryRows } from "../lib/library.mjs";
+import { getTable, hasDoc } from "../lib/tables.mjs";
 import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
 
 /** The actor types a printed creature name may name; a place or a group that bears one is no creature. */
@@ -32,7 +33,7 @@ const CREATURE_TYPES = new Set(["monster", "character", ANIMAL_TYPE, TEMPLATE_TY
  * row carrying its `name` and `uuid`, or null: a miss is a book line, not an
  * error.
  */
-export function creatureResolver() {
+export function creatureResolver({ table = null } = {}) {
   let world = null;
   let library = null;
   let both = null;
@@ -42,6 +43,12 @@ export function creatureResolver() {
       for (const k of pool.folded.keys(i)) if (wanted.has(k)) return true;
       return false;
     });
+  /** The one row of a pool a noun phrase of the notes names, by its own words or its qualifier; null where none or several do. */
+  const baseIn = (pool, phrase) => {
+    const wanted = slug(phrase);
+    const fits = pool.rows.filter((r) => qualifierKeys(r?.name).has(wanted));
+    return new Set(fits.map((r) => slug(r.name))).size === 1 ? fits[0] : null;
+  };
   return (name) => {
     const wanted = nameKeys(name);
     world ??= poolOf((game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)));
@@ -50,10 +57,56 @@ export function creatureResolver() {
     library ??= poolOf(libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)));
     const inLibrary = holding(library, wanted);
     if (inLibrary >= 0) return library.rows[inLibrary];
+    // The page's notes say what a label stands in for: the world's row for it first, then the library's.
+    const stand = standInOf(name, table);
+    if (stand?.as) {
+      const hit = baseIn(world, stand.as) ?? baseIn(library, stand.as);
+      if (hit) return hit;
+    }
     both ??= { rows: [...world.rows, ...library.rows], folded: joinCreatureNames(world.folded, library.folded) };
     const at = looseCreatureName(name, both.folded);
     return at === null ? null : both.rows[at];
   };
+}
+
+/**
+ * What the imported encounters document says of a label printed on a terrain's
+ * monster grid (`monsterStandIns`): `{as, die}` where the notes under the grid
+ * say it stands in for another creature (`as`, the notes' noun phrase) or the
+ * label rolls a die for its type (`die`); null for a label the notes do not
+ * mention, with no table named, or with nothing imported.
+ */
+export function standInOf(name, table) {
+  if (!table) return null;
+  try {
+    return (hasDoc("encounters") ? getTable("encounters", "monsterStandIns") : null)?.[table]?.[slug(name)] ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The rows of the world and the library that are the kinds of a family a label
+ * names with a die to roll for its type ("Head (roll d4 for type)"): every
+ * creature whose name is that head and a qualifier, the world's first, as the
+ * rows a Judge picks among. Empty where the label rolls no die (`standInOf`) or
+ * the catalogues hold no member of the head.
+ */
+export function creatureFamily(name, { table = null } = {}) {
+  if (!standInOf(name, table)?.die) return [];
+  const head = slug(String(name).replace(/\([^)]*\)/g, " "));
+  const rows = [
+    ...(game.actors?.contents ?? []).filter((a) => CREATURE_TYPES.has(a.type)),
+    ...libraryRows("Actor", (row) => CREATURE_TYPES.has(row.type)),
+  ];
+  const seen = new Set();
+  return rows.filter((r) => {
+    const n = String(r?.name ?? "");
+    const at = n.indexOf(",");
+    if (at < 1 || slug(n.slice(0, at)) !== head || seen.has(slug(n))) return false;
+    seen.add(slug(n));
+    return true;
+  });
 }
 
 /** One printed creature name against the creatures of the world and the library (`creatureResolver`, made for the one call). */

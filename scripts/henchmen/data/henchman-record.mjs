@@ -38,7 +38,6 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
       }),
       locationUuid: str(),
       settlementName: str(),
-      employerUuid: str(),
       // Never a numeric initial: zero is a real worldTime, so an unset clock
       // must materialize as null. Guards downstream all test `== null`. See
       // docs/henchmen/DECISIONS.md, "Two repair macros retire into the code

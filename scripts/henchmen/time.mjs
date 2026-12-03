@@ -7,10 +7,8 @@
  */
 import {
   mayAdvanceWorldTime,
-  monthCalendar as calendarOf,
   nextMonthStart,
   onWorldTimeAdvanced,
-  dayOfWorldTime,
   daysUntil as calendarDaysUntil,
   secondsPerDay,
 } from "../lib/world-time.mjs";
@@ -44,27 +42,6 @@ export function marketAnchored(system) {
  */
 export function nextMarketRollTime(t = now()) {
   return nextMonthStart(t);
-}
-
-/**
- * A world-time reading as a date a Judge recognises: the calendar's month
- * name and day of the month where the world runs one, else the day count
- * from the clock's start. Empty for no reading.
- */
-export function dateLabel(t) {
-  if (t == null || !Number.isFinite(Number(t))) return "";
-  const cal = calendarOf();
-  if (cal) {
-    try {
-      const c = cal.timeToComponents(Number(t));
-      const month = cal.months.values[c.month];
-      const day = (c.dayOfMonth ?? c.day ?? 0) + 1;
-      if (month?.name) return `${game.i18n.localize(month.name)} ${day}`;
-    } catch {
-      /* fall through to the day count */
-    }
-  }
-  return game.i18n.format("ACKS-HENCHMEN.time.day", { n: dayOfWorldTime(Number(t)) + 1 });
 }
 
 /** Calendar days from `t0` until `t1`, a part day counted as a whole one: 1 at the least. */

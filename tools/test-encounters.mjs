@@ -486,8 +486,8 @@ assert.equal(ad.then[0].lookups[0].value, "X, Y", "the further roll resolves its
 // A monster hand-off draws on the CALLER's territory.
 const handoffRig = () => rig(face(5, 12), face(12, 20), face(50, 100));
 let hs = terrainEncounterDraw({ kind: "valuable", terrain: "grassland", territory: "unsettled", rng: handoffRig() });
-assert.deepEqual(hs.creature, { rarity: "rare", rarityRoll: 12, roll: 50, name: "QQ Terror" },
-  "the unsettled column puts the same roll in the rare band");
+assert.deepEqual(hs.creature, { rarity: "rare", rarityRoll: 12, roll: 50, name: "QQ Terror", table: "grasslandFarm" },
+  "the unsettled column puts the same roll in the rare band, and the draw names the table it read");
 hs = terrainEncounterDraw({ kind: "valuable", terrain: "grassland", territory: "borderlands", rng: handoffRig() });
 assert.deepEqual(hs.creature, { missing: "monsters.grasslandFarm" },
   "the borderlands column reads the same roll as uncommon, which this world has not imported");

@@ -30,6 +30,7 @@ import { expectTables } from "../lib/tables.mjs";
 import { MORALE_ROLL_CONTRACT } from "../lib/patches/morale-roll.mjs";
 import { MORALE_DOC } from "./printed.mjs";
 import { elementOf } from "../lib/util.mjs";
+import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { signed } from "../lib/frame-model.mjs";
 
 const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
@@ -327,9 +328,9 @@ function injectRelationships(app, element) {
         del.className = "item-control";
         del.innerHTML = '<i class="fas fa-trash"></i>';
         del.dataset.tooltip = game.i18n.localize("ACKS.Delete");
-        del.addEventListener("click", (ev) => {
+        del.addEventListener("click", async (ev) => {
           ev.stopPropagation();
-          item.delete();
+          if (await confirmDelete({ name: item.name })) item.delete();
         });
         controls.appendChild(del);
         row2.appendChild(controls);

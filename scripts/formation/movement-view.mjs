@@ -6,7 +6,7 @@
  */
 import { makeLoc } from "../lib/util.mjs";
 import { MOVEMENT_MODES } from "../lib/movement-modes.mjs";
-import { userOwnsMember } from "./player-requests.mjs";
+import { userOwnsMember } from "./membership.mjs";
 import {
   carriedLoad,
   cellBodies,

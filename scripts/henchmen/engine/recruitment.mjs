@@ -46,7 +46,7 @@ import { getTable, optTable, hasDoc } from "../rules/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
 import * as adapter from "../acks-adapter.mjs";
-import { registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
+import { executeAsGM, registerHandler, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
 import { now, marketAnchored } from "../time.mjs";
 import { monthKey, monthStart as monthStartAt, secondsPerWeek } from "../../lib/world-time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
@@ -54,7 +54,7 @@ import { postToJudges } from "../../lib/roll-audience.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
-import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
+import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 
 /** Foundry dice bridge for the pure rules functions. */
 export async function rollDice(formula) {
@@ -612,7 +612,7 @@ export async function createPosting(location, rawSpec, employer, opts = {}) {
   // notices come back; a call that names another user's id is not this seat's and runs here.
   const own = game.user?.isGM ? null : game.user?.id;
   if (writerElsewhere() && (opts.requestUserId ?? null) === own) {
-    const answer = await relayToWriter("createPosting", {
+    const answer = await executeAsGM("createPosting", {
       locationUuid: location.uuid,
       spec: rawSpec,
       employerUuid: employer?.uuid ?? "",

@@ -11,12 +11,12 @@ import { attackDie, autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { cookbookId, openPacks } from "../lib/library.mjs";
-import { clockReading } from "../lib/world-time.mjs";
+import { isNightNow } from "../lib/world-time.mjs";
 import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor } from "./formation-model.mjs";
 import { storedTravelOf, travelOf } from "./travel.mjs";
 import {
   advanceSettlementTurn, advanceSettlementDays, citySpec, streetCadence,
-  resolveCityCadence, cadenceAttribution, pickIncidentSource, settlementEncounter, readIncident, isNight,
+  resolveCityCadence, cadenceAttribution, pickIncidentSource, settlementEncounter, readIncident,
   SETTLEMENT_DOC, SETTLEMENT_LOCATIONS, streetDie, incidentDie,
 } from "./settlement.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -107,7 +107,7 @@ export async function cityTurnCompleted(formation, notes = []) {
   const stationary = !!SETTLEMENT_LOCATIONS[here.where]?.stationary;
   const nav = stationary ? { throws: false } : citySpec({ pace: board.pace, route: board.route });
   // The hour, resolved ONCE for the turn, so the cadence and the incident agree.
-  const night = boardNight(board);
+  const night = isNightNow(board.hour);
   const { zone, answer, entryOnly, zoneName, district, districtName, districtUuid, city } = drawnOver(formation, { night });
   const cadence = stationary
     ? null
@@ -157,11 +157,6 @@ export async function cityTurnCompleted(formation, notes = []) {
   return { board: next, events };
 }
 
-/** Whether this board stands after dark now: its own word, or the world clock's. */
-export function boardNight(board) {
-  return isNight(board, { dark: clockReading()?.dark ?? null });
-}
-
 /**
  * Days spent holed up, credited because the WORLD CLOCK moved.
  *
@@ -181,7 +176,7 @@ export async function runHoledUpDays(formation, days) {
   const n = Math.min(MAX_STAY_DAYS_PER_CREDIT, asked);
   if (!n) return null;
   const board = t.settlement;
-  const night = boardNight(board);
+  const night = isNightNow(board.hour);
   const { zone, answer, zoneName, district, districtName, city } = drawnOver(formation, { night });
   const cadence = resolveCityCadence(
     streetCadence({ where: board.where, night, intent: board.intent }),
@@ -643,7 +638,7 @@ export async function cityEntryThrow(formation, zones) {
   const t = travelOf(formation);
   if (t.mode !== "settlement") return null;
   const board = withHunt(t.settlement, formation);
-  const night = boardNight(board);
+  const night = isNightNow(board.hour);
   const { here } = streetUnder(formation, board);
   const { zone, answer, district, city } = drawnOver(formation, { night, zones });
   const cadence = resolveCityCadence(

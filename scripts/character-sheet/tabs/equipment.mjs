@@ -14,7 +14,7 @@ import { MODULE_ID, LANG } from "../constants.mjs";
 import { loadBar, bridgeHands, slotBadge } from "../view-model.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { companionSlots } from "../../abilities/companions.mjs";
-import { carriedWeight6, capacity6, load6, riderBodyTip } from "../../lib/capacity.mjs";
+import { carriedWeight6, capacity6, load6, riderBodyTip, seatLacksDerived } from "../../lib/capacity.mjs";
 import { mountOf } from "../../lib/mount.mjs";
 import { getLoadout, heldHandsClause } from "../../equipment/loadout.mjs";
 import { attackTypeOfRow, heldGrip } from "../../equipment/attack-mods.mjs";
@@ -31,7 +31,7 @@ import { strapOf, overlayEnabled as shieldOverlayEnabled } from "../../equipment
 import { lightTypeOf } from "../../equipment/sheet.mjs";
 import { bearerLights } from "../../lib/light.mjs";
 import { canSplit, divertsEquip } from "../../equipment/item-sheet/stack.mjs";
-import { stoneLabel, gpLabel } from "../../equipment/item-sheet/format.mjs";
+import { stoneLabel, gpLabel } from "../../lib/figure-text.mjs";
 import { isEquippable, isWorn, weight6Of, isGoods, isClothing, isCurrency, stackCountOf, slotUse, STONE } from "../../lib/item-model.mjs";
 import { offersCount } from "../../lib/storage-logic.mjs";
 import { countView } from "../../lib/stack-count.mjs";
@@ -628,16 +628,24 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
   const enc = sys.encumbrance ?? {};
   const pct = num(enc.pct);
   const bp = enc.breakpoints ?? {};
+  // The burden is the one reader's (`load6`), so a seat core derived nothing
+  // for reads what the owner does; the maximum is the stored one (`capacity6`)
+  // where core's derived `max6` is absent.
+  const value6 = load6(actor) ?? 0;
+  const max6 = Number.isFinite(Number(enc.max6)) ? Number(enc.max6) : (capacity6(actor) ?? 0);
   // The system's own bands: past the maximum is overburdened; each breakpoint
-  // below it slows the character a step further.
-  const state = enc.encumbered
+  // below it slows the character a step further. Core derives the bands for the
+  // owner and a Judge only, so another seat is told overburdened or nothing.
+  const overburdened = enc.encumbered ?? (max6 > 0 && value6 > max6);
+  const banded = !seatLacksDerived(actor);
+  const state = overburdened
     ? "overburdened"
-    : pct > num(bp.high, 100) ? "heavy" : pct > num(bp.mid, 100) ? "loaded" : pct > num(bp.low, 0) ? "light" : "unencumbered";
+    : !banded ? null : pct > num(bp.high, 100) ? "heavy" : pct > num(bp.mid, 100) ? "loaded" : pct > num(bp.low, 0) ? "light" : "unencumbered";
   // The burden is core's figure after the carrying rules; the mass is summed
   // here, and the bar draws the difference as its phantom.
   const true6 = carriedWeight6(actor);
-  const bar = loadBar({ value6: enc.value6, true6, max6: enc.max6, pct, breakpoints: bp });
-  const figures = { load: stoneLabel(num(enc.value6)), max: stoneLabel(num(enc.max6)), carried: stoneLabel(true6) };
+  const bar = loadBar({ value6, true6, max6, pct, breakpoints: bp });
+  const figures = { load: stoneLabel(value6), max: stoneLabel(max6), carried: stoneLabel(true6) };
   return {
     load: {
       pct: bar.pct,
@@ -647,8 +655,8 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
       hint: bar.eased6 > 0 ? loc("equipment.loadEased", { eased: stoneLabel(bar.eased6) }) : "",
       // What is set down on the ground is not in the figure; the tooltip names it.
       tip: setDownNames.length ? loc("equipment.loadGround", { names: setDownNames.join(" · ") }) : "",
-      state: loc(`equipment.loadState.${state}`),
-      tone: state === "overburdened" || state === "heavy" ? "bad" : state === "unencumbered" ? null : "warn",
+      state: state ? loc(`equipment.loadState.${state}`) : "",
+      tone: state === "overburdened" || state === "heavy" ? "bad" : !state || state === "unencumbered" ? null : "warn",
     },
     hands: {
       used: loadout.handsUsed,

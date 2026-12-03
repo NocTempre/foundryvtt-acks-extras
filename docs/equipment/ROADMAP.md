@@ -27,14 +27,13 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   blade needs no pre-combined document. The importer already mints one
   document per published variation (the Variations shelf), and those
   documents are what a grant names.
-- **Flag-held families, and the shield variants table.** The scavenged and
+- **Flag-held families.** The scavenged and
   shield-variant flags still hold a family a variation document also names, and
   `applyRefusal` (`variation-items.mjs`) refuses the variation while a flag
   holds it. Converting the flags to variation documents removes that refusal
   (DECISIONS 2026-08-15, "a variation is a document"). `config.SILVER` and `config.MASTERWORK` hold no
-  figure and read the imported documents; `config.SHIELD_VARIANTS` still holds a table, and whether the
-  fields the imported shield documents do not carry are read from the book now
-  or waived is the owner's call.
+  figure and read the imported documents; the shield variants' profiles are the
+  imported `shieldVariants` table (DECISIONS 2026-12-03).
 - **An inventory of bespoke per-category items to retire onto base type +
   item, and the order to do it in.** `CLOTHING_SLOT_PATTERNS` and
   `GEAR_PROFILES` are the bulk of the name-inference this replaces, but which

@@ -11,6 +11,7 @@ import { axBands } from "./page-bands.mjs";
 import { BOOK_ART } from "./book-art.mjs";
 import { tableExtractions as journalExtractions } from "./table-extractions.mjs";
 import { influenceExtractions } from "./table-extractions-influence.mjs";
+import { equipmentExtractions } from "./table-extractions-equipment.mjs";
 import { POWER_INDEX_ID, fingerprint, problems, readPowerIndex } from "./power-index.mjs";
 
 export { axBands };
@@ -22,8 +23,8 @@ export { axBands };
  */
 export const powerIndex = { id: POWER_INDEX_ID, problems, fingerprint, read: readPowerIndex };
 
-/** The formation, weather, chargen and influence documents' extractions, each under its own document id. */
-export const tableExtractions = { ...journalExtractions, ...influenceExtractions };
+/** The formation, weather, chargen, influence and equipment documents' extractions, each under its own document id. */
+export const tableExtractions = { ...journalExtractions, ...influenceExtractions, ...equipmentExtractions };
 
 /** The art extraction (`book-art.mjs`): the pictures and page regions the book-art step imports. */
 export const bookArt = BOOK_ART;

@@ -1,6 +1,6 @@
 /* global game, ui */
 import { escape as esc, makeLoc } from "../lib/util.mjs";
-import { addBlank, addMember, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells, toggleRole } from "./formation-model.mjs";
+import { addBlank, addMember, arrowDelta, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells, toggleRole } from "./formation-model.mjs";
 import { bringInRefusal, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
 import {
   SUBGROUP_MEMBERS_MAX, SUBGROUPS_MAX, cleanSubgroupName, dropSubgroup, makeSubgroup, orderSubgroups, placeInSubgroup,
@@ -554,9 +554,7 @@ export const PARTY_PRESSES = Object.freeze({
       if (!isCell(cell) || !BLANK_DIRECTIONS.includes(dir)) return { ok: false, refused: "badPress" };
       if (!formation.members[cell]?.blank) return { ok: false, refused: "stale" };
       const frontage = getFrontage(formation);
-      const edgeLeft = cell % frontage === 0;
-      const edgeRight = cell % frontage === frontage - 1;
-      const delta = { up: -frontage, down: frontage, left: edgeLeft ? 0 : -1, right: edgeRight ? 0 : 1 }[dir];
+      const delta = arrowDelta(frontage, cell, dir);
       const target = cell + delta;
       if (!delta || target < 0 || target >= formation.members.length) return { ok: false, refused: "stale" };
       await swapCells(formation, cell, delta);

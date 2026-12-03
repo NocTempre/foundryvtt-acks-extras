@@ -168,6 +168,25 @@ export const judgesAndOwners = (doc) => [
 ];
 
 /**
+ * The explicit OWNER entries of an ownership map, as a map of user id to OWNER:
+ * every key but `default` whose level is OWNER or higher, less the ids `skip`
+ * names. The one reading of "the users who own this document" where a document
+ * is made or re-granted from another's owners (a hireling, a vault, a
+ * companion, a summons); a `default` level is a policy of the source and is the
+ * caller's to set. Readers of a receipt use `judgesAndOwners`, which asks
+ * Foundry's own test and so counts a `default` OWNER too.
+ * @param {Record<string, number>} [ownership]  a document's `ownership` map
+ * @param {(userId: string) => boolean} [skip]  ids to leave out (a GM seat)
+ * @returns {Record<string, number>}
+ */
+export function ownerGrant(ownership, skip = () => false) {
+  const OWNER = globalThis.CONST?.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
+  const out = {};
+  for (const [id, level] of Object.entries(ownership ?? {})) if (id !== "default" && level >= OWNER && !skip(id)) out[id] = OWNER;
+  return out;
+}
+
+/**
  * True on every window of the active GM's seat: the gate for an act this
  * window's own user asked for (a macro, an API call), which one window made by
  * construction. What a hook, a socket or a timer starts is `isPrimaryGM`'s.

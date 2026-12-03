@@ -21,11 +21,12 @@
  */
 import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
 import { askCoreHook, makeLoc, libStorage } from "../lib/util.mjs";
+import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
 import { castSummon } from "../magic/cast-summon.mjs";
-import { snapshotFrame, sheetFlag, saveLabel, partyOf, henchmanIds, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
+import { snapshotFrame, sheetFlag, saveLabel, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
 import { buildFrameModel, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
@@ -57,7 +58,7 @@ import { annotateItem } from "../equipment/api.mjs";
 import { splitOne } from "../equipment/item-sheet/stack.mjs";
 import { isEquippable, isGoods, isCurrency, isLocked, joinInTurn } from "../lib/item-model.mjs";
 import { promptDivide } from "../lib/stack-prompt.mjs";
-import { unpackBundle, landCoin } from "../lib/bundles.mjs";
+import { dropBundle, landCoin } from "../lib/bundles.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { useWithBusy } from "../lib/busy-mark.mjs";
 import { openClassPicker } from "../classes/assign-app.mjs";
@@ -81,7 +82,7 @@ import { buildServicePanel, wageLineKey } from "../henchmen/service-view.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
-import { inService } from "../lib/actor-read.mjs";
+import { hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { spellSourcesReady } from "../lib/spell-sources.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
@@ -306,7 +307,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
 
   /** The hirelings, summons, places and mount this sheet shows off other documents. */
   #related() {
-    const ids = new Set(henchmanIds(this.actor));
+    const ids = new Set(hirelingRoster(this.actor).map((h) => h.id));
     for (const p of libStorage()?.providers?.() ?? []) ids.add(p.id);
     const mount = mountOf(this.actor);
     if (mount) ids.add(mount.id);
@@ -855,7 +856,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
    * An item of this actor's dropped on a zone moves it: onto a place it is
    * worn there, onto a container it is stored, onto the loose column it is
    * taken off or out. A stack dropped on another row of the same thing joins
-   * it (`joinInTurn`). A bundle arrives as the goods it lists (`unpackBundle`),
+   * it (`joinInTurn`). A bundle arrives as the goods it lists (`dropBundle`),
    * never as a bundle this sheet cannot show. Coin is never copied: off
    * another actor it is handed over, and from nobody it lands on the row of
    * its own kind (`landCoin`). Anything else is the ordinary arrival.
@@ -894,9 +895,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
       return own;
     }
     if (item.type === ITEM_TYPE.bundle) {
-      const { created, updated, missing } = await unpackBundle(this.actor, item);
-      if (missing.length) ui.notifications.warn(loc("equipment.bundleMissing", { names: missing.join(", ") }));
-      return [...created, ...updated];
+      return dropBundle(this.actor, item);
     }
     if (isCurrency(item)) {
       await landCoin(this.actor, item);
@@ -1254,15 +1253,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
   static async #onItemDelete(event, target) {
     const item = this.#itemOf(target);
     if (!item) return;
-    if (game.settings.get("acks", "confirmDeletion")) {
-      const ok = await foundry.applications.api.DialogV2.confirm({
-        classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-        window: { title: game.i18n.localize("ACKS.Delete") },
-        content: `<p>${loc("items.deleteConfirm", { name: item.name })}</p>`,
-        rejectClose: false,
-      });
-      if (!ok) return;
-    }
+    if (!(await confirmDelete({ name: item.name }))) return;
     await item.delete();
   }
 
@@ -1692,15 +1683,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
     const h = this.#hirelingOf(target);
     if (!h) return;
     if (h.type === ACTOR_TYPE.monster) return dismissMonster(this.actor, h);
-    if (game.settings.get("acks", "confirmDeletion")) {
-      const ok = await foundry.applications.api.DialogV2.confirm({
-        classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-        window: { title: game.i18n.localize("ACKS.Delete") },
-        content: `<p>${loc("followers.dismissConfirm", { name: h.name })}</p>`,
-        rejectClose: false,
-      });
-      if (!ok) return;
-    }
+    if (!(await confirmDelete({ text: loc("followers.dismissConfirm", { name: h.name }) }))) return;
     await dismissHireling(this.actor, h);
   }
 
@@ -1714,7 +1697,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
   }
 
   static async #onRelationshipDelete(event, target) {
-    await this.#itemOf(target)?.delete();
+    const item = this.#itemOf(target);
+    if (!item || !(await confirmDelete({ name: item.name }))) return;
+    await item.delete();
   }
 
   static async #onEffectCreate() {
@@ -1736,7 +1721,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
   static async #onEffectDelete(event, target) {
     // An item's effect is the item's: no row of this sheet deletes it.
     const effect = this.#effectOf(target);
-    if (effect?.parent === this.actor) await effect.delete();
+    if (effect?.parent !== this.actor || !(await confirmDelete({ name: effect.name }))) return;
+    await effect.delete();
   }
 
   static async #onFateAdjust(event, target) {

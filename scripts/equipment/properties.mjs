@@ -21,7 +21,7 @@ import { provenanceTip, sourceOf } from "./printed-layers.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { sumDeltas, entryOf, definitionFrom, familyOf } from "./variations.mjs";
 import { variationItemsOf, variationsFor, visibleVariationsOf } from "./variation-items.mjs";
-import { priceViews } from "./item-sheet/price-ledger.mjs";
+import { costInputsFrom, worthSeenFrom } from "./item-sheet/price-ledger.mjs";
 
 /** The flag holding the item's unmodified field values. */
 export const PRISTINE = "pristine";
@@ -221,19 +221,9 @@ export function layerProvenance(item) {
  * (`labels` joined, empty when none was named).
  */
 export function priceInputsOf(item) {
-  const sc = scavengedOf(item);
-  return {
-    base: Number(pristineOf(item).cost ?? item?.system?.cost ?? 0),
-    variations: variationItemsOf(item).map((v) => ({
-      name: v.name,
-      hidden: !!v.system?.hidden,
-      tip: provenanceTip(sourceOf(v)),
-      baseMul: Number(v.system?.cost?.baseMul ?? 1),
-      add: Number(v.system?.cost?.add ?? 0),
-      mul: Number(v.system?.cost?.mul ?? 1),
-    })),
-    condition: sc && Number.isFinite(sc.valueMultiplier) && sc.valueMultiplier !== 1 ? { label: (sc.labels ?? []).join("; "), mul: sc.valueMultiplier } : null,
-  };
+  const held = variationItemsOf(item);
+  const inputs = costInputsFrom(item, held);
+  return { ...inputs, variations: inputs.variations.map((terms, i) => ({ name: held[i].name, tip: provenanceTip(sourceOf(held[i])), ...terms })) };
 }
 
 /**
@@ -242,13 +232,34 @@ export function priceInputsOf(item) {
  * leaves out the concealed ones, the figure the item sheet shows it. The
  * reader decides by the seat it is told, never by the client it runs on, so a
  * request relayed to a Judge's client prices as the user who asked would see.
+ * A magic item that seat has not fully identified reads its apparent figure,
+ * or null where none is printed (`worthSeenFrom`), never the true worth its
+ * `system.cost` holds.
  * @param {Item} item
  * @param {{gm: boolean}} seat
+ * @returns {number|null}
  */
 export function costSeenBy(item, { gm }) {
-  const current = Number(item?.system?.cost ?? 0);
-  if (gm || !variationItemsOf(item).some((v) => v.system?.hidden)) return current;
-  return priceViews({ ...priceInputsOf(item), current }).seenFinal;
+  return worthSeenFrom(item, variationItemsOf(item), { gm });
+}
+
+/**
+ * Write an item's listed price, the figure its price ledger builds from. With
+ * layers applied the listed price is the pristine cost and the document's cost
+ * is recomputed from it; with none, the document's cost is the listed price.
+ * The magic panel's Base cost control writes through here, to the same price
+ * the item sheet's Listed price control edits, so a magic item's worth has one store.
+ * @param {Item} item
+ * @param {number} listed gp, clamped at zero
+ */
+export async function setListedPrice(item, listed) {
+  const value = Math.max(0, Number(listed) || 0);
+  if (item.getFlag?.(MODULE_ID, PRISTINE)) {
+    await item.update({ [`flags.${MODULE_ID}.${PRISTINE}.cost`]: value });
+    await recomputeItemFields(item);
+  } else {
+    await item.update({ "system.cost": value });
+  }
 }
 
 /** Human summary of what the layers are doing, for the sheet. */

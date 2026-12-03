@@ -1,11 +1,11 @@
 /* global game, foundry, ChatMessage, ui, fromUuid, fromUuidSync */
 import { makeLoc } from "../lib/util.mjs";
-import { addMember, getFormation, getFrontage, getMemberActor, getPartyActor, getPartyScene, removeMember, swapCells, toggleRole } from "./formation-model.mjs";
+import { addMember, arrowDelta, getFormation, getFrontage, getPartyActor, getPartyScene, removeMember, swapCells, toggleRole } from "./formation-model.mjs";
 import { ROLE_LABELS, LIGHT_SOURCES } from "./constants.mjs";
 import { anchorMap } from "./map-items.mjs";
 import { toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
 import { chooseConveyance, rideLabel } from "./conveyance.mjs";
-import { bringInRefusal, refusalText, takeOutRefusal } from "./membership.mjs";
+import { bringInRefusal, refusalText, takeOutRefusal, userOwnsMember } from "./membership.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
 import { rollPartyCheck, PARTY_CHECKS } from "./party-rolls.mjs";
 import { attemptDisarm, attemptRearm } from "./trap-zone.mjs";
@@ -47,19 +47,6 @@ import { PARTY_FORM_SAYS, applyPartyForm, pickPartyForm } from "./party-form.mjs
 const REQUEST_HANDLER = "partyRequest";
 
 const loc = makeLoc("ACKS-FORMATION");
-
-/**
- * Whether a user holds OWNER of any member of the formation, or of the one
- * member `actorId` names. Foundry's own test, taken over the members; the
- * relay's seat check and a sheet's seat fields both read it.
- */
-export function userOwnsMember(formation, user, actorId = null) {
-  const members = actorId ? formation.members.filter((m) => m.actorId === actorId) : formation.members;
-  return members.some((m) => {
-    const actor = getMemberActor(m);
-    return actor?.testUserPermission(user, "OWNER") ?? false;
-  });
-}
 
 async function announceDeclaration(formation, user, text) {
   await ChatMessage.create({
@@ -456,25 +443,8 @@ async function executeRequest(formation, user, type, payload) {
       const index = formation.members.findIndex((m) => m.actorId === payload.actorId);
       if (index < 0) return;
       const frontage = getFrontage(formation);
-      let delta;
-      switch (payload.dir) {
-        case "up":
-          delta = -frontage;
-          break;
-        case "down":
-          delta = frontage;
-          break;
-        case "left":
-          if (index % frontage === 0) return; // already on the left edge
-          delta = -1;
-          break;
-        case "right":
-          if (index % frontage === frontage - 1) return; // right edge
-          delta = 1;
-          break;
-        default:
-          return;
-      }
+      const delta = arrowDelta(frontage, index, payload.dir);
+      if (!delta) return; // an edge, or no direction
       await swapCells(formation, index, delta); // bounds-checked inside
       break;
     }

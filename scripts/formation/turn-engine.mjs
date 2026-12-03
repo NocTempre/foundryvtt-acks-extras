@@ -1,7 +1,7 @@
 /* global game, foundry, ui, ChatMessage, Roll, fromUuid, Hooks */
 import { makeLoc, gmIds } from "../lib/util.mjs";
 import { announceShift, shiftSources } from "./encounter-scaling.mjs";
-import { clockReading, mayAdvanceWorldTime } from "../lib/world-time.mjs";
+import { isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { saveThrow } from "../lib/saves.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
@@ -155,7 +155,7 @@ async function setWindedMarkers(formation, winded) {
  *   distance: string|null, entryOnly: boolean, from: Record<"die"|"every"|"target"|"distance", "zone"|"setting"|"import"|null>}}
  *   `zones` is `delveZones`'s answer
  */
-export function getEncounterParams(formation, { zones: given = null, night = !!clockReading()?.dark } = {}) {
+export function getEncounterParams(formation, { zones: given = null, night = isNightNow() } = {}) {
   const zones = given ?? delveZones(formation, { night });
   const zone = zones.fields;
   const imported = importedEncounterCadence();

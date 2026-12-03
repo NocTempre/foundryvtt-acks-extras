@@ -203,7 +203,7 @@ export const ROLE_HINTS =Object.freeze({
  * released system spells them. See docs/formation/DECISIONS.md, "Save keys
  * track the RELEASED system, never the dev branch".
  */
-export const SAVE_KEYS = Object.freeze(["paralysis", "death", "blast", "implements", "spell"]);
+export { RELEASED_SAVE_KEYS as SAVE_KEYS } from "../lib/actor-compat.mjs";
 
 /*
  * Thief skill level ladders are read from the GM's own book, not shipped here.

@@ -47,7 +47,7 @@ import {
   unlinkRegion,
   unlinkScene,
 } from "./scene-link.mjs";
-import { depositReach, reachablePlaces, pinnedPlaces, setPinnedPlace, companionIds } from "./reach.mjs";
+import { depositReach, reachablePlaces, pinnedPlaces, setPinnedPlace, companionIds, standingSpots } from "./reach.mjs";
 import { placeStandsOn, placeUnderParty, placesOnScene } from "./here.mjs";
 import { registerLocationRepairChecks } from "./repair-checks.mjs";
 import { registerGround, setDown } from "./ground.mjs";
@@ -199,9 +199,11 @@ Hooks.once("ready", () => {
     },
     /**
      * Who can leave something where (reach.mjs). The one definition of reach;
-     * consumers do not re-derive it.
+     * consumers do not re-derive it. `standingSpots` is its one reading of
+     * where a character stands (the party token for a rider, a deployed
+     * member's own body, else the character's tokens).
      */
-    reach: { depositReach, reachablePlaces, pinnedPlaces, setPinnedPlace, companionIds },
+    reach: { depositReach, reachablePlaces, pinnedPlaces, setPinnedPlace, companionIds, standingSpots },
     /**
      * A location actor reached through its own TOKEN rather than a scene
      * link (here.mjs) — the place a party's token happens to be standing on,

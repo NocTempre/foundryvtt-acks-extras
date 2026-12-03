@@ -116,7 +116,7 @@ export const ITEM_FLAGS = Object.freeze({
   CATEGORY: "category",
   STYLE: "style", // required fighting style key
   THROWN_STATE: "thrownAway", // runtime STATE: this weapon is away, thrown (true) or dropped ("dropped"), and awaits pick-up (weight removed)
-  SHIELD_VARIANT: "shieldVariant", // JJ overlay: buckler|auxiliary|crescent|heater|kite|phalanx
+  SHIELD_VARIANT: "shieldVariant", // JJ overlay: a form key of the imported `shieldVariants` table
   STRAP: "strap", // JJ overlay: "hand" | "back" | "front"
   HELMET: "helmet", // "light" | "heavy"
   MATERIAL: "material", // primary material, for the item-loss materials table

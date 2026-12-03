@@ -875,16 +875,22 @@ export function lightAtLeast(level, floor) {
 const isIndoors = (region) => !!(region?.getFlag?.(MODULE_ID, "cookbook")?.indoors ?? region?.flags?.[MODULE_ID]?.cookbook?.indoors);
 
 /**
- * Whether the scene's own sky is daylight: global illumination on, the scene's
- * darkness inside the range that illumination is limited to, and darkness below
- * half. A scene with no global illumination has no sky to read.
+ * Whether the scene itself is dark: its darkness level reads half or more. The
+ * one place that line is drawn; no scene reads as not dark. A reader that asks
+ * about a point of the scene asks `lightLevelAt` instead, which also reads what
+ * is placed on it.
  */
-function skyIsDaylight(scene) {
-  const global = scene?.environment?.globalLight;
-  if (!global?.enabled) return false;
-  const darkness = darknessOf(scene);
-  const { min = 0, max = 1 } = global.darkness ?? {};
-  return darkness >= min && darkness <= max && darkness < 0.5;
+export function sceneIsDark(scene) {
+  return !!scene && darknessOf(scene) >= 0.5;
+}
+
+/**
+ * Whether the scene's own sky is daylight: its darkness level reads below half.
+ * The scene's Global Illumination setting is not asked, so a scene whose
+ * darkness is below half is daylight whether or not it is on. False for no scene.
+ */
+export function skyIsDaylight(scene) {
+  return !!scene && !sceneIsDark(scene);
 }
 
 /** Whether the point stands in a Region flagged indoors, at `elevation`. */

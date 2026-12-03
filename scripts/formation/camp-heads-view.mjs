@@ -22,9 +22,7 @@ import { weatherEffects } from "./weather-effects.mjs";
 import { exposureBites, heatBurden } from "../lib/survival.mjs";
 import { restfulNight } from "../lib/fatigue.mjs";
 import { borneWeight6 } from "../lib/capacity.mjs";
-import { STONE } from "../lib/item-model.mjs";
-
-const oneDecimal = (n) => Math.round((Number(n) || 0) * 10) / 10;
+import { stoneLabel } from "../lib/figure-text.mjs";
 
 /**
  * Whether the hours in the open cost anything today: the band runs a cold
@@ -57,7 +55,7 @@ export function campHeadsView(formation, t, { isGM, gmConnected }) {
       dawn = {
         state: "owed",
         label: loc("camp.heads.dawn.owed"),
-        note: isGM ? loc("camp.heads.dawn.carrying", { stone: oneDecimal(borneWeight6(actor) / STONE) }) : "",
+        note: isGM ? loc("camp.heads.dawn.carrying", { stone: stoneLabel(borneWeight6(actor)) }) : "",
       };
     } else {
       dawn = { state: "rested", label: loc("rest.restful") };

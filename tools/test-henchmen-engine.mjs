@@ -2,8 +2,7 @@
  * Henchmen engine seams under stand-in Foundry globals: the event card's
  * button attribute against the listener that reads it, the bounds a hireling's
  * scores are held to (read off the system's data model per actor type), a
- * monster hireling changing employer, the repair pass that prunes a stale
- * monster list, and the deletion cleanup beside a delete that names several
+ * monster hireling changing employer, and the deletion cleanup beside a delete that names several
  * actors. Names, ids and ranges are invented.
  *
  * Run: npm test
@@ -379,28 +378,30 @@ await test("the card's throw and waive buttons do nothing on a player's seat, an
 
 const { assignMonsterEmployer } = await import("../scripts/henchmen/engine/monster-employer.mjs");
 
-/** An employer, a second one, and a monster on the first's list, its record and manager naming the first. */
+const { monstersOf } = await import("../scripts/lib/actor-read.mjs");
+
+/** An employer, a second one, and a monster whose retainer manager is the first. */
 function twoEmployers() {
   actors.clear();
-  const first = makeActor({ id: "first", flags: { [MODULE]: { monsterHenchmenList: ["beast"] } } });
+  const first = makeActor({ id: "first" });
   const second = makeActor({ id: "second" });
   const beast = makeActor({
     id: "beast",
     type: "monster",
     system: { retainer: { enabled: true, managerid: "first" } },
-    flags: { [MODULE]: { record: { employerUuid: "Actor.first", loyalty: { start: 0, permanents: [] } } } },
+    flags: { [MODULE]: { record: { loyalty: { start: 0, permanents: [] } } } },
   });
   return { first, second, beast };
 }
 
 console.log("henchmen: a monster hireling changes employer");
-await test("the monster leaves the old list and joins the new one, and its manager and record follow", async () => {
+await test("the manager is the only store: the monster is the second employer's and no longer the first's", async () => {
   const { first, second, beast } = twoEmployers();
+  assert.deepEqual(monstersOf(first).map((a) => a.id), ["beast"]);
   const { previous } = await assignMonsterEmployer(beast, second);
-  assert.deepEqual(first.getFlag(MODULE, "monsterHenchmenList"), [], "off the first employer's list");
-  assert.deepEqual(second.getFlag(MODULE, "monsterHenchmenList"), ["beast"], "on the second's");
   assert.equal(beast.system.retainer.managerid, "second");
-  assert.equal(beast.getFlag(MODULE, "record").employerUuid, "Actor.second");
+  assert.deepEqual([monstersOf(first), monstersOf(second).map((a) => a.id)], [[], ["beast"]]);
+  assert.deepEqual([first.writes, second.writes], [[], []], "no employer actor is written");
   assert.deepEqual(previous.map((a) => a.id), ["first"], "the former employer is handed back to be announced");
 });
 await test("a monster already settled with its employer is written nowhere", async () => {
@@ -408,15 +409,19 @@ await test("a monster already settled with its employer is written nowhere", asy
   const { previous } = await assignMonsterEmployer(beast, first);
   assert.deepEqual([first.writes, beast.writes, previous], [[], [], []]);
 });
-await test("a monster held on two lists is taken off every one but the new employer's", async () => {
-  const { first, second, beast } = twoEmployers();
-  const third = makeActor({ id: "third", flags: { [MODULE]: { monsterHenchmenList: ["other", "beast"] } } });
-  const { previous } = await assignMonsterEmployer(beast, second);
-  assert.deepEqual(third.getFlag(MODULE, "monsterHenchmenList"), ["other"], "only the monster is removed");
-  assert.deepEqual(previous.map((a) => a.id).sort(), ["first", "third"]);
-  assert.deepEqual(first.getFlag(MODULE, "monsterHenchmenList"), []);
+await test("a monster with the retainer switched off, or no manager, is nobody's", async () => {
+  const { first, beast } = twoEmployers();
+  await beast.update({ "system.retainer.enabled": false });
+  assert.deepEqual(monstersOf(first), [], "the system clears service when the retainer is unticked");
+  await beast.update({ "system.retainer.enabled": true, "system.retainer.managerid": "" });
+  assert.deepEqual(monstersOf(first), []);
 });
-await test("a monster with no record yet gets lists and manager, and no record is invented", async () => {
+await test("a character under the employer is not a monster hireling", async () => {
+  const { first } = twoEmployers();
+  makeActor({ id: "hand", system: { retainer: { enabled: true, managerid: "first" } } });
+  assert.deepEqual(monstersOf(first).map((a) => a.id), ["beast"]);
+});
+await test("a monster with no record yet gets its manager, and no record is invented", async () => {
   const { second, beast } = twoEmployers();
   await beast.setFlag(MODULE, "record", undefined);
   await assignMonsterEmployer(beast, second);
@@ -435,13 +440,11 @@ async function serveFromSheet(monster, pick) {
   await monsterActions.serveAsHenchman.call({ actor: monster });
   return announced.filter(([name]) => name === HOOKS.ROSTER_CHANGED).map(([, id]) => id);
 }
-await test("a monster served under a second employer leaves the first's list and lands on the second's, record included", async () => {
+await test("a monster served under a second employer leaves the first's roster and lands on the second's", async () => {
   const { first, second, beast } = twoEmployers();
   const told = await serveFromSheet(beast, "second");
-  assert.deepEqual(first.getFlag(MODULE, "monsterHenchmenList"), [], "off the first employer's list");
-  assert.deepEqual(second.getFlag(MODULE, "monsterHenchmenList"), ["beast"], "on the second's");
+  assert.deepEqual([monstersOf(first), monstersOf(second).map((a) => a.id)], [[], ["beast"]]);
   assert.equal(beast.system.retainer.managerid, "second");
-  assert.equal(beast.getFlag(MODULE, "record").employerUuid, "Actor.second");
   assert.deepEqual(told.sort(), ["first", "second"], "both rosters are announced");
 });
 await test("served from the sheet, core's own henchmenList is left alone", async () => {
@@ -449,13 +452,13 @@ await test("served from the sheet, core's own henchmenList is left alone", async
   await serveFromSheet(beast, "second");
   assert.equal(second.system.henchmenList, undefined);
 });
-await test("a monster in nobody's service is switched on and listed under its first employer", async () => {
+await test("a monster in nobody's service is switched on and served under its first employer", async () => {
   actors.clear();
   const first = makeActor({ id: "first" });
   const beast = makeActor({ id: "beast", type: "monster", system: { retainer: { enabled: false, managerid: "" } } });
   const told = await serveFromSheet(beast, "first");
   assert.equal(beast.system.retainer.enabled, true);
-  assert.deepEqual(first.getFlag(MODULE, "monsterHenchmenList"), ["beast"]);
+  assert.deepEqual(monstersOf(first).map((a) => a.id), ["beast"]);
   assert.equal(beast.system.retainer.managerid, "first");
   assert.deepEqual(told, ["first"]);
 });

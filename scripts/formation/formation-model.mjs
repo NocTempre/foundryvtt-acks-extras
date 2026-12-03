@@ -4,7 +4,7 @@ import { landSpeed } from "../vehicles/vehicle-speed.mjs";
 import { draftPullOf } from "../vehicles/occupants.mjs";
 import { holdOf } from "../vehicles/hold.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
-import { borneWeight6, loadStone } from "../lib/capacity.mjs";
+import { borneWeight6, characterSpeeds, load6, loadStone } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import {
   carriedBody,
@@ -25,12 +25,12 @@ import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
 import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { monsterExplorationSpeed } from "./monster-traits.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
-import { LIGHT_STATE, actorFlagLights, magicLights, writeActorLights } from "../lib/light.mjs";
+import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
 import { speedMath } from "../lib/conditions.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
-import { positiveFigure } from "../lib/util.mjs";
+import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { equipForRole } from "./judge-override.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { clearShadows } from "./shadow.mjs";
@@ -601,12 +601,9 @@ export function mapperIsProficient(formation) {
   return mapperMembers(formation).some((m) => memberCanWork(m) && actorMapsProficiently(getMemberActor(m)));
 }
 
-/** Whether this seat lacks a character's derived figures: core computes them for its owner and a GM alone. */
-const seatLacksDerived = (actor) => actor?.type === ACTOR_TYPE.character && actor.isOwner === false && !game.user?.isGM;
-
-/** A character's encumbrance in stone. A seat core gave no figure weighs what the character bears. */
-export const encumbranceOf = (actor) => (seatLacksDerived(actor)
-  ? Math.round(borneWeight6(actor) / STONE)
+/** A character's encumbrance in whole stone, from the one reader of a character's load (lib's `load6`). */
+export const encumbranceOf = (actor) => (actor?.type === ACTOR_TYPE.character
+  ? Math.round(load6(actor) / STONE)
   : Number(actor?.system?.encumbrance?.value ?? 0));
 
 /**
@@ -628,20 +625,12 @@ const paceBearing = (actor, stone) => {
 };
 
 /** Exploration speed in feet/turn. Monsters with a Full Monster Sheet report
- *  their own Speed table (running/exploration rate); otherwise the acks system
- *  value computed from encumbrance is used, and a seat core computed none for
- *  asks the system's own calculation of the character's weight, so every seat
- *  agrees. */
+ *  their own Speed table (running/exploration rate); otherwise the figure is
+ *  the one every seat reads (`characterSpeeds`). */
 export function explorationSpeedOf(actor) {
   const monster = monsterExplorationSpeed(actor);
   if (typeof monster === "number") return monster;
-  if (seatLacksDerived(actor) && actor.system?.config?.movementAuto) {
-    const bearing = paceBearing(actor, encumbranceOf(actor));
-    if (bearing != null) return bearing;
-  }
-  const v = actor?.system?.movementacks?.exploration;
-  if (typeof v === "number") return v;
-  return actor?.system?.movement?.base ?? 0;
+  return characterSpeeds(actor).exploration ?? 0;
 }
 
 /**
@@ -655,20 +644,12 @@ const combatBearing = (actor, stone) => {
 
 /**
  * Combat speed in feet per round, read where `explorationSpeedOf` reads the
- * same actor's pace: a monster's own figures (`ownSpeeds`), a seat core derived
- * nothing for through the system's calculation of the character's weight, else
- * the figure core derives on the actor (`movementacks.combat`, then
- * `movement.encounter`). Null where none answers.
+ * same actor's pace: a monster's own figures (`ownSpeeds`), else the figure
+ * every seat reads (`characterSpeeds`). Null where none answers.
  */
 export function combatSpeedOf(actor) {
   if (typeof monsterExplorationSpeed(actor) === "number") return ownSpeeds(actor).combat;
-  if (seatLacksDerived(actor) && actor.system?.config?.movementAuto) {
-    const bearing = combatBearing(actor, encumbranceOf(actor));
-    if (bearing != null) return bearing;
-  }
-  const v = actor?.system?.movementacks?.combat;
-  if (typeof v === "number") return v;
-  return positiveFigure(actor?.system?.movement?.encounter);
+  return characterSpeeds(actor).combat;
 }
 
 /**
@@ -828,13 +809,13 @@ export const isCasualty = (actor, member = null) => !isSummonMember(member) && i
 
 /**
  * What a carrier bears before the casualties' share, in stone. A character's is
- * `encumbranceOf`. Core derives no encumbrance for a monster, so its own is the
+ * `encumbranceOf`. Core derives no encumbrance for a creature on the monster chassis, so its own is the
  * load lib reads off its items and coin (`loadStone`), to a tenth of a stone;
  * null where that cannot be read (a ridden creature whose rider's body weight
  * is not imported).
  */
 const carrierBase = (actor) => {
-  if (actor?.type !== ACTOR_TYPE.monster) return encumbranceOf(actor);
+  if (!isMonsterChassis(actor)) return encumbranceOf(actor);
   const stone = loadStone(actor);
   return stone === null ? null : Math.round(stone * 10) / 10;
 };
@@ -1096,20 +1077,18 @@ export function formationHasLight(formation) {
  */
 export { canSeeInDark };
 
-/** Is the scene itself dark? Its darkness level reads half or more; no scene reads as not dark. */
-export function sceneIsDark(scene) {
-  if (!scene) return false;
-  const darkness = scene.environment?.darknessLevel ?? scene.darkness ?? 0;
-  return darkness >= 0.5;
-}
-
 /**
  * Is the party effectively in darkness? Only when the scene itself is dark
- * (so daylight travel is unaffected) and no unshuttered light is lit.
+ * (so daylight travel is unaffected), no unshuttered light is lit among the
+ * members (`formationHasLight`, which counts a shining light whose reach is
+ * blank), and nothing placed on the scene lights the party token's own place
+ * (`lightLevelOf`, the reading the Light here line and the mapper take).
  */
 export function isPartyInDark(formation) {
   if (!sceneIsDark(getPartyScene(formation))) return false;
-  return !formationHasLight(formation);
+  if (formationHasLight(formation)) return false;
+  const ground = getPartyToken(formation) ? lightLevelOf(getPartyToken(formation)) : null;
+  return !ground || ground.level === "dark";
 }
 
 /**
@@ -1653,12 +1632,13 @@ function freeCellPlacer(scene, anchor) {
 }
 
 /**
- * Is this member standing on the canvas under their own token? Mirrors
- * `deployment.mjs`'s predicate; declared here (rather than imported)
- * because `deployment.mjs` imports this file, and the restore path needs
- * the answer synchronously inside a filter.
+ * Is this member out of the party token, standing on the map rather than
+ * riding inside it? An individual names its own token; a stack carries no
+ * member token id and answers via its own marker instead. The one place both
+ * are checked; `deployment.mjs` re-exports it, being unable to host it (it
+ * imports this file).
  */
-const isMemberDeployed = (member) => !!(member?.deployedTokenId || member?.deployedStack);
+export const isMemberDeployed = (member) => !!(member?.deployedTokenId || member?.deployedStack);
 
 /**
  * Is this member standing as a body the party's running combat took over?
@@ -1701,12 +1681,12 @@ async function recallDeployed(formation, members) {
   if (!deployed.length) return;
   try {
     // A camper wakes first, from the bodies the camp laid inside the party token.
-    const { campActors, campTokens, wakeBody } = await import("./camp-sleep.mjs");
+    const { campActors, wakeBody } = await import("./camp-sleep.mjs");
+    const { deployedTokens, recallMembers } = await import("./deployment.mjs");
     for (const member of deployed.filter((m) => m.camped)) {
-      for (const actor of campActors(member, campTokens(member, getPartyScene(formation)))) await wakeBody(actor);
+      for (const actor of campActors(member, deployedTokens(member, getPartyScene(formation)))) await wakeBody(actor);
       delete member.camped;
     }
-    const { recallMembers } = await import("./deployment.mjs");
     await recallMembers(formation, { members: deployed });
   } catch (err) {
     console.error(`${MODULE_ID} | failed to recall deployed members before restoring their tokens`, err);
@@ -1977,6 +1957,20 @@ export function marchingOrder(formation) {
 export function getFrontage(formation) {
   const stored = Math.floor(Number(formation?.frontage));
   return Number.isFinite(stored) && stored >= 1 ? stored : 1;
+}
+
+/**
+ * The cell offset a sheet's arrow (`up`, `down`, `left`, `right`) moves a cell
+ * by in a grid `frontage` wide: a rank up or down, one cell along a rank, and 0
+ * where the arrow points off a left or right edge or names no direction. The one
+ * reading of an arrow, for the player's move and the press of a blank cell.
+ */
+export function arrowDelta(frontage, index, dir) {
+  if (dir === "up") return -frontage;
+  if (dir === "down") return frontage;
+  if (dir === "left") return index % frontage === 0 ? 0 : -1;
+  if (dir === "right") return index % frontage === frontage - 1 ? 0 : 1;
+  return 0;
 }
 
 /** Ranks deep at the current frontage. Measured in BODIES, so a stack takes up

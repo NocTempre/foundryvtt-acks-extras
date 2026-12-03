@@ -65,14 +65,17 @@ Hooks.once("init", () => {
  * copied. Core's cross-actor item drop creates a copy and leaves the original
  * where it was, which on a wagon doubles the load; this hands it over through
  * the family's one transfer instead, which also refuses a seat that does not
- * control both ends. A vehicle's own sheet never reaches this hook — its drop
- * handler moves freight the same way — and a location is left to its own,
- * which stores the goods under whose they are rather than handing them over.
+ * control both ends. A vehicle's own sheet reaches this hook like any actor
+ * sheet, and freight dragged between two vehicles is moved here; a location is
+ * left to its own, which stores the goods under whose they are rather than
+ * handing them over.
  * Coin is left to the sheet it lands on: every sheet hands coin over or
  * refuses it by one rule (the lib's `landCoin`), and that rule moves it too.
  * A target whose sheet lists no goods is refused the freight, neither moved
- * nor copied. A faction's sheet reaches this hook; a unit's and a party's
- * bind their own drop and refuse there, in the same words (`refuseGoods`).
+ * nor copied. A faction's, a party's and a group's sheet reach this hook, so a
+ * hold's goods dropped on a group are refused in the same words
+ * (`refuseGoods`) before the group's kit drop sees them; a unit's binds its
+ * own drop and refuses there.
  */
 Hooks.on("dropActorSheetData", (target, _sheet, data) => {
   if (data?.type !== "Item" || !data.uuid) return;

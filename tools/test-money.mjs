@@ -4,10 +4,11 @@
  */
 import assert from "node:assert/strict";
 import {
-  coinKind, coinKindKey, coinCount, coinRate, coinTotalCp, coinTotalGC, gpText, coinSlots,
+  coinKind, coinKindKey, coinCount, coinRate, coinTotalCp, coinTotalGC, coinSlots,
   planCoinSpend, planCoinPayUpTo, planChange, convertCp,
   LOOSE_STORE, containerStoreKey, placeStoreKey, readStoreKey, coinOrderOf,
 } from "../scripts/lib/money-logic.mjs";
+import { gpText } from "../scripts/lib/figure-text.mjs";
 
 const coin = (id, name, cv, qty, bank = 0) => ({
   _id: id, type: "money", name,

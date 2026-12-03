@@ -10,6 +10,7 @@
  */
 
 import { slug } from "./vocab.mjs";
+import { tokenCentre, tokenSize } from "./token-centre.mjs";
 
 /**
  * The units the battlemap's picker offers. `abbr` is what is written to
@@ -96,11 +97,8 @@ export function sceneMilesPerCell(scene) {
  * @returns {{x: number, y: number}|null} null when neither is readable
  */
 export function centreOfToken(token) {
-  const own = token?.getCenterPoint?.({ x: token.x, y: token.y });
-  if (Number.isFinite(own?.x) && Number.isFinite(own?.y)) return { x: own.x, y: own.y };
-  const size = Number(token?.parent?.grid?.size);
-  const x = Number(token?.x) + (Number(token?.width) * size) / 2;
-  const y = Number(token?.y) + (Number(token?.height) * size) / 2;
+  if (!token) return null;
+  const { x, y } = tokenCentre(token);
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
@@ -123,11 +121,10 @@ export function tokenGapFeet(a, b) {
 
 /** A token document's footprint as a pixel rectangle `{x0, y0, x1, y1}`, from its corner and its size in cells; null where either is unreadable. */
 function rectOfToken(token) {
-  const size = Number(token?.parent?.grid?.size);
   const x0 = Number(token?.x);
   const y0 = Number(token?.y);
-  const w = Number(token?.width) * size;
-  const h = Number(token?.height) * size;
+  if (!Number.isFinite(Number(token?.width)) || !Number.isFinite(Number(token?.height))) return null;
+  const { w, h } = tokenSize(token);
   return [x0, y0, w, h].every(Number.isFinite) && w > 0 && h > 0 ? { x0, y0, x1: x0 + w, y1: y0 + h } : null;
 }
 

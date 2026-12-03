@@ -5,7 +5,7 @@
  * falls back to a capability, then to item/effect names.
  */
 
-import { hasCapability } from "./capabilities.mjs";
+import { hasCapability, holdsAbility } from "./capabilities.mjs";
 import { DETECTION_MODES, STATUS_RUNNING, VISION_MODES } from "./perception.mjs";
 import { conditionSet } from "./conditions.mjs";
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
@@ -116,9 +116,9 @@ function hasSenseData(extras) {
   return Array.from(extras?.vision ?? []).length > 0 || (extras?.otherSenses ?? []).length > 0;
 }
 
-/** Does any item or applying effect (enabled, not expired, not held back by wear) on this actor match `pattern` by name? */
+/** Does an ability item (never gear) or an applying effect (enabled, not expired, not held back by wear) on this actor match `pattern` by name? */
 function matchesByName(actor, pattern) {
-  if (actor?.items?.some?.((i) => pattern.test(i.name))) return true;
+  if (holdsAbility(actor, null, pattern)) return true;
   const effects = typeof actor?.allApplicableEffects === "function" ? actor.allApplicableEffects() : actor?.effects;
   for (const effect of effects ?? []) {
     if (effect.disabled || effect.isSuppressed === true) continue;

@@ -18,7 +18,7 @@ import { LANG } from "./constants.mjs";
 import { makeLoc, escape as esc } from "../lib/util.mjs";
 import { DAMAGE_TYPES } from "../lib/vocab.mjs";
 import { damageTypeLabel } from "../lib/damage-type.mjs";
-import { STONE } from "../lib/item-model.mjs";
+import { stoneLabel } from "../lib/figure-text.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { getLoadout } from "./loadout.mjs";
 import { loseArmourClass, setItemLossAc, setDestroyed } from "./actions.mjs";
@@ -30,9 +30,6 @@ const loc = makeLoc(LANG);
 
 /** The classes every window of this module names, so it is held to the scroll contract and gets its drag corner. */
 const CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
-
-/** Stones with at most two decimals ("0.33", "2"). */
-const stones = (weight6) => Math.round((weight6 / STONE) * 100) / 100;
 
 /** The damage types a loss is asked about: the vocabulary's own, bar the one that defers to the weapon. */
 export const ITEM_LOSS_DAMAGE_TYPES = Object.freeze(Object.keys(DAMAGE_TYPES).filter((key) => key !== "varies"));
@@ -95,15 +92,15 @@ export function planMarkup(plan, { damageType, fromRear = false, figures = itemL
   const type = damageTypeLabel(damageType);
   const risk = tip("riskTip", { threshold: figures.threshold, step: figures.step });
   const rows = (list, line) => (list.length ? `<ul>${list.map(line).join("")}</ul>` : "");
-  const destroyed = rows(plan.destroyed, (d) => `<li data-tooltip-text="${tip("destroyTip", { weight: stones(d.weight6), light: figures.lightMax })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small></li>`);
+  const destroyed = rows(plan.destroyed, (d) => `<li data-tooltip-text="${tip("destroyTip", { weight: stoneLabel(d.weight6), light: figures.lightMax })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small></li>`);
   const damaged = rows(plan.damaged, (d) => {
     const acTip = d.acLost ? ` data-tooltip-text="${tip("acTip", { stones: d.stones, per: figures.acPerStone })}"` : "";
     const ac = d.acLost ? `<span${acTip}>${esc(loc("itemLoss.acLost", { n: d.acLost }))}</span>` : "";
     const idle = d.stones ? "" : ` <em>${esc(loc("itemLoss.noEffect"))}</em>`;
-    return `<li data-tooltip-text="${tip("damageTip", { weight: stones(d.weight6), heavy: figures.heavyMin })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stones(d.damage6) }))}${idle} ${ac}</li>`;
+    return `<li data-tooltip-text="${tip("damageTip", { weight: stoneLabel(d.weight6), heavy: figures.heavyMin })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stoneLabel(d.damage6) }))}${idle} ${ac}</li>`;
   });
-  const marred = rows(plan.marred ?? [], (d) => `<li data-tooltip-text="${tip("marredTip", { weight: stones(d.weight6), left: stones(d.damage6), light: figures.lightMax })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stones(d.damage6) }))} <em>${esc(loc("itemLoss.noEffect"))}</em></li>`);
-  const unplaced = rows(plan.unplaced, (d) => `<li data-tooltip-text="${tip("unplacedTip", { weight: stones(d.weight6), light: figures.lightMax, heavy: figures.heavyMin })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small></li>`);
+  const marred = rows(plan.marred ?? [], (d) => `<li data-tooltip-text="${tip("marredTip", { weight: stoneLabel(d.weight6), left: stoneLabel(d.damage6), light: figures.lightMax })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small> ${esc(loc("itemLoss.damagedLine", { stones: stoneLabel(d.damage6) }))} <em>${esc(loc("itemLoss.noEffect"))}</em></li>`);
+  const unplaced = rows(plan.unplaced, (d) => `<li data-tooltip-text="${tip("unplacedTip", { weight: stoneLabel(d.weight6), light: figures.lightMax, heavy: figures.heavyMin })}"><b>${esc(d.item.name)}</b> <small>(${esc(d.material)})</small></li>`);
   const section = (key, body) => (body ? `<h4>${esc(loc(`itemLoss.${key}`))}</h4>${body}` : "");
   const nothing = !plan.destroyed.length && !plan.damaged.length && !(plan.marred ?? []).length && !plan.unplaced.length ?`<p><em>${esc(loc("itemLoss.nothing"))}</em></p>` : "";
   const skipped = plan.survivors ? `<p><small>${esc(loc("itemLoss.skipped", { n: plan.survivors }))}</small></p>` : "";

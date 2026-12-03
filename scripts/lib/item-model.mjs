@@ -207,6 +207,40 @@ export function isMagical(item) {
 }
 
 /**
+ * What a magic item is taken to be worth at a glance, in gp: the figure the
+ * markets flag holds as `apparentValueGp` (read from the book by the importer,
+ * or typed by hand), or null where it holds none (no figure, or one that is not
+ * a positive number). Null is the absence of a figure, never a worth of zero;
+ * a caller that needs a number says what it falls back to. A document or plain
+ * item data alike.
+ * @param {Item|object} item
+ * @returns {number|null}
+ */
+export function apparentValueOf(item) {
+  const raw = (item?.getFlag?.(MODULE_ID, "markets") ?? item?.flags?.[MODULE_ID]?.markets)?.apparentValueGp;
+  if (raw == null || raw === "") return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/**
+ * The kind of a magic item: `weapon` or `armor` for a core weapon or suit of
+ * armour (the item's own type says so, so the flag never restates it), else the
+ * markets flag's `kind` (`potion`, `scroll`), else `misc`. The one reader of the
+ * default: the magic panel's Kind control and every identification method that
+ * gates on a kind read it, so an item whose kind was never set is `misc` to both.
+ * Reads a document or plain item data alike.
+ * @param {Item|object} item
+ * @returns {string}
+ */
+export function magicKindOf(item) {
+  if (item?.type === ITEM_TYPE.weapon) return "weapon";
+  if (item?.type === ITEM_TYPE.armor) return "armor";
+  const stored = (item?.getFlag?.(MODULE_ID, "markets") ?? item?.flags?.[MODULE_ID]?.markets)?.kind;
+  return typeof stored === "string" && stored && stored !== "weapon" && stored !== "armor" ? stored : "misc";
+}
+
+/**
  * What a viewer knows of an item's magic. `magical` is the truth (`isMagical`).
  * `detected` is the item's `flags.acks-extras.markets.detected` mark, true when
  * the key is absent, so only an item marked `false` (by a treasure deal or by a

@@ -10,6 +10,7 @@ import { inferRace, optionalRuleEnabled, parseKindList } from "./racial.mjs";
 // Ability mod and level-or-HD read once from the lib subsystem (the
 // henchmen feature reads the same schema).
 import { abilityMod, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
+import { abilityRank } from "../lib/capabilities.mjs";
 import { ITEM_TYPE, alignmentKey } from "../lib/vocab.mjs";
 
 const GENERIC_IMG = "icons/svg/mystery-man.svg";
@@ -73,7 +74,6 @@ const PROFICIENCY_MATCHERS = Object.freeze({
   seduction: /^seduction$/i,
   mysticAura: /^mystic\s*aura$/i,
   performanceArt: /^(performance|art)\b/i,
-  bribery: /^bribery/i,
   // Situational proficiencies (offered only when present).
   beastFriendship: /^beast\s*friendship/i,
   animalHusbandry: /^animal\s*husbandry/i,
@@ -102,12 +102,15 @@ export function getProficiencyItems(actor, keys = Object.keys(PROFICIENCY_MATCHE
 }
 
 /**
- * Detect which reaction-relevant proficiencies the actor possesses.
+ * Detect which reaction-relevant proficiencies the actor possesses. Bribery is
+ * read by `lib/capabilities.mjs` like the hiring window's, so a renamed import
+ * and core's own proficiency count and gear named like it does not.
  * @returns {Record<string, boolean>}
  */
 export function getProficiencies(actor) {
   const found = {};
   for (const [key, ids] of Object.entries(getProficiencyItems(actor))) found[key] = ids.length > 0;
+  found.bribery = abilityRank(actor, "Bribery") > 0;
   return found;
 }
 

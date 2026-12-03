@@ -46,7 +46,6 @@ async function attach(judge, employer, beast) {
   await prompt.getByRole("button", { name: label("ACKS-MONSTERS.henchman.serve") }).click();
   await shut(sheet);
   await shut(card);
-  await stored(judge, employer.uuid, "flags.acks-extras.monsterHenchmenList").toEqual([beast.id]);
   await stored(judge, beast.uuid, "system.retainer.enabled").toBe(true);
   await stored(judge, beast.uuid, "system.retainer.managerid").toBe(employer.id);
 }
@@ -54,7 +53,6 @@ async function attach(judge, employer, beast) {
 /** The stored result of a dismissal: off the employer's lists, retainer off for a monster, and the entry on the record. */
 async function expectDismissed(judge, employer, hireling, { monster = false } = {}) {
   if (monster) {
-    await stored(judge, employer.uuid, "flags.acks-extras.monsterHenchmenList").toEqual([]);
     await stored(judge, hireling.uuid, "system.retainer.enabled").toBe(false);
     await stored(judge, hireling.uuid, "system.retainer.managerid").toBe("");
   } else {

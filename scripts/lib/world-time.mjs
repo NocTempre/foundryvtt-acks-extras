@@ -11,7 +11,8 @@
  *
  * Whether it is DARK is read here too: the calendar keeps no sunrise, so the two
  * hours that bound the dark are the world's settings, and a feature asks
- * `clockReading()` rather than keeping a boundary of its own. The dawn
+ * `clockReading()` (or `isNightNow`, which puts the Judge's word on the hour
+ * over it) rather than keeping a boundary of its own. The dawn
  * (`untilNextDawn`), the calendar day and the calendar's season (`calendarDay`,
  * `calendarSeason`) are read here for the same reason.
  *
@@ -102,6 +103,40 @@ export function clockReading() {
 }
 
 /**
+ * A clock reading as `HH:MM`, each part padded to two digits. Empty for no
+ * reading, the world that keeps no calendar. Pure.
+ * @param {{hour: number, minute: number}|null} [reading] `clockReading()`'s answer; defaults to the clock now
+ * @returns {string}
+ */
+export function clockText(reading = clockReading()) {
+  if (!reading) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${pad(reading.hour)}:${pad(reading.minute)}`;
+}
+
+/**
+ * Whether it is after dark by the Judge's word on the hour, else by the clock.
+ * `word` is `"day"` or `"night"` when the Judge stated the hour, which wins over
+ * the clock; any other word (`"clock"`, blank, unknown) follows `dark`, the
+ * clock's answer (`clockReading().dark`). A null `dark`, with no clock to ask,
+ * reads as day. Pure.
+ */
+export function isNightOf(word, dark = null) {
+  if (word === "night") return true;
+  if (word === "day") return false;
+  return !!dark;
+}
+
+/**
+ * `isNightOf` the live world clock: the ONE reader of whether the party, a
+ * journey or a city board stands after dark. `word` is the Judge's word on that
+ * mode's hour, omitted for a mode that has none.
+ */
+export function isNightNow(word = "clock") {
+  return isNightOf(word, clockReading()?.dark ?? null);
+}
+
+/**
  * The calendar day a world-clock reading falls in: whole days of
  * `secondsPerDay` since the clock's zero. Pure; negative readings floor
  * downward. Null unless the clock reading is finite and the day's length is a
@@ -134,6 +169,30 @@ export function calendarDay() {
  */
 export function dayOfWorldTime(worldTime) {
   return calendarDayOf(worldTime, secondsPerDay());
+}
+
+/**
+ * A past (or future) world-time reading as the date a Judge recognises, the
+ * ONE spelling of a stamped day: the calendar's month name and day of the month
+ * where the world runs a usable calendar, else the day count from the clock's
+ * start, counted from 1. Empty for a reading that is not a finite number.
+ * @param {number} worldTime
+ * @returns {string}
+ */
+export function dateLabel(worldTime) {
+  if (worldTime == null || !Number.isFinite(Number(worldTime))) return "";
+  const cal = monthCalendar();
+  if (cal) {
+    try {
+      const parts = cal.timeToComponents(Number(worldTime));
+      const month = cal.months.values[parts.month];
+      const day = (parts.dayOfMonth ?? parts.day ?? 0) + 1;
+      if (month?.name) return `${game.i18n.localize(month.name)} ${day}`;
+    } catch {
+      /* fall through to the day count */
+    }
+  }
+  return game.i18n.format("ACKS-LIB.time.day", { n: dayOfWorldTime(Number(worldTime)) + 1 });
 }
 
 /* ------------------- the day, the week and the month ------------------- */

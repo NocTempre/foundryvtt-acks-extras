@@ -25,6 +25,23 @@ function footprint(doc, scene) {
 }
 
 /**
+ * A token's footprint in pixels, `{w, h}`: a document with `getSize` answers for
+ * itself (core's own, which counts a hex token's cells as the grid lays them), a
+ * plain object takes the grid's `sizeX` / `sizeY`.
+ *
+ * @param {object} doc    a token document, or `{width, height}` in grid units
+ * @param {object} [scene]  the scene whose grid sizes the footprint (default `doc.parent`)
+ * @returns {{w: number, h: number}}
+ */
+export function tokenSize(doc, scene = doc?.parent) {
+  if (typeof doc?.getSize === "function") {
+    const size = doc.getSize();
+    if (Number.isFinite(size?.width) && Number.isFinite(size?.height)) return { w: size.width, h: size.height };
+  }
+  return footprint(doc, scene);
+}
+
+/**
  * The offset from a token's top-left corner to its centre, in pixels.
  *
  * @param {object} doc    a token document, or `{width, height}` in grid units

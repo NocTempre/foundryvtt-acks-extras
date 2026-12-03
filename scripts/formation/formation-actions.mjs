@@ -41,7 +41,8 @@ import {
 import { lockPlanAsJudge, parsePick, planNote, planRefusal, reasonText, resolvePlanRound, resolvePlanTurn, unlockPlan } from "./turn-plan.mjs";
 import { deploymentOf, deployVehicle, strikeVehicle } from "../vehicles/deploy.mjs";
 import { markFell, rigPress, setBelay, setHookState, setRigger, throwHook } from "./crossing-rope.mjs";
-import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer, userOwnsMember } from "./player-requests.mjs";
+import { requestBringIn, requestCrossingBalance, requestCrossingBelay, requestCrossingHook, requestCrossingRig, requestCrossingLanding, requestCrossingPace, requestCrossingRescue, requestCrossingRun, requestCrossingThrow, requestPartyAction, requestPartyForm, requestPartyPress, requestTakeOut, sayPartyFormAnswer } from "./player-requests.mjs";
+import { userOwnsMember } from "./membership.mjs";
 import { spendPicks } from "../lib/picks.mjs";
 import { chooseConveyance } from "./conveyance.mjs";
 import { announce } from "./announce.mjs";
@@ -56,7 +57,6 @@ import { dismount } from "../lib/mount.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { isLightShuttered, setLightShutter } from "../lib/light.mjs";
 import { pressLightCast } from "./light-cast.mjs";
-import { refuseGoods } from "../lib/bundles.mjs";
 import { runSearchHour } from "./search-run.mjs";
 import {
   addPlacedPoint,
@@ -1941,28 +1941,20 @@ export function bindCrossingLead(app) {
 }
 
 /**
- * Bind drag-drop of actors/tokens as new members: the Judge's directly, a
- * player's own through the GM client. A dropped item is refused (`refuseGoods`).
+ * An actor or token dropped on the party sheet, as a new member: the Judge's
+ * directly, a player's own through the GM client. The sheet's core drop calls
+ * this from its actor and token cases; a dropped item is refused there
+ * (`refuseGoods`).
+ * @returns {Promise<Actor|null>} the actor dropped, or null where nothing was added or asked
  */
-export function bindMemberDrop(app) {
-  if (!game.user.isGM && !app.isEditable) return;
-  const dragDropConfig = {
-    permissions: { drop: () => game.user.isGM || app.isEditable },
-    callbacks: { drop: (event) => onDropMember(app, event) },
-  };
-  new foundry.applications.ux.DragDrop.implementation(dragDropConfig).bind(app.element);
-}
-
-async function onDropMember(app, event) {
-  const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-  // A party carries nothing itself; its members do.
-  if (data.type === "Item") return void refuseGoods(app.actor);
+export async function dropMember(app, actor, tokenDoc = null) {
   const formation = app.formation;
-  if (!formation) return;
-  const tokenDoc = data.type === "Token" ? await foundry.utils.getDocumentClass("Token").fromDropData(data) : null;
-  const actor = data.type === "Actor" ? await foundry.utils.getDocumentClass("Actor").fromDropData(data) : tokenDoc?.actor;
-  if (!actor) return;
-  if (!game.user.isGM) return void (await requestBringIn(formation, actor, tokenDoc));
+  if (!formation || !actor) return null;
+  if (!game.user.isGM) {
+    await requestBringIn(formation, actor, tokenDoc);
+    return null;
+  }
   await addMember(formation, actor, tokenDoc, { judge: true });
   app.render();
+  return actor;
 }

@@ -35,17 +35,20 @@ t("the name is read from the page, and the row's label stands where the page gav
   assert.equal(magicItemData("zz", ID, entry, node({ name: { title: "" } })).name, "Item 5");
 });
 
-t("the markets flag holds magic and the located figures, a decimal one kept", () => {
+t("the base cost is the item's price and the flag holds magic and the apparent value, a decimal one kept", () => {
   const data = magicItemData("zz", ID, entry, node());
-  assert.deepEqual(flagsOf(data).markets, { magic: true, baseCostGp: 1250, apparentValueGp: 12.5 });
-  assert.deepEqual(flagsOf(data).cookbook.read, { markets: { baseCostGp: 1250, apparentValueGp: 12.5 } });
+  assert.equal(data.system.cost, 1250);
+  assert.deepEqual(flagsOf(data).markets, { magic: true, apparentValueGp: 12.5 });
+  assert.deepEqual(flagsOf(data).cookbook.read, { markets: { apparentValueGp: 12.5 }, cost: 1250 });
 });
 
 t("a figure not read is absent, never 0, and an empty values list gives none", () => {
   const some = magicItemData("zz", ID, entry, node({ values: [{ field: "baseCostGp", amount: 90 }] }));
-  assert.deepEqual(flagsOf(some).markets, { magic: true, baseCostGp: 90 });
+  assert.equal(some.system.cost, 90);
+  assert.deepEqual(flagsOf(some).markets, { magic: true });
   const none = magicItemData("zz", ID, entry, node({ values: undefined }));
   assert.deepEqual(flagsOf(none).markets, { magic: true });
+  assert.equal("cost" in none.system, false);
   assert.equal(flagsOf(none).cookbook.read, undefined);
   assert.deepEqual(flagsOf(magicItemData("zz", ID, entry, node({ values: [] }))).markets, { magic: true });
 });
@@ -53,6 +56,7 @@ t("a figure not read is absent, never 0, and an empty values list gives none", (
 t("a value that is not a figure of the kind, or not a number, is not read", () => {
   const data = magicItemData("zz", ID, entry, node({ values: [{ field: "other", amount: 5 }, { field: "baseCostGp", amount: NaN }] }));
   assert.deepEqual(flagsOf(data).markets, { magic: true });
+  assert.equal("cost" in data.system, false);
 });
 
 t("scan output on the node changes nothing: the data is the same as without it", () => {

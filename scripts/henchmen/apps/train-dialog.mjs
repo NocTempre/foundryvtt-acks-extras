@@ -13,13 +13,14 @@ import { beginTraining, inspectUnit, inspectable, trainersOf, trainingPlan } fro
 import { inspectionFigures } from "../rules/training.mjs";
 import { troopCite } from "../rules/troops.mjs";
 import { countKey, elementOf, docOf, escape as esc, locOr } from "../../lib/util.mjs";
+import { gpText } from "../../lib/figure-text.mjs";
 
 const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.train.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.train.${key}`));
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const option = (value, text, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(text)}</option>`;
 const countText = (key, n) => loc(countKey(key, n), { n });
 const timeText = (time) => (time ? `${time.value} ${locOr(countKey(`ACKS-HENCHMEN.train.unit.${time.unit}`, Number(time.value)), time.unit)}` : loc("blank"));
-const goldText = (gp) => (gp === null || gp === undefined ? loc("blank") : `${gp} ${loc("gp")}`);
+const goldText = (gp) => (gp === null || gp === undefined ? loc("blank") : `${gpText(gp)} ${loc("gp")}`);
 
 /** The employer who pays for a group's training, or null where the group's unit has none. */
 const employerOf = (group) => {

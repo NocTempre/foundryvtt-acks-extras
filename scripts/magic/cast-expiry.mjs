@@ -41,11 +41,11 @@ import { MODULE_ID, LANG_PREFIX, FLAG_SPELL_EFFECT } from "./constants.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { turnGoverns, clockAfterTurns } from "./cast-life.mjs";
 import { roundSeconds } from "../lib/time-unit.mjs";
-import { summonerOf, summonRecordOf, summonOwnership } from "../lib/summons-logic.mjs";
+import { summonerOf, summonRecordOf } from "../lib/summons-logic.mjs";
 import { onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
-import { docOf, escape as esc, isPrimaryGM } from "../lib/util.mjs";
+import { docOf, escape as esc, isPrimaryGM, judgesAndOwners } from "../lib/util.mjs";
 import { bindControlSelect, controlLoc, CONTROL_LINE_ATTR } from "./cast-control-hand.mjs";
 
 /** The chat-message flag a cast-ended card carries: `{casterUuid, castId}`. */
@@ -128,18 +128,6 @@ export function castTokens(scenes, casterUuid, castId) {
     for (const t of scene?.tokens ?? []) if (summonerOf(t.actor) === casterUuid && summonRecordOf(t.actor)?.castId === castId) out.push(t);
   }
   return out;
-}
-
-/**
- * Who the card is whispered to: every GM, and every other user who owns the
- * caster (`summonOwnership`, the same set that owns the summons).
- * @param {object} ownership  the caster's ownership map
- * @param {string[]} gmIds
- * @param {(id: string) => boolean} isGM
- * @returns {string[]} user ids
- */
-export function castEndedRecipients(ownership, gmIds, isGM) {
-  return [...new Set([...(gmIds ?? []), ...Object.keys(summonOwnership(ownership, [], isGM))])];
 }
 
 /** Records being announced on this window, by uuid: a second step of the clock before the stamp lands passes them by. */
@@ -280,7 +268,6 @@ export async function postEnded({ effect, record, tokens, held = [], outcome = n
   const caster = effect.parent;
   // A spell since deleted reads by the name its record was made with.
   const spellName = docOf(record.spellUuid)?.name ?? effect.name;
-  const isGM = (id) => !!game.users.get(id)?.isGM;
   const flag = {
     casterUuid: record.casterUuid || caster?.uuid,
     castId: record.castId,
@@ -293,7 +280,7 @@ export async function postEnded({ effect, record, tokens, held = [], outcome = n
   };
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: caster }),
-    whisper: castEndedRecipients(caster?.ownership, game.users.filter((u) => u.isGM).map((u) => u.id), isGM),
+    whisper: judgesAndOwners(caster),
     content: endedContent(flag),
     flags: { [MODULE_ID]: { [CAST_ENDED_FLAG]: flag } },
   });

@@ -17,8 +17,8 @@ import { magicBasisOf, capVerdict } from "../rules/goods.mjs";
 import { importPlan, dueImports, hubClass, HUBS } from "../rules/imports.mjs";
 import { hubWait, marketRules, printedError } from "./printed.mjs";
 import { commissionPlan } from "../rules/commissions.mjs";
-import { registerHandler, executeAsGM, judgeDeclares } from "../../lib/sockets.mjs";
-import { serializeMarketWrite, writerElsewhere, relayToWriter } from "./market-writes.mjs";
+import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { serializeMarketWrite } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
@@ -45,7 +45,9 @@ import {
   goodsOf,
   awayFromMarket,
   noteCapWaived,
+  unitCostFor,
 } from "./trade.mjs";
+import { costSeenFrom } from "../../equipment/item-sheet/price-ledger.mjs";
 
 const err = (error, data = {}) => ({ error, ...data });
 
@@ -101,7 +103,7 @@ async function writeImportOrder(location, payload) {
   if (!entry) return err("noSource");
   const itemData = entry.data;
   if (!TRADE_TYPES.includes(itemData.type) || itemData.type === ITEM_TYPE.bundle) return err("untradeable");
-  const costGp = Number(itemData.system?.cost ?? 0);
+  const costGp = unitCostFor(entry, requestUserId);
   if (!(costGp > 0)) return err("untradeable");
   if (isMasterwork(itemData, entry.variations) && !goods.masterworkContact) return err("masterworkGated");
 
@@ -114,7 +116,7 @@ async function writeImportOrder(location, payload) {
   const sourceClass = hubClass(localClass, hub === "regional" ? hubRules.regionalHubShift : hubRules.localHubShift);
   // A magic item imports on the magic transaction grid and prices as Tower
   // stock, exactly as a local purchase of it does.
-  const { magic, baseGp: magicBaseGp } = magicBasisOf(itemData);
+  const { magic, baseGp: magicBaseGp } = magicBasisOf(itemData, costGp);
   const grid = bandGridFor(magic);
   if (!grid) return err("tablesMissing");
   const band = priceBandOf(magic ? magicBaseGp : costGp, grid.rows);
@@ -202,7 +204,7 @@ async function writeImportOrder(location, payload) {
  */
 export async function processImports(location) {
   if (writerElsewhere()) {
-    return (await relayToWriter("marketsProcessImports", { locationUuid: location.uuid })) ?? { resolved: 0 };
+    return (await executeAsGM("marketsProcessImports", { locationUuid: location.uuid })) ?? { resolved: 0 };
   }
   return sweepMarket(location);
 }
@@ -355,7 +357,7 @@ async function writeCommission(location, payload) {
   if (!entry) return err("noSource");
   const itemData = entry.data;
   if (!TRADE_TYPES.includes(itemData.type) || itemData.type === ITEM_TYPE.bundle) return err("untradeable");
-  const costGp = Number(itemData.system?.cost ?? 0);
+  const costGp = unitCostFor(entry, requestUserId);
   if (!(costGp > 0)) return err("untradeable");
   // A masterwork is a grandmaster's work — the same contact gate (RR §IV.6).
   if (isMasterwork(itemData, entry.variations) && !goods.masterworkContact) return err("masterworkGated");
@@ -505,10 +507,12 @@ async function processSearches(location, goodsWrites, log, t) {
     const buyer = buyerDoc?.actor ?? buyerDoc;
     const entry = buyer ? await orderedSource(search) : null;
     if (!entry) continue;
-    const { magic, baseGp } = magicBasisOf(entry.data);
+    // A sweep acts for the searching party, so the band is the one a player reads.
+    const seenGp = costSeenFrom(entry.data, entry.variations ?? [], { gm: false });
+    const { magic, baseGp } = magicBasisOf(entry.data, seenGp);
     const state = await resolveMonthlyAvailability(location, goodsWrites.goods, {
       itemData: entry.data,
-      bandValueGp: magic ? baseGp : Number(entry.data.system?.cost ?? 0),
+      bandValueGp: magic ? baseGp : seenGp,
       magic,
       trader: buyer,
       direction: "bought",
@@ -586,7 +590,7 @@ registerHandler("marketsProcessImports", async ({ locationUuid, requestUserId = 
  * through the market's chain.
  */
 async function dispatch(handler, fn, location, payload, buyerUuidField = "buyerUuid") {
-  if (writerElsewhere()) return relayToWriter(handler, { locationUuid: location.uuid, ...payload });
+  if (writerElsewhere()) return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
   const target = payload[buyerUuidField] ? await fromUuid(payload[buyerUuidField]).catch(() => null) : null;
   const canLocal =
     game.user.isGM ||

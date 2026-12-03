@@ -10,7 +10,8 @@
 import { makeLoc } from "../lib/util.mjs";
 import { VISION_MODES, senseCite } from "../lib/senses.mjs";
 import { rideLabel, rideOf } from "./conveyance.mjs";
-import { holdsColumn } from "./formation-model.mjs";
+import { encumbranceOf, holdsColumn } from "./formation-model.mjs";
+import { isMonsterChassis } from "../lib/actor-read.mjs";
 
 const say = makeLoc("ACKS-FORMATION");
 const loc = (key, data) => say(`app.orderTip.${key}`, data);
@@ -28,9 +29,9 @@ export function loadedCarrier(load, member, actor) {
  * @param {object|null} carrier `loadedCarrier`'s row
  */
 export function encFigureOf(actor, carrier, load) {
-  const base = actor?.system?.encumbrance?.value ?? "—";
+  const base = actor?.system?.encumbrance ? encumbranceOf(actor) : "—";
   if (!carrier) return { enc: base, carried: null };
-  const own = actor.type === "monster" ? carrier.baseEnc ?? "—" : base;
+  const own = isMonsterChassis(actor) ? carrier.baseEnc ?? "—" : base;
   const eff = carrier.effEnc ?? "—";
   return { enc: `${own}→${eff}`, carried: { base: own, eff, share: load.sharePerCarrier } };
 }

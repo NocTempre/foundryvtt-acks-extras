@@ -422,7 +422,7 @@ await t("E4's press: a failed save writes the condition on the subject's next-tu
   const flagged = {};
   const message = { flags: { "acks-extras": { itemRunCard: { itemUuid: "I.1", rowKey: "reach", activationId: "act", entries: {} } } }, getFlag(scope, key) { return this.flags[scope][key]; }, async update(data) { for (const [path, value] of Object.entries(data)) { const parts = path.replace("flags.acks-extras.itemRunCard.", "").split("."); let at = this.flags["acks-extras"].itemRunCard; for (const p of parts.slice(0, -1)) at = at[p] ??= {}; at[parts.at(-1)] = value; flagged.itemRunCard = this.flags["acks-extras"].itemRunCard; } } };
   gameStub.messages = { get: (id) => (id === "M1" ? message : null) };
-  gameStub.combat = { id: "c1", combatants: [{ id: "m1", tokenId: subject.token.id }] };
+  gameStub.combats = [{ id: "c1", started: true, combatants: [{ id: "m1", tokenId: subject.token.id }] }];
   const { saveSpec } = await import("../scripts/lib/saves.mjs");
   const target = saveSpec(subject.actor, "paralysis").target;
   const priorRoll = globalThis.Roll;
@@ -463,7 +463,7 @@ await t("E4's press: a failed save writes the condition on the subject's next-tu
     assert.deepEqual(presented.map((p) => p.act), ["prompt"], "a body with no window is asked");
   } finally {
     gameStub.messages = { get: () => null };
-    gameStub.combat = null;
+    gameStub.combats = [];
     globalThis.Roll = priorRoll;
     delete subjects[subject.token.uuid];
   }

@@ -21,10 +21,11 @@
  */
 import { MODULE_ID, ITEM_FLAGS, LANG } from "../constants.mjs";
 import { makeLoc, el, escape } from "../../lib/util.mjs";
-import { SHIELD_VARIANTS, SIZE, MASTERWORK, SILVER } from "../config.mjs";
+import { SIZE, MASTERWORK, SILVER } from "../config.mjs";
+import { shieldVariantKeys, shieldVariantsSource } from "../overlays/shield-variants.mjs";
 import {
   setMasterwork, masterworkTiersFor, scavengeItem, clearScavenged, setScavengedRow, scavengedOptions,
-  setShieldVariant, SHIELD_VARIANT_KEYS, setGearSlotList, setGearAccess, setGearRelief, SLOT_AUTO,
+  setShieldVariant, setGearSlotList, setGearAccess, setGearRelief, SLOT_AUTO,
   setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory,
 } from "../actions.mjs";
 import { masterworkTierOf, heldMasterwork, scavengedOf, layerSummary, layerProvenance } from "../properties.mjs";
@@ -429,11 +430,23 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   if (lossTable) note(harms.length ? loc("props.materialNote", { types: harms.join(", ") }) : loc("props.materialNoneNote"));
 
   if (item.type === ITEM_TYPE.armor && item.system?.type === "shield") {
-    row("ACKS-EQUIPMENT.props.variant", select(
-      SHIELD_VARIANT_KEYS.map((k) => ({ value: k, label: SHIELD_VARIANTS[k]?.label ?? k })),
-      item.getFlag(MODULE_ID, ITEM_FLAGS.SHIELD_VARIANT) ?? "standard",
+    // The forms are the imported table's rows; a form the item holds that the
+    // table lacks stays listed so the control shows what is set. With nothing
+    // imported only the plain shield is offered, and one line names the source.
+    const held = item.getFlag(MODULE_ID, ITEM_FLAGS.SHIELD_VARIANT) ?? "standard";
+    const forms = shieldVariantKeys();
+    const formLabel = (k) => (game.i18n.has(`ACKS-EQUIPMENT.variant.form.${k}`) ? loc(`variant.form.${k}`) : k);
+    const variantRow = row("ACKS-EQUIPMENT.props.variant", select(
+      [{ value: "standard", label: loc("variant.plain") },
+        ...[...new Set([...forms, ...(held === "standard" ? [] : [held])])].map((k) => ({ value: k, label: formLabel(k) }))],
+      held,
       (v) => setShieldVariant(item, v),
     ));
+    // The tooltip rides the row, as the weapon figures' do: the control is
+    // disabled until the sheet is armed.
+    const origin = shieldVariantsSource();
+    variantRow.dataset.tooltipText = origin.judge ? loc("variant.judge") : origin.cite;
+    if (!forms.length) note(loc("variant.none"));
   }
   if (isHelmet(item)) {
     row("ACKS-EQUIPMENT.props.helm", select(

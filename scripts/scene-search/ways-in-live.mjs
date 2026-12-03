@@ -5,7 +5,8 @@
  * module's wiring calls `configureWaysIn` once at init.
  */
 import { getFormation, getFormations, getPartyToken } from "../formation/formation-model.mjs";
-import { requestPartyPress, userOwnsMember } from "../formation/player-requests.mjs";
+import { requestPartyPress } from "../formation/player-requests.mjs";
+import { userOwnsMember } from "../formation/membership.mjs";
 import { placesAround } from "../location/places-around.mjs";
 import { normalizeRecord } from "../treasure/search-logic.mjs";
 import { SESSION_REFUSAL } from "./constants.mjs";

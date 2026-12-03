@@ -2,7 +2,7 @@
   <div class="acks-extras-markets-itemline">
     <img src="{{item.img}}" width="28" height="28" alt="">
     <strong>{{item.name}}</strong>
-    <span>{{item.costGp}}gp</span>
+    {{#if item.costGp}}<span>{{item.costGp}}gp</span>{{/if}}
   </div>
   <p class="hint">{{availability}}</p>
   <p class="hint">{{localize "ACKS-MARKETS.sale.previewLabel"}}: {{previewGp}}gp ({{basis}})</p>

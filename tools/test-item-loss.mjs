@@ -185,7 +185,7 @@ check("oil and compounds the page words allow still read", mat("Flask of Oil") =
 // --- the card shows both -------------------------------------------------------
 const card = planMarkup(front, { damageType: "fire", fromRear: false, figures: FIGURES });
 check("the card lists the marred item under its own heading, marked as having no effect", /itemLoss\.marredHead/.test(card) && /Crate/.test(card) && /itemLoss\.noEffect/.test(card));
-check("the marred item's tooltip names its weight, the light bound and what was left", /marredTip/.test(card) && /&quot;left&quot;:1/.test(card) && /&quot;weight&quot;:2/.test(card) && /&quot;light&quot;:2/.test(card));
+check("the marred item's tooltip names its weight, the light bound and what was left", /marredTip/.test(card) && /&quot;left&quot;:&quot;1&quot;/.test(card) && /&quot;weight&quot;:&quot;2&quot;/.test(card) && /&quot;light&quot;:2/.test(card));
 const idleCard = planMarkup(thin, { damageType: "fire", fromRear: false, figures: FIGURES });
 check("a heavy item under a stone is marked as having no effect on the card", /Plate/.test(idleCard) && /itemLoss\.noEffect/.test(idleCard));
 

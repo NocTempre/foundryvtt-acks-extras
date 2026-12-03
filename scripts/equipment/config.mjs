@@ -33,6 +33,19 @@ export const WEAPON_CATEGORY = Object.freeze({
 });
 
 /**
+ * The class each of the system's own weapon categories (`system.category`)
+ * states, by the system's key. `other` is the system's initial value, so it is
+ * absent here: only a non-`other` category is a statement.
+ */
+export const SYSTEM_WEAPON_CATEGORY = Object.freeze({
+  axes: WEAPON_CATEGORY.AXE,
+  bowsCrossbows: WEAPON_CATEGORY.BOW_CROSSBOW,
+  bludgeons: WEAPON_CATEGORY.FLAIL_HAMMER_MACE,
+  swordsDaggers: WEAPON_CATEGORY.SWORD_DAGGER,
+  spearsPolearms: WEAPON_CATEGORY.SPEAR_POLEARM,
+});
+
+/**
  * What a thrown thing is called when the book's name for it says every class
  * throws it: a flask, a bottle, a rock, a stick or a torch (RR ch. 1, Weapon
  * Proficiency), and a vial, the holy water's printed container (RR ch. 4,
@@ -43,28 +56,6 @@ export const IMPROVISED_THROWN = /\b(flasks?|bottles?|vials?|rocks?|sticks?|torc
 
 /** Armour weight categories (core `system.type`) ordered light→heavy. */
 export const ARMOR_LADDER = Object.freeze(["unarmored", "veryLight", "light", "medium", "heavy"]);
-
-/**
- * JJ shield-variant profiles (Judges Journal pp. 407–408). Only consulted when
- * the shield-variant overlay is enabled. enc in stone; ac is the granted bonus.
- * `spec` = whether Fighting Style Specialization (Weapon & Shield) applies.
- *
- * WIRED: handAC, frontAC, specOnly, spec, noBack, noMount,
- * enc, encItem, frontEnc, mountEnc (see overlays/shield-variants.mjs).
- *
- * The situational cover a shield gives (from behind, while vulnerable, and the
- * mounted rider-or-mount choice) is not modelled: it needs per-attack context
- * the system has none of, and is surfaced in the item description instead.
- */
-export const SHIELD_VARIANTS = Object.freeze({
-  standard: { label: "Shield", handAC: 1, enc: 1, spec: true },
-  auxiliary: { label: "Auxiliary Shield", handAC: 1, enc: 1, spec: true },
-  buckler: { label: "Buckler", handAC: 1, enc: 1, encItem: true, spec: true, specOnly: true },
-  crescent: { label: "Crescent Shield", handAC: 1, frontAC: 1, enc: 1, frontEnc: 2, spec: true },
-  heater: { label: "Heater Shield", handAC: 1, enc: 1, spec: true },
-  kite: { label: "Kite Shield", handAC: 1, enc: 2, mountEnc: 1, spec: true, noBack: true },
-  phalanx: { label: "Phalanx Shield", handAC: 1, enc: 1, spec: true, noBack: true, noMount: true },
-});
 
 /**
  * The masterwork tiers (RR p.159), each mapped to the key of the variation

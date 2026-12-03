@@ -21,7 +21,7 @@
  * land on one card whispered to the Judges (`postThrowCard`).
  */
 import { makeLoc } from "../lib/util.mjs";
-import { itemHasCapability } from "../lib/capabilities.mjs";
+import { answersTo } from "../lib/capabilities.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { executeAsUser, registerHandler } from "../lib/sockets.mjs";
@@ -84,7 +84,7 @@ const isOneRound = ({ amount, unit }) => unit === "rounds" && amount === 1;
 const crossingQueries = [CLIMB_CHECK, ...Object.values(PROFICIENCY_QUERIES)];
 const formationTakes = (item) =>
   boundChecks(item).length > 0 ||
-  crossingQueries.some(({ capability, token, pattern }) => itemHasCapability(item, capability ?? token) || pattern?.test(String(item.name ?? "")));
+  crossingQueries.some(({ capability, token, pattern }) => answersTo(item, capability ?? token, pattern));
 
 /**
  * The throws a member's held abilities offer the plan, each with the turns it

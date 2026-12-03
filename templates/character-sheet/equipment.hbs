@@ -17,7 +17,7 @@
         <i class="fa-solid fa-tags" inert></i>{{localize "ACKS-CHARACTER.equipment.annotate"}}
       </button>
       {{/if}}
-      <span class="acks-extras-frame__rule-note acks-nums"{{#if eq.load.tip}} data-tooltip-text="{{eq.load.tip}}"{{/if}}>{{eq.load.label}} · {{eq.load.state}}</span>
+      <span class="acks-extras-frame__rule-note acks-nums"{{#if eq.load.tip}} data-tooltip-text="{{eq.load.tip}}"{{/if}}>{{eq.load.label}}{{#if eq.load.state}} · {{eq.load.state}}{{/if}}</span>
     </div>
     <div class="acks-extras-frame__bar is-thin{{#if eq.load.tone}} is-{{eq.load.tone}}{{/if}}"{{#if eq.load.hint}} data-tooltip="{{eq.load.hint}}"{{/if}}><i style="width: {{eq.load.pct}}%"></i>{{#if eq.load.phantom}}<s style="left: {{eq.load.pct}}%; width: {{eq.load.phantom}}%"></s>{{/if}}{{#each eq.load.ticks}}<u style="left: {{this}}%"></u>{{/each}}</div>
   </div>

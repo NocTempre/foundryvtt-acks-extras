@@ -15,8 +15,6 @@ export const FLAG_RECORD = "record";
  * score typed on the sheet.
  */
 export const LOYALTY_WRITE_OPTION = "acksExtrasLoyaltyWrite";
-/** Flag key on employer actors: array of monster-henchman actor ids. */
-export const FLAG_MONSTER_LIST = "monsterHenchmenList";
 /** Flag key on employer actors: extra henchman slots granted manually. */
 export const FLAG_RETAIN_BONUS = "retainBonus";
 /** Flag key on employer actors: the latest wage-month boundary its wages-due card has reminded the Judge of. */
@@ -86,6 +84,3 @@ export const HOOKS = Object.freeze({
   ROSTER_CHANGED: `${NAMESPACE}.rosterChanged`,
   SLANDER_CHANGED: `${NAMESPACE}.slanderChanged`,
 });
-
-/** Seconds per day for worldTime math; the calendar's own day is `lib/world-time.mjs` `secondsPerDay`. */
-export const SECONDS_PER_DAY = 86400;

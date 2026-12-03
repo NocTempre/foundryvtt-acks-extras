@@ -12,7 +12,7 @@
  * the place's own coin through the lib's `giveCoin`.
  */
 import { makeLoc, libStorage as storage, escape as esc, judgesAndOwners } from "../../lib/util.mjs";
-import { gpText } from "../../lib/money-logic.mjs";
+import { gpText } from "../../lib/figure-text.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { LANG_PREFIX } from "../constants.mjs";
 import { payOffer, paySpec, payTotalCp, payParts } from "../pay-house-logic.mjs";

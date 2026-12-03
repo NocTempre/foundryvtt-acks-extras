@@ -240,7 +240,7 @@ await test("a player's price ledger is the one line the value badge reads, wheth
 await test("a Judge's price ledger keeps the build-up, and a Judge previewing as a player gets the player's", () => {
   const judge = ledgerFor(magicFlag({ detected: false }), { isGM: true });
   assert.deepEqual(judge.price.lines.map((l) => l.key), ["listed", "masterwork"]);
-  assert.equal(judge.price.finalLabel, "10,000 gp");
+  assert.equal(judge.price.finalLabel, "10000 gp");
   assert.equal(ledgerFor(magicFlag({ detected: false }), { isGM: true }, { disguised: true }).price.lines.length, 2);
   assert.deepEqual(ledgerFor(magicFlag({ detected: false }), { isGM: true, previewAsPlayer: true }).price.lines.map((l) => l.key), ["apparent"]);
 });

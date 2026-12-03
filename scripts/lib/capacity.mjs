@@ -24,6 +24,8 @@ import { riderOf } from "./mount.mjs";
 import { bodyCount } from "./group-logic.mjs";
 import { citeOf, expectTables, getDoc, getLayer, hasDoc, PRIORITY } from "./tables.mjs";
 import { loadRule } from "./load-rule.mjs";
+import { speedMath, subjectOf } from "./conditions.mjs";
+import { positiveFigure } from "./util.mjs";
 
 /** The registered document the weight of a man-sized body arrives in (RR p. 161). */
 export const CAPACITY_DOC = "capacity";
@@ -154,6 +156,9 @@ export function capacity6(doc) {
 
 /**
  * What the document is holding, in sixths of a stone; null for a mount whose rider's body weight is unknown.
+ * The one reader of a character's load: core derives `encumbrance.value6` for
+ * the character's owner and a GM alone, so a seat that holds no figure reads the
+ * kit the character bears (`borneWeight6`) and agrees with the others.
  * @returns {number|null}
  */
 export function load6(doc) {
@@ -162,10 +167,13 @@ export function load6(doc) {
   }
   if (!isActor(doc)) return 0;
   if (doc.type === ACTOR_TYPE.character) {
+    // A seat core derives nothing for weighs what the character bears; a figure
+    // found on the document there is not core's reading for this seat.
+    if (seatLacksDerived(doc)) return borneWeight6(doc);
     const v6 = Number(doc.system?.encumbrance?.value6);
     if (Number.isFinite(v6)) return v6;
     const v = Number(doc.system?.encumbrance?.value);
-    return Number.isFinite(v) ? v * STONE : 0;
+    return Number.isFinite(v) ? v * STONE : borneWeight6(doc);
   }
   let sum = monsterCarried6(doc);
   // The rider's borne weight, never their encumbrance (see borneWeight6).
@@ -266,4 +274,42 @@ export function combatSpeedAtPace(speed) {
  */
 export function explorationSpeedBearing(bearing) {
   return movementBearing(bearing)?.exploration ?? null;
+}
+
+/**
+ * Whether core derived no figures for this character on this seat: it computes
+ * the load and the speeds that follow from it for the character's owner and a
+ * GM alone, so on any other seat they stay at the schema's zero.
+ */
+export const seatLacksDerived = (actor) => actor?.type === ACTOR_TYPE.character && actor.isOwner === false && !globalThis.game?.user?.isGM;
+
+/**
+ * A character's speeds, read one way on every seat: exploration in feet per
+ * turn, combat and run in feet per round, each null where nothing answers. Where
+ * core derived none for this seat and the character's speed follows its load
+ * (`movementAuto`), they are the system's own calculation for the load the
+ * character bears (`load6`), cut by the character's conditions as core's
+ * wrapper cuts them on the seat that computes; else the figures core holds on
+ * the actor (`movementacks`, then `movement`).
+ * @returns {{exploration: number|null, combat: number|null, run: number|null}}
+ */
+export function characterSpeeds(actor) {
+  const own = actor?.system?.movementacks ?? {};
+  const core = actor?.system?.movement ?? {};
+  let bearing = null;
+  if (seatLacksDerived(actor) && actor.system?.config?.movementAuto) {
+    const max = capacityStone(actor);
+    const calculated = max == null ? null : movementBearing({ stone: Math.round(load6(actor) / STONE), max, mod: core.mod });
+    if (calculated) {
+      const { factor } = speedMath(subjectOf(actor));
+      const keep = (v) => (v == null || factor >= 1 ? v : Math.floor(v * factor * 10) / 10);
+      bearing = { exploration: keep(calculated.exploration), combat: keep(calculated.combat), running: keep(calculated.running) };
+    }
+  }
+  const figure = (v) => (Number.isFinite(v) ? v : null);
+  return {
+    exploration: bearing?.exploration ?? figure(own.exploration) ?? figure(core.base),
+    combat: bearing?.combat ?? figure(own.combat) ?? positiveFigure(core.encounter),
+    run: bearing?.running ?? figure(own.chargerun) ?? positiveFigure(core.base),
+  };
 }

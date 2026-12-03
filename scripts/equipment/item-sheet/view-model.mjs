@@ -34,7 +34,8 @@
  *   examine    {held, options[{value,label,ready}]} — the craft examiner pick (`craft-examine.mjs`)
  *   pins       string[] (roll ids the item pins to its art)
  */
-import { DASH, gpLabel, stoneLabel, countLabel, initialOf, pctLabel } from "./format.mjs";
+import { DASH, countLabel, initialOf, pctLabel } from "./format.mjs";
+import { gpLabel, stoneLabel } from "../../lib/figure-text.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 
 /** How many rolls the art can carry. */
@@ -168,7 +169,7 @@ export function valueBadge({ mode, fullCost, apparentCost, hideMagic, masked, ma
   if (coin) return read({ text: gpLabel(fullCost), reason: "coin" });
   if (mode === "unknown") return read({ text: null, reason: "unknown" });
   if (mode === "na") return read({ text: DASH, reason: "na" });
-  if (hideMagic) return read({ text: gpLabel(apparentCost ?? fullCost), reason: "apparent" });
+  if (hideMagic) return read({ text: gpLabel(apparentCost ?? null), reason: "apparent" });
   if (masked) return read({ text: gpLabel(fullCost), reason: "maskValue" });
   if (maskedForJudge) return read({ text: gpLabel(fullCost), reason: "trueValue" });
   return read({ text: gpLabel(fullCost), reason: "value" });
@@ -531,7 +532,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
         }
       : null,
     details: {
-      price: priceView(price, { costMasked: hideMagic || masked, figure: hideMagic ? price?.apparent ?? fullCost : fullCost }),
+      price: priceView(price, { costMasked: hideMagic || masked, figure: hideMagic ? price?.apparent ?? null : fullCost }),
       valueMode: snap.valueMode ?? "priced",
       // Currency is never appraised, so it is offered no mode to be put in.
       valueModes: coin ? [] : VALUE_MODES.map((k) => ({ key: k, on: (snap.valueMode ?? "priced") === k })),

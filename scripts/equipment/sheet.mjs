@@ -17,7 +17,8 @@ import { MODULE_ID } from "./constants.mjs";
 import { WEAR, WEAR_ICONS } from "./config.mjs";
 import { getLoadout, cycleGrip, heldHandsClause } from "./loadout.mjs";
 import { prepareTorch, rollUnarmed, drawItem, sheatheItem, wearItem, removeItem } from "./actions.mjs";
-import { STONE, isWorn, isEquippable, isCurrency } from "../lib/item-model.mjs";
+import { isWorn, isEquippable, isCurrency } from "../lib/item-model.mjs";
+import { stoneLabel } from "../lib/figure-text.mjs";
 import { wearableSlots } from "./profiles.mjs";
 import { armourLimitSource } from "./armour-limits.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -46,11 +47,6 @@ import { capacityTip } from "./printed-layers.mjs";
 import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
 import { stripRows, awayView } from "./weapon-set-view.mjs";
 import { runSwitch, runPickUp } from "./weapon-set-actions.mjs";
-
-/** Stone display shared with the container app. */
-function st(weight6) {
-  return String(Number(weight6 / STONE).toFixed(2)).replace(/\.?0+$/, "") || "0";
-}
 
 /** A bucket header: icon, label, and an optional right-aligned note. */
 function bucketHeader(iconKey, label, note) {
@@ -534,7 +530,7 @@ function containerHeader(actor, c, onRerender) {
   const icon = el("i", `fas ${c.locked ? "fa-lock" : c.concealed ? "fa-box" : "fa-box-open"}`);
   header.append(icon, el("span", "acks-equipment-wear__bucket-label", c.item.name));
 
-  const note = c.capacityStone !== null ? `${st(c.load6)} / ${c.capacityStone} st` : `${st(c.load6)} st`;
+  const note = c.capacityStone !== null ? `${stoneLabel(c.load6)} / ${c.capacityStone} st` : `${stoneLabel(c.load6)} st`;
   const noteEl = el("span", "acks-equipment-wear__bucket-note", note);
   const capTip = capacityTip(c.item);
   if (capTip) noteEl.dataset.tooltipText = capTip;

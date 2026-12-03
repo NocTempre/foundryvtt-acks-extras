@@ -781,3 +781,17 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 **Rejected.** (a) Leaving it: a script reading after the write got figures one effect round trip old. (b) Recomputing the figures in preparation from scratch: the dex modifier, encumbrance and statuses the loadout reads are not ready in the `initial` pass. (c) A local `updateSource` of the effect: the sync compares the stored changes by hash and would find nothing to write. (d) Awaiting the sync inside an `updateDocuments` wrapper: it holds every item write behind an effect write.
 
 **Cost.** One `getLoadout` per wearable or ability event per owner seat. A change of an ability score or an actor flag still reaches the figures one round trip late, as no item event announces it.
+
+## 2026-12-03 — The shield forms are an imported table, and a shield without a profile is the plain shield (T-1230)
+
+**Ruled** (the printed-value rule, `.claude/rules/ip-doctrine.md`): the six forms' profiles are the `shieldVariants` table of the `equipment` ruledata document, assembled from the shield usage grid (JJ p. 408) by `importer/transforms/shield-variants.mjs`; `config.SHIELD_VARIANTS` and its labels are gone. The form keys stay as structure: each is the generic word for a shield's shape, the same word the importer's `shieldVariant` flag carries. A shield whose form is not in the table (nothing imported, no form set, a form the table lacks) is the plain shield: it grants its AC in hand, is never cut, and weighs what the item says. The picker offers the table's forms and says which book to import when it is empty.
+
+- *A form whose in-hand cell prints no AC of its own is `specOnly`.* The page's in-hand cell for that form states encumbrance and Specialization and no AC; the prose grants the AC to a Specialization holder. The profile says so by the absence, so a Judge who edits the table to give that cell an AC ends the condition.
+- *`defend` is the Defend column's one answer for the hand and front positions,* and leaves the back to the default (a shield slung on the back never counts). Most forms read false, which is what the column prints: only the shield the column answers yes for counts for Defend with a shield.
+- *`noBack` and `noMount` are set only where the cell bars the position.* A cell that has no effect is not barred.
+- *A front-strapped shield weighs its front figure whether or not the wearer is mounted;* the grid has no mounted column for a strap, and `mountEnc` is the figure for a shield in hand.
+- *Not read:* which of rider and mount the AC protects, and the barred front position. They have no reader and stay in the raw `shieldVariantsRaw` table.
+
+**Rejected.** A cell pattern in `applyCellPattern`: it is on the importer ratchet (M244, all books), and the change would be a touch of a shared reader with its row unshrunk. The cells are typed instead by a transform over the stored raw cell text, whose patterns carry `ratchet-ok` reasons.
+
+**Cost.** The equipment API's `SHIELD_VARIANT_KEYS` constant is now the function `shieldVariantKeys()`. The equipment API carries no `apiVersion`.

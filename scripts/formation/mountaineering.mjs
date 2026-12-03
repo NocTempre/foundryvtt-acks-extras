@@ -15,7 +15,7 @@
  * balance save (`catBurglarySaveTerm`).
  */
 import { ladderLevel } from "../lib/actor-read.mjs";
-import { holdsAbility, itemHasCapability } from "../lib/capabilities.mjs";
+import { heldAbility, holdsAbility } from "../lib/capabilities.mjs";
 import { byCookbookId } from "../lib/library.mjs";
 import { PROFICIENCY_QUERIES, proficiencyRows, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { resolveLevelValue } from "../lib/vocab.mjs";
@@ -124,7 +124,7 @@ export function mountaineeringOf(actor) {
  * @returns {{target: number, parts: Array<{label: string, value: number, cite?: string}>, source: string, cite: string, level: number}|null}
  */
 export function climbingFigure(actor, level) {
-  let item = [...(actor?.items ?? [])].find((i) => i?.type === "ability" && itemHasCapability(i, CLIMB_CHECK.capability)) ?? null;
+  let item = heldAbility(actor, CLIMB_CHECK.capability, CLIMB_CHECK.pattern);
   if (!item) {
     try {
       item = byCookbookId("Item", CLIMBING_DEF, { original: true });

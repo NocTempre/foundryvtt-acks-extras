@@ -16,6 +16,7 @@ import {
   keepHeldRoleDefault, overviewIsLore, saveValues, procedureBuildsFor, proseLeaderRoles, ratingText, readRoleSentences, SOURCE_AXIS, splitWeaponModifier,
 } from "../leader-roles.mjs";
 import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
+import { blockFigures } from "../transforms/stat-block-figures.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
 import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
@@ -78,6 +79,8 @@ export function packDefenseBand(b, susceptible = false) {
  * Map executor output onto the Full Monster Sheet's extras schema
  * (Classification / Rating & Saves / Vision / Movement / Ecology / Defenses).
  * Pure data mapping — exported so the dev harness can test it without Foundry.
+ * The size, subtype, mass, load and speeds of a monster come from
+ * `blockFigures` (`monsterProseChannels` merges them over this).
  */
 export function buildExtras(node) {
   const s = node.fields.stats ?? {};
@@ -88,17 +91,10 @@ export function buildExtras(node) {
   if (s.type) extras.types = s.type.keys ?? (s.type.key ? [s.type.key] : []);
   const sub = s.type?.paren?.[0];
   if (sub) extras.subtype = sub.key ?? sub.text;
-  if (s.size?.key) extras.size = s.size.key;
-  const massText = s.size?.paren?.map((p) => p.text).join(",") ?? "";
-  const stone = firstInt(massText);
-  if (stone != null && /st/.test(massText)) extras.mass = { stone, lbs: stone * 10 };
 
   /* --- rating --- */
   const hd = parseHitDice(s.hitDice);
   if (hd) extras.hd = { ...hd, dieType: 8 };
-  if (s.normalLoad != null || s.maxLoad != null) {
-    extras.load = { ...(s.normalLoad != null ? { normal: s.normalLoad } : {}), ...(s.maxLoad != null ? { capacity: s.maxLoad } : {}) };
-  }
 
   /* --- vision & senses --- */
   const vis = String(s.vision ?? "").toLowerCase();
@@ -108,17 +104,6 @@ export function buildExtras(node) {
     if (range) extras.lightlessRange = parseInt(range[1], 10);
   }
   if (s.otherSenses && !/^standard$/i.test(s.otherSenses)) extras.otherSenses = s.otherSenses;
-
-  /* --- movement --- */
-  const speeds = [];
-  for (const [k, v] of Object.entries(s)) {
-    const m = /^speed([A-Z][a-z]+)$/.exec(k);
-    if (!m || !v) continue;
-    const nums = [...String(v).matchAll(/(\d+)/g)].map((n) => parseInt(n[1], 10));
-    if (!nums.length) continue;
-    speeds.push({ type: m[1].toLowerCase(), combat: nums[0] ?? null, run: nums[1] ?? nums[0] ?? null, hover: false });
-  }
-  if (speeds.length) extras.speeds = speeds;
 
   /* --- encounter --- */
   const d = parseEncounterLine(s.dungeonEnc);
@@ -418,6 +403,9 @@ export function bindMonster(node) {
   // The targets of the class the block prints (the fighter line by Hit Dice where it prints none), where the import holds them.
   const { saves } = blockSaves(s);
   if (saves) system.saves = saves;
+  // A creature whose only printed speed is no movement mode's moves at it on the ground.
+  const { base } = blockFigures(s);
+  if (base != null && !system.movement) system.movement = { base };
 
   // The figure a creature's description prints that its stat block has no line for: the penalty
   // its presence puts on the surprise rolls of those it meets, the field the sheet's Surprise
@@ -540,7 +528,7 @@ export function monsterProseChannels(node, id, cite, { variant = null } = {}) {
   // A page that matched but yielded no prose still says where it was read from.
   if (!description[last]) description[last] = bookText([], cite, where);
   const { saveAs } = blockSaves(node.fields.stats ?? {});
-  const built = { ...buildExtras(node), ...(saveAs ? { saveAs } : {}), description };
+  const built = { ...buildExtras(node), ...blockFigures(node.fields.stats).extras, ...(saveAs ? { saveAs } : {}), description };
   const recipe = recipeOf(node, id, cite, built.encounter, variant);
   return { biography: bookText(nodeParagraphs(node), cite, where), extras: attachRecipe(built, recipe), recipe };
 }

@@ -16,6 +16,7 @@
  */
 import { getDoc, hasDoc } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
+import { isNightOf } from "../lib/world-time.mjs";
 import { diceFormula } from "./constants.mjs";
 
 /**
@@ -97,27 +98,16 @@ export const CONVEYANCES = Object.freeze({
 });
 
 /**
- * Where the board takes the hour from: `clock` follows the world clock (the
- * default); `day` and `night` are the Judge's word. Whether it is dark is
- * resolved by `isNight`, never read off the board directly.
+ * Where the board (and a journey) takes the hour from: `clock` follows the
+ * world clock (the default); `day` and `night` are the Judge's word. Whether it
+ * is dark is resolved by `lib/world-time.mjs` `isNightNow` / `isNightOf`, never
+ * read off the record directly.
  */
 export const HOUR_MODES = Object.freeze({
-  clock: { label: "ACKS-FORMATION.settlement.hour.clock", follows: true },
-  day: { label: "ACKS-FORMATION.settlement.hour.day", night: false },
-  night: { label: "ACKS-FORMATION.settlement.hour.night", night: true },
+  clock: { label: "ACKS-FORMATION.settlement.hour.clock" },
+  day: { label: "ACKS-FORMATION.settlement.hour.day" },
+  night: { label: "ACKS-FORMATION.settlement.hour.night" },
 });
-
-/**
- * Whether the board stands after dark: the Judge's word where one was given,
- * the clock's answer otherwise. `dark` is what the world clock says
- * (`lib/world-time.mjs` `clockReading().dark`), and null where the caller has
- * no clock to ask — a pure tick, a test — which reads as day.
- */
-export function isNight(board, { dark = null } = {}) {
-  const mode = HOUR_MODES[board?.hour] ? board.hour : "clock";
-  if (mode === "clock") return !!dark;
-  return !!HOUR_MODES[mode].night;
-}
 
 /** A table read that answers null rather than a guess. */
 function table(key) {
@@ -152,7 +142,7 @@ export function freshSettlement() {
     pace: "meandering",
     where: "avenue",
     route: "unknown",
-    /** Where the hour comes from (`HOUR_MODES`); `isNight` resolves it. */
+    /** Where the hour comes from (`HOUR_MODES`); `isNightNow` resolves it. */
     hour: "clock",
     intent: "ordinary",
     conveyance: "onFoot",
@@ -713,7 +703,7 @@ export function advanceSettlementDays(board, { days = 1, rolls = [], cadence: gi
 
   const n = Math.max(0, Math.floor(Number(days) || 0));
   // The caller may have resolved what a Judge drew over this spot.
-  const cadence = given ?? streetCadence({ where: s.where, night: isNight(s), intent: s.intent });
+  const cadence = given ?? streetCadence({ where: s.where, night: isNightOf(s.hour, null), intent: s.intent });
   const next = { ...s, days: s.days + n };
   const events = [];
   if (!cadence) {
@@ -825,7 +815,7 @@ export function advanceSettlementTurn(board, {
   // board following the clock reads as day.
   const cadence = spec?.stationary
     ? null
-    : (given ?? streetCadence({ where: s.where, night: isNight(s), intent: s.intent }));
+    : (given ?? streetCadence({ where: s.where, night: isNightOf(s.hour, null), intent: s.intent }));
   if (spec?.stationary) {
     // Nothing owed: the day tick answers.
   } else if (!cadence) {

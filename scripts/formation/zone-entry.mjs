@@ -27,10 +27,10 @@ import { moveHalted } from "./hazard-entry-logic.mjs";
 import { travelOf } from "./travel.mjs";
 import { enteredZones, entryThrowers } from "./zone-layers.mjs";
 import { encounterCheck } from "./turn-engine.mjs";
-import { boardNight, cityEntryThrow } from "./settlement-turn.mjs";
+import { cityEntryThrow } from "./settlement-turn.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
-import { clockReading } from "../lib/world-time.mjs";
+import { isNightNow } from "../lib/world-time.mjs";
 import { regionPathReach, regionsAt, regionsUnder } from "../lib/regions.mjs";
 
 /**
@@ -76,10 +76,15 @@ function readMove(tokenDoc, options) {
   return { scene, standing, touched: reach.touched, entering: reach.entered, heldAt };
 }
 
-/** Whether the party is after dark now, as the mode being played reads it: a city's board, a delve's clock. */
+/**
+ * Whether the party is after dark now, as the mode being played reads it: a
+ * city's board and a journey each carry the Judge's word on the hour over the
+ * clock, a delve reads the clock alone.
+ */
 function nightFor(formation) {
   const t = travelOf(formation);
-  return t.mode === "settlement" ? boardNight(t.settlement) : !!clockReading()?.dark;
+  if (t.mode === "settlement") return isNightNow(t.settlement.hour);
+  return isNightNow(t.mode === "journey" ? t.hour : "clock");
 }
 
 /**

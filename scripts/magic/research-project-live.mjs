@@ -22,6 +22,7 @@ import { readResearchTables } from "./research-tables.mjs";
 import { dayOfWorldTime, onWorldTimeAdvanced } from "../lib/world-time.mjs";
 import { primaryGMSettled } from "../lib/util.mjs";
 import { isLocation, rosterFor } from "../lib/place.mjs";
+import { sceneOfLocation } from "../location/scene-link.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
 /** A string of the research lang group. */
@@ -43,9 +44,8 @@ function resolve(uuid) {
  * @returns {{uuid: string, name: string, img: string}[]}
  */
 export function linkedCharacters(location) {
-  const scene = resolve(location?.system?.sceneUuid);
   const out = [];
-  for (const row of rosterFor(location, { scene: scene?.documentName === "Scene" ? scene : null, isGM: true })) {
+  for (const row of rosterFor(location, { scene: sceneOfLocation(location), isGM: true })) {
     const actor = resolve(row.uuid);
     if (actor?.documentName === "Actor" && actor.type === ACTOR_TYPE.character) out.push({ uuid: actor.uuid, name: actor.name, img: actor.img ?? "" });
   }

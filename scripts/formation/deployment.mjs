@@ -10,6 +10,7 @@ import {
   getMemberActor,
   getPartyToken,
   isDown,
+  isMemberDeployed,
   isStackMember,
   isSummonMember,
   memberStash,
@@ -46,15 +47,7 @@ function groupOps() {
 /*  Who is on the canvas                        */
 /* -------------------------------------------- */
 
-/**
- * Is this member out of the party token — standing on the map rather than
- * riding inside it? An individual names its own token; a stack carries no
- * member token id and answers via its own marker instead. The one place
- * both are checked.
- */
-export function isMemberDeployed(member) {
-  return !!(member?.deployedTokenId || member?.deployedStack);
-}
+export { isMemberDeployed };
 
 /**
  * The token an individual member went out under, on whichever scene it now
@@ -94,13 +87,14 @@ export function standsAs(formation, member, token) {
  * one per body for a stack, none for a member inside the party token, already
  * gone, or standing on another scene. A stack's bodies are found by
  * `deployedTree`, the read `groups.recall` gathers them by. Enumeration
- * only: nothing here writes.
+ * only: nothing here writes. The one answer to "is this member out on this
+ * scene": an empty list means no, whatever other tokens carry the actor.
  *
  * @param {object} member the formation member record
  * @param {Scene} scene the scene the party is standing on
- * @returns {Promise<TokenDocument[]>} the member's tokens, in placement order
+ * @returns {TokenDocument[]} the member's tokens, in placement order
  */
-export async function deployedTokens(member, scene) {
+export function deployedTokens(member, scene) {
   if (!scene || !isMemberDeployed(member)) return [];
   if (member.deployedStack) return deployedTree(getMemberActor(member), [scene]);
   if (member.deployedSceneId !== scene.id) return [];

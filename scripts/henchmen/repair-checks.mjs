@@ -1,7 +1,6 @@
 /* global game, fromUuid */
 /**
- * Henchmen's repair check: an employer's list, a monster list or a manager
- * pointer naming an actor that no longer exists; it wraps `repair.mjs`, which
+ * Henchmen's repair check: an employer's list or a manager pointer naming an actor that no longer exists; it wraps `repair.mjs`, which
  * stays the one owner of what counts as dangling and how it is cleared.
  */
 import { fixEach, registerRepairCheck } from "../lib/repair.mjs";
@@ -13,7 +12,6 @@ const loc = (key, data = {}) => game.i18n.format(`ACKS-HENCHMEN.repair.check.${k
 function describe(found) {
   const bits = [];
   if (found.henchmen.length) bits.push(loc("henchmen", { count: found.henchmen.length }));
-  if (found.monsters.length) bits.push(loc("monsters", { count: found.monsters.length }));
   if (found.duplicates.length) bits.push(loc("duplicates", { count: found.duplicates.length }));
   if (found.manager) bits.push(loc("manager"));
   return bits.join("; ");

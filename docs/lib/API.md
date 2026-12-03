@@ -1,4 +1,4 @@
-# lib API (apiVersion 113)
+# lib API (apiVersion 114)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 113,
+  apiVersion: 114,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -95,6 +95,7 @@ acksExtras.lib = {
   // 111: the party-roster contract's v8 `down` on each member (below, "Contract `party-roster` v8"); light.writeActorLights
   // 112: itemModel.physicalFields and itemModel.equippableFields are removed
   // 113: worldTime reads the calendar's day, week and month (below, "`worldTime`")
+  // 114: worldTime.{isNightOf, isNightNow} (below, "`worldTime`"); light.{sceneIsDark, skyIsDaylight} exported, and the sky is daylight whenever the scene's darkness is below half
 }
 ```
 
@@ -1229,6 +1230,8 @@ acksExtras.lib.worldTime = {
   mayAdvanceWorldTime(),        // → whether this module may move game.time
   onWorldTimeAdvanced(cb),      // cb(worldTime, dt) on the active GM, forward steps only
   clockReading(),               // → {hour, minute, second, hoursPerDay, secondsPerHour, dawn, dusk, dark} | null
+  isNightNow(word?),            // → whether it is after dark by the Judge's word on the hour ("day" | "night"), else the clock; no clock reads as day (114)
+  isNightOf(word, dark?),       // → the same over a given `clockReading().dark` (Foundry-free)
   darkBounds(hoursPerDay, {dawn?, dusk?}),  // → {dawn, dusk} (Foundry-free)
   isDarkAt(hour, {dawn, dusk}), // → boolean | null (Foundry-free)
   secondsToNextDawn(reading, {secondsPerHour?}),  // → whole seconds, a whole day at the dawn itself | null (Foundry-free)
@@ -1243,7 +1246,9 @@ acksExtras.lib.worldTime = {
 }
 ```
 
-`clockReading` is null when the world clock keeps no calendar to read an hour
+`isNightNow` is the one reader of whether a journey, a city board or the party
+stands after dark: a Judge's word on the hour wins over the clock, whatever
+mode asks. `clockReading` is null when the world clock keeps no calendar to read an hour
 from. `dawn` and `dusk` are the two world settings; a blank one stands at a
 quarter and three quarters of the calendar's day. `isDarkAt` reads light from
 `dawn` up to `dusk`, over midnight when dusk comes first, and no dark at all
@@ -1287,7 +1292,7 @@ acksExtras.lib.conditions = {
   conditionValues(),            // → the registered rows, {} when none
   conditionsReady(),            // → whether any row is registered
   subjectOf(actor),             // → {statuses, counts, sources, gifts, id, acWaived, implied, shield} | null
-  shieldOf(actor),              // → true | false | null: an equipped shield item not slung on the back; none reads false for a character, null for any other type
+  shieldOf(actor),              // → true | false | null: an equipped shield item the Defend action reads (not slung on the back, not denied by its variant); none reads false for a character, null for any other type
   acWaivedSet(subject),         // → Set of ids: the conditions whose Armor Class figure the subject does not suffer
   giverOf(effect, actor),       // → the combatant that gave `actor` the effect's state, or null for its own (apiVersion 82: null as well when `actor` has no combatant in the fight the effect was stamped with)
   forbiddenBy(set, act),        // → the ids in a closed set that take `act` away
@@ -1408,7 +1413,7 @@ marked `state` is filed under States on the palette.
 `defending` carries the melee row
 and, under `when: "shield"`, the thrown, missile and Blast rows.
 `subjectOf(actor).shield` is `shieldOf(actor)`: `true` for an equipped armour
-item of the shield type that is not back-strapped, else `false` for a character and `null` for any other
+item of the shield type that is not back-strapped and not denied Defend by its variant, else `false` for a character and `null` for any other
 actor type, which reads as unknown. A subject with no `shield` field is also
 unknown. A `shield` row is applied for `true`, left out for `false`, and
 returned in `pending` as `when: "shield"` for `null`. For a state another
@@ -2307,7 +2312,7 @@ on it). Left out, the call takes the world setting `coinScope`.
 | `ownCoin(holder)` / `purseGp(holder)` | The coin rows a holder has on them that are their own, loose ones first: an actor's purse and what its containers hold, or a place's house-owned stacks. And what they are worth in gold. |
 | `spendableGp(holder, {within?})` | What a payment may draw on, in gold: every store inside the reach that no lock shuts. |
 | `standingCoinScope()` / `COIN_SCOPE_SETTING` | The world's standing reach, `"all"`, `"scene"` or `"hand"`, and the key of the setting that states it. |
-| `coinReach(from, to)` | `{can, reason, scene?}`: may coin get from one holder to the other now. A refusal about a place on a map names the map. |
+| `coinReach(from, to)` | `{can, reason, scene?}`: may coin get from one holder to the other now. A refusal about a place on a map names the map. Two actors reach each other when one is the other's hireling in service (`inService`), when a unit names its employer, or when they stand on one scene, where an actor stands as location's `reach.standingSpots` says (the party token for a member riding in it, a deployed member's own body, else its tokens; a token left behind by a deployment stands for nobody). A transaction's scene scope (`sceneOf`) reads the same spots. |
 | `reachRefusalText(reach, from, to)` | `coinReach`'s refusal as a sentence about the two holders. |
 | `creditCoin(holder, credits, {ownerUuid?, ownerName?, into?, within?})` | Lands coin in the store the holder's order names, on the row of its kind there. A credit is `{count}` plus `source` (a coin row's plain data), or `name` and `cv`, or `cv` alone. `into` is a store key that overrides the order; `ownerUuid` puts the coin on the holder under that owner whatever any order says. Resolves to `{updates, creates}`. |
 | `mintCoin(holder, gp, opts?)` | Coin from nowhere, in standard denominations. `opts` are `creditCoin`'s. |

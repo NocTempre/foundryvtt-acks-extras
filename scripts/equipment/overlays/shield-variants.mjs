@@ -2,7 +2,7 @@
 /**
  * Overlay: JJ shield variants (Judges Journal pp. 407–408; equipment RULES.md §4).
  * Gated by the `overlayShieldVariants` world setting; off, every shield is the
- * standard shield core already models.
+ * plain shield core already models.
  *
  * Two facts drive the automation, and core models neither:
  *
@@ -10,39 +10,85 @@
  *     cannot form the Weapon & Shield fighting style or take its
  *     Specialization, and its AC applies only situationally, so it does not
  *     raise ordinary AC.
- *  2. A **buckler** grants its AC only to a character with Fighting Style
- *     Specialization (Weapon & Shield).
+ *  2. A form whose carried cell prints no AC of its own (`specOnly`) grants its
+ *     AC only to a character with Fighting Style Specialization (Weapon &
+ *     Shield).
  *
  * Core adds any equipped shield's `ac.value` unconditionally, so where the
  * shield gives nothing the overlay contributes a negative correction to
  * `system.ac.mod`. See docs/equipment/DECISIONS.md, "Shields cancel rather than fight core (JJ variants)".
  *
- * Mounted, a phalanx shield grants no ordinary AC (the lib records who is
- * riding what), and a kite shield's mounted encumbrance (`mountEnc`) is read by
- * `shieldEnc6`.
+ * Mounted, a form whose profile is `noMount` grants no ordinary AC (the lib
+ * records who is riding what), and `mountEnc` is read by `shieldEnc6`.
  *
- * The variant table holds what the code reads: `handAC`, `frontAC`, `specOnly`,
- * `spec`, `noBack`, `noMount` and the encumbrance figures `enc`, `encItem`,
- * `frontEnc`, `mountEnc`.
+ * The profiles are the imported `shieldVariants` table (`shieldVariants`),
+ * one per form key, and the overlay holds no form or figure of its own. A
+ * profile holds what the code reads: `handAC`, `frontAC`, `specOnly`, `spec`,
+ * `noBack`, `noMount`, the encumbrance figures `enc`, `encItem`, `frontEnc`,
+ * `mountEnc`, and, where a profile states it, the Defend column `defend` (read
+ * by `shieldDefends`). A shield with no profile (nothing imported, no form set,
+ * a form the table lacks) is the plain shield: it grants its AC in hand, is
+ * never cut, and weighs what the item says.
  *
  * The loss of a shield's benefit while vulnerable and the mounted
  * self-or-mount protection choice are not automated; the item descriptions
  * surface them for the Judge.
  */
 import { overlayGate } from "../settings.mjs";
-import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "../constants.mjs";
-import { SHIELD_VARIANTS, STYLE } from "../config.mjs";
+import { MODULE_ID, SETTINGS, ITEM_FLAGS, LANG } from "../constants.mjs";
+import { STYLE } from "../config.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { coreWeight6Of, stackCountOf } from "../../lib/item-model.mjs";
+import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../../lib/tables.mjs";
+import { makeLoc } from "../../lib/util.mjs";
+import { RULEDATA_DOC } from "./scavenged.mjs";
+
+const loc = makeLoc(LANG);
 
 /** Whether the `overlayShieldVariants` world setting is on. */
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_SHIELD_VARIANTS);
 
-/** The variant profile for a shield item ("standard" when unflagged/disabled). */
+/** The ruledata table the variant profiles are read from. Written as a literal in `module.mjs` `expectTables`. */
+export const VARIANTS_TABLE = "shieldVariants";
+
+/**
+ * The imported variant profiles, `{formKey: profile}`, or null with nothing
+ * imported. A key a row of the table holds is a form a shield can be set to; a
+ * row that did not read (`__missing`) is no form.
+ */
+export function shieldVariants() {
+  if (!hasDoc(RULEDATA_DOC)) return null;
+  const table = getDoc(RULEDATA_DOC)?.tables?.[VARIANTS_TABLE];
+  if (!table || typeof table !== "object") return null;
+  const forms = Object.entries(table).filter(([, profile]) => profile && typeof profile === "object" && !profile.__missing);
+  return forms.length ? Object.fromEntries(forms) : null;
+}
+
+/** The form keys the table holds, in its order; empty with nothing imported. */
+export const shieldVariantKeys = () => Object.keys(shieldVariants() ?? {});
+
+/**
+ * Where the profiles came from, for a tooltip: `{judge: true}` where the
+ * Judge's own edit holds the table, otherwise `{cite}`, the page the import
+ * recorded or, with nothing imported, the page reference this feature ships.
+ * @returns {{judge: true}|{cite: string}}
+ */
+export function shieldVariantsSource() {
+  if (getLayer(RULEDATA_DOC, PRIORITY.OVERRIDE)?.tables?.[VARIANTS_TABLE] != null) return { judge: true };
+  return { cite: citeOf(RULEDATA_DOC, VARIANTS_TABLE) ?? loc("variant.cite") };
+}
+
+/**
+ * The variant profile for a shield item, or null: the overlay is off, the item
+ * carries no form, the form is not in the table, or nothing is imported. A
+ * shield with no profile is the plain shield core already models, and every
+ * reader below treats null so.
+ */
 export function variantOf(item) {
-  if (!overlayEnabled()) return SHIELD_VARIANTS.standard;
+  if (!overlayEnabled()) return null;
   const key = item?.getFlag?.(MODULE_ID, ITEM_FLAGS.SHIELD_VARIANT);
-  return SHIELD_VARIANTS[key] ?? SHIELD_VARIANTS.standard;
+  const forms = key ? shieldVariants() : null;
+  return forms && Object.hasOwn(forms, key) ? forms[key] : null;
 }
 
 /**
@@ -55,19 +101,19 @@ export function variantOf(item) {
 export function strapOf(item) {
   if (!overlayEnabled()) return "hand";
   const strap = item?.getFlag?.(MODULE_ID, ITEM_FLAGS.STRAP) ?? "hand";
-  if (strap === "back" && variantOf(item).noBack) return "hand";
+  if (strap === "back" && variantOf(item)?.noBack) return "hand";
   return strap;
 }
 
 /** May this shield be carried this way? Used by the UI to offer valid options. */
 export function canStrap(item, strap) {
   if (strap !== "back") return true;
-  return !variantOf(item).noBack;
+  return !variantOf(item)?.noBack;
 }
 
 /**
  * Cycle a shield's carry position: hand → back → front → hand, skipping any
- * position this shield cannot take (a kite/phalanx shield has no back). A
+ * position this shield cannot take (a profile that is `noBack` has no back). A
  * strapped shield costs no hand (RR/JJ p407). Inert with the overlay off, when
  * `strapOf` always reports "hand".
  * @returns {Promise<string>} the new strap position.
@@ -82,6 +128,21 @@ export async function cycleStrap(item) {
   if (next === "hand") await item.unsetFlag?.(MODULE_ID, ITEM_FLAGS.STRAP);
   else await item.setFlag?.(MODULE_ID, ITEM_FLAGS.STRAP, next);
   return next;
+}
+
+/**
+ * Does the Defend action read this shield as it is carried now?
+ *
+ * A variant's data may state it per carry position, `defend: { hand, front,
+ * back }`, each a boolean (the variants table's Defend column). A position the
+ * data does not state reads as it does for any shield: held in a hand or on the
+ * front counts, slung on the back does not. A shield with no variant data, and
+ * every shield with the overlay off, reads that way throughout.
+ */
+export function shieldDefends(item) {
+  const strap = strapOf(item);
+  const stated = variantOf(item)?.defend?.[strap];
+  return typeof stated === "boolean" ? stated : strap !== "back";
 }
 
 /** True when the shield occupies a hand (and so can form Weapon & Shield). */
@@ -106,13 +167,15 @@ export function mounted(actor) {
 export function grantsOrdinaryAC(item, hasShieldSpec, actor = null) {
   const v = variantOf(item);
   // A `noMount` shield grants nothing while mounted.
-  if (v.noMount && mounted(actor)) return false;
+  if (v?.noMount && mounted(actor)) return false;
   if (strapOf(item) !== "hand") {
     // A front-strapped shield with `frontAC` still covers the front; a
     // back-strapped one protects only the rear, which is situational.
-    return strapOf(item) === "front" && !!v.frontAC;
+    return strapOf(item) === "front" && !!v?.frontAC;
   }
-  if (v.specOnly) return !!hasShieldSpec; // buckler
+  // No profile is the plain shield, which grants its AC in hand.
+  if (!v) return true;
+  if (v.specOnly) return !!hasShieldSpec;
   return !!v.handAC;
 }
 
@@ -139,19 +202,23 @@ export function shieldACCorrection(loadout, hasShieldSpec, actor = null) {
  * item, 1/6 stone. A `frontEnc` larger than `enc` is intended: a front strap
  * makes the shield heavier.
  *
- * @returns {number|null} weight6, or null when the overlay is off and core's
- *                        own item weight should stand
+ * @returns {number|null} weight6, or null when the overlay is off, the shield
+ *                        has no profile or the profile states no figure, and
+ *                        core's own item weight should stand
  */
 export function shieldEnc6(item, actor = null) {
   if (!overlayEnabled()) return null;
   const v = variantOf(item);
+  if (!v) return null;
   if (v.encItem) return 1; // one item = 1/6 stone
 
-  let stone = v.enc ?? 1;
-  // `mountEnc` wins over the strap.
-  if (v.mountEnc != null && mounted(actor)) stone = v.mountEnc;
-  else if (v.frontEnc != null && strapOf(item) === "front") stone = v.frontEnc;
-  return stone * 6;
+  // A figure the profile does not state leaves the item's own weight standing.
+  let stone = v.enc;
+  // A strap has no mounted or dismounted column: a front-strapped shield
+  // weighs its front figure, and `mountEnc` is the one for a shield in hand.
+  if (strapOf(item) === "front" && v.frontEnc != null) stone = v.frontEnc;
+  else if (v.mountEnc != null && mounted(actor)) stone = v.mountEnc;
+  return stone == null ? null : stone * 6;
 }
 
 /**
@@ -178,8 +245,7 @@ export function specApplies(loadout) {
   if (!overlayEnabled()) return true;
   const shield = loadout?.shield;
   if (!shield) return true;
-  const v = variantOf(shield);
-  return strapOf(shield) === "hand" && v.spec !== false;
+  return strapOf(shield) === "hand" && variantOf(shield)?.spec !== false;
 }
 
 void STYLE;

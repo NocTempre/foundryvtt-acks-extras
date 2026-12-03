@@ -13,15 +13,16 @@
 import { MODULE_ID, CONDITION_SAVES, RAIL_CONDITIONS, SAVE_KEYS, CLOCK_MARKS } from "./constants.mjs";
 import { summonerOf, summonRecordOf } from "../lib/summons-logic.mjs";
 import { sheetFlag } from "../lib/frame-model.mjs";
-import { inService } from "../lib/actor-read.mjs";
+import { hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { netNumericChange } from "../lib/effect-scan.mjs";
 import { countsOnce } from "../lib/roll-mods.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { getFormation, realMembers } from "../formation/formation-model.mjs";
+import { deployedTokens } from "../formation/deployment.mjs";
 import { heldSummonsOf } from "../lib/summons.mjs";
-import { getLoadout } from "../equipment/loadout.mjs";
-import { bearerLights, LIGHT_SOURCES, lightCite, lightFigures } from "../lib/light.mjs";
+import { getLoadout, shieldACInForce } from "../equipment/loadout.mjs";
+import { bearerLights, LIGHT_SOURCES, lightCite, lightFigures, lightLevelOf, skyIsDaylight } from "../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../lib/senses.mjs";
 import { itemCite } from "../lib/item-run-logic.mjs";
 import { classForActor } from "../classes/registry.mjs";
@@ -29,9 +30,8 @@ import { pendingChoices } from "../classes/pending-choices.mjs";
 import { unansweredGroups, actorPaths } from "../classes/paths.mjs";
 import { poolState } from "../classes/casting.mjs";
 import { isLanguageSlots, freeSlots } from "../classes/languages.mjs";
-import { FLAG_MONSTER_LIST } from "../henchmen/constants.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
-import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { isSummonSpell } from "../magic/summon-spell.mjs";
 import { spellEffectOf } from "../magic/spell-effect.mjs";
 import { GNOSIS_KIND } from "../magic/cast-gnosis.mjs";
@@ -187,20 +187,25 @@ export function railConditions(actor) {
 }
 
 /**
- * Where this character stands, by light: "day" when the scene it is on is
- * lit, "dark" when it is not, null when it is on no scene at all.
+ * Where this character stands, by light: "day" when the place it stands at is
+ * daylit (`lightLevelOf`, the reading the party sheet's Light here line takes),
+ * "dark" when it is not, null when it is on no scene at all. A character with no
+ * token of its own reads the scene's sky (`skyIsDaylight`).
  */
 function ambientLight(actor) {
+  let token = null;
   let scene = null;
   try {
-    const token = actor.getActiveTokens?.(true, true)?.[0] ?? null;
-    scene = token?.parent ?? (actor.isToken ? actor.token?.parent : null) ?? canvas?.scene ?? null;
+    token = actor.getActiveTokens?.(true, true)?.[0] ?? (actor.isToken ? actor.token : null) ?? null;
+    scene = token?.parent ?? canvas?.scene ?? null;
   } catch {
+    token = null;
     scene = null;
   }
   if (!scene) return null;
-  const darkness = num(scene.environment?.darknessLevel ?? scene.darkness, 0);
-  return darkness < 0.5 ? "day" : "dark";
+  const reading = token ? lightLevelOf(token) : null;
+  if (reading) return reading.level === "daylight" ? "day" : "dark";
+  return skyIsDaylight(scene) ? "day" : "dark";
 }
 
 /**
@@ -260,8 +265,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
 
   const conditions = railConditions(actor);
 
-  const monsters = (actor.getFlag(MODULE_ID, FLAG_MONSTER_LIST) ?? []).filter((id) => game.actors.get(id)?.type === ACTOR_TYPE.monster);
-  const hirelings = Object.values(actor.getHirelings?.() ?? {}).reduce((n, list) => n + (list?.length ?? 0), 0);
+  const hirelings = hirelingRoster(actor).length;
 
   const timers = (actor.appliedEffects ?? []).filter(isTimer).length + bearerLights(actor).filter((l) => l?.lit).length;
   const openLanguageSlots = actor.items.filter(isLanguageSlots).reduce((n, i) => n + num(freeSlots(i)), 0);
@@ -279,7 +283,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     },
     xp: { value: num(sys.details?.xp?.value), next: threshold ?? num(sys.details?.xp?.next), bonus: num(sys.details?.xp?.bonus) },
     hp: { value: num(sys.hp?.value), max: num(sys.hp?.max) },
-    ac: { value: num(sys.ac?.value), shield: num(sys.ac?.shield), naked: num(sys.ac?.naked), shielded: (loadout.shields?.length ?? 0) > 0 },
+    ac: { value: num(sys.ac?.value), shield: shieldACInForce(actor, loadout), naked: num(sys.ac?.naked), shielded: (loadout.shields?.length ?? 0) > 0 },
     acMode: sheetFlag(actor).acMode ?? "shield",
     move: {
       modes: Object.fromEntries(Object.entries(sys.movementacks ?? {}).map(([k, v]) => [k, num(v)])),
@@ -309,7 +313,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     caster: !!sys.spells?.enabled || poolState(actor).length > 0 || castsByGnosis(classItem),
     cast: castOf(actor),
     pending: pendingChoices(actor).length + openLanguageSlots,
-    followers: hirelings + monsters.length,
+    followers: hirelings,
     timers,
     hasClass: !!classItem,
     unansweredPaths: classItem ? unansweredGroups(classItem.system, actorPaths(actor)).length : 0,
@@ -352,11 +356,6 @@ export function formationOf(actor) {
 /** The scene the party cell counts on: the one on the canvas, else the world's active one. */
 export const currentScene = () => canvas?.scene ?? game.scenes?.active ?? null;
 
-/** The ids of every henchman of this character: the system's list and the module's monster list. */
-export function henchmanIds(actor) {
-  return [...new Set([...(actor.system?.henchmenList ?? []), ...(actor.getFlag(MODULE_ID, "monsterHenchmenList") ?? [])])];
-}
-
 /**
  * The character's summons on a scene: each token whose actor names this
  * character as summoner, with the record the module's own summoning stamped,
@@ -391,9 +390,7 @@ export function partyOf(actor) {
   const scene = currentScene();
   const tokens = scene ? [...scene.tokens] : [];
   const tokensOf = (id) => tokens.filter((t) => t.actorId === id);
-  const henchmen = henchmanIds(actor)
-    .map((id) => game.actors.get(id))
-    .filter(Boolean)
+  const henchmen = hirelingRoster(actor)
     .map((h) => {
       const mine = tokensOf(h.id);
       return {
@@ -411,15 +408,14 @@ export function partyOf(actor) {
   let formation = null;
   const record = globalThis.acksExtras?.formation?.getFormationForActor?.(actor.id) ?? null;
   if (record) {
-    // A member stands on the scene as its own token, or, for a summon whose
-    // actor is shared with every creature of its kind, as the token it
-    // deployed as there.
-    const standing = (m) => tokensOf(m.actorId).length > 0 || (!!m.deployedTokenId && !!scene && m.deployedSceneId === scene.id);
+    // A member is out on the scene when the record's own bodies stand on it
+    // (`deployedTokens`); a rider in the party token, or a token left behind
+    // by an earlier deployment, is not.
     formation = {
       id: record.id,
       name: record.name ?? "",
       onScene: !!scene && record.sceneId === scene.id,
-      membersOnScene: realMembers(record).filter(standing).length,
+      membersOnScene: realMembers(record).filter((m) => deployedTokens(m, scene).length > 0).length,
     };
   }
   return {

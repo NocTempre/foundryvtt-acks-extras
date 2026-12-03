@@ -15,6 +15,7 @@
  */
 import { curseKnowledge, magicKnowledge, weight6Of } from "../lib/item-model.mjs";
 import { BAND_COUNT, BUCKET, CARD_FLAG, MODE, MODULE_ID, PHASE, POOL, POOL_BACK_ICON, REFUSAL } from "./constants.mjs";
+import { costSeenFrom } from "../equipment/item-sheet/price-ledger.mjs";
 import { planReplace } from "./replace-logic.mjs";
 import { letterOf } from "./search-logic.mjs";
 
@@ -272,9 +273,9 @@ export function worthOf(truth) {
 /**
  * The worth a card is RANKED by: what a seat would take it to be worth. A card
  * that states a worth (coin by count and rate, a value card) ranks by it; an
- * item by its mask's cost, else the snapshot's `system.cost`. A magic item
- * nobody has detected never ranks by its own cost, which would give the seed
- * away: it ranks by its mask's cost (an intentional disguise), else by the
+ * item by its mask's cost, else the snapshot's `system.cost` as a player reads
+ * it (`seenCostOf`). A magic item nobody has detected never ranks by its own
+ * cost, which would give the seed away: it ranks by its mask's cost (an intentional disguise), else by the
  * apparent value its snapshot carries (`apparentWorth`, the non-magical worth
  * the import reads from the Judge's own copy), else, for an arm, its base's cost
  * with the masterwork cost added (`armsWorth`), else as worth nothing.
@@ -285,7 +286,21 @@ export function rankWorth(truth) {
   const maskCost = maskCostOf(truth);
   if (maskCost != null) return maskCost;
   if (truth.magical && !truth.detected) return apparentWorth(truth) ?? armsWorth(truth) ?? 0;
-  return num(truth.source?.data?.system?.cost, 0);
+  return num(seenCostOf(truth), 0);
+}
+
+/**
+ * The snapshot's price as a player reads it (a concealed variation the item
+ * held left out), the figure every division and every band works on whichever
+ * seat asks: a Judge's preview and the plan a player's request runs on a Judge's
+ * client agree, as the apparent worth of a magic item does. A Judge who knows
+ * better states a worth on the card or sets one in the division. `undefined`
+ * where the snapshot carries no cost.
+ */
+function seenCostOf(truth) {
+  const data = truth?.source?.data;
+  if (data?.system?.cost == null) return undefined;
+  return costSeenFrom(data, truth.source.variations ?? [], { gm: false });
 }
 
 /** A mask's stated cost in gp, or null where the mask states none. */
@@ -343,7 +358,8 @@ const cpFromGp = (gp) => {
  * and which figure gave it: `stated` (coin by its count and rate, or a value
  * card), else `mask` (the mask's cost), else for a magic item `apparent` (the
  * snapshot's apparent value) or `arms` (an arm's base cost plus its masterwork
- * cost), else for any other item `cost` (the snapshot's own cost). A magic
+ * cost), else for any other item `cost` (the snapshot's cost as a player reads
+ * it, `seenCostOf`, whichever seat asks). A magic
  * item's true cost is never read, however well it is known: it counts at its
  * apparent value, as it does in experience from treasure (RR ch. 6). `{cp:
  * null, source: null}` where no figure answers.
@@ -366,7 +382,7 @@ export function apparentLotWorth(truth) {
     if (arms != null) return { cp: arms, source: "arms" };
     return { cp: null, source: null };
   }
-  const cost = cpFromGp(truth?.source?.data?.system?.cost);
+  const cost = cpFromGp(seenCostOf(truth));
   return cost != null ? { cp: cost, source: "cost" } : { cp: null, source: null };
 }
 

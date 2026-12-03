@@ -50,12 +50,12 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_SPELL_EFFECT, FLAG_SPELL, CAST_HELD_END_FLAG, HELD_END_HANDLER } from "./constants.mjs";
 import { spellEffectOf, spellEffectData } from "./spell-effect.mjs";
-import { castEndedRecipients, endedContent, CAST_ENDED_FLAG } from "./cast-expiry.mjs";
+import { endedContent, CAST_ENDED_FLAG } from "./cast-expiry.mjs";
 import { creatureEntries, summonsAfterLeave, bindControlSelect, setControlOnCard, controlLoc } from "./cast-control-hand.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { lossInFlight } from "../lib/status-effects.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
-import { unset } from "../lib/util.mjs";
+import { judgesAndOwners, unset } from "../lib/util.mjs";
 import { CONTROL_ENDS } from "../lib/magic-vocab.mjs";
 import { UNDER_CONTROL } from "../lib/summons-logic.mjs";
 import { SUMMONS_DISMISSED_HOOK } from "../lib/constants.mjs";
@@ -466,10 +466,9 @@ const liveWrites = () => ({
 /** Post the card: whispered to the GMs and the caster's owners, its flag the model Restore reads. */
 async function postCard(flag) {
   const caster = await fromUuid(flag.caster.actorUuid);
-  const isGM = (id) => !!game.users.get(id)?.isGM;
   return ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: caster }),
-    whisper: castEndedRecipients(caster?.ownership, game.users.filter((u) => u.isGM).map((u) => u.id), isGM),
+    whisper: judgesAndOwners(caster),
     content: await heldEndContent(flag, loc),
     flags: { [MODULE_ID]: { [CAST_HELD_END_FLAG]: flag } },
   });

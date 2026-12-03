@@ -16,7 +16,7 @@
  * Every figure the contract carries is whole copper; the window's fields are gp.
  */
 import { planShareOut } from "../lib/share-out.mjs";
-import { gpText } from "../lib/money-logic.mjs";
+import { gpText } from "../lib/figure-text.mjs";
 
 /** Copper in a gold piece, the system's own count (`lib/money-logic.mjs`, `coinTotalGC`). */
 export const COPPER_PER_GP = 100;

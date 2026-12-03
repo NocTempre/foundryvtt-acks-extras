@@ -2,8 +2,8 @@
 /**
  * Who serves whom, read once for every surface that shows it. Service is stored
  * as child pointers: core's `henchmenList` (with each hireling's
- * `retainer.managerid`), this module's `monsterHenchmenList` flag, and a hired
- * unit's `unit.employerUuid` with its `unit.officerUuid`. `hirelingBuckets` and
+ * `retainer.managerid`, which also holds a monster's employer: `monstersOf`),
+ * and a hired unit's `unit.employerUuid` with its `unit.officerUuid`. `hirelingsOf` (lib's actor-read) and
  * `hiredUnitsOf` are those reads; `serviceNodes` reduces them to the node shape
  * lib's organisation views walk (docs/lib/ORGANISATION.md), so the Followers tab's
  * cards, the payroll and a chart of the service tree cannot disagree.
@@ -11,31 +11,8 @@
  * Reads only. No employer pointer is written to any actor, and a generated
  * monster never gains one.
  */
-import { MODULE_ID, FLAG_MONSTER_LIST } from "../constants.mjs";
 import { GROUP_ACTOR_TYPE, groupTree } from "../../lib/group-logic.mjs";
-import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-
-/**
- * An employer's hirelings as live actors, in the buckets the Followers tab and
- * the Hirelings grid draw: core's character henchmen, with this module's monster
- * henchmen after them, then mercenaries and specialists. Core's `getHirelings`
- * hands back duplicated snapshots, so each is resolved to its world document, and
- * an id the world no longer holds is dropped.
- * @returns {{henchmen: Actor[], mercenaries: Actor[], specialists: Actor[]}}
- */
-export function hirelingBuckets(employer) {
-  const live = (h) => game.actors.get(h?._id ?? h?.id) ?? null;
-  const raw = employer?.getHirelings?.() ?? {};
-  const bucket = (key) => (raw[key] ?? []).map(live).filter(Boolean);
-  const monsters = (employer?.getFlag?.(MODULE_ID, FLAG_MONSTER_LIST) ?? [])
-    .map((id) => game.actors.get(id))
-    .filter((a) => a && a.type === ACTOR_TYPE.monster);
-  return {
-    henchmen: [...bucket("henchman"), ...monsters],
-    mercenaries: bucket("mercenary"),
-    specialists: bucket("specialist"),
-  };
-}
+import { hirelingsOf } from "../../lib/actor-read.mjs";
 
 /**
  * An employer's hirelings as one list, in the Followers tab's order: what the
@@ -46,7 +23,7 @@ export function hirelingBuckets(employer) {
  * @returns {Actor[]}
  */
 export function rosterOf(employer, reads) {
-  const { henchmen, mercenaries, specialists } = (reads?.buckets ?? hirelingBuckets)(employer);
+  const { henchmen, mercenaries, specialists } = (reads?.buckets ?? hirelingsOf)(employer);
   return [...henchmen, ...mercenaries, ...specialists];
 }
 
@@ -72,11 +49,11 @@ export function billedGroups(group) {
 }
 
 /**
- * A memo of `hirelingBuckets` and `hiredUnitsOf`, one answer per employer, for the
+ * A memo of `hirelingsOf` (lib's actor-read) and `hiredUnitsOf`, one answer per employer, for the
  * surfaces that draw one render from the same reads (`serviceNodes`, the
- * Followers tab and the wage bill, `wageBill`). Core's `getHirelings` duplicates every henchman it lists, so a
- * reader is made per render and dropped with it: it never outlives the world it read.
- * @returns {{buckets: (employer: Actor) => ReturnType<typeof hirelingBuckets>, units: (employer: Actor) => Actor[]}}
+ * Followers tab and the wage bill, `wageBill`). A reader is made per render and
+ * dropped with it: it never outlives the world it read.
+ * @returns {{buckets: (employer: Actor) => {henchmen: Actor[], mercenaries: Actor[], specialists: Actor[]}, units: (employer: Actor) => Actor[]}}
  */
 export function serviceReads() {
   const bucketsOf = new Map();
@@ -86,7 +63,7 @@ export function serviceReads() {
     if (!cache.has(employer)) cache.set(employer, read(employer));
     return cache.get(employer);
   };
-  return { buckets: memo(bucketsOf, hirelingBuckets), units: memo(unitsOf, hiredUnitsOf) };
+  return { buckets: memo(bucketsOf, hirelingsOf), units: memo(unitsOf, hiredUnitsOf) };
 }
 
 /**

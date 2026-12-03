@@ -19,7 +19,7 @@ import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
 import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-group.mjs";
 import * as adapter from "../acks-adapter.mjs";
-import { executeAsGM, registerHandler, judgeDeclares } from "../../lib/sockets.mjs";
+import { executeAsGM, registerHandler, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 import { hostsModes, openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
 import { now } from "../time.mjs";
@@ -30,7 +30,7 @@ import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
-import { serializeMarketWrite, writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
+import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 
 /** Resolve which actor is attempting the recruitment: any the seat may act as
  *  (`actingActors`), except a group stack's base, which stands for no one.
@@ -460,7 +460,7 @@ export async function deliverHiringOutcome(payload) {
     }
   }
   // With a GM connected on another client, the outcome applies there: every list it writes is that client's chain's.
-  if (location && writerElsewhere()) return relayToWriter("hiringOutcome", payload);
+  if (location && writerElsewhere()) return executeAsGM("hiringOutcome", payload);
   const canLocal = game.user.isGM || (location?.testUserPermission?.(game.user, "OWNER") ?? false);
   if (canLocal) return handleHiringOutcomePayload(payload);
   return executeAsGM("hiringOutcome", payload);

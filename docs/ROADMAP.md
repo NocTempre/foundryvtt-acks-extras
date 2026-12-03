@@ -303,11 +303,8 @@ OL-1 goes first and alone, the rest follow it, and OL-5 follows OL-4.
 - **OL-5, terrain and encounters (after OL-4).** `ENC_TERRAIN_ROWS`,
   `ACKS-FORMATION.travel.enc.terrain.*`, the vehicle `TERRAIN` list and the
   travel terrain multipliers, with the encounter and travel extraction blocks.
-- **OL-6, classes and equipment.** The shield variants (`SHIELD_VARIANTS` in
-  `scripts/equipment/config.mjs`, a second
-  copy of a list the importer already reads from JJ pp. 409–410); the
-  `ACKS-CLASSES.builder.magicHint` string, which copies an imported list, is
-  reworded.
+- **OL-6, classes and equipment.** The `ACKS-CLASSES.builder.magicHint`
+  string, which copies an imported list, is reworded.
 
 ---
 

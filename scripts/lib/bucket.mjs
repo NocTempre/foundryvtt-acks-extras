@@ -32,10 +32,11 @@
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { foldName } from "./spell-sources.mjs";
-import { gpText } from "./money-logic.mjs";
+import { gpText } from "./figure-text.mjs";
 import { stackCountOf } from "./item-model.mjs";
 import { isStackable } from "./storage-logic.mjs";
 import { itemValue } from "./bucket-value.mjs";
+import { itemWorthSeen } from "./item-worth.mjs";
 
 /** The partials a window draws a bucket with: the bucket, and its row (which a list that is not a bucket may draw alone). */
 export const BUCKET_TEMPLATE = `modules/${MODULE_ID}/templates/lib/bucket.hbs`;
@@ -235,7 +236,7 @@ function entryOfDoc(doc, kind, uuid, policy, { qty, fit } = {}) {
   let value = policy?.value ? policy.value(doc, base) : null;
   // A row that cannot be counted off (it carries Active Effects of its own) is
   // one entry that is spent whole, so it is worth its whole count.
-  if (!value && kind === ENTRY_KIND.item) value = itemValue({ cost: doc?.system?.cost, count: stack !== null ? base.qty : Math.max(1, held ?? 1) });
+  if (!value && kind === ENTRY_KIND.item) value = itemValue({ cost: itemWorthSeen(doc), count: stack !== null ? base.qty : Math.max(1, held ?? 1) });
   const withV = makeEntry({ ...base, value, effects: value?.effects ?? [] });
   const preset = fit ?? preselectFit(withV, policy?.fit);
   const entry = { ...withV, fit: preset };

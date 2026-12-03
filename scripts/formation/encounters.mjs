@@ -85,6 +85,7 @@ export const ENCOUNTER_TABLE_IDS = Object.freeze([
   "treasureByTerrain",
   "ruinModifier",
   "lesserTerrainShare",
+  "monsterStandIns",
   "lairsPerHex",
   "lairSubstitution",
   "settledLairShare",
@@ -223,14 +224,14 @@ export function rarityThrow({ territory = "borderlands", rng = uniform } = {}) {
   return rarity ? { ok: true, roll, rarity } : { ok: true, roll, rarity: RARITIES[0] };
 }
 
-/** The terrain-and-rarity monster draw: 1d100 → a creature's printed name. */
+/** The terrain-and-rarity monster draw: 1d100 → a creature's printed name, and the table key it was read from (`table`, the key the imported `monsterStandIns` are filed under). */
 export function monsterDraw({ terrain, rarity, rng = uniform } = {}) {
   const tableKey = ENCOUNTER_TERRAINS[terrain]?.monsters ?? terrain;
   const bands = readTable(ENCOUNTERS_DOC, `monsters.${tableKey}`)?.[rarity];
   if (!bands) return { ok: false, missing: `monsters.${tableKey}` };
   const roll = d100(rng);
   const name = bracketRow(bands, roll)?.name ?? null;
-  return { ok: !!name, ...(name ? { roll, name } : { missing: `monsters.${tableKey}` }) };
+  return { ok: !!name, ...(name ? { roll, name, table: tableKey } : { missing: `monsters.${tableKey}` }) };
 }
 
 /** The civilized draw: 1d100 on the terrain's column group. */
@@ -324,7 +325,7 @@ function creatureHandOff(ctx) {
   if (!rarity.ok) return { missing: rarity.missing };
   const draw = monsterDraw({ terrain: ctx.terrain, rarity: rarity.rarity, rng: ctx.rng });
   return draw.ok
-    ? { rarity: rarity.rarity, rarityRoll: rarity.roll, roll: draw.roll, name: draw.name }
+    ? { rarity: rarity.rarity, rarityRoll: rarity.roll, roll: draw.roll, name: draw.name, table: draw.table }
     : { missing: draw.missing };
 }
 

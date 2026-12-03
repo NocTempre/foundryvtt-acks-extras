@@ -183,15 +183,12 @@ export const INTERVAL_UNITS = {
 /*  Ability scores                              */
 /* -------------------------------------------- */
 
-/** Monster attribute keys (MM Rules p.349; the default score is `lib/load-rule.mjs` `defaultScore`). */
-export const ABILITY_SCORES = {
-  str: { label: "STR" },
-  int: { label: "INT" },
-  wis: { label: "WIS" },
-  dex: { label: "DEX" },
-  con: { label: "CON" },
-  cha: { label: "CHA" },
-};
+/**
+ * Monster attribute keys (MM Rules p.349; the default score is
+ * `lib/load-rule.mjs` `defaultScore`): lib's `ATTRIBUTES`, labelled by the
+ * system's own short names.
+ */
+export { ATTRIBUTES as ABILITY_SCORES } from "../lib/vocab.mjs";
 
 /* -------------------------------------------- */
 /*  Special abilities (Creation table pp.393-4; */

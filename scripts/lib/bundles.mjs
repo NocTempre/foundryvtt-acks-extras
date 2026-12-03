@@ -62,6 +62,19 @@ export const droppedGoods = (item) => goodsForDrop(copyDataOf(item));
 export const deliverDrop = (actor, item) => deliverItems(actor, droppedGoods(item));
 
 /**
+ * A bundle dropped on `actor`'s sheet arrives as the goods it lists
+ * (`unpackBundle`), and the rows nothing resolved are said once; every other
+ * row was delivered. The one answer to a dropped bundle, for every sheet that
+ * carries goods.
+ * @returns {Promise<Item[]>} the documents created or updated
+ */
+export async function dropBundle(actor, bundle) {
+  const { created, updated, missing } = await unpackBundle(actor, bundle);
+  if (missing.length) ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.storage.bundleMissing`, { names: missing.join(", ") }));
+  return [...created, ...updated];
+}
+
+/**
  * Where coin dropped on `actor`'s sheet from somewhere else goes, for every
  * sheet that carries goods. Off another actor it is handed over: it leaves the
  * giver and joins the receiver's row of its kind. With no actor behind it — a

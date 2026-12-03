@@ -44,7 +44,7 @@ import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
 import { DISTRICT_TYPE } from "../../formation/district-zone.mjs";
 import { readFormations } from "../../formation/formation-model.mjs";
-import { SECONDS_PER_DAY } from "../../henchmen/constants.mjs";
+import { dateLabel } from "../../lib/world-time.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 
@@ -268,7 +268,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
         reason: row.reason,
         sourceLabel: loc(`source.${row.source}`),
         wanted: row.source === "wanted",
-        day: Math.floor((Number(row.time) || 0) / SECONDS_PER_DAY),
+        day: dateLabel(Number(row.time) || 0),
       };
     });
     context.totals = [...totals.values()].map((t) => ({

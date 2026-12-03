@@ -169,7 +169,7 @@ import {
 } from "./token-sync.mjs";
 import {
   SETTING_ADVANCE_WORLD_TIME, SETTING_DAWN_HOUR, SETTING_DUSK_HOUR,
-  mayAdvanceWorldTime, onWorldTimeAdvanced, clockReading, darkBounds, isDarkAt,
+  mayAdvanceWorldTime, onWorldTimeAdvanced, clockReading, isNightOf, isNightNow, darkBounds, isDarkAt,
   secondsToNextDawn, untilNextDawn, dawnWithin, warnCalendarDay,
   DAYS_PER_WEEK, currentCalendar, secondsPerDay, daysPerWeek, secondsPerWeek, monthsPerYear,
   averageMonthDays, monthsToDays, spanSeconds, spanDays, perMonth, ofMonth, monthKey,
@@ -198,7 +198,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 113,
+  apiVersion: 114,
   vocab,
   fields,
   /**
@@ -269,7 +269,8 @@ const localImpl = Object.freeze({
    * The world clock as this module reads it (world-time.mjs): whether it may
    * move the clock, the one watcher for a clock that moved, and `clockReading`
    * — the hour, the day's length, the dark's bounds from the two hour settings,
-   * and whether it is dark now. `isDarkAt`, `darkBounds`, `secondsToNextDawn`
+   * and whether it is dark now — and `isNightNow` / `isNightOf`, which put a
+   * Judge's word on the hour over that. `isDarkAt`, `darkBounds`, `secondsToNextDawn`
    * and `dawnWithin` are the pure halves; `untilNextDawn` is the seconds from
    * the clock now to the next dawn. The calendar's units are read here too: the
    * day, the week, the average month, a duration or rate in months, and a
@@ -283,6 +284,8 @@ const localImpl = Object.freeze({
     mayAdvanceWorldTime,
     onWorldTimeAdvanced,
     clockReading,
+    isNightOf,
+    isNightNow,
     darkBounds,
     isDarkAt,
     secondsToNextDawn,

@@ -17,8 +17,7 @@
  * The party-check functions arrive through `configureSceneChecks`, since they
  * live with the formation's whole roll machinery and a suite supplies its own.
  */
-import { hasCapability, itemHasCapability } from "../lib/capabilities.mjs";
-import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { hasCapability, heldAbility, itemHasCapability } from "../lib/capabilities.mjs";
 import { registerTurnActivity } from "../lib/turn-activities.mjs";
 import { isHurried } from "../formation/formation-model.mjs";
 import { lockLevelOf } from "../formation/trap-rules.mjs";
@@ -84,7 +83,7 @@ export function memberOf(actor, entries) {
 
 /** The page the member's ability for a capability cites, or "" (a hand-made ability, or no checks seam to read it). */
 function citeOfHeld(actor, token) {
-  const held = actor.items?.find?.((item) => item.type === ITEM_TYPE.ability && itemHasCapability(item, token));
+  const held = heldAbility(actor, token);
   return held ? String(seams.checks.citeOf?.(held) ?? "") : "";
 }
 

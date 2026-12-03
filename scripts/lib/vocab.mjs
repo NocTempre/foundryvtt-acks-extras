@@ -70,6 +70,20 @@ export function nameVariants(raw) {
 /** `nameVariants` as comparable keys: folded, punctuation and spacing gone. */
 export const nameKeys = (raw) => new Set(nameVariants(raw).map(slug).filter(Boolean));
 
+/**
+ * `nameKeys` for a name a prose sentence uses for a catalogue row: the forms of
+ * the name with its parentheticals and marks dropped, and, for a "Head,
+ * qualifier" name, the qualifier alone ("Snake, King Cobra" is also "king
+ * cobra"), since a sentence names the kind without its family head. Foundry-free.
+ */
+export function qualifierKeys(raw) {
+  const base = String(raw ?? "").replace(/\([^)]*\)/g, " ").replace(/[*†‡]/g, " ").replace(/\s+/g, " ").trim();
+  const keys = nameKeys(base);
+  const comma = base.indexOf(",");
+  if (comma > 0) for (const k of nameKeys(base.slice(comma + 1))) keys.add(k);
+  return keys;
+}
+
 /** The singular forms an English plural may have stood for, the word itself first. */
 export function singularsOf(word) {
   const w = String(word ?? "");
@@ -331,16 +345,25 @@ export const ALIGNMENTS = {
  * The six ability scores, keyed by the CORE system's own data paths so a
  * consumer can read `actor.system.scores[key].mod` straight from the key.
  *
- * The system stores Will under `wis`; the label carries the book's name.
+ * The system stores Will under `wis`; `label` is the system's own short name
+ * for the score (`scoreLabel`), so Will reads as the book names it.
  */
-export const ATTRIBUTES = {
-  str: { label: "STR" },
-  int: { label: "INT" },
-  wis: { label: "WIL" },
-  dex: { label: "DEX" },
-  con: { label: "CON" },
-  cha: { label: "CHA" },
-};
+export const ATTRIBUTES = Object.fromEntries(
+  ["str", "int", "wis", "dex", "con", "cha"].map((key) => [key, { get label() { return scoreLabel(key); } }]),
+);
+
+/**
+ * A score's short label: the system's own `ACKS.scores.<key>.short` where lang
+ * holds it (Will is `wis`, labelled by the system), else the key in capitals.
+ * Read from `globalThis` at the call, so Node tooling reaches the fallback.
+ * @param {string} key  a `system.scores` key
+ * @returns {string}
+ */
+export function scoreLabel(key) {
+  const lang = `ACKS.scores.${key}.short`;
+  const i18n = globalThis.game?.i18n;
+  return i18n?.has?.(lang) ? i18n.localize(lang) : String(key).toUpperCase();
+}
 
 /** Movement types; the multi-row Speed table (MM Overview p.11). */
 export const MOVEMENT_TYPES = {

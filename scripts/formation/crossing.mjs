@@ -88,9 +88,9 @@ import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
 import { traverseLoadPerRope } from "./rope-figures.mjs";
 import { belayFall, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
 import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
-import { abilityMod, enteredScore, ladderLevel } from "../lib/actor-read.mjs";
+import { abilityMod, enteredScore, isMonsterChassis, ladderLevel } from "../lib/actor-read.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
-import { bodyWeight6, capacityStone, loadStone, movementBearing } from "../lib/capacity.mjs";
+import { bodyWeight6, capacityStone, characterSpeeds, loadStone, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
 import { conditionSet, forbiddenBy } from "../lib/conditions.mjs";
 import { skipDialogKey } from "../lib/roll-dialog.mjs";
@@ -417,7 +417,7 @@ function carriedBy(actor, load) {
   const carrier = load.carriers.find((c) => c.actor?.id === actor.id);
   if (!carrier) return encumbranceOf(actor);
   // A monster's own pack is `stoneFor`'s to read; a jump counts its carrier's share alone.
-  return actor.type === "monster" ? load.sharePerCarrier ?? 0 : carrier.effEnc;
+  return isMonsterChassis(actor) ? load.sharePerCarrier ?? 0 : carrier.effEnc;
 }
 
 /**
@@ -428,7 +428,7 @@ function carriedBy(actor, load) {
  * "A swim crossing holds drowning ...").
  */
 export function stoneFor(actor, load) {
-  if (actor.type !== "monster") return carriedBy(actor, load);
+  if (!isMonsterChassis(actor)) return carriedBy(actor, load);
   const carrier = load.carriers.find((c) => c.actor?.id === actor.id);
   return monsterStone(loadStone(actor), carrier ? load.sharePerCarrier : 0);
 }
@@ -661,32 +661,19 @@ export function crossingTurn(formation, member) {
 
 /**
  * A member's own speeds: exploration in feet per turn, combat and run in feet per
- * round. Core's derived figures, or, bearing a stone (a body lifted, a load a
- * carrier shares), the system's calculation for that load; `lifted` takes the
- * calculation alone. A monster has no encumbrance for that calculation, a stated
- * load or not, so it moves at its own speeds (lib's `ownSpeeds`). A speed none
- * gives is null, and a `stone` left out reads the actor's own figures only.
+ * round. A character's are the figures every seat reads (lib's `characterSpeeds`);
+ * `lifted`, a body hauled, takes the system's calculation for the stone borne
+ * alone. A creature on the monster chassis (a monster, an animal) has no
+ * encumbrance for that calculation, a stated load or not, so it moves at its own
+ * speeds (lib's `ownSpeeds`). A speed none gives is null.
  */
 function memberSpeeds(actor, stone, lifted = false) {
-  const own = actor.system?.movementacks ?? {};
-  const max = capacityStone(actor);
-  const bearing = max == null || !Number.isFinite(stone) ? null : movementBearing({ stone, max, mod: actor.system?.movement?.mod });
-  if (lifted) return { exploration: bearing?.exploration ?? null, combat: bearing?.combat ?? null, run: bearing?.running ?? null };
-  if (actor.type === "monster") {
-    const moves = ownSpeeds(actor);
-    return {
-      exploration: Number.isFinite(own.exploration) ? own.exploration : moves.exploration,
-      combat: Number.isFinite(own.combat) ? own.combat : moves.combat,
-      run: Number.isFinite(own.chargerun) ? own.chargerun : moves.run,
-    };
+  if (lifted) {
+    const max = capacityStone(actor);
+    const bearing = max == null || !Number.isFinite(stone) ? null : movementBearing({ stone, max, mod: actor.system?.movement?.mod });
+    return { exploration: bearing?.exploration ?? null, combat: bearing?.combat ?? null, run: bearing?.running ?? null };
   }
-  const core = actor.system?.movement ?? {};
-  const derived = (value) => (Number.isFinite(value) && value > 0 ? value : null);
-  return {
-    exploration: Number.isFinite(own.exploration) ? own.exploration : bearing?.exploration ?? derived(core.base),
-    combat: Number.isFinite(own.combat) ? own.combat : bearing?.combat ?? derived(core.encounter),
-    run: Number.isFinite(own.chargerun) ? own.chargerun : bearing?.running ?? derived(core.base),
-  };
+  return isMonsterChassis(actor) ? ownSpeeds(actor) : characterSpeeds(actor);
 }
 
 /** The speeds a swimmer's row reads: combat and run, from `memberSpeeds`. */
@@ -697,7 +684,7 @@ function swimSpeeds(actor, stone, lifted) {
 
 /** One member's swim row for a seat, with what the view and the throw read beside it. */
 function swimEntry(formation, crossing, { member, actor }, { seat, standing, record, load }) {
-  const monster = actor.type === "monster";
+  const monster = isMonsterChassis(actor);
   const stone = stoneFor(actor, load);
   const bodyId = record?.hauling ?? null;
   const bodyEntry = bodyId ? crossingMembers(formation).find((e) => e.member.actorId === bodyId) : null;
@@ -706,7 +693,7 @@ function swimEntry(formation, crossing, { member, actor }, { seat, standing, rec
   const term = swimmingTerm(actor);
   const row = markLoad(swimRow({
     encumbrance: stone, holds: holdsSwimming(actor), bonus: term?.bonus ?? null, own: ownSwimSpeed(actor), speeds: swimSpeeds(actor, (stone ?? 0) + (hauled?.stone ?? 0), !!hauled),
-    conMod: monster && enteredScore(actor, "con") === null ? null : abilityMod(actor, "con"), penalty: swimPenalty(crossing), conditions: swimConditions(crossing),
+    conMod: actor.type === "monster" && enteredScore(actor, "con") === null ? null : abilityMod(actor, "con"), penalty: swimPenalty(crossing), conditions: swimConditions(crossing),
     judgeMod: crossing.judgeMod, hauled, turn: turn && { combatId: turn.combatId, round: turn.round }, seat, standing, member: record,
   }), monster);
   const windedBy = forbiddenBy(conditionSet(actor.statuses ?? []), "run");
@@ -2984,7 +2971,7 @@ async function rollSqueeze(formation, crossing, seen, step, { event = null } = {
 
 /** One squeezer's entry for a seat: the logic's row with what the view and the throw read beside it. */
 function squeezeEntry(formation, crossing, { member, actor }, { seat, standing, record, load }) {
-  const monster = actor.type === "monster";
+  const monster = isMonsterChassis(actor);
   const stone = stoneFor(actor, load);
   const turn = crossingTurn(formation, member);
   const save = { base: actor.system?.saves?.[WIGGLE_SAVE]?.value == null ? null : saveSpec(actor, WIGGLE_SAVE, { magical: false }).target };

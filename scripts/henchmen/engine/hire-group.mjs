@@ -24,8 +24,7 @@ import { HIRING_OUTCOMES, isHired } from "../rules/bulk-offer.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { locOr } from "../../lib/util.mjs";
 import { SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
-import { registerHandler } from "../../lib/sockets.mjs";
-import { writerElsewhere, relayToWriter } from "../../markets/engine/market-writes.mjs";
+import { executeAsGM, registerHandler, writerElsewhere } from "../../lib/sockets.mjs";
 import { commandRungs, monthlyWage, signingBonusBonuses, signingBonusCost, wageTroopType } from "../rules/wages.mjs";
 import { leadsUnit } from "../rules/troop-capability.mjs";
 import { troopCapability } from "./troop-capability.mjs";
@@ -276,7 +275,7 @@ export async function hireAsGroup(location, employer, { target, troops = [], off
   if (refused) return { error: refused, stacks: [] };
   let result;
   if (writerElsewhere()) {
-    const answer = await relayToWriter("placeHireGroup", { locationUuid: location.uuid, employerUuid: employer.uuid, ...picks });
+    const answer = await executeAsGM("placeHireGroup", { locationUuid: location.uuid, employerUuid: employer.uuid, ...picks });
     if (!answer) return { error: "no-writer", stacks: [] };
     if (answer.error) return { error: answer.error, stacks: [] };
     result = { group: await actorAt(answer.groupUuid), stacks: answer.stacks ?? [], officer: await actorAt(answer.officerUuid), officerError: answer.officerError, overCommand: answer.overCommand, heads: answer.heads };

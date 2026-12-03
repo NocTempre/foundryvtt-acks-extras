@@ -25,7 +25,7 @@
 import { ANIMAL_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import * as services from "../lib/services.mjs";
 import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
-import { linkCreatureNames, resolveCreature } from "./creature-link.mjs";
+import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
 import { readTable, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { uniform } from "../lib/dice-random.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -85,6 +85,23 @@ const kindLabel = (kind) => {
 };
 
 /**
+ * A drawn creature's face on the card: `{actor, link, note}`. `actor` is the
+ * row its label resolves to, through the notes of the terrain table it was drawn
+ * from (`creatureResolver`); `link` is the `@UUID` link text, or for a label
+ * that rolls a die for its type, the label with each kind of the family as a
+ * link the Judge picks among. `note` says in the module's words that nothing
+ * answers the label, and is null otherwise.
+ */
+function creatureFace(creature) {
+  const table = creature.table ?? null;
+  const actor = creatureResolver({ table })(creature.name);
+  if (actor) return { actor, link: `@UUID[${actor.uuid}]{${creature.name}}`, note: null };
+  const family = creatureFamily(creature.name, { table });
+  if (family.length) return { actor: null, link: `${creature.name}: ${family.map((r) => `@UUID[${r.uuid}]{${r.name}}`).join(" / ")}`, note: null };
+  return { actor: null, link: null, note: loc("travel.enc.creatureNoRow") };
+}
+
+/**
  * A terrain draw as flat card lines, in resolution order:
  * `{ depth, text, roll, die, name, link, kind }`. `depth` is the nesting
  * depth capped for the CSS class; `trap` is the equivalent trap a hazard row
@@ -133,13 +150,14 @@ export function terrainDrawLines(draw) {
       });
     }
     if (node.creature?.name) {
-      const actor = resolveCreature(node.creature.name);
+      const face = creatureFace(node.creature);
       at(depth + 1, {
         text: `${loc("travel.enc.draw.monster")}: ${loc(`travel.enc.rarity.${node.creature.rarity}`)}`,
         roll: node.creature.roll,
         die: 100,
         name: node.creature.name,
-        link: actor ? `@UUID[${actor.uuid}]{${node.creature.name}}` : null,
+        link: face.link,
+        note: face.note,
         kind: "creature",
       });
     }
@@ -318,7 +336,8 @@ export async function postEncounterCard(formation, chain, {
 } = {}) {
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
   const creature = chain.creature?.ok ? chain.creature : null;
-  const actor = creature ? resolveCreature(creature.name) : null;
+  const face = creature ? creatureFace(creature) : null;
+  const actor = face?.actor ?? null;
   const t = travel ?? travelOf(formation);
 
   const heads = partyHeads(formation);
@@ -394,7 +413,7 @@ export async function postEncounterCard(formation, chain, {
     downgraded: chain.downgraded ? game.i18n.localize(ENCOUNTER_OUTCOMES[chain.downgraded]?.label ?? "") : null,
     rarity: chain.rarity?.ok ? { roll: chain.rarity.roll, label: loc(`travel.enc.rarity.${chain.rarity.rarity}`) } : null,
     creature: creature
-      ? { roll: creature.roll, name: creature.name, link: actor ? `@UUID[${actor.uuid}]{${creature.name}}` : null }
+      ? { roll: creature.roll, name: creature.name, link: face.link, note: face.note }
       : null,
     terrainLines: terrainDrawLines(chain.terrainEncounter),
     noRow: [chain.distance].some((step) => step && !step.ok && step.noRow),

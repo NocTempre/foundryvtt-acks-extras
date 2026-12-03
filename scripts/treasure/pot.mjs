@@ -31,9 +31,9 @@ import {
 import { findLots, holderIdOf } from "./divide-logic.mjs";
 import { mayStartGrab, ownsAnyMember, resolveParty, splitCoin } from "./grab-pot.mjs";
 import { createRelay } from "./pot-relay.mjs";
+import { gpText } from "../lib/figure-text.mjs";
 
 const loc = makeLoc(LANG);
-const gpText = (gp) => (Math.round(gp * 100) / 100).toLocaleString(game.i18n.lang);
 
 const potPath = `flags.${MODULE_ID}.${POT_FLAG}`;
 const cardPath = `flags.${MODULE_ID}.${CARD_FLAG}`;

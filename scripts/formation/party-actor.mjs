@@ -1,6 +1,6 @@
 /* global game, foundry, document, CSS, Hooks */
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
-import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, bindMemberDrop, onChangeForm, bindCrossingBelay } from "./formation-actions.mjs";
+import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, dropMember, onChangeForm, bindCrossingBelay } from "./formation-actions.mjs";
 import { bindGroups } from "./subgroup-actions.mjs";
 import { bindTrain } from "./train-actions.mjs";
 import { changesOnlyFeed, sightingsView } from "./sightings.mjs";
@@ -18,7 +18,7 @@ import { FLAG_CLASSES } from "../classes/constants.mjs";
 import { STOCK_FLAG } from "./hex-stock-run.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { buildFormationView, buildGMExtras, buildPlayerPanel, buildSpellTracker, hostileReadingMoved } from "./formation-view.mjs";
-import { userOwnsMember } from "./player-requests.mjs";
+import { userOwnsMember } from "./membership.mjs";
 import { participantsOf } from "./xp-shares.mjs";
 import { MODE_TEMPLATES, TAB_IDS, buildFrameView, framePartIds, frameTabs } from "./frame-view.mjs";
 import { drawPlate } from "./plate.mjs";
@@ -30,7 +30,7 @@ import { moveBandIntoHeader } from "../lib/header-band.mjs";
 import { isPick, readPicks, restorePicks } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { atTypeScale } from "../lib/util.mjs";
-import { clockReading } from "../lib/world-time.mjs";
+import { clockText } from "../lib/world-time.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 
@@ -125,14 +125,6 @@ const VIEW_ACTIONS = new Set(["tab", "goTab", "togglePanel", "toggleKey", "openS
 
 const enrich = (html, actor) =>
   foundry.applications.ux.TextEditor.implementation.enrichHTML(html, { relativeTo: actor, secrets: seesSecrets() });
-
-/** The world clock as HH:MM, or "" where the world keeps no calendar. */
-function clockTime() {
-  const reading = clockReading();
-  if (!reading) return "";
-  const pad = (n) => String(n).padStart(2, "0");
-  return `${pad(reading.hour)}:${pad(reading.minute)}`;
-}
 
 /**
  * What the viewing seat owns of what the frame's presses write, each field
@@ -561,7 +553,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
       seat,
       headcount: context.headcount,
       hitPoints: realMembers(formation).map((member) => memberHp(member)),
-      clockTime: clockTime(),
+      clockTime: clockText(),
       magical: this.#ui.magical,
       keyOpen: this.#ui.keyOpen,
       editing,
@@ -593,11 +585,25 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   }
 
   /**
-   * @override — a party carries nothing itself; its members do. The GM's
-   * seat refuses an item in the member drop (`bindMemberDrop`), which
-   * replaces the base class's on this element. Every other seat reaches this,
-   * where the base class would create a copy on the party actor.
+   * @override — a party carries nothing itself; its members do. A Judge may
+   * drop on it whatever the sheet's lock, and a player who owns it may too.
    */
+  _canDragDrop(_selector) {
+    return game.user.isGM || this.isEditable;
+  }
+
+  /** @override — core's drop has no Token case; a token dropped on the party is its actor's drop, told which token. */
+  async _onDropDocument(event, document) {
+    if (document?.documentName === "Token") return (await dropMember(this, document.actor, document)) ?? null;
+    return super._onDropDocument(event, document);
+  }
+
+  /** @override — an actor dropped on the party joins its order (`dropMember`). */
+  async _onDropActor(_event, actor) {
+    return dropMember(this, actor);
+  }
+
+  /** @override — a party carries nothing itself; its members do. */
   async _onDropItem(_event, _item) {
     refuseGoods(this.actor);
     return null;
@@ -615,7 +621,6 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     const steps = [
       ["band", () => moveBandIntoHeader(this.element)],
       ["parts", () => this.#dropStaleParts()],
-      ["drop", () => bindMemberDrop(this)],
       ["rescuer", () => bindCrossingRescuer(this)],
       ["pace", () => bindCrossingPace(this)],
       ["belay", () => bindCrossingBelay(this)],
