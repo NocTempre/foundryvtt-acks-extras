@@ -74,7 +74,7 @@ export const FLOOD_RIM = 0.17;
 const MARK_MAX = 1.2;
 const MARK_TOLERANCE = 0.45;
 const MARK_DISC = 0.55;
-/** Share of a cell's pixels a ground must cover to be that cell's ground. */
+/** Share of a cell's pixels a key (or, for a pairing, each of its two grounds) must cover to be that cell's. */
 export const MIN_COVER = 0.5;
 
 /**
@@ -613,7 +613,7 @@ export function regionCells(frame, ring) {
  * earlier ones. With the `else` polygons (`elseCells`), the only things that weigh.
  * @param {{cells: object[], indexOf: (q: number, r: number) => number}} frame
  * @param {{points?: object[]}} recipe a `scene.country` item
- * @returns {Map<number, string>} frame cell index to the ground it is stated as
+ * @returns {Map<number, string>} frame cell index to the terrain it is stated as
  */
 export function statedCells(frame, recipe) {
   const out = new Map();
@@ -633,7 +633,7 @@ export function statedCells(frame, recipe) {
  * terrain of the point that carries it (later points over earlier ones).
  * @param {{cells: object[]}} frame
  * @param {{points?: object[]}} recipe a `scene.country` item
- * @returns {Map<number, string>} frame cell index to the ground
+ * @returns {Map<number, string>} frame cell index to the terrain
  */
 export function elseCells(frame, recipe) {
   const out = new Map();
@@ -757,7 +757,7 @@ const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
 const isObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const isRing = (v) => Array.isArray(v) && v.length >= 6 && v.length % 2 === 0 && v.every(isNum);
 
-/** The keys a `country` item and each of its points may carry. */
+/** The keys a `country` item, each of its `fine` pairings and each of its points may carry. */
 const ITEM_KEYS = Object.freeze(["serves", "ground", "outside", "points", "fine", "note"]);
 const FINE_KEYS = Object.freeze(["of", "key", "ref"]);
 const POINT_KEYS = Object.freeze(["at", "cell", "region", "join", "terrain", "reach", "max", "mode", "else", "exclude", "ref", "note"]);

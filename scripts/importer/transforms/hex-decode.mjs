@@ -1,7 +1,7 @@
 /**
  * Stage 2 transform: a region picture read into terrain. `hexFrame` lays the
  * output's cells over one picture, `decodeHexMap` reads a recipe's points off
- * the picture's ink inside that frame, and the answer is one ground per cell
+ * the picture's ink inside that frame, and the answer is one key per cell
  * the picture decides, the cells the recipe states, and a report of what was
  * refused and what was left to the default. It opens no file, holds no Foundry
  * global and imports no tap: the picture arrives as a gray raster, and the
