@@ -92,7 +92,8 @@ for the casts that did not fit. The Magic tab shows beside each summoning
 spell how many of its creatures stand, with a Dismiss button while some do.
 
 The far-right rail is sheet tools only: description, portrait, the alignment
-and age and fate tags, ownership, source, Tweaks.
+and age and fate tags, ownership, source. The figures the system's Tweaks window
+held are the Stats tab's Adjustments group.
 
 ## Folding
 

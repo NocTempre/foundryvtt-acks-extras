@@ -1193,8 +1193,10 @@ chat. The Judge's lock past a refusal stands, with *A player would be refused:
 a length no import supplies). Moving the party token ends every open choice, and
 chat says whose. A fight cancels single-turn choices, keeps the progress of
 longer work, and says which on one **Turn plan interrupted** card. A player who
-owns a member also has **Declare Actions** at the foot of the tab: a light,
-**Track** a spell, **Rest** or a party check, sent to the Judge's client.
+owns a member asks the Judge's client through the party sheet's other controls:
+**Kit** tab → Light Sources lists the kinds their members carry unlit with a
+**Light** press, Tracked Spells has **Track**, the tab's **Rest a turn** pill
+rests, and the rail's party checks dialog rolls a check.
 
 ### The crossing
 

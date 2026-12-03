@@ -82,5 +82,4 @@ export const TOOL_CELLS = Object.freeze([
   { key: "editTags", icon: "fa-solid fa-tags" },
   { key: "ownership", icon: "fa-solid fa-user-lock" },
   { key: "source", icon: "fa-solid fa-book-open" },
-  { key: "tweaks", icon: "fa-solid fa-screwdriver-wrench" },
 ]);

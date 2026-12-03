@@ -44,7 +44,6 @@ export const PARTY_CHECKS = Object.freeze({
     capability: "kw:listening",
     consumesRound: true, // 1 round to pause and listen
     label: "ACKS-FORMATION.rolls.listen",
-    hint: "ACKS-FORMATION.rolls.listenHint",
     icon: "fa-ear-listen",
     advKey: "listening",
     pattern: /listen|hear\s*noise|eavesdrop/i,
@@ -57,7 +56,6 @@ export const PARTY_CHECKS = Object.freeze({
     blockedWhenHurried: true, // RR p. 263: no hasty searching at combat speed
     consumesRound: true, // hasty search takes 1 round
     label: "ACKS-FORMATION.rolls.searchHasty",
-    hint: "ACKS-FORMATION.rolls.searchHastyHint",
     icon: "fa-magnifying-glass",
     advKey: null, // not permitted via Adventuring
     pattern: /search/i,
@@ -68,7 +66,6 @@ export const PARTY_CHECKS = Object.freeze({
     flagKey: "search",
     capability: "kw:searching",
     label: "ACKS-FORMATION.rolls.searchMethodical",
-    hint: "ACKS-FORMATION.rolls.searchMethodicalHint",
     icon: "fa-magnifying-glass-plus",
     advKey: "searching",
     pattern: /search/i,
@@ -81,7 +78,6 @@ export const PARTY_CHECKS = Object.freeze({
     capability: null, // no register node: dungeon bashing is an Adventuring throw
     consumesRound: true, // bashing a door takes 1 round
     label: "ACKS-FORMATION.rolls.bash",
-    hint: "ACKS-FORMATION.rolls.bashHint",
     icon: "fa-door-open",
     advKey: "dungeonbashing",
     pattern: /dungeon\s*bash|open\s*doors?\b|force\s*open/i,
@@ -98,7 +94,6 @@ export const PARTY_CHECKS = Object.freeze({
     solo: true,
     consumesRound: true, // 1 round
     label: "ACKS-FORMATION.rolls.trapbreakHasty",
-    hint: "ACKS-FORMATION.rolls.trapbreakHastyHint",
     icon: "fa-screwdriver-wrench",
     advKey: null, // not permitted via Adventuring (RR p. 267)
     pattern: /trap\s*break|trapbreaking|remove\s*traps?|disarm\s*traps?/i,
@@ -110,7 +105,6 @@ export const PARTY_CHECKS = Object.freeze({
     capability: "kw:trapbreaking",
     solo: true,
     label: "ACKS-FORMATION.rolls.trapbreakMethodical",
-    hint: "ACKS-FORMATION.rolls.trapbreakMethodicalHint",
     icon: "fa-screwdriver-wrench",
     advKey: "trapbreaking", // a non-thief may try methodically, on the sheet's Adventuring target
     pattern: /trap\s*break|trapbreaking|remove\s*traps?|disarm\s*traps?/i,
@@ -122,7 +116,6 @@ export const PARTY_CHECKS = Object.freeze({
     flagKey: "track",
     capability: "kw:tracking",
     label: "ACKS-FORMATION.rolls.tracking",
-    hint: "ACKS-FORMATION.rolls.trackingHint",
     icon: "fa-paw",
     advKey: null, // proficients only (Tracking, RR p. 120)
     pattern: /tracking/i,
@@ -136,7 +129,6 @@ export const PARTY_CHECKS = Object.freeze({
     judgeOnly: true,
     mappersOnly: true,
     label: "ACKS-FORMATION.rolls.mapping",
-    hint: "ACKS-FORMATION.rolls.mappingHint",
     icon: "fa-map",
     advKey: null, // proficients only (Mapping, RR p.114)
     pattern: /mapping/i,

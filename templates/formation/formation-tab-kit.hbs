@@ -46,7 +46,8 @@
       {{/if}}
     </div>
     {{/each}}
-    {{#if isGM}}
+    {{!-- The Judge's row lists every kind; a member-owner's lists the kinds their members carry unlit and asks the Judge, drawn with the speech bubble. --}}
+    {{#if (or isGM lightTypes.length)}}
     <div class="add-light">
       <select data-pick="lightType" aria-label="{{localize 'ACKS-FORMATION.app.lightTypeLabel'}}" data-tooltip-text="{{lightTypesTip}}">
         {{#each lightTypes}}
@@ -58,7 +59,9 @@
         <option value="{{this.id}}">{{this.name}}</option>
         {{/each}}
       </select>
-      <button type="button" data-action="addLight"><i class="fa-solid fa-fire" inert></i> {{localize "ACKS-FORMATION.app.lightIt"}}</button>
+      <button type="button" data-action="addLight"{{#unless isGM}} data-tooltip="{{localize 'ACKS-FORMATION.app.lightAskTip'}}"{{/unless}}>
+        {{#if isGM}}<i class="fa-solid fa-fire" inert></i>{{else}}<svg class="acks-extras-party-sheet__head-ask" viewBox="0 0 12 12" aria-hidden="true" inert><path d="M1 2h10v6H5L2 10V8H1z"/></svg>{{/if}} {{localize "ACKS-FORMATION.app.lightIt"}}
+      </button>
     </div>
     {{/if}}
     {{#if lightCasts.length}}

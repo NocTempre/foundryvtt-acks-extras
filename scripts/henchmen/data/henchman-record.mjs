@@ -92,11 +92,11 @@ export default class HenchmanRecord extends foundry.abstract.DataModel {
           initial: "level",
           choices: ["level", "hd", "mercenary", "specialist", "upkeep"],
         }),
-        // This hireling's own shares, as fractions of a full one. Null defers
-        // to the imported table (`rules/wages.mjs` `resolveShare`); nothing
-        // stands in for a figure that is neither set nor imported.
+        // This hireling's own treasure share, as a fraction of a full one. Null
+        // defers to the imported table (`rules/wages.mjs` `resolveShare`);
+        // nothing stands in for a figure that is neither set nor imported. The
+        // experience share is the system's own `details.xp.share`, never kept here.
         treasureShare: num(),
-        xpShare: num(),
         signingBonusGp: num(),
         // The part of `signingBonusGp` the employer could not pay at hire.
         // Kept apart from `arrearsGp`, which paydays bill and forgive as wages.

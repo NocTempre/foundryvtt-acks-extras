@@ -174,7 +174,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
       editTags: AcksCharacterSheet.#onEditTags,
       ownership: AcksCharacterSheet.#onOwnership,
       source: AcksCharacterSheet.#onSource,
-      tweaks: AcksCharacterSheet.#onTweaks,
       modifiers: AcksCharacterSheet.#onModifiers,
       generateScores: AcksCharacterSheet.#onGenerateScores,
       rollHitDice: AcksCharacterSheet.#onRollHitDice,
@@ -1201,10 +1200,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
   static #onSource() {
     const source = this.actor._stats?.compendiumSource;
     ui.notifications.info(source ? loc("source.from", { source }) : loc("source.none"));
-  }
-
-  static #onTweaks() {
-    openCoreWindow("tweaks", this.actor);
   }
 
   static #onModifiers() {

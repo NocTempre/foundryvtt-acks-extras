@@ -2208,11 +2208,6 @@
   font-style: italic;
 }
 
-.acks-extras.party-sheet .player-spell-turns-label {
-  flex: 0 0 auto;
-  font-size: var(--acks-fs-label);
-}
-
 .acks-extras.party-sheet .acks-extras-turn-plan-rest.is-rest {
   color: var(--acks-ink-soft);
 }

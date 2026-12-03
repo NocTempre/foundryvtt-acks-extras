@@ -37,7 +37,7 @@ import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 /**
  * The dedicated "party" actor sub-type backing party tokens, and its sheet.
  * The sheet is the one formation UI. A Judge's seat takes the Judge-only
- * context (`buildGMExtras`) and any other seat the declaration panel
+ * context (`buildGMExtras`) and any other seat the owned-member context
  * (`buildPlayerPanel`); a control that writes a member or the party actor is
  * drawn on what the seat owns (`seatOf`).
  */
@@ -232,7 +232,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     mode: {
       template: `${T}/${MODE_TEMPLATES.journey}`,
       templates: [
-        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`, `${T}/formation-player-actions.hbs`, `${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
+        `${T}/formation-strip.hbs`, `${T}/formation-camp-night.hbs`, `${T}/formation-camp-heads.hbs`,`${T}/formation-crossing.hbs`, `${T}/formation-country.hbs`, `${T}/formation-country-card.hbs`,
       ],
       scrollable: [""],
     },

@@ -542,6 +542,53 @@ export function armourStepRow({ name, step, rank, steps, cite }) {
 }
 
 /**
+ * The Adjustments group's rows, in the order the system's own Actor Tweaks
+ * listed them: each a path the system stores, its label the system's own.
+ * `judge` rows are the two Tweaks disables for a seat that is not the
+ * Judge's. A path the actor's data model does not declare is no row, so the
+ * forced maximum load appears only where the system has it.
+ */
+const ADJUSTMENT_ROWS = Object.freeze([
+  { path: "system.spells.enabled", label: "ACKS.Spellcaster", check: true },
+  { path: "system.retainer.enabled", label: "ACKS.Hireling", check: true },
+  { path: "system.details.xp.bonus", label: "ACKS.details.experience.bonus" },
+  { path: "system.details.xp.share", label: "ACKS.details.experience.share", tip: "stats.adjust.shareTip" },
+  { path: "system.attack.mod.melee", label: "ACKS.MeleeBonus" },
+  { path: "system.attack.mod.missile", label: "ACKS.MissileBonus" },
+  { path: "system.damage.mod.melee", label: "ACKS.MeleeDamageBonus" },
+  { path: "system.damage.mod.missile", label: "ACKS.MissileDamageBonus" },
+  { path: "system.movement.mod", label: "ACKS.movement.bonus" },
+  { path: "system.config.movementAuto", label: "ACKS.Setting.MovementAuto", check: true, judge: true },
+  { path: "system.encumbrance.forcemax", label: "ACKS.EncumbranceStone", judge: true },
+]);
+
+/**
+ * The Adjustments group: the hand-set figures the system's Actor Tweaks held,
+ * read from the stored data so an effect's result is never written back. Shown
+ * to an owner, as the system shows its Tweaks entry; null to anyone else.
+ * `locked` is a Judge-only row for a seat that is not a Judge.
+ */
+function adjustmentsOf(actor, stored) {
+  if (!actor.isOwner) return null;
+  const schema = actor.system?.schema;
+  const declared = (path) => !schema?.getField || !!schema.getField(path.replace(/^system\./, ""));
+  const read = (path) => path.split(".").slice(1).reduce((o, k) => o?.[k], stored);
+  const rows = ADJUSTMENT_ROWS.filter((r) => declared(r.path)).map((r) => {
+    const locked = !!r.judge && !game.user.isGM;
+    const value = read(r.path);
+    return {
+      path: r.path,
+      label: game.i18n.localize(r.label),
+      check: !!r.check,
+      value: r.check ? !!value : numOrNull(value),
+      locked,
+      tip: locked ? loc("stats.adjust.judgeTip") : r.tip ? loc(r.tip) : loc("stats.adjust.tip"),
+    };
+  });
+  return { rows };
+}
+
+/**
  * Build the tab's data. `opts.loadout` is the actor's loadout, when the caller
  * holds one for this read.
  */
@@ -686,5 +733,5 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
       }
     : null;
 
-  return { scores, training, movement, vision, vitals, throws, retainer, editable, isNew: !!sys.isNew };
+  return { scores, training, movement, vision, vitals, throws, retainer, adjustments: adjustmentsOf(actor, stored), editable, isNew: !!sys.isNew };
 }

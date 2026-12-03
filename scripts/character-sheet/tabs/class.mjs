@@ -65,7 +65,7 @@ function previewRow(actor, classItem, level) {
 
 /**
  * The experience adjustment as the XP label's note: "+5% · CON" read from the
- * key attribute, "+5% · Tweaks" typed by the Judge, or null when the class
+ * key attribute, "+5% · Adjustments" stored on the sheet, or null when the class
  * names key attributes and no table has been read (the Key Attribute table,
  * RR ch. 1), so the label carries no note.
  */

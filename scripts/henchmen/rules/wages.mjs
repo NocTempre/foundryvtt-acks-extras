@@ -254,10 +254,47 @@ export function importedShareCite(kind) {
 }
 
 /**
+ * What the system's own experience-share field holds for one full share: it
+ * stores a percentage, where the import and the record's treasure term are
+ * fractions of one full share.
+ */
+export const SYSTEM_FULL_SHARE = 100;
+
+/** A share the system's `details.xp.share` field holds (a percentage), as a fraction of one full share; null where the field is not a figure. */
+export function shareFromField(field) {
+  const blank = field == null || (typeof field === "string" && field.trim() === "");
+  const n = blank ? NaN : Number(field);
+  return Number.isFinite(n) && n >= 0 ? n / SYSTEM_FULL_SHARE : null;
+}
+
+/** A fraction of one full share, as the system's `details.xp.share` field stores it. */
+export function shareToField(fraction) {
+  return Math.round(fraction * SYSTEM_FULL_SHARE * 1e6) / 1e6;
+}
+
+/**
+ * A henchman's experience share and where it came from. A character's is the
+ * system's own `details.xp.share` field (`sheet`: the import writes it at hire
+ * and a hand changes it there); a monster has no such field, so its share is
+ * the imported one (`imported`). A share nothing holds is null with no source.
+ * @param {Actor} actor
+ * @returns {{value: number|null, from: "sheet"|"imported"|null}}
+ */
+export function xpShareOf(actor) {
+  if (actor?.type === "character") {
+    const value = shareFromField(actor.system?.details?.xp?.share);
+    return value == null ? { value: null, from: null } : { value, from: "sheet" };
+  }
+  const value = importedShare("xp");
+  return value == null ? { value: null, from: null } : { value, from: "imported" };
+}
+
+/**
  * The share in force: the record's own figure when it holds one (a number the
  * Judge set), else the imported one, else none. `from` names which answered —
  * `record`, `imported` or null — and the value is null with it: nothing
- * stands in for a figure that was never read.
+ * stands in for a figure that was never read. An experience share is not read
+ * here for a character: it is the system's own field (`shareFromField`).
  * @param {unknown} own the record's `terms.<kind>Share`
  * @param {number|null} imported `importedShare(kind)`
  * @returns {{value: number|null, from: "record"|"imported"|null}}

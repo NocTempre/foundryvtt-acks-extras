@@ -9,7 +9,7 @@
 import { MODULE_ID, FLAG_RECORD } from "./constants.mjs";
 import { effectiveMoraleFor, employerLoyaltyMods, employerMoraleBase, wageBill } from "./engine/events.mjs";
 import { reasonKey, blankLoyaltyCite, isTamperingEntry } from "./rules/loyalty.mjs";
-import { henchmanWage, henchmanWageCite, importedShare, importedShareCite } from "./rules/wages.mjs";
+import { henchmanWage, henchmanWageCite, importedShare, importedShareCite, xpShareOf } from "./rules/wages.mjs";
 import {
   wageClock, loyaltyParts, moraleParts, ledgerEntries, termsOf, rolledOf, slotOf, keepsLoyalty, serviceBadge, ROLLED_SCORES, signingControls,
   offersClassPick,
@@ -52,7 +52,7 @@ const sameShare = (a, b) => (a == null || b == null ? a == b : a.kind === b.kind
 
 /**
  * Where the two shares came from, as `termsOf` names them: the record's own
- * term, or the imported table with the page its import recorded (or "no page
+ * term, the sheet's own field (a character's experience share), or the imported table with the page its import recorded (or "no page
  * recorded" where a Judge's override stands). A share with neither answers
  * the page that prints it, alone: treasure and experience each have their own.
  * One sentence where both say the same, else each named.
@@ -61,6 +61,7 @@ export function shareTip(terms) {
   const part = (kind) => {
     const from = terms.shareFrom[kind];
     if (from === "record") return loc("tip.shareRecord");
+    if (from === "sheet") return loc("tip.shareSheet");
     if (from === "imported") return loc("tip.shareImported", { page: importedShareCite(kind) ?? loc("tip.noPage") });
     return loc(kind === "xp" ? "tip.sharePageXp" : "tip.sharePageTreasure");
   };
@@ -138,7 +139,8 @@ export function termsFor(actor, record, retainer) {
     sheetWage: retainer.wage,
     ladder: keepsLoyalty(category) ? henchmanWage(adapter.getWageLevel(actor)) : 0,
     category,
-    shares: { treasure: importedShare("treasure"), xp: importedShare("xp") },
+    shares: { treasure: importedShare("treasure") },
+    xpShare: xpShareOf(actor),
   });
 }
 
@@ -274,7 +276,11 @@ export function buildServicePanel(actor, { pins = [] } = {}) {
     basis: loc(`wageBasis.${basisKey}`, { n: adapter.getWageLevel(actor) }),
     share: sameShare(terms.treasureShare, terms.xpShare)
       ? shareLabel(terms.treasureShare)
-      : loc("shareSplit", { treasure: shareLabel(terms.treasureShare), xp: shareLabel(terms.xpShare) }),
+      : terms.treasureShare == null
+        ? loc("shareXpOnly", { xp: shareLabel(terms.xpShare) })
+        : terms.xpShare == null
+          ? loc("shareTreasureOnly", { treasure: shareLabel(terms.treasureShare) })
+          : loc("shareSplit", { treasure: shareLabel(terms.treasureShare), xp: shareLabel(terms.xpShare) }),
     shareTip: shareTip(terms),
     shareUnset: terms.treasureShare == null && terms.xpShare == null,
     // An unpaid signing bonus reads as owed on the row's face and in its tooltip.

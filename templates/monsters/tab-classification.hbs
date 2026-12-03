@@ -44,6 +44,10 @@
           <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.noncombatant"}}</span>
           <input type="checkbox" name="{{x}}.noncombatant" {{#if extras.noncombatant}}checked{{/if}}/>
         </label>
+        <label class="acks-extras-frame__fact">
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.Spellcaster"}}</span>
+          <input type="checkbox" name="system.spells.enabled" {{#if system.spells.enabled}}checked{{/if}}/>
+        </label>
       </div>
 
       <div class="acks-extras-frame__group">

@@ -928,12 +928,21 @@ export const SHARED_ACTIONS = {
     this.render();
   },
 
+  /**
+   * Light a new light. A seat that owns a member declares it to the Judge's
+   * client, which asks the member's gear as the character's own sheet does; the
+   * Judge's own press supplies what is missing.
+   */
   async addLight() {
-    const formation = gmFormation(this);
-    if (!formation) return;
+    const formation = this.formation;
+    if (!formation || !seatOwnsMember(formation)) return;
     const type = this.element.querySelector("[data-pick=lightType]")?.value;
     const bearerId = this.element.querySelector("[data-pick=lightBearer]")?.value;
     if (!type || !bearerId) return;
+    if (!game.user.isGM) {
+      await requestPartyAction(formation.id, "light", { lightType: type, bearerId });
+      return;
+    }
     // A GM handing out a light is describing the world, not shopping in it.
     await addLight(formation, type, bearerId, { override: true });
     this.render();
@@ -1573,45 +1582,6 @@ export const SHARED_ACTIONS = {
     if (!game.user.isGM) return;
     await saveFogAsMapItem();
     this.render();
-  },
-
-  /* --- Player declarations --- */
-
-  async playerLight() {
-    const id = this.formation?.id;
-    if (!id) return;
-    const lightType = this.element.querySelector(".player-light-type")?.value;
-    const bearerId = this.element.querySelector(".player-light-bearer")?.value;
-    if (!lightType || !bearerId) return;
-    await requestPartyAction(id, "light", { lightType, bearerId });
-  },
-
-  async playerSpell() {
-    const id = this.formation?.id;
-    if (!id) return;
-    const pick = this.element.querySelector(".player-spell")?.value ?? "";
-    const override = Number(this.element.querySelector(".player-spell-turns")?.value) || 0;
-    if (!pick) return;
-    const [casterId, itemId] = pick.split("|");
-    const caster = game.actors.get(casterId);
-    const item = caster?.items.get(itemId);
-    if (!item) return;
-    const turns = override || trackedSpellTurns(caster, item, { roll: rollTotal }) || 0;
-    if (!(turns > 0)) {
-      ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.spellNeedsTurns"));
-      return;
-    }
-    await requestPartyAction(id, "spell", { name: item.name, casterId, turns, source: override ? SPELL_SOURCES.hand : SPELL_SOURCES.spell });
-  },
-
-  async playerRest() {
-    const id = this.formation?.id;
-    if (id) await requestPartyAction(id, "rest", {});
-  },
-
-  async playerCheck(event, target) {
-    const id = this.formation?.id;
-    if (id) await requestPartyAction(id, "check", { key: target.dataset.check });
   },
 
   /**

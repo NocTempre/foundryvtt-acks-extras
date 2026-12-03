@@ -5,7 +5,7 @@
  * A class with two key attributes is governed by the LOWER score. The bands and
  * percentages are the imported `experience` table's; with no table there is no
  * derived adjustment, never a remembered one. A percentage the Judge typed into
- * the system's Actor Tweaks (`system.details.xp.bonus`) outranks the derived
+ * the character sheet's Adjustments group (`system.details.xp.bonus`) outranks the derived
  * one, because core applies that field itself on every gain.
  */
 import { getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";

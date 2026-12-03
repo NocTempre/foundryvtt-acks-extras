@@ -661,6 +661,8 @@ export async function enrollNewcomers(employer, currentTime = now()) {
       },
       terms: { ...(record.terms ?? {}), lastPaidTime: currentTime, arrearsGp: record.terms?.arrearsGp ?? 0 },
     });
+    // An adopted henchman takes the imported share as a hire does; a figure set on the sheet stays.
+    if (actor.system?.retainer?.category === "henchman") await adapter.setHiredXpShare(actor);
     await HenchmanRecord.logEvent(actor, { type: "adopted" });
     console.log(`${MODULE_ID} | adopted pre-existing hireling "${actor.name}" — wage clock starts now.`);
   }

@@ -236,6 +236,24 @@
         </div>
       </div>
       {{/if}}
+      {{#if st.adjustments}}
+      <div>
+        <div class="acks-extras-frame__rule">
+          <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.stats.adjustments"}}</span>
+          <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.stats.adjustmentsNote"}}</span>
+        </div>
+        {{#each st.adjustments.rows}}
+        <label class="acks-extras-frame__fact" data-tooltip-text="{{tip}}">
+          <span class="acks-extras-frame__fact-label">{{label}}</span>
+          {{#if check}}
+          <input type="checkbox" name="{{path}}" {{checked value}} {{disabled (or locked (not @root.editable))}}>
+          {{else}}
+          <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" step="any" name="{{path}}" value="{{value}}" {{disabled (or locked (not @root.editable))}}>
+          {{/if}}
+        </label>
+        {{/each}}
+      </div>
+      {{/if}}
     </div>
   </div>
 </div>

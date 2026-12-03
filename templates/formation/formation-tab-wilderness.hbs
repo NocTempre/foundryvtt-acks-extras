@@ -1,6 +1,6 @@
 {{!-- The mode tab on a journey (Wilderness): the journey's own actions at its
       head, the strip's tiles, then titled sections — Country, Points of
-      interest, Movement, Sky, Day, Camp — and a member-owner's requests. A
+      interest, Movement, Sky, Day, Camp. A
       section a player has no part in is not rendered on a player's seat; the
       Country reaches every seat, its sources and chips the Judge's alone. While a
       camp stands the night's rows, Water at hand and the day's traps are the Camp
@@ -31,6 +31,10 @@
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="travelEndDay"
               {{#if campNight}}data-tooltip-text="{{campNight.endDayTip}}"{{else}}data-tooltip="{{localize 'ACKS-FORMATION.travel.endDayHint'}}"{{/if}}>
         <i class="fa-solid fa-moon" inert></i> {{localize "ACKS-FORMATION.travel.endDay"}}
+      </button>
+      <button type="button" class="acks-extras-party-sheet__head-pill" data-action="restTurn"
+              data-tooltip="{{localize 'ACKS-FORMATION.app.restTurnHint'}}">
+        <i class="fa-solid fa-campfire" inert></i> {{localize "ACKS-FORMATION.frame.pill.restTurn"}}
       </button>
       {{#if campNight.canMake}}
       <button type="button" class="acks-extras-party-sheet__head-pill" data-action="makeCamp"
@@ -565,7 +569,5 @@
     {{> "modules/acks-extras/templates/formation/formation-camp-night.hbs"}}
   </section>
   {{/if}}
-
-  {{> "modules/acks-extras/templates/formation/formation-player-actions.hbs"}}
   {{/if}}
 </div>

@@ -51,7 +51,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-05 — [The Random Henchman Level die is read off the table's own bands (2026-11-05)](DECISIONS-through-v11.14.5.md#the-random-henchman-level-die-is-read-off-the-tables-own-bands-2026-11-05)
 - 2026-11-10 — [A search fee the purse refuses buys no search (2026-11-10)](DECISIONS-through-v11.14.5.md#a-search-fee-the-purse-refuses-buys-no-search-2026-11-10)
 - 2026-11-11 — [A signing bonus the employer cannot pay is owed, a calamity, and the hire stands (2026-11-11)](DECISIONS-through-v11.14.5.md#a-signing-bonus-the-employer-cannot-pay-is-owed-a-calamity-and-the-hire-stands-2026-11-11) — qualified in part 2026-11-25 (the Forgive entry below: Forgive on an owed bonus follows the hireling's ownership, where this entry gave it to the GM)
-- 2026-11-11 — [A henchman's shares are printed values, and arrive through the importer (2026-11-11)](DECISIONS-through-v11.14.5.md#a-henchmans-shares-are-printed-values-and-arrive-through-the-importer-2026-11-11)
+- 2026-11-11 — [A henchman's shares are printed values, and arrive through the importer (2026-11-11)](DECISIONS-through-v11.14.5.md#a-henchmans-shares-are-printed-values-and-arrive-through-the-importer-2026-11-11) — qualified in part 2026-12-03 (the experience share of a character henchman is core's `details.xp.share`, the entry at the foot)
 
 ## 2026-11-14 — A market hire's morale base is a troop's imported figure or none — SUPERSEDED IN PART 2026-11-14 and 2026-12-01
 
@@ -946,4 +946,14 @@ Roster, the roll and the follower card all show that number.
 Supersedes the Cost of the lib 2026-12-01 entry "Dismissed is no longer a hireling": `isRetainer` (the mark alone) is deleted, and every payroll read asks `inService`. **New evidence:** the owner's 2026-12-01 ruling, "dismissed is no longer a hireling at all", was applied to the experience division and the sheets but not to the wage engine, so a character core dismissed (managerid cleared, mark left on) was still enrolled, billed and written to by a payday. Example: a dismissed character with a wage on its sheet is no longer listed in its former employer's wage bill and is no longer given a wage clock at enrolment.
 
 A hireling in service rolls Morale on, and the Follower Card's roll button and readout print, `effectiveMoraleFor` (the sheet's score with the record's permanents and the employer's powers), the figure the Roster shows. The card's editable field stays the sheet's own score. Example: a hireling whose sheet reads +1 with a permanent of -2 shows -1 on the Roster, rolls on -1, and the card reads -1. This qualifies "A hireling's morale is core's field" (2026-12-01): the field is the one store, and the effective figure is what is read from it.
+
+## 2026-12-03 — A character henchman's experience share is core's `details.xp.share` (T-1166)
+
+Supersedes the experience half of "A henchman's shares are printed values, and arrive through the importer" (2026-11-11, "Record, else import, else none"); its treasure half stands. **New evidence:** the owner's 2026-12-01 words on the ticket, "tweaks needs retired or moved into the judge's tab; if core built it then use it for the single flag". Core built the field, a percentage in Actor Tweaks that nothing in the module paid from, so a share typed there did nothing while the record's own share paid.
+
+- **One store.** A character henchman's experience share is `system.details.xp.share`, a percentage. The record's `terms.xpShare` is gone from the schema and is read nowhere; a value stored under it is left unread, with no migration.
+- **Written at hire.** A hire of a character as a henchman writes the imported share (`wages.xpShare`, RR 311) into the field, unless the field already differs from the schema's initial. Example: a henchman hired with 20% imported starts at 20 on the Adjustments group; a character already set to 60 stays at 60. Nothing imported, the system's own initial (a full share) stands, by the owner's value order: hand-set, import, system, foundry, safe-null.
+- **A monster henchman keeps the imported share**, since the field is characters-only; it has no hand control, which is the cost.
+- **Where it is typed.** The Stats tab's Adjustments group, an owner's, with the two fields core's Tweaks disables for a player (Calculate Movement and the forced maximum load) disabled for a seat that is not the Judge's. The tools rail's Tweaks cell is gone from the character and Full Monster sheets. The placement was approved on the design board; it is not an owner ruling.
+- **Cost.** A dismissed character keeps the share the hire wrote, and takes it as a player character.
 

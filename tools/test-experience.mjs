@@ -13,6 +13,9 @@ import {
 } from "../scripts/lib/experience.mjs";
 import { ANIMAL_TYPE } from "../scripts/lib/constants.mjs";
 import { divideXp, awardXp } from "../scripts/formation/xp-shares.mjs";
+import * as tables from "../scripts/lib/tables.mjs";
+
+globalThis.acksExtras = { lib: { tables } };
 
 /** An actor double whose flags are a plain object, so a write can be read back. */
 const actor = (type, extra = {}) => {
@@ -93,28 +96,31 @@ assert.equal(keepsExperienceOnFlag(null), false);
   const pc = (name) => actor("character", {
     name, system: { details: { xp: { share: 100 } } }, getExperience: async (v) => handed.push([name, v]),
   });
+  // A monster henchman's share is the imported one: it has no share field of its own.
+  tables.resetTables();
+  tables.registerTable({ id: "wages", source: { pages: "T 1" }, tables: { xpShare: { share: 0.3 } } }, { priority: tables.PRIORITY.WORLD });
   // Hired through the module: a record and a retainer, like `hireMonster` writes.
   const wolf = actor("monster", {
     name: "Pack Wolf", system: { retainer: { enabled: true, managerid: "employer", category: "henchman" } },
-    record: { terms: { xpShare: 0.4, wageBasis: "hd" } },
+    record: { terms: { wageBasis: "hd" } },
   });
-  // Enrolled by hand on the sheet: a retainer under an employer and a share, with no hire behind it.
+  // Enrolled by hand on the sheet: a retainer under an employer, with no hire behind it.
   const boar = actor("monster", {
     name: "Tusked Boar", system: { retainer: { enabled: true, managerid: "employer", category: "henchman" } },
-    record: { terms: { xpShare: 0.2 } },
+    record: { terms: {} },
   });
   const division = divideXp([pc("Ada"), pc("Bo"), wolf, boar], 2600);
   assert.deepEqual(division.rows.map((r) => [r.name, r.xp, r.onRecord]), [
-    ["Ada", 1000, false], ["Bo", 1000, false], ["Pack Wolf", 400, true], ["Tusked Boar", 200, true],
-  ], "both monster henchmen take a share and are marked as kept on their own record");
+    ["Ada", 1000, false], ["Bo", 1000, false], ["Pack Wolf", 300, true], ["Tusked Boar", 300, true],
+  ], "both monster henchmen take the imported share and are marked as kept on their own record");
   await awardXp(division);
   assert.deepEqual(handed, [["Ada", 1000], ["Bo", 1000]], "the characters are credited through the system");
-  assert.deepEqual(wolf.flags[EXPERIENCE_FLAG], { bySource: { deal: 400 } });
-  assert.deepEqual(boar.flags[EXPERIENCE_FLAG], { bySource: { deal: 200 } });
+  assert.deepEqual(wolf.flags[EXPERIENCE_FLAG], { bySource: { deal: 300 } });
+  assert.deepEqual(boar.flags[EXPERIENCE_FLAG], { bySource: { deal: 300 } });
 
-  const again = divideXp([pc("Ada"), wolf], 1400);
+  const again = divideXp([pc("Ada"), wolf], 1300);
   await awardXp(again);
-  assert.equal(creditedExperience(wolf).total, 800, "a second deal adds to the first");
+  assert.equal(creditedExperience(wolf).total, 600, "a second deal adds to the first");
 }
 
 /* --- the Service panel's row --------------------------------------------- */

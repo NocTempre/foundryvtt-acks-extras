@@ -745,7 +745,6 @@ Hooks.once("init", () => {
         "formation-strip",
         "formation-plate",
         "formation-country",
-        "formation-player-actions",
         "formation-tab-order",
         "formation-tab-kit",
         "formation-tab-sightings",

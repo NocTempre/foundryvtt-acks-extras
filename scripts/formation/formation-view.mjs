@@ -2,7 +2,8 @@
 import { defaultPartyShape, isCasualty, isDead, partyTokenShape } from "./formation-model.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
-import { lightCite, lightControl, lightFigures, lightLevelOf, magicLights } from "../lib/light.mjs";
+import { lightCite, lightControl, lightFigures, lightLevelOf, lightTypeOf, magicLights } from "../lib/light.mjs";
+import { containedIn } from "../lib/item-model.mjs";
 import {
   FORMATION_DOC,
   LIGHT_SOURCES,
@@ -555,18 +556,6 @@ export function buildFormationView(formation) {
       save: game.i18n.localize(`ACKS.saves.${key}.long`),
     }),
   }));
-
-  // `solo` checks are one character's action, not the party's — a Trapbreaking
-  // button that made everyone roll would be six wrong answers and one right.
-  // A `judgeOnly` check is not drawn on a player seat.
-  view.checks = Object.entries(PARTY_CHECKS)
-    .filter(([, cfg]) => !cfg.solo && (game.user.isGM || !cfg.judgeOnly))
-    .map(([key, cfg]) => ({
-      key,
-      label: game.i18n.localize(cfg.label),
-      hint: game.i18n.localize(cfg.hint),
-      icon: cfg.icon,
-    }));
 
   Object.assign(view, buildMapsView(formation));
 
@@ -2405,7 +2394,53 @@ function wheelRefusals(formation, t) {
   return out;
 }
 
-/** Context a Judge's seat adds: the light-source and bearer pickers, the encounter tables and a journey's country overrides. */
+/**
+ * The Kit tab's add-light row: the light kinds it offers (`keys`, each with its
+ * burn time where one is read) and the tooltip naming where those figures came
+ * from.
+ * @param {string[]} keys  `LIGHT_SOURCES` keys, in the order they are listed
+ */
+function lightPickerContext(keys) {
+  // The page the table was read from; the Judge's own table where figures show without one; else the page that prints it.
+  const anyBurn = Object.keys(LIGHT_SOURCES).some((key) => lightFigures(key).turns != null);
+  return {
+    lightTypesTip: game.i18n.format("ACKS-FORMATION.app.lightTypesTip", {
+      cite: lightCite() ?? game.i18n.localize(anyBurn ? "ACKS-FORMATION.app.lightJudgeTable" : LIGHT_PAGE_KEY),
+    }),
+    lightTypes: keys.map((key) => {
+      const { turns } = lightFigures(key);
+      return {
+        key,
+        label: game.i18n.localize(LIGHT_SOURCES[key].label),
+        turnsText: turns != null
+          ? `${turns} ${game.i18n.localize("ACKS-FORMATION.app.turns")}`
+          : "",
+      };
+    }),
+  };
+}
+
+/**
+ * The light kinds a member carries that none of the party's lit lights already
+ * is: a source outside a container, with a torch stack left for the sheet's
+ * Ready, as the character sheet's own light menu offers them.
+ */
+function carriedUnlitKinds(actor, lights) {
+  const kinds = new Set();
+  for (const item of actor.items ?? []) {
+    const type = lightTypeOf(item);
+    if (!type || containedIn(item)) continue;
+    if (type === "torch" && item.type === ITEM_TYPE.item) continue;
+    if (lights.some((l) => l.bearerId === actor.id && l.type === type && l.lit)) continue;
+    kinds.add(type);
+  }
+  return kinds;
+}
+
+/**
+ * Context a Judge's seat adds: the light-source and bearer pickers, the encounter tables and a journey's country overrides.
+ * The Judge's light row lists every kind and every member.
+ */
 export function buildGMExtras(formation) {
   const extras = {};
 
@@ -2413,21 +2448,7 @@ export function buildGMExtras(formation) {
   // `buildPlayerPanel`'s own `canTrapbreak`. The Dungeon tab's head asks one question.
   extras.canTrapbreak = true;
 
-  // The page the table was read from; the Judge's own table where figures show without one; else the page that prints it.
-  const anyBurn = Object.keys(LIGHT_SOURCES).some((key) => lightFigures(key).turns != null);
-  extras.lightTypesTip = game.i18n.format("ACKS-FORMATION.app.lightTypesTip", {
-    cite: lightCite() ?? game.i18n.localize(anyBurn ? "ACKS-FORMATION.app.lightJudgeTable" : LIGHT_PAGE_KEY),
-  });
-  extras.lightTypes = Object.entries(LIGHT_SOURCES).map(([key, cfg]) => {
-    const { turns } = lightFigures(key);
-    return {
-      key,
-      label: game.i18n.localize(cfg.label),
-      turnsText: turns != null
-        ? `${turns} ${game.i18n.localize("ACKS-FORMATION.app.turns")}`
-        : "",
-    };
-  });
+  Object.assign(extras, lightPickerContext(Object.keys(LIGHT_SOURCES)));
   extras.bearerOptions = formation.members
     .map((m) => getMemberActor(m))
     .filter(Boolean)
@@ -2493,18 +2514,22 @@ export function buildSpellTracker(formation) {
   };
 }
 
-/** Context for the player declaration panel (non-GM member owners). */
+/**
+ * Context a non-Judge seat takes: the Kit tab's add-light row over the members
+ * the seat owns (`ownsMember`), listing the kinds one of them carries unlit,
+ * and the offers the Dungeon tab's head and the crossing read. A member whose
+ * row names no world actor is left out, since the relayed light cannot be
+ * lit for it.
+ */
 export function buildPlayerPanel(formation) {
-  const owned = formation.members
-    .map((m) => getMemberActor(m))
-    .filter((a) => a?.testUserPermission(game.user, "OWNER"));
+  const ownedRows = formation.members.filter((m) => m?.actorId && ownsMember(m, game.user));
+  const owned = ownedRows.map((m) => getMemberActor(m)).filter(Boolean);
+  const bearers = ownedRows.map((m) => game.actors.get(m.actorId)).filter(Boolean);
+  const carried = new Set();
+  for (const actor of bearers) for (const kind of carriedUnlitKinds(actor, formation.lights ?? [])) carried.add(kind);
   const panel = {
-    ownedMembers: owned.map((a) => ({ id: a.id, name: a.name })),
-    playerLightTypes: Object.entries(LIGHT_SOURCES).map(([key, cfg]) => ({
-      key,
-      label: game.i18n.localize(cfg.label),
-    })),
-    playerSpells: knownSpellRows(owned),
+    ...lightPickerContext(Object.keys(LIGHT_SOURCES).filter((key) => carried.has(key))),
+    bearerOptions: bearers.map((a) => ({ id: a.id, name: a.name })),
     // Trapbreaking is offered only to a seat that could actually make the
     // throw — by the skill, or by Adventuring.
     canTrapbreak: owned.some(

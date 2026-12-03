@@ -333,6 +333,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
       category,
       quantity: 1,
     });
+    if (category === "henchman") await adapter.setHiredXpShare(target);
     try {
       await adapter.addHenchman(employer, target.id);
     } catch (err) {
@@ -405,6 +406,7 @@ export async function enrollHenchman(employer, actor, { loyalty = null, morale =
   const wage = Number(actor.system?.retainer?.wage) || henchmanWage(adapter.getWageLevel(actor));
   // Core's field is emptied until the record holds the start; see `hireExistingActor`.
   await adapter.setRetainer(actor, { enabled: true, loyalty: null, wage: String(wage), managerid: employer.id, category: "henchman", quantity: 1 });
+  await adapter.setHiredXpShare(actor);
   if (morale !== null && Number.isFinite(Number(morale))) await actor.update({ "system.details.morale": clampScore(Number(morale), adapter.moraleBounds(actor.type)) });
   await adapter.addHenchman(employer, actor.id);
   const record = new HenchmanRecord({
@@ -534,6 +536,11 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
   const moraleFigure = hiredMorale(category, candidate.troopType, location.system?.market?.compositeVariant, candidate.specialistType);
   const hiredMoraleField = Number.isFinite(moraleFigure) ? { morale: clampScore(moraleFigure, adapter.moraleBounds(ACTOR_TYPE.character)) } : {};
 
+  // A henchman starts with the imported experience share on the sheet's own
+  // field; none imported, the field stays as the system leaves it.
+  const xpShare = category === "henchman" ? adapter.hiredXpShare() : null;
+  const hiredXpField = xpShare == null ? {} : { xp: { share: xpShare } };
+
   // 1. Create the hireling actor with retainer fields pre-set so every guard
   //    in core addHenchman passes (actor.mjs:236-272).
   const actorData = {
@@ -555,6 +562,7 @@ export async function hireHere(location, candidateId, employer, opts = {}) {
         age: candidate.age ?? undefined,
         class: hiredClassName(candidate),
         ...hiredMoraleField,
+        ...hiredXpField,
       },
     },
   };

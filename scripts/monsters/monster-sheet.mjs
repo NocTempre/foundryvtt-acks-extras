@@ -101,7 +101,6 @@ const TOOLS = Object.freeze([
   { key: "editTags", icon: "fa-solid fa-tags" },
   { key: "ownership", icon: "fa-solid fa-user-lock" },
   { key: "makeEncounter", icon: "fa-solid fa-people-group", judge: true },
-  { key: "showTweaksDialog", icon: "fa-solid fa-screwdriver-wrench", title: "tweaks" },
 ]);
 
 /** `data-*` attributes for a cell or the band's glyph, rendered raw by the partial. */

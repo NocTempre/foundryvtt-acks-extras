@@ -6,8 +6,9 @@ import assert from "node:assert/strict";
 import { divideXp, shareFor, SHARE_REASON } from "../scripts/formation/xp-shares.mjs";
 import * as tables from "../scripts/lib/tables.mjs";
 
-/* A henchman's share is the record's own figure, else the imported table's,
- * else none. The imported figure here is invented, as are the records'. */
+/* A character henchman's experience share is the sheet's own field; a monster
+ * henchman's is the imported table's, else none. A treasure share is the
+ * record's own figure, else the imported one. The figures here are invented. */
 globalThis.acksExtras = { lib: { tables } };
 const IMPORTED = 0.3;
 const IMPORTED_TREASURE = 0.45;
@@ -27,10 +28,10 @@ const pc = (name, share = 100, extra = {}) => ({
 });
 /* A hireling in service: marked a retainer with an employer, the category its wage basis implies. */
 const UNSHARED = ["mercenary", "specialist"];
-const hireling = (name, terms) => ({
+const hireling = (name, terms, share = 100) => ({
   name, type: "character",
   system: {
-    details: { xp: { share: 100 } },
+    details: { xp: { share } },
     retainer: { enabled: true, managerid: "employer", category: UNSHARED.includes(terms?.wageBasis) ? terms.wageBasis : "henchman" },
   },
   getFlag: (_m, k) => (k === "record" ? { terms } : null),
@@ -43,32 +44,28 @@ assert.equal(shareFor(pc("Leader")).share, 1, "a sheet's 100 is one full share")
 assert.equal(shareFor(pc("Halved", 50)).share, 0.5, "and 50 is half of one");
 assert.equal(shareFor(pc("Leader")).reason, SHARE_REASON.full);
 
-assert.equal(shareFor(hireling("Squire", { xpShare: 0.4, wageBasis: "level" })).share, 0.4,
-  "a henchman takes the share their terms set");
-assert.equal(shareFor(hireling("Squire", { xpShare: 0.4, wageBasis: "level" })).reason, SHARE_REASON.henchman);
+assert.equal(shareFor(hireling("Squire", { wageBasis: "level" }, 40)).share, 0.4,
+  "a character henchman takes the share on its sheet");
+assert.equal(shareFor(hireling("Squire", { wageBasis: "level" }, 40)).reason, SHARE_REASON.henchman);
+assert.equal(shareFor(hireling("Favoured", { wageBasis: "level" }, 75)).share, 0.75);
+assert.equal(shareFor(hireling("Squire", { wageBasis: "level" }, 40)).from, "sheet");
+/* the sheet's field answers whether or not a share is imported */
+assert.deepEqual(shareFor(hireling("Vague", { wageBasis: "level" })), { share: 1, reason: SHARE_REASON.henchman, from: "sheet" },
+  "the sheet's own figure stands, the import is not consulted");
+/* an old stored record term is left unread */
+assert.equal(shareFor(hireling("Old", { xpShare: 0.4, wageBasis: "level" })).share, 1, "the record's xpShare is never read");
+assert.deepEqual(shareFor(hireling("Barred", { wageBasis: "level" }, 0)), { share: 0, reason: SHARE_REASON.noShare },
+  "a sheet's zero is its own share, not a missing one");
 
-/* a hireling's own terms win over the default */
-assert.equal(shareFor(hireling("Favoured", { xpShare: 0.75, wageBasis: "level" })).share, 0.75);
-/* an absent xpShare reads the imported one, and says so */
-assert.deepEqual(shareFor(hireling("Vague", { wageBasis: "level" })), { share: IMPORTED, reason: SHARE_REASON.henchman, from: "imported" });
-assert.deepEqual(shareFor(hireling("Vague", { xpShare: null, wageBasis: "level" })), { share: IMPORTED, reason: SHARE_REASON.henchman, from: "imported" },
-  "a record holding null defers to the import");
-assert.equal(shareFor(hireling("Squire", { xpShare: 0.4, wageBasis: "level" })).from, "record");
-assert.equal(shareFor(hireling("Squire", { xpShare: 0.4, wageBasis: "level" })).share, 0.4, "the record's own figure wins over the import");
-assert.deepEqual(shareFor(hireling("Barred", { xpShare: 0, wageBasis: "level" })), { share: 0, reason: SHARE_REASON.noShare },
-  "a record's zero is its own share, not a missing one");
-
-/* with nothing imported: a record's own figure still answers, an absent one is not imported */
+/* a monster henchman has no such field: the import, else none */
+const monsterHenchman = (name) => ({ name, type: "monster", system: { retainer: { enabled: true, managerid: "employer" } }, getFlag: (_m, k) => (k === "record" ? { terms: { wageBasis: "hd" } } : null) });
+assert.deepEqual(shareFor(monsterHenchman("Bear")), { share: IMPORTED, reason: SHARE_REASON.henchman, from: "imported" });
 tables.resetTables();
-assert.equal(shareFor(hireling("Squire", { xpShare: 0.4, wageBasis: "level" })).share, 0.4);
-for (const terms of [{ wageBasis: "level" }, { xpShare: null, wageBasis: "level" }, { xpShare: "x", wageBasis: "level" }]) {
-  assert.deepEqual(shareFor(hireling("Vague", terms)), { share: 0, reason: SHARE_REASON.notImported },
-    `${JSON.stringify(terms)}: no computed share, and it says not imported`);
-}
+assert.deepEqual(shareFor(monsterHenchman("Bear")), { share: 0, reason: SHARE_REASON.notImported }, "with nothing imported, none");
 {
-  const d0 = divideXp([pc("Leader"), hireling("Vague", { wageBasis: "level" })], 1000);
-  assert.deepEqual(d0.rows.map((r) => [r.name, r.xp]), [["Leader", 1000]], "the unimported henchman is paid nothing");
-  assert.deepEqual(d0.excluded.map((r) => [r.name, r.reason]), [["Vague", SHARE_REASON.notImported]], "and is listed as not imported");
+  const d0 = divideXp([pc("Leader"), monsterHenchman("Bear")], 1000);
+  assert.deepEqual(d0.rows.map((r) => [r.name, r.xp]), [["Leader", 1000]], "the unimported monster henchman is paid nothing");
+  assert.deepEqual(d0.excluded.map((r) => [r.name, r.reason]), [["Bear", SHARE_REASON.notImported]], "and is listed as not imported");
 }
 importShare();
 
@@ -94,13 +91,8 @@ for (const category of ["mercenary", "specialist"]) {
     assert.equal(r.reason, SHARE_REASON.mercenary);
   }
 }
-assert.deepEqual(shareFor(enrolled("Sworn", "henchman")), { share: IMPORTED, reason: SHARE_REASON.henchman, from: "imported" },
-  "a henchman by the sheet with no record yet takes the imported henchman's share, not a full one");
-tables.resetTables();
-assert.deepEqual(shareFor(enrolled("Sworn", "henchman")), { share: 0, reason: SHARE_REASON.notImported },
-  "and with nothing imported, none");
-importShare();
-assert.equal(shareFor(enrolled("Sworn", "henchman", { xpShare: 0.4 })).share, 0.4);
+assert.deepEqual(shareFor(enrolled("Sworn", "henchman")), { share: 1, reason: SHARE_REASON.henchman, from: "sheet" },
+  "a henchman by the sheet with no record yet takes the sheet's own share");
 
 /* dismissed is no longer a hireling at all: core's dismissal clears the employer and
  * leaves the mark on, the record stays, and the character takes a full share. */
@@ -127,14 +119,14 @@ assert.equal(shareFor(beast("Summoned Bear")).share, 0, "a monster with no hirel
 assert.equal(shareFor(null).share, 0);
 
 /* a monster WITH a record is a monster henchman, and does share */
-const bear = { name: "Bound Bear", type: "monster", system: { retainer: { enabled: true, managerid: "employer" } }, getFlag: (_m, k) => (k === "record" ? { terms: { xpShare: 0.4, wageBasis: "hd" } } : null) };
-assert.equal(shareFor(bear).share, 0.4, "a monster henchman shares like any other");
+const bear = monsterHenchman("Bound Bear");
+assert.equal(shareFor(bear).share, IMPORTED, "a monster henchman shares like any other");
 
 /* --- the division ------------------------------------------------------- */
 const party = [
   pc("Leader"), pc("Second"),
-  hireling("Squire", { xpShare: 0.4, wageBasis: "level" }),
-  hireling("Mercs", { xpShare: 0.4, wageBasis: "mercenary" }),
+  hireling("Squire", { wageBasis: "level" }, 40),
+  hireling("Mercs", { wageBasis: "mercenary" }, 40),
   beast("Baggage Wagon", "acks-extras.vehicle"),
 ];
 let d = divideXp(party, 4800);
@@ -145,9 +137,9 @@ assert.equal(d.awarded, 4800);
 assert.deepEqual(d.excluded.map((r) => r.name), ["Mercs", "Baggage Wagon"],
   "and it says who was left out");
 
-/* a henchman with no share of their own divides on the imported one */
-d = divideXp([pc("Leader"), hireling("Vague", { wageBasis: "level" })], 1300);
-assert.deepEqual(d.rows.map((r) => [r.name, r.xp, r.from]), [["Leader", 1000, undefined], ["Vague", 300, "imported"]]);
+/* a monster henchman divides on the imported share */
+d = divideXp([pc("Leader"), monsterHenchman("Bear")], 1300);
+assert.deepEqual(d.rows.map((r) => [r.name, r.xp, r.from]), [["Leader", 1000, undefined], ["Bear", 300, "imported"]]);
 
 /* --- the dead still count ------------------------------------------------ */
 const fallen = pc("Vitellia");
@@ -191,7 +183,7 @@ assert.deepEqual(shareFor(hireling("Vague", { xpShare: 0.4, wageBasis: "level" }
   { share: IMPORTED_TREASURE, reason: SHARE_REASON.henchman, from: "imported" }, "else the imported treasure share, not the xp one");
 assert.deepEqual(shareFor(hireling("Barred", { treasureShare: 0, wageBasis: "level" }), treasure),
   { share: 0, reason: SHARE_REASON.noShare }, "a record's zero is its own");
-assert.equal(shareFor(hireling("Vague", { treasureShare: 0.25, wageBasis: "level" })).share, IMPORTED, "the xp kind never reads the treasure share");
+assert.equal(shareFor(hireling("Vague", { treasureShare: 0.25, wageBasis: "level" })).share, 1, "the xp kind never reads the treasure share");
 assert.deepEqual(shareFor(enrolled("Sworn", "henchman"), treasure), { share: IMPORTED_TREASURE, reason: SHARE_REASON.henchman, from: "imported" },
   "a henchman by the sheet with no record takes the imported one");
 assert.deepEqual(shareFor(bear, treasure), { share: IMPORTED_TREASURE, reason: SHARE_REASON.henchman, from: "imported" }, "a monster henchman shares too");
@@ -203,7 +195,7 @@ for (const terms of [{ wageBasis: "level" }, { treasureShare: null, wageBasis: "
     `${JSON.stringify(terms)}: a blank share that says not imported`);
 }
 assert.equal(shareFor(hireling("Squire", { treasureShare: 0.25, wageBasis: "level" }), treasure).share, 0.25, "a record's own figure still answers");
-assert.equal(shareFor(hireling("Vague", { wageBasis: "level" })).share, 0, "the xp kind keeps its zero");
+assert.equal(shareFor(monsterHenchman("Bear")).share, 0, "the xp kind keeps its zero for a monster henchman");
 assert.equal(shareFor(pc("Leader"), treasure).share, 1, "a player character needs no import");
 importShare();
 

@@ -1,8 +1,8 @@
 {{!-- The mode tab in the delve (Dungeon): the turn clock's own actions at its
       head, and with them the party's one Trapbreaking opener (the Judge's
       always, a player's when a member they own may make the throw), the
-      strip's tiles, the Turn plan, and a member-owner's requests. The lights
-      and spells stay on the Kit tab. --}}
+      strip's tiles, the Turn plan and the crossing. The lights and spells are
+      the Kit tab's. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.mode.active}} active{{/if}}" data-group="primary" data-tab="mode">
   {{#if formation}}
   <header class="acks-extras-party-sheet__head">
@@ -122,7 +122,5 @@
   {{/if}}
 
   {{> "modules/acks-extras/templates/formation/formation-crossing.hbs"}}
-
-  {{> "modules/acks-extras/templates/formation/formation-player-actions.hbs"}}
   {{/if}}
 </div>

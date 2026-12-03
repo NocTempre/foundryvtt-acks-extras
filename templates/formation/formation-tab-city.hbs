@@ -1,7 +1,6 @@
 {{!-- The mode tab in a settlement (City): the city's own actions at its head —
       the hop to a point of interest, the Hunted toggle, the turn clock — the
-      strip's tiles with the city block, The city section, and a member-owner's
-      requests. The Hunted pill IS the `travel.settlement.wanted` checkbox,
+      strip's tiles with the city block, and The city section. The Hunted pill IS the `travel.settlement.wanted` checkbox,
       wrapped in its label; it is not drawn a second time below. --}}
 <div class="tab acks-extras-party-sheet__panel{{#if tabs.mode.active}} active{{/if}}" data-group="primary" data-tab="mode">
   {{#if formation}}
@@ -198,7 +197,5 @@
   </section>
   {{/if}}
   {{/with}}
-
-  {{> "modules/acks-extras/templates/formation/formation-player-actions.hbs"}}
   {{/if}}
 </div>

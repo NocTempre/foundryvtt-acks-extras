@@ -148,20 +148,21 @@ export function shareKind(fraction) {
  * shares, the signing bonus, what of it is still owed (`signingOwed`) and the
  * arrears. `wageUnset` is a wage that comes to nothing, which bills nothing.
  * `wageFrom` names where the wage in force came from — `sheet`, `ladder`, or
- * null for none. A share is the record's own figure, else the
- * imported one handed in as `shares`, else null (`shareKind` is never asked
- * about a missing figure); `shareFrom` names which answered, per share, as
- * `resolveShare` does.
+ * null for none. The treasure share is the record's own figure, else the
+ * imported one handed in as `shares`, else null; the experience share is the
+ * one handed in as `xpShare` (`xpShareOf`: the sheet's field or the import).
+ * `shareKind` is never asked about a missing figure; `shareFrom` names which
+ * answered, per share.
  * @param {object} record HenchmanRecord-shaped
- * @param {{sheetWage?: unknown, ladder?: number, category?: string, shares?: {treasure?: number|null, xp?: number|null}}} given
+ * @param {{sheetWage?: unknown, ladder?: number, category?: string, shares?: {treasure?: number|null}, xpShare?: {value: number|null, from: string|null}}} given
  */
-export function termsOf(record, { sheetWage = null, ladder = 0, category = "henchman", shares = {} } = {}) {
+export function termsOf(record, { sheetWage = null, ladder = 0, category = "henchman", shares = {}, xpShare = { value: null, from: null } } = {}) {
   const terms = record?.terms ?? {};
   const set = Number(sheetWage);
   const wage = set > 0 ? set : keepsLoyalty(category) ? num(ladder) : 0;
   const wageFrom = set > 0 ? "sheet" : wage > 0 ? "ladder" : null;
   const treasure = resolveShare(terms.treasureShare, shares.treasure);
-  const xp = resolveShare(terms.xpShare, shares.xp);
+  const xp = xpShare;
   return {
     wage,
     wageUnset: !(wage > 0),

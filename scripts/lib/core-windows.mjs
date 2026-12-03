@@ -1,14 +1,14 @@
 /* global CONFIG, ui, game */
 /**
- * Reaching the system's own character windows — Tweaks, Mortal Wounds,
- * Tampering with Mortality, the Modifiers summary, the Scores Generator —
- * from a window that is not the system's sheet.
+ * Reaching the system's own character windows — Mortal Wounds, Tampering
+ * with Mortality, the Modifiers summary, the Scores Generator — from a window
+ * that is not the system's sheet.
  *
  * The system ships as one minified bundle with no exports, so those classes
  * cannot be imported. They can be REACHED: the system's character sheet is in
  * the sheet registry, and an ApplicationV2 keeps its action handlers on
  * `DEFAULT_OPTIONS.actions`, where a private static method is stored as a
- * plain function. Each of the five reads nothing but `this.actor`, so calling
+ * plain function. Each of the four reads nothing but `this.actor`, so calling
  * it with `{actor}` for `this` opens the very window core's sheet opens. See
  * docs/character-sheet/DECISIONS.md, "Core windows are reached through the
  * sheet registry, not reimplemented".
@@ -48,7 +48,6 @@ export function coreCharacterSheetClass() {
 
 /** Every core action a character can be handed to. */
 export const CORE_ACTIONS = Object.freeze({
-  tweaks: "showTweaksDialog",
   mortalWounds: "rollMortalWounds",
   tampering: "rollTamperingWithMortality",
   modifiers: "showModifiersSummary",

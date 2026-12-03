@@ -81,12 +81,12 @@ export async function dealXpTotal(actors, total, bonuses) {
 
 /**
  * A row's share tooltip: why the row takes a share, and for a henchman where
- * the figure came from — its own record, or the imported table with the page
+ * the figure came from — the sheet's own field, or the imported table with the page
  * its import recorded.
  */
 function shareTip(row) {
   const reason = reasonLabel(row.reason);
-  if (row.from === "record") return game.i18n.format(`${LANG_PREFIX}.shareRecord`, { reason });
+  if (row.from === "sheet") return game.i18n.format(`${LANG_PREFIX}.shareSheet`, { reason });
   if (row.from === "imported") {
     const page = importedShareCite("xp") ?? game.i18n.localize(`${LANG_PREFIX}.shareNoPage`);
     return game.i18n.format(`${LANG_PREFIX}.shareImported`, { reason, page });

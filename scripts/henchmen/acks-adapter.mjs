@@ -1,4 +1,4 @@
-/* global game, ui, ChatMessage */
+/* global foundry, game, ui, ChatMessage */
 /**
  * THE ONLY file that reads or writes the acks system's actor schema
  * Everything degrades gracefully: a missing
@@ -6,11 +6,11 @@
  * this file.
  *
  * Sanctioned writes: coin items (spendGold/grantGold), `system.retainer.*`
- * fields, and roster changes through the system's own addHenchman/delHenchman.
+ * fields, a character henchman's `system.details.xp.share` at hire, and roster changes through the system's own addHenchman/delHenchman.
  */
 import { MODULE_ID, FLAG_RETAIN_BONUS, LOYALTY_WRITE_OPTION } from "./constants.mjs";
 import { sumEffectModifiers } from "./effects.mjs";
-import { henchmanLimitBase } from "./rules/wages.mjs";
+import { henchmanLimitBase, shareToField, importedShare } from "./rules/wages.mjs";
 import { clampScore, loyaltyBounds, moraleBounds } from "../lib/score-bounds.mjs";
 // Generic actor reads (ability mod, class level, HD parse) live once in the
 // lib subsystem — the influence feature reads the same schema. Henchman-specific
@@ -192,6 +192,33 @@ export async function setRetainer(actor, fields) {
   const update = {};
   for (const [k, v] of Object.entries(fields)) update[`system.retainer.${k}`] = v;
   return actor.update(update);
+}
+
+/**
+ * The experience share a hired character henchman starts with, as the
+ * system's `details.xp.share` field stores it: the imported share, or null
+ * where none is imported, and then the field is left as the system has it.
+ */
+export function hiredXpShare() {
+  const imported = importedShare("xp");
+  return imported == null ? null : shareToField(imported);
+}
+
+/**
+ * Write the imported experience share onto a character henchman's own
+ * `details.xp.share`. A field that already differs from the schema's initial
+ * stays: a figure someone set outranks the import.
+ * @returns {Promise<boolean>} whether a figure was written
+ */
+export async function setHiredXpShare(actor) {
+  const share = hiredXpShare();
+  if (share == null || actor?.type !== "character") return false;
+  const field = actor.system?.schema?.getField?.("details.xp.share");
+  const initial = typeof field?.initial === "function" ? field.initial() : field?.initial;
+  const stored = foundry.utils.getProperty(actor._source ?? actor, "system.details.xp.share");
+  if (Number.isFinite(Number(initial)) && Number.isFinite(Number(stored)) && Number(stored) !== Number(initial)) return false;
+  await actor.update({ "system.details.xp.share": share });
+  return true;
 }
 
 /**
