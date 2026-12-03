@@ -25,9 +25,9 @@ import { fileURLToPath } from "node:url";
 import { openBook, pageItems as extractPageItems, listHeadings, detectColumns, colOf, glyphColorRuns, pageArtPlacements } from "../../scripts/importer/extract.mjs";
 import { runsIn, joinRuns, attackModel, readPerUnit, executeEntry } from "../../scripts/importer/executor.mjs";
 import { rowsByY, slugLabel } from "../../scripts/importer/table-extract.mjs";
-import { REGISTRY, citeFor, fingerprintWarning } from "../../scripts/importer/books.mjs";
+import { RASTERS, REGISTRY, citeFor, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
-import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, placementHolding, extractionContext, extractionProblems, zoneProblems } from "../../scripts/importer/scene-binding.mjs";
+import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, isRegionOutput, outputProblems, placementHolding, extractionContext, extractionProblems, zoneProblems } from "../../scripts/importer/scene-binding.mjs";
 import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
@@ -4555,6 +4555,21 @@ async function compileScene(doc, entry, compiled) {
 }
 
 /**
+ * kind.scene, a region's OUTPUT: the one scene several pictures of a region are
+ * laid on. It has a `frame` and no `crop`, and no page picture of its own, so
+ * like a link it needs no PDF: the block passes through less its authoring note
+ * once `outputProblems` holds it (the picture files it names are the `RASTERS`
+ * registry's). Which of its `show` ids are real input rows across the books is
+ * the coherence test's to say.
+ */
+function compileSceneOutput(entry) {
+  const { note: _note, ...scene } = entry.scene ?? {};
+  const problems = outputProblems(scene, RASTERS);
+  if (problems.length) throw new Error(`scene output: ${problems.join("; ")}`);
+  return { kind: entry.kind, name: entry.name, cite: citeFor(entry.book, entry.pages[0]), pages: entry.pages, scene };
+}
+
+/**
  * kind.sceneZone — one book's encounter rule laid over a scene extraction, which
  * may be another book's. The outline, the scene, table and place ids and the cadence
  * pass through, less the authoring note; each box over a printed figure
@@ -7670,6 +7685,12 @@ async function main() {
           const link = compileSceneLink(entry);
           (out.scenes ??= {})[entry.id] = link;
           console.error(`OK   ${entry.id}: scene link (${link.link.mode}, ${link.link.ends.length} end(s))`);
+          continue;
+        }
+        if (isRegionOutput(entry.scene)) {
+          const output = compileSceneOutput(entry);
+          (out.scenes ??= {})[entry.id] = output;
+          console.error(`OK   ${entry.id}: region output (${output.scene.show.length} picture(s), ${output.scene.rasters?.length ?? 0} file(s))`);
           continue;
         }
         const scene = await compileScene(doc, entry, out.entries);

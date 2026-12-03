@@ -40729,6 +40729,18 @@
           "h": 792
         },
         "turn": 1,
+        "inputOf": "jj.region1Map",
+        "anchor": {
+          "at": [
+            289.45,
+            399.67
+          ],
+          "on": [
+            203.07,
+            346.25
+          ]
+        },
+        "audience": "judge",
         "travel": "journey",
         "grid": {
           "family": "hexCols",
@@ -43310,6 +43322,58 @@
               "drop": "door"
             }
           ]
+        }
+      }
+    },
+    "ax1.p76Map": {
+      "kind": "kind.scene",
+      "name": "Players' Region Map",
+      "cite": "AX1 p.75",
+      "pages": [
+        76
+      ],
+      "scene": {
+        "page": 76,
+        "placement": {
+          "x": 0,
+          "y": 0,
+          "w": 612,
+          "h": 792
+        },
+        "inputOf": "jj.region1Map",
+        "anchor": {
+          "at": [
+            289.45,
+            399.67
+          ],
+          "on": [
+            203.07,
+            346.25
+          ]
+        },
+        "audience": "players",
+        "crop": {
+          "x": 0,
+          "y": 0,
+          "w": 612,
+          "h": 792
+        },
+        "turn": 1,
+        "travel": "journey",
+        "grid": {
+          "family": "hexCols",
+          "even": false,
+          "box": {
+            "w": 37.9,
+            "h": 32.82
+          },
+          "centre": [
+            289.45,
+            399.67
+          ],
+          "distance": 6,
+          "units": "mi",
+          "pixels": 80
         }
       }
     }

@@ -12,7 +12,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { REGISTRY, RASTERS } from "../../scripts/importer/books.mjs";
 import {
-  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
+  SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, isRegionOutput, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
@@ -1029,6 +1029,14 @@ if (fs.existsSync(COOKBOOK)) {
       }
       if (sc.kind !== "kind.scene") err(`${label}: scenes.${id} has kind "${sc.kind}"`);
       const r = sc.scene ?? {};
+      // A region's output has a frame and no page of its own: it is held to
+      // `outputProblems`, and carries no placement and no authoring note.
+      if (isRegionOutput(r)) {
+        for (const problem of outputProblems(r, RASTERS)) err(`${label}: scenes.${id} ${problem}`);
+        if (r.note !== undefined) err(`${label}: scenes.${id} ships its authoring note`);
+        if (r.page !== undefined || r.placement !== undefined) err(`${label}: scenes.${id} is an output and has no page picture of its own`);
+        continue;
+      }
       if (!Number.isInteger(r.page) || r.page < 1) err(`${label}: scenes.${id} needs a page`);
       if (!r.placement || ["x", "y", "w", "h"].some((k) => typeof r.placement[k] !== "number")) err(`${label}: scenes.${id} carries no baked image placement`);
       if (r.note !== undefined) err(`${label}: scenes.${id} ships its authoring note`);

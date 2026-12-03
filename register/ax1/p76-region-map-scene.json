@@ -1,0 +1,27 @@
+[
+  {
+    "id": "ax1.p76Map",
+    "kind": "kind.scene",
+    "book": "ax1",
+    "name": "Players' Region Map",
+    "pages": [76],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the map image's placement; a quarter turn counter-clockwise stands it upright; the grid block and anchor are those of the same drawing's keyed copy, whose lattice this picture shares.",
+      "inputOf": "jj.region1Map",
+      "anchor": { "at": [289.45, 399.67], "on": [203.07, 346.25] },
+      "audience": "players",
+      "crop": { "x": 0, "y": 0, "w": 612, "h": 792 },
+      "turn": 1,
+      "travel": "journey",
+      "grid": {
+        "family": "hexCols",
+        "even": false,
+        "box": { "w": 37.9, "h": 32.82 },
+        "centre": [289.45, 399.67],
+        "distance": 6,
+        "units": "mi",
+        "pixels": 80
+      }
+    }
+  }
+]

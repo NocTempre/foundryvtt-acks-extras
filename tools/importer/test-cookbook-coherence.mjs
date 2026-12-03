@@ -11,11 +11,12 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { citeFor } from "../../scripts/importer/books.mjs";
+import { RASTERS, REGISTRY, citeFor } from "../../scripts/importer/books.mjs";
 import { materializeEffects } from "../../scripts/importer/executor.mjs";
 import { kindOf } from "../../scripts/influence/racial.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
-import { inCropOf, isLinkRow, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey } from "../../scripts/importer/scene-binding.mjs";
+import { inCropOf, isLinkRow, isRegionInput, isRegionOutput, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey, outputProblems } from "../../scripts/importer/scene-binding.mjs";
+import { regionInputProblems } from "./register-rules.mjs";
 
 const COOKBOOK = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "cookbook");
 
@@ -209,6 +210,32 @@ for (const l of links) {
     check(`${l.id}: end ${i}'s box lies on ${end.scene}'s storey ${level}`, !!onFirst && inCrop(onFirst.x0, onFirst.y0) && inCrop(onFirst.x1, onFirst.y1));
   }
 }
+
+/* --- a region's output is laid from real pictures, across the books --- */
+
+// An output (a `frame`, no `crop`, no page picture of its own) is compiled in
+// one book and named by the pictures of several, so no single compile sees the
+// whole. Every picture it shows is a compiled extraction naming it (or one of
+// its own picture files), every picture naming it is shown, and each lies on
+// its lattice and frame (`regionInputProblems`, over the compiled rows).
+const outputs = [...sceneRows.values()].filter((r) => isRegionOutput(r.scene));
+check("the shipped cookbook has a region output", outputs.length > 0);
+for (const o of outputs) {
+  check(`${o.id}: an output holds its own shape (a frame, no crop, no page)`, outputProblems(o.scene, RASTERS).length === 0 && !isSceneExtraction(o) && o.scene.page === undefined);
+  const keys = new Set((o.scene.rasters ?? []).map((r) => r.key));
+  for (const id of o.scene.show) {
+    const row = sceneRows.get(id);
+    check(`${o.id}: shows ${id}, a compiled extraction that names it or one of its picture files`, keys.has(id) || (isSceneExtraction(row) && row.scene.inputOf === o.id));
+  }
+}
+for (const r of sceneRows.values()) {
+  if (!isRegionInput(r.scene)) continue;
+  const o = sceneRows.get(r.scene.inputOf);
+  check(`${r.id}: names ${r.scene.inputOf}, a compiled region output that shows it`, isRegionOutput(o?.scene) && o.scene.show.includes(r.id));
+}
+const regionRows = new Map([...entries, ...sceneRows]);
+for (const problem of regionInputProblems(regionRows, RASTERS, REGISTRY)) check(`region pictures: ${problem}`, false);
+check("the compiled region pictures lie on their output's lattice and frame", true);
 
 /* --- a revision points into the book its id names --- */
 

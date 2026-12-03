@@ -1,0 +1,26 @@
+[
+  {
+    "id": "ax6.regionMap",
+    "kind": "kind.scene",
+    "book": "ax6",
+    "name": "Region Map",
+    "pages": [55],
+    "scene": {
+      "note": "Geometry in page points, top-left origin: the crop is the map image's placement; three quarter turns counter-clockwise stand it upright; the grid block is one drawn hex of its lattice (w across corners, h across flats), centred on a hex centre near the middle; the anchor pairs that hex with the output's cell it shares.",
+      "inputOf": "jj.region1Map",
+      "anchor": { "at": [315.19, 411.41], "on": [283.43, 384.591] },
+      "audience": "players",
+      "crop": { "x": 25, "y": 37.76, "w": 575.28, "h": 744.48 },
+      "turn": 3,
+      "grid": {
+        "family": "hexCols",
+        "even": false,
+        "box": { "w": 18.014, "h": 15.446 },
+        "centre": [315.19, 411.41],
+        "distance": 6,
+        "units": "mi",
+        "pixels": 80
+      }
+    }
+  }
+]

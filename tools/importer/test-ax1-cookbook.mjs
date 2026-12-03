@@ -215,18 +215,18 @@ function parentChain(id) {
   return out;
 }
 
-t("the fort's maps are city maps, its dungeon's levels are delved, and the region is journeyed", () => {
+t("the fort's maps are city maps, its dungeon's levels are delved, and the region's pictures are journeyed", () => {
   const travel = Object.fromEntries(Object.entries(cb.scenes).filter(([, row]) => row.kind === "kind.scene").map(([id, row]) => [id, row.scene.travel]));
   const fort = fortMaps();
   assert.equal(fort.length, 16, "the overview, its thirteen building plans and two gridless drawings");
   for (const map of fort) assert.equal(travel[map], "settlement", map);
   assert.deepEqual(Object.fromEntries(Object.entries(travel).filter(([id]) => !fort.includes(id))),
-    { "ax1.level1Map": "delve", "ax1.level2Map": "delve", "ax1.regionMap": "journey" });
+    { "ax1.level1Map": "delve", "ax1.level2Map": "delve", "ax1.p76Map": "journey", "ax1.regionMap": "journey" });
 });
 
-t("a map is indoors exactly when its walls are traced: every building plan and both levels, and not the fort's overview, the region or a block's drawing", () => {
+t("a map is indoors exactly when its walls are traced: every building plan and both levels, and not the fort's overview, the region's two pictures or a block's drawing", () => {
   const walled = Object.entries(cb.scenes).filter(([, row]) => row.kind === "kind.scene").map(([id, row]) => [id, !!row.scene.walls]);
-  assert.deepEqual(walled.filter(([, w]) => !w).map(([id]) => id).sort(), ["ax1.fort14Map1", "ax1.fort9Map1", "ax1.fortMap", "ax1.regionMap"]);
+  assert.deepEqual(walled.filter(([, w]) => !w).map(([id]) => id).sort(), ["ax1.fort14Map1", "ax1.fort9Map1", "ax1.fortMap", "ax1.p76Map", "ax1.regionMap"]);
 });
 
 t("every area inside a plan's place that holds no other is pinned on it, once", () => {

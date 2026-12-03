@@ -33384,6 +33384,150 @@
     }
   },
   "scenes": {
+    "jj.regionMap": {
+      "kind": "kind.scene",
+      "name": "Region Map",
+      "cite": "JJ p.204",
+      "pages": [
+        206
+      ],
+      "scene": {
+        "page": 206,
+        "placement": {
+          "x": 51.9,
+          "y": 366.18,
+          "w": 481.19,
+          "h": 371.83
+        },
+        "inputOf": "jj.region1Map",
+        "anchor": {
+          "at": [
+            301.428,
+            601.911
+          ],
+          "on": [
+            210.375,
+            410.149
+          ]
+        },
+        "audience": "players",
+        "crop": {
+          "x": 51.9,
+          "y": 366.18,
+          "w": 478.13,
+          "h": 371.83
+        },
+        "turn": 0,
+        "grid": {
+          "family": "hexCols",
+          "even": false,
+          "box": {
+            "w": 11.877,
+            "h": 10.395
+          },
+          "centre": [
+            301.428,
+            601.911
+          ],
+          "distance": 6,
+          "units": "mi",
+          "pixels": 80
+        }
+      }
+    },
+    "jj.region1Map": {
+      "kind": "kind.scene",
+      "name": "Region 1 Map",
+      "cite": "JJ p.204",
+      "pages": [
+        206
+      ],
+      "scene": {
+        "frame": {
+          "x": 13.542,
+          "y": 33.933,
+          "w": 544.14,
+          "h": 704.186
+        },
+        "turn": 1,
+        "grid": {
+          "family": "hexCols",
+          "even": false,
+          "box": {
+            "w": 17.039,
+            "h": 14.611
+          },
+          "centre": [
+            290.735,
+            397.37
+          ],
+          "distance": 6,
+          "units": "mi",
+          "pixels": 80
+        },
+        "show": [
+          "regionmap1.players",
+          "jj.regionMap",
+          "ax6.regionMap",
+          "ax3.regionMap",
+          "ax1.p76Map",
+          "regionmap1.judge",
+          "ax1.regionMap"
+        ],
+        "decode": [
+          "regionmap1.judge",
+          "jj.regionMap",
+          "ax6.regionMap",
+          "ax3.regionMap"
+        ],
+        "rasters": [
+          {
+            "key": "regionmap1.players",
+            "source": "regionmap1",
+            "file": "players",
+            "grid": {
+              "box": {
+                "w": 79.851,
+                "h": 68.473
+              }
+            },
+            "anchor": {
+              "at": [
+                1703.157,
+                1250.99
+              ],
+              "on": [
+                290.735,
+                397.37
+              ]
+            },
+            "audience": "players"
+          },
+          {
+            "key": "regionmap1.judge",
+            "source": "regionmap1",
+            "file": "judge",
+            "grid": {
+              "box": {
+                "w": 79.851,
+                "h": 68.473
+              }
+            },
+            "anchor": {
+              "at": [
+                1703.157,
+                1250.99
+              ],
+              "on": [
+                290.735,
+                397.37
+              ]
+            },
+            "audience": "judge"
+          }
+        ]
+      }
+    },
     "jj.scenario1Map": {
       "kind": "kind.scene",
       "name": "Scenario 1 Map",

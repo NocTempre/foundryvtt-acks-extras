@@ -26,10 +26,10 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/extract.mjs";
-import { placementMatches, extractionContext, extractionProblems } from "../../scripts/importer/scene-binding.mjs";
+import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
-import { fingerprintWarning } from "../../scripts/importer/books.mjs";
+import { RASTERS, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -338,6 +338,17 @@ for (const file of bookFiles) {
   // A scene extraction reads no text, so its anchor is the map image's placement:
   // the same check a seat runs before it builds anything.
   for (const [id, sc] of Object.entries(cb.scenes ?? {})) {
+    // A region's output has no page picture to find: it is held to its own
+    // shape, and is checked with the page its row is filed on.
+    if (isRegionOutput(sc.scene)) {
+      if (!(sc.pages?.[0] >= start && sc.pages?.[0] <= end)) continue;
+      const problems = outputProblems(sc.scene, RASTERS);
+      if (problems.length) {
+        console.log(`FAIL ${id}: ${problems.join("; ")}`);
+        failures++;
+      } else console.log(`OK   ${id}: region output holds; ${sc.scene.show.length} picture(s), ${sc.scene.rasters?.length ?? 0} file(s)`);
+      continue;
+    }
     const page = sc.scene?.page;
     if (!(page >= start && page <= end)) continue;
     const placements = await pageArtPlacements(doc, page);
