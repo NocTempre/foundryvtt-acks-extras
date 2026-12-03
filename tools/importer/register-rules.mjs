@@ -12,6 +12,9 @@ import { REGISTRY, laterBook } from "../../scripts/importer/books.mjs";
 import {
   gridProblems, inputPlacement, inputProblems, isRegionExtraction, isRegionInput, isRegionOutput, latticeCell, outputProblems, placedCrop,
 } from "../../scripts/importer/scene-binding.mjs";
+import { CORRECTION_CEILING, CORRECTION_SHARE } from "../../scripts/importer/wall-trace.mjs";
+import { frameCells } from "../../scripts/importer/transforms/hex-decode.mjs";
+import { countryProblems, weighedCells } from "../../scripts/importer/transforms/hex-terrain.mjs";
 
 /** A row id of some book: `ax1.fort9a`. */
 const ROW_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/;
@@ -709,9 +712,31 @@ const REGION_ASPECT_SLACK = 0.05;
 const REGION_ANCHOR_SLACK = 0.1;
 /** How far a placed crop may lie off the output's frame, and the frame beyond the placed crops' union, in cells. */
 const REGION_FRAME_SLACK = 0.5;
+/** How far a picture's placed window may lie outside its placed crop, in page points: float noise only. */
+const WINDOW_SLACK = 0.01;
 
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
 const fmt = (n) => Math.round(n * 100) / 100;
+
+/**
+ * The pictures laid on one region output, by id: each scene row whose
+ * `scene.inputOf` names it, and each of its `rasters` as a picture whose crop is
+ * the file (`raster: true`, no `window`).
+ * @returns {Map<string, {id: string, who: string, scene: object, raster: boolean, book?: string}>}
+ */
+function outputMembers(scenes, output, rasters) {
+  const members = new Map();
+  for (const r of scenes) {
+    if (isRegionInput(r.scene) && r.scene.inputOf === output.id) members.set(r.id, { id: r.id, who: r.id, scene: r.scene, raster: false, book: r.book });
+  }
+  for (const entry of Array.isArray(output.scene.rasters) ? output.scene.rasters : []) {
+    if (!entry || typeof entry.key !== "string") continue;
+    const file = rasters?.[entry.source]?.files?.[entry.file];
+    const crop = file ? { x: 0, y: 0, w: file.width, h: file.height } : undefined;
+    members.set(entry.key, { id: entry.key, who: `${output.id}: raster ${entry.key}`, scene: { grid: entry.grid, anchor: entry.anchor, crop }, raster: true });
+  }
+  return members;
+}
 
 /**
  * The pictures laid on each region output, over every row at once (`rows`: id
@@ -747,16 +772,7 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
   for (const o of outputs) {
     const O = o.scene;
     const outputSound = outputProblems(O, rasters).length === 0;
-    const members = new Map(); // picture id -> {id, who, scene, raster}
-    for (const r of scenes) {
-      if (isRegionInput(r.scene) && r.scene.inputOf === o.id) members.set(r.id, { id: r.id, who: r.id, scene: r.scene, raster: false, book: r.book });
-    }
-    for (const entry of Array.isArray(O.rasters) ? O.rasters : []) {
-      if (!entry || typeof entry.key !== "string") continue;
-      const file = rasters?.[entry.source]?.files?.[entry.file];
-      const crop = file ? { x: 0, y: 0, w: file.width, h: file.height } : undefined;
-      members.set(entry.key, { id: entry.key, who: `${o.id}: raster ${entry.key}`, scene: { grid: entry.grid, anchor: entry.anchor, crop }, raster: true });
-    }
+    const members = outputMembers(scenes, o, rasters);
     const show = O.show.filter((id) => typeof id === "string");
     for (const id of show) {
       if (!members.has(id)) out.push(`${o.id}: show names ${id}, which is no input of ${o.id} (a picture row whose scene.inputOf names it, or one of its rasters)`);
@@ -792,6 +808,12 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
       if (crop.x < f.x - slack || crop.y < f.y - slack || crop.x + crop.w > f.x + f.w + slack || crop.y + crop.h > f.y + f.h + slack) {
         out.push(`${lead}: its crop, placed on ${o.id}, lies more than half a cell off the frame`);
       }
+      if (sc.window) {
+        const w = placedCrop({ ...sc, crop: sc.window }, O);
+        if (w.x < crop.x - WINDOW_SLACK || w.y < crop.y - WINDOW_SLACK || w.x + w.w > crop.x + crop.w + WINDOW_SLACK || w.y + w.h > crop.y + crop.h + WINDOW_SLACK) {
+          out.push(`${lead}: its window, placed on ${o.id}, lies outside its placed crop`);
+        }
+      }
       if (!m.raster && !Number.isInteger(registry?.[m.book]?.seriesOrder)) {
         for (const k of ["country", "routes"]) {
           if (sc[k] !== undefined) out.push(`${lead}: scene.${k} is not an input picture's; an input states its geometry and places only`);
@@ -826,6 +848,66 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
     }
   }
   return out;
+}
+
+/**
+ * How much of its picture each terrain recipe of a region output weighs, and how
+ * much of the whole map the recipes weigh together, over every row at once. A
+ * recipe weighs what it states: its stated cells and stated regions (an area a
+ * seed, the default ground or an exclusion marks weighs nothing, and so
+ * does every row that applies an imported value to an area: a zone, a link's
+ * box, a place). No weight needs the page, so each figure is exact. A recipe's
+ * share is the largest, over the pictures it serves, of its weighed cells over
+ * that picture's cells (inside its placed crop, and inside its `window` where it
+ * has one); the build's is the same recipe's weighed cells, once each, over the
+ * union of the cells the output's `decode` pictures frame (a build reads one
+ * base, so recipes are never summed). The larger governs: either figure past
+ * `CORRECTION_CEILING` is a problem (exactly the ceiling is not past), and past
+ * `CORRECTION_SHARE` a warning. An output with no `country`, or a malformed
+ * one (`countryProblems`), or whose own shape is wrong, is skipped.
+ * @param {Map<string, object>} rows
+ * @param {Record<string, {files: Record<string, {width: number, height: number}>}>} [rasters]
+ * @returns {{problems: string[], warnings: string[], figures: {output: string, recipe: number|null, picture: string|null, weighed: number, cells: number, share: number}[]}}
+ */
+export function regionShares(rows, rasters = {}) {
+  const result = { problems: [], warnings: [], figures: [] };
+  const scenes = [...rows.values()].filter((r) => r?.kind === "kind.scene" && r.scene && typeof r.scene === "object");
+  const keyOf = (c) => c.q + "," + c.r;
+  const judge = (output, label, weighed, cells, share, recipe, picture) => {
+    result.figures.push({ output, recipe, picture, weighed, cells, share });
+    const text = `${output}: ${label} weighs ${weighed} of ${cells} cells (${fmt(share * 100)}%)`;
+    if (share > CORRECTION_CEILING + 1e-9) result.problems.push(`${text}, past the ${CORRECTION_CEILING * 100}% ceiling; what the picture cannot be read for is left to the brush`);
+    else if (share > CORRECTION_SHARE + 1e-9) result.warnings.push(`${text}, past the ${CORRECTION_SHARE * 100}% share`);
+  };
+  for (const o of scenes.filter((r) => isRegionOutput(r.scene))) {
+    const O = o.scene;
+    if (O.country === undefined || outputProblems(O, rasters).length || countryProblems(O.country, O.decode).length) continue;
+    const members = outputMembers(scenes, o, rasters);
+    const usable = (m) => (m.raster ? !!m.scene.crop && gridProblems(m.scene.grid).length === 0 : !inputProblems(m.scene).length && !gridProblems(m.scene.grid).length);
+    const frames = new Map();
+    for (const id of O.decode ?? []) {
+      const m = members.get(id);
+      if (m && usable(m) && m.scene.crop && m.scene.anchor) frames.set(id, frameCells({ output: O, picture: m.scene }));
+    }
+    const everyCell = new Set([...frames.values()].flatMap((cells) => cells.map(keyOf)));
+    O.country.forEach((item, i) => {
+      const build = new Set();
+      let share = 0;
+      let top = null;
+      for (const id of item.serves) {
+        const cells = frames.get(id);
+        if (!cells) continue;
+        const frame = { cells, n: cells.length, indexOf: (q, r) => cells.findIndex((c) => c.q === q && c.r === r) };
+        const weighed = weighedCells(frame, item);
+        for (const k of weighed) build.add(keyOf(cells[k]));
+        const s = cells.length ? weighed.size / cells.length : 0;
+        if (s >= share) { share = s; top = { id, weighed: weighed.size, cells: cells.length }; }
+      }
+      if (top) judge(o.id, `terrain recipe ${i} on ${top.id}`, top.weighed, top.cells, share, i, top.id);
+      if (top && everyCell.size) judge(o.id, `terrain recipe ${i} over the map`, build.size, everyCell.size, build.size / everyCell.size, i, null);
+    });
+  }
+  return result;
 }
 
 /**

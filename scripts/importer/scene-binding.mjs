@@ -698,8 +698,8 @@ export const outputExtraction = (scene) => ({ crop: { ...scene.frame }, turn: sc
 /**
  * Which of a region output's pictures are on the shelf, in the order the output
  * ranks them. `shown` is the first held of `show`, `base` the first held of
- * `decode` (the picture its places and zones are read from), `listed` every
- * held picture of `show`, for a toggle between them.
+ * `decode` (the picture terrain is read from), `listed` every held picture of
+ * `show`, for a toggle between them.
  * @param {{show: string[], decode?: string[]}} output an output's scene block
  * @param {Iterable<string>|((id: string) => boolean)} held the held pictures' ids, or a test of one
  * @returns {{shown: string|null, base: string|null, listed: string[]}}
@@ -788,11 +788,14 @@ export function outputProblems(scene, rasters = {}) {
  * output's page point it stands on (`on`), `audience` is one of
  * `REGION_AUDIENCES`, and the block carries the `crop` and `grid` the placement
  * is read from. Which output the id names, and how the picture fits it, is
- * `regionInputProblems`, over every row.
+ * `regionInputProblems`, over every row. A picture may carry a `window`, a box
+ * `{x, y, w, h}` in its own page points that bounds the cells counted as its map
+ * (the lattice's extent, short of margins and a header); `regionInputProblems`
+ * holds it inside the picture's placed crop.
  * @param {object} scene the row's `scene` block
  */
 export function inputProblems(scene) {
-  if (scene?.inputOf === undefined && scene?.anchor === undefined && scene?.audience === undefined) return [];
+  if (scene?.inputOf === undefined && scene?.anchor === undefined && scene?.audience === undefined && scene?.window === undefined) return [];
   const out = [];
   if (typeof scene.inputOf !== "string" || !ROW_ID.test(scene.inputOf)) out.push("inputOf must be the row id of a region output");
   out.push(...anchorProblems(scene.anchor, "anchor"));
@@ -800,6 +803,10 @@ export function inputProblems(scene) {
   const c = scene.crop;
   if (!c || !["x", "y", "w", "h"].every((k) => isNum(c[k])) || !(c.w > 0) || !(c.h > 0)) out.push("an input needs a crop with numeric x, y and positive w, h");
   if (!scene.grid || typeof scene.grid !== "object") out.push("an input needs a grid");
+  const win = scene.window;
+  if (win !== undefined) {
+    if (!win || !["x", "y", "w", "h"].every((k) => isNum(win[k])) || !(win.w > 0) || !(win.h > 0)) out.push("window needs numeric x, y and positive w, h");
+  }
   return out;
 }
 

@@ -29,6 +29,7 @@ import { RASTERS, REGISTRY, citeFor, fingerprintWarning } from "../../scripts/im
 import { BOOK_CODE } from "../../scripts/importer/books/index.mjs";
 import { SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, isRegionOutput, outputProblems, placementHolding, extractionContext, extractionProblems, zoneProblems } from "../../scripts/importer/scene-binding.mjs";
 import { wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
+import { countryProblems } from "../../scripts/importer/transforms/hex-terrain.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
@@ -4572,13 +4573,14 @@ async function compileScene(doc, entry, compiled) {
  * kind.scene, a region's OUTPUT: the one scene several pictures of a region are
  * laid on. It has a `frame` and no `crop`, and no page picture of its own, so
  * like a link it needs no PDF: the block passes through less its authoring note
- * once `outputProblems` holds it (the picture files it names are the `RASTERS`
+ * once `outputProblems` holds it, and its terrain recipes (`country`, carried
+ * whole) once `countryProblems` holds them (the picture files it names are the `RASTERS`
  * registry's). Which of its `show` ids are real input rows across the books is
  * the coherence test's to say.
  */
 function compileSceneOutput(entry) {
   const { note: _note, ...scene } = entry.scene ?? {};
-  const problems = outputProblems(scene, RASTERS);
+  const problems = [...outputProblems(scene, RASTERS), ...countryProblems(scene.country, scene.decode)];
   if (problems.length) throw new Error(`scene output: ${problems.join("; ")}`);
   return { kind: entry.kind, name: entry.name, cite: citeFor(entry.book, entry.pages[0]), pages: entry.pages, scene };
 }

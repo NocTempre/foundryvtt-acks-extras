@@ -637,9 +637,13 @@ What each book still owes, in the order it is worth doing:
   and T first (the text-free ones), walls by a stroke probe under 10%. A
   DECISIONS entry says first why a plate is not a second scene of the same
   raster, and the scene draws only the anchored image.
-- **Terrain from the render:** painting the region's terrain from the page's
-  picture, which a density, orientation and component classifier could not
-  do at the page's resolution; the Judge paints it for now.
+- **Terrain from the render:** the reader and its measure are built
+  (`transforms/hex-decode.mjs`, `hex-terrain.mjs`, `regionShares`); no recipe is
+  registered, so no region's terrain is read yet, and the Judge paints it. Open:
+  the HQ and JJ recipes (their stated regions are past the 20% ceiling until the
+  `join`, `inward`, `mass` and `else` points that read forest outlines, the open
+  region and the mountain masses exist), the fine key two symbols make together,
+  and the import that saves a decode.
 - **Military forces** the adventures print, as the factions feature's
   strength grids.
 - **The d100 stocking tables** beyond the ruined-building one.
