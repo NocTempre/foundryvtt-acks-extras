@@ -4,8 +4,10 @@
  * Core's `resetWorld` empties its world, so the run switches the node to the
  * disposable world, once nobody is seated, and back to the corpus one in a
  * `finally`. A first pass runs with acks-extras on; its red tests rerun
- * (`--last-failed`) with extras off: red in both is core's or the environment's,
- * red only with extras on is ours. `E2E_WORLD_CMD` is the world-switch command
+ * (`--last-failed`) with extras off: red in both is core's or the environment's.
+ * Red only with extras on reruns alone with extras on, on a fresh seed: red again
+ * is ours; green is ORDER, a red test before it having restarted the worker.
+ * `E2E_WORLD_CMD` is the world-switch command
  * template (`{host}`, `{mode}` clean|test, `{extras}` on|off, `{ref}`), held by
  * the machine's TEST_ENVIRONMENT.md, "The clean world"; `CORE_REPO` names core's checkout.
  */
@@ -52,11 +54,7 @@ export function extractCore(sha) {
   return dir;
 }
 
-/**
- * The spec files to leave out of `dir` (`extractCore`'s), relative to its specs
- * directory: those calling `reloadWorld` where `origin` answers 404 for
- * `schema-version.mjs` (a release build bundles it). An unreachable node skips nothing.
- */
+/** The spec files to leave out of `dir` (`extractCore`'s), relative to its specs directory: those calling `reloadWorld` where `origin` answers 404 for `schema-version.mjs` (a release build bundles it). An unreachable node skips nothing. */
 export async function skippedSpecs(dir, origin) {
   if (!origin) return [];
   const status = await fetch(`${new URL(origin).origin}/systems/acks/module/migration/schema-version.mjs`).then((r) => r.status).catch(() => null);
@@ -65,25 +63,19 @@ export async function skippedSpecs(dir, origin) {
   return fs.readdirSync(tests, { recursive: true }).map(String).filter((f) => f.endsWith(".spec.mjs") && NEEDS_SCHEMA_VERSION.test(fs.readFileSync(path.join(tests, f), "utf8"))).sort();
 }
 
-/** Sort the first pass's red test names by the control pass's `{name, status}` tests: green there is `ours`, red there `core` (core's or the environment's), absent `unknown`. */
+/** Sort the first pass's red test names by the control pass's `{name, status}` tests: green there is `ours`, red there `core` (core's or the environment's), absent `unknown`; `order` is left for the run alone to fill. */
 export function classify(red, control) {
   const status = new Map(control.map((t) => [t.name, t.status]));
-  return {
-    ours: red.filter((t) => status.get(t) === "expected"),
-    core: red.filter((t) => status.get(t) === "unexpected"),
-    unknown: red.filter((t) => !["expected", "unexpected"].includes(status.get(t))),
-  };
+  return { ours: red.filter((t) => status.get(t) === "expected"), core: red.filter((t) => status.get(t) === "unexpected"), unknown: red.filter((t) => !["expected", "unexpected"].includes(status.get(t))), order: [] };
 }
 
 /** Every test of a Playwright JSON report as `{name, status, error}`, `name` being `core/<file> > <title>` as the reporter writes it. */
 export function testsOf(report) {
   const out = [];
   const walk = (suite) => {
-    for (const spec of suite.specs ?? []) {
-      for (const t of spec.tests ?? []) {
-        const error = t.results?.map((r) => r.error?.message).find(Boolean) ?? "";
-        out.push({ name: `core/${path.basename(spec.file).replace(/\.spec\.mjs$/u, "")} > ${spec.title}`, status: t.status, error: error.replace(/\u001b\[[0-9;]*m/gu, "").split("\n").find((l) => l.trim()) ?? "" });
-      }
+    for (const spec of suite.specs ?? []) for (const t of spec.tests ?? []) {
+      const error = t.results?.map((r) => r.error?.message).find(Boolean) ?? "";
+      out.push({ name: `core/${path.basename(spec.file).replace(/\.spec\.mjs$/u, "")} > ${spec.title}`, status: t.status, error: error.replace(/\u001b\[[0-9;]*m/gu, "").split("\n").find((l) => l.trim()) ?? "" });
     }
     for (const s of suite.suites ?? []) walk(s);
   };
@@ -112,18 +104,17 @@ function worldCommand(origin, mode, extras, ref) {
 
 /** Switch the node's world once nobody is seated. */
 async function switchWorld(origin, mode, extras, ref) {
-  const cmd = worldCommand(origin, mode, extras, ref);
   await waitUnseated(origin);
   console.log(`world: ${mode}${mode === "clean" ? ` (extras ${extras}, core ${ref.slice(0, 12)})` : ""}`);
-  const r = spawnSync(cmd, { shell: true, stdio: "inherit" });
+  const r = spawnSync(worldCommand(origin, mode, extras, ref), { shell: true, stdio: "inherit" });
   if (r.status !== 0) throw new Error(`the world switch to ${mode} exited ${r.status}`);
 }
 
-/** One Playwright pass over core's specs; returns its tests. `lastFailed` reruns only what the previous pass left red. Throws where the pass reached no test (a refused setup, a config error). */
-function pass({ sha, extras, lastFailed, json }) {
+/** One Playwright pass over core's specs, narrowed by the CLI arguments `select`; returns its tests. Throws where the pass reached no test (a refused setup, a config error). */
+function pass({ sha, extras, select = [], json }) {
   fs.rmSync(json, { force: true });
   const cli = createRequire(path.join(ROOT, "package.json")).resolve("@playwright/test/cli");
-  const args = [cli, "test", "-c", path.join(path.dirname(fileURLToPath(import.meta.url)), "core.config.mjs"), ...(lastFailed ? ["--last-failed"] : [])];
+  const args = [cli, "test", "-c", path.join(path.dirname(fileURLToPath(import.meta.url)), "core.config.mjs"), ...select];
   const r = spawnSync(process.execPath, args, { cwd: ROOT, stdio: "inherit", env: { ...process.env, CORE_E2E_SHA: sha, CORE_E2E_EXTRAS: extras, CORE_E2E_JSON: json } });
   const report = fs.existsSync(json) ? JSON.parse(fs.readFileSync(json, "utf8")) : null;
   const tests = report ? testsOf(report) : [];
@@ -145,18 +136,25 @@ export async function run({ ref = CORE_REF } = {}) {
   process.once("SIGINT", () => { switchWorld(origin, "test", "on", sha).finally(() => process.exit(130)); });
   try {
     await switchWorld(origin, "clean", "on", sha);
-    const first = pass({ sha, extras: "on", lastFailed: false, json: json("on") });
+    const first = pass({ sha, extras: "on", json: json("on") });
     const red = first.filter((t) => t.status === "unexpected");
     const count = (s) => first.filter((t) => t.status === s).length;
     console.log(`first pass (extras on): ${count("expected")} passed, ${red.length} failed, ${count("flaky")} flaky, ${count("skipped")} skipped, ${skipped.length} spec file(s) not run`);
-    let verdict = { ours: [], core: [], unknown: [] };
+    let verdict = { ours: [], core: [], unknown: [], order: [] };
     if (red.length) {
       await switchWorld(origin, "clean", "off", sha);
-      const control = pass({ sha, extras: "off", lastFailed: true, json: json("off") });
+      const control = pass({ sha, extras: "off", select: ["--last-failed"], json: json("off") });
       verdict = classify(red.map((t) => t.name), control);
       console.log(`control (extras off): ${control.filter((t) => t.status === "expected").length} of ${red.length} reran green`);
     }
-    for (const t of red) console.log(`${BY_DESIGN[t.name] ? "BY DESIGN " : verdict.ours.includes(t.name) ? "OURS      " : verdict.core.includes(t.name) ? "CORE/ENV  " : "UNKNOWN   "} ${t.name}\n           ${BY_DESIGN[t.name] ?? t.error}`);
+    const suspects = verdict.ours.filter((name) => !BY_DESIGN[name]);
+    if (suspects.length) {
+      await switchWorld(origin, "clean", "on", sha);
+      const grep = suspects.map((name) => name.split(" > ").slice(1).join(" > ").replace(/[.*+?^${}()|[\]\\]/gu, "\\$&")).join("|");
+      const alone = new Set(pass({ sha, extras: "on", select: ["--grep", grep], json: json("alone") }).filter((t) => t.status === "expected").map((t) => t.name));
+      Object.assign(verdict, { order: suspects.filter((name) => alone.has(name)), ours: verdict.ours.filter((name) => !alone.has(name)) });
+    }
+    for (const t of red) console.log(`${BY_DESIGN[t.name] ? "BY DESIGN " : verdict.ours.includes(t.name) ? "OURS      " : verdict.order.includes(t.name) ? "ORDER     " : verdict.core.includes(t.name) ? "CORE/ENV  " : "UNKNOWN   "} ${t.name}\n           ${BY_DESIGN[t.name] ?? t.error}`);
     for (const f of skipped) console.log(`not run    core/${f} (calls reloadWorld; the node's system does not serve schema-version.mjs)`);
     return [...verdict.ours, ...verdict.unknown].some((name) => !BY_DESIGN[name]) ? 1 : 0;
   } finally {
