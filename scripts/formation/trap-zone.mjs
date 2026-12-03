@@ -710,9 +710,12 @@ async function resolveStacked(formation, { placement, haltAt, approach }, { rows
   if (figures.triggerFaces === null || triggerOn === null) {
     await whisper(
       renderRollCard({
-        title: loc("crossedTitle"),
+        title: loc("byHandTitle"),
         subtitle: formation.name,
+        note: loc("byHandNote"),
         sections: rows.length ? [{ title: loc("searchSection"), rows }] : [],
+        // A card with no search rows still tells the Judge the crossing is theirs.
+        bare: true,
       }),
       formation,
       rolls,

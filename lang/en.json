@@ -5173,6 +5173,8 @@
       "foundNote": "Found before anyone touched it. Describe the trigger and let them change what they were doing.",
       "crossedTitle": "The trap is not sprung",
       "crossedNote": "The party crossed it and nothing happened. It is still armed.",
+      "byHandTitle": "The party crosses a trap",
+      "byHandNote": "Nothing was rolled: the trigger die is not imported, or no band is typed on the trap or imported. Resolve the crossing by hand.",
       "hurriedNote": "At combat speed: no pole, and no hasty searching.",
       "firedTitle": "{trap} goes off (level {level})",
       "sprungNote": "{name} set it off.",
@@ -5794,7 +5796,8 @@
         "told": "Told: {count}",
         "askJudge": "Supply a count to tell the party.",
         "tell": "Tell the party",
-        "public": "The surveyor reckons {count} point(s) of interest here."
+        "public": "The surveyor reckons {count} point(s) of interest here.",
+        "notImported": "No Land Surveying throw is imported, so nothing was rolled. Import the Revised Rulebook to roll one."
       }
     },
     "tab": {

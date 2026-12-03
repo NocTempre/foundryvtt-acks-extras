@@ -369,7 +369,11 @@ export async function surveyHex(formation, { auto = false } = {}) {
     priorSuccesses: record.searches?.[formation.id] ?? 0,
     weather: throwPenalty(fx, "landSurveying"),
   });
-  if (!spec.ok) return null;
+  if (!spec.ok) {
+    // A press that throws nothing still answers the Judge; an hourly attempt stays quiet.
+    if (!auto) await whisperCard([loc("hexStock.survey.notImported")]);
+    return null;
+  }
 
   const { roll, natural, total } = await rollThrow({ parts: [spec.bonus] });
   // Only a Land Surveying holder throws, so the throw is a proficient one.
