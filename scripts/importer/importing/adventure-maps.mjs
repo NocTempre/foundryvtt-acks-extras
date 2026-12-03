@@ -46,6 +46,8 @@ import {
   packLabel, ourPacksOfType, createDoc, claimImport, importedItem, targetFolder, importedIdsOfType, heldDocs,
 } from "./target.mjs";
 import { regionSiteClaim, heldMapOf, heldMapsOf, quarterPlaceIds, claimHeldMaps } from "./adventure-places.mjs";
+import { regionRoute, pictureOf, regionZone } from "../transforms/region-scene.mjs";
+import { openRegionBook, pressRegionPicture, pressRegionZone } from "../region-press.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -360,11 +362,14 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
   const zoneJobs = [];
   for (const bookId of openBooks) {
     for (const [id, row] of Object.entries(data.books.get(bookId).scenes ?? {})) {
+      // A region's rows are the region step's (`regionJobs`), built through its press and transform.
+      if (regionRoute(id)) continue;
       if (isSceneExtraction(row)) jobs.push({ bookId, id, row });
       else if (isZoneRow(row)) zoneJobs.push({ bookId, id, row });
     }
   }
-  if (!jobs.length && !zoneJobs.length) {
+  const region = regionJobs(wanted);
+  if (!jobs.length && !zoneJobs.length && !region.maps.length && !region.zones.length) {
     if (quiet || books) return null;
     const carriers = [...data.books.keys()]
       .filter((b) => Object.keys(data.books.get(b).scenes ?? {}).length)
@@ -377,18 +382,18 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
     ...linkCounts(),
     created: { regions: [] },
   };
-  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressScenes`), jobs.length + zoneJobs.length);
+  const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressScenes`), jobs.length + zoneJobs.length + region.maps.length + region.zones.length);
   try {
-    for (const job of jobs) {
+    for (const job of [...jobs, ...region.maps]) {
       bar.step(job.row.name);
       await importScene(job, counts).catch((err) => {
         counts.refused++;
         console.error(`${MODULE_ID} | map ${job.id} failed`, err);
       });
     }
-    for (const job of zoneJobs) {
+    for (const job of [...zoneJobs, ...region.zones]) {
       bar.step(job.row.name);
-      await ensureZone(job, counts).catch((err) => {
+      await ensureZone(job, counts, regionRoute(job.id) ? regionZoneSource : zoneSource).catch((err) => {
         counts.zonesRefused++;
         console.error(`${MODULE_ID} | zone ${job.id} failed`, err);
       });
@@ -881,6 +886,56 @@ async function zoneSource({ bookId, id, row }, extraction, scene, tableFor, plac
 }
 
 /**
+ * The region rows the press and transform build, in the open books `wanted`
+ * names (every open book without it): the maps standing as their own and the
+ * zones laid over them. A row of the region nothing builds yet is left out.
+ * @returns {{maps: {bookId: string, id: string, row: object}[], zones: {bookId: string, id: string, row: object}[]}}
+ */
+function regionJobs(wanted) {
+  const out = { maps: [], zones: [] };
+  for (const [bookId, cb] of data.books) {
+    if (!openRegionBook(bookId) || (wanted && !wanted.has(bookId))) continue;
+    for (const [id, row] of Object.entries(cb.scenes ?? {})) {
+      if (regionRoute(id) !== "build") continue;
+      if (isSceneExtraction(row)) out.maps.push({ bookId, id, row });
+      else if (isZoneRow(row)) out.zones.push({ bookId, id, row });
+    }
+  }
+  return out;
+}
+
+/**
+ * A region map's picture file for its book's Adventure: pressed from the page
+ * and read back from its record. Throws where the press does, and where the
+ * record says no file.
+ * @param {string} field `picture`, or `storey<n>` for a storey above the first
+ */
+async function regionPicture(bookId, id, extraction, pixelsPerPoint, field = "picture") {
+  const path = pictureOf(await pressRegionPicture({ bookId, id, extraction, pixelsPerPoint, field }), id, field);
+  if (!path) throw new Error(`map ${id}: its picture could not be made`);
+  return path;
+}
+
+/**
+ * `zoneSource` for a zone of a region: the figures are the press's records of
+ * its book, the Region is the transform's. Null when the press put none.
+ * @param {(cookbookId: string) => Promise<{uuid: string}|null>} tableFor the zone's list, by cookbook id
+ * @param {(cookbookId: string) => ({uuid: string}|null)} placeFor the zone's place, by cookbook id
+ */
+async function regionZoneSource({ bookId, id, row }, extraction, scene, tableFor, placeFor) {
+  const records = await pressRegionZone({ bookId, id, row });
+  if (!records.length) return null;
+  const zone = row.zone;
+  const list = zone.table ? await tableFor(zone.table) : null;
+  const place = zone.place ? placeFor(zonePlaceId(zone, extraction)) : null;
+  const { placed, dims } = liveFrame(extraction, scene);
+  return regionZone({
+    id, bookId, bookShort: BOOKS[bookId]?.short ?? bookId.toUpperCase(), row, extraction, records, placed,
+    cells: pictureCells(scene, dims), tableUuid: list?.uuid ?? "", placeUuid: place?.uuid ?? "",
+  });
+}
+
+/**
  * One zone row laid over its map as a Region carrying the encounter-zone
  * behaviour (`zoneRegionData`). Waits (counted) while the map it names is not
  * in the world; is held (counted, and its list relinked) when the map already
@@ -889,9 +944,11 @@ async function zoneSource({ bookId, id, row }, extraction, scene, tableFor, plac
  * for it, each blank until a later run relinks it. On a hex or square map the outline is snapped to the live
  * grid's cells whose centres it holds, laid as core's grid shape, and a zone
  * holding no cell is refused; on a gridless
- * map the outline is carried through the frame. Counts into `counts`.
+ * map the outline is carried through the frame. Counts into `counts`. `build`
+ * makes the Region's source: `zoneSource`, or `regionZoneSource` for a zone of a
+ * region (`regionRoute`).
  */
-async function ensureZone({ bookId, id, row }, counts) {
+async function ensureZone({ bookId, id, row }, counts, build) {
   const zone = row.zone;
   const extraction = extractionById(zone.scene);
   const scene = extraction ? heldMapOf(zone.scene) : null;
@@ -901,7 +958,7 @@ async function ensureZone({ bookId, id, row }, counts) {
     if (await repairZoneLink(held)) counts.repaired++;
     return void counts.zonesHeld++;
   }
-  const source = await zoneSource({ bookId, id, row }, extraction, scene, importedTable, worldPlace);
+  const source = await build({ bookId, id, row }, extraction, scene, importedTable, worldPlace);
   if (!source) return void counts.zonesRefused++;
   const [made] = (await scene.createEmbeddedDocuments("Region", [source])) ?? [];
   if (!made) return void counts.zonesRefused++;
@@ -1602,8 +1659,9 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
   // world one's name, uuid and token.
   const actorsNow = () => carried.filter((e) => e.type === "Actor").map((e) => adventureRefs("Actor", e.source, uuidMap));
   const standIns = standInsByClaim(actorsNow(), (a) => new Actor.implementation(a));
+  // A map of a region that nothing builds yet is left out (`regionRoute`).
   const extractions = Object.entries(data.books.get(bookId)?.scenes ?? {})
-    .filter(([, row]) => isSceneExtraction(row))
+    .filter(([id, row]) => isSceneExtraction(row) && regionRoute(id) !== "wait")
     .sort(([, a], [, b]) => (Number(a.scene.page) || 0) - (Number(b.scene.page) || 0));
   const scenes = [];
   const sceneOf = new Map();
@@ -1615,10 +1673,17 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     // The grid plan the map's creation data takes, solved on an unsaved scene.
     const grid = extraction.grid ? gridScenePlan(extraction, new Scene({ name: row.name })) : null;
     if (extraction.grid && !grid) throw new Error(`map ${id}: its grid could not be fitted`);
-    const picture = await sceneMapPath(bookId, id, extraction, grid?.pixelsPerPoint);
+    const region = regionRoute(id) === "build";
+    const picture = region
+      ? await regionPicture(bookId, id, extraction, grid?.pixelsPerPoint)
+      : await sceneMapPath(bookId, id, extraction, grid?.pixelsPerPoint);
     cover ??= picture;
     const storeys = [];
-    for (const crop of storeyCrops(extraction)) storeys.push(await sceneMapPath(bookId, id, { ...extraction, crop }, grid?.pixelsPerPoint));
+    for (const [i, crop] of storeyCrops(extraction).entries()) {
+      storeys.push(region
+        ? await regionPicture(bookId, id, { ...extraction, crop }, grid?.pixelsPerPoint, `storey${i + 1}`)
+        : await sceneMapPath(bookId, id, { ...extraction, crop }, grid?.pixelsPerPoint));
+    }
     const held = heldMapOf(id);
     const traced = extraction.walls ? await ctx.traceSceneWalls(ctx.sessionDocs.get(bookId).doc, id, extraction) : null;
     if (extraction.walls && !traced) {
@@ -1699,8 +1764,9 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
       lay: async (r) => {
         // The list is carried even where the zone is not laid, for the Region kept in its place.
         if (r.row.zone.table) await tableOf(r.row.zone.table);
-        if (!ctx.sessionDocs.has(r.bookId)) return null;
-        return zoneSource(r, extraction, framed.get(id), tableOf, (cbId) => standIns.get(cbId) ?? null).catch((err) => {
+        const region = regionRoute(r.id) === "build";
+        if (!region && !ctx.sessionDocs.has(r.bookId)) return null;
+        return (region ? regionZoneSource : zoneSource)(r, extraction, framed.get(id), tableOf, (cbId) => standIns.get(cbId) ?? null).catch((err) => {
           console.error(`${MODULE_ID} | zone ${r.id} not laid for the Adventure`, err);
           return null;
         });

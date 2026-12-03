@@ -1,0 +1,106 @@
+/**
+ * The region press: the source adapter for a region's maps and the zones laid
+ * over them. It reads the seat's open book (`ctx.sessionDocs`) and returns
+ * staging records in memory, `{source, entry, field, value, in}`, which
+ * `transforms/region-scene.mjs` reads and nothing else does.
+ *
+ * A map's picture is checked against the extraction's anchor first (the page's
+ * placements must hold the extraction's), then cut and uploaded as
+ * `<id>-<pictureKey>` in the art directory, the name `uploadSceneMap` gives it,
+ * so a file made by either is the other's cache. A zone's figures are the
+ * values its `zone.fields` instructions read, run through the executor as the
+ * one entry of a view of the zone's own book.
+ */
+import { ctx, data } from "./importing/state.mjs";
+import { executeEntry, isPixelMiss } from "./executor.mjs";
+import { pageArtPlacements, extractPageMap } from "./extract.mjs";
+import { placementMatches, sceneFrame, turnMatrix, pictureKey } from "./scene-binding.mjs";
+
+/** The world data directory a map's picture is uploaded into; art must render on every client's canvas. */
+const ART_DIR = "acks-extras-art";
+
+/** A file smaller than this is a corrupt or aborted upload, not a picture. */
+const MIN_PICTURE_BYTES = 1024;
+
+const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+
+/**
+ * Whether a book is open on this seat: the press can read it.
+ * @param {string} bookId
+ * @returns {boolean}
+ */
+export const openRegionBook = (bookId) => ctx.sessionDocs.has(bookId);
+
+/** The path of a usable file of this name in the art directory, or null. */
+async function heldPicture(FP, name) {
+  const listing = await FP.browse("data", ART_DIR).catch(() => null);
+  const path = (listing?.files ?? []).find((f) => String(f).slice(String(f).lastIndexOf("/") + 1) === name);
+  if (!path) return null;
+  const head = await fetch(path, { method: "HEAD" }).catch(() => null);
+  return head?.ok && parseInt(head.headers?.get("content-length") ?? "0", 10) >= MIN_PICTURE_BYTES ? path : null;
+}
+
+/** A map's picture: the file already held, else the page cut at the extraction's frame and uploaded. Null when it cannot be made. */
+async function pictureFile(doc, id, extraction, pixelsPerPoint) {
+  const FP = filePicker();
+  const frame = sceneFrame(extraction, { pixelsPerPoint });
+  const stem = `${String(id).replaceAll(".", "-")}-${pictureKey(extraction)}`;
+  for (const ext of ["webp", "png"]) {
+    const held = await heldPicture(FP, `${stem}.${ext}`);
+    if (held) return held;
+  }
+  const art = await extractPageMap(doc, extraction.page, extraction.crop, frame, turnMatrix(frame));
+  if (!art) return null;
+  // Core refuses a directory that exists, which is the usual case.
+  await FP.createDirectory("data", ART_DIR).catch(() => null);
+  const file = new File([art.blob], `${stem}.${art.ext}`, { type: art.blob.type });
+  const res = await FP.upload("data", ART_DIR, file, {}, { notify: false });
+  return res?.path ?? null;
+}
+
+/**
+ * Press one map's picture. Throws where the page does not carry the
+ * extraction's anchor, where the book cannot be read for want of its file (a
+ * pixel miss, which the caller owes a notice for) and where no picture could be
+ * made.
+ *
+ * @param {object} o
+ * @param {string} o.bookId the map's book
+ * @param {string} o.id the map's cookbook id
+ * @param {object} o.extraction the map's extraction, its `crop` the picture cut
+ * @param {number} [o.pixelsPerPoint] a grid extraction's scale (`gridScenePlan`)
+ * @param {string} [o.field] the record's field: `picture`, or `storey<n>` for a storey above the first
+ * @returns {Promise<{source: string, entry: string, field: string, value: string, in: object}[]>}
+ */
+export async function pressRegionPicture({ bookId, id, extraction, pixelsPerPoint, field = "picture" }) {
+  const doc = ctx.sessionDocs.get(bookId).doc;
+  const placements = await pageArtPlacements(doc, extraction.page).catch((err) => {
+    // A page this seat cannot read for want of the PDF is no page that failed to match.
+    if (isPixelMiss(err)) throw err;
+    return [];
+  });
+  if (!placementMatches(placements, extraction.placement)) throw new Error(`map ${id}: the page does not match its extraction`);
+  const value = await pictureFile(doc, id, extraction, pixelsPerPoint);
+  if (!value) throw new Error(`map ${id}: its picture could not be made`);
+  return [{ source: bookId, entry: id, field, value, in: { page: extraction.page, crop: extraction.crop } }];
+}
+
+/**
+ * Press one zone's figures: a record for each field its `zone.fields`
+ * instructions read, none where the book is not open or the instructions did
+ * not run.
+ *
+ * @param {object} o
+ * @param {string} o.bookId the zone's own book
+ * @param {string} o.id the zone's cookbook id
+ * @param {object} o.row the zone's cookbook row
+ * @returns {Promise<{source: string, entry: string, field: string, value: *, in: object}[]>}
+ */
+export async function pressRegionZone({ bookId, id, row }) {
+  const session = ctx.sessionDocs.get(bookId);
+  if (!session) return [];
+  const view = { ...data.books.get(bookId), entries: { [id]: { kind: row.kind, name: row.name, cite: row.cite, pages: row.pages, fields: row.zone.fields ?? {} } } };
+  const node = await executeEntry(session.doc, view, data.registers, id).catch(() => null);
+  if (!node?.ok) return [];
+  return Object.entries(node.fields ?? {}).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: { pages: row.pages ?? [] } }));
+}
