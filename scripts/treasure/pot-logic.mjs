@@ -13,9 +13,9 @@
  * Hiding is display-level: every seat can read a Card's flag, so what a seat is
  * SHOWN is chosen here (`cardView`) and is never a security boundary.
  */
-import { curseKnowledge, magicKnowledge, weight6Of } from "../lib/item-model.mjs";
+import { apparentValueOf, curseKnowledge, magicKnowledge, weight6Of } from "../lib/item-model.mjs";
 import { BAND_COUNT, BUCKET, CARD_FLAG, MODE, MODULE_ID, PHASE, POOL, POOL_BACK_ICON, REFUSAL } from "./constants.mjs";
-import { costSeenFrom } from "../equipment/item-sheet/price-ledger.mjs";
+import { worthSeenFrom } from "../equipment/item-sheet/price-ledger.mjs";
 import { planReplace } from "./replace-logic.mjs";
 import { letterOf } from "./search-logic.mjs";
 
@@ -273,8 +273,9 @@ export function worthOf(truth) {
 /**
  * The worth a card is RANKED by: what a seat would take it to be worth. A card
  * that states a worth (coin by count and rate, a value card) ranks by it; an
- * item by its mask's cost, else the snapshot's `system.cost` as a player reads
- * it (`seenCostOf`). A magic item nobody has detected never ranks by its own
+ * item by its mask's cost, else the snapshot's worth as a player reads it
+ * (`seenCostOf`: a detected magic item not identified in full ranks by its
+ * apparent value, or at nothing where it has none). A magic item nobody has detected never ranks by its own
  * cost, which would give the seed away: it ranks by its mask's cost (an intentional disguise), else by the
  * apparent value its snapshot carries (`apparentWorth`, the non-magical worth
  * the import reads from the Judge's own copy), else, for an arm, its base's cost
@@ -290,17 +291,24 @@ export function rankWorth(truth) {
 }
 
 /**
- * The snapshot's price as a player reads it (a concealed variation the item
- * held left out), the figure every division and every band works on whichever
- * seat asks: a Judge's preview and the plan a player's request runs on a Judge's
- * client agree, as the apparent worth of a magic item does. A Judge who knows
- * better states a worth on the card or sets one in the division. `undefined`
- * where the snapshot carries no cost.
+ * The snapshot's worth as a player reads it (`worthSeenFrom`: a concealed
+ * variation the item held left out, and for a magic item not identified in
+ * full its apparent value rather than its true cost), the figure every
+ * division and every band works on whichever seat asks: a Judge's preview and
+ * the plan a player's request runs on a Judge's client agree, as the apparent
+ * worth of a magic item does. The magic state read is the card's own record
+ * (`knowledgeItem`'s), which outlives the snapshot's. A Judge who knows better
+ * states a worth on the card or sets one in the division. `undefined` where the
+ * snapshot carries no cost, null where a magic item not identified in full has
+ * no apparent value.
  */
 function seenCostOf(truth) {
   const data = truth?.source?.data;
   if (data?.system?.cost == null) return undefined;
-  return costSeenFrom(data, truth.source.variations ?? [], { gm: false });
+  const marks = data.flags?.[MODULE_ID]?.markets;
+  const markets = { ...marks, ...knowledgeItem(truth).flags[MODULE_ID].markets };
+  const seen = { ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], markets } } };
+  return worthSeenFrom(seen, truth.source.variations ?? [], { gm: false });
 }
 
 /** A mask's stated cost in gp, or null where the mask states none. */
@@ -340,10 +348,7 @@ export function armsWorth(truth) {
  * figure, a figure that is not a positive number.
  */
 export function apparentWorth(truth) {
-  const raw = truth?.source?.data?.flags?.[MODULE_ID]?.markets?.apparentValueGp;
-  if (raw == null || raw === "") return null;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  return apparentValueOf(truth?.source?.data);
 }
 
 /** Whole copper from a figure in gp, or null where it is no non-negative finite number. */

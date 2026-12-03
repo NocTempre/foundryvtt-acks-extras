@@ -34,8 +34,7 @@ import {
   visibleOccupants,
   wouldCycle,
 } from "./place-logic.mjs";
-import { ACTOR_TYPE } from "./vocab.mjs";
-import { inService } from "./actor-read.mjs";
+import { inService, isMonsterChassis } from "./actor-read.mjs";
 
 // Re-export the Foundry-free half so consumers reach it all through
 // `acksLib.places`, while the pure half stays independently Node-importable.
@@ -437,7 +436,7 @@ export function occupantKindOf(actor) {
   if (!actor) return OCCUPANT_KIND.ACTOR;
   if (actor.type === `${MODULE_ID}.group`) return OCCUPANT_KIND.GROUP;
   if (inService(actor)) return OCCUPANT_KIND.HENCHMAN;
-  if (actor.type === ACTOR_TYPE.monster) return OCCUPANT_KIND.MONSTER;
+  if (isMonsterChassis(actor)) return OCCUPANT_KIND.MONSTER;
   return OCCUPANT_KIND.ACTOR;
 }
 

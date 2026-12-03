@@ -10,8 +10,8 @@ import { inferRace, optionalRuleEnabled, parseKindList } from "./racial.mjs";
 // Ability mod and level-or-HD read once from the lib subsystem (the
 // henchmen feature reads the same schema).
 import { abilityMod, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
-import { abilityRank } from "../lib/capabilities.mjs";
-import { ITEM_TYPE, alignmentKey } from "../lib/vocab.mjs";
+import { abilityRank, answersTo } from "../lib/capabilities.mjs";
+import { CAPABILITY_PREFIX, ITEM_TYPE, alignmentKey, slug } from "../lib/vocab.mjs";
 
 const GENERIC_IMG = "icons/svg/mystery-man.svg";
 
@@ -67,22 +67,31 @@ function alignmentModifier(charActor, targetActor) {
   return 0;
 }
 
-/** Proficiency matchers against the actor's `ability` items. */
+/** The capability token a proficiency's name spells (`lib/capabilities.mjs`'s default for a name). */
+const capabilityOf = (name) => `${CAPABILITY_PREFIX}${slug(name)}`;
+
+/**
+ * How each proficiency is recognised on an actor's `ability` items: any of
+ * `tokens` (an imported or renamed item that provides the capability) or the
+ * `name` pattern (a hand-made item, or core's own). `lib/capabilities.mjs`'s
+ * `answersTo` reads both.
+ */
 const PROFICIENCY_MATCHERS = Object.freeze({
-  diplomacy: /^diplomacy$/i,
-  intimidation: /^intimidat/i,
-  seduction: /^seduction$/i,
-  mysticAura: /^mystic\s*aura$/i,
-  performanceArt: /^(performance|art)\b/i,
+  diplomacy: { tokens: [capabilityOf("Diplomacy")], name: /^diplomacy$/i },
+  intimidation: { tokens: [capabilityOf("Intimidation")], name: /^intimidat/i },
+  seduction: { tokens: [capabilityOf("Seduction")], name: /^seduction$/i },
+  mysticAura: { tokens: [capabilityOf("Mystic Aura")], name: /^mystic\s*aura$/i },
+  performanceArt: { tokens: [capabilityOf("Performance"), capabilityOf("Art")], name: /^(performance|art)\b/i },
   // Situational proficiencies (offered only when present).
-  beastFriendship: /^beast\s*friendship/i,
-  animalHusbandry: /^animal\s*husbandry/i,
-  folkways: /^folkways/i,
+  beastFriendship: { tokens: [capabilityOf("Beast Friendship")], name: /^beast\s*friendship/i },
+  animalHusbandry: { tokens: [capabilityOf("Animal Husbandry")], name: /^animal\s*husbandry/i },
+  folkways: { tokens: [capabilityOf("Folkways")], name: /^folkways/i },
 });
 
 /**
  * The `ability` items backing each proficiency, as item ids — the one walk of
- * PROFICIENCY_MATCHERS, so the name vocabulary is defined and applied once.
+ * PROFICIENCY_MATCHERS, so the vocabulary is defined and applied once. An item
+ * counts by capability or by name, and gear never does.
  * @param {Actor|null} actor
  * @param {Iterable<string>} [keys]  which proficiencies to look for
  * @returns {Record<string, string[]>} proficiency key → matching item ids
@@ -93,9 +102,9 @@ export function getProficiencyItems(actor, keys = Object.keys(PROFICIENCY_MATCHE
   if (!actor?.items) return found;
   for (const item of actor.items) {
     if (item.type !== ITEM_TYPE.ability) continue;
-    const name = item.name ?? "";
     for (const [key, ids] of Object.entries(found)) {
-      if (PROFICIENCY_MATCHERS[key].test(name)) ids.push(item.id);
+      const { tokens, name } = PROFICIENCY_MATCHERS[key];
+      if (tokens.some((token) => answersTo(item, token, name))) ids.push(item.id);
     }
   }
   return found;

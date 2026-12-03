@@ -418,7 +418,7 @@ Owner on the uncalled-API finding: "needs more investigation, might need finishe
 
 **Ruled.** `partyOf` resolves an actor to the roster that names it, else, for a hireling (`inService`), to its employer's party, up the chain. `partySize` counts `partyMembers`, so the whole-table party leaves out characters a roster claims. Example: a Judge's roster holds one character and that character's hired sage; the sage's purchase charges the roster's ledger and not the whole table's, and the whole table's head-count for the very-large-party rule no longer includes the rostered character. A hireling a roster names itself keeps that roster. Settings tab → Game Settings → ACKS II — Extras → Market parties → Configure parties.
 
-## 2026-12-03 — A magic item's worth is its listed price, and its kind has one default (T-1159, T-1160)
+## 2026-12-03 — A magic item's worth is its listed price, and its kind has one default (T-1159, T-1160) — SUPERSEDED IN PART 2026-12-03
 
 Owner: "always has an apparent value from the mundane item plus variation (like masterwork which it must be unless stated otherwise); actual value as listed including a lookup or construction from TT; null values are the fallback"; apparent-value order "(a) Printed first - stated or printed figure first; derived where none; null otherwise"; "specific text trumps derived". Priority: hand-set, then import, then system, then Foundry, then safe-null.
 
@@ -427,3 +427,11 @@ Owner: "always has an apparent value from the mundane item plus variation (like 
 **Repair.** A re-import writes the price over a zero or over the figure the import last read (`cookbook.read.cost`); a positive price that is neither is a Judge's and is left (`heldPrices`).
 
 **Rejected.** Keeping the flag as the store and disabling Listed price on a magic item: core's readers of `system.cost` would see 0. *Cost.* Magic items imported before this read 0 until a repair of the magic items or a typed price; a magic item that holds a variation lists with the variation's surcharge, since `system.cost` is the price after every layer.
+
+## 2026-12-03 — A treasure pot ranks a detected magic item by its seen worth (T-1238)
+
+Supersedes in part the entry above, its example of a ring that "ranks at 1,250gp once detected". **New evidence:** that example described `rankWorth` reading the snapshot through `costSeenFrom`, which gives a magic item its true cost once detected; the pot's own rule is that a card ranks by what a seat would take it to be worth, and an undetected item already never ranks by its own cost, because a band, a Replace plan and a division by shares would give its worth away. A detected item not yet identified in full gives it away the same.
+
+**Ruled.** A card ranks by `worthSeenFrom` asked as a player: a detected magic item not identified in full ranks by its apparent value (`apparentValueOf`), or at nothing where none is printed, and by its listed price once identified in full. The magic state read is the card's own record, which outlives the snapshot's. Example: the ring above ranks at its printed apparent value while detected, and at 1,250gp once identified in full.
+
+**Rejected.** Ranking by the reading seat: the plan a player's request runs on a Judge's client would differ from the preview the player saw. *Cost.* A detected arm with no printed apparent value ranks at nothing until identified, where it ranked at its true cost before.

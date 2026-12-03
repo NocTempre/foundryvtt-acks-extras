@@ -82,7 +82,7 @@ export function fallbackBar(actor, { isAnimal, isSummoned, isYoung } = {}) {
  * @param {object} figures
  * @param {object[]} [figures.items] the creature's items
  * @param {(item: object) => boolean} figures.isComponent the caller's reading of the component flag
- * @param {(item: object) => *} [figures.costOf] an item's cost (`system.cost`)
+ * @param {(item: object) => *} [figures.costOf] an item's cost; the item's own `system.cost` by default, since a creature's part is a mundane good and its value feeds a result that must not vary with the seat
  * @param {(item: object) => number} [figures.countOf] an item's stack count; its own stack by default
  * @param {(actor: object) => *} figures.xpOf the creature's XP award (Judge-editable)
  * @param {number|null} [figures.multiplier] see `awardValue`

@@ -17,7 +17,8 @@ const VULGAR = { "½": 0.5, "¼": 0.25, "⅓": 1 / 3, "¾": 0.75, "⅛": 0.125 }
  * aside; and a creature too slight to rate, which prints its hit die or hit
  * points instead, read as the fraction of a d8 that stands for, never above
  * one. Asterisks are the special-ability marks. A bonus absent is null, so a
- * consumer can tell "none printed" from zero; the same for the marks.
+ * consumer can tell "none printed" from zero; the same for the marks. A range
+ * ("7-9", "7–9", "3* to 5*") reads as its low end with no bonus.
  */
 export function parseHitDice(text) {
   const s = String(text ?? "").trim();
@@ -32,9 +33,15 @@ export function parseHitDice(text) {
   if (m) return { count: Math.min(1, Number(m[1]) / 8), bonus: null, asterisks: tail(m, 2) };
   m = new RegExp(`^(\\d+)\\s*hp\\b${MARKS.source}`, "i").exec(s);
   if (m) return { count: Math.min(1, Math.max(0.125, Number(m[1]) / 4.5)), bonus: null, asterisks: tail(m, 2) };
-  m = new RegExp(`^(\\d+)(?:\\s*([+-])\\s*(\\d+))?${MARKS.source}`).exec(s);
-  if (m) return { count: parseInt(m[1], 10), bonus: m[2] ? (m[2] === "-" ? -1 : 1) * parseInt(m[3], 10) : null, asterisks: tail(m, 4) };
-  return null;
+  m = new RegExp(`^(\\d+)(?:\\s*([+\\-–])\\s*(\\d+))?${MARKS.source}`).exec(s);
+  if (!m) return null;
+  const count = parseInt(m[1], 10);
+  const second = m[3] ? parseInt(m[3], 10) : null;
+  // A dash before a larger number is a range ("7-9"), read as its low end; a
+  // penalty never outweighs the dice it comes off.
+  const isRange = m[2] && m[2] !== "+" && second > count;
+  const bonus = m[2] && !isRange ? (m[2] === "+" ? 1 : -1) * second : null;
+  return { count, bonus, asterisks: tail(m, 4) };
 }
 
 /**

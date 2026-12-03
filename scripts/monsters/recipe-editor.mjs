@@ -17,7 +17,7 @@
  * The body is its own scroller (`scrollable: [""]`) so a re-render after each change
  * keeps its place; the footer is a second part so Reset all and Close stay pinned.
  */
-import { ANIMAL_TYPE } from "../lib/constants.mjs";
+import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { hostGenOf, unitsOf } from "../lib/org.mjs";
 import { templateOf } from "../lib/org-chart-ui-logic.mjs";
@@ -158,7 +158,7 @@ export class RecipeEditor extends HandlebarsApplicationMixin(ApplicationV2) {
    * whole before any index read and the window needs no redraw.
    */
   #library() {
-    return libraryRows("Actor", (a) => a.type === "monster" || a.type === ANIMAL_TYPE).map((a) => ({ name: a.name, uuid: a.uuid }));
+    return libraryRows("Actor", isMonsterChassis).map((a) => ({ name: a.name, uuid: a.uuid }));
   }
 
   /** @override */

@@ -51,6 +51,7 @@ export function manifestRows(plainItems, { holderUuid = "", holderName = "", tra
     if (owner && !admitted.has(owner)) continue;
     const price = monthStart == null ? null : (prices ?? []).find((p) => p.category === category && Number(p.monthStartTime) === Number(monthStart));
     const priced = price ? "market" : "base";
+    // Merchandise is a mundane trade load, so its base price is its own `system.cost` for every seat.
     const unitGp = price ? Number(price.priceCp) / 100 : Number(item.system?.cost) || 0;
     rows.push({
       holderUuid,

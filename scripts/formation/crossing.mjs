@@ -691,6 +691,7 @@ function swimEntry(formation, crossing, { member, actor }, { seat, standing, rec
   const hauled = bodyEntry ? { stone: rescueStone(carriedBy(bodyEntry.actor, load)) } : null;
   const turn = crossingTurn(formation, member);
   const term = swimmingTerm(actor);
+  // The blank-Constitution test on conMod is monster-only on purpose: a monster with none entered omits the modifier line, an animal shows 0.
   const row = markLoad(swimRow({
     encumbrance: stone, holds: holdsSwimming(actor), bonus: term?.bonus ?? null, own: ownSwimSpeed(actor), speeds: swimSpeeds(actor, (stone ?? 0) + (hauled?.stone ?? 0), !!hauled),
     conMod: actor.type === "monster" && enteredScore(actor, "con") === null ? null : abilityMod(actor, "con"), penalty: swimPenalty(crossing), conditions: swimConditions(crossing),

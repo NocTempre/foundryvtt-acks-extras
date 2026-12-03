@@ -73,6 +73,7 @@ export function readiedWeaponData(item) {
       missile: klass.missile ?? true,
       bonus: { attack: 0, damage: 0 },
       equipped: false,
+      // The new document stores the stack's own price: a copy of the data, not a figure shown to a seat.
       cost: Number(item.system?.cost ?? 0),
       weight: Number(item.system?.weight ?? 0) / per,
       weight6: Number(item.system?.weight6 ?? 0) / per,

@@ -5,7 +5,7 @@
  * decisions, the same split as group-logic.mjs and group.mjs. A `source` is a
  * prototype actor or the plain snapshot a stack holds.
  */
-import { ANIMAL_TYPE } from "./constants.mjs";
+import { isMonsterChassis } from "./actor-read.mjs";
 import { countText } from "./encounter-line.mjs";
 import { ecologyOf, isGeneratedStack, sizeFromEcology } from "./group-logic.mjs";
 
@@ -35,8 +35,7 @@ export const ROLL_CONTEXT_HOOK = "acksExtrasGroupRollContext";
 
 /** Is there a creature behind this stack, whose stat block may print a line? */
 export function isCreatureStack(stack) {
-  const type = stack?.template?.type;
-  return type === "monster" || type === ANIMAL_TYPE;
+  return isMonsterChassis(stack?.template);
 }
 
 /**

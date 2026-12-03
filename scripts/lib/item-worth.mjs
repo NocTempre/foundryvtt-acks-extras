@@ -29,3 +29,15 @@ export function itemWorthSeen(item) {
   if (!readsWorth) return item?.system?.cost;
   return readsWorth(item, { gm: !!globalThis.game?.user?.isGM });
 }
+
+/**
+ * An item's true worth in gp, the Judge's reading whichever seat asks: what an
+ * engine settles on, so a result does not vary with the client that runs it.
+ * The registered reader asked as a Judge, else the item's own `system.cost`.
+ * @param {Item|object} item
+ * @returns {number|null}
+ */
+export function itemWorthTrue(item) {
+  if (!readsWorth) return item?.system?.cost;
+  return readsWorth(item, { gm: true });
+}

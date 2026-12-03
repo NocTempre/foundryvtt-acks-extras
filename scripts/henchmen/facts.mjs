@@ -35,6 +35,7 @@ export function getStronghold(actor) {
   if (item) {
     return {
       name: item.name.replace(/^stronghold\s*[:\-]\s*/i, ""),
+      // A marker item holds the stronghold's value as its price, a Judge's own figure and never a magic item's, so it reads raw.
       value: Number(item.system?.cost ?? 0) || null,
     };
   }

@@ -11,8 +11,9 @@
  * writes without it.
  */
 import { RECIPE_BODIES, RECIPE_ROLES } from "./config.mjs";
-import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
-import { MODULE_ID, MONSTER_TYPE } from "./constants.mjs";
+import { isMonsterChassis } from "../lib/actor-read.mjs";
+import { TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { LINKED_ROLES, editorRows, handCount, laid, mountBeastLink, parseCount, recipeTarget, validatePart } from "./recipe-editor-logic.mjs";
 
 /** The lang root the editor's strings sit under (`<root>.recipe.*`). */
@@ -112,7 +113,7 @@ const axesOf = (doc) => doc?.system?.toObject?.().axes ?? doc?.system?.axes ?? [
 export function doorOf(doc, { optionKey = "", axisKey = "variant", hostTemplate = null } = {}) {
   if (!doc) return { ok: false, reason: "noDoc", name: "" };
   const name = text(doc.name);
-  if (doc.type === MONSTER_TYPE || doc.type === ANIMAL_TYPE) return { ok: true, doc, target: recipeTarget(doc), name, option: "" };
+  if (isMonsterChassis(doc)) return { ok: true, doc, target: recipeTarget(doc), name, option: "" };
   const isTemplate = doc.type === TEMPLATE_TYPE || axesOf(doc).length > 0;
   const onTemplate = isTemplate ? doc : hostTemplate?.doc ?? null;
   const key = isTemplate ? optionKey : text(hostTemplate?.variant);

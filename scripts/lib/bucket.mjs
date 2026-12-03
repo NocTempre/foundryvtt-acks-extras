@@ -16,10 +16,13 @@
  * added counts for nothing, and a row with one is dimmed and never totalled;
  * `effects` are the names a part answers to, which the fit match reads.
  *
- * A POLICY is `{accepts, value?, fit, due, parts, settle, verdicts, pick?}`:
+ * A POLICY is `{accepts, value?, worth?, fit, due, parts, settle, verdicts, pick?}`:
  * `accepts` is `{kinds, reason?}` (a drop of another kind is refused, and
  * `reason(entry, doc)` answers a string for a row that is listed but counts for
  * nothing); `value(doc, entry)` replaces the item default and answers a value;
+ * `worth(doc)` answers the unit gp the item default reads, the worth the
+ * reading seat is shown (`itemWorthSeen`) where the policy gives none, so a
+ * settlement that must not vary with the seat passes `itemWorthTrue`;
  * `fit` is `{options: [{key, label, tone?, names?}], fallback?}`; `due` is
  * `{gp, cite?}` or null where nothing is read; `parts` are the due's labelled
  * parts for its tooltip; `settle` maps an outcome to an action per entry kind
@@ -236,7 +239,7 @@ function entryOfDoc(doc, kind, uuid, policy, { qty, fit } = {}) {
   let value = policy?.value ? policy.value(doc, base) : null;
   // A row that cannot be counted off (it carries Active Effects of its own) is
   // one entry that is spent whole, so it is worth its whole count.
-  if (!value && kind === ENTRY_KIND.item) value = itemValue({ cost: itemWorthSeen(doc), count: stack !== null ? base.qty : Math.max(1, held ?? 1) });
+  if (!value && kind === ENTRY_KIND.item) value = itemValue({ cost: (policy?.worth ?? itemWorthSeen)(doc), count: stack !== null ? base.qty : Math.max(1, held ?? 1) });
   const withV = makeEntry({ ...base, value, effects: value?.effects ?? [] });
   const preset = fit ?? preselectFit(withV, policy?.fit);
   const entry = { ...withV, fit: preset };

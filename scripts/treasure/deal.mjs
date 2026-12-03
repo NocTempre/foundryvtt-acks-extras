@@ -13,6 +13,7 @@ import { acksExtras } from "../namespace.mjs";
 import { masterworkFigure } from "../equipment/printed-layers.mjs";
 import { keyOfItem } from "../equipment/weapon-rows.mjs";
 import { VARIATION_TYPE } from "../lib/constants.mjs";
+import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { isWorldCopy, libraryDocsWhere } from "../lib/library.mjs";
 import * as services from "../lib/services.mjs";
 import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
@@ -27,8 +28,8 @@ import { addTruths, markDealt, newPot, openPot, postTableLine, potOf, truthsFrom
 const loc = makeLoc(LANG);
 
 /**
- * The selected monster tokens (a character or any other actor type is skipped),
- * grouped one row per kind of monster. A token's kind is
+ * The selected monster and animal tokens (a character or any other actor type is
+ * skipped), grouped one row per kind of monster. A token's kind is
  * its base actor (`TokenDocument#actorId`), so unlinked tokens of one actor are
  * one row; its letter is read from the token's own actor, whose data an
  * unlinked token may have changed. Empty where no canvas is up.
@@ -37,7 +38,7 @@ const loc = makeLoc(LANG);
 export function selectedMonsterGroups() {
   const controlled = canvas?.tokens?.controlled ?? [];
   return groupMonsters(
-    controlled.filter((token) => token.actor?.type === "monster").map((token) => {
+    controlled.filter((token) => isMonsterChassis(token.actor)).map((token) => {
       const actorId = token.document?.actorId ?? token.actor?.id ?? null;
       return {
         actorId,

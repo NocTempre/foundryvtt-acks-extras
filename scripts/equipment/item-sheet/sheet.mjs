@@ -495,6 +495,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
         await disguiseItem(this.item, {
           name: dropped.name,
           img: dropped.img,
+          // A Judge's seat authors the disguise from the dropped item's own price, which the Judge reads whole.
           cost: dropped.system?.cost,
           description: stripSecrets(dropped.system?.description),
           damage: dropped.system?.damage?.base?.formula,

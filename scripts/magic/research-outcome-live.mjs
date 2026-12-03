@@ -25,6 +25,8 @@ import { FORMULAS_KEY, STORED_KEY, PLACEMENT, PROJECT_KIND, powerRowFit, powerRo
 import { kindOfRow, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
+import { isMagical, magicKindOf } from "../lib/item-model.mjs";
+import { itemWorthTrue } from "../lib/item-worth.mjs";
 import { ITEM_FLAG } from "../markets/constants.mjs";
 
 /** A string of the research lang group. */
@@ -68,11 +70,16 @@ export function partXpOf(doc) {
  * The components bucket of a project as lib entries, valued and fitted by the project's policy: each stored row's
  * document read again, then the power rows (a row names no document; it is read from the researcher's ledger, held
  * to the balance, and is matched unless the stored row says otherwise: power is no substitute, so it takes no
- * penalty and does not turn the formula off).
+ * penalty and does not turn the formula off). An item row reads the worth the seat is shown; with `settle` it reads
+ * the true worth (`itemWorthTrue`), which the throw's substitution share and the Finish gate work on, so a Finish
+ * lands the same on a Judge's client and a Player's.
+ * @param {object} project
+ * @param {{settle?: boolean}} [options]
  */
-export async function projectEntries(project) {
+export async function projectEntries(project, { settle = false } = {}) {
   const { entriesFromAnswer } = await import("../lib/bucket.mjs");
   const policy = componentPolicy(project, { cite: loc("cite.costs"), partXp: partXpOf });
+  if (settle) policy.worth = itemWorthTrue;
   const docs = (await entriesFromAnswer(project.bucket, resolveAsync, { policy })).entries;
   const { powerApi } = await import("./power-ledger-live.mjs");
   const actor = resolve(project.researcher);
@@ -92,20 +99,19 @@ async function parties(project) {
 
 /**
  * What a placement reads of an item: `{documentName, uuid, name, type, hasCharges, kind, currency, parentUuid}`, null for no document.
- * `hasCharges` is whether its type carries `system.charges` (only the system's plain item does), `kind` its markets magic kind
- * ("" where it has none), `parentUuid` the actor that holds it ("" where none does). Nothing in the module classifies a ring, a rod,
+ * `hasCharges` is whether its type carries `system.charges` (only the system's plain item does), `kind` its magic kind
+ * (`magicKindOf`; "" for an item that is not magic), `parentUuid` the actor that holds it ("" where none does). Nothing in the module classifies a ring, a rod,
  * a staff or a wand, so any held plain item that is not a consumable takes a charge (`chargeRefusal`).
  */
 export function heldItemInfo(doc) {
   if (!doc) return null;
-  const markets = doc.flags?.[MODULE_ID]?.[ITEM_FLAG] ?? {};
   return {
     documentName: doc.documentName,
     uuid: doc.uuid,
     name: doc.name,
     type: doc.type,
     hasCharges: doc.type === ITEM_TYPE.item && doc.system?.charges !== undefined && doc.system?.charges !== null,
-    kind: markets.magic ? String(markets.kind ?? "") : "",
+    kind: isMagical(doc) ? magicKindOf(doc) : "",
     currency: doc.type === ITEM_TYPE.money,
     parentUuid: doc.parent?.documentName === "Actor" ? doc.parent.uuid : "",
   };
@@ -164,7 +170,7 @@ export function outcomeDeps() {
       const doc = await resolveAsync(project.subject.uuid);
       return doc?.documentName === "Item" ? { type: doc.type, cookbookId: cookbookId(doc) } : null;
     },
-    entries: projectEntries,
+    entries: (project) => projectEntries(project, { settle: true }),
     formulas: async (uuid) => formulasOf(uuid),
     /** The die, rolled here as `{die, rolled, roll}` (its first face and its whole total, which differ where the twenties explode); the roll rides on to the card. */
     roll: async (formula) => {

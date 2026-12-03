@@ -22,7 +22,8 @@
  * table is drawn onto the same card in place of the creature step, and a
  * zone's cadence decides which of the triggers above throw at all.
  */
-import { ANIMAL_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { isMonsterChassis } from "../lib/actor-read.mjs";
+import { MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import * as services from "../lib/services.mjs";
 import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
@@ -437,7 +438,7 @@ export async function postEncounterCard(formation, chain, {
     when,
     marked,
     // The creature's uuid, where it is one the Group generator stands up (a monster, an animal or a template).
-    standUp: actor && (actor.type === "monster" || actor.type === ANIMAL_TYPE || actor.type === TEMPLATE_TYPE) ? actor.uuid : "",
+    standUp: actor && (isMonsterChassis(actor) || actor.type === TEMPLATE_TYPE) ? actor.uuid : "",
   };
 
   const content = await foundry.applications.handlebars.renderTemplate(

@@ -45,10 +45,10 @@ export function attributeModifier(score) {
  * The ability score a Judge entered on a monster's sheet (`key` is "str", "int",
  * "wis", "dex", "con" or "cha"): the whole number above zero stored on the
  * stat block, or null where the field is blank, is no whole number above zero,
- * or the actor is not a monster.
+ * or the actor is not on the monster chassis (`isMonsterChassis`).
  */
 export function enteredScore(actor, key) {
-  if (actor?.type !== ACTOR_TYPE.monster) return null;
+  if (!isMonsterChassis(actor)) return null;
   const stored = actor.getFlag?.(MONSTER_EXTRAS.scope, MONSTER_EXTRAS.key)?.scores?.[key];
   if (stored === null || stored === undefined || stored === "") return null;
   const n = Number(stored);
@@ -57,12 +57,12 @@ export function enteredScore(actor, key) {
 
 /**
  * An ability-score modifier ("cha", "wis", …), 0 when absent. A character reads
- * the sheet's own modifier. A monster has no sheet scores: an entered score
- * answers with the system's modifier for it (`attributeModifier`), and a blank
- * one is the default specimen, which has none, so 0.
+ * the sheet's own modifier. A monster or animal has no sheet scores: an entered
+ * score answers with the system's modifier for it (`attributeModifier`), and a
+ * blank one is the default specimen, which has none, so 0.
  */
 export function abilityMod(actor, key) {
-  if (actor?.type === ACTOR_TYPE.monster) {
+  if (isMonsterChassis(actor)) {
     const score = enteredScore(actor, key);
     return score === null ? 0 : attributeModifier(score) ?? 0;
   }
@@ -74,11 +74,11 @@ export const classLevel = (actor) => Number(actor?.system?.details?.level ?? 0);
 
 /**
  * The level an actor reads on a value ladder (a rung keyed on level, a Mountaineering
- * grade, a pick's options): a monster's Hit Dice, any other actor's class
- * level, and 1 where that is below 1, since ladders open at 1.
+ * grade, a pick's options): a monster's or animal's Hit Dice, any other actor's
+ * class level, and 1 where that is below 1, since ladders open at 1.
  */
 export const ladderLevel = (actor) => {
-  const level = actor?.type === ACTOR_TYPE.monster ? monsterHd(actor) : classLevel(actor);
+  const level = isMonsterChassis(actor) ? monsterHd(actor) : classLevel(actor);
   return level >= 1 ? level : 1;
 };
 

@@ -200,11 +200,21 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
         else delete this.#pins[key];
       });
     }
-    if (!this.#canCreate && !this.isEditable) return;
-    new foundry.applications.ux.DragDrop.implementation({
-      permissions: { drop: () => this.#canCreate || this.isEditable },
-      callbacks: { drop: (event) => this.#onDropActor(event) },
-    }).bind(this.element);
+  }
+
+  /** @override — a seat that may create an actor drops a base on it, though it cannot edit the template. */
+  _canDragDrop(_selector) {
+    return this.#canCreate || this.isEditable;
+  }
+
+  /** @override — the template takes an actor and nothing else: no item or effect is embedded in a generator. */
+  async _onDropItem(_event, _item) {
+    return null;
+  }
+
+  /** @override */
+  async _onDropActiveEffect(_event, _effect) {
+    return null;
   }
 
   /** Write one axis's default option (empty clears it) as a whole-array update, since a partial write would replace the array. */
@@ -214,23 +224,22 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     this.render();
   }
 
-  async #onDropActor(event) {
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
-    if (data?.type !== "Actor") return;
-    const source = await foundry.utils.getDocumentClass("Actor").fromDropData(data);
-    if (!source || source.uuid === this.actor.uuid) return;
+  /** @override — an actor dropped sets the base; in edit mode, onto an option row, it is captured into that option. */
+  async _onDropActor(event, source) {
+    if (!source || source.uuid === this.actor.uuid) return null;
     // In edit mode, dropping onto an OPTION row CAPTURES that actor as the
     // option's preset — the extensibility gesture: build/adjust an exemplar
     // actor however you like, then snapshot it as a variant.
     const optionRow = this.#editing && this.isEditable ? event.target?.closest?.("[data-axis-key][data-option-key]") : null;
     if (optionRow) {
       await this.#captureOption(optionRow.dataset.axisKey, optionRow.dataset.optionKey, source);
-      return;
+      return source;
     }
     this.#baseUuid = source.uuid;
     this.#baseName = source.name;
     ui.notifications.info(game.i18n.format("ACKS-LIB.template.baseSet", { name: source.name }));
     this.render();
+    return source;
   }
 
   /** Snapshot an actor's whole sheet-facing state into one option's patches. */

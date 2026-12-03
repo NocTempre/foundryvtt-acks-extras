@@ -309,7 +309,7 @@ export const researchApi = {
     const tables = liveDeps().tables();
     const known = knowsFormula(formulasOf(project.researcher), project.kind, subjectRef(project.subject, cookbookOf(project.subject.uuid)));
     const verdicts = facilityVerdicts(project, { facilities: record.facilities, projects: record.projects, tables });
-    return throwPlan(project, { tables, levelOf, intBonusOf, verdicts, entries: await projectEntries(project), known });
+    return throwPlan(project, { tables, levelOf, intBonusOf, verdicts, entries: await projectEntries(project, { settle: true }), known });
   },
   /** The formulas an actor has researched, `[{kind, key, name, uuid, cookbookId, day, project}]`. */
   formulas: (actor) => formulasOf(actor?.uuid),
