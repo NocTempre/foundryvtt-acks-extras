@@ -39,7 +39,6 @@ import {
   receiveStack,
   sizeFromEcology,
   splitPlan,
-  wornItems,
   wouldCycleGroup,
 } from "./group-logic.mjs";
 import { placeBodies } from "./body-placement.mjs";
@@ -1297,14 +1296,17 @@ export async function detach(group, stackKey, memberKey, { folder = null } = {})
   const snap = foundry.utils.deepClone(stack.template?.snapshot ?? {});
   if (!snap.type) return null;
   delete snap._id;
-  // The member delta overlays the snapshot. `system`/name from the delta win; the items are
-  // what the body wears (the snapshot's less its tombstones, plus the delta's), never the delta's
-  // entries as they stand, which include the tombstones.
-  const delta = cleanDelta(member.delta);
-  const items = wornItems(snap.items, delta.items);
-  delete delta.items;
-  const data = foundry.utils.mergeObject(snap, delta, { inplace: false });
-  data.items = items;
+  // The member delta overlays the snapshot as a token's delta overlays its base actor: every
+  // embedded collection takes a delta record whole over its base record and drops a tombstone's,
+  // and the rest merges. `applyDelta` reads only `delta.parent` (null, so the base is never
+  // returned as is), `delta.toObject()` and `baseActor.toObject()`, and returns an unparented
+  // Actor document built from the result.
+  const laid = foundry.documents.BaseActorDelta.applyDelta(
+    { parent: null, toObject: () => cleanDelta(member.delta) },
+    { toObject: () => snap },
+  );
+  const data = laid.toObject();
+  delete data._id;
   // The snapshot of a stack's own base carries that base's marks; the actor made from it is nobody's template or prototype.
   if (data.flags?.[MODULE_ID]) for (const flag of ["templateFor", "templateOf", ORG_PROTOTYPE_FLAG]) delete data.flags[MODULE_ID][flag];
   data.name = member.name || memberName(stack, member);

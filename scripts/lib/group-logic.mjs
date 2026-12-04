@@ -551,37 +551,6 @@ export function cleanDelta(delta) {
   return copy;
 }
 
-/**
- * The items a body wears, as an ActorDelta lays them over its base: every base item
- * not hidden by a tombstone (`{_id, _tombstone: true}`), a delta item sharing a base
- * item's `_id` written over it, and the delta's own items after. Plain sources in,
- * a plain array out; neither input is changed.
- * @param {object[]} base - the base actor's item sources
- * @param {object[]} delta - the delta's item entries, tombstones included
- * @returns {object[]}
- */
-export function wornItems(base, delta) {
-  const entries = Array.isArray(delta) ? delta : [];
-  const hidden = new Set(entries.filter((e) => e?._tombstone).map((e) => e._id));
-  const over = new Map(entries.filter((e) => e && !e._tombstone && e._id).map((e) => [e._id, e]));
-  const worn = (Array.isArray(base) ? base : [])
-    .filter((item) => !hidden.has(item?._id))
-    .map((item) => (over.has(item?._id) ? laid(item, over.get(item._id)) : structuredClone(item)));
-  const held = new Set(worn.map((item) => item._id));
-  for (const entry of entries) {
-    if (entry && !entry._tombstone && !held.has(entry._id)) worn.push(structuredClone(entry));
-  }
-  return worn;
-}
-
-/** `top` written over `under`, plain objects merged key by key and anything else (an array included) replaced. */
-function laid(under, top) {
-  const plain = (v) => v && typeof v === "object" && !Array.isArray(v);
-  const out = structuredClone(under);
-  for (const [key, value] of Object.entries(top)) out[key] = plain(value) && plain(out[key]) ? laid(out[key], value) : structuredClone(value);
-  return out;
-}
-
 const SIZE_EPSILON = 1e-6;
 const isNumber = (v) => typeof v === "number" && Number.isFinite(v);
 const sameNumber = (a, b) => Math.abs(a - b) <= SIZE_EPSILON;
