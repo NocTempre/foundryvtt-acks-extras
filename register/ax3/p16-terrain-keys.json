@@ -1,0 +1,48 @@
+[
+  {
+    "id": "ax3.terrainKey7",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 7",
+    "pages": [
+      16
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 365,
+        "y1": 375
+      },
+      "hash": "h1qaw5",
+      "at": [
+        7,
+        14
+      ],
+      "name": "9i7gtd"
+    }
+  },
+  {
+    "id": "ax3.terrainKey8",
+    "kind": "kind.terrainKey",
+    "book": "ax3",
+    "name": "Terrain key 8",
+    "pages": [
+      16
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 533,
+        "y1": 543
+      },
+      "hash": "1xqdmw1",
+      "at": [
+        7,
+        12
+      ],
+      "name": "qv3qwh"
+    }
+  }
+]

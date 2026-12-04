@@ -43126,6 +43126,64 @@
         }
       }
     },
+    "ax3.terrainKey7": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 7",
+      "cite": "AX3 p.14",
+      "pages": [
+        16
+      ],
+      "key": {
+        "hash": "h1qaw5",
+        "at": [
+          7,
+          14
+        ],
+        "name": "9i7gtd",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 16,
+            "box": {
+              "x0": 300,
+              "x1": 570,
+              "y0": 365,
+              "y1": 375
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "ax3.terrainKey8": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 8",
+      "cite": "AX3 p.14",
+      "pages": [
+        16
+      ],
+      "key": {
+        "hash": "1xqdmw1",
+        "at": [
+          7,
+          12
+        ],
+        "name": "qv3qwh",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 16,
+            "box": {
+              "x0": 300,
+              "x1": 570,
+              "y0": 533,
+              "y1": 543
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
     "ax3.terrainKey4": {
       "kind": "kind.terrainKey",
       "name": "Terrain key 4",

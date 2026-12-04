@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ax6.terrainKey1",
+    "kind": "kind.terrainKey",
+    "book": "ax6",
+    "name": "Terrain key 1",
+    "pages": [
+      6
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 50,
+        "x1": 300,
+        "y0": 667,
+        "y1": 677
+      },
+      "hash": "1v8b7r0",
+      "at": [
+        46,
+        51
+      ],
+      "name": "qv3qwh"
+    }
+  }
+]

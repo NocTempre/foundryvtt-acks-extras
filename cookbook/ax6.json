@@ -22493,6 +22493,37 @@
       }
     ]
   },
+  "terrainKeys": {
+    "ax6.terrainKey1": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 1",
+      "cite": "AX6 p.4",
+      "pages": [
+        6
+      ],
+      "key": {
+        "hash": "1v8b7r0",
+        "at": [
+          46,
+          51
+        ],
+        "name": "qv3qwh",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 6,
+            "box": {
+              "x0": 50,
+              "x1": 300,
+              "y0": 667,
+              "y1": 677
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    }
+  },
   "routeKeys": {
     "ax6.routeKey1": {
       "kind": "kind.routeKey",

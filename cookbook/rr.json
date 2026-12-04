@@ -160,6 +160,35 @@
     }
   },
   "terrainKeys": {
+    "rr.terrainKey4": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 4",
+      "cite": "RR p.274",
+      "pages": [
+        276
+      ],
+      "key": {
+        "hash": "wxqers",
+        "at": [
+          7,
+          12
+        ],
+        "name": "qv3qwh",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 276,
+            "box": {
+              "x0": 300,
+              "x1": 570,
+              "y0": 91,
+              "y1": 101
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
     "rr.terrainKey1": {
       "kind": "kind.terrainKey",
       "name": "Terrain key 1",

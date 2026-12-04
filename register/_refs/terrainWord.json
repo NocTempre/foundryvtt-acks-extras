@@ -12,6 +12,8 @@
     "mountains": "mountains",
     "scrubland": "scrubland",
     "swamp": "swamp",
+    "marsh": "swamp",
+    "marshes": "swamp",
     "barrens (rocky/sandy)": "barrensRocky"
   }
 }

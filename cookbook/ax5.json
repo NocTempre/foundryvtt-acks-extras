@@ -17599,6 +17599,37 @@
       }
     ]
   },
+  "terrainKeys": {
+    "ax5.terrainKey1": {
+      "kind": "kind.terrainKey",
+      "name": "Terrain key 1",
+      "cite": "AX5 p.9",
+      "pages": [
+        11
+      ],
+      "key": {
+        "hash": "19nfzap",
+        "at": [
+          54,
+          59
+        ],
+        "name": "qv3qwh",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 11,
+            "box": {
+              "x0": 30,
+              "x1": 300,
+              "y0": 290,
+              "y1": 300
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    }
+  },
   "scenes": {
     "ax5.zone1": {
       "kind": "kind.sceneZone",

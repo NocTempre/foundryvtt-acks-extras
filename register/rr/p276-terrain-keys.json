@@ -1,0 +1,25 @@
+[
+  {
+    "id": "rr.terrainKey4",
+    "kind": "kind.terrainKey",
+    "book": "rr",
+    "name": "Terrain key 4",
+    "pages": [
+      276
+    ],
+    "terrainKey": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 91,
+        "y1": 101
+      },
+      "hash": "wxqers",
+      "at": [
+        7,
+        12
+      ],
+      "name": "qv3qwh"
+    }
+  }
+]
