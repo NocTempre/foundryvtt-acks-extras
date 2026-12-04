@@ -23,6 +23,7 @@
 
 import { cleanCell } from "./ceremony-tables.mjs";
 import { signed as signedFigure } from "../lib/frame-model.mjs";
+import { iconFor } from "../lib/icons.mjs";
 
 /** The lang root of everything the procedure words. */
 const PREFIX = "ACKS-MAGIC.gnosis";
@@ -33,9 +34,6 @@ const PACE_GLYPHS = Object.freeze({
   regular: { file: "hourglass", fa: "fa-hourglass-half" },
   methodical: { file: "sands-of-time", fa: "fa-hourglass-end" },
 });
-
-/** Where the game-icons module keeps its files. */
-const GLYPH_DIR = "modules/game-icons-net/blacktransparent";
 
 /** A figure that stands where nothing was read. */
 const DASH = "—";
@@ -143,14 +141,13 @@ export function wordSections(sections, loc) {
 }
 
 /**
- * The dialog band's context as text. `icons` says whether the game-icons module
- * is active: each pace then draws its file, else a Font Awesome icon.
+ * The dialog band's context as text. Each pace's glyph is `iconFor`'s: the
+ * game-icons file where that module is active, else a Font Awesome icon.
  *
  * @param {object} context  `band()`'s context
  * @param {(key: string, data?: object) => string} loc  takes a full lang key
- * @param {{icons?: boolean}} [o]
  */
-export function wordBand(context, loc, { icons = false } = {}) {
+export function wordBand(context, loc) {
   const paces = (context.paces ?? []).map((p) => {
     const glyph = PACE_GLYPHS[p.key] ?? { file: "", fa: "fa-circle" };
     return {
@@ -160,7 +157,7 @@ export function wordBand(context, loc, { icons = false } = {}) {
       time: cleanCell(p.time),
       modifier: p.modifier === null || p.modifier === undefined ? "" : signed(p.modifier),
       tip: fragmentText(p.tip, loc),
-      glyph: icons && glyph.file ? { src: `${GLYPH_DIR}/${glyph.file}.svg` } : { fa: glyph.fa },
+      glyph: glyph.file ? iconFor(glyph.file, glyph.fa) : { fa: glyph.fa },
     };
   });
   const parts = (context.parts ?? []).map((p) => ({ key: p.key, name: loc(p.nameKey), value: p.key === "target" ? (p.value === null ? DASH : `${p.value}+`) : p.key === "needs" ? shown(p.value) : signed(p.value), tip: tipText(p.tips, loc) }));
@@ -172,13 +169,13 @@ export function wordBand(context, loc, { icons = false } = {}) {
  * `band` answers in text. Every other member is the procedure's own.
  *
  * @param {object} procedure  `makeGnosisProcedure`'s
- * @param {{loc: (key: string, data?: object) => string, icons?: () => boolean}} o  `icons` is asked each time a band is made
+ * @param {{loc: (key: string, data?: object) => string}} o
  */
-export function wordGnosis(procedure, { loc, icons = () => false }) {
+export function wordGnosis(procedure, { loc }) {
   const { band, perform, ...rest } = procedure;
   return {
     ...rest,
-    ...(band ? { band: (ctx, answer) => { const made = band(ctx, answer); return made ? { ...made, context: wordBand(made.context ?? {}, loc, { icons: icons() }) } : made; } } : {}),
+    ...(band ? { band: (ctx, answer) => { const made = band(ctx, answer); return made ? { ...made, context: wordBand(made.context ?? {}, loc) } : made; } } : {}),
     ...(perform ? { perform: async (ctx, answer) => { const done = await perform(ctx, answer); return { ...done, sections: wordSections(done?.sections, loc) }; } } : {}),
   };
 }

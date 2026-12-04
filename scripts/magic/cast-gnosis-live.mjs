@@ -23,9 +23,6 @@ const LANG_PREFIX = "ACKS-MAGIC.gnosis";
 /** A full lang key, formatted. */
 const loc = (key, data = {}) => game.i18n.format(key, data);
 
-/** Whether the game-icons module is active, so a pace draws its file; else Font Awesome stands in. */
-const iconsActive = () => game.modules?.get("game-icons-net")?.active === true;
-
 /**
  * A Mortal Wounds press: opens the system's window for the card's caster where
  * this seat owns it, else says so. Writes nothing.
@@ -73,5 +70,5 @@ export function registerGnosis({ capAt = null, classFor = null } = {}) {
     now: () => game.time.worldTime,
   });
   registerCastCardHooks({ [CARD_ACTIONS.mortalWounds]: (message) => pressMortalWounds(message) });
-  return registerCastProcedure(GNOSIS_KIND, wordGnosis(raw, { loc, icons: iconsActive }));
+  return registerCastProcedure(GNOSIS_KIND, wordGnosis(raw, { loc }));
 }

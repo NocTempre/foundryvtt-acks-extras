@@ -20,6 +20,7 @@ import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from
 import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
+import { iconFor } from "../lib/icons.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -27,9 +28,6 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 /** The id every door window takes before its wall's ids are added. */
 const WINDOW_ID_ROOT = "acks-extras-door";
 
-/** The optional icon module whose glyph stands in the picture frame, and the file in it. */
-const ICON_MODULE = "game-icons-net";
-const DOOR_GLYPH = `modules/${ICON_MODULE}/blacktransparent/wooden-door.svg`;
 
 /**
  * The window id of one door's window. Core keeps one element per id, so a
@@ -72,7 +70,7 @@ export function partnerActors(wall, basher) {
 }
 
 /** The door glyph's path where the icon module is active, else null: no glyph is shown without it. */
-const doorGlyph = () => (game.modules?.get?.(ICON_MODULE)?.active ? DOOR_GLYPH : null);
+const doorGlyph = () => iconFor("wooden-door")?.src ?? null;
 
 const loc = makeLoc(LANG_PREFIX);
 

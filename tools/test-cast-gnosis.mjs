@@ -644,8 +644,12 @@ t("a figure read off a table is in its tooltip as imported, a table set by hand 
 t("the band is worded for the dialog: each pace has its word and glyph (the game-icons file where that module is active, else Font Awesome), each part a tooltip, and a blank figure is empty or a dash", () => {
   const w = world();
   const made = w.proc.band(w.ctx({ moment: "free" }), { situational: "2" });
-  const icons = W.wordBand(made.context, realLoc, { icons: true });
-  const plain = W.wordBand(made.context, realLoc, { icons: false });
+  const was = globalThis.game;
+  globalThis.game = { modules: new Map([["game-icons-net", { active: true }]]) };
+  const icons = W.wordBand(made.context, realLoc);
+  globalThis.game = { modules: new Map() };
+  const plain = W.wordBand(made.context, realLoc);
+  globalThis.game = was;
   assertClean(icons, "band");
   assert.deepEqual(icons.paces.map((p) => [p.key, p.selected, p.word]), [["hasty", false, "Hasty"], ["regular", true, "Regular"], ["methodical", false, "Methodical"]]);
   assert.ok(icons.paces.every((p) => /^modules\/game-icons-net\/blacktransparent\/[a-z-]+\.svg$/.test(p.glyph.src) && !p.glyph.fa));
@@ -664,7 +668,7 @@ t("the band is worded for the dialog: each pace has its word and glyph (the game
 
 await ta("wordGnosis answers perform in the card's sections and band in text, leaves every other member the procedure's own, and wordCard words a lost card", async () => {
   const w = world({ queue: [18, 3, 3] });
-  const worded = W.wordGnosis(w.proc, { loc: realLoc, icons: () => true });
+  const worded = W.wordGnosis(w.proc, { loc: realLoc });
   assert.equal(worded.label, w.proc.label);
   assert.deepEqual(Object.keys(worded).sort(), Object.keys(w.proc).sort());
   const out = await worded.perform(w.ctx(), { ...w.pick, pace: "hasty" });

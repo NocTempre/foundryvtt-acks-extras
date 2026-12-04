@@ -69,7 +69,7 @@ const SLOT_SHORT = Object.freeze({
 /**
  * What the type cell draws. A weapon shows its real damage-type glyph (the
  * Acks Symbols font); everything else an icon Foundry already ships — the
- * game-icons SVGs under `icons/svg/` or a Font Awesome glyph — so no mark on
+ * core SVGs under `icons/svg/` or a Font Awesome glyph — so no mark on
  * the sheet is invented here.
  * @returns {{kind:"dmg"|"svg"|"fa", value:string}}
  */
