@@ -20,7 +20,9 @@
  *   from a sentence the Judge's copy prints (`kind.routeKey`, read with the
  *   `routeWord` table), and `applyRouteKeys` keeps the item only where the latest
  *   held printing's hint proves its own kind. An item no held book proves is
- *   written nowhere.
+ *   written nowhere. A river item may omit `keyFrom`: it is unkeyed, no hint
+ *   proves it, so it is written wherever its base is decoded, as a river with
+ *   no name. A road or a coast always carries `keyFrom`.
  * - **An item is whole or absent.** Every line of an item rides on one verdict, so
  *   a road network is never written in part, and a picture is served by at most one
  *   road item.
@@ -55,7 +57,9 @@ const ITEM_KEYS = Object.freeze({
  * `kind` of `ROUTE_KINDS` with the `reads` that kind has, and a page `ref`. A road
  * item has `lines`, at least one line of at least two `[x, y]` points; a river or coast item
  * has one `line` of at least two. Each has a `keyFrom` of hint row ids, each,
- * where `known` is given, one it answers to.
+ * where `known` is given, one it answers to; only a river may omit `keyFrom`
+ * altogether (an unkeyed river), and a `keyFrom` that is present must still be
+ * a valid list.
  * @param {*} routes the output's `scene.routes`
  * @param {string[]|null} [decode] the output's `scene.decode`
  * @param {((id: string) => boolean)|null} [known] whether an id is a `kind.routeKey` row
@@ -90,6 +94,7 @@ export function routesProblems(routes, decode = null, known = null) {
       if (!isLine(item.line)) out.push(`${at}.line must list at least two [x, y] points`);
     }
     if (!kind) return;
+    if (kind === "river" && item.keyFrom === undefined) return;
     if (!Array.isArray(item.keyFrom) || !item.keyFrom.length || item.keyFrom.some((id) => typeof id !== "string" || !id.includes("."))) out.push(`${at}.keyFrom must list hint row ids`);
     else {
       if (new Set(item.keyFrom).size !== item.keyFrom.length) out.push(`${at}.keyFrom lists a hint row twice`);
@@ -103,7 +108,8 @@ export function routesProblems(routes, decode = null, known = null) {
  * The routes an item list gives, read against one picture: the items that serve
  * it. Each line comes out as a route `{kind, line, item, keyFrom}`, unresolved
  * (`keyFrom` and the item's index ride on it), never simplified or snapped; a road
- * item gives one route per line, all with the same `item`.
+ * item gives one route per line, all with the same `item`. An unkeyed river's route
+ * has no `keyFrom` property and its report entry's `state` is `"unkeyed"`.
  * @param {object} o
  * @param {object[]} o.items the `scene.routes` items that serve the picture
  * @returns {{routes: object[], report: object[]}} `report` has one entry per item
@@ -113,8 +119,9 @@ export function readRoutes({ items }) {
   const report = [];
   items.forEach((item, i) => {
     const lines = item.kind === "road" ? item.lines : [item.line];
-    for (const line of lines) routes.push({ kind: item.kind, line: line.map((p) => [p[0], p[1]]), item: i, keyFrom: [...item.keyFrom] });
-    report.push({ item: i, kind: item.kind, state: "keyed", keyFrom: [...item.keyFrom], lines: lines.length, points: lines.reduce((n, l) => n + l.length, 0) });
+    const keyed = Array.isArray(item.keyFrom);
+    for (const line of lines) routes.push({ kind: item.kind, line: line.map((p) => [p[0], p[1]]), item: i, ...(keyed ? { keyFrom: [...item.keyFrom] } : {}) });
+    report.push({ item: i, kind: item.kind, state: keyed ? "keyed" : "unkeyed", ...(keyed ? { keyFrom: [...item.keyFrom] } : {}), lines: lines.length, points: lines.reduce((n, l) => n + l.length, 0) });
   });
   return { routes, report };
 }
@@ -127,8 +134,8 @@ export function readRoutes({ items }) {
  * stays with every line, unchanged; any other (no held book hints it, the deciding
  * hint reads nothing, books that cannot be ordered disagree or read nothing, or the
  * word is the other kind's: `not-a-<kind>`) is dropped whole and its report entry
- * says why. A route without `keyFrom`, and a read with none, come back as they
- * were.
+ * says why. A route without `keyFrom` (an unkeyed river), and a read with none, come
+ * back as they were: the route is kept and its report entry is left as read.
  * @param {{routes: object[], report: object}} read a decode (`decodeHexMap`)
  * @param {Record<number, {key: string|null, why: string}|null>} keys one resolution per item, by its index among the items given to the decode
  * @returns {{routes: object[], report: object}}

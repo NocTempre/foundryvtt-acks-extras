@@ -331,8 +331,9 @@ export function uprightGray(image, turn = 0) {
  * read apart from the terrain and give centre lines in the output's page points,
  * `{kind, line}`, that weigh nothing, with one `report.routes` entry per item. A
  * river comes back as its stated line and a road network as its stated lines, one
- * route each, every route with its item's `keyFrom`, for `applyRouteKeys` to keep
- * or drop whole once the Judge's copy has been read; a decode reads no hint.
+ * route each. A keyed route carries its item's `keyFrom`, for `applyRouteKeys` to keep
+ * or drop whole once the Judge's copy has been read; a river stated with no
+ * `keyFrom` is unkeyed and always kept. A decode reads no hint.
  * @param {{width: number, height: number, gray: Uint8Array}} image see the image contract above
  * @param {object} frame `hexFrame` built with this image's size
  * @param {{points: object[], outside?: number[][], ground?: string, fine?: object[]}} recipe a `scene.country` item

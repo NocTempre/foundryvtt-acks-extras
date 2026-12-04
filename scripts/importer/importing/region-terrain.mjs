@@ -143,7 +143,9 @@ export async function outputTerrain({ outputId, frame, made, press = PRESS }) {
   const routeKeys = {};
   const routeNames = {};
   for (const [i, item] of items.entries()) {
-    const settled = await settleKeys(item.keyFrom ?? [], press);
+    // An unkeyed river (no `keyFrom`) has no hint to settle: it stays, with an empty name.
+    if (!Array.isArray(item.keyFrom)) continue;
+    const settled = await settleKeys(item.keyFrom, press);
     routeKeys[i] = { key: settled.key, why: settled.why };
     routeNames[i] = settled.name;
   }
