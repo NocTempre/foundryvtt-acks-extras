@@ -52,6 +52,7 @@ import {
   regionRoute, regionZone, outputFacts, pictureQueue, regionPins, regionLinkPlace,
 } from "../transforms/region-scene.mjs";
 import { openRegionBook, pressOutputItem, pressRegionZone, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
+import { outputTerrain } from "./region-terrain.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -575,8 +576,9 @@ export function gridScenePlan(extraction, scene) {
  *   first (`storeyCrops`), bottom up; each storey is named by its number
  * @param {object|null} [p.textures] where the picture sits in the scene rectangle (`texturePlacement`)
  * @param {string|null} [p.name] the scene's name where it is not its place's (a region's output)
+ * @param {typeof outputTerrain} [p.terrainOf] a region output's terrain Regions and route walls (`outputTerrain`); a harness hands its own
  */
-export async function mapCreateData({ bookId, id, extraction, ids, actors, tableOf, src, folderId, fallbackName, grid = null, walls = null, storeys = [], textures = null, name: given = null }) {
+export async function mapCreateData({ bookId, id, extraction, ids, actors, tableOf, src, folderId, fallbackName, grid = null, walls = null, storeys = [], textures = null, name: given = null, terrainOf = outputTerrain }) {
   const list = extraction.incidents?.table ? await tableOf(extraction.incidents.table) : null;
   const incidents = list
     ? {
@@ -615,7 +617,7 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
   const wallData = wallSources(walls, frame, storeys.length ? [level.id, ...storeys.map((_, i) => storeyLevelId(i + 1))] : null);
   const mapSystem = extraction.travel ?? null;
   const indoorName = game.i18n.localize(`${LANG_PREFIX}.ui.sceneIndoors`);
-  const made = sceneData({
+  const sceneArgs = {
     id, book: bookId, name, extraction, src, incidents, folderId,
     locationUuid: city?.uuid ?? "",
     level,
@@ -627,7 +629,13 @@ export async function mapCreateData({ bookId, id, extraction, ids, actors, table
         storeys: storeys.map((path, i) => ({ src: path, name: storeyName(i + 2) })),
       }
       : {}),
-  });
+  };
+  let made = sceneData(sceneArgs);
+  // A region output's terrain Regions and route walls come from its decoded base picture, read against the grid just made; none is a scene exactly as it was.
+  if (regionRoute(id) === "output") {
+    const terrain = await terrainOf({ outputId: id, frame, made });
+    if (terrain.regions.length || terrain.routes.length) made = sceneData({ ...sceneArgs, regions: [...regions, ...terrain.regions], routes: terrain.routes });
+  }
   if (grid) made.flags[MODULE_ID].cookbook.pixelsPerPoint = grid.pixelsPerPoint;
   // The key is left off a map with no lights: the Adventure's source hash covers the whole scene.
   const lights = lightSources(extraction.lights, frame, {

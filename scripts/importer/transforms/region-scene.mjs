@@ -5,9 +5,10 @@
  *
  * `REGION_ENTRIES` is the guard. An id it does not list gets no answer, so the
  * readers that still serve every other map and zone are never mistaken for it.
- * A listed id is one of three routes (`regionRoute`): the region's `output`, the
+ * A listed id is one of four routes (`regionRoute`): the region's `output`, the
  * one scene built from its pictures; a `picture` of it, which is no scene of its
- * own; and a `zone` laid over it.
+ * own; a `zone` laid over it; and a `key`, a hint row whose printed sentence the
+ * Judge's copy gives (`keyTextOf`).
  *
  * The output is assembled here from plain rows (`outputFacts`, over
  * `assembleRegion`): which pictures are held, which of them shows, where its
@@ -33,7 +34,13 @@ import { assembleRegion } from "./hex-assembly.mjs";
 export const REGION_ENTRIES = Object.freeze([
   "ax1.regionMap", "ax3.regionMap", "ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1",
   "jj.region1Map", "jj.regionMap", "ax6.regionMap", "ax1.p76Map",
+  "jj.terrainKey1", "jj.terrainKey2", "jj.terrainKey3", "jj.terrainKey4", "jj.terrainKey5", "jj.terrainKey6", "jj.terrainKey7",
+  "rr.terrainKey1", "rr.terrainKey2", "rr.terrainKey3",
+  "ax3.terrainKey1", "ax3.terrainKey2", "ax3.terrainKey3", "ax3.terrainKey4", "ax3.terrainKey5", "ax3.terrainKey6",
 ]);
+
+/** The hint rows (`kind.terrainKey`, and a `kind.routeKey` once a book ships one) that say what a recipe's area or a route item is: read from the Judge's copy, never drawn. */
+const KEYS = Object.freeze(REGION_ENTRIES.filter((id) => id.includes(".terrainKey") || id.includes(".routeKey")));
 
 /** The pictures of the region's output: rows that stand in no scene of their own. */
 const PICTURES = Object.freeze(["ax1.regionMap", "ax3.regionMap", "jj.regionMap", "ax6.regionMap", "ax1.p76Map"]);
@@ -47,12 +54,14 @@ const FIGURES = Object.freeze(["target", "targetNight", "every", "dungeonLevel",
 /**
  * How a cookbook id is served: `"output"` for the region's one scene,
  * `"picture"` for a row that is only a picture of it, `"zone"` for a zone laid
- * over it, null for every other id.
+ * over it, `"key"` for a hint row that says what an area or a route is, null
+ * for every other id.
  * @param {string} id
- * @returns {"output"|"picture"|"zone"|null}
+ * @returns {"output"|"picture"|"zone"|"key"|null}
  */
 export function regionRoute(id) {
   if (!REGION_ENTRIES.includes(id)) return null;
+  if (KEYS.includes(id)) return "key";
   if (ZONES.includes(id)) return "zone";
   return PICTURES.includes(id) ? "picture" : "output";
 }
@@ -88,6 +97,20 @@ export function figuresOf(records, id) {
   if (!mine.length) return null;
   const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   return Object.fromEntries(FIGURES.map((f) => [f, num(mine.find((r) => r.field === f)?.value)]));
+}
+
+/**
+ * The printed lines a hint row's box reads in the open book, from the press's
+ * records of it, or null where the id is not a key this transform names or the
+ * press put no text for it.
+ * @param {object[]} records the press's records
+ * @param {string} id the hint row's cookbook id
+ * @returns {string|null}
+ */
+export function keyTextOf(records, id) {
+  if (regionRoute(id) !== "key") return null;
+  const record = ofEntry(records, id).find((r) => r.field === "text");
+  return typeof record?.value === "string" && record.value ? record.value : null;
 }
 
 /**

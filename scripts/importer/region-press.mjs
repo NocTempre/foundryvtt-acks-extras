@@ -19,13 +19,22 @@
  * picture of a region's output and, with `pictureOf` and `texturePlacement` from
  * that transform, hands back its path and where it lies in the scene rectangle;
  * `pressedRegionPicture` only finds a page picture already on the server.
+ * `pressRegionKey` reads a hint row's printed lines the same way a zone's figures
+ * are read, and `regionDecode` reads the output's base picture into terrain with
+ * the recipe that serves it: a decode saved under the inputs it was read from is
+ * used as it stands, and a GM seat with none reads the pixels and saves one.
  */
+import { OPS, version as PDFJS_VERSION } from "../../vendor/pdfjs/pdf.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { ctx, data, bookOfCookbookId } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
-import { pageArtPlacements, extractPageMap } from "./extract.mjs";
+import { pageArtPlacements, extractPageMap, pageObject } from "./extract.mjs";
+import { liveDoc } from "./book-handle.mjs";
+import { hash36 } from "./printed-name.mjs";
 import { placementMatches, sceneFrame, turnMatrix, pictureKey, regionRasterEntry, inputPlacement } from "./scene-binding.mjs";
 import { worldRasterShelf } from "./raster-shelf.mjs";
-import { pictureOf, texturePlacement } from "./transforms/region-scene.mjs";
+import { pictureOf, texturePlacement, outputFacts, servingRecipe } from "./transforms/region-scene.mjs";
+import { HEX_DECODE_VERSION, cutGray, decodeHexMap, grayOf, hexFrame, regionDecodeInputs } from "./transforms/hex-decode.mjs";
 
 /** The world data directory a map's picture is uploaded into; art must render on every client's canvas. */
 const ART_DIR = "acks-extras-art";
@@ -195,6 +204,30 @@ export async function pressRegionZone({ bookId, id, row }) {
 }
 
 /**
+ * Press one hint row's printed lines (`kind.terrainKey` in the book's
+ * `terrainKeys`, `kind.routeKey` in its `routeKeys`): the row's box read through
+ * the executor as the one entry of a view of its own book, a record for each
+ * field it read (`text`). None where the book is not open, the row is not one the
+ * book holds or the read did not run. The caller proves the text against the
+ * row's hash and reads its word (`transforms/terrain-keys.mjs`).
+ *
+ * @param {object} o
+ * @param {string} o.bookId the row's own book
+ * @param {string} o.id the hint row's cookbook id
+ * @returns {Promise<{source: string, entry: string, field: string, value: *, in: {pages: number[]}}[]>}
+ */
+export async function pressRegionKey({ bookId, id }) {
+  const session = ctx.sessionDocs.get(bookId);
+  const cookbook = data.books.get(bookId);
+  const row = cookbook?.terrainKeys?.[id] ?? cookbook?.routeKeys?.[id];
+  if (!session || !row?.key?.fields) return [];
+  const view = { ...cookbook, entries: { [id]: { kind: row.kind, name: row.name, cite: row.cite, pages: row.pages, fields: row.key.fields } } };
+  const node = await executeEntry(session.doc, view, data.registers, id).catch(() => null);
+  if (!node?.ok) return [];
+  return Object.entries(node.fields ?? {}).map(([field, value]) => ({ source: bookId, entry: id, field, value, in: { pages: row.pages ?? [] } }));
+}
+
+/**
  * Press one region place's row: the row's compiled fields run through the
  * executor as the one entry of a view of its own book, a record for each field
  * the read returned and always one for `name` and `description` (null where the
@@ -277,4 +310,297 @@ export async function pressOutputItem({ outputId, item, scene, frame, pixelsPerP
   }
   if (!path) throw new Error(`map ${item.id}: its picture could not be made`);
   return { id: item.id, path, textures: texturePlacement({ input: item.input, crop: item.crop, output: scene, frame }) };
+}
+
+/** How long a page picture may take to arrive from pdf.js, in milliseconds. */
+const PICTURE_WAIT_MS = 10000;
+
+/** How many attempts of one saved decode are looked for; a gap in the numbers ends the run. */
+const MAX_DECODE_ATTEMPTS = 8;
+
+/** The decodes this session holds, by their inputs: a base shared by several books' Adventures is read once. */
+const decodedHere = new Map();
+
+/** A box's edges, each within half a point of another's. */
+const sameBox = (a, b) => ["x", "y", "w", "h"].every((k) => Math.abs(Number(a?.[k]) - Number(b?.[k])) <= 0.5);
+
+/**
+ * The seat's side of a decode: who may write, which pictures it holds, which
+ * books are open, and how a file is read and written. A caller that is not the
+ * live seat (a check harness) hands its own in `regionDecode`'s `io`.
+ */
+function seat() {
+  return {
+    isGM: () => !!game.user?.isGM,
+    shelf: worldRasterShelf(),
+    open: openRegionBook,
+    doc: (bookId) => ctx.sessionDocs.get(bookId)?.doc ?? null,
+    pdf: PDFJS_VERSION,
+    read: async (path) => {
+      const resp = await fetch(path, { cache: "no-store" }).catch(() => null);
+      return resp?.ok ? await resp.text().catch(() => "") : null;
+    },
+    write: async (name, text) => {
+      const FP = filePicker();
+      await FP.createDirectory("data", ART_DIR).catch(() => null);
+      const res = await FP.upload("data", ART_DIR, new File([text], name, { type: "application/json" }), {}, { notify: false });
+      return res?.path ?? null;
+    },
+  };
+}
+
+/**
+ * The quarter turns, clockwise as seen, a picture is drawn rotated by on its
+ * page: the count the output's `turn` stands it upright with. Read from the
+ * transform's first four numbers (an image paints as the unit square through
+ * it). Null for any other transform: a mirror, a slant or an angle that is no
+ * quarter.
+ */
+function drawnQuarter([a, b, c, d]) {
+  const flat = (x, y) => Math.abs(x) * 1000 < Math.abs(y);
+  if (flat(b, a) && flat(c, d)) return a > 0 && d > 0 ? 0 : a < 0 && d < 0 ? 2 : null;
+  if (flat(a, b) && flat(d, c)) return b > 0 && c < 0 ? 3 : b < 0 && c > 0 ? 1 : null;
+  return null;
+}
+
+/**
+ * The images a page paints, each `{name, x, y, w, h, quarter}`: the box it fills
+ * on the page (top-origin points, as `placementsOfPage`) and the quarter turns it
+ * is drawn rotated by (`drawnQuarter`). `placementsOfPage` keeps the box and drops
+ * the transform, so the walk is made again here.
+ */
+async function pageImages(page) {
+  const height = page.getViewport({ scale: 1 }).height;
+  const ops = await page.getOperatorList();
+  const mul = (m, n) => [
+    m[0] * n[0] + m[2] * n[1], m[1] * n[0] + m[3] * n[1],
+    m[0] * n[2] + m[2] * n[3], m[1] * n[2] + m[3] * n[3],
+    m[0] * n[4] + m[2] * n[5] + m[4], m[1] * n[4] + m[3] * n[5] + m[5],
+  ];
+  const stack = [];
+  let ctm = [1, 0, 0, 1, 0, 0];
+  const out = [];
+  for (let i = 0; i < ops.fnArray.length; i++) {
+    const fn = ops.fnArray[i];
+    if (fn === OPS.save) stack.push(ctm);
+    else if (fn === OPS.restore) ctm = stack.pop() ?? [1, 0, 0, 1, 0, 0];
+    else if (fn === OPS.transform) ctm = mul(ctm, ops.argsArray[i]);
+    else if (fn === OPS.paintImageXObject) {
+      const xs = [0, 1].flatMap((u) => [0, 1].map((v) => ctm[0] * u + ctm[2] * v + ctm[4]));
+      const ys = [0, 1].flatMap((u) => [0, 1].map((v) => ctm[1] * u + ctm[3] * v + ctm[5]));
+      out.push({
+        name: ops.argsArray[i][0], x: Math.min(...xs), y: height - Math.max(...ys), w: Math.max(...xs) - Math.min(...xs), h: Math.max(...ys) - Math.min(...ys),
+        quarter: drawnQuarter(ctm),
+      });
+    }
+  }
+  return out;
+}
+
+/** A pdf.js image's pixels as RGBA, or null for a kind this read does not take: a bitmap, or raw RGB or RGBA data. */
+function rgbaOf(img) {
+  const { width, height } = img;
+  if (img.bitmap) {
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    g.drawImage(img.bitmap, 0, 0, width, height);
+    return g.getImageData(0, 0, width, height).data;
+  }
+  if (!img.data) return null;
+  if (img.kind === 3) return img.data.subarray(0, width * height * 4);
+  if (img.kind !== 2) return null;
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0, j = 0; j < rgba.length; i += 3, j += 4) {
+    rgba[j] = img.data[i];
+    rgba[j + 1] = img.data[i + 1];
+    rgba[j + 2] = img.data[i + 2];
+    rgba[j + 3] = 255;
+  }
+  return rgba;
+}
+
+/**
+ * A page picture's gray at its native pixels, as the decode's image contract
+ * takes it (`regionDecode` reads a page base this way; exported for a harness).
+ * The picture is the topmost placement the row names (`placementMatches`), and
+ * its pixels are already upright: the quarter turn it is drawn with is the row's
+ * own `turn` (a page whose picture is drawn another way is refused), so the
+ * image is never turned again. The row's `crop` is cut out of the picture's
+ * box (a crop narrower than the picture is cut; a turned picture's crop is the
+ * whole picture or nothing). Returns `{image}` or `{why}` (`nopdf` where this seat
+ * has no PDF to read, `unread` for any picture it cannot take).
+ */
+export async function regionPagePicture(doc, input) {
+  let page;
+  try {
+    page = await (await liveDoc(doc)).getPage(input.page);
+  } catch (err) {
+    return { why: isPixelMiss(err) ? "nopdf" : "unread" };
+  }
+  const turn = (((Number(input.turn) || 0) % 4) + 4) % 4;
+  // Pictures of one box stack in paint order: the topmost is the one a reader sees.
+  let best = null;
+  for (const art of (await pageImages(page)).filter((a) => placementMatches([a], input.placement) && a.quarter === turn).reverse()) {
+    const img = await pageObject(page, art.name, PICTURE_WAIT_MS);
+    if (img) { best = { art, img }; break; }
+  }
+  if (!best) return { why: "unread" };
+  const { art, img } = best;
+  const sideways = turn % 2 === 1;
+  const drawn = sideways ? art.h / art.w : art.w / art.h;
+  if (Math.abs(img.width / img.height - drawn) > 0.01 * drawn) return { why: "unread" };
+  const rgba = rgbaOf(img);
+  if (!rgba) return { why: "unread" };
+  const gray = grayOf({ width: img.width, height: img.height, data: rgba });
+  const image = turn === 0 ? cutGray(gray, input.crop, art) : sameBox(input.crop, art) ? gray : null;
+  return image ? { image } : { why: "unread" };
+}
+
+/** Whether a parsed saved decode is the one for these inputs: its inputs equal whole and its parts have the shape the assembly reads. */
+const savedHolds = (saved, stamp, base) => !!saved && typeof saved === "object" && saved.inputs === stamp && saved.base === base
+  && saved.version === HEX_DECODE_VERSION && Array.isArray(saved.cells) && Array.isArray(saved.defaulted) && Array.isArray(saved.routes)
+  && saved.cells.every((c) => Number.isInteger(c?.q) && Number.isInteger(c?.r)) && saved.defaulted.every((c) => Number.isInteger(c?.q) && Number.isInteger(c?.r));
+
+/**
+ * The first saved decode of these inputs, in name order, and the attempt number
+ * the next one is written under. A file that does not parse or whose inputs or
+ * shape differ is skipped; Foundry overwrites no data file and deletes none, so
+ * a later attempt lies beside it. A seat asks for each name and never lists the
+ * directory (browsing is a permission a player lacks).
+ */
+async function savedDecode(io, stem, stamp, base) {
+  for (let n = 1; n <= MAX_DECODE_ATTEMPTS; n++) {
+    const text = await io.read(`${ART_DIR}/${stem}-${n}.json`);
+    if (text === null) return { found: null, next: n };
+    let saved = null;
+    try {
+      saved = JSON.parse(text);
+    } catch {
+      /* a truncated file is skipped */
+    }
+    if (savedHolds(saved, stamp, base)) return { found: saved, next: n };
+  }
+  return { found: null, next: MAX_DECODE_ATTEMPTS + 1 };
+}
+
+/** What a read keeps of the picture it was made from: the cells it decides, the cells nothing painted, the default ground, the route lines and a short report. */
+const savedOf = (stamp, base, image, read) => ({
+  inputs: stamp, base, version: read.version, size: { width: image.width, height: image.height },
+  cells: read.cells, defaulted: read.report.defaulted.cells, ground: read.ground, routes: read.routes,
+  report: {
+    refusals: read.report.refusals, joins: read.report.joins, stated: read.report.stated, excluded: read.report.excluded,
+    ...(read.report.routes ? { routes: read.report.routes } : {}),
+  },
+});
+
+/**
+ * Read an output's base picture into terrain, or answer from the decode saved for
+ * the same inputs. The base is the first picture of the output's `decode` that is
+ * held, decodable and served by a `country` recipe (`pictureOrder`); a picture file
+ * is read through the shelf at its own pixels, a page picture at its native pixels
+ * (`regionPagePicture`). The inputs (`regionDecodeInputs`) are the saved file's name and
+ * proof: one that equals them whole is used by any seat, with no pixel read, and a
+ * GM seat with none decodes, uploads the result and takes the first valid file back
+ * (two GM seats end on the same one). A decode made in this session is kept by its
+ * inputs. The saved cells hold keyed areas unresolved; `region-terrain.mjs`
+ * resolves them from the Judge's copy.
+ *
+ * It never throws. `decode` is null with `why`: `no-recipe` (no base, nothing
+ * decoded, no file touched), `not-gm` (a decode is owed and this seat may not
+ * save one), `nofile` (the picture file is not on this seat), `nopdf` (the page
+ * picture's PDF is not), or `unread` (anything else). One line is logged.
+ *
+ * @param {object} o
+ * @param {string} o.outputId the output's cookbook id
+ * @param {object} o.row the output's cookbook row
+ * @param {object} [io] the seat's side (`seat`); a harness hands its own
+ * @returns {Promise<{decode: object|null, why: string|null, base?: object, picture?: object, stamp?: string}>} `base` is the assembly's taken decode (`assembleRegion`), `picture` the base's placement block (`hexFrame`'s), `decode` the saved shape
+ */
+export async function regionDecode({ outputId, row }, io = seat()) {
+  const say = (text) => console.log(`${MODULE_ID} | region terrain ${outputId}: ${text}`);
+  const fail = (why, detail = "") => {
+    say(`no terrain (${why}${detail ? `: ${detail}` : ""})`);
+    return { decode: null, why };
+  };
+  try {
+    const scene = row.scene;
+    const { shelf } = io;
+    const rasterHeld = (source, file) => !!shelf.entry(source, file)?.picture;
+    const decodable = (id) => !!servingRecipe(scene, id) && (() => {
+      const file = (scene.rasters ?? []).find((r) => r?.key === id);
+      return !file || (shelf.held(file.source, file.file) && shelf.placement(file.source, file.file, file).decodes);
+    })();
+    const facts = (extra = {}) => outputFacts({ outputId, row, books: data.books, open: io.open, rasterHeld, decodable, ...extra });
+    const first = facts();
+    const id = first.assembled.order.base;
+    if (!id) return fail("no-recipe");
+    const recipe = servingRecipe(scene, id);
+    const routes = (scene.routes ?? []).filter((item) => Array.isArray(item?.serves) && item.serves.includes(id));
+    const file = (scene.rasters ?? []).find((r) => r?.key === id) ?? null;
+    let picture;
+    let source;
+    if (file) {
+      const placed = shelf.placement(file.source, file.file, file);
+      picture = { grid: placed.grid, anchor: placed.anchor, crop: placed.crop };
+      const entry = shelf.entry(file.source, file.file);
+      source = { file: { key: shelf.inputKey(file.source, file.file, file), width: entry.width, height: entry.height } };
+    } else {
+      picture = first.inputs[id];
+      source = { page: picture, pdf: io.pdf };
+    }
+    const stamp = regionDecodeInputs({ output: scene, base: id, recipe, source, routes });
+    if (!stamp) return fail("unread", "no inputs");
+    const taken = (saved) => {
+      const base = facts({ decode: { ...saved, stamp: saved.inputs }, stamp }).assembled.base;
+      return base ? { decode: saved, why: null, base, picture, stamp } : fail("unread", "the saved decode is not the base's");
+    };
+    const kept = decodedHere.get(stamp);
+    if (kept) {
+      say(`${id} read again this session (${kept.decode.cells.length} cells)`);
+      return kept;
+    }
+    const stem = `${String(id).replaceAll(".", "-")}-decode-${hash36(stamp)}`;
+    const held = await savedDecode(io, stem, stamp, id);
+    let result = null;
+    if (held.found) {
+      result = taken(held.found);
+      if (result.decode) say(`${id} read from a saved decode (${held.found.cells.length} cells)`);
+    } else {
+      if (!io.isGM()) return fail("not-gm");
+      let image;
+      if (file) {
+        let pixels;
+        try {
+          pixels = await shelf.raster(file.source, file.file);
+        } catch (err) {
+          return fail(err?.kind === "nofile" ? "nofile" : "unread", String(err?.message ?? err));
+        }
+        image = grayOf({ width: pixels.width, height: pixels.height, data: pixels.rgba });
+      } else {
+        const doc = io.doc(bookOfCookbookId(id));
+        if (!doc) return fail("nopdf");
+        const made = await regionPagePicture(doc, picture);
+        if (made.why) return fail(made.why);
+        image = made.image;
+      }
+      const started = Date.now();
+      const read = decodeHexMap(image, hexFrame({ output: scene, picture, image }), recipe, routes);
+      const saved = savedOf(stamp, id, image, read);
+      const seconds = ((Date.now() - started) / 1000).toFixed(1);
+      let where = "not saved";
+      if (held.next <= MAX_DECODE_ATTEMPTS) {
+        const path = await io.write(`${stem}-${held.next}.json`, JSON.stringify(saved)).catch(() => null);
+        if (path) where = "saved";
+      }
+      const again = where === "saved" ? (await savedDecode(io, stem, stamp, id)).found : null;
+      result = taken(again ?? saved);
+      if (result.decode) say(`${id} decoded in ${seconds} s (${saved.cells.length} cells, ${where})`);
+    }
+    if (result?.decode) decodedHere.set(stamp, result);
+    return result;
+  } catch (err) {
+    return fail("unread", String(err?.message ?? err));
+  }
 }
