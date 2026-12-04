@@ -32,7 +32,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-28 — [The Judge chooses the shop's sources, a row is bought as its own document, and ventures get a tab](DECISIONS-through-v11.14.5.md#2026-10-28--the-judge-chooses-the-shops-sources-a-row-is-bought-as-its-own-document-and-ventures-get-a-tab)
 - 2026-10-30 — [An older good's cloth is clothing, and its tea or coffee is botanicals](DECISIONS-through-v11.14.5.md#2026-10-30--an-older-goods-cloth-is-clothing-and-its-tea-or-coffee-is-botanicals)
 - 2026-11-11 — [AX3's market 20 families are corrected, and its demand rows 11 to 13 are suspected](DECISIONS-through-v11.14.5.md#2026-11-11--ax3s-market-20-families-are-corrected-and-its-demand-rows-11-to-13-are-suspected) — superseded in part by "2026-11-30 — AX3 market 20 keeps the families its record prints, AX1 printing the same"
-- 2026-11-11 — [The market step owns a market place's name, and a region site fills only the neutral label](DECISIONS-through-v11.14.5.md#2026-11-11--the-market-step-owns-a-market-places-name-and-a-region-site-fills-only-the-neutral-label)
+- 2026-11-11 — [The market step owns a market place's name, and a region site fills only the neutral label](DECISIONS-through-v11.14.5.md#2026-11-11--the-market-step-owns-a-market-places-name-and-a-region-site-fills-only-the-neutral-label) — superseded in part by "2026-12-03 — A place's name is the latest held printing's read name, whatever the order" (`docs/importer/DECISIONS.md`): a region site's heading on a market place is written by `nameClaim`, and yields to the market step's name
 
 ## 2026-11-13 — A hub's wait and an agreement's price steps are read, not coded (T-0512, batch B11)
 

@@ -339,9 +339,11 @@ export function heldErratumNotes(notes, ids) {
 /**
  * Actor data for a market the book gives no other place for. `printed` keeps
  * the name it was built under, so a later printing that takes the place over
- * renames it only while the Judge has not (`takeoverPatch`).
+ * renames it only while the Judge has not (`takeoverPatch`). `printedBy` is
+ * stamped only when given: "" marks `printed` as a neutral label, and a place
+ * without it reads as named by its own id (`nameOwner`).
  */
-export function marketActorData({ name, entryId, book, bookLabel = "", folderId = null }) {
+export function marketActorData({ name, entryId, book, bookLabel = "", folderId = null, printedBy }) {
   return {
     name,
     type: LOCATION_TYPE,
@@ -350,7 +352,7 @@ export function marketActorData({ name, entryId, book, bookLabel = "", folderId 
     system: { region: bookLabel, notes: "", parentUuid: "" },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: entryId, book, kind: "kind.marketRecord", unaudited: true, printed: name },
+        cookbook: { id: entryId, book, kind: "kind.marketRecord", unaudited: true, printed: name, ...(printedBy === undefined ? {} : { printedBy }) },
       },
     },
   };

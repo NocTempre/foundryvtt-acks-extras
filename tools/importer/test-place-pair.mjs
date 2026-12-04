@@ -16,7 +16,7 @@ import { MODULE_ID } from "../../scripts/importer/constants.mjs";
 import { blockDigest, bookText, bookTextBlock, insertBookTextAfter, keepParagraphs, sumKey, swapBookText } from "../../scripts/importer/prose.mjs";
 import { withBlockSums } from "../../scripts/importer/refresh.mjs";
 import { poiLocationData } from "../../scripts/importer/poi-binding.mjs";
-import { answersFor, bindPatch, claimIds, placePairs, rowBlockPatch, siteNamePatch, takeoverPatch } from "../../scripts/importer/place-pair.mjs";
+import { answersFor, bindPatch, claimIds, nameClaim, nameOwner, placePairs, rowBlockPatch, takeoverPatch } from "../../scripts/importer/place-pair.mjs";
 import { blockSum, decides } from "../../scripts/importer/held-edits.mjs";
 
 let pass = 0;
@@ -291,7 +291,7 @@ const emptied = write({ ...lRepaired, system: { notes: "" } }, { id: L.id, notes
 eq("even from notes the Judge emptied", [emptied.update, emptied.edits.length], [{}, 1]);
 eq("a build with no notes writes none", write(shared, { id: "lb.over" }).update, {});
 
-/* --- a market's name: the market step's read name stands, a site's heading fills only the neutral label --- */
+/* --- a place's name: the latest printing's read name stands, a site's heading yields to the market step's --- */
 
 {
   const MARKET = "lb.mkt4";
@@ -299,26 +299,35 @@ eq("a build with no notes writes none", write(shared, { id: "lb.over" }).update,
   const marketPlace = (name, printed = name, extra = {}) => ({
     uuid: "Actor.mkt4", name, system: { notes: "" }, flags: { [MODULE_ID]: { cookbook: { id: MARKET, printed, ...extra } } },
   });
-  const site = { id: MARKET, name: "Harbour Site", placeholder: neutral };
+  const site = { id: MARKET, name: "Harbour Site", labels: [neutral], yields: true };
   const printedKey = `flags.${MODULE_ID}.cookbook.printed`;
+  const ownerKey = `flags.${MODULE_ID}.cookbook.printedBy`;
 
-  eq("a site's heading names a market place still holding the neutral label, and stamps it as printed",
-    siteNamePatch(marketPlace(neutral), site), { name: "Harbour Site", [printedKey]: "Harbour Site" });
-  eq("a name the market step read is not overwritten", siteNamePatch(marketPlace("Quay Exchange"), site), {});
-  eq("nor is a Judge's rename of the neutral label", siteNamePatch(marketPlace("Judged", neutral), site), {});
-  eq("nor the name of a place claimed under another id", siteNamePatch({ ...marketPlace(neutral), flags: { [MODULE_ID]: { cookbook: { id: "zz.mkt4", printed: neutral } } } }, site), {});
-  eq("a place stamped before it recorded its printed name is left alone", siteNamePatch(marketPlace(neutral, null), site), {});
-  eq("a site that read no heading names nothing", siteNamePatch(marketPlace(neutral), { ...site, name: "" }), {});
-  eq("a second run finds the name already the site's", siteNamePatch(applied(marketPlace(neutral), siteNamePatch(marketPlace(neutral), site)), site), {});
+  eq("a site's heading names a market place still holding the neutral label, and stamps it as printed and as its owner",
+    nameClaim(marketPlace(neutral), site), { name: "Harbour Site", [printedKey]: "Harbour Site", [ownerKey]: MARKET });
+  eq("a name the market step read is not overwritten", nameClaim(marketPlace("Quay Exchange"), site), {});
+  eq("a Judge's rename of the neutral label stands, the printed record moving on",
+    applied(marketPlace("Judged", neutral), nameClaim(marketPlace("Judged", neutral), site)).name, "Judged");
+  eq("nor is the name of an owner outside the group replaced", nameClaim({ ...marketPlace(neutral), flags: { [MODULE_ID]: { cookbook: { id: "zz.mkt4", printed: "Quay Exchange" } } } }, { ...site, group: [MARKET] }), {});
+  const unstamped = { ...marketPlace(neutral), flags: { [MODULE_ID]: { cookbook: { id: MARKET } } } };
+  eq("a place stamped before it recorded its printed name is left alone by a member that does not outrank it", nameClaim(unstamped, site), {});
+  eq("a site that read no heading names nothing", nameClaim(marketPlace(neutral), { ...site, name: "" }), {});
+  eq("a second run finds the name already the site's", nameClaim(applied(marketPlace(neutral), nameClaim(marketPlace(neutral), site)), site), {});
+  const group = ["ea.m", "lb.m", "jj.m"];
+  const earlyOwner = marketPlace("Early Name", "Early Name", { id: "jj.m", printedBy: "ea.m" });
+  eq("a later printing that read a name replaces an earlier one's, and an earlier one never replaces a later one's",
+    [nameClaim(earlyOwner, { id: "lb.m", name: "Mid Name", group }).name, nameClaim(marketPlace("Mid Name", "Mid Name", { printedBy: "lb.m" }), { id: "ea.m", name: "Early Name", group })], ["Mid Name", {}]);
+  eq("the owner reads as the place's own id when unstamped, and as nobody when it holds a neutral label",
+    [nameOwner({ id: "lb.m", printed: "Quay" }), nameOwner({ id: "lb.m", printed: neutral }, [neutral]), nameOwner({ id: "lb.m", printed: "Quay", printedBy: "ea.m" })], ["lb.m", "", "ea.m"]);
 
   // Either order ends with the market step's read name, through the same rule a repair writes by.
   const step = (doc, name, opts) => rowBlockPatch(doc, { id: MARKET, name, cite: "LB 5" }, opts);
   const siteFirst = applied(marketPlace("Harbour Site"), {});
   eq("a place a site made first takes the market step's read name", applied(siteFirst, step(siteFirst, "Quay Exchange").update).name, "Quay Exchange");
-  const afterFill = applied(marketPlace(neutral), siteNamePatch(marketPlace(neutral), site));
+  const afterFill = applied(marketPlace(neutral), nameClaim(marketPlace(neutral), site));
   eq("one a site filled takes it too", applied(afterFill, step(afterFill, "Quay Exchange").update).name, "Quay Exchange");
   const marketFirst = marketPlace("Quay Exchange");
-  eq("a place the market step named first keeps it against the site", [applied(marketFirst, siteNamePatch(marketFirst, site)).name, step(marketFirst, "Quay Exchange").update], ["Quay Exchange", {}]);
+  eq("a place the market step named first keeps it against the site", [applied(marketFirst, nameClaim(marketFirst, site)).name, step(marketFirst, "Quay Exchange").update], ["Quay Exchange", {}]);
   const reread = step(marketFirst, "Quay Bourse");
   eq("a repair that reads a different heading refreshes the name and its printed record", [applied(marketFirst, reread.update).name, applied(marketFirst, reread.update).flags[MODULE_ID].cookbook.printed], ["Quay Bourse", "Quay Bourse"]);
   const renamed = marketPlace("Judged", "Quay Exchange");

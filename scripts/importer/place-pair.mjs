@@ -166,6 +166,44 @@ export function bindPatch(target, earlier) {
   return patch;
 }
 
+/**
+ * The claim id of the group member whose read name a place's `printed` holds,
+ * "" where `printed` is a neutral label. A place with no `printedBy` stamp is
+ * read as the writer it had before the stamp existed: nobody where `printed` is
+ * unset or is one of the place's neutral `labels`, else the place's own id.
+ * @param {object} flag the place's `flags[MODULE_ID].cookbook`
+ * @param {string[]} [labels] the neutral labels the place may hold
+ */
+export const nameOwner = (flag, labels = []) =>
+  flag?.printedBy ?? (flag?.printed === undefined || labels.includes(flag.printed) ? "" : flag?.id ?? "");
+
+/**
+ * What the member claimed under `id` writes of a place's name, the one rule
+ * every writer that names a place goes by. A member that read no name writes
+ * none. A read name is written where no member owns the place's name, or where
+ * the owner is printed earlier (`group`, earliest first); at equal rank the
+ * same member's other step replaces the name unless it `yields`. An owner
+ * outside the group is never replaced. A write sets `printed` and `printedBy`,
+ * and the name follows only while the place still holds `printed`, so a
+ * Judge's rename stands. A place with no `printed` stamp is left alone by a
+ * member that does not outrank the id it stands under.
+ * @param {object} source the held place's stored data (`toObject()`)
+ * @param {{id: string, name?: string|null, group?: string[], labels?: string[], yields?: boolean}} claim
+ *   `id` the claim the member writes under, `name` its read name, `labels` the place's neutral labels
+ * @returns {object} an update payload, empty when nothing is owed
+ */
+export function nameClaim(source, { id, name, group, labels = [], yields = false }) {
+  const flag = source?.flags?.[MODULE_ID]?.cookbook ?? {};
+  const ranks = group?.length ? group : [id];
+  const rank = (claim) => ranks.indexOf(claim);
+  if (!name || (flag.printed === undefined && !(rank(id) > rank(flag.id)))) return {};
+  const owner = nameOwner(flag, labels);
+  if (owner && (!ranks.includes(owner) || rank(id) < rank(owner) || (rank(id) === rank(owner) && (yields || flag.printed === name)))) return {};
+  const patch = { [`flags.${MODULE_ID}.cookbook.printed`]: name, [`flags.${MODULE_ID}.cookbook.printedBy`]: id };
+  if (source.name === flag.printed) patch.name = name;
+  return patch;
+}
+
 /** The stamp ids of the book-text blocks a place's notes hold, in the order they stand. */
 const blockIdsOf = (html) => [...String(html ?? "").matchAll(/<div\b[^>]*\bdata-acks-entry="([^"]*)"/gi)].map((m) => m[1]);
 
@@ -174,13 +212,14 @@ const blockIdsOf = (html) => [...String(html ?? "").matchAll(/<div\b[^>]*\bdata-
  * whichever of its members arrived first: the place is a function of which
  * members are held, not of the order they landed in.
  *
- * `takeoverPatch` and `bindPatch` write the identity (id and book, the name,
- * the role, a roster); this answers the rest by the group's order (`placePairs`,
- * earliest printing first):
- * - the later member's id, book and read name become the place's; a name the
- *   later member read is written only while the place holds the one the import
- *   wrote, and an earlier member never renames it, except that a read name
- *   replaces a neutral label the place still holds (`placeholders`);
+ * `takeoverPatch` and `bindPatch` write the identity (id and book, the role, a
+ * roster); this answers the rest by the group's order (`placePairs`, earliest
+ * printing first):
+ * - the later member's id and book become the place's; the name is `nameClaim`'s:
+ *   the latest member that read one owns it (`printedBy`), whatever the arrival
+ *   order, and a Judge's rename stands. A member that read none changes only
+ *   which neutral label stands, and only while no member has read a name: its
+ *   `built.label` replaces the one the place holds, on a takeover;
  * - `merged` lists the other members, latest printing first;
  * - the blocks stand latest printing first; a block is kept to the paragraphs
  *   only it prints (`meta.unique` of the pair its row declares) while the twin
@@ -193,11 +232,13 @@ const blockIdsOf = (html) => [...String(html ?? "").matchAll(/<div\b[^>]*\bdata-
  * @param {object} o
  * @param {Map<string, {group: string[]}>} o.pairs `placePairs`
  * @param {object} o.source the held place's stored data (`toObject()`), with its `uuid`
- * @param {{id: string, book: string, name?: string|null, notes?: string, parentUuid?: string, region?: string, role?: string, roster?: object[]}} o.built
- *   the arriving member's build: the id it is claimed under, its stamped block as `notes`
+ * @param {{id: string, book: string, name?: string|null, label?: string, market?: string, notes?: string, parentUuid?: string, region?: string, role?: string, roster?: object[]}} o.built
+ *   the arriving member's build: the id it is claimed under, its stamped block as `notes`, its read
+ *   `name` (null where it read none), its neutral `label`, and `market` where it is a site bound
+ *   onto a market, whose heading yields to the market step's name at equal rank
  * @param {(id: string) => string} [o.parentOf] the parent uuid the member claimed under `id` writes, "" for none
  * @param {(id: string) => string} [o.regionOf] the region label the member claimed under `id` writes
- * @param {string[]} [o.placeholders] the neutral labels a place may still hold: its own row's where that row reads no name, a market's
+ * @param {string[]} [o.placeholders] the neutral labels a place may hold: its own row's where that row reads no name, a market's
  * @returns {object} an update payload, empty when nothing is owed
  */
 export function groupJoin({ pairs, source, built, parentOf = () => "", regionOf = () => "", placeholders = [] }) {
@@ -207,11 +248,25 @@ export function groupJoin({ pairs, source, built, parentOf = () => "", regionOf 
   const rank = (id) => group.indexOf(id);
   const takesOver = rank(built.id) > rank(flag.id);
   const claims = [...new Set([...claimIds(flag), built.id])];
-  const bare = { ...built, notes: "", parentUuid: "", region: "" };
-  const relabel = () => placeholders.map((placeholder) => siteNamePatch(source, { id: flag.id, name: built.name, placeholder })).find((p) => Object.keys(p).length) ?? {};
-  const patch = takesOver ? takeoverPatch(source, bare, { id: flag.id, unique: [] }) : { ...bindPatch(source, bare), ...relabel() };
+  const bare = { ...built, name: null, notes: "", parentUuid: "", region: "" };
+  const patch = takesOver ? takeoverPatch(source, bare, { id: flag.id, unique: [] }) : bindPatch(source, bare);
   const sums = `flags.${MODULE_ID}.cookbook.sums.`;
   for (const key of Object.keys(patch)) if (key === "system.notes" || key.startsWith(sums)) delete patch[key];
+
+  const printedKey = `flags.${MODULE_ID}.cookbook.printed`;
+  const ownerKey = `flags.${MODULE_ID}.cookbook.printedBy`;
+  Object.assign(patch, nameClaim(source, { id: built.id, name: built.name, group, labels: placeholders, yields: !!built.market }));
+  if (takesOver && !(ownerKey in patch)) {
+    // No read name arrives: the owner and its name carry forward, and where no
+    // member has read one the arriving member's neutral label stands while unrenamed.
+    const owner = nameOwner(flag, placeholders);
+    if (!owner && built.label && flag.printed !== undefined && source.name === flag.printed) {
+      Object.assign(patch, { name: built.label, [printedKey]: built.label, [ownerKey]: "" });
+    } else {
+      patch[ownerKey] = owner;
+      if (flag.printed !== undefined) patch[printedKey] = flag.printed;
+    }
+  }
 
   const mergedKey = `flags.${MODULE_ID}.cookbook.merged`;
   const standing = takesOver ? built.id : flag.id;
@@ -271,10 +326,10 @@ export function groupJoin({ pairs, source, built, parentOf = () => "", regionOf 
  * the fresh `row.notes`, every other byte of the notes kept (the other book's
  * block, an erratum note, a Judge's text); a row with no block yet has it set
  * after `row.after`'s block, else the place's own, else leading. Where the
- * row is the place's own (`flags.cookbook.id`), its read name becomes
- * `printed`, and the place's name follows only while it is still the printed
- * one. The id, `merged`, parent, role, roster and every play field are never
- * written.
+ * row is the place's own (`flags.cookbook.id`) or the member whose read name
+ * the place holds (`printedBy`), its read name becomes `printed`, and the
+ * place's name follows only while it is still the printed one. The id,
+ * `merged`, parent, role, roster and every play field are never written.
  *
  * Each block written records its digest (`blockDigest`) in the stamp's
  * `sums`, the read stamp a later write compares the stored block with. A
@@ -325,37 +380,15 @@ export function rowBlockPatch(target, row, { decision = null } = {}) {
       if (sum !== page) update[`flags.${MODULE_ID}.cookbook.sums.${key}`] = page;
     }
   }
-  if (row.name && row.id === flag.id && flag.printed !== row.name) {
+  if (row.name && (row.id === flag.id || row.id === flag.printedBy) && flag.printed !== row.name) {
     // A held rename leaves `printed` as it was, so the next run still meets
     // the read name as new and can write it once a decision takes it.
     const renamed = flag.printed !== undefined && target?.name !== flag.printed;
     if (!renamed || !held("name", target?.name ?? "", row.name)) {
       update[`flags.${MODULE_ID}.cookbook.printed`] = row.name;
+      if (flag.printedBy !== undefined && flag.printedBy !== row.id) update[`flags.${MODULE_ID}.cookbook.printedBy`] = row.id;
       if (flag.printed !== undefined) update.name = row.name;
     }
   }
   return { update, edits };
-}
-
-/**
- * What a region site writes of a market place's name, where the place is the
- * market's own (`id` is its claim): its read heading, and only while the place
- * still holds the neutral label `placeholder` the market step falls back to,
- * unrenamed. A name the market step read from its page (a record's heading, a
- * column's header) is never overwritten, and neither is a Judge's: whichever
- * of the two steps runs first, the market step's read name is the one that
- * stands, and the site's heading stands where the market step read none.
- * `printed` follows, so the market step's own write (`rowBlockPatch`) still
- * finds the name as the import's.
- *
- * @param {object} target the held place's stored data (`toObject()`)
- * @param {{id: string, name: string, placeholder: string}} site `id` the market claim the site is bound onto,
- *   `name` the site's read heading, `placeholder` the market step's neutral label
- * @returns {object} an update payload, empty when nothing is owed
- */
-export function siteNamePatch(target, { id, name, placeholder }) {
-  const flag = target?.flags?.[MODULE_ID]?.cookbook ?? {};
-  if (!name || !placeholder || name === placeholder || flag.id !== id) return {};
-  if (flag.printed !== placeholder || target?.name !== placeholder) return {};
-  return { name, [`flags.${MODULE_ID}.cookbook.printed`]: name };
 }

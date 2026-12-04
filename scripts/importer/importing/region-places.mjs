@@ -18,7 +18,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookTextBlock, keepParagraphs, sumsUpdate } from "../prose.mjs";
-import { claimIds, groupJoin, placePairs, rowBlockPatch, siteNamePatch } from "../place-pair.mjs";
+import { claimIds, groupJoin, nameClaim, placePairs, rowBlockPatch } from "../place-pair.mjs";
 import { unrepaired } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
 import { progressBar } from "../progress.mjs";
@@ -137,17 +137,29 @@ export async function joinPaired(paired, built) {
   return paired.place;
 }
 
+/**
+ * The neutral labels a place may hold: the name of its standing row where that
+ * row is a map place (which reads none), and a market's placeholder.
+ * @param {Actor} place
+ * @param {string} [market] the market a site or column stands for
+ * @returns {string[]}
+ */
+function placeLabels(place, market) {
+  const id = claimedId(place);
+  const own = data.books.get(bookOfCookbookId(id))?.entries?.[id];
+  return [isMapPlace(own) && own.name, market && marketPlaceholder(market)].filter(Boolean);
+}
+
 /** What `joinPaired` writes onto the place, without writing it. */
 async function joinPatch({ pairs, place }, built) {
   const source = { ...place.toObject(), uuid: place.uuid };
   const flag = source.flags?.[MODULE_ID]?.cookbook ?? {};
   // An adventure's own place is named by its book's label until a Judge renames it.
-  if (flag.kind === "kind.oseAdventure" && flag.printed === undefined && source.name === bookLabel(flag.book)) flag.printed = source.name;
-  const own = data.books.get(bookOfCookbookId(flag.id))?.entries?.[flag.id];
+  if (flag.kind === "kind.oseAdventure" && flag.printed === undefined) flag.printed = bookLabel(flag.book);
   const { parents, regions } = await writtenBy(place);
   return groupJoin({
     pairs, source, built, parentOf: (id) => parents.get(id) ?? "", regionOf: (id) => regions.get(id) ?? "",
-    placeholders: [isMapPlace(own) && own.name, built.market && marketPlaceholder(built.market)].filter(Boolean),
+    placeholders: placeLabels(place, built.market),
   });
 }
 
@@ -235,7 +247,7 @@ async function writeMapPlace({ bookId, id, e }, tally, run) {
   const { name, notes } = built;
   const paired = await pairedPlace(run.pairs, id);
   if (paired) {
-    await joinPaired(paired, { id, book: bookId, name, notes, region: label });
+    await joinPaired(paired, { id, book: bookId, name, label: e.name, notes, region: label });
     return void tally.paired++;
   }
   const made = await claimActorImport(id, async () =>
@@ -288,7 +300,7 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
     if (!built) return void tally.refused++;
     const siteName = built.name;
     await writeRowBlock(block, pairRow(run.pairs, { id, name: siteName, notes: built.notes, cite: e.cite ?? "" }, block));
-    await nameBoundMarket(block, regionSiteClaim(bookId, e, id, cb.entries), e, siteName);
+    await nameBoundMarket(block, regionSiteClaim(bookId, e, id, cb.entries), e, siteName, run.pairs);
     return;
   }
 
@@ -374,22 +386,25 @@ export async function writeRegionPlace({ bookId, id, e, region }, tally, run) {
   if (!target) return void tally.refused++;
   const patch = siteBindPatch(target, { notes, parentUuid, role });
   if (Object.keys(patch).length) await target.update(patch);
-  await nameBoundMarket(target, claim, e, name);
+  await nameBoundMarket(target, claim, e, name, run.pairs);
   tally.bound++;
 }
 
 /**
- * A region site bound onto a market's place yields the place's name to the
- * market step: it writes its heading only where the place still holds the
- * neutral label (`siteNamePatch`). A site bound anywhere else names nothing.
+ * A region site bound onto a market's place names it by `nameClaim`, yielding
+ * to the market step's name at equal rank: its heading is written where no read
+ * name stands or an earlier printing's does. A site bound anywhere else names nothing.
  * @param {Actor} place the place the site's text was written onto
  * @param {{claimId: string, onto: string}} claim `regionSiteClaim`'s answer for the site
  * @param {object} entry the site's cookbook entry
  * @param {string} name the site's read heading
+ * @param {Map<string, object>} pairs `placePairs`
  */
-async function nameBoundMarket(place, claim, entry, name) {
+async function nameBoundMarket(place, claim, entry, name, pairs) {
   if (claim.onto !== "market") return;
-  const patch = siteNamePatch({ ...place.toObject(), uuid: place.uuid }, { id: claim.claimId, name, placeholder: marketPlaceholder(entry.meta?.market) });
+  const patch = nameClaim({ ...place.toObject(), uuid: place.uuid }, {
+    id: claim.claimId, name, group: pairs?.get(claim.claimId)?.group, labels: placeLabels(place, entry.meta?.market), yields: true,
+  });
   if (Object.keys(patch).length) await place.update(patch);
 }
 
@@ -462,19 +477,25 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
 
 /**
  * Write the name the market step read (`printed`: a record's heading or a
- * column's header) onto the place that is the market's own, and onto no other:
- * a place claimed under another id (a pair another book took over, the
- * settlement) is named by its own row. The name follows only while the place
- * still holds the one the import last wrote (`rowBlockPatch`); a Judge's
- * rename stands, and under a merged repair is listed in the tally's `edits`
- * until a decision takes it.
+ * column's header) onto the place. Where the place stands under the market's own
+ * id, or holds the name this step wrote, it goes through `rowBlockPatch`: the
+ * name follows only while the place still holds the one the import last wrote,
+ * a Judge's rename stands, and under a merged repair is listed in the tally's
+ * `edits` until a decision takes it. On a place a pair another book took over,
+ * the step names it by `nameClaim`, as the latest printing that read a name.
  */
-async function nameMarketPlace(place, entryId, printed, cite, repair) {
+async function nameMarketPlace(place, entryId, printed, cite, repair, pairs, market) {
   const stored = { ...place.toObject(), uuid: place.uuid };
-  if (stored.flags?.[MODULE_ID]?.cookbook?.id !== entryId) return;
+  const flag = stored.flags?.[MODULE_ID]?.cookbook ?? {};
   const merged = !!repair && "decision" in repair;
-  const { update, edits } = rowBlockPatch(stored, { id: entryId, name: printed, cite }, { decision: merged ? repair.decision : null });
-  if (merged && edits.length) (repair.edits ??= []).push(...edits);
+  let update;
+  if (flag.id === entryId || flag.printedBy === entryId) {
+    const planned = rowBlockPatch(stored, { id: entryId, name: printed, cite }, { decision: merged ? repair.decision : null });
+    update = planned.update;
+    if (merged && planned.edits.length) (repair.edits ??= []).push(...planned.edits);
+  } else {
+    update = nameClaim(stored, { id: entryId, name: printed, group: pairs?.get(entryId)?.group, labels: placeLabels(place, market) });
+  }
   if (!Object.keys(update).length) return;
   await place.update(update);
   if ((repair?.force || merged) && unrepaired(repair, place)) repair.replaced++;
@@ -633,11 +654,13 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
               continue;
             }
           } else {
-            ({ place, fresh, paired } = await claimMarketPlace(entryId, pairs, { id: entryId, book: bookId, name, notes: "", region: label },
-              async () => createDoc(Actor, marketActorData({ name, entryId, book: bookId, bookLabel: label, folderId: await folder() }))));
+            // A column that reads no name joins with none: only its neutral label, which stands while no read name does.
+            ({ place, fresh, paired } = await claimMarketPlace(entryId, pairs,
+              { id: entryId, book: bookId, name: printedName || null, label: marketPlaceholder(profile.market), notes: "", region: label },
+              async () => createDoc(Actor, marketActorData({ name, entryId, book: bookId, bookLabel: label, folderId: await folder(), printedBy: printedName ? undefined : "" }))));
             // This step owns the name it reads, on a place a region site made
             // first as on one a repair finds held.
-            if (place && printedName) await nameMarketPlace(place, entryId, printedName, e.cite ?? "", repair);
+            if (place && printedName) await nameMarketPlace(place, entryId, printedName, e.cite ?? "", repair, pairs, profile.market);
           }
           if (!place) {
             counts.refused++;
