@@ -15,6 +15,7 @@ import {
   SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, isRegionOutput, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
+import { regionRoute } from "../../scripts/importer/transforms/region-scene.mjs";
 import { mapPlaceProblems } from "./register-rules.mjs";
 import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
 import { ROUTE_KEY_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
@@ -965,6 +966,19 @@ for (const advice of shares.warnings) console.error(`WARN ${advice}`);
 for (const problem of isolationProblems(allRows, REGISTRY)) err(problem);
 for (const problem of terrainKeyProblems(allRows)) err(problem);
 for (const problem of routeKeyProblems(allRows)) err(problem);
+// A region output's recipe reads a hint only through the press, and the press answers only the ids `REGION_ENTRIES` lists (`regionRoute`); an id it leaves out resolves to nothing, and its ring is dropped. So every `keyFrom` id of a ring or a route item must be a listed key.
+for (const o of allRows.values()) {
+  if (o?.kind !== "kind.scene" || !isRegionOutput(o.scene)) continue;
+  const items = [
+    ...(Array.isArray(o.scene.country) ? o.scene.country.flatMap((item, i) => (Array.isArray(item?.points) ? item.points : []).map((p, k) => [`country[${i}].points[${k}]`, p])) : []),
+    ...(Array.isArray(o.scene.routes) ? o.scene.routes.map((item, i) => [`routes[${i}]`, item]) : []),
+  ];
+  for (const [where, item] of items) {
+    for (const id of Array.isArray(item?.keyFrom) ? item.keyFrom : []) {
+      if (regionRoute(id) !== "key") err(`${o.id}: ${where}.keyFrom names ${JSON.stringify(id)}, which REGION_ENTRIES does not list as a key (the press would answer it with nothing)`);
+    }
+  }
+}
 for (const problem of scenePartProblems(allRows)) err(problem);
 for (const e of linkRows) for (const problem of sceneLinkProblems(e, allRows)) err(problem);
 

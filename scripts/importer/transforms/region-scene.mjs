@@ -36,9 +36,10 @@ import { regionSiteClaim } from "../poi-binding.mjs";
 export const REGION_ENTRIES = Object.freeze([
   "ax1.regionMap", "ax3.regionMap", "ax1.zone3", "ax4.zone1", "ax5.zone1", "ax5.zone2", "ax6.zone1",
   "jj.region1Map", "jj.regionMap", "ax6.regionMap", "ax1.p76Map",
-  "jj.terrainKey1", "jj.terrainKey2", "jj.terrainKey3", "jj.terrainKey4", "jj.terrainKey5", "jj.terrainKey6", "jj.terrainKey7",
-  "rr.terrainKey1", "rr.terrainKey2", "rr.terrainKey3",
-  "ax3.terrainKey1", "ax3.terrainKey2", "ax3.terrainKey3", "ax3.terrainKey4", "ax3.terrainKey5", "ax3.terrainKey6",
+  "jj.terrainKey1", "jj.terrainKey2", "jj.terrainKey3", "jj.terrainKey4", "jj.terrainKey5", "jj.terrainKey6", "jj.terrainKey7", "jj.terrainKey8",
+  "rr.terrainKey1", "rr.terrainKey2", "rr.terrainKey3", "rr.terrainKey4",
+  "ax3.terrainKey1", "ax3.terrainKey2", "ax3.terrainKey3", "ax3.terrainKey4", "ax3.terrainKey5", "ax3.terrainKey6", "ax3.terrainKey7", "ax3.terrainKey8",
+  "ax5.terrainKey1", "ax6.terrainKey1",
   "jj.routeKey1", "jj.routeKey2", "jj.routeKey3", "jj.routeKey4",
   "ax1.routeKey1", "ax1.routeKey2", "ax1.routeKey3",
   "ax3.routeKey1", "ax3.routeKey2", "ax3.routeKey3", "ax3.routeKey4",
