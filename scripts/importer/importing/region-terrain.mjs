@@ -37,7 +37,6 @@ import { applyKeys } from "../transforms/hex-terrain.mjs";
 import { keyTextOf, servingRecipe } from "../transforms/region-scene.mjs";
 import { readHint, resolveKey } from "../transforms/terrain-keys.mjs";
 import { openRegionBook, pressRegionKey, regionDecode } from "../region-press.mjs";
-import { layerRegionData } from "../../battlemap/terrain-paint.mjs";
 import { roadWallData } from "../../battlemap/roads.mjs";
 import { waterWallData } from "../../battlemap/water.mjs";
 
@@ -169,6 +168,9 @@ export async function outputTerrain({ outputId, frame, made, press = PRESS }) {
   for (const c of cells) place(c, c.key);
   for (const c of base.defaulted) place(c, typeof base.ground === "string" ? base.ground : null);
   const visibility = CONST.REGION_VISIBILITY?.LAYER ?? 0;
+  // The brush's module defines its window class as it loads, so it is loaded
+  // here, when a Region is built, and the importer's facade loads without it.
+  const { layerRegionData } = await import("../../battlemap/terrain-paint.mjs");
   const regions = [...byKey.keys()].sort().map((key) => layerRegionData("terrain", key, byKey.get(key), { locked: true, visibility }));
 
   const walls = [];
