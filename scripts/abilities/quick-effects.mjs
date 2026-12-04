@@ -89,7 +89,7 @@ function effectName(item, plan) {
 
 /** The lang key naming each target a quick effect can write. */
 const TARGET_KEYS = {
-  ac: "ACKS-ABILITIES.quick.target.ac",
+  ac: "ACKS.ArmorClass",
   save: "ACKS-ABILITIES.quick.target.save",
   initiative: "ACKS-ABILITIES.quick.target.initiative",
   surprise: "ACKS-ABILITIES.quick.target.surprise",

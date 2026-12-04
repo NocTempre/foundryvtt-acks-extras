@@ -291,7 +291,7 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
       action: this.#tool === "random" ? "draw" : "give",
       primary: say(this.#tool === "random" ? "kits.foot.draw" : pick === "off" ? "kits.foot.takeOff" : "kits.foot.give"),
       disabled: !context.canWrite || (this.#tool === "random" ? !context.canDraw : !pick),
-      cancel: say("kits.foot.cancel"),
+      cancel: game.i18n.localize("COMMON.Cancel"),
     };
     context.pick = pick;
     return context;

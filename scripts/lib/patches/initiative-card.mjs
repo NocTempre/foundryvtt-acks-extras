@@ -186,7 +186,7 @@ function splitRows(entries) {
 /** The whole card for one audience, or "" when that audience has no rows. */
 function cardHtml(rows, { hidden = false } = {}) {
   return renderRollCard({
-    title: loc("initiative.cardTitle"),
+    title: game.i18n.localize("ACKS.Initiative"),
     subtitle: hidden ? loc("initiative.hiddenNote") : undefined,
     sections: [{ rows }],
   });

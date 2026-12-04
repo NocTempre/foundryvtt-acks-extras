@@ -192,7 +192,7 @@ async function askStockInputs(values, needs) {
         },
       },
       // `false`, never null: core resolves a nullish callback result to the button's action string.
-      { action: "cancel", label: loc("hexStock.dialog.cancel"), callback: () => false },
+      { action: "cancel", label: game.i18n.localize("COMMON.Cancel"), callback: () => false },
     ],
   });
 }

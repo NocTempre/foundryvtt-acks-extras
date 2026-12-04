@@ -77,7 +77,7 @@ export async function openRoller({ tables } = {}) {
         },
       },
       // `false`, never null: core resolves a nullish callback result to the button's action string.
-      { action: "cancel", label: loc("roller.cancel"), icon: "fa-solid fa-xmark", callback: () => false },
+      { action: "cancel", label: game.i18n.localize("COMMON.Cancel"), icon: "fa-solid fa-xmark", callback: () => false },
     ],
   });
   if (!picked || typeof picked !== "object") return false;

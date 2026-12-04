@@ -246,7 +246,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #levelColumnHtml(cls, level, ladder) {
     const max = levelCap(cls?.system);
     return `<div class="form-group">
-        <label>${esc(loc("pick.level"))}</label>
+        <label>${esc(game.i18n.localize("ACKS.details.level"))}</label>
         <div class="form-fields">
           <input type="number" name="acks-level" value="${level}" min="1"${max == null ? "" : ` max="${max}"`} step="1" />
         </div>

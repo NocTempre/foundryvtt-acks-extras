@@ -270,13 +270,13 @@
       <legend>{{localize "ACKS-CLASSES.sheet.levels"}}
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="levels" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.level")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.level")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
       <table class="acks-extras-classes-table">
-        <tr><th>{{localize "ACKS-CLASSES.sheet.level"}}</th><th>{{localize "ACKS-CLASSES.sheet.xp"}}</th><th>{{localize "ACKS-CLASSES.sheet.title"}}</th><th>{{localize "ACKS-CLASSES.sheet.hd"}}</th><th></th></tr>
+        <tr><th>{{localize "ACKS.details.level"}}</th><th>{{localize "ACKS.details.experience.baseshort"}}</th><th>{{localize "ACKS-CLASSES.sheet.title"}}</th><th>{{localize "ACKS.HitDice"}}</th><th></th></tr>
         {{#each levels}}
           <tr>
-            <td><input name="system.levels.{{index}}.level" type="number" value="{{level}}" aria-label="{{localize "ACKS-CLASSES.sheet.level"}}" /></td>
-            <td><input name="system.levels.{{index}}.xp" type="number" value="{{xp}}" class="acks-extras-classes-num-wide" aria-label="{{localize "ACKS-CLASSES.sheet.xp"}}"{{#if @root.xpTip}} data-tooltip-text="{{@root.xpTip}}"{{/if}} /></td>
+            <td><input name="system.levels.{{index}}.level" type="number" value="{{level}}" aria-label="{{localize "ACKS.details.level"}}" /></td>
+            <td><input name="system.levels.{{index}}.xp" type="number" value="{{xp}}" class="acks-extras-classes-num-wide" aria-label="{{localize "ACKS.details.experience.baseshort"}}"{{#if @root.xpTip}} data-tooltip-text="{{@root.xpTip}}"{{/if}} /></td>
             <td><input name="system.levels.{{index}}.title" type="text" value="{{title}}" aria-label="{{localize "ACKS-CLASSES.sheet.title"}}" /></td>
-            <td><input name="system.levels.{{index}}.hd" type="text" value="{{hd}}" aria-label="{{localize "ACKS-CLASSES.sheet.hd"}}" /></td>
+            <td><input name="system.levels.{{index}}.hd" type="text" value="{{hd}}" aria-label="{{localize "ACKS.HitDice"}}" /></td>
             <td><button type="button" class="acks-extras-classes-ctl" data-action="rowDelete" data-array="levels" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.level")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.level")}}"><i class="fa-solid fa-trash" inert></i></button></td>
           </tr>
         {{/each}}
@@ -286,16 +286,16 @@
       <legend>{{localize "ACKS-CLASSES.sheet.saves"}}
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="saves" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.saveBand")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.saveBand")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
       <table class="acks-extras-classes-table">
-        <tr><th>{{localize "ACKS-CLASSES.sheet.minLevel"}}</th><th>{{localize "ACKS-CLASSES.sheet.maxLevel"}}</th><th>{{localize "ACKS-CLASSES.sheet.paralysis"}}</th><th>{{localize "ACKS-CLASSES.sheet.death"}}</th><th>{{localize "ACKS-CLASSES.sheet.blast"}}</th><th>{{localize "ACKS-CLASSES.sheet.implements"}}</th><th>{{localize "ACKS-CLASSES.sheet.spells"}}</th><th></th></tr>
+        <tr><th>{{localize "ACKS-CLASSES.sheet.minLevel"}}</th><th>{{localize "ACKS-CLASSES.sheet.maxLevel"}}</th><th>{{localize "ACKS.saves.paralysis.long"}}</th><th>{{localize "ACKS.saves.death.long"}}</th><th>{{localize "ACKS.saves.blast.long"}}</th><th>{{localize "ACKS.saves.implements.long"}}</th><th>{{localize "ACKS.saves.spell.long"}}</th><th></th></tr>
         {{#each saves}}
           <tr>
             <td><input name="system.saves.{{index}}.minLevel" type="number" value="{{minLevel}}" aria-label="{{localize "ACKS-CLASSES.sheet.minLevel"}}" /></td>
             <td><input name="system.saves.{{index}}.maxLevel" type="number" value="{{maxLevel}}" aria-label="{{localize "ACKS-CLASSES.sheet.maxLevel"}}" /></td>
-            <td><input name="system.saves.{{index}}.paralysis" type="number" value="{{paralysis}}" aria-label="{{localize "ACKS-CLASSES.sheet.paralysis"}}" /></td>
-            <td><input name="system.saves.{{index}}.death" type="number" value="{{death}}" aria-label="{{localize "ACKS-CLASSES.sheet.death"}}" /></td>
-            <td><input name="system.saves.{{index}}.blast" type="number" value="{{blast}}" aria-label="{{localize "ACKS-CLASSES.sheet.blast"}}" /></td>
-            <td><input name="system.saves.{{index}}.implements" type="number" value="{{implements}}" aria-label="{{localize "ACKS-CLASSES.sheet.implements"}}" /></td>
-            <td><input name="system.saves.{{index}}.spells" type="number" value="{{spells}}" aria-label="{{localize "ACKS-CLASSES.sheet.spells"}}" /></td>
+            <td><input name="system.saves.{{index}}.paralysis" type="number" value="{{paralysis}}" aria-label="{{localize "ACKS.saves.paralysis.long"}}" /></td>
+            <td><input name="system.saves.{{index}}.death" type="number" value="{{death}}" aria-label="{{localize "ACKS.saves.death.long"}}" /></td>
+            <td><input name="system.saves.{{index}}.blast" type="number" value="{{blast}}" aria-label="{{localize "ACKS.saves.blast.long"}}" /></td>
+            <td><input name="system.saves.{{index}}.implements" type="number" value="{{implements}}" aria-label="{{localize "ACKS.saves.implements.long"}}" /></td>
+            <td><input name="system.saves.{{index}}.spells" type="number" value="{{spells}}" aria-label="{{localize "ACKS.saves.spell.long"}}" /></td>
             <td><button type="button" class="acks-extras-classes-ctl" data-action="rowDelete" data-array="saves" data-index="{{index}}" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.saveBand")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.remove" what=(localize "ACKS-CLASSES.sheet.what.saveBand")}}"><i class="fa-solid fa-trash" inert></i></button></td>
           </tr>
         {{/each}}

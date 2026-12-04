@@ -48,7 +48,7 @@ async function askMore(group) {
     </div>`,
     buttons: [
       { action: "rename", label: loc("subgroup.rename"), icon: "fa-solid fa-pen", default: true, callback: (_event, button) => ({ action: "rename", name: button.form.elements.name?.value ?? "" }) },
-      { action: "delete", label: loc("subgroup.delete"), icon: "fa-solid fa-trash", callback: () => ({ action: "delete" }) },
+      { action: "delete", label: game.i18n.localize("COMMON.Delete"), icon: "fa-solid fa-trash", callback: () => ({ action: "delete" }) },
     ],
   });
 }

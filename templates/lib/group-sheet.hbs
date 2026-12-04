@@ -298,7 +298,7 @@
             <input type="text" name="system.unit.troopType" value="{{system.unit.troopType}}" />
           </label>
         {{/unless}}
-        <label>{{localize "ACKS-LIB.group.morale"}}
+        <label>{{localize "ACKS.details.morale"}}
           <input type="number" name="system.unit.morale" value="{{system.unit.morale}}" min="{{unitBounds.morale.min}}" max="{{unitBounds.morale.max}}" />
         </label>
         {{#unless isMonsterBand}}
@@ -310,7 +310,7 @@
           </label>
         {{/unless}}
         {{#unless isMonsterBand}}
-          <label>{{localize "ACKS-LIB.group.loyalty"}}
+          <label>{{localize "ACKS.Loyalty"}}
             <input type="number" name="system.unit.loyalty" value="{{system.unit.loyalty}}" min="{{unitBounds.loyalty.min}}" max="{{unitBounds.loyalty.max}}"{{#if unitLoyaltyTip}} data-tooltip-text="{{unitLoyaltyTip}}"{{/if}} />
           </label>
         {{/unless}}

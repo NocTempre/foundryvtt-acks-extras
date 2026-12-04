@@ -24,6 +24,8 @@ const test = (name, fn) => {
 
 /** A localizer that returns the key with its data, so a row's words can be asserted without a language file. */
 const loc = (key, data) => (data ? `${key}:${JSON.stringify(data)}` : key);
+/** The system's own labels are read through `game.i18n`; the stand-in returns the key. */
+globalThis.game = { i18n: { localize: (key) => key } };
 
 console.log("monster sheet: the band");
 test("the Hit Dice rating prints count, range, signed bonus and asterisks", () => {

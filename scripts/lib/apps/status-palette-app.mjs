@@ -401,7 +401,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
           label: loc("edit.ok"),
           callback: (_event, button) => new foundry.applications.ux.FormDataExtended(button.form).object,
         },
-        { action: "cancel", icon: "fa-solid fa-xmark", label: loc("edit.cancel"), callback: () => false },
+        { action: "cancel", icon: "fa-solid fa-xmark", label: game.i18n.localize("COMMON.Cancel"), callback: () => false },
       ],
     });
   }

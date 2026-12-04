@@ -388,13 +388,15 @@ t("the foot offers Reset all only where a hand changed a part, and names a refus
   assert.match(foot(ctxOf({ editKey: "pen-lair", draft })), /is-error/);
 });
 
-t("every string the editor draws is a key of lang/en.json", () => {
+t("every string the editor draws is a key of lang/en.json or a listed Foundry or system key", () => {
+  const foreign = JSON.parse(readFileSync(new URL("./foreign-lang-keys.json", import.meta.url), "utf8"));
+  const listed = new Set([...foreign.foundry.keys, ...foreign.acks.keys]);
   const used = new Set();
   for (const file of ["recipe-editor.hbs", "recipe-row.hbs", "recipe-editor-footer.hbs"]) for (const m of read(file).matchAll(/localize "([^"]+)"/g)) used.add(m[1]);
   for (const m of readFileSync(new URL("../scripts/monsters/recipe-editor-view.mjs", import.meta.url), "utf8").matchAll(/K\(`?"?([\w.${}]+)/g)) {
     if (!m[1].includes("$")) used.add(K(m[1]));
   }
-  for (const key of used) assert.ok(key in LANG, key);
+  for (const key of used) assert.ok(key in LANG || listed.has(key), key);
   for (const r of ["body", "unit", "leader", "young", "dependant", "guard", "captive", "caster", "mount", "beast", "none"]) assert.ok(K(`role.${r}`) in LANG, r);
   for (const k of ["notice.noDoc", "notice.noOption", "notice.noRecord", "notice.noWrite", "notice.noPart", "title", "titleOption"]) assert.ok(K(k) in LANG, k);
 });

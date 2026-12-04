@@ -42,8 +42,8 @@
         <span class="acks-extras-roster__name">{{r.name}}{{#if r.pending}}<i class="acks-extras-roster__dot" data-tooltip="{{localize 'ACKS-HENCHMEN.roster.pending'}}" inert></i>{{/if}}<i class="fa-solid fa-chevron-{{#if r.open}}up{{else}}down{{/if}} acks-extras-roster__chev" inert></i></span>
         <span class="acks-tag-group">{{#each r.tags as |t|}}<span class="acks-tag{{#if t.ghost}} acks-tag--ghost{{/if}}{{#if t.owed}} acks-tag--danger{{/if}}"{{#if t.title}}data-tooltip="{{t.title}}"{{/if}}>{{t.label}}</span>{{/each}}</span>
       </button>
-      <span class="acks-extras-roster__stat" data-tooltip="{{r.loyalty.title}}"><span class="acks-extras-roster__k">{{localize "ACKS-HENCHMEN.roster.loyalty"}}</span><span class="acks-extras-roster__v acks-nums">{{r.loyalty.value}}</span></span>
-      <span class="acks-extras-roster__stat" data-tooltip="{{r.morale.title}}"><span class="acks-extras-roster__k">{{localize "ACKS-HENCHMEN.roster.morale"}}</span><span class="acks-extras-roster__v acks-nums">{{r.morale.value}}</span></span>
+      <span class="acks-extras-roster__stat" data-tooltip="{{r.loyalty.title}}"><span class="acks-extras-roster__k">{{localize "ACKS.Loyalty"}}</span><span class="acks-extras-roster__v acks-nums">{{r.loyalty.value}}</span></span>
+      <span class="acks-extras-roster__stat" data-tooltip="{{r.morale.title}}"><span class="acks-extras-roster__k">{{localize "ACKS.details.morale"}}</span><span class="acks-extras-roster__v acks-nums">{{r.morale.value}}</span></span>
       <span class="acks-extras-roster__stat{{#if r.wage.tone}} is-{{r.wage.tone}}{{/if}}" data-tooltip="{{r.wage.title}}"><span class="acks-extras-roster__k">{{localize "ACKS-HENCHMEN.roster.wage"}}</span><span class="acks-extras-roster__v acks-nums{{#if r.wage.unset}} is-faint{{/if}}">{{r.wage.value}}</span></span>
       <span class="acks-extras-frame__ctls">
         <span class="acks-extras-frame__grp">

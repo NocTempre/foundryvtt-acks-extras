@@ -318,7 +318,7 @@ export async function postHpReport(results, { mode, formula = null, rolls = [], 
     emphasis: r.crossedDown ? "failure" : r.crossedUp ? "success" : undefined,
   }));
   const content = renderRollCard({
-    title: loc(undone ? "hp.card.undoTitle" : "hp.card.title"),
+    title: undone ? loc("hp.card.undoTitle") : game.i18n.localize("ACKS.Health"),
     subtitle: parties.size === 1 ? [...parties][0] : "",
     sections: [{ rows }],
     labels: { total: loc("hp.card.colHp") },

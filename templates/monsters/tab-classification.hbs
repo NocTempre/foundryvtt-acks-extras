@@ -29,7 +29,7 @@
           <select class="acks-input acks-extras-frame__fact-input" name="{{x}}.bodyForm" {{#unless bodyForm.imported}}disabled{{/unless}}>{{selectOptions bodyForm.options selected=extras.bodyForm blank=""}}</select>
         </label>
         <label class="acks-extras-frame__fact">
-          <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.intelligence"}}</span>
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.scores.int.long"}}</span>
           <select class="acks-input acks-extras-frame__fact-input" name="{{x}}.secondary.intelligence">{{selectOptions choices.intelligence selected=extras.secondary.intelligence localize=true blank=""}}</select>
         </label>
         <label class="acks-extras-frame__fact">
@@ -59,8 +59,8 @@
           {{/if}}
         </div>
         <div class="acks-extras-frame__fact acks-extras-monster__editrow">
-          <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.hdCount"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.hd.count" value="{{extras.hd.count}}" aria-label="{{localize 'ACKS-MONSTERS.field.hdCount'}}"/>
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.HitDice"}}</span>
+          <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.hd.count" value="{{extras.hd.count}}" aria-label="{{localize 'ACKS.HitDice'}}"/>
           <span class="acks-extras-frame__fact-of">–</span>
           <input class="acks-input acks-extras-frame__fact-input" type="number" step="any" name="{{x}}.hd.countMax" value="{{extras.hd.countMax}}" aria-label="{{localize 'ACKS-MONSTERS.field.hdCountMax'}}"/>
         </div>
@@ -150,7 +150,7 @@
           <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.attack.throw" value="{{system.attack.throw}}"/>
         </label>
         <label class="acks-extras-frame__fact">
-          <span class="acks-extras-frame__fact-label">{{localize "ACKS-MONSTERS.field.morale"}}</span>
+          <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.morale"}}</span>
           <input class="acks-input acks-extras-frame__fact-input" type="number" name="system.details.morale" value="{{system.details.morale}}"/>
         </label>
         <label class="acks-extras-frame__fact">

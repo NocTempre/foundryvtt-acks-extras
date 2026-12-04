@@ -71,7 +71,7 @@ export async function restoreItemLoss(item) {
     window: { title: loc("itemLoss.restore") },
     content: `<p>${esc(loc("itemLoss.restoreBody", { name: item.name, n: lost }))}</p>`,
     yes: { label: loc("itemLoss.restoreYes") },
-    no: { label: loc("itemLoss.cancel") },
+    no: { label: game.i18n.localize("COMMON.Cancel") },
   });
   if (go !== true) return false;
   return setItemLossAc(item, 0);
@@ -159,7 +159,7 @@ export async function openItemLoss(actor = defaultActor()) {
     window: { title: loc("itemLoss.title", { name: actor.name }) },
     content: card,
     yes: { label: loc("itemLoss.apply") },
-    no: { label: loc("itemLoss.cancel") },
+    no: { label: game.i18n.localize("COMMON.Cancel") },
   });
   if (!go) return { plan, result: null };
   const result = await applyItemLoss(plan);

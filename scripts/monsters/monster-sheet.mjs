@@ -379,7 +379,7 @@ export function createFullMonsterSheet(Base) {
           tip: game.i18n.localize(`ACKS.saves.${key}.long`),
           inputTip: tip,
           resetTip: loc("hint.saveReset", { value: t.rowValue }),
-          label: loc(`save.${logical}`),
+          label: game.i18n.localize(`ACKS.saves.${key}.long`),
         };
       });
       // A class named with no imported row for its level: the page that prints the tables, nothing in place of a figure.
@@ -529,7 +529,7 @@ export function createFullMonsterSheet(Base) {
       return {
         pins: sheetFlag(actor).pins ?? [],
         saves: Object.fromEntries(SAVE_KEYS.map((k) => [k, sys.saves?.[saveKeys[k]]?.value])),
-        saveLabels: Object.fromEntries(SAVE_KEYS.map((k) => [k, loc(`save.${k}`)])),
+        saveLabels: Object.fromEntries(SAVE_KEYS.map((k) => [k, game.i18n.localize(`ACKS.saves.${k}.long`)])),
         saveKeys,
         savesAs: saveAs.class
           ? { cls: labelOf(CFG.SAVE_CLASSES, saveAs.class), level: saveAs.levelMax != null && saveAs.levelMax !== saveAs.level ? `${num(saveAs.level)}–${num(saveAs.levelMax)}` : `${num(saveAs.level)}` }

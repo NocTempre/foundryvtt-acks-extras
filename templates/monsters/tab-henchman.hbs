@@ -9,7 +9,7 @@
           <div class="form-fields"><select name="system.retainer.category">{{selectOptions choices.category selected=system.retainer.category localize=true}}</select></div></div>
         {{!-- Loyalty and the wage live here alone: the frame's band carries no
               retainer fields, so this is the one editor the form submits. --}}
-        <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.loyalty"}}</label>
+        <div class="form-group"><label>{{localize "ACKS.Loyalty"}}</label>
           <div class="form-fields"><input type="number" name="system.retainer.loyalty" value="{{system.retainer.loyalty}}" min="{{loyaltyBounds.min}}" max="{{loyaltyBounds.max}}"/></div></div>
         <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.wage"}}</label>
           <div class="form-fields"><input type="text" name="system.retainer.wage" value="{{system.retainer.wage}}" placeholder="gp"/></div></div>
@@ -27,10 +27,10 @@
       <legend>{{localize "ACKS-MONSTERS.section.henchmanSummary"}}</legend>
       <p class="acksm-hint">{{localize "ACKS-MONSTERS.hint.henchmanSummary"}}</p>
       <div class="flexrow acksm-readout">
-        <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS-MONSTERS.field.hdShort"}}</span><span>{{acksExtrasVal extras.hd.count}}{{#if extras.hd.bonus}}+{{extras.hd.bonus}}{{/if}}</span></div>
+        <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS.HitDiceShort"}}</span><span>{{acksExtrasVal extras.hd.count}}{{#if extras.hd.bonus}}+{{extras.hd.bonus}}{{/if}}</span></div>
         <div class="acksm-ro"><span class="acksm-ro-label">HP</span><span>{{acksExtrasVal system.hp.value}}/{{acksExtrasVal system.hp.max}}</span></div>
         <div class="acksm-ro"><span class="acksm-ro-label">AC</span><span>{{acksExtrasVal system.ac.value}}</span></div>
-        <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS-MONSTERS.field.morale"}}</span><span>{{acksExtrasVal system.details.morale}}</span></div>
+        <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS.details.morale"}}</span><span>{{acksExtrasVal system.details.morale}}</span></div>
         <div class="acksm-ro"><span class="acksm-ro-label">XP</span><span>{{acksExtrasVal system.details.xp}}</span></div>
         <div class="acksm-ro"><span class="acksm-ro-label">{{localize "ACKS-MONSTERS.field.alignment"}}</span><span>{{acksExtrasVal system.details.alignment}}</span></div>
       </div>

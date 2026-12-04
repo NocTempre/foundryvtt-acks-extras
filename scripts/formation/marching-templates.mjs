@@ -403,7 +403,7 @@ export async function pickMarchingOrder({ forget = true } = {}) {
       ...(mayForget ? [{
         action: "delete",
         icon: "fa-solid fa-trash",
-        label: game.i18n.localize("ACKS-FORMATION.marching.delete"),
+        label: game.i18n.localize("COMMON.Delete"),
         callback: (_event, button) => ({ id: button.form.elements.id?.value, action: "delete" }),
       }] : []),
     ],

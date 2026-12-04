@@ -45,7 +45,7 @@
     <div class="acks-extras-frame__group">
       <div class="acks-extras-frame__rule"><span class="acks-extras-frame__rule-title">{{localize "ACKS-LIB.followerCard.vitals"}}</span></div>
       <div class="acks-extras-frame__fact">
-        <span class="acks-extras-frame__fact-label">{{localize "ACKS-LIB.followerCard.hp"}}</span>
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.HealthShort"}}</span>
         <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.hp.value" value="{{hp.value}}" data-dtype="Number" aria-label="{{localize 'ACKS-LIB.followerCard.hpCurrent'}}">
         <span class="acks-extras-frame__fact-of">/</span>
         <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.hp.max" value="{{hp.max}}" data-dtype="Number" aria-label="{{localize 'ACKS-LIB.followerCard.hpMax'}}">
@@ -53,7 +53,7 @@
       {{!-- AC, SPD and ENC take a card-only override: the input carries no
             name, so it rides no submit; the sheet writes the flag. --}}
       <label class="acks-extras-frame__fact"{{#if acOverridden}} data-tooltip="{{localize 'ACKS-LIB.followerCard.acOverride' n=ac base=acBase}}"{{else if acTip}} data-tooltip-text="{{acTip}}"{{else}} data-tooltip="{{localize 'ACKS-LIB.followerCard.acHint' n=ac}}"{{/if}}>
-        <span class="acks-extras-frame__fact-label">{{localize "ACKS-LIB.followerCard.ac"}}</span>
+        <span class="acks-extras-frame__fact-label">{{localize "ACKS.AscArmorClassShort"}}</span>
         <input class="acks-input acks-extras-frame__fact-input acks-nums{{#if acOverridden}} is-overridden{{/if}}" type="number" data-fc-ac value="{{ac}}" data-dtype="Number">
       </label>
       {{#if speed}}
@@ -262,8 +262,8 @@
   </div>
 
   <div class="acks-lib-follower-card__facts">
-    <span class="acks-lib-follower-card__fact" data-tooltip="{{localize 'ACKS-LIB.followerCard.hpOf' value=hp.value max=hp.max}}"><span class="acks-lib-follower-card__k">{{localize "ACKS-LIB.followerCard.hp"}}</span><b class="acks-nums">{{hp.value}}</b></span>
-    <span class="acks-lib-follower-card__fact{{#if acOverridden}} is-overridden{{/if}}"{{#if acOverridden}} data-tooltip="{{localize 'ACKS-LIB.followerCard.acOverride' n=ac base=acBase}}"{{else if acTip}} data-tooltip-text="{{acTip}}"{{else}} data-tooltip="{{localize 'ACKS-LIB.followerCard.acHint' n=ac}}"{{/if}}><span class="acks-lib-follower-card__k">{{localize "ACKS-LIB.followerCard.ac"}}</span><b class="acks-nums">{{ac}}</b></span>
+    <span class="acks-lib-follower-card__fact" data-tooltip="{{localize 'ACKS-LIB.followerCard.hpOf' value=hp.value max=hp.max}}"><span class="acks-lib-follower-card__k">{{localize "ACKS.HealthShort"}}</span><b class="acks-nums">{{hp.value}}</b></span>
+    <span class="acks-lib-follower-card__fact{{#if acOverridden}} is-overridden{{/if}}"{{#if acOverridden}} data-tooltip="{{localize 'ACKS-LIB.followerCard.acOverride' n=ac base=acBase}}"{{else if acTip}} data-tooltip-text="{{acTip}}"{{else}} data-tooltip="{{localize 'ACKS-LIB.followerCard.acHint' n=ac}}"{{/if}}><span class="acks-lib-follower-card__k">{{localize "ACKS.AscArmorClassShort"}}</span><b class="acks-nums">{{ac}}</b></span>
     {{#if speed}}<span class="acks-lib-follower-card__fact{{#if speed.overridden}} is-overridden{{/if}}" data-tooltip="{{#if speed.overridden}}{{localize 'ACKS-LIB.followerCard.speedOverride' n=speed.primary}}{{else}}{{localize 'ACKS-LIB.followerCard.speedHint' n=speed.primary}}{{/if}}"><span class="acks-lib-follower-card__k">{{localize "ACKS-LIB.followerCard.speed"}}</span><b class="acks-nums">{{speed.primary}}</b></span>{{/if}}
     {{#if enc}}<span class="acks-lib-follower-card__fact{{#if enc.overridden}} is-overridden{{/if}}" data-tooltip="{{localize 'ACKS-LIB.followerCard.stoneOf' value=enc.value max=enc.max}}"><span class="acks-lib-follower-card__k">{{localize "ACKS-LIB.followerCard.encShort"}}</span><b class="acks-nums">{{enc.value}}/{{enc.max}}</b></span>{{/if}}
     {{#if controls}}

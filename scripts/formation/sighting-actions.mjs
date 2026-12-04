@@ -39,7 +39,7 @@ async function askReveal(prefill) {
     </div>`,
     buttons: [
       { action: "post", label: loc("sightingsTab.revealPost"), icon: "fa-solid fa-bullhorn", default: true, callback: (_event, button) => ({ text: button.form.elements.text?.value ?? "" }) },
-      { action: "dismiss", label: loc("sightingsTab.revealClose"), icon: "fa-solid fa-xmark", callback: () => false },
+      { action: "dismiss", label: game.i18n.localize("APPLICATION.ACTIONS.Close"), icon: "fa-solid fa-xmark", callback: () => false },
     ],
   });
 }

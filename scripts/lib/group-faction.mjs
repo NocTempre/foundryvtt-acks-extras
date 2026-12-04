@@ -119,7 +119,7 @@ async function askFaction(factions, preselected, group) {
           return uuid ? { faction: uuid, under: button.form.elements.namedItem("under")?.value || "" } : { cancelled: true };
         },
       },
-      { action: "cancel", label: loc("faction.pickCancel"), callback: () => ({ cancelled: true }) },
+      { action: "cancel", label: game.i18n.localize("COMMON.Cancel"), callback: () => ({ cancelled: true }) },
     ],
     render: (_event, dialog) => bindUnder(dialog, factions),
   });

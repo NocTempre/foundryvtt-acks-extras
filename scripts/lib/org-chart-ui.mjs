@@ -1004,7 +1004,7 @@ async function onDeleteLeaderActor(_event, target) {
   const yes = await confirmDelete({
     title: loc("officer.deleteTitle", { name: officer.name ?? "" }),
     text: loc("officer.deleteAsk", { name: officer.name ?? "", card: row?.label ?? "" }),
-    yes: loc("officer.deletePress"),
+    yes: game.i18n.localize("COMMON.Delete"),
   });
   if (!yes) return;
   const cleared = await org.editRow(host, key, { officer: { officer: "", moraleBonus: null } });
@@ -1099,7 +1099,7 @@ async function removeRow(app, host, key) {
       window: { title: loc("remove.title", { name: row.label }) },
       content: `<p>${content}</p>`,
       yes: { label: loc("remove.press"), icon: "fa-solid fa-xmark", callback: () => true },
-      no: { label: loc("remove.cancel"), callback: () => false },
+      no: { label: game.i18n.localize("COMMON.Cancel"), callback: () => false },
     });
     if (!yes) return null;
   }
@@ -1161,12 +1161,12 @@ async function askDelete(model) {
     buttons: [
       {
         action: "delete",
-        label: loc("delete.press"),
+        label: game.i18n.localize("COMMON.Delete"),
         icon: "fa-solid fa-trash",
         class: "acks-extras-org-card__delete",
         callback: (_event, button) => ({ linked: !!button.form.elements.namedItem("linked")?.checked, dontWarn: !!button.form.elements.namedItem("dontWarn")?.checked }),
       },
-      { action: "cancel", label: loc("delete.cancel"), default: true, callback: () => false },
+      { action: "cancel", label: game.i18n.localize("COMMON.Cancel"), default: true, callback: () => false },
     ],
   });
   return answer && typeof answer === "object" ? answer : null;

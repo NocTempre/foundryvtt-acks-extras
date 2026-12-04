@@ -19,7 +19,7 @@
       </select>
     </label>
     {{/unless}}
-    <button type="button" data-action="cancel"><i class="fa-solid fa-xmark" inert></i>{{localize "ACKS-MAGIC.cast.dialog.cancel"}}</button>
+    <button type="button" data-action="cancel"><i class="fa-solid fa-xmark" inert></i>{{localize "COMMON.Cancel"}}</button>
     {{#if f.castNow}}<button type="button" data-action="castNow" data-tooltip="ACKS-MAGIC.cast.dialog.castNowTip" aria-label="{{f.castNow.aria}}"{{#if f.blocked}} disabled{{/if}}><i class="fa-solid fa-bolt" inert></i>{{f.castNow.label}}</button>{{/if}}
     <button type="button" class="acks-extras-cast-go" data-action="cast"{{#if f.blocked}} disabled{{/if}}><i class="fa-solid fa-wand-sparkles" inert></i>{{f.cast}}</button>
   </div>

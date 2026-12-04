@@ -39,6 +39,7 @@ globalThis.game = {
   users: [{ id: "gm-1", isGM: true }],
   settings: { get: (_module, key) => settings[key] },
   i18n: {
+    localize: (key) => key,
     format: (key, data = {}) => (key === "ACKS.roll.individualInit" ? `ROLLS ${data.name}` : `${key} ${JSON.stringify(data)}`),
   },
 };

@@ -978,7 +978,7 @@ async function promptNoMonsters(title) {
     classes: PROMPT_CLASSES,
     window: { title },
     content: `<p class="notes">${foundry.utils.escapeHTML(loc("noMonsters"))}</p>`,
-    ok: { label: loc("close"), callback: () => false },
+    ok: { label: game.i18n.localize("APPLICATION.ACTIONS.Close"), callback: () => false },
   });
 }
 
