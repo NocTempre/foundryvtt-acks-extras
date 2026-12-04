@@ -98,8 +98,8 @@ function keptEdits(held, built, cite) {
  * Domain records as DOMAIN actors. Presence is asked by cookbook id before the
  * page is read for the actor, so a re-run tops up only what is absent: the
  * ruler's person and the market's place where the row holds none. A row whose
- * heading no longer matches its page is refused. One notice says what the run
- * made; a run over a book with no domain row returns its counts and says nothing.
+ * read fails is refused. One notice says what the run made; a run over a book
+ * with no domain row returns its counts and says nothing.
  * @param {{books?: string[]|null}} [opts] `books` scopes the run to those book ids
  * @returns {Promise<{made: number, rewritten: number, already: number, parented: number, restored: number,
  *   retired: number, kept: number, waiting: number, refused: number}|null>}
@@ -130,7 +130,6 @@ async function importBook({ bookId, entries, rows }, counts, bar) {
   const reads = new Map();
   for (const { id, e } of rows) {
     const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, cb, data.registers, id).catch(() => null);
-    // The hash proves the box still holds the heading this row was cut for.
     if (!node?.ok) {
       counts.refused++;
       continue;

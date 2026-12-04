@@ -39,7 +39,7 @@ import { foldLabel, printKey } from "../printed-name.mjs";
 import { bookText } from "../prose.mjs";
 import { VOCAB } from "../arb/terms.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
-import { knownWeaponGrants, readTrainingReads, trainingFingerprint, trainingWords } from "../training-terms.mjs";
+import { knownWeaponGrants, readTrainingReads, trainingWords } from "../training-terms.mjs";
 import { CATEGORY_LETTERS, COUNT_WORDS, EITHER_LETTERS, MAGIC_LETTERS, figureOf, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
 import { pathOptions, proficiencyAwards, proficiencyList } from "./post-class-parts.mjs";
 
@@ -128,7 +128,7 @@ export function trainingOf(mine) {
     const words = trainingWords(r.value);
     const read = r.open || !words.length
       ? null
-      : readTrainingReads({ reads: [{ group: "weapons", at: 0, n: words.length, as: r.as === "weaponGroup" ? "group" : "item" }], fingerprint: trainingFingerprint(r.value) }, r.value);
+      : readTrainingReads({ reads: [{ group: "weapons", at: 0, n: words.length, as: r.as === "weaponGroup" ? "group" : "item" }] }, r.value);
     const grants = read?.training.weapons ?? [];
     if (grants.length) training.weapons.push(...grants);
     else blank.add("weapons");

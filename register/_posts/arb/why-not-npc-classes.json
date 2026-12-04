@@ -6,7 +6,6 @@
       "icon": "icons/equipment/shield/round-wooden-boss-steel-red.webp",
       "head": {"key":"1m14dwt"},
       "end": {"blocks":22},
-      "digest": "e7e6fd72bebe310b3e70c2974957faa77f95eaf42d4f00754002363af6f31edf",
       "lines": [
         {"block":0,"label":"title","reads":[{"c":0,"as":"name","f":"name"}]},
         {"block":1,"label":"keyAttributes","reads":[{"c":0,"as":"attribute"}]},

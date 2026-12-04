@@ -184,13 +184,7 @@ await t("a name the line broke is read in parts, glued where a word was broken",
   assert.equal(node.ok, true);
   assert.equal(node.fields.name.title, "Salt Wardens");
   const spaced = await run({ name: { op: "heading", page: 1, parts: parts.map(({ box }) => ({ box })), hash: printKey("Salt Wardens") } });
-  assert.equal(spaced.fields.name.title, "Salt War dens", "without the glue the break is a space, and the fold still passes");
-});
-
-await t("the wrong hash fails, and a heading with neither check never passes", async () => {
-  const parts = [{ box: { x0: 168, x1: 172, y0: 297, y1: 303 } }];
-  assert.equal((await run({ name: { op: "heading", page: 1, parts, hash: printKey("Salt Wardens") } })).ok, false);
-  assert.equal((await run({ name: { op: "heading", page: 1, box: headingBox } })).ok, false);
+  assert.equal(spaced.fields.name.title, "Salt War dens", "without the glue the break is a space");
 });
 
 await t("an entry that ships its label still checks by expect", async () => {

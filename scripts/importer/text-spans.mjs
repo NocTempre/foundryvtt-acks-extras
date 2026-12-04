@@ -2,15 +2,14 @@
  * A class's facts stated by position in the texts the executor read: a register
  * row points at the characters of a text that hold a figure or a generic word,
  * and this file's shared tables say what each generic word stands for. The row
- * ships no figure and no word, only where in the text each one stands, and a
- * hash of each text so another printing reads nothing.
+ * ships no figure and no word, only where in the text each one stands.
  *
  * A text is one of the four a class node holds: its body columns joined, its
  * race columns joined, its key-attribute line and its requirements line
  * (`classTexts`). A span is `[text, from, to]`, a half-open range of characters
- * in that text's exact string. `spanReader` reads one back only while its text
- * hashes to the shipped hash; an altered letter anywhere in a text refuses
- * every span of that text and leaves the other texts' spans readable.
+ * in that text's exact string. `spanReader` reads whatever stands at the span
+ * and answers only where that has the shape asked for; `classFacts` leaves a
+ * value that does not read blank, and a list with such a span blank whole.
  *
  * A span is proven at compile (`readsProblems`) by what it holds: a whole figure
  * (digits, with thousands commas, bounded by non-digits, so a figure welded to
@@ -18,17 +17,19 @@
  * proper name (a tongue the class speaks, read as the page prints it).
  * A template's Proficiencies cell is stated the same way (`profCellProblems`,
  * `readProfCell`): per entry a span for the name, one for a printed selection and
- * one for a rank, over the cell's folded text (`profCellText`) with a hash of that
- * text beside the row.
+ * one for a rank, over the cell's folded text (`profCellText`).
  * A person's weapons are stated the same way over the two texts of its quick-stat
  * line that name them (`attackTexts`, `weaponSpanProblems`, `readWeapons`): one
- * span per printed weapon, with one hash of the two texts beside the list.
+ * span per printed weapon.
  * A person's equipment is stated over the line's whole printed text
  * (`equipmentSpanProblems`, `readEquipment`): one span per piece of the list, so
  * a clause that sets a condition and a joining word stand in no span.
  * A person's class, level, save, proficiencies and spells are stated over the same text
  * (`personFactsProblems`, `readPersonFacts`), the proficiencies as a template
  * cell's entries are.
+ * Weapons, equipment and a person's facts are read by position too: what stands
+ * at the spans is read where it passes the proof the compiler ran on it, and is
+ * blank where it does not.
  * A map place's name is stated over the text of a box (`nameSpanProblems`,
  * `readNameSpan`): one span, the hash of the box's text, and the place's own key,
  * which the span's `printKey` must equal. The box-and-span check (`boxSpanProblems`)
@@ -39,7 +40,7 @@
 import { hash36, printKey } from "./printed-name.mjs";
 
 /** The four texts a span can point into, in the order a class node holds them. */
-export const SPAN_TEXTS = Object.freeze(["body", "race", "keyAttribute", "requirements"]);
+const SPAN_TEXTS = Object.freeze(["body", "race", "keyAttribute", "requirements"]);
 
 const isDigit = (ch) => ch >= "0" && ch <= "9";
 
@@ -83,9 +84,6 @@ export function classTexts(fields) {
 
 /** A text's key: a hash of its exact characters, so the row holds nothing a reader could take for the text. */
 export const textHash = (text) => hash36(String(text ?? ""));
-
-/** The hash of each of `texts`, by text name. */
-export const textHashes = (texts) => Object.fromEntries(SPAN_TEXTS.map((name) => [name, textHash(texts?.[name])]));
 
 /** A table of generic words by `printKey`, from `{word: value}`. */
 const byPrintKey = (rows) => new Map(Object.entries(rows).map(([word, value]) => [printKey(word), value]));
@@ -210,19 +208,15 @@ export function readNameSpan(text, span, key) {
 }
 
 /**
- * Reads spans out of a class's texts, each only while its text hashes to the shipped hash.
+ * Reads spans out of a class's texts, each by its position alone.
  * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
- * @param {Record<string, string>} hashes the shipped `textHashes`
- * @returns {{figure: (span: Array) => number|null, token: (span: Array, table: Map) => *, name: (span: Array) => string|null, holds: (name: string) => boolean}}
+ * @returns {{figure: (span: Array) => number|null, token: (span: Array, table: Map) => *, name: (span: Array) => string|null}}
  *   `figure` the whole figure a span holds, `token` the table value of the word it holds, `name` the proper name it
- *   holds as printed, each null where the span is malformed, the text is not the shipped one or the span does not hold
- *   what is asked; `holds` whether a text is the shipped one
+ *   holds as printed, each null where the span names no text of `SPAN_TEXTS` or does not hold what is asked
  */
-export function spanReader(texts, hashes) {
-  const holds = (name) => SPAN_TEXTS.includes(name) && typeof hashes?.[name] === "string" && hashes[name] === textHash(texts?.[name]);
-  const at = (span, read) => (Array.isArray(span) && holds(span[0]) ? read(String(texts[span[0]]), span[1], span[2]) : null);
+export function spanReader(texts) {
+  const at = (span, read) => (Array.isArray(span) && SPAN_TEXTS.includes(span[0]) ? read(String(texts?.[span[0]] ?? ""), span[1], span[2]) : null);
   return {
-    holds,
     figure: (span) => at(span, wholeFigure),
     name: (span) => at(span, properName),
     token: (span, table) => at(span, (text, from, to) => {
@@ -241,7 +235,7 @@ export function spanReader(texts, hashes) {
  * @returns {string[]}
  */
 export function readsProblems(reads, texts) {
-  const read = spanReader(texts, textHashes(texts));
+  const read = spanReader(texts);
   const out = [];
   const figure = (where, span) => read.figure(span) === null && out.push(`${where} holds no whole figure`);
   const word = (where, span, table) => read.token(span, table) === null && out.push(`${where} holds no word of its table`);
@@ -264,26 +258,34 @@ export function readsProblems(reads, texts) {
 /**
  * The facts a class's `reads` state, looked up in its texts: key attributes,
  * requirements, the cleave rule, the proficiency gains (`C`/`G` per level, the
- * shape the class binder awards from) and the tongues it speaks. A fact whose
- * text is not the shipped one reads as blank, never as a partial list.
- * @param {object} reads the cookbook entry's `reads`, with its shipped `hashes`
+ * shape the class binder awards from) and the tongues it speaks. A fact one of
+ * whose spans does not read is blank, never a partial list.
+ * @param {object} reads the cookbook entry's `reads`
  * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
  * @returns {{keyAttributes: string[], requirements: Array<{attr: string, min: number}>, cleaves: object,
- *   gains: object|null, tongues: string[]}}
+ *   gains: object|null, tongues: string[], blank: string[]}} `blank` names the facts a span of which did not read
  */
 export function classFacts(reads, texts) {
-  const reader = spanReader(texts, reads?.hashes);
-  const keyAttributes = (reads?.attributes ?? []).map((span) => reader.token(span, ATTRIBUTE_TOKENS)).filter(Boolean);
-  const requirements = (reads?.requirements ?? []).flatMap((row) => {
+  const reader = spanReader(texts);
+  const blank = new Set();
+  const whole = (fact, items) => {
+    if (!items.includes(null)) return items;
+    blank.add(fact);
+    return [];
+  };
+  const keyAttributes = whole("keyAttributes", (reads?.attributes ?? []).map((span) => reader.token(span, ATTRIBUTE_TOKENS)));
+  const requirements = whole("requirements", (reads?.requirements ?? []).map((row) => {
     const attr = reader.token(row?.attr, ATTRIBUTE_TOKENS);
     const min = reader.figure(row?.min);
-    return attr && Number.isInteger(min) ? [{ attr, min }] : [];
-  });
-  const cleaves = { ...(reads?.cleave ? (reader.token(reads.cleave, CLEAVE_PHRASES) ?? {}) : {}) };
+    return attr && min !== null ? { attr, min } : null;
+  }));
+  const cleave = reads?.cleave ? reader.token(reads.cleave, CLEAVE_PHRASES) : {};
+  if (cleave === null) blank.add("cleaves");
+  const cleaves = { ...cleave };
   const cells = {};
   const gain = (level, kind) => {
     const tag = GAIN_TAGS[kind];
-    if (!tag || !Number.isInteger(level) || level < 1) return;
+    if (!tag || !Number.isInteger(level) || level < 1) return void blank.add("gains");
     const key = `l${level}`;
     if (!String(cells[key] ?? "").includes(tag)) cells[key] = cells[key] ? `${cells[key]}+${tag}` : tag;
   };
@@ -292,14 +294,13 @@ export function classFacts(reads, texts) {
     const kind = reader.token(row?.kind, GAIN_KINDS);
     for (const span of row?.at ?? []) gain(reader.figure(span), kind);
   }
-  const names = (reads?.tongues ?? []).map((span) => reader.name(span));
-  // A list with a span that does not read stands for no list: a partly read list is never the page's.
-  const tongues = names.includes(null) ? [] : [...new Set(names)];
-  return { keyAttributes, requirements, cleaves, gains: Object.keys(cells).length ? cells : null, tongues };
+  const tongues = [...new Set(whole("tongues", (reads?.tongues ?? []).map((span) => reader.name(span))))];
+  const gains = !blank.has("gains") && Object.keys(cells).length ? cells : null;
+  return { keyAttributes, requirements, cleaves, gains, tongues, blank: [...blank] };
 }
 
 /**
- * A template's Proficiencies cell as its spans and its hash see it: every run of
+ * A template's Proficiencies cell as its spans see it: every run of
  * whitespace one space, none at either end. The compiler and the import fold the
  * executed cell through this one function, so a span means the same characters in both.
  * @param {*} cell the executed `templates.rows[i].cells.proficiencies`
@@ -317,9 +318,6 @@ export function profCellText(cell) {
   if (word) words.push(word);
   return words.join(" ");
 }
-
-/** The hash a cell's shipped row carries: `textHash` of its folded text, so another printing reads nothing. */
-export const profCellHash = (cell) => textHash(profCellText(cell));
 
 const isWordChar = (ch) => isLetter(ch) || isDigit(ch);
 
@@ -472,9 +470,6 @@ export function attackTexts(sl) {
   return { atk: typeof sl?.atk?.text === "string" ? sl.atk.text : "", dmg: typeof sl?.dmg === "string" ? sl.dmg : "" };
 }
 
-/** The hash a line's shipped weapons carry: one `textHash` of both attack texts, so another printing reads nothing. */
-export const attackHash = (texts) => textHash(`${texts?.atk ?? ""}\n${texts?.dmg ?? ""}`);
-
 const isSign = (ch) => ch === "+" || ch === "-";
 
 /**
@@ -535,22 +530,21 @@ export function weaponSpanProblems(spans, texts) {
 }
 
 /**
- * The weapon names a line's `weapons` state, in order, each as printed. Read only
- * while the line's two attack texts hash to the shipped hash; a list with a span
- * that does not read stands for no list, so a partly read list is never the page's.
- * @param {{hash: string, spans: Array<[string, number, number]>}} map the cookbook entry's `weapons`
+ * The weapon names a line's `weapons` state, in order, each as printed, read by
+ * position. A list `weaponSpanProblems` faults stands for no list, so a partly
+ * read list is never the page's.
+ * @param {{spans: Array<[string, number, number]>}} map the cookbook entry's `weapons`
  * @param {object} sl the executed statline
- * @returns {string[]|null} null where the line is not the shipped printing
+ * @returns {string[]|null} null where there is no list or it does not read
  */
 export function readWeapons(map, sl) {
   const texts = attackTexts(sl);
-  if (!map || map.hash !== attackHash(texts) || !Array.isArray(map.spans)) return null;
-  const names = map.spans.map((span) => weaponSlice(texts, span));
-  return names.some((n) => typeof n !== "string") ? null : names;
+  if (!map || weaponSpanProblems(map.spans, texts).length) return null;
+  return map.spans.map((span) => weaponSlice(texts, span));
 }
 
-/** The hash a line's shipped equipment carries: one `textHash` of the whole printed line, so another printing reads nothing. */
-export const lineHash = (sl) => textHash(typeof sl?.text === "string" ? sl.text : "");
+/** The whole printed text of an executed statline, empty where it did not read as a string. */
+const printedText = (sl) => (typeof sl?.text === "string" ? sl.text : "");
 
 /**
  * The equipment piece a span `[from, to]` holds in a line, else undefined: it
@@ -602,17 +596,16 @@ export function equipmentSpanProblems(spans, line) {
 }
 
 /**
- * The equipment pieces a line's `equipment` state, in order, each as printed.
- * Read only while the line's printed text hashes to the shipped hash; a list
- * with a span that does not read stands for no list.
- * @param {{hash: string, spans: Array<[number, number]>}} map the cookbook entry's `equipment`
+ * The equipment pieces a line's `equipment` state, in order, each as printed,
+ * read by position. A list `equipmentSpanProblems` faults stands for no list.
+ * @param {{spans: Array<[number, number]>}} map the cookbook entry's `equipment`
  * @param {object} sl the executed statline
- * @returns {string[]|null} null where the line is not the shipped printing
+ * @returns {string[]|null} null where there is no list or it does not read
  */
 export function readEquipment(map, sl) {
-  if (!map || map.hash !== lineHash(sl) || !Array.isArray(map.spans)) return null;
-  const pieces = map.spans.map((span) => equipmentSlice(sl.text, span));
-  return pieces.some((p) => typeof p !== "string") ? null : pieces;
+  const line = printedText(sl);
+  if (!map || equipmentSpanProblems(map.spans, line).length) return null;
+  return map.spans.map((span) => equipmentSlice(line, span));
 }
 
 /**
@@ -626,10 +619,70 @@ function profList(line, span, entries) {
   return text === null ? null : { text, entries: entries.map(moved) };
 }
 
+/** What is wrong with a row's class and level against its line (see `personFactsProblems`). */
+function classProblems(row, line) {
+  const out = [];
+  if (row.class === null || row.level === null) {
+    if (row.class !== row.level) out.push("a class and a level are stated together or not at all");
+    if (row.ref !== undefined) out.push("a class ref is stated for no class");
+  } else {
+    if (nameOfSpan(line, row.class) === null) out.push("class is not whole words");
+    if (row.ref !== undefined && !(typeof row.ref === "string" && row.ref.length)) out.push("class ref is not an id");
+    if (!Array.isArray(row.level) || wholeFigure(line, row.level[0], row.level[1]) === null) out.push("level is not one figure");
+  }
+  return out;
+}
+
+/** What is wrong with a row's save span. */
+const saveProblems = (row, line) => (nameOfSpan(line, row.save) === null ? ["save is not whole words"] : []);
+
+/** What is wrong with a row's proficiency list and entries; nothing for a row that states none. */
+function listProblems(row, line, prove) {
+  if (!row.profs?.length) return [];
+  const list = profList(line, row.list, row.profs);
+  return (list ? profCellProblems(list.entries, list.text, prove) : ["no range of the line"]).map((m) => `proficiencies: ${m}`);
+}
+
+/** What is wrong with a row's counts of spells a day: each a figure after the one before it. */
+function perDayProblems(row, line) {
+  const out = [];
+  let end = 0;
+  const figure = (where, span) => {
+    if (!Array.isArray(span) || wholeFigure(line, span[0], span[1]) === null) return void out.push(`${where} is not one figure`);
+    if (span[0] < end) out.push(`${where} lies before the span above it ends`);
+    end = Math.max(end, span[1]);
+  };
+  (row.perDay ?? []).forEach((day, i) => {
+    figure(`spells a day ${i} count`, day?.count);
+    figure(`spells a day ${i} level`, day?.level);
+  });
+  return out;
+}
+
+/** What is wrong with a row's repertoire: each level a figure and its names whole words, in line order. */
+function repertoireProblems(row, line) {
+  const out = [];
+  let end = 0;
+  (row.repertoire ?? []).forEach((group, i) => {
+    const at = group?.level;
+    if (!Array.isArray(at) || wholeFigure(line, at[0], at[1]) === null) out.push(`repertoire ${i} level is not one figure`);
+    else {
+      if (at[0] < end) out.push(`repertoire ${i} level lies before the span above it ends`);
+      end = Math.max(end, at[1]);
+    }
+    (group?.names ?? []).forEach((span, k) => {
+      if (nameOfSpan(line, span) === null) out.push(`repertoire ${i} name ${k} is not whole words`);
+      else if (span[0] < end) out.push(`repertoire ${i} name ${k} lies before the span above it ends`);
+      else end = span[1];
+    });
+    if (!group?.names?.length) out.push(`repertoire ${i} states no name`);
+  });
+  return out;
+}
+
 /**
  * What is wrong with a person's facts against its line, as messages naming the
- * fact, never a word. A row is `{hash, class, level, save, list, profs, perDay, repertoire}`: `hash` the
- * `lineHash` of the line it was written for, `class` and `save` spans of whole
+ * fact, never a word. A row is `{class, level, save, list, profs, perDay, repertoire}`: `class` and `save` spans of whole
  * words, `level` a span of one figure, `list` the range of the proficiency list and
  * `profs` its entries as `profCellProblems` takes them, so every word of the list is in
  * a span and none is dropped. A row that states no proficiencies has neither. `class` and `level`
@@ -644,79 +697,62 @@ function profList(line, span, entries) {
  * @returns {string[]}
  */
 export function personFactsProblems(row, sl, prove = {}) {
-  if (row?.hash !== lineHash(sl)) return ["the line is not the printing the facts were written for"];
-  const line = sl.text;
-  const out = [];
-  if (row.class === null || row.level === null) {
-    if (row.class !== row.level) out.push("a class and a level are stated together or not at all");
-    if (row.ref !== undefined) out.push("a class ref is stated for no class");
-  } else {
-    if (nameOfSpan(line, row.class) === null) out.push("class is not whole words");
-    if (row.ref !== undefined && !(typeof row.ref === "string" && row.ref.length)) out.push("class ref is not an id");
-    if (!Array.isArray(row.level) || wholeFigure(line, row.level[0], row.level[1]) === null) out.push("level is not one figure");
-  }
-  if (nameOfSpan(line, row.save) === null) out.push("save is not whole words");
-  if (row.profs?.length) {
-    const list = profList(line, row.list, row.profs);
-    out.push(...(list ? profCellProblems(list.entries, list.text, prove) : ["no range of the line"]).map((m) => `proficiencies: ${m}`));
-  }
-  let end = 0;
-  const figure = (where, span) => {
-    if (!Array.isArray(span) || wholeFigure(line, span[0], span[1]) === null) return void out.push(`${where} is not one figure`);
-    if (span[0] < end) out.push(`${where} lies before the span above it ends`);
-    end = Math.max(end, span[1]);
-  };
-  (row.perDay ?? []).forEach((day, i) => {
-    figure(`spells a day ${i} count`, day?.count);
-    figure(`spells a day ${i} level`, day?.level);
-  });
-  end = 0;
-  (row.repertoire ?? []).forEach((group, i) => {
-    figure(`repertoire ${i} level`, group?.level);
-    (group?.names ?? []).forEach((span, k) => {
-      if (nameOfSpan(line, span) === null) out.push(`repertoire ${i} name ${k} is not whole words`);
-      else if (span[0] < end) out.push(`repertoire ${i} name ${k} lies before the span above it ends`);
-      else end = span[1];
-    });
-    if (!group?.names?.length) out.push(`repertoire ${i} states no name`);
-  });
-  return out;
+  const line = printedText(sl);
+  return [
+    ...classProblems(row, line),
+    ...saveProblems(row, line),
+    ...listProblems(row, line, prove),
+    ...perDayProblems(row, line),
+    ...repertoireProblems(row, line),
+  ];
 }
 
 /**
- * The facts a person's row states, read from its line: the class as printed with its level (null where the row
- * states none), the save as printed, the proficiencies in the shape `readProfCell` gives, the spells a day by
- * level and the repertoire's names by level. Read only while the line hashes to the row's hash; a fact that
- * does not read stands for none of them, so a partly read person is never the page's.
+ * The facts a person's row states, read from its line by position: the class as printed with its level (null where
+ * the row states none), the save as printed, the proficiencies in the shape `readProfCell` gives, the spells a day by
+ * level and the repertoire's names by level. Each of the five facts reads on its own: one the proof of
+ * `personFactsProblems` faults, or a proficiency list with a name the lookup does not answer, is blank whole
+ * (null, "", an empty list or record) and named in `blank`.
  * @param {object} row see `personFactsProblems`
  * @param {object} sl the executed statline
  * @param {{resolve: Function, nameOf: Function}} lookup as `readProfCell` takes it
- * @returns {{class: {name: string, level: number, ref?: string}|null, save: string, proficiencies: Array<{ref: string, name: string, rank: number, selection: string}>, perDay: Record<string, number>, repertoire: Array<{level: number, names: string[]}>}|null}
- *   null where the line is not the shipped printing or a span does not read; `perDay` sums the counts of a level
+ * @returns {{class: {name: string, level: number, ref?: string}|null, save: string, proficiencies: Array<{ref: string, name: string, rank: number, selection: string}>, perDay: Record<string, number>, repertoire: Array<{level: number, names: string[]}>, blank: string[]}|null}
+ *   null only without a row; `perDay` sums the counts of a level
  */
 export function readPersonFacts(row, sl, lookup) {
-  if (!row || row.hash !== lineHash(sl)) return null;
-  const line = sl.text;
-  const stated = row.class !== null;
-  const name = stated ? nameOfSpan(line, row.class) : null;
-  const level = stated && Array.isArray(row.level) ? wholeFigure(line, row.level[0], row.level[1]) : null;
-  const save = nameOfSpan(line, row.save);
-  const { abilities, skipped } = readProfCell(row.profs, line, lookup);
-  const perDay = {};
-  let unread = false;
-  for (const day of row.perDay ?? []) {
-    const count = wholeFigure(line, day?.count?.[0], day?.count?.[1]);
-    const at = wholeFigure(line, day?.level?.[0], day?.level?.[1]);
-    if (count === null || at === null) unread = true;
-    else perDay[at] = (perDay[at] ?? 0) + count;
-  }
-  const repertoire = [];
-  for (const group of row.repertoire ?? []) {
-    const at = wholeFigure(line, group?.level?.[0], group?.level?.[1]);
-    const names = (group?.names ?? []).map((span) => nameOfSpan(line, span));
-    if (at === null || names.some((n) => n === null)) unread = true;
-    else repertoire.push({ level: at, names });
-  }
-  if (save === null || skipped || unread || (stated && (name === null || level === null))) return null;
-  return { class: stated ? { name, level, ...(typeof row.ref === "string" ? { ref: row.ref } : {}) } : null, save, proficiencies: abilities, perDay, repertoire };
+  if (!row) return null;
+  const line = printedText(sl);
+  const figureAt = (span) => wholeFigure(line, span[0], span[1]);
+  const blank = [];
+  const fact = (name, problems, read, empty) => {
+    if (!problems.length) {
+      const value = read();
+      if (value !== undefined) return value;
+    }
+    blank.push(name);
+    return empty;
+  };
+  const printedClass = fact("class", classProblems(row, line), () => (row.class === null
+    ? null
+    : { name: nameOfSpan(line, row.class), level: figureAt(row.level), ...(row.ref !== undefined ? { ref: row.ref } : {}) }), null);
+  const save = fact("save", saveProblems(row, line), () => nameOfSpan(line, row.save), "");
+  // The proof holds the list alone; a part welded to the line beyond the list's edge
+  // does not read on the line, and `readProfCell` would give a default for it.
+  const onLine = (e) => nameOfSpan(line, e.name) !== null
+    && (e.selection === undefined || selectionOfSpan(line, e.selection, e.bare === true) !== null)
+    && (e.throw === undefined || throwOfSpan(line, e.throw) !== null)
+    && (e.rank === undefined || rankOfSpan(line, e.rank) !== null);
+  const proficiencies = fact("proficiencies", listProblems(row, line, {}), () => {
+    if (!(row.profs ?? []).every(onLine)) return undefined;
+    const { abilities, skipped } = readProfCell(row.profs, line, lookup);
+    return skipped ? undefined : abilities;
+  }, []);
+  const perDay = fact("spells a day", perDayProblems(row, line), () => {
+    const sums = {};
+    for (const day of row.perDay ?? []) sums[figureAt(day.level)] = (sums[figureAt(day.level)] ?? 0) + figureAt(day.count);
+    return sums;
+  }, {});
+  const repertoire = fact("repertoire", repertoireProblems(row, line), () => (row.repertoire ?? [])
+    .map((group) => ({ level: figureAt(group.level), names: group.names.map((span) => nameOfSpan(line, span)) })), []);
+  return { class: printedClass, save, proficiencies, perDay, repertoire, blank };
 }

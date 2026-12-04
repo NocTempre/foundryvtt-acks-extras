@@ -1,10 +1,10 @@
 /**
  * Reading a post's mapped rows out of its normalised body. A section row
- * addresses one section, `{id, head: {key, nth?}, end?: {blocks}, digest, lines}`
+ * addresses one section, `{id, head: {key, nth?}, end?: {blocks}, lines}`
  * (and may carry the references `doc`, `sibling` and `base`): the heading by `printKey`,
- * the end the row states, the digest the section had when the row was written,
- * and the lines of the section by block ordinal (the heading is block 0). A row
- * whose section is gone, is ambiguous or no longer digests to the row's is
+ * the end the row states, and the lines of the section by block ordinal (the
+ * heading is block 0). The section's text is compared with no record of it: what
+ * stands at a read is read. A row whose section is gone or is ambiguous is
  * refused alone, and the post's other rows still read. A reference row,
  * `{id, doc?, sibling?, sameAs, omit?}`, addresses no section: it says that an
  * entry takes what another's records hold, with the fields it leaves out, and
@@ -35,13 +35,13 @@
  * leaves the field blank, reports it and keeps the read's words as printed. `in` is `{post, block, at, n}`, the block
  * counted from the heading and `at` and `n` in the block's tokens.
  */
-import { findSection, sectionDigest, sha256Hex } from "./body.mjs";
+import { findSection, sha256Hex } from "./body.mjs";
 import { ARB_SOURCE } from "./posts.mjs";
 import { tokensOf, spanText, foldSpan } from "./tokens.mjs";
 import { FIELDS, FIELD_ADJACENT, FIELD_KINDS, KINDS, LINES, STRUCTURE, isConnector, isOpenKind, matchKind } from "./terms.mjs";
 
 /** The version of the reading: raised whenever a change to the reader or the record shape makes held records stale. */
-export const READER_VERSION = 4;
+export const READER_VERSION = 5;
 
 /**
  * The digest of a post's map rows and the reader's version, held beside what
@@ -249,7 +249,7 @@ export function rowProblems(blocks, row) {
 }
 
 /**
- * The records a verified section yields, one per read of every line, in
+ * The records a section yields, one per read of every line, in
  * reading order.
  *
  * @param {{blocks: {tag: string, text: string}[]}} section `findSection`'s answer
@@ -285,11 +285,11 @@ export function readSection(section, row, post = "") {
  * @param {{tag: string, text: string}[]} blocks the post's `normaliseBody`
  * @param {object[]} rows the post's map rows
  * @param {string} [post] the post's slug, written into each record's `in`
- * @returns {{records: object[], refused: {id: string, reason: "missing"|"ambiguous"|"changed"|"invalid"}[]}}
+ * @returns {{records: object[], refused: {id: string, reason: "missing"|"ambiguous"|"invalid"}[]}}
  *   `refused` names each row that was not read and why: its heading was not
- *   found (`missing`), is one of several (`ambiguous`), its section's digest
- *   is not the row's (`changed`), or its lines do not read as the row says
- *   (`invalid`). A reference row yields no records and is not refused.
+ *   found (`missing`), is one of several (`ambiguous`), or its lines do not
+ *   read as the row says (`invalid`). A reference row yields no records and is
+ *   not refused.
  */
 export function extractPost(blocks, rows, post = "") {
   const records = [];
@@ -299,8 +299,6 @@ export function extractPost(blocks, rows, post = "") {
     const section = findSection(blocks, row.head ?? {}, row.end ?? {});
     if (section.error) {
       refused.push({ id: row.id, reason: section.error });
-    } else if (sectionDigest(section.blocks) !== row.digest) {
-      refused.push({ id: row.id, reason: "changed" });
     } else if (rowProblems(section.blocks, row).length) {
       refused.push({ id: row.id, reason: "invalid" });
     } else {

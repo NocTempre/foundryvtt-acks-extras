@@ -5,7 +5,7 @@
  * every seat. Runs in the Foundry client and in Node.
  */
 import { getDocument, OPS } from "../../vendor/pdfjs/pdf.mjs";
-import { pageObject } from "./extract.mjs";
+import { pageObject, placementAt, placementsOfPage } from "./extract.mjs";
 
 /** The vendored engine's folder, beside the module's `scripts/`. */
 const VENDOR = new URL("../../vendor/tesseract/", import.meta.url);
@@ -74,8 +74,54 @@ export async function pagePictures(page) {
 }
 
 /**
- * The samples of the one picture a page paints at an exact size, which names
- * a picture independent of evaluation order. Throws when none or several have it.
+ * The samples of the picture a page places at `box` (`placementAt` over
+ * `placementsOfPage`), at whatever size it decodes. Only that one object is
+ * fetched. Throws when no box is given, when no one picture is placed there, or
+ * when it never arrives.
+ *
+ * @param {object} page a pdf.js page
+ * @param {{x: number, y: number, w: number, h: number}} box top-origin page points
+ */
+export async function pictureAtBox(page, box) {
+  if (!box) throw new Error("the extraction names no placement box for its picture");
+  const hit = placementAt(await placementsOfPage(page), box);
+  if (!hit) throw new Error("the page places no one picture at the extraction's box");
+  const samples = await pictureSamples(page, hit.name);
+  if (!samples) throw new Error("the picture at the extraction's box never arrived");
+  return samples;
+}
+
+/**
+ * The compile's and the authoring tools' lookup of that box on the reference
+ * copy: the one placement of a picture decoding at `size`, to a tenth of a
+ * point, or the authored `box` once it is seen to place such a picture. Throws
+ * otherwise; two placements of that size need an authored box.
+ *
+ * @param {object} page a pdf.js page
+ * @param {object} picture
+ * @param {{w: number, h: number}} picture.size the picture's width and height in samples
+ * @param {{x: number, y: number, w: number, h: number}} [picture.box] the authored box
+ * @returns {Promise<{x: number, y: number, w: number, h: number}>}
+ */
+export async function placedBoxOfSize(page, { size, box = null }) {
+  const { w, h } = size ?? {};
+  const sized = new Set((await pagePictures(page)).filter((p) => p.width === w && p.height === h).map((p) => p.name));
+  const placed = await placementsOfPage(page);
+  if (box) {
+    if (!sized.has(placementAt(placed, box)?.name)) throw new Error(`places no one picture of ${w}x${h} samples at the authored box`);
+    return box;
+  }
+  const held = placed.filter((p) => sized.has(p.name));
+  if (held.length !== 1) throw new Error(`paints ${held.length} pictures of ${w}x${h} samples, not one`);
+  const tenth = (v) => Math.round(v * 10) / 10;
+  const found = { x: tenth(held[0].x), y: tenth(held[0].y), w: tenth(held[0].w), h: tenth(held[0].h) };
+  if (placementAt(placed, found) !== held[0]) throw new Error(`places another picture within reach of the one of ${w}x${h} samples`);
+  return found;
+}
+
+/**
+ * The authoring kit's lookup on the reference copy: the samples of the one
+ * picture a page paints at an exact size. Throws when none or several have it.
  *
  * @param {object} page a pdf.js page
  * @param {{w: number, h: number}} size the picture's width and height in samples

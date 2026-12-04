@@ -19,15 +19,15 @@
  * - saves and attack are not stored: the class lends them from its chassis;
  * - key attributes, requirements, the cleave rule and the proficiency gains are
  *   the spans' words and figures looked up in the shared tables.
- * A recipe is never built from part of a read: a table that is missing, empty or
- * not the picture the entry was compiled against (its header proof), or a class
- * text that is not the printing the entry's `reads` were compiled against, gives
- * null, and the caller passes the class over.
+ * A recipe is never built from part of a table read: a table that is missing,
+ * empty or not the picture the entry was compiled against (its header proof)
+ * gives null, and the caller passes the class over. A fact of `reads` whose
+ * spans do not read is blank, and the class is built without it.
  *
  * Page references: CAT pp. 13, 14, 17, 20 (the tables), CAT p. 9 onward (the sentences).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { SPAN_TEXTS, spanReader, classTexts, classFacts } from "../text-spans.mjs";
+import { spanReader, classTexts, classFacts } from "../text-spans.mjs";
 
 /** The book whose classes this transform serves: its column keys and its spans are that book's. */
 export const BOOK = "cat"; // silo-ok: the transform is one book's recipe; the book id guards it
@@ -58,7 +58,7 @@ const isSlotColumn = (key) => key.length === 2 && "sad".includes(key[0]) && key[
  * @returns {{levels: object[], ladders: object[], slotRows: object[], requirements: object[], keyAttributes: string[],
  *   cleaves: object, gains: object|null, skills: object[], awards: object[], priced: object|null}|null}
  *   `slotRows` are `{label, cells}` rows at the levels the class has; null where this
- *   is not the book's class, a table the entry names is not read, or a text its `reads` point into does not hold
+ *   is not the book's class or a table the entry names is not read
  */
 export function catClassRecipe({ entry, node, tables, helpers, builderTables = null, id = "" }) {
   if (entry?.book !== BOOK) return null;
@@ -69,18 +69,14 @@ export function catClassRecipe({ entry, node, tables, helpers, builderTables = n
   const { buildXp, intFrom, capFirst } = helpers;
   const fields = node?.fields ?? {};
   const reads = entry.reads ?? {};
-  const reader = spanReader(classTexts(fields), reads.hashes);
-  const unheld = SPAN_TEXTS.filter((name) => !reader.holds(name));
-  if (unheld.length) {
-    console.warn(`${MODULE_ID} | ${id}: the ${unheld.join(", ")} text is not the printing this entry was compiled against, no class read`);
-    return null;
-  }
-
-  const { keyAttributes, requirements, cleaves, gains } = classFacts(reads, classTexts(fields));
+  const texts = classTexts(fields);
+  const { keyAttributes, requirements, cleaves, gains, blank } = classFacts(reads, texts);
 
   // Experience for 1 to the maximum is the build's price; the rows past it are printed rungs.
   const max = fields.maximumLevel;
-  const cost = entry.build?.race ? reader.figure(reads.raceCost) : 0;
+  const cost = entry.build?.race ? spanReader(texts).figure(reads.raceCost) : 0;
+  const missed = cost === null ? [...blank, "raceCost"] : blank;
+  if (missed.length) console.warn(`${MODULE_ID} | ${id}: ${missed.join(", ")} did not read at the stated positions, left blank`);
   const priced = entry.build && builderTables && Number.isInteger(max)
     ? buildXp(entry.build, cost, builderTables, max, entry.meta?.chassis?.saves ?? "")
     : null;

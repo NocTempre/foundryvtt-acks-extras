@@ -7,10 +7,9 @@
  * A row is `{key, label, items, page, book, scope, member, rank}`, the sentence
  * before the loadout's items as printed and the items as printed. `ROWS` holds,
  * for each loadout key, positions and no words: `member`, the cookbook id of the
- * variant it dresses; `hash`, the `hash36` of the label, a newline and the items
- * as stored, which a row must still match (a row that differs, or that `ROWS`
- * lacks, mints no kit and its key is warned once); `name`, the word ranges
- * `[from, to)` of the label (joined by a space) that name the loadout, `own`
+ * variant it dresses (a row `ROWS` lacks mints no kit and its key is warned
+ * once); `name`, the word ranges `[from, to)` of the label (joined by a space)
+ * that name the loadout, blank where any range falls outside the label; `own`
  * where those words alone name the creature (else the bundle is named by the
  * variant and the words); `items`, one position for each item in order, `[from,
  * to, countAt?]` as `readClause` reads it (`gear-terms.mjs` holds the shared
@@ -18,14 +17,14 @@
  * no item id: a clause offering a choice, or a token no library item covers;
  * `notUnits`, the range of the word naming the unit whose gear the others take;
  * `with`, the key of the row whose items this row's sentence adds to. A word of
- * either text no range covers is no item and is not read.
+ * either text no range covers is no item and is not read. A kit mints with the
+ * item positions that read, and the ones that do not are counted in a warning.
  *
  * Page references: MM pp. 48-53, 207, 217-231, 244.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { BOOKS } from "../books.mjs";
 import { kitRef } from "../kit-ref.mjs";
-import { hash36 } from "../printed-name.mjs";
 import { KIT_RANKS } from "../../monsters/kits.mjs";
 import { readClause } from "./gear-terms.mjs";
 
@@ -33,48 +32,48 @@ const BOOK = "mm"; // silo-ok: the transform is one book's recipe; the book id g
 
 /** The stored loadouts' positions, by the key `importedKits()` gives each row. */
 const ROWS = {
-  "row1": { member: "mm.beastmanBugbear", hash: "jq4szs", name: [[0, 2]], own: true, items: [[0, 1], [1, 3], [4, 5]] },
-  "row2": { member: "mm.beastmanBugbear", hash: "1wnp351", name: [[0, 5]], own: true, items: [[0, 2], [3, 5]] },
-  "row3": { member: "mm.beastmanBugbear", hash: "q1xrx8", name: [[0, 3]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
-  "row4": { member: "mm.beastmanGnoll", hash: "n0fkri", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
-  "row5": { member: "mm.beastmanGnoll", hash: "4akw46", name: [[0, 5]], own: true, items: [[0, 2], { text: [3, 10] }] },
-  "row6": { member: "mm.beastmanGnoll", hash: "v2zzjr", name: [[0, 3]], own: true, items: [[0, 1], [1, 3], [3, 5], [6, 8]] },
-  "row7": { member: "mm.beastmanGoblin", hash: "dg381x", name: [[0, 2]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
-  "row8": { member: "mm.beastmanGoblin", hash: "68kt5u", name: [[0, 2]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
-  "row9": { member: "mm.beastmanGoblin", hash: "1x49i3m", name: [[0, 9]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
-  "row10": { member: "mm.beastmanHobgoblin", hash: "161wymm", name: [[0, 2]], own: true, items: [[0, 2], [2, 3], [3, 4], [5, 6]] },
-  "row11": { member: "mm.beastmanHobgoblin", hash: "ktcey0", name: [[0, 5]], own: true, items: [[0, 2], [2, 4], [5, 7]] },
-  "row12": { member: "mm.beastmanHobgoblin", hash: "1auvf01", name: [[0, 2]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
-  "row13": { member: "mm.beastmanKobold", hash: "1i9hna1", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [4, 5, 3], { text: [6, 13] }] },
-  "row14": { member: "mm.beastmanKobold", hash: "254bfa", name: [[0, 2]], own: true, items: [[0, 2], [2, 4], [4, 6], { text: [7, 14] }] },
-  "row15": { member: "mm.beastmanOrc", hash: "1s2bbt3", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
-  "row16": { member: "mm.beastmanOrc", hash: "l51ogf", name: [[0, 5]], own: true, items: [[0, 2], [3, 5]] },
-  "row17": { member: "mm.beastmanOrc", hash: "114bl0k", name: [[0, 3]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
-  "row18": { member: "mm.beastmanOrc", hash: "fn30d8", name: [[0, 9]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 8]] },
-  "loadoutsPage207.row1": { member: "mm.lizardman", hash: "14jeuyo", name: [[0, 2]], own: true, items: [[0, 1], [1, 4], { text: [5, 11] }] },
-  "loadoutsPages217To231.row1": { member: "mm.manBandit", hash: "1pdvjob", name: [[0, 1]], own: true, items: [[0, 2], [2, 4], [5, 6, 4], [7, 9]] },
-  "loadoutsPages217To231.row2": { member: "mm.manBrigand", hash: "h66uwu", name: [[0, 1], [7, 8]], own: false, items: [[0, 2], [2, 4], [4, 5], [6, 8]] },
-  "loadoutsPages217To231.row3": { member: "mm.manBrigand", hash: "1483dfw", name: [[0, 1], [3, 5]], own: false, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 9] }] },
-  "loadoutsPages217To231.row4": { member: "mm.manMerchant", hash: "10gf5k7", name: [[4, 5]], own: true, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
-  "loadoutsPages217To231.row5": { member: "mm.manNomad", hash: "qul75f", name: [[0, 1], [6, 7]], own: false, items: [[0, 2], [2, 3], { text: [3, 4] }, [4, 6], { text: [7, 12] }] },
-  "loadoutsPages217To231.row6": { member: "mm.manNomad", hash: "gfrblr", name: [[0, 1], [6, 7]], own: false, items: [[0, 2], [2, 3], [3, 5], { text: [6, 12] }] },
-  "loadoutsPages217To231.row7": { member: "mm.manPatroller", hash: "1ir137", name: [[0, 9]], own: true, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 12] }] },
-  "loadoutsPages217To231.row8": { member: "mm.manPatroller", hash: "eaycnn", name: [[0, 6]], own: true, items: [[0, 2], [2, 4], [5, 7]] },
-  "loadoutsPages217To231.row9": { member: "mm.manPirate", hash: "bgd0hy", name: [[0, 6]], own: true, items: [[0, 2], [2, 3], [4, 6]] },
-  "loadoutsPages217To231.row10": { member: "mm.manPirate", hash: "1tqbwex", name: [[0, 4]], own: true, items: [[0, 1], [1, 3], [4, 6]], with: "loadoutsPages217To231.row9" },
-  "loadoutsPages217To231.row11": { member: "mm.manRaider", hash: "17y172h", name: [[0, 1], [5, 6]], own: false, items: [[0, 1], [1, 2], [2, 3], [4, 6]] },
-  "loadoutsPages217To231.row12": { member: "mm.manRaider", hash: "1v2aaef", name: [[0, 1], [5, 6]], own: false, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
-  "loadoutsPages217To231.row13": { member: "mm.manRaider", hash: "y0bv9v", name: [[2, 3], [5, 6]], own: false, items: [[0, 2], [2, 4], [5, 7]] },
-  "loadoutsPages217To231.row14": { member: "mm.manTribalWarrior", hash: "juowz8", name: [[0, 1], [6, 7]], own: false, items: [[0, 1], [1, 2], [3, 4, 2], [4, 6], [7, 9]] },
-  "loadoutsPages217To231.row15": { member: "mm.manTribalWarrior", hash: "1brr5bb", name: [[2, 3], [5, 6]], own: false, items: [[0, 1], [2, 4, 1], [4, 6], [7, 9]] },
-  "loadoutsPage244.row1": { member: "mm.neanderthal", hash: "3jr3el", name: [[0, 1], [3, 4]], own: false, items: [[0, 2], [2, 3], [4, 6]] },
-  "loadoutsPage244.row2": { member: "mm.neanderthal", hash: "1wawde4", name: [[2, 3]], own: false, items: [[0, 2], [2, 3], [4, 5]] },
-  "loadoutsLeader219.row1": { member: "mm.manBrigand", hash: "s9ks29", name: [[13, 19]], own: false, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 11] }], notUnits: [11, 12] },
-  "loadoutsLeader221.row1": { member: "mm.manMerchant", hash: "1dc5l81", name: [[0, 2]], own: true, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
-  "loadoutsGuard221.row1": { member: "mm.manPatroller", hash: "quhu56", name: [[0, 1], [2, 4]], own: false, items: [[0, 1], [1, 2], [2, 3], [4, 6]] },
-  "loadoutsGuard221.row2": { member: "mm.manPatroller", hash: "1mnmmye", name: [[2, 3]], own: false, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 12] }] },
-  "loadoutsLeader225.row1": { member: "mm.manNomad", hash: "1sx2d79", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [3, 4], [4, 5], [5, 7], { text: [8, 13] }] },
-  "loadoutsLeader231.row1": { member: "mm.manTribalWarrior", hash: "1wmsbpz", name: [[0, 3]], own: true, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
+  "row1": { member: "mm.beastmanBugbear", name: [[0, 2]], own: true, items: [[0, 1], [1, 3], [4, 5]] },
+  "row2": { member: "mm.beastmanBugbear", name: [[0, 5]], own: true, items: [[0, 2], [3, 5]] },
+  "row3": { member: "mm.beastmanBugbear", name: [[0, 3]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
+  "row4": { member: "mm.beastmanGnoll", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
+  "row5": { member: "mm.beastmanGnoll", name: [[0, 5]], own: true, items: [[0, 2], { text: [3, 10] }] },
+  "row6": { member: "mm.beastmanGnoll", name: [[0, 3]], own: true, items: [[0, 1], [1, 3], [3, 5], [6, 8]] },
+  "row7": { member: "mm.beastmanGoblin", name: [[0, 2]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
+  "row8": { member: "mm.beastmanGoblin", name: [[0, 2]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
+  "row9": { member: "mm.beastmanGoblin", name: [[0, 9]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
+  "row10": { member: "mm.beastmanHobgoblin", name: [[0, 2]], own: true, items: [[0, 2], [2, 3], [3, 4], [5, 6]] },
+  "row11": { member: "mm.beastmanHobgoblin", name: [[0, 5]], own: true, items: [[0, 2], [2, 4], [5, 7]] },
+  "row12": { member: "mm.beastmanHobgoblin", name: [[0, 2]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
+  "row13": { member: "mm.beastmanKobold", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [4, 5, 3], { text: [6, 13] }] },
+  "row14": { member: "mm.beastmanKobold", name: [[0, 2]], own: true, items: [[0, 2], [2, 4], [4, 6], { text: [7, 14] }] },
+  "row15": { member: "mm.beastmanOrc", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 7]] },
+  "row16": { member: "mm.beastmanOrc", name: [[0, 5]], own: true, items: [[0, 2], [3, 5]] },
+  "row17": { member: "mm.beastmanOrc", name: [[0, 3]], own: true, items: [[0, 2], [2, 4], [4, 6], [7, 9]] },
+  "row18": { member: "mm.beastmanOrc", name: [[0, 9]], own: true, items: [[0, 2], [2, 3], [3, 5], [6, 8]] },
+  "loadoutsPage207.row1": { member: "mm.lizardman", name: [[0, 2]], own: true, items: [[0, 1], [1, 4], { text: [5, 11] }] },
+  "loadoutsPages217To231.row1": { member: "mm.manBandit", name: [[0, 1]], own: true, items: [[0, 2], [2, 4], [5, 6, 4], [7, 9]] },
+  "loadoutsPages217To231.row2": { member: "mm.manBrigand", name: [[0, 1], [7, 8]], own: false, items: [[0, 2], [2, 4], [4, 5], [6, 8]] },
+  "loadoutsPages217To231.row3": { member: "mm.manBrigand", name: [[0, 1], [3, 5]], own: false, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 9] }] },
+  "loadoutsPages217To231.row4": { member: "mm.manMerchant", name: [[4, 5]], own: true, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
+  "loadoutsPages217To231.row5": { member: "mm.manNomad", name: [[0, 1], [6, 7]], own: false, items: [[0, 2], [2, 3], { text: [3, 4] }, [4, 6], { text: [7, 12] }] },
+  "loadoutsPages217To231.row6": { member: "mm.manNomad", name: [[0, 1], [6, 7]], own: false, items: [[0, 2], [2, 3], [3, 5], { text: [6, 12] }] },
+  "loadoutsPages217To231.row7": { member: "mm.manPatroller", name: [[0, 9]], own: true, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 12] }] },
+  "loadoutsPages217To231.row8": { member: "mm.manPatroller", name: [[0, 6]], own: true, items: [[0, 2], [2, 4], [5, 7]] },
+  "loadoutsPages217To231.row9": { member: "mm.manPirate", name: [[0, 6]], own: true, items: [[0, 2], [2, 3], [4, 6]] },
+  "loadoutsPages217To231.row10": { member: "mm.manPirate", name: [[0, 4]], own: true, items: [[0, 1], [1, 3], [4, 6]], with: "loadoutsPages217To231.row9" },
+  "loadoutsPages217To231.row11": { member: "mm.manRaider", name: [[0, 1], [5, 6]], own: false, items: [[0, 1], [1, 2], [2, 3], [4, 6]] },
+  "loadoutsPages217To231.row12": { member: "mm.manRaider", name: [[0, 1], [5, 6]], own: false, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
+  "loadoutsPages217To231.row13": { member: "mm.manRaider", name: [[2, 3], [5, 6]], own: false, items: [[0, 2], [2, 4], [5, 7]] },
+  "loadoutsPages217To231.row14": { member: "mm.manTribalWarrior", name: [[0, 1], [6, 7]], own: false, items: [[0, 1], [1, 2], [3, 4, 2], [4, 6], [7, 9]] },
+  "loadoutsPages217To231.row15": { member: "mm.manTribalWarrior", name: [[2, 3], [5, 6]], own: false, items: [[0, 1], [2, 4, 1], [4, 6], [7, 9]] },
+  "loadoutsPage244.row1": { member: "mm.neanderthal", name: [[0, 1], [3, 4]], own: false, items: [[0, 2], [2, 3], [4, 6]] },
+  "loadoutsPage244.row2": { member: "mm.neanderthal", name: [[2, 3]], own: false, items: [[0, 2], [2, 3], [4, 5]] },
+  "loadoutsLeader219.row1": { member: "mm.manBrigand", name: [[13, 19]], own: false, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 11] }], notUnits: [11, 12] },
+  "loadoutsLeader221.row1": { member: "mm.manMerchant", name: [[0, 2]], own: true, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
+  "loadoutsGuard221.row1": { member: "mm.manPatroller", name: [[0, 1], [2, 4]], own: false, items: [[0, 1], [1, 2], [2, 3], [4, 6]] },
+  "loadoutsGuard221.row2": { member: "mm.manPatroller", name: [[2, 3]], own: false, items: [[0, 1], [1, 2], [2, 3], [3, 5], { text: [6, 12] }] },
+  "loadoutsLeader225.row1": { member: "mm.manNomad", name: [[0, 3]], own: true, items: [[0, 2], [2, 3], [3, 4], [4, 5], [5, 7], { text: [8, 13] }] },
+  "loadoutsLeader231.row1": { member: "mm.manTribalWarrior", name: [[0, 3]], own: true, items: [[0, 1], [1, 3], [3, 4], [5, 7]] },
 };
 
 /** The marks a printed phrase is read without at its end. */
@@ -82,9 +81,6 @@ const TRAILING = ",;:. ";
 
 /** The loadout keys already warned about, so a row read under every family is warned once. */
 const warned = new Set();
-
-/** The stored row's hash, over the label, a newline and the items as stored. */
-const hashOf = (row) => hash36(`${row.label}\n${row.items}`);
 
 /** The words of `text` at `[from, to)` joined by a space and cleared of trailing marks, "" where the range falls outside. */
 function span(text, [from, to]) {
@@ -124,8 +120,8 @@ function wordsOf(text, positions) {
 }
 
 /**
- * The kit specs of the stored loadouts (`importedKits().loadouts`), one for each row `ROWS` holds the positions of
- * and whose hash it still matches, for the option that carries the row's `member` cookbook id (or the id that
+ * The kit specs of the stored loadouts (`importedKits().loadouts`), one for each row `ROWS` holds the positions
+ * of, for the option that carries the row's `member` cookbook id (or the id that
  * replaces it, `replacedBy` answering null for none); a family that holds no such option mints none. A row with a
  * `scope` (the cookbook id of the family or entry it was read under) is read only for that `scope`. A spec has the
  * shape of a troop row's (`importing/kit-bundles.mjs` mints it the same way), with the row's own items as `note`, the
@@ -141,10 +137,10 @@ export function loadoutSpecs({ options, loadouts, scope = "", replacedBy = null 
   for (const row of loadouts ?? []) {
     if (row.book !== BOOK || (row.scope && row.scope !== scope)) continue;
     const at = ROWS[row.key];
-    if (!at || at.hash !== hashOf(row)) {
+    if (!at) {
       if (!warned.has(row.key)) {
         warned.add(row.key);
-        console.warn(`${MODULE_ID} | loadout ${row.key} is not the stored row the kit transform reads: no kit.`);
+        console.warn(`${MODULE_ID} | loadout ${row.key} has no positions in the kit transform: no kit.`);
       }
       continue;
     }
@@ -152,13 +148,14 @@ export function loadoutSpecs({ options, loadouts, scope = "", replacedBy = null 
     const option = (options ?? []).find((o) => ids.has(o.flags?.[MODULE_ID]?.cookbook?.id));
     if (!option) continue;
     const prior = at.with ? held.get(at.with) : null;
-    const before = prior && ROWS[at.with]?.hash === hashOf(prior) ? wordsOf(prior.items, ROWS[at.with].items) : { words: [], unmatched: 0 };
+    const before = prior && ROWS[at.with] ? wordsOf(prior.items, ROWS[at.with].items) : { words: [], unmatched: 0 };
     const own = wordsOf(row.items, at.items);
     if (before.unmatched + own.unmatched && !warned.has(`${row.key}:items`)) {
       warned.add(`${row.key}:items`);
       console.warn(`${MODULE_ID} | loadout ${row.key}: ${before.unmatched + own.unmatched} item position(s) read nothing.`);
     }
-    const label = at.name.map((range) => span(row.label, range)).filter(Boolean).join(" ");
+    const parts = at.name.map((range) => span(row.label, range));
+    const label = parts.every(Boolean) ? parts.join(" ") : "";
     const unit = at.notUnits ? span(row.label, at.notUnits).toLowerCase() : "";
     const short = BOOKS[BOOK]?.short ?? BOOK.toUpperCase();
     const rank = KIT_RANKS.includes(row.rank) ? row.rank : "";

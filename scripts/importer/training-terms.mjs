@@ -20,10 +20,10 @@
  *
  * The compiler (`readProblems`) fails a row whose position is outside the
  * text, whose words are not in the vocabulary for the group, or whose box
- * holds a vocabulary word no read or skip covers, and it ships the text's
- * `trainingFingerprint`. The import (`readTrainingReads`) reads the same words
- * at the same positions or leaves the group blank; a text whose fingerprint
- * differs reads nothing. Foundry-free: the compiler runs it under Node.
+ * holds a vocabulary word no read or skip covers. The import
+ * (`readTrainingReads`) reads the words at those positions, and a group with a
+ * read that does not hold a word of its vocabulary is left blank.
+ * Foundry-free: the compiler runs it under Node.
  */
 import { ARMOR_LADDER } from "../equipment/config.mjs";
 import { librarySource } from "../equipment/weapon-source.mjs";
@@ -32,7 +32,7 @@ import { canonicalGrant, coveredUnits, grantTokens, weaponUnits } from "../equip
 import { hasWeaponRows, keyForName } from "../lib/weapons.mjs";
 import { TRAINING_GROUPS } from "../classes/training-logic.mjs";
 import { SELECTION_VOCAB } from "../lib/vocab.mjs";
-import { foldLabel, hash36 } from "./printed-name.mjs";
+import { foldLabel } from "./printed-name.mjs";
 
 /** Private-use glyphs (icons) the executor strips from a read value before it is used. */
 const PUA_RE = /[\ue000-\uf8ff]/g;
@@ -53,17 +53,6 @@ export function trainingWords(text) {
       .toLowerCase()
       .match(/[a-z0-9]+/g) ?? []
   );
-}
-
-/**
- * The key a box's text is checked by at import: a hash of its folded words, so
- * the row holds nothing a reader could take for the text, and another
- * printing's wording or word split changes it.
- * @param {string} text
- * @returns {string}
- */
-export function trainingFingerprint(text) {
-  return hash36(trainingWords(text).join(" "));
 }
 
 /** A grant token kept only where the consumer's own vocabulary holds it, else blank. */
@@ -367,18 +356,16 @@ export function subtractWeapons(grants, excepted) {
 }
 
 /**
- * The training a row's reads state, found in the box's text. A text whose
- * fingerprint is not the row's is another printing and reads nothing. A group
+ * The training a row's reads state, found by position in the box's text. A group
  * with a read whose words are not in the vocabulary for it is left blank whole,
  * so a partly read list never stands for the page's list.
- * @param {{reads: Array<{group: string, at: number, n?: number, as?: string}>, fingerprint: string}} row
+ * @param {{reads: Array<{group: string, at: number, n?: number, as?: string}>}} row
  * @param {string} text the box's read text, or a non-string where the box read nothing
- * @returns {{training: {weapons: string[], armour: string, styles: string[]}, mismatch: boolean, missing: Array<{group: string, at: number, words: string}>}}
+ * @returns {{training: {weapons: string[], armour: string, styles: string[]}, missing: Array<{group: string, at: number, words: string}>}}
  */
-export function readTrainingReads({ reads, fingerprint }, text) {
+export function readTrainingReads({ reads }, text) {
   const training = { weapons: [], armour: "", styles: [] };
   const words = trainingWords(typeof text === "string" ? text : "");
-  if (!words.length || fingerprint !== hash36(words.join(" "))) return { training, mismatch: true, missing: [] };
   const list = (Array.isArray(reads) ? reads : []).map((read) => {
     const span = spanOf(read, words);
     const { grant } = span ? grantOf(entryAt(words, span.at, span.n), read) : {};
@@ -394,5 +381,5 @@ export function readTrainingReads({ reads, fingerprint }, text) {
     else for (const one of grant.split(",")) if (!training[read.group].includes(one)) training[read.group].push(one);
   }
   if (excepted.length) training.weapons = subtractWeapons(training.weapons, excepted);
-  return { training, mismatch: false, missing };
+  return { training, missing };
 }

@@ -1401,7 +1401,7 @@ Built on session readings the owner has not confirmed: a gang under a faction's 
 the pen on a service card is Open; a lord's cards wear no role frame; and the root's "henchmen" count is every lone
 direct follower, mercenaries and specialists included.
 
-## 2026-12-01 — A loadout's variant, name and items are read by position (T-1064)
+## 2026-12-01 — A loadout's variant, name and items are read by position (T-1064) — SUPERSEDED IN PART 2026-12-04 (its hash compare: importer, "A hash may hide a locating word")
 
 **Ruled.** The owner: "don't build/repair anything new without the migration"; "A. What was touched (my pick): the book
 or entries being changed move to the new path, and the row shrinks." The rest is the session's pick. Example: the p. 230

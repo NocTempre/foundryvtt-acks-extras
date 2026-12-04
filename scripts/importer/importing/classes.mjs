@@ -1306,18 +1306,15 @@ export function bindClass(
 
 /**
  * The training a cookbook entry's `reads` point at, read from its bounded
- * box's text (`training-terms.mjs`). A text that is not the printing the
- * entry was compiled against reads nothing; a read whose word is not in the
- * vocabulary for its group leaves that whole group blank. Both are named in a
- * console warning; null where nothing was read.
+ * box's text (`training-terms.mjs`). A read whose word is not in the
+ * vocabulary for its group leaves that whole group blank, named in a console
+ * warning; null where nothing was read.
  */
 function readsTraining(training, text, id) {
-  const { training: read, mismatch, missing } = readTrainingReads(training, text);
-  if (mismatch) {
-    console.warn(`${MODULE_ID} | ${id}: the training box's text is not the printing this entry was compiled against, no training read`);
-  } else if (missing.length) {
+  const { training: read, missing } = readTrainingReads(training, text);
+  if (missing.length) {
     console.warn(
-      `${MODULE_ID} | ${id}: training word(s) not in the vocabulary, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at} "${m.words}"`).join("; ")}`,
+      `${MODULE_ID} | ${id}: training word(s) did not read at the stated positions, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at} "${m.words}"`).join("; ")}`,
     );
   }
   const known = knownWeaponGrants(read.weapons);
@@ -1835,7 +1832,7 @@ async function classBuilder() {
       }
       recipe = catClassRecipe({ entry, node, tables, helpers, builderTables: worldBuilderTables(), id });
       if (!recipe) return { reason: "no-match" };
-    } else if (entry.reads?.hashes && node) {
+    } else if (entry.reads && node) {
       // A class with text tables whose sentences are read by position (`reads`)
       // takes those facts as given; its tables are read as any text table's are.
       // The AXIOMS beastman classes also state their proficiency list by position.

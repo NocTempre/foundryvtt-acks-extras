@@ -759,7 +759,6 @@ export async function cookbookImportFactions({ books = null } = {}) {
         if (owed.length) patch["system.holdings"] = [...held, ...owed.map((h) => ({ ...h, note: "", hidden: false }))];
         if (Object.keys(patch).length) await faction.update(patch);
       } else {
-        // The hash proves the box still holds the name this row was cut for.
         const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, data.books.get(bookId), data.registers, id).catch(() => null);
         if (!node?.ok || node.fields?.anchor?.ok === false) {
           counts.refused++;

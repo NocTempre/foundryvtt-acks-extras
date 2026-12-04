@@ -124,12 +124,10 @@ await t("heading by key number proves the box and hands back its words", async (
   assert.equal(res.fields.name.title, "3 Mossy Hall");
 });
 
-await t("heading by hash, and a wrong hash fails the entry", async () => {
-  const body = (hash) => ({ name: { op: "ocr", page: 7, then: { op: "heading", box: col(0, 200, 0, 20), hash } } });
-  assert.equal((await run(P(), [READ], body(printKey("3 Mossy Hall")))).ok, true);
-  const bad = await run(P(), [READ], body(printKey("other")));
-  assert.equal(bad.ok, false);
-  assert.equal(bad.fields.name.title, null);
+await t("heading by hash reads what is under its box, whatever the hash", async () => {
+  const res = await run(P(), [READ], { name: { op: "ocr", page: 7, then: { op: "heading", box: col(0, 200, 0, 20), hash: printKey("other") } } });
+  assert.equal(res.ok, true);
+  assert.equal(res.fields.name.title, "3 Mossy Hall");
 });
 
 await t("text runs paragraph assembly over the corrected lines", async () => {
@@ -234,23 +232,34 @@ await t("the boxes are cut padded, at the extraction's mode, from one scaled pic
   assert.deepEqual(reads[0].lines, [{ bbox: { x0: 0, y0: 0, x1: 1, y1: 1 }, words: ["w"] }]);
 });
 
-await t("the picture is taken by its sample size, whatever name pdf.js gave it, and a page with none or two says so", async () => {
+await t("the picture is taken by where the page places it, whatever its name or sample size, and a page with none or two there says so", async () => {
   const img = { width: 2, height: 1, kind: 2, data: Uint8Array.of(0, 0, 0, 255, 255, 255) };
   const frame = { width: 5, height: 5, kind: 2, data: new Uint8Array(75) };
-  /** A page painting the named objects, in order. */
+  const box = { x: 10, y: 20, w: 50, h: 40 };
+  /** A page painting the named objects, a frame over the whole sheet and each other at `box`. */
   const page = (objs) => ({
-    getOperatorList: async () => ({ fnArray: Object.keys(objs).map(() => OPS.paintImageXObject), argsArray: Object.keys(objs).map((k) => [k]) }),
+    getViewport: () => ({ height: 800 }),
+    getOperatorList: async () => {
+      const fnArray = [], argsArray = [];
+      for (const name of Object.keys(objs)) {
+        const { x, y, w, h } = name.startsWith("frame") ? { x: 0, y: 0, w: 600, h: 800 } : box;
+        fnArray.push(OPS.save, OPS.transform, OPS.paintImageXObject, OPS.restore);
+        argsArray.push(null, [w, 0, 0, h, x, 800 - y - h], [name], null);
+      }
+      return { fnArray, argsArray };
+    },
     objs: { get: (name, cb) => cb(objs[name] ?? null) },
     cleanup() {},
   });
-  const scaledOf = (objs, size = { w: 2, h: 1 }) => pictureScaled({ getPage: async () => page(objs) }, 7, size);
+  const scaledOf = (objs, size = { w: 2, h: 1 }, at = box) => pictureScaled({ getPage: async () => page(objs) }, 7, size, at);
   for (const name of ["img_p6_2", "img_p6_4"]) {
     const got = await scaledOf({ frame_a: frame, [name]: img });
-    assert.deepEqual([got.scaled.k, got.scaled.width, got.scaled.height], [2, 4, 2]);
+    assert.deepEqual([got.scaled.k, got.scaled.width, got.scaled.height, got.scaled.per], [2, 4, 2, { x: 1, y: 1 }]);
   }
-  await assert.rejects(scaledOf({ frame_a: frame }), /p\.7: the page paints 0 pictures of 2x1 samples/);
-  await assert.rejects(scaledOf({ one: img, two: { ...img } }), /p\.7: the page paints 2 pictures of 2x1 samples/);
-  await assert.rejects(scaledOf({ one: img }, { w: 2, h: 2 }), /paints 0 pictures of 2x2/);
+  assert.deepEqual((await scaledOf({ one: img }, { w: 4, h: 1 })).scaled.per, { x: 0.5, y: 1 });
+  await assert.rejects(scaledOf({ frame_a: frame }), /places no one picture/);
+  await assert.rejects(scaledOf({ one: img, two: { ...img } }), /places no one picture/);
+  await assert.rejects(scaledOf({ one: img }, { w: 2, h: 1 }, null), /names no placement box/);
 });
 
 console.log(`\n${n} checks`);

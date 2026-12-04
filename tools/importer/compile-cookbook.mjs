@@ -34,8 +34,8 @@ import { TERRAIN_KEY_KIND, hintProblems } from "../../scripts/importer/transform
 import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
-import { readProblems, trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, textHashes, profCellText, profCellHash, profCellProblems, attackTexts, attackHash, weaponSpanProblems, equipmentSpanProblems, lineHash } from "../../scripts/importer/text-spans.mjs";
+import { readProblems } from "../../scripts/importer/training-terms.mjs";
+import { classTexts, readsProblems, profCellText, profCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
@@ -738,8 +738,8 @@ function dropStatBracket(instr, pd, id) {
 /**
  * The display heading of a page that a row's `anchor.hash` locates: the first
  * head one of whose candidate boxes READS BACK, as the executor's `heading` op
- * would read it, to the key. What is located here is by construction what the
- * executor checks. The name instruction is returned as it ships, with `caps`
+ * would read it, to the key. The executor compares no hash, so this is where
+ * the box is proven. The name instruction is returned as it ships, with `caps`
  * when the printed case carries nothing. It prints no word of a heading.
  * @param {object} pd the page's items
  * @param {{text: string, y: number, col: number}[]} heads display heads, in reading order
@@ -2959,8 +2959,8 @@ function axSplitFusedKey(pd, instr) {
  * Three locators. `anchor.number` finds a keyed heading by the key number it
  * opens with. `anchor.hash` finds a name the row may not spell: every candidate
  * line of its sort (`as`: "display" or "runin") is boxed the way it would ship
- * and the one whose box READS BACK to the key is the anchor, so what is located
- * here is by construction what the executor checks; where no whole run-in line
+ * and the one whose box READS BACK to the key is the anchor, which proves the
+ * box on the reference copy; where no whole run-in line
  * answers, a title closed by a colon with prose set on after it is boxed by
  * its head. `anchor.display` /
  * `anchor.runin` compare words, for the headings that are nobody's name. */
@@ -2972,8 +2972,8 @@ export async function axOpen(doc, entry) {
   const hash = entry.anchor?.hash != null ? String(entry.anchor.hash) : null;
   const runin = hash ? entry.anchor.as === "runin" : !!entry.anchor?.runin;
   // A row anchored by its key number or by a key of its letters ships no label
-  // to compare against, so its name is a `heading`: checked by that, and read
-  // for the binding.
+  // to compare against, so its name is a `heading`: proven by that here, and
+  // read for the binding.
   const numbered = !hash && entry.anchor?.number != null;
   if (numbered && entry.anchor.as === "runin") {
     const { name, ...a } = axOpenRuninKey(entry, page, pd, cols);
@@ -3504,7 +3504,7 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
     }
     // The name IS the label as printed — always right by construction, where a
     // display name may normalize nicknames away. A row that spells its label
-    // checks it as words; one that may not checks it by the label's key.
+    // checks it as words; one that may not has its box proven here by the label's key.
     if (label == null) {
       // A key answers to the label's letters and no others, so the box holds
       // the ORIGIN of the label's run and nothing else: the clause's first run
@@ -3544,10 +3544,10 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
   // A person the page prints in full whose book states its weapons by position
   // (`weapons`, one span per weapon over the executed line's attack and damage
   // texts) points only at characters of the texts the shipped executor reads.
-  // The spans are proven against them and the texts' hash ships, so another
-  // printing reads nothing. Such a book's person with no `weapons` is refused.
+  // The spans are proven against them. Such a book's person with no `weapons`
+  // is refused.
   // A row may state its equipment list the same way (`equipment`, one span per
-  // piece over the line's whole printed text), proven and hashed alike.
+  // piece over the line's whole printed text), proven alike.
   let weaponsOut = null;
   let equipmentOut = null;
   if (entry.weapons !== undefined || entry.equipment !== undefined || personFactsRowProblems(entry.id, {}) !== null || (entry.book === WEAPONS_BOOK && entry.meta?.actor === "character")) {
@@ -3559,12 +3559,12 @@ async function compileNpc(doc, entry, kindRow, bookCtx) {
       const texts = attackTexts(sl);
       const problems = weaponSpanProblems(entry.weapons, texts);
       if (problems.length) throw new Error(`weapons: ${problems.join("; ")}`);
-      weaponsOut = { hash: attackHash(texts), spans: entry.weapons };
+      weaponsOut = { spans: entry.weapons };
     }
     if (entry.equipment !== undefined) {
       const problems = equipmentSpanProblems(entry.equipment, sl.text);
       if (problems.length) throw new Error(`equipment: ${problems.join("; ")}`);
-      equipmentOut = { hash: lineHash(sl), spans: entry.equipment };
+      equipmentOut = { spans: entry.equipment };
     }
     // A person `transforms/person-facts.mjs` states the class, level, save and proficiencies of is proven against the line.
     const factProblems = personFactsRowProblems(entry.id, sl);
@@ -3924,7 +3924,7 @@ export async function compileRollTable(doc, entry, kindRow) {
     // Anchor-less mode: some tables' only printed name is a small-caps column
     // header cell (the AX2 wandering grid). The expect box is chef geometry;
     // the executor's fold-compare absorbs the small-caps casing. A header that
-    // is an instruction rather than a name is proved by a key of its letters
+    // is an instruction rather than a name is proven here by a key of its letters
     // (`hash`), so its words stay out of the cookbook, and names nothing, so
     // the table keeps the row's name.
     const ne = assists.nameExpect;
@@ -3932,6 +3932,9 @@ export async function compileRollTable(doc, entry, kindRow) {
     fields.name = ne.hash != null
       ? withFixes({ op: "heading", page: ne.page ?? page, box: ne.box, hash: String(ne.hash), names: false }, pd)
       : { op: "expect", page: ne.page ?? page, box: ne.box, text: ne.text ?? entry.name };
+    if (ne.hash != null && printKey(joinRuns(runsIn(pd, fields.name), fields.name.fixes)) !== fields.name.hash) {
+      throw new Error(`${entry.id}: the header on p.${ne.page ?? page} does not read back to the nameExpect hash`);
+    }
   } else {
     opened = await axOpen(doc, entry);
     pd = opened.pd;
@@ -4251,7 +4254,7 @@ async function compileSettingTable(doc, entry) {
  * prose: no heading of its own, only its name set in bold where a sentence
  * first says it. The row ships none of that name, so the run is FOUND by the
  * key of its folded letters (`printKey`) and the entry's name is a `heading`
- * checked by the same key; a name the line broke is two parts, the second
+ * proven here by the same key; a name the line broke is two parts, the second
  * glued on when a hyphen broke a word rather than a space. The description is
  * the paragraph the name stands in — `assists.paras` takes the ones after it
  * too — followed across the column turn when it does not end there. A block
@@ -4787,7 +4790,7 @@ export async function compileMapPlace(doc, entry) {
   if (printKey(title) !== key) throw new Error(`${entry.id}: the name cell on p.${page} does not read back to the anchor hash`);
   if (caseCarriesNothing(title)) name.caps = true;
   const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, fields: { name } } } };
-  if (!(await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields.name?.ok) throw new Error(`${entry.id}: the executor does not read the name cell on p.${page} back to the anchor hash`);
+  if (printKey((await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields.name?.title ?? "") !== key) throw new Error(`${entry.id}: the executor does not read the name cell on p.${page} back to the anchor hash`);
   return { ...base, fields: { name } };
 }
 
@@ -5706,7 +5709,6 @@ async function compileClass(doc, entry, kindRow) {
 
   // A training paragraph its level table folds through is bounded by the register's
   // `training.boxes`. The hyphen merge is dropped: a hyphenated weapon or style name keeps its hyphen.
-  let trainingFingerprintOf = "";
   if (spec.training?.boxes?.length) {
     const tPage = spec.training.page ?? page;
     const tpd = tPage === page ? pd : await pageItems(doc, tPage);
@@ -5721,13 +5723,11 @@ async function compileClass(doc, entry, kindRow) {
     }
     fields.trainingProse = prose;
     // A class that states its training by `reads` points only at words the
-    // vocabulary knows: what the executor reads from these boxes is checked
-    // here, and the text's fingerprint ships so another printing reads nothing.
+    // vocabulary knows: what the executor reads from these boxes is checked here.
     if (spec.training.reads) {
       const text = joinRuns(runsIn(tpd, prose), prose.fixes);
       const problems = readProblems(spec.training.reads, spec.training.skips, text);
       if (problems.length) throw new Error(`training reads: ${problems.join("; ")}`);
-      trainingFingerprintOf = trainingFingerprint(text);
     }
   } else if (spec.training?.reads) {
     throw new Error("training reads need training.boxes: they point into the box's text");
@@ -5735,8 +5735,8 @@ async function compileClass(doc, entry, kindRow) {
 
   // A class that states facts by position (`reads`) points only at characters of
   // the texts the shipped executor reads from the fields above. The texts are
-  // read by that executor and joined by `classTexts`, every span is proven
-  // against them, and each text's hash ships so another printing reads nothing.
+  // read by that executor and joined by `classTexts`, and every span is proven
+  // against them.
   const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields } } };
   let executed = null;
   const executedFields = async () => (executed ??= (await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields);
@@ -5745,14 +5745,14 @@ async function compileClass(doc, entry, kindRow) {
     const texts = classTexts(await executedFields());
     const problems = readsProblems(spec.reads, texts);
     if (problems.length) throw new Error(`reads: ${problems.join("; ")}`);
-    readsOut = { hashes: textHashes(texts), ...spec.reads };
+    readsOut = { ...spec.reads };
   }
 
   // A class whose templates state their Proficiencies cells by position
   // (`templateProfs`, one entry list per template row) points only at the cells
   // the shipped executor reads. Each list is proven against its folded cell
   // here; that its names resolve is proven once every content cookbook is known
-  // (`proveTemplateProfs`), and the cell's hash ships so another printing reads nothing.
+  // (`proveTemplateProfs`).
   let templateProfsOut = null;
   if (spec.templateProfs) {
     const rows = (await executedFields()).templates?.rows ?? [];
@@ -5760,7 +5760,7 @@ async function compileClass(doc, entry, kindRow) {
     const problems = spec.templateProfs.flatMap((list, i) => profCellProblems(list, profCellText(rows[i].cells.proficiencies)).map((m) => `row ${i} ${m}`));
     if (problems.length) throw new Error(`templateProfs: ${problems.join("; ")}`);
     TEMPLATE_PROF_CELLS.set(entry.id, rows.map((r) => profCellText(r.cells.proficiencies)));
-    templateProfsOut = { hashes: rows.map((r) => profCellHash(r.cells.proficiencies)), rows: spec.templateProfs };
+    templateProfsOut = { rows: spec.templateProfs };
   }
 
   // A class whose proficiency list is stated by position (`profList.spans`) is proven the
@@ -5772,7 +5772,7 @@ async function compileClass(doc, entry, kindRow) {
     const problems = profCellProblems(spec.profList.spans, profCellText(cell));
     if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
     LIST_PROF_CELLS.set(entry.id, profCellText(cell));
-    listProfsOut = { hash: profCellHash(cell), entries: spec.profList.spans };
+    listProfsOut = { entries: spec.profList.spans };
   }
 
   return {
@@ -5815,7 +5815,6 @@ async function compileClass(doc, entry, kindRow) {
               ? {
                   reads: spec.training.reads,
                   ...(spec.training.skips ? { skips: spec.training.skips } : {}),
-                  fingerprint: trainingFingerprintOf,
                 }
               : {}),
             ...(spec.tables?.training?.labelHeader ? { labelHeader: spec.tables.training.labelHeader } : {}),
@@ -6070,8 +6069,8 @@ async function compileInvocationLists(doc, entry) {
  * ACKS I class, bounded by one box on the page. The book's reader
  * (`BOOK_CODE[book].classUpdates`) proves the row's token positions against the
  * box's text as the executor reads it, and the compile fails where a word of
- * the box is in no span. The row ships the positions and the text's
- * fingerprint; the box is the one field, `list`, that the executor reads.
+ * the box is in no span. The row ships the positions; the box is the one
+ * field, `list`, that the executor reads.
  */
 async function compileClassUpdates(doc, entry) {
   const reader = BOOK_CODE[entry.book]?.classUpdates;
@@ -6094,7 +6093,7 @@ async function compileClassUpdates(doc, entry) {
     cite: citeFor(entry.book, page),
     pages: entry.pages,
     meta: { ...(entry.meta ?? {}) },
-    updates: { lines, fingerprint: reader.fingerprint(text) },
+    updates: { lines },
     fields: { list },
   };
 }
@@ -6106,8 +6105,8 @@ async function compileClassUpdates(doc, entry) {
  * a space) and, per bracketed note, its token positions. The book's reader
  * (`BOOK_CODE[book].powerIndex`) proves the positions against the text the
  * executor reads, and the compile fails where a bracket is not accounted for.
- * The row ships the positions, the boxes and the text's fingerprint; the one
- * field the executor reads is `list`.
+ * The row ships the positions and the boxes; the one field the executor reads
+ * is `list`.
  */
 async function compilePowerIndex(doc, entry) {
   const reader = BOOK_CODE[entry.book]?.powerIndex;
@@ -6137,7 +6136,7 @@ async function compilePowerIndex(doc, entry) {
     cite: citeFor(entry.book, entry.pages[0]),
     pages: entry.pages,
     meta: { ...(entry.meta ?? {}) },
-    index: { lines, fingerprint: reader.fingerprint(text) },
+    index: { lines },
     fields: { list: { op: "value", page: boxed[0].page, parts, pattern: "raw" } },
   };
 }
@@ -6640,6 +6639,8 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
       y1: anchor.y + 4,
     };
     fields.name = hash ? withFixes({ op: "heading", page, box: nameBox, hash }, pd) : { op: "expect", page, box: nameBox, text: want };
+    // The anchor run answered to the key; the box that ships must read back to it too.
+    if (hash && printKey(joinRuns(runsIn(pd, fields.name), fields.name.fixes)) !== hash) throw new Error(`the sub-heading's box on p.${page} does not read back to the anchor hash`);
     // A glyph in the page margin (the chapter tab) falls in the column by x
     // but outside its box; let in, it leads the lines and the stat block opens
     // on the heading row, so the title is read as the magic type.

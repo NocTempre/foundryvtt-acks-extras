@@ -5,7 +5,8 @@
  * A `kind.picture` row IS the extraction for the picture on one page (`picture`:
  * the picture's sample size, the boxes to read with a page segmentation mode each, the
  * corrections applied to a box's text), and passes into the book cookbook's
- * `pictures` block unchanged less its notes. An entry row on that page carries
+ * `pictures` block less its notes, with `box`, where the page places that picture
+ * (`placedBoxOfSize`; the row authors it where the size alone names two). An entry row on that page carries
  * `ocr: {<field>: <instruction>}` in place of an anchor; each instruction is
  * the `then` of an `ocr` op on the page, a `value` instruction's `unread` list
  * riding on the op. What ships never depends on the author's read, so the
@@ -15,13 +16,15 @@
  * one exists: every box lies inside the samples, every correction's `hits`
  * holds and no match crosses a line, each entry's instructions replayed over
  * the corrected lines meet the kind's test, and lines no instruction selects
- * are reported. With no read it says so once, naming the path. Findings are
+ * are reported, as is a `heading` with a `hash` that does not read back to it
+ * (the executor does not compare one). With no read it says so once, naming the path. Findings are
  * warnings naming rows and indices, never a read word.
  */
 import { executeEntry } from "../../scripts/importer/executor.mjs";
-import { pagePictures } from "../../scripts/importer/ocr.mjs";
+import { placedBoxOfSize } from "../../scripts/importer/ocr.mjs";
 import { citeFor } from "../../scripts/importer/books.mjs";
 import { pictureRuns, seedPictureRead } from "../../scripts/importer/picture-text.mjs";
+import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { loadRead } from "./ocr-author-read.mjs";
 
 /** The register kind whose rows are page extractions. */
@@ -29,20 +32,17 @@ export const PICTURE_KIND = "kind.picture";
 
 /** A picture row's extraction as the cookbook ships it: the register's block less every authoring note. */
 export function pictureBlock(row) {
-  const { size, read = [], corrections = [] } = row.picture ?? {};
+  const { size, box, read = [], corrections = [] } = row.picture ?? {};
   const bare = ({ note: _note, ...rest }) => rest;
-  return { size, read: read.map(bare), corrections: corrections.map(bare) };
+  return { size, ...(box ? { box } : {}), read: read.map(bare), corrections: corrections.map(bare) };
 }
 
-/**
- * Holds the extraction's size against the page's painted pictures: exactly one has
- * that width and height, or it throws. The same count `pictureBySize` takes at
- * import, read here from the compile's own document.
- */
-async function paintedAtSize(doc, page, size) {
-  const { w, h } = size ?? {};
-  const held = (await pagePictures(await doc.getPage(page))).filter((p) => p.width === w && p.height === h);
-  if (held.length !== 1) throw new Error(`p.${page} paints ${held.length} pictures of ${w}x${h} samples, not one`);
+/** The extraction with the box its picture is placed at on the compile's own document. */
+async function placedBlock(doc, page, { size, box, read, corrections }) {
+  const placed = await placedBoxOfSize(await doc.getPage(page), { size, box }).catch((err) => {
+    throw new Error(`p.${page} ${err.message}`);
+  });
+  return { size, box: placed, read, corrections };
 }
 
 /** The instruction an entry row's `ocr` field becomes: an `ocr` op on the row's page, with a `value`'s `unread` lifted onto it. */
@@ -139,6 +139,15 @@ async function checkAgainstRead({ row, entries, registers, warn, load }) {
     seedPictureRead(doc, page, block, reads);
     const res = await executeEntry(doc, { schema: "acks-cookbook/2", entries: { [e.id]: entry }, pictures: { [page]: block } }, registers, e.id, {});
     for (const problem of kindProblems(entry, res)) warn(`${e.id}: replayed on the author's read, ${problem}`);
+    // A hashed heading is read with `names` set, which hands on the title of a header that names nothing too.
+    const hashed = Object.entries(entry.fields).filter(([, i]) => i.then.op === "heading" && i.then.hash);
+    if (hashed.length) {
+      const fields = Object.fromEntries(hashed.map(([field, i]) => [field, { ...i, then: { ...i.then, names: true } }]));
+      const proof = await executeEntry(doc, { schema: "acks-cookbook/2", entries: { [e.id]: { ...entry, fields } }, pictures: { [page]: block } }, registers, e.id, {});
+      for (const [field, i] of hashed) {
+        if (printKey(proof.fields[field]?.title ?? "") !== i.then.hash) warn(`${e.id}: replayed on the author's read, ${field} does not read back to its heading hash`);
+      }
+    }
     const boxes = Object.values(entry.fields).flatMap((instr) => boxesOf(instr.then));
     runs.forEach((r, i) => {
       if (boxes.some((b) => r.x >= b.x0 && r.x <= b.x1 && r.y >= b.y0 && r.y <= b.y1)) claimed.add(i);
@@ -150,9 +159,9 @@ async function checkAgainstRead({ row, entries, registers, warn, load }) {
 
 /**
  * The compile loop's route for a `kind.picture` row or an entry row carrying
- * `ocr`. A picture row's size is checked against the page's painted pictures, passes into
- * `out.pictures[<page>]`, and is checked against the author's read; an entry row
- * becomes an entry of `out.entries`.
+ * `ocr`. A picture row's picture is found on the page by its size, passes into
+ * `out.pictures[<page>]` with its placement box, and is checked against the author's
+ * read; an entry row becomes an entry of `out.entries`.
  *
  * @param {object} doc the opened book
  * @param {object} row the register row
@@ -163,8 +172,7 @@ export async function compilePictureRow(doc, row, { list, out, registers, warn, 
   const page = row.pages[0];
   try {
     if (row.kind === PICTURE_KIND) {
-      const block = pictureBlock(row);
-      await paintedAtSize(doc, page, block.size);
+      const block = await placedBlock(doc, page, pictureBlock(row));
       (out.pictures ??= {})[page] = block;
       console.error(`OK   ${row.id}: picture (${block.read.length} box(es), ${block.corrections.length} correction(s))`);
       const entries = list.filter((e) => e.ocr && e.pages?.[0] === page && !(e.status && e.status !== "active"));

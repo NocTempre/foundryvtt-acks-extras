@@ -1,8 +1,7 @@
 /**
  * A post's body as ordered text blocks, the sections a map row addresses in it,
- * and the digest that says a section still reads as it did when the row was
- * written. Dependency-free and never inserted into a DOM, so one code runs on a
- * server-side check and in a browser seat alike.
+ * and a SHA-256. Dependency-free and never inserted into a DOM, so one code
+ * runs on a server-side check and in a browser seat alike.
  *
  * `normaliseBody` keeps the text of headings (h1-h6), paragraphs and list
  * items, in reading order, as `{tag, text}` blocks: a paragraph inside a list
@@ -13,7 +12,7 @@
  * picture, button, form, svg, script or style is dropped with everything inside
  * it, and so is a div, paragraph or link whose class marks a widget (an embed,
  * a subscribe box, an image holder, a button), so widget markup never reaches
- * a digest. Every other element, a plain div included, is read through: its
+ * a block. Every other element, a plain div included, is read through: its
  * text belongs to the block it sits in.
  *
  * A section runs from a heading, found by the `printKey` of its text, to the
@@ -369,7 +368,7 @@ const K = Uint32Array.from([
 /**
  * The SHA-256 of a text's UTF-8 bytes, as 64 lowercase hex digits. Written out
  * because `crypto.subtle` is absent on a seat served over plain http, and a
- * digest that guards a source must not depend on where the seat is served.
+ * digest must not depend on where the seat is served.
  *
  * @param {string} text
  * @returns {string}
@@ -417,20 +416,4 @@ export function sha256Hex(text) {
   let out = "";
   for (const word of h) out += word.toString(16).padStart(8, "0");
   return out;
-}
-
-/**
- * The digest of a section: the SHA-256 of its blocks, each as whether it is a
- * heading (`h`) or not (`b`), a space and its text on a line. A word changed
- * inside the section changes it, and neither a heading's level nor a paragraph
- * made a list item (or the reverse) can, nor anything outside the section's own
- * blocks.
- *
- * @param {{tag: string, text: string}[]} blocks a section's blocks (`findSection`)
- * @returns {string} 64 hex digits
- */
-export function sectionDigest(blocks) {
-  let canonical = "";
-  for (const b of blocks) canonical += `${LEVEL[b.tag] ? "h" : "b"} ${b.text}\n`;
-  return sha256Hex(canonical);
 }

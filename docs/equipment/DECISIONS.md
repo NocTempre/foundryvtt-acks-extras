@@ -796,7 +796,7 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 
 **Cost.** The equipment API's `SHIELD_VARIANT_KEYS` constant is now the function `shieldVariantKeys()`. The equipment API carries no `apiVersion`.
 
-## 2026-12-03 — The shield grid is typed by position, with no excuse (T-1230) — supersedes in part "The shield forms are an imported table, and a shield without a profile is the plain shield"
+## 2026-12-03 — The shield grid is typed by position, with no excuse (T-1230) — supersedes in part "The shield forms are an imported table, and a shield without a profile is the plain shield" — SUPERSEDED IN PART 2026-12-04 (its hash compare: importer, "A hash may hide a locating word")
 
 **Ruled.** The "Rejected" paragraph of that entry, which typed the grid's cells with word patterns excused by `// ratchet-ok`, is replaced. New evidence: the owner's ruling on the seven excuses, "do not accept, repair", and the ratchet's `parse` rule, which allows that excuse for a mechanical pattern and three of the seven matched phrases. `importer/transforms/shield-variants.mjs` now holds the stored cells' positions (`CELLS`: the hash of each cell's text and the word positions of its parts) and a hashed vocabulary (`TERMS`), the way `gear-terms.mjs` and `mm-loadouts.mjs` hold theirs. Figures are read from their words by a pattern with no letters, and a cell whose text no longer matches its hash leaves its fields out and warns once for its form. The profiles it gives are the ones the pattern reader gave; the rest of the entry stands.
 

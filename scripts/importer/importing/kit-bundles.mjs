@@ -105,7 +105,8 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
   for (const spec of specs) {
     try {
       const { rows, unresolved } = await resolveWords(spec.words);
-      const name = spec.name || game.i18n.format(`${LANG_PREFIX}.kits.name`, { variant: spec.variant, kit: spec.label });
+      // A spec with neither a name nor a label (its label positions read nothing) is named by its variant alone.
+      const name = spec.name || (spec.label ? game.i18n.format(`${LANG_PREFIX}.kits.name`, { variant: spec.variant, kit: spec.label }) : spec.variant);
       const data = kitBundleData(spec, rows, { name, img: DEFAULT_IMG.ITEM, escape: escapeText, unresolved });
       const held = await importedItem(spec.id);
       if (held && rewrite) {

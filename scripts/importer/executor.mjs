@@ -14,7 +14,7 @@
 import { pageItems, pageArtInfo, SPOIL_RE } from "./extract.mjs";
 import { verifyDoc } from "./book-handle.mjs";
 import { rowsByY, applyCellPattern, slugLabel, takeProse, joinRuns as joinCellRuns } from "./table-extract.mjs";
-import { opensWithNumber, printKey } from "./printed-name.mjs";
+import { opensWithNumber } from "./printed-name.mjs";
 import { scenarioRoutines } from "./statline-attacks.mjs";
 import { levelFraction, DAMAGE_TYPES, SAVE_CATEGORIES, TARGET_FILTERS, TIME_UNITS } from "../lib/vocab.mjs";
 import { CONDITIONS } from "../lib/conditions.mjs";
@@ -2148,11 +2148,13 @@ async function execInstruction(instr, ctx) {
       return { ok, found: found.slice(0, 60) };
     }
     case "heading": {
-      // `expect` for a name the cookbook does not carry: the box is proved by
-      // the key number the heading opens with, or by a key of its folded
-      // letters, and the words themselves are handed back for the binder to
-      // name the document with. A name the line broke is read in `parts`; a
-      // part marked `glue` continues the word the part before it broke.
+      // `expect` for a name the cookbook does not carry: the box locates it, and
+      // the words themselves are handed back for the binder to name the
+      // document with. A `number` is checked against the key number the heading
+      // opens with. A `hash` is not compared here: what stands under the box is
+      // the name, and a box holding nothing gives a blank one. A name the line
+      // broke is read in `parts`; a part marked `glue` continues the word the
+      // part before it broke.
       let title = "";
       for (const part of instr.parts ?? [instr]) {
         const ppd = part.page && part.page !== instr.page ? await getPage(part.page) : pd;
@@ -2162,11 +2164,11 @@ async function execInstruction(instr, ctx) {
         if (!piece) continue;
         title += title && !part.glue ? ` ${piece}` : piece;
       }
-      const ok = instr.number != null ? opensWithNumber(title, instr.number) : !!instr.hash && printKey(title) === instr.hash;
-      // A box that failed its check names nothing, and neither does a box
-      // proved as a header that is not a title (`names: false`). `caps` is the
-      // compiler's word that the line's case carries nothing, handed on to
-      // whoever sets the name.
+      const ok = instr.number != null ? opensWithNumber(title, instr.number) : true;
+      // A box that failed its number check names nothing, and neither does a
+      // header that is not a title (`names: false`). `caps` is the compiler's
+      // word that the line's case carries nothing, handed on to whoever sets
+      // the name.
       const names = ok && instr.names !== false;
       return { ok, found: title.slice(0, 60), title: names ? title.slice(0, 200) : null, ...(instr.caps === true ? { caps: true } : {}) };
     }

@@ -6,7 +6,6 @@
       "icon": "icons/equipment/shield/buckler-boss-iron-wood-brown.webp",
       "head": {"key":"1hfav6s"},
       "end": {"blocks":11},
-      "digest": "804c35e49c0bde9f5f032acc3c2dac66199a0ac484b795a4538ee8a07fe308e6",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -27,7 +26,6 @@
       "icon": "icons/equipment/shield/buckler-iron-cross-gray.webp",
       "head": {"key":"1q7zl24"},
       "end": {"blocks":10},
-      "digest": "18a5a5c4e8c8bb0278be9e717fe64dd4414f623f516a384ca33a6d04c8d32985",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -49,7 +47,6 @@
       "sibling": "def.class.mystic",
       "head": {"key":"1248x1g"},
       "end": {"blocks":9},
-      "digest": "d45d4df41eb89a40ccb75ec7f6576f50f0c8654ba6887106557f83cb6ef84f34",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -68,7 +65,6 @@
       "icon": "icons/equipment/shield/buckler-wooden-boss-lightning.webp",
       "head": {"key":"o04flu"},
       "end": {"blocks":9},
-      "digest": "2c588bf11be9964a98180cb0815171cf973808aa9b922ba542dbe1e0a71dfaab",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -87,7 +83,6 @@
       "icon": "icons/equipment/shield/buckler-wooden-boss-steel.webp",
       "head": {"key":"oq1aao"},
       "end": {"blocks":9},
-      "digest": "80edd09a33ca2dfab3183c4b9bebf6c7bcae515e1991d11fb8d3650965bac334",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -106,7 +101,6 @@
       "icon": "icons/equipment/shield/buckler-wooden-round-hole.webp",
       "head": {"key":"13w6zx6"},
       "end": {"blocks":9},
-      "digest": "afe500621d69bf6da3cd714c506e75e3b79938c468bb03eb9094601ca96ae3dc",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -125,7 +119,6 @@
       "icon": "icons/equipment/shield/buckler-wooden-triangle-brown.webp",
       "head": {"key":"lutwhq"},
       "end": {"blocks":9},
-      "digest": "f891beb3294c118bd92162688cc896fef066d0f3f7cb5c717b5ac9024e4252c4",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -146,7 +139,6 @@
       "sibling": "def.class.chosen",
       "head": {"key":"11ztkg3"},
       "end": {"blocks":10},
-      "digest": "6e40c204329572938bc8a37424751df17f5c0362997a5e8350aa0cb607045894",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -166,7 +158,6 @@
       "icon": "icons/equipment/shield/heater-steel-boss-red.webp",
       "head": {"key":"1ptc5z3"},
       "end": {"blocks":9},
-      "digest": "7b966b1a982c4ed83e5288f4e91a0b1bd5c3b70c51bfee3c38c5e4c4841200e2",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -185,7 +176,6 @@
       "icon": "icons/equipment/shield/heater-steel-crystal-red.webp",
       "head": {"key":"12k2lks"},
       "end": {"blocks":10},
-      "digest": "8bf649779dd5b47f70924ec1f8c42440078b0882c02699071b481bcfb1b86284",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -205,7 +195,6 @@
       "icon": "icons/equipment/shield/heater-steel-engraved-lance-rest.webp",
       "head": {"key":"18u0owb"},
       "end": {"blocks":9},
-      "digest": "f69ea144e450c878c38b82442e2135c3acd676bd8a02a9b9a4316af232f305ee",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -224,7 +213,6 @@
       "icon": "icons/equipment/shield/heater-steel-gray.webp",
       "head": {"key":"10bx2g9"},
       "end": {"blocks":9},
-      "digest": "2be7881d4ce7da71c6f037dbff3632fcfa438c98b4eef853856bbdda13c1d5b7",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -243,7 +231,6 @@
       "icon": "icons/equipment/shield/heater-steel-segmented-purple.webp",
       "head": {"key":"p4od8v"},
       "end": {"blocks":9},
-      "digest": "080cce3c4fb9ccd7558ecaf254b249657a98654bb5b1d69da03c638a008a4851",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -262,7 +249,6 @@
       "icon": "icons/equipment/shield/heater-steel-spiral.webp",
       "head": {"key":"11lnemj"},
       "end": {"blocks":10},
-      "digest": "b757834255b966b74bef24cc060ecedad7045ee68758561f541798767b8f898c",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -284,7 +270,6 @@
       "sibling": "def.class.elvenCourtier",
       "head": {"key":"u3glps"},
       "end": {"blocks":11},
-      "digest": "4dd1901d13ca38e1a46a5a7faff84f3effbd24ccf39caba17df3e09b66c4eb40",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -307,7 +292,6 @@
       "sibling": "def.class.elvenCultist",
       "head": {"key":"1acaa57"},
       "end": {"blocks":11},
-      "digest": "c469f8940457d84cce83e8828fcb1b921848ab9297a9d1a0614cbea6bd72063e",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -330,7 +314,6 @@
       "sibling": "def.class.elvenHierophant",
       "head": {"key":"zcdnbr"},
       "end": {"blocks":11},
-      "digest": "a6bdd4436caf4a4b3c0d90fc64a6c7bf8486d0b716060b2496f55214ead451fb",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -351,7 +334,6 @@
       "icon": "icons/equipment/shield/heater-wooden-antlers-blue.webp",
       "head": {"key":"12a81a8"},
       "end": {"blocks":11},
-      "digest": "8aea058f37e8868bf5f7082ba766461f1c7bf340d0130c4fa301ee5fd35c8463",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -374,7 +356,6 @@
       "sibling": "def.class.elvenWarlord",
       "head": {"key":"1cwu316"},
       "end": {"blocks":12},
-      "digest": "8c896f0f01099e499d9e62bfaa70b33c48f2921c9fe3ccbe6847ea5f0dc1c138",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -398,7 +379,6 @@
       "sibling": "def.class.elvenWizard",
       "head": {"key":"6cn2qy"},
       "end": {"blocks":14},
-      "digest": "84924b42337daef0c6f7d37be22bb8e5dbbadac63e350f593c61b56de9fdca60",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -422,7 +402,6 @@
       "icon": "icons/equipment/shield/heater-wooden-brown-axe.webp",
       "head": {"key":"1vdb4hr"},
       "end": {"blocks":11},
-      "digest": "f9c939269ba015376deff7d2328c69d45912f2a5d114a37113c91c58f8ef8c0e",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -443,7 +422,6 @@
       "icon": "icons/equipment/shield/heater-wooden-brown-notched.webp",
       "head": {"key":"9dq8lr"},
       "end": {"blocks":11},
-      "digest": "90eab93a05f532940866b580572c5e396bd66a7c795707ced24d9786c750adc0",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -464,7 +442,6 @@
       "icon": "icons/equipment/shield/heater-wooden-hourglass-purple.webp",
       "head": {"key":"t1ek8f"},
       "end": {"blocks":13},
-      "digest": "29ed34d60ee4927e1bc23f2b102386a962b463e145f805520a7db69669637bbf",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -487,7 +464,6 @@
       "icon": "icons/equipment/shield/heater-wooden-steel-boss.webp",
       "head": {"key":"1ecjg6n"},
       "end": {"blocks":10},
-      "digest": "1211035895734ccd64553f47091e0f252ed998eb8cec559e884d6b2e4f42bb44",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -507,7 +483,6 @@
       "icon": "icons/equipment/shield/heater-wooden-wolf-brown.webp",
       "head": {"key":"1k69jp5"},
       "end": {"blocks":10},
-      "digest": "4d7c6fa69719bbc2e52efe40cb138ffe3abc337b6d6476f74c0b079a379bb5fb",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -527,7 +502,6 @@
       "icon": "icons/equipment/shield/heater-wooden-worn.webp",
       "head": {"key":"1ieqsvv"},
       "end": {"blocks":11},
-      "digest": "7c965f114a0011c62618dadac5ce15eb27f12db508a5454ce8d1f576d2a0fa56",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -548,7 +522,6 @@
       "icon": "icons/equipment/shield/kite-bronze-boss-brown.webp",
       "head": {"key":"1g4tcn3"},
       "end": {"blocks":11},
-      "digest": "6575d5d0e9596226778644bb4c1c249cd418cc054e0a0ea7519a1d7e8d0ab648",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -569,7 +542,6 @@
       "icon": "icons/equipment/shield/kite-steel-boss-gold.webp",
       "head": {"key":"1xhfygf"},
       "end": {"blocks":11},
-      "digest": "d1afd440c5dda4e5fa1683ec5a7c9544cfc392c9f959dc39d8476d13b97483ed",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},
@@ -590,7 +562,6 @@
       "icon": "icons/equipment/shield/kite-wooden-axe-blue-black.webp",
       "head": {"key":"10fqsr5"},
       "end": {"blocks":11},
-      "digest": "6a7ed43eac8f23dc3a699bd329069639aacbf57f3053851d1edbf82852263b2c",
       "lines": [
         {"block":0,"label":"name","reads":[{"c":0,"as":"name"}]},
         {"block":1,"label":"hd","reads":[{"c":0,"as":"die"}]},

@@ -585,7 +585,7 @@ const ta = async (name, fn) => {
   console.log(`ok - ${name}`);
 };
 
-await ta("a header proved by a key names nothing when it is not a title", async () => {
+await ta("a header read under a key names nothing when it is not a title", async () => {
   const words = "QQ throw once for each";
   const pd = page(run(words, 40, 60));
   const read = (extra) => {

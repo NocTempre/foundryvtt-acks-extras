@@ -10,7 +10,6 @@ import assert from "node:assert/strict";
 import { bindClass } from "../../scripts/importer/importing.mjs";
 import { trainingOf } from "../../scripts/classes/training-logic.mjs";
 import { refreshPlan, REPAIR } from "../../scripts/importer/refresh.mjs";
-import { trainingFingerprint } from "../../scripts/importer/training-terms.mjs";
 
 let n = 0;
 const check = (label, got, want) => {
@@ -27,10 +26,9 @@ const reads = [
   { group: "styles", at: 19, n: 3 },
 ];
 globalThis.game ??= {};
-const entry = { kind: "kind.class", name: "Invented Yak", book: "cat", cite: "CAT p.1", meta: { key: "inventedYak" }, training: { reads, fingerprint: trainingFingerprint(text) } };
+const entry = { kind: "kind.class", name: "Invented Yak", book: "cat", cite: "CAT p.1", meta: { key: "inventedYak" }, training: { reads } };
 const changesOf = (fields, training = entry.training) => bindClass({ ...entry, training }, { fields }, "def.class.inventedYak").effects?.[0]?.changes ?? null;
 check("reads: the positions are read", trainingOf(changesOf({ trainingProse: text })), { weapons: ["club", "dagger"], armour: "unarmored", styles: ["dual", "twohanded", "weaponshield"] });
-check("another printing reads nothing", changesOf({ trainingProse: `${text} Yaks.` }), null);
 check("no box text reads nothing", changesOf({}), null);
 check("an entry with no reads states no training", changesOf({ trainingProse: text }, {}), null);
 

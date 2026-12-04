@@ -88,7 +88,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-24 — [An authored entry is an identity, and that is what puts the OSE books in the import (2026-08-24)](DECISIONS-through-v11.14.5.md#an-authored-entry-is-an-identity-and-that-is-what-puts-the-ose-books-in-the-import-2026-08-24)
 - 2026-08-24 — [A book the server holds is never bridged (2026-08-24)](DECISIONS-through-v11.14.5.md#a-book-the-server-holds-is-never-bridged-2026-08-24)
 - 2026-08-25 — [A window whose bands are a snapshot has to be built again (2026-08-25)](DECISIONS-through-v11.14.5.md#a-window-whose-bands-are-a-snapshot-has-to-be-built-again-2026-08-25)
-- 2026-08-29 — [The anchor is not advice — it decides whether a page is written (2026-08-29)](DECISIONS-through-v11.14.5.md#the-anchor-is-not-advice--it-decides-whether-a-page-is-written-2026-08-29)
+- 2026-08-29 — [The anchor is not advice — it decides whether a page is written (2026-08-29)](DECISIONS-through-v11.14.5.md#the-anchor-is-not-advice--it-decides-whether-a-page-is-written-2026-08-29) — superseded in part by "2026-12-04 — A hash may hide a locating word; none verifies what a page holds"
 - 2026-08-30 — [The weapons grid prints three types, and ammunition is not a weapon (2026-08-30)](DECISIONS-through-v11.14.5.md#the-weapons-grid-prints-three-types-and-ammunition-is-not-a-weapon-2026-08-30) — superseded in part by "2026-10-22 — An imported weapon is written in the system's own fields, and a quiver is its arrows"; "2026-11-13 — Only what the module and the current system write is served"; its "The repair deletes rather than migrates" paragraph by "2026-12-01 — A document's type is changed in place (T-1183)"
 - 2026-08-30 — [A printed class power is an award, and nothing offline was asking (2026-08-30)](DECISIONS-through-v11.14.5.md#a-printed-class-power-is-an-award-and-nothing-offline-was-asking-2026-08-30)
 - 2026-09-08 — [A roster block that prints its own name is not a bare roster block (2026-09-08)](DECISIONS-through-v11.14.5.md#a-roster-block-that-prints-its-own-name-is-not-a-bare-roster-block-2026-09-08)
@@ -173,7 +173,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-10-17 — [A person the page prints in full becomes a character, and the derivation wins](DECISIONS-through-v11.14.5.md#2026-10-17--a-person-the-page-prints-in-full-becomes-a-character-and-the-derivation-wins) — qualified by "2026-11-29 — AX3's people with a class on their line are characters" (AX3's people no longer all stay monsters)
 - 2026-10-17 — [An adventure's keyed areas live in key spaces, under neutral labels](DECISIONS-through-v11.14.5.md#2026-10-17--an-adventures-keyed-areas-live-in-key-spaces-under-neutral-labels)
 - 2026-10-17 — [Maps are joined as scenes, and Levels only stack storeys](DECISIONS-through-v11.14.5.md#2026-10-17--maps-are-joined-as-scenes-and-levels-only-stack-storeys) — superseded in part by "2026-10-17 — Walls are traced at import from the Judge's own page"; "2026-12-02 — A region's maps are inputs of one output scene, laid on one frame" (each printed map is its own scene, except a region's maps)
-- 2026-10-17 — [A site its page prints by title anchors by hash](DECISIONS-through-v11.14.5.md#2026-10-17--a-site-its-page-prints-by-title-anchors-by-hash)
+- 2026-10-17 — [A site its page prints by title anchors by hash](DECISIONS-through-v11.14.5.md#2026-10-17--a-site-its-page-prints-by-title-anchors-by-hash) — superseded in part by "2026-12-04 — A hash may hide a locating word; none verifies what a page holds"
 - 2026-10-17 — [AX1's domain record and art are not imported](DECISIONS-through-v11.14.5.md#2026-10-17--ax1s-domain-record-and-art-are-not-imported) — superseded in part by "2026-11-30 — A domain record is a register row read into a domain actor": the record half; the art half stands
 - 2026-10-17 — [An ACKS I adventure binds to ACKS II, replacements included](DECISIONS-through-v11.14.5.md#2026-10-17--an-acks-i-adventure-binds-to-acks-ii-replacements-included) — superseded in part by "2026-11-30 — A class a book prints in ACKS I imports beside its ACKS II conversion" (its rejection of an ACKS I version beside its replacement, for classes)
 - 2026-10-17 — [How a book's Adventure is assembled and kept current](DECISIONS-through-v11.14.5.md#2026-10-17--how-a-books-adventure-is-assembled-and-kept-current) — superseded in part by "2026-10-25 — A book Adventure's import waits for the library"; "2026-11-13 — A book Adventure's lists, journals and items name its own copies, and a twin is joined"
@@ -1027,7 +1027,7 @@ board, which would widen the register lint for a single row.
 
 **Cost.** One ax1 entry added and one ax3 entry changed. No other book moves.
 
-## 2026-11-13 — A picture recipe names its picture by sample size, not by XObject name — SUPERSEDED IN PART 2026-11-19
+## 2026-11-13 — A picture recipe names its picture by sample size, not by XObject name — SUPERSEDED IN PART 2026-11-19; 2026-12-04 (its hash compare)
 
 Supersedes the first bullet of "A picture's text is read by an `ocr` field op
 over a per-page recipe, once per opened book" (same day) in one respect: what
@@ -3793,7 +3793,7 @@ Supersedes in part 2026-11-29 "A book item's grants are read into transferred ef
 
 **Cost.** A class a book prints in two editions is two documents, and the class pickers list both until the conversion exists; the ACKS I document alone is complete for what its page prints.
 
-## 2026-11-30 — A class that states its training in sentences points at its words
+## 2026-11-30 — A class that states its training in sentences points at its words — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 **Ruled.** The owner: "Recipes are dumb but with full book knowledge"; "the cookbook method (dumb, deterministic, individual book ciphers with full destination knowledge)"; "don't build/repair anything new without the migration"; "both cookbook and recipes chefs have full book knowled to prepare instructions to protect IP". The pick is the orchestrator's pick. The eight ACKS I classes that state their weapons, armour and styles in a sentence (the Mystic and Elven Courtier, the Chosen, the AXIOMS Wizard, the AX2 Cultist, Hierophant, Warlord and Wizard) no longer go through `parseTrainingProse`. Each cookbook entry points at the words of its bounded box that name gear, armour or a style, and ships no word and no grant: what each generic word grants is one shared vocabulary (`training-terms.mjs`), tied to no class. Example: the read `{group: "weapons", at: 11, as: "group"}` is the word at ordinal 11 of the box's text (counting from 0); the vocabulary holds the plural of its sword word as both the weapon (`as: "item"`) and the sword-and-dagger category (`as: "group"`), so the position says which, and the import writes the category.
 
@@ -3869,7 +3869,7 @@ The owner: "27 - add those specific pieces from those books to the importer now,
 
 **Cost.** Seven documents on the Class Powers shelf that no class links yet.
 
-## 2026-11-30 — Arbrethil's posts are fetched and read by the importer
+## 2026-11-30 — Arbrethil's posts are fetched and read by the importer — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the same rules as pdf import where not baking values but importing, albeit a little loose for reading html that is less static."; "Credited, linked, and imported with the same IP protections"; "Need to ship a one click way for a user to do that, asking them to go to the page and export is going to lead to all sorts of mutations I don't want to accommodate". The seven posts are an online source and no registry book: one Fetch (Manage imports → Books, GM) stores what the importer reads from them in the world. Example: Fetch on a GM seat holds "Variant Demihumans", and a second GM seat sees it as held with a link to the post.
 
@@ -3888,7 +3888,7 @@ The owner: "Both are materialized, just setting on which is used for ax modules 
 - *A reference that omits `racialPowers` is no race.* Racial value -1, no race link, no racial traits; it keeps the source's stated experience and cap and takes its sibling's name.
 - *Open reads.* An open read in a key-attribute or requirement line leaves that field blank and is kept in `builder.notes` as printed.
 
-## 2026-11-30 — The official ACKS I conversion is By This Axe's one proficiency per class, added to the stored ACKS I classes
+## 2026-11-30 — The official ACKS I conversion is By This Axe's one proficiency per class, added to the stored ACKS I classes — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 The owner: "And for clarity, import the RAW with the official compatibility guide." The official conversion is BTA p. 99: each class it names gains one additional proficiency. The orchestrator's pick, with the owner's words above as the ruling: p. 99's one proficiency per named class only, not p. 100's thievery award, saves or experience. Example: the list names a choice of two proficiencies for the Mystic, so the stored Mystic (ACKS I) gains a level-1 award that offers those two; it names the player's choice of class proficiency for the Elven Courtier, so that class gains the open class-proficiency offer.
 
@@ -3911,7 +3911,7 @@ The owner: "Just for fun, add the other acks-ii Arbrethil classes. ... Use the s
 - *New powers are ability documents* `def.power.arb<ordinal>p<index>` in the Arbrethil folder of the Class Powers shelf, credited and linked like the classes; a class power of the same name resolves to its own section's document before the library's.
 - *Left.* The third people's experience keeps doubling after the 8th level (PC p. 89), which the derivation cannot say, so Thrassian levels past the 8th carry flat increments; the Gladiator is the one affected (cap 11). The halfling's decrease past the 8th (HFH p. 203) is read and applied.
 
-## 2026-11-30 — The Judges Journal's Custom Power Index gives a stored ACKS I class the powers its bracket names it for
+## 2026-11-30 — The Judges Journal's Custom Power Index gives a stored ACKS I class the powers its bracket names it for — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 The owner: "And for clarity, import the RAW with the official compatibility guide." The official conversions also follow the Judges Journal's Custom Power Index (JJ p. 308 on): the bracketed note closing each power's entry says which classes have that power in ACKS II, so a class the bracket names that holds no award for the power gets one. Example: a bracket that names the Mystic under a power the stored Mystic (ACKS I) has no award for appends that power to the Mystic's awards at level 0, "level unresolved", the existing visible and never granted state.
 
@@ -4008,7 +4008,7 @@ The owner: "Add the support for ACKS Custom Class: Dwarven Trader?" Example: the
 - *Over it and shipped:* `ax1.fort18Map` (AX1 p. 14), 15.3% by perimeter. Its need: three fences are drawn as spaced dots, and the dais's edge and its stair's rail are thin strokes, read as no wall.
 - *Supersedes in part* "The cap is a ceiling at 10%, and 5% is a budget that warns" (2026-10-24): its two figures, and a point's weight. Its ceiling stays a ceiling.
 
-## 2026-12-01 — AX3's people state their weapons by position (T-1064)
+## 2026-12-01 — AX3's people state their weapons by position (T-1064) — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 **Ruled.** The owner: "don't build/repair anything new without the migration"; "A. What was touched (my pick): the book or entries being changed move to the new path, and the row shrinks." The rest is the session's pick. Example: `ax3.npc53`'s line prints four weapons, and four spans import four where one name held them.
 
@@ -4153,13 +4153,13 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 - *Rejected.* A data overlay around the frozen readers: the owner's answer. The map in JJ's Adventure only: a world without JJ would have none. A composited picture: one picture shows at a time, and the switch between held pictures is a control. The pictures through `uploadSceneMap`: it is a listed reader. Dropping whole books from a ratchet row: the gate would have read `ax3.regionMap` as evidence for all of AX3.
 - *Cost.* A world's old per-book region map stays beside the new scene until the Judge deletes it. About twenty-five lines of picture upload are duplicated in the press until `uploadSceneMap` (M314) moves. JJ's placement authority acts on nothing until JJ's places are registered.
 
-## 2026-12-03 — AX3's people state their equipment by position where the line's words mislead (T-1150)
+## 2026-12-03 — AX3's people state their equipment by position where the line's words mislead (T-1150) — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 **Ruled.** The owner: "don't build/repair anything new without the migration" (2026-11-30, 2026-12-01). The line's reader (`parseStatline`, ratchet M029) splits at semicolons, so a list printed as a condition, a semicolon and a second condition lost its second half (16 of 77 rows), and a list's last piece kept its joining word. Repairing the reader for AX3 is refused until the book moves, so the rows move: a row states `equipment`, a span per piece over the executed line's whole printed text, proven at compile (whole words, no list separator outside a bracket, in order) and shipped with a hash of the line; `transforms/person-equipment.mjs` gives the sheet import the pieces. A row that states none, and a line that is not the compiled printing, keep the line's own reading, the second with a console warning. Example: a list that opens with a clause setting a condition and continues after a semicolon imports every piece, none of them the clause and none opening on "and".
 - *Rows.* The 26 AX3 rows whose list opened with a condition clause, continued past a semicolon, or kept a joining word. The clause stands in no span; a bonus note a list prints after a weapon ("+3 vs. ...") stands in none either, and stays in the stamped line. A piece that joins two items with "and" in the printed list stays one piece.
 - *Weapons.* A weapons-table row now answers to a carried item of the same weapon in another wording (`weaponKey`: bracketed notes lifted out, bare bonuses compared, spacing and case folded; `ownedWeapon`), including a weapon the library lacks that gear landed as a plain item, so the table lands nothing the gear list already did (T-1149).
 
-## 2026-12-03 — A monster grid's own notes say what its unrowed labels are (T-1073)
+## 2026-12-03 — A monster grid's own notes say what its unrowed labels are (T-1073) — SUPERSEDED IN PART 2026-12-04 (its hash compare)
 
 **Ruled.** Settles the cost line of "2026-11-13 — The monster book's encounter appendix stays unread" ("a grid name that matches no monster row is the resolver's to settle"). 38 of the grids' 400 labels resolved to no monster row; the page under each grid prints the explanation, in two statement shapes: a label has another creature's characteristics, or a swarm is a type of another. The owner, 2026-12-01: "I'm sure they exist somewhere." The JJ read keeps each grid's notes paragraph (`monsterNotesProse`, one block per grid, read beside the grids) and `transforms/monster-stand-ins.mjs` turns it into the engine table `monsterStandIns`: per terrain table, per label (folded letters), the printed noun phrase it stands in for (`as`) or the die it rolls for its type (`die`). Example: a label the page says has the characteristics of a snake kind draws that kind's row, and the same label on another page whose notes name a different kind draws that one.
 - *Resolution.* `creatureResolver({table})` tries the label exactly, then the stand-in's noun phrase against the world's rows and then the library's (a row's own words or its qualifier after the head comma, one distinct row only), then the loose fold. An exact row always outranks a stand-in, so no label that resolved before changed its target (offline run over the 18 grids' 2746 table-label pairs: 0 changed).
@@ -4307,3 +4307,18 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 **Ruled.** The owner, on the planned import of the Judge's Journal's blank map sheets (pp. 467–469): "Drop H6", then "blank sheets don't need imported at all". Example: a Judge who wants an empty hex sheet as a scene's picture uploads one by hand; no register row reads those pages and no scene is made from them.
 - *Rejected.* The sheets as scene pictures on the region frame: they print no fact a feature reads.
 - *Cost.* None in play; the sheets stay in the book.
+
+## 2026-12-04 — A hash may hide a locating word; none verifies what a page holds
+
+**Ruled.** The owner, in order: "No hash checks, the code is not an authenticator, it is just only validated to work with the provided source. Don't want non-breaking changes like file type conversion to block the importer from working."; "no hashes, position only is fine, modified inputs are up to user, not supported or blocked"; and, narrowing that: "Hashing to obscure a locating word is acceptable. Hashing to verify a piece of content is what I don't want". Example: a person's equipment is read at its spans whatever the rest of the line says, while a heading's name key still tells which entry a printed mention means.
+
+- *Removed at import.* The compare behind a class's spans, a template or list cell, an AX3 person's weapons, equipment and facts, a training box, By This Axe's list and the Custom Power Index, a shield cell, a monster loadout row, a stand-in sentence, an Arbrethil section, and the executor's compare of a heading's title with its name key. Fields only a compare read are no longer compiled.
+- *Kept.* A hash that hides a word the importer looks for or matches: heading and cell locators, name keys, the word tables keyed by `printKey`, magic-item and replacement keys. Digests of the world's own files and of written blocks are not about the book.
+- *On a miss.* Position and shape are the only checks, and one value blanks, a list whole. A converted copy whose characters moved can give a wrong value that passes its shape: not supported, not refused.
+- *Proof stays at compile.* The compiler and `verify-cookbook` prove each position and heading key against the reference copy.
+- *A picture* the `ocr` op reads is chosen by where the page places it, and its samples are scaled to the compiled size.
+- *Left.* An Arbrethil row whose closed word reads otherwise is still refused whole, by its shape checks.
+- *Rejected.* Removing the locating hashes and word tables too, the reading of the second sentence before the third.
+
+**Supersedes in part** the compare in: "A class that states its training in sentences points at its words", "Arbrethil's posts are fetched and read by the importer", "The official ACKS I conversion is By This Axe's", "The Judges Journal's Custom Power Index", "AX3's people state their weapons by position", "AX3's people state their equipment by position", "A monster grid's own notes say what its unrowed labels are", "A picture recipe names its picture by sample size"; equipment's shield grid typed by position and monsters' loadouts read by position; and, of the archived log, "The anchor is not advice" (a heading's key only) and "A site its page prints by title anchors by hash".
+**New evidence:** the owner's sentences above, which came after them.

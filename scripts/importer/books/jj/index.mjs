@@ -12,16 +12,16 @@ import { BOOK_ART } from "./book-art.mjs";
 import { tableExtractions as journalExtractions } from "./table-extractions.mjs";
 import { influenceExtractions } from "./table-extractions-influence.mjs";
 import { equipmentExtractions } from "./table-extractions-equipment.mjs";
-import { POWER_INDEX_ID, fingerprint, problems, readPowerIndex } from "./power-index.mjs";
+import { POWER_INDEX_ID, problems, readPowerIndex } from "./power-index.mjs";
 
 export { axBands };
 
 /**
  * The Custom Power Index's reader: `id` the cookbook row that holds its
- * positions, `problems` and `fingerprint` what the compile proves and ships,
- * `read` the staging records of an executed row (`power-index.mjs`).
+ * positions, `problems` what the compile proves, `read` the staging records of
+ * an executed row (`power-index.mjs`).
  */
-export const powerIndex = { id: POWER_INDEX_ID, problems, fingerprint, read: readPowerIndex };
+export const powerIndex = { id: POWER_INDEX_ID, problems, read: readPowerIndex };
 
 /** The formation, weather, chargen, influence and equipment documents' extractions, each under its own document id. */
 export const tableExtractions = { ...journalExtractions, ...influenceExtractions, ...equipmentExtractions };

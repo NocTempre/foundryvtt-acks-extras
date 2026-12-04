@@ -3,6 +3,8 @@
  * SHIPPING dumb executor (scripts/executor.mjs) against the LOCAL reference
  * PDFs, and check:
  *   - expect integrity per entry (anchor found where instructed);
+ *   - every `heading` with a `hash` reads back to it on the reference copy
+ *     (the executor does not compare one);
  *   - values/prose/attacks/spoils/art materialize (word counts + key numbers
  *     as diagnostics — never passages);
  *   - referential integrity (every emitted ref exists in registers.nodes;
@@ -28,6 +30,7 @@ import { fileURLToPath } from "node:url";
 import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/extract.mjs";
 import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
+import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { RASTERS, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
@@ -54,9 +57,31 @@ for (const f of bookFiles) {
 
 let failures = 0;
 let warnings = 0;
+let headingsProved = 0;
 const promo = new Map(); // "table:token" -> count
 
 const wordsOf = (paras) => (paras ?? []).reduce((n, p) => n + p.text.split(/\s+/).filter(Boolean).length, 0);
+
+/**
+ * The `hash` headings of an entry (an `ocr` instruction's `then` included) that
+ * do not read back to their key. Each is read again with `names` set, which
+ * hands on the whole title of a header that names nothing too.
+ * @returns {Promise<{field: string, read: string}[]>}
+ */
+async function headingMisses(doc, cb, registers, id, opts) {
+  const misses = [];
+  for (const [field, instr] of Object.entries(cb.entries[id].fields ?? {})) {
+    const heading = instr.op === "ocr" ? instr.then : instr;
+    if (heading?.op !== "heading" || !heading.hash || opts.skipOps.includes(instr.op)) continue;
+    const named = { ...heading, names: true };
+    const only = { [field]: instr.op === "ocr" ? { ...instr, then: named } : named };
+    const probe = { schema: cb.schema, pictures: cb.pictures, entries: { [id]: { fields: only } } };
+    const read = (await executeEntry(doc, probe, registers, id, opts)).fields[field]?.title ?? "";
+    if (printKey(read) === heading.hash) headingsProved++;
+    else misses.push({ field, read: read.slice(0, 60) });
+  }
+  return misses;
+}
 
 /** Every ref emitted anywhere in a value tree must resolve in registers.nodes. */
 function checkRefs(value, entryId, path0) {
@@ -153,8 +178,8 @@ for (const file of bookFiles) {
       (v) => v === 0 || (!!v && (typeof v !== "object" || Object.keys(v).length) && v !== ""),
     ).length;
     // A name the cookbook does not carry has to come back READ, not merely
-    // checked: a heading that proved its box and handed on no words would name
-    // the document after its neutral label. A header proved without naming
+    // checked: a heading that passed and handed on no words would name the
+    // document after its neutral label. A header proved without naming
     // (`names: false`) leaves the row's own name standing.
     const nameField = cb.entries[id].fields?.name;
     const nameOp = nameField?.op === "ocr" ? nameField.then : nameField;
@@ -168,6 +193,12 @@ for (const file of bookFiles) {
       console.log(`FAIL ${id}: expect=${nameOk ? "ok" : `MISMATCH(${f.name?.found ?? "none"})`} ${detail}`);
       failures++;
     };
+    const unproved = await headingMisses(doc, cb, registers, id, { pageCache, skipOps });
+    if (unproved.length) {
+      for (const m of unproved) console.log(`FAIL ${id}: ${m.field}=HASH-MISMATCH(${m.read || "none"})`);
+      failures++;
+      continue;
+    }
     if (kind === "kind.location") {
       // A key space may print no prose of its own: its heading is followed at once by its first key.
       const isSpace = Object.values(cb.entries).some((e) => e.meta?.space === id);
@@ -400,5 +431,5 @@ if (promo.size) {
   for (const [k, n] of [...promo.entries()].sort((a, b) => b[1] - a[1])) console.log(`  ${k} x${n}`);
 }
 await closePictureReads();
-console.log(`\nverify done — ${failures} failure(s), ${warnings} warning(s).`);
+console.log(`\nverify done — ${failures} failure(s), ${warnings} warning(s), ${headingsProved} heading(s) proved by key.`);
 process.exit(failures ? 1 : 0);

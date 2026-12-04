@@ -11,8 +11,9 @@
  * states by position (`textClassRecipe`: key attributes and requirements) and:
  * - the class proficiency list, read by the spans of `listProfs` over the
  *   executed list's folded text (`text-spans.mjs`), each name answered through the
- *   ability index or its `ref`; a list that is not the compiled printing, or a name
- *   the index no longer holds, is left blank or out and warned, never matched by word;
+ *   ability index or its `ref`; a list whose spans do not hold the cell's shape
+ *   (`profCellProblems`) is left blank, a name the index no longer holds is left
+ *   out, each warned and never matched by word;
  * - the rungs the page prints in brackets, which the page holds back from the
  *   class's first level: their `value` is blank (a blank rung reads as 0) and
  *   their text stays as printed;
@@ -23,7 +24,7 @@
  * Page references: CC pp. 48 to 51 (orc), 51 to 54 (bugbear), 55 to 57 (kobold), as PDF pages.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { profCellText, profCellHash, readProfCell } from "../text-spans.mjs";
+import { profCellText, profCellProblems, readProfCell } from "../text-spans.mjs";
 import { textClassRecipe } from "./text-classes.mjs";
 import { slug } from "../../lib/vocab.mjs";
 
@@ -105,10 +106,10 @@ export function axcClassRecipe({ entry, node, surfaces, id = "" }) {
   const map = entry.listProfs;
   let classProfs = [];
   const unresolvedProfs = [];
-  if (!map?.hash || map.hash !== profCellHash(cell)) {
-    console.warn(`${MODULE_ID} | ${id}: the proficiency list is not the printing this entry was compiled against, left blank`);
+  const text = profCellText(cell);
+  if (!map?.entries || profCellProblems(map.entries, text).length) {
+    console.warn(`${MODULE_ID} | ${id}: the proficiency list did not read at the stated positions, left blank`);
   } else {
-    const text = profCellText(cell);
     const resolve = (name) => surfaces.byKey.get(slug(name)) ?? null;
     const nameOf = (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
     const { abilities } = readProfCell(map.entries, text, { resolve, nameOf });

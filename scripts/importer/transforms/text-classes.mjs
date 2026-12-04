@@ -8,11 +8,11 @@
  * requirements, the cleave rule, the proficiency gains and the tongues. The
  * class's level table, saves, ladders and templates are read from its tables
  * by the binder as for any class with text tables, and the recipe leaves them
- * empty. A text that is not the printing the `reads` were compiled against
- * blanks the facts that point into it, never reads them from the sentences.
+ * empty. A fact whose spans do not read is blank, never read from the
+ * sentences.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { SPAN_TEXTS, spanReader, classTexts, classFacts } from "../text-spans.mjs";
+import { classTexts, classFacts } from "../text-spans.mjs";
 
 /**
  * The facts of one class from its spans.
@@ -25,12 +25,9 @@ import { SPAN_TEXTS, spanReader, classTexts, classFacts } from "../text-spans.mj
  */
 export function textClassRecipe({ entry, node, id = "" }) {
   const reads = entry?.reads;
-  if (!reads?.hashes) return null;
-  const texts = classTexts(node?.fields);
-  const reader = spanReader(texts, reads.hashes);
-  const unheld = SPAN_TEXTS.filter((name) => !reader.holds(name));
-  if (unheld.length) console.warn(`${MODULE_ID} | ${id}: the ${unheld.join(", ")} text is not the printing this entry was compiled against, the facts that point into it are left blank`);
-  const { keyAttributes, requirements, cleaves, gains, tongues } = classFacts(reads, texts);
+  if (!reads) return null;
+  const { keyAttributes, requirements, cleaves, gains, tongues, blank } = classFacts(reads, classTexts(node?.fields));
+  if (blank.length) console.warn(`${MODULE_ID} | ${id}: ${blank.join(", ")} did not read at the stated positions, left blank`);
   return {
     levels: [],
     ladders: [],

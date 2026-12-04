@@ -9,9 +9,9 @@
  * so this tool carries its own `--check`, and `npm run validate` runs it
  * (`tools/importer/validate-extra.mjs`).
  *
- * A row addresses one section of a post (its heading by `printKey`, a digest of
- * the section's text) and maps its lines by clause and kind; the row format
- * is in `scripts/importer/arb/extract.mjs`, the vocabulary in `terms.mjs`.
+ * A row addresses one section of a post (its heading by `printKey`) and maps
+ * its lines by clause and kind; the row format is in
+ * `scripts/importer/arb/extract.mjs`, the vocabulary in `terms.mjs`.
  * Nothing a page prints is in a row: keys, positions, kinds, hashes only. A row
  * may also carry its class's picture (`icon`) and references, and a reference row (`{id, sameAs, omit?}`)
  * addresses no section: `doc` and `sibling` are cookbook class ids, linted
@@ -21,14 +21,13 @@
  *
  *   node tools/importer/compile-posts.mjs            write the cookbook file
  *   node tools/importer/compile-posts.mjs --check    fail if it is not what the rows compile to
- *   node tools/importer/compile-posts.mjs --seal     write each section row's digest and end from the local copy
+ *   node tools/importer/compile-posts.mjs --seal     write the end of each section row that states none, from the local copy
  *
  * Without the local copies of the posts (`LIB_COMMUNITY/Arbrethil/<slug>.json`,
  * the post's own API JSON) the tool lints the rows' shape and nothing more;
- * with them it also checks, per row, that the heading is found once, that the
- * section digests to the row's, that every block is a line, that every token of
- * a line is read, skipped or a connector, and that every read is of its kind's
- * vocabulary. Rows must be siblings: no two rows' sections may overlap. A file
+ * with them it also checks, per row, that the heading is found once, that every
+ * block is a line, that every token of a line is read, skipped or a connector,
+ * and that every read is of its kind's vocabulary. Rows must be siblings: no two rows' sections may overlap. A file
  * in the register directory that is no registered post's is a failure.
  */
 import fs from "node:fs";
@@ -36,7 +35,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { LIB_COMMUNITY } from "./reference-lib.mjs";
 import { ARB_POSTS, ARB_SOURCE } from "../../scripts/importer/arb/posts.mjs";
-import { findSection, normaliseBody, sectionDigest } from "../../scripts/importer/arb/body.mjs";
+import { findSection, normaliseBody } from "../../scripts/importer/arb/body.mjs";
 import { isReferenceRow, readSection, rowProblems } from "../../scripts/importer/arb/extract.mjs";
 import { FIELDS, KINDS, LABELS, isOpenKind } from "../../scripts/importer/arb/terms.mjs";
 
@@ -48,11 +47,10 @@ const CLASSES = path.join(ROOT, "cookbook", "classes.json");
 
 const ID = /^[a-z]+-[0-9]+$/;
 const KEY = /^[0-9a-z]{1,7}$/;
-const DIGEST = /^[0-9a-f]{64}$/;
 const CLASS_ID = /^def\.class\.[A-Za-z0-9]+$/;
-const SECTION_KEYS = ["id", "icon", "doc", "sibling", "base", "head", "end", "digest", "lines"];
+const SECTION_KEYS = ["id", "icon", "doc", "sibling", "base", "head", "end", "lines"];
 const REFERENCE_KEYS = ["id", "icon", "doc", "sibling", "sameAs", "omit"];
-const KEY_ORDER = ["id", "icon", "doc", "sibling", "base", "sameAs", "omit", "head", "end", "digest", "lines"];
+const KEY_ORDER = ["id", "icon", "doc", "sibling", "base", "sameAs", "omit", "head", "end", "lines"];
 
 /** Where a class's picture comes from, as the icon ledger has it. */
 const ICON_SHELVES = ["icons/sundries/flags/", "icons/equipment/shield/"];
@@ -88,7 +86,6 @@ function shapeProblems(row, ctx) {
   }
   if (only(row.head, ["key", "nth"]).length || typeof row.head?.key !== "string" || !KEY.test(row.head.key) || (row.head.nth != null && !isInt(row.head.nth, 1))) bad("head is not {key, nth?}");
   if (row.end != null && (only(row.end, ["blocks"]).length || !isInt(row.end.blocks))) bad("end is not {blocks}");
-  if (typeof row.digest !== "string" || !DIGEST.test(row.digest)) bad("digest is not a SHA-256");
   if (!Array.isArray(row.lines) || !row.lines.length) return [...out, "has no lines"];
   let last = -1;
   row.lines.forEach((line, i) => {
@@ -170,7 +167,6 @@ for (const { slug } of ARB_POSTS) {
         fail(`${slug} ${row.id}`, `cannot seal: ${section ? `heading ${section.error}` : "no local copy"}`);
         continue;
       }
-      row.digest = sectionDigest(section.blocks);
       row.end ??= { blocks: section.blocks.length - 1 };
     }
   }
@@ -205,7 +201,6 @@ for (const { slug } of ARB_POSTS) {
       fail(`${slug} ${row.id}`, `the heading is ${section.error}`);
       continue;
     }
-    if (sectionDigest(section.blocks) !== row.digest) fail(`${slug} ${row.id}`, "the section no longer digests to the row's");
     for (const p of rowProblems(section.blocks, row)) fail(`${slug} ${row.id}`, p);
     const records = readSection(section, row, slug);
     if (records.length !== row.lines.reduce((n, l) => n + l.reads.filter((r) => r.as !== "skip").length, 0)) fail(`${slug} ${row.id}`, "the records are not one per read");
@@ -225,7 +220,7 @@ if (problems.length) {
   process.exit(1);
 }
 if (mode === "--seal") {
-  console.log("compile-posts: digests written");
+  console.log("compile-posts: ends written");
   process.exit(0);
 }
 

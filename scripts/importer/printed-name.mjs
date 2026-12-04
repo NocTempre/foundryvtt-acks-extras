@@ -7,10 +7,12 @@
  * own page when the document is built. Two locators, because a book prints two
  * kinds of heading: a keyed place opens with its key number, which is a pointer
  * like a page number and ships as written; a name with no number beside it is
- * located by a key of its folded letters, which proves the box still holds the
- * same words without saying what they are.
+ * located by a key of its folded letters, which finds and identifies the words
+ * without saying what they are. At import a key identifies only: the executor
+ * reads whatever stands under a row's box, and the compiler and verifier prove
+ * the key against the reference copy.
  *
- * Foundry-free: the executor checks with it in the browser, the compiler
+ * Foundry-free: the runtime matches with it in the browser, the compiler
  * locates with it under Node, and the two must agree to the character.
  */
 

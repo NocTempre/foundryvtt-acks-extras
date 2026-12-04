@@ -5,15 +5,15 @@
  * executed class node, the entry's `templateProfs` and the ability surface index
  * only (`text-spans.mjs`): it opens no book, matches no word and guesses no name.
  *
- * `templateProfs` is `{hashes, rows}`, one hash and one entry list per template
- * row in the order the grid reads them. A cell that is not the compiled
- * printing (its hash differs, or the map has no row for it) gives that template
- * no abilities and a console warning naming the class; no other reader fills it.
+ * `templateProfs` is `{rows}`, one entry list per template row in the order the
+ * grid reads them. A cell whose spans do not hold its shape (`profCellProblems`),
+ * or that the map has no row for, gives that template no abilities and a console
+ * warning naming the class; no other reader fills it.
  * A name answers through the index by its own print, or the entry names the
  * library row it stands for (`ref`).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { profCellText, profCellHash, readProfCell } from "../text-spans.mjs";
+import { profCellText, profCellProblems, readProfCell } from "../text-spans.mjs";
 import { slug } from "../../lib/vocab.mjs";
 
 /** The book whose classes this transform serves: its cells' spans are that book's. */
@@ -31,18 +31,19 @@ export const BOOK = "dtc"; // silo-ok: the transform is one book's recipe; the b
  */
 export function templateAbilities({ entry, node, surfaces, id = "" }) {
   const map = entry?.templateProfs;
-  if (entry?.book !== BOOK || !map?.hashes) return null;
+  if (entry?.book !== BOOK || !map?.rows) return null;
   const rows = node?.fields?.templates?.rows ?? [];
   const resolve = (name) => surfaces.byKey.get(slug(name)) ?? null;
   const nameOf = (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
   return rows.map((row, i) => {
     const band = row?.cells?.band;
     const where = `template ${band?.min ?? i + 1}-${band?.max ?? band?.min ?? i + 1}`;
-    if (!map.rows?.[i] || map.hashes[i] !== profCellHash(row?.cells?.proficiencies)) {
-      console.warn(`${MODULE_ID} | ${id}: the proficiencies of ${where} are not the printing this entry was compiled against, left blank`);
+    const text = profCellText(row?.cells?.proficiencies);
+    if (!map.rows[i] || profCellProblems(map.rows[i], text).length) {
+      console.warn(`${MODULE_ID} | ${id}: the proficiencies of ${where} did not read at the stated positions, left blank`);
       return [];
     }
-    const { abilities, skipped } = readProfCell(map.rows[i], profCellText(row.cells.proficiencies), { resolve, nameOf });
+    const { abilities, skipped } = readProfCell(map.rows[i], text, { resolve, nameOf });
     if (skipped) console.warn(`${MODULE_ID} | ${id}: ${skipped} proficienc(ies) of ${where} name no library entry now and are left out`);
     return abilities;
   });

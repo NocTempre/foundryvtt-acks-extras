@@ -1,6 +1,9 @@
 /**
  * The `ocr` op: text a book prints inside a picture, read at import from the
- * Judge's own copy and handed to the executor's own ops as text runs.
+ * Judge's own copy and handed to the executor's own ops as text runs. The
+ * picture is the one the page places at the extraction's `box`. Every box and
+ * run is in reference samples (the extraction's `size`): a copy whose picture
+ * decodes at another size has its boxes scaled to cut and its reads divided back.
  * The crop padding, the scale (`picture-reads.mjs`) and the line derivation are
  * fixed because the extraction's corrections are fitted on them. A page is read once
  * per document; its engine closes when idle and on `closePictureReads`. A page
@@ -8,7 +11,7 @@
  * handle) is seeded from them before any PDF is opened, so a seat with no PDF
  * reads it; a seat whose saved reads lack the page reads its PDF.
  */
-import { openPinned, pictureBySize, scaledPicture, createReader } from "./ocr.mjs";
+import { openPinned, pictureAtBox, scaledPicture, createReader } from "./ocr.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
 import { progressBar } from "./progress.mjs";
 import { SCALE, BOX_PAD, pictureReadInputs } from "./picture-reads.mjs";
@@ -25,35 +28,44 @@ export const sampleBox = ({ x0, x1, y0, y1 }) => [x0 - BOX_PAD, y0 - BOX_PAD, x1
 
 /* ------------------------------------------------------------------ the read */
 
+/** The picture's actual samples per reference sample on each axis, for a copy that holds it at the reference size. */
+const AS_REFERENCE = Object.freeze({ x: 1, y: 1 });
+
 /**
  * One box's read in the shape the corrections and an author's stored read use:
- * `{ box, psm, origin, k, lines: [{ bbox, words }] }`.
+ * `{ box, psm, origin, k, lines: [{ bbox, words }] }`, with `origin` and each
+ * `bbox` divided by `per` back into reference samples times `k`.
  */
-function boxReadOf(spec, read, k) {
+function boxReadOf(spec, read, k, per) {
+  const same = per.x === 1 && per.y === 1;
+  const bboxOf = (b) => (same ? b : { x0: b.x0 / per.x, y0: b.y0 / per.y, x1: b.x1 / per.x, y1: b.y1 / per.y });
   return {
     box: spec.box,
     psm: spec.psm,
-    origin: read.origin,
+    origin: same ? read.origin : [read.origin[0] / per.x, read.origin[1] / per.y],
     k,
-    lines: read.lines.map((line) => ({ bbox: line.bbox, words: line.words.map((w) => w.text) })),
+    lines: read.lines.map((line) => ({ bbox: bboxOf(line.bbox), words: line.words.map((w) => w.text) })),
   };
 }
 
 /**
- * A page's picture in grey and scaled once, `{ samples, scaled }`; throws when the
- * page paints none, or more than one, of that size.
+ * A page's picture in grey and scaled once, `{ samples, scaled }`; `scaled.per`
+ * is its actual samples per reference sample on each axis. Throws as
+ * `pictureAtBox` does.
  *
  * @param {object} pinned a document opened by `openPinned`
  * @param {number} page
- * @param {{w: number, h: number}} size the picture's width and height in samples
+ * @param {{w: number, h: number}} size the reference picture's width and height in samples
+ * @param {{x: number, y: number, w: number, h: number}} box where the page places it
  */
-export async function pictureScaled(pinned, page, size) {
+export async function pictureScaled(pinned, page, size, box) {
   const pdfPage = await pinned.getPage(page);
   try {
-    const samples = await pictureBySize(pdfPage, size).catch((err) => {
+    const samples = await pictureAtBox(pdfPage, box).catch((err) => {
       throw new Error(`p.${page}: ${err.message}`);
     });
-    return { samples, scaled: scaledPicture(samples, SCALE) };
+    const per = { x: samples.width / size.w, y: samples.height / size.h };
+    return { samples, scaled: { ...scaledPicture(samples, SCALE), per } };
   } finally {
     pdfPage.cleanup?.();
   }
@@ -70,8 +82,11 @@ export async function pictureScaled(pinned, page, size) {
  */
 export async function readBoxReads(reader, scaled, picture, onBox) {
   const out = [];
+  const per = scaled.per ?? AS_REFERENCE;
   for (const spec of picture.read) {
-    out.push(boxReadOf(spec, await reader.readBox(scaled, sampleBox(spec.box), { psm: spec.psm }), scaled.k));
+    const [x, y, w, h] = sampleBox(spec.box);
+    const cut = [x * per.x, y * per.y, w * per.x, h * per.y];
+    out.push(boxReadOf(spec, await reader.readBox(scaled, cut, { psm: spec.psm }), scaled.k, per));
     onBox?.(out.length);
   }
   return out;
@@ -86,7 +101,7 @@ function matchesOf(text, find, flags) {
 
 /**
  * A page's text runs from its box reads: each box's lines are corrected in list
- * order, then become one run per line in the picture's source samples.
+ * order, then become one run per line in the picture's reference samples.
  * Returns `{ runs, boxText, hits, spans }`; `hits[j]` is correction j's match count
  * and `spans[j]` how many of them cross a line break, which a correction may not.
  *
@@ -240,7 +255,7 @@ export function pictureReadFor(doc, page, picture, { fresh = false, pages = null
     if (pages != null && pinned.numPages !== pages) {
       throw Object.assign(new Error(`this PDF has ${pinned.numPages} pages and the saved text ${pages}`), { kind: "printing", pages: pinned.numPages, expected: pages });
     }
-    const { scaled } = await pictureScaled(pinned, page, picture.size);
+    const { scaled } = await pictureScaled(pinned, page, picture.size, picture.box);
     const boxReads = await readBoxReads(reader, scaled, picture, () => bar?.step());
     return { ...pictureRuns(boxReads, picture), boxReads };
   }).finally(() => bar?.finish());

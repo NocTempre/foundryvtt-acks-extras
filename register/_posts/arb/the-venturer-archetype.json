@@ -6,7 +6,6 @@
       "icon": "icons/equipment/shield/pavise-wooden-seahorse-blue-white.webp",
       "head": {"key":"1kloimi"},
       "end": {"blocks":26},
-      "digest": "7ca229f3c594704f6b4d6bb46cc94bd9abf5acb455c3099b26981ecfd46f10f7",
       "lines": [
         {"block":0,"label":"title","reads":[{"c":0,"as":"name","f":"name"}]},
         {"block":1,"label":"keyAttributes","reads":[{"c":0,"as":"attribute"},{"c":1,"as":"attribute"}]},
@@ -42,7 +41,6 @@
       "icon": "icons/equipment/shield/pavise-wooden-wings-blue-white.webp",
       "head": {"key":"2jgd99"},
       "end": {"blocks":26},
-      "digest": "9c203803203810815965be97763563a882420e2e08ea73e99c4b04242e969345",
       "lines": [
         {"block":0,"label":"title","reads":[{"c":0,"as":"name","f":"name"}]},
         {"block":1,"label":"keyAttributes","reads":[{"c":0,"as":"attribute"},{"c":1,"as":"attribute"}]},

@@ -91,7 +91,7 @@ mechanically; every judgment already happened at compile time.
 | `art` | `select: {minW,minH,maxW,maxRatio}`, `name?` | image pointer | pick the page's illustration by the shipped criteria (or exact XObject `name`); the binding decides upload/usage. The image itself is seat-extracted. |
 | `grid` *(v2)* | `box`, `label: {x0,x1}`, `cols: [{key,x0,x1,pattern?,table?}]`, `transpose?`, `rowTol?`, `minCells?` | `{rows: [{key,label,cells}]}` | a printed TABLE read by authored geometry — the MM's "characteristics by rank/age/tier" pages. Rows cluster by y; the label span names each row (key = `slugLabel`, shared with the binding); each column span parses through the cell-pattern library (`raw`/`int`/`num`/`dice`/`dashNull`/`intDash`/`rollBand`, plus `glyphs` mapping PUA damage-marks through a shipped table). `transpose` reads a sideways table (properties as rows, options as columns): one output row per COLUMN, cells keyed by slugged property labels. Header rows caught in the band parse almost no cells and are dropped but stay claimed. Values materialize from the seat's page, like every stat. |
 
-| `heading` *(additive, 2026-09-17)* | `box` or `parts: [{box, page?, fixes?, glue?}]`, and one of `number`, `hash` | ok/mismatch, `found`, `title` | `expect` for a name the cookbook does not carry. The runs are joined WITH their fixes; a name the line broke is read in `parts`, a part marked `glue` continuing the word the part before it broke. The check is `number` (the heading's first token folds to exactly this key number, so `36.` never passes on `36U.`) or `hash` (`printKey` of the joined text, `scripts/importer/printed-name.mjs`). On a pass `title` carries the words as printed for the binding to name the document with; on a mismatch it is null and the entry stubs exactly as under `expect`. Nothing v1–v2 changed: an entry that ships its label still uses `expect`. |
+| `heading` *(additive, 2026-09-17)* | `box` or `parts: [{box, page?, fixes?, glue?}]`, and one of `number`, `hash` | ok/mismatch, `found`, `title` | `expect` for a name the cookbook does not carry. The runs are joined WITH their fixes; a name the line broke is read in `parts`, a part marked `glue` continuing the word the part before it broke. A `number` is checked (the heading's first token folds to exactly this key number, so `36.` never passes on `36U.`): on a mismatch `title` is null and the entry stubs exactly as under `expect`. A `hash` (`printKey` of the joined text, `scripts/importer/printed-name.mjs`) is not compared at import: the words under the box are read as they stand, a blank box leaving the binding on its neutral label. The hash identifies the entry to the code that matches names by it, and the compiler and `verify-cookbook.mjs` prove it against the reference copy. `title` carries the words as printed for the binding to name the document with. Nothing v1–v2 changed: an entry that ships its label still uses `expect`. |
 | `ocr` *(additive, 2026-11-13)* | `page`, `then`, `unread?` | what `then` returns | text printed inside a picture, which has no text layer: the page's corrected OCR lines (`pictures`, below) become text runs in the picture's source samples, and `then` — a `heading`, `text`, `value` or `grid` with no `page` of its own, never `expect` — runs over them through the executor's own ops, boxes read in those samples. `unread`, on a `value` only, lists dotted paths into the parse that are deleted after it runs; each is a miss `{field, unread}` with no `error`, echoed as `result.unread`, for a surface to say "not imported". A page with no extraction is a miss of the field. |
 
 **A printed proper name is read, never shipped.** An adventure's own names are
@@ -171,7 +171,8 @@ beside it.
 
 ```jsonc
 "pictures": { "417": {
-  "size": { "w": 1342, "h": 1034 },      // the picture's decoded sample size; exactly one painted picture on the page has it
+  "size": { "w": 1342, "h": 1034 },      // the reference copy's decoded sample size; every box below is in these samples
+  "box": { "x": …, "y": …, "w": …, "h": … },   // where the page places the picture, top-origin page points
   "read": [ { "box": {x0,x1,y0,y1}, "psm": 3 } ],   // reading order; upright source samples; psm explicit
   "corrections": [ { "box": 0, "find": "…", "flags": "g", "to": "…", "hits": 2, "pile": "a", "glyph": "fire" } ]
 } }
@@ -179,10 +180,15 @@ beside it.
 
 - **Reading.** `scripts/importer/picture-text.mjs` opens its own pinned copy of the
   PDF from the session document's bytes (`doc.getData()`), takes the raw samples
-  of the page's one painted picture of the extraction's `size` (an error when none or
-  several match; the size, not pdf.js's XObject name, because those names shift
-  with the pages a document has evaluated before), scales them 2×, cuts each box padded by 4 source samples and reads it
-  at its `psm` through `ocr.mjs`. A page is read once per document and its
+  of the one picture the page places at `box` (`placementAt`; the field is a miss
+  when none or several lie there, or the extraction has no `box`; the position,
+  not pdf.js's XObject name, because those names shift with the pages a document
+  has evaluated before), scales them 2×, cuts each box padded by 4 source samples
+  and reads it at its `psm` through `ocr.mjs`. A picture that decodes at another
+  size than `size` is read too: the cut is scaled by actual ÷ `size` on each axis
+  and the read's boxes divided back, so corrections and `then` boxes apply in
+  reference samples. The compiler finds `box` by `size` on the reference copy; a
+  page placing two pictures of that size has the row author it. A page is read once per document and its
   corrected lines are kept as long as the document is; the engine and the pinned
   copy close when idle and on `closePictureReads()`.
 - **Runs.** A box's lines are its read words joined by single spaces; the box's
@@ -191,7 +197,7 @@ beside it.
   RegExp(find, flags), to)`. The corrected text is split on newlines again: line
   *i* keeps raw line *i*'s bounding box, a line past the raw count keeps the last
   one's. Each is one run `{str: text + " ", x: left edge, y: vertical centre, w,
-  h}` in source samples. The scale, padding and this derivation are constants
+  h}` in reference samples. The scale, padding and this derivation are constants
   because the corrections are fitted on them. Line-end word breaks are the text
   op's `fixes.mergeHyphen`.
 - **Corrections.** `box` indexes `read`; `to` never contains a newline and may use
@@ -209,7 +215,7 @@ beside it.
   `tools/importer/ocr-author-read.mjs` under the path `OCR_READS` in
   `reference-lib.mjs` (boxes inside the samples, every `hits`, no match across a
   line, each entry's `then` replayed over the corrected lines meeting its kind's
-  test, unselected lines reported); `tools/importer/verify-cookbook.mjs` recounts every
+  test, a hashed `heading` reading back to its hash, unselected lines reported); `tools/importer/verify-cookbook.mjs` recounts every
   `hits` on a live read and replays the entries (`VERIFY_NO_OCR=1` leaves both
   out).
 - **Authoring.** `tools/importer/ocr-kit.mjs` (never shipped; its header is the

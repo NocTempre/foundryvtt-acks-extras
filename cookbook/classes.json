@@ -60,8 +60,7 @@
             "at": 34,
             "n": 2
           }
-        ],
-        "fingerprint": "xwleic"
+        ]
       },
       "casting": [
         {
@@ -608,8 +607,7 @@
             "at": 27,
             "n": 2
           }
-        ],
-        "fingerprint": "3a0v41"
+        ]
       },
       "casting": [
         {
@@ -1160,8 +1158,7 @@
           {
             "at": 4
           }
-        ],
-        "fingerprint": "o8scer"
+        ]
       },
       "fields": {
         "name": {
@@ -1513,8 +1510,7 @@
             "at": 15,
             "n": 4
           }
-        ],
-        "fingerprint": "n8719l"
+        ]
       },
       "casting": [
         {
@@ -1926,8 +1922,7 @@
             "at": 20,
             "n": 4
           }
-        ],
-        "fingerprint": "1w22bmc"
+        ]
       },
       "casting": [
         {
@@ -2321,16 +2316,9 @@
           {
             "at": 35
           }
-        ],
-        "fingerprint": "fnrin3"
+        ]
       },
       "reads": {
-        "hashes": {
-          "body": "11eswrj",
-          "race": "ztntfp",
-          "keyAttribute": "1ff7w0",
-          "requirements": "feejsb"
-        },
         "attributes": [
           [
             "keyAttribute",
@@ -2354,7 +2342,6 @@
         ]
       },
       "listProfs": {
-        "hash": "vp6oo4",
         "entries": [
           {
             "name": [
@@ -2976,16 +2963,9 @@
           {
             "at": 57
           }
-        ],
-        "fingerprint": "v532co"
+        ]
       },
       "reads": {
-        "hashes": {
-          "body": "1oog3c2",
-          "race": "ztntfp",
-          "keyAttribute": "1ff7w0",
-          "requirements": "feejsb"
-        },
         "attributes": [
           [
             "keyAttribute",
@@ -3009,7 +2989,6 @@
         ]
       },
       "listProfs": {
-        "hash": "vp6oo4",
         "entries": [
           {
             "name": [
@@ -3606,16 +3585,9 @@
           {
             "at": 52
           }
-        ],
-        "fingerprint": "jii1zb"
+        ]
       },
       "reads": {
-        "hashes": {
-          "body": "xeb0ug",
-          "race": "ztntfp",
-          "keyAttribute": "1ff7w0",
-          "requirements": "8gecix"
-        },
         "attributes": [
           [
             "keyAttribute",
@@ -3639,7 +3611,6 @@
         ]
       },
       "listProfs": {
-        "hash": "1v5dtl4",
         "entries": [
           {
             "name": [
@@ -4287,8 +4258,7 @@
           {
             "at": 25
           }
-        ],
-        "fingerprint": "8qvyn6"
+        ]
       },
       "skills": [
         {
@@ -4906,8 +4876,7 @@
             "at": 41,
             "n": 2
           }
-        ],
-        "fingerprint": "1kjy9gp"
+        ]
       },
       "casting": [
         {
@@ -5524,8 +5493,7 @@
             "at": 74,
             "n": 2
           }
-        ],
-        "fingerprint": "d78wzr"
+        ]
       },
       "skills": [
         {
@@ -6101,8 +6069,7 @@
             "at": 41,
             "n": 2
           }
-        ],
-        "fingerprint": "9osvrj"
+        ]
       },
       "casting": [
         {
@@ -6684,8 +6651,7 @@
           {
             "at": 0
           }
-        ],
-        "fingerprint": "rnlym3"
+        ]
       },
       "fields": {
         "name": {
@@ -7243,8 +7209,7 @@
             "at": 42,
             "n": 2
           }
-        ],
-        "fingerprint": "zfyqgz"
+        ]
       },
       "skills": [
         {
@@ -7827,8 +7792,7 @@
             "at": 50,
             "n": 3
           }
-        ],
-        "fingerprint": "1twg38f"
+        ]
       },
       "fields": {
         "name": {
@@ -8421,8 +8385,7 @@
             "at": 41,
             "n": 2
           }
-        ],
-        "fingerprint": "14uzndf"
+        ]
       },
       "fields": {
         "name": {
@@ -9045,8 +9008,7 @@
             "at": 63,
             "n": 3
           }
-        ],
-        "fingerprint": "m9tcet"
+        ]
       },
       "fields": {
         "name": {
@@ -9698,8 +9660,7 @@
             "at": 60,
             "n": 2
           }
-        ],
-        "fingerprint": "aopbia"
+        ]
       },
       "fields": {
         "name": {
@@ -10515,8 +10476,7 @@
               ]
             ]
           }
-        ],
-        "fingerprint": "900t3y"
+        ]
       },
       "fields": {
         "list": {
@@ -10834,8 +10794,7 @@
             "n": 2,
             "none": true
           }
-        ],
-        "fingerprint": "tul3a9"
+        ]
       },
       "casting": [
         {
@@ -10858,12 +10817,6 @@
         "slots": "cat.classTable14"
       },
       "reads": {
-        "hashes": {
-          "body": "vu3lw6",
-          "race": "18wyds2",
-          "keyAttribute": "15zchuv",
-          "requirements": "n4pvxh"
-        },
         "attributes": [
           [
             "keyAttribute",
@@ -11882,19 +11835,12 @@
             "at": 24,
             "n": 3
           }
-        ],
-        "fingerprint": "abzgl7"
+        ]
       },
       "classTables": {
         "levels": "cat.classTable17"
       },
       "reads": {
-        "hashes": {
-          "body": "iugu62",
-          "race": "18wyds2",
-          "keyAttribute": "1ff7w0",
-          "requirements": "1eq00vm"
-        },
         "attributes": [
           [
             "keyAttribute",
@@ -12609,19 +12555,12 @@
           {
             "at": 23
           }
-        ],
-        "fingerprint": "1modfvd"
+        ]
       },
       "classTables": {
         "levels": "cat.classTable20"
       },
       "reads": {
-        "hashes": {
-          "body": "vhitrf",
-          "race": "18wyds2",
-          "keyAttribute": "3hyb3k",
-          "requirements": "1eq00vm"
-        },
         "attributes": [
           [
             "keyAttribute",
@@ -13524,8 +13463,7 @@
             "at": 46,
             "n": 2
           }
-        ],
-        "fingerprint": "9j8e6b"
+        ]
       },
       "skills": [
         {
@@ -13534,12 +13472,6 @@
         }
       ],
       "reads": {
-        "hashes": {
-          "body": "agm949",
-          "race": "ztntfp",
-          "keyAttribute": "1rkoa1l",
-          "requirements": "jb3j1g"
-        },
         "attributes": [
           [
             "keyAttribute",
@@ -13649,16 +13581,6 @@
         ]
       },
       "templateProfs": {
-        "hashes": [
-          "o4an4j",
-          "wyoh8b",
-          "r9c1kb",
-          "5b1wgk",
-          "8weeap",
-          "ubgfwf",
-          "1mfxk4i",
-          "1ri4zwx"
-        ],
         "rows": [
           [
             {
@@ -14602,8 +14524,7 @@
           {
             "at": 34
           }
-        ],
-        "fingerprint": "qxl6k1"
+        ]
       },
       "fields": {
         "name": {
@@ -18931,8 +18852,7 @@
               ]
             ]
           }
-        ],
-        "fingerprint": "s1e9l2"
+        ]
       },
       "fields": {
         "list": {
@@ -22520,8 +22440,7 @@
             "at": 42,
             "n": 2
           }
-        ],
-        "fingerprint": "1lckqa8"
+        ]
       },
       "casting": [
         {
@@ -22975,8 +22894,7 @@
             "at": 56,
             "n": 2
           }
-        ],
-        "fingerprint": "193colr"
+        ]
       },
       "fields": {
         "name": {
@@ -23464,8 +23382,7 @@
           {
             "at": 9
           }
-        ],
-        "fingerprint": "11s860b"
+        ]
       },
       "fields": {
         "name": {
@@ -23957,8 +23874,7 @@
           {
             "at": 29
           }
-        ],
-        "fingerprint": "10spwa5"
+        ]
       },
       "fields": {
         "name": {
@@ -24475,8 +24391,7 @@
             "at": 47,
             "n": 3
           }
-        ],
-        "fingerprint": "1dnwmqp"
+        ]
       },
       "skills": [
         {
@@ -25030,8 +24945,7 @@
             "at": 44,
             "n": 3
           }
-        ],
-        "fingerprint": "1s9zice"
+        ]
       },
       "casting": [
         {
@@ -25578,8 +25492,7 @@
             "at": 106,
             "n": 2
           }
-        ],
-        "fingerprint": "20ma6z"
+        ]
       },
       "casting": [
         {
@@ -26288,8 +26201,7 @@
             "at": 50,
             "n": 2
           }
-        ],
-        "fingerprint": "cyc2gc"
+        ]
       },
       "fields": {
         "name": {
@@ -26774,8 +26686,7 @@
           {
             "at": 19
           }
-        ],
-        "fingerprint": "a54igf"
+        ]
       },
       "skills": [
         {
@@ -27825,8 +27736,7 @@
           {
             "at": 29
           }
-        ],
-        "fingerprint": "pgvswx"
+        ]
       },
       "fields": {
         "name": {
@@ -28380,8 +28290,7 @@
             "at": 56,
             "n": 3
           }
-        ],
-        "fingerprint": "1nr3vqc"
+        ]
       },
       "casting": [
         {
@@ -28909,8 +28818,7 @@
           {
             "at": 29
           }
-        ],
-        "fingerprint": "hlo2dv"
+        ]
       },
       "fields": {
         "name": {
@@ -29406,8 +29314,7 @@
             "at": 45,
             "n": 3
           }
-        ],
-        "fingerprint": "144qtrl"
+        ]
       },
       "casting": [
         {
@@ -29987,8 +29894,7 @@
             "at": 46,
             "n": 2
           }
-        ],
-        "fingerprint": "1hl43yf"
+        ]
       },
       "casting": [
         {
@@ -30583,8 +30489,7 @@
             "at": 44,
             "n": 3
           }
-        ],
-        "fingerprint": "32xfw3"
+        ]
       },
       "casting": [
         {
@@ -31195,8 +31100,7 @@
             "at": 45,
             "n": 3
           }
-        ],
-        "fingerprint": "1rr12py"
+        ]
       },
       "casting": [
         {
@@ -31872,8 +31776,7 @@
             "at": 54,
             "n": 2
           }
-        ],
-        "fingerprint": "1d4nric"
+        ]
       },
       "casting": [
         {
@@ -32390,8 +32293,7 @@
           {
             "at": 23
           }
-        ],
-        "fingerprint": "7haso1"
+        ]
       },
       "fields": {
         "name": {
@@ -32893,8 +32795,7 @@
             "at": 48,
             "n": 3
           }
-        ],
-        "fingerprint": "16ja9t6"
+        ]
       },
       "casting": [
         {
@@ -33478,8 +33379,7 @@
           {
             "at": 10
           }
-        ],
-        "fingerprint": "1wl7dsr"
+        ]
       },
       "casting": [
         {
@@ -34005,8 +33905,7 @@
             "at": 44,
             "n": 3
           }
-        ],
-        "fingerprint": "s2ug6d"
+        ]
       },
       "casting": [
         {
@@ -34624,8 +34523,7 @@
             "at": 44,
             "n": 2
           }
-        ],
-        "fingerprint": "5za1q7"
+        ]
       },
       "casting": [
         {

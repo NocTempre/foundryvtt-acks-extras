@@ -15,10 +15,11 @@
  * labels it speaks of (`subjects`, one range each) and the creature they stand
  * in for or belong to (`base`; `plural` where the page prints it in the
  * plural). `NOTES` holds, for each grid's notes paragraph, the word range each
- * sentence occupies and the key it must still hash to. A sentence that differs
- * from its key, or that lies outside the paragraph, leaves its statement out
- * and is warned once. `DIE_LABELS` holds, by the `printKey` of a label, the
- * word of the label that prints the die its type is rolled on.
+ * sentence occupies and the `SENTENCES` key of the positions to read there. A
+ * sentence that lies outside the paragraph, or any of whose ranges falls
+ * outside it, leaves its statement out and is warned once. `DIE_LABELS` holds,
+ * by the `printKey` of a label, the word of the label that prints the die its
+ * type is rolled on.
  *
  * A label belongs to a statement when its folded name-forms (`qualifierKeys`)
  * meet the folded subject's, so a label written "Head, qualifier" meets a
@@ -117,8 +118,8 @@ function span(words, [from, to]) {
  * The statements in one grid's notes paragraph, as `[{subjects, base}]`:
  * `subjects` the labels one sentence names (each a noun phrase) and `base` the
  * noun phrase they stand in for or belong to. A sentence `NOTES` does not hold
- * is not read, and one that no longer hashes to its key is warned once and
- * left out.
+ * is not read, and one whose `base` or any subject range falls outside it is
+ * warned once and left out.
  *
  * @param {string} notes the paragraph as the page prints it, bullets included
  * @param {string} rawKey the grid's raw key, the key `NOTES` is held under
@@ -131,17 +132,17 @@ export function standInStatements(notes, rawKey) {
   for (const [i, [from, to, key]] of (NOTES[rawKey] ?? []).entries()) {
     const sentence = to <= words.length ? words.slice(from, to) : [];
     const at = SENTENCES[key];
-    if (!at || !sentence.length || printKey(sentence.join(" ")) !== key) {
+    let base = at ? span(sentence, at.base) : "";
+    if (at?.plural && base.endsWith("s")) base = base.slice(0, -1);
+    const subjects = at ? at.subjects.map((range) => span(sentence, range)) : [];
+    if (!base || !subjects.every(Boolean)) {
       if (!warned.has(`${rawKey}:${i}`)) {
         warned.add(`${rawKey}:${i}`);
-        console.warn(`${MODULE_ID} | monster notes ${rawKey}, sentence ${i + 1}, is not the stored sentence the stand-in transform reads: no stand-in from it.`);
+        console.warn(`${MODULE_ID} | monster notes ${rawKey}, sentence ${i + 1}, does not read at the stand-in transform's positions: no stand-in from it.`);
       }
       continue;
     }
-    let base = span(sentence, at.base);
-    if (at.plural && base.endsWith("s")) base = base.slice(0, -1);
-    const subjects = at.subjects.map((range) => span(sentence, range)).filter(Boolean);
-    if (base && subjects.length) out.push({ subjects, base });
+    out.push({ subjects, base });
   }
   return out;
 }

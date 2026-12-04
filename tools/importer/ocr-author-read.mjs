@@ -18,7 +18,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createReader, openPinned, pagePictures } from "../../scripts/importer/ocr.mjs";
+import { createReader, openPinned, pagePictures, placedBoxOfSize } from "../../scripts/importer/ocr.mjs";
 import { SCALE, BOX_PAD, pictureScaled, readBoxReads, pictureRuns } from "../../scripts/importer/picture-text.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { COMMUNITY_FILES, FILES, OCR_READS } from "./reference-lib.mjs";
@@ -77,7 +77,8 @@ async function main() {
     }
     const picture = extractionOf(book, page);
     if (!picture) throw new Error(`no kind.picture row on p.${page} of ${book}`);
-    const { samples, scaled } = await pictureScaled(pinned, page, picture.size);
+    const box = await placedBoxOfSize(await pinned.getPage(page), picture);
+    const { samples, scaled } = await pictureScaled(pinned, page, picture.size, box);
     reader = await createReader();
     const reads = await readBoxReads(reader, scaled, picture);
     const boxes = {};

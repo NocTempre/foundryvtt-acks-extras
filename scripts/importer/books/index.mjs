@@ -12,7 +12,7 @@
  * that landed before a book had a folder), and `bookArt`, the book's art extraction
  * (`books/<id>/book-art.mjs`), which `book-art-binding.mjs` plans the book-art
  * step's pictures and crops from, and `classUpdates`, the reader of a book's list
- * of an additional proficiency per ACKS I class (`{id, problems, fingerprint,
+ * of an additional proficiency per ACKS I class (`{id, problems,
  * read}`), which the compiler proves and `importing/edition-updates-run.mjs`
  * presses, and `powerIndex`, the same shape for a book's index of the powers each
  * class is given (the Judges Journal's Custom Power Index). A book is added by a static import below and a line

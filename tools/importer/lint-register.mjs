@@ -50,7 +50,7 @@ const OPS = new Set(["expect", "heading", "text", "value", "attacks", "art", "ef
 // by a box. Never `expect` (a printed label would ship), never `ocr` itself.
 const OCR_THEN_OPS = new Set(["heading", "text", "value", "grid"]);
 // What a picture extraction's `read` boxes, `corrections` and `unread` paths may carry.
-const PICTURE_KEYS = new Set(["size", "read", "corrections", "note"]);
+const PICTURE_KEYS = new Set(["size", "box", "read", "corrections", "note"]);
 const CORRECTION_KEYS = new Set(["box", "find", "flags", "to", "hits", "pile", "glyph", "note"]);
 const CORRECTION_PILES = ["a", "r", "b", "c"];
 const UNREAD_PATH = /^[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*$/;
@@ -105,7 +105,7 @@ const isBox = (b) => !!b && typeof b === "object" && ["x0", "x1", "y0", "y1"].ev
 /**
  * A picture extraction's shape problems (`kind.picture`, and `pictures[<page>]` in a
  * cookbook, where `shipped` forbids the authoring notes): the picture's size,
- * the boxes read with a page segmentation mode each, and the corrections. A
+ * its placement `box` {x, y, w, h} in page points where stated, the boxes read with a page segmentation mode each, and the corrections. A
  * correction is an offline fix to one misread: `find` compiles, `to` carries
  * no newline and only `$1`-`$9`, `$&` and `$$` as references, both are
  * length-capped, `flags` are a subset of `gimu`, `hits` is the match count
@@ -122,6 +122,10 @@ function pictureProblems(p, shipped) {
   const size = p.size;
   if (!size || typeof size !== "object" || !Number.isInteger(size.w) || !Number.isInteger(size.h) || size.w < 1 || size.h < 1) out.push("needs the picture's size {w, h} in samples, positive integers");
   else for (const k of Object.keys(size)) if (k !== "w" && k !== "h") out.push(`size carries "${k}"`);
+  const box = p.box;
+  if (box !== undefined && !(box && typeof box === "object" && Object.keys(box).length === 4 && ["x", "y", "w", "h"].every((k) => Number.isFinite(box[k])) && box.w > 0 && box.h > 0)) {
+    out.push("box is the picture's placement {x, y, w, h} in page points, w and h above 0");
+  }
   const read = Array.isArray(p.read) ? p.read : [];
   if (!read.length) out.push("needs a read list of at least one box");
   read.forEach((r, i) => {
@@ -167,7 +171,7 @@ function pictureProblems(p, shipped) {
 
 /**
  * One instruction's own problems, as text that follows its location: its op and
- * pattern are known, a heading proves its box by exactly one of a key number or a
+ * pattern are known, a heading carries exactly one of a key number or a
  * hash and ships no label, a sectioned paragraph's marks are `true`, a grid's
  * patterns are the library's.
  */
@@ -176,7 +180,7 @@ function instrProblems(instr) {
   if (!OPS.has(instr.op)) out.push(`unknown op "${instr.op}"`);
   if (instr.pattern && !PATTERNS.has(instr.pattern)) out.push(`unknown pattern "${instr.pattern}"`);
   if (instr.op === "heading") {
-    // The op exists so that the words do NOT ship: it is checked by a
+    // The op exists so that the words do NOT ship: it names them by a
     // pointer, and an instruction that also carries a label has leaked it.
     if (instr.text !== undefined) out.push('is a heading and ships a label — that is what "expect" is for');
     const byNumber = typeof instr.number === "string" && KEY_NUMBER.test(instr.number);

@@ -6,7 +6,6 @@
       "icon": "icons/equipment/shield/oval-wooden-clover-green-gold.webp",
       "head": {"key":"ojslhw"},
       "end": {"blocks":52},
-      "digest": "bd31e5fe0e515246f6431ba5ed221251786b78916fd1b09c7bc0dec7c06a2b17",
       "lines": [
         {"block":0,"label":"title","reads":[{"c":0,"as":"name","f":"name"}]},
         {"block":1,"label":"keyAttributes","reads":[{"c":0,"as":"attribute"},{"c":1,"as":"text"}]},

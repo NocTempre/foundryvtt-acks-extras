@@ -15,10 +15,10 @@ import { applyEditionUpdates } from "./edition-updates.mjs";
 
 /**
  * GM: add the official updates' awards to the stored ACKS I classes, from the
- * lists the connected books print. With no such book connected, or a list that
- * does not read as the printing the cookbook was made against, nothing is
- * written and one line says so. A class repair rewrites a
- * class's awards whole, so it runs this after.
+ * lists the connected books print. A list line that does not read is left out.
+ * With no such book connected, or no list line that reads, nothing is written
+ * and one line says so. A class repair rewrites a class's awards whole, so it
+ * runs this after.
  *
  * @param {object} [opts]
  * @param {boolean} [opts.quiet] inside the import chain: say nothing unless an award was written

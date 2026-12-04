@@ -15,12 +15,12 @@
  * connector word from `CONNECTORS`), an optional aside (a span, after a
  * semicolon) and a close mark. The compile (`problems`) fails the row when a
  * bracket mark of the text belongs to no line or a word inside a bracket is in
- * no span and is no connector, so a bracket cannot be cut short; the import
- * (`readPowerIndex`) reads the same positions only while the text fingerprints
- * to the shipped fingerprint, so another printing reads nothing. Foundry-free.
+ * no span and is no connector, so a bracket cannot be cut short. The import
+ * (`readPowerIndex`) reads the same positions line by line and leaves out a line
+ * that fails its shape checks. Foundry-free.
  */
 import { tokensOf, spanText, foldSpan } from "../../arb/tokens.mjs";
-import { hash36, printKey } from "../../printed-name.mjs";
+import { printKey } from "../../printed-name.mjs";
 
 /** The entry id of the Index's extraction row. */
 export const POWER_INDEX_ID = "def.classmeta.powerIndex";
@@ -34,8 +34,75 @@ const REMOVED_PHRASES = new Set(["1yxnawv"]);
 /** Whether a token is a word: it holds a letter or a digit. */
 const isWord = (token) => foldSpan([token], 0, 1) !== "";
 
-/** The text keyed by its tokens, punctuation included, so a changed letter, mark or split changes the key. */
-export const fingerprint = (text) => hash36(tokensOf(text).map((t) => t.text).join(" "));
+/**
+ * The shape checks of one line, line number `li + 1`. Adds what is wrong to
+ * `state.out`, each token ordinal a span or connector accounts for to
+ * `state.covered` and the line's bracket marks to `state.opens` and
+ * `state.closes`; `state.floor` is the ordinal the next span may not start
+ * before.
+ */
+function checkLine(line, li, { text, tokens, state }) {
+  const { out, covered, opens, closes } = state;
+  const take = (where, span) => {
+    const [at, n] = Array.isArray(span) ? span : [];
+    if (!Number.isInteger(at) || !Number.isInteger(n) || n < 1 || at < state.floor || at + n > tokens.length) {
+      out.push(`${where}: not a span of whole tokens inside the text, after the one before it`);
+      return null;
+    }
+    if (!foldSpan(tokens, at, n)) out.push(`${where}: holds no word`);
+    for (let i = at; i < at + n; i++) covered.add(i);
+    state.floor = at + n;
+    return [at, n];
+  };
+  const where = (kind, si) => `line ${li + 1} ${kind}${si === undefined ? "" : ` ${si + 1}`}`;
+  const power = take(where("power"), line?.power);
+  if (power && tokens[power[0] + power[1]]?.text !== ":") out.push(`${where("power")}: not closed by a colon`);
+  if (line?.removed !== undefined) {
+    const removed = take(where("removed"), line.removed);
+    if (removed && !REMOVED_PHRASES.has(printKey(spanText(text, tokens, removed[0], removed[1]) ?? ""))) out.push(`${where("removed")}: not a removal statement`);
+  }
+  if (!Array.isArray(line?.classes) || !line.classes.length) {
+    out.push(`line ${li + 1}: no classes`);
+    return;
+  }
+  let end = null;
+  for (const [si, span] of line.classes.entries()) {
+    const at = Array.isArray(span) ? span[0] : NaN;
+    if (end === null) {
+      if (tokens[at - 1]?.text === "[" && at - 1 >= state.floor) {
+        opens.add(at - 1);
+        state.floor = at - 1;
+      } else out.push(`${where("class", si)}: not opened by a bracket after the one before it`);
+    } else {
+      const gap = [];
+      for (let i = end; i < at; i++) gap.push(tokens[i]);
+      const sound = gap.length > 0 && gap.every((t) => t.text === "," || (isWord(t) && CONNECTORS.has(foldSpan([t], 0, 1))));
+      if (!sound) out.push(`${where("class", si)}: not joined to the one before it by a comma or a connector`);
+      else gap.forEach((t, k) => isWord(t) && covered.add(end + k));
+    }
+    const got = take(where("class", si), span);
+    end = got ? got[0] + got[1] : null;
+    if (end === null) return;
+  }
+  const mark = tokens[end]?.text;
+  let closeAt = end;
+  if (mark === ";") {
+    const aside = take(where("aside"), line.aside);
+    if (!aside || aside[0] !== end + 1) out.push(`${where("aside")}: not the span right after the semicolon`);
+    closeAt = aside ? aside[0] + aside[1] : -1;
+  } else if (line.aside !== undefined) out.push(`${where("aside")}: no semicolon stands before it`);
+  if (tokens[closeAt]?.text === "]") {
+    closes.add(closeAt);
+    state.floor = closeAt + 1;
+  } else out.push(`line ${li + 1}: the bracket is not closed after its last span`);
+}
+
+/** Whether one line passes its shape checks against the text on its own. */
+function lineReads(line, li, text, tokens) {
+  const state = { out: [], covered: new Set(), opens: new Set(), closes: new Set(), floor: 0 };
+  checkLine(line, li, { text, tokens, state });
+  return !state.out.length;
+}
 
 /**
  * What is wrong with a row's lines against the Index's text, as messages naming
@@ -56,65 +123,9 @@ export function problems(row, text) {
   const tokens = tokensOf(text);
   const lines = row?.lines;
   if (!Array.isArray(lines) || !lines.length) return ["the row has no lines"];
-  const out = [];
-  const covered = new Set();
-  const opens = new Set();
-  const closes = new Set();
-  let floor = 0;
-  const take = (where, span) => {
-    const [at, n] = Array.isArray(span) ? span : [];
-    if (!Number.isInteger(at) || !Number.isInteger(n) || n < 1 || at < floor || at + n > tokens.length) {
-      out.push(`${where}: not a span of whole tokens inside the text, after the one before it`);
-      return null;
-    }
-    if (!foldSpan(tokens, at, n)) out.push(`${where}: holds no word`);
-    for (let i = at; i < at + n; i++) covered.add(i);
-    floor = at + n;
-    return [at, n];
-  };
-  lines.forEach((line, li) => {
-    const where = (kind, si) => `line ${li + 1} ${kind}${si === undefined ? "" : ` ${si + 1}`}`;
-    const power = take(where("power"), line?.power);
-    if (power && tokens[power[0] + power[1]]?.text !== ":") out.push(`${where("power")}: not closed by a colon`);
-    if (line?.removed !== undefined) {
-      const removed = take(where("removed"), line.removed);
-      if (removed && !REMOVED_PHRASES.has(printKey(spanText(text, tokens, removed[0], removed[1]) ?? ""))) out.push(`${where("removed")}: not a removal statement`);
-    }
-    if (!Array.isArray(line?.classes) || !line.classes.length) {
-      out.push(`line ${li + 1}: no classes`);
-      return;
-    }
-    let end = null;
-    for (const [si, span] of line.classes.entries()) {
-      const at = Array.isArray(span) ? span[0] : NaN;
-      if (end === null) {
-        if (tokens[at - 1]?.text === "[" && at - 1 >= floor) {
-          opens.add(at - 1);
-          floor = at - 1;
-        } else out.push(`${where("class", si)}: not opened by a bracket after the one before it`);
-      } else {
-        const gap = [];
-        for (let i = end; i < at; i++) gap.push(tokens[i]);
-        const sound = gap.length > 0 && gap.every((t) => t.text === "," || (isWord(t) && CONNECTORS.has(foldSpan([t], 0, 1))));
-        if (!sound) out.push(`${where("class", si)}: not joined to the one before it by a comma or a connector`);
-        else gap.forEach((t, k) => isWord(t) && covered.add(end + k));
-      }
-      const got = take(where("class", si), span);
-      end = got ? got[0] + got[1] : null;
-      if (end === null) return;
-    }
-    const mark = tokens[end]?.text;
-    let closeAt = end;
-    if (mark === ";") {
-      const aside = take(where("aside"), line.aside);
-      if (!aside || aside[0] !== end + 1) out.push(`${where("aside")}: not the span right after the semicolon`);
-      closeAt = aside ? aside[0] + aside[1] : -1;
-    } else if (line.aside !== undefined) out.push(`${where("aside")}: no semicolon stands before it`);
-    if (tokens[closeAt]?.text === "]") {
-      closes.add(closeAt);
-      floor = closeAt + 1;
-    } else out.push(`line ${li + 1}: the bracket is not closed after its last span`);
-  });
+  const state = { out: [], covered: new Set(), opens: new Set(), closes: new Set(), floor: 0 };
+  const { out, covered, opens, closes } = state;
+  lines.forEach((line, li) => checkLine(line, li, { text, tokens, state }));
   tokens.forEach((token, i) => {
     if (token.text === "[" && !opens.has(i)) out.push(`token ${i} opens a bracket that no line holds`);
     if (token.text === "]" && !closes.has(i)) out.push(`token ${i} closes a bracket that no line holds`);
@@ -135,28 +146,27 @@ export function problems(row, text) {
  * `power` (the heading as printed), `class` (each class named, as printed),
  * and where the line has them `removed` (the statement as printed) and `aside`
  * (the bracket's remark as printed). A record names its source (the book) and
- * `in` (the page cite). Nothing is read of a row that did not read, whose text
- * is not the printing the row was compiled against, or whose positions no
- * longer hold.
+ * `in` (the page cite). A line that fails its shape checks yields no records,
+ * and the others keep their numbers. Nothing is read, and `refused` says why, of
+ * a row that did not read (`unread`) or of which no line reads (`shape`).
  *
  * @param {{entry: object, node: object|null}} o `entry` the compiled row (`index`, `book`, `cite`), `node` its executed read
- * @returns {{records: object[], refused: ""|"unread"|"printing"|"shape"}}
+ * @returns {{records: object[], refused: ""|"unread"|"shape"}}
  */
 export function readPowerIndex({ entry, node }) {
   const row = entry?.index;
   const text = node?.fields?.list;
   if (typeof text !== "string" || !row) return { records: [], refused: "unread" };
-  if (row.fingerprint !== fingerprint(text)) return { records: [], refused: "printing" };
-  if (problems(row, text).length) return { records: [], refused: "shape" };
   const tokens = tokensOf(text);
   const read = ([at, n]) => spanText(text, tokens, at, n);
   const records = [];
-  row.lines.forEach((line, i) => {
+  (Array.isArray(row.lines) ? row.lines : []).forEach((line, i) => {
+    if (!lineReads(line, i, text, tokens)) return;
     const base = { source: entry.book, entry: `power${i + 1}`, in: entry.cite ?? "" };
     records.push({ ...base, field: "power", value: read(line.power) });
     records.push({ ...base, field: "class", value: line.classes.map(read) });
     if (line.removed) records.push({ ...base, field: "removed", value: read(line.removed) });
     if (line.aside) records.push({ ...base, field: "aside", value: read(line.aside) });
   });
-  return { records, refused: "" };
+  return { records, refused: records.length ? "" : "shape" };
 }

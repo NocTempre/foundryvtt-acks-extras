@@ -17,10 +17,21 @@ const t = async (name, fn) => {
 
 const col = (x0, x1, y0, y1) => ({ x0, x1, y0, y1 });
 const line = (text, x0, y0, x1, y1) => ({ bbox: { x0, y0, x1, y1 }, words: text.split(" ") });
-/** A document whose page paints pictures of these sizes. */
+/** Where the fake page places its i-th picture, top-origin points. */
+const placedAt = (i) => ({ x: 10 + 100 * i, y: 20, w: 50, h: 40 });
+/** A document whose page paints pictures of these sizes, side by side. */
 const docOf = (...sizes) => ({
   getPage: async () => ({
-    getOperatorList: async () => ({ fnArray: sizes.map(() => OPS.paintImageXObject), argsArray: sizes.map((_, i) => [`img${i}`]) }),
+    getViewport: () => ({ height: 800 }),
+    getOperatorList: async () => {
+      const fnArray = [], argsArray = [];
+      sizes.forEach((_, i) => {
+        const { x, y, w, h } = placedAt(i);
+        fnArray.push(OPS.save, OPS.transform, OPS.paintImageXObject, OPS.restore);
+        argsArray.push(null, [w, 0, 0, h, x, 800 - y - h], [`img${i}`], null);
+      });
+      return { fnArray, argsArray };
+    },
     objs: { get: (name, done) => done({ width: sizes[Number(name.slice(3))][0], height: sizes[Number(name.slice(3))][1], kind: 1 }) },
   }),
 });
@@ -61,8 +72,8 @@ async function compile(rows, load, doc = docOf([400, 400])) {
 await t("a picture row ships its extraction less every note, and an entry row one ocr instruction a field", async () => {
   const { out, warnings } = await compile([pictureRow(), placeRow()], held());
   assert.deepEqual(warnings, []);
-  assert.deepEqual(out.pictures, { 7: { size: { w: 400, h: 400 }, read: [{ box: col(0, 400, 0, 400), psm: 3 }], corrections: [{ box: 0, find: "teh", to: "the", hits: 1, pile: "a" }] } });
-  assert.deepEqual(out.pictures[7], pictureBlock(pictureRow()));
+  assert.deepEqual(out.pictures, { 7: { size: { w: 400, h: 400 }, box: placedAt(0), read: [{ box: col(0, 400, 0, 400), psm: 3 }], corrections: [{ box: 0, find: "teh", to: "the", hits: 1, pile: "a" }] } });
+  assert.deepEqual(out.pictures[7], { ...pictureBlock(pictureRow()), box: placedAt(0) });
   assert.deepEqual(out.entries["zz.place1"], ocrEntry(placeRow()));
   assert.deepEqual(out.entries["zz.place1"].fields.name, { op: "ocr", page: 7, then: placeRow().ocr.name });
   assert.equal(out.entries["zz.place1"].cite, "zz p.7");
