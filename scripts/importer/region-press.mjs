@@ -186,7 +186,9 @@ async function pictureSize(path) {
  * picture of this file in the art directory (which needs no listing), and the
  * listing's pictures of this file. Of the usable ones it takes `shown`, else the
  * newest by the server's `last-modified` (none counts as oldest), and returns
- * `shown` spelled as it was given. Null where none is usable. It writes nothing.
+ * `shown` spelled as it was given. Null where none is usable, and null where the
+ * source has a record this seat may not read: such a seat cannot tell whether
+ * the file is held or how it was placed by hand. It writes nothing.
  *
  * @param {object} o
  * @param {string} o.source the registered source
@@ -197,6 +199,7 @@ async function pictureSize(path) {
  * @returns {Promise<{path: string, placement: ?object}|null>} `placement` is `registration`'s with no lattice and `why: "notheld"`; null where the registry has no such file or the picture's size cannot be read
  */
 export async function madeRegionRaster({ source, file, entry, shown = null, listing = artDirectoryListing() }) {
+  if (worldRasterShelf().unseen(source)) return null;
   const candidates = new Map([...((await listing) ?? [])].filter(([name]) => isMadePictureName(name, source, file)));
   const shownName = String(shown ?? "").split("/").pop();
   if (shown === `${ART_DIR}/${shownName}` && isMadePictureName(shownName, source, file)) candidates.set(shownName, shown);
