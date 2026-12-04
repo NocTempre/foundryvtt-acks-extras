@@ -903,22 +903,27 @@ async function liftTurnLife(combat, combatantId, kind) {
 
 /**
  * A turn begins: the records that end as it starts go first, then what ends
- * with the turn, then the hook. With `counts` false the tracker is on a turn
- * that already began (the Judge stepped back, or the order moved under it),
- * which lifts what the turn lifts and is no new turn for a record or a listener.
+ * with the turn, then the hook, which carries `{round}`, the round the turn
+ * began in. With `counts` false the tracker is on a turn that already began
+ * (the Judge stepped back, or the order moved under it), which lifts what the
+ * turn lifts and is no new turn for a record or a listener.
  */
-async function beginTurn(combat, combatantId, { before = null, counts = true } = {}) {
+async function beginTurn(combat, combatantId, { before = null, counts = true, round = combat.round } = {}) {
   if (!combatantId) return;
   if (counts) await liftTurnLife(combat, combatantId, "began");
   await liftAtTurn(combat, combatantId, before == null ? {} : { before });
-  if (counts) tellListeners(() => Hooks.callAll(TURN_BEGAN_HOOK, combat, combatantId));
+  if (counts) tellListeners(() => Hooks.callAll(TURN_BEGAN_HOOK, combat, combatantId, { round }));
 }
 
-/** A turn ends: the records that end with it, then the hook. */
-async function endTurn(combat, combatantId) {
+/**
+ * A turn ends: the records that end with it, then the hook, which carries
+ * `{round}`, the round the turn ended in: the round it began in, whichever
+ * round the tracker has moved on to.
+ */
+async function endTurn(combat, combatantId, round = combat.round) {
   if (!combatantId) return;
   await liftTurnLife(combat, combatantId, "ended");
-  tellListeners(() => Hooks.callAll(TURN_ENDED_HOOK, combat, combatantId));
+  tellListeners(() => Hooks.callAll(TURN_ENDED_HOOK, combat, combatantId, { round }));
 }
 
 /**
@@ -942,13 +947,13 @@ async function onTurnChange(combat, prior, current) {
     // A round opened with no one on the tracker is unrolled all the same: the step that puts a combatant on it begins that turn.
     if (opening) {
       unrolled.set(combat.id, current.round);
-      await endTurn(combat, edges.ended);
+      await endTurn(combat, edges.ended, prior?.round);
     }
     return;
   }
   if (opening && now.initiative == null) {
     unrolled.set(combat.id, current.round);
-    await endTurn(combat, edges.ended);
+    await endTurn(combat, edges.ended, prior?.round);
     return;
   }
   let { ended, began } = edges;
@@ -965,11 +970,11 @@ async function onTurnChange(combat, prior, current) {
   unrolled.delete(combat.id);
   // Moved on by hand: the turn the tracker left has passed.
   if (passed) {
-    await beginTurn(combat, passed, { before: current.round });
-    await endTurn(combat, passed);
+    await beginTurn(combat, passed, { before: current.round, round: current.round });
+    await endTurn(combat, passed, current.round);
   }
-  await endTurn(combat, ended);
-  await beginTurn(combat, now.id, { counts: began });
+  await endTurn(combat, ended, prior?.round);
+  await beginTurn(combat, now.id, { counts: began, round: current.round });
 }
 
 /**

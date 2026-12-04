@@ -428,14 +428,6 @@ and a bought ox are each a combination of parts and none is a branch of its
 own. The first steps above move one fact at a time to a single store read
 through a facade. Nothing beyond them is designed.
 
-## Magic's turn-end detection is its own
-
-`magic/cast-declare.mjs` `turnEnded(prior, current)` and its `combatTurnChange` listener
-decide that a turn ended, a second owner of the reading `turn-life.mjs` `turnEdges`
-and `acksExtras.turnEnded` now give. Not built: the
-declaration's lapse listens to the hook and the local predicate goes, so the tracker's
-rounds that open before initiative is rolled are read once.
-
 ## What System style does not hand back yet
 
 System style (the client `look` set to `core`) moves every ACKS colour and

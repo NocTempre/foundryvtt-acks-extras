@@ -37,7 +37,7 @@ import { spellEffectData, spellEffectOf, newCastId } from "./spell-effect.mjs";
 import { invocationFigure } from "./cast-level.mjs";
 import { storedProcedure, runLost, withoutUuid } from "./cast-procedure.mjs";
 import { traditionFor } from "./cast-capacity.mjs";
-import { STATES_LOST_HOOK } from "../lib/constants.mjs";
+import { STATES_LOST_HOOK, TURN_ENDED_HOOK } from "../lib/constants.mjs";
 import { liftInFlight } from "../lib/status-effects.mjs";
 import { hasStock } from "../lib/item-model.mjs";
 import { docOf, isPrimaryGM } from "../lib/util.mjs";
@@ -127,22 +127,6 @@ export function answerFromPending(pending) {
 export function lapseRound({ round, turn, casterTurn, rolled }) {
   if (!rolled) return round;
   return casterTurn > turn ? round : round + 1;
-}
-
-/**
- * Did a change of the tracker end a turn? A turn ends when the round advances or
- * when the tracker moves forward to another combatant. The same combatant's place
- * in the order moving, a combatant ahead of or level with the current turn
- * taking it over and a move backward are the tracker re-sorting after an
- * initiative roll or the Judge stepping back, and end nothing. Pure.
- *
- * @param {{round: number, turn: number, combatantId?: string}} prior
- * @param {{round: number, turn: number, combatantId?: string}} current
- */
-export function turnEnded(prior, current) {
-  if (!prior || !current) return false;
-  if (current.round > prior.round) return true;
-  return current.round === prior.round && current.turn > prior.turn && current.combatantId !== prior.combatantId;
 }
 
 /**
@@ -475,15 +459,18 @@ function lostByHand(effect) {
     .catch((err) => console.error(`${MODULE_ID} | a lost declaration could not be recorded`, err));
 }
 
-/** A turn ended: the caster's own turn that follows a declaration takes it unresolved. */
-async function onTurnChange(combat, prior, current) {
+/**
+ * A turn ended (lib's `TURN_ENDED_HOOK`, which fires for a real turn only and
+ * carries the round it ended in): the caster's own turn that follows a
+ * declaration takes it unresolved.
+ */
+async function onTurnEnded(combat, combatantId, { round }) {
   if (!isPrimaryGM()) return;
-  const combatant = combat.combatants.get(prior?.combatantId);
+  const combatant = combat.combatants.get(combatantId);
   const actor = combatant?.actor;
-  // The tracker re-sorting after an initiative roll is no turn; core may already have reset the initiatives of a round that is opening.
-  if (!actor || !turnEnded(prior, current)) return;
+  if (!actor) return;
   const deps = liveDeclareDeps();
-  for (const record of staleDeclarations(deps.entries(actor).map((e) => e.record), { combatId: combat.id, round: prior.round })) {
+  for (const record of staleDeclarations(deps.entries(actor).map((e) => e.record), { combatId: combat.id, round })) {
     const spell = fromUuidSync(record.pending.spellUuid);
     await endDeclaration({ caster: actor, record, combat, combatant, deps });
     deps.notify("info", "declarationStale", { name: actor.name, spell: spell?.name ?? "" });
@@ -554,7 +541,7 @@ export function registerCastDeclare() {
   Hooks.on("updateActiveEffect", (effect, changes) => {
     if (changes?.disabled === true) lostByHand(effect);
   });
-  Hooks.on("combatTurnChange", (combat, prior, current) => onTurnChange(combat, prior, current).catch((err) => console.error(`${MODULE_ID} | a declaration's turn could not be settled`, err)));
+  Hooks.on(TURN_ENDED_HOOK, (combat, combatantId, ended) => onTurnEnded(combat, combatantId, ended).catch((err) => console.error(`${MODULE_ID} | a declaration's turn could not be settled`, err)));
   Hooks.on("deleteCombat", (combat) => onDeleteCombat(combat).catch((err) => console.error(`${MODULE_ID} | a deleted fight's declarations could not be ended`, err)));
   // An item deleted, or a stack emptied (an item's holder is fixed by its uuid, so moving it to another is a delete here), leaves the answers that name it.
   Hooks.on("deleteItem", (item, options, userId) => onItemLeft(item, userId));

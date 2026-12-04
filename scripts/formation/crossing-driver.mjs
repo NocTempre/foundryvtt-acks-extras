@@ -17,8 +17,8 @@
  *    and posts a card to the Judges the round the breath runs out, once. The
  *    module reports; hit points and a defeated status are the Judge's to write.
  *
- * A turn that is a step back, or the tracker re-sorting, does neither, and the
- * stamps on the member's record (`promptedAt`, `drownedAt`, `thrownAt`) keep a
+ * A turn is lib's turn hook: a step back and the tracker re-sorting fire none,
+ * and the stamps on the member's record (`promptedAt`, `drownedAt`, `thrownAt`) keep a
  * round from being acted on twice. Outside a fight nothing counts.
  *
  * Beside the turns, a fall of a member's hit points on a ledge puts their balance
@@ -33,6 +33,7 @@ import {
 } from "./crossing.mjs";
 import { BALANCE_STEP, PROMPT_ACTION, postPrompt } from "./crossing-prompt.mjs";
 import { requestCrossingThrow } from "./player-requests.mjs";
+import { TURN_BEGAN_HOOK } from "../lib/constants.mjs";
 import { onHpFall } from "../lib/status-effects.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -41,23 +42,6 @@ import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { elementOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
-
-/**
- * Did a turn begin: the round advanced, or the turn moved forward in the round.
- * The tracker re-sorting after an initiative roll and the Judge stepping back
- * begin nothing. Pure.
- *
- * @param {{round: number, turn: number}|null|undefined} prior
- * @param {{round: number, turn: number, combatantId?: string}} current
- */
-export function turnBegan(prior, current) {
-  if (!current?.combatantId) return false;
-  if (!prior) return true;
-  // A round opens at turn null until initiative orders it, so the round's first
-  // turn arrives as null to 0; `0 > null` is false, which would skip it.
-  if (current.round > prior.round) return true;
-  return current.round === prior.round && current.turn != null && (prior.turn == null || current.turn > prior.turn);
-}
 
 /** The breath-out card: to the Judges alone, saying whose breath it is and that nothing was written. */
 function breathCard(name) {
@@ -69,22 +53,23 @@ function breathCard(name) {
 }
 
 /**
- * A turn began on `combat`: for each open swim or squeeze crossing, act for the member whose
+ * A turn began on `combat` (lib's `TURN_BEGAN_HOOK`, which says one began and in
+ * which round): for each open swim or squeeze crossing, act for the member whose
  * token is the combatant's. Only the primary GM's client acts.
  *
  * @param {Combat} combat
- * @param {object|null} prior the combat's turn before, as the hook passes it
- * @param {object} current the turn that began
+ * @param {string} combatantId the combatant whose turn began
+ * @param {{round: number}} began the round the turn began in
  * @param {{primary?: Function}} [o] `primary` answers whether this client is the primary GM
  * @returns {Promise<{prompted: string[], counted: string[], breathOut: string[]}>} the member ids acted for
  */
-export async function onTurnChange(combat, prior, current, { primary = isPrimaryGM } = {}) {
+export async function onTurnBegan(combat, combatantId, { round }, { primary = isPrimaryGM } = {}) {
   const done = { prompted: [], counted: [], breathOut: [] };
-  if (!primary() || !turnBegan(prior, current)) return done;
-  const combatant = combat.combatants?.get?.(current.combatantId);
+  if (!primary()) return done;
+  const combatant = combat.combatants?.get?.(combatantId);
   if (!combatant) return done;
   await proficiencyTermsReady();
-  const turn = { combatId: combat.id, round: current.round };
+  const turn = { combatId: combat.id, round };
   for (const formation of Object.values(getFormations())) {
     const crossing = readCrossing(formation);
     if (crossing?.kind !== SWIM_KIND && crossing?.kind !== SQUEEZE_KIND) continue;
@@ -197,7 +182,7 @@ export function registerCrossingDriver() {
   registered = true;
   // Said once for the table, whoever dealt the damage: the primary GM's client alone.
   onHpFall((actor) => void onMemberHurt(actor).catch((err) => console.error(`${MODULE_ID} | a hurt member's balance save could not be put due`, err)), { where: () => isPrimaryGM() });
-  Hooks.on("combatTurnChange", (combat, prior, current) => onTurnChange(combat, prior, current)
+  Hooks.on(TURN_BEGAN_HOOK, (combat, combatantId, began) => onTurnBegan(combat, combatantId, began)
     .catch((err) => console.error(`${MODULE_ID} | a swimmer's turn could not be driven`, err)));
   Hooks.on("renderChatMessageHTML", (_message, html) => bindPromptCard(html));
 }

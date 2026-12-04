@@ -590,8 +590,9 @@ const localImpl = Object.freeze({
   endsOn: { FLAG: FLAG_ENDS_ON, CAUSES: ENDS_ON_CAUSES, readEndsOn, endedBy },
   /**
    * The tracker's turn edges. `TURN_BEGAN_HOOK` and `TURN_ENDED_HOOK` fire
-   * with `(combat, combatantId)` on the primary GM's client, the second as the
-   * tracker leaves a turn that began. A record carrying `flags["acks-extras"]`
+   * with `(combat, combatantId, {round})` on the primary GM's client, the second
+   * as the tracker leaves a turn that began; `round` is the round the turn
+   * began or ended in. A record carrying `flags["acks-extras"]`
    * `[FLAG_TURN_LIFE]`, `{combatId, combatantId, edge, count, seen}`, is lifted
    * at its edge by the tracker once its combatant's turns reach `count`;
    * `turnLife` is the pure reading: `readTurnLife(flag)` the well-formed record

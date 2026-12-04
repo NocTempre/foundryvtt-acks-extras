@@ -149,8 +149,8 @@ export const TEMPLATE_HOOKS = Object.freeze({
 export const STATES_LOST_HOOK = `${NAMESPACE}.statesLost`;
 
 /**
- * Fired with `(combat, combatantId)` on the primary GM's client when a
- * combatant's turn begins: after the tracker has lifted what ends at that turn
+ * Fired with `(combat, combatantId, {round})` on the primary GM's client when a
+ * combatant's turn begins, in the round `round`: after the tracker has lifted what ends at that turn
  * (`turn-life.mjs` records and the conditions that end with a turn). A round
  * that opened before its initiative was rolled begins no turn until it is
  * rolled.
@@ -158,9 +158,9 @@ export const STATES_LOST_HOOK = `${NAMESPACE}.statesLost`;
 export const TURN_BEGAN_HOOK = `${NAMESPACE}.turnBegan`;
 
 /**
- * Fired with `(combat, combatantId)` on the primary GM's client when the
- * tracker leaves a combatant whose turn began: the round advanced or the turn
- * moved forward. The tracker re-sorting after an initiative roll and the Judge
+ * Fired with `(combat, combatantId, {round})` on the primary GM's client when
+ * the tracker leaves a combatant whose turn began, `round` being the round that
+ * turn ended in: the round advanced or the turn moved forward. The tracker re-sorting after an initiative roll and the Judge
  * stepping back end nothing. Records that end at that turn's end are already
  * lifted when it fires.
  */

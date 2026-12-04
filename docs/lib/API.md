@@ -1908,8 +1908,8 @@ The ruling is DECISIONS, "The tracker fires the turn hooks and
 lifts a record by its turn count".
 
 ```
-acksExtras.lib.TURN_BEGAN_HOOK   // "acksExtras.turnBegan", called with (combat, combatantId)
-acksExtras.lib.TURN_ENDED_HOOK   // "acksExtras.turnEnded", called with (combat, combatantId)
+acksExtras.lib.TURN_BEGAN_HOOK   // "acksExtras.turnBegan", called with (combat, combatantId, {round}); round: the round it began in
+acksExtras.lib.TURN_ENDED_HOOK   // "acksExtras.turnEnded", called with (combat, combatantId, {round}); round: the round it ended in
 acksExtras.lib.turnLife = {
   FLAG: "turnLife",              // flags["acks-extras"].turnLife on an Active Effect
   EDGES: ["start", "end"],
