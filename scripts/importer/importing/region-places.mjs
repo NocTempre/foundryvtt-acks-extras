@@ -508,6 +508,17 @@ export function marketTakes(place, profile, source, { corrected = false, repair,
 }
 
 /**
+ * The place a market column's profile lands on when the column names a place
+ * another row builds: the place that answers for `placeId`, else the place its
+ * group already stands as (`pairedPlace`), whichever printing wrote it. Null
+ * where neither is held. Nothing is joined or bound here; the row's own step
+ * does that when it runs.
+ */
+async function columnPlace(pairs, placeId) {
+  return (await importedActor(placeId, { copies: false })) ?? (await pairedPlace(pairs, placeId))?.place ?? null;
+}
+
+/**
  * Market profiles: a setting book's regional demand grid and domain records,
  * as market class, urban families and base demand on location actors
  * (`market-profile-binding.mjs` holds the translation and the write rule). A
@@ -515,8 +526,11 @@ export function marketTakes(place, profile, source, { corrected = false, repair,
  * one a sideways grid heads by its column's header, and the rest keep their
  * neutral label. A record marked `place: "adventure"` binds onto the book's
  * own city, the actor the POI step nests under; a grid column's
- * `meta.markets` may name that city, a place another row builds (waited for,
- * never stubbed), or a later book's market it pairs with (`claimMarketPlace`).
+ * `meta.markets` may name that city, a place another row builds (never
+ * stubbed: the column lands on the place that answers for it, else on the
+ * place its group already stands as, else it is counted `waiting`), or a later
+ * book's market it pairs with (`claimMarketPlace`). A corrected market no band
+ * holds is found the same way and counted `waiting` where no place is held.
  * A class or family count the place already holds is left standing, and a
  * base demand unless an earlier printing wrote it (`baseIsImportable`). Goods
  * that translate to no merchandise, and a record whose class differs from its
@@ -610,8 +624,10 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
               async () => createDoc(Actor, adventurePlaceData({ book: bookId, bookLabel: label, folderId: await folder() }))));
           } else if (placeId !== entryId) {
             // That row's own step builds it from its page; a stub here would
-            // keep its text from ever landing.
-            place = await importedActor(placeId, { copies: false });
+            // keep its text from ever landing. Where its group already stands
+            // as a place, the profile lands on that place and the row's own
+            // step joins it later.
+            place = await columnPlace(pairs, placeId);
             if (!place) {
               counts.waiting++;
               continue;
@@ -651,8 +667,11 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
         for (const [market, erratum] of Object.entries(errata)) {
           if (banded.has(market)) continue;
           const entryId = marketEntryId(bookId, market);
-          const place = await importedActor(marketPlaceId(bookId, market, cb.entries), { copies: false });
-          if (!place) continue;
+          const place = await columnPlace(pairs, marketPlaceId(bookId, market, cb.entries));
+          if (!place) {
+            counts.waiting++;
+            continue;
+          }
           const update = unprintedMarketUpdate(place.system?.market ?? null, source);
           if (Object.keys(update).length) {
             await place.update(update);
