@@ -180,7 +180,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     // A blank unit loyalty carries the page that prints the figures, nothing else.
     // The three unit score inputs hold the ranges this group's own fields do.
     context.unitBounds = Object.fromEntries(["morale", "officerMoraleBonus", "loyalty"].map((k) => [k, schemaBounds(this.actor.type, `unit.${k}`)]));
-    context.unitLoyaltyTip =sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
+    context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
     // The officer's two figures say where they came from: the stored figures and what the officer reads as now, or the pages alone where the unit has no officer to read.
     context.officerFiguresTip = officerFiguresTipOf(this.actor, docOf(sys.unit?.officerUuid)) || game.i18n.localize("ACKS-LIB.org.officer.figuresCite");
     // What the feature that hires units says of who leads this one's bodies; blank where the unit is hired by nobody or no feature answers.
