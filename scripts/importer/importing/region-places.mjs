@@ -57,6 +57,8 @@ export const lazyActorFolder = (path, line) => {
  * The update that binds a site onto a place another row already owns: its
  * notes, its parent and its role, each written only where the place holds
  * none, so the Judge's text and the record's own writes are left standing.
+ * The notes it writes record each block's digest, as a join's do, so a later
+ * repair tells a Judge's edit of the site's block from the import's text.
  * A place is never made its own parent.
  * @returns {Record<string, string>} an update payload, empty when nothing is owed
  */
@@ -66,7 +68,7 @@ export function siteBindPatch(target, { notes = "", parentUuid = "", role = "" }
   // A market step that ran first may have left an erratum note, which is not
   // the site's text: the site's notes land ahead of it.
   const errata = heldErratumNotes(sys.notes, claimIds(target?.flags?.[MODULE_ID]?.cookbook));
-  if (notes && !errata.rest.trim()) patch["system.notes"] = `${notes}${errata.blocks.join("")}`;
+  if (notes && !errata.rest.trim()) Object.assign(patch, { "system.notes": `${notes}${errata.blocks.join("")}` }, sumsUpdate(notes, "system.notes"));
   if (parentUuid && !sys.parentUuid && parentUuid !== target?.uuid) patch["system.parentUuid"] = parentUuid;
   if (isPlaceRole(role) && !sys.role) patch["system.role"] = role;
   return patch;
