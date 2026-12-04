@@ -28,7 +28,7 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { LAIR_KEY, lairForCopy } from "../lib/lair-logic.mjs";
 import { SCENE_LINK_FLAG, SCENE_PART_FLAG } from "../location/constants.mjs";
-import { isKeyedPlace, isPoiEntry, isRegionSite, keySpacesOf, poiGroupOf } from "./poi-binding.mjs";
+import { isKeyedPlace, isMapPlace, isPoiEntry, isRegionSite, keySpacesOf, poiGroupOf } from "./poi-binding.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { gridTypeFor } from "../battlemap/constants.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
@@ -927,7 +927,7 @@ export function extractionProblems(extraction, entries = {}) {
     const where = `places[${i}]`;
     const entry = entries[p?.id];
     const area = isKeyedPlace(entry, p?.id, spaces) && (!spaces.has(p?.id) || place === undefined);
-    const keyed = !!entry && ((isPoiEntry(entry) && poiGroupOf(entry.meta.group).kind !== "overview") || isRegionSite(entry) || area);
+    const keyed = !!entry && ((isPoiEntry(entry) && poiGroupOf(entry.meta.group).kind !== "overview") || isRegionSite(entry) || isMapPlace(entry) || area);
     if (!keyed) return void out.push(`${where}.id "${p?.id}" is not a keyed place of this book`);
     if (seenPlaces.has(p.id)) return void out.push(`${where}.id "${p.id}" is placed twice`);
     seenPlaces.add(p.id);

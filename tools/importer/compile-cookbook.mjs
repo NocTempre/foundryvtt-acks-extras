@@ -43,6 +43,8 @@ import { slug } from "../../scripts/lib/vocab.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
 import { PICTURE_KIND, compilePictureRow } from "./compile-picture.mjs";
 import { useTypography } from "../../scripts/importer/extract.mjs";
+import { isMapPlace } from "../../scripts/importer/poi-binding.mjs";
+import { nameSpanProblems } from "../../scripts/importer/text-spans.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -4740,6 +4742,55 @@ async function compileHint(doc, entry, words, block, what) {
   };
 }
 
+/**
+ * A place a region map draws and no gazetteer describes (`isMapPlace`): a row of
+ * neutral label and ordinal id that locates its printed name by position and
+ * ships no word of it. Two shapes, by how the page prints the name:
+ * - a table row's name cell (a row with `assists.anchorBox`): `fields.name` is a
+ *   `heading` over it, which must read back to `anchor.hash`, beside a number
+ *   cell (`assists.numberBox`) that must hold the ordinal the row's label ends in;
+ * - a name set in running text (a row with `assists.nameSpan`): `fields.nameText`
+ *   is the `text` op over the box of the run or runs the name stands in, with the
+ *   compiler's join fixes, and `nameSpan` ships the hash of the text the executor
+ *   reads from it, the span of the name inside it and the key it must have.
+ *
+ * It THROWS where a name does not prove. The book loop's `catch` only warns and
+ * drops an entry, and a place dropped that way leaves a scene naming nothing, so
+ * this compile is run outside it.
+ * @param {object} doc the open book
+ * @param {object} entry the register row
+ */
+export async function compileMapPlace(doc, entry) {
+  const page = entry.pages[0];
+  const pd = await pageItems(doc, page);
+  const a = entry.assists ?? {};
+  const base = { kind: entry.kind, name: entry.name, cite: citeFor(entry.book, page), pages: entry.pages, ...(entry.meta ? { meta: entry.meta } : {}) };
+  const key = String(entry.anchor?.hash ?? "");
+  if (a.nameSpan) {
+    const { box, hash, at } = a.nameSpan;
+    const para = withFixes({ box: { x0: box.x0, x1: box.x1, y0: box.y0, y1: box.y1 } }, pd);
+    const instr = { op: "text", page, paras: [para] };
+    const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, fields: { nameText: instr } } } };
+    const read = (await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields.nameText;
+    if (!Array.isArray(read) || read.length !== 1) throw new Error(`${entry.id}: the name box on p.${page} reads ${Array.isArray(read) ? read.length : "no"} paragraph(s), not one`);
+    const bad = nameSpanProblems(read[0].text, { hash, at }, key);
+    if (bad.length) throw new Error(`${entry.id}: name span on p.${page}: ${bad.join("; ")}`);
+    return { ...base, fields: { nameText: instr }, nameSpan: { hash, at, key } };
+  }
+  if (!a.anchorBox || !a.numberBox) throw new Error(`${entry.id}: a map place needs assists.nameSpan, or assists.anchorBox and assists.numberBox`);
+  const nameRuns = runsIn(pd, { box: a.anchorBox });
+  const numberRuns = runsIn(pd, { box: a.numberBox });
+  if (!nameRuns.length) throw new Error(`${entry.id}: the name cell on p.${page} holds no run`);
+  if (numberRuns.length !== 1 || numberRuns[0].str.trim() !== entry.name.slice(entry.name.lastIndexOf(" ") + 1)) throw new Error(`${entry.id}: the number cell on p.${page} does not hold the row's number`);
+  const name = withFixes({ op: "heading", page, box: a.anchorBox, hash: key }, pd);
+  const title = joinRuns(nameRuns, name.fixes).replace(/\s+/g, " ").trim();
+  if (printKey(title) !== key) throw new Error(`${entry.id}: the name cell on p.${page} does not read back to the anchor hash`);
+  if (caseCarriesNothing(title)) name.caps = true;
+  const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, fields: { name } } } };
+  if (!(await executeEntry(doc, probe, { tables: {} }, entry.id, {})).fields.name?.ok) throw new Error(`${entry.id}: the executor does not read the name cell on p.${page} back to the anchor hash`);
+  return { ...base, fields: { name } };
+}
+
 /* -------------------------------------------- */
 /*  Class compilation (kind.class)              */
 /* -------------------------------------------- */
@@ -7634,6 +7685,12 @@ async function main() {
       if (entry.kind === "kind.domainRecord") {
         // After the people it names a ruler from, and every domain row it lists.
         pendingDomains.push(entry);
+        continue;
+      }
+      if (isMapPlace(entry)) {
+        // Outside the `try` below on purpose: a name that does not prove stops the compile.
+        out.entries[entry.id] = await compileMapPlace(doc, entry);
+        console.error(`OK   ${entry.id}: map place`);
         continue;
       }
       const axCompile = AX_COMPILERS[entry.kind];

@@ -15115,6 +15115,1729 @@
         }
       }
     },
+    "jj.settlement1": {
+      "kind": "kind.location",
+      "name": "Settlement 1",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 543,
+                "y1": 549
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "2iue6m",
+        "at": [
+          20,
+          27
+        ],
+        "key": "1haxbao"
+      }
+    },
+    "jj.settlement2": {
+      "kind": "kind.location",
+      "name": "Settlement 2",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 543,
+                "y1": 549
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "2iue6m",
+        "at": [
+          10,
+          18
+        ],
+        "key": "32c4k6"
+      }
+    },
+    "jj.settlement3": {
+      "kind": "kind.location",
+      "name": "Settlement 3",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 238.7,
+                "x1": 284,
+                "y0": 533,
+                "y1": 539
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "oxrnat",
+        "at": [
+          0,
+          10
+        ],
+        "key": "1xgldwb"
+      }
+    },
+    "jj.settlement4": {
+      "kind": "kind.location",
+      "name": "Settlement 4",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 513,
+                "y1": 519
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "hdl7o5",
+        "at": [
+          20,
+          27
+        ],
+        "key": "17rh09l"
+      }
+    },
+    "jj.settlement5": {
+      "kind": "kind.location",
+      "name": "Settlement 5",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 463,
+                "y1": 469
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1heeoys",
+        "at": [
+          43,
+          54
+        ],
+        "key": "1yeg2x0"
+      }
+    },
+    "jj.settlement6": {
+      "kind": "kind.location",
+      "name": "Settlement 6",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 463,
+                "y1": 469
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1heeoys",
+        "at": [
+          31,
+          41
+        ],
+        "key": "1x3zcxp"
+      }
+    },
+    "jj.settlement8": {
+      "kind": "kind.location",
+      "name": "Settlement 8",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 543,
+                "y1": 549
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "2iue6m",
+        "at": [
+          29,
+          38
+        ],
+        "key": "1stu6ji"
+      }
+    },
+    "jj.settlement9": {
+      "kind": "kind.location",
+      "name": "Settlement 9",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 513,
+                "y1": 519
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "hdl7o5",
+        "at": [
+          0,
+          5
+        ],
+        "key": "52ohji"
+      }
+    },
+    "jj.settlement10": {
+      "kind": "kind.location",
+      "name": "Settlement 10",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 493,
+                "y1": 499
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1ct0b38",
+        "at": [
+          8,
+          16
+        ],
+        "key": "3jxnra"
+      }
+    },
+    "jj.settlement11": {
+      "kind": "kind.location",
+      "name": "Settlement 11",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 543,
+                "y1": 549
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "2iue6m",
+        "at": [
+          0,
+          8
+        ],
+        "key": "17l233d"
+      }
+    },
+    "jj.settlement12": {
+      "kind": "kind.location",
+      "name": "Settlement 12",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 463,
+                "y1": 479
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "rjv9bb",
+        "at": [
+          56,
+          68
+        ],
+        "key": "1uasrgj"
+      }
+    },
+    "jj.settlement15": {
+      "kind": "kind.location",
+      "name": "Settlement 15",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 129.7,
+                "x1": 178,
+                "y0": 533,
+                "y1": 539
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1a627vs",
+        "at": [
+          1,
+          10
+        ],
+        "key": "9y2vzf"
+      }
+    },
+    "jj.settlement17": {
+      "kind": "kind.location",
+      "name": "Settlement 17",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 473,
+                "y1": 479
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1rhhnr6",
+        "at": [
+          21,
+          31
+        ],
+        "key": "wueh36"
+      }
+    },
+    "jj.settlement18": {
+      "kind": "kind.location",
+      "name": "Settlement 18",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 473,
+                "y1": 479
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1rhhnr6",
+        "at": [
+          8,
+          19
+        ],
+        "key": "1v1ltbw"
+      }
+    },
+    "jj.settlement19": {
+      "kind": "kind.location",
+      "name": "Settlement 19",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 543,
+                "y1": 549
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "2iue6m",
+        "at": [
+          44,
+          52
+        ],
+        "key": "ystpx2"
+      }
+    },
+    "jj.settlement20": {
+      "kind": "kind.location",
+      "name": "Settlement 20",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 183.3,
+                "x1": 233.3,
+                "y0": 533,
+                "y1": 539
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "o8p8ru",
+        "at": [
+          0,
+          11
+        ],
+        "key": "c3ygtn"
+      }
+    },
+    "jj.settlement22": {
+      "kind": "kind.location",
+      "name": "Settlement 22",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 473,
+                "y1": 479
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1rhhnr6",
+        "at": [
+          45,
+          55
+        ],
+        "key": "he82fa"
+      }
+    },
+    "jj.settlement23": {
+      "kind": "kind.location",
+      "name": "Settlement 23",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 473,
+                "y1": 479
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1rhhnr6",
+        "at": [
+          33,
+          43
+        ],
+        "key": "1q4q0by"
+      }
+    },
+    "jj.settlement26": {
+      "kind": "kind.location",
+      "name": "Settlement 26",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284,
+                "y0": 523,
+                "y1": 529
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "667fw3",
+        "at": [
+          10,
+          21
+        ],
+        "key": "rnyy2a"
+      }
+    },
+    "jj.settlement28": {
+      "kind": "kind.location",
+      "name": "Settlement 28",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 483,
+                "y1": 489
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "42tqxs",
+        "at": [
+          7,
+          16
+        ],
+        "key": "jjqxu8"
+      }
+    },
+    "jj.settlement29": {
+      "kind": "kind.location",
+      "name": "Settlement 29",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 473,
+                "y1": 489
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "jmol2l",
+        "at": [
+          57,
+          68
+        ],
+        "key": "16noks1"
+      }
+    },
+    "jj.settlement34": {
+      "kind": "kind.location",
+      "name": "Settlement 34",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 513,
+                "y1": 519
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "hdl7o5",
+        "at": [
+          43,
+          51
+        ],
+        "key": "n4ta3x"
+      }
+    },
+    "jj.settlement36": {
+      "kind": "kind.location",
+      "name": "Settlement 36",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 483,
+                "y1": 489
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "42tqxs",
+        "at": [
+          18,
+          28
+        ],
+        "key": "1vdvab2"
+      }
+    },
+    "jj.settlement42": {
+      "kind": "kind.location",
+      "name": "Settlement 42",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 483,
+                "y1": 499
+              },
+              "fixes": {
+                "joinSpace": [
+                  0
+                ]
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "1t85dlj",
+        "at": [
+          58,
+          69
+        ],
+        "key": "1trjt60"
+      }
+    },
+    "jj.settlement43": {
+      "kind": "kind.location",
+      "name": "Settlement 43",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 483,
+                "y1": 489
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "42tqxs",
+        "at": [
+          42,
+          52
+        ],
+        "key": "1pwp606"
+      }
+    },
+    "jj.settlement44": {
+      "kind": "kind.location",
+      "name": "Settlement 44",
+      "cite": "JJ p.188",
+      "pages": [
+        190
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "nameText": {
+          "op": "text",
+          "page": 190,
+          "paras": [
+            {
+              "box": {
+                "x0": 44.5,
+                "x1": 284.1,
+                "y0": 483,
+                "y1": 489
+              }
+            }
+          ]
+        }
+      },
+      "nameSpan": {
+        "hash": "42tqxs",
+        "at": [
+          30,
+          40
+        ],
+        "key": "b06pav"
+      }
+    },
+    "jj.lair7": {
+      "kind": "kind.location",
+      "name": "Lair 7",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 391.1,
+            "y1": 399.2
+          },
+          "hash": "1cbe6y1"
+        }
+      }
+    },
+    "jj.lair10": {
+      "kind": "kind.location",
+      "name": "Lair 10",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 402.4,
+            "y1": 410.5
+          },
+          "hash": "18red43",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair13": {
+      "kind": "kind.location",
+      "name": "Lair 13",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 413.8,
+            "y1": 421.9
+          },
+          "hash": "1eaa7k8"
+        }
+      }
+    },
+    "jj.lair14": {
+      "kind": "kind.location",
+      "name": "Lair 14",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 425.1,
+            "y1": 433.2
+          },
+          "hash": "1px9b2j",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair16": {
+      "kind": "kind.location",
+      "name": "Lair 16",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 436.5,
+            "y1": 444.6
+          },
+          "hash": "ndn4hh",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair21": {
+      "kind": "kind.location",
+      "name": "Lair 21",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 447.8,
+            "y1": 455.9
+          },
+          "hash": "swlizn",
+          "caps": true
+        }
+      }
+    },
+    "jj.lair24": {
+      "kind": "kind.location",
+      "name": "Lair 24",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 459.1,
+            "y1": 467.2
+          },
+          "hash": "tdybb9",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair25": {
+      "kind": "kind.location",
+      "name": "Lair 25",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 470.5,
+            "y1": 478.6
+          },
+          "hash": "1ve13c8",
+          "fixes": {
+            "joinSpace": [
+              1,
+              3
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair27": {
+      "kind": "kind.location",
+      "name": "Lair 27",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 481.8,
+            "y1": 489.9
+          },
+          "hash": "m46t99",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair30": {
+      "kind": "kind.location",
+      "name": "Lair 30",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 493.2,
+            "y1": 501.3
+          },
+          "hash": "adfiy5",
+          "caps": true
+        }
+      }
+    },
+    "jj.lair31": {
+      "kind": "kind.location",
+      "name": "Lair 31",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 504.5,
+            "y1": 512.6
+          },
+          "hash": "10spd3e",
+          "caps": true
+        }
+      }
+    },
+    "jj.lair32": {
+      "kind": "kind.location",
+      "name": "Lair 32",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 515.8,
+            "y1": 523.9
+          },
+          "hash": "qx56a2"
+        }
+      }
+    },
+    "jj.lair33": {
+      "kind": "kind.location",
+      "name": "Lair 33",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 527.2,
+            "y1": 535.3
+          },
+          "hash": "1jvb2a8",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair35": {
+      "kind": "kind.location",
+      "name": "Lair 35",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 538.5,
+            "y1": 546.6
+          },
+          "hash": "1vwfuhf",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair37": {
+      "kind": "kind.location",
+      "name": "Lair 37",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 549.9,
+            "y1": 558
+          },
+          "hash": "70fi3f",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair38": {
+      "kind": "kind.location",
+      "name": "Lair 38",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 561.2,
+            "y1": 569.3
+          },
+          "hash": "9dvd1q",
+          "caps": true
+        }
+      }
+    },
+    "jj.lair39": {
+      "kind": "kind.location",
+      "name": "Lair 39",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 572.5,
+            "y1": 580.6
+          },
+          "hash": "t81hi5",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair40": {
+      "kind": "kind.location",
+      "name": "Lair 40",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 583.9,
+            "y1": 592
+          },
+          "hash": "x1tcwj",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair41": {
+      "kind": "kind.location",
+      "name": "Lair 41",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 595.2,
+            "y1": 603.3
+          },
+          "hash": "mcix0c",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair45": {
+      "kind": "kind.location",
+      "name": "Lair 45",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 606.6,
+            "y1": 614.7
+          },
+          "hash": "7pmi35",
+          "fixes": {
+            "joinSpace": [
+              0
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair46": {
+      "kind": "kind.location",
+      "name": "Lair 46",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 617.9,
+            "y1": 626
+          },
+          "hash": "fgrlz2",
+          "fixes": {
+            "joinSpace": [
+              1,
+              3
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair47": {
+      "kind": "kind.location",
+      "name": "Lair 47",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 629.2,
+            "y1": 637.3
+          },
+          "hash": "7q1uzb",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair48": {
+      "kind": "kind.location",
+      "name": "Lair 48",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 640.6,
+            "y1": 648.7
+          },
+          "hash": "4moo87",
+          "caps": true
+        }
+      }
+    },
+    "jj.lair49": {
+      "kind": "kind.location",
+      "name": "Lair 49",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 651.9,
+            "y1": 660
+          },
+          "hash": "1n2brql"
+        }
+      }
+    },
+    "jj.lair50": {
+      "kind": "kind.location",
+      "name": "Lair 50",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 663.3,
+            "y1": 671.3
+          },
+          "hash": "18m8xc9",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair51": {
+      "kind": "kind.location",
+      "name": "Lair 51",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 674.6,
+            "y1": 682.7
+          },
+          "hash": "1m9v7qp",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair52": {
+      "kind": "kind.location",
+      "name": "Lair 52",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 685.9,
+            "y1": 694
+          },
+          "hash": "1m6n9qx",
+          "fixes": {
+            "joinSpace": [
+              1
+            ]
+          },
+          "caps": true
+        }
+      }
+    },
+    "jj.lair53": {
+      "kind": "kind.location",
+      "name": "Lair 53",
+      "cite": "JJ p.191",
+      "pages": [
+        193
+      ],
+      "meta": {
+        "group": "Region — Map places"
+      },
+      "fields": {
+        "name": {
+          "op": "heading",
+          "page": 193,
+          "box": {
+            "x0": 107,
+            "x1": 236.5,
+            "y0": 697.3,
+            "y1": 705.4
+          },
+          "hash": "1l2xpd8",
+          "caps": true
+        }
+      }
+    },
     "jj.prose1": {
       "kind": "kind.prose",
       "name": "Prose 1",
@@ -33786,7 +35509,387 @@
           "distance": 6,
           "units": "mi",
           "pixels": 80
-        }
+        },
+        "places": [
+          {
+            "id": "jj.settlement1",
+            "at": [
+              132.18,
+              420
+            ]
+          },
+          {
+            "id": "jj.settlement2",
+            "at": [
+              185.62,
+              409.6
+            ]
+          },
+          {
+            "id": "jj.settlement3",
+            "at": [
+              274.7,
+              419.99
+            ]
+          },
+          {
+            "id": "jj.settlement4",
+            "at": [
+              354.87,
+              414.79
+            ]
+          },
+          {
+            "id": "jj.settlement5",
+            "at": [
+              408.32,
+              435.58
+            ]
+          },
+          {
+            "id": "jj.settlement6",
+            "at": [
+              443.95,
+              404.39
+            ]
+          },
+          {
+            "id": "jj.settlement8",
+            "at": [
+              87.64,
+              477.17
+            ]
+          },
+          {
+            "id": "jj.settlement9",
+            "at": [
+              149.99,
+              482.37
+            ]
+          },
+          {
+            "id": "jj.settlement10",
+            "at": [
+              221.25,
+              451.18
+            ]
+          },
+          {
+            "id": "jj.settlement11",
+            "at": [
+              319.24,
+              456.37
+            ]
+          },
+          {
+            "id": "jj.settlement12",
+            "at": [
+              381.6,
+              471.97
+            ]
+          },
+          {
+            "id": "jj.settlement15",
+            "at": [
+              265.79,
+              497.96
+            ]
+          },
+          {
+            "id": "jj.settlement17",
+            "at": [
+              337.06,
+              518.75
+            ]
+          },
+          {
+            "id": "jj.settlement18",
+            "at": [
+              363.78,
+              492.76
+            ]
+          },
+          {
+            "id": "jj.settlement19",
+            "at": [
+              123.27,
+              549.94
+            ]
+          },
+          {
+            "id": "jj.settlement20",
+            "at": [
+              194.53,
+              529.15
+            ]
+          },
+          {
+            "id": "jj.settlement22",
+            "at": [
+              310.34,
+              565.53
+            ]
+          },
+          {
+            "id": "jj.settlement23",
+            "at": [
+              328.15,
+              544.74
+            ]
+          },
+          {
+            "id": "jj.settlement26",
+            "at": [
+              96.55,
+              596.72
+            ]
+          },
+          {
+            "id": "jj.settlement28",
+            "at": [
+              256.89,
+              607.11
+            ]
+          },
+          {
+            "id": "jj.settlement29",
+            "at": [
+              283.61,
+              591.52
+            ]
+          },
+          {
+            "id": "jj.settlement34",
+            "at": [
+              158.9,
+              612.31
+            ]
+          },
+          {
+            "id": "jj.settlement36",
+            "at": [
+              239.07,
+              638.3
+            ]
+          },
+          {
+            "id": "jj.settlement42",
+            "at": [
+              158.9,
+              674.68
+            ]
+          },
+          {
+            "id": "jj.settlement43",
+            "at": [
+              194.53,
+              674.68
+            ]
+          },
+          {
+            "id": "jj.settlement44",
+            "at": [
+              221.26,
+              659.09
+            ]
+          },
+          {
+            "id": "jj.lair7",
+            "at": [
+              461.77,
+              435.58
+            ]
+          },
+          {
+            "id": "jj.lair10",
+            "at": [
+              221.25,
+              451.18
+            ]
+          },
+          {
+            "id": "jj.lair13",
+            "at": [
+              417.23,
+              482.36
+            ]
+          },
+          {
+            "id": "jj.lair14",
+            "at": [
+              239.07,
+              503.16
+            ]
+          },
+          {
+            "id": "jj.lair16",
+            "at": [
+              310.33,
+              503.15
+            ]
+          },
+          {
+            "id": "jj.lair21",
+            "at": [
+              265.8,
+              560.33
+            ]
+          },
+          {
+            "id": "jj.lair24",
+            "at": [
+              408.32,
+              560.33
+            ]
+          },
+          {
+            "id": "jj.lair25",
+            "at": [
+              479.59,
+              529.14
+            ]
+          },
+          {
+            "id": "jj.lair27",
+            "at": [
+              230.16,
+              591.52
+            ]
+          },
+          {
+            "id": "jj.lair30",
+            "at": [
+              292.52,
+              596.71
+            ]
+          },
+          {
+            "id": "jj.lair31",
+            "at": [
+              337.06,
+              570.72
+            ]
+          },
+          {
+            "id": "jj.lair32",
+            "at": [
+              443.95,
+              601.91
+            ]
+          },
+          {
+            "id": "jj.lair33",
+            "at": [
+              141.09,
+              622.71
+            ]
+          },
+          {
+            "id": "jj.lair35",
+            "at": [
+              176.72,
+              633.1
+            ]
+          },
+          {
+            "id": "jj.lair37",
+            "at": [
+              345.97,
+              648.69
+            ]
+          },
+          {
+            "id": "jj.lair38",
+            "at": [
+              372.69,
+              643.49
+            ]
+          },
+          {
+            "id": "jj.lair39",
+            "at": [
+              399.42,
+              617.5
+            ]
+          },
+          {
+            "id": "jj.lair40",
+            "at": [
+              426.14,
+              633.09
+            ]
+          },
+          {
+            "id": "jj.lair41",
+            "at": [
+              96.55,
+              659.09
+            ]
+          },
+          {
+            "id": "jj.lair45",
+            "at": [
+              292.52,
+              669.48
+            ]
+          },
+          {
+            "id": "jj.lair46",
+            "at": [
+              328.15,
+              679.88
+            ]
+          },
+          {
+            "id": "jj.lair47",
+            "at": [
+              381.6,
+              679.87
+            ]
+          },
+          {
+            "id": "jj.lair48",
+            "at": [
+              417.23,
+              690.27
+            ]
+          },
+          {
+            "id": "jj.lair49",
+            "at": [
+              452.86,
+              659.08
+            ]
+          },
+          {
+            "id": "jj.lair50",
+            "at": [
+              470.68,
+              679.87
+            ]
+          },
+          {
+            "id": "jj.lair51",
+            "at": [
+              132.18,
+              700.67
+            ]
+          },
+          {
+            "id": "jj.lair52",
+            "at": [
+              247.98,
+              705.87
+            ]
+          },
+          {
+            "id": "jj.lair53",
+            "at": [
+              345.97,
+              700.67
+            ]
+          }
+        ]
       }
     },
     "jj.region1Map": {

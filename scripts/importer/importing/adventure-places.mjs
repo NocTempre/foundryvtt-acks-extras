@@ -8,7 +8,7 @@ import { bookText, entryText, entryTable, escapeText, sumsUpdate } from "../pros
 import { placePairs } from "../place-pair.mjs";
 import { unstampedTwins } from "../refresh.mjs";
 import {
-  isPoiEntry, poiGroupOf, districtPlaceId, districtPlaceData, poiLocationData, isRegionSite, isRegionOverview,
+  isPoiEntry, poiGroupOf, districtPlaceId, districtPlaceData, poiLocationData, isRegionSite, isRegionOverview, isMapPlace,
   keySpacesOf, isKeyedPlace, keyedParentId, occupantsOf, occupantFigures,
   adventurePlaceData, adventurePlaceId, CREATURE_REPLACEMENTS, replacementOf,
 } from "../poi-binding.mjs";
@@ -58,13 +58,13 @@ const JOURNAL_KINDS = new Set(["kind.location", "kind.settingTable", "kind.prose
 const journalPageName = (e) => (e.kind === "kind.prose" ? (e.meta?.title ?? e.name) : e.name);
 
 /**
- * A page-bound entry. A keyed place of a settlement's quarter, a region's site
- * or overview, and an adventure's keyed area or key space, is a location ACTOR
- * or its notes (`cookbookImportPoiPlaces`) and is not a page as well.
+ * A page-bound entry. A keyed place of a settlement's quarter, a region's site,
+ * overview or map place, and an adventure's keyed area or key space, is a
+ * location ACTOR or its notes (`cookbookImportPoiPlaces`) and is not a page as well.
  * `spaces` is the book's `keySpacesOf`.
  */
 export const journalBound = (e, id, spaces) =>
-  JOURNAL_KINDS.has(e.kind) && !isPoiEntry(e) && !isRegionSite(e) && !isRegionOverview(e) && !isKeyedPlace(e, id, spaces);
+  JOURNAL_KINDS.has(e.kind) && !isPoiEntry(e) && !isRegionSite(e) && !isRegionOverview(e) && !isMapPlace(e) && !isKeyedPlace(e, id, spaces);
 
 /** A book's page-bound entries, as `[id, entry]`. */
 const journalEntriesOf = (entries) => {

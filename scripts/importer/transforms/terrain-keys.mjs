@@ -28,24 +28,17 @@
  *   must agree. A governing hint that reads nothing leaves the area blank, and
  *   an earlier printing is never taken in its place.
  */
-import { foldLabel, hash36, holdsKey } from "../printed-name.mjs";
+import { foldLabel, holdsKey } from "../printed-name.mjs";
+import { boxSpanProblems, spanText } from "../text-spans.mjs";
 
 /** The kind of a hint row. */
 export const TERRAIN_KEY_KIND = "kind.terrainKey";
-
-const isCount = (n) => Number.isInteger(n) && n >= 0;
 
 /** The table's words folded to their letters, to the value each names. */
 function foldedTable(table) {
   const out = new Map();
   for (const [word, value] of Object.entries(table ?? {})) out.set(foldLabel(word), value);
   return out;
-}
-
-/** The letters a span holds, or null where the span is no range of the text. */
-function spanText(text, at) {
-  if (!Array.isArray(at) || at.length !== 2 || !isCount(at[0]) || !isCount(at[1]) || at[0] >= at[1] || at[1] > String(text ?? "").length) return null;
-  return String(text).slice(at[0], at[1]);
 }
 
 /**
@@ -73,10 +66,9 @@ export function wordOf(text, at, table) {
  * @returns {string[]}
  */
 export function hintProblems(text, hint, table) {
-  if (hash36(text) !== hint?.hash) return ["the box does not hold the printing the hint was written for"];
-  const out = [];
-  if (spanText(text, hint.at) === null) out.push("at is not a [from, to] range inside the box's text");
-  else if (wordOf(text, hint.at, table) === null) out.push("the span reads no word of the word table");
+  const out = boxSpanProblems(text, hint);
+  if (out.length) return out;
+  if (wordOf(text, hint.at, table) === null) out.push("the span reads no word of the word table");
   if (hint.name !== undefined && !holdsKey(text, hint.name)) out.push("the box holds no word whose key is the area's name");
   return out;
 }
@@ -92,7 +84,7 @@ export function hintProblems(text, hint, table) {
  * @returns {string|null}
  */
 export function readHint(text, hint, table) {
-  return hash36(text) === hint?.hash ? wordOf(text, hint.at, table) : null;
+  return boxSpanProblems(text, hint).length ? null : wordOf(text, hint.at, table);
 }
 
 /**

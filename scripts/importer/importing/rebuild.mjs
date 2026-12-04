@@ -14,7 +14,7 @@ import { mergedRepair, mergedStep, secondPass } from "../merged-repair.mjs";
 import { chooseHeldEditsDialog } from "../apps/held-edits-dialog.mjs";
 import { sharedFields, copyUpdate } from "../copy-offers.mjs";
 import {
-  isPoiEntry, poiGroupOf, districtPlaceId, isRegionSite, isRegionOverview, regionPlaceId, keySpacesOf, isKeyedPlace,
+  isPoiEntry, poiGroupOf, districtPlaceId, isRegionSite, isRegionOverview, isMapPlace, regionPlaceId, keySpacesOf, isKeyedPlace,
   adventurePlaceId,
 } from "../poi-binding.mjs";
 import { isOrganisationRow, isStrengthGridRow } from "../faction-binding.mjs";
@@ -1033,7 +1033,7 @@ export async function adventureBooks() {
 function hasPlaceRows(bookId) {
   const entries = data.books.get(bookId)?.entries ?? {};
   const spaces = keySpacesOf(entries);
-  return Object.entries(entries).some(([id, e]) => isPoiEntry(e) || isRegionSite(e) || isRegionOverview(e) || isKeyedPlace(e, id, spaces));
+  return Object.entries(entries).some(([id, e]) => isPoiEntry(e) || isRegionSite(e) || isRegionOverview(e) || isMapPlace(e) || isKeyedPlace(e, id, spaces));
 }
 
 /**
@@ -1593,8 +1593,8 @@ const tableShelfKind = (key, shelf, { shelves, make, chain }) => ({
   chain,
 });
 
-/** Whether an entry is a place the places step writes as an Actor: a keyed place, a point of interest, a region row. */
-const isPlaceEntry = (e, id, entries) => isPoiEntry(e) || isRegionSite(e) || isRegionOverview(e) || isKeyedPlace(e, id, keySpacesOf(entries));
+/** Whether an entry is a place the places step writes as an Actor: a keyed place, a point of interest, a region row or map place. */
+const isPlaceEntry = (e, id, entries) => isPoiEntry(e) || isRegionSite(e) || isRegionOverview(e) || isMapPlace(e) || isKeyedPlace(e, id, keySpacesOf(entries));
 
 /** Whether an entry is a page of a book journal (`journalBound`). */
 const isPageEntry = (e, id, entries) => journalBound(e, id, keySpacesOf(entries));

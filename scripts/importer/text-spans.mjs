@@ -29,6 +29,10 @@
  * A person's class, level, save, proficiencies and spells are stated over the same text
  * (`personFactsProblems`, `readPersonFacts`), the proficiencies as a template
  * cell's entries are.
+ * A map place's name is stated over the text of a box (`nameSpanProblems`,
+ * `readNameSpan`): one span, the hash of the box's text, and the place's own key,
+ * which the span's `printKey` must equal. The box-and-span check (`boxSpanProblems`)
+ * is shared with the terrain hints.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -138,6 +142,71 @@ function wholeFigure(text, from, to) {
   for (const ch of part) if (!isDigit(ch) && ch !== ",") return null;
   if ((from > 0 && isDigit(text[from - 1])) || (to < text.length && isDigit(text[to]))) return null;
   return Number(part.replaceAll(",", ""));
+}
+
+/**
+ * The characters a `[from, to]` pair holds of a text, or null where the pair is
+ * no range of it (not two whole counts, empty, or past the end). Shared by every
+ * reader that points into a box's text by position.
+ * @param {string} text what the executor reads from the box
+ * @param {number[]} at `[from, to]`, half-open
+ * @returns {string|null}
+ */
+export function spanText(text, at) {
+  if (!Array.isArray(at) || at.length !== 2) return null;
+  const s = String(text ?? "");
+  return sliceOf(s, at[0], at[1]);
+}
+
+/**
+ * What is wrong with a box-and-span row against the text its box reads, as
+ * sentences that name a position and never a word; empty when it holds. The hash
+ * is judged first, and a row of another printing has no other fault worth
+ * saying. This is the check every position-only row shares (a terrain hint, a
+ * map place's name): the box's text is the printing the row was written for,
+ * and the span is a range inside it.
+ * @param {string} text what the executor reads from the row's box
+ * @param {{hash?: string, at?: number[]}} row the shipped `{hash, at}`
+ * @returns {string[]}
+ */
+export function boxSpanProblems(text, row) {
+  if (textHash(text) !== row?.hash) return ["the box does not hold the printing the row was written for"];
+  if (spanText(text, row.at) === null) return ["at is not a [from, to] range inside the box's text"];
+  return [];
+}
+
+/**
+ * Everything wrong with a map place's name span: the box-and-span check, the
+ * slice being a proper name as printed, and the slice's `printKey` being the
+ * row's own `anchor.hash`. The key check is what pins the span to this place's
+ * name: a box holds other proper names that pass the shape test, and a span moved
+ * onto a neighbour is refused by the key alone.
+ * @param {string} text what the executor reads from the row's box
+ * @param {{hash?: string, at?: number[]}} span the shipped `nameSpan`
+ * @param {string} key the row's `anchor.hash`
+ * @returns {string[]}
+ */
+export function nameSpanProblems(text, span, key) {
+  const out = boxSpanProblems(text, span);
+  if (out.length) return out;
+  const name = properName(String(text), span.at[0], span.at[1]);
+  if (name === null) out.push("the span holds no whole proper name");
+  else if (printKey(name) !== key) out.push("the span's key is not the row's anchor key");
+  return out;
+}
+
+/**
+ * The name a map place's span holds in the text a printing gives its box, as
+ * printed, or null where the printing is another one (the text does not hash to
+ * the row's) or the span does not hold the place's name (`nameSpanProblems`).
+ * No other printing's name, and no guess, stands in for a null.
+ * @param {string} text what the executor reads from the row's box
+ * @param {{hash?: string, at?: number[]}} span the shipped `nameSpan`
+ * @param {string} key the row's `anchor.hash`
+ * @returns {string|null}
+ */
+export function readNameSpan(text, span, key) {
+  return nameSpanProblems(text, span, key).length ? null : spanText(text, span.at);
 }
 
 /**

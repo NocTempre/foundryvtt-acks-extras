@@ -12,9 +12,10 @@
  * The group words are the register's own vocabulary for the book's structure,
  * not the book's prose.
  *
- * A region's gazetteer is not a settlement: its keyed sites and its overview
- * sit under the two whole group names in `REGION_GROUPS`, which the quarter
- * parse never takes, so nothing that reads quarters sees a region.
+ * A region's gazetteer is not a settlement: its keyed sites, its overview and
+ * the places a book draws on its map sit under the whole group names in
+ * `REGION_GROUPS`, which the quarter parse never takes, so nothing that reads
+ * quarters sees a region.
  *
  * An adventure's keyed areas belong to KEY SPACES (a fort, a dungeon level),
  * since its numbering starts again in each: a row names its space and the
@@ -31,12 +32,16 @@ import { hash36 } from "./printed-name.mjs";
 /** The group suffixes a settlement book prints per quarter, and what each holds. */
 const POI_GROUPS = Object.freeze({ "Points of Interest": "poi", "Notable Residents": "residents", Overview: "overview" });
 
-/** The whole group names a region's gazetteer is filed under, and what each holds. */
-export const REGION_GROUPS = Object.freeze({ "Region — Sites": "site", "Region — Overview": "overview" });
+/**
+ * The whole group names a region's gazetteer is filed under, and what each holds.
+ * A `pin` is a place a book draws on the region map and prints no gazetteer
+ * paragraph for: a row with a neutral label, a locator and a position, no prose.
+ */
+export const REGION_GROUPS = Object.freeze({ "Region — Sites": "site", "Region — Overview": "overview", "Region — Map places": "pin" });
 
 /**
  * Which part of a region a group names, or null for any other group.
- * @returns {{kind: "site"|"overview"}|null}
+ * @returns {{kind: "site"|"overview"|"pin"}|null}
  */
 export function regionGroupOf(group) {
   const key = String(group ?? "").trim();
@@ -91,6 +96,13 @@ export function districtPlaceData({ book, bookLabel = "", district, parentUuid =
 
 /** Whether a cookbook entry is one of a region's keyed sites. */
 export const isRegionSite = (entry) => entry?.kind === "kind.location" && regionGroupOf(entry?.meta?.group)?.kind === "site";
+
+/**
+ * Whether a cookbook entry is a place a region map draws and no gazetteer
+ * describes (the `pin` group): a place, never a journal page, whose name a row
+ * reads from a table cell or a span of running text.
+ */
+export const isMapPlace = (entry) => entry?.kind === "kind.location" && regionGroupOf(entry?.meta?.group)?.kind === "pin";
 
 /** Whether a cookbook entry is a region's own overview — the region place's notes, not a site. */
 export const isRegionOverview = (entry) => entry?.kind === "kind.location" && regionGroupOf(entry?.meta?.group)?.kind === "overview";

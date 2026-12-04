@@ -15,6 +15,7 @@ import {
   SCENE_LINK_KIND, SCENE_ZONE_KIND, ZONE_FIGURES, bandOfSection, gridProblems, inputProblems, isLinkRow, isRegionOutput, lightsProblems, extractionContext, extractionProblems, outputProblems, zoneProblems,
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
+import { mapPlaceProblems } from "./register-rules.mjs";
 import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
 import { ROUTE_KEY_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
@@ -784,6 +785,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
           err(`${id}: a keyed place in a "— Points of Interest" group anchors by number, never by its printed words`);
         }
         if (region?.kind === "site") for (const problem of siteProblems(e, bookId)) err(problem);
+        if (region?.kind === "pin") for (const problem of mapPlaceProblems(e, bookId)) err(problem);
         if (region?.kind === "overview" && e.anchor?.hash === undefined) {
           err(`${id}: a region's overview in the "Region — Overview" group anchors by hash, never by its printed words`);
         }

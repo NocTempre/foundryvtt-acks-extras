@@ -679,6 +679,45 @@ export function siteProblems(e, bookId) {
   return id === `${bookId}.site${n}` ? [] : [`${id}: a site named "Site ${n}" has the id "${bookId}.site${n}"`];
 }
 
+/**
+ * A place a region map draws and no gazetteer describes (a row of the "Region —
+ * Map places" group), labelled and identified by its ordinal, never by its
+ * printed name, and anchored by the hash of its name. A lair is a row of a table:
+ * `Lair <n>`, `<book>.lair<n>`, with `assists.anchorBox` over its name cell and
+ * `assists.numberBox` over the number beside it. A settlement's name stands in
+ * running text: `Settlement <n>`, `<book>.settlement<n>`, with
+ * `assists.nameSpan` (the box of the runs the name stands in, the hash of their
+ * text and the span of the name inside it).
+ * @param {object} e the row
+ * @param {string} bookId the book the row's directory names
+ * @returns {string[]}
+ */
+export function mapPlaceProblems(e, bookId) {
+  const id = e.id ?? "?";
+  const a = e.assists ?? {};
+  const out = [];
+  if (!Array.isArray(e.pages) || e.pages.length !== 1) out.push(`${id}: a map place stands on one page`);
+  const name = String(e.name ?? "");
+  const kinds = [["Lair ", "lair"], ["Settlement ", "settlement"]];
+  const [stem, idStem] = kinds.find(([label]) => name.startsWith(label)) ?? [];
+  const n = stem ? name.slice(stem.length) : "";
+  if (!stem || !/^\d+$/.test(n)) out.push(`${id}: a map place is named "Lair <n>" or "Settlement <n>", never by its printed name`);
+  else if (id !== `${bookId}.${idStem}${n}`) out.push(`${id}: a place named "${stem}${n}" has the id "${bookId}.${idStem}${n}"`);
+  if (e.anchor?.hash === undefined || e.anchor?.number !== undefined) out.push(`${id}: a map place anchors by the hash of its name alone, never by its printed words`);
+  if (stem === "Lair ") {
+    if (!isBox(a.anchorBox)) out.push(`${id}: a lair needs assists.anchorBox {x0, x1, y0, y1} over its name cell`);
+    if (!isBox(a.numberBox)) out.push(`${id}: a lair needs assists.numberBox {x0, x1, y0, y1} over its number cell`);
+    if (a.nameSpan !== undefined) out.push(`${id}: a lair is named by its name cell, not by a name span`);
+    return out;
+  }
+  const s = a.nameSpan;
+  if (!isBox(s?.box)) out.push(`${id}: assists.nameSpan needs a box {x0, x1, y0, y1} over the runs its name stands in`);
+  if (typeof s?.hash !== "string" || !s.hash) out.push(`${id}: assists.nameSpan needs the hash of its box's text`);
+  if (!Array.isArray(s?.at) || s.at.length !== 2 || !s.at.every(Number.isInteger) || s.at[0] < 0 || s.at[0] >= s.at[1]) out.push(`${id}: assists.nameSpan.at is a [from, to] range of its box's text`);
+  if (a.anchorBox !== undefined || a.numberBox !== undefined) out.push(`${id}: a settlement is named by a name span, not by a name cell`);
+  return out;
+}
+
 /** The keys a scene link's block, and each of its ends, may carry. */
 const LINK_KEYS = new Set(["mode", "ends", "both", "confirm", "note"]);
 const END_KEYS = new Set(["scene", "box", "level", "place", "note"]);

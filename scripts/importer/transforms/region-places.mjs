@@ -20,7 +20,8 @@ export const REGION_KEYED = Object.freeze(["ax1.l1"]);
 
 /**
  * The cookbook ids of the places this transform stands for: the region rows of
- * the books that print a region (an overview and sites), then the keyed places.
+ * the books that print a region (an overview and sites), the map places a book
+ * draws on its region map (settlements, then lairs), then the keyed places.
  */
 export const REGION_PLACES = Object.freeze([
   "ax1.site1", "ax1.site2", "ax1.site3", "ax1.site4", "ax1.site5", "ax1.site6",
@@ -32,6 +33,14 @@ export const REGION_PLACES = Object.freeze([
   "ax3.site34", "ax3.site35", "ax3.site36", "ax3.site37", "ax3.site38", "ax3.site39", "ax3.site40", "ax3.site41",
   "ax3.site42", "ax3.site43", "ax3.site44", "ax3.site45", "ax3.site46", "ax3.site47", "ax3.site48", "ax3.site49",
   "ax3.site50", "ax3.site51", "ax3.site52", "ax3.site53",
+  "jj.settlement1", "jj.settlement2", "jj.settlement3", "jj.settlement4", "jj.settlement5", "jj.settlement6", "jj.settlement8", "jj.settlement9",
+  "jj.settlement10", "jj.settlement11", "jj.settlement12", "jj.settlement15", "jj.settlement17", "jj.settlement18", "jj.settlement19", "jj.settlement20",
+  "jj.settlement22", "jj.settlement23", "jj.settlement26", "jj.settlement28", "jj.settlement29", "jj.settlement34", "jj.settlement36", "jj.settlement42",
+  "jj.settlement43", "jj.settlement44",
+  "jj.lair7", "jj.lair10", "jj.lair13", "jj.lair14", "jj.lair16", "jj.lair21", "jj.lair24", "jj.lair25",
+  "jj.lair27", "jj.lair30", "jj.lair31", "jj.lair32", "jj.lair33", "jj.lair35", "jj.lair37", "jj.lair38",
+  "jj.lair39", "jj.lair40", "jj.lair41", "jj.lair45", "jj.lair46", "jj.lair47", "jj.lair48", "jj.lair49",
+  "jj.lair50", "jj.lair51", "jj.lair52", "jj.lair53",
   ...REGION_KEYED,
 ]);
 
