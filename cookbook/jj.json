@@ -39226,6 +39226,126 @@
                 "reach": 1.1
               },
               {
+                "at": [
+                  299.987,
+                  256.418
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  267.513,
+                  261.671
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  307.887,
+                  271.381
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  244.286,
+                  268.749
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  302.605,
+                  285.796
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  226.727,
+                  281.18
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  263.761,
+                  309.415
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  306.105,
+                  322.993
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  294.168,
+                  268.964
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  279.21,
+                  255.201
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  274.485,
+                  271.642
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  282.424,
+                  284.802
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  293.021,
+                  292.268
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  281.403,
+                  293.09
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  274.028,
+                  316.277
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
                 "region": [
                   218.823,
                   661.08,
@@ -41000,6 +41120,174 @@
                 ],
                 "terrain": "swamp",
                 "reach": 0.8
+              },
+              {
+                "at": [
+                  295.18,
+                  253.252
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  284.367,
+                  254.863
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  267.567,
+                  257.731
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  302.182,
+                  264.348
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  258.647,
+                  268.504
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  247.486,
+                  274.693
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  229.24,
+                  275.558
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  293.096,
+                  276.879
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  224.615,
+                  282.503
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  213.916,
+                  279.466
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  300.111,
+                  290.482
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  248.718,
+                  298.317
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  300.33,
+                  323.234
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  290.539,
+                  325.708
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  271.218,
+                  315.151
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  298.424,
+                  330.696
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  289.769,
+                  289.668
+                ],
+                "terrain": "swamp",
+                "reach": 0.5
+              },
+              {
+                "at": [
+                  299.952,
+                  303.291
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  298.064,
+                  301.089
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  301.638,
+                  294.691
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
+              },
+              {
+                "at": [
+                  261.513,
+                  310.859
+                ],
+                "terrain": "swamp",
+                "reach": 0.4
               },
               {
                 "region": [
