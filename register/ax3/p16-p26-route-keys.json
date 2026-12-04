@@ -90,5 +90,28 @@
       ],
       "name": "w0dxyo"
     }
+  },
+  {
+    "id": "ax3.routeKey5",
+    "kind": "kind.routeKey",
+    "book": "ax3",
+    "name": "Route key 5",
+    "pages": [
+      16
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 300,
+        "x1": 570,
+        "y0": 320,
+        "y1": 336
+      },
+      "hash": "1prs32v",
+      "at": [
+        62,
+        66
+      ],
+      "name": "higdk2"
+    }
   }
 ]

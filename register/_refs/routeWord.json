@@ -8,6 +8,8 @@
     "coastline": "coast",
     "creek": "river",
     "highway": "road",
+    "lake": "coast",
+    "lakes": "coast",
     "ocean": "coast",
     "river": "river",
     "rivers": "river",

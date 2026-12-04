@@ -67,5 +67,28 @@
       ],
       "name": "1yf4sbt"
     }
+  },
+  {
+    "id": "ax1.routeKey4",
+    "kind": "kind.routeKey",
+    "book": "ax1",
+    "name": "Route key 4",
+    "pages": [
+      34
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 25,
+        "x1": 295,
+        "y0": 136,
+        "y1": 160
+      },
+      "hash": "s7mbmn",
+      "at": [
+        63,
+        67
+      ],
+      "name": "higdk2"
+    }
   }
 ]

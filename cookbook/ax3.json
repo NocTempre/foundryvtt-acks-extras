@@ -43097,6 +43097,40 @@
         }
       }
     },
+    "ax3.routeKey5": {
+      "kind": "kind.routeKey",
+      "name": "Route key 5",
+      "cite": "AX3 p.14",
+      "pages": [
+        16
+      ],
+      "key": {
+        "hash": "1prs32v",
+        "at": [
+          62,
+          66
+        ],
+        "name": "higdk2",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 16,
+            "box": {
+              "x0": 300,
+              "x1": 570,
+              "y0": 320,
+              "y1": 336
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
     "ax3.routeKey2": {
       "kind": "kind.routeKey",
       "name": "Route key 2",

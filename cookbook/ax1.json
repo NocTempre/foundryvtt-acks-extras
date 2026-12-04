@@ -43503,6 +43503,41 @@
           }
         }
       }
+    },
+    "ax1.routeKey4": {
+      "kind": "kind.routeKey",
+      "name": "Route key 4",
+      "cite": "AX1 p.33",
+      "pages": [
+        34
+      ],
+      "key": {
+        "hash": "s7mbmn",
+        "at": [
+          63,
+          67
+        ],
+        "name": "higdk2",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 34,
+            "box": {
+              "x0": 25,
+              "x1": 295,
+              "y0": 136,
+              "y1": 160
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
     }
   }
 }
