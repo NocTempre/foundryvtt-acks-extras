@@ -22,7 +22,7 @@ import { data, bookOfCookbookId } from "../importing/state.mjs";
 import { isRegionOutput, outputExtraction, pictureOrder, sceneFrame } from "../scene-binding.mjs";
 import { levelSwitch, pictureQueue, regionInputs, regionRoute, switchChoices, texturePlacement } from "../transforms/region-scene.mjs";
 import { isPixelMiss } from "../executor.mjs";
-import { openRegionBook, pressOutputItem, pressedRegionPicture, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
+import { artDirectoryListing, openRegionBook, pressOutputItem, pressedRegionPicture, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
 import { worldRasterShelf } from "../raster-shelf.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 
@@ -51,13 +51,15 @@ const sentence = (clause) => `${clause.charAt(0).toUpperCase()}${clause.slice(1)
  *   madePath: (id: string, input: object) => Promise<?string>}}
  */
 export function liveSeat() {
+  // One listing of the art directory serves every picture this seat's window checks, and is not asked for until one is.
+  let listing;
   return {
     bookOpen: openRegionBook,
     canMake: !!game.user?.can("FILES_UPLOAD"),
     rasterHeld: regionRasterHeld,
     rasterPath: (source, file) => worldRasterShelf().entry(source, file)?.picture ?? null,
     placementOf: (source, file, entry) => (regionRasterHeld(source, file) ? regionRasterPlacement(source, file, entry) : null),
-    madePath: pressedRegionPicture,
+    madePath: (id, input) => pressedRegionPicture(id, input, (listing ??= artDirectoryListing())),
   };
 }
 
@@ -270,6 +272,19 @@ export async function openRegionPicture(scene = canvas.scene) {
   if (index < 0) return null;
   return (await showPicture({ scene, output, choice: context.choices[index], label: context.rows[index].label })) ? chosen : null;
 }
+
+/**
+ * Whether an update's changes touch a scene's ownership, as a nested object or as dotted keys.
+ * @param {object} changes
+ * @returns {boolean}
+ */
+export const changesOwnership = (changes) => changes?.ownership !== undefined || Object.keys(changes ?? {}).some((key) => key.startsWith("ownership."));
+
+/** The button's visibility is read when the controls are prepared, and core prepares them on a canvas draw only: a change of the viewed scene's ownership prepares them again on this seat. */
+Hooks.on("updateScene", (scene, changes) => {
+  if (scene.id !== canvas?.scene?.id || !changesOwnership(changes) || !regionOutputOf(scene, [])) return;
+  ui.controls?.render?.({ reset: true });
+});
 
 /** The button on the Token Controls: drawn for a region scene on a seat that may update it, one handler only (a `button: true` tool is called on `onChange` and `onClick` alike). */
 Hooks.on("getSceneControlButtons", (controls) => {

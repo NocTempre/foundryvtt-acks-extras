@@ -1,3 +1,4 @@
+/* global game */
 /**
  * The region press: the source adapter for a region's maps, the zones laid
  * over them, its places' headings and text, and its markets' grids and
@@ -72,13 +73,37 @@ export const regionRasterPlacement = (source, file, entry = regionRasterEntry(da
 export const regionRasterDecodes = (source, file, entry = regionRasterEntry(data.books, source, file)) => worldRasterShelf().held(source, file) && worldRasterShelf().placement(source, file, entry).decodes;
 
 /**
- * The path of a usable file of this name in the art directory, or null. It asks
- * the file's own head and never lists the directory: browsing needs Foundry's
- * Browse File Explorer permission, which a player the Judge made Owner of the
- * scene lacks by default, while the file itself is served to every seat.
+ * The art directory's files by name, listed once, for a seat that may browse
+ * files (Foundry's Browse File Explorer permission); null for a seat that may
+ * not and where the listing fails (a directory not made yet included), which
+ * sends the caller to each file's head. Whoever holds the promise shares the one
+ * listing, so callers make it once per read and keep nothing between reads.
+ * @returns {Promise<Map<string, string>|null>} file name to path
  */
-async function heldPicture(name) {
-  const path = `${ART_DIR}/${name}`;
+export function artDirectoryListing() {
+  if (!game.user?.can("FILES_BROWSE")) return Promise.resolve(null);
+  return filePicker().browse("data", ART_DIR).then(
+    (listing) => new Map((listing?.files ?? []).map((path) => [String(path).split("/").pop(), String(path)])),
+    () => null,
+  );
+}
+
+/**
+ * The path of a usable file of this name in the art directory, or null. A seat
+ * with a listing (`artDirectoryListing`) checks the name against it and asks the
+ * head of a file it found only for its size, so a picture not made yet costs no
+ * request. A seat without one asks each name's own head, which every seat is
+ * served; the browser logs a not-found for a name not made yet, which no script
+ * can suppress.
+ * @param {string} name
+ * @param {Map<string, string>|null} listing
+ */
+async function heldPicture(name, listing) {
+  let path = `${ART_DIR}/${name}`;
+  if (listing) {
+    if (!listing.has(name)) return null;
+    path = listing.get(name);
+  }
   const head = await fetch(path, { method: "HEAD" }).catch(() => null);
   return head?.ok && parseInt(head.headers?.get("content-length") ?? "0", 10) >= MIN_PICTURE_BYTES ? path : null;
 }
@@ -89,16 +114,18 @@ const pictureStem = (id, extraction) => `${String(id).replaceAll(".", "-")}-${pi
 /**
  * The path of a map's picture already on the server, made by the press or by
  * `uploadSceneMap`, or null where none is there or the file is too small to be
- * a picture. It reads the file's head on any seat; it opens no book and makes
+ * a picture. It works on any seat (`heldPicture`); it opens no book and makes
  * nothing.
  * @param {string} id the map's cookbook id
  * @param {object} extraction the extraction its picture is cut by
+ * @param {Promise<Map<string, string>|null>} [listing] the art directory's listing to check names against; a fresh one by default
  * @returns {Promise<string|null>}
  */
-export async function pressedRegionPicture(id, extraction) {
+export async function pressedRegionPicture(id, extraction, listing = artDirectoryListing()) {
   const stem = pictureStem(id, extraction);
+  const names = await listing;
   for (const ext of ["webp", "png"]) {
-    const held = await heldPicture(`${stem}.${ext}`);
+    const held = await heldPicture(`${stem}.${ext}`, names);
     if (held) return held;
   }
   return null;
