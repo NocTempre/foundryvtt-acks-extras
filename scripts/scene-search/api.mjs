@@ -30,7 +30,7 @@ const refuse = (reason, extra = {}) => ({ ok: false, reason, ...extra });
 const isGM = () => !!game.user?.isGM;
 
 /** Does this seat own the actor? A player's plan request for anyone else would be dropped by the relay without an answer, so it is refused here. */
-const ownsActor = (actorId) => game.actors?.get(actorId)?.testUserPermission?.(game.user, "OWNER") ?? false;
+const ownsActor = (actorId) => !!game.actors?.get(actorId)?.isOwner;
 
 /** The activity key a layer name is assigned through. */
 const activityOf = (layer) => (layer === LAYER.METHODICAL ? ACTIVITY.METHODICAL : layer === LAYER.HASTY ? ACTIVITY.HASTY : null);

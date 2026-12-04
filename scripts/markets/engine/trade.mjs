@@ -29,7 +29,7 @@ import { apparentValueOf } from "../../lib/item-model.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
-import { gmIds } from "../../lib/util.mjs";
+import { postToJudges } from "../../lib/roll-audience.mjs";
 import { postCard } from "./receipt.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
@@ -180,9 +180,8 @@ async function opposedBargain({ trader, partyRanks, merchantRanks, merchantCha, 
  * connected), so the trader reads the receipt and not these lines.
  */
 async function postGmNote({ trader, html }) {
-  await ChatMessage.create({
+  await postToJudges({
     content: `<div class="acks-extras-markets-receipt">${html}</div>`,
-    whisper: gmIds(),
     blind: !game.user.isGM,
     speaker: ChatMessage.getSpeaker({ actor: trader }),
   });
@@ -1032,10 +1031,7 @@ export function noteCapWaived(result) {
  */
 export async function performPurchase(location, payload) {
   if (writerElsewhere()) return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload }));
-  const canLocal =
-    game.user.isGM ||
-    (location.testUserPermission(game.user, "OWNER") &&
-      (await fromUuid(payload.buyerUuid).catch(() => null))?.testUserPermission?.(game.user, "OWNER"));
+  const canLocal = game.user.isGM || (location.isOwner && (await fromUuid(payload.buyerUuid).catch(() => null))?.isOwner);
   if (canLocal) return noteCapWaived(await purchase(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
   return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload }));
 }
@@ -1043,10 +1039,7 @@ export async function performPurchase(location, payload) {
 /** Sell, routed as `performPurchase` is, by the seller's ownership. */
 export async function performSell(location, payload) {
   if (writerElsewhere()) return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload }));
-  const canLocal =
-    game.user.isGM ||
-    (location.testUserPermission(game.user, "OWNER") &&
-      (await fromUuid(payload.sellerUuid).catch(() => null))?.testUserPermission?.(game.user, "OWNER"));
+  const canLocal = game.user.isGM || (location.isOwner && (await fromUuid(payload.sellerUuid).catch(() => null))?.isOwner);
   if (canLocal) return noteCapWaived(await sell(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
   return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload }));
 }
@@ -1054,7 +1047,7 @@ export async function performSell(location, payload) {
 /** Post an extended-search day: relayed to the connected GM's client, else written here by a seat that owns the location. */
 export async function performSearchDay(location, payload) {
   if (writerElsewhere()) return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload });
-  const canLocal = game.user.isGM || location.testUserPermission(game.user, "OWNER");
+  const canLocal = location.isOwner;
   if (canLocal) return postSearchDay(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
   return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload });
 }

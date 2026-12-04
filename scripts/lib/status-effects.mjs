@@ -33,7 +33,7 @@ import { markLifts, readTurnLife, turnLifeStep, turnEdges } from "./turn-life.mj
 import { endedBy } from "./ends-on.mjs";
 import { expectTables } from "./tables.mjs";
 import { signed } from "./frame-model.mjs";
-import { elementOf, isPrimaryGM, numOrNull, seededId } from "./util.mjs";
+import { elementOf, isPrimaryGM, makeLoc, numOrNull, seededId } from "./util.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
 import { fightOf, sizeRank } from "./actor-read.mjs";
 import { STATUS_RUNNING } from "./perception.mjs";
@@ -81,7 +81,8 @@ const SYSTEM_KEPT_STATUS_IDS = Object.freeze(["dead", "invisible", "fly", "burro
 /** The system's world setting that keeps Foundry's own statuses on its list. */
 const SYSTEM_CORE_STATUSES_SETTING = "core-status-effects";
 
-const loc = (key, data = {}) => game.i18n.format(`${LANG_PREFIX}.conditionRoll.${key}`, data);
+const ROLL_PREFIX = `${LANG_PREFIX}.conditionRoll`;
+const loc = makeLoc(ROLL_PREFIX);
 const nameOf = (id) => game.i18n.localize(conditionNameKey(id));
 
 /* -------------------------------------------- */

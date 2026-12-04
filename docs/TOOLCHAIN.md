@@ -441,6 +441,11 @@ get on screen. A gap is named, never passed over.
   a parse) says so wherever it is documented — a literal-text gate is invisible
   to the pattern it guards written any other way, and pretending otherwise is
   how a canon-stated rule ends up with zero corresponding code.
+- **Foreign lang keys (validate.mjs §6b).** A quoted `ACKS.` or Foundry-core-root
+  key in `scripts/` or `templates/` must be listed in
+  `tools/foreign-lang-keys.json`, which is checked against the installed core
+  and the system's release tag where either can be read; a miss prints the line
+  to add.
 - **Template helpers (validate.mjs §2b).** Every helper a `.hbs` calls — a
   block, or a mustache or sub-expression given arguments — must be one Foundry
   core registers or one the module registers in `scripts/`; a call to anything

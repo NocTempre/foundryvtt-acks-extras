@@ -45,9 +45,11 @@ export async function ensureLibraryPack(type, line = null) {
  * the importer's own tree does, without its promise cache: the feature writers
  * run one pass at a time. A path deeper than a pack allows is cut, so the
  * document lands one level up rather than nowhere. Folders made here carry the
- * importer's cookbook stamp, so Remove Imports still recognises them.
+ * importer's cookbook stamp, so Remove Imports still recognises them. With no
+ * pack the path is made in the sidebar instead, unstamped: a sidebar folder is
+ * the Judge's own, and a seat that may not create one gets the rejection.
  *
- * @param {object} pack the CompendiumCollection to file inside
+ * @param {object|null} pack the CompendiumCollection to file inside, or null for the sidebar
  * @param {string} type the document type the folders file
  * @param {string[]} names the path, root first
  * @returns {Promise<object|null>} the deepest folder made or found
@@ -61,12 +63,15 @@ export async function ensureFolderIn(pack, type, names) {
   let parent = null;
   for (const name of path) {
     const parentId = parent?.id ?? null;
-    parent =
-      pack.folders.find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId) ??
-      (await Folder.create(
+    const known = (pack?.folders ?? game.folders).find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId);
+    if (known) parent = known;
+    else if (!pack) parent = await Folder.implementation.create({ name, type, folder: parentId });
+    else {
+      parent = await Folder.create(
         { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${name}` } } } },
         { pack: pack.collection },
-      ));
+      );
+    }
   }
   return parent;
 }

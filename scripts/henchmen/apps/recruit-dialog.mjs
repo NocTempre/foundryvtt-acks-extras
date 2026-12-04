@@ -12,6 +12,7 @@
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
 import { askOne, pickOne } from "../../lib/ask.mjs";
+import { holdOnce } from "../../lib/hold-once.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
@@ -342,9 +343,7 @@ const inFlightOutcomes = new Set();
  */
 export async function handleHiringOutcomePayload(payload) {
   const key = `${payload.locationUuid}:${payload.candidateId ?? payload.specialHireId ?? ""}`;
-  if (inFlightOutcomes.has(key)) return;
-  inFlightOutcomes.add(key);
-  try {
+  await holdOnce(inFlightOutcomes, key, undefined, async () => {
     const location = await fromUuid(payload.locationUuid);
     const employer = await fromUuid(payload.employerUuid);
     if (!location || !employer) return;
@@ -364,9 +363,7 @@ export async function handleHiringOutcomePayload(payload) {
       // The Judge's own seat only, never a relayed player's request.
       judge: judgeDeclares(payload.requestUserId),
     });
-  } finally {
-    inFlightOutcomes.delete(key);
-  }
+  });
 }
 
 /**
@@ -391,7 +388,7 @@ export async function deliverHiringOutcome(payload) {
   }
   // With a GM connected on another client, the outcome applies there: every list it writes is that client's chain's.
   if (location && writerElsewhere()) return executeAsGM("hiringOutcome", payload);
-  const canLocal = game.user.isGM || (location?.testUserPermission?.(game.user, "OWNER") ?? false);
+  const canLocal = game.user.isGM || !!location?.isOwner;
   if (canLocal) return handleHiringOutcomePayload(payload);
   return executeAsGM("hiringOutcome", payload);
 }

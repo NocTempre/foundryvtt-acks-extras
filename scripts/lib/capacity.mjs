@@ -22,7 +22,7 @@ import {
 } from "./item-model.mjs";
 import { riderOf } from "./mount.mjs";
 import { bodyCount } from "./group-logic.mjs";
-import { citeOf, expectTables, getDoc, hasDoc, isOverridden } from "./tables.mjs";
+import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
 import { loadRule } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
 import { positiveFigure } from "./util.mjs";
@@ -47,12 +47,10 @@ export function riderBody6() {
 
 /**
  * Where the man-sized body's weight came from: the Judge's edit, the imported page, or nothing.
- * @returns {{state: "judge"|"page"|"none", cite: string|null}}
+ * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
 export function riderBodySource() {
-  if (riderBody6() === null) return { state: "none", cite: null };
-  if (isOverridden(CAPACITY_DOC, RIDER_BODY_TABLE)) return { state: "judge", cite: null };
-  return { state: "page", cite: citeOf(CAPACITY_DOC, RIDER_BODY_TABLE) };
+  return optOrigin(CAPACITY_DOC, RIDER_BODY_TABLE, riderBody6() !== null);
 }
 
 /**
@@ -71,8 +69,8 @@ export function riderBodyTip(actor) {
   const i18n = globalThis.game?.i18n;
   if (!i18n || statedBodyStone(actor) !== null) return "";
   const { state, cite } = riderBodySource();
-  if (state === "judge") return i18n.localize("ACKS-LIB.capacity.riderBody.judge");
-  if (state === "page" && cite) return i18n.format("ACKS-LIB.capacity.riderBody.page", { cite });
+  if (state === "override") return i18n.localize("ACKS-LIB.capacity.riderBody.judge");
+  if (state === "imported" && cite) return i18n.format("ACKS-LIB.capacity.riderBody.page", { cite });
   return i18n.localize("ACKS-LIB.capacity.riderBody.none");
 }
 

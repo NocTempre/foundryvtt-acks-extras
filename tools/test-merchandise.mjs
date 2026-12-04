@@ -27,7 +27,7 @@ const {
 } = await import(new URL("../scripts/markets/merchandise-keys.mjs", import.meta.url));
 const { parseGp, parseQuantity, parseDemand, parseBand, parseRacialGroups, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped } =
   await import(new URL("../scripts/importer/merchandise-binding.mjs", import.meta.url));
-const { raceKeyOf, racialFromRows, listFromLine } = await import(new URL("../scripts/markets/merchandise-form.mjs", import.meta.url));
+const { raceKeyOf, racialFromRows } = await import(new URL("../scripts/markets/merchandise-form.mjs", import.meta.url));
 
 /* ------------------------- label vocabulary ------------------------- */
 
@@ -221,7 +221,6 @@ check("a race key is safe as an object key", raceKeyOf(" Half. Elf ") === "halfe
 check("rows rebuild the racial object", JSON.stringify(racialFromRows({ 0: { race: "Dwarf", value: "-2" }, 1: { race: "elf", value: "1.5" } })) === JSON.stringify({ dwarf: -2, elf: 1.5 }));
 check("a row without a number or a name is left out", Object.keys(racialFromRows([{ race: "", value: 1 }, { race: "orc", value: "" }])).length === 0);
 check("a race named twice keeps the last row", racialFromRows([{ race: "elf", value: 1 }, { race: "Elf", value: 3 }]).elf === 3);
-check("a comma line becomes a list", JSON.stringify(listFromLine(" a, b ,, c")) === JSON.stringify(["a", "b", "c"]));
 
 /* ------------------------- data model schema ------------------------- */
 
@@ -302,12 +301,12 @@ check("a comma line becomes a list", JSON.stringify(listFromLine(" a, b ,, c")) 
 
   const submit = (form) => MerchandiseSheet.prototype._processFormData.call({}, null, null, form);
   const sent = submit({
-    system: { aliases: "ale,  beer , " },
+    system: { aliases: ["ale", "beer"] },
     racialRows: { 0: { race: " Half. Elf ", value: "1.5" }, 1: { race: "", value: "2" }, 2: { race: "dwarf", value: "" } },
   });
   check("a submit writes the racial rows as one forced replacement, under no other key", sent.system.racial instanceof ForcedReplacement && keys(sent.system) === '["aliases","racial"]' && keys(sent) === '["system"]');
   check("the replacement holds what the rows stand for, less a row with no race or no number", JSON.stringify(sent.system.racial.value) === '{"halfelf":1.5}');
-  check("a comma-separated line comes back as a list", JSON.stringify(sent.system.aliases) === '["ale","beer"]');
+  check("a tag list submits as the array the element holds, untouched", JSON.stringify(sent.system.aliases) === '["ale","beer"]');
   check("a form with no racial rows writes no racial key", keys(submit({ system: { key: "ale" } }).system) === '["key"]');
   delete globalThis.foundry;
 }

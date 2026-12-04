@@ -144,7 +144,7 @@ export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsA
       ? realMembers(formation)
           .map((member) => ({ member, actor: getMemberActor(member) }))
           .filter(({ actor }) => !!actor)
-          .map(({ actor }) => ({ actorId: actor.id, name: actor.name, owned: game.user.isGM || (actor.testUserPermission?.(game.user, "OWNER") ?? false) }))
+          .map(({ actor }) => ({ actorId: actor.id, name: actor.name, owned: !!actor.isOwner }))
       : [];
   }
 
@@ -413,7 +413,7 @@ function onSceneShown({ partyId } = {}) {
   if (game.user.isGM) return;
   const formation = getFormation(partyId);
   if (!formation) return;
-  const plays = realMembers(formation).some((member) => getMemberActor(member)?.testUserPermission?.(game.user, "OWNER"));
+  const plays = realMembers(formation).some((member) => getMemberActor(member)?.isOwner);
   if (plays) openSceneScreen(partyId);
 }
 

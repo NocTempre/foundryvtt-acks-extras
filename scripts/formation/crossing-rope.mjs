@@ -26,6 +26,7 @@
  * while the party's clock takes it, and the press bills them.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { holdOnce } from "../lib/hold-once.mjs";
 import { carriersOf } from "./mapper-kit.mjs";
 import { OBSTACLES, stretchFeet } from "./obstacles.mjs";
 import { carriedLoad, getPartyActor } from "./formation-model.mjs";
@@ -208,9 +209,7 @@ export async function throwHook(formation, actorId, { player = false, crossingId
   const refused = refusedOf(row);
   if (refused) return { ok: false, refused };
   const key = `${crossing.id}:hook`;
-  if (flying.has(key)) return { ok: false, refused: "busy" };
-  flying.add(key);
-  try {
+  return holdOnce(flying, key, { ok: false, refused: "busy" }, async () => {
     if (row.warn) ui.notifications.warn(refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
     const rows = (await attackThrowRowsOf(entry.actor, "thrown")) ?? [];
     const made = formulaOf(rows, row.penalty);
@@ -224,9 +223,7 @@ export async function throwHook(formation, actorId, { player = false, crossingId
       rolls: [roll],
     });
     return { ok: true, message, read };
-  } finally {
-    flying.delete(key);
-  }
+  });
 }
 
 /**
@@ -478,18 +475,14 @@ export async function rigPress(formation, actorId, { step = null, player = false
   const refused = refusedOf(row);
   if (refused) return { ok: false, refused };
   const key = `${crossing.id}:rig`;
-  if (flying.has(key)) return { ok: false, refused: "busy" };
-  flying.add(key);
-  try {
+  return holdOnce(flying, key, { ok: false, refused: "busy" }, async () => {
     if (row.warn) ui.notifications.warn(refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
     const billed = clockOpen(formation.id, formation);
     const made = rigStep({ rig: crossing.rig, kind: crossing.kind, step: row.next, by: actorId, ropes: row.ropes, rounds: row.rounds, billed });
     if (!(await writeRig(formation, crossing.id, { rig: made.rig, step: row.next, ropeFixed: made.done }))) return { ok: false, refused: "stale" };
     if (billed) await billCrossing(formation.id, crossing.id);
     return { ok: true, step: row.next };
-  } finally {
-    flying.delete(key);
-  }
+  });
 }
 
 /**

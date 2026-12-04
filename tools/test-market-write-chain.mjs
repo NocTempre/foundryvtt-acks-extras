@@ -75,7 +75,7 @@ globalThis.acksExtras = {
 };
 
 const rope = { id: "rope", toObject: () => ({ name: "Rope", type: "item", system: { cost: 1, quantity: 3 } }) };
-const buyer = { uuid: "Actor.buyer", id: "buyer", name: "Buyer", items: Object.assign([], { get: (id) => (id === "rope" ? rope : null) }), testUserPermission: () => true };
+const buyer = { uuid: "Actor.buyer", id: "buyer", name: "Buyer", items: Object.assign([], { get: (id) => (id === "rope" ? rope : null) }), isOwner: true, testUserPermission: () => true };
 const items = {
   "Item.rope": { uuid: "Item.rope", documentName: "Item", parent: null, pack: null, toObject: () => ({ name: "Rope", type: "item", system: { cost: 1 } }) },
   "Item.lamp": { uuid: "Item.lamp", documentName: "Item", parent: null, pack: null, toObject: () => ({ name: "Lamp", type: "item", system: { cost: 2 } }) },
@@ -108,6 +108,7 @@ function place({ goods = {}, trace = [], lagMs = 5 } = {}) {
     name: "Place",
     updates: [],
     items: [],
+    isOwner: true,
     testUserPermission: () => true,
     async update(patch) {
       await sleep(lagMs);

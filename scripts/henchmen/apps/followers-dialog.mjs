@@ -20,8 +20,8 @@ import {
 } from "../rules/followers.mjs";
 import { getStronghold } from "../facts.mjs";
 import * as adapter from "../acks-adapter.mjs";
-import { gmIds } from "../acks-adapter.mjs";
 import { elementOf, escape as esc, makeLoc } from "../../lib/util.mjs";
+import { postToJudges } from "../../lib/roll-audience.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.followers";
 const loc = makeLoc(LANG_PREFIX);
@@ -236,14 +236,13 @@ export async function openFollowersDialog(actor) {
     : game.i18n.localize("ACKS-HENCHMEN.followers.loyaltyDefault");
 
   const lines = results.map((r) => `<li>${r.text}</li>`).join("");
-  ChatMessage.create({
+  postToJudges({
     content: `<div class="acks-henchmen-card event-card"><header class="card-header"><h3>${game.i18n.format(
       "ACKS-HENCHMEN.followers.cardTitle",
       { name: esc(actor.name), class: esc(row.class) }
     )}</h3></header><div class="card-content"><ul>${lines}</ul><p class="hint">${loyaltyNote}</p><p class="hint">${game.i18n.localize(
       "ACKS-HENCHMEN.followers.slotNote"
     )}</p></div></div>`,
-    whisper: gmIds(),
     speaker: ChatMessage.getSpeaker({ actor }),
   });
   ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.followers.rolled"));

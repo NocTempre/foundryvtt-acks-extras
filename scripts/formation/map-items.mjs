@@ -24,7 +24,7 @@ import { getSocket, registerHandler } from "../lib/sockets.mjs";
  * - **Archive** (each dungeon turn + on close, while the GM views the scene):
  *   copy the current fog union into the item as a base64 bitmap. If the
  *   mapper lacks Mapping proficiency the bitmap is rendered through a hidden,
- *   per-item deterministic warp (scale/offset): *the record is wrong even
+ *   per-item warp, drawn once and kept (scale/offset): *the record is wrong even
  *   though the live view was true*. Re-anchoring such a map later misaligns
  *   against the real dungeon — the unproficient mapper's failure mode (RR p. 264).
  * - **Anchor** (GM-judged): composite a held Map item's bitmap into every
@@ -43,26 +43,12 @@ const loc = makeLoc("ACKS-FORMATION");
 
 
 /* -------------------------------------------- */
-/*  Deterministic warp                          */
+/*  Warp                                        */
 /* -------------------------------------------- */
 
-/** Deterministic PRNG from a string seed (mulberry32 over a simple hash). */
-function seededRandom(seed) {
-  let h = 1779033703 ^ seed.length;
-  for (let i = 0; i < seed.length; i++) {
-    h = Math.imul(h ^ seed.charCodeAt(i), 3432918353);
-    h = (h << 13) | (h >>> 19);
-  }
-  return function () {
-    h = Math.imul(h ^ (h >>> 16), 2246822507);
-    h = Math.imul(h ^ (h >>> 13), 3266489909);
-    return ((h ^= h >>> 16) >>> 0) / 4294967296;
-  };
-}
-
-/** A small hidden distortion: scale ±7%, offset up to ±2.5% of the map. */
-function makeWarp(seed) {
-  const rand = seededRandom(seed);
+/** A small hidden distortion, stored on the item so every later read sees the same one: scale ±7%, offset up to ±2.5% of the map. */
+function makeWarp() {
+  const rand = Math.random;
   return {
     sx: 0.93 + rand() * 0.14,
     sy: 0.93 + rand() * 0.14,
@@ -250,7 +236,7 @@ async function openSession(formation, mapper, scene) {
             width: 0,
             height: 0,
             quality: proficient ? "accurate" : "distorted",
-            warp: makeWarp(foundry.utils.randomID()),
+            warp: makeWarp(),
             anchored: false,
             active: true,
           },
@@ -316,11 +302,8 @@ export async function startMapSession(formation) {
   if (formation.mapSession) await closeMapSession(formation, { silent: true });
 
   // The new map starts from black: core's reset deletes every explored record
-  // of the scene, then every client viewing it re-pulls its fog.
+  // of the scene and clears the fog on every client viewing it.
   await canvas.fog?.reset?.();
-  const socket = getSocket();
-  if (socket) await socket.executeForEveryone("reloadFog", formation.sceneId);
-  else await reloadFog(formation.sceneId);
 
   await openSession(formation, mapper, canvas.scene);
 }
@@ -364,7 +347,7 @@ export async function archiveSession(formation, { warn = false } = {}) {
   const dims = fogTextureDims();
   const map = foundry.utils.deepClone(item.getFlag(MODULE_ID, MAP_FLAG) ?? {});
   const distorted = !mapperIsProficient(formation);
-  const transform = distorted ? warpMatrix(map.warp ?? makeWarp(item.id), dims.width, dims.height) : null;
+  const transform = distorted && map.warp ? warpMatrix(map.warp, dims.width, dims.height) : null;
 
   const b64 = await compositeToBase64([{ texture: fogTexture, transform }], dims);
   await item.setFlag(MODULE_ID, MAP_FLAG, {
@@ -511,7 +494,7 @@ export async function saveFogAsMapItem() {
           width: dims.width,
           height: dims.height,
           quality: "accurate",
-          warp: makeWarp(foundry.utils.randomID()),
+          warp: makeWarp(),
           anchored: false,
           active: false,
         },

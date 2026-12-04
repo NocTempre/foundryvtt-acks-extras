@@ -32,8 +32,6 @@ Hooks.once("init", () => {
   // Wrapped because a throw in `init` leaves the rest of the hook dead, and
   // the markets' own registrations must survive a sub-type failing.
   try {
-    CONFIG.Item ??= {};
-    CONFIG.Item.dataModels ??= {};
     CONFIG.Item.dataModels[MERCHANDISE_TYPE] = MerchandiseData;
     // Its own sheet is not optional: the system renders an item's details from
     // a partial named after the type, so a sub-type with no sheet of its own

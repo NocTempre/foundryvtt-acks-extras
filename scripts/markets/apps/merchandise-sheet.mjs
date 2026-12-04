@@ -7,17 +7,18 @@ import {
   MARKET_CLASS_COUNT,
   MERCHANDISE_TIERS,
 } from "../merchandise-keys.mjs";
-import { listFromLine, racialFromRows, raceKeyOf } from "../merchandise-form.mjs";
-import { unset } from "../../lib/util.mjs";
+import { racialFromRows, raceKeyOf } from "../merchandise-form.mjs";
+import { makeLoc, unset } from "../../lib/util.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 
+const MERCHANDISE_PREFIX = `${LANG}.merchandise`;
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
 /** Roman numerals for the market classes, class I first. */
 const CLASS_NUMERALS = Object.freeze(["I", "II", "III", "IV", "V", "VI"]);
 
-/** The list fields the sheet edits as one comma-separated line each. */
+/** The list fields the sheet edits as tag chips; each submits its array as it stands. */
 const LIST_FIELDS = Object.freeze(["aliases", "lootKinds", "itemCategories"]);
 
 /**
@@ -50,7 +51,7 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
     const system = this.item.system;
-    const t = (key, data) => (data ? game.i18n.format(`${LANG}.merchandise.${key}`, data) : game.i18n.localize(`${LANG}.merchandise.${key}`));
+    const t = makeLoc(MERCHANDISE_PREFIX);
     context.item = this.item;
     context.system = system;
     context.editable = this.isEditable;
@@ -87,26 +88,19 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
     }));
 
     context.racialRows = Object.entries(system.racial ?? {}).map(([race, value], index) => ({ index, race, value }));
-    // Lists are edited as one comma-separated line each.
-    context.aliasesText = (system.aliases ?? []).join(", ");
-    context.lootKindsText = (system.lootKinds ?? []).join(", ");
-    context.itemCategoriesText = (system.itemCategories ?? []).join(", ");
+    // A `<string-tags>` element reads its starting tags from a comma-joined `value` attribute.
+    context.listValues = Object.fromEntries(LIST_FIELDS.map((field) => [field, (system[field] ?? []).join(",")]));
     return context;
   }
 
   /**
-   * Turn the racial rows back into the object the model stores, and the
-   * comma-separated lines back into arrays. The racial object replaces the
-   * stored one whole (a forced replacement), so a row the Judge cleared is
-   * dropped rather than merged back in.
+   * Turn the racial rows back into the object the model stores. The racial
+   * object replaces the stored one whole (a forced replacement), so a row the
+   * Judge cleared is dropped rather than merged back in.
    * @override
    */
   _processFormData(event, form, formData) {
     const data = super._processFormData(event, form, formData);
-    for (const field of LIST_FIELDS) {
-      const value = data.system?.[field];
-      if (typeof value === "string") data.system[field] = listFromLine(value);
-    }
     if (data.racialRows !== undefined) {
       data.system ??= {};
       data.system.racial = foundry.data.operators.ForcedReplacement.create(racialFromRows(data.racialRows));

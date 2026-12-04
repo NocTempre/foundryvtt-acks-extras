@@ -5,8 +5,7 @@
  * card to GMs.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { gmIds } from "../acks-adapter.mjs";
-import { postSecretThrow } from "../../lib/roll-audience.mjs";
+import { postSecretThrow, postToJudges } from "../../lib/roll-audience.mjs";
 import { optResultText } from "../rules/tables.mjs";
 import { elementOf, locOr } from "../../lib/util.mjs";
 
@@ -75,10 +74,9 @@ export async function postEventCard(o) {
       payload: JSON.stringify(b.payload ?? {}),
     })),
   });
-  return ChatMessage.create({
+  return postToJudges({
     content,
     speaker: ChatMessage.getSpeaker({ actor: o.actor }),
-    whisper: gmIds(),
     flags: { [MODULE_ID]: { eventCard: true } },
   });
 }

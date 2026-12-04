@@ -25,12 +25,13 @@ import { POST_ATTACK_HOOK } from "../../lib/patches/attack-throw.mjs";
 import { mountOf, riderOf } from "../../lib/mount.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { onHpFall } from "../../lib/status-effects.mjs";
-import { isPrimaryGM, judgesAndOwners } from "../../lib/util.mjs";
+import { isPrimaryGM, judgesAndOwners, makeLoc } from "../../lib/util.mjs";
 
 /** Whether the `overlayMounted` world setting is on. */
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_MOUNTED);
 
-const L = (key, data = {}) => game.i18n.format(`ACKS-EQUIPMENT.mounted.${key}`, data);
+const MOUNTED_PREFIX = "ACKS-EQUIPMENT.mounted";
+const L = makeLoc(MOUNTED_PREFIX);
 
 /* -------------------------------------------------------------------- */
 /*  Pure rules shapes (committed tests)                                 */

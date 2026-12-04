@@ -16,7 +16,7 @@
 export function activeLevel(scene) {
   if (!scene?.levels) return null;
   const viewing = canvas?.scene?.id && canvas.scene.id === scene.id;
-  return (viewing ? canvas.level : null) ?? scene.initialLevel ?? scene.firstLevel ?? null;
+  return (viewing ? canvas.level : null) ?? scene.initialLevel ?? null;
 }
 
 /** The background image path, or null. */

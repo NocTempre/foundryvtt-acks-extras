@@ -10,8 +10,8 @@
  * holds another is taken whole, and they accept the editor's own re-serialised
  * tags (either attribute order, either quote). `seesSecrets` is the one
  * answer to "does this seat read secrets", the system's own: a Judge.
- * `SecretsMixin` makes core's Reveal work on a text a sheet draws outside a
- * `<prose-mirror>`. Foundry-free except where the mixin calls up its base.
+ * `SecretsMixin` limits core's Reveal on a sheet to a seat that reads secrets
+ * and may edit. Foundry-free except where the mixin calls up its base.
  *
  * Foundry replicates a document's source to every seat that owns it, so a
  * secret is hidden from the sheet and not from the data. An editor on an item's
@@ -211,11 +211,10 @@ export function blankHTML(html) {
 }
 
 /**
- * A sheet class whose core Reveal button works on a text the sheet draws
- * outside a `<prose-mirror>`: the wrapper carries `data-secret-field="<path>"`
- * (the document path the text is stored at), and a press on its block writes
- * that field. A named `<prose-mirror>` still wins, as in core. The buttons
- * show only to a seat that reads secrets and may edit the document.
+ * A sheet class whose core Reveal buttons show only to a seat that reads
+ * secrets and may edit the document, and whose reveal core writes (a named
+ * `<prose-mirror>` holds the field) only for such a seat; any other seat's
+ * reveal is dropped.
  * @param {Function} Base a DocumentSheetV2 subclass
  * @returns {Function}
  */
@@ -231,10 +230,7 @@ export function SecretsMixin(Base) {
     /** @override */
     _onRevealSecret(event) {
       if (!this.isEditable || !seesSecrets()) return;
-      const name = event.target.closest("prose-mirror")?.name || event.target.closest("[data-secret-field]")?.dataset.secretField;
-      if (!name) return;
-      const content = String(foundry.utils.getProperty(this.document, name) ?? "");
-      return this.document.update({ [name]: event.target.toggleRevealed(content) });
+      return super._onRevealSecret(event);
     }
   };
 }

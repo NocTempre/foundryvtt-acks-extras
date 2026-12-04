@@ -38,7 +38,7 @@ import { now } from "../time.mjs";
 import { nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
-import { seededId, escape as esc, ownerGrant } from "../../lib/util.mjs";
+import { actorAt, seededId, escape as esc, ownerGrant } from "../../lib/util.mjs";
 import { RARITY_TIERS } from "../config.mjs";
 import { hirelingsOf } from "../../lib/actor-read.mjs";
 import { rankLevelOf } from "./troop-capability.mjs";
@@ -981,12 +981,6 @@ async function runPlaceListWrite(location, op, args, requestUserId = null) {
     await serializeMarketWrite(location, () => LIST_OPS[op](location, args));
   } else return { error: "no-op" };
   return {};
-}
-
-/** A document a uuid names, as its actor where it is a token's. */
-export async function actorAt(uuid) {
-  const doc = uuid ? await fromUuid(uuid).catch(() => null) : null;
-  return doc?.actor ?? doc ?? null;
 }
 
 /** Does the user who sent a relayed call own every one of these documents? A call from a GM's seat carries no sender and passes. */

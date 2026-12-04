@@ -39,6 +39,10 @@
  *      exact literals shielded by a longer sibling (foo passing because
  *      fooHint exists) are the miss this distinction exists to catch. The
  *      count of keys actually checked is always printed.
+ *   6b. Foreign lang keys: every quoted `ACKS.` (system) or Foundry-core-root
+ *      lang key in scripts/ and templates/ is listed in
+ *      tools/foreign-lang-keys.json, which is checked against the installed
+ *      core lang and the system's release tag where those can be read.
  *   7. Namespacing (one form per registry, no legacy exceptions — the
  *      2026-07-15 migration brought every module into conformance):
  *      globalThis exposures, custom hooks, and Handlebars helpers start with
@@ -79,7 +83,7 @@
  *
  * Usage:  npm run validate
  */
-import { execFile, spawn } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -893,8 +897,10 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) {
   const QUOTE_RE = /["'`]/;
   /* A quoted WHOLE literal handed to something that names itself a prefix —
    * `static LOCALIZATION_PREFIXES = ["…"]`, `labelPrefix: "…"` — is a prefix
-   * by API contract, not a key, and keeps the dynamic-family tolerance. */
-  const PREFIX_CTX_RE = /prefix(?:es)?\s*[:=]\s*\[?\s*$/i;
+   * by API contract, not a key, and keeps the dynamic-family tolerance. So is
+   * the first argument of lib's `countKey(base, n)`, which appends the plural
+   * category to it. */
+  const PREFIX_CTX_RE = /(?:prefix(?:es)?\s*[:=]\s*\[?|\bcountKey\(\s*)\s*$/i;
   const addRef = (key, truncated) => referenced.set(key, (referenced.get(key) ?? true) && truncated);
   const collectLiteral = (text) => {
     for (const match of text.matchAll(keyRe)) literal.add(match[0].replace(/[.,]$/, ""));
@@ -956,6 +962,136 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) {
   if (familyKeys.length && !referenced.size) {
     console.warn(`WARN lang/en.json: ${familyKeys.length} ${LANG_FAMILY}* keys defined but not one is referenced in code — this check verified nothing`);
   }
+}
+
+/* 6b. Foreign lang keys. Section 6 reads only this family's own roots. A quoted
+ * literal that starts with `ACKS.` (the system's keys) or with a Foundry core
+ * root and a dot (`EFFECT.`, `CHAT.`, …) names a key some other package owns,
+ * and neither package is installed where this runs: CI has no Foundry and the
+ * system repo is private. So the keys are kept as names in
+ * tools/foreign-lang-keys.json — { foundry: { build, roots, keys }, acks:
+ * { version, keys }, unresolved } — and every such literal in scripts/ and
+ * templates/ must be listed there; a miss prints the line to add. `TYPES.` keys
+ * this module's own lang/en.json defines are its own. A literal ending in a dot,
+ * or cut off at an interpolation, is a prefix: listed as written, satisfied by
+ * any key that extends it. `unresolved` holds keys no source defines, tolerated
+ * with a warning. Where a source can be read — core's lang from the local
+ * install (FOUNDRY_LANG_FILE overrides the path), the system's from the
+ * `release-<acks.version>` tag of its repo (CORE_REPO, else the sibling folder)
+ * — each listed key and root is checked against it; an unreadable source is
+ * reported as skipped and never fails. A source-text match, not a parse: a key
+ * assembled from pieces is invisible to it. */
+{
+  const LIST = "tools/foreign-lang-keys.json";
+  const flattenLang = (obj, prefix = "", out = new Set()) => {
+    for (const [k, v] of Object.entries(obj)) {
+      const key = prefix ? `${prefix}.${k}` : k;
+      if (v && typeof v === "object") flattenLang(v, key, out);
+      else out.add(key);
+    }
+    return out;
+  };
+  const isPrefix = (key, closed) => !closed || key.endsWith(".");
+  const defined = (set, key, prefix) => (prefix ? [...set].some((k) => k.startsWith(key)) : set.has(key));
+
+  let list = null;
+  if (fs.existsSync(path.join(ROOT, LIST))) {
+    try {
+      list = readJson(LIST);
+    } catch (err) {
+      fail(LIST, err.message);
+    }
+  }
+  const foundryRoots = list?.foundry?.roots ?? [];
+  const listed = {
+    foundry: new Set(list?.foundry?.keys ?? []),
+    acks: new Set(list?.acks?.keys ?? []),
+    unresolved: new Set(list?.unresolved ?? []),
+  };
+  const ownLang = fs.existsSync(path.join(ROOT, "lang", "en.json")) ? flattenLang(readJson("lang/en.json")) : new Set();
+  const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const refRe = new RegExp(`(?<![.\\w$-])(["'\`])((?:${["ACKS", ...foundryRoots].map(escaped).join("|")})\\.[A-Za-z0-9._-]*)`, "g");
+
+  /* key -> { prefix, at } for each distinct literal, first place written. */
+  const found = new Map();
+  for (const dir of ["scripts", "templates"]) {
+    walk(path.join(ROOT, dir), (full) => {
+      if (!/[.](mjs|hbs)$/.test(full)) return;
+      const text = fs.readFileSync(full, "utf8");
+      for (const m of text.matchAll(refRe)) {
+        const key = m[2];
+        if (found.has(key)) continue;
+        const closed = /["'`]/.test(text[m.index + 1 + key.length] ?? "");
+        const prefix = isPrefix(key, closed);
+        if (key.startsWith("TYPES.") && defined(ownLang, key, prefix)) continue;
+        found.set(key, { prefix, at: `${rel(full)}:${text.slice(0, m.index).split("\n").length}` });
+      }
+    });
+  }
+
+  const warned = [];
+  for (const [key, info] of [...found].sort(([a], [b]) => (a < b ? -1 : 1))) {
+    const bucket = key.startsWith("ACKS.") ? "acks" : "foundry";
+    if (listed[bucket].has(key)) continue;
+    if (listed.unresolved.has(key)) {
+      warned.push(`${key} (${info.at})`);
+      continue;
+    }
+    fail(LIST, `${info.at} names ${key.startsWith("ACKS.") ? "the system's" : "a Foundry"} lang key not listed — add to ${bucket}.keys: ${JSON.stringify(key)},`);
+  }
+  for (const entry of warned) console.warn(`WARN ${LIST}: unresolved key referenced, no source defines it: ${entry}`);
+
+  const acksVersion = list?.acks?.version;
+  const manifestMin = module_?.relationships?.systems?.find((s) => s.id === "acks")?.compatibility?.minimum;
+  if (list && manifestMin && acksVersion !== manifestMin) {
+    fail(LIST, `acks.version "${acksVersion}" differs from module.json's acks system minimum "${manifestMin}" — re-read the system's keys at that release and update both`);
+  }
+
+  const read = [];
+  const skipped = [];
+  if (list) {
+    const foundryFile = [
+      process.env.FOUNDRY_LANG_FILE,
+      "C:/Program Files/Foundry Virtual Tabletop/resources/app/public/lang/en.json",
+      "/Applications/FoundryVTT.app/Contents/Resources/app/public/lang/en.json",
+    ].find((p) => p && fs.existsSync(p));
+    let foundryLang = null;
+    if (foundryFile) {
+      try {
+        foundryLang = flattenLang(JSON.parse(fs.readFileSync(foundryFile, "utf8")));
+      } catch (err) {
+        skipped.push(`foundry (${err.message})`);
+      }
+    } else skipped.push("foundry (no install found)");
+    if (foundryLang) {
+      read.push("foundry install lang");
+      const rootsSeen = new Set([...foundryLang].map((k) => k.split(".")[0]));
+      for (const root of foundryRoots) if (!rootsSeen.has(root)) fail(LIST, `foundry root "${root}" is not in the installed core lang`);
+      for (const key of listed.foundry) if (!defined(foundryLang, key, key.endsWith("."))) fail(LIST, `foundry key ${JSON.stringify(key)} is not in the installed core lang`);
+    }
+
+    const coreRepo = process.env.CORE_REPO ?? path.join(ROOT, "..", "foundryvtt-acks-core");
+    let systemLang = null;
+    if (!acksVersion) skipped.push("system (acks.version unset)");
+    else if (!fs.existsSync(coreRepo)) skipped.push("system (no repo)");
+    else {
+      const show = spawnSync("git", ["-C", coreRepo, "show", `release-${acksVersion}:src/lang/en.json`], { encoding: "utf8", maxBuffer: 1 << 26 });
+      try {
+        if (show.status !== 0) throw new Error(`no release-${acksVersion} tag`);
+        systemLang = flattenLang(JSON.parse(show.stdout));
+      } catch (err) {
+        skipped.push(`system (${err.message})`);
+      }
+    }
+    if (systemLang) {
+      read.push(`system lang at release-${acksVersion}`);
+      for (const key of listed.acks) if (!defined(systemLang, key, key.endsWith("."))) fail(LIST, `system key ${JSON.stringify(key)} is not in the system's lang at release-${acksVersion}`);
+    }
+  }
+  console.log(
+    `validate: foreign lang keys checked ${found.size} referenced against ${listed.foundry.size} foundry + ${listed.acks.size} system listed in ${LIST}` +
+      (list ? `; sources read: ${read.join(", ") || "none"}${skipped.length ? `; source check skipped: ${skipped.join(", ")}` : ""}` : `; ${LIST} absent`)
+  );
 }
 
 /* Reading a name where a module writes it. 7c checks the names of what a module

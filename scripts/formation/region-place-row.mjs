@@ -17,7 +17,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 import { placesAround } from "../location/places-around.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
-import { docOf, elementOf, escape as esc } from "../lib/util.mjs";
+import { countKey, docOf, elementOf, escape as esc } from "../lib/util.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
 import { THING_KINDS, kindOfDrop } from "../lib/place-things-logic.mjs";
 import { addThingTo, thingsOf } from "../lib/place-things.mjs";
@@ -113,7 +113,7 @@ function countsLineOf(place, isGM = true) {
     const span = document.createElement("span");
     span.className = `${ROW}-count`;
     span.dataset.tooltipText = names.join(", ");
-    span.textContent = game.i18n.format(`${LANG_PREFIX}.${kind}.${count === 1 ? "one" : "other"}`, { count });
+    span.textContent = game.i18n.format(countKey(`${LANG_PREFIX}.${kind}`, count), { count });
     line.append(" ", span);
   }
   return line;
@@ -307,7 +307,7 @@ function mountRegionPlaceRow(app) {
     isGM,
     linked: !!place,
     canOpen: !!place?.testUserPermission?.(game.user, "LIMITED"),
-    owns: !!place?.testUserPermission?.(game.user, "OWNER"),
+    owns: !!place?.isOwner,
     canCreate: !!game.user?.can?.("ACTOR_CREATE"),
   });
 

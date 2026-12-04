@@ -10,13 +10,13 @@
 import { LANG_PREFIX, LOCATION_TYPE, MODULE_ID } from "../constants.mjs";
 import { placeRefusal } from "../occupants-logic.mjs";
 import { SIDE_OWN, anchorsOf, freeSquares, hpFigures, occupantsState, pinScenes, placeOccupants, recallOccupants, stackWords } from "../occupants.mjs";
-import { countKey } from "../../lib/util.mjs";
+import { countKey, makeLoc } from "../../lib/util.mjs";
 import { writeOnChange } from "../../lib/press-safe-change.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const OUT_PREFIX = `${LANG_PREFIX}.out`;
-const say = (key, data = {}) => game.i18n.format(`${OUT_PREFIX}.${key}`, data);
+const say = makeLoc(OUT_PREFIX);
 
 /** One window per place: its id. */
 const idOf = (place) => `acks-extras-occupants-${place.id}`;
@@ -113,7 +113,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const place = this.#place;
     const scene = this.#sceneNow();
     const isGM = game.user.isGM;
-    const ownedUuids = isGM ? [] : game.actors.filter((a) => a.testUserPermission(game.user, "OWNER")).map((a) => a.uuid);
+    const ownedUuids = isGM ? [] : game.actors.filter((a) => a.isOwner).map((a) => a.uuid);
     const canCreate = Actor.canUserCreate(game.user);
     const state = await occupantsState(place, { scene, isGM, ownedUuids });
 

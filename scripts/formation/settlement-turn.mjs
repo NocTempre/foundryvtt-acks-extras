@@ -10,7 +10,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { attackDie, autoVerdict, rollThrow } from "../lib/throws.mjs";
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { cookbookId, openPacks } from "../lib/library.mjs";
+import { byCookbookIdAsync } from "../lib/library.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 import { SECONDS_PER_DAY as DAY_SECONDS } from "../lib/time-unit.mjs";
 import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor } from "./formation-model.mjs";
@@ -289,23 +289,7 @@ async function creditHoledUpDaysNow() {
 const INCIDENT_TABLE_ID = "jj.settlementEncounters";
 
 /** The world's imported settlement incident table, world-side or in a pack. */
-export async function findCityIncidentTable() {
-  const flagged = (t) => cookbookId(t) === INCIDENT_TABLE_ID;
-
-  const world = game.tables?.find(flagged) ?? null;
-  if (world) return world;
-  for (const pack of openPacks("RollTable")) {
-    // Per pack: one unreadable compendium must not hide the table in the next.
-    try {
-      const index = await pack.getIndex({ fields: ["flags"] });
-      const hit = [...index].find(flagged);
-      if (hit) return await pack.getDocument(hit._id);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | could not index ${pack.collection}`, err);
-    }
-  }
-  return null;
-}
+export const findCityIncidentTable = () => byCookbookIdAsync("RollTable", INCIDENT_TABLE_ID);
 
 /**
  * A RollTable's rows as the bands the pure reader matches against.

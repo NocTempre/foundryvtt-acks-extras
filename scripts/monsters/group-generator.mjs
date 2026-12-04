@@ -111,6 +111,8 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
 
   /** Templates loaded whole by uuid; an index row carries no `system`. */
   #loaded = new Map();
+  /** The drop zones' DragDrop instances, built once; each render binds them to the new element. */
+  #drops;
   #source = "";
   #dropped = [];
   #family = null;
@@ -208,12 +210,10 @@ export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(Applic
   _onRender(context, options) {
     super._onRender?.(context, options);
     this.#applyFilter();
-    for (const [selector, handler] of [["[data-gen-drop]", (event) => this.#onDrop(event)], ["[data-gen-place-drop]", (event) => this.#onPlaceDrop(event)]]) {
-      const zone = this.element.querySelector(selector);
-      if (!zone) continue;
-      zone.addEventListener("dragover", (event) => event.preventDefault());
-      zone.addEventListener("drop", handler);
-    }
+    this.#drops ??= [["[data-gen-drop]", (event) => this.#onDrop(event)], ["[data-gen-place-drop]", (event) => this.#onPlaceDrop(event)]].map(
+      ([dropSelector, drop]) => new foundry.applications.ux.DragDrop.implementation({ dropSelector, callbacks: { drop } }),
+    );
+    for (const dragDrop of this.#drops) dragDrop.bind(this.element);
   }
 
   /** A change in the window's own fields: what it sets is kept, and the window draws again. The two text fields keep their value as it is typed (`#onInput`) and draw nothing, since a draw would take the button out from under the click that blurred them. */

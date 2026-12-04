@@ -1095,8 +1095,8 @@ async function dispatch(handler, fn, location, payload) {
   // A trade that loads a vehicle writes to it too, so its hold must be this
   // seat's to write before the trade may run here.
   const hold = payload.holdUuid ? await fromUuid(payload.holdUuid).catch(() => null) : null;
-  const owns = (doc) => doc == null || !!doc.testUserPermission?.(game.user, "OWNER");
-  const canLocal = game.user.isGM || (location.testUserPermission(game.user, "OWNER") && owns(target) && owns(hold));
+  const owns = (doc) => doc == null || !!doc.isOwner;
+  const canLocal = game.user.isGM || (location.isOwner && owns(target) && owns(hold));
   if (canLocal) return fn(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
   return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
 }

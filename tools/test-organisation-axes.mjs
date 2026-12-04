@@ -240,6 +240,7 @@ check("a gated trait writes no damage and no morale to the actor, and records it
 g = gen({ trait: "tc", role: "standard" });
 check("an ungated trait writes damage on both modifiers and morale", g.r.system.damage.mod.melee === 1 && g.r.system.damage.mod.missile === 1 && g.r.system.details.morale === 2 && g.d.morale.value === 2);
 check("a trait's rank grant reaches a chieftain only", g.r.items.length === 0 && gen({ trait: "tc", role: "chieftain" }).r.items.length === 2);
+globalThis.CONFIG = { Actor: { dataModels: { monster: { schema: { getField: () => ({ min: -6, max: 4 }) } } } } };
 g = gen({ trait: "tc", role: "standard" }, { details: { morale: 4 } });
 check("morale stays inside the core field's bounds", g.r.system.details.morale === 4);
 g = gen({ trait: "tc", role: "standard" }, { damage: { mod: { melee: null, missile: null } } });

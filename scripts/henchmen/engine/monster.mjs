@@ -15,6 +15,7 @@ import { hiringOffer } from "../rules/hiring-offer.mjs";
 import { irrefusableStart } from "../rules/irrefusable.mjs";
 import { elanFigure, originText } from "./events.mjs";
 import * as adapter from "../acks-adapter.mjs";
+import { postToJudges } from "../../lib/roll-audience.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
 import { now } from "../time.mjs";
@@ -176,9 +177,8 @@ export async function hireMonster(monster, employer, opts = {}) {
 
   if (opts.irrefusableOutcome === "betrayal" || opts.irrefusableOutcome === "escape") {
     // GM-only truth: the acceptance is feigned; blind from a Player's seat, which the roll can be made on.
-    ChatMessage.create({
+    postToJudges({
       content: game.i18n.format(`ACKS-HENCHMEN.monster.feigned.${opts.irrefusableOutcome}`, { name: monster.name }),
-      whisper: adapter.gmIds(),
       blind: !game.user.isGM,
     });
   }

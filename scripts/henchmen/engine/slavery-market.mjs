@@ -6,6 +6,10 @@
 import { MODULE_ID } from "../constants.mjs";
 import { commonSlave, hirelingDisplacement, slaveUpkeep } from "../rules/slavery.mjs";
 import * as adapter from "../acks-adapter.mjs";
+import { postToJudges } from "../../lib/roll-audience.mjs";
+import { makeLoc } from "../../lib/util.mjs";
+
+const SLAVERY_PREFIX = "ACKS-HENCHMEN.slavery";
 
 /** Whether the `enableSlavery` world setting is on; false when it cannot be read. */
 export function slaveryEnabled() {
@@ -22,7 +26,7 @@ export async function postSlaveMarketCard(location) {
   const types = ["laborer", "household", "pleasure", "professional"].map((t) => ({ id: t, row: commonSlave(t) }));
   if (!types.some((t) => t.row)) return false; // tables not imported yet
 
-  const i18n = (k, d) => game.i18n.format(`ACKS-HENCHMEN.slavery.${k}`, d ?? {});
+  const i18n = makeLoc(SLAVERY_PREFIX);
   const gp = (v) => (v == null ? "—" : `${v} gp`);
   const lines = [];
   for (const { id, row } of types) {
@@ -41,11 +45,10 @@ export async function postSlaveMarketCard(location) {
   const soldierUpkeep = slaveUpkeep();
   if (soldierUpkeep != null) lines.push(i18n("soldierUpkeep", { upkeep: gp(soldierUpkeep) }));
 
-  await ChatMessage.create({
+  await postToJudges({
     content: `<div class="acks-henchmen slave-market"><h3>${i18n("cardTitle", { name: location?.name ?? "" })}</h3><ul>${lines
       .map((l) => `<li>${l}</li>`)
       .join("")}</ul><p class="notes">${i18n("cardNote")}</p></div>`,
-    whisper: adapter.gmIds(),
     speaker: ChatMessage.getSpeaker({ actor: location }),
   });
   return true;

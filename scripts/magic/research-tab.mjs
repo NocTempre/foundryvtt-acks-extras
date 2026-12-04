@@ -21,7 +21,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { researchApi, linkedCharacters, recordOf, liveDeps, levelOf, intBonusOf, loc, announce, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-project-live.mjs";
 import { PROJECT_KINDS, FACILITY_KEYS, PACE, PACES, RANGE_MAX, POWER_PILLS, PLACEMENT, placementState, panelModel, componentPolicy, withPowerRow } from "./research-project.mjs";
-import { elementOf } from "../lib/util.mjs";
+import { elementOf, makeLoc } from "../lib/util.mjs";
 import { BUCKET_ACTIONS, BUCKET_LANG_PREFIX, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE, entriesFromAnswer, entryFromDrop, nextFit } from "../lib/bucket.mjs";
 
 /** The partials the tab draws, loaded at `init` with the module's templates. */
@@ -31,7 +31,7 @@ export const RESEARCH_TEMPLATES = Object.freeze([RESEARCH_TAB_TEMPLATE, BUCKET_T
 /** The windows a prompt of this tab opens name the module's scroll contract. */
 const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 
-const bucketLoc = (key, data) => game.i18n.format(`${BUCKET_LANG_PREFIX}.${key}`, data ?? {});
+const bucketLoc = makeLoc(BUCKET_LANG_PREFIX);
 
 /** A document of a uuid that resolves, else null. */
 const resolveDoc = (uuid) => fromUuid(uuid).catch(() => null);
@@ -95,9 +95,6 @@ const projectIdOf = (target) => target?.closest?.("[data-project-id]")?.dataset?
 
 /** A value typed in a number box: null for blank, else the number as typed (the model cleans it). */
 const numberOf = (value) => (String(value).trim() === "" ? null : Number(value));
-
-/** `{costs: {material: 3}}` from a path `costs.material` and its value. */
-const patchOf = (path, value) => path.split(".").reduceRight((inner, key) => ({ [key]: inner }), value);
 
 /** The prompt that starts a project: a kind, a subject name, a level and the researcher. Null when dismissed. */
 async function promptProject(location) {
@@ -386,12 +383,14 @@ const dragData = (event) => foundry.applications.ux.TextEditor.implementation.ge
 
 /** Make a zone take a drop: it is the tab's own, so the sheet's drop on the location never sees it. */
 function takesDrops(zone, onDrop) {
-  zone.addEventListener("dragover", (event) => event.preventDefault());
-  zone.addEventListener("drop", async (event) => {
-    event.preventDefault();
-    event.stopPropagation();
-    await onDrop(dragData(event));
-  });
+  new foundry.applications.ux.DragDrop.implementation({
+    callbacks: {
+      drop: async (event) => {
+        event.stopPropagation();
+        await onDrop(dragData(event));
+      },
+    },
+  }).bind(zone);
 }
 
 /**
@@ -424,7 +423,7 @@ export function bindResearchTab(sheet) {
       if (!id) return;
       const path = box.dataset.researchField;
       const value = box.type === "checkbox" ? box.checked : box.type === "number" ? numberOf(box.value) : box.value.trim();
-      write(researchApi.update(location, id, patchOf(path, value)));
+      write(researchApi.update(location, id, foundry.utils.expandObject({ [path]: value })));
     });
   }
   for (const box of root.querySelectorAll("[data-research-power-amount]")) {

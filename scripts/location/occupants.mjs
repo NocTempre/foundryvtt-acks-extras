@@ -26,7 +26,7 @@ import { isShelved } from "../lib/lair-logic.mjs";
 import { SQUARE_BOUND, freeSquaresFrom, layOut, sceneGrid } from "../lib/body-placement.mjs";
 import { isLocation, occupantRow, visibleOccupants } from "../lib/place.mjs";
 import { regionRings } from "../lib/regions.mjs";
-import { docOf, elementOf } from "../lib/util.mjs";
+import { docOf, elementOf, makeLoc } from "../lib/util.mjs";
 import { regionOfLocation, sceneOfLocation } from "./scene-link.mjs";
 import {
   ANCHOR,
@@ -49,7 +49,7 @@ import { keyedLanes } from "../lib/lanes.mjs";
 export { ANCHOR, SIDE_OWN, anchorKey, hpFigures, parseAnchor } from "./occupants-logic.mjs";
 
 const OUT_PREFIX = "ACKS-LOCATION.out";
-const say = (key, data = {}) => game.i18n.format(`${OUT_PREFIX}.${key}`, data);
+const say = makeLoc(OUT_PREFIX);
 
 /** The place's roster as plain rows. */
 const storedRoster = (place) => (place?.system?.roster ?? []).map((r) => r.toObject?.() ?? r);

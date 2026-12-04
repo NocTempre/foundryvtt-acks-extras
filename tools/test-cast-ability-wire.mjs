@@ -378,7 +378,7 @@ await ta("a card's Apply to my targets rolls the new targets' saves with the cas
 });
 
 await ta("an owner of the caster who did not author the card presses Apply to my targets: it asks the GM's client with the presser's tokens, and the GM's client checks the sender's own ownership before it builds the targets", async () => {
-  const caster = { ...casterOf([tideweaver()]), testUserPermission: (user) => user.id === "p1" };
+  const caster = { ...casterOf([tideweaver()]), isOwner: true, testUserPermission: (user) => user.id === "p1" };
   const spell = spellOn(caster, [burn()]);
   const cast = runDeps({ answer: { mode: "normal", picks: {} }, caster });
   await castSpellRun(spell, () => {}, cast.deps);

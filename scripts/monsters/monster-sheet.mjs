@@ -98,7 +98,6 @@ const TAB_LIST = Object.freeze([
 
 /** The tools rail, top to bottom; `makeEncounter` appears only to a Judge. */
 const TOOLS = Object.freeze([
-  { key: "editDescription", icon: "fa-solid fa-pen-to-square" },
   { key: "changeArt", icon: "fa-solid fa-image" },
   { key: "editTags", icon: "fa-solid fa-tags" },
   { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock" },
@@ -228,7 +227,6 @@ export function createFullMonsterSheet(Base) {
         serviceEmployer: FullMonsterSheet.#onEmployer,
         servicePay: FullMonsterSheet.#onServicePay,
         toggleCompensated: FullMonsterSheet.#onToggleCompensated,
-        editDescription: FullMonsterSheet.#onEditDescription,
         changeArt: FullMonsterSheet.#onChangeArt,
         editTags: FullMonsterSheet.#onEditTags,
         makeEncounter: FullMonsterSheet.#onMakeEncounter,
@@ -258,7 +256,7 @@ export function createFullMonsterSheet(Base) {
     }
 
     /** Sheet-local state that survives the re-render every form change causes. */
-    #ui = { editingBio: false, moveRow: 0 };
+    #ui = { moveRow: 0 };
 
     /** The Statblock of the last render — what the folded bar and the row ids read against. */
     #columns = null;
@@ -425,7 +423,6 @@ export function createFullMonsterSheet(Base) {
         prose: context.enrichedDesc.appearance,
         proseSource: bio,
         proseField: `${context.x}.description.appearance`,
-        editing: this.#ui.editingBio,
         tags: [
           actor.system?.details?.alignment ? String(actor.system.details.alignment) : null,
           snap.sizeLabel ? loc("frame.art.size", { size: snap.sizeLabel }) : null,
@@ -897,11 +894,6 @@ export function createFullMonsterSheet(Base) {
     static async #onToggleCompensated(event, target) {
       const { track, index, compensated } = target.dataset;
       await setPermanentCompensated(this.actor, { track, index: Number(index), compensated: compensated !== "true" });
-    }
-
-    static #onEditDescription() {
-      this.#ui.editingBio = !this.#ui.editingBio;
-      this.render();
     }
 
     static #onChangeArt() {

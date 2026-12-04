@@ -35,7 +35,7 @@
 import { MODULE_ID, LANG_PREFIX, HELD_END_HANDLER } from "./constants.mjs";
 import { CONTROL_PICKS } from "../lib/summons-logic.mjs";
 import { castSummons } from "../lib/summons.mjs";
-import { docOf as lookup, unset, isUnset } from "../lib/util.mjs";
+import { docOf as lookup, makeLoc, unset, isUnset } from "../lib/util.mjs";
 import * as services from "../lib/services.mjs";
 
 export { CONTROL_PICKS, isUnset as isUnsetValue };
@@ -47,10 +47,11 @@ const CONTROL_CLASS = "acks-extras-cast-held__control";
 export const CONTROL_LINE_ATTR = "data-acks-extras-control-line";
 
 /** The lang key of the select's tooltip, which core localizes. */
-const TIP_KEY = `${LANG_PREFIX}.castControl.tip`;
+const CONTROL_PREFIX = `${LANG_PREFIX}.castControl`;
+const TIP_KEY = `${CONTROL_PREFIX}.tip`;
 
 /** A string of this file's lang group, which both cards read. */
-export const controlLoc = (key, data) => game.i18n.format(`${LANG_PREFIX}.castControl.${key}`, data ?? {});
+export const controlLoc = makeLoc(CONTROL_PREFIX);
 
 /** The creatures a held-end card lists, as its flag keeps them. */
 export const entriesOf = (flag) => (Array.isArray(flag?.summons) ? flag.summons : []);

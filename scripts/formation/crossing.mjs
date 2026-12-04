@@ -87,7 +87,6 @@ import { setupKeysOf } from "./hazard-logic.mjs";
 import { RIG_KINDS, hookSlips, traverseLoad } from "./rope-logic.mjs";
 import { traverseLoadPerRope } from "./rope-figures.mjs";
 import { belayFall, belayView, finishBelay, ropeView, slipHook } from "./crossing-rope.mjs";
-import { BOOK_TO_RELEASED_SAVES } from "../lib/actor-compat.mjs";
 import { abilityMod, enteredScore, isMonsterChassis, ladderLevel } from "../lib/actor-read.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { bodyWeight6, capacityStone, characterSpeeds, loadStone, movementBearing } from "../lib/capacity.mjs";
@@ -101,9 +100,10 @@ import { conditionNameKey, withShift } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { makeLoc, positiveFigure as positive, unset } from "../lib/util.mjs";
+import { countKey, makeLoc, positiveFigure as positive, unset } from "../lib/util.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { holdOnce } from "../lib/hold-once.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 
 /** The party actor's flag holding the crossing. */
@@ -747,7 +747,7 @@ function stretchTooltip(stretches) {
   const stretch = stretchFeet();
   const cite = citeFor("spelunking");
   if (stretch === null || stretches === null) return spelunkingRef();
-  return [loc(`crossing.tip.stretches.${stretches === 1 ? "one" : "other"}`, { stretches, stretch }), cite].filter(Boolean).join(" · ");
+  return [loc(countKey("crossing.tip.stretches", stretches), { stretches, stretch }), cite].filter(Boolean).join(" · ");
 }
 
 /** A jump's working as a tooltip: each part of the distance, then the page. */
@@ -970,7 +970,7 @@ function roundsLine(name, record) {
   }
   const parts = [
     ...[...moves.values()].map((m) => loc("crossing.rounds.move", { feet: Math.round(m.feet * 100) / 100, share: Math.round(m.share * 1000) / 1000, speed: loc(`crossing.rounds.speed.${m.speed}`), rounds: roundsText(m.rounds) })),
-    ...[...misses].map(([rounds, count]) => loc(`crossing.rounds.miss.${count === 1 ? "one" : "other"}`, { count, rounds: roundsText(rounds) })),
+    ...[...misses].map(([rounds, count]) => loc(countKey("crossing.rounds.miss", count), { count, rounds: roundsText(rounds) })),
   ];
   return loc("crossing.rounds.member", { name, parts: parts.join(" + "), rounds: roundsText(record.elapsed ?? 0) });
 }
@@ -1207,12 +1207,9 @@ function obstacleRowView(crossing, entry, { entries = [], canSetup = false } = {
   };
 }
 
-/** The system's key for the save a landing asks for. */
-const saveKeyOf = (landing) => BOOK_TO_RELEASED_SAVES[landing.save] ?? landing.save;
-
 /** The save's name as the system words it, or the crossing's own words for it. */
 function saveName(landing) {
-  const key = `ACKS.saves.${saveKeyOf(landing)}.long`;
+  const key = `ACKS.saves.${landing.save}.long`;
   return game.i18n.has(key) ? game.i18n.localize(key) : loc("crossing.landing.label");
 }
 
@@ -1272,7 +1269,7 @@ function attemptRefusal(seen) {
   if (!seen.gapSet) return "noGap";
   if (seen.landing.needed) {
     if (seen.landing.refusal) return "absence";
-    if (seen.actor.system?.saves?.[saveKeyOf(seen.landing)]?.value == null) return "noCell";
+    if (seen.actor.system?.saves?.[seen.landing.save]?.value == null) return "noCell";
     if (shortfallDie() === null) return "absence";
   }
   return null;
@@ -1633,25 +1630,21 @@ export async function throwFor(formation, actorId, { player = false, crossingId 
   const asked = squeeze ? squeezePress(seen, step) : { press: row.can && row.plan ? row : null, refused: row.refusal?.reason ?? "member" };
   if (!asked.press) return { ok: false, refused: asked.refused };
   const key = `${crossing.id}:${actorId}`;
-  if (inFlight.has(key)) return { ok: false, refused: "busy" };
-  if (asked.press.plan.overRefusal) {
-    ui.notifications.warn(refusalText(asked.press.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
-  }
-  inFlight.add(key);
-  let result;
-  try {
+  const stretch = !squeeze && crossing.kind !== SWIM_KIND;
+  const result = await holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
+    if (asked.press.plan.overRefusal) {
+      ui.notifications.warn(refusalText(asked.press.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
+    }
     await beforeRoll?.();
     if (squeeze) return await rollSqueeze(formation, crossing, seen, step, { event: saveEvent(event, player) });
     if (crossing.kind === SWIM_KIND) return await rollSwim(formation, crossing, seen);
     const record = crossing.members?.[actorId] ?? null;
-    result = await rollStretch(formation, crossing, seen, {
+    return await rollStretch(formation, crossing, seen, {
       record,
       fallOf: () => fallFromClimb({ kind: row.effective, covered: record?.covered ?? 0, feet: positive(crossing.length), depth: crossing.depth }),
     });
-  } finally {
-    inFlight.delete(key);
-  }
-  if (bill && result.ok) await billCrossing(formation.id, crossing.id);
+  });
+  if (bill && stretch && result.ok) await billCrossing(formation.id, crossing.id);
   return result;
 }
 
@@ -2328,14 +2321,12 @@ export async function landFor(formation, actorId, { event = null, judge = true, 
     return { ok: false, refused: why?.cls === "absence" ? "absence" : why?.reason ?? "member" };
   }
   // The system's roll reads the save's cell unguarded and throws where a member has none.
-  if (seen.actor.system?.saves?.[saveKeyOf(seen.landing)]?.value == null) return { ok: false, refused: "noCell" };
+  if (seen.actor.system?.saves?.[seen.landing.save]?.value == null) return { ok: false, refused: "noCell" };
   const key = `${crossing.id}:${actorId}:landing`;
-  if (inFlight.has(key)) return { ok: false, refused: "busy" };
-  if (seen.landing.warn) ui.notifications.warn(refusalText(seen.row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
-  inFlight.add(key);
-  try {
+  return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
+    if (seen.landing.warn) ui.notifications.warn(refusalText(seen.row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     await beforeRoll?.();
-    const saveKey = saveKeyOf(seen.landing);
+    const saveKey = seen.landing.save;
     const roll = await withSaveShift(seen.actor, saveKey, -(seen.landing.bonus ?? 0), () => seen.actor.rollSave(saveKey, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
     const foot = [];
@@ -2350,9 +2341,7 @@ export async function landFor(formation, actorId, { event = null, judge = true, 
       speaker: { alias: formation.name },
     });
     return { ok: true, message, total: roll.total };
-  } finally {
-    inFlight.delete(key);
-  }
+  });
 }
 
 /**
@@ -2385,9 +2374,7 @@ export async function reportLanding(formation, actorId, footing, { judge = true 
   const outcome = landingOutcome({ footing, depth: crossing.depth });
   if (!outcome) return { ok: false, refused: "footing" };
   const key = `${crossing.id}:${actorId}`;
-  if (inFlight.has(key)) return { ok: false, refused: "busy" };
-  inFlight.add(key);
-  try {
+  return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
     const record = crossing.members?.[actorId];
     let step;
     if (record?.jump) {
@@ -2398,9 +2385,7 @@ export async function reportLanding(formation, actorId, footing, { judge = true 
       if (!written) return { ok: false, refused: "stale" };
     }
     return { ...(await postLanding(formation, seen, outcome)), ...(step ? { step } : {}) };
-  } finally {
-    inFlight.delete(key);
-  }
+  });
 }
 
 /** The card a reported landing posts to the Judges; the result of `reportLanding` less what it wrote. */
@@ -2438,7 +2423,7 @@ async function postLanding(formation, seen, outcome) {
 function balanceOf(entry, crossing, { judge = true } = {}) {
   const { actor, member } = entry;
   const term = holdsCatBurglary(actor) ? catBurglarySaveTerm(actor) : null;
-  const key = saveKeyOf({ save: BALANCE_SAVE });
+  const key = BALANCE_SAVE;
   const base = actor.system?.saves?.[key]?.value == null ? null : saveSpec(actor, key, { magical: false }).target;
   return balanceRow({ member: crossing.members?.[member.actorId] ?? null, seat: { judge, owns: true }, standing: standingOf(member, actor), term, base });
 }
@@ -2566,12 +2551,10 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
   const row = balanceOf(entry, crossing, { judge });
   if (!row.can) return { ok: false, refused: row.refusal?.cls === "absence" ? "absence" : row.refusal?.reason ?? "member" };
   const key = `${crossing.id}:${actorId}`;
-  if (inFlight.has(key)) return { ok: false, refused: "busy" };
-  if (row.warn) ui.notifications.warn(refusalText(row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
-  inFlight.add(key);
-  try {
+  return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
+    if (row.warn) ui.notifications.warn(refusalText(row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     await beforeRoll?.();
-    const saveKey = saveKeyOf({ save: BALANCE_SAVE });
+    const saveKey = BALANCE_SAVE;
     const roll = await withSaveShift(seen.actor, saveKey, -row.bonus, () => seen.actor.rollSave(saveKey, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
     const natural = naturalOf(roll);
@@ -2592,9 +2575,7 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
     await settlePrompts(crossing.id, actorId, loc("crossing.balance.line", { total: roll.total, target: row.target, outcome: loc(success ? "crossing.balance.outcome.holds" : "crossing.balance.outcome.falls") }));
     if (belay) await finishBelay(formation, crossing, belay);
     return { ok: true, message, success, fall };
-  } finally {
-    inFlight.delete(key);
-  }
+  });
 }
 
 /* -------------------------------------------- */
@@ -2705,14 +2686,12 @@ export async function jumpFor(formation, actorId, { step = "attempt", player = f
   const refused = step === "climbUp" ? climbRefusal(seen) : attemptRefusal(seen);
   if (refused) return { ok: false, refused };
   const key = `${crossing.id}:${actorId}`;
-  if (inFlight.has(key)) return { ok: false, refused: "busy" };
   const over = step === "climbUp" ? seen.climb.warn : seen.row.warn;
-  if (over) {
-    const refusal = step === "climbUp" ? seen.climb.refusal : seen.row.refusal;
-    ui.notifications.warn(refusalText(refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
-  }
-  inFlight.add(key);
-  try {
+  return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
+    if (over) {
+      const refusal = step === "climbUp" ? seen.climb.refusal : seen.row.refusal;
+      ui.notifications.warn(refusalText(refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
+    }
     await beforeRoll?.();
     if (step === "climbUp") {
       const record = { ...(seen.record ?? {}), state: "climbing", covered: 0 };
@@ -2726,9 +2705,7 @@ export async function jumpFor(formation, actorId, { step = "attempt", player = f
       });
     }
     return await attemptJump(formation, crossing, seen, { event: saveEvent(event, player), over });
-  } finally {
-    inFlight.delete(key);
-  }
+  });
 }
 
 /** The attempt itself, once `jumpFor` has made its checks and holds the member's key. */
@@ -2754,7 +2731,7 @@ async function attemptJump(formation, crossing, seen, { event, over }) {
   let save = null;
   let slip = null;
   if (clears && seen.landing.needed) {
-    const key = saveKeyOf(seen.landing);
+    const key = seen.landing.save;
     // The term lowers the figure core rolls against, so the card and this verdict read the same target.
     const bonus = seen.landing.bonus ?? 0;
     const spec = saveSpec(actor, key, { magical: false }).target;
@@ -2900,7 +2877,7 @@ async function rollSqueeze(formation, crossing, seen, step, { event = null } = {
   const actorId = seen.member.actorId;
   let roll;
   if (step === "wiggle") {
-    const key = saveKeyOf({ save: WIGGLE_SAVE });
+    const key = WIGGLE_SAVE;
     roll = await withSaveShift(actor, key, press.plan.target - seen.save.base, () => actor.rollSave(key, { event }));
     if (!roll) return { ok: false, refused: "cancelled" };
   } else {

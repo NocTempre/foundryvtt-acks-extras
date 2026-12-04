@@ -152,6 +152,22 @@ export async function relayToGM(action, payload, here = null) {
 }
 
 /**
+ * `executeAsGM` for a seat that writes what Foundry lets it write and asks the
+ * active GM only for the rest: a GM seat never asks, and no GM connected is
+ * `none` with no notice, where `executeAsGM` would warn the seat. The caller
+ * reads the answer as its own default (a record left listed, a write reported
+ * as not made).
+ * @param {string} action   The registered handler's name.
+ * @param {*} payload
+ * @param {*} [none]        What a GM seat, or a world with no GM connected, answers (undefined when omitted).
+ * @returns {Promise<*>}
+ */
+export async function askActiveGM(action, payload, none) {
+  if (game.user.isGM || !game.users.activeGM) return none;
+  return executeAsGM(action, payload);
+}
+
+/**
  * Ask one user's client a question and take its answer: a window that has to
  * reach the person a request came from, not the Judge's seat. Runs locally when
  * the user is this client's own. The call reaches the user's own lead window

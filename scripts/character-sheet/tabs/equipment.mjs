@@ -49,6 +49,9 @@ import { itemRunRowFor } from "../../lib/item-run-row-view.mjs";
 
 const loc = makeLoc(LANG);
 
+/** The suffix of the system's own word (`ACKS.EncumbranceTitle.*`) for each load state the Load note names. */
+const SYSTEM_LOAD_WORD = Object.freeze({ unencumbered: "Unencumbered", light: "Low", loaded: "Medium", heavy: "High", overburdened: "Overburdened" });
+
 /** What a row says under its name: damage for a weapon, AC for armour, worth for coin, weight for goods. */
 function lineOf(item, held) {
   const parts = [];
@@ -654,7 +657,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
       hint: bar.eased6 > 0 ? loc("equipment.loadEased", { eased: stoneLabel(bar.eased6) }) : "",
       // What is set down on the ground is not in the figure; the tooltip names it.
       tip: setDownNames.length ? loc("equipment.loadGround", { names: setDownNames.join(" · ") }) : "",
-      state: state ? loc(`equipment.loadState.${state}`) : "",
+      state: state ? game.i18n.localize(`ACKS.EncumbranceTitle.${SYSTEM_LOAD_WORD[state]}`) : "",
       tone: state === "overburdened" || state === "heavy" ? "bad" : !state || state === "unencumbered" ? null : "warn",
     },
     hands: {

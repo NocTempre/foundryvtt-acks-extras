@@ -1,4 +1,4 @@
-/* global game, foundry, ChatMessage, Roll */
+/* global game, foundry, Roll */
 /**
  * The sea's throws on the table: the navigation and hazard dialogs in the
  * door-helper shape — the throw decomposed into its parts and shown BEFORE
@@ -15,7 +15,7 @@
  * Judge is the authority. No imported rank leaves the box unticked.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
-import { makeLoc, gmIds, fractionLabel } from "../lib/util.mjs";
+import { makeLoc, fractionLabel } from "../lib/util.mjs";
 import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
 import { rollThrow, autoVerdict, naturalDecidedLine } from "../lib/throws.mjs";
@@ -263,9 +263,8 @@ export async function tickSinkingClock(vehicleActor) {
   const rounds = Math.max(0, (Number(state.rounds) || 0) - 1);
   await vehicleActor.setFlag(MODULE_ID, SINKING_FLAG, { ...state, rounds });
   if (rounds === 0) {
-    await ChatMessage.create({
+    await postToJudges({
       speaker: { alias: loc("sea.speaker") },
-      whisper: gmIds(),
       content: `<div class="acks-extras-sea-throw-card"><header><i class="fa-solid fa-water"></i>
         <strong>${loc("sea.sunk", { name: vehicleActor.name })}</strong></header></div>`,
     });

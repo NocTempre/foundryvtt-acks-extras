@@ -59,6 +59,7 @@
  */
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { amountAfter, HP_MODE } from "../lib/hp-logic.mjs";
+import { holdOnce } from "../lib/hold-once.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "../lib/defenses.mjs";
 import { rowsOf, rowsForMode, castAt, rowNeedsThrow, saveFractionOf, damageOfRow, resistedDamage, awaitsFail, CAST_MODES } from "./cast-rows.mjs";
 import { spellEffectData, spellEffectOf } from "./spell-effect.mjs";
@@ -1188,18 +1189,14 @@ const targetActorOf = (card, targetKey) => actorOfTarget(card?.targets?.[targetK
  */
 async function undoHere(message, targetKey, rowKey, by) {
   const key = `undo:${message.id}:${entryId(targetKey, rowKey)}`;
-  if (inFlight.has(key)) return { ok: false, reason: "inFlight" };
-  inFlight.add(key);
-  try {
+  return holdOnce(inFlight, key, { ok: false, reason: "inFlight" }, async () => {
     const card = message.flags?.[MODULE_ID]?.castCard;
     const { updateEntry } = await import("./cast-card.mjs");
     const deps = await liveApplyDeps(message.id, { writeEntry: (id, entry) => updateEntry(message, id, entry), by, anchor: { castId: card.castId, casterUuid: card.casterUuid } });
     const next = await undoEntries(card, targetKey, rowKey, deps);
     for (const [id, entry] of Object.entries(next)) await updateEntry(message, id, entry);
     return { ok: true };
-  } finally {
-    inFlight.delete(key);
-  }
+  });
 }
 
 /**
@@ -1318,13 +1315,7 @@ export async function magicCastWrite(payload = {}) {
   const writer = Object.hasOwn(WRITERS, payload.op) ? WRITERS[payload.op] : null;
   if (!writer) return { ok: false, reason: "badOp" };
   const key = payload.op === WRITE_OPS.throw ? `throw:${payload.messageId}:${payload.targetKey ? entryId(payload.targetKey, payload.rowKey) : payload.rowKey}` : `${payload.op}:${payload.messageId}`;
-  if (inFlight.has(key)) return { ok: false, reason: "inFlight" };
-  inFlight.add(key);
-  try {
-    return await writer(payload, game.messages.get(payload.messageId));
-  } finally {
-    inFlight.delete(key);
-  }
+  return holdOnce(inFlight, key, { ok: false, reason: "inFlight" }, () => writer(payload, game.messages.get(payload.messageId)));
 }
 
 /**

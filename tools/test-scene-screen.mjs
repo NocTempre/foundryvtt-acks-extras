@@ -133,7 +133,7 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
 
   const chest = entriesOf().find((e) => e.key === "thing:chest");
   const chestFound = { ...chest, state: { layers: { methodical: { done: true, found: true } } } };
-  eq(findsOf(sceneView([chestFound], { isGM: false })[0], t), ["finds.items.many[n=2]", "finds.complete"], "a found lot layer counts its lots, and says nothing more is here");
+  eq(findsOf(sceneView([chestFound], { isGM: false })[0], t), ["finds.items.other[n=2]", "finds.complete"], "a found lot layer counts its lots, and says nothing more is here");
 }
 
 /* ---------------- rows, chips, assigning, the bar ---------------- */
@@ -160,7 +160,7 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
   eq(fresco.rows[1].picker.title, "assign.pickerFor[entry=thing-kind-fixture,check=layer.methodical]".replace("thing-kind-fixture", fresco.name), "the open picker sits on the rail it was opened on");
   eq([fresco.rows[0].picker], [null], "and on no other");
   const chest = card(model, "thing:chest");
-  eq([chest.rows[1].cost, chest.rows[1].bar, chest.rows[1].chips[0].name], ["row.cost.turn.many[n=3]", 0, "Tobin"], "a multi-turn check shows its turns and a bar at the share done");
+  eq([chest.rows[1].cost, chest.rows[1].bar, chest.rows[1].chips[0].name], ["row.cost.turn.other[n=3]", 0, "Tobin"], "a multi-turn check shows its turns and a bar at the share done");
   const going = buildScreen({ isGM: true, read, assignments: [{ actorId: "m2", layer: "methodical", entryKey: "thing:chest", remaining: 1, resolved: false }], members: MEMBERS, names: names(read.entries), potView: null, t });
   eq(card(going, "thing:chest").rows[1].bar, 67, "with two of three turns spent the bar reads two thirds");
   const floor = card(model, "thing:floor");
@@ -181,9 +181,9 @@ const card = (model, key) => model.cards.find((c) => c.key === key);
 /* ---------------- counts and the press ---------------- */
 {
   const model = build(true);
-  eq([model.found, model.untouched, model.foundText, model.untouchedText], [0, 4, "count.found.many[n=0]", "count.untouched.many[n=4]"], "with nothing found, the visible entries are untouched (the hidden one is not counted)");
+  eq([model.found, model.untouched, model.foundText, model.untouchedText], [0, 4, "count.found.other[n=0]", "count.untouched.other[n=4]"], "with nothing found, the visible entries are untouched (the hidden one is not counted)");
   eq(pressOf([{ layer: "hasty", resolved: false }, { layer: "hasty", resolved: true }, { layer: "methodical", resolved: false }]), { round: 1, turn: 1 }, "a press counts what is assigned and not yet resolved");
-  eq(pressText({ round: 2, turn: 1 }, t), "press.round.many[n=2] press.turn.one[n=1]", "the press line says what a Round and a Turn would resolve");
+  eq(pressText({ round: 2, turn: 1 }, t), "press.round.other[n=2] press.turn.one[n=1]", "the press line says what a Round and a Turn would resolve");
   eq(pressText({ round: 0, turn: 0 }, t), "press.none", "and that nothing is assigned");
   eq([model.turnText, build(true, { turn: null }).turnText], ["turn.label[n=14]", ""], "the party's turn count prints where the clock is known");
 }

@@ -19,7 +19,7 @@
 import { overlayGate } from "../settings.mjs";
 import { SETTINGS } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { bracketRow, citeOf, getDoc, getTable, hasDoc, isMissingRow, isOverridden } from "../../lib/tables.mjs";
+import { bracketRow, getDoc, getTable, hasDoc, isMissingRow, optOrigin } from "../../lib/tables.mjs";
 
 /* -------------------------------------------------------------------------- */
 /*  The IMPORTED tables (importer extraction → lib ruledata registry)  */
@@ -57,15 +57,13 @@ export function importedTable(tableKey) {
 
 /**
  * Where a condition table's rows came from, for the control that offers them:
- * `judge` (set in the Ruledata Browser), `page` (read from the book; `cite` is
- * the page the importer recorded, or null), or `none` (not imported).
- * @returns {{state:"judge"|"page"|"none", cite:string|null}}
+ * `override` (set in the Ruledata Browser), `imported` (read from the book;
+ * `cite` is the page the importer recorded, or null), or `missing` (not imported).
+ * @returns {{state:"override"|"imported"|"missing", cite:string|null}}
  */
 export function scavengedSource(tableKey) {
   const id = RULEDATA_TABLES[tableKey];
-  if (!id || !importedTable(tableKey)) return { state: "none", cite: null };
-  if (isOverridden(RULEDATA_DOC, id)) return { state: "judge", cite: null };
-  return { state: "page", cite: citeOf(RULEDATA_DOC, id) };
+  return optOrigin(RULEDATA_DOC, id, !!id && !!importedTable(tableKey));
 }
 
 /**

@@ -14,8 +14,8 @@
  * Run: node tools/test-monster-body-forms.mjs
  */
 import assert from "node:assert/strict";
-import { BODY_FORM_DOC, bodyFormOrigin, bodyFormRows, bodyFormView } from "../scripts/monsters/body-forms.mjs";
-import { PRIORITY, registerTable, resetTables } from "../scripts/lib/tables.mjs";
+import { BODY_FORM_DOC, BODY_FORM_TABLE, bodyFormRows, bodyFormView } from "../scripts/monsters/body-forms.mjs";
+import { PRIORITY, optOrigin, registerTable, resetTables } from "../scripts/lib/tables.mjs";
 
 let pass = 0;
 const check = (label, cond) => {
@@ -34,11 +34,11 @@ const world = (tables, cites = { bodyForms: "XX p. 1" }) => registerTable({ id: 
 /* --- nothing imported ---------------------------------------------------------- */
 resetTables();
 let view = bodyFormView("zorvine", loc);
-check("no document: no rows and a missing origin", bodyFormRows().length === 0 && bodyFormOrigin().state === "missing");
+check("no document: no rows and a missing origin", bodyFormRows().length === 0 && optOrigin(BODY_FORM_DOC, BODY_FORM_TABLE).state === "missing");
 check("the select is empty and unavailable, the stored key is not offered", view.imported === false && Object.keys(view.options).length === 0);
 check("the band shows no name and the tooltip is the page reference alone", view.label === "" && view.tip === "bodyForm.page");
 world({ sizeFrontage: { squares: { small: "1 sq" } } });
-check("a document without the table is the same state", bodyFormView("zorvine", loc).imported === false && bodyFormOrigin().state === "missing");
+check("a document without the table is the same state", bodyFormView("zorvine", loc).imported === false && optOrigin(BODY_FORM_DOC, BODY_FORM_TABLE).state === "missing");
 resetTables();
 world({ bodyForms: {} });
 check("an empty placeholder table is the same state", bodyFormView("", loc).imported === false && bodyFormView("", loc).tip === "bodyForm.page");
@@ -74,7 +74,7 @@ world({ bodyForms: rows });
 registerTable({ id: BODY_FORM_DOC, tables: { bodyForms: { quux: { label: "Quux", example: "Own" } } } }, { priority: PRIORITY.OVERRIDE });
 view = bodyFormView("quux", loc);
 check("the override replaces the table whole and is read like the import", Object.keys(view.options).join() === "quux" && view.label === "Quux");
-check("its origin is the Judge's own, with no page", bodyFormOrigin().state === "override" && bodyFormOrigin().cite === null);
+check("its origin is the Judge's own, with no page", optOrigin(BODY_FORM_DOC, BODY_FORM_TABLE).state === "override" && optOrigin(BODY_FORM_DOC, BODY_FORM_TABLE).cite === null);
 check("its tooltip says so", view.tip === 'bodyForm.judge:{"label":"field.bodyForm"}');
 check("a key of the replaced import is an orphan under the override", bodyFormView("zorvine", loc).options.zorvine === "zorvine");
 

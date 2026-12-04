@@ -211,14 +211,13 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     // Replace the document sheet's submit pipeline: form inputs configure the
     // FORMATION record (rename, mode, the travel fields); the description, the
     // one actor field, is routed by the same handler.
-    form: { submitOnChange: true, closeOnSubmit: false, handler: PartySheet.#onSubmit },
+    form: { submitOnChange: true, closeOnSubmit: false, handler: onChangeForm },
     actions: {
       ...SHARED_ACTIONS,
       goTab: PartySheet.#onGoTab,
       togglePanel: PartySheet.#onTogglePanel,
       toggleKey: PartySheet.#onToggleKey,
       toggleMagical: PartySheet.#onToggleMagical,
-      editDescription: PartySheet.#onEditDescription,
     },
   };
 
@@ -269,7 +268,7 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
   }
 
   /** Sheet-local state that survives the re-render every form change causes. */
-  #ui = { keyOpen: false, magical: true, editing: false };
+  #ui = { keyOpen: false, magical: true };
 
   /**
    * The Turn plan rows' notes by actor id (`turn-plan.mjs` `planNote`): the
@@ -445,7 +444,7 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
 
   /** Whether the description editor is open with an edit that a redraw of the frame would lose. */
   get #editorOpen() {
-    return this.#ui.editing && !!this.element?.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]");
+    return !!this.element?.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]");
   }
 
   /**
@@ -511,8 +510,7 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     }
 
     const source = String(this.actor.system?.description ?? "");
-    const editing = this.actor.isOwner && this.#ui.editing;
-    context.description = { source, html: source ? await enrich(source, this.actor) : "", editing };
+    context.description = { source, html: source ? await enrich(source, this.actor) : "", editable: this.isEditable };
     const seat = seatOf(this.actor, formation);
     context.seat = seat;
     context.frame = buildFrameView({
@@ -523,7 +521,6 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
       clockTime: clockText(),
       magical: this.#ui.magical,
       keyOpen: this.#ui.keyOpen,
-      editing,
       panelHidden: context.panelHidden,
     });
     return context;
@@ -716,19 +713,6 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
   /*  Actions — the frame                          */
   /* -------------------------------------------- */
 
-  /**
-   * The form's submit: the formation's own handler, and the description editor
-   * closed once a submit has carried its field. A change to a staging pick is
-   * no submit (`PicksMixin`): the travel write and redraw would put the pick
-   * back on its first option and close an open description editor.
-   */
-  static async #onSubmit(event, form, formData) {
-    const closing = this.#ui.editing && "system.description" in (formData?.object ?? {});
-    if (closing) this.#ui.editing = false;
-    await onChangeForm.call(this, event, form, formData);
-    if (closing) this.render();
-  }
-
   static #onGoTab(event, target) {
     this.#showTab(target.dataset.tab);
   }
@@ -750,9 +734,4 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     this.render();
   }
 
-  static #onEditDescription() {
-    if (!this.actor.isOwner) return;
-    this.#ui.editing = !this.#ui.editing;
-    this.render();
-  }
 }

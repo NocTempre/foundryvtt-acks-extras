@@ -10,7 +10,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { stripForCopy } from "./doc-copy.mjs";
 import { clampOfficerMoraleBonus } from "./group-logic.mjs";
 import { nodesOf, rowAncestors } from "./org-tree-logic.mjs";
-import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
+import { ORG_PROTOTYPE_FLAG, tierOf } from "./org-write-logic.mjs";
 import { signed } from "./frame-model.mjs";
 
 /**
@@ -379,7 +379,6 @@ export function roleOf(node, hostLeads = false) {
  * @returns {"champion"|"sub"|"chief"}
  */
 export function leaderRoleOf(node, hostLeads = false) {
-  const tierOf = (n) => Math.max(-1, ...(n.children ?? []).map(tierOf)) + 1;
   const tier = Number.isInteger(node?.gen?.tier) ? node.gen.tier : tierOf(node);
   if (tier <= 0) return "champion";
   return node.parentKey || hostLeads ? "sub" : "chief";

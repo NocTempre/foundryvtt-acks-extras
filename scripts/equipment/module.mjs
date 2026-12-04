@@ -126,8 +126,6 @@ Hooks.once("init", () => {
   // rest of the hook dead, and everything above this line has to survive a
   // sub-type registration failing.
   try {
-    CONFIG.Item ??= {};
-    CONFIG.Item.dataModels ??= {};
     CONFIG.Item.dataModels[VARIATION_ITEM_TYPE] = VariationData;
     // Its own sheet is not decoration. The system renders an item's details
     // from a partial named after the document type, so a sub-type with no

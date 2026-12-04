@@ -28,11 +28,12 @@ import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { isMagical, magicKindOf } from "../lib/item-model.mjs";
 import { itemWorthTrue } from "../lib/item-worth.mjs";
 import { ITEM_FLAG } from "../markets/constants.mjs";
-import { docOf as resolve } from "../lib/util.mjs";
+import { docOf as resolve, makeLoc } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 
 /** A string of the research lang group. */
-const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.research.${key}`, data ?? {});
+const RESEARCH_PREFIX = `${LANG_PREFIX}.research`;
+const loc = makeLoc(RESEARCH_PREFIX);
 
 
 /** A document of a uuid, loading a compendium's if need be; null for none. */

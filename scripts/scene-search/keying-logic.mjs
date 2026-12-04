@@ -15,6 +15,7 @@
  * over its layers can never write those lots into the place.
  */
 import { LAYER_NAMES } from "../lib/place-things-logic.mjs";
+import { countKey } from "../lib/util.mjs";
 import { CHECK, LAYER } from "./constants.mjs";
 
 /** The lang prefix of every word the rail and the Things here tab say. */
@@ -225,8 +226,8 @@ function layerFieldsOf(entry, name, t, { proficiencies, nameOfRef }) {
     anyone: name === LAYER.HASTY ? { on: layer.anyone } : null,
     clue: layer.yields.clue ?? "",
     held: [
-      ...(lots ? [t(`${ROOT}yields.lots.${lots === 1 ? "one" : "many"}`, { n: lots })] : []),
-      ...(reveals ? [t(`${ROOT}yields.reveals.${reveals === 1 ? "one" : "many"}`, { n: reveals })] : []),
+      ...(lots ? [t(countKey(`${ROOT}yields.lots`, lots), { n: lots })] : []),
+      ...(reveals ? [t(countKey(`${ROOT}yields.reveals`, reveals), { n: reveals })] : []),
     ],
     tools: name === LAYER.METHODICAL ? { list: layer.tools.map((uuid) => ({ uuid, name: nameOfRef(uuid) || uuid })) } : null,
     turns: name === LAYER.METHODICAL ? { value: layer.turns ?? "" } : null,
@@ -277,7 +278,7 @@ function summaryLine(entry, name, t, labelOf) {
   const parts = [how];
   if (layer.yields.clue) parts.push(t(`${ROOT}summary.clue`));
   if (layer.yields.reveal.length) parts.push(t(`${ROOT}summary.reveal`, { n: layer.yields.reveal.length }));
-  if (layer.tools.length) parts.push(t(`${ROOT}summary.tools.${layer.tools.length === 1 ? "one" : "many"}`, { n: layer.tools.length }));
+  if (layer.tools.length) parts.push(t(countKey(`${ROOT}summary.tools`, layer.tools.length), { n: layer.tools.length }));
   return t(`${ROOT}summary.layer`, { how: howOf(name, t), parts: parts.join(", ") });
 }
 

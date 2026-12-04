@@ -19,7 +19,8 @@ import { MODULE_ID, formationValue } from "./constants.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { autoVerdict, explodesTwenties, isAutoSucceed, dieFloor, rollThrow, throwFigures } from "../lib/throws.mjs";
-import { gmIds, unset } from "../lib/util.mjs";
+import { unset } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
@@ -528,10 +529,7 @@ export async function revealSecretDoor(wall) {
 
 /** A one-line note in chat, for the things that are not rolls. */
 async function announce(wall, key, data) {
-  await ChatMessage.create({
-    content: `<p>${game.i18n.format(`${LANG_PREFIX}.${key}`, data)}</p>`,
-    whisper: gmIds(),
-  });
+  await postToJudges({ content: `<p>${game.i18n.format(`${LANG_PREFIX}.${key}`, data)}</p>` });
 }
 
 /** The door the Judge means: the one selected on the Walls layer. */

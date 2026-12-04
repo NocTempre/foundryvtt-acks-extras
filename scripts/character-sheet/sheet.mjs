@@ -169,7 +169,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       formation: AcksCharacterSheet.#onFormation,
       partyMenu: AcksCharacterSheet.#onPartyMenu,
       castMenu: AcksCharacterSheet.#onCastMenu,
-      editDescription: AcksCharacterSheet.#onEditDescription,
       changeArt: AcksCharacterSheet.#onChangeArt,
       editTags: AcksCharacterSheet.#onEditTags,
       source: AcksCharacterSheet.#onSource,
@@ -243,7 +242,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       hirelingLoyalty: AcksCharacterSheet.#onHirelingLoyalty,
       hirelingMorale: AcksCharacterSheet.#onHirelingMorale,
       hirelingDelete: AcksCharacterSheet.#onHirelingDelete,
-      editNotes: AcksCharacterSheet.#onEditNotes,
       relationshipOpen: AcksCharacterSheet.#onRelationshipOpen,
       relationshipDelete: AcksCharacterSheet.#onRelationshipDelete,
       effectCreate: AcksCharacterSheet.#onEffectCreate,
@@ -276,7 +274,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   tabGroups = { primary: "rolls" };
 
   /** Sheet-local state that survives the re-render every form change causes. */
-  #ui = { editingBio: false, editingNotes: false, moveMode: "exploration", abilityFilter: "all", openBuckets: new Set(), openPiles: new Set(), trainingEdit: false, followersView: "cards" };
+  #ui = { moveMode: "exploration", abilityFilter: "all", openBuckets: new Set(), openPiles: new Set(), trainingEdit: false, followersView: "cards" };
 
   /** The roll inventory of the last render — what the folded bar and the row ids read against. */
   #rolls = null;
@@ -424,7 +422,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     this.#pileReach = pileReachKey(actor);
     this.#castKey = castTrackerKey(snap.cast.records);
     this.#castShape = castTrackerShape(castTrackers(snap.cast.records));
-    panels.notes = await buildNotesTab(actor, { editing: this.#ui.editingNotes });
+    panels.notes = await buildNotesTab(actor);
     panels.effects = buildEffectsTab(actor);
 
     const bio = String(actor.system?.details?.biography ?? "");
@@ -436,7 +434,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       prose: await enrich(bio, actor),
       proseSource: bio,
       proseField: "system.details.biography",
-      editing: this.#ui.editingBio,
       tags: [
         actor.system?.details?.alignment ? String(actor.system.details.alignment) : null,
         loc("art.level", { n: snap.cls.level }),
@@ -1120,11 +1117,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     });
   }
 
-  static #onEditDescription() {
-    this.#ui.editingBio = !this.#ui.editingBio;
-    this.render();
-  }
-
   static #onChangeArt() {
     const FilePicker = foundry.applications.apps.FilePicker.implementation;
     new FilePicker({ type: "image", current: this.actor.img, callback: (path) => this.actor.update({ img: path }) }).browse();
@@ -1646,11 +1638,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     await dismissHireling(this.actor, h);
   }
 
-  static #onEditNotes() {
-    this.#ui.editingNotes = !this.#ui.editingNotes;
-    this.render();
-  }
-
   static #onRelationshipOpen(event, target) {
     this.#itemOf(target)?.sheet?.render(true);
   }
@@ -1689,13 +1676,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const delta = num(target.dataset.delta);
     const cur = num(this.actor.system?.details?.fatepoints);
     await this.actor.update({ "system.details.fatepoints": Math.max(0, cur + delta) });
-  }
-
-  /** A saved description or note closes the editor it was typed in. */
-  async _processSubmitData(event, form, submitData, options) {
-    if (foundry.utils.hasProperty(submitData, "system.details.biography")) this.#ui.editingBio = false;
-    if (foundry.utils.hasProperty(submitData, "system.details.notes")) this.#ui.editingNotes = false;
-    return super._processSubmitData(event, form, submitData, options);
   }
 }
 

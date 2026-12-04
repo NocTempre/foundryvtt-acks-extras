@@ -23,6 +23,9 @@ import { exposureBites, heatBurden } from "../lib/survival.mjs";
 import { restfulNight } from "../lib/fatigue.mjs";
 import { borneWeight6 } from "../lib/capacity.mjs";
 import { stoneLabel } from "../lib/figure-text.mjs";
+import { makeLoc } from "../lib/util.mjs";
+
+const LANG_PREFIX = "ACKS-FORMATION";
 
 /**
  * Whether the hours in the open cost anything today: the band runs a cold
@@ -41,7 +44,7 @@ function hoursBite(t, fx) {
  * @param {{isGM: boolean, gmConnected: boolean}} seat
  */
 export function campHeadsView(formation, t, { isGM, gmConnected }) {
-  const loc = (key, data) => (data ? game.i18n.format(`ACKS-FORMATION.${key}`, data) : game.i18n.localize(`ACKS-FORMATION.${key}`));
+  const loc = makeLoc(LANG_PREFIX);
   const fx = weatherEffects(conditionsOf(t.weather ?? {}), { terrain: t.ground });
   const rows = mouthsOf(formation).rows.filter((r) => r.actor && r.bodies > 0).map(({ member, actor }) => {
     const head = headOf(t.camp.heads[member.actorId]);

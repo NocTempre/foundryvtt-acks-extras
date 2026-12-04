@@ -66,7 +66,7 @@ const copyRows = (rows) => (rows ?? []).map((r) => structuredClone(r?.toObject?.
  * bodies, 1 for a unit of those, and on. A camp and a `whole` node are no unit. It is the rank a
  * unit stands at, read from the evaluated line, so a row keeps it before the units beneath are rolled.
  */
-const tierOf = (node) => Math.max(-1, ...(node.children ?? []).filter((c) => !c.camp && !c.whole).map(tierOf)) + 1;
+export const tierOf = (node) => Math.max(-1, ...(node.children ?? []).filter((c) => !c.camp && !c.whole).map(tierOf)) + 1;
 
 /**
  * What a roll fixed for a unit, as the unit's row records it: the share it took, the

@@ -353,13 +353,10 @@ export async function bakeCorrectedBackground(scene, fit) {
     holder.destroy({ children: true });
   }
 
-  const blob = await (await fetch(base64)).blob();
   const parts = src.split("/");
   const name = parts.pop().replace(/\.[^.]+$/, "");
   const dir = parts.join("/");
-  const file = new File([blob], `${name}-aligned.webp`, { type: "image/webp" });
-  const FilePickerImpl = foundry.applications.apps.FilePicker.implementation ?? foundry.applications.apps.FilePicker;
-  const response = await FilePickerImpl.upload("data", dir, file, {}, { notify: false });
+  const response = await foundry.helpers.media.ImageHelper.uploadBase64(base64, `${name}-aligned.webp`, dir, { type: "image/webp", notify: false });
   if (!response?.path) {
     ui.notifications.error(loc("warn.uploadFailed"));
     return null;

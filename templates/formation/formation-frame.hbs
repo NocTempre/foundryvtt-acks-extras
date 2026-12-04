@@ -28,7 +28,7 @@
         {{/each}}
       </div>
       {{/if}}
-      {{#if description.editing}}
+      {{#if description.editable}}
       <prose-mirror class="acks-extras-party-sheet__editor" name="system.description" value="{{description.source}}" toggled
                     data-document-uuid="{{document.uuid}}">{{{description.html}}}</prose-mirror>
       {{else if description.html}}

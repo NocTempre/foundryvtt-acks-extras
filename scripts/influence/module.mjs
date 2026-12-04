@@ -173,7 +173,6 @@ Hooks.once("init", () => {
   });
 
   // Register the stored-attitude Item subtype + its sheet.
-  CONFIG.Item.dataModels ??= {};
   CONFIG.Item.dataModels[ATTITUDE_TYPE] = AttitudeData;
   try {
     foundry.documents.collections.Items.registerSheet(MODULE_ID, AttitudeSheet, {

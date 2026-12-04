@@ -11,10 +11,11 @@ import { castsKind, readRecord } from "./sacrifice-record-live.mjs";
 import { POWER_KIND, POWER_KINDS, POWER_OP, POWER_ROW_PREFIX, powerOps, powerRow, kindOfRow, readLedger, nextExpiry, chipModel, checkPowerRequest } from "./power-ledger.mjs";
 import { readDivineLifetime, readArcaneLifetime } from "./research-tables.mjs";
 import { currentCalendar, dayOfWorldTime, spanDaysOf } from "../lib/world-time.mjs";
-import { docOf } from "../lib/util.mjs";
+import { docOf, makeLoc } from "../lib/util.mjs";
 
 /** A string of the ledger's lang group. */
-const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.power.${key}`, data ?? {});
+const POWER_PREFIX = `${LANG_PREFIX}.power`;
+const loc = makeLoc(POWER_PREFIX);
 
 /**
  * Both powers' lifetimes as the chip and the expiry read them: `{divine, arcane}`,
@@ -43,11 +44,7 @@ export const liveDeps = () => ({
   // Whether Foundry lets this user write the actor, never whether the user owns it: a GM writes every actor.
   canWrite: (actor) => actor?.canUserModify?.(game.user, "update") === true,
   // Undefined with no GM to ask, which `powerOps` reports as not written.
-  relay: async (request) => {
-    if (game.user.isGM || !game.users.activeGM) return undefined;
-    const { executeAsGM } = await import("../lib/sockets.mjs");
-    return executeAsGM(POWER_HANDLER, request);
-  },
+  relay: async (request) => (await import("../lib/sockets.mjs")).askActiveGM(POWER_HANDLER, request, undefined),
   today: () => dayOfWorldTime(game.time.worldTime),
   isJudge: () => game.user.isGM === true,
   lifetime: (kind, ledger) => lifetimesFor(ledger)[kind].span,

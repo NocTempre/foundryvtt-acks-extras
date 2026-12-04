@@ -1,4 +1,4 @@
-/* global Hooks, ChatMessage */
+/* global Hooks */
 /**
  * A beastman's grog is lost when the beastman is defeated or dies (MM p. 56).
  * The trigger is the defeated or dead STATUS landing on the actor, read from
@@ -14,7 +14,8 @@ import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { effectActor } from "../lib/effect-scan.mjs";
-import { escape, gmIds, isPrimaryGM, makeLoc } from "../lib/util.mjs";
+import { escape, isPrimaryGM, makeLoc } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { BEASTMAN_KIND } from "./organisation.mjs";
 
 const loc = makeLoc("ACKS-MONSTERS");
@@ -58,9 +59,8 @@ async function breakGrog(actor) {
   try {
     await actor.deleteEmbeddedDocuments("Item", broken.map((b) => b.id));
     const items = broken.map((b) => escape(b.name ?? "")).join(", ");
-    await ChatMessage.create({
+    await postToJudges({
       content: `<p><em>${loc("grog.broke", { actor: escape(actor.name ?? ""), items })}</em></p>`,
-      whisper: gmIds(),
     });
   } catch (err) {
     console.warn(`${MODULE_ID} | grog not broken`, err);

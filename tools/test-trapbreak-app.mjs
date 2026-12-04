@@ -91,7 +91,7 @@ game.scenes.set("S1", scene);
 globalThis.acksExtras = { location: { scenes: { locationOfRegion: (r) => (r === region ? place : null) } } };
 const formation = { id: "F", name: "The Delvers", sceneId: "S1", tokenId: "T1", members: [] };
 
-const base = { type: "character", statuses: new Set(), appliedEffects: [], getFlag: () => undefined, testUserPermission: (user) => user.id === "player" };
+const base = { type: "character", statuses: new Set(), appliedEffects: [], getFlag: () => undefined };
 const sheet = (adventuring) => ({ details: { level: 3 }, adventuring, hp: { value: 8 }, saves: {} });
 const tools = [{ name: "Thieves' Tools" }];
 const alder = { ...base, id: "Alder", name: "Alder", items: tools, system: sheet({ trapbreaking: 17 }) };
@@ -108,6 +108,7 @@ const thief = { ...base, id: "Thief", name: "Thief", system: sheet({}), items: O
 skill.actor = thief;
 lockwork.actor = thief;
 const actors = [alder, bare, nothing, thief];
+for (const a of actors) Object.defineProperty(a, "isOwner", { get: () => !!game.user?.isGM || game.user?.id === "player" });
 game.actors = new Map(actors.map((a) => [a.id, a]));
 formation.members = actors.map((a) => ({ actorId: a.id, roles: [] }));
 

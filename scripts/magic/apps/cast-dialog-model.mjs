@@ -29,7 +29,8 @@ import { fightPhrase } from "../declared-fight.mjs";
 /** The visibility modes the dialog offers, as lib's roll dialog offers them. */
 export const VISIBILITY_MODES = ["public", "gm", "blind", "self"];
 
-const loc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.cast.${key}`, data);
+const CAST_PREFIX = "ACKS-MAGIC.cast";
+const loc = makeLoc(CAST_PREFIX);
 
 /** The text of a range verdict's tooltip: the targets out of range with each measured distance, then the range's parts (figure and source) and the spell's page reference. */
 export function rangeTip(v, cite) {

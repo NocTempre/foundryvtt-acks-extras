@@ -29,7 +29,7 @@ import { classItems } from "../classes/registry.mjs";
 import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
-import { docOf } from "../lib/util.mjs";
+import { docOf, makeLoc } from "../lib/util.mjs";
 import { areaExtent } from "./cast-area.mjs";
 import { corruptionKindOf, corruptionShown, corruptionTip } from "./spell-corruption.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
@@ -47,7 +47,7 @@ export const DURATION_PARTIAL = `${T}/duration-fields.hbs`;
 /** The flag's dotted path in an update. */
 export const FLAG_PATH = `flags.${MODULE_ID}.${FLAG_SPELL}`;
 
-const loc = (key, data = {}) => game.i18n.format(`${LANG_PREFIX}.${key}`, data);
+const loc = makeLoc(LANG_PREFIX);
 
 /**
  * The effect-row store over one spell item — what the shared editor reads

@@ -15,14 +15,15 @@
  * writes here hire the heads that said yes. Army-scale command is not this file's.
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
+import { holdOnce } from "../../lib/hold-once.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE, commandByLeader, commandStatus, officerUnitFields, worldGroups } from "../../lib/group-logic.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
-import { hireHere, employerOwnership, writePlaceList, actorAt, senderOwns, answerRow, claimResolution, hasBribery, tryAgainContent } from "./hire.mjs";
+import { hireHere, employerOwnership, writePlaceList, senderOwns, answerRow, claimResolution, hasBribery, tryAgainContent } from "./hire.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { startingLoyalty, hireStart } from "../rules/loyalty.mjs";
 import { HIRING_OUTCOMES, isHired } from "../rules/bulk-offer.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { locOr } from "../../lib/util.mjs";
+import { actorAt, locOr } from "../../lib/util.mjs";
 import { SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../../lib/sockets.mjs";
 import { commandRungs, monthlyWage, signingBonusBonuses, signingBonusCost, wageTroopType } from "../rules/wages.mjs";
@@ -328,7 +329,7 @@ export const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, c
  * @param {object} result what `hireAsGroup` answered
  */
 export function announceGroupHire(location, result) {
-  const say = (level, key, data) => ui.notifications?.[level](data ? game.i18n.format(key, data) : game.i18n.localize(key));
+  const say = (level, key, data) => ui.notifications?.[level](game.i18n.format(key, data));
   if (result.error === "resolved") return;
   if (result.error === "no-writer") return say("warn", "ACKS-HENCHMEN.group.noWriter");
   if (result.error === "hiring-unread") return say("warn", "ACKS-HENCHMEN.group.hiringUnread");
@@ -462,15 +463,11 @@ async function hireAsGroupHere(location, employer, picks, requesterId = null) {
   if (requesterId && (settled.plan.some((line) => !line.answers) || !rolledOfficer)) return { error: "roll-required", stacks: [] };
   const id = picks.resolutionId;
   if (!id) return writeGroupHire(location, employer, picks, settled, requesterId);
-  if (pressesInFlight.has(id)) return { error: "resolved", stacks: [] };
-  pressesInFlight.add(id);
-  try {
+  return holdOnce(pressesInFlight, id, { error: "resolved", stacks: [] }, async () => {
     const row = settled.plan[0]?.candidate.id ?? settled.officerCandidateId;
     if (!row || !(await claimResolution(location, { resolutionId: id, candidateId: row }))) return { error: "resolved", stacks: [] };
     return await writeGroupHire(location, employer, picks, settled, requesterId);
-  } finally {
-    pressesInFlight.delete(id);
-  }
+  });
 }
 
 /** The claim keys being applied on this client now, so a second delivery of one finds it taken before the market is read. */

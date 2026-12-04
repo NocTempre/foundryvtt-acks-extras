@@ -15,7 +15,8 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
-import { gmIds, judgesAndOwners, makeLoc } from "../lib/util.mjs";
+import { judgesAndOwners, makeLoc } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -126,9 +127,8 @@ export async function postPrompt({ actor, combatId, round, alias, ...card }) {
  * @returns {Promise<ChatMessage>}
  */
 export async function postBalancePrompt({ actor, alias, balance, ...card }) {
-  return ChatMessage.create({
+  return postToJudges({
     content: promptCard({ name: actor.name, balance, ...card }),
-    whisper: gmIds(),
     speaker: { alias },
     flags: {
       [MODULE_ID]: {

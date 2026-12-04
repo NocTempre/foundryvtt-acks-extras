@@ -27,6 +27,7 @@ import {
   LINKED_ROLES, RECIPE_TEXT, addPart, linkChanges, readCopyAt, readStored, recipeAt, recipeUpdate, resetAll, resetPart, savePart, sentenceMarks,
 } from "./recipe-editor-logic.mjs";
 import { RECIPE_STATES, buildContext, changesFor, doorOf, extrasAt, problemsOf } from "./recipe-editor-view.mjs";
+import { makeLoc } from "../lib/util.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -36,7 +37,8 @@ const ROW_PARTIAL = `${T}/recipe-row.hbs`;
 /** The lang root of the editor's strings. */
 const ROOT = "ACKS-MONSTERS";
 /** A lang key under the editor's recipe section, formatted. */
-const say = (key, data = {}) => game.i18n.format(`${ROOT}.recipe.${key}`, data);
+const RECIPE_PREFIX = `${ROOT}.recipe`;
+const say = makeLoc(RECIPE_PREFIX);
 /** A full lang key, formatted (what the view module's `loc` takes). */
 const loc = (key, data = {}) => game.i18n.format(key, data);
 

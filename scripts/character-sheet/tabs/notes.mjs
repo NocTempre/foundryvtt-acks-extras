@@ -10,7 +10,7 @@ import { seesSecrets } from "../../lib/secrets.mjs";
 const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
 
 /** Build the tab's data (async: the notes are enriched). */
-export async function buildNotesTab(actor, { editing = false } = {}) {
+export async function buildNotesTab(actor) {
   const source = String(actor.system?.details?.notes ?? "");
   const html = await foundry.applications.ux.TextEditor.implementation.enrichHTML(source, { relativeTo: actor, secrets: seesSecrets() });
   const relationships = actor.items
@@ -21,5 +21,5 @@ export async function buildNotesTab(actor, { editing = false } = {}) {
       attitude: game.i18n.localize(INFLUENCE_ATTITUDE_LABELS.diplomacy?.[item.system?.attitude] ?? ""),
       img: item.img,
     }));
-  return { notesHTML: html, notesSource: source, editing, relationships, editable: actor.isOwner };
+  return { notesHTML: html, notesSource: source, relationships };
 }

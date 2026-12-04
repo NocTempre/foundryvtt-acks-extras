@@ -234,6 +234,15 @@ export function docOf(uuid) {
 }
 
 /**
+ * The document a uuid names, awaited, as its actor where it is a token's; null
+ * for no uuid or one that cannot be read. Never throws.
+ */
+export async function actorAt(uuid) {
+  const doc = uuid ? await fromUuid(uuid).catch(() => null) : null;
+  return doc?.actor ?? doc ?? null;
+}
+
+/**
  * A `{uuid, name, missing}` reference for a stored uuid, or null for none. A
  * pointer at a document that is gone keeps its uuid as the name and reads as
  * missing, so a picker can show the dead row instead of dropping it.

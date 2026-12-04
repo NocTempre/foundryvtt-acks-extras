@@ -8,6 +8,7 @@ import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { clampLevel } from "./level-cap.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { makeLoc } from "../lib/util.mjs";
 
 /** The registered ruledata document these derivations read. */
 export const HITPOINTS_DOC = "hitPoints";
@@ -294,7 +295,8 @@ export function hitPointAudit(actor) {
   return { state, stored, level, steps, recorded: Number(last.max), missing };
 }
 
-const fmt = (key, data) => game.i18n.format(`${LANG_PREFIX}.hpAudit.${key}`, data);
+const AUDIT_PREFIX = `${LANG_PREFIX}.hpAudit`;
+const fmt = makeLoc(AUDIT_PREFIX);
 
 /** One step as the tooltip states it: its dice, faces, parts and figures. */
 function stepText(s) {

@@ -20,13 +20,14 @@ import { PROJECT_KIND, PROJECT_KINDS, FACILITY, FACILITY_KEYS, PROJECT_OP, PACE,
 import { outcomeDeps, canFinish, canPlace, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-outcome-live.mjs";
 import { readResearchTables } from "./research-tables.mjs";
 import { dayOfWorldTime, onWorldTimeAdvanced } from "../lib/world-time.mjs";
-import { docOf as resolve, primaryGMSettled } from "../lib/util.mjs";
+import { docOf as resolve, makeLoc, primaryGMSettled } from "../lib/util.mjs";
 import { isLocation, rosterFor } from "../lib/place.mjs";
 import { sceneOfLocation } from "../location/scene-link.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
 /** A string of the research lang group. */
-export const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.research.${key}`, data ?? {});
+const RESEARCH_PREFIX = `${LANG_PREFIX}.research`;
+export const loc = makeLoc(RESEARCH_PREFIX);
 
 /**
  * The characters linked to a location: its roster, stored rows and the tokens on
@@ -92,14 +93,10 @@ export const liveDeps = () => ({
   // Whether Foundry lets this user write the location, never whether the user owns it: a GM writes every actor.
   canWrite: (location) => location?.canUserModify?.(game.user, "update") === true,
   // Undefined with no GM to ask, which `projectOps` reports as not written.
-  relay: async (request) => {
-    if (game.user.isGM || !game.users.activeGM) return undefined;
-    const { executeAsGM } = await import("../lib/sockets.mjs");
-    return executeAsGM(PROJECT_HANDLER, request);
-  },
+  relay: async (request) => (await import("../lib/sockets.mjs")).askActiveGM(PROJECT_HANDLER, request, undefined),
   today: () => dayOfWorldTime(game.time.worldTime),
   isJudge: () => game.user.isGM === true,
-  owns: (uuid) => game.user.isGM === true || resolve(uuid)?.testUserPermission?.(game.user, "OWNER") === true,
+  owns: (uuid) => game.user.isGM === true || resolve(uuid)?.isOwner === true,
   linked: (location) => linkedCharacters(location).map((a) => a.uuid),
   levelOf,
   intBonusOf,

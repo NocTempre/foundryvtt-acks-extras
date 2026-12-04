@@ -5,7 +5,7 @@
  * imported the select has no options and renders disabled, so a submit leaves a
  * stored key untouched (`monster-sheet.mjs` `_prepareSubmitData`). Foundry-free.
  */
-import { citeOf, expectTables, getDoc, hasDoc, isMissingRow, isOverridden } from "../lib/tables.mjs";
+import { expectTables, getDoc, hasDoc, isMissingRow, optOrigin } from "../lib/tables.mjs";
 
 /** The registry document the body-form rows are read from. */
 export const BODY_FORM_DOC = "monsters";
@@ -31,18 +31,6 @@ export function bodyFormRows() {
 }
 
 /**
- * Where the list comes from now: `override`, `imported` with its page, or
- * `missing`. The override layer is asked first, since `citeOf` answers null for
- * both an override and an absent table.
- * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
- */
-export function bodyFormOrigin() {
-  if (!bodyFormRows().length) return { state: "missing", cite: null };
-  if (isOverridden(BODY_FORM_DOC, BODY_FORM_TABLE)) return { state: "override", cite: null };
-  return { state: "imported", cite: citeOf(BODY_FORM_DOC, BODY_FORM_TABLE) };
-}
-
-/**
  * What the Body Form control and band show for a stored key: `imported` (the
  * select is disabled when false), `options` (key to option text; a stored key the
  * table lacks keeps its own option, so a submit cannot erase it), `label` (the
@@ -54,7 +42,7 @@ export function bodyFormOrigin() {
 export function bodyFormView(stored, loc) {
   const key = String(stored ?? "");
   const rows = bodyFormRows();
-  const { state, cite } = bodyFormOrigin();
+  const { state, cite } = optOrigin(BODY_FORM_DOC, BODY_FORM_TABLE, rows.length > 0);
   const field = loc("field.bodyForm");
   const options = {};
   for (const row of rows) options[row.key] = row.example ? loc("bodyForm.option", { name: row.label, example: row.example }) : row.label;

@@ -54,7 +54,7 @@ function seatActors(formation) {
   if (!formation) return [];
   return realMembers(formation)
     .map(getMemberActor)
-    .filter((actor) => actor && (game.user.isGM || actor.testUserPermission(game.user, "OWNER")));
+    .filter((actor) => actor?.isOwner);
 }
 
 /**
@@ -69,14 +69,7 @@ function placementsInReach(formation, reachFeet) {
 }
 
 /** Does an update's `changes` touch this dotted path? */
-const touches = (changes, path) => {
-  let at = changes;
-  for (const key of path.split(".")) {
-    if (at == null || typeof at !== "object" || !(key in at)) return false;
-    at = at[key];
-  }
-  return true;
-};
+const touches = (changes, path) => foundry.utils.hasProperty(changes, path);
 
 /**
  * Working on a trap: who is doing it, which trap, and by which column of the

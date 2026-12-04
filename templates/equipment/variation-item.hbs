@@ -21,15 +21,15 @@
 
     <div class="form-group">
       <label>{{localize 'ACKS-EQUIPMENT.variations.field.appliesTo'}}</label>
-      <input type="text" name="system.appliesTo" value="{{appliesToText}}"
-             data-dtype="String" placeholder="{{baseTypeHint}}" {{#unless editable}}disabled{{/unless}}/>
+      <string-tags name="system.appliesTo" value="{{appliesToValue}}" placeholder="{{baseTypeHint}}"
+                   {{#unless editable}}disabled{{/unless}}></string-tags>
       <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.appliesTo'}}</p>
     </div>
 
     <div class="form-group">
       <label>{{localize 'ACKS-EQUIPMENT.variations.field.supersedes'}}</label>
-      <input type="text" name="system.supersedes" value="{{supersedesText}}"
-             data-dtype="String" {{#unless editable}}disabled{{/unless}}/>
+      <string-tags name="system.supersedes" value="{{supersedesValue}}"
+                   {{#unless editable}}disabled{{/unless}}></string-tags>
       <p class="hint">{{localize 'ACKS-EQUIPMENT.variations.hint.supersedes'}}</p>
     </div>
   </fieldset>

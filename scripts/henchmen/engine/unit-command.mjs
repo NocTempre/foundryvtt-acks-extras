@@ -13,14 +13,15 @@
  * loads, which the henchmen module's import does before any sheet opens.
  */
 import { commandByLeader, commandStatus, isGroupActor } from "../../lib/group-logic.mjs";
-import { docOf } from "../../lib/util.mjs";
+import { docOf, makeLoc } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
 import { billedGroups } from "./service-tree.mjs";
 import { commandRungs } from "../rules/wages.mjs";
 import { optCite } from "../rules/tables.mjs";
 import * as adapter from "../acks-adapter.mjs";
 
-const loc = (key, data = {}) => game.i18n.format(`ACKS-HENCHMEN.command.${key}`, data);
+const LANG_PREFIX = "ACKS-HENCHMEN.command";
+const loc = makeLoc(LANG_PREFIX);
 
 /**
  * One leader of a unit as the line the sheet draws: `text` (the name, the level

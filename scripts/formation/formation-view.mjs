@@ -164,6 +164,9 @@ function blindTip() {
 import { hexStockKey } from "./hex-stock.mjs";
 
 const tr = makeLoc("ACKS-FORMATION");
+const MAP_STATE_PREFIX = "ACKS-FORMATION.map.state";
+const STRIP_TIP_PREFIX = "ACKS-FORMATION.strip.tip";
+const CAMP_TIP_PREFIX = "ACKS-FORMATION.camp.tip";
 
 /** The lang key of the light table's page, said where the table is not imported. */
 const LIGHT_PAGE_KEY = "ACKS-FORMATION.frame.tip.refLight";
@@ -590,13 +593,13 @@ const LIT_STATE_KEY = Object.freeze({
  * Judge's secret. Assembled at render, so it reaches the template as text.
  */
 function mapStateView(verdict) {
-  const say = (key, data) => game.i18n.format(`ACKS-FORMATION.map.state.${key}`, data);
+  const mapSay = makeLoc(MAP_STATE_PREFIX);
   const lines = verdict.mappers.map((m) =>
-    m.working ? say("works", { name: m.name, lit: say(m.lit ? LIT_STATE_KEY[m.litBy] : "litNone") }) : say("down", { name: m.name }),
+    m.working ? mapSay("works", { name: m.name, lit: mapSay(m.lit ? LIT_STATE_KEY[m.litBy] : "litNone") }) : mapSay("down", { name: m.name }),
   );
-  if (verdict.block === MAP_BLOCK.COMBAT) lines.push(say("blockedCombat"));
-  if (verdict.block === MAP_BLOCK.HURRIED) lines.push(say("blockedHurried"));
-  return { mapping: verdict.mapping, label: say(verdict.mapping ? "on" : "off"), tip: lines.join(" ") };
+  if (verdict.block === MAP_BLOCK.COMBAT) lines.push(mapSay("blockedCombat"));
+  if (verdict.block === MAP_BLOCK.HURRIED) lines.push(mapSay("blockedHurried"));
+  return { mapping: verdict.mapping, label: mapSay(verdict.mapping ? "on" : "off"), tip: lines.join(" ") };
 }
 
 /**
@@ -1002,7 +1005,7 @@ function journeyClock(t) {
  * @returns {{speed: string, elapsed: string, rest: string, carry: string}}
  */
 export function delveTips(formation, delve, mode) {
-  const say = (key, data = {}) => game.i18n.format(`ACKS-FORMATION.strip.tip.${key}`, data);
+  const say = makeLoc(STRIP_TIP_PREFIX);
   const cite = game.i18n.localize("ACKS-FORMATION.strip.tip.refExploration");
 
   const setter = paceSetterNote(formation);
@@ -1219,14 +1222,6 @@ function unitFigure(value) {
 }
 
 /**
- * A document's name by uuid, or null for one this world cannot reach. Read
- * synchronously off the compendium index, which is what the panel has.
- */
-function nameOfUuid(uuid) {
-  return docOf(uuid)?.name ?? null;
-}
-
-/**
  * What the panel says of the clock under the hour picker: the reading the
  * board follows, or the reading the Judge's word stands in for, or that the
  * world keeps no calendar to read. `clock` is `clockReading()`'s answer.
@@ -1347,7 +1342,7 @@ function buildSettlementView(formation, t) {
   const listLines = game.user?.isGM
     ? incidentRouting(
       pickIncidentSource({ district, zone: zoneAnswers(zoneHit.layers), wanted: s.wanted, city: sceneIncidents(scene) }),
-      nameOfUuid,
+      (uuid) => docOf(uuid)?.name ?? null,
     ).map((line) => ({
       warn: !!line.warn,
       text: game.i18n.format(`ACKS-FORMATION.settlement.lists.${line.key}`, {
@@ -1521,7 +1516,7 @@ function sizeSourceWord(provision) {
  * need per person where today's weather raises it.
  */
 function provisionTip(kind, actors, { figure, pooled, mouths, need = 1 }) {
-  const t = (key, data) => game.i18n.format(`ACKS-FORMATION.camp.tip.${key}`, data);
+  const t = makeLoc(CAMP_TIP_PREFIX);
   const lines = [t("head", {
     kind: game.i18n.localize(`ACKS-FORMATION.camp.${kind}`),
     figure: figure ?? "—",
@@ -1582,14 +1577,14 @@ function throwerPick(formation, t, common) {
   const { own, best } = forageSpecsOf(common, throwers);
   const eligible = throwers.map((f, n) => ({ f, n })).filter(({ f }) => f.eligible);
   if (eligible.length < 2) return null;
-  const say = (key, data) => game.i18n.format(key, data);
+  const fmt = (key, data) => game.i18n.format(key, data);
   const judge = !!game.user?.isGM;
   const options = eligible.map(({ f, n }) => {
-    const name = n === best ? say("ACKS-FORMATION.forageRun.best", { name: f.actor.name }) : f.actor.name;
-    const figure = judge && own[n].ok ? ` · ${say("ACKS-FORMATION.camp.throw", { target: own[n].target, modifier: own[n].bonus })}` : "";
+    const name = n === best ? fmt("ACKS-FORMATION.forageRun.best", { name: f.actor.name }) : f.actor.name;
+    const figure = judge && own[n].ok ? ` · ${fmt("ACKS-FORMATION.camp.throw", { target: own[n].target, modifier: own[n].bonus })}` : "";
     return { value: f.actor.id, label: name + figure, selected: n === best };
   });
-  if (best < 0) options.unshift({ value: "", label: say("ACKS-FORMATION.forageRun.pooledOption"), selected: true });
+  if (best < 0) options.unshift({ value: "", label: fmt("ACKS-FORMATION.forageRun.pooledOption"), selected: true });
   const cite = citeOf("foraging", "targets");
   return {
     label: game.i18n.localize("ACKS-FORMATION.forageRun.thrower"),
@@ -1621,7 +1616,7 @@ function throwerPick(formation, t, common) {
 function buildCampView(formation, t, milesPerDay = 0, stock = null) {
   const supplies = campSupplies(formation, t);
   const { actors, mouths, burden, forecast, short } = supplies;
-  const loc = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+  const loc = (key, data) => game.i18n.format(key, data);
 
   const { foodTip, waterTip } = supplyTips(supplies);
 
@@ -2430,12 +2425,6 @@ export function buildGMExtras(formation) {
     .map((m) => getMemberActor(m))
     .filter(Boolean)
     .map((a) => ({ id: a.id, name: a.name }));
-
-  extras.tables = game.tables.contents.map((t) => ({
-    id: t.id,
-    name: t.name,
-    active: t.id === formation.tableId,
-  }));
 
   // The Judge's word on a journey's country, over what the map reads.
   if (travelOf(formation).mode === "journey") extras.countryOverrides = countryOverrideRows(formation);

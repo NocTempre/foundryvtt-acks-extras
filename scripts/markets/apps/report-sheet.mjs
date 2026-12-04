@@ -5,11 +5,13 @@ import { plainReport, performNotes, performChoose, answerFromMarket } from "../e
 import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
+import { makeLoc } from "../../lib/util.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
-const t = (key, data) => (data ? game.i18n.format(`${LANG}.report.${key}`, data) : game.i18n.localize(`${LANG}.report.${key}`));
+const REPORT_PREFIX = `${LANG}.report`;
+const t = makeLoc(REPORT_PREFIX);
 
 /** A good's display name: the catalogue's label (a Judge's own good included), else its key. */
 export const goodName = (category) => merchandiseFor(category)?.label ?? category;

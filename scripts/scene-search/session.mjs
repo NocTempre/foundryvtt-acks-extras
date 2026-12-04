@@ -190,7 +190,7 @@ export function plateNamesOf(entries) {
 export function toolsOf(actor) {
   const tools = new Set();
   for (const item of actor?.items?.contents ?? []) {
-    for (const uuid of [item.uuid, item._stats?.compendiumSource, item.flags?.core?.sourceId]) if (typeof uuid === "string" && uuid) tools.add(uuid);
+    for (const uuid of [item.uuid, item._stats?.compendiumSource]) if (typeof uuid === "string" && uuid) tools.add(uuid);
   }
   return [...tools];
 }

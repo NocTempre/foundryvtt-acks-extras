@@ -59,6 +59,7 @@ const { ActorSheetV2 } = foundry.applications.sheets;
  * storage half's strings; the market half localizes under ACKS-HENCHMEN.*
  * inline. Both roots live in the one lang file. */
 const loc = makeLoc(LANG_PREFIX);
+const OUT_PREFIX = `${LANG_PREFIX}.out`;
 
 /** The tabs that exist only where there is a market. */
 const MARKET_TABS = ["recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures"];
@@ -252,7 +253,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // Owners may run due processing (idempotent) so arrivals reveal
     // without waiting on a GM click; the clock itself is for a seat that
     // `mayAdvanceTime`.
-    context.canProcess = game.user.isGM || actor.testUserPermission(game.user, "OWNER");
+    context.canProcess = actor.isOwner;
 
     // The market is prepared only where there is one.
     await this.#preparePlace(context);
@@ -365,7 +366,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const scene = this.#linkedScene();
     const ownedUuids = game.user.isGM
       ? []
-      : game.actors.filter((a) => a.testUserPermission(game.user, "OWNER")).map((a) => a.uuid);
+      : game.actors.filter((a) => a.isOwner).map((a) => a.uuid);
     // What is out on the map in view, read apart from the linked scene above: a group's stacks, the
     // bodies of each on the map and down, and the people whose tokens stand on a map.
     const placed = await occupantsState(actor, { scene: game.scenes.viewed ?? null, isGM: game.user.isGM, ownedUuids });
@@ -464,7 +465,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   #prepareFactions(context) {
     const api = acksExtras.factions;
     if (!api?.factionsHolding) return;
-    if (!game.user.isGM && !this.actor.testUserPermission(game.user, "OWNER")) return;
+    if (!this.actor.isOwner) return;
     const uuid = this.actor.uuid;
     const label = (key) => game.i18n.localize(`${LANG_PREFIX}.place.factionsHere.${key}`);
     const rows = [];
@@ -491,7 +492,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   #prepareDomain(context) {
     const api = acksExtras.domains;
     if (!api?.domainOf) return;
-    if (!game.user.isGM && !this.actor.testUserPermission(game.user, "OWNER")) return;
+    if (!this.actor.isOwner) return;
     const domain = api.domainOf(this.actor);
     if (!domain) return;
     const rows = [...(domain.system.holdings ?? [])];
@@ -604,7 +605,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // --- Paid searches ---
     const myActorUuids = game.user.isGM
       ? []
-      : game.actors.filter((a) => a.testUserPermission(game.user, "OWNER")).map((a) => a.uuid);
+      : game.actors.filter((a) => a.isOwner).map((a) => a.uuid);
     context.postings = postings.map((p) => {
       const employer = docOf(p.employerUuid);
       const lied = p.presentedLevel != null && employer && p.presentedLevel !== (employer.system?.details?.level ?? null);
@@ -625,7 +626,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const visibility = game.settings.get(MODULE_ID, "playerMarketVisibility");
     const ownedUuids = game.user.isGM
       ? []
-      : game.actors.filter((a) => a.testUserPermission(game.user, "OWNER")).map((a) => a.uuid);
+      : game.actors.filter((a) => a.isOwner).map((a) => a.uuid);
     // A posting covers its shared segment; the GENERAL henchman post
     // ("henchman:*", the option players buy) covers every henchman level.
     const coveredSegments = new Set();
@@ -911,7 +912,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // With a GM connected on another client the write runs there, on that client's chain.
     if (writerElsewhere()) {
       await executeAsGM("closePosting", { locationUuid: this.actor.uuid, postingId: posting.id });
-    } else if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
+    } else if (this.actor.isOwner) {
       await closePosting(this.actor, posting.id, { requestUserId: game.user.isGM ? null : game.user.id });
     } else {
       await executeAsGM("closePosting", {
@@ -928,7 +929,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const value = !posting.playersSeeDetails;
     if (writerElsewhere()) {
       await executeAsGM("setPostingDetails", { locationUuid: this.actor.uuid, postingId: posting.id, value });
-    } else if (game.user.isGM || this.actor.testUserPermission(game.user, "OWNER")) {
+    } else if (this.actor.isOwner) {
       await setPostingDetails(this.actor, posting.id, value, { requestUserId: game.user.isGM ? null : game.user.id });
     } else {
       await executeAsGM("setPostingDetails", {
@@ -1354,7 +1355,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     if (!view) return { stacks: [], tagOut: "", tagDown: "", tagPerson: "" };
     const here = view.stacks.reduce((n, s) => n + s.here, 0);
     const down = view.stacks.reduce((n, s) => n + s.down, 0);
-    const say = (key, data) => game.i18n.format(`${LANG_PREFIX}.out.${key}`, data);
+    const say = makeLoc(OUT_PREFIX);
     return {
       stacks: view.stacks.map((s) => ({ label: s.label, words: stackWords(s, { short: true }) })),
       tagOut: here ? say("tagOut", { n: here }) : "",
@@ -1585,7 +1586,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const item = this.actor.items.get(itemId);
     if (!item) return;
     const flag = item.getFlag(MODULE_ID, "storage") ?? {};
-    await item.setFlag(MODULE_ID, "storage", { ...flag, retrievable: !flag.retrievable });
+    await item.setFlag(MODULE_ID, "storage", { retrievable: !flag.retrievable });
     this.render();
   }
 

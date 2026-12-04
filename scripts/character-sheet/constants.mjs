@@ -77,7 +77,6 @@ export const LIGHT_ICONS = Object.freeze({
 
 /** The far-right rail: tools that act on the sheet, never on the character. */
 export const TOOL_CELLS = Object.freeze([
-  { key: "editDescription", icon: "fa-solid fa-pen-to-square" },
   { key: "changeArt", icon: "fa-solid fa-image" },
   { key: "editTags", icon: "fa-solid fa-tags" },
   { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock" },

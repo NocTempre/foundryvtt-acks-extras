@@ -126,8 +126,8 @@ export async function markVictims(caster, uuids) {
     out.failed.push(...mine.filter((u) => !done.marked.includes(u)));
   }
   if (theirs.length) {
-    const { executeAsGM } = await import("../lib/sockets.mjs");
-    const answer = game.users.activeGM ? await executeAsGM(SACRIFICE_HANDLER, { casterUuid: caster.uuid, uuids: theirs }) : undefined;
+    const { askActiveGM } = await import("../lib/sockets.mjs");
+    const answer = await askActiveGM(SACRIFICE_HANDLER, { casterUuid: caster.uuid, uuids: theirs }, undefined);
     if (answer?.marked) out.marked.push(...answer.marked);
     out.failed.push(...theirs.filter((u) => !(answer?.marked ?? []).includes(u)));
     out.refused = answer === undefined ? "noGm" : answer.reason ?? null;

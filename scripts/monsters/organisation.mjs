@@ -14,7 +14,8 @@
 import { citeOf, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { mergePatch } from "../lib/template-logic.mjs";
 import { leaderCell, roleKeyOf, splitWeaponModifier, STANDARD_ROLE } from "../importer/leader-roles.mjs";
-import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
+import { MODULE_ID, FLAG_EXTRAS, MONSTER_TYPE } from "./constants.mjs";
+import { clampScore, moraleBounds } from "../lib/score-bounds.mjs";
 import { damageModOf, UNARMOURED } from "./kits.mjs";
 import { circumstanceOf, matchCondition } from "../lib/conditions.mjs";
 import { foldName, matchProficiency } from "../lib/name-match.mjs";
@@ -215,8 +216,6 @@ export const GRADE_SOURCE = "table";
 const FIGHTING_ROLES = new Set([STANDARD_ROLE, "champion", "subChieftain", "chieftain"]);
 /** The roles a trait's rank grant (its proficiency ranks) reaches. */
 const GRANT_ROLES = new Set(["chieftain"]);
-/** The core morale field's bounds. */
-const MORALE_RANGE = [-6, 4];
 
 const figure = (v) => (v !== null && v !== "" && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
 const addTo = (n, d) => (figure(n) ?? 0) + d;
@@ -815,7 +814,7 @@ export function applyGeneratedOrganisation(resolved, { choices = {}, org = impor
   }
   const moraleBase = figure(system.details?.morale);
   if (!gated && figure(r.morale) !== null && moraleBase !== null) {
-    const value = Math.max(MORALE_RANGE[0], Math.min(MORALE_RANGE[1], moraleBase + figure(r.morale)));
+    const value = clampScore(moraleBase + figure(r.morale), moraleBounds(MONSTER_TYPE));
     system.details = { ...(system.details ?? {}), morale: value };
     parts.morale = { base: moraleBase, troop: null, trait: figure(r.morale), value };
   }

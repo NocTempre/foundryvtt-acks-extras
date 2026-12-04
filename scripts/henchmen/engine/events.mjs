@@ -122,7 +122,7 @@ export async function syncLoyalty(actor) {
  * @param {boolean} [read=true] whether the figure itself was read; a table holding the rest of its page but not this figure is not imported for it
  */
 export function originText({ docId, tableId, cite }, read = true) {
-  const origin = read ? optOrigin(docId, tableId) : { state: "missing", cite: null };
+  const origin = optOrigin(docId, tableId, read);
   if (origin.state === "override") return game.i18n.localize("ACKS-HENCHMEN.figure.override");
   if (origin.state === "imported") return game.i18n.format("ACKS-HENCHMEN.figure.imported", { cite: origin.cite ?? cite });
   return cite ?? "";

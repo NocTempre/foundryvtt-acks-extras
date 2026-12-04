@@ -586,7 +586,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
    * where nothing prices it. Null before a bribe is chosen.
    */
   #bribeFeeTip() {
-    const L = (key, data) => (data ? game.i18n.format(key, data) : game.i18n.localize(key));
+    const L = (key, data) => game.i18n.format(key, data);
     const level = Number(this.#modifiers[INFLUENCE_TONE.DIPLOMACY]?.bribe) || 0;
     if (this.#system.bribeFeeOverridden) return L("ACKS-INFLUENCE.bribe.feeTipHand");
     if (level <= 0) return null;

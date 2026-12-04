@@ -1,4 +1,4 @@
-/* global game, Actor, ChatMessage, CONST */
+/* global game, Actor, CONST */
 /**
  * Banked coin → a personal vault.
  *
@@ -15,7 +15,8 @@
  * resume pass reads the ledger.
  * See docs/location/DECISIONS.md, "The banked-coin column is retired, and the sweep is the migration (2026-08-01)".
  */
-import { makeLoc, gmIds, ownerGrant, libStorage as storage } from "../lib/util.mjs";
+import { makeLoc, ownerGrant, libStorage as storage } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, FLAG_PENDING_DEPOSIT } from "./constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { coinCount } from "../lib/money-logic.mjs";
@@ -245,9 +246,8 @@ async function sweepNow({ announce, only }) {
     const lines = moved
       .map((m) => `<li><b>${m.character.name}</b> → ${where(m)}: ${m.ledger.map((e) => `${e.quantity} ${e.name}`).join(", ")}</li>`)
       .join("");
-    await ChatMessage.create({
+    await postToJudges({
       content: `<p><b>${loc("sweep.chatTitle")}</b></p><ul>${lines}</ul><p class="notes">${loc("sweep.chatHint")}</p>`,
-      whisper: gmIds(),
     });
   }
   return { swept: moved.length, gp };

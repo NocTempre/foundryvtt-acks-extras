@@ -86,7 +86,7 @@ async function board(app, actorId, vehicleUuid) {
   const vehicle = fromUuidSync(vehicleUuid);
   const member = formation?.members.find((m) => m?.actorId === actorId);
   if (!actor || !member || vehicle?.documentName !== "Actor" || vehicle.id === actor.id) return;
-  if (!game.user.isGM && !actor.testUserPermission(game.user, "OWNER")) return say({ key: "notYours" });
+  if (!actor.isOwner) return say({ key: "notYours" });
   if (!fightClear(formation)) return;
   const pick = await routeActorDrop(vehicle, actor);
   if (!pick) return;
@@ -105,7 +105,7 @@ async function alight(app, actorId) {
   const actor = game.actors.get(actorId);
   const at = attachmentOf(actor);
   if (!actor || !at) return;
-  if (!game.user.isGM && !actor.testUserPermission(game.user, "OWNER")) return say({ key: "notYours" });
+  if (!actor.isOwner) return say({ key: "notYours" });
   if (!fightClear(app.formation)) return;
   if (!(at.role === "rider" ? await dismount(actor) : (await detach(actor)).ok)) return;
   if (RIDING_ROLES.includes(at.role)) await actor.setFlag(MODULE_ID, CONVEYANCE_FLAG, { pinned: ON_FOOT });

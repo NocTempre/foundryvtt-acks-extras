@@ -34,7 +34,7 @@ import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
 import { DAMAGE_TYPES, CONDITION_KEYS } from "../lib/vocab.mjs";
 import { defenseCiteOf, defenseWord, namesDefense } from "../lib/attack-apply.mjs";
-import { docOf } from "../lib/util.mjs";
+import { docOf, makeLoc } from "../lib/util.mjs";
 import { conditionLabel as catalogueLabel } from "../lib/conditions.mjs";
 import { creatureOpens, seatLabel } from "../lib/summons-logic.mjs";
 import { worldPackOf } from "./cast-summon.mjs";
@@ -477,7 +477,8 @@ export const castCardContent = (card, loc) => renderRollCard(castCardView(card, 
 /* -------------------------------------------- */
 
 /** The cast's strings. */
-export const cardLoc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.cast.${key}`, data);
+const CAST_PREFIX = "ACKS-MAGIC.cast";
+export const cardLoc = makeLoc(CAST_PREFIX);
 
 /** The card model of a message, or null. */
 export const cardOf = (message) => message?.flags?.[MODULE_ID]?.[CAST_CARD_FLAG] ?? null;
@@ -536,13 +537,13 @@ export const canWriteCard = (message) => game.user.isGM || message?.author?.id =
  * Can this seat press Apply on the card: one that can edit it, or a user who owns the card's caster. An owner who did
  * not author the card asks the GM's client, which tests that sender's own ownership (`checkApplyRequest`).
  */
-export const canPressCard = (message) => canWriteCard(message) || docOf(cardOf(message)?.casterUuid)?.testUserPermission?.(game.user, "OWNER") === true;
+export const canPressCard = (message) => canWriteCard(message) || docOf(cardOf(message)?.casterUuid)?.isOwner === true;
 
 /** Does this seat own the actor a card target names? The target's uuid is read as it stands; a target no longer in the world is no one's. */
 function ownsCardTarget(target) {
   const doc = docOf(target?.uuid);
   const actor = doc?.documentName === "Token" ? doc.actor : doc?.documentName === "Actor" ? doc : null;
-  return actor?.testUserPermission?.(game.user, "OWNER") === true;
+  return actor?.isOwner === true;
 }
 
 /** Can this seat's user open the creature a uuid names? Foundry's own test (`creatureOpens`), the document read as it stands. */
@@ -558,7 +559,7 @@ function onRender(message, html) {
   if (!card || !root) return;
   const body = root.querySelector?.(".message-content");
   if (!body) return;
-  const seat = { isGM: game.user.isGM, canPress: canPressCard(message), ownsTarget: ownsCardTarget, opens: opensCreature, ownsCaster: docOf(card.casterUuid)?.testUserPermission?.(game.user, "OWNER") === true };
+  const seat = { isGM: game.user.isGM, canPress: canPressCard(message), ownsTarget: ownsCardTarget, opens: opensCreature, ownsCaster: docOf(card.casterUuid)?.isOwner === true };
   body.innerHTML = renderRollCard(castCardView(card, seat, cardLoc));
   bindCardButtons(body, {
     "[data-action^='magicCast']": (button) => actions[button.dataset.action]?.(message, { target: button.dataset.target, row: button.dataset.row }),

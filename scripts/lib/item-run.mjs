@@ -70,6 +70,7 @@ import { actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } fr
 import { onWorldTimeAdvanced } from "./world-time.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
+import { holdOnce } from "./hold-once.mjs";
 import { keyedLanes } from "./lanes.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -422,9 +423,7 @@ async function pressHere(payload) {
   const subKey = safeKey(subjectUuid);
   const waiting = !!card?.subjects?.[subKey] && !asked;
   const claim = `${messageId}|${asked || subKey}`;
-  if (writing.has(claim)) return { ok: false, reason: "applied" };
-  writing.add(claim);
-  try {
+  return holdOnce(writing, claim, { ok: false, reason: "applied" }, async () => {
     const item = fromUuidSync(itemUuid) ?? (outcome ? { uuid: itemUuid, name: card.title ?? "" } : null);
     const row = itemRunRowsOf(item).find((r) => r?.key === rowKey) ?? (outcome ? { key: rowKey } : null);
     const subjectToken = subjectOf(subjectUuid);
@@ -514,9 +513,7 @@ async function pressHere(payload) {
     }
     await pressListener?.({ message, key, entry, early: verdict.early === true, item, row, subjectToken });
     return { ok: true, saved: verdict.saved, entry };
-  } finally {
-    writing.delete(claim);
-  }
+  });
 }
 
 /** The save's spec for a subject: the row's save name through `saveSpec`. */
@@ -610,7 +607,7 @@ export async function pressRoll(p) {
  */
 async function pressOnPrimary(payload) {
   if (isPrimaryGM()) return pressHere(payload);
-  return (await executeAsGM(HANDLER.press, { ...payload, presser: game.user.id })) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.press, { ...payload, presser: game.user.id });
 }
 
 /**
@@ -701,9 +698,7 @@ async function applyHere({ messageId, entryKey, requestUserId = null }) {
   const check = checkApplyRequest(entry, { requestUserId, subjectOwnerIds: ownerIdsOf(subjectToken), judge: judgeDeclares(requestUserId) });
   if (!check.ok) return check;
   const claim = `${messageId}|${entryKey}`;
-  if (writing.has(claim)) return { ok: false, reason: "applied" };
-  writing.add(claim);
-  try {
+  return holdOnce(writing, claim, { ok: false, reason: "applied" }, async () => {
     const fresh = cardOf(messageId).card?.entries?.[entryKey];
     if (fresh?.state !== "rolled") return { ok: false, reason: "applied" };
     const actor = subjectToken?.actor ?? null;
@@ -716,9 +711,7 @@ async function applyHere({ messageId, entryKey, requestUserId = null }) {
     const next = { ...fresh, ...patch };
     await pressListener?.({ message, key: entryKey, entry: next, early: false, applied: true, subjectToken });
     return { ok: true, state: next.state, entry: next };
-  } finally {
-    writing.delete(claim);
-  }
+  });
 }
 
 /**
@@ -799,9 +792,7 @@ export async function notEngagedHere({ messageId, entryKey, requestUserId = null
   const user = requesterOf(requestUserId);
   if (!user || !ownsEveryBearer(entry, (uuid) => fromUuidSync(uuid)?.testUserPermission?.(user, "OWNER") === true)) return { ok: false, reason: "notBearer" };
   const claim = `${messageId}|${entryKey}`;
-  if (writing.has(claim)) return { ok: false, reason: "applied" };
-  writing.add(claim);
-  try {
+  return holdOnce(writing, claim, { ok: false, reason: "applied" }, async () => {
     const closed = await serialized(messageId, async () => {
       const fresh = cardOf(messageId).card?.entries?.[entryKey];
       if (fresh?.state !== "open") return false;
@@ -812,9 +803,7 @@ export async function notEngagedHere({ messageId, entryKey, requestUserId = null
     if (entry.momentKey) releaseReachMoment(entry.momentKey);
     await pressListener?.({ message, key: entryKey, entry: { ...entry, state: "closed" }, early: false });
     return { ok: true };
-  } finally {
-    writing.delete(claim);
-  }
+  });
 }
 
 /**
@@ -1873,15 +1862,11 @@ async function pressUnknownCard({ messageId, requestUserId }, write) {
   const found = unknownCardFor({ messageId, requestUserId });
   if (!found.ok) return found;
   const claim = `${messageId}|swig`;
-  if (writing.has(claim)) return { ok: false, reason: "applied" };
-  writing.add(claim);
-  try {
+  return holdOnce(writing, claim, { ok: false, reason: "applied" }, async () => {
     const card = cardOf(messageId).card;
     if (card?.kind !== "swigUnknown" || card.resolved || card.asked) return { ok: false, reason: "applied" };
     return await write({ message: found.message, actor: found.actor, card });
-  } finally {
-    writing.delete(claim);
-  }
+  });
 }
 
 /**
@@ -2108,17 +2093,13 @@ async function handOnHere({ messageId, vehicleUuid, requestUserId = null }) {
   if (!actor.testUserPermission?.(requesterOf(requestUserId), "OWNER")) return { ok: false, reason: "notOwner" };
   if (!structureDamage) return { ok: false, reason: "noStructure" };
   const claim = `${messageId}|vehicle|${key}`;
-  if (writing.has(claim)) return { ok: false, reason: "applied" };
-  writing.add(claim);
-  try {
+  return holdOnce(writing, claim, { ok: false, reason: "applied" }, async () => {
     if (cardOf(messageId).card?.vehicles?.[key]?.state !== "open") return { ok: false, reason: "applied" };
     const done = await structureDamage({ vehicleUuid, total: card.rolled, userId: requestUserId ?? game.user?.id ?? "" });
     if (done?.ok === false) return { ok: false, reason: done.reason ?? "refused" };
     await serialized(messageId, () => patchCard(message, { [`vehicles.${key}.state`]: "handed", [`vehicles.${key}.handedBy`]: requestUserId ?? game.user?.id ?? "" }));
     return { ok: true, state: "handed" };
-  } finally {
-    writing.delete(claim);
-  }
+  });
 }
 
 /**

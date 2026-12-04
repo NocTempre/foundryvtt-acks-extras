@@ -567,8 +567,6 @@ Hooks.once("init", () => {
   // public api below unregistered.
   try {
     registerTrapZone();
-    CONFIG.Item ??= {};
-    CONFIG.Item.dataModels ??= {};
     CONFIG.Item.dataModels[TRAP_ITEM_TYPE] = TrapData;
     foundry.documents.collections.Items.registerSheet(MODULE_ID, TrapSheet, {
       types: [TRAP_ITEM_TYPE],
@@ -582,8 +580,6 @@ Hooks.once("init", () => {
   /* --- Hazard Item sub-type + sheet --- */
   // Its own try: a failure here leaves the trap zone and everything after it registered.
   try {
-    CONFIG.Item ??= {};
-    CONFIG.Item.dataModels ??= {};
     CONFIG.Item.dataModels[HAZARD_ITEM_TYPE] = HazardData;
     foundry.documents.collections.Items.registerSheet(MODULE_ID, HazardSheet, {
       types: [HAZARD_ITEM_TYPE],

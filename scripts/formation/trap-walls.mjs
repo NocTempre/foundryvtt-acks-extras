@@ -14,8 +14,10 @@ import {
   wallSheetFields,
 } from "../lib/wall-layers.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
-import { docOf, elementOf, escape as esc } from "../lib/util.mjs";
+import { docOf, elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { dropOnMapPlace } from "./region-place-row.mjs";
+
+const TRAPS_PREFIX = "ACKS-FORMATION.traps";
 
 /**
  * Traps laid on walls: a trap is a layer over an existing wall (a door
@@ -313,7 +315,7 @@ export function installTrapDrop() {
     // The sheet re-renders on every field touched; do not append a second copy.
     if (root.querySelector(".acks-extras-trap-drop")) return;
 
-    const say = (key, data) => game.i18n.format(`ACKS-FORMATION.traps.${key}`, data);
+    const say = makeLoc(TRAPS_PREFIX);
     const trap = wallTrap(wall);
     const state = trap ? say(`state.${trap.state}`) : "";
     // The item behind the row, read without a fetch. A seat that cannot see the
@@ -352,13 +354,7 @@ export function installTrapDrop() {
     row.addEventListener("dragover", (event) => event.preventDefault());
     row.addEventListener("drop", (event) => {
       event.preventDefault();
-      let data;
-      try {
-        data = JSON.parse(event.dataTransfer.getData("text/plain"));
-      } catch {
-        return;
-      }
-      trapFromDrop(data)
+      trapFromDrop(foundry.applications.ux.TextEditor.implementation.getDragEventData(event))
         .then((dropped) => (dropped ? assignTrapToWall(wall, dropped) : null))
         .then(() => app.render(false))
         .catch((err) => console.error(`${MODULE_ID} | trap drop failed`, err));

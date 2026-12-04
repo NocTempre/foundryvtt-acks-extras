@@ -22,7 +22,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { citeOf, getDoc, hasDoc, isOverridden } from "../lib/tables.mjs";
+import { getDoc, hasDoc, optOrigin } from "../lib/tables.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 
 /**
@@ -49,29 +49,17 @@ function figure({ table, key, min }) {
 }
 
 /**
- * Where a figure came from, at render: `{state: "judge"}` where the Judge's own
- * edit holds its table, `{state: "page", cite}` where the import recorded the
- * page it read, and `{state: "none"}` where it is not imported (a blank figure).
- * @param {"pages"|"blank"|"scribing"} which a key of `SPELLBOOK_TABLES`
- */
-export function spellbookFigureSource(which) {
-  const spec = SPELLBOOK_TABLES[which];
-  if (!spec || figure(spec) === null) return { state: "none", cite: null };
-  if (isOverridden(RULEDATA_DOC, spec.table)) return { state: "judge", cite: null };
-  return { state: "page", cite: citeOf(RULEDATA_DOC, spec.table) };
-}
-
-/**
  * The tooltip of a spell book figure: the page it was read from or that the
  * Judge set it; where the figure is not imported, the page reference the field
  * ships in its lang string, alone.
  * @param {"pages"|"blank"|"scribing"} which a key of `SPELLBOOK_TABLES`
  */
 export function spellbookFigureTip(which) {
-  const { state, cite } = spellbookFigureSource(which);
-  if (state === "none") return game.i18n.localize(`ACKS-EQUIPMENT.spellbook.tip.printed.${which}`);
+  const spec = SPELLBOOK_TABLES[which];
+  const { state, cite } = optOrigin(RULEDATA_DOC, spec?.table, !!spec && figure(spec) !== null);
+  if (state === "missing") return game.i18n.localize(`ACKS-EQUIPMENT.spellbook.tip.printed.${which}`);
   const what = game.i18n.localize(`ACKS-EQUIPMENT.spellbook.tip.what.${which}`);
-  if (state === "judge") return game.i18n.format("ACKS-EQUIPMENT.spellbook.tip.judge", { what });
+  if (state === "override") return game.i18n.format("ACKS-EQUIPMENT.spellbook.tip.judge", { what });
   return game.i18n.format(cite ? "ACKS-EQUIPMENT.spellbook.tip.page" : "ACKS-EQUIPMENT.spellbook.tip.book", { what, cite });
 }
 

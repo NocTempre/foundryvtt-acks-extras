@@ -25,10 +25,3 @@ export function racialFromRows(rows) {
   }
   return out;
 }
-
-/** A comma-separated line as a list: trimmed, empties dropped. */
-export const listFromLine = (line) =>
-  String(line ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean);

@@ -120,8 +120,7 @@ export function sceneCountry(scene) {
  * record as it was. Blank, zero and junk clear a figure rather than storing it.
  */
 export function writeSceneIncidents(scene, patch) {
-  const current = scene.getFlag(MODULE_ID, FLAG_BATTLEMAP)?.incidents ?? {};
-  const next = { ...current };
+  const next = {};
   if ("tableUuid" in patch) next.tableUuid = patch.tableUuid ? String(patch.tableUuid) : null;
   // The shift is signed — a list may be read lower after dark as readily as
   // higher — while an edge of the band is a face of the die and never below 1.

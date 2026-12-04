@@ -23,7 +23,7 @@ import { TARGET_AC_FLAG, setTargetAcReader } from "./patches/attack-throw.mjs";
 import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, stepLabel } from "./roll-mods.mjs";
 import { signed } from "./frame-model.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
-import { el, elementOf } from "./util.mjs";
+import { el, elementOf, makeLoc } from "./util.mjs";
 
 /** The class on both spans, the mark a re-render removes them by. */
 export const TARGET_AC_CLASS = "acks-extras-attack-card-target-ac";
@@ -38,7 +38,8 @@ const FOOTER_CLASS = "attack-throw-card__footer";
 const MADE_ATTRIBUTE = "data-acks-extras-footer";
 
 /** A string of the card line's own lang branch (`targetAc`), with its `{name}` placeholders filled. */
-const text = (key, data = {}) => game.i18n.format(`${LANG_PREFIX}.conditionRoll.targetAc.${key}`, data);
+const TARGET_AC_PREFIX = `${LANG_PREFIX}.conditionRoll.targetAc`;
+const text = makeLoc(TARGET_AC_PREFIX);
 
 /**
  * The condition effects inside a target's Armor Class, as `[{name, value}]`:

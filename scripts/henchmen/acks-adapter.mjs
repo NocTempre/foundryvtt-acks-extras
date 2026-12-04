@@ -19,6 +19,7 @@ import { abilityMod, classLevel, hitDiceOrLevel, inService } from "../lib/actor-
 // A bare `export … from` re-export creates no local binding — spendGold's
 // receipt whisper needs the import itself.
 import { gmIds } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { acksExtras } from "../namespace.mjs";
 
@@ -157,10 +158,9 @@ export async function spendGold(actor, gp, reason, { chat = true, to = null, at 
     }
   }
   if (chat) {
-    ChatMessage.create({
+    postToJudges({
       content: game.i18n.format("ACKS-HENCHMEN.gold.spent", { name: actor.name, gp: gpText(gp), reason }),
       speaker: ChatMessage.getSpeaker({ actor }),
-      whisper: gmIds(),
     });
   }
   return true;

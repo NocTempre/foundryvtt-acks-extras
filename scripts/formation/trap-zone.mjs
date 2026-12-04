@@ -15,7 +15,7 @@ import { findZone } from "./zones.mjs";
 import { THING_KINDS } from "../lib/place-things-logic.mjs";
 import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
 import { behaviorsUnder, regionDistance } from "../lib/regions.mjs";
-import { sceneFeetPerCell } from "../lib/distance-units.mjs";
+import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
 import {
   RESOLUTIONS,
   STATES,
@@ -318,8 +318,8 @@ function partyPath(formation, { from = null, to = null } = {}) {
   if (!token) return null;
   const scene = token.parent;
   const gs = scene.grid.size;
-  const feetPerCell = sceneFeetPerCell(scene);
-  if (!(feetPerCell > 0) || !(gs > 0)) return null;
+  const feetPerPixel = sceneFeetPerPixel(scene);
+  if (!(feetPerPixel > 0)) return null;
   const half = centreOffset(token, scene);
   const centre = (p) => tokenCentre(token, scene, p);
   const a = centre(from ?? { x: token.x, y: token.y });
@@ -331,7 +331,7 @@ function partyPath(formation, { from = null, to = null } = {}) {
     // Distances are measured from the token's edge, not its centre: a party
     // token is often larger than a square.
     halfToken: Math.max(half.dx, half.dy),
-    feetPerPixel: feetPerCell / gs,
+    feetPerPixel,
   };
 }
 

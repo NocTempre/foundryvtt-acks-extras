@@ -361,14 +361,12 @@ function toolCells(view, { seat }) {
 }
 
 /**
- * The sheet tools, then the Key, which every seat has. The description is the
- * party actor's owner's, the image its owner's who may browse files (the
- * picker refuses a seat that may not), and the ownership window and the tweaks
- * are the Judge's.
+ * The sheet tools, then the Key, which every seat has. The image is its owner's
+ * who may browse files (the picker refuses a seat that may not), and the
+ * ownership window and the tweaks are the Judge's.
  */
-function sheetCells({ seat, keyOpen, editing }) {
+function sheetCells({ seat, keyOpen }) {
   const tools = [
-    seat.ownsParty && { key: "description", action: "editDescription", icon: "fa-solid fa-pen-to-square", title: loc("sheet.description"), toggle: true, on: !!editing, cls: editing ? "is-on" : "" },
     seat.ownsParty && seat.canBrowse && { key: "image", action: "editPartyImage", icon: "fa-solid fa-image", title: loc("sheet.image") },
     seat.isGM && { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock", title: loc("sheet.ownership") },
     seat.isGM && { key: "tweaks", action: "tweaks", icon: "fa-solid fa-sliders", title: loc("sheet.tweaks") },
@@ -504,12 +502,11 @@ function framePlate(view, { seat, mode }) {
  * @param {string} [input.clockTime]     the world clock as HH:MM, or ""
  * @param {boolean} [input.magical]      the saves' Magical toggle
  * @param {boolean} [input.keyOpen]      the Key legend is open
- * @param {boolean} [input.editing]      the description editor is open
  * @param {boolean} [input.panelHidden]  the viewer hid the panel under the tab row
  * @returns {{mode: string, band: object, plate: object, rails: object, reading: object, key: object, heads: object, panel: object}}
  *   `plate` is `framePlate`'s
  */
-export function buildFrameView({ view, seat = {}, headcount = 0, hitPoints = [], clockTime = "", magical = true, keyOpen = false, editing = false, panelHidden = false }) {
+export function buildFrameView({ view, seat = {}, headcount = 0, hitPoints = [], clockTime = "", magical = true, keyOpen = false, panelHidden = false }) {
   const v = view ?? {};
   const strip = v.strip ?? {};
   const mode = modeOf(strip.mode);
@@ -517,7 +514,7 @@ export function buildFrameView({ view, seat = {}, headcount = 0, hitPoints = [],
     saves: saveCells(v, { seat, magical }),
     figures: figureCells(v, { seat, headcount, hitPoints, clockTime }),
     tools: toolCells(v, { seat }),
-    sheet: sheetCells({ seat, keyOpen, editing }),
+    sheet: sheetCells({ seat, keyOpen }),
   };
   return {
     mode,

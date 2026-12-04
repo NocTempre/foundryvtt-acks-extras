@@ -57,10 +57,11 @@ import { saveSpec } from "./saves.mjs";
 import { fightOf } from "./actor-read.mjs";
 import { namesDefense, stepLine } from "./attack-apply.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
-import { executeAsGM, judgeDeclares, registerHandler } from "./sockets.mjs";
+import { judgeDeclares, registerHandler, relayToGM } from "./sockets.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
 import { isPrimaryGM, makeLoc, unset } from "./util.mjs";
+import { postToJudges } from "./roll-audience.mjs";
 import { signed } from "./frame-model.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -85,9 +86,6 @@ function messageIdFor(activationId) {
   const found = [...itemRunCards()].find((m) => m?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD]?.activationId === activationId);
   return found?.id ?? null;
 }
-
-/** The ids of the Judges' users. */
-const judgeIds = () => (game.users ?? []).filter((u) => u.isGM).map((u) => u.id);
 
 /** A stored message's content for a seat with no rights: the banner alone, which is what the log and an export read. */
 const storedContent = (title, subtitle) => renderRollCard({ title, subtitle, bare: true });
@@ -328,7 +326,7 @@ async function postBurst(result) {
   if (result.ok === false) {
     if (messageId) await serialized(messageId, () => patchCard(cardOf(messageId).message, { burned: true }));
     const reason = ["noScene", "noBearer", "snapshot"].includes(result.reason) ? result.reason : "snapshot";
-    await ChatMessage.create({ whisper: judgeIds(), content: `<p>${esc(loc(`itemRun.card.burstFailed.${reason}`, { item: result.itemName ?? "", bearer: result.actorName ?? "" }))}</p>` });
+    await postToJudges({ content: `<p>${esc(loc(`itemRun.card.burstFailed.${reason}`, { item: result.itemName ?? "", bearer: result.actorName ?? "" }))}</p>` });
     return;
   }
   const patch = burstPatch(result);
@@ -636,7 +634,7 @@ async function onPressed({ message, entry, early, item, subjectToken }) {
   const whisper = entry?.whisperId ? game.messages?.get?.(entry.whisperId) : null;
   if (whisper) await whisper.update({ [`flags.${MODULE_ID}.${FLAG_ITEM_RUN_WHISPER}.answered`]: entry.state });
   if (early && message) {
-    await ChatMessage.create({ whisper: judgeIds(), content: `<p>${esc(loc("itemRun.card.earlyWarn", { item: item?.name ?? "", name: subjectToken?.name ?? "" }))}</p>` });
+    await postToJudges({ content: `<p>${esc(loc("itemRun.card.earlyWarn", { item: item?.name ?? "", name: subjectToken?.name ?? "" }))}</p>` });
   }
 }
 
@@ -703,10 +701,7 @@ async function recheckHere({ messageId, requestUserId = null }) {
 }
 
 /** Ask the GM's window to check the range again, from any seat. */
-async function recheck(p) {
-  if (game.user.isGM) return recheckHere(p);
-  return (await executeAsGM(HANDLER.recheck, p)) ?? { ok: false, reason: "relay" };
-}
+const recheck = (p) => relayToGM(HANDLER.recheck, p, recheckHere);
 
 /* -------------------------------------------- */
 /*  Per-seat rendering                           */

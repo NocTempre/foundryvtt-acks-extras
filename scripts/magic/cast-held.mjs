@@ -56,7 +56,7 @@ import { actorsHolding } from "../lib/record-holders.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { lossInFlight } from "../lib/status-effects.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
-import { judgesAndOwners, unset } from "../lib/util.mjs";
+import { judgesAndOwners, makeLoc, unset } from "../lib/util.mjs";
 import { CONTROL_ENDS } from "../lib/magic-vocab.mjs";
 import { UNDER_CONTROL } from "../lib/summons-logic.mjs";
 import { SUMMONS_DISMISSED_HOOK } from "../lib/constants.mjs";
@@ -416,7 +416,8 @@ export function heldEndContent(flag, loc) {
 /* -------------------------------------------- */
 
 /** A string of this file's lang group. */
-const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.castHeld.${key}`, data ?? {});
+const HELD_PREFIX = `${LANG_PREFIX}.castHeld`;
+const loc = makeLoc(HELD_PREFIX);
 
 /** Funnels running on this window, by the deleted record's uuid. */
 const funnels = new Map();
@@ -483,17 +484,13 @@ const liveDeps = () => ({
   canWrite: (r) => r.writable,
   relay: async (request) => {
     // No GM connected: lib's door would warn the seat, and the records simply stay listed.
-    if (game.user.isGM || !game.users.activeGM) return null;
-    const { executeAsGM } = await import("../lib/sockets.mjs");
-    return executeAsGM(HELD_END_HANDLER, request);
+    return (await import("../lib/sockets.mjs")).askActiveGM(HELD_END_HANDLER, request, null);
   },
   post: postCard,
   // The creatures' control ends on the GM's client: applied here on a GM seat, relayed to the active GM from any other, and not applied with none connected.
   control: async (request) => {
     if (game.user.isGM) return (await import("./cast-control.mjs")).applyCastControl(request);
-    if (!game.users.activeGM) return null;
-    const { executeAsGM } = await import("../lib/sockets.mjs");
-    return executeAsGM(HELD_END_HANDLER, { ...request, op: "control" });
+    return (await import("../lib/sockets.mjs")).askActiveGM(HELD_END_HANDLER, { ...request, op: "control" }, null);
   },
   standing: async (record) => {
     const caster = fromUuidSync(record.casterUuid);

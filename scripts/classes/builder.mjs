@@ -13,7 +13,9 @@ import { BUILDER_DOC_ID, BUILDER_TABLE_IDS, derivePlan } from "./builder-logic.m
 import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs, laddersOf, publishedBands, redrawClassReaders } from "./registry.mjs";
 import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
 import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
-import { escape as esc } from "../lib/util.mjs";
+import { escape as esc, makeLoc } from "../lib/util.mjs";
+
+const DERIVED_PREFIX = `${LANG_PREFIX}.builder.derived`;
 
 /**
  * Every race Item the library holds now, answered as `classItems` answers:
@@ -170,7 +172,7 @@ export function planFor(classItem) {
 
 /** One human line per derived field, for the confirm dialog. */
 function planLines(plan) {
-  const L = (k, data) => game.i18n.format(`${LANG_PREFIX}.builder.derived.${k}`, data ?? {});
+  const L = makeLoc(DERIVED_PREFIX);
   const u = plan.update;
   const lines = [];
   if (u.maximumLevel != null) lines.push(L("maximumLevel", { value: u.maximumLevel }));

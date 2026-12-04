@@ -37,10 +37,12 @@ import {
 import { optTable } from "../../lib/tables.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 import { signed } from "../../lib/frame-model.mjs";
+import { makeLoc } from "../../lib/util.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
-const t = (key, data) => (data ? game.i18n.format(`${LANG}.demand.${key}`, data) : game.i18n.localize(`${LANG}.demand.${key}`));
+const DEMAND_PREFIX = `${LANG}.demand`;
+const t = makeLoc(DEMAND_PREFIX);
 const envLabel = (key) => game.i18n.localize(`${LANG}.merchandise.env.${key}`);
 
 /** The age-band header text the merchandise import wrote, by column key; empty before an import. */

@@ -40,8 +40,8 @@ const JUDGE_HANDLER = "restPromptLock";
 /** How long a burst of document writes settles before the prompts are read again. */
 const SETTLE_MS = 80;
 
-/** The open prompt windows, by formation id. */
-const open = new Map();
+/** The window id of one party's prompt: one window per party, found again through `foundry.applications.instances`. */
+const promptWindowId = (formationId) => `acks-extras-rest-prompt-${formationId}`;
 
 /** The interval key each formation's prompt was last shown for on this client, by formation id. */
 const shown = new Map();
@@ -135,7 +135,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #renderSoon = null;
 
   constructor({ formationId, key, turn, ...options } = {}) {
-    super({ ...options, id: `acks-extras-rest-prompt-${formationId}` });
+    super({ ...options, id: promptWindowId(formationId) });
     this.#formationId = formationId;
     this.#key = key;
     this.#turn = turn;
@@ -160,6 +160,11 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   get formation() {
     return getFormation(this.#formationId);
+  }
+
+  /** The party the prompt is for. */
+  get formationId() {
+    return this.#formationId;
   }
 
   /** The turn the prompt was opened on. */
@@ -208,7 +213,6 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** @override */
   async _onClose(options) {
-    if (open.get(this.#formationId) === this) open.delete(this.#formationId);
     if (!this.#auto) await game.user.setFlag(MODULE_ID, REST_PROMPT_FLAG, { [this.#formationId]: this.#key });
     await super._onClose(options);
   }
@@ -323,7 +327,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
 /** Open, refresh or close one party's prompt on this client, as the clock says. */
 function syncPrompt(formation) {
-  const app = open.get(formation.id);
+  const app = foundry.applications.instances.get(promptWindowId(formation.id));
   const wanted = wantedFor(formation);
   const rows = wanted ? promptRows(formation) : [];
   if (app) {
@@ -335,16 +339,14 @@ function syncPrompt(formation) {
   const key = restPromptKey(formation.clock);
   if (shown.get(formation.id) === key || dismissedKey(formation) === key) return;
   shown.set(formation.id, key);
-  const made = new RestPromptApp({ formationId: formation.id, key, turn: formation.clock.turnsTotal });
-  open.set(formation.id, made);
-  made.render({ force: true });
+  new RestPromptApp({ formationId: formation.id, key, turn: formation.clock.turnsTotal }).render({ force: true });
 }
 
 /** Read every party's clock and open, refresh or close its prompt on this client. */
 export function evaluateRestPrompts() {
   const formations = getFormations();
   for (const formation of Object.values(formations)) syncPrompt(formation);
-  for (const [id, app] of open) if (!formations[id]) app.closeAuto();
+  for (const app of foundry.applications.instances.values()) if (app instanceof RestPromptApp && !formations[app.formationId]) app.closeAuto();
 }
 
 /**

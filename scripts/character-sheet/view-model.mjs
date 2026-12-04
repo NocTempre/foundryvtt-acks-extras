@@ -352,8 +352,8 @@ export function slotBadge(key, use, source, loc) {
   if (use.cap === null) return { capacity: `${use.used} /`, capacityHint: loc(`equipment.slotCap.none.${key}`) };
   const counts = loc("equipment.slotUse", { magic: use.magic, cap: use.cap, equip: use.equip });
   let hint = counts;
-  if (source?.state === "judge") hint = `${counts} ${loc("equipment.slotCap.judge")}`;
-  else if (source?.state === "page" && source.cite) hint = `${counts} ${loc("equipment.slotCap.page", { cite: source.cite })}`;
+  if (source?.state === "override") hint = `${counts} ${loc("equipment.slotCap.judge")}`;
+  else if (source?.state === "imported" && source.cite) hint = `${counts} ${loc("equipment.slotCap.page", { cite: source.cite })}`;
   return { capacity: `${use.used} / ${use.cap}`, capacityHint: hint };
 }
 

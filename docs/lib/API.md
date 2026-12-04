@@ -133,7 +133,7 @@ next-highest; no priority = remove all layers) · `getDoc` / `getTable` /
 `getThrowDef` (the merged read; throw when absent — callers gate with
 `hasDoc`) · `optTable(docId, tableId)` → the table or null, never throwing
 (read through the shared `acksExtras.lib.tables` where attached) ·
-`optOrigin(docId, tableId)` → `{state: "override"|"imported"|"missing", cite}`
+`optOrigin(docId, tableId, read = true)` → `{state: "override"|"imported"|"missing", cite}`
 · `getLayer(docId, priority)` → that one layer as registered, or
 null, never merged · `hasDoc` · `docInfo()` → `[{id, priority, source}]` for
 diagnostics · `bracketRow(rows, value)` (null max = open-ended) ·

@@ -15,6 +15,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fixEach, registerRepairCheck } from "../lib/repair.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { FLAG_FORMATION_ID, PARTY_TYPE } from "./constants.mjs";
 import {
   adoptPartyActor,
@@ -34,7 +35,8 @@ import { episodeScene } from "./lost-episode.mjs";
 import { PartySheet } from "./party-actor.mjs";
 import { STOCK_FLAG } from "./hex-stock-run.mjs";
 
-const loc = (key, data = {}) => game.i18n.format(`ACKS-FORMATION.repair.check.${key}`, data);
+const LANG_PREFIX = "ACKS-FORMATION.repair.check";
+const loc = makeLoc(LANG_PREFIX);
 
 /** A cell whose actor the world no longer holds. Blank squares are never dead. */
 const deadMember = (m) => !!m && !m.blank && !!m.actorId && !getMemberActor(m);

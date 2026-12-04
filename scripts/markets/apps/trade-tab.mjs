@@ -340,7 +340,7 @@ export async function prepareTradeTab(sheet, context) {
     (goods.commissions ?? []).some((o) => o.status === "building") ||
     (goods.actions ?? []).some((a) => a.status === "pending") ||
     (goods.searches ?? []).some((o) => o.status === "active");
-  context.tradeCanProcess = isGM || (pending && location.testUserPermission(game.user, "OWNER"));
+  context.tradeCanProcess = isGM || (pending && location.isOwner);
 
   // Demand modifiers: the GM (or an open market) sees the truth; a party
   // sees what its reports taught it — right or wrong, it cannot tell.

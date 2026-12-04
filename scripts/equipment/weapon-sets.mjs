@@ -36,6 +36,7 @@ import { containedIn, gearOf, stackCountOf } from "../lib/item-model.mjs";
 import { stackSignature } from "../lib/storage-logic.mjs";
 import { ACCESS_COSTS, ITEM_TYPE } from "../lib/vocab.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
+import { holdOnce } from "../lib/hold-once.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -451,9 +452,7 @@ export async function switchWeaponSet(actor, key, gesture) {
   const refuse = (kind, extra = {}, plan = null) => ({ done: false, refusal: { kind, ...extra }, warnings: [], plan });
   if (!actor?.isOwner) return refuse("notOwner");
   const guard = actor.uuid ?? actor.id;
-  if (inFlight.has(guard)) return refuse("busy");
-  inFlight.add(guard);
-  try {
+  return holdOnce(inFlight, guard, refuse("busy"), async () => {
     await rowsSettled();
     const plan = planSwitch(actor, key, gesture);
     if (!plan.valid) return refuse("unknown", {}, plan);
@@ -463,9 +462,7 @@ export async function switchWeaponSet(actor, key, gesture) {
     if (gate.refused) return refuse("condition", { conditions: gate.warning.conditions }, plan);
     await carryOut(actor, plan);
     return { done: true, refusal: null, warnings: gate.warning ? [gate.warning] : [], plan };
-  } finally {
-    inFlight.delete(guard);
-  }
+  });
 }
 
 /** The two batches of a plan, then the slot rebinding. */

@@ -20,10 +20,10 @@
  * for the lots a check has just found, so a good leaves its body when its lot
  * is found, and only from a body that still exists.
  */
-import { docOf, gmIds, isPrimaryGM, makeLoc } from "../lib/util.mjs";
+import { docOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { combatantDown } from "../lib/hp-logic.mjs";
 import { isGoods } from "../lib/item-model.mjs";
-import { drawQuietly } from "../lib/roll-audience.mjs";
+import { drawQuietly, postToJudges } from "../lib/roll-audience.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { ARMS_LAST_FLAG, LANG, MODULE_ID, POT_FLAG } from "./constants.mjs";
 import { potOf, truthsFromItem } from "./pot.mjs";
@@ -124,7 +124,7 @@ async function postSearchCard(record) {
   const rows = cardRows(record);
   const content = await foundry.applications.handlebars.renderTemplate(TEMPLATE, { rows });
   const flag = { ...record, deal: seedDeal(cardSeed()) };
-  return ChatMessage.create({ content, whisper: gmIds(), flags: { [MODULE_ID]: { [SEARCH_FLAG]: flag } } });
+  return postToJudges({ content, flags: { [MODULE_ID]: { [SEARCH_FLAG]: flag } } });
 }
 
 /* -------------------------------------------- */

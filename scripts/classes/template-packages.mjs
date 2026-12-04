@@ -819,19 +819,8 @@ const sharedFolderName = () => game.i18n?.localize?.(`${LANG_PREFIX}.templates.s
  * its own cookbook folders and never reaches this.
  */
 async function defaultFolder(leafName, packId = null) {
-  const rootName = templatesRootName();
   const pack = packId ? game.packs?.get(packId) : null;
-  if (pack) return (await ensureFolderIn(pack, "Item", [rootName, leafName]).catch(() => null))?.id ?? null;
-  const isItemFolder = (f, name, parent) => f.type === "Item" && f.name === name && (f.folder?.id ?? null) === parent;
-  const root =
-    game.folders?.find((f) => isItemFolder(f, rootName, null)) ??
-    (game.user?.isGM ? await Folder.implementation.create({ name: rootName, type: "Item" }).catch(() => null) : null);
-  const parent = root?.id ?? null;
-  const existing = game.folders?.find((f) => isItemFolder(f, leafName, parent));
-  if (existing) return existing.id;
-  if (!game.user?.isGM) return null;
-  const made = await Folder.implementation.create({ name: leafName, type: "Item", folder: parent }).catch(() => null);
-  return made?.id ?? null;
+  return (await ensureFolderIn(pack, "Item", [templatesRootName(), leafName]).catch(() => null))?.id ?? null;
 }
 
 /**

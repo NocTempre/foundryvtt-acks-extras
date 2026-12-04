@@ -17,13 +17,14 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC, FLAG_SACRIFICE, SACRIFICE_HANDLER } from "./constants.mjs";
 import { OP, REFUSED, cleanRecord, isOpen, applyOp, checkRecordRequest, openerVisible } from "./sacrifice-record.mjs";
-import { docOf as resolve, unset } from "../lib/util.mjs";
+import { docOf as resolve, makeLoc, unset } from "../lib/util.mjs";
 import { actorAlignment } from "../lib/actor-read.mjs";
 import { classForActor } from "../classes/registry.mjs";
 import { foldKey } from "./spell-logic.mjs";
 
 /** A string of the sacrifice's lang group. */
-export const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.sacrifice.${key}`, data ?? {});
+const SACRIFICE_PREFIX = `${LANG_PREFIX}.sacrifice`;
+export const loc = makeLoc(SACRIFICE_PREFIX);
 
 /** The creature a document is: an actor, or the actor of a token. Null for anything else. */
 export const creatureOf = (doc) => (doc?.documentName === "Token" ? doc.actor ?? null : doc?.documentName === "Actor" ? doc : null);
@@ -87,10 +88,8 @@ export async function recordHandler(payload = {}) {
 export async function writeRecord(actor, op) {
   const payload = { casterUuid: actor.uuid, op };
   if (game.user.isGM) return recordHandler(payload);
-  if (!game.users.activeGM) return { ok: false, reason: "noGm" };
-  const { executeAsGM } = await import("../lib/sockets.mjs");
-  const answer = await executeAsGM(SACRIFICE_HANDLER, payload);
-  return answer ?? { ok: false, reason: "noGm" };
+  const { askActiveGM } = await import("../lib/sockets.mjs");
+  return (await askActiveGM(SACRIFICE_HANDLER, payload)) ?? { ok: false, reason: "noGm" };
 }
 
 /** End the open sacrifice: its victims and site go, the class-power mark stays. Nothing is written where none is open. */

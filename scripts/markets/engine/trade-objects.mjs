@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuid, Actor, CONST, ChatMessage */
+/* global game, foundry, fromUuid, Actor, CONST */
 /**
  * The trade house: the one GM-designated location actor whose embedded Items
  * are every trade object a player owns, inspects or hands over (market
@@ -18,8 +18,9 @@ import { LOCATION_TYPE } from "../../location/constants.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { STORAGE_KEY, setProvider, storedItems, ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { HOUSE_OWNER } from "../../lib/money.mjs";
-import { registerHandler, executeAsGM } from "../../lib/sockets.mjs";
-import { docOf, gmIds, numOrNull } from "../../lib/util.mjs";
+import { registerHandler, relayToGM } from "../../lib/sockets.mjs";
+import { docOf, numOrNull } from "../../lib/util.mjs";
+import { postToJudges } from "../../lib/roll-audience.mjs";
 import { handVerdict, notesToHtml, chooseVerdict, isAwaiting, dmLabel, storedDm } from "../rules/reports.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
 
@@ -277,7 +278,7 @@ async function postAwaitingCard(item, report, categories, goods, user) {
   );
   const content = `<div class="acks-extras-markets-receipt"><p>${head}</p><ul>${lines.map((line) => `<li>${line}</li>`).join("")}</ul></div>`;
   try {
-    await ChatMessage.create({ content, whisper: gmIds() });
+    await postToJudges({ content });
   } catch (error) {
     console.warn(`${MODULE_ID} | the report's awaiting card could not be posted`, error);
   }
@@ -363,22 +364,13 @@ registerHandler("marketsReportNotes", async ({ itemUuid, text, requestUserId }) 
 });
 
 /** Hand a report over: directly from a GM seat, else through the GM relay. */
-export async function performGive(item, toActor) {
-  if (game.user.isGM) return give(item, toActor);
-  return executeAsGM("marketsReportGive", { itemUuid: item.uuid, toUuid: toActor.uuid });
-}
+export const performGive = (item, toActor) => relayToGM("marketsReportGive", { itemUuid: item.uuid, toUuid: toActor.uuid }, () => give(item, toActor));
 
 /** Discard a report: directly from a GM seat, else through the GM relay. */
-export async function performRetire(item) {
-  if (game.user.isGM) return retire(item);
-  return executeAsGM("marketsReportRetire", { itemUuid: item.uuid });
-}
+export const performRetire = (item) => relayToGM("marketsReportRetire", { itemUuid: item.uuid }, () => retire(item));
 
 /** Save a report's notes: directly from a GM seat, else through the GM relay. */
-export async function performNotes(item, text) {
-  if (game.user.isGM) return saveNotes(item, text);
-  return executeAsGM("marketsReportNotes", { itemUuid: item.uuid, text });
-}
+export const performNotes = (item, text) => relayToGM("marketsReportNotes", { itemUuid: item.uuid, text }, () => saveNotes(item, text));
 
 registerHandler("marketsReportChoose", async ({ itemUuid, categories, requestUserId }) => {
   const item = await fromUuid(itemUuid).catch(() => null);
@@ -386,7 +378,4 @@ registerHandler("marketsReportChoose", async ({ itemUuid, categories, requestUse
 });
 
 /** Choose goods to learn on a report: directly from a GM seat, else through the GM relay. */
-export async function performChoose(item, categories) {
-  if (game.user.isGM) return chooseGoods(item, categories);
-  return executeAsGM("marketsReportChoose", { itemUuid: item.uuid, categories });
-}
+export const performChoose = (item, categories) => relayToGM("marketsReportChoose", { itemUuid: item.uuid, categories }, () => chooseGoods(item, categories));

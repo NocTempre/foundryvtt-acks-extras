@@ -582,9 +582,7 @@ registerHandler("marketsProcessImports", async ({ locationUuid, requestUserId = 
 async function dispatch(handler, fn, location, payload, buyerUuidField = "buyerUuid") {
   if (writerElsewhere()) return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
   const target = payload[buyerUuidField] ? await fromUuid(payload[buyerUuidField]).catch(() => null) : null;
-  const canLocal =
-    game.user.isGM ||
-    (location.testUserPermission(game.user, "OWNER") && (target == null || target.testUserPermission?.(game.user, "OWNER")));
+  const canLocal = game.user.isGM || (location.isOwner && (target == null || !!target.isOwner));
   if (canLocal) return fn(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
   return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
 }

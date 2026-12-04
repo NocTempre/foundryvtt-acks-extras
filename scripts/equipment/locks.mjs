@@ -12,9 +12,11 @@ import { containerOf, isLocked, setOpened, setJammed, contentsOf, isFragile, loc
 import { slug, SLOT, outcomeFires } from "../lib/vocab.mjs";
 import { heldAbility, holdsAbility } from "../lib/capabilities.mjs";
 import { isWorn, slotsOf, declaresSlots } from "../lib/item-model.mjs";
-import { unset } from "../lib/util.mjs";
+import { makeLoc, unset } from "../lib/util.mjs";
 import { naturalOf } from "../lib/throws.mjs";
 import { bashAttempt, bashCard } from "../formation/doors.mjs";
+
+const METHOD_PREFIX = "ACKS-EQUIPMENT.lock.method";
 
 /**
  * The Lockpicking throws a lock is picked with, as party-check configs
@@ -163,7 +165,7 @@ async function rollProficiency(item, { extra = 0 } = {}) {
  * @returns {Promise<string|null>} the method chosen, or null
  */
 async function askPickMode(modes, name) {
-  const loc = (key, data) => game.i18n.format(`ACKS-EQUIPMENT.lock.method.${key}`, data ?? {});
+  const loc = makeLoc(METHOD_PREFIX);
   const chosen = await foundry.applications.api.DialogV2.wait({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: loc("title"), icon: "fa-solid fa-key" },

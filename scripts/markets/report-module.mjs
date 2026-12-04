@@ -11,8 +11,6 @@ Hooks.once("init", () => {
   // Wrapped because a throw in `init` leaves the rest of the hook dead, and
   // the markets' own registrations must survive a sub-type failing.
   try {
-    CONFIG.Item ??= {};
-    CONFIG.Item.dataModels ??= {};
     CONFIG.Item.dataModels[REPORT_TYPE] = MarketReportData;
     registerReportSheet();
   } catch (err) {

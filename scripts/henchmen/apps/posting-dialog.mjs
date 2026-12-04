@@ -223,7 +223,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     // The level-only kind is the module's own search, not a listed type: any
     // seat's post of it goes through and says so once, relayed or local.
     const levelOnly = kind === "henchman" && !spec.general && spec.level != null;
-    const canLocal = game.user.isGM || this.location.testUserPermission(game.user, "OWNER");
+    const canLocal = this.location.isOwner;
     if (!canLocal) {
       const relayed = await executeAsGM("createPosting", {
         locationUuid: this.location.uuid,

@@ -725,7 +725,7 @@ The owner: "The disguised/hidden/secret for items did exist at one point. Did th
 
 **Cost.** A typed disguise leaves the true picture showing until one is picked. An item that has earned the Appearance tab (a Judge's seat) is no longer drawn in simple mode, which has no tab strip, so the tab was unreachable on a plain item before.
 
-## 2026-11-30 — Hidden text on an item is core's Secret block
+## 2026-11-30 — Hidden text on an item is core's Secret block — SUPERSEDED IN PART 2026-12-04
 
 Supersedes in part the entry above, "The mask button returns to the item sheet's header", in its description half: a disguise no longer keeps the true description as a copy in its flag. New evidence: the owner's message, "Integrate the secrets with how core handles it instead of duplication?", after pasting the steps for making a Secret block in Foundry's editor. The rest of that entry stands.
 
@@ -848,3 +848,13 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 **New evidence.** `hideEditorSecrets` and `keepHiddenSecrets`, added the same day as the entry (commit 71a38d4d2, "A Secret block stays out of its owner's editor"); the entry's Cost was not corrected with it.
 
 **Rejected.** A scanner for the system keys that rebuilds those rows: the Inherited list read the module's own keys, and the actor sheet shows the field.
+
+## 2026-12-04 — Description edits are one press, and core writes the Reveal (T-1084 LB-3) — supersedes in part "Hidden text on an item is core's Secret block" ("Where Reveal works")
+
+**New evidence.** Core's `<prose-mirror toggled>` draws the enriched text it is handed and its own edit button, so the module's Edit button that swapped a static element for the editor made the user press twice (the module's, then core's). Core's `_onRevealSecret` writes a named `<prose-mirror>`'s field, so the module's own write path for a Secret block outside an editor has nothing left to serve.
+
+**Ruled** (design board "Description edits in one press", approved by the orchestrating session under the owner's standing leave to approve boards, not by the owner). Wherever the seat may edit the document, the item sheet's description, the character sheet's Notes and appearance, the monster sheet's appearance and the party sheet's description render `<prose-mirror toggled>` from the start: one press opens the editor, Save closes it. A seat that may not edit, and a Judge previewing as a player on the item sheet, sees the static enriched text with no button. The module's Edit and Close controls for these fields and the state behind them are gone; the item sheet's own pencil stays and still arms its other fields.
+
+**Reveal.** `data-secret-field` and `SecretsMixin`'s own write are removed. `SecretsMixin` keeps its two guards: the Reveal buttons show to a seat that reads secrets and may edit, and `_onRevealSecret` drops any other seat's press before core's. A player is kept from a Secret block by the enrichment that strips it (`secrets: seesSecrets()`) and by `hideEditorSecrets` for the editor's source, as before.
+
+**Cost.** A Secret block can be revealed only from an enriched `<prose-mirror>`; no static text reveals one.

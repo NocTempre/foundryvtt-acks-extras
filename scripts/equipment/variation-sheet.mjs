@@ -48,23 +48,12 @@ export default class VariationSheet extends HandlebarsApplicationMixin(ItemSheet
       { value: "", label: label("kindUnset") },
       ...Object.values(VARIATION_KIND).map((value) => ({ value, label: label(`kind.${value}`) })),
     ];
-    // `appliesTo` and `supersedes` are lists, edited as one comma-separated line each.
-    context.appliesToText = (this.item.system.appliesTo ?? []).join(", ");
-    context.supersedesText = (this.item.system.supersedes ?? []).join(", ");
+    // `appliesTo` and `supersedes` are tag chips; a `<string-tags>` element reads
+    // its starting tags from a comma-joined `value` attribute and submits an array.
+    context.appliesToValue = (this.item.system.appliesTo ?? []).join(",");
+    context.supersedesValue = (this.item.system.supersedes ?? []).join(",");
     context.baseTypeHint = Object.values(BASE_TYPE).join(", ");
     return context;
-  }
-
-  /**
-   * Split the two comma-separated lines back into arrays before they are stored.
-   */
-  _processFormData(event, form, formData) {
-    const data = super._processFormData(event, form, formData);
-    for (const key of ["system.appliesTo", "system.supersedes"]) {
-      if (typeof data[key] !== "string") continue;
-      data[key] = data[key].split(",").map((s) => s.trim()).filter(Boolean);
-    }
-    return data;
   }
 }
 

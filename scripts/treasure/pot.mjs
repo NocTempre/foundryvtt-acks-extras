@@ -17,6 +17,7 @@ import { disguiseData } from "../equipment/disguise-logic.mjs";
 import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { listsGoods, deliverItems, droppedGoods } from "../lib/bundles.mjs";
 import { HOUSE_OWNER, coinTemplate, creditCoin, mintCoin, mintedWeights6 } from "../lib/money.mjs";
 import { isProvider, stockProvider } from "../lib/storage.mjs";
@@ -339,9 +340,8 @@ async function postDealAudit(pile, audit) {
     const what = row.names.length ? row.names.map(esc).join(", ") : esc(loc("audit.none"));
     return `<li><strong>${esc(loc(`toggle.${row.toggle}`))}</strong>: ${esc(loc(`audit.${row.toggle}`, { n: row.names.length }))} ${what}</li>`;
   });
-  return ChatMessage.create({
+  return postToJudges({
     content: `<div class="acks-extras-treasure-record"><h3>${esc(loc("audit.title", { name: pile.name }))}</h3><ul>${rows.join("")}</ul></div>`,
-    whisper: ChatMessage.getWhisperRecipients("GM").map((u) => u.id),
   });
 }
 

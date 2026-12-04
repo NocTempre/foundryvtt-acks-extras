@@ -4,9 +4,11 @@
  * stays the one owner of what counts as dangling and how it is cleared.
  */
 import { fixEach, registerRepairCheck } from "../lib/repair.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { isClean, repairActor, scanActor } from "./repair.mjs";
 
-const loc = (key, data = {}) => game.i18n.format(`ACKS-HENCHMEN.repair.check.${key}`, data);
+const LANG_PREFIX = "ACKS-HENCHMEN.repair.check";
+const loc = makeLoc(LANG_PREFIX);
 
 /** What one actor's scan found, as a sentence of counts. */
 function describe(found) {

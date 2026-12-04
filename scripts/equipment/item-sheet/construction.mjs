@@ -347,8 +347,8 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     const tableKey = tableFor(item, profile);
     const opts = scavengedOptions(tableKey);
     const source = scavengedSource(tableKey);
-    const sourceTip = source.state === "none" ? loc("props.conditionPageCite")
-      : source.state === "judge" ? loc("props.conditionJudge")
+    const sourceTip = source.state === "missing" ? loc("props.conditionPageCite")
+      : source.state === "override" ? loc("props.conditionJudge")
         : source.cite ? loc("props.conditionCite", { cite: source.cite }) : loc("props.conditionImported");
     const sc = scavengedOf(item);
     const cur = sc?.labels?.length === 1 ? String(opts.find((o) => o.label === sc.labels[0])?.value ?? "none") : "none";
@@ -367,7 +367,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       });
     const g = el("div", "acks-extras-item-sheet__prop-group");
     g.append(picker, rollButton);
-    if (source.state === "none") {
+    if (source.state === "missing") {
       // Nothing to roll on: the button stays visible and disabled, and its
       // tooltip is the page.
       rollButton.disabled = true;
@@ -487,7 +487,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
     const source = slotCapacitySource(effective[0]);
     const slot = wearLabel(effective[0]);
     if (!source) note(loc("props.slotCapacity", { n: cap, slot }));
-    else if (source.state === "judge") note(loc("props.slotCapacityRead", { n: cap, slot, source: loc("props.slotCapacityJudge") }));
+    else if (source.state === "override") note(loc("props.slotCapacityRead", { n: cap, slot, source: loc("props.slotCapacityJudge") }));
     else if (source.cite) note(loc("props.slotCapacityRead", { n: cap, slot, source: source.cite }));
   }
 
@@ -516,7 +516,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       (v) => setGearAccess(item, v),
     ));
     const source = retrievalAccessSource();
-    accessRow.dataset.tooltipText = source.state === "judge" ? loc("props.slotCapacityJudge") : (source.state === "page" && source.cite) || loc("props.accessCite");
+    accessRow.dataset.tooltipText = source.state === "override" ? loc("props.slotCapacityJudge") : (source.state === "imported" && source.cite) || loc("props.accessCite");
   }
 
   return section;

@@ -23,13 +23,15 @@
  */
 import { SPELL_DIE_OFFER_FLAG } from "./constants.mjs";
 import { endBusy } from "../lib/busy-mark.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { askDie, bindOffer, drawOffer, judgeSeats, offerMarkup, offerParts, postOffer, registerOfferCard } from "../lib/die-offer.mjs";
 import { addAttackContributor, carrierOf } from "../lib/patches/attack-throw.mjs";
 import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { damageBlank } from "./cast-rows.mjs";
 import { planKeepForAll, blankCount, keepOn, keepForAll } from "./spell-die.mjs";
 
-const loc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.spellDie.${key}`, data);
+const SPELL_DIE_PREFIX = "ACKS-MAGIC.spellDie";
+const loc = makeLoc(SPELL_DIE_PREFIX);
 
 /** The document field a weapon's base damage formula lives in; the carrier takes the answer there for this throw. */
 const DAMAGE_FIELD = "system.damage.base.formula";

@@ -51,6 +51,7 @@ import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHt
 import { isZeroLevel, readyForFirst, zeroLevelXp } from "./zero-level.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
+import { holdOnce } from "../lib/hold-once.mjs";
 import { earnsExperience } from "../lib/actor-read.mjs";
 
 export { parseHd };
@@ -186,13 +187,7 @@ export async function openLevelUp(actor) {
     await openClassPicker(actor);
     return;
   }
-  if (climbing.has(actor.uuid)) return;
-  climbing.add(actor.uuid);
-  try {
-    await runLevelUp(actor);
-  } finally {
-    climbing.delete(actor.uuid);
-  }
+  await holdOnce(climbing, actor.uuid, undefined, () => runLevelUp(actor));
 }
 
 async function runLevelUp(actor) {

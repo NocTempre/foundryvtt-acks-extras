@@ -83,6 +83,7 @@ import { vocabChoices } from "../magic-vocab.mjs";
 import { SUMMON_SOURCE_TYPES, creatureOpens, packIdOfUuid } from "../summons-logic.mjs";
 import { addSummonCreature, amountFromBox, amountTip, creatureByStamp, creatureView, removeSummonCreature, resolveCreature, summonListOf } from "../summon-list.mjs";
 import { writeOnChange } from "../press-safe-change.mjs";
+import { makeLoc } from "../util.mjs";
 import { cookbookRow } from "../library.mjs";
 import { SLOT_VOCAB } from "../proficiency-strip.mjs";
 import { LIGHT_LEVELS } from "../light.mjs";
@@ -95,7 +96,8 @@ import { SIDE_OPTIONS, USE_OPTIONS, kindOptions, mergeReachEdit, reachControls, 
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
-const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.effectEditor.${key}`, data ?? {});
+const EDITOR_PREFIX = `${LANG_PREFIX}.effectEditor`;
+const loc = makeLoc(EDITOR_PREFIX);
 
 const RUNG_LADDER = `modules/${MODULE_ID}/templates/lib/rung-ladder.hbs`;
 const FIGURE_KIND = `modules/${MODULE_ID}/templates/lib/figure-kind.hbs`;
@@ -718,8 +720,8 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const { carrier } = this.store;
     const stored = row.reach && typeof row.reach === "object" ? row.reach : null;
     const shown = reachControls(stored);
-    const say = (key, data) => game.i18n.format(`${LANG_PREFIX}.${key}`, data ?? {});
-    const face = carrier?.reachFace?.({ radius: stored?.radius ?? null, engaged: shown.engaged }, say);
+    const libSay = makeLoc(LANG_PREFIX);
+    const face = carrier?.reachFace?.({ radius: stored?.radius ?? null, engaged: shown.engaged }, libSay);
     const use = useOptionOf(carrier?.activationKind?.());
     const types = monsterTypes();
     const closed = kindKeys(Object.keys(types));

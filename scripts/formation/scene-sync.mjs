@@ -1,4 +1,4 @@
-/* global game, ChatMessage, CONST, foundry */
+/* global game, CONST, foundry */
 import { FLAG_PARTY_SIGHT, FLAG_PARTY_SIZE, MODULE_ID } from "./constants.mjs";
 import { deployedTokens, isMemberDeployed } from "./deployment.mjs";
 import { getFormation, getFormations, getMemberActor, getPartyActor, getPartyToken, partyTokenShape, patchFormation } from "./formation-model.mjs";
@@ -11,7 +11,8 @@ import { MEASURE_FLAG, MEASURE_OVERRIDE_FLAG, measureOverrideOf } from "./measur
 import { VISION_MODES, senseProfile } from "../lib/senses.mjs";
 import { SETTING_MANAGE_VISION, applyTokenLight, applyTokenVision, syncTokenFromActor, visionClaimed } from "../lib/token-sync.mjs";
 import { uniform } from "../lib/dice-random.mjs";
-import { gmIds, isPrimaryGM } from "../lib/util.mjs";
+import { isPrimaryGM } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 
 /**
  * Keeps the world in step with formation state (runs on the primary GM client
@@ -56,11 +57,10 @@ const fogIsEnabled = (value) => value !== CONST.FOG_EXPLORATION_MODES.DISABLED;
 
 /** Whisper the fog closing or reopening to the GMs. */
 async function announceFog(sceneName, restored) {
-  await ChatMessage.create({
+  await postToJudges({
     content: `<div class="acks-formation-card"><em>${foundry.utils.escapeHTML(
       game.i18n.format(restored ? "ACKS-FORMATION.chat.fogRestored" : "ACKS-FORMATION.chat.fogLost", { scene: sceneName }),
     )}</em></div>`,
-    whisper: gmIds(),
   });
 }
 

@@ -47,6 +47,8 @@ import { isAdventuring } from "../classes/grants.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 
+const UNARMED_PREFIX = "ACKS-EQUIPMENT.unarmedDie";
+
 const loc = makeLoc(LANG);
 const frameLoc = makeLoc(FRAME_LANG_PREFIX);
 
@@ -86,7 +88,7 @@ function adventuringBase(found) {
  * says where the figure came from and names the page, never the figure's rule.
  */
 function unarmedRowParts(actor) {
-  const eq = (key, data) => game.i18n.format(`ACKS-EQUIPMENT.unarmedDie.${key}`, data);
+  const eq = makeLoc(UNARMED_PREFIX);
   const die = unarmedDieOf(actor);
   const source = unarmedDieSource(actor);
   const canClear = source === "character" && !!actor.canUserModify?.(game.user, "update");

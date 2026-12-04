@@ -45,7 +45,7 @@ import { onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
-import { docOf, escape as esc, isPrimaryGM, judgesAndOwners } from "../lib/util.mjs";
+import { docOf, escape as esc, isPrimaryGM, judgesAndOwners, makeLoc } from "../lib/util.mjs";
 import { bindControlSelect, controlLoc, CONTROL_LINE_ATTR } from "./cast-control-hand.mjs";
 
 /** The chat-message flag a cast-ended card carries: `{casterUuid, castId}`. */
@@ -231,7 +231,8 @@ export async function convertEndedFight(actors, { combatId, combatantId = null, 
 /* -------------------------------------------- */
 
 /** A string of this file's lang group. */
-const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.castEnded.${key}`, data ?? {});
+const ENDED_PREFIX = `${LANG_PREFIX}.castEnded`;
+const loc = makeLoc(ENDED_PREFIX);
 
 /** The record's stamp, written by the GM's own window. */
 const stampEnded = (effect, worldTime) => effect.update({ [`flags.${MODULE_ID}.${FLAG_SPELL_EFFECT}.ended`]: worldTime });

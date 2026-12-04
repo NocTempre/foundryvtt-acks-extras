@@ -84,6 +84,8 @@ import { defenseCite } from "../lib/defenses.mjs";
 import { actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { tokenGapFeet } from "../lib/distance-units.mjs";
 import { isMagical } from "../lib/item-model.mjs";
+import { holdOnce } from "../lib/hold-once.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 
 /** The claimant's key on the cast seam. */
@@ -93,10 +95,12 @@ export const CAST_SPELL_KEY = `${MODULE_ID}.magic.castSpell`;
 const worldLookups = () => ({ byCookbookId, fromUuidSync: (uuid) => fromUuidSync(uuid) });
 
 /** The cast's strings. */
-const loc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.cast.${key}`, data);
+const CAST_PREFIX = "ACKS-MAGIC.cast";
+const loc = makeLoc(CAST_PREFIX);
 
 /** The door seal's strings: its pick's words and the reasons a seal is refused. */
-const sealLoc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.castSeal.${key}`, data);
+const SEAL_PREFIX = "ACKS-MAGIC.castSeal";
+const sealLoc = makeLoc(SEAL_PREFIX);
 
 /** The raw spell flag of an item. */
 const flagOf = (item) => item?.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {};
@@ -1412,15 +1416,7 @@ async function pressApply(message, { target, row }) {
 const pressing = new Set();
 
 /** Run `fn` as the one press of `key` on this client; a press that finds it taken does nothing. */
-async function once(key, fn) {
-  if (pressing.has(key)) return undefined;
-  pressing.add(key);
-  try {
-    return await fn();
-  } finally {
-    pressing.delete(key);
-  }
-}
+const once = (key, fn) => holdOnce(pressing, key, undefined, fn);
 
 /**
  * Tell the presser why the GM's client did not write the card, by the reason it

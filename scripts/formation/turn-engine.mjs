@@ -423,12 +423,11 @@ async function firePendingEncounter(formation, notes) {
   if (!pending || totalRounds(formation.clock) < pending.atRounds) return;
   formation.clock.pendingEncounter = null;
   notes.push({ type: "bad", text: loc("chat.encounterNow", { minute: pending.minute }) });
-  await ChatMessage.create({
+  await postToJudges({
     content: `<div class="acks-formation-card encounter"><strong>${loc("chat.encounterNowTitle")}</strong><br>${loc(
       "chat.encounterNow",
       { minute: pending.minute },
     )}</div>`,
-    whisper: gmIds(),
     speaker: { alias: formation.name },
   });
 }
@@ -626,7 +625,7 @@ export async function postNotesCard(formation, notes) {
   let html = `<div class="acks-formation-card"><ul class="notes">`;
   html += noteItems(notes);
   html += `</ul></div>`;
-  await ChatMessage.create({ content: html, whisper: gmIds(), speaker: { alias: formation.name } });
+  await postToJudges({ content: html, speaker: { alias: formation.name } });
 }
 
 async function postTurnCard(formation, n, { resting, reason, notes }) {
@@ -769,12 +768,11 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
     if (tell) formation.clock.scaleWarned = scene.id;
     await updateFormation(formation);
     if (tell) {
-      await ChatMessage.create({
+      await postToJudges({
         content: `<div class="acks-formation-card"><em>${loc("chat.scaleGuard", {
           name: foundry.utils.escapeHTML(formation.name),
           miles: Math.round(sceneMilesPerCell(scene) * 100) / 100,
         })}</em></div>`,
-        whisper: gmIds(),
         speaker: { alias: formation.name },
       });
     }
@@ -833,9 +831,8 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
     }
     await advanceRounds(formation, rounds, { reason: "movement" });
     if (rounds >= 3 * perTurn) {
-      await ChatMessage.create({
+      await postToJudges({
         content: `<div class="acks-formation-card"><em>${loc("chat.bigMove", { turns: Math.floor(rounds / perTurn) })}</em></div>`,
-        whisper: gmIds(),
         speaker: { alias: formation.name },
       });
     }

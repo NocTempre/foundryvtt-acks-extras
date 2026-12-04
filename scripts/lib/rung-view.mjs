@@ -14,9 +14,11 @@
  * keeps writing on change.
  */
 import { LANG_PREFIX } from "./constants.mjs";
+import { makeLoc } from "./util.mjs";
 import { HAND, INVOCATION_KIND, hasHandWork, invalidRungs, isInvocationLadder, kindChoiceOf, parseFigure, parseLevel } from "./rung-ladder.mjs";
 
-const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.rungEditor.${key}`, data ?? {});
+const RUNG_PREFIX = `${LANG_PREFIX}.rungEditor`;
+const loc = makeLoc(RUNG_PREFIX);
 
 /** The figure as a box shows it: blank for none. */
 const shown = (n) => (typeof n === "number" && Number.isFinite(n) ? String(n) : "");

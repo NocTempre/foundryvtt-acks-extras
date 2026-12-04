@@ -22,6 +22,7 @@
  * defense".
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { holdOnce } from "./hold-once.mjs";
 import { amountAfter, HP_MODE } from "./hp-logic.mjs";
 import { actorDefenses, actorReductions, defenseFigures, defenseStage, reductionStage } from "./defenses.mjs";
 import { ATTACK_APPLY_FLAG } from "./patches/attack-throw.mjs";
@@ -173,9 +174,8 @@ const inFlight = new Set();
  */
 export async function pressAttack({ message, action, sender = null, by = null }, deps) {
   const key = message?.id;
-  if (!key || inFlight.has(key)) return { ok: false, reason: "inFlight" };
-  inFlight.add(key);
-  try {
+  if (!key) return { ok: false, reason: "inFlight" };
+  return holdOnce(inFlight, key, { ok: false, reason: "inFlight" }, async () => {
     if (action !== ATTACK_APPLY_ACTIONS.apply && action !== ATTACK_APPLY_ACTIONS.undo) return { ok: false, reason: "badAction" };
     const flag = message.flags?.[MODULE_ID]?.[ATTACK_APPLY_FLAG] ?? null;
     if (!flag) return { ok: false, reason: "gone" };
@@ -196,9 +196,7 @@ export async function pressAttack({ message, action, sender = null, by = null },
     }
     await message.update({ [`flags.${MODULE_ID}.${ATTACK_APPLY_FLAG}.result`]: result });
     return { ok: true };
-  } finally {
-    inFlight.delete(key);
-  }
+  });
 }
 
 /* -------------------------------------------- */
@@ -267,7 +265,7 @@ function blockFor(message, flag) {
   const isGM = game.user?.isGM === true;
   const target = docOf(flag.targetUuid);
   const actor = target?.documentName === "Token" ? target.actor : target?.documentName === "Actor" ? target : null;
-  const ownsTarget = !!actor?.testUserPermission?.(game.user, "OWNER");
+  const ownsTarget = !!actor?.isOwner;
   const named = namesDefense({ isGM, ownsTarget });
   const may = isGM || ownsTarget;
   const result = flag.result?.state === ATTACK_APPLY_STATE.applied ? flag.result : null;

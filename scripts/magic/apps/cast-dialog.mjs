@@ -31,13 +31,15 @@ import { dialogContext, initialState, answerOf, bucketsOf, resolveDrop, resolveA
 import { SUMMON_SOURCE_TYPES, sourceReadable } from "../../lib/summons-logic.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { endBusy } from "../../lib/busy-mark.mjs";
+import { makeLoc } from "../../lib/util.mjs";
 
 /** The `data-bucket` key of an open Summon band, which the tradition's buckets never use. */
 const SUMMON_BUCKET = "summon";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-const loc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.cast.${key}`, data);
+const CAST_PREFIX = "ACKS-MAGIC.cast";
+const loc = makeLoc(CAST_PREFIX);
 
 /** How long a burst of target changes is allowed to settle before the window reads them. */
 const REFRESH_MS = 40;

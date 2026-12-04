@@ -313,7 +313,7 @@ export function byCookbookId(type, id, options = {}) {
  * `byCookbookId` for a caller that can wait: the stamp's matches are read by
  * `libraryDocsWhere` (the index, then one `_id__in` for the documents not held)
  * and `pickCarrier` picks among them. A type whose rows carry no stamp
- * (JournalEntry, RollTable) has no row to test it on, so only the world's
+ * (JournalEntry) has no row to test it on, so only the world's
  * documents answer for it; an action that needs a shelf of those loads it itself
  * (`loadLibrary`).
  * @param {string} type
@@ -391,6 +391,7 @@ export function cookbookCite(id) {
 export const LIBRARY_INDEX_FIELDS = Object.freeze({
   Item: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.cookbook.merged`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.aliasOf`, `flags.${MODULE_ID}.kit`]),
   Actor: Object.freeze([`flags.${MODULE_ID}.cookbook.id`, `flags.${MODULE_ID}.templatePart`, `flags.${MODULE_ID}.extras.types`]),
+  RollTable: Object.freeze([`flags.${MODULE_ID}.cookbook.id`]),
   Adventure: Object.freeze([`flags.${MODULE_ID}.cookbook`]),
 });
 

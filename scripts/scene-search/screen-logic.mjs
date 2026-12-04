@@ -16,6 +16,7 @@
  * is assigned and, once a check is found, no more assigning.
  */
 import { LAYER_NAMES, THING_KINDS } from "../lib/place-things-logic.mjs";
+import { countKey } from "../lib/util.mjs";
 import { seatCards, cardView } from "../treasure/pot-logic.mjs";
 import { CODE, LAYER } from "./constants.mjs";
 import { isVisible, layerState } from "./scene-logic.mjs";
@@ -73,7 +74,7 @@ export function findsOf(entry, t) {
       found = true;
       const { clue, lots } = entry.layers[name].yields;
       if (clue) lines.push(t(`${ROOT}finds.clue`, { clue }));
-      if (lots.length) lines.push(t(`${ROOT}finds.items.${lots.length === 1 ? "one" : "many"}`, { n: lots.length }));
+      if (lots.length) lines.push(t(countKey(`${ROOT}finds.items`, lots.length), { n: lots.length }));
       if (!clue && !lots.length) lines.push(t(`${ROOT}finds.something`));
     } else if (state.done) lines.push(t(`${ROOT}finds.nothing`));
   }
@@ -98,7 +99,7 @@ export function tellOf(entry, log, t) {
 function costOf(name, layer, t) {
   if (name === LAYER.HASTY) return t(`${ROOT}row.cost.round`);
   const turns = layer.turns ?? 1;
-  return t(`${ROOT}row.cost.turn.${turns === 1 ? "one" : "many"}`, { n: turns });
+  return t(countKey(`${ROOT}row.cost.turn`, turns), { n: turns });
 }
 
 /** The Judge's notes on a card: the lots waiting under each check, and what a hidden entry hides behind. */
@@ -140,8 +141,8 @@ export function pressOf(assignments) {
 /** The "This press" sentence: what a Round and what a Turn would resolve, or that nothing is assigned. */
 export function pressText(counts, t) {
   const parts = [];
-  if (counts.round) parts.push(t(`${ROOT}press.round.${counts.round === 1 ? "one" : "many"}`, { n: counts.round }));
-  if (counts.turn) parts.push(t(`${ROOT}press.turn.${counts.turn === 1 ? "one" : "many"}`, { n: counts.turn }));
+  if (counts.round) parts.push(t(countKey(`${ROOT}press.round`, counts.round), { n: counts.round }));
+  if (counts.turn) parts.push(t(countKey(`${ROOT}press.turn`, counts.turn), { n: counts.turn }));
   return parts.length ? parts.join(" ") : t(`${ROOT}press.none`);
 }
 
@@ -305,8 +306,8 @@ export function buildScreen({ isGM, read, assignments, members, names, potView, 
     header,
     found,
     untouched,
-    foundText: t(`${ROOT}count.found.${found === 1 ? "one" : "many"}`, { n: found }),
-    untouchedText: t(`${ROOT}count.untouched.${untouched === 1 ? "one" : "many"}`, { n: untouched }),
+    foundText: t(countKey(`${ROOT}count.found`, found), { n: found }),
+    untouchedText: t(countKey(`${ROOT}count.untouched`, untouched), { n: untouched }),
     press,
     pressText: pressText(press, t),
     turn,

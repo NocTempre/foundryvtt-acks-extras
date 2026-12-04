@@ -182,7 +182,7 @@ t("a declaring's note is in the pinned footer and names the fight and the round;
   const declare = baseCtx({ moment: "declare", fight: { state: "scene", scene: "Testyard", round: 2 } });
   const view = dialogContext(declare, {});
   assert.equal(view.footer.declaring, 'ACKS-MAGIC.cast.dialog.declaringInCast|{"fight":"ACKS-MAGIC.cast.dialog.fightOnRound|{\\"scene\\":\\"Testyard\\",\\"round\\":2}","name":"Testcaster"}', "a cast that summons nothing says it is cast at the caster's turn, in the fight and round");
-  assert.equal(view.footer.cast, "ACKS-MAGIC.cast.dialog.declare|{}");
+  assert.equal(view.footer.cast, "ACKS-MAGIC.cast.dialog.declare");
   assert.equal(view.declaring, undefined, "the body context carries no declaring line");
   const body = readFileSync(new URL("../templates/magic/cast-dialog.hbs", import.meta.url), "utf8");
   const foot = readFileSync(new URL("../templates/magic/cast-dialog-footer.hbs", import.meta.url), "utf8");
@@ -202,8 +202,8 @@ t("a Judge at the declare moment is warned which fight holds the caster and is o
   assert.ok(line, "the warning is a line of the verdict list, as visible text");
   assert.equal(line.severity, "warn");
   assert.match(line.text, /notice\.verdict\.heldByFight\|.*"name":"Testcaster".*fightOnRound/, "it names the caster and the same fight phrase the note uses");
-  assert.deepEqual([judge.blocked, judge.cast], [false, "ACKS-MAGIC.cast.dialog.declare|{}"], "a warn never blocks, and Declare stays the primary button");
-  assert.deepEqual([judge.castNow.label, judge.castNow.tip, judge.castNow.aria], ["ACKS-MAGIC.cast.dialog.castNow|{}", "ACKS-MAGIC.cast.dialog.castNowTip|{}", "ACKS-MAGIC.cast.dialog.castNow|{}. ACKS-MAGIC.cast.dialog.castNowTip|{}"], "the accessible name leads with the button's own name, then says what it skips");
+  assert.deepEqual([judge.blocked, judge.cast], [false, "ACKS-MAGIC.cast.dialog.declare"], "a warn never blocks, and Declare stays the primary button");
+  assert.deepEqual([judge.castNow.label, judge.castNow.tip, judge.castNow.aria], ["ACKS-MAGIC.cast.dialog.castNow", "ACKS-MAGIC.cast.dialog.castNowTip", "ACKS-MAGIC.cast.dialog.castNow. ACKS-MAGIC.cast.dialog.castNowTip"], "the accessible name leads with the button's own name, then says what it skips");
   assert.match(judge.declaring, /declaringInCast/, "the declaring note is kept");
 
   const player = dialogContext(baseCtx({ isGM: false, moment: "declare", fight }), {}).footer;
@@ -216,7 +216,7 @@ t("a Judge at the declare moment is warned which fight holds the caster and is o
     assert.equal(view.castNow ?? null, null, `a Judge at ${moment} has no press`);
     assert.equal(view.verdicts.some((v) => /heldByFight/.test(v.text)), false, `nor the warning at ${moment}`);
   }
-  assert.equal(dialogContext(baseCtx({ isGM: true, moment: "declare", fight: { state: "gone", scene: "", round: 2 } }), {}).footer.castNow?.label, "ACKS-MAGIC.cast.dialog.castNow|{}", "a fight with no phrase to name still leaves the Judge the press");
+  assert.equal(dialogContext(baseCtx({ isGM: true, moment: "declare", fight: { state: "gone", scene: "", round: 2 } }), {}).footer.castNow?.label, "ACKS-MAGIC.cast.dialog.castNow", "a fight with no phrase to name still leaves the Judge the press");
   assert.equal(dialogContext(baseCtx({ isGM: true, moment: "declare", fight: { state: "gone", scene: "", round: 2 } }), {}).footer.verdicts.length, 0, "and no line that would name nothing");
 });
 

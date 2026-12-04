@@ -87,6 +87,12 @@ const SCROLL_CONTRACT = `.acks-fixture-scroll.application .window-content {
 }
 `;
 
+// A foreign-lang-keys list for a fixture. Its roots are real core roots, so a
+// run beside a Foundry install passes the roots check; the system's source is
+// never beside a fixture, so that half of the check always skips here.
+const FOREIGN_LIST = ({ foundry, acks, unresolved = [] }) =>
+  JSON.stringify({ foundry: { build: "14", roots: ["CHAT", "EFFECT", "TYPES"], keys: foundry }, acks: { version: "14.2.0", keys: acks }, unresolved }, null, 2);
+
 const CASES = [
   {
     name: "a dialog with no classes key fails at its call, a bare, aliased or built one alike",
@@ -1005,6 +1011,42 @@ export const next = (copy) => copy.quantity.max;
     absent: [/IP leak scan not run here/, /validate: scripts, templates, /],
     hasFiles: ["scan-ran.marker"],
   })),
+  {
+    name: "a quoted system or Foundry core lang key the list does not hold fails with the line to add; a prefix is listed as written",
+    files: {
+      "tools/foreign-lang-keys.json": FOREIGN_LIST({ foundry: [], acks: [] }),
+      "scripts/keys.mjs": 'export const A = () => game.i18n.localize("CHAT.RollVisibility");\nexport const B = () => game.i18n.localize("ACKS.Edit");\nexport const C = (t) => game.i18n.localize(`EFFECT.CHANGES.${t}`);\n',
+      "templates/keys.hbs": '<span>{{localize "ACKS.Delete"}}</span>\n',
+    },
+    exit: 1,
+    fails: [
+      /^FAIL tools\/foreign-lang-keys\.json: scripts\/keys\.mjs:1 names a Foundry lang key not listed — add to foundry\.keys: "CHAT\.RollVisibility",$/,
+      /^FAIL tools\/foreign-lang-keys\.json: scripts\/keys\.mjs:2 names the system's lang key not listed — add to acks\.keys: "ACKS\.Edit",$/,
+      /^FAIL tools\/foreign-lang-keys\.json: scripts\/keys\.mjs:3 names a Foundry lang key not listed — add to foundry\.keys: "EFFECT\.CHANGES\.",$/,
+      /^FAIL tools\/foreign-lang-keys\.json: templates\/keys\.hbs:1 names the system's lang key not listed — add to acks\.keys: "ACKS\.Delete",$/,
+    ],
+  },
+  {
+    name: "listed foreign keys pass, a TYPES key this module's own lang defines needs no entry, and the count is printed",
+    files: {
+      "lang/en.json": JSON.stringify({ TYPES: { Item: { acksFixture: "Fixture" } } }, null, 2),
+      "tools/foreign-lang-keys.json": FOREIGN_LIST({ foundry: ["CHAT.RollVisibility"], acks: ["ACKS.Edit"] }),
+      "scripts/keys.mjs": 'export const A = () => game.i18n.localize("CHAT.RollVisibility");\nexport const B = () => game.i18n.localize("ACKS.Edit");\nexport const C = () => game.i18n.localize("TYPES.Item.acksFixture");\nexport const D = CONFIG.ACKS.notAKey;\n',
+    },
+    exit: 0,
+    out: [/^validate: foreign lang keys checked 2 referenced against 1 foundry \+ 1 system listed in tools\/foreign-lang-keys\.json/m],
+  },
+  {
+    name: "a foreign key listed as unresolved is tolerated with a warning, and an acks.version that differs from the manifest's system minimum fails",
+    files: {
+      "module.json": JSON.stringify({ ...JSON.parse(BASE["module.json"]), relationships: { systems: [{ id: "acks", type: "system", compatibility: { minimum: "14.3.0" } }] } }, null, 2),
+      "tools/foreign-lang-keys.json": FOREIGN_LIST({ foundry: [], acks: [], unresolved: ["ACKS.Gone"] }),
+      "scripts/keys.mjs": 'export const A = () => game.i18n.localize("ACKS.Gone");\n',
+    },
+    exit: 1,
+    fails: [/^FAIL tools\/foreign-lang-keys\.json: acks\.version "14\.2\.0" differs from module\.json's acks system minimum "14\.3\.0"/],
+    out: [/^WARN tools\/foreign-lang-keys\.json: unresolved key referenced, no source defines it: ACKS\.Gone \(scripts\/keys\.mjs:1\)$/m],
+  },
   ...["2026.12.05", "2026.12.15.0", "2026.12.15-beta"].map((version) => ({
     name: `a version Foundry cannot order (${version}) fails at module.json`,
     files: { "module.json": JSON.stringify({ ...JSON.parse(BASE["module.json"]), version }, null, 2) },

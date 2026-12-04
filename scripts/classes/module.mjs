@@ -72,7 +72,6 @@ Hooks.once("init", () => {
   // …and show it as toggles of its own, out of the ordinary effect list.
   registerClassModifiers();
 
-  CONFIG.Item.dataModels ??= {};
   CONFIG.Item.dataModels[CLASS_TYPE] = ClassData;
   CONFIG.Item.dataModels[RACE_TYPE] = RaceData;
   builder.registerBuilderExpectations();

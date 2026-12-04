@@ -107,7 +107,7 @@ const clearAll = () => {
 clearAll();
 check("with no ruledata the imported table is null", scav.importedTable("piercingSlashing") === null);
 check("with no table the control offers no rows", scavengedOptions("piercingSlashing").length === 0 && scavengedOptions("armourEquipment").length === 0);
-check("the source reads as not imported", scav.scavengedSource("armourEquipment").state === "none" && scav.scavengedSource("armourEquipment").cite === null);
+check("the source reads as not imported", scav.scavengedSource("armourEquipment").state === "missing" && scav.scavengedSource("armourEquipment").cite === null);
 check("with no cap imported there is no floor", scav.scavengedPenaltyFloor() === null);
 check("an unknown table key has no rows", scavengedOptions("nope").length === 0 && scav.importedTable("nope") === null);
 
@@ -120,7 +120,7 @@ check("picking a row with no table refuses and writes nothing", (await setScaven
 
 // A document that holds other tables but not these is the same absence.
 registerTable({ id: "equipment", tables: { itemLoss: { threshold: -1 } } }, WORLD);
-check("an equipment document without the grids still offers none", scavengedOptions("armourEquipment").length === 0 && scav.scavengedSource("armourEquipment").state === "none");
+check("an equipment document without the grids still offers none", scavengedOptions("armourEquipment").length === 0 && scav.scavengedSource("armourEquipment").state === "missing");
 check("and still has no floor", scav.scavengedPenaltyFloor() === null);
 clearAll();
 
@@ -132,9 +132,9 @@ registerTable(SCAVENGED_DOC, WORLD);
 const opts = scavengedOptions("piercingSlashing");
 check("the options are the imported rows in d20 order, the reroll row left out", opts.map((o) => o.label).join() === "Alpha,Beta,Gamma,Delta" && opts.map((o) => o.value).join() === "1,8,12,17");
 check("a table is chosen per item kind", scav.tableFor(blade(), { type: "slashing" }) === "piercingSlashing" && scav.tableFor(mail, {}) === "armourEquipment");
-check("the source names the page the importer recorded", scav.scavengedSource("piercingSlashing").state === "page" && scav.scavengedSource("piercingSlashing").cite === "Invented 2");
+check("the source names the page the importer recorded", scav.scavengedSource("piercingSlashing").state === "imported" && scav.scavengedSource("piercingSlashing").cite === "Invented 2");
 check("a grid with no recorded page of its own takes the document's pages", scav.scavengedSource("armourEquipment").cite === "Invented 1");
-check("a grid the document lacks is not imported, beside ones that are", scav.scavengedSource("bludgeoning").state === "none" && scavengedOptions("bludgeoning").length === 0);
+check("a grid the document lacks is not imported, beside ones that are", scav.scavengedSource("bludgeoning").state === "missing" && scavengedOptions("bludgeoning").length === 0);
 
 const acc = scav.accumulateImported("piercingSlashing", [18, 5, 14]);
 check("accumulation applies each landed row and skips the reroll row", acc.labels.join() === "Beta,Delta" && acc.damage === -2 && acc.initiative === -3);
@@ -175,10 +175,10 @@ check("removing the override returns the imported floor", scav.scavengedPenaltyF
 // An override of one grid replaces that grid and is named as the Judge's.
 registerTable({ id: "equipment", tables: { scavengedPiercingSlashing: { 20: row("Only", "-", "100%", 1, 20) } } }, { priority: PRIORITY.OVERRIDE });
 check("a Judge's grid override is what the control offers", scavengedOptions("piercingSlashing").map((o) => o.label).join() === "Only");
-check("and is named as set by hand, with no page", scav.scavengedSource("piercingSlashing").state === "judge" && scav.scavengedSource("piercingSlashing").cite === null);
-check("the other grids keep their page", scav.scavengedSource("armourEquipment").state === "page");
+check("and is named as set by hand, with no page", scav.scavengedSource("piercingSlashing").state === "override" && scav.scavengedSource("piercingSlashing").cite === null);
+check("the other grids keep their page", scav.scavengedSource("armourEquipment").state === "imported");
 unregisterTable("equipment", { priority: PRIORITY.OVERRIDE });
-check("reverting the override restores the imported rows", scavengedOptions("piercingSlashing").length === 4 && scav.scavengedSource("piercingSlashing").state === "page");
+check("reverting the override restores the imported rows", scavengedOptions("piercingSlashing").length === 4 && scav.scavengedSource("piercingSlashing").state === "imported");
 
 /* ---------------------------------------------------------------------- */
 /*  Writes: a roll and a pick land on the item's own fields                */

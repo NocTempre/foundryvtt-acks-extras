@@ -15,7 +15,7 @@
  */
 
 // Pure modules only, so this file stays Node-importable.
-import { citeOf, expectTables, getDoc, hasDoc, isOverridden } from "./tables.mjs";
+import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
 import { cookbookId } from "./library.mjs";
 import { foldName } from "./name-match.mjs";
 import { CONDITIONS, conditionLabel } from "./conditions.mjs";
@@ -403,6 +403,12 @@ export const ABILITY_CATEGORIES = {
   language: { label: "Language" },
 };
 
+/** The five fighting styles' labels by key, the one list behind the style category and the ability that picks a style. */
+const STYLE_LABELS = Object.freeze({ single: "Single Weapon", dual: "Dual Weapon", twohanded: "Two-Handed Weapon", weaponshield: "Weapon & Shield", missile: "Missile" });
+
+/** A fresh vocabulary entry per fighting style, each with the aliases `aliases` gives its key. */
+const styleEntries = (aliases = {}) => Object.fromEntries(Object.entries(STYLE_LABELS).map(([key, label]) => [key, { label, ...(aliases[key] ? { aliases: aliases[key] } : {}) }]));
+
 /**
  * The canonical picks a proficiency of each category can select — the checkbox
  * vocabulary for an ability's `selections`.
@@ -448,13 +454,7 @@ export const SELECTION_VOCAB = {
     bowcrossbow: { label: "Bows & Crossbows", aliases: ["bows", "crossbows", "bows and crossbows"] },
     other: { label: "Other weapons", aliases: ["other weapons"] },
   },
-  fightingStyle: {
-    single: { label: "Single Weapon" },
-    dual: { label: "Dual Weapon" },
-    twohanded: { label: "Two-Handed Weapon" },
-    weaponshield: { label: "Weapon & Shield" },
-    missile: { label: "Missile" },
-  },
+  fightingStyle: styleEntries(),
   armorProficiency: {
     unarmored: { label: "Unarmoured" },
     verylight: { label: "Very Light" },
@@ -501,13 +501,13 @@ export const SELECTION_VOCAB_BY_ABILITY = {
   // Martial Training (RR ch. 3) has no entry here: `weapons.mjs` registers its
   // picks (`registerSelectionVocab`).
   // RR p. 108 / JJ p. 291.
-  fightingstylespecialization: {
-    single: { label: "Single Weapon", aliases: ["single weapon", "one weapon"] },
-    dual: { label: "Dual Weapon", aliases: ["two weapon", "two weapons", "dual wielding", "twoweapon"] },
-    twohanded: { label: "Two-Handed Weapon", aliases: ["2-handed weapon", "two handed", "2 handed"] },
-    weaponshield: { label: "Weapon & Shield", aliases: ["weapon+shield", "weapon and shield", "shield"] },
-    missile: { label: "Missile", aliases: ["missile weapon", "ranged", "bow"] },
-  },
+  fightingstylespecialization: styleEntries({
+    single: ["single weapon", "one weapon"],
+    dual: ["two weapon", "two weapons", "dual wielding", "twoweapon"],
+    twohanded: ["2-handed weapon", "two handed", "2 handed"],
+    weaponshield: ["weapon+shield", "weapon and shield", "shield"],
+    missile: ["missile weapon", "ranged", "bow"],
+  }),
   // RR Combat.
   combattrickery: {
     clamber: { label: "Clamber" },
@@ -1487,19 +1487,16 @@ export const slotCapacity = (key) => {
 };
 
 /**
- * Where an imported slot figure came from, at render: `{state: "judge"}` where
- * the Judge's own edit holds its table, `{state: "page", cite}` where the import
- * recorded the page it read, and `{state: "none"}` where it is not imported.
- * Null for a slot whose figure is not imported at all.
+ * Where an imported slot figure came from, at render (`optOrigin`'s answer:
+ * the Judge's override, the imported page, or missing). Null for a slot that
+ * has no imported figure at all.
  * @param {string} key a wear-slot key
- * @returns {{state: "judge"|"page"|"none", cite: string|null}|null}
+ * @returns {{state: "override"|"imported"|"missing", cite: string|null}|null}
  */
 export function slotCapacitySource(key) {
   const spec = WEAR_SLOTS[key]?.imported;
   if (!spec) return null;
-  if (importedCapacity(spec) === null) return { state: "none", cite: null };
-  if (isOverridden(WEAR_SLOTS_DOC, spec.table)) return { state: "judge", cite: null };
-  return { state: "page", cite: citeOf(WEAR_SLOTS_DOC, spec.table) };
+  return optOrigin(WEAR_SLOTS_DOC, spec.table, importedCapacity(spec) !== null);
 }
 
 /** The two kinds of retrieval from a container, per container (RR p. 294); labels are `ACKS-EQUIPMENT.access.<kind>`. */
@@ -1540,12 +1537,10 @@ export function retrievalAccess(name) {
 
 /**
  * Where the retrieval membership came from: the Judge's edit, the imported page, or nothing.
- * @returns {{state: "judge"|"page"|"none", cite: string|null}}
+ * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
 export function retrievalAccessSource() {
-  if (!retrievalWords("free").length && !retrievalWords("action").length) return { state: "none", cite: null };
-  if (isOverridden(GEAR_ACCESS_DOC, RETRIEVAL_TABLE)) return { state: "judge", cite: null };
-  return { state: "page", cite: citeOf(GEAR_ACCESS_DOC, RETRIEVAL_TABLE) };
+  return optOrigin(GEAR_ACCESS_DOC, RETRIEVAL_TABLE, retrievalWords("free").length > 0 || retrievalWords("action").length > 0);
 }
 
 /* ---------------------------------------------------------------- */

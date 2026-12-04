@@ -500,11 +500,7 @@ const liveStripDeps = () => ({
   records: liveDeclarations,
   canWrite: ({ effect }) => effect?.canUserModify?.(game.user, "update") === true,
   write: ({ effect, buckets }) => effect.update({ [`flags.${MODULE_ID}.${FLAG_SPELL_EFFECT}.pending.procedure.buckets`]: buckets }),
-  relay: async (request) => {
-    if (game.user.isGM || !game.users.activeGM) return null;
-    const { executeAsGM } = await import("../lib/sockets.mjs");
-    return executeAsGM(LOST_ITEM_HANDLER, request);
-  },
+  relay: async (request) => (await import("../lib/sockets.mjs")).askActiveGM(LOST_ITEM_HANDLER, request, null),
 });
 
 /** Does the world no longer hold this item in an inventory: gone, or a stack with nothing left? */

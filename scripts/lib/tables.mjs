@@ -241,11 +241,14 @@ export function optTable(docId, tableId) {
  * Where a table's figures come from right now: `override` when a Judge's
  * layer holds the table, `imported` with the page it was read from, else
  * `missing`. `citeOf` answers null for both an override and an absent table,
- * so the layer is asked first.
+ * so the layer is asked first. A caller whose figure is narrower than the
+ * table (a table that holds the rest of its page but not this figure) passes
+ * `read` false for `missing`.
+ * @param {boolean} [read=true] whether the figure itself was read
  * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
  */
-export function optOrigin(docId, tableId) {
-  if (!optTable(docId, tableId)) return { state: "missing", cite: null };
+export function optOrigin(docId, tableId, read = true) {
+  if (!read || !optTable(docId, tableId)) return { state: "missing", cite: null };
   const reg = registry();
   if (reg.PRIORITY && reg.getLayer?.(docId, reg.PRIORITY.OVERRIDE)?.tables?.[tableId] != null) return { state: "override", cite: null };
   return { state: "imported", cite: reg.citeOf?.(docId, tableId) ?? null };
