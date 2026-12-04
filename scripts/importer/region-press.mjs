@@ -326,7 +326,7 @@ const sameBox = (a, b) => ["x", "y", "w", "h"].every((k) => Math.abs(Number(a?.[
 
 /**
  * The seat's side of a decode: who may write, which pictures it holds, which
- * books are open, and how a file is read and written. A caller that is not the
+ * books are open, and how a file is listed, read and written. A caller that is not the
  * live seat (a check harness) hands its own in `regionDecode`'s `io`.
  */
 function seat() {
@@ -336,6 +336,7 @@ function seat() {
     open: openRegionBook,
     doc: (bookId) => ctx.sessionDocs.get(bookId)?.doc ?? null,
     pdf: PDFJS_VERSION,
+    list: artDirectoryListing,
     read: async (path) => {
       const resp = await fetch(path, { cache: "no-store" }).catch(() => null);
       return resp?.ok ? await resp.text().catch(() => "") : null;
@@ -467,12 +468,18 @@ const savedHolds = (saved, stamp, base) => !!saved && typeof saved === "object" 
  * The first saved decode of these inputs, in name order, and the attempt number
  * the next one is written under. A file that does not parse or whose inputs or
  * shape differ is skipped; Foundry overwrites no data file and deletes none, so
- * a later attempt lies beside it. A seat asks for each name and never lists the
- * directory (browsing is a permission a player lacks).
+ * a later attempt lies beside it. A seat that may browse files lists the
+ * directory once per call (`io.list`) and asks only for a name it holds, so a
+ * decode not made yet costs no request; a seat that may not (or an `io` with no
+ * `list`) asks for each name, and the browser logs a not-found for the first
+ * name not made yet, which no script can suppress.
  */
 async function savedDecode(io, stem, stamp, base) {
+  const names = io.list ? await io.list() : null;
   for (let n = 1; n <= MAX_DECODE_ATTEMPTS; n++) {
-    const text = await io.read(`${ART_DIR}/${stem}-${n}.json`);
+    const name = `${stem}-${n}.json`;
+    if (names && !names.has(name)) return { found: null, next: n };
+    const text = await io.read(names?.get(name) ?? `${ART_DIR}/${name}`);
     if (text === null) return { found: null, next: n };
     let saved = null;
     try {
