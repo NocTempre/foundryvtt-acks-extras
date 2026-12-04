@@ -26,12 +26,15 @@
  * - **An item is whole or absent.** Every line of an item rides on one verdict, so
  *   a road network is never written in part, and a picture is served by at most one
  *   road item.
+ * - **Whether a boat may follow water is the item's word, else its kind's.** A
+ *   river or coast item may say `navigable`; without it a river is navigable and
+ *   a coast is not (`water.mjs`).
  */
 
 /** The kind of a route's hint row. */
 export const ROUTE_KEY_KIND = "kind.routeKey";
 
-/** The route kinds an item may state, each with how its lines are read: all as stated lines. A coast is water kept as its own kind, so its wall is not navigable (`water.mjs`). */
+/** The route kinds an item may state, each with how its lines are read: all as stated lines. A coast is water kept as its own kind, so its wall is not navigable unless its item says `navigable` (`water.mjs`). */
 export const ROUTE_KINDS = Object.freeze({
   road: Object.freeze({ reads: "stated" }),
   river: Object.freeze({ reads: "stated" }),
@@ -46,8 +49,8 @@ const isLine = (v) => Array.isArray(v) && v.length >= 2 && v.every(isPoint);
 /** The keys an item of each kind may carry. */
 const ITEM_KEYS = Object.freeze({
   road: Object.freeze(["serves", "kind", "reads", "ref", "lines", "keyFrom", "note"]),
-  river: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "note"]),
-  coast: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "note"]),
+  river: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "navigable", "note"]),
+  coast: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "navigable", "note"]),
 });
 
 /**
@@ -56,7 +59,7 @@ const ITEM_KEYS = Object.freeze({
  * given), a picture served by at most one road item (a network is one item); a
  * `kind` of `ROUTE_KINDS` with the `reads` that kind has, and a page `ref`. A road
  * item has `lines`, at least one line of at least two `[x, y]` points; a river or coast item
- * has one `line` of at least two. Each has a `keyFrom` of hint row ids, each,
+ * has one `line` of at least two, and may say `navigable`, true or false. Each has a `keyFrom` of hint row ids, each,
  * where `known` is given, one it answers to; only a river may omit `keyFrom`
  * altogether (an unkeyed river), and a `keyFrom` that is present must still be
  * a valid list.
@@ -92,6 +95,7 @@ export function routesProblems(routes, decode = null, known = null) {
       if (!Array.isArray(item.lines) || !item.lines.length || !item.lines.every(isLine)) out.push(`${at}.lines must list at least one line of at least two [x, y] points`);
     } else if (kind === "river" || kind === "coast") {
       if (!isLine(item.line)) out.push(`${at}.line must list at least two [x, y] points`);
+      if (item.navigable !== undefined && typeof item.navigable !== "boolean") out.push(`${at}.navigable must be true or false`);
     }
     if (!kind) return;
     if (kind === "river" && item.keyFrom === undefined) return;

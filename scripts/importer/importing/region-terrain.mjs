@@ -177,7 +177,9 @@ export async function outputTerrain({ outputId, frame, made, press = PRESS }) {
 
   const walls = [];
   for (const route of routes) {
-    const wall = route.kind === "road" ? roadWallData() : waterWallData({ kind: route.kind, name: routeNames[route.item] ?? "" });
+    // Read off the item, not the decode, so a saved decode follows a change of it.
+    const navigable = typeof items[route.item]?.navigable === "boolean" ? items[route.item].navigable : null;
+    const wall = route.kind === "road" ? roadWallData() : waterWallData({ kind: route.kind, navigable, name: routeNames[route.item] ?? "" });
     for (const c of segments(route.line, (x, y) => frame.toScene(x, y))) walls.push({ ...structuredClone(wall), c });
   }
   return { regions, routes: walls };
