@@ -42,7 +42,7 @@ import { MIN_COVER, closeMask, drawStroke, floodPiece, glyphPiece, inwardField, 
 export { closeMask };
 
 /** The version of the decode's rules; a saved decode of another version is stale. */
-export const HEX_DECODE_VERSION = 5;
+export const HEX_DECODE_VERSION = 6;
 
 /** The share of the page below which a pixel is the page's dark, the share below which it is paper, and the least gap between them that is contrast. */
 const DARK_PERCENTILE = 0.03;
@@ -330,8 +330,9 @@ export function uprightGray(image, turn = 0) {
  * none given leaves `routes` empty and `report` without a `routes` entry. Items are
  * read apart from the terrain and give centre lines in the output's page points,
  * `{kind, line}`, that weigh nothing, with one `report.routes` entry per item. A
- * river comes back as its stated line with its `keyFrom`, for `applyRouteKeys` to
- * keep or drop once the Judge's copy has been read; a decode reads no hint.
+ * river comes back as its stated line and a road network as its stated lines, one
+ * route each, every route with its item's `keyFrom`, for `applyRouteKeys` to keep
+ * or drop whole once the Judge's copy has been read; a decode reads no hint.
  * @param {{width: number, height: number, gray: Uint8Array}} image see the image contract above
  * @param {object} frame `hexFrame` built with this image's size
  * @param {{points: object[], outside?: number[][], ground?: string, fine?: object[]}} recipe a `scene.country` item

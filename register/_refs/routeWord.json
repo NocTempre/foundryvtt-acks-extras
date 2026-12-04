@@ -1,13 +1,18 @@
 {
   "registry": "routeWord",
   "shape": "table",
-  "note": "The nouns English calls a water line by, each to the route kind the module keys it as; read by the route-key reader, which folds a word to its letters first. Language, not book content: no place name, figure or sentence, and a word the table lacks reads nothing. A river is a line, not a ground, so these are not terrainWord's.",
+  "note": "The nouns English calls a road or a water line by, each to the route kind the module keys it as; read by the route-key reader, which folds a word to its letters first. Language, not book content: no place name, figure or sentence, and a word the table lacks reads nothing. A road or a river is a line, not a ground, so these are not terrainWord's.",
   "table": {
     "brook": "river",
     "creek": "river",
+    "highway": "road",
     "river": "river",
     "rivulet": "river",
+    "road": "road",
+    "roadway": "road",
     "stream": "river",
+    "track": "road",
+    "trail": "road",
     "watercourse": "river"
   }
 }

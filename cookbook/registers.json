@@ -7025,9 +7025,14 @@
     "routeWord": {
       "brook": "river",
       "creek": "river",
+      "highway": "road",
       "river": "river",
       "rivulet": "river",
+      "road": "road",
+      "roadway": "road",
       "stream": "river",
+      "track": "road",
+      "trail": "road",
       "watercourse": "river"
     },
     "size": {

@@ -988,10 +988,10 @@ export function terrainKeyProblems(rows) {
 }
 
 /**
- * The river hint rows (`kind.routeKey`) against their shape, and every river
- * item of a region output's `routes` against `routesProblems` with the rows as
- * the ids it may name. A river item's `keyFrom` names only route key rows, and no
- * two of them from one book, since a book states its one hint for a river.
+ * The route hint rows (`kind.routeKey`) against their shape, and every item of a
+ * region output's `routes` against `routesProblems` with the rows as the ids it
+ * may name. An item's `keyFrom` names only route key rows, and no two of them from
+ * one book, since a book states its one hint for a road network or a river.
  * @param {Map<string, object>} rows
  * @returns {string[]}
  */
@@ -1003,12 +1003,12 @@ export function routeKeyProblems(rows) {
     for (const problem of routesProblems(o.scene.routes, o.scene.decode, known)) out.push(`${o.id}: ${problem}`);
     if (!Array.isArray(o.scene.routes)) continue;
     o.scene.routes.forEach((item, i) => {
-      if (item?.kind !== "river" || !Array.isArray(item.keyFrom)) return;
+      if (!Array.isArray(item?.keyFrom)) return;
       const books = new Map();
       for (const id of item.keyFrom) {
         const hint = rows.get(id);
         if (hint?.kind !== ROUTE_KEY_KIND) continue;
-        if (books.has(hint.book)) out.push(`${o.id}: routes[${i}].keyFrom names ${books.get(hint.book)} and ${id}, two hints of one book for one river`);
+        if (books.has(hint.book)) out.push(`${o.id}: routes[${i}].keyFrom names ${books.get(hint.book)} and ${id}, two hints of one book for one ${item.kind}`);
         else books.set(hint.book, id);
       }
     });

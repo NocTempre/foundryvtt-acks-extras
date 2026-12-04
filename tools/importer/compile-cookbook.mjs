@@ -4633,7 +4633,7 @@ async function compileScene(doc, entry, compiled) {
  * like a link it needs no PDF: the block passes through less its authoring note
  * once `outputProblems` holds it, and its terrain recipes (`country`, carried
  * whole) once `countryProblems` holds them, and its `routes` once `routesProblems` holds
- * them (a river's hint rows are the lint's to check against every row; the picture files it names are the `RASTERS`
+ * them (a route's hint rows are the lint's to check against every row; the picture files it names are the `RASTERS`
  * registry's). Which of its `show` ids are real input rows across the books is
  * the coherence test's to say.
  */
@@ -4695,7 +4695,7 @@ function compileSceneLink(entry) {
 /**
  * kind.terrainKey — a printed hint of an area's ground: a box over the whole
  * lines that carry it, the hash of their text, the span of the ground word and
- * the key of the area's name word. (`kind.routeKey`, a river's hint, is the same row
+ * the key of the area's name word. (`kind.routeKey`, a road network's or a river's hint, is the same row
  * read against `routeWord`; `compileRouteKey`.) The text proved is what the executor reads
  * from the shipped instruction (`joinRuns` with the shipped fixes, then its
  * clean-up), the text a Judge's copy gives at import; `hintProblems` holds it
@@ -4714,7 +4714,7 @@ export async function compileTerrainKey(doc, entry, words) {
 }
 
 /**
- * kind.routeKey — a printed hint that a line of a region map is a river, proved
+ * kind.routeKey — a printed hint that the lines of a region map are a road network or a river, proved
  * as `compileTerrainKey` proves a terrain key, with the `routeWord` table. It
  * THROWS where the hint does not prove.
  * @param {object} doc the open book

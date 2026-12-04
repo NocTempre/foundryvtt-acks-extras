@@ -1056,7 +1056,7 @@ if (fs.existsSync(COOKBOOK)) {
     // A hint is the box that holds its line, the hash and span the compiler
     // proved, and the name key; nothing printed rides along. Hints sit apart
     // from `scenes`, which every reader takes as the book's maps.
-    // A river's hints sit in `routeKeys`, shaped the same.
+    // A road network's or a river's hints sit in `routeKeys`, shaped the same.
     for (const [section, kind, what] of [["terrainKeys", TERRAIN_KEY_KIND, "terrain key"], ["routeKeys", ROUTE_KEY_KIND, "route key"]]) {
       for (const [id, tk] of Object.entries(cb[section] ?? {})) {
         if (cb.entries?.[id] || cb.scenes?.[id]) err(`${label}: ${section}.${id} shares its id with an entry or a scene`);
