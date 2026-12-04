@@ -468,7 +468,7 @@ await test("it writes the same flag shape and fields disguiseItem writes", async
 });
 
 await test("armour masks AC and a weapon's damage is left alone by an armour disguise", () => {
-  const armour = { name: "Plate", img: "a.svg", type: "armor", flags: {}, system: { cost: 900, ac: { value: 6 }, description: "" } };
+  const armour = { name: "Test Coat", img: "a.svg", type: "armor", flags: {}, system: { cost: 900, ac: { value: 6 }, description: "" } };
   const out = disguiseData(armour, { name: "Tin", ac: 2 });
   assert.equal(out.system.ac.value, 2);
   assert.equal(out.system.damage, undefined);

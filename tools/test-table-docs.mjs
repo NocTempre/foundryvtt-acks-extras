@@ -525,8 +525,8 @@ await test("an ampersand in the book's own wording does not rebuild forever", as
           categories: {
             merchant: {
               rows: [
-                { min: 1, max: 50, occupation: "grocer", special: "grain & vegetables" },
-                { min: 51, max: 100, occupation: "armorer", special: "armor & weapons" },
+                { min: 1, max: 50, occupation: "qq-monger", special: "zz & yy" },
+                { min: 51, max: 100, occupation: "ww-smith", special: "vv & uu" },
               ],
             },
           },
@@ -550,7 +550,7 @@ await test("a dropped table reads back the words, not the entities", async () =>
     registry: {
       people: {
         occupationSubTables: {
-          categories: { merchant: { rows: [{ min: 1, max: 100, occupation: "grocer", special: "grain & vegetables" }] } },
+          categories: { merchant: { rows: [{ min: 1, max: 100, occupation: "qq-monger", special: "zz & yy" }] } },
         },
       },
     },
@@ -561,8 +561,8 @@ await test("a dropped table reads back the words, not the entities", async () =>
   const entry = { docId: "people", tableId: "occupationSubTables", subId: "merchant", key: "people.occupationSubTables.merchant", rollable: true };
   const { data } = await parseDrop(entry, { uuid: dropped.uuid });
   const row = data.categories.merchant.rows[0];
-  assert.equal(row.occupation, "grocer");
-  assert.equal(row.special, "grain & vegetables", "decoded back to the character the book prints");
+  assert.equal(row.occupation, "qq-monger");
+  assert.equal(row.special, "zz & yy", "decoded back to the ampersand character");
 });
 
 await test("a caste table rolls its imported words and reads back under the same ordinal ids", async () => {
@@ -801,14 +801,14 @@ const encounterRegistry = () => ({
     },
     rarity: {
       town: [
-        { min: 1, max: 14, rarity: "common" },
-        { min: 15, max: 20, rarity: "uncommon" },
+        { min: 1, max: 13, rarity: "common" },
+        { min: 14, max: 20, rarity: "uncommon" },
       ],
       wild: [
-        { min: 1, max: 10, rarity: "common" },
-        { min: 11, max: 16, rarity: "uncommon" },
-        { min: 17, max: 19, rarity: "rare" },
-        { min: 20, max: 20, rarity: "veryRare" },
+        { min: 1, max: 7, rarity: "common" },
+        { min: 8, max: 13, rarity: "uncommon" },
+        { min: 14, max: 17, rarity: "rare" },
+        { min: 18, max: 20, rarity: "veryRare" },
       ],
     },
     civilized: {
