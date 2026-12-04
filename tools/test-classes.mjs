@@ -2274,7 +2274,7 @@ const { default: ClassData } = await import("../scripts/classes/class-data.mjs")
 
 test("a path option's CSV training normalizes on submit and flows into the path effect", () => {
   const system = ClassData.normalize({
-    paths: { 0: { key: "origin", label: "Origin", options: { 0: { key: "hills", label: "Hills", training: { weapons: "dagger, sling", armour: "", styles: "" } }, 1: { key: "plains", label: "Plains", training: { weapons: "", armour: "leather", styles: "" } } } } },
+    paths: [{ key: "origin", label: "Origin", options: [{ key: "hills", label: "Hills", training: { weapons: "dagger, sling", armour: "", styles: "" } }, { key: "plains", label: "Plains", training: { weapons: "", armour: "leather", styles: "" } }] }],
   });
   assert.deepEqual(system.paths[0].options[0].training, { weapons: ["dagger", "sling"], armour: "", styles: [] });
   assert.deepEqual(system.paths[0].options[1].training, { weapons: [], armour: "leather", styles: [] });

@@ -17,7 +17,7 @@
  * `travel.mjs` (the record), `march.mjs` (the arithmetic) and
  * `combat-bridge.mjs`; nothing below it imports it.
  */
-import { turnSeconds } from "../lib/time-unit.mjs";
+import { SECONDS_PER_HOUR, turnSeconds } from "../lib/time-unit.mjs";
 import { isActiveGMSeat } from "../lib/util.mjs";
 import { getFormation, getPartyScene, partySpeed, patchFormation, readFormations } from "./formation-model.mjs";
 import {
@@ -47,9 +47,6 @@ import { clockReading, isNightNow, mayAdvanceWorldTime } from "../lib/world-time
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { routesOf, stepBetweenHexes } from "../battlemap/hex-routes.mjs";
 
-/** Seconds in an hour on a clock that keeps no calendar. */
-const DEFAULT_SECONDS_PER_HOUR = 3600;
-
 /** The move each formation is still spending, so the next waits its turn. */
 const moveQueues = new Map();
 
@@ -66,16 +63,19 @@ const moveQueues = new Map();
  * overwrites it, so it is the end of the move before and never a stale read
  * from when the move was heard. Resolves with the engine's own answer; a move
  * (or its `afterMove`) that throws rejects without holding the next.
+ * `walked`, read with `to`, is the drag's path as core measured it
+ * (`walkedFeet`), which the turn clock bills.
  * @param {object} [options]
  * @param {boolean} [options.primary]
+ * @param {{feet: number, origin: {x: number, y: number}}|null} [options.walked]
  * @param {(span: {from: ?{x: number, y: number}, to: {x: number, y: number}}) => Promise<*>|*} [options.afterMove]
  */
-export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { primary = isActiveGMSeat(), afterMove = null } = {}) {
+export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { primary = isActiveGMSeat(), walked = null, afterMove = null } = {}) {
   const prior = moveQueues.get(formationId) ?? Promise.resolve();
   const next = prior.then(async () => {
     const before = getFormation(formationId)?.clock?.lastPosition;
     const from = before ? { x: before.x, y: before.y } : null;
-    const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, primary);
+    const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked);
     if (afterMove) await afterMove({ from, to });
     return result;
   });
@@ -94,7 +94,7 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
  * whose fight is over first reforms where the move put it (`reformIfOver`), and
  * a camp standing is broken (`breakCamp`).
  */
-async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary) {
+async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked) {
   if (primary) {
     const reforming = reformIfOver(formationId, { inPlace: true });
     if (reforming) await reforming;
@@ -106,7 +106,7 @@ async function dispatchPartyTokenMoved(tokenDoc, formationId, to, primary) {
   }
   const formation = getFormation(formationId);
   if (!formation) return null;
-  if (travelOf(formation).mode !== "journey") return onTurnClockTokenMoved(tokenDoc, formationId, to);
+  if (travelOf(formation).mode !== "journey") return onTurnClockTokenMoved(tokenDoc, formationId, to, { walked });
   if (formation.clock?.pausedBy === "judge") {
     await patchFormation(formationId, (record) => {
       record.clock = { ...(record.clock ?? {}), lastPosition: { x: to.x, y: to.y } };
@@ -341,7 +341,7 @@ export async function spendJourneyMiles(formationId, miles, { scene = null, trac
   const milesPerHour = Number(readout.milesPerHour) || 0;
   const arrived = steppedTravel(storedTravelOf(formation), { trace, reading: hex ? null : reading }).travel;
   const cadence = cadenceFor(trueTravelOf({ ...formation, travel: arrived }).territory, scene);
-  const secondsPerHour = clockReading()?.secondsPerHour ?? DEFAULT_SECONDS_PER_HOUR;
+  const secondsPerHour = clockReading()?.secondsPerHour ?? SECONDS_PER_HOUR;
 
   const zones = journeyZones(formation);
   const zoneCadence = zones.fields.journeyCadence;
@@ -488,7 +488,7 @@ export function spendSearchHour(formationId) {
  */
 export async function spendActivityHours(formationId, kinds, { all = false } = {}) {
   const wanted = new Set(kinds ?? []);
-  const secondsPerSlot = (clockReading()?.secondsPerHour ?? DEFAULT_SECONDS_PER_HOUR) * SLOT_HOURS;
+  const secondsPerSlot = (clockReading()?.secondsPerHour ?? SECONDS_PER_HOUR) * SLOT_HOURS;
   let seconds = 0;
   await patchFormation(formationId, (record) => {
     const t = storedTravelOf(record);

@@ -176,7 +176,7 @@ function makeActor(id, type, system, { owners = [] } = {}) {
 const person = (id, speed, owners = ["p1"]) =>
   makeActor(id, "character", { movementacks: { exploration: speed }, hp: { value: 5 }, encumbrance: { value: 1, max: 40 } }, { owners });
 const horse = (id, speed, owners = ["p1"]) =>
-  makeActor(id, `${SCOPE}.animal`, { animal: { mountable: true }, movementacks: { exploration: speed } }, { owners });
+  makeActor(id, `${SCOPE}.animal`, { animal: { mountable: true }, movement: { base: speed } }, { owners });
 const wagon = (id, { owners = ["p1"], capacity = 600, speed = 150, kind = "land", extra = {} } = {}) =>
   makeActor(id, VEHICLE_TYPE, {
     kind,

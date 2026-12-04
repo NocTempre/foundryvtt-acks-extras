@@ -39,7 +39,6 @@ import { capacityStone, explorationSpeedBearing, load6 } from "../lib/capacity.m
 import { STONE } from "../lib/item-model.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { ROLES } from "./constants.mjs";
-import { monsterExplorationSpeed } from "./monster-traits.mjs";
 import { findDeployedMember } from "./deployment.mjs";
 import { admitSummons, summonerParty } from "./membership.mjs";
 import {
@@ -315,7 +314,7 @@ function paceAdding(formation, member, actor, adding6) {
     const load = carriedLoad(formation);
     if (load.down.length) return bearingWith(actor, adding6, load.sharePerCarrier);
   }
-  if (actor.type === ACTOR_TYPE.character && actor.system?.config?.movementAuto && typeof monsterExplorationSpeed(actor) !== "number") {
+  if (actor.type === ACTOR_TYPE.character && actor.system?.config?.movementAuto) {
     const speed = bearingWith(actor, adding6);
     if (speed != null) return speed;
   }

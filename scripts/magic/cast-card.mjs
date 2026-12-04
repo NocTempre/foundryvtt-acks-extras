@@ -30,6 +30,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
 import { DAMAGE_TYPES, CONDITION_KEYS } from "../lib/vocab.mjs";
 import { defenseCiteOf, defenseWord, namesDefense } from "../lib/attack-apply.mjs";
@@ -559,19 +560,9 @@ function onRender(message, html) {
   if (!body) return;
   const seat = { isGM: game.user.isGM, canPress: canPressCard(message), ownsTarget: ownsCardTarget, opens: opensCreature, ownsCaster: docOf(card.casterUuid)?.testUserPermission?.(game.user, "OWNER") === true };
   body.innerHTML = renderRollCard(castCardView(card, seat, cardLoc));
-  body.querySelectorAll("[data-action^='magicCast']").forEach((button) => {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      const handler = actions[button.dataset.action];
-      if (!handler) return;
-      button.disabled = true;
-      Promise.resolve(handler(message, { target: button.dataset.target, row: button.dataset.row }))
-        .catch((err) => console.error(`${MODULE_ID} | a cast card's button failed`, err))
-        .finally(() => {
-          button.disabled = false;
-        });
-    });
-  });
+  bindCardButtons(body, {
+    "[data-action^='magicCast']": (button) => actions[button.dataset.action]?.(message, { target: button.dataset.target, row: button.dataset.row }),
+  }, { failed: "a cast card's button failed" });
 }
 
 let hooked = false;

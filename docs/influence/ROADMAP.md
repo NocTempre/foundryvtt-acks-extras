@@ -18,9 +18,6 @@ It is currently neither.
   with no result column reports none. The Judge reads the result off the page
   and has no button for what follows it. Wanted: a way to name the result by
   hand on a card that named none.
-- **The obedience fallback has no rows.** When the influence roller cannot
-  open, the henchmen feature's own throw dialog rolls the morale score and
-  whatever the employer's effects add, and names no result.
 - **The morale rating's own range is not checked.** The page adds whatever the
   actor holds.
 - **The obedience page takes no conditions.** The morale page lists the

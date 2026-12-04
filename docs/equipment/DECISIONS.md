@@ -32,7 +32,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-11-11 — [A Martial Training pick grants its option's own weapons](DECISIONS-through-v11.14.5.md#2026-11-11--a-martial-training-pick-grants-its-options-own-weapons) — superseded in part by "2026-11-14 — 32. Four one-time conversions go, one slice per feature" (docs/DECISIONS.md)
 - 2026-11-11 — [Bows and crossbows are one proficiency category](DECISIONS-through-v11.14.5.md#2026-11-11--bows-and-crossbows-are-one-proficiency-category)
 - 2026-11-11 — [Everyone throws the printed things, and a vial](DECISIONS-through-v11.14.5.md#2026-11-11--everyone-throws-the-printed-things-and-a-vial) — superseded in part by "2026-11-11 — A throwable needs no tag"
-- 2026-11-11 — [Two overrides of one numeric domain: the later wins](DECISIONS-through-v11.14.5.md#2026-11-11--two-overrides-of-one-numeric-domain-the-later-wins)
+- 2026-11-11 — [Two overrides of one numeric domain: the later wins](DECISIONS-through-v11.14.5.md#2026-11-11--two-overrides-of-one-numeric-domain-the-later-wins) — qualified by "2026-12-03 — A hand-made bonus to attack, damage, initiative or armour class is keyed to the system's field" (the example `styleInit` is `system.initiative.mod`)
 - 2026-11-11 — [Partial damage is not stored](DECISIONS-through-v11.14.5.md#2026-11-11--partial-damage-is-not-stored)
 - 2026-11-11 — [Item-loss armour class is its own layer](DECISIONS-through-v11.14.5.md#2026-11-11--item-loss-armour-class-is-its-own-layer) — superseded in part by "2026-11-11 — Item loss can be undone from the Durability tab"
 - 2026-11-11 — [A throwable needs no tag](DECISIONS-through-v11.14.5.md#2026-11-11--a-throwable-needs-no-tag)
@@ -815,3 +815,18 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 **Rejected.** Keeping the flags and mirroring them: that is the pair of hooks this removes.
 
 **Cost.** An item holding only the old `baseType: "clothing"` flag, or only an old `size` flag, reads as undeclared and is not converted (alpha: no tool for earlier data). A write that sets the flag to clothing through the API no longer reaches the weight.
+
+## 2026-12-03 — A hand-made bonus to attack, damage, initiative or armour class is keyed to the system's field (T-1091) — supersedes in part "Two overrides of one numeric domain: the later wins"
+
+**Ruled.** The five module domains that were forwarded one-to-one to a system field are gone: `styleAC`, `styleInit`, `styleAttackMelee`, `styleAttackMissile` and `styleDamageMelee`. An Active Effect a Judge writes for such a bonus is keyed to the field, `system.ac.mod`, `system.initiative.mod`, `system.attack.mod.melee`, `system.attack.mod.missile` or `system.damage.mod.melee`, and Foundry applies it. The loadout effect keeps writing those fields for what the module itself derives (the dual style's figure, the shield correction, the non-proficient cancel, the abilities' typed modifiers). This qualifies the 2026-11-11 entry only in its example: its rule, that two overrides of one numeric domain keep the later by priority and that `add` sums, is Foundry's own and now applies to these fields directly; `styleInit` is `system.initiative.mod`.
+
+**New evidence.** Nothing in source, the packs or the cookbook wrote any of the five keys, so the forward served hand-made effects only, and the fields are real targets: core declares each in its actor data (`data/actor/templates/actor-common-template.mjs`) and reads them in `computeAC`, the initiative preparation and `attack-tweaks.mjs`.
+
+**What changes for a hand-made effect.**
+- One keyed with a module domain stops counting and is not converted (no tool for earlier data).
+- A `flags.acks-extras.condition` mark no longer withholds it: the forward skipped a situational effect, Foundry applies a keyed one whatever its marks.
+- An unworn item's effect is still held back, since the wear rule wraps `ActiveEffect#isSuppressed` and Foundry's own application asks it.
+- It reaches any actor that has the field. `system.ac.mod` is still read in a character's `computeAC` alone, as "A worn item's AC and save are changes on the stored fields" says.
+- It is no longer listed as a row of the item sheet's Inherited list, nor named in the loadout's ledger tooltips.
+
+**Rejected.** A scanner for the system keys that rebuilds those rows: the Inherited list read the module's own keys, and the actor sheet shows the field.

@@ -106,12 +106,6 @@ export function nodeAtPoint(scene, point) {
   return best ? nodeId(offset.i, offset.j, best.kind, best.index) : null;
 }
 
-/** Are these two offsets neighbours on this grid? */
-export function areAdjacent(scene, fromOffset, toOffset) {
-  const list = scene?.grid?.getAdjacentOffsets?.(fromOffset) ?? [];
-  return list.some((o) => o.i === toOffset.i && o.j === toOffset.j);
-}
-
 /**
  * The two nodes a step between neighbouring hexes touches.
  *
@@ -127,7 +121,7 @@ export function facingNodes(scene, fromOffset, toOffset) {
   if (!isHexScene(scene) || !fromOffset || !toOffset) return null;
   // Checked first, against the grid's own neighbours — any two hexes have a
   // midpoint, so skipping this would price a teleport as a road.
-  if (!areAdjacent(scene, fromOffset, toOffset)) return null;
+  if (!scene.grid.testAdjacency(fromOffset, toOffset)) return null;
   const a = scene.grid.getCenterPoint(fromOffset);
   const b = scene.grid.getCenterPoint(toOffset);
   const boundary = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };

@@ -12,6 +12,7 @@ import { holdsAbility } from "../lib/capabilities.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { cookbookId, openPacks } from "../lib/library.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
+import { HOURS_PER_DAY, SECONDS_PER_HOUR } from "../lib/time-unit.mjs";
 import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor } from "./formation-model.mjs";
 import { storedTravelOf, travelOf } from "./travel.mjs";
 import {
@@ -217,7 +218,7 @@ export async function runHoledUpDays(formation, days) {
 }
 
 /** Seconds in a day, the unit a stay is counted in. */
-const DAY_SECONDS = 24 * 60 * 60;
+const DAY_SECONDS = HOURS_PER_DAY * SECONDS_PER_HOUR;
 
 /**
  * How many days of a stay one clock advance credits.

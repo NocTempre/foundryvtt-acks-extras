@@ -12,7 +12,7 @@ import { henchmanWage } from "../rules/wages.mjs";
 import { startingLoyalty, effectiveLoyalty, hireStart } from "../rules/loyalty.mjs";
 import { collectStringFlags, sumEffectModifiers, toDialogModifiers, collectEffectModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { hiringOffer } from "../rules/hiring-offer.mjs";
-import { IRREFUSABLE, irrefusableOutcomes, irrefusableStart, oppositeAlignmentFigure } from "../rules/irrefusable.mjs";
+import { irrefusableStart } from "../rules/irrefusable.mjs";
 import { elanFigure, originText } from "./events.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { openThrowDialog } from "../apps/throw-dialog.mjs";
@@ -44,8 +44,9 @@ export function validateMonsterRecruit(monster, employer) {
 
 /**
  * Open the recruitment throw for a monster: the standard Reaction to Hiring
- * Offer when found peacefully/in a market, or the Irrefusable Offer when the
- * monster was defeated and captured (MM 351).
+ * Offer (this feature's own throw dialog) when found peacefully/in a market,
+ * or the influence-hosted Irrefusable Offer page when the monster was
+ * defeated and captured (MM 351).
  */
 export function recruitMonster(monster, employer, { captured = false } = {}) {
   const check = validateMonsterRecruit(monster, employer);
@@ -54,49 +55,29 @@ export function recruitMonster(monster, employer, { captured = false } = {}) {
     for (const e of check.errors) ui.notifications.error(e);
     return;
   }
-  const throwId = captured ? "irrefusableOffer" : "reactionToHiring";
 
-  // The captured-monster offer is influence-hosted when available (apiVersion 6+).
+  // The captured-monster offer is an influence-hosted page; its completion
+  // hires through `applyIrrefusableResult`.
   if (captured) {
-    try {
-      const integration = globalThis.acksExtras?.henchmen?.integrations?.influence;
-      if (integration?.hostsMoraleModes?.()) {
-        integration.openIrrefusableViaInfluence({
-          employer,
-          monster,
-          context: { actorUuid: monster.uuid, employerUuid: employer.uuid },
-        });
-        return;
-      }
-    } catch (err) {
-      console.warn("acks-extras | influence-hosted irrefusable offer failed; falling back", err);
-    }
+    globalThis.acksExtras.henchmen.integrations.influence.openIrrefusableViaInfluence({
+      employer,
+      monster,
+      context: { actorUuid: monster.uuid, employerUuid: employer.uuid },
+    });
+    return;
   }
 
   // The peaceful offer needs the imported hiring table; with none, the throw does not open.
-  const printed = captured ? null : hiringOffer();
-  if (!captured && !printed.outcomes) return;
-  // The captured offer's outcomes and opposite-alignment figure are imported; unread, the throw rolls, names no result and hires nothing.
-  let irrefusable = {};
-  if (captured) {
-    const outcomes = irrefusableOutcomes();
-    const opposite = oppositeAlignmentFigure();
-    irrefusable = {
-      ...(outcomes ? { outcomes } : {}),
-      stepValues: opposite === null ? {} : { oppositeAlignment: opposite },
-      figureTips: { oppositeAlignment: originText(IRREFUSABLE, opposite !== null) },
-    };
-  }
+  const printed = hiringOffer();
+  if (!printed.outcomes) return;
   const dynamicModifiers = [...toDialogModifiers(collectEffectModifiers(employer, "hiring")), ...unvaluedDialogModifiers(employer, "hiring")];
-  openThrowDialog(throwId, {
-    ...(printed
-      ? { outcomes: printed.outcomes, stepValues: { previousRefusals: printed.refusalPenalty, slander: printed.slanderPenalty } }
-      : irrefusable),
+  openThrowDialog("reactionToHiring", {
+    outcomes: printed.outcomes,
+    stepValues: { previousRefusals: printed.refusalPenalty, slander: printed.slanderPenalty },
     title: `${monster.name} — ${employer.name}`,
     actor: employer,
     derived: {
       chaMod: adapter.getChaMod(employer),
-      monsterMorale: Math.max(0, adapter.getMorale(monster)),
       previousRefusals: 0,
       slanderCount: 0,
     },
@@ -109,9 +90,7 @@ export function recruitMonster(monster, employer, { captured = false } = {}) {
     onResolve: async (result) => {
       const outcome = result.outcome;
       Hooks.callAll(HOOKS.HIRING_OUTCOME, { monster, employer, result });
-      if (captured) {
-        await applyIrrefusableOutcome(monster, employer, outcome);
-      } else if (outcome === "accept" || outcome === "acceptElan") {
+      if (outcome === "accept" || outcome === "acceptElan") {
         await hireMonster(monster, employer, { elan: outcome === "acceptElan" });
       }
     },

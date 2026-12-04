@@ -460,12 +460,13 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
   /* -------------------------------------------- */
 
   /**
-   * One drop handler, routed by what landed and where: a Scene binds a chart,
-   * a variation applies, a key joins the lock, an item masks this one on the
-   * disguise target, and anything else is stored if this is a container.
+   * @override — core's drop path resolves the dragged document and lands here.
+   * Routed by what landed and where: a Scene binds a chart, a variation
+   * applies, a key joins the lock, an item masks this one on the disguise
+   * target, and anything else is stored if this is a container. An effect is
+   * not copied onto the item; the module's own sheet carries none.
    */
-  async _onDrop(event) {
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+  async _onDropDocument(event, document) {
     const zone = event.target?.closest?.("[data-drop]")?.dataset.drop ?? null;
     // A drop that DESCRIBES the item — a chart's scene, a variation, a key, a
     // disguise — is an edit and waits for the pencil; storing gear in a
@@ -476,22 +477,21 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       return true;
     };
     try {
-      if (data?.type === "Scene" && data.uuid) {
-        if (locked()) return;
-        const scene = await foundry.utils.fromUuid(data.uuid);
-        if (scene && (await bindScene(this.item, scene))) return this.render();
-        return;
+      if (document.documentName === "Scene") {
+        if (locked()) return null;
+        if (await bindScene(this.item, document)) this.render();
+        return null;
       }
-      if (data?.type !== "Item" || !data.uuid) return;
-      const dropped = await foundry.utils.fromUuid(data.uuid);
-      if (!dropped || dropped.id === this.item.id) return;
+      const dropped = document;
+      if (dropped.documentName !== "Item" || dropped.id === this.item.id) return null;
       if (isVariationItem(dropped)) {
-        if (locked()) return;
+        if (locked()) return null;
         await applyVariation(this.item, dropped, { move: !!containedIn(dropped) });
-        return this.render();
+        this.render();
+        return dropped;
       }
       if (zone === "disguise" && game.user.isGM) {
-        if (locked()) return;
+        if (locked()) return null;
         await disguiseItem(this.item, {
           name: dropped.name,
           img: dropped.img,
@@ -501,15 +501,17 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
           damage: dropped.system?.damage?.base?.formula,
           ac: dropped.system?.ac?.value,
         });
-        return this.render();
+        this.render();
+        return dropped;
       }
       if (zone === "keys") {
-        if (locked()) return;
+        if (locked()) return null;
         const rec = containerOf(this.item) ?? {};
         const keys = [...(rec.keys ?? [])];
         if (dropped.uuid !== this.item.uuid && !keys.some((k) => sameKey(k, dropped))) keys.push({ uuid: dropped.uuid, name: dropped.name, source: keySourceOf(dropped) });
         await setContainerRecord(this.item, { keys });
-        return this.render();
+        this.render();
+        return dropped;
       }
       if (this.#model?.details?.holds) {
         const actor = this.item.parent;
@@ -517,11 +519,13 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
         const candidate = dropped.parent === actor ? dropped : null;
         if (!candidate) return void ui.notifications.warn(game.i18n.localize("ACKS-EQUIPMENT.container.foreignItem"));
         await storeIn(actor, candidate, this.item);
-        return this.render();
+        this.render();
+        return dropped;
       }
     } catch (err) {
       console.error(`${MODULE_ID} | item sheet drop failed`, err);
     }
+    return null;
   }
 
   /* -------------------------------------------- */

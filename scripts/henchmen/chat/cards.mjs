@@ -2,8 +2,7 @@
 /**
  * Chat cards. Every roll explains itself: formula, each applied modifier by
  * name, natural roll, adjusted total, outcome. Secret throws whisper the full
- * card to GMs; a [Reveal] button on the GM card posts a sanitized public card
- * (outcome text only, no numbers).
+ * card to GMs.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { gmIds } from "../acks-adapter.mjs";
@@ -19,7 +18,7 @@ function outcomeText(outcome) {
 }
 
 /** The page each throw that shares a result key prints its results on, which the hint's `{cite}` names. */
-const THROW_CITE = Object.freeze({ reactionToHiring: "RR 162", irrefusableOffer: "MM 351" });
+const THROW_CITE = Object.freeze({ reactionToHiring: "RR 162" });
 
 /** The hint under a result's name, with the page of the throw that rolled it, or null where the result has none. */
 function outcomeHint({ throwId, outcome }) {
@@ -55,19 +54,6 @@ export async function postThrowCard(o) {
     flags: { [MODULE_ID]: { throwCard: true, throwId: o.def.label, outcome: o.outcome, title: o.title } },
   };
   return o.secret ? postSecretThrow(message) : ChatMessage.create(message);
-}
-
-/** Sanitized public reveal of a secret throw: outcome only, no numbers. */
-export async function postRevealCard({ title, outcome, actor }) {
-  const content = await foundry.applications.handlebars.renderTemplate(`${T}/reveal-card.hbs`, {
-    title,
-    outcomeText: outcomeText(outcome),
-  });
-  return ChatMessage.create({
-    content,
-    speaker: ChatMessage.getSpeaker({ actor }),
-    flags: { [MODULE_ID]: { revealCard: true } },
-  });
 }
 
 /**

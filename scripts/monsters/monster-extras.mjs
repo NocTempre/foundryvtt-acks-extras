@@ -50,9 +50,6 @@ const fields = foundry.data.fields;
 
 /** The data model for a monster's extended stat block, stored in an actor flag. */
 export default class MonsterExtras extends foundry.abstract.DataModel {
-  /** Array-valued paths, reconstructed from FormDataExtended's numeric-keyed objects. */
-  static ARRAY_PATHS = ["speeds", "otherSenses", "variants", "secondary.trainedValue"];
-
   static defineSchema() {
     const { SchemaField, ArrayField, DocumentUUIDField } = fields;
 
@@ -374,18 +371,11 @@ export default class MonsterExtras extends foundry.abstract.DataModel {
   }
 
   /**
-   * Normalize raw form/flag input into a complete, cleaned extras object:
-   * reconstructs arrays from FormDataExtended's numeric-keyed objects and runs
-   * the whole thing through the schema (defaults + type coercion, null-safe).
+   * Normalize raw form/flag input into a complete, cleaned extras object: the
+   * schema's array fields cast index-keyed objects, and the whole thing runs
+   * through it (defaults + type coercion, null-safe).
    */
   static normalize(raw) {
-    const data = foundry.utils.deepClone(raw ?? {});
-    for (const path of MonsterExtras.ARRAY_PATHS) {
-      const value = foundry.utils.getProperty(data, path);
-      if (value && !Array.isArray(value) && typeof value === "object") {
-        foundry.utils.setProperty(data, path, Object.values(value));
-      }
-    }
-    return MonsterExtras.fromSource(data, { strict: false }).toObject();
+    return MonsterExtras.fromSource(foundry.utils.deepClone(raw ?? {}), { strict: false }).toObject();
   }
 }

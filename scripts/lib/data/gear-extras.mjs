@@ -32,9 +32,6 @@ import { MODULE_ID, FLAG_GEAR } from "../constants.mjs";
 
 /** The data model for the gear extras stored on an item's `acks-extras` flag. */
 export default class GearExtras extends foundry.abstract.DataModel {
-  /** Array-valued paths, reconstructed from FormDataExtended's numeric-keyed objects. */
-  static ARRAY_PATHS = ["slots"];
-
   static defineSchema() {
     const { ArrayField, NumberField, StringField } = foundry.data.fields;
     return {
@@ -77,25 +74,5 @@ export default class GearExtras extends foundry.abstract.DataModel {
       console.warn(`${MODULE_ID} | could not parse gear extras; using defaults`, err);
       return new GearExtras({});
     }
-  }
-
-  /**
-   * Normalize raw form/flag input into a complete, cleaned object: reconstructs
-   * arrays from FormDataExtended's numeric-keyed objects, accepts the slot list
-   * as one comma-separated line the way a text control submits it, and runs the
-   * result through the schema.
-   */
-  static normalize(raw) {
-    const data = foundry.utils.deepClone(raw ?? {});
-    for (const path of GearExtras.ARRAY_PATHS) {
-      const value = foundry.utils.getProperty(data, path);
-      if (value && !Array.isArray(value) && typeof value === "object") {
-        foundry.utils.setProperty(data, path, Object.values(value));
-      }
-    }
-    if (typeof data.slots === "string") {
-      data.slots = data.slots.split(",").map((s) => s.trim()).filter(Boolean);
-    }
-    return GearExtras.fromSource(data, { strict: false }).toObject();
   }
 }

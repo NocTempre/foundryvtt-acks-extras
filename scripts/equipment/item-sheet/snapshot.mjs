@@ -23,7 +23,7 @@ import * as named from "../overlays/named.mjs";
 import { materialOf, itemLossFact, itemLossCite } from "../overlays/item-loss.mjs";
 import { classifyWeapon, inferGear, isShield, isHelmet } from "../profiles.mjs";
 import { wearLabel } from "../wear.mjs";
-import { collectEffectModifiers, hasEffectFlag, stringFlagValue } from "../effects.mjs";
+import { hasEffectFlag, stringFlagValue } from "../effects.mjs";
 import { getLoadout } from "../loadout.mjs";
 import { isWeaponProficient, weaponProficiencyDecided } from "../proficiency.mjs";
 import { trainingProvenance, trainingClassItem } from "../../classes/training.mjs";
@@ -143,25 +143,12 @@ function finesseUndecidedTip(actor, profile, loadout) {
   return pages.join(" · ");
 }
 
-/** The bearer's grants that touch this item: effects, bridged abilities, attributes. */
+/** The bearer's grants that touch this item: attributes, and the fighting style. */
 function inheritedGrants(item, actor) {
   if (!actor || actor.type !== ACTOR_TYPE.character) return [];
   const out = [];
-  const domains = [];
   const melee = item.type === ITEM_TYPE.weapon && (item.system?.melee ?? true);
   const missile = item.type === ITEM_TYPE.weapon && !!item.system?.missile;
-  if (melee) domains.push([EFFECT_DOMAINS.STYLE_ATTACK_MELEE, "attackMelee"], [EFFECT_DOMAINS.STYLE_DAMAGE_MELEE, "damageMelee"]);
-  if (missile) domains.push([EFFECT_DOMAINS.STYLE_ATTACK_MISSILE, "attackMissile"]);
-  if (item.type === ITEM_TYPE.armor) domains.push([EFFECT_DOMAINS.STYLE_AC, "ac"]);
-  for (const [domain, what] of domains) {
-    for (const m of collectEffectModifiers(actor, domain)) {
-      out.push({
-        label: m.label,
-        detail: `${signed(m.value)} ${loc(`itemSheet.grant.${what}`)}${m.condition ? ` · ${m.condition}` : ""}`,
-        src: loc(m.source === "abilities" ? "itemSheet.src.ability" : "itemSheet.src.proficiency"),
-      });
-    }
-  }
   const scores = actor.system?.scores ?? {};
   const str = Number(scores.str?.mod ?? 0);
   const dex = Number(scores.dex?.mod ?? 0);

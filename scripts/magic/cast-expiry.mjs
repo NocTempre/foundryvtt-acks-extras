@@ -44,6 +44,7 @@ import { roundSeconds } from "../lib/time-unit.mjs";
 import { onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
+import { bindCardButton } from "../lib/card-buttons.mjs";
 import { docOf, escape as esc, isPrimaryGM, judgesAndOwners } from "../lib/util.mjs";
 import { bindControlSelect, controlLoc, CONTROL_LINE_ATTR } from "./cast-control-hand.mjs";
 
@@ -343,13 +344,12 @@ export function bindCard(message, html) {
       button.remove();
       continue;
     }
-    button.addEventListener("click", async (event) => {
-      event.preventDefault();
+    bindCardButton(button, async () => {
       const caster = fromUuidSync(flag.casterUuid);
       if (!caster) return;
       const { promptDismiss } = await import("../lib/summons.mjs");
       await promptDismiss(caster, { ...standingOf(caster, flag.castId), castId: flag.castId });
-    });
+    }, { busy: false, failed: "a cast-ended card's Dismiss failed" });
   }
 }
 

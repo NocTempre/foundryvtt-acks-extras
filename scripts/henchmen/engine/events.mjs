@@ -22,8 +22,8 @@ import { MODULE_ID, HOOKS, FLAG_RECORD, FLAG_WAGE_REMINDED, LOYALTY_WRITE_OPTION
 import { isPrimaryGM, locOr } from "../../lib/util.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import {
-  effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, apparentLevelPenalty, insistPenalty, insistPenaltyIsJudges,
-  loyaltyChange, LOYALTY_CHANGES, hirelingLoyaltyOutcomes, loyaltyStartOf, startFromSheet, isTamperingEntry,
+  effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, insistPenalty, insistPenaltyIsJudges,
+  loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry,
 } from "../rules/loyalty.mjs";
 import { optCite, optResultText } from "../rules/tables.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
@@ -37,14 +37,13 @@ import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
 import { troopWage } from "../../monsters/troop-wage.mjs";
 import { importedKits } from "../../monsters/kits.mjs";
 import { importedOrganisation } from "../../monsters/organisation.mjs";
-import { collectEffectModifiers, sumEffectModifiers, toDialogModifiers, hasEffectFlag, unvaluedDialogModifiers } from "../effects.mjs";
+import { sumEffectModifiers, hasEffectFlag } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { registerHandler, executeAsGM } from "../../lib/sockets.mjs";
 import { resolveActorSync } from "../../lib/storage.mjs";
-import { openThrowDialog } from "../apps/throw-dialog.mjs";
-import { postEventCard, registerCardAction, postRevealCard } from "../chat/cards.mjs";
+import { postEventCard, registerCardAction } from "../chat/cards.mjs";
 import { getSetting } from "../settings.mjs";
 import { now, daysUntil, onTimeAdvanced } from "../time.mjs";
 import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.mjs";
@@ -232,8 +231,7 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
  * a Grudging or Fanatic result applies (the imported figure, its provenance
  * in the ledger note; unread, none is applied), a
  * departure card when the hireling leaves service, and the LOYALTY_ROLLED
- * hook. Shared by the module's ThrowDialog and the influence-hosted loyalty
- * page.
+ * hook. Called by the influence-hosted loyalty page's completion.
  */
 export async function applyLoyaltyOutcome(actor, { outcome, total = null, note = "" } = {}) {
   const employer = adapter.getManager(actor);
@@ -278,15 +276,13 @@ function askJudgeForThrow(actor, { title, action, label, icon, reason }) {
 }
 
 /**
- * Open the secret Hireling Loyalty roll for a hireling — as an influence-
- * hosted page when the influence feature hosts the modes (consistent UI, tones
- * hidden), else the module's own ThrowDialog. Outcome bookkeeping applies
- * automatically either way.
+ * Open the secret Hireling Loyalty roll for a hireling, as an influence-hosted
+ * page. Outcome bookkeeping applies automatically on its completion.
  * A hireling with no loyalty score is refused with a warning naming the
- * sheet's Loyalty field, before either page opens: the roll is never made as
+ * sheet's Loyalty field, before the page opens: the roll is never made as
  * if a score were printed.
  * @param {Actor} actor - the hireling
- * @param {object} [opts] - { reason, title }
+ * @param {object} [opts] - { reason }
  */
 export function openLoyaltyRoll(actor, opts = {}) {
   if (effectiveLoyaltyFor(actor) === null) {
@@ -317,40 +313,15 @@ export function openLoyaltyRoll(actor, opts = {}) {
   const apparentLevelDiff =
     henchman && claimed != null && employer ? Math.max(0, claimed - adapter.getLevel(employer)) : 0;
 
-  // Influence-hosted page (loyalty is secret: open GM-side; the completion
-  // hook routes back through applyLoyaltyOutcome via the integration).
-  try {
-    // Late import avoids a load-order cycle (integration imports this file).
-    const integration = globalThis.acksExtras?.henchmen?.integrations?.influence;
-    if (integration?.hostsModes?.()) {
-      integration.openLoyaltyViaInfluence({
-        employer,
-        hireling: actor,
-        effectiveLoyalty: effectiveLoyaltyFor(actor),
-        apparentLevelDiff,
-        context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
-      });
-      return;
-    }
-  } catch (err) {
-    console.warn("acks-extras | influence-hosted loyalty open failed; falling back", err);
-  }
-
-  const dynamicModifiers = employer ? toDialogModifiers(collectEffectModifiers(employer, "loyaltyRoll")) : [];
-  // The stepper counts the levels; what each is worth is the import's. Unread,
-  // the count adds nothing.
-  const perLevel = apparentLevelPenalty();
-  // The result column is the import's; unread, the throw posts its total and
-  // names no result, and applyLoyaltyOutcome then applies none.
-  const outcomes = hirelingLoyaltyOutcomes();
-  openThrowDialog("hirelingLoyalty", {
-    title: opts.title ?? `${actor.name}${opts.reason ? ` (${opts.reason})` : ""}`,
-    actor,
-    ...(outcomes ? { outcomes } : {}),
-    derived: { effectiveLoyalty: effectiveLoyaltyFor(actor), apparentLevelDiff },
-    stepValues: perLevel === null ? {} : { apparentLevelDiff: perLevel },
-    dynamicModifiers,
-    onResolve: (result) => applyLoyaltyOutcome(actor, { outcome: result.outcome, total: result.total, note: opts.reason ?? "" }),
+  // Loyalty is secret: the page opens GM-side, and the completion hook routes
+  // back through applyLoyaltyOutcome via the integration. The late lookup
+  // avoids a load-order cycle (the integration imports this file).
+  globalThis.acksExtras.henchmen.integrations.influence.openLoyaltyViaInfluence({
+    employer,
+    hireling: actor,
+    effectiveLoyalty: effectiveLoyaltyFor(actor),
+    apparentLevelDiff,
+    context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
   });
 }
 
@@ -368,38 +339,11 @@ export function openObedienceRoll(actor, opts = {}) {
   }
   const employer = adapter.getManager(actor);
 
-  // Influence-hosted page when available (apiVersion 6+), same as loyalty.
-  try {
-    const integration = globalThis.acksExtras?.henchmen?.integrations?.influence;
-    if (integration?.hostsMoraleModes?.()) {
-      integration.openObedienceViaInfluence({
-        employer,
-        hireling: actor,
-        effectiveMorale: effectiveMoraleFor(actor),
-        context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
-      });
-      return;
-    }
-  } catch (err) {
-    console.warn("acks-extras | influence-hosted obedience open failed; falling back", err);
-  }
-
-  const dynamicModifiers = employer ? toDialogModifiers(collectEffectModifiers(employer, "obedienceRoll")) : [];
-  // The employer's morale-modifier effects (Command, Battlefield Prowess…)
-  // condition on presence/leadership — offered as toggles on the roll.
-  if (employer) {
-    dynamicModifiers.push(
-      ...toDialogModifiers(collectEffectModifiers(employer, "henchmanMorale")),
-      ...unvaluedDialogModifiers(employer, "henchmanMorale")
-    );
-  }
-  openThrowDialog("hirelingObedience", {
-    title: opts.title ?? actor.name,
-    actor,
-    derived: { moraleScore: effectiveMoraleFor(actor) },
-    dynamicModifiers,
-    onResolve: (result) =>
-      applyObedienceOutcome(actor, { outcome: result.outcome, total: result.total, note: opts.reason ?? "" }),
+  globalThis.acksExtras.henchmen.integrations.influence.openObedienceViaInfluence({
+    employer,
+    hireling: actor,
+    effectiveMorale: effectiveMoraleFor(actor),
+    context: { actorUuid: actor.uuid, reason: opts.reason ?? "" },
   });
 }
 
@@ -409,8 +353,7 @@ export function openObedienceRoll(actor, opts = {}) {
  * reroll). The button's tooltip names the penalty and the page it was read
  * from, or the page alone when the penalty is not imported.
  *
- * Shared by the module's own ThrowDialog and the influence-hosted page, so the
- * consequences do not depend on which UI produced the roll.
+ * Called by the influence-hosted obedience page's completion.
  */
 export async function applyObedienceOutcome(actor, { outcome, total, note = "" } = {}) {
   await HenchmanRecord.logEvent(actor, { type: "obedienceRoll", note, rollTotal: total, outcome });

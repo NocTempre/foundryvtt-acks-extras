@@ -10,32 +10,6 @@
  */
 import { optTable } from "../../lib/tables.mjs";
 import { LOYALTY_FIGURES, blankLoyaltyCite } from "../../lib/score-bounds.mjs";
-import { outcomeTableFromBands } from "./bulk-offer.mjs";
-
-/** Hireling Loyalty's results worst first, in the throw's outcome vocabulary. */
-export const HIRELING_LOYALTY_OUTCOMES = Object.freeze(["hostility", "resignation", "grudging", "loyal", "fanatic"]);
-
-/**
- * The Hireling Loyalty outcome table (`outcomeFromTable`'s shape) made from
- * the Judge's imported result column (`influence.hirelingLoyalty`, RR 166), the
- * one the influence-hosted loyalty page reads, with the page's natural-roll
- * clamps naming their rungs. Null until the column is imported.
- */
-export function hirelingLoyaltyOutcomes() {
-  const table = outcomeTableFromBands(optTable("influence", "hirelingLoyalty")?.bands, HIRELING_LOYALTY_OUTCOMES);
-  return table && { ...table, naturalClamps: { natural2: { noBetterThan: "resignation" }, natural12: { noWorseThan: "loyal" } } };
-}
-
-/**
- * The Hireling Loyalty roll's figure per level of apparent difference
- * (RR 168), read from the Judge's imported `influence.apparentLevel` table,
- * the one the influence-hosted loyalty page reads. Null until imported; a
- * blank or non-integer figure is unread.
- */
-export function apparentLevelPenalty() {
-  const perLevel = optTable("influence", "apparentLevel")?.perLevel;
-  return Number.isInteger(perLevel) ? perLevel : null;
-}
 
 /**
  * The permanent loyalty an employer pays to insist on an order a hireling

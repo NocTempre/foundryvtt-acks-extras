@@ -16,7 +16,8 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { VEHICLE_TYPE } from "./constants.mjs";
-import VehicleData, { VEHICLE_KINDS, DRAFT_KINDS, CARRIAGE } from "./vehicle-data.mjs";
+import { VEHICLE_KINDS, DRAFT_KINDS, CARRIAGE } from "./vehicle-data.mjs";
+import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { seaSpeeds, landSpeed, draftEquivalent, masterMarinerRank, WIND, TERRAIN, VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { isSinking, hullValue, speedFactor, repairPlan, sinkFormula } from "./vessel-damage.mjs";
@@ -338,29 +339,14 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
   }
 
   /**
-   * @override — reconstruct arrays before the model cleans the submit.
+   * @override — a row's fields the form does not render keep their stored values.
    *
-   * The crew, tier and animal rows submit as dotted index paths
-   * (`system.crew.roles.1.aboard`), which reach here as numeric-keyed OBJECTS.
-   * Written straight through, an ArrayField rebuilds itself from that partial
-   * object and every field the form did not name is LOST — a roster of three
-   * roles comes back as two empty ones. normalize turns them back into arrays
-   * first.
+   * The crew, tier and animal rows submit as dotted index paths, and an array
+   * field is replaced whole and each row cleaned as a complete value, so a
+   * field no input names (a team row's `pulling`) would reset. Core's own cast turns the index keys back into arrays.
    */
-  _prepareSubmitData(event, form, formData, updateData) {
-    const data = super._prepareSubmitData(event, form, formData, updateData);
-    // Over what the vehicle already holds: these rows carry fields no input
-    // names (an animal's uuid and name), and rebuilding them from the form
-    // alone drops every one of them. `toObject()`, not the model: cloning a
-    // live DataModel's array rows does not yield their plain fields. By now
-    // the submission is cleaned against the schema, so a field with no input
-    // is already at its default and indistinguishable from one the form
-    // actually cleared.
-    if (data.system) {
-      const named = new Set([...(form?.elements ?? [])].map((el) => el.name).filter(Boolean));
-      data.system = VehicleData.mergeSubmit(this.actor.system.toObject(), data.system, named);
-    }
-    return data;
+  _processFormData(event, form, formData) {
+    return keepUnrenderedFields(super._processFormData(event, form, formData), this.actor._source);
   }
 
   /** View choices re-render without touching the document. */

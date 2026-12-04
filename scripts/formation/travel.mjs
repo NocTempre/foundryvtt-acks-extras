@@ -32,6 +32,7 @@ import { holdsAbility } from "./ability-bridge.mjs";
 import { mayAdvanceWorldTime, untilNextDawn, calendarDay, calendarSeason } from "../lib/world-time.mjs";
 import { TRAVEL_PACE, expeditionCite, expeditionFigures } from "../lib/movement-scales.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
+import { HOURS_PER_DAY, SECONDS_PER_HOUR } from "../lib/time-unit.mjs";
 import { hexLabelFromOffset, isHexScene, layerRegionsOf } from "../battlemap/terrain-paint.mjs";
 import { sceneTravelSystem, systemCalledFor } from "../battlemap/scene-setup.mjs";
 import { COUNTRY_KEYS, countryAt, riverTableFor } from "../battlemap/country.mjs";
@@ -58,7 +59,7 @@ import {
 export const SETTING_TRAVEL_LOG_CAP = "travelLogCap";
 
 /** A day in seconds: what a travel day ends on when the clock keeps no calendar to read a dawn from. */
-export const DAY_SECONDS = 24 * 60 * 60;
+export const DAY_SECONDS = HOURS_PER_DAY * SECONDS_PER_HOUR;
 
 /**
  * How many ancillary activities a fresh day budgets: the imported ancillary

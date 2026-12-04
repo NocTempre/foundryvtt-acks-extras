@@ -11,8 +11,23 @@ import { classForActor, classForActorAsync } from "./registry.mjs";
 import { elementOf, ownsSheet, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { dayOfWorldTime } from "../lib/world-time.mjs";
+import { foldName } from "../lib/name-match.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
 import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
+
+/**
+ * The tradition whose vancian grid stands for the class's slots: the sole
+ * tradition, or the arcane one of several (per-tradition pools are the casting
+ * strip's surface, not one grid's). Null where no tradition is picked, or the
+ * picked one has a kind other than vancian; a blank kind reads as the schema's
+ * default, vancian.
+ * @param {object[]} casting a class document's `system.casting`
+ */
+export function slotGridSource(casting) {
+  const traditions = casting ?? [];
+  const source = traditions.length === 1 ? traditions[0] : traditions.find((t) => foldName(t.key) === "arcane");
+  return source && (!source.kind || source.kind === "vancian") ? source : null;
+}
 
 /** The vancian slot row for `level`: exact rung, else the highest below it. */
 export function slotRowAt(tradition, level) {

@@ -17,8 +17,8 @@
  * being lost are written where the episode turns aware or ends
  * (`lost-episode.mjs`).
  */
-import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc, gmIds, elementOf } from "../lib/util.mjs";
+import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { getFormation } from "./formation-model.mjs";
 import { recordNavigationThrow, rollLandNavigation, travelOf } from "./travel.mjs";
 import { beginEpisode } from "./lost-episode.mjs";
@@ -165,19 +165,13 @@ export function installNavigationCardActions() {
   Hooks.on("renderChatMessageHTML", (_message, html) => {
     const root = elementOf(html);
     if (!root || !game.user?.isGM) return;
-    const bind = (selector, run) => {
-      for (const button of root.querySelectorAll(selector)) {
-        button.addEventListener("click", (event) => {
-          event.preventDefault();
-          const formation = getFormation(button.dataset.formationId);
-          if (!formation) return;
-          Promise.resolve(run(formation))
-            .then((done) => { if (done) button.disabled = true; })
-            .catch((err) => console.error(`${MODULE_ID} | navigation card action failed`, err));
-        });
-      }
+    const onFormation = (run) => (button) => {
+      const formation = getFormation(button.dataset.formationId);
+      return formation ? run(formation) : null;
     };
-    bind(".acks-extras-nav-begin", (formation) => beginFromCard(formation));
-    bind(".acks-extras-nav-realise", (formation) => (travelOf(formation).lost.active ? confirmDiscovery(formation) : null));
+    bindCardButtons(root, {
+      ".acks-extras-nav-begin": onFormation((formation) => beginFromCard(formation)),
+      ".acks-extras-nav-realise": onFormation((formation) => (travelOf(formation).lost.active ? confirmDiscovery(formation) : null)),
+    }, { busy: false, spent: Boolean, failed: "navigation card action failed" });
   });
 }

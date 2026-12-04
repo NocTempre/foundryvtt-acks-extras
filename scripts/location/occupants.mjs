@@ -1,4 +1,4 @@
-/* global game, canvas, CONFIG, Actor, foundry, fromUuid, ui */
+/* global game, canvas, Actor, foundry, fromUuid, ui */
 /**
  * A place's occupants on the map: the creatures and people its roster holds, put on the
  * viewed scene as tokens and taken off it again. The rules are `occupants-logic.mjs`; this
@@ -23,7 +23,8 @@ import { createEncounterGroup } from "../lib/group-encounter.mjs";
 import { addStack, canDeploy, deploy, deployedBodies, ensureBaseActor, isGroupActor, materializeMembers, recall } from "../lib/group.mjs";
 import { bodyDown } from "../lib/hp-logic.mjs";
 import { isShelved } from "../lib/lair-logic.mjs";
-import { isLocation, isMarkerActor, occupantRow, visibleOccupants } from "../lib/place.mjs";
+import { SQUARE_BOUND, freeSquaresFrom, layOut, sceneGrid } from "../lib/body-placement.mjs";
+import { isLocation, occupantRow, visibleOccupants } from "../lib/place.mjs";
 import { regionRings } from "../lib/regions.mjs";
 import { docOf, elementOf } from "../lib/util.mjs";
 import { regionOfLocation, sceneOfLocation } from "./scene-link.mjs";
@@ -32,10 +33,8 @@ import {
   OCCUPANTS_FLAG,
   PERSON_FLAG,
   SIDE_OWN,
-  SQUARE_BOUND,
   anchorKey,
   checkPicks,
-  floodSquares,
   groupRowTerms,
   parseAnchor,
   placeRefusal,
@@ -43,10 +42,7 @@ import {
   rosterAfter,
   rowKind,
   rowView,
-  seatBodies,
-  sharedCell,
   stackFigures,
-  wallTests,
 } from "./occupants-logic.mjs";
 
 export { ANCHOR, SIDE_OWN, anchorKey, hpFigures, parseAnchor } from "./occupants-logic.mjs";
@@ -73,49 +69,6 @@ export function occupantsGroup(place) {
 /* -------------------------------------------- */
 /*  The map: grid, anchors, squares              */
 /* -------------------------------------------- */
-
-/**
- * A scene's grid as `occupants-logic.mjs` reads one: a cell is an offset `{i, j}` on a
- * square or hex grid, and a point `{x, y}` on a gridless one, where core's own neighbour
- * list is empty (eight steps one `grid.size` apart stand in for it). `topLeft` is where a
- * token of a size stands for a cell, before the scene snaps it.
- */
-function gridOf(scene) {
-  const grid = scene.grid;
-  const gs = grid.size;
-  if (grid.isGridless) {
-    const steps = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].filter((dy) => dx || dy).map((dy) => [dx, dy]));
-    return {
-      gs,
-      sx: gs,
-      sy: gs,
-      key: (c) => `${Math.round(c.x)},${Math.round(c.y)}`,
-      neighbours: (c) => steps.map(([dx, dy]) => ({ x: c.x + dx * gs, y: c.y + dy * gs })),
-      centre: (c) => c,
-      cellAt: (p) => ({ x: Math.round(p.x), y: Math.round(p.y) }),
-      footprint: (c) => [c],
-      topLeft: (c, size) => ({ x: c.x - (size.w * gs) / 2, y: c.y - (size.h * gs) / 2 }),
-    };
-  }
-  const square = !!grid.isSquare;
-  return {
-    gs,
-    sx: grid.sizeX ?? gs,
-    sy: grid.sizeY ?? gs,
-    key: (c) => `${c.i},${c.j}`,
-    neighbours: (c) => grid.getAdjacentOffsets(c),
-    centre: (c) => grid.getCenterPoint(c),
-    cellAt: (p) => grid.getOffset(p),
-    // A body wider than a square covers a block of them; on a hex grid it stands on the one hex it is placed at.
-    footprint: (c, size) => {
-      if (!square) return [c];
-      const cells = [];
-      for (let a = 0; a < Math.max(1, Math.ceil(size.h)); a++) for (let b = 0; b < Math.max(1, Math.ceil(size.w)); b++) cells.push({ i: c.i + a, j: c.j + b });
-      return cells;
-    },
-    topLeft: (c) => grid.getTopLeftPoint(c),
-  };
-}
 
 /**
  * Where a place's occupants can be put on a scene: its own pins (every token of the place,
@@ -147,7 +100,12 @@ export function pinScenes(place) {
   return [...(game.scenes ?? [])].filter((s) => [...s.tokens].some((t) => t.actorId === place?.id));
 }
 
-/** A point inside a Region, nearest its middle: the middle of its outline's box where that is inside, else the nearest sample of the box one square apart. */
+/**
+ * A point inside a Region, nearest its middle: the middle of its outline's box where that is inside, else the nearest sample of the box one square apart.
+ * Core's `RegionDocument#spawnTokens` with `placement: "center"` is not a substitute: it needs a token the seat owns and the right to create one,
+ * is async, throws for a Region on several levels, and where its centroid lies outside the Region (a bent room) picks a random square.
+ * This read is sync, deterministic and answers for every seat.
+ */
 function insideRegion(region, gs, elevation) {
   const rings = regionRings(region);
   const xs = rings.flatMap((r) => r.filter((_, i) => i % 2 === 0));
@@ -175,7 +133,7 @@ function insideRegion(region, gs, elevation) {
  */
 function readAnchor(place, scene, key) {
   const { kind, id } = parseAnchor(key);
-  const grid = gridOf(scene);
+  const grid = sceneGrid(scene);
   const view = { grid, region: null, level: null, elevation: 0, last: null };
   if (kind === ANCHOR.pin) {
     const token = scene.tokens.get(id);
@@ -200,34 +158,6 @@ function readAnchor(place, scene, key) {
   return { ...view, start: grid.cellAt({ x: at.x, y: at.y }) };
 }
 
-/** Whether a token stands where a body would: its box holds the cell's centre. A marker (a pin, a faction's banner) is a point of interest and holds none. */
-function underfoot(scene, grid) {
-  const boxes = [...scene.tokens]
-    .filter((t) => !isMarkerActor(t.actor))
-    .map((t) => ({ x: t.x, y: t.y, w: t.width * grid.sx, h: t.height * grid.sy }));
-  return (cell) => {
-    const p = grid.centre(cell);
-    return boxes.some((b) => p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h);
-  };
-}
-
-/** The free squares from an anchor read by `readAnchor`: nearest first, walls and a Region and the tokens underfoot read, at most `SQUARE_BOUND`. */
-function squaresOf(scene, read) {
-  const { grid, region, level, elevation } = read;
-  const walls = wallTests(scene.walls, level);
-  const centre = (c) => grid.centre(c);
-  // The fill stays on the playable map: a square off the scene's rectangle is never a seat.
-  const rect = scene.dimensions?.sceneRect;
-  const onMap = (c) => !rect || (centre(c).x >= rect.x && centre(c).x <= rect.x + rect.width && centre(c).y >= rect.y && centre(c).y <= rect.y + rect.height);
-  return floodSquares(read.start, {
-    grid,
-    open: (a, b) => walls.open(centre(a), centre(b)),
-    held: (c) => onMap(c) && (!region || region.testPoint({ ...centre(c), elevation })),
-    taken: underfoot(scene, grid),
-    last: read.last,
-  });
-}
-
 /**
  * How many squares are free round an anchor, for the line that says whether the bodies fit.
  * @param {Actor} place
@@ -238,7 +168,7 @@ function squaresOf(scene, read) {
 export function freeSquares(place, scene, anchor) {
   const read = place && scene ? readAnchor(place, scene, anchor) : null;
   if (!read) return null;
-  const free = squaresOf(scene, read).length;
+  const free = freeSquaresFrom(scene, read).length;
   return { free, bound: free >= SQUARE_BOUND };
 }
 
@@ -357,33 +287,6 @@ async function importPerson(place, actor) {
   const data = await game.actors.fromCompendium(actor);
   data.folder = place.folder?.id ?? null;
   return (await Actor.implementation.create(data)) ?? null;
-}
-
-/**
- * Where each body stands: a cell for each size from the squares round an anchor, a position the scene
- * snaps, and the level and elevation the pin stands at.
- * @returns {{positions: object[], shared: number, free: number}}
- */
-function layOut(scene, read, sizes) {
-  const { grid } = read;
-  const squares = squaresOf(scene, read);
-  const walls = wallTests(scene.walls, read.level);
-  const rectOf = (cell, size) => {
-    const at = grid.topLeft(cell, size);
-    return { minX: at.x, minY: at.y, maxX: at.x + size.w * grid.sx, maxY: at.y + size.h * grid.sy };
-  };
-  const { cells, shared } = seatBodies(sizes, squares, {
-    grid,
-    clear: (cell, size) => (size.w > 1 || size.h > 1 ? walls.clear(rectOf(cell, size)) : true),
-  });
-  const probe = new CONFIG.Token.documentClass({ name: "probe" }, { parent: scene });
-  const positions = sizes.map((size, i) => {
-    const cell = cells[i] ?? sharedCell(squares, i, read.start);
-    const at = grid.topLeft(cell, size);
-    const snapped = probe.getSnappedPosition({ x: at.x, y: at.y, width: size.w, height: size.h, elevation: read.elevation });
-    return { x: snapped.x, y: snapped.y, elevation: snapped.elevation, ...(read.level ? { level: read.level } : {}) };
-  });
-  return { positions, shared, free: squares.length };
 }
 
 /**

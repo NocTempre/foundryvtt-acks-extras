@@ -28,15 +28,8 @@ export { VARIATION_TYPE as VARIATION_ITEM_TYPE } from "../lib/constants.mjs";
  * presence.
  */
 export const EFFECT_DOMAINS = Object.freeze({
-  // Numeric, always-on → folded into the core `system.*.mod` fields.
+  // Numeric, always-on.
   HAND_BUDGET: "handBudget", // raises the base 2-hand budget (Four Arms, monster anatomy)
-  STYLE_AC: "styleAC", // Weapon & Shield spec, variant-shield AC, Swashbuckling/Blade-Dancing
-  // A hand-made effect's initiative. An imported ability's typed initiative
-  // modifier reaches the loadout through lib/typed-modifiers.mjs instead.
-  STYLE_INIT: "styleInit",
-  STYLE_ATTACK_MELEE: "styleAttackMelee", // Dual spec, slayer flats
-  STYLE_ATTACK_MISSILE: "styleAttackMissile", // Missile spec
-  STYLE_DAMAGE_MELEE: "styleDamageMelee", // Two-handed spec
   // Numeric, read at roll time on a natural attack (a weapon whose
   // `naturalWeapon` flag names one) or on a thrown attack only (`attack-mods.mjs`
   // `scopedRows`) and never folded into the loadout effect: core folds a thrown

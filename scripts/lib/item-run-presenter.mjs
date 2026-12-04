@@ -44,6 +44,7 @@
  */
 import { FLAG_ITEM_RUN_CARD, FLAG_ITEM_RUN_WHISPER, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { renderRollCard } from "./roll-card.mjs";
+import { bindCardButtons } from "./card-buttons.mjs";
 import { figureNumber, isEngagedActivation, readReach, reachAdmits, turnStamp } from "./aura-reach-logic.mjs";
 import { lowerReach, releaseReachMoment } from "./aura-reach.mjs";
 import { itemCite, itemRunRowsOf, mayUndoEntry, promptCardModel, reachFigures } from "./item-run-logic.mjs";
@@ -935,17 +936,7 @@ function onRender(message, html) {
   const body = root?.querySelector?.(".message-content");
   if (!body || !(card || whisper)) return;
   body.innerHTML = whisper ? whisperBody(whisper) : cardBody(message, card);
-  body.querySelectorAll("[data-action^='itemRun.']").forEach((button) => {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      button.disabled = true;
-      Promise.resolve(press(message, button))
-        .catch((err) => console.error(`${MODULE_ID} | an item card's button failed`, err))
-        .finally(() => {
-          button.disabled = false;
-        });
-    });
-  });
+  bindCardButtons(body, { "[data-action^='itemRun.']": (button) => press(message, button) }, { failed: "an item card's button failed" });
 }
 
 let installed = false;

@@ -130,7 +130,7 @@ import { recordTrail } from "./column-trail.mjs";
 import { installColumnView } from "./column-view.mjs";
 import { carriedLightPoints } from "./column-light.mjs";
 import { SHADOW_FLAG, TRUTH_MOVE_OPTION, clearOrphanShadows } from "./shadow.mjs";
-import { addLight, advanceRounds, advanceTurns, removeLight, storedPosition, toggleLight, toggleShield } from "./turn-engine.mjs";
+import { addLight, advanceRounds, advanceTurns, removeLight, storedPosition, toggleLight, toggleShield, walkedFeet } from "./turn-engine.mjs";
 import { onPartyTokenMoved } from "./journey.mjs";
 import * as journey from "./journey.mjs";
 import * as travel from "./travel.mjs";
@@ -920,6 +920,7 @@ Hooks.on("updateToken", (tokenDoc, changes, options, userId) => {
   const zoneMove = readZoneMove(tokenDoc, options);
 
   onPartyTokenMoved(tokenDoc, formationId, to, {
+    walked: walkedFeet(tokenDoc, options),
     afterMove: async ({ from }) => {
       const formation = getFormation(formationId);
       if (!formation) return null;

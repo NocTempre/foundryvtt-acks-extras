@@ -18,6 +18,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, gmIds, elementOf, escape as esc, unset } from "../lib/util.mjs";
+import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
@@ -471,30 +472,20 @@ export function installHexStockCardActions() {
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const root = elementOf(html);
     if (!root || !game.user?.isGM) return;
-    const bind = (selector, run, { spent = () => false } = {}) => {
-      for (const button of root.querySelectorAll(selector)) {
-        if (spent(button)) button.disabled = true;
-        button.addEventListener("click", (event) => {
-          event.preventDefault();
-          Promise.resolve(run(button))
-            .then((result) => { if (result !== null) button.disabled = true; })
-            .catch((err) => console.error(`${MODULE_ID} | hex stock card action failed`, err));
-        });
-      }
-    };
     // The card's own survey entry carries whether it was told; a render draws the button from that.
-    bind(".acks-extras-hex-tell", (button) => tellParty(button.dataset.formationId, button.dataset.told, { messageId: message?.id }), {
-      spent: (button) => {
-        const formation = getFormation(button.dataset.formationId);
-        return !!(formation && message?.id && surveySightingFor(formation, { messageId: message.id })?.revealed);
+    for (const button of root.querySelectorAll(".acks-extras-hex-tell")) {
+      const formation = getFormation(button.dataset.formationId);
+      if (formation && message?.id && surveySightingFor(formation, { messageId: message.id })?.revealed) button.disabled = true;
+    }
+    bindCardButtons(root, {
+      ".acks-extras-hex-tell": (button) => tellParty(button.dataset.formationId, button.dataset.told, { messageId: message?.id }),
+      ".acks-extras-hex-found": (button) => {
+        const { formationId, pointId, sceneId, hexKey } = button.dataset;
+        if (sceneId && hexKey) return markPointFoundAt(sceneId, hexKey, formationId, pointId);
+        const formation = getFormation(formationId);
+        return formation ? markPointFound(formation, pointId) : null;
       },
-    });
-    bind(".acks-extras-hex-found", (button) => {
-      const { formationId, pointId, sceneId, hexKey } = button.dataset;
-      if (sceneId && hexKey) return markPointFoundAt(sceneId, hexKey, formationId, pointId);
-      const formation = getFormation(formationId);
-      return formation ? markPointFound(formation, pointId) : null;
-    });
+    }, { busy: false, spent: (result) => result !== null, failed: "hex stock card action failed" });
   });
 }
 

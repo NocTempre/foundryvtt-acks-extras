@@ -30,24 +30,6 @@ export const AWARD_KINDS = {
 
 /** The data model for the `acks-extras.class` Item sub-type. */
 export default class ClassData extends foundry.abstract.TypeDataModel {
-  /** Array-valued paths, reconstructed from FormDataExtended's numeric-keyed objects. */
-  static ARRAY_PATHS = [
-    "requirements",
-    "levels",
-    "ladders",
-    "saves",
-    "attack",
-    "awards",
-    "languages.granted",
-    "casting",
-    "racialTraits",
-    "templates",
-    "builder.magic",
-    "builder.powers",
-    "builder.tradeoffs",
-    "builder.thievery.skills",
-  ];
-
   static defineSchema() {
     const { ArrayField, SchemaField } = foundry.data.fields;
 
@@ -422,41 +404,17 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
   }
 
   /**
-   * Normalize raw form/system input: reconstructs arrays from
-   * FormDataExtended's numeric-keyed objects (every path in ARRAY_PATHS plus
-   * the nested per-row arrays), leaving schema coercion to the model.
+   * Normalize submitted system data whose arrays the schema has already cast:
+   * a path option's training lists arrive from the sheet as CSV text, and the
+   * model would keep the text as one token and a blank box as one empty one.
    */
   static normalize(raw) {
     const data = foundry.utils.deepClone(raw ?? {});
-    const toArray = (obj, path) => {
-      const value = foundry.utils.getProperty(obj, path);
-      if (value && !Array.isArray(value) && typeof value === "object") {
-        foundry.utils.setProperty(obj, path, Object.values(value));
-      }
-      return foundry.utils.getProperty(obj, path);
-    };
-    for (const path of ClassData.ARRAY_PATHS) toArray(data, path);
-    // A checkbox group submits a lone checked box as a scalar string.
-    const tradeoffs = foundry.utils.getProperty(data, "builder.tradeoffs");
-    if (typeof tradeoffs === "string") foundry.utils.setProperty(data, "builder.tradeoffs", tradeoffs ? [tradeoffs] : []);
-    for (const ladder of data.ladders ?? []) toArray(ladder, "values");
-    // A path option's training lists arrive from the sheet as CSV text; the
-    // model would keep the text as one token and a blank box as one empty one.
-    for (const group of toArray(data, "paths") ?? []) {
-      for (const option of toArray(group, "options") ?? []) {
+    for (const group of data.paths ?? []) {
+      for (const option of group?.options ?? []) {
         if (option?.training) option.training = normalizeTraining(option.training);
       }
     }
-    for (const trad of data.casting ?? []) {
-      toArray(trad, "slots");
-      toArray(trad, "pool");
-    }
-    for (const t of data.templates ?? []) {
-      toArray(t, "abilities");
-      toArray(t, "items");
-      toArray(t, "spells");
-    }
-    toArray(data, "inventory.skills");
     return data;
   }
 

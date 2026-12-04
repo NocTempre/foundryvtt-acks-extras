@@ -1,6 +1,5 @@
 /* global foundry, fromUuid */
 import { MODULE_ID } from "./constants.mjs";
-import RaceData from "./race-data.mjs";
 import { refName } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
@@ -85,21 +84,6 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
   /** @override — a row's fields the form does not render keep their stored values. */
   _processFormData(event, form, formData) {
     return keepUnrenderedFields(super._processFormData(event, form, formData), this.item._source);
-  }
-
-  /** @override — reconstruct arrays before the model cleans the submit. */
-  _prepareSubmitData(event, form, formData, updateData) {
-    const data = super._prepareSubmitData(event, form, formData, updateData);
-    if (data.system) {
-      data.system = RaceData.normalize(data.system);
-      // Rung power lists are nested string arrays the generic walk misses.
-      for (const rung of data.system.values ?? []) {
-        if (rung?.powers && !Array.isArray(rung.powers) && typeof rung.powers === "object") {
-          rung.powers = Object.values(rung.powers);
-        }
-      }
-    }
-    return data;
   }
 
   /* Fresh-row templates; the schema's initials fill the rest. */

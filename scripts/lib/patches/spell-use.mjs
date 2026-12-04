@@ -1,4 +1,3 @@
-/* global CONFIG */
 /**
  * Core seam: the one wrapper on the system's `Item#_useSpell`, which the
  * system's and this module's cast buttons and macros end in, and the registry
@@ -24,22 +23,28 @@
  * cannot wait for a claimant's cast; a feature that must await it calls
  * `item._useSpell(options)`. A claimant that throws is contained: `claims` is
  * logged and passed over, `cast` is logged and the spell is spent only if
- * `spend` already ran.
+ * `spend` already ran. Whatever way the cast ends, a sheet control that is
+ * showing its busy mark gets its icon back (`lib/busy-mark.mjs`).
  *
+ * The registry, the wrapper and the door are `patches/claimant-seam.mjs`'s.
  * This is the method's one wrapper; a later cast engine registers a claimant.
  * See docs/lib/DECISIONS.md, "One owner of the cast seam: lib".
  */
-import { MODULE_ID } from "../constants.mjs";
 import { endBusy } from "../busy-mark.mjs";
+import { createClaimantSeam } from "./claimant-seam.mjs";
 
-/** The wrapped method's path, as libWrapper takes it. */
-const TARGET = "CONFIG.Item.documentClass.prototype._useSpell";
-
-/** Registered claimants by key; a Map iterates in insertion order. */
-const claimants = new Map();
-
-/** The prototypes already wrapped, so a second install adds no second layer. */
-const installed = new WeakSet();
+const seam = createClaimantSeam({
+  name: "spell-use",
+  addName: "addSpellUseClaimant",
+  method: "_useSpell",
+  noun: "cast",
+  verb: "cast",
+  door: "spend",
+  withReady: true,
+  settled() {
+    endBusy(this.uuid);
+  },
+});
 
 /**
  * Register a feature that takes a spell's cast over.
@@ -61,107 +66,18 @@ const installed = new WeakSet();
  *   class) is held. Awaited for every claimant before any `claims` runs; a wait
  *   that throws is logged and does not hold the cast.
  */
-export function addSpellUseClaimant({ key, claims, cast, ready } = {}) {
-  if (typeof key !== "string" || !key) throw new TypeError("addSpellUseClaimant: a claimant needs a key");
-  if (typeof claims !== "function" || typeof cast !== "function") {
-    throw new TypeError(`addSpellUseClaimant: claimant "${key}" needs claims and cast functions`);
-  }
-  claimants.set(key, { key, claims, cast, ready: typeof ready === "function" ? ready : null });
-}
+export const addSpellUseClaimant = seam.add;
 
 /**
  * Remove a registered claimant.
  * @param {string} key
  * @returns {boolean} whether one was registered under the key
  */
-export function removeSpellUseClaimant(key) {
-  return claimants.delete(key);
-}
-
-/** Resolves once every claimant that declares `ready` says its `claims` can answer; one whose wait throws is reported and no longer holds the cast. */
-async function claimantsReady(item, options) {
-  await Promise.all(
-    [...claimants.values()].map(async (claimant) => {
-      if (!claimant.ready) return;
-      try {
-        await claimant.ready(item, options);
-      } catch (err) {
-        console.error(`${MODULE_ID} | spell-use claimant "${claimant.key}" failed to get ready; the cast does not wait for it`, err);
-      }
-    }),
-  );
-}
-
-/** The first claimant that claims this cast, or null; one that throws is passed over. */
-function claimantFor(item, options) {
-  for (const claimant of claimants.values()) {
-    try {
-      if (claimant.claims(item, options) === true) return claimant;
-    } catch (err) {
-      console.error(`${MODULE_ID} | spell-use claimant "${claimant.key}" threw in claims; offering the cast on`, err);
-    }
-  }
-  return null;
-}
-
-/**
- * MIXED form: a claimant's cast replaces the system's, which runs only through
- * `spend`; with no claimant the system's method runs as it stands.
- */
-async function onUseSpell(wrapped, options = {}) {
-  // Whatever way the cast ends, a sheet control that is showing its busy mark gets its icon back (`lib/busy-mark.mjs`).
-  try {
-    return await castSpell.call(this, wrapped, options);
-  } finally {
-    endBusy(this.uuid);
-  }
-}
-
-/** The cast itself, as `onUseSpell` runs it. */
-async function castSpell(wrapped, options) {
-  await claimantsReady(this, options);
-  const claimant = claimantFor(this, options);
-  if (!claimant) return wrapped(options);
-  let spent = null;
-  let closed = false;
-  const spend = () => {
-    if (closed) {
-      console.error(`${MODULE_ID} | spell-use claimant "${claimant.key}" called spend after its cast returned; the cast was not counted`);
-      return Promise.resolve(false);
-    }
-    return (spent ??= (async () => { await wrapped(options); return true; })());
-  };
-  try {
-    await claimant.cast(this, options, spend);
-    // A spend the claimant started and did not await still settles inside this call.
-    if (spent) await spent;
-  } catch (err) {
-    console.error(`${MODULE_ID} | spell-use claimant "${claimant.key}" threw in cast; ${spent ? "the cast was already spent" : "nothing was spent"}`, err);
-  } finally {
-    // libWrapper invalidates the chained call once this promise settles.
-    closed = true;
-  }
-}
+export const removeSpellUseClaimant = seam.remove;
 
 /**
  * Install at `init`, once the system's Item class is final. Unconditional and
  * settingless: with no claimant registered the wrapper only calls through. The
  * only owner of the wrapped method.
  */
-export function installSpellUsePatch() {
-  const proto = CONFIG?.Item?.documentClass?.prototype;
-  if (typeof proto?._useSpell !== "function") {
-    console.warn(`${MODULE_ID} | no Item#_useSpell to wrap; a feature that takes a cast over cannot.`);
-    return;
-  }
-  if (installed.has(proto)) return;
-  installed.add(proto);
-  if (globalThis.libWrapper?.register) {
-    globalThis.libWrapper.register(MODULE_ID, TARGET, onUseSpell, "MIXED");
-    return;
-  }
-  const original = proto._useSpell;
-  proto._useSpell = function (options) {
-    return onUseSpell.call(this, (o) => original.call(this, o), options);
-  };
-}
+export const installSpellUsePatch = seam.install;

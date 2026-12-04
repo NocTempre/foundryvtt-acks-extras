@@ -154,7 +154,6 @@
    "files": [
     "scripts/formation/measure-fuzz.mjs",
     "scripts/formation/encounter-zone.mjs",
-    "scripts/formation/monster-traits.mjs",
     "scripts/formation/judge-override.mjs",
     "scripts/formation/combat-bridge.mjs",
     "scripts/formation/deployment.mjs",

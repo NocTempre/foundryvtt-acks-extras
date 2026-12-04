@@ -325,7 +325,6 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // Every figure and every word but the extractions' anchors are invented.
 {
   const { levelMoraleRungs, levelMoraleBumps } = await import(new URL("../scripts/henchmen/rules/wages.mjs", import.meta.url));
-  const { apparentLevelPenalty } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
   const { extractTable } = await import(new URL("../scripts/importer/table-extract.mjs", import.meta.url));
   const { TABLE_EXTRACTIONS } = await import(new URL("../scripts/importer/table-extractions.mjs", import.meta.url));
   const withTables = (docs, fn) => {
@@ -413,15 +412,6 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const apparentLevel = TABLE_EXTRACTIONS.influence.tables.apparentLevel;
   const figure = extractTable(page([`A badger with 4 setts rolls at -3 ${apparentLevel.values[0].find}, and 2 cousins watch.`]), apparentLevel);
   assert.deepStrictEqual(figure, { perLevel: -3 }, "the extraction reads the signed figure before its clause");
-  withTables({ influence: { apparentLevel: figure } }, () => {
-    assert.strictEqual(apparentLevelPenalty(), -3, "the reader takes what the extraction extracts");
-  });
-  withTables({ influence: { apparentLevel: { perLevel: 0 } } }, () => {
-    assert.strictEqual(apparentLevelPenalty(), 0, "zero is a figure");
-  });
-  for (const [docs, label] of [[{}, "nothing imported"], [{ influence: { apparentLevel: {} } }, "an empty table"], [{ influence: { apparentLevel: { perLevel: "-3" } } }, "a figure read as text"], [{ influence: { apparentLevel: { perLevel: -0.5 } } }, "a fractional figure"]]) {
-    withTables(docs, () => assert.strictEqual(apparentLevelPenalty(), null, `${label}: no figure`));
-  }
 
   // The insistence penalty: the count after the extraction's clause, in the
   // obedience table. The sentence and the figure are invented.
@@ -582,11 +572,6 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       assert.strictEqual(hiredMorale("specialist", undefined, undefined, "alchemist"), null, `${label}: a specialist hire records none`);
     });
   }
-
-  // The fallback throw carries no figure of its own for the count.
-  const { THROWS_DATA } = await import(new URL("../scripts/henchmen/data/throws-data.mjs", import.meta.url));
-  const row = THROWS_DATA.throws.hirelingLoyalty.modifiers.find((m) => m.id === "apparentLevelDiff");
-  assert.strictEqual(row.valuePerStep, undefined, "the opener hands in what each level is worth");
 }
 
 // ---- what a network posting reaches, and what its holder's roll adds ----
@@ -939,16 +924,12 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
 // ---- Hireling Loyalty and the Irrefusable Offer: every figure is the import's ----
 // The figures below are authored for the test; none is a page's.
 {
-  const { loyaltyDeltaForOutcome, loyaltyChange, hirelingLoyaltyOutcomes, LOYALTY_CHANGES, hireStart, OFFICER_START, blankLoyaltyCite } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
-  const { irrefusableOutcomes, irrefusableStart, oppositeAlignmentFigure, IRREFUSABLE, IRREFUSABLE_OUTCOMES } = await import(new URL("../scripts/henchmen/rules/irrefusable.mjs", import.meta.url));
-  const { outcomeFromTable } = await import(new URL("../scripts/henchmen/rules/bulk-offer.mjs", import.meta.url));
+  const { loyaltyDeltaForOutcome, loyaltyChange, LOYALTY_CHANGES, hireStart, OFFICER_START, blankLoyaltyCite } = await import(new URL("../scripts/henchmen/rules/loyalty.mjs", import.meta.url));
+  const { irrefusableStart, IRREFUSABLE, IRREFUSABLE_OUTCOMES } = await import(new URL("../scripts/henchmen/rules/irrefusable.mjs", import.meta.url));
   const { EXTERNAL_MODES } = await import(new URL("../scripts/influence/constants.mjs", import.meta.url));
-  const { THROWS_DATA } = await import(new URL("../scripts/henchmen/data/throws-data.mjs", import.meta.url));
-  const BANDS = [{ min: null, max: 4 }, { min: 5, max: 6 }, { min: 7, max: 9 }, { min: 10, max: 13 }, { min: 14, max: null }];
   const docs = {
     [LOYALTY_CHANGES.tableId]: { fanatic: 3, grudging: -5, elan: 7, forcedServitude: -6, start: 8, levelGain: 9, calamity: -10 },
-    hirelingLoyalty: { bands: BANDS },
-    [IRREFUSABLE.tableId]: { bands: BANDS, oppositeAlignment: -9, hesitateLoyalty: -3, acceptLoyalty: 2, elanLoyalty: 4 },
+    [IRREFUSABLE.tableId]: { hesitateLoyalty: -3, acceptLoyalty: 2, elanLoyalty: 4 },
     [OFFICER_START.tableId]: { mercenaryOfficers: -7 },
   };
   const saved = globalThis.acksExtras;
@@ -962,13 +943,6 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(loyaltyDeltaForOutcome("grudging"), -5, "and so does a Grudging one");
     assert.strictEqual(loyaltyDeltaForOutcome("loyal"), 0, "a result that changes no loyalty applies none");
     assert.strictEqual(loyaltyChange("elan"), 7, "the élan figure is read");
-    const loyalty = hirelingLoyaltyOutcomes();
-    assert.deepStrictEqual(loyalty.outcomes.map((o) => o.effect), ["hostility", "resignation", "grudging", "loyal", "fanatic"], "the column names the loyalty results worst first");
-    assert.strictEqual(outcomeFromTable(loyalty, 5, 11), "loyal", "a total reads its band");
-    assert.strictEqual(outcomeFromTable(loyalty, 2, 15), "resignation", "a natural 2 is held at the clamp's rung");
-    assert.strictEqual(outcomeFromTable(loyalty, 12, 1), "loyal", "a natural 12 is lifted to the clamp's rung");
-    assert.strictEqual(outcomeFromTable(irrefusableOutcomes(), 6, 14), "acceptElan", "the captured offer reads its own column");
-    assert.strictEqual(oppositeAlignmentFigure(), -9);
     assert.strictEqual(irrefusableStart("hesitate").figure, -3, "an entering result starts at its own figure");
     assert.strictEqual(irrefusableStart("accept").figure, 2);
     assert.strictEqual(irrefusableStart("acceptElan").figure, 4);
@@ -1002,22 +976,13 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(blankLoyaltyCite(), LOYALTY_CHANGES.cite, "a blank loyalty points at the page that prints the figures where the import recorded none");
     assert.strictEqual(loyaltyDeltaForOutcome("fanatic"), null, "nothing imported: the change is unknown");
     assert.strictEqual(loyaltyDeltaForOutcome("hostility"), 0, "a result that changes none still changes none");
-    assert.strictEqual(hirelingLoyaltyOutcomes(), null, "no column, no loyalty table");
-    assert.strictEqual(irrefusableOutcomes(), null, "no column, no captured-offer table");
-    assert.strictEqual(oppositeAlignmentFigure(), null);
     assert.strictEqual(irrefusableStart("accept").figure, null, "no start without the import");
     assert.strictEqual(irrefusableStart("escape").figure, null);
   } finally {
     globalThis.acksExtras = saved;
   }
 
-  assert.deepStrictEqual([EXTERNAL_MODES.loyalty.printedDoc, EXTERNAL_MODES.loyalty.printed], ["influence", "hirelingLoyalty"], "the throw reads the column the hosted loyalty page reads");
-  assert.deepStrictEqual([EXTERNAL_MODES.irrefusableOffer.printedDoc, EXTERNAL_MODES.irrefusableOffer.printed], [IRREFUSABLE.docId, IRREFUSABLE.tableId], "and the captured offer's");
-  assert.deepStrictEqual(Object.keys(THROWS_DATA.tables), [], "the shipped config carries no outcome table");
-  for (const id of ["hirelingLoyalty", "irrefusableOffer"]) {
-    assert.strictEqual(THROWS_DATA.throws[id].outcomeTable, undefined, `${id}: names no shipped column`);
-  }
-  assert.strictEqual(THROWS_DATA.throws.irrefusableOffer.modifiers.find((m) => m.id === "oppositeAlignment").value, undefined, "no opposite-alignment figure ships");
+  assert.deepStrictEqual([EXTERNAL_MODES.irrefusableOffer.printedDoc, EXTERNAL_MODES.irrefusableOffer.printed], [IRREFUSABLE.docId, IRREFUSABLE.tableId], "the starts are read from the table the hosted captured-offer page reads");
   assert.deepStrictEqual(EXTERNAL_MODES.irrefusableOffer.bandKeys, [...IRREFUSABLE_OUTCOMES], "the hosted page names its results in this feature's vocabulary, the top rung included");
   assert.deepStrictEqual(Object.keys(EXTERNAL_MODES.irrefusableOffer.bandLabels), [...IRREFUSABLE_OUTCOMES], "and labels each one");
 }

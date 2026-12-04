@@ -60,6 +60,7 @@ globalThis.CONFIG = {
   Actor: { dataModels: {}, documentClass: { prototype: { _calculateMovement: calculateMovement } } },
   Item: { dataModels: {} },
   RegionBehavior: { dataModels: {}, typeIcons: {} },
+  Token: { documentClass: class { getSnappedPosition(p) { return p; } } },
 };
 globalThis.CONST = {
   GRID_TYPES: { GRIDLESS: 0, SQUARE: 1, HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
@@ -136,7 +137,7 @@ const walker = (id, value6, { auto = true, mod = 0, exploration = 113, hp = 5 } 
     movementacks: { exploration },
     hp: { value: hp, max: 5 },
   });
-const horse = (id, speed) => makeActor(id, `${SCOPE}.animal`, { animal: { mountable: true }, movementacks: { exploration: speed } });
+const horse = (id, speed) => makeActor(id, `${SCOPE}.animal`, { animal: { mountable: true }, movement: { base: speed } });
 const wagon = (id) =>
   makeActor(id, VEHICLE_TYPE, {
     kind: "land",
@@ -214,7 +215,7 @@ await t("a larger rank is slower", () => {
 
 await t("a member with no movement to price answers as they stand", () => {
   const fixed = walker("fixed", 36, { auto: false, exploration: 90 });
-  const beast = makeActor("beast", "monster", { movementacks: { exploration: 70 }, encumbrance: { value: 0, max: 5 } });
+  const beast = makeActor("beast", "monster", { movement: { base: 70 }, encumbrance: { value: 0, max: 5 } });
   const id = party([fixed, beast]);
   assert.equal(roster.pace(id, "fixed", { adding6: 600 }).speed, 90);
   assert.equal(roster.pace(id, "beast", { adding6: 600 }).speed, 70);
@@ -247,7 +248,7 @@ await t("a rider on a beast moves at the beast's pace, whatever they take on", a
 await t("with nothing added, pace is exactly what memberPace says, branch by branch", async () => {
   const foot = walker("foot", 40, { exploration: 71 });
   const fixed = walker("fixed", 36, { auto: false, exploration: 90 });
-  const beast = makeActor("beast", "monster", { movementacks: { exploration: 70 }, encumbrance: { value: 0, max: 5 } });
+  const beast = makeActor("beast", "monster", { movement: { base: 70 }, encumbrance: { value: 0, max: 5 } });
   const rider = walker("rider", 36);
   const cart = wagon("cart");
   // Invented body figures, so a casualty's share is a number and the Carrier's own steps cross.
@@ -386,12 +387,23 @@ await t("a seat that is no GM amends nothing", async () => {
 /*  ejectSummons (v6)                           */
 /* -------------------------------------------- */
 
+/** The square grid a placement reads: offsets, their eight neighbours, centres and corners. */
+const squareGrid = (size) => ({
+  size,
+  isSquare: true,
+  getOffset: (p) => ({ i: Math.floor(p.y / size), j: Math.floor(p.x / size) }),
+  getAdjacentOffsets: (c) => [-1, 0, 1].flatMap((di) => [-1, 0, 1].filter((dj) => di || dj).map((dj) => ({ i: c.i + di, j: c.j + dj }))),
+  getCenterPoint: (c) => ({ x: (c.j + 0.5) * size, y: (c.i + 0.5) * size }),
+  getTopLeftPoint: (c) => ({ x: c.j * size, y: c.i * size }),
+});
+
 /** A scene that holds tokens, creates them from data and records every delete, as a party's scene does. */
 function makeScene(id, { failCreate = false } = {}) {
   const list = [];
   const scene = {
     id,
-    grid: { size: 100 },
+    grid: squareGrid(100),
+    walls: [],
     dimensions: { sceneRect: { x: 0, y: 0, width: 2000, height: 2000 } },
     created: [],
     deleted: [],

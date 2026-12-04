@@ -1,19 +1,16 @@
 /* global game, ui, foundry, ChatMessage, Hooks, Roll */
 /**
  * Recruit flow — the Reaction to Hiring Offer (RR 162) for market candidates
- * AND special hires (real actors). When the influence feature hosts the
- * modes (apiVersion 3+) the roll renders as an influence-hosted "hiring" page
- * (consistent UI, auto subject/target detection, core tones hidden);
- * otherwise the module's own ThrowDialog carries it, priced and resolved from
- * the same imported table (rules/hiring-offer.mjs). Every attempt is tracked
+ * AND special hires (real actors). The roll renders as an influence-hosted
+ * "hiring" page (consistent UI, auto subject/target detection, core tones
+ * hidden), priced and resolved from the imported table
+ * (rules/hiring-offer.mjs). Every attempt is tracked
  * PER NPC (each refusal counts toward the next offer's penalty;
  * refuse-and-slander blocks the party permanently). Mutations (actor
  * creation, location writes) execute on the GM client. A Hire as Group press
  * rolls the same offer for every head it reaches (`rollGroupHire`).
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
-import { openThrowDialog } from "./throw-dialog.mjs";
-import { collectEffectModifiers, toDialogModifiers, unvaluedDialogModifiers } from "../effects.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
@@ -21,7 +18,7 @@ import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-gr
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
 import { escape as esc } from "../../lib/util.mjs";
-import { hostsModes, openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
+import { openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
 import { now } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
@@ -69,21 +66,18 @@ function offerWage(stated, henchman, wageLevel) {
  * option's value is the reaction bonus its tier buys (`signingBonusBonuses`),
  * and `tiers` maps that bonus to the gp it costs, so a roll's chosen value
  * finds its price. With no wage to price on, or the bonuses not imported,
- * there are none, only "no bonus". `list` is each priced tier's ordinal,
- * bonus and cost.
+ * there are none, only "no bonus".
  */
 function signingSetup(employer, wage) {
   const bribery = hasBribery(employer);
   const options = [{ label: game.i18n.localize("ACKS-HENCHMEN.mod.signingBonusNone"), value: 0 }];
   const tiers = {};
-  const list = [];
   const bonuses = signingBonusBonuses();
-  if (!(wage > 0) || !bonuses) return { bribery, options, tiers, list };
+  if (!(wage > 0) || !bonuses) return { options, tiers };
   for (const tier of [1, 2, 3]) {
     const cost = signingBonusCost(tier, wage, bribery);
     if (!cost) continue;
     tiers[bonuses[tier]] = cost.gp;
-    list.push({ tier, bonus: bonuses[tier], gp: cost.gp, wages: cost.wages });
     options.push({
       label: game.i18n.format("ACKS-HENCHMEN.mod.signingBonusTierLabel", {
         gp: cost.gp,
@@ -92,19 +86,18 @@ function signingSetup(employer, wage) {
       value: bonuses[tier],
     });
   }
-  return { bribery, options, tiers, list };
+  return { options, tiers };
 }
 
 /**
  * The signing-bonus choices of a Hire as Group press, whose heads are paid at
  * different wages: each tier names its pay period and the reaction bonus it
- * buys, and the writer prices every head from its own wage (`list` holds no
+ * buys, and the writer prices every head from its own wage (`tiers` holds no
  * gp). Only "no bonus" where the tiers are not imported.
  */
 function pressSigningSetup(employer) {
   const bribery = hasBribery(employer);
   const options = [{ label: game.i18n.localize("ACKS-HENCHMEN.mod.signingBonusNone"), value: 0 }];
-  const list = [];
   const bonuses = signingBonusBonuses();
   if (bonuses) {
     for (const tier of [1, 2, 3]) {
@@ -112,11 +105,10 @@ function pressSigningSetup(employer) {
       const period = signingBonusCost(tier, 1, bribery)?.wages;
       if (!period) continue;
       const label = game.i18n.format("ACKS-HENCHMEN.group.signingTierLabel", { wages: game.i18n.localize(`ACKS-HENCHMEN.wages.${period}`) });
-      list.push({ tier, bonus: bonuses[tier], label });
       options.push({ label, value: bonuses[tier] });
     }
   }
-  return { bribery, options, tiers: {}, list };
+  return { options, tiers: {} };
 }
 
 /** Shared launcher for candidates, special hires and a Hire as Group press (`offer.press`, with its `signing` choices). */
@@ -124,77 +116,22 @@ async function launchOffer({ location, employer, offer }) {
   const signing = offer.signing ?? signingSetup(employer, offer.wage);
   const slanderCount = location.system.slanderCountFor?.(slanderSubjectsOf(employer)) ?? 0;
 
-  if (hostsModes()) {
-    openHiringViaInfluence({
-      employer,
-      targetActor: offer.targetActor ?? null,
-      targetName: offer.name,
-      targetImg: offer.img ?? "",
-      signingBonusOptions: signing.options,
-      previousRefusals: offer.refusals,
-      slanderCount,
-      context: {
-        locationUuid: location.uuid,
-        candidateId: offer.candidateId ?? null,
-        specialHireId: offer.specialHireId ?? null,
-        employerUuid: employer.uuid,
-        signingTiers: signing.tiers,
-        heads: offer.heads ?? null,
-        press: offer.press ?? null,
-      },
-    });
-    return;
-  }
-
-  // Fallback: the module's own throw dialog, which needs every printed figure.
-  const printed = hiringOffer();
-  if (!hiringOfferComplete(printed)) return;
-  const optionLabels = { signingBonus: {} };
-  const optionValues = { signingBonus: {} };
-  for (const { tier, bonus, gp, wages, label } of signing.list) {
-    optionValues.signingBonus[`tier${tier}`] = bonus;
-    optionLabels.signingBonus[`tier${tier}`] =
-      label ??
-      game.i18n.format("ACKS-HENCHMEN.mod.signingBonusTierLabel", {
-        gp,
-        wages: game.i18n.localize(`ACKS-HENCHMEN.wages.${wages}`),
-      });
-  }
-  openThrowDialog("reactionToHiring", {
-    title: `${offer.name} — ${employer.name}`,
-    actor: employer,
-    derived: {
-      chaMod: adapter.getChaMod(employer),
-      previousRefusals: offer.refusals,
-      slanderCount,
-    },
-    dynamicModifiers: [...toDialogModifiers(collectEffectModifiers(employer, "hiring")), ...unvaluedDialogModifiers(employer, "hiring")],
-    outcomes: printed.outcomes,
-    stepValues: { previousRefusals: printed.refusalPenalty, slander: printed.slanderPenalty },
-    optionLabels,
-    optionValues,
-    infoText: game.i18n.format(offer.wage > 0 ? "ACKS-HENCHMEN.recruit.info" : "ACKS-HENCHMEN.recruit.infoNoWage", {
-      name: offer.name,
-      wage: offer.wage,
-      bribery: signing.bribery
-        ? game.i18n.localize("ACKS-HENCHMEN.recruit.briberyYes")
-        : game.i18n.localize("ACKS-HENCHMEN.recruit.briberyNo"),
-    }),
-    onResolve: async (result) => {
-      const signingTier = result.parts.find((p) => p.id === "signingBonus")?.value ?? 0;
-      const signingGp = signingTier > 0 ? (signing.tiers[signingTier] ?? 0) : 0;
-      await deliverHiringOutcome({
-        locationUuid: location.uuid,
-        candidateId: offer.candidateId ?? null,
-        specialHireId: offer.specialHireId ?? null,
-        employerUuid: employer.uuid,
-        result: { outcome: result.outcome, natural: result.natural, total: result.total, parts: result.parts },
-        signingGp,
-        signingBonus: signingTier,
-        heads: offer.heads ?? null,
-        press: offer.press ?? null,
-        resolutionId: foundry.utils.randomID(), // multi-GM-socket claim key
-      });
+  openHiringViaInfluence({
+    employer,
+    targetActor: offer.targetActor ?? null,
+    targetName: offer.name,
+    targetImg: offer.img ?? "",
+    signingBonusOptions: signing.options,
+    previousRefusals: offer.refusals,
+    slanderCount,
+    context: {
+      locationUuid: location.uuid,
+      candidateId: offer.candidateId ?? null,
+      specialHireId: offer.specialHireId ?? null,
+      employerUuid: employer.uuid,
+      signingTiers: signing.tiers,
+      heads: offer.heads ?? null,
+      press: offer.press ?? null,
     },
   });
 }

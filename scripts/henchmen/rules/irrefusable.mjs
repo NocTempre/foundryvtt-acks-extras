@@ -1,13 +1,12 @@
 /**
  * The Irrefusable Offer's printed figures (MM 351), read from the Judge's
  * imported `influence.irrefusableOffer` table, the one the influence-hosted
- * page reads: the result column, the opposite-alignment figure and the
- * starting loyalty of each result that enters service. Nothing here ships a
- * figure; an unread figure is null, and a caller that needs it applies
- * nothing and says so.
+ * page reads: the starting loyalty of each result that enters service. The
+ * page itself reads the result column and the opposite-alignment figure.
+ * Nothing here ships a figure; an unread figure is null, and a caller that
+ * needs it applies nothing and says so.
  */
 import { optTable } from "../../lib/tables.mjs";
-import { outcomeTableFromBands } from "./bulk-offer.mjs";
 import { LOYALTY_CHANGES, loyaltyChange } from "./loyalty.mjs";
 
 /** The imported document and table holding the Irrefusable Offer, and the page it cites. */
@@ -24,16 +23,6 @@ const START_KEY = Object.freeze({ hesitate: "hesitateLoyalty", accept: "acceptLo
 
 const table = () => optTable(IRREFUSABLE.docId, IRREFUSABLE.tableId);
 const intOrNull = (v) => (Number.isInteger(v) ? v : null);
-
-/** The outcome table the imported result column makes (`outcomeFromTable`'s shape), or null. */
-export function irrefusableOutcomes() {
-  return outcomeTableFromBands(table()?.bands, IRREFUSABLE_OUTCOMES);
-}
-
-/** The opposite-alignment figure, or null. */
-export function oppositeAlignmentFigure() {
-  return intOrNull(table()?.oppositeAlignment);
-}
 
 /**
  * The loyalty a monster hired on `outcome` starts at, and where that figure

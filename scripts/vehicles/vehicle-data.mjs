@@ -71,9 +71,6 @@ const TypeDataModel = globalThis.foundry?.abstract?.TypeDataModel ?? class {};
 
 /** The data model for the `vehicle` Actor sub-type. */
 export default class VehicleData extends TypeDataModel {
-  /** Array-valued paths, reconstructed from FormDataExtended's numeric keys. */
-  static ARRAY_PATHS = ["team.animals", "speeds.tiers", "crew.roles"];
-
   static defineSchema() {
     const { ArrayField, SchemaField } = foundry.data.fields;
 
@@ -221,50 +218,5 @@ export default class VehicleData extends TypeDataModel {
        */
       seafaringRank: int(0, { min: 0 }),
     };
-  }
-
-  /** Reconstruct arrays from FormDataExtended's numeric-keyed objects. */
-  static normalize(raw) {
-    const data = foundry.utils.deepClone(raw ?? {});
-    for (const path of VehicleData.ARRAY_PATHS) {
-      const value = foundry.utils.getProperty(data, path);
-      if (value && !Array.isArray(value) && typeof value === "object") {
-        foundry.utils.setProperty(data, path, Object.values(value));
-      }
-    }
-    return data;
-  }
-
-  /**
-   * The submitted rows laid OVER the stored ones. A row carries fields the
-   * form has no input for (a team row's `pulling`, toggled by its own
-   * control), so rebuilding from the form alone would reset them. `named` (the form's actual input names)
-   * decides which fields the submission overwrites; a submitted default is
-   * indistinguishable from a field deliberately cleared, so only a NAMED
-   * field is taken and the rest stand as the stored row had them.
-   *
-   * Never fold this into `normalize`: that turns a shape into another shape
-   * and knows nothing about the document, while this needs the stored row.
-   */
-  static mergeSubmit(stored, submitted, named = null) {
-    const data = VehicleData.normalize(submitted);
-    for (const path of VehicleData.ARRAY_PATHS) {
-      const rows = foundry.utils.getProperty(data, path);
-      if (!Array.isArray(rows)) continue;
-      const was = foundry.utils.getProperty(stored ?? {}, path) ?? [];
-      foundry.utils.setProperty(
-        data,
-        path,
-        rows.map((row, i) => {
-          const base = foundry.utils.deepClone(was[i] ?? {});
-          if (!named) return { ...base, ...row };
-          for (const field of Object.keys(row)) {
-            if (named.has(`system.${path}.${i}.${field}`)) base[field] = row[field];
-          }
-          return base;
-        }),
-      );
-    }
-    return data;
   }
 }

@@ -42,6 +42,7 @@ import {
   wornItems,
   wouldCycleGroup,
 } from "./group-logic.mjs";
+import { placeBodies } from "./body-placement.mjs";
 import { bodyDown } from "./hp-logic.mjs";
 import { mountedBodies, standMounts, storableDelta, unpairMounts } from "./group-mount.mjs";
 import { mountOutcome, riderKey } from "./group-mount-logic.mjs";
@@ -865,16 +866,6 @@ async function warnNoCreature(group, stack) {
 }
 
 /**
- * The default square the i-th body of a deploy lands on: five abreast from the
- * anchor. A caller with its own shape — a formation laying a stack out at the
- * party's frontage — passes `place` instead.
- */
-function defaultPlacer(scene, x, y) {
-  const gridStep = scene.grid?.size ?? 100;
-  return (i) => ({ x: x + (i % 5) * gridStep, y: y + Math.floor(i / 5) * gridStep });
-}
-
-/**
  * Lay a record's remembered size on a body's token data. A remembered width and
  * height arrive locked, which is what keeps the scene's auto-size off them. With
  * none, the size the prototype built is stamped as the module's, so a body nobody
@@ -1032,8 +1023,11 @@ function giveDelta(delta, extra, items = []) {
  * @param {string} [opts.stackKey] which stack (default: the primary one)
  * @param {number} [opts.count] how many bodies to send out; Infinity sends every
  *   one the stack holds off the map
- * @param {number} [opts.x] anchor for the default five-abreast placement
- * @param {number} [opts.y] anchor for the default five-abreast placement
+ * @param {number} [opts.x] the first body's top-left corner in the default
+ *   placement, which seats the bodies on the free squares round it (`placeBodies`)
+ * @param {number} [opts.y] as `x`
+ * @param {object} [opts.stand] token data every body of the default placement
+ *   starts from (`elevation`, `hidden`); the elevation also reads the squares
  * @param {(i: number) => {x: number, y: number}} [opts.place] the caller's own
  *   layout, asked once per body in order
  * @param {object|((member: object, i: number) => object|null)|null} [opts.extraDelta]
@@ -1044,7 +1038,7 @@ function giveDelta(delta, extra, items = []) {
  *   (ordinal order within each side)
  * @returns {Promise<TokenDocument[]>}
  */
-export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, place = null, extraDelta = null, carrying = null } = {}) {
+export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, stand = {}, place = null, extraDelta = null, carrying = null } = {}) {
   if (!isGroup(group) || !scene) return [];
   const key = stackKey ?? group.system.primaryStack?.key;
   if (!key) return [];
@@ -1065,7 +1059,11 @@ export async function deploy(group, scene, { stackKey, count = 1, x = 0, y = 0, 
   going.push(...(await materializeMembers(group, key, wanted - going.length)));
   if (!going.length) return [];
 
-  const at = typeof place === "function" ? place : defaultPlacer(scene, x, y);
+  // The default seats every going body at once, each by its own size: the squares round the anchor that are free of walls and of tokens.
+  const squares = typeof place === "function"
+    ? null
+    : placeBodies(scene, { x, y, elevation: stand.elevation, level: stand.level }, going.map((m) => ({ w: m.tokenSize?.width ?? base.prototypeToken?.width ?? 1, h: m.tokenSize?.height ?? base.prototypeToken?.height ?? 1 })));
+  const at = squares ? (i) => ({ ...stand, ...squares[i] }) : place;
   const named = group.system.stackOf(key);
   // What each body is given on top of its record's delta, worked out once and laid
   // on its token and (below) its record alike: the caller's, then what it carries.
@@ -1187,8 +1185,10 @@ export async function pressStackRowControl(group, stackKey, key) {
 
 /**
  * Deploy a dropped row's whole stack where core would seat a dropped actor: the
- * first body centred on the cursor and snapped unless Shift is held, hidden where
- * a Judge holds Alt, the rest five abreast from it.
+ * first body on the square core's drop position falls in, hidden where a Judge
+ * holds Alt, the rest on the free squares round it. Every body stands on a
+ * square, so Shift (core's unsnapped drop) moves only the square the first one
+ * takes.
  */
 async function deployDrop(board, { group: uuid, stackKey, x, y, elevation }, event) {
   const group = await fromUuid(uuid);
@@ -1200,9 +1200,8 @@ async function deployDrop(board, { group: uuid, stackKey, x, y, elevation }, eve
   const scene = board.scene;
   const token = await base.getTokenDocument({}, { parent: scene });
   const anchor = CONFIG.Token.objectClass._getDropActorPosition(token, { x, y, elevation }, { snap: !event.shiftKey });
-  const square = defaultPlacer(scene, anchor.x, anchor.y);
   const hidden = game.user.isGM && event.altKey;
-  const made = await deploy(group, scene, { stackKey, count: Infinity, place: (i) => ({ ...anchor, ...square(i), hidden }) });
+  const made = await deploy(group, scene, { stackKey, count: Infinity, x: anchor.x, y: anchor.y, stand: { ...anchor, hidden } });
   board.tokens.activate();
   ui.notifications.info(game.i18n.format("ACKS-LIB.group.info.deployed", { n: made.length }));
 }

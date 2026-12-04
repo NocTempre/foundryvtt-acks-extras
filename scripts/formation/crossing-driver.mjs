@@ -36,6 +36,7 @@ import { requestCrossingThrow } from "./player-requests.mjs";
 import { onHpFall } from "../lib/status-effects.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { elementOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 
@@ -161,18 +162,9 @@ export async function pressPrompt({ formationId, crossingId, actorId, step = nul
 export function bindPromptCard(html) {
   const root = elementOf(html);
   if (!root) return;
-  for (const button of root.querySelectorAll(`[data-action="${PROMPT_ACTION}"]`)) {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      button.disabled = true;
-      pressPrompt({ formationId: button.dataset.formationId, crossingId: button.dataset.crossingId, actorId: button.dataset.actorId, step: button.dataset.step || null, event })
-        .then((result) => { if (!result?.ok) button.disabled = false; })
-        .catch((err) => {
-          button.disabled = false;
-          console.error(`${MODULE_ID} | a crossing prompt's throw failed`, err);
-        });
-    });
-  }
+  bindCardButtons(root, {
+    [`[data-action="${PROMPT_ACTION}"]`]: (button, event) => pressPrompt({ formationId: button.dataset.formationId, crossingId: button.dataset.crossingId, actorId: button.dataset.actorId, step: button.dataset.step || null, event }),
+  }, { spent: (result) => !!result?.ok, failed: "a crossing prompt's throw failed" });
 }
 
 /**

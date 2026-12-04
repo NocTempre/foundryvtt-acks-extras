@@ -25,6 +25,7 @@
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import * as services from "../lib/services.mjs";
+import { bindCardButton } from "../lib/card-buttons.mjs";
 import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
 import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
@@ -514,10 +515,7 @@ export function installEncounterCardActions() {
         button.closest("p")?.remove();
         continue;
       }
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        open({ source: button.dataset.creature, context: button.dataset.context }).catch((err) => console.error(`${MODULE_ID} | the Group generator did not open`, err));
-      });
+      bindCardButton(button, () => open({ source: button.dataset.creature, context: button.dataset.context }), { busy: false, failed: "the Group generator did not open" });
     }
   });
 }

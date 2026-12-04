@@ -17,9 +17,6 @@ import { ABILITY_CATEGORIES, CONVERSION_STATUS, namedPicks } from "../lib/vocab.
 
 /** The data model for the extras stored on an ability item's `acks-extras` flag. */
 export default class AbilityExtras extends foundry.abstract.DataModel {
-  /** Array-valued paths, reconstructed from FormDataExtended's numeric-keyed objects. */
-  static ARRAY_PATHS = ["effects", "rolls", "choice.options", "selections"];
-
   static defineSchema() {
     const { SchemaField, ArrayField } = foundry.data.fields;
     return {
@@ -101,18 +98,12 @@ export default class AbilityExtras extends foundry.abstract.DataModel {
   }
 
   /**
-   * Normalize raw form/flag input into a complete, cleaned extras object:
-   * reconstructs arrays from FormDataExtended's numeric-keyed objects and runs
-   * the whole thing through the schema (defaults + coercion, null-safe).
+   * Normalize raw form/flag input into a complete, cleaned extras object: the
+   * schema's array fields cast index-keyed objects, and the whole thing runs
+   * through it (defaults + coercion, null-safe).
    */
   static normalize(raw) {
     const data = foundry.utils.deepClone(raw ?? {});
-    for (const path of AbilityExtras.ARRAY_PATHS) {
-      const value = foundry.utils.getProperty(data, path);
-      if (value && !Array.isArray(value) && typeof value === "object") {
-        foundry.utils.setProperty(data, path, Object.values(value));
-      }
-    }
     // The sheet edits selections as one comma-separated line.
     if (typeof data.selections === "string") {
       data.selections = data.selections.split(",").map((s) => s.trim()).filter(Boolean);

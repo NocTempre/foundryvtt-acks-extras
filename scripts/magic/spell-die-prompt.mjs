@@ -1,10 +1,11 @@
-/* global foundry, game, ui, Hooks, ChatMessage, Roll, fromUuidSync */
+/* global game, ui, ChatMessage, Roll, fromUuidSync */
 /**
  * The damage prompt of a spell whose damage row states no die: the window a
  * cast opens in place of a throw or a roll with no damage in it, and the card
  * that offers the Judge the same die for every copy.
  *
- * The window is the strike's (`equipment/unarmed-prompt.mjs`) with the spell's
+ * The window and the card are the shared die prompt's (`lib/die-offer.mjs`, the
+ * strike's too) with the spell's words. The window has the spell's
  * field: it accepts whatever the row's own roll field holds and the dice roller
  * parses, a flat figure included, and refuses the rest on the window, which
  * stays open. What the seat is offered to keep the die on depends on what it may
@@ -20,25 +21,20 @@
  * The card holds no state. What it says is read from the world when it is drawn:
  * a copy or the entry still blank (the press is offered), or none (it was saved).
  */
-import { MODULE_ID, SPELL_DIE_OFFER_FLAG } from "./constants.mjs";
-import { escape as esc } from "../lib/util.mjs";
+import { SPELL_DIE_OFFER_FLAG } from "./constants.mjs";
 import { endBusy } from "../lib/busy-mark.mjs";
+import { askDie, bindOffer, drawOffer, judgeSeats, offerMarkup, offerParts, postOffer, registerOfferCard } from "../lib/die-offer.mjs";
 import { addAttackContributor, carrierOf } from "../lib/patches/attack-throw.mjs";
 import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { damageBlank } from "./cast-rows.mjs";
 import { planKeepForAll, blankCount, keepOn, keepForAll } from "./spell-die.mjs";
 
 const loc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.spellDie.${key}`, data);
-const CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
-const ATTACK = "attack";
 
 /** The document field a weapon's base damage formula lives in; the carrier takes the answer there for this throw. */
 const DAMAGE_FIELD = "system.damage.base.formula";
 
-const MARK = "data-spell-die-offer";
-const PRESS = "data-spell-die-offer-save";
-const RESULT = "data-spell-die-offer-result";
-const IGNORE = "data-spell-die-offer-ignore";
+const PARTS = offerParts("spell-die-offer");
 
 const liveLookups = () => ({ byCookbookId, fromUuidSync: (uuid) => globalThis.fromUuidSync?.(uuid) });
 
@@ -56,51 +52,25 @@ export function keepScopeFor(spell) {
   return null;
 }
 
-/** What the keep box and its parts say, by what it keeps the die on. */
-const KEEP_KEYS = Object.freeze({
-  all: { label: "allLabel", hint: "allHint", tip: "allTip", save: "allSaveTip" },
-  copy: { label: "copyLabel", hint: "copyHint", tip: "copyTip", save: "copySaveTip" },
+/** The prompt's lang keys, and what the keep box and its parts say by what it keeps the die on. */
+const WORDS = Object.freeze({
+  errorMark: "data-spell-die-error",
+  keys: Object.freeze({
+    label: "label",
+    fieldTip: "fieldTip",
+    hint: "hint",
+    hintNone: "hintNone",
+    invalid: "invalid",
+    attack: "attack",
+    save: "save",
+    attackTip: "attackTip",
+    attackTipNone: "attackTipNone",
+  }),
+  keep: Object.freeze({
+    all: { label: "allLabel", hint: "allHint", tip: "allTip", save: "allSaveTip" },
+    copy: { label: "copyLabel", hint: "copyHint", tip: "copyTip", save: "copySaveTip" },
+  }),
 });
-
-/** The window's body: the field, its hint and the refusal's place, then the keep choice where this seat has one. */
-function contentFor(scope, fill) {
-  const field = `<div class="form-group"><label>${esc(loc("label"))}<input type="text" name="formula" autofocus data-tooltip-text="${esc(loc("fieldTip"))}"></label>`
-    + `<p class="hint">${esc(loc(scope ? "hint" : "hintNone", fill))}</p>`
-    + `<p class="acks-error" data-spell-die-error role="alert" hidden></p></div>`;
-  const keys = KEEP_KEYS[scope];
-  if (!keys) return field;
-  return field
-    + `<div class="form-group"><label class="acks-check"><input type="checkbox" name="keep" data-tooltip-text="${esc(loc(keys.tip, fill))}"><span>${esc(loc(keys.label))}</span></label>`
-    + `<p class="hint">${esc(loc(keys.hint, fill))}</p></div>`;
-}
-
-/** Put the refusal on the open window and leave it open; nodes are told by `querySelector`, never by `instanceof`. */
-function refuse(dialog, typed) {
-  const root = dialog.element;
-  const box = root?.querySelector?.("[data-spell-die-error]");
-  if (box) {
-    box.textContent = loc("invalid", { formula: String(typed ?? "").trim() });
-    box.hidden = false;
-  }
-  const input = root?.querySelector?.('input[name="formula"]');
-  input?.setAttribute?.("aria-invalid", "true");
-  input?.focus?.();
-}
-
-/** Keep the button's face and tooltip true to the keep choice: Attack, or Save and attack once the box is ticked. */
-function wire(dialog, scope, fill) {
-  const root = dialog.element;
-  const button = root?.querySelector?.(`button[data-action="${ATTACK}"]`);
-  const keep = root?.querySelector?.('input[name="keep"]');
-  const sync = () => {
-    const keeping = !!keep?.checked;
-    const face = button?.querySelector?.("span");
-    if (face) face.textContent = loc(keeping ? "save" : "attack");
-    button?.setAttribute?.("data-tooltip-text", keeping ? loc(KEEP_KEYS[scope].save, fill) : loc(scope ? "attackTip" : "attackTipNone"));
-  };
-  keep?.addEventListener?.("change", sync);
-  sync();
-}
 
 /** The formula the dice roller parses, trimmed; null for none. */
 function formulaOf(text) {
@@ -118,35 +88,7 @@ function formulaOf(text) {
  * @param {{scope: "all"|"copy"|null, fill: object}} options  `fill` is the strings' names: `spell`, `name`, `count`
  */
 export function openSpellDieWindow({ scope, fill }) {
-  return new Promise((resolve) => {
-    let settled = false;
-    const settle = (value) => {
-      if (settled) return;
-      settled = true;
-      resolve(value);
-    };
-    const dialog = new foundry.applications.api.DialogV2({
-      classes: CLASSES,
-      window: { title: loc("title", fill) },
-      content: contentFor(scope, fill),
-      buttons: [{
-        action: ATTACK,
-        label: loc("attack"),
-        default: true,
-        callback: (_event, button) => ({ formula: button.form.elements.formula.value, keep: !!button.form.elements.keep?.checked }),
-      }],
-      form: { closeOnSubmit: false },
-      submit: async (answer, shown) => {
-        const die = formulaOf(answer?.formula);
-        if (!die) return refuse(shown, answer?.formula);
-        settle({ die, keep: scope !== null && !!answer.keep });
-        await shown.close();
-      },
-    });
-    dialog.addEventListener("render", () => wire(dialog, scope, fill));
-    dialog.addEventListener("close", () => settle(null), { once: true });
-    dialog.render({ force: true });
-  });
+  return askDie({ say: loc, words: WORDS, scope, title: loc("title", fill), fill, hintFill: fill, validate: formulaOf });
 }
 
 /** The answers given, by cast and row; a thrown row asks once however many instances throw. */
@@ -222,14 +164,7 @@ export function offerState({ count, mayKeep, found }) {
 
 /** The card's markup: the title, the sentence, the one press, what ignoring it does and what it never reaches. */
 export function offerContent({ player, character, spell, die, count = 0 }) {
-  const fill = { player, character, spell, die, count };
-  return `<div class="acks-ui acks-extras acks-extras-spell-die-offer" ${MARK}>`
-    + `<h3>${esc(loc("offer.title"))}</h3>`
-    + `<p>${esc(loc("offer.body", fill))}</p>`
-    + `<p class="hint" ${RESULT} hidden></p>`
-    + `<button type="button" ${PRESS} data-tooltip-text="${esc(loc("offer.saveTip", fill))}">${esc(loc("offer.save"))}</button>`
-    + `<p class="hint" ${IGNORE}>${esc(loc("offer.ignore", fill))} ${esc(loc("offer.unlinked"))}</p>`
-    + `</div>`;
+  return offerMarkup({ say: loc, parts: PARTS, fill: { player, character, spell, die, count }, ignoreMore: loc("offer.unlinked") });
 }
 
 /**
@@ -237,22 +172,18 @@ export function offerContent({ player, character, spell, die, count = 0 }) {
  * @returns {Promise<ChatMessage|null>} null where no seat can be told
  */
 export async function offerToJudge({ caster, spell, rowKey, die, lookups: given = null }) {
-  const to = [...(game.users ?? [])].filter((user) => user.can?.("SETTINGS_MODIFY") && user.id !== game.user.id).map((user) => user.id);
+  const to = judgeSeats();
   if (!to.length) return null;
   if (!given) await libraryTwinReady(spell);
   const lookups = given ?? liveLookups();
   const plan = planKeepForAll(spell, rowKey, { lookups });
-  try {
-    return await ChatMessage.create({
-      content: offerContent({ player: game.user.name, character: caster?.name ?? "", spell: spell.name, die, count: blankCount(plan) }),
-      whisper: to,
-      speaker: caster ? ChatMessage.getSpeaker({ actor: caster }) : undefined,
-      flags: { [MODULE_ID]: { [SPELL_DIE_OFFER_FLAG]: { die, rowKey, spellUuid: spell.uuid, spell: spell.name, character: caster?.name ?? "" } } },
-    });
-  } catch (err) {
-    console.warn(`${MODULE_ID} | the spell die offer was not sent`, err);
-    return null;
-  }
+  return postOffer({
+    to,
+    content: offerContent({ player: game.user.name, character: caster?.name ?? "", spell: spell.name, die, count: blankCount(plan) }),
+    speaker: caster ? ChatMessage.getSpeaker({ actor: caster }) : undefined,
+    flags: { [SPELL_DIE_OFFER_FLAG]: { die, rowKey, spellUuid: spell.uuid, spell: spell.name, character: caster?.name ?? "" } },
+    failed: "the spell die offer was not sent",
+  });
 }
 
 /** The line that follows a press: how many copies took the die, how many kept their own, and what became of the entry. */
@@ -273,20 +204,7 @@ function draw(root, offer, said = "") {
   const spell = offer.spellUuid ? fromUuidSync(offer.spellUuid) : null;
   const count = spell ? blankCount(planKeepForAll(spell, offer.rowKey, { lookups: cardLookups() })) : 0;
   const state = offerState({ count, mayKeep: mayKeepForAll(), found: !!spell });
-  const button = root.querySelector(`[${PRESS}]`);
-  const result = root.querySelector(`[${RESULT}]`);
-  const ignore = root.querySelector(`[${IGNORE}]`);
-  if (state === "offered") {
-    if (button) button.hidden = false;
-    if (result) result.hidden = true;
-    return;
-  }
-  if (button) button.hidden = true;
-  if (ignore) ignore.hidden = true;
-  if (result) {
-    result.textContent = said || loc(`offer.${state}`, { spell: offer.spell, die: offer.die });
-    result.hidden = false;
-  }
+  drawOffer(root, PARTS, { offered: state === "offered", text: said || (state === "offered" ? "" : loc(`offer.${state}`, { spell: offer.spell, die: offer.die })) });
 }
 
 /** The load of the spell's library twin a card's read waits on, or null where the card reads through lookups of its own (which hold their own); a failed load is reported by `libraryTwinReady` and the card reads what is held. */
@@ -302,21 +220,20 @@ function drawHeld(root, offer) {
   else draw(root, offer);
 }
 
-/** Wire the one press. */
+/** Draw a card and wire its one press. */
 function bind(root, offer) {
-  drawHeld(root, offer);
-  const button = root.querySelector(`[${PRESS}]`);
-  if (!button || button.dataset.bound) return;
-  button.dataset.bound = "1";
-  button.addEventListener("click", async (event) => {
-    event.preventDefault();
-    const spell = offer.spellUuid ? fromUuidSync(offer.spellUuid) : null;
-    if (!mayKeepForAll() || !spell) return draw(root, offer);
-    button.disabled = true;
-    await twinHeld(spell);
-    const made = await keepForAll(spell, offer.rowKey, offer.die, { lookups: cardLookups() });
-    button.disabled = false;
-    draw(root, offer, doneLine(made));
+  const spellOf = () => (offer.spellUuid ? fromUuidSync(offer.spellUuid) : null);
+  bindOffer(root, PARTS, {
+    first: () => drawHeld(root, offer),
+    refresh: () => draw(root, offer),
+    may: () => mayKeepForAll() && !!spellOf(),
+    act: async () => {
+      const spell = spellOf();
+      await twinHeld(spell);
+      const made = await keepForAll(spell, offer.rowKey, offer.die, { lookups: cardLookups() });
+      draw(root, offer, doneLine(made));
+    },
+    failed: "the spell die offer could not be saved",
   });
 }
 
@@ -327,9 +244,5 @@ function bind(root, offer) {
 export function registerSpellDiePrompt(lookups = liveLookups) {
   cardLookups = lookups;
   addAttackContributor(Object.freeze({ prepare: prepareSpellDie }));
-  Hooks.on("renderChatMessageHTML", (message, html) => {
-    const offer = message?.getFlag?.(MODULE_ID, SPELL_DIE_OFFER_FLAG);
-    const root = html?.querySelector?.(`[${MARK}]`);
-    if (offer?.die && root) bind(root, offer);
-  });
+  registerOfferCard(PARTS, SPELL_DIE_OFFER_FLAG, bind);
 }

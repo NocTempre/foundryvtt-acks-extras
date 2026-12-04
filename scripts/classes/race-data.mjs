@@ -13,9 +13,6 @@ import { ATTRIBUTES } from "../lib/vocab.mjs";
  * race by ref so its racial traits resolve from the race.
  */
 export default class RaceData extends foundry.abstract.TypeDataModel {
-  /** Array-valued paths, reconstructed from FormDataExtended's numeric-keyed objects. */
-  static ARRAY_PATHS = ["values", "minimumAttributes", "traits", "postEight", "languages.granted"];
-
   static defineSchema() {
     const { ArrayField, SchemaField } = foundry.data.fields;
 
@@ -82,18 +79,6 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
        *  increases begin at (a printed rule of the race, in place of `postEight`). */
       postEightDoubles: bool(),
     };
-  }
-
-  /** Reconstruct arrays from FormDataExtended's numeric-keyed objects. */
-  static normalize(raw) {
-    const data = foundry.utils.deepClone(raw ?? {});
-    for (const path of RaceData.ARRAY_PATHS) {
-      const value = foundry.utils.getProperty(data, path);
-      if (value && !Array.isArray(value) && typeof value === "object") {
-        foundry.utils.setProperty(data, path, Object.values(value));
-      }
-    }
-    return data;
   }
 
   /** The ladder rung for one racial value (null when absent). */

@@ -15,6 +15,7 @@
  * feature's `partyPoint`.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { turnSeconds } from "../lib/time-unit.mjs";
 import { elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
 import { optTable } from "../lib/tables.mjs";
@@ -215,12 +216,7 @@ export function installIncidentCardActions() {
   Hooks.on("renderChatMessageHTML", (_message, html) => {
     const root = elementOf(html);
     if (!root || !game.user?.isGM) return;
-    for (const button of root.querySelectorAll(".acks-extras-poi-promote")) {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        promoteFromCard(button).catch((err) => console.error(`${MODULE_ID} | promote incident failed`, err));
-      });
-    }
+    bindCardButtons(root, { ".acks-extras-poi-promote": (button) => promoteFromCard(button) }, { busy: false, failed: "promote incident failed" });
   });
 }
 

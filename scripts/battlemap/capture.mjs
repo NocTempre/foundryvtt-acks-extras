@@ -13,6 +13,7 @@
 import { fitGrid } from "./calibrate-logic.mjs";
 import { backgroundTexture } from "./scene-image.mjs";
 import { buildPointerCatcher } from "../lib/pointer-catcher.mjs";
+import { pointSegmentDistance } from "../lib/wall-geometry.mjs";
 
 const COLOR_SQUARE = 0xff3333;
 const COLOR_CORNER = 0x3399ff;
@@ -398,7 +399,7 @@ export class CaptureOverlay {
       if (edge <= radius && (!best || edge < best.d)) best = { d: edge, kind: "squares", index: i };
     });
     if (s.scale) {
-      const d = segmentDistance(p, s.scale);
+      const d = pointSegmentDistance(p.x, p.y, [s.scale.x1, s.scale.y1, s.scale.x2, s.scale.y2]);
       if (d <= radius && (!best || d < best.d)) best = { d, kind: "scale" };
     }
     if (!best) return;
@@ -537,14 +538,6 @@ export class CaptureOverlay {
 }
 
 const mod = (a, n) => ((a % n) + n) % n;
-
-function segmentDistance(p, { x1, y1, x2, y2 }) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const l2 = dx * dx + dy * dy;
-  const t = l2 ? Math.max(0, Math.min(1, ((p.x - x1) * dx + (p.y - y1) * dy) / l2)) : 0;
-  return Math.hypot(p.x - (x1 + t * dx), p.y - (y1 + t * dy));
-}
 
 /** Draw both line families of the lattice `O + i·u + j·v` across the canvas rect. */
 function drawLattice(g, O, u, v, dims, width) {

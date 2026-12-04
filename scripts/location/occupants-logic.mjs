@@ -2,25 +2,16 @@
  * The Foundry-free half of a place's occupants on the map: which picks of its roster
  * are stale, what a roster row turns into when it is placed (a stack of the place's
  * group, or a person's own token), how the roster reads after, what a stack has out
- * and fallen, and where the bodies stand (a flood fill over the grid's neighbours,
- * held by walls, a Region and the tokens already underfoot). `occupants.mjs` reads
- * the documents, hands these functions plain facts and writes what they answer.
- *
- * A grid is a plain object `{key(cell), neighbours(cell), footprint(cell, size)}`
- * over whatever a cell is: an offset on a square or hex grid, a point on a gridless
- * one. Nothing here knows which.
+ * and fallen. Where the bodies stand is `lib/body-placement.mjs`. `occupants.mjs`
+ * reads the documents, hands these functions plain facts and writes what they answer.
  */
 import { FLAG_OCCUPANTS_OF } from "../lib/constants.mjs";
-import { movementWalls, segmentTouchesRect, stepCrosses } from "../lib/wall-geometry.mjs";
 
 /** The flag on a place's occupants group naming the place it holds the bodies of. */
 export const OCCUPANTS_FLAG = FLAG_OCCUPANTS_OF;
 
 /** The flag on a person's token naming the place it was placed for. */
 export const PERSON_FLAG = "occupantOf";
-
-/** The most squares a flood fill gathers. Past it tokens share squares. */
-export const SQUARE_BOUND = 200;
 
 /** The side a placement takes when the Judge leaves the prototype tokens' own. */
 export const SIDE_OWN = "own";
@@ -212,105 +203,3 @@ export function rowView(row, index, { kind, onScene = "", stacks = [] }) {
     disabled: kind === "missing",
   };
 }
-
-/* -------------------------------------------- */
-/*  Where the bodies stand                      */
-/* -------------------------------------------- */
-
-/**
- * The squares a flood fill reaches from a start cell, nearest first: a step is taken only
- * where `open` allows it and `held` holds the cell it lands on, and a cell with a token underfoot
- * (`taken`) is crossed but never listed. Stops at `limit` squares, or at a visit count a few
- * times it where a crowd of tokens holds the fill back. `last` names a cell (a pin's own) that is
- * listed after all the rest.
- * @param {*} start the first cell
- * @param {object} o
- * @param {{key: (cell: *) => string, neighbours: (cell: *) => *[]}} o.grid
- * @param {(from: *, to: *) => boolean} [o.open] whether a step between two cells is free of walls
- * @param {(cell: *) => boolean} [o.held] whether a cell is inside the Region that holds the bodies
- * @param {(cell: *) => boolean} [o.taken] whether a token stands on the cell
- * @param {number} [o.limit]
- * @param {string|null} [o.last] the key of the cell listed last
- * @returns {*[]} the free cells in the order bodies take them
- */
-export function floodSquares(start, { grid, open = () => true, held = () => true, taken = () => false, limit = SQUARE_BOUND, last = null }) {
-  const seen = new Set([grid.key(start)]);
-  const queue = [start];
-  const seats = [];
-  for (let at = 0; at < queue.length && seats.length < limit && at < limit * 12; at++) {
-    const cell = queue[at];
-    if (!taken(cell)) seats.push(cell);
-    for (const next of grid.neighbours(cell)) {
-      const key = grid.key(next);
-      if (seen.has(key) || !held(next) || !open(cell, next)) continue;
-      seen.add(key);
-      queue.push(next);
-    }
-  }
-  const at = last == null ? -1 : seats.findIndex((c) => grid.key(c) === last);
-  if (at >= 0) seats.push(...seats.splice(at, 1));
-  return seats;
-}
-
-/**
- * Give each body a cell: the first of the squares whose whole footprint is free, no other body's
- * and clear of walls (`clear`); the largest bodies choose first, so a small one does not shut a
- * large one out. A body no square fits gets null, and shares one.
- * @param {{w: number, h: number}[]} sizes the bodies' sizes in squares, in the order they are placed
- * @param {*[]} squares from `floodSquares`
- * @param {object} o
- * @param {{key: (cell: *) => string, footprint: (cell: *, size: {w: number, h: number}) => *[]}} o.grid
- * @param {(cell: *, size: {w: number, h: number}) => boolean} [o.clear] whether the footprint at a cell is clear of walls
- * @returns {{cells: (*|null)[], shared: number}} a cell or null for each body, and how many got none
- */
-export function seatBodies(sizes, squares, { grid, clear = () => true }) {
-  const free = new Set(squares.map((c) => grid.key(c)));
-  const claimed = new Set();
-  const cells = new Array(sizes.length).fill(null);
-  const order = sizes.map((_, i) => i).sort((a, b) => sizes[b].w * sizes[b].h - sizes[a].w * sizes[a].h || a - b);
-  for (const i of order) {
-    for (const cell of squares) {
-      const footprint = grid.footprint(cell, sizes[i]);
-      if (!footprint.every((c) => free.has(grid.key(c)) && !claimed.has(grid.key(c)))) continue;
-      if (!clear(cell, sizes[i])) continue;
-      for (const c of footprint) claimed.add(grid.key(c));
-      cells[i] = cell;
-      break;
-    }
-  }
-  return { cells, shared: cells.filter((c) => c == null).length };
-}
-
-/**
- * The step test of a scene's walls on one level: whether a straight step between two points crosses
- * a wall that stops movement, as core decides it (`stepCrosses`). Walls are read once, and each step
- * tests only those whose box it overlaps.
- * @param {Iterable<object>} walls wall documents or their data
- * @param {string|null} [level]
- * @returns {{open: (a: {x: number, y: number}, b: {x: number, y: number}) => boolean, clear: (rect: {minX: number, minY: number, maxX: number, maxY: number}) => boolean}}
- *   `open` is true where a step is free; `clear` is true where no wall runs through a body's footprint
- */
-export function wallTests(walls, level = null) {
-  const stops = movementWalls(walls, level);
-  const overlaps = (c, minX, minY, maxX, maxY) => Math.max(c[0], c[2]) >= minX && Math.min(c[0], c[2]) <= maxX && Math.max(c[1], c[3]) >= minY && Math.min(c[1], c[3]) <= maxY;
-  return {
-    open(a, b) {
-      const close = stops.filter((w) => overlaps(w.c, Math.min(a.x, b.x), Math.min(a.y, b.y), Math.max(a.x, b.x), Math.max(a.y, b.y)));
-      return !close.length || !stepCrosses(close, a, b);
-    },
-    // The rectangle is drawn in by two pixels: a wall along the edge of a cell is the room's, not the body's.
-    clear(rect) {
-      const inner = { minX: rect.minX + 2, minY: rect.minY + 2, maxX: rect.maxX - 2, maxY: rect.maxY - 2 };
-      return !stops.some((w) => overlaps(w.c, inner.minX, inner.minY, inner.maxX, inner.maxY) && segmentTouchesRect(w.c, inner));
-    },
-  };
-}
-
-/**
- * The cell a token that no square holds takes: one of the squares in turn, else the start. Bodies
- * past the squares pile up on the squares already taken rather than off the room.
- * @param {*[]} squares
- * @param {number} i the body's place in the order
- * @param {*} start
- */
-export const sharedCell = (squares, i, start) => (squares.length ? squares[i % squares.length] : start);

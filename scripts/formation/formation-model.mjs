@@ -23,7 +23,6 @@ import { SUMMON_COPY_FLAG, isTemporaryAlly, summonOfData } from "../lib/summons-
 import { KEEP_HIT_POINTS_OPTION } from "../lib/constants.mjs";
 import { bodyCount, isGroupActor } from "../lib/group-logic.mjs";
 import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
-import { monsterExplorationSpeed } from "./monster-traits.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
 import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
@@ -32,6 +31,7 @@ import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
+import { placeBodies } from "../lib/body-placement.mjs";
 import { equipForRole } from "./judge-override.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { clearShadows } from "./shadow.mjs";
@@ -625,13 +625,11 @@ const paceBearing = (actor, stone) => {
   return max == null ? null : explorationSpeedBearing({ stone, max, mod: actor?.system?.movement?.mod });
 };
 
-/** Exploration speed in feet/turn. Monsters with a Full Monster Sheet report
- *  their own Speed table (running/exploration rate); otherwise the figure is
- *  the one every seat reads (`characterSpeeds`). */
+/** Exploration speed in feet/turn: a creature on the monster chassis moves at
+ *  its own (`ownSpeeds`, the system's Move first), anyone else at the figure
+ *  every seat reads (`characterSpeeds`). */
 export function explorationSpeedOf(actor) {
-  const monster = monsterExplorationSpeed(actor);
-  if (typeof monster === "number") return monster;
-  return characterSpeeds(actor).exploration ?? 0;
+  return (isMonsterChassis(actor) ? ownSpeeds(actor) : characterSpeeds(actor)).exploration ?? 0;
 }
 
 /**
@@ -645,12 +643,12 @@ const combatBearing = (actor, stone) => {
 
 /**
  * Combat speed in feet per round, read where `explorationSpeedOf` reads the
- * same actor's pace: a monster's own figures (`ownSpeeds`), else the figure
- * every seat reads (`characterSpeeds`). Null where none answers.
+ * same actor's pace: a creature on the monster chassis's own figures
+ * (`ownSpeeds`), else the figure every seat reads (`characterSpeeds`). Null
+ * where none answers.
  */
 export function combatSpeedOf(actor) {
-  if (typeof monsterExplorationSpeed(actor) === "number") return ownSpeeds(actor).combat;
-  return characterSpeeds(actor).combat;
+  return (isMonsterChassis(actor) ? ownSpeeds(actor) : characterSpeeds(actor)).combat;
 }
 
 /**
@@ -1570,11 +1568,11 @@ export async function ejectSummonMembers(formationId, actorIds, edit) {
   const placed = new Map();
   if (standing.length && scene && partyToken) {
     try {
-      const nextFree = freeCellPlacer(scene, { x: partyToken.x, y: partyToken.y });
-      const toCreate = standing.map((p) => {
-        const data = foundry.utils.deepClone(p.data);
+      const datas = standing.map((p) => foundry.utils.deepClone(p.data));
+      const spots = placeBodies(scene, partyAnchor(partyToken), datas.map(tokenSquares));
+      const toCreate = datas.map((data, i) => {
         data._id = foundry.utils.randomID();
-        return Object.assign(data, nextFree());
+        return Object.assign(data, spots[i]);
       });
       const made = await scene.createEmbeddedDocuments("Token", toCreate, { [KEEP_HIT_POINTS_OPTION]: true, keepId: true });
       // Core promises no order for the documents a batch returns, so each is matched by its id.
@@ -1603,39 +1601,17 @@ export async function ejectSummonMembers(formationId, actorIds, edit) {
 }
 
 /**
- * Hand out free squares around a point, spiralling outward.
- *
- * Squares already holding a token are skipped, and so is every square handed out
- * earlier in the same pass — that is what keeps a crowd from landing on one
- * cell. Off-scene squares are skipped too, until the spiral has offered as many
- * squares as the scene holds; past that a party is bigger than its map and gets
- * clamped onto it rather than marched off the edge.
- * @returns {() => {x: number, y: number}} call once per token to place
+ * Where a party token stands, as `placeBodies` takes an anchor: its top-left
+ * corner and the level and elevation it is on, so a body put beside it reads the
+ * walls and the floor the party does.
  */
-function freeCellPlacer(scene, anchor) {
-  const gs = scene.grid.size;
-  const bounds = sceneBounds(scene);
-  const extent = sceneGridExtent(scene);
-  const capacity = extent ? extent.cols * extent.rows : 0;
-  const taken = new Set();
-  for (const token of scene.tokens) {
-    taken.add(`${Math.round((token.x - anchor.x) / gs)},${Math.round((token.y - anchor.y) / gs)}`);
-  }
-  let slot = 0;
-  return () => {
-    for (;;) {
-      const [dx, dy] = ringOffset(slot++);
-      const key = `${dx},${dy}`;
-      if (taken.has(key)) continue;
-      const x = anchor.x + dx * gs;
-      const y = anchor.y + dy * gs;
-      const inside = !bounds || (x >= bounds.minX && x <= bounds.maxX && y >= bounds.minY && y <= bounds.maxY);
-      if (!inside && slot <= capacity) continue;
-      taken.add(key);
-      return clampToScene(scene, x, y);
-    }
-  };
+function partyAnchor(partyToken) {
+  const source = partyToken._source ?? partyToken;
+  return { x: partyToken.x, y: partyToken.y, elevation: source.elevation ?? 0, level: typeof source.level === "string" ? source.level : undefined };
 }
+
+/** A token's size in squares, from its data. */
+const tokenSquares = (data) => ({ w: data?.width ?? 1, h: data?.height ?? 1 });
 
 /**
  * Is this member out of the party token, standing on the map rather than
@@ -1738,7 +1714,6 @@ async function restoreMemberTokens(formation, members, { grid = false } = {}) {
   // Read once and passed down.
   const heading = snapHeading(partyToken?.rotation);
   const origin = anchor && grid ? blockOrigin(formation, scene, anchor, { heading }) : null;
-  const nextFree = anchor && !grid ? freeCellPlacer(scene, anchor) : null;
   // A column that walked a bend restores onto its own cells, a spaced one onto
   // its points where the token fits. Imported here, not at the top: column.mjs
   // imports this file.
@@ -1750,16 +1725,21 @@ async function restoreMemberTokens(formation, members, { grid = false } = {}) {
   for (const member of stashed) {
     const data = memberStash(member) ?? (await getMemberActor(member).getTokenDocument()).toObject();
     delete data._id;
-    if (anchor) {
+    toCreate.push(data);
+  }
+  // Off the grid of the marching order the members stand on the free squares beside the party token, all laid out at once.
+  const spots = anchor && !grid ? placeBodies(scene, partyAnchor(partyToken), toCreate.map(tokenSquares)) : null;
+  if (anchor) {
+    stashed.forEach((member, i) => {
+      const data = toCreate[i];
       const cell = formation.members.indexOf(member);
       const spot = column?.[cell]?.[0];
       const { x, y } = grid
         ? (spot ? columns.deploySpot(spot, { w: data.width, h: data.height, gs: Number(scene.grid?.size), fits }) : cellPosition(formation, scene, origin, cell, heading))
-        : nextFree();
+        : spots[i];
       data.x = x;
       data.y = y;
-    }
-    toCreate.push(data);
+    });
   }
 
   await scene.createEmbeddedDocuments("Token", toCreate, { [KEEP_HIT_POINTS_OPTION]: true });
@@ -2271,34 +2251,6 @@ export function cellPositions(formation, scene, origin, cell, heading) {
   const first = cellBodyIndex(formation, cell);
   const bodies = cellBodies(formation?.members?.[cell]);
   return Array.from({ length: bodies }, (_, i) => bodyPosition(formation, scene, origin, first + i, heading));
-}
-
-/**
- * Grid offsets around a token as a square spiral: the eight neighbours first,
- * then the ring beyond, outward without limit.
- *
- * Unbounded and repeat-free is the whole point — a fixed table of positions runs
- * out, and any party larger than the table lands on top of itself.
- * @returns {[number, number]} the `[dx, dy]` of the slot-th position out
- */
-export function ringOffset(slot) {
-  let n = Math.max(0, Math.floor(Number(slot) || 0));
-  for (let r = 1; ; r++) {
-    const perimeter = 8 * r;
-    if (n < perimeter) {
-      // Walk the ring clockwise from its top-left corner: top row, right
-      // column, bottom row, left column — 8r cells, each visited once.
-      const width = 2 * r + 1;
-      if (n < width) return [n - r, -r];
-      n -= width;
-      if (n < 2 * r) return [r, n - r + 1];
-      n -= 2 * r;
-      if (n < 2 * r) return [r - 1 - n, r];
-      n -= 2 * r;
-      return [-r, r - 1 - n];
-    }
-    n -= perimeter;
-  }
 }
 
 /**

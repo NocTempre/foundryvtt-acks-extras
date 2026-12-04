@@ -494,46 +494,59 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   }
 
   /**
-   * Bound once per window element, on the element itself so a re-render of the
-   * part keeps it. A turned card is dragged as a Card; a member's zone takes
-   * one (any seat, once the pot is open); the deal list takes a monster for the
-   * pile's owner, and the Judge's other zones in staging take items. Nodes are told by `closest`, never by `instanceof`.
+   * Core's drag and drop, bound again to the nodes of each render; the
+   * zone light's listeners sit once on the window element, so a re-render of
+   * the part keeps them. A turned card is dragged as a Card; a member's zone
+   * takes one (any seat, once the pot is open); the deal list takes a monster
+   * for the pile's owner, and the Judge's other zones in staging take items.
+   * Nodes are told by `closest`, never by `instanceof`.
    */
   #bindDrops() {
     const root = this.element;
+    const ZONES = "[data-accept-drop], [data-member-drop]";
+    this.#dragDrop ??= new foundry.applications.ux.DragDrop.implementation({
+      dragSelector: "[data-drag-uuid]",
+      dropSelector: ZONES,
+      callbacks: {
+        dragstart: (event) => {
+          const el = event.target?.closest?.("[data-drag-uuid]");
+          if (!el?.dataset.dragUuid || !event.dataTransfer) return;
+          event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Card", uuid: el.dataset.dragUuid }));
+          event.dataTransfer.effectAllowed = "move";
+        },
+        drop: (event) => {
+          this.#light(null);
+          // Zones nest and a drop bubbles through each: only the innermost answers.
+          const zone = event.target.closest?.(ZONES);
+          if (!zone || zone !== event.currentTarget) return;
+          if (zone.dataset.memberDrop) this.#onMemberDrop(event, zone.dataset.actorUuid);
+          else if (zone.dataset.acceptDrop === "deal" ? this.document.isOwner : game.user.isGM) this.#onDrop(event, zone.dataset.acceptDrop);
+        },
+      },
+    });
+    this.#dragDrop.bind(root);
     if (root.dataset.dropBound) return;
     root.dataset.dropBound = "1";
-    const ZONES = "[data-accept-drop], [data-member-drop]";
-    let lit = null;
-    const light = (zone) => {
-      if (zone === lit) return;
-      lit?.classList.remove("is-dropping");
-      lit = zone;
-      lit?.classList.add("is-dropping");
-    };
-    root.addEventListener("dragstart", (event) => {
-      const el = event.target?.closest?.("[data-drag-uuid]");
-      if (!el?.dataset.dragUuid || !event.dataTransfer) return;
-      event.dataTransfer.setData("text/plain", JSON.stringify({ type: "Card", uuid: el.dataset.dragUuid }));
-      event.dataTransfer.effectAllowed = "move";
-    });
-    root.addEventListener("dragover", (event) => {
-      const zone = event.target.closest?.(ZONES) ?? null;
-      if (zone) event.preventDefault();
-      light(zone);
-    });
+    // A zone's own dragover handler (core's) accepts the drop; the root, which every dragover reaches, lights the zone under the pointer and puts the light out when the pointer is over none.
+    root.addEventListener("dragover", (event) => this.#light(event.target.closest?.(ZONES) ?? null));
     root.addEventListener("dragleave", (event) => {
-      if (!root.contains(event.relatedTarget)) light(null);
+      if (!root.contains(event.relatedTarget)) this.#light(null);
     });
-    root.addEventListener("dragend", () => light(null));
-    root.addEventListener("drop", (event) => {
-      light(null);
-      const zone = event.target.closest?.(ZONES);
-      if (!zone) return;
-      event.preventDefault();
-      if (zone.dataset.memberDrop) this.#onMemberDrop(event, zone.dataset.actorUuid);
-      else if (zone.dataset.acceptDrop === "deal" ? this.document.isOwner : game.user.isGM) this.#onDrop(event, zone.dataset.acceptDrop);
-    });
+    root.addEventListener("dragend", () => this.#light(null));
+  }
+
+  /** Core's drag and drop wiring for the pot's cards and zones, built once and bound again after each render. */
+  #dragDrop = null;
+
+  /** The drop zone lit while a drag is over it. */
+  #lit = null;
+
+  /** Light `zone` and put out the one lit before it. */
+  #light(zone) {
+    if (zone === this.#lit) return;
+    this.#lit?.classList.remove("is-dropping");
+    this.#lit = zone;
+    this.#lit?.classList.add("is-dropping");
   }
 
   /** A card dropped on a member's zone: ask the relay to put it on that member's actor. */

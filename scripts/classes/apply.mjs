@@ -22,7 +22,7 @@ import { saveBandAt, attackBandAt, resolveLevelValue, refName, refsReady } from 
 import { HP_ROLLS_KEY, closeHpRolls, importedZeroLevelCarry, maximumAfter, normalizeHd, rebuildHitPoints, storedMaxHp, xpForLevel } from "./hitpoints.mjs";
 import { clampLevel } from "./level-cap.mjs";
 import { grantLanguages } from "./languages.mjs";
-import { slotRowAt } from "./casting.mjs";
+import { slotGridSource, slotRowAt } from "./casting.mjs";
 import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
 
@@ -119,13 +119,10 @@ export function classUpdateData(actor, classItem, level, { election = null } = {
     if (value != null && applies) Object.assign(update, damageBonusUpdate(value, applies));
   }
 
-  // Vancian slot grid. One tradition writes directly; with two (class 20's)
-  // the arcane one takes the system grid — per-tradition pools are the
-  // casting framework's surface, not this grid's.
-  const traditions = sys.casting ?? [];
-  const gridSource =
-    traditions.length === 1 ? traditions[0] : traditions.find((t) => (t.key || "").toLowerCase() === "arcane");
-  if (gridSource && gridSource.kind === "vancian") {
+  // Vancian slot grid: the one tradition `slotGridSource` picks writes the
+  // system grid.
+  const gridSource = slotGridSource(sys.casting);
+  if (gridSource) {
     const slots = slotRowAt(gridSource, clamped);
     if (slots) {
       let any = false;

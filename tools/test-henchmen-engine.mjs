@@ -290,12 +290,12 @@ await test("a loyalty roll for a hireling with no score is refused with a warnin
   globalThis.ui = { notifications: { warn: (m) => warned.push(m), info() {}, error() {} } };
   const opened = [];
   const ns = globalThis.acksExtras;
-  globalThis.acksExtras = { henchmen: { integrations: { influence: { hostsModes: () => true, openLoyaltyViaInfluence: (o) => opened.push(o) } } } };
+  globalThis.acksExtras = { henchmen: { integrations: { influence: { openLoyaltyViaInfluence: (o) => opened.push(o) } } } };
   try {
     const { hand } = serving({ id: "r1", record: { loyalty: { start: null, permanents: [] } }, sheet: null });
     assert.equal(events.openLoyaltyRoll(hand), undefined);
     assert.deepEqual(warned, ["ACKS-LIB.loyaltyRoll.blank"]);
-    assert.deepEqual(opened, [], "neither the hosted page nor the throw dialog opened");
+    assert.deepEqual(opened, [], "the hosted page did not open");
     const { hand: scored } = serving({ id: "r2", record: { loyalty: { start: 1, permanents: [] } }, sheet: null });
     events.openLoyaltyRoll(scored);
     assert.equal(warned.length, 1, "a hireling with a score is not refused");

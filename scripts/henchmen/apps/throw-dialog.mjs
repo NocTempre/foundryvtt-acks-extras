@@ -6,8 +6,7 @@
  *  - dynamic modifiers: effect-derived rows injected at open time via
  *    `context.dynamicModifiers` (built by effects.mjs from the actor's
  *    proficiency/power Active Effects);
- *  - secret throws: resolved GM-side, whispered to GMs, with a "Reveal
- *    outcome" button that posts a sanitized public card;
+ *  - secret throws: whispered to GMs;
  *  - natural-roll clamps by OUTCOME (an outcome table's `naturalClamps`);
  *  - an imported outcome table and per-step or checkbox figures handed in by
  *    the opener where the definition carries none (`context.outcomes`,

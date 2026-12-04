@@ -47,7 +47,6 @@ export function optCite(docId, tableId) {
 /** The table, as `[document, table]`, holding the words printed for each result of a throw that names its results. */
 const RESULT_TEXT = Object.freeze({
   reactionToHiring: ["influence", "hiringOfferText"],
-  irrefusableOffer: ["influence", "irrefusableOfferText"],
   hirelingLoyalty: ["influence", "hirelingLoyaltyText"],
 });
 

@@ -1,4 +1,4 @@
-/* global game, ui, document */
+/* global foundry, game, ui, document */
 /**
  * The magic-item panel the equipment item sheet mounts on its Construction
  * tab (the goods-schema precedent: equipment owns the sheet and one mount
@@ -20,32 +20,24 @@ import { isMagical, magicKindOf, magicKnowledge, markIdentified } from "../../li
 
 const loc = makeLoc(LANG);
 
+/** A labelled row around one input: core's own form group. */
 function labeled(labelKey, input) {
-  const row = el("div", "form-group");
-  row.appendChild(el("label", null, loc(labelKey)));
-  row.appendChild(input);
-  return row;
+  return foundry.applications.fields.createFormGroup({ label: loc(labelKey), input });
 }
 
+/** A select over `{ v, label }` options that reports its new value. */
 function select(options, value, onChange) {
-  const node = document.createElement("select");
-  for (const { v, label } of options) {
-    const opt = document.createElement("option");
-    opt.value = v;
-    opt.textContent = label;
-    if (String(v) === String(value)) opt.selected = true;
-    node.appendChild(opt);
-  }
+  const node = foundry.applications.fields.createSelectInput({
+    options: options.map(({ v, label }) => ({ value: v, label })),
+    value,
+  });
   node.addEventListener("change", () => onChange(node.value));
   return node;
 }
 
+/** A whole-number input from zero up that reports its new value. */
 function numberInput(value, onChange) {
-  const node = document.createElement("input");
-  node.type = "number";
-  node.min = "0";
-  node.step = "1";
-  node.value = value ?? 0;
+  const node = foundry.applications.fields.createNumberInput({ value: value ?? 0, min: 0, step: 1 });
   node.addEventListener("change", () => onChange(Number(node.value) || 0));
   return node;
 }

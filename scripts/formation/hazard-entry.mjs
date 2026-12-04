@@ -26,6 +26,7 @@ import { travelOf } from "./travel.mjs";
 import { thingsOf } from "../lib/place-things.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.HAZARD_ENTRY";
@@ -227,18 +228,9 @@ export function bindEntryCard(html) {
   if (!game.user?.isGM) return;
   const root = elementOf(html);
   if (!root) return;
-  for (const button of root.querySelectorAll(`[data-action="${BEGIN_ACTION}"]`)) {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      button.disabled = true;
-      pressBegin({ formationId: button.dataset.formationId, placeUuid: button.dataset.placeUuid, thingId: button.dataset.thingId, placeName: button.dataset.placeName })
-        .then(() => { button.disabled = false; })
-        .catch((err) => {
-          button.disabled = false;
-          console.error(`${MODULE_ID} | a crossing could not be begun from the entry card`, err);
-        });
-    });
-  }
+  bindCardButtons(root, {
+    [`[data-action="${BEGIN_ACTION}"]`]: (button) => pressBegin({ formationId: button.dataset.formationId, placeUuid: button.dataset.placeUuid, thingId: button.dataset.thingId, placeName: button.dataset.placeName }),
+  }, { failed: "a crossing could not be begun from the entry card" });
 }
 
 let registered = false;

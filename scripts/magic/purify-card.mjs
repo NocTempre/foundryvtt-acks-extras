@@ -27,6 +27,7 @@ import { mayWriteCeremony, purifyActor, readActorState, readItemState, unpurifyA
 import { readCeremonyTables } from "./ceremony-tables.mjs";
 import { canWriteCard } from "./cast-card.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
+import { bindCardButtons } from "../lib/card-buttons.mjs";
 
 /** The flag key under `flags[MODULE_ID]` that holds the card's record. */
 export const PURIFY_CARD_FLAG = "purifyCard";
@@ -184,17 +185,7 @@ function onRender(message, html) {
   if (!body) return;
   const caster = card.casterUuid ? fromUuidSync(card.casterUuid) : null;
   body.innerHTML = renderRollCard(purifyCardView(card, { ownsCaster: mayWriteCeremony(caster) }, liveLoc));
-  body.querySelectorAll(`[data-action='${PURIFY_UNDO_ACTION}']`).forEach((button) => {
-    button.addEventListener("click", (event) => {
-      event.preventDefault();
-      button.disabled = true;
-      Promise.resolve(pressPurifyUndo(message))
-        .catch((err) => console.error(`${MODULE_ID} | a purify card's Undo failed`, err))
-        .finally(() => {
-          button.disabled = false;
-        });
-    });
-  });
+  bindCardButtons(body, { [`[data-action='${PURIFY_UNDO_ACTION}']`]: () => pressPurifyUndo(message) }, { failed: "a purify card's Undo failed" });
 }
 
 let hooked = false;

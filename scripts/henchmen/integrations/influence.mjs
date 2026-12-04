@@ -7,9 +7,8 @@
  * effect-granted modifiers, the three core tones hidden), plus OBEDIENCE and
  * the IRREFUSABLE OFFER. This feature supplies ctx (signing-bonus options,
  * refusal/slander counts, effective loyalty and morale) and applies the
- * consequences when the roll-complete hook fires with our context. If an
- * influence-hosted page fails to open, everything falls back to this
- * feature's own ThrowDialog.
+ * consequences when the roll-complete hook fires with our context. A page
+ * that fails to open throws to the caller; no other dialog stands in for it.
  *
  * Also consumed: the influence feature's `reaction` Active Effects feed
  * hiring throws (scripts/effects.mjs); influence rolls AGAINST managed
@@ -25,25 +24,11 @@ import { offeredRows, unvaluedNoteRows } from "../effects.mjs";
 import { hiringOffer } from "../rules/hiring-offer.mjs";
 
 /**
- * The influence surface (`apiVersion`, `open()`), or null where it is absent.
- * `module.api` is the whole acksExtras namespace; the influence surface hangs
- * off its feature key.
+ * The influence surface (`open()`). The influence feature is part of this
+ * module and publishes it at `init`, so every call made after init finds it.
  */
 export function influenceApi() {
-  return globalThis.acksExtras?.influence ?? null;
-}
-
-/** True when influence can host the hiring/loyalty pages (apiVersion 3+). */
-export function hostsModes() {
-  return (influenceApi()?.apiVersion ?? 0) >= 3;
-}
-
-/**
- * True when influence also hosts the morale-family pages — Hireling Obedience
- * and the Irrefusable Offer (apiVersion 6+).
- */
-export function hostsMoraleModes() {
-  return (influenceApi()?.apiVersion ?? 0) >= 6;
+  return globalThis.acksExtras.influence;
 }
 
 /**
@@ -54,10 +39,8 @@ export function hostsMoraleModes() {
  * hireling's own morale effects, and no change key of its own carries these.
  */
 export function openObedienceViaInfluence(o) {
-  const api = influenceApi();
-  if (!api) return null;
   const employer = o.employer ?? null;
-  return api.open(employer, {
+  return influenceApi().open(employer, {
     mode: "obedience",
     targetActor: o.hireling ?? null,
     ctx: {
@@ -79,16 +62,13 @@ export function openObedienceViaInfluence(o) {
  * page reads the subject's own morale, a group's from its command.
  */
 export function openMoraleViaInfluence(subject) {
-  const api = influenceApi();
-  if (!api || !subject) return null;
-  return api.open(null, { mode: "morale", targetActor: subject });
+  if (!subject) return null;
+  return influenceApi().open(null, { mode: "morale", targetActor: subject });
 }
 
 /** Open the Irrefusable Offer (MM 351) for a captured monster. */
 export function openIrrefusableViaInfluence(o) {
-  const api = influenceApi();
-  if (!api) return null;
-  return api.open(o.employer ?? null, {
+  return influenceApi().open(o.employer ?? null, {
     mode: "irrefusableOffer",
     targetActor: o.monster ?? null,
     ctx: {
@@ -108,9 +88,7 @@ export function openIrrefusableViaInfluence(o) {
  *   context } — context is echoed back on the completion hook.
  */
 export function openHiringViaInfluence(o) {
-  const api = influenceApi();
-  if (!api) return null;
-  return api.open(o.employer, {
+  return influenceApi().open(o.employer, {
     mode: "hiring",
     targetActor: o.targetActor ?? null,
     ctx: {
@@ -131,9 +109,7 @@ export function openHiringViaInfluence(o) {
  * employer's loyalty-roll Active Effects offered beside the page's own.
  */
 export function openLoyaltyViaInfluence(o) {
-  const api = influenceApi();
-  if (!api) return null;
-  return api.open(o.employer ?? null, {
+  return influenceApi().open(o.employer ?? null, {
     mode: "loyalty",
     targetActor: o.hireling ?? null,
     ctx: {
@@ -156,8 +132,7 @@ export function signingTierFromParts(parts) {
 /**
  * Apply a finished Irrefusable Offer page (MM 351): hire the captured monster
  * the page named on the result the roll reached, at the start
- * `applyIrrefusableOutcome` reads from the import, exactly as the fallback
- * throw does. The page names its results in this feature's own vocabulary
+ * `applyIrrefusableOutcome` reads from the import. The page names its results in this feature's own vocabulary
  * (`IRREFUSABLE_OUTCOMES`). A roll that named no result (the column is not
  * imported) hires nothing.
  * @param {object} payload - the roll-complete payload
@@ -265,7 +240,7 @@ export function registerInfluenceIntegration() {
       console.error(`${MODULE_ID} | slander notes failed`, err);
     }
   });
-  console.log(`${MODULE_ID} | influence integration active (hostsModes: ${hostsModes()})`);
+  console.log(`${MODULE_ID} | influence integration active`);
 }
 
 /**
@@ -327,7 +302,5 @@ export function pushSlanderNotes({ actor, mode, modifiers }) {
  * actor's own count.
  */
 export function openInfluenceFor(employer, location = null, targetActor = null) {
-  const api = influenceApi();
-  if (!api) return null;
-  return api.open(employer, { targetActor, modifiers: ({ actor }) => (location ? [heldPlaceMark(location), ...slanderRowsFor(actor, location)] : []) });
+  return influenceApi().open(employer, { targetActor, modifiers: ({ actor }) => (location ? [heldPlaceMark(location), ...slanderRowsFor(actor, location)] : []) });
 }

@@ -719,6 +719,23 @@ export function storedPosition(tokenDoc) {
   return { x: source.x, y: source.y };
 }
 
+/**
+ * The path a drag walked, as core measured it (`passed.distance`: every
+ * waypoint, the grid's own diagonal rule), read where the move is heard because
+ * a later move overwrites it. `origin` is the corner the path began at, which
+ * the clock compares with its own baseline (`onPartyTokenMoved`).
+ * @param {TokenDocument} tokenDoc
+ * @param {object} [options] the update's options; `_movement` holds the path core recorded
+ * @returns {{feet: number, origin: {x: number, y: number}}|null} null where core recorded no path
+ */
+export function walkedFeet(tokenDoc, options) {
+  const movement = options?._movement?.[tokenDoc?.id];
+  const distance = Number(movement?.passed?.distance);
+  const origin = movement?.origin;
+  if (!(distance >= 0) || !Number.isFinite(Number(origin?.x)) || !Number.isFinite(Number(origin?.y))) return null;
+  return { feet: distance * feetPerUnit(tokenDoc?.parent?.grid?.units), origin: { x: Number(origin.x), y: Number(origin.y) } };
+}
+
 /** A token's centre with its corner at `at`, so both ends of a move are measured from the same part of the token. */
 const centreOf = (tokenDoc, at) => tokenCentre(tokenDoc, tokenDoc.parent, at);
 
@@ -726,12 +743,17 @@ const centreOf = (tokenDoc, at) => tokenCentre(tokenDoc, tokenDoc.parent, at);
  * Process a party-token position change on the turn clock: convert the
  * distance to feet, accumulate it, and mark off turns each time a full
  * exploration move's (or, in a city, a pace's blocks) worth is spent. Distance
- * is measured from the last processed position to the new one (waypoint drags
- * are approximated). `to` is the corner the move put the token at
- * (`storedPosition`). A journeying formation never reaches here: `journey.mjs`
- * owns its movement.
+ * is the path core measured for the drag (`walked`, from `walkedFeet`), so a
+ * bent or out-and-back drag costs its walked length; a drag that did not begin
+ * at the last processed position (a move that followed a pause, a fight or a
+ * scripted write of the baseline) and one with no path measured cost the
+ * straight line from that position to the new one. `to` is the corner the
+ * move put the token at (`storedPosition`). A journeying formation never
+ * reaches here: `journey.mjs` owns its movement.
+ * @param {object} [options]
+ * @param {{feet: number, origin: {x: number, y: number}}|null} [options.walked] the drag's path, from `walkedFeet`
  */
-export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc)) {
+export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { walked = null } = {}) {
   const formation = getFormation(formationId);
   if (!formation) return;
   if (formation.clock.paused) return;
@@ -763,7 +785,10 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
   const dx = to.x - last.x;
   const dy = to.y - last.y;
   formation.clock.lastPosition = { x: to.x, y: to.y };
-  if (!dx && !dy) return;
+  // The measured path counts only when the drag began where the clock last left off.
+  const path = walked && Math.abs(walked.origin.x - last.x) < 1 && Math.abs(walked.origin.y - last.y) < 1 ? walked.feet : null;
+  // A drag that ended where it began still walked its path.
+  if (!dx && !dy && !(path > 0)) return;
 
   // Feet through the scene's own units, not `grid.distance` raw.
   const perCell = sceneFeetPerCell(scene) || scene.grid.distance;
@@ -774,7 +799,7 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
   const measured = formation.travel?.mode === "settlement"
     ? roadDistance(scene, centreOf(tokenDoc, last), centreOf(tokenDoc, to))
     : null;
-  const feet = measured?.feet ?? straight;
+  const feet = measured?.feet ?? path ?? straight;
   if (formation.travel?.mode === "settlement" && formation.travel.settlement) {
     formation.travel.settlement.measuredAlong = !!measured;
   }

@@ -25,6 +25,7 @@ import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { amountAfter, HP_MODE } from "./hp-logic.mjs";
 import { actorDefenses, actorReductions, defenseFigures, defenseStage, reductionStage } from "./defenses.mjs";
 import { ATTACK_APPLY_FLAG } from "./patches/attack-throw.mjs";
+import { bindCardButtons } from "./card-buttons.mjs";
 import { docOf, el, elementOf, locOr } from "./util.mjs";
 
 /** The relay handler a target's owner presses through. */
@@ -323,17 +324,7 @@ function onRender(message, html) {
   const block = blockFor(message, flag);
   if (!block) return;
   body.append(block);
-  for (const node of block.querySelectorAll("button[data-action]")) {
-    node.addEventListener("click", (event) => {
-      event.preventDefault();
-      node.disabled = true;
-      Promise.resolve(press(message.id, node.dataset.action))
-        .catch((err) => console.error(`${MODULE_ID} | a weapon card's Apply failed`, err))
-        .finally(() => {
-          node.disabled = false;
-        });
-    });
-  }
+  bindCardButtons(block, { "button[data-action]": (node) => press(message.id, node.dataset.action) }, { failed: "a weapon card's Apply failed" });
 }
 
 let hooked = false;

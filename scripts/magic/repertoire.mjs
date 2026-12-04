@@ -22,7 +22,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { libraryHeld, openPacks } from "../lib/library.mjs";
 import { classByPrintedName } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
-import { slotRowAt } from "../classes/casting.mjs";
+import { slotGridSource, slotRowAt } from "../classes/casting.mjs";
 import { foldKey, extrasUnder } from "./spell-logic.mjs";
 import { levelUnder, titleIndex } from "./spell-names.mjs";
 import { libraryTwin } from "./summon-spell.mjs";
@@ -59,9 +59,8 @@ export function slotsFromCells(text) {
  * a class whose grid says nothing at that level.
  */
 export function slotsOfClass(classItem, level) {
-  const traditions = classItem?.system?.casting ?? [];
-  const source = traditions.length === 1 ? traditions[0] : traditions.find((t) => foldKey(t.key) === "arcane");
-  if (!source || (source.kind && source.kind !== "vancian")) return null;
+  const source = slotGridSource(classItem?.system?.casting);
+  if (!source) return null;
   const row = slotRowAt(source, level);
   if (!row) return null;
   const out = {};

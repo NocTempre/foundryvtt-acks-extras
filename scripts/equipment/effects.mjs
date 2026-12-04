@@ -5,12 +5,12 @@
  *
  * Mechanics live as Active Effect changes keyed `flags.acks-extras.<domain>`
  * on `ability`/`weapon`/`armor` items. The collector
- * below reads them. The loadout AE translates the applicable ones — plus the
- * abilities' typed modifiers and the style and helmet figures the import
- * holds — into changes on the real
- * core fields (`system.ac.mod`, `system.initiative.mod`, `system.attack.mod.*`,
- * `system.damage.mod.melee`) so core's own AC computation and attack throw
- * consume them. The effect is written by a sync after the item write resolves;
+ * below reads them. The loadout AE translates the abilities' typed modifiers
+ * and the style and helmet figures the import holds into changes on the real
+ * core fields (`system.ac.mod`, `system.attack.mod.*`) so core's own AC
+ * computation and attack throw consume them. A bonus to one of those fields
+ * that an effect states itself is keyed to the field, and Foundry applies it.
+ * The effect is written by a sync after the item write resolves;
  * in between, `enforce.mjs` `holdLoadout` presents the same changes to the
  * actor's preparation through `lib/patches/prepared-changes.mjs`, so a read
  * right after the write sees the figures the sync is about to store.
@@ -259,9 +259,6 @@ export function buildLoadoutParts(actor, loadout) {
   // A rule whose figure is an imported table names it, so a tooltip can cite the page at render.
   const rule = (labelKey, table) => (table ? { labelKey, table } : { labelKey });
   const add = (key, value, part = rule("ACKS-EQUIPMENT.part.rule")) => write(key, ADD, value, part);
-  const domain = (key, dom) => {
-    for (const m of collectEffectModifiers(actor, dom)) if (!m.situational) add(key, m.value, { label: m.label });
-  };
 
   // Fighting Style Specialization's bonuses are the proficiency's own typed
   // modifiers, gated `specializedStyle`, and arrive with the abilities' parts
@@ -270,16 +267,6 @@ export function buildLoadoutParts(actor, loadout) {
   // independent of Specialization, whose bonus adds to it. Untrained use still
   // takes the non-proficiency penalty, applied per-weapon in attack-mods.mjs.
   if (loadout.activeStyle === STYLE.DUAL) add("system.attack.mod.melee", dualStyleFigure(), rule("ACKS-EQUIPMENT.part.dualWield", DUAL_STYLE_TABLE));
-
-  // Hand-made domain effects that are NOT style-gated, one change per effect.
-  domain("system.initiative.mod", EFFECT_DOMAINS.STYLE_INIT);
-  domain("system.attack.mod.melee", EFFECT_DOMAINS.STYLE_ATTACK_MELEE);
-  domain("system.attack.mod.missile", EFFECT_DOMAINS.STYLE_ATTACK_MISSILE);
-  // The one outlet for this domain — an ability, a hand-made Active Effect
-  // (see docs/equipment/DECISIONS.md, "The melee-damage domain had no
-  // outlet (2026-09-22)").
-  domain("system.damage.mod.melee", EFFECT_DOMAINS.STYLE_DAMAGE_MELEE);
-  domain("system.ac.mod", EFFECT_DOMAINS.STYLE_AC);
 
   // The abilities' typed modifiers: every standing or gated spec, after
   // stacking and stand-aside (lib/typed-modifiers.mjs), one change each. The

@@ -53,6 +53,7 @@ import { spellEffectOf, spellEffectData } from "./spell-effect.mjs";
 import { endedContent, CAST_ENDED_FLAG } from "./cast-expiry.mjs";
 import { creatureEntries, summonsAfterLeave, bindControlSelect, setControlOnCard, controlLoc } from "./cast-control-hand.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
+import { bindCardButton } from "../lib/card-buttons.mjs";
 import { lossInFlight } from "../lib/status-effects.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { judgesAndOwners, unset } from "../lib/util.mjs";
@@ -767,16 +768,12 @@ export function bindCard(message, html) {
   for (const button of html.querySelectorAll(`[${DISMISS_ATTR}]`)) {
     if (!mayDismiss) button.remove();
     else {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        pressDismiss(flag, button.dataset)
-          .then((answer) => {
-            if (answer?.ok !== true) return;
-            const rows = button.dataset.all ? (button.closest?.(".acks-extras-cast-held")?.querySelectorAll(`[${DISMISS_ATTR}]`) ?? []) : [button];
-            for (const each of rows) each.disabled = true;
-          })
-          .catch((err) => console.error(`${MODULE_ID} | dismiss failed`, err));
-      });
+      bindCardButton(button, async () => {
+        const answer = await pressDismiss(flag, button.dataset);
+        if (answer?.ok !== true) return;
+        const rows = button.dataset.all ? (button.closest?.(".acks-extras-cast-held")?.querySelectorAll(`[${DISMISS_ATTR}]`) ?? []) : [button];
+        for (const each of rows) each.disabled = true;
+      }, { busy: false, failed: "dismiss failed" });
     }
   }
   for (const button of html.querySelectorAll(`[${RESTORE_ATTR}]`)) {
@@ -785,20 +782,12 @@ export function bindCard(message, html) {
       button.disabled = true;
       button.textContent = loc("restored", { name: flag.restored.by ?? "" });
     } else {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        pressRestore(message).catch((err) => console.error(`${MODULE_ID} | restore failed`, err));
-      });
+      bindCardButton(button, () => pressRestore(message), { busy: false, failed: "restore failed" });
     }
   }
   for (const button of html.querySelectorAll(`[${END_ATTR}]`)) {
     if (fromUuidSync(button.dataset.actorUuid)?.isOwner !== true) button.remove();
-    else {
-      button.addEventListener("click", (event) => {
-        event.preventDefault();
-        pressEnd(button).catch((err) => console.error(`${MODULE_ID} | end failed`, err));
-      });
-    }
+    else bindCardButton(button, () => pressEnd(button), { busy: false, failed: "end failed" });
   }
   // After a Judge's hand turned the creatures gone the card draws no select (`mayPickControl`) and keeps its outcome line.
   bindControlSelect(message, html, { key: CAST_HELD_END_FLAG, root: ".acks-extras-cast-held", anchor: ".acks-extras-cast-held__foot" });
