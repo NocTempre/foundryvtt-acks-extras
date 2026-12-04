@@ -1,1 +1,0 @@
-- The entry picker (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools tab → (Re)import individual entries) imports a ticked pregenerated character, or a person made as a character such as one of AX3's, that the world lacks, as its confirmation says; it used to make nothing for them and to count them among the characters the world holds.
