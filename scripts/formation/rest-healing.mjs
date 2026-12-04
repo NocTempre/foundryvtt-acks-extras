@@ -6,8 +6,10 @@
  * day, the journey's dedicated rest day; a night's sleep alone heals nothing.
  *
  * The die is the `survival` document's `healing.restDay` (a Judge's override
- * reads the same way). With none registered nothing rolls and nothing is
- * written. Rolling and writing go through the hit-point tool (`lib/hp.mjs`),
+ * reads the same way). With the system's base-healing-rate option on
+ * (`acks.bhr`), a character instead recovers the figure core computes into its
+ * `system.hp.bhr`. With no die registered and no such figure nothing rolls and
+ * nothing is written. Rolling and writing go through the hit-point tool (`lib/hp.mjs`),
  * which reaches a member riding in the party token's stash and never lifts a
  * body past its maximum.
  */
@@ -46,6 +48,26 @@ export function restDie() {
   return flat != null && flat > 0 ? String(flat) : null;
 }
 
+/** Whether the system's base-healing-rate option is on; false where the setting is not registered. */
+function bhrOn() {
+  try {
+    return game.settings.get("acks", "bhr") === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The die the system's base-healing-rate option gives this body, as the Roll
+ * formula it rolls, or null with the option off, on a body core computes no
+ * figure for (only characters carry one) or with no usable figure.
+ */
+function bhrDie(body) {
+  if (!bhrOn() || body?.type !== "character") return null;
+  const raw = body.system?.hp?.bhr;
+  return isDiceExpression(raw) ? String(raw).replace(/\s+/g, "") : null;
+}
+
 /** The page the die was read from, or null when a Judge set it by hand or nothing is registered. */
 export const restDieCite = () => citeOf(SURVIVAL_DOC, "healing");
 
@@ -82,14 +104,17 @@ function targetOf(formationId, member, live, stash) {
  * @param {Set<string>} args.seen  the bodies already handled tonight
  * @param {() => Map<string, object>} args.stash  the party's stashed hit-point targets, read once
  * @returns {Promise<{status: "healed"|"full"|"already"|"barred"|"failed", why?: string, die?: string,
- *   roll?: number, before?: number, after?: number, rolls?: object[]}|null>}
- *   null where no die is registered or the body has no hit points to heal
+ *   source?: "bhr"|"imported", roll?: number, before?: number, after?: number, rolls?: object[]}|null>}
+ *   null where no die applies or the body has no hit points to heal; `source` is
+ *   `bhr` when the die is the system option's figure, `imported` when the registered one
  */
 export async function healRestDay({ formation, member, actor, seen, stash }) {
-  const die = restDie();
-  if (!die || isGroupActor(actor)) return null;
+  if (isGroupActor(actor)) return null;
   const own = memberOwnToken(member);
   const live = own ? (own.actor ?? null) : actor;
+  const bhr = bhrDie(live ?? actor);
+  const die = bhr ?? restDie();
+  if (!die) return null;
   const target = targetOf(formation.id, member, live ?? actor, stash);
   if (!target?.hp) return null;
   const key = target.key;
@@ -106,7 +131,8 @@ export async function healRestDay({ formation, member, actor, seen, stash }) {
 
   const { amounts, rolls } = await rollAmounts(die, 1);
   const [result] = await adjustHp([{ target, amount: amounts[0] }], { mode: HP_MODE.heal });
-  if (!result?.ok) return { status: "failed", die, rolls };
+  const source = bhr ? "bhr" : "imported";
+  if (!result?.ok) return { status: "failed", die, source, rolls };
   if (live) await live.setFlag?.(MODULE_ID, HEALED_FLAG, { day });
   else {
     await patchFormation(formation.id, (record) => {
@@ -115,7 +141,7 @@ export async function healRestDay({ formation, member, actor, seen, stash }) {
       row.restHealedDay = day;
     });
   }
-  return { status: "healed", die, roll: amounts[0], before: result.before, after: result.after, rolls };
+  return { status: "healed", die, source, roll: amounts[0], before: result.before, after: result.after, rolls };
 }
 
 /** A party token's stashed members' hit-point targets by key, read at most once per night. */

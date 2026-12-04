@@ -51,13 +51,15 @@ const fatigueReason = (key) => loc(`rest.fatigue.${key}`);
 
 /**
  * What a day of rest did for one body's hit points, as the card's words: the
- * die rolled and the page it was read from (a Judge's own die names none).
+ * die rolled and where it came from: the page it was read from (a Judge's own
+ * die names none), or the system's base-healing-rate option.
  */
 function healingNote(healing) {
   if (healing.status === "barred") return loc("rest.healing.barred", { why: loc(`rest.healing.why.${healing.why}`) });
   if (healing.status !== "healed") return loc(`rest.healing.${healing.status}`);
-  const cite = restDieCite();
-  return loc(cite ? "rest.healing.healed" : "rest.healing.healedSet", {
+  const cite = healing.source === "bhr" ? null : restDieCite();
+  const key = healing.source === "bhr" ? "healedBhr" : cite ? "healed" : "healedSet";
+  return loc(`rest.healing.${key}`, {
     roll: healing.roll, die: healing.die, before: healing.before, after: healing.after, cite,
   });
 }

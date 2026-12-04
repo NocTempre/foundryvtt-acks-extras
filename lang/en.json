@@ -6903,6 +6903,7 @@
   "ACKS-FORMATION.rest.castings.stash": "castings not restored: their own token is stashed",
   "ACKS-FORMATION.rest.healing.healed": "day of rest: {roll} on {die} ({cite}), hit points {before} to {after}",
   "ACKS-FORMATION.rest.healing.healedSet": "day of rest: {roll} on {die}, hit points {before} to {after}",
+  "ACKS-FORMATION.rest.healing.healedBhr": "day of rest: {roll} on {die} (base healing rate, system setting), hit points {before} to {after}",
   "ACKS-FORMATION.rest.healing.full": "day of rest: hit points already full",
   "ACKS-FORMATION.rest.healing.already": "day of rest: already healed today",
   "ACKS-FORMATION.rest.healing.failed": "day of rest: hit points not written",
