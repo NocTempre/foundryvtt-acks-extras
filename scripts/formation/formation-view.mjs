@@ -116,7 +116,8 @@ import {
 import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { expeditionFrom, expeditionTip } from "../lib/movement-scales.mjs";
-import { countKey, fractionLabel, makeLoc } from "../lib/util.mjs";
+import { countKey, docOf, fractionLabel, makeLoc } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 import { collectMapItems, heldByCombat } from "./map-items.mjs";
 import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
 import { planView } from "./turn-plan.mjs";
@@ -1228,15 +1229,10 @@ function unitFigure(value) {
 
 /**
  * A document's name by uuid, or null for one this world cannot reach. Read
- * synchronously off the compendium index, which is what the panel has; a
- * pack the world no longer holds throws, and that is the same answer.
+ * synchronously off the compendium index, which is what the panel has.
  */
 function nameOfUuid(uuid) {
-  try {
-    return fromUuidSync(uuid)?.name ?? null;
-  } catch {
-    return null;
-  }
+  return docOf(uuid)?.name ?? null;
 }
 
 /**
@@ -2283,9 +2279,6 @@ function countryOverrideRows(formation) {
   });
 }
 
-/** A modifier with its sign written out, so a positive one does not read as a bare number. */
-const signedFigure = (n) => (n > 0 ? `+${n}` : `${n}`);
-
 /**
  * One `weather-effects` readout line as the text printed after its label: a
  * signed modifier for a throw or a forage, feet for a ceiling, a multiplier for
@@ -2295,7 +2288,7 @@ const signedFigure = (n) => (n > 0 ? `+${n}` : `${n}`);
  */
 function effectValue({ key, value, condition }) {
   const loc = (k) => game.i18n.localize(`ACKS-FORMATION.travel.weather.effects.${k}`);
-  if (key.startsWith("throw.") || key.startsWith("forage.")) return signedFigure(value);
+  if (key.startsWith("throw.") || key.startsWith("forage.")) return signed(value);
   if (key === "visibility.feet") return `${value}'`;
   if (key === "visibility.factor" || key === "airSpeed") return `×${fractionLabel(value)}`;
   if (key === "dust") return value == null ? "" : `×${fractionLabel(value)}`;

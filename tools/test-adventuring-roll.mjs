@@ -57,7 +57,7 @@ globalThis.foundry = {
       DialogV2: {
         prompt: async (config) => {
           seen.dialogs.push(config);
-          if (next.bonus == null) throw new Error("closed");
+          if (next.bonus == null) return null;
           return config.ok.callback(null, { form: { elements: { bonus: { value: String(next.bonus) } } } });
         },
       },

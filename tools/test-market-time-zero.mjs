@@ -10,6 +10,7 @@
  * Run: node tools/test-market-time-zero.mjs
  */
 import assert from "node:assert";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 class Field {
   constructor(options = {}) {
@@ -25,6 +26,7 @@ globalThis.foundry = {
   abstract: { TypeDataModel: class {}, DataModel: class {} },
   data: { fields: new Proxy({}, { get: () => Field }) },
   utils: {
+    Semaphore,
     deepClone: clone,
     randomID: () => "rid",
     escapeHTML: (s) => String(s),

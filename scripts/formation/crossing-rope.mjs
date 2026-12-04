@@ -42,6 +42,7 @@ import { postToJudges } from "../lib/roll-audience.mjs";
 import { attackDie, autoVerdict, explodesTwenties, rollThrow } from "../lib/throws.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -49,9 +50,6 @@ const crossingPath = (key) => `flags.${MODULE_ID}.${CROSSING_FLAG}.${key}`;
 
 /** The hook throws in flight, keyed by crossing, so a second press is refused as busy until the first has landed. */
 const flying = new Set();
-
-/** A signed figure as a tooltip prints it. */
-const signed = (n) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`);
 
 /** The page every hook figure names where none was imported. */
 const hookCite = () => citeFor("grappleRangePenalties") ?? spelunkingRef();

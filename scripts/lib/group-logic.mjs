@@ -11,6 +11,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { appearingFormula, sideFormula } from "./encounter-line.mjs";
 import { OCCUPANT_KIND, ancestorUuids, descendantUuids, indexPlaces, wouldCycle } from "./place-logic.mjs";
+import { docOf } from "./util.mjs";
 
 /** The registered actor sub-type a stack is stored as. */
 export const GROUP_ACTOR_TYPE = `${MODULE_ID}.group`;
@@ -278,7 +279,7 @@ function treeBodies(actor, nodes) {
  * @param {(uuid: string) => object|null} [resolve] a row's actor, default the world's
  * @returns {object[]}
  */
-export function liveRows(rows, resolve = worldActor) {
+export function liveRows(rows, resolve = docOf) {
   const list = rows ?? [];
   const groups = list.map((row) => {
     const actor = row?.uuid ? resolve(row.uuid) : null;
@@ -292,15 +293,6 @@ export function liveRows(rows, resolve = worldActor) {
     const inside = groupAncestors(group, nodes).some((u) => held.has(u));
     return { ...row, kind: OCCUPANT_KIND.GROUP, quantity: bodyCount(group, nodes), covered: inside };
   });
-}
-
-/** A world document by uuid, or null: `fromUuidSync` throws on a pack that is not loaded. */
-function worldActor(uuid) {
-  try {
-    return typeof globalThis.fromUuidSync === "function" ? (globalThis.fromUuidSync(uuid) ?? null) : null;
-  } catch {
-    return null;
-  }
 }
 
 /**

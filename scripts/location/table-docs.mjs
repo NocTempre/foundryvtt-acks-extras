@@ -597,12 +597,11 @@ function parseRollTable(entry, table) {
     // rewrite ONE building column's bands; row identity matches by type label
     const col = entry.subId;
     const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId));
-    const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9]/g, "");
-    const byType = Object.fromEntries((current.rows ?? []).map((r) => [norm(r.type), r]));
+    const byType = Object.fromEntries((current.rows ?? []).map((r) => [slug(r.type), r]));
     for (const r of current.rows ?? []) if (r.bands) delete r.bands[col];
     for (const res of results) {
       const label = textOf(res).split(" — ")[0];
-      const row = byType[norm(label)];
+      const row = byType[slug(label)];
       if (!row) continue;
       const [min, max] = res.range ?? [1, 100];
       row.bands = { ...(row.bands ?? {}), [col]: { min, max } };

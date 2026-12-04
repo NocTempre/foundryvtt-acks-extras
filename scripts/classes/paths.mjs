@@ -15,9 +15,10 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { trainingChanges } from "./training-logic.mjs";
+import { foldName } from "../lib/name-match.mjs";
 
 /** Folded for comparison — a printed annotation is prose, not a key. */
-const fold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const fold = foldName;
 
 /** The stable key a template row contributes as a path option: its annotation
  *  where it prints one, else its name. */

@@ -199,7 +199,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       position: { width: 560, height: 600 },
       content: `<pre class="acks-location-json ruledata-json">${JSON.stringify(data, null, 2).replace(/&/g, "&amp;").replace(/</g, "&lt;")}</pre>`,
       ok: { label: game.i18n.localize("Close") },
-    }).catch(() => null);
+    });
   }
 
   static async #onEdit(_event, target) {
@@ -225,7 +225,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
           }
         },
       },
-    }).catch(() => null);
+    });
     this.render();
   }
 }

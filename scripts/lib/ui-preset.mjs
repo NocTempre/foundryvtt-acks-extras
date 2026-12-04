@@ -209,7 +209,6 @@ export async function promptUiPreset() {
       },
       { action: "keep", label: loc("uiPreset.prompt.keep"), icon: "fa-solid fa-bell-slash" },
     ],
-    rejectClose: false,
   });
   if (!choice) return;
   if (choice === "keep") {

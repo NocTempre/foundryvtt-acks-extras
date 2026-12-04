@@ -14,6 +14,7 @@
  * Run: node tools/test-market-anchor.mjs
  */
 import assert from "node:assert";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 class Field {
   constructor(options = {}) {
@@ -28,7 +29,7 @@ const MONTHS = 12;
 globalThis.foundry = {
   abstract: { TypeDataModel: class {}, DataModel: class {} },
   data: { fields: fieldsProxy },
-  utils: { randomID: () => "id1", deepClone: (v) => structuredClone(v), mergeObject: (a, b) => Object.assign(a, b), getProperty: () => undefined, setProperty() {} },
+  utils: { Semaphore, randomID: () => "id1", deepClone: (v) => structuredClone(v), mergeObject: (a, b) => Object.assign(a, b), getProperty: () => undefined, setProperty() {} },
   applications: { api: { HandlebarsApplicationMixin: (c) => c, ApplicationV2: class {}, DialogV2: class {} }, handlebars: { renderTemplate: async () => "" } },
 };
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };

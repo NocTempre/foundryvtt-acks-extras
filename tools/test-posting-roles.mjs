@@ -14,6 +14,7 @@
  * Run: node tools/test-posting-roles.mjs
  */
 import assert from "node:assert";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 class Field {
   constructor(options = {}) {
@@ -21,7 +22,7 @@ class Field {
   }
 }
 const fieldsProxy = new Proxy({}, { get: () => Field });
-globalThis.foundry = { abstract: { TypeDataModel: class {} }, data: { fields: fieldsProxy } };
+globalThis.foundry = { abstract: { TypeDataModel: class {} }, data: { fields: fieldsProxy }, utils: { Semaphore } };
 const USERS = { player: { id: "p1", isGM: false } };
 globalThis.game = {
   i18n: { localize: (k) => k, format: (k) => k },
@@ -182,7 +183,7 @@ assert.deepStrictEqual(await post({ kind: "henchmanByProficiency", proficiencyNa
     }
   };
   globalThis.ChatMessage = { create: async (m) => void cards.push(m), getSpeaker: () => ({}) };
-  globalThis.foundry.utils = { randomID: () => `post-${paid.length}-${cards.length}`, deepClone: (v) => structuredClone(v) };
+  globalThis.foundry.utils = { Semaphore, randomID: () => `post-${paid.length}-${cards.length}`, deepClone: (v) => structuredClone(v) };
   game.users.filter = () => [];
   TABLES["availability.searchFees"] = { byMarketClass: { 4: "7" } };
   acksExtras.lib.money = {

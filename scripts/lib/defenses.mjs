@@ -29,6 +29,7 @@
  * and as the parts `saveSpec` adds.
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { itemCite } from "./library.mjs";
 import { getMonsterExtras } from "./senses.mjs";
 import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { consumedRows } from "./typed-modifiers.mjs";
@@ -340,7 +341,7 @@ export function actorReductions(actor, options = {}) {
   for (const { item, spec, value } of consumedRows(actor, REDUCTION_TARGET, options)) {
     if (spec.perDie !== true || typeof value !== "number" || !(value > 0) || spec.appliesTo === "opponent") continue;
     const kind = spec.gate?.kind ?? null;
-    const cite = String(item?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? item?.flags?.[MODULE_ID]?.cookbook?.cite ?? "").trim();
+    const cite = itemCite(item);
     out.push({ source: String(item?.name ?? ""), cite, per: value, gate: kind === null ? null : REDUCTION_GATES.includes(kind) ? kind : "?" });
   }
   return out;

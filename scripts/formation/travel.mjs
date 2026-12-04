@@ -32,7 +32,7 @@ import { holdsAbility } from "./ability-bridge.mjs";
 import { mayAdvanceWorldTime, untilNextDawn, calendarDay, calendarSeason } from "../lib/world-time.mjs";
 import { TRAVEL_PACE, expeditionCite, expeditionFigures } from "../lib/movement-scales.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
-import { HOURS_PER_DAY, SECONDS_PER_HOUR } from "../lib/time-unit.mjs";
+import { SECONDS_PER_DAY } from "../lib/time-unit.mjs";
 import { hexLabelFromOffset, isHexScene, layerRegionsOf } from "../battlemap/terrain-paint.mjs";
 import { sceneTravelSystem, systemCalledFor } from "../battlemap/scene-setup.mjs";
 import { COUNTRY_KEYS, countryAt, riverTableFor } from "../battlemap/country.mjs";
@@ -59,7 +59,7 @@ import {
 export const SETTING_TRAVEL_LOG_CAP = "travelLogCap";
 
 /** A day in seconds: what a travel day ends on when the clock keeps no calendar to read a dawn from. */
-export const DAY_SECONDS = HOURS_PER_DAY * SECONDS_PER_HOUR;
+export const DAY_SECONDS = SECONDS_PER_DAY;
 
 /**
  * How many ancillary activities a fresh day budgets: the imported ancillary
@@ -127,6 +127,7 @@ import { FLIGHT_LOADS } from "./flight.mjs";
 import { lostOf } from "./lost.mjs";
 import { shadowFor } from "./shadow.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
+import { serialLane } from "../lib/lanes.mjs";
 
 /**
  * The three things a formation can be doing, re-exported from `lib/vocab.mjs`
@@ -1701,7 +1702,7 @@ export async function settleDayChange(formationId, today, { counter = false } = 
 }
 
 /** Settles run one at a time, so two clock steps in quick succession read the watermark in turn. */
-let settling = Promise.resolve();
+const settling = serialLane();
 
 /**
  * Settle every formation across a change of calendar day: each is planned
@@ -1715,7 +1716,7 @@ let settling = Promise.resolve();
  * and the watermark pays each back at the next day change.
  */
 export function settleAllOnDayChange(today) {
-  const run = settling.then(async () => {
+  return settling(async () => {
     const day = Math.floor(Number(today));
     const cache0 = readSkyCache();
     let cache = cache0;
@@ -1732,8 +1733,6 @@ export function settleAllOnDayChange(today) {
     if (cache !== cache0) await writeSkyCache(cache, day);
     if (plans.size) await patchFormations([...plans.keys()], (rec, id) => applyDaySettle(rec, day, plans.get(id)));
   });
-  settling = run.catch(() => {});
-  return run;
 }
 
 /**

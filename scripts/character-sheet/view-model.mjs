@@ -36,7 +36,8 @@
  */
 import { LIGHT_ICONS, TAB_ORDER, TOOL_CELLS } from "./constants.mjs";
 import { inService } from "../lib/actor-read.mjs";
-import { num, clampPct, xpBar, hpCell, acCell, moveCell, partyCell, saveCells, resolveTab } from "../lib/frame-model.mjs";
+import { toNum as num } from "../lib/util.mjs";
+import { clampPct, xpBar, hpCell, acCell, moveCell, partyCell, saveCells, resolveTab } from "../lib/frame-model.mjs";
 import { groupByCast, groupBySpell } from "../lib/summons-logic.mjs";
 
 export {

@@ -74,6 +74,7 @@
 
 import { CALIBRATABLE_GRIDS } from "./constants.mjs";
 import { DISTANCE_UNITS, isExpeditionScale, unitKey } from "../lib/distance-units.mjs";
+import { foldName } from "../lib/name-match.mjs";
 
 /** The tolerance the apply itself reads a written scale back at. */
 const EPS = 1e-6;
@@ -91,7 +92,7 @@ const same = (a, b) => (finite(a) && finite(b) ? Math.abs(a - b) <= EPS : (a ?? 
 export function foldUnits(units) {
   const key = unitKey(units);
   if (key) return key;
-  const s = String(units ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const s = foldName(units);
   return s || "ft";
 }
 

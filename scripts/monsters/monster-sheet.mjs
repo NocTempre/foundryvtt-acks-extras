@@ -33,13 +33,14 @@ import { makeEncounter } from "../lib/group-encounter.mjs";
 import { ANIMAL_TRAINING } from "../lib/data/animal-data.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
-import { SAVE_KEYS, saveCells, hpCell, num, sheetFlag } from "../lib/frame-model.mjs";
+import { SAVE_KEYS, saveCells, hpCell, sheetFlag } from "../lib/frame-model.mjs";
 import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyFormIcon, moveReading, sensesReading, feet, derivationTips } from "./statblock.mjs";
 import { bodyFormView } from "./body-forms.mjs";
 import { importedKits } from "./kits.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
-import { makeLoc, numOrNull, plainRoll } from "../lib/util.mjs";
+import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
+import { itemCite } from "../lib/library.mjs";
 import { useWithBusy } from "../lib/busy-mark.mjs";
 import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { buildServicePanel } from "../henchmen/service-view.mjs";
@@ -99,7 +100,7 @@ const TOOLS = Object.freeze([
   { key: "editDescription", icon: "fa-solid fa-pen-to-square" },
   { key: "changeArt", icon: "fa-solid fa-image" },
   { key: "editTags", icon: "fa-solid fa-tags" },
-  { key: "ownership", icon: "fa-solid fa-user-lock" },
+  { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock" },
   { key: "makeEncounter", icon: "fa-solid fa-people-group", judge: true },
 ]);
 
@@ -229,7 +230,6 @@ export function createFullMonsterSheet(Base) {
         editDescription: FullMonsterSheet.#onEditDescription,
         changeArt: FullMonsterSheet.#onChangeArt,
         editTags: FullMonsterSheet.#onEditTags,
-        ownership: FullMonsterSheet.#onOwnership,
         makeEncounter: FullMonsterSheet.#onMakeEncounter,
         organisation: FullMonsterSheet.#onOrganisation,
       },
@@ -399,7 +399,7 @@ export function createFullMonsterSheet(Base) {
       };
       // The page the creature's own entry cites: the pointer a susceptibility's
       // figures carry as their tooltip, read or blank (`ui-tooltips.md`).
-      context.susCite = String(actor.flags?.[MODULE_ID]?.cookbook?.cite ?? "").trim();
+      context.susCite = itemCite(actor);
       // The base prepares the effects list only for its own effects PART; the
       // body includes that template, so the list is prepared here.
       if (typeof this._prepareEffectsContext === "function") context = await this._prepareEffectsContext(context);
@@ -471,7 +471,7 @@ export function createFullMonsterSheet(Base) {
         statblock: { columns: statblock.columns, intro: loc("statblock.intro") },
         service: buildServicePanel(actor, { pins: sheetFlag(actor).pins ?? [] }),
         pins: this.#pinBar(statblock.columns),
-        sheetTools: TOOLS.filter((t) => !t.judge || game.user.isGM).map((t) => ({ key: t.key, icon: t.icon, title: loc(`frame.tools.${t.title ?? t.key}`) })),
+        sheetTools: TOOLS.filter((t) => !t.judge || game.user.isGM).map((t) => ({ key: t.key, action: t.action, icon: t.icon, title: loc(`frame.tools.${t.title ?? t.key}`) })),
       });
     }
 
@@ -691,8 +691,7 @@ export function createFullMonsterSheet(Base) {
       const actor = this.actor;
       const [kind, a] = String(id).split(":");
       const sys = actor.system ?? {};
-      const skipKey = game.settings.get("acks", "skip-dialog-key");
-      const skipDialog = Boolean(event?.[skipKey]);
+      const skipDialog = skipDialogFor(event);
       switch (kind) {
         case "save": {
           if (sys.saves?.[a]?.value == null) {
@@ -907,11 +906,6 @@ export function createFullMonsterSheet(Base) {
       new FilePicker({ type: "image", current: this.actor.img, callback: (path) => this.actor.update({ img: path }) }).browse();
     }
 
-    static #onOwnership() {
-      const Config = foundry.applications.apps.DocumentOwnershipConfig;
-      if (Config) new Config({ document: this.actor }).render(true);
-    }
-
     /** One press: a group holding this creature, with its sheet open for the Roll. */
     static async #onMakeEncounter() {
       const group = await makeEncounter(this.actor);
@@ -945,7 +939,6 @@ export function createFullMonsterSheet(Base) {
             return { alignment: f.alignment.value, xp: f.xp.valueAsNumber };
           },
         },
-        rejectClose: false,
       });
       if (!result) return;
       await this.actor.update({

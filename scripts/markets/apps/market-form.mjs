@@ -1,0 +1,34 @@
+/* global foundry */
+/**
+ * The one frame of the market's single-submit questions (buy, sell, commission,
+ * venture trade): a template rendered into `DialogV2.input`, whose one button
+ * submits the form. The template holds the fields and no footer; the dialog
+ * draws the button. `disabled` leaves the button dead for a template that has
+ * no fields to submit (nothing to buy, nothing to trade).
+ */
+
+/** The classes every market question names, so its window gets the market frame and the scroll contract. */
+const CLASSES = ["acks-ui", "acks-extras", "acks-extras-markets-dialog", "acks-extras-scroll"];
+
+/**
+ * Ask a market question and answer what the form held.
+ * @param {object} opts
+ * @param {string} opts.title        the window title
+ * @param {string} opts.template     the template path
+ * @param {object} opts.context      what the template renders with
+ * @param {string} opts.label        the submit button's words
+ * @param {string} opts.icon         the submit button's icon class
+ * @param {boolean} [opts.disabled]  the button is dead
+ * @returns {Promise<object|null>} the form's fields, expanded by name, or null when dismissed
+ */
+export async function askMarketForm({ title, template, context, label, icon, disabled = false }) {
+  const content = await foundry.applications.handlebars.renderTemplate(template, context);
+  const data = await foundry.applications.api.DialogV2.input({
+    classes: CLASSES,
+    window: { title },
+    position: { width: 420 },
+    content,
+    ok: { label, icon, disabled },
+  });
+  return data && typeof data === "object" ? foundry.utils.expandObject(data) : null;
+}

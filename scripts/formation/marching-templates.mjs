@@ -356,8 +356,7 @@ export async function promptForOrderName(formation) {
       label: game.i18n.localize("ACKS-FORMATION.marching.save"),
       callback: (_event, button) => button.form.elements.name?.value ?? "",
     },
-    rejectClose: false,
-  }).catch(() => null);
+  });
 }
 
 /**
@@ -413,8 +412,7 @@ export async function pickMarchingOrder({ forget = true } = {}) {
         callback: (_event, button) => ({ id: button.form.elements.id?.value, action: "delete" }),
       }] : []),
     ],
-    rejectClose: false,
-  }).catch(() => null);
+  });
 
   const template = chosen?.id ? getTemplate(chosen.id) : null;
   return template ? { template, action: chosen.action } : null;

@@ -32,6 +32,7 @@ import { lighten } from "../lib/color.mjs";
 import { gridCellsOf } from "../lib/regions.mjs";
 import { buildPointerCatcher, onBoard } from "../lib/pointer-catcher.mjs";
 import { isEditableTarget } from "./capture.mjs";
+import { keyedLanes, serialLane } from "../lib/lanes.mjs";
 
 export { onBoard };
 
@@ -650,8 +651,8 @@ export function paintedTerrainAt(scene, point) {
 /*  Scene writes                                                         */
 /* -------------------------------------------------------------------- */
 
-/** Each scene's write queue: the tail of the promise chain, which never rejects. */
-const queues = new WeakMap();
+/** Each scene's write queue. */
+const sceneWrites = keyedLanes();
 
 /**
  * Run a write after every write queued before it on the same scene. The
@@ -661,9 +662,7 @@ const queues = new WeakMap();
  * that throws rejects to its own caller and leaves the queue running.
  */
 function serialized(scene, task) {
-  const run = (queues.get(scene) ?? Promise.resolve()).then(task);
-  queues.set(scene, run.catch(() => {}));
-  return run;
+  return sceneWrites(scene, task);
 }
 
 /** Send a batch of region writes: updates in one call, then deletions. */
@@ -912,8 +911,8 @@ class TerrainPaintSession {
   #lastKey = null;
   /** Whether the pointer went down on the board itself, which is what opens a drag stroke. */
   #stroking = false;
-  /** Tail of the write chain; a stroke's cell writes run one after another. */
-  #paintQueue = Promise.resolve();
+  /** The stroke's cell writes, which run one after another. */
+  #paintLane = serialLane();
   #listeners = new Set();
   #strokeListeners = new Set();
   /** The last value picked on each layer, so a layer switch or a re-arm comes back to it. */
@@ -1065,9 +1064,7 @@ class TerrainPaintSession {
     const value = this.brush === "erase" ? null : this.brush;
     const layer = this.layer;
     const radius = this.radius;
-    this.#paintQueue = this.#paintQueue
-      .then(() => paintHexesAt(scene, point, value, layer, radius))
-      .catch((err) => console.error(`${MODULE_ID} | terrain paint failed`, err));
+    this.#paintLane(() => paintHexesAt(scene, point, value, layer, radius)).catch((err) => console.error(`${MODULE_ID} | terrain paint failed`, err));
   }
 }
 

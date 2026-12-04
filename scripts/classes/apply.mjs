@@ -164,18 +164,13 @@ async function askDamageBonusElection(actor, classItem) {
       (k) => `<option value="${k}">${game.i18n.localize(`${LANG_PREFIX}.damageBonus.${k}`)}</option>`,
     ).join("")}</select></div>` +
     `<p class="hint">${game.i18n.localize(`${LANG_PREFIX}.damageBonus.hint`)}</p>`;
-  try {
-    return await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: game.i18n.localize(`${LANG_PREFIX}.damageBonus.title`), resizable: true },
-      content,
-      modal: true,
-      ok: { callback: (_event, button) => button.form.elements.applies.value },
-      rejectClose: true,
-    });
-  } catch {
-    return null; // dismissed
-  }
+  return foundry.applications.api.DialogV2.prompt({
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    window: { title: game.i18n.localize(`${LANG_PREFIX}.damageBonus.title`), resizable: true },
+    content,
+    modal: true,
+    ok: { callback: (_event, button) => button.form.elements.applies.value },
+  });
 }
 
 /**

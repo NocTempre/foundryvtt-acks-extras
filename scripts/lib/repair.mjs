@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync */
+/* global game, foundry */
 /**
  * The repair tool's Foundry half: the walk every check shares, the runner a GM
  * drives, and the report whispered to the GMs after a fix. Registration and the
@@ -6,25 +6,15 @@
  * `apps/repair-app.mjs`.
  */
 import { LANG_PREFIX } from "./constants.mjs";
-import { makeLoc } from "./util.mjs";
+import { docOf, makeLoc } from "./util.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { FAILURE, fixCheck, getRepairCheck, repairChecks, scanCheck } from "./repair-logic.mjs";
 
 export { FAILURE, danglingRefCheck, fixEach, getRepairCheck, registerRepairCheck, repairChecks } from "./repair-logic.mjs";
+export { worldActors } from "./record-holders.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 const esc = (text) => foundry.utils.escapeHTML(String(text ?? ""));
-
-/** Every actor a check walks: the world's own, then each unlinked token's. */
-export function worldActors() {
-  const out = [...(game.actors ?? [])];
-  for (const scene of game.scenes ?? []) {
-    for (const token of scene.tokens ?? []) {
-      if (!token.actorLink && token.actor) out.push(token.actor);
-    }
-  }
-  return out;
-}
 
 /** Throws for a non-GM: every check reads the whole world and every fix writes it. */
 function requireGM() {
@@ -72,13 +62,7 @@ export function failureText(entry) {
 
 /** A subject as a link while it exists, as its name once it does not. */
 function subject(finding) {
-  let live = null;
-  try {
-    live = finding.uuid ? fromUuidSync(finding.uuid) : null;
-  } catch {
-    live = null;
-  }
-  return live ? `@UUID[${finding.uuid}]{${esc(finding.name)}}` : esc(finding.name);
+  return docOf(finding.uuid) ? `@UUID[${finding.uuid}]{${esc(finding.name)}}` : esc(finding.name);
 }
 
 /**

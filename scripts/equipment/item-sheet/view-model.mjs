@@ -68,7 +68,7 @@ const fillRatio = ({ capacityStated, cap6, load6 }) => (!capacityStated ? 0 : ca
 const EDITOR_CELLS = Object.freeze([
   { key: "edit", icon: "fa-solid fa-pen" },
   { key: "changeArt", icon: "fa-solid fa-image" },
-  { key: "ownership", icon: "fa-solid fa-user-lock", worldOnly: true },
+  { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock", worldOnly: true },
   { key: "source", icon: "fa-solid fa-book-open", concealable: true },
 ]);
 
@@ -363,7 +363,7 @@ export function buildItemSheetModel(snap, viewer = {}) {
     const on = c.key === "edit" && editing;
     // The pencil's caption changes with its state; every other cell is named
     // by its key.
-    return { key: c.key, icon: c.icon, on, title: on ? "editDone" : c.key };
+    return { key: c.key, action: c.action ?? c.key, icon: c.icon, on, title: on ? "editDone" : c.key };
   });
 
   /* ---- tabs ------------------------------------------------------------ */

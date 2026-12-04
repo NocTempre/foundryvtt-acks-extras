@@ -430,7 +430,6 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
         callback: (_event, button) =>
           Object.fromEntries(axes.map(({ key }) => [key, button.form.elements.namedItem(key).value]).filter(([, value]) => value)),
       },
-      rejectClose: false,
     });
     return pins || null;
   }
@@ -466,7 +465,6 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
         label: loc("roll.press"),
         callback: (_event, button) => ({ context: button.form.elements.context.value, state: button.form.elements.state.value }),
       },
-      rejectClose: false,
     });
   }
 

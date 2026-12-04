@@ -7,9 +7,10 @@ import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
 import { optResultText } from "../rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
+import { foldName } from "../../lib/name-match.mjs";
 
 /** Normalized package key: lowercase alphanumerics (matches the harvest). */
-export const packageKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+export const packageKey = foldName;
 
 /** Availability specialist ids → harvested package keys (JJ 254-257). */
 const SPECIALIST_PACKAGE_KEYS = Object.freeze({

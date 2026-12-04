@@ -16,6 +16,7 @@
  * something or nothing.
  */
 import { makeLoc, gmIds, escape as esc } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 import { paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
 import { travelOf } from "./travel.mjs";
 import { expeditionMiles } from "./formation-view.mjs";
@@ -70,9 +71,6 @@ function trackerIn(formation) {
     return holdsAbility(actor, "kw:tracking", /tracking/i);
   });
 }
-
-/** A modifier with its sign written out. */
-const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 
 /** A point as the candidate list names it: its own name, else its kind. */
 const candidateOf = (point) => ({ id: point.id, name: point.name || loc(`hexStock.kinds.${point.kind}`) });

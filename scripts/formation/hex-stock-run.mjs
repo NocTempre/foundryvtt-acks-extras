@@ -194,8 +194,7 @@ async function askStockInputs(values, needs) {
       // `false`, never null: core resolves a nullish callback result to the button's action string.
       { action: "cancel", label: loc("hexStock.dialog.cancel"), callback: () => false },
     ],
-    rejectClose: false,
-  }).catch(() => null);
+  });
 }
 
 /**
@@ -215,8 +214,7 @@ export async function openStockDialog(formation) {
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("hexStock.restock") },
       content: `<p>${esc(loc("hexStock.restockConfirm", { hex: here.label }))}</p>`,
-      rejectClose: false,
-    }).catch(() => null);
+    });
     if (!replace) return null;
   }
   // The dialog opens on the country the party really stands in, as the encounter throws read it.

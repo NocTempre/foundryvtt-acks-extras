@@ -9,6 +9,7 @@
  * with no hire behind them. The row readings are `rules/service.mjs`.
  */
 import { MODULE_ID, FLAG_RECORD, HOOKS } from "../constants.mjs";
+import { askOne, pickOne } from "../../lib/ask.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import { checkHenchmanLimit, enrollHenchman, sameOwnership, transferOwnership } from "../engine/hire.mjs";
 import { assignMonsterEmployer } from "../engine/monster-employer.mjs";
@@ -350,12 +351,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onCalamity(_event, target) {
     const actor = this.#actor(target);
     if (!actor) return;
-    const note = await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("calamityPrompt") },
-      content: `<input type="text" name="note" placeholder="${loc("calamityPlaceholder")}" />`,
-      ok: { callback: (_e, button) => button.form.elements.note.value },
-    }).catch(() => null);
+    const note = await askOne({ title: loc("calamityPrompt"), name: "note", attrs: { placeholder: loc("calamityPlaceholder") } });
     if (note !== null) await recordCalamity(actor, note);
     this.render();
   }
@@ -381,7 +377,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       window: { title: loc("penaltyTitle", { name: actor.name }) },
       content: `<p class="hint">${loc("penaltyHint")}</p><select name="key" data-tooltip-text="${foundry.utils.escapeHTML(loc("penaltyFigureTip", { cite: blankLoyaltyCite() }))}">${options}</select>`,
       ok: { callback: (_e, button) => button.form.elements.key.value },
-    }).catch(() => null);
+    });
     const delta = penaltyDelta(key);
     if (delta === null) return;
     await addLoyaltyPermanent(actor, delta, penaltyReason(key), label(key));
@@ -426,13 +422,11 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!actor) return;
     const candidates = this.#transferTargets();
     if (!candidates.length) return;
-    const options = candidates.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
-    const newId = await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("transferTitle", { name: actor.name }) },
-      content: `<select name="employerId">${options}</select>`,
-      ok: { callback: (_e, button) => button.form.elements.employerId.value },
-    }).catch(() => null);
+    const newId = await pickOne({
+      title: loc("transferTitle", { name: actor.name }),
+      name: "employerId",
+      options: candidates.map((a) => ({ value: a.id, label: a.name })),
+    });
     const newEmployer = newId ? game.actors.get(newId) : null;
     if (!newEmployer) return;
     try {

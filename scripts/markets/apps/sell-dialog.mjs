@@ -1,6 +1,6 @@
 /* global game, ui, foundry */
 /**
- * SellDialog — sell one carried item at a market: quantity (stacks only)
+ * The sale question — sell one carried item at a market: quantity (stacks only)
  * and, for the GM, the merchant's Bargaining profile. Shows the sale
  * estimate; the engine re-derives everything on submit.
  */
@@ -11,87 +11,63 @@ import { toGp, typedFigure } from "../rules/pricing.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
 import { magicKnowledge, stackCountOf } from "../../lib/item-model.mjs";
 import { offersCount } from "../../lib/storage-logic.mjs";
+import { askMarketForm } from "./market-form.mjs";
 
-const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
-
-/** The window that sells one carried item at a market. */
-export class SellDialog extends HandlebarsApplicationMixin(ApplicationV2) {
-  constructor({ location, seller, item, ...options } = {}) {
-    super(options);
-    this.location = location;
-    this.seller = seller;
-    this.item = item; // embedded Item document on the seller
-  }
-
-  static DEFAULT_OPTIONS = {
-    id: "acks-extras-markets-sell-{id}",
-    tag: "form",
-    classes: ["acks-ui", "acks-extras", "acks-extras-markets-dialog", "acks-extras-scroll"],
-    position: { width: 420 },
-    window: { contentClasses: ["standard-form"] },
-    form: { handler: SellDialog.#onSubmit, closeOnSubmit: true },
+/** What the sale template renders: the item as this seat sees it, the estimate and the availability line. */
+function saleContext(location, seller, item) {
+  const itemData = item.toObject();
+  const goods = location.system.market.goods;
+  // The seat's own reading of the price: the preview and the payout (`performSell`) both price at it.
+  const costGp = costSeenBy(item, { gm: game.user.isGM });
+  const plan = salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), costGp });
+  // "Apparent value (unidentified)" says the item is magic, so a player whose
+  // item is undetected reads the ordinary basis; the figure is the same.
+  const undetected = plan.basis === "apparent" && !game.user.isGM && !magicKnowledge(item).known;
+  const avail = availabilityFor(location, {
+    itemName: item.name,
+    costGp: plan.bandValueGp,
+    trader: seller,
+    direction: "sold",
+    magic: plan.magic,
+    magicBaseGp: plan.bandValueGp,
+  });
+  return {
+    isGM: game.user.isGM,
+    item: { name: item.name, img: item.img, costGp },
+    previewGp: toGp(plan.unitCp),
+    basis: game.i18n.localize(`${LANG}.sale.basis.${undetected ? "base" : plan.basis}`),
+    stackable: offersCount(itemData),
+    carried: stackCountOf(itemData) || 1,
+    availability: availabilityText(avail),
   };
-
-  static PARTS = {
-    form: { template: `modules/${MODULE_ID}/templates/markets/sell-dialog.hbs` },
-  };
-
-  get title() {
-    return game.i18n.format(`${LANG}.sale.title`, { name: this.item.name, location: this.location.name });
-  }
-
-  async _prepareContext(options) {
-    const context = await super._prepareContext(options);
-    context.isGM = game.user.isGM;
-    const itemData = this.item.toObject();
-    const goods = this.location.system.market.goods;
-    // The seat's own reading of the price: the preview and the payout (`performSell`) both price at it.
-    const costGp = costSeenBy(this.item, { gm: game.user.isGM });
-    const plan = salePlan(itemData, { demandSteps: demandStepsFor(goods, categoryOf(itemData)), costGp });
-    context.item = { name: this.item.name, img: this.item.img, costGp };
-    context.previewGp = toGp(plan.unitCp);
-    // "Apparent value (unidentified)" says the item is magic, so a player whose
-    // item is undetected reads the ordinary basis; the figure is the same.
-    const undetected = plan.basis === "apparent" && !game.user.isGM && !magicKnowledge(this.item).known;
-    context.basis = game.i18n.localize(`${LANG}.sale.basis.${undetected ? "base" : plan.basis}`);
-    context.stackable = offersCount(itemData);
-    context.carried = stackCountOf(itemData) || 1;
-    const avail = availabilityFor(this.location, {
-      itemName: this.item.name,
-      costGp: plan.bandValueGp,
-      trader: this.seller,
-      direction: "sold",
-      magic: plan.magic,
-      magicBaseGp: plan.bandValueGp,
-    });
-    context.availability = availabilityText(avail);
-    return context;
-  }
-
-  static async #onSubmit(_event, _form, formData) {
-    const data = foundry.utils.expandObject(formData.object);
-    const result = await performSell(this.location, {
-      sellerUuid: this.seller.uuid,
-      itemId: this.item.id,
-      qty: Number(data.qty) || 1,
-      merchantRanks: Number(data.merchantRanks) || 0,
-      merchantCha: typedFigure(data.merchantCha),
-      resolutionId: foundry.utils.randomID(),
-    });
-    if (result?.error) {
-      const text = refusalText(result.error, result);
-      if (text) ui.notifications.warn(text);
-      return;
-    }
-    if (result?.ok) {
-      ui.notifications.info(
-        game.i18n.format(`${LANG}.sale.sold`, { qty: result.qty, name: this.item.name, total: result.totalGp })
-      );
-    }
-  }
 }
 
-/** Opens a `SellDialog` for `seller`'s `item` at `location`. */
-export function openSellDialog(location, seller, item) {
-  new SellDialog({ location, seller, item }).render(true);
+/** Ask how many of `seller`'s embedded `item` to sell at `location`, and sell them on the answer. */
+export async function openSellDialog(location, seller, item) {
+  const data = await askMarketForm({
+    title: game.i18n.format(`${LANG}.sale.title`, { name: item.name, location: location.name }),
+    template: `modules/${MODULE_ID}/templates/markets/sell-dialog.hbs`,
+    context: saleContext(location, seller, item),
+    label: game.i18n.localize(`${LANG}.sale.submit`),
+    icon: "fas fa-hand-holding-dollar",
+  });
+  if (!data) return;
+  const result = await performSell(location, {
+    sellerUuid: seller.uuid,
+    itemId: item.id,
+    qty: Number(data.qty) || 1,
+    merchantRanks: Number(data.merchantRanks) || 0,
+    merchantCha: typedFigure(data.merchantCha),
+    resolutionId: foundry.utils.randomID(),
+  });
+  if (result?.error) {
+    const text = refusalText(result.error, result);
+    if (text) ui.notifications.warn(text);
+    return;
+  }
+  if (result?.ok) {
+    ui.notifications.info(
+      game.i18n.format(`${LANG}.sale.sold`, { qty: result.qty, name: item.name, total: result.totalGp })
+    );
+  }
 }

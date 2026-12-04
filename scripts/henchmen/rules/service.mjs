@@ -5,7 +5,8 @@
  * Foundry readers that feed these are in `scripts/henchmen/service-view.mjs`.
  */
 import { sumPermanents, isActivePermanent, clampScore, effectiveLoyalty, loyaltyStartOf, startFromSheet } from "./loyalty.mjs";
-import { clampPct, num, signed } from "../../lib/frame-model.mjs";
+import { clampPct, signed } from "../../lib/frame-model.mjs";
+import { toNum as num } from "../../lib/util.mjs";
 import { resolveShare } from "./wages.mjs";
 import { JUDGE_PICK_CLASS } from "./candidates.mjs";
 

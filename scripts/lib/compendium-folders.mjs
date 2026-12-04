@@ -317,7 +317,6 @@ export async function restoreCompendiumLibrary({ confirm = true } = {}) {
         `<p>${game.i18n.localize("ACKS-LIB.library.restoreCost")}</p>`,
       yes: { label: game.i18n.localize("ACKS-LIB.library.restoreGo") },
       no: { label: game.i18n.localize("ACKS-LIB.library.restoreCancel"), default: true },
-      rejectClose: false,
     });
     if (!ok) return null;
   }

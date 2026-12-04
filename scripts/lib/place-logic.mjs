@@ -153,7 +153,7 @@ export function emptyOfPlaces(nodes, empty) {
 export function wouldCycle(uuid, parentUuid, index) {
   if (!uuid || !parentUuid) return false;
   if (uuid === parentUuid) return true;
-  return ancestorUuids(parentUuid, index).includes(uuid) || parentUuid === uuid;
+  return ancestorUuids(parentUuid, index).includes(uuid);
 }
 
 /**

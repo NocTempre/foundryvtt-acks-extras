@@ -273,7 +273,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       content: `<p>${loc("manager.reassignPrompt", { count: spec.length })}</p>
         <select name="owner" style="width:100%">${options}</select>`,
       ok: { label: loc("manager.reassign"), callback: (_e, button) => button.form.elements.owner.value },
-    }).catch(() => null);
+    });
     if (!uuid) return;
 
     const owner = storage().resolveActorSync(uuid);
@@ -342,7 +342,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       content: `<p>${loc("manager.enablePrompt")}</p><select name="actor" style="width:100%">${options}</select>`,
       ok: { label: loc("manager.enable"), callback: (_e, button) => button.form.elements.actor.value },
-    }).catch(() => null);
+    });
     if (!uuid) return;
     const actor = api.resolveActorSync(uuid);
     if (!actor) return;
@@ -373,7 +373,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       window: { title: loc("manager.disable") },
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       content: `<p>${loc("manager.disablePrompt", { name: foundry.utils.escapeHTML(place.name) })}</p>`,
-    }).catch(() => false);
+    });
     if (!ok) return;
     await api.setProvider(place, false);
     ui.notifications.info(loc("manager.disabled", { name: place.name }));
@@ -403,7 +403,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       content: `<p>${loc("manager.createVaultPrompt")}</p><select name="actor" style="width:100%">${options}</select>`,
       ok: { label: loc("manager.createVault"), callback: (_e, button) => button.form.elements.actor.value },
-    }).catch(() => null);
+    });
     if (!uuid) return;
     const character = api.resolveActorSync(uuid);
     if (!character) return;

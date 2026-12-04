@@ -48,7 +48,7 @@ function faceChoices() {
  * opening would move the one that stands.
  */
 export async function askStrayAndBegin(formation) {
-  const DialogV2 = foundry.applications?.api?.DialogV2;
+  const { DialogV2 } = foundry.applications.api;
   const scene = game.scenes?.get(formation?.sceneId) ?? null;
   const t = travelOf(formation);
   if (t.lost.phase) return null;
@@ -57,7 +57,7 @@ export async function askStrayAndBegin(formation) {
     ui.notifications?.warn(loc("lost.viewScene"));
     return null;
   }
-  if (!DialogV2 || !here) {
+  if (!here) {
     ui.notifications?.warn(loc("lost.needHex"));
     return null;
   }
@@ -80,8 +80,7 @@ export async function askStrayAndBegin(formation) {
       // `false`, never null: core resolves a nullish callback result to the button's action string.
       { action: "cancel", label: loc("lost.askCancel"), callback: () => false },
     ],
-    rejectClose: false,
-  }).catch(() => null);
+  });
 
   if (!picked) return null;
   const face = picked.roll ? (await rollStrayFace()).face : picked.face;
@@ -148,26 +147,20 @@ export async function confirmDiscovery(formation) {
  * the dialog closes.
  */
 function ask(title, content, yes) {
-  const DialogV2 = foundry.applications?.api?.DialogV2;
-  if (!DialogV2) return Promise.resolve(null);
-  return DialogV2.wait({
+  return foundry.applications.api.DialogV2.confirm({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title, icon: "fa-solid fa-compass-drafting" },
     content,
-    buttons: [
-      {
-        action: "yes", label: loc(yes), default: true,
-        callback: (_e, button) => ({
-          checked: Object.fromEntries(
-            [...(button.form?.querySelectorAll('input[type="checkbox"]') ?? [])].map((i) => [i.name, i.checked]),
-          ),
-        }),
-      },
-      // `false`, never null: core resolves a nullish callback result to the button's action string.
-      { action: "no", label: loc("lost.askCancel"), callback: () => false },
-    ],
-    rejectClose: false,
-  }).catch(() => null);
+    yes: {
+      label: loc(yes),
+      callback: (_e, button) => ({
+        checked: Object.fromEntries(
+          [...(button.form?.querySelectorAll('input[type="checkbox"]') ?? [])].map((i) => [i.name, i.checked]),
+        ),
+      }),
+    },
+    no: { label: loc("lost.askCancel"), default: false },
+  });
 }
 
 /**

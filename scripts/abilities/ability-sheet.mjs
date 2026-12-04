@@ -1,4 +1,4 @@
-/* global foundry, game, fromUuidSync */
+/* global foundry, game */
 /**
  * The ACKS Abilities sheet is built at ready as a SUBCLASS of the system's own
  * registered `ability` item sheet, so it inherits the header, description and
@@ -16,7 +16,7 @@ import { keyOf, rollsOf, scalesFor, measures, throwText, throwOutcome, labelOf, 
 import { ladderRungs, classByKey, effectiveLevel } from "../classes/registry.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { PROGRESSION_CLASSES, levelFactorLabel, nameWithSelections, capabilityForId, isCapabilityToken } from "../lib/vocab.mjs";
-import { elementOf, unset } from "../lib/util.mjs";
+import { docOf, elementOf, unset } from "../lib/util.mjs";
 import { modifierDisposition, isUnverified } from "../lib/typed-modifiers.mjs";
 import { QUICK_EFFECT_ACTIONS, quickEffectStatus } from "./quick-effects.mjs";
 import { ROLL_ACTIONS } from "./roll-editor.mjs";
@@ -74,12 +74,7 @@ export function settleLanguageGrant(submitData, stored) {
 
 /** The name of the creature a companion slot points at, or "" when the pointer is empty or stale. */
 function companionName(uuid) {
-  if (!uuid) return "";
-  try {
-    return fromUuidSync(uuid)?.name ?? "";
-  } catch {
-    return "";
-  }
+  return docOf(uuid)?.name ?? "";
 }
 
 /**

@@ -40,7 +40,6 @@ export async function confirmRowDelete(target) {
     window: { title: target.getAttribute("aria-label") ?? "" },
     content: `<p>${foundry.utils.escapeHTML(message)}</p>`,
     modal: true,
-    rejectClose: false,
   });
   return ok === true;
 }

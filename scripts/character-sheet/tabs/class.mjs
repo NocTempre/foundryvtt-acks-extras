@@ -8,7 +8,7 @@
  * The level-up band shows only for a character whose experience is tracked.
  */
 import { LANG, MODULE_ID } from "../constants.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { makeLoc, toNum as num } from "../../lib/util.mjs";
 import { classForActor, classIsApplied, refName } from "../../classes/registry.mjs";
 import { classUpdateData, damageBonusLadder } from "../../classes/apply.mjs";
 import { atLevelCap, levelCap } from "../../classes/level-cap.mjs";
@@ -24,7 +24,6 @@ import { playerOf, ledgerOf } from "../../classes/legacy.mjs";
 import { legacyTotals } from "../../classes/legacy-logic.mjs";
 
 const loc = makeLoc(LANG);
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
 /** A readable label for a path the class row writes, or null to skip it. */
 function fieldLabel(key) {

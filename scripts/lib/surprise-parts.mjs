@@ -20,6 +20,7 @@
  * in `left` for the caller to tell. Foundry-free.
  */
 import { OPPONENT_PATHS, consumedRows, gateVerdict } from "./typed-modifiers.mjs";
+import { itemCite } from "./library.mjs";
 
 /** The `modifier` target the carrier names. */
 export const SURPRISE_TARGET = "surprise";
@@ -48,9 +49,6 @@ export const sideOfPool = (pool) => SIDE_OF_POOL[pool] ?? null;
 /** The other side of the matrix. */
 const other = (side) => (side === "monsters" ? "adventurers" : "monsters");
 
-/** The page an item cites: the import's `cookbook.cite`, blank where it carries none. */
-const citeOfItem = (item) => String(item?.getFlag?.("acks-extras", "cookbook")?.cite ?? item?.flags?.["acks-extras"]?.cookbook?.cite ?? "").trim();
-
 /**
  * What one creature imposes on an opposing side's surprise rolls: `parts`,
  * `[{source, cite, value}]` (the ability's name, its page, the row's figure at
@@ -78,7 +76,7 @@ export function opposingSurpriseParts(actor, options = {}) {
       out.left.push({ source, why: "condition" });
       continue;
     }
-    out.parts.push({ source, cite: citeOfItem(item), value });
+    out.parts.push({ source, cite: itemCite(item), value });
   }
   return out;
 }

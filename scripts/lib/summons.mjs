@@ -983,7 +983,6 @@ async function promptNoMonsters(title) {
     window: { title },
     content: `<p class="notes">${foundry.utils.escapeHTML(loc("noMonsters"))}</p>`,
     ok: { label: loc("close"), callback: () => false },
-    rejectClose: false,
   });
 }
 
@@ -1055,7 +1054,6 @@ export async function pickSummon(summoner, { spell, options = [], resolveRef } =
         spellId: spell?.id ?? "",
       }),
     },
-    rejectClose: false,
   });
   return form && typeof form === "object" ? form : null;
 }
@@ -1104,7 +1102,6 @@ export async function promptSummon(summoner) {
         spellId: button.form.elements.spell?.value ?? "",
       }),
     },
-    rejectClose: false,
   });
   if (!form || typeof form !== "object") return null;
   const result = await placeSummons(summoner, form);

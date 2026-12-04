@@ -14,6 +14,7 @@
  * only ever shows it at 16:9 inside a 600px window.
  */
 import { MODULE_ID } from "../constants.mjs";
+import { docOf } from "../../lib/util.mjs";
 
 /** The chart record flag. */
 export const CHART_FLAG = "chart";
@@ -28,13 +29,7 @@ export const isChart = (item) => !!chartOf(item)?.sceneUuid;
 
 /** The bound Scene document, or null when it no longer exists. */
 export function chartScene(item) {
-  const uuid = chartOf(item)?.sceneUuid;
-  if (!uuid) return null;
-  try {
-    return foundry.utils.fromUuidSync(uuid) ?? null;
-  } catch {
-    return null;
-  }
+  return docOf(chartOf(item)?.sceneUuid);
 }
 
 /** Bind (or rebind) the item to a scene. The old capture is dropped — it drew another place. */

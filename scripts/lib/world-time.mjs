@@ -25,7 +25,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { isPrimaryGM } from "./util.mjs";
-import { HOURS_PER_DAY, SECONDS_PER_HOUR } from "./time-unit.mjs";
+import { HOURS_PER_DAY, SECONDS_PER_DAY, SECONDS_PER_HOUR } from "./time-unit.mjs";
 
 /** World setting gating every `game.time.advance` this module performs. */
 export const SETTING_ADVANCE_WORLD_TIME = "advanceWorldTime";
@@ -90,7 +90,7 @@ export function clockReading() {
     dusk: game.settings.get(MODULE_ID, SETTING_DUSK_HOUR),
   });
   const days = game.time.calendar.days;
-  const secondsPerHour = Number(days.minutesPerHour) * Number(days.secondsPerMinute) || 3600;
+  const secondsPerHour = Number(days.minutesPerHour) * Number(days.secondsPerMinute) || SECONDS_PER_HOUR;
   return {
     hour,
     minute: Number(components?.minute) || 0,
@@ -253,7 +253,7 @@ export const monthCalendar = () => usableCalendarOf(currentCalendar());
 export function secondsPerDayOf(cal) {
   const d = cal?.days;
   const length = positive(Number(d?.hoursPerDay) * Number(d?.minutesPerHour) * Number(d?.secondsPerMinute));
-  return length ?? SECONDS_PER_HOUR * HOURS_PER_DAY;
+  return length ?? SECONDS_PER_DAY;
 }
 /** `secondsPerDayOf` the live calendar. */
 export const secondsPerDay = () => secondsPerDayOf(currentCalendar());
@@ -269,7 +269,7 @@ export function calendarDayDiffersOf(cal) {
   if (!d) return false;
   const hours = positive(d.hoursPerDay);
   if (hours != null && hours !== HOURS_PER_DAY) return true;
-  return secondsPerDayOf(cal) !== SECONDS_PER_HOUR * HOURS_PER_DAY;
+  return secondsPerDayOf(cal) !== SECONDS_PER_DAY;
 }
 
 /**
@@ -549,7 +549,7 @@ export function calendarSeason() {
  * @param {number} [o.secondsPerHour]  the calendar's hour, in seconds
  * @returns {number|null} null for a reading that is not one.
  */
-export function secondsToNextDawn(reading, { secondsPerHour = 3600 } = {}) {
+export function secondsToNextDawn(reading, { secondsPerHour = SECONDS_PER_HOUR } = {}) {
   if (!reading) return null;
   const { hour, minute, second, hoursPerDay, dawn } = reading;
   if (![hour, hoursPerDay, dawn].every(Number.isFinite) || !(hoursPerDay > 0) || !(secondsPerHour > 0)) return null;
@@ -577,9 +577,9 @@ export function untilNextDawn() {
  * @returns {boolean}
  */
 export function dawnWithin(reading, dt) {
-  const next = secondsToNextDawn(reading, { secondsPerHour: reading?.secondsPerHour ?? 3600 });
+  const next = secondsToNextDawn(reading, { secondsPerHour: reading?.secondsPerHour ?? SECONDS_PER_HOUR });
   if (next == null) return false;
-  const day = reading.hoursPerDay * (reading.secondsPerHour ?? 3600);
+  const day = reading.hoursPerDay * (reading.secondsPerHour ?? SECONDS_PER_HOUR);
   return day - next < dt;
 }
 

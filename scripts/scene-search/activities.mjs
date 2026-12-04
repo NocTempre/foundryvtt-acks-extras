@@ -1,4 +1,4 @@
-/* global game, fromUuidSync */
+/* global game */
 /**
  * Scene search's turn-plan activities and the resolution behind them. A member
  * is ASSIGNED to a check by locking a plan entry: `sceneHasty` (a round,
@@ -18,6 +18,7 @@
  * live with the formation's whole roll machinery and a suite supplies its own.
  */
 import { hasCapability, heldAbility, itemHasCapability } from "../lib/capabilities.mjs";
+import { docOf } from "../lib/util.mjs";
 import { registerTurnActivity } from "../lib/turn-activities.mjs";
 import { isHurried } from "../formation/formation-model.mjs";
 import { lockLevelOf } from "../formation/trap-rules.mjs";
@@ -41,7 +42,7 @@ const seams = { checks: null, postRoll: null, reveal: null, pot: null, planBy: n
  * @param {{PARTY_CHECKS: object, resolveCheck: Function, rollCheckFor: Function, citeOf?: Function}} deps.checks `formation/party-rolls.mjs`, and `abilities/ability-rolls.mjs` `citeOf`
  * @param {(card: {formation: object, actor: object, key: string, layer: string, rolled: object|null, outcome: object}) => *} [deps.postRoll] posts the Judges' card
  * @param {((wall: object) => *)|null} [deps.reveal] `revealSecretDoor`: shows the wall a found exit names
- * @param {((uuid: string) => object|null)|null} [deps.pot] finds a pot pile by uuid (`fromUuidSync` by default)
+ * @param {((uuid: string) => object|null)|null} [deps.pot] finds a pot pile by uuid (lib `docOf` by default)
  * @param {((formation: object, actorId: string) => string|null)|null} [deps.planBy] the id of the user who locked a member's plan entry (the turn plan's `by`)
  * @param {((pile: object, only: {cardIds: string[]}) => Promise<number>)|null} [deps.takeOff] treasure's `takeOffBodies`: takes the goods of the lots a check found off the bodies that carried them
  */
@@ -181,7 +182,7 @@ export async function resolveSceneCheck({ formation, actor, key, layer }) {
   }
   let lots = null;
   if (applied.lots.length && world.session.potUuid) {
-    const pile = (seams.pot ?? defaultPot)(world.session.potUuid);
+    const pile = (seams.pot ?? docOf)(world.session.potUuid);
     if (pile) {
       const marked = await markSceneFound(pile, outcome, { takeOff: seams.takeOff });
       lots = marked.ok ? { ids: marked.ids, missing: marked.missing } : null;
@@ -193,15 +194,6 @@ export async function resolveSceneCheck({ formation, actor, key, layer }) {
   await logCheck(formation, logRowOf({ member, key, layer, outcome, card: card?.id ?? null }));
   return { ok: true, outcome, lots };
 }
-
-/** A pot pile by uuid, from the world. */
-const defaultPot = (uuid) => {
-  try {
-    return fromUuidSync(uuid, { strict: false }) ?? null;
-  } catch {
-    return null;
-  }
-};
 
 /** The length in whole turns: a hasty check is one, a methodical check its layer's authored turns, else one. */
 const turnsOf = (layer, name) => (name === LAYER.HASTY ? 1 : (layer.turns ?? 1));

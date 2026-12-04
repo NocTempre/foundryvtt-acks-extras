@@ -16,13 +16,14 @@
  * Usage: node tools/test-item-run-second.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 const uuids = {};
 const ready = [];
 globalThis.Hooks = { once(name, fn) { if (name === "socketlib.ready") ready.push(fn); }, on() {}, callAll() {} };
 class ForcedDeletion {}
 let rid = 0;
-globalThis.foundry = { utils: { randomID: () => `rid${++rid}` }, data: { operators: { ForcedDeletion } } };
+globalThis.foundry = { utils: { randomID: () => `rid${++rid}`, Semaphore }, data: { operators: { ForcedDeletion } } };
 class Users extends Array {
   get(id) { return this.find((u) => u.id === id); }
 }

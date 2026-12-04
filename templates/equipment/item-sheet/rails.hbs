@@ -81,7 +81,7 @@
   {{#if editable}}
   <div class="acks-extras-item-sheet__rail acks-extras-item-sheet__rail--editor">
     {{#each rails.editor}}
-    <button type="button" class="acks-extras-item-sheet__cell acks-extras-item-sheet__cell--editor{{#if on}} is-on{{/if}}" data-action="{{key}}"
+    <button type="button" class="acks-extras-item-sheet__cell acks-extras-item-sheet__cell--editor{{#if on}} is-on{{/if}}" data-action="{{action}}"
             aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.editor.' title)}}">
       <i class="{{icon}}" inert></i>
       <span class="acks-sr-only">{{localize (concat 'ACKS-EQUIPMENT.itemSheet.editor.' title)}}</span>

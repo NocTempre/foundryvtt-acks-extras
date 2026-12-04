@@ -11,13 +11,14 @@
  * Usage: node tools/test-item-run-consume.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 const hooked = {};
 const uuids = {};
 globalThis.Hooks = { once() {}, on(name, fn) { (hooked[name] ??= []).push(fn); }, callAll() {} };
 class ForcedDeletion {}
 let rid = 0;
-globalThis.foundry = { utils: { randomID: () => `rid${++rid}` }, data: { operators: { ForcedDeletion } } };
+globalThis.foundry = { utils: { randomID: () => `rid${++rid}`, Semaphore }, data: { operators: { ForcedDeletion } } };
 class Users extends Array {
   get(id) { return this.find((u) => u.id === id); }
 }

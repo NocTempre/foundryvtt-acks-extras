@@ -53,6 +53,7 @@ import { CHART_FLAG } from "./item-sheet/chart.mjs";
 import { BASE_TYPE_FLAG } from "./base-types.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { unset } from "../lib/util.mjs";
+import { worldActors } from "../lib/record-holders.mjs";
 
 /** The item flag keys only the equipment feature reads or writes; a strip unsets each. */
 const OWN_ITEM_FLAGS = Object.freeze([
@@ -109,16 +110,6 @@ function namedShareInBaseline(item) {
   return update;
 }
 
-/** All actors the cleanup must visit: world actors + unlinked token actors. */
-function* allActors() {
-  for (const actor of game.actors) yield actor;
-  for (const scene of game.scenes) {
-    for (const token of scene.tokens) {
-      if (!token.actorLink && token.actor) yield token.actor;
-    }
-  }
-}
-
 async function cleanItems(parent, items, counts, { revertLayers }) {
   const strips = [];
   // The variations a revert deletes are in the list being walked; they are
@@ -172,7 +163,7 @@ export async function stripModuleData({ revertLayers = false } = {}) {
     return null;
   }
   const counts = { actors: 0, items: 0, effects: 0, revealed: 0, reverted: 0 };
-  for (const actor of allActors()) {
+  for (const actor of worldActors()) {
     const loadouts = actor.effects
       .filter((e) => e.getFlag?.(MODULE_ID, LOADOUT_EFFECT_FLAG) === true)
       .map((e) => e.id);

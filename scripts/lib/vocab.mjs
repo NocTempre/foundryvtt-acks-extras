@@ -17,6 +17,7 @@
 // Pure modules only, so this file stays Node-importable.
 import { citeOf, expectTables, getDoc, getLayer, hasDoc, PRIORITY } from "./tables.mjs";
 import { cookbookId } from "./library.mjs";
+import { foldName } from "./name-match.mjs";
 import { CONDITIONS, conditionLabel } from "./conditions.mjs";
 
 // The magic families live in their own Foundry-free file, re-exported here.
@@ -31,7 +32,7 @@ export const choicesOf = (enumObj) =>
  * lowercased with every non-alphanumeric removed, so two human-written names
  * compare equal regardless of case, spacing or punctuation. Foundry-free.
  */
-export const slug = (x) => String(x ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+export const slug = foldName;
 
 /**
  * Every way one printed item name can be written; the one reader of the

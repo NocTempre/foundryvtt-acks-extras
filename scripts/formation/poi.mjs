@@ -15,6 +15,7 @@
  * feature's `partyPoint`.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { askOne, pickOne } from "../lib/ask.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { turnSeconds } from "../lib/time-unit.mjs";
 import { elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
@@ -234,14 +235,7 @@ async function promoteFromCard(button) {
 }
 
 async function askName(initial) {
-  const name = await foundry.applications.api.DialogV2.prompt({
-    window: { title: loc("settlement.poi.promoteTitle") },
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    content: `<div class="form-group"><label>${esc(loc("settlement.poi.promoteName"))}
-      <input type="text" name="name" value="${esc(initial)}"></label></div>`,
-    ok: { callback: (_event, button) => button.form.elements.name.value.trim() },
-  }).catch(() => null);
-  return name ?? null;
+  return askOne({ title: loc("settlement.poi.promoteTitle"), label: loc("settlement.poi.promoteName"), name: "name", value: initial, trim: true });
 }
 
 /* -------------------------------------------- */
@@ -331,15 +325,13 @@ export async function pickPoiTarget(formation, { shownOnly = false } = {}) {
     ui.notifications.warn(loc("settlement.poi.noTargets"));
     return null;
   }
-  const options = targets.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join("");
-  const tokenId = await foundry.applications.api.DialogV2.prompt({
-    window: { title: loc("settlement.poi.travelTitle") },
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    content: `<div class="form-group"><label>${esc(loc("settlement.poi.travelPick"))}
-      <select name="tokenId">${options}</select></label>
-      <p class="hint">${esc(loc("settlement.poi.travelHint"))}</p></div>`,
-    ok: { callback: (_event, button) => button.form.elements.tokenId.value },
-  }).catch(() => null);
+  const tokenId = await pickOne({
+    title: loc("settlement.poi.travelTitle"),
+    label: loc("settlement.poi.travelPick"),
+    hint: loc("settlement.poi.travelHint"),
+    name: "tokenId",
+    options: targets.map((t) => ({ value: t.id, label: t.name })),
+  });
   return tokenId || null;
 }
 

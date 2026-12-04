@@ -3,6 +3,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { getPartyToken } from "./formation-model.mjs";
 import { truePartyPoint } from "./zones.mjs";
 import { regionArea, regionsUnder } from "../lib/regions.mjs";
+import { itemCite } from "../lib/library.mjs";
 import { DELVE_ZONE_DEFAULTS, TRAVEL_ZONE_DEFAULTS, ZONE_LAYER_KEYS, atHour, composeZones, entryCadence, outwardFrom, sourceLayers } from "./zone-layers.mjs";
 
 /**
@@ -200,5 +201,5 @@ export function journeyTravel(formation, { zoneIds = null } = {}) {
   const composed = composeZones(asLayers(hits), TRAVEL_ZONE_DEFAULTS);
   const layer = composed.sources.travelFactor;
   if (!layer) return null;
-  return { factor: composed.fields.travelFactor, name: layer.region.name ?? "", cite: String(layer.region.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "") };
+  return { factor: composed.fields.travelFactor, name: layer.region.name ?? "", cite: itemCite(layer.region) };
 }

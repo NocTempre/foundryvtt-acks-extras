@@ -53,8 +53,7 @@ async function promptElection(weapon, offers) {
       label: loc("attackElection.go"),
       callback: (_event, button) => Array.from(button.form.querySelectorAll("input[name=elect]:checked"), (el) => el.value),
     },
-    rejectClose: false,
-  }).catch(() => null);
+  });
   return Array.isArray(picked) ? picked : null;
 }
 

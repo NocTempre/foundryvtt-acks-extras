@@ -12,9 +12,11 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 globalThis.foundry = {
   utils: {
+    Semaphore,
     setProperty(obj, path, value) {
       const keys = path.split(".");
       const last = keys.pop();

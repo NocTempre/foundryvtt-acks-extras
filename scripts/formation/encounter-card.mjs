@@ -27,12 +27,13 @@ import { MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import * as services from "../lib/services.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
 import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { uniform } from "../lib/dice-random.mjs";
 import { citeOf, optTable } from "../lib/tables.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "./constants.mjs";
-import { DAY_SECONDS, travelOf, trueTravelOf, storedTravelOf, DAY_KINDS } from "./travel.mjs";
+import { travelOf, trueTravelOf, storedTravelOf, DAY_KINDS } from "./travel.mjs";
 import {
   ENCOUNTER_OUTCOMES,
   ENCOUNTER_TERRAINS,
@@ -46,7 +47,7 @@ import {
   visibilityMax,
 } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
-import { turnSeconds as importedTurnSeconds } from "../lib/time-unit.mjs";
+import { SECONDS_PER_HOUR, turnSeconds as importedTurnSeconds } from "../lib/time-unit.mjs";
 import { cadenceOf } from "./march.mjs";
 import { conditionsOf } from "./weather.mjs";
 import { weatherEffects, throwPenalty } from "./weather-effects.mjs";
@@ -249,7 +250,7 @@ export function encounterWhen({
     return miles > 0 ? [{ key: "mile", n: die(Math.max(1, Math.round(miles)), rng) }] : [];
   }
   if (activity === "search") {
-    const perHour = numOrNull(secondsPerHour) > 0 ? Number(secondsPerHour) : DAY_SECONDS / 24;
+    const perHour = numOrNull(secondsPerHour) > 0 ? Number(secondsPerHour) : SECONDS_PER_HOUR;
     const turns = Math.floor(perHour / turnSeconds);
     return turns >= 1 ? [{ key: "turn", n: die(turns, rng) }] : [];
   }
@@ -357,7 +358,6 @@ export async function postEncounterCard(formation, chain, {
   // A throw the registry could not answer leaves the card at its first lines.
   const missingThrow = !!((chain.territory && !chain.territory.ok) || (chain.zone && !chain.zone.ok));
 
-  const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
   const effects = [];
   for (const kind of ["missile", "listening"]) {
     const value = throwPenalty(fx, kind);

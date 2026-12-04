@@ -286,8 +286,8 @@ t("the save toggle (ruling 126) is one control: it carries the figure and the pa
   const ctx = baseCtx({ saves: true, saveModifier: { kind: "flat", flat: -2 }, saveParts: [{ label: "Ability", value: 1 }] });
   const on = dialogContext(ctx, { saveMod: true, situational: "2" }).saves;
   assert.deepEqual([on.toggle.checked, on.toggle.disabled], [true, false]);
-  assert.match(on.toggle.tip, /tip\.saveModifier\|.*-2.*p\. 9/);
-  assert.deepEqual(on.parts.map((p) => [p.label.split("|")[0], p.value]), [["ACKS-MAGIC.cast.dialog.situational", "+2"], ["Testspell", "-2"], ["Ability", "+1"]], "the parts that stand, live");
+  assert.match(on.toggle.tip, /tip\.saveModifier\|.*−2.*p\. 9/);
+  assert.deepEqual(on.parts.map((p) => [p.label.split("|")[0], p.value]), [["ACKS-MAGIC.cast.dialog.situational", "+2"], ["Testspell", "−2"], ["Ability", "+1"]], "the parts that stand, live");
   const off = dialogContext(ctx, { saveMod: false }).saves;
   assert.deepEqual(off.parts.map((p) => p.label), ["Ability"]);
   const blank = dialogContext({ ...ctx, saveModifier: null }, { saveMod: true }).saves;

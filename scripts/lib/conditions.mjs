@@ -26,6 +26,7 @@
  * call (`conditionNameKey`, `conditionLabel`), as the figures it reads are.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { itemCite } from "./library.mjs";
 import { getDoc, hasDoc } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
 import { foldName, matchProficiency } from "./name-match.mjs";
@@ -525,11 +526,6 @@ export const STACKS_FLAG = "conditionStacks";
  */
 export const AC_WAIVER_TARGET = "acWaiver";
 
-/** An ability's cookbook citation, trimmed; blank where it has none. */
-function citeOfItem(item) {
-  return String(item.getFlag?.(MODULE_ID, "cookbook")?.cite ?? item.flags?.[MODULE_ID]?.cookbook?.cite ?? "").trim();
-}
-
 /**
  * The conditions an actor's abilities name in an Armor Class waiver row, each
  * once in the order the rows name them, catalogue conditions only, with the
@@ -548,7 +544,7 @@ function waiverRows(actor) {
         if (!CONDITIONS[id]) continue;
         const sources = out.get(id) ?? [];
         out.set(id, sources);
-        const cite = citeOfItem(item);
+        const cite = itemCite(item);
         if (name && !sources.some((s) => s.name === name && s.cite === cite)) sources.push({ name, cite });
       }
     }

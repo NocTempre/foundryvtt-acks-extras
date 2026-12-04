@@ -39,6 +39,7 @@ import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { combatSpeedAtPace } from "../lib/capacity.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
+import { serialLane } from "../lib/lanes.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -228,20 +229,11 @@ export function lightsForBearer(actorId) {
 }
 
 /**
- * Every write to the formations setting funnels through one promise chain, so
- * two async flows can never interleave their read-modify-write halves. The
- * chain survives failures (a rejected save must not wedge every later one).
+ * Every write to the formations setting funnels through one queue, so two
+ * async flows can never interleave their read-modify-write halves. A rejected
+ * save does not hold the next one.
  */
-let saveChain = Promise.resolve();
-
-function enqueueSave(fn) {
-  const run = saveChain.then(fn, fn);
-  saveChain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
-}
+const enqueueSave = serialLane();
 
 /**
  * The one way the ledger is written. `mutate` receives the ledger read INSIDE

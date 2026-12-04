@@ -22,6 +22,7 @@
  */
 
 import { cleanCell } from "./ceremony-tables.mjs";
+import { signed as signedFigure } from "../lib/frame-model.mjs";
 
 /** The lang root of everything the procedure words. */
 const PREFIX = "ACKS-MAGIC.gnosis";
@@ -43,7 +44,7 @@ const DASH = "—";
 const shown = (v) => (v === null || v === undefined || v === "" ? DASH : String(v));
 
 /** A part's value as a signed figure: a plus for a positive one, a dash where there is none. */
-const signed = (v) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? (Number(v) > 0 ? `+${Number(v)}` : String(Number(v))) : DASH);
+const signed = (v) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? signedFigure(Number(v)) : DASH);
 
 /** A natural-roll band `{min, max}` as text, an open bound being null. */
 const bandText = (min, max) => {

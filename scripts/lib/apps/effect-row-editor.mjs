@@ -1144,7 +1144,6 @@ export function effectRowActions(storeOf) {
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("deleteTitle") },
       content: `<p>${foundry.utils.escapeHTML(loc("deleteConfirm", { kind }))}</p>`,
-      rejectClose: false,
     });
     if (!ok) return;
     await closeEffectEditors(store);

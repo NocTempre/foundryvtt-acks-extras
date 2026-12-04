@@ -35,9 +35,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { isSummonSpell } from "../magic/summon-spell.mjs";
 import { spellEffectOf } from "../magic/spell-effect.mjs";
 import { GNOSIS_KIND } from "../magic/cast-gnosis.mjs";
-import { docOf } from "../lib/util.mjs";
-
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
+import { docOf, toNum as num } from "../lib/util.mjs";
 
 /** The sheet's own actor flag, always an object. */
 export { sheetFlag };

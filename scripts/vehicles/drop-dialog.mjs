@@ -56,7 +56,6 @@ export async function routeActorDrop(vehicle, doc, { preselect = null, auto = fa
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: loc("dropDialog.title", { name: doc.name, vehicle: vehicle.name }) },
     content: `<fieldset class="acks-extras-vehicle-drop">${rows}</fieldset>`,
-    rejectClose: false,
     ok: {
       label: loc("dropDialog.ok"),
       callback: (_event, button) => {

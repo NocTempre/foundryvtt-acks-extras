@@ -81,7 +81,7 @@ export async function openTrainDialog(group, stackKey) {
         return trainer ? { trainerUuid: trainer.actor.uuid, type: f.type?.value ?? "", count: Math.floor(Number(f.count?.value) || 0) } : null;
       },
     },
-  }).catch(() => null);
+  });
   if (!picked) return false;
   return (await beginTraining(group, stackKey, picked)).ok;
 }
@@ -178,9 +178,9 @@ export async function openInspectDialog(group) {
     },
     ok: {
       label: loc("inspectGo"),
-      callback: (_event, button) => inspectors[Number(button.form.elements.inspector?.value)]?.actor.uuid ?? null,
+      callback: (_event, button) => inspectors[Number(button.form.elements.inspector?.value)]?.actor.uuid ?? false,
     },
-  }).catch(() => null);
+  });
   if (!picked) return false;
   return (await inspectUnit(group, picked)).ok;
 }

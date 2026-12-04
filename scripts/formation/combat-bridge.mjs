@@ -24,6 +24,7 @@ import {
 } from "./deployment.mjs";
 import { advanceRounds, storedPosition } from "./turn-engine.mjs";
 import { campActors, sleepBody } from "./camp-sleep.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
 /**
  * Combat integration (runs on the primary GM client): adding the party token
@@ -112,8 +113,8 @@ function fightingIn(formation) {
   return null;
 }
 
-/** The turn each formation's combat work is in, so the next waits for it. */
-const combatQueues = new Map();
+/** Each formation's combat work, one at a time. */
+const combatQueues = keyedLanes();
 
 /**
  * Run `work` once the formation's earlier combat work has settled: a deploy, a
@@ -125,14 +126,7 @@ const combatQueues = new Map();
  * throws rejects without holding the next.
  */
 function oneAtATime(formationId, work) {
-  const prior = combatQueues.get(formationId) ?? Promise.resolve();
-  const next = prior.then(work);
-  const settled = next.then(() => undefined, () => undefined);
-  combatQueues.set(formationId, settled);
-  settled.then(() => {
-    if (combatQueues.get(formationId) === settled) combatQueues.delete(formationId);
-  });
-  return next;
+  return combatQueues(formationId, work);
 }
 
 /**

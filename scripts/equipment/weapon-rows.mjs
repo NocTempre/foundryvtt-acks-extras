@@ -29,7 +29,7 @@
  * document.
  */
 import { registerTable, unregisterTable, PRIORITY } from "../lib/tables.mjs";
-import { libraryDocsWhere, cookbookId } from "../lib/library.mjs";
+import { libraryDocsWhere, cookbookId, itemCite } from "../lib/library.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { perfMark } from "../lib/util.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
@@ -101,8 +101,7 @@ function hasCoreFields(sys) {
 }
 
 /** The page the item's own import stamp names, or the empty string. */
-const citeOfItem = (item) =>
-  String(item?.flags?.[MODULE_ID]?.cookbook?.cite ?? item?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? item?.system?.source?.cite ?? "");
+const citeOfItem = (item) => itemCite(item) || String(item?.system?.source?.cite ?? "");
 
 /** The grid sub-header the importer filed the item's row under, or null. */
 const blockOfItem = (item) => {

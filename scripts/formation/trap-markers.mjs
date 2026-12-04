@@ -1,7 +1,8 @@
-/* global game, canvas, ui, Hooks, PIXI, foundry, fromUuidSync */
+/* global game, canvas, ui, Hooks, PIXI, foundry */
 import { MODULE_ID, TRAP_ZONE_TYPE } from "./constants.mjs";
 import { STATES } from "./trap-rules.mjs";
 import { wallTrap } from "./trap-walls.mjs";
+import { docOf } from "../lib/util.mjs";
 
 /**
  * What a Judge can see of a trap, what the party has earned the right to, and
@@ -109,14 +110,8 @@ function makeTrapControl(mark, interactive) {
 
   /** What the hover readout says about this trap. */
   control.readout = () => {
-    let name = "";
-    try {
-      name = (trapUuid ? fromUuidSync(trapUuid)?.name : "") ?? "";
-    } catch {
-      name = "";
-    }
     return game.i18n.format("ACKS-FORMATION.traps.markerLabel", {
-      trap: name || game.i18n.localize("ACKS-FORMATION.traps.markerNoTrap"),
+      trap: docOf(trapUuid)?.name || game.i18n.localize("ACKS-FORMATION.traps.markerNoTrap"),
       state: game.i18n.localize(`ACKS-FORMATION.traps.state.${state}`),
       seen: game.i18n.localize(known ? "ACKS-FORMATION.traps.markerSeen" : "ACKS-FORMATION.traps.markerUnseen"),
     });

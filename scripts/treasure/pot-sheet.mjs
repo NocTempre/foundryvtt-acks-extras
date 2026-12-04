@@ -15,6 +15,7 @@
  * the pot holds (dropping cards, buckets, removing a card, Add a value) is a
  * Judge's direct write, refused to anyone else in `pot.mjs`.
  */
+import { pickOne } from "../lib/ask.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { actingActors } from "../lib/acting-actors.mjs";
 import { providers } from "../lib/storage.mjs";
@@ -29,6 +30,7 @@ import { armsSource, dealLettersIntoPot } from "./deal.mjs";
 import { armsBandParts } from "./magic-deal-logic.mjs";
 import { hoardTypes, styleCite } from "./hoard.mjs";
 import { gpText, stoneLabel } from "../lib/figure-text.mjs";
+import { serialLane } from "../lib/lanes.mjs";
 import {
   addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, removeDealRow, removeStaged, setDealMetInLair, setDealOption, setDealToggle, setMode, stepDealRow, truthsFromItem, viewOf,
 } from "./pot.mjs";
@@ -130,12 +132,16 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   #picking = false;
 
   /** The deal list's writes in the order they were pressed, so a second press reads the pot the first one wrote. */
-  #writes = Promise.resolve();
+  #writes = serialLane();
 
   /** Run a deal-list write after every write pressed before it has settled; a failed write does not stop the ones behind it. */
   #queue(write) {
-    this.#writes = this.#writes.catch(() => {}).then(write);
-    return this.#writes;
+    return this.#writes(write);
+  }
+
+  /** Resolves once every write pressed so far has settled, failed or not. */
+  #writesSettled() {
+    return this.#writes(() => {});
   }
 
   /** @override A pot is not a form: its seats act through buttons, so core's disabling of a non-owner's controls must not apply. */
@@ -623,14 +629,14 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
       return null;
     }
     if (mine.length === 1 && !game.user.isGM) return mine[0].uuid;
-    const esc = foundry.utils.escapeHTML;
-    const options = mine.map((a) => `<option value="${esc(a.uuid)}">${esc(a.name)}</option>`).join("");
-    return DialogV2.prompt({
-      classes: DIALOG_CLASSES,
-      window: { title: loc("take.title"), icon: "fa-solid fa-hand" },
-      content: `<label>${esc(loc("take.to"))} <select name="actor">${options}</select></label>`,
-      ok: { label: loc("card.take"), callback: (_event, button) => button.form.elements.actor.value },
-      rejectClose: false,
+    return pickOne({
+      title: loc("take.title"),
+      icon: "fa-solid fa-hand",
+      label: loc("take.to"),
+      name: "actor",
+      okLabel: loc("card.take"),
+      classes: ["acks", "acks-extras-scroll", "acks-extras-treasure-dialog"],
+      options: mine.map((a) => ({ value: a.uuid, label: a.name })),
     });
   }
 
@@ -716,7 +722,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     if (this.#dealing) return;
     this.#dealing = true;
     try {
-      await this.#writes.catch(() => {});
+      await this.#writesSettled();
       if (!game.user.isGM) return await this.#ownerDeal();
       const { deal } = potOf(this.document);
       const letters = dealLines(deal).map((line) => line.letter);
@@ -780,7 +786,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
    * not offered again.
    */
   async #open({ confirmed }) {
-    await this.#writes.catch(() => {});
+    await this.#writesSettled();
     if (!game.user.isGM) {
       report(await executeAsGM(POT_HANDLER, { potId: this.document.id, op: "openStaged" }));
       return;
@@ -833,7 +839,6 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
           return { pool: f.pool.value, label: f.label.value.trim(), gp: Number(f.gp.value) };
         },
       },
-      rejectClose: false,
     });
     if (!got || !got.label || !(got.gp >= 0)) return;
     await addTruths(this.document, [normalizeTruth({ pool: got.pool, label: got.label, valueGp: got.gp })]);
@@ -852,7 +857,6 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
       content: `<p>${esc(loc("close.body"))}</p>
         <label>${esc(loc("close.place"))} <select name="place"><option value="">${esc(loc("close.noPlace"))}</option>${places}</select></label>`,
       ok: { label: loc("close.confirm"), callback: (_event, button) => ({ place: button.form.elements.place.value }) },
-      rejectClose: false,
     });
     if (!got) return;
     report(await closePot(this.document, { placeUuid: got.place || null }));

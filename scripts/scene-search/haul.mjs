@@ -1,4 +1,4 @@
-/* global game, fromUuidSync */
+/* global game */
 /**
  * The scene's haul, the Foundry side of `haul-logic.mjs`: the pot a scene deals
  * when it opens, the write that marks lots found (and takes their goods off the
@@ -17,6 +17,7 @@ import { magicRollerFor } from "../treasure/deal.mjs";
 import { dealHoard } from "../treasure/hoard.mjs";
 import { addTruths, isPot, markLotsFound, newPot, openPot, potOf, viewOf } from "../treasure/pot.mjs";
 import { LAYER_NAMES } from "../lib/place-things-logic.mjs";
+import { docOf } from "../lib/util.mjs";
 import { LAYER, ORIGIN } from "./constants.mjs";
 import { bodiesWithFound, carriedOf, foundKeys, lotsInPot, runHaulDeal } from "./haul-logic.mjs";
 
@@ -124,12 +125,7 @@ export async function markSceneFound(pile, outcome, { takeOff = null } = {}) {
  * @returns {{potUuid: string, lots: Array<{key: string, thing: string, layer: string, cardId: string}>, bodies: object[]}|null}
  */
 export function reattachSceneHaul({ potUuid = null, lots = [] } = {}, bodies = []) {
-  let pile = null;
-  try {
-    pile = potUuid ? fromUuidSync(potUuid, { strict: false }) : null;
-  } catch {
-    pile = null;
-  }
+  const pile = docOf(potUuid);
   if (!pile || !isPot(pile)) return null;
   const view = viewOf(pile);
   if (view.pot.phase !== PHASE.open) return null;

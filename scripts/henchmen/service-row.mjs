@@ -102,7 +102,7 @@ export async function openKindDialog(group, stackKey) {
       label: loc("row.apply"),
       callback: (_event, button) => ({ type: button.form.elements.type?.value ?? "", kind: button.form.elements.kind?.value ?? "" }),
     },
-  }).catch(() => null);
+  });
   if (!picked?.type) return false;
   return setStackKind(group, stackKey, picked);
 }

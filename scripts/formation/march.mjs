@@ -14,6 +14,8 @@
  * returned seconds.
  */
 import { TRAVEL_PACE, paceFigures } from "../lib/movement-scales.mjs";
+import { toNum as number } from "../lib/util.mjs";
+import { SECONDS_PER_HOUR } from "../lib/time-unit.mjs";
 
 /**
  * Hours one ancillary slot (a search hour, foraging, hunting) spends: the hour
@@ -27,8 +29,6 @@ export const SLOT_HOURS = 1;
  * a day of small steps away from the budget they add up to.
  */
 const EPSILON = 1e-9;
-
-const number = (n) => (Number.isFinite(Number(n)) ? Number(n) : 0);
 
 /**
  * The hours a day's march may spend, and the miles that is at this speed: the
@@ -92,7 +92,7 @@ export function cadenceOf({ isHex = false, milesPerCell = 0, mileHex = null } = 
  * @param {number} [o.secondsPerHour]  the calendar's hour, in seconds
  * @returns {{day: object, hours: number, seconds: number, units: number}}
  */
-export function spendMarch(day, { miles = 0, milesPerHour = 0, cadence, crossed = 0, secondsPerHour = 3600 } = {}) {
+export function spendMarch(day, { miles = 0, milesPerHour = 0, cadence, crossed = 0, secondsPerHour = SECONDS_PER_HOUR } = {}) {
   const walked = Math.max(0, number(miles));
   const speed = number(milesPerHour);
   const hours = speed > 0 ? walked / speed : 0;

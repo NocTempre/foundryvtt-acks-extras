@@ -347,7 +347,7 @@ t("diceCount counts the dice of a scaled formula and perDieTotal multiplies a pe
 t("abilityPartTip reads the ability, the signed figure and the page, and names who a loser yields to", () => {
   const loc = (key, data = {}) => `${key.replace("ACKS-MAGIC.cast.ability.", "")}|${Object.values(data).join("|")}`;
   assert.equal(abilityPartTip({ label: "Fire Focus", value: 2, cite: "RR 9" }, loc), "part|Fire Focus|+2|RR 9");
-  assert.equal(abilityPartTip({ label: "Fire Focus", value: -1, cite: "" }, loc), "partBare|Fire Focus|-1|");
+  assert.equal(abilityPartTip({ label: "Fire Focus", value: -1, cite: "" }, loc), "partBare|Fire Focus|−1|");
   assert.equal(abilityPartTip({ label: "Fire Focus", value: null, blank: true, cite: "RR 9" }, loc), "blank|Fire Focus|RR 9");
   assert.equal(abilityPartTip({ label: "Fire Focus", value: null, blank: true, cite: "" }, loc), "Fire Focus");
   assert.equal(abilityPartTip({ label: "Fire Focus", value: 1, cite: "RR 9", yieldsTo: "Pyre Mastery" }, loc), "part|Fire Focus|+1|RR 9 · yields|Pyre Mastery");

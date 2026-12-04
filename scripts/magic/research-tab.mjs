@@ -120,7 +120,7 @@ async function promptProject(location) {
         return { kind: form.kind.value, subject: { name: form.subject.value.trim() }, level: numberOf(form.level.value), researcher: form.researcher.value };
       },
     },
-  }).catch(() => null);
+  });
 }
 
 /** Press of "New project": ask for the project, then start it. */
@@ -178,7 +178,7 @@ async function promptDays(project, today, pace) {
         return { days: numberOf(form.elements.days.value), from: numberOf(form.elements.from.value), pace: PACES.includes(pace) ? pace : PACE.dedicated };
       },
     },
-  }).catch(() => null);
+  });
 }
 
 /** Press of Post days…: ask for the range, then post it. */
@@ -264,7 +264,7 @@ async function promptPlacement(project) {
       label: loc("placeConfirm"),
       callback: (_event, button) => ({ mode: button.form.elements.placement.value, item: picked }),
     },
-  }).catch(() => null);
+  });
 }
 
 /**

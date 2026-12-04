@@ -17,11 +17,11 @@ import { apparentValueOf, curseKnowledge, magicKnowledge, weight6Of } from "../l
 import { BAND_COUNT, BUCKET, CARD_FLAG, MODE, MODULE_ID, PHASE, POOL, POOL_BACK_ICON, REFUSAL } from "./constants.mjs";
 import { worthSeenFrom } from "../equipment/item-sheet/price-ledger.mjs";
 import { planReplace } from "./replace-logic.mjs";
+import { toNum as num } from "../lib/util.mjs";
 import { letterOf } from "./search-logic.mjs";
 
 const refuse = (reason) => ({ ok: false, reason });
 const ids = (list) => (Array.isArray(list) ? list.filter((x) => typeof x === "string" && x) : []);
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
 /** The deal toggles the pile's owner sets on a staged pot; each gates something when the pot opens. */
 export const DEAL_TOGGLE = Object.freeze({ noMagic: "noMagic", forceCursed: "forceCursed" });

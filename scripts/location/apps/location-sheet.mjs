@@ -1,4 +1,4 @@
-/* global game, ui, foundry, fromUuidSync, fromUuid, Actor, RollTable, Hooks, CONST, Roll, ChatMessage */
+/* global game, ui, foundry, fromUuid, Actor, RollTable, Hooks, CONST, Roll, ChatMessage */
 /**
  * LocationSheet — ActorSheetV2 for the `acks-extras.location` sub-type.
  *
@@ -381,9 +381,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         ...LocationSheet.#placedView(placedRows.get(row.uuid)),
         kindLabel: game.i18n.localize(`${LANG_PREFIX}.occupant.kind.${row.kind}`),
         // A row whose actor is gone is shown struck through, not dropped.
-        // `fromUuidSync` THROWS on a uuid into an unloaded compendium, so it
-        // cannot be called bare on a render path.
-        missing: !LocationSheet.#exists(row.uuid),
+        missing: !docOf(row.uuid),
       }));
     context.headcount = places.headcount(context.occupants);
     context.lair = game.user.isGM ? await LocationSheet.#lairView(actor) : null;
@@ -504,11 +502,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       held = rows.find((h) => h.uuid === doc.uuid) ?? null;
       if (held) break;
       const parent = places.parentUuidOf(doc);
-      try {
-        doc = parent ? fromUuidSync(parent) : null;
-      } catch {
-        doc = null;
-      }
+      doc = docOf(parent);
     }
     if (!held || (held.hidden && !game.user.isGM)) return;
     const own = held.uuid === this.actor.uuid;
@@ -519,15 +513,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         ? game.i18n.localize(`${LANG_PREFIX}.place.domainHere.holds`)
         : game.i18n.format(`${LANG_PREFIX}.place.domainHere.around`, { place: doc?.name ?? held.name }),
     };
-  }
-
-  /** Does this uuid still resolve? Never throws — render paths cannot afford it. */
-  static #exists(uuid) {
-    try {
-      return !!fromUuidSync(uuid);
-    } catch {
-      return false;
-    }
   }
 
   /** The scene this place is, or null when the link is dead or the scene names another place. */
@@ -620,12 +605,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       ? []
       : game.actors.filter((a) => a.testUserPermission(game.user, "OWNER")).map((a) => a.uuid);
     context.postings = postings.map((p) => {
-      let employer = null;
-      try {
-        employer = p.employerUuid ? fromUuidSync(p.employerUuid) : null;
-      } catch {
-        /* unresolved */
-      }
+      const employer = docOf(p.employerUuid);
       const lied = p.presentedLevel != null && employer && p.presentedLevel !== (employer.system?.details?.level ?? null);
       return {
         ...p,
@@ -686,13 +666,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
     const cultures = optTable("people", "cultures")?.list ?? {};
     const henchKinds = ["henchman", "henchmanByClass", "henchmanByProficiency"];
-    const holderName = (uuid) => {
-      try {
-        return fromUuidSync(uuid)?.name ?? "?";
-      } catch {
-        return "?";
-      }
-    };
+    const holderName = (uuid) => docOf(uuid)?.name ?? "?";
     const rows = candidates
       .filter(playerVisible)
       .filter((c) => game.user.isGM || c.status !== "withdrawn")
@@ -1081,7 +1055,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       window: { title: game.i18n.format("ACKS-HENCHMEN.special.limitTitle", { name: entry.name }) },
       content: `<input type="number" name="days" min="0" step="1" placeholder="${game.i18n.localize("ACKS-HENCHMEN.special.limitPlaceholder")}" />`,
       ok: { callback: (_e, button) => button.form.elements.days.value },
-    }).catch(() => null);
+    });
     if (days === null) return;
     const n = Math.max(0, Number(days) || 0);
     await writePlaceList(this.actor, "patchSpecial", { id: entry.id, changes: { expiresTime: n > 0 ? now() + spanSeconds(n, "day") : 0 } });
@@ -1247,7 +1221,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       window: { title: loc("place.newChildTitle") },
       content: `<input type="text" name="name" value="${game.i18n.localize(`${LANG_PREFIX}.place.newChildDefault`)}" />`,
       ok: { callback: (_e, button) => button.form.elements.name.value },
-    }).catch(() => null);
+    });
     if (!name) return;
     const child = await Actor.create({
       name,
@@ -1296,7 +1270,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       content: `<div class="form-group"><textarea name="note" rows="4">${foundry.utils.escapeHTML(current ?? "")}</textarea></div>`,
       ok: { callback: (_e, button) => button.form.elements.note.value.trim() },
-    }).catch(() => null);
+    });
   }
 
   /**

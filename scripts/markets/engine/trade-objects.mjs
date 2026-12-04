@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuid, fromUuidSync, Actor, CONST, ChatMessage */
+/* global game, foundry, fromUuid, Actor, CONST, ChatMessage */
 /**
  * The trade house: the one GM-designated location actor whose embedded Items
  * are every trade object a player owns, inspects or hands over (market
@@ -19,7 +19,7 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { STORAGE_KEY, setProvider, storedItems, ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { HOUSE_OWNER } from "../../lib/money.mjs";
 import { registerHandler, executeAsGM } from "../../lib/sockets.mjs";
-import { gmIds, numOrNull } from "../../lib/util.mjs";
+import { docOf, gmIds, numOrNull } from "../../lib/util.mjs";
 import { handVerdict, notesToHtml, chooseVerdict, isAwaiting, dmLabel, storedDm } from "../rules/reports.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
 
@@ -44,12 +44,8 @@ const setting = () => {
 export function tradeHouseSync() {
   const uuid = setting();
   if (!uuid) return null;
-  try {
-    const doc = fromUuidSync(uuid);
-    return doc?.documentName === "Actor" ? doc : null;
-  } catch {
-    return null;
-  }
+  const doc = docOf(uuid);
+  return doc?.documentName === "Actor" ? doc : null;
 }
 
 /**

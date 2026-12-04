@@ -11,6 +11,7 @@ import { containedInOf, quantityOf, isStackable, stackSignature } from "./storag
 import { setPath } from "./dotted-path.mjs";
 import { copyIdFor, createCopyBeside } from "./stack-copy.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
+import { keyedLanes } from "./lanes.mjs";
 
 /* -------------------------------------------- */
 /*  Accessors — one answer per question          */
@@ -531,8 +532,8 @@ export function foldIntoRest(item) {
   });
 }
 
-/** The turn each holder's last queued task finishes in, so its next one waits. */
-const turns = new WeakMap();
+/** The holders' queues: one task at a time on each holder. */
+const turns = keyedLanes();
 
 /**
  * Run `task` after every task already queued for `holder` has finished, whether
@@ -545,9 +546,7 @@ const turns = new WeakMap();
  * @returns {Promise<*>} the task's own result
  */
 export function oneAtATime(holder, task) {
-  const run = (turns.get(holder) ?? Promise.resolve()).then(task);
-  turns.set(holder, run.catch(() => {}));
-  return run;
+  return turns(holder, task);
 }
 
 /**

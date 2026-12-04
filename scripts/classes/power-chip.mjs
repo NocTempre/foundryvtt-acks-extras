@@ -1,4 +1,3 @@
-/* global foundry */
 /**
  * The power ledger on the casting strip: one icon button for each power the
  * character has. A power is shown, to every seat alike, where the character's
@@ -36,8 +35,7 @@
  */
 import { chipModelFor, powerApi, announce } from "../magic/power-ledger-live.mjs";
 import { openerFor, openSacrifice } from "../magic/sacrifice-record-live.mjs";
-
-const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
+import { escape as esc } from "../lib/util.mjs";
 
 /** Each window's record, held by the window itself so that it ends with it. */
 const SWITCHES = new WeakMap();

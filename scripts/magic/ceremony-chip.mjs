@@ -43,6 +43,7 @@ import { ceremonyRowOf } from "./ceremony-tables.mjs";
 import { carriedSets, IMPLEMENTS_LANG_PREFIX } from "./cast-implements.mjs";
 import { purifyAndPost } from "./purify-card.mjs";
 import { classLevel } from "../lib/actor-read.mjs";
+import { escape as esc } from "../lib/util.mjs";
 
 /** The lang root of the strip's words. */
 const PREFIX = "ACKS-MAGIC.gnosis";
@@ -53,8 +54,6 @@ export const STIGMA_STEP_CLASSES = Object.freeze(["acks-extras-stigma-step-1", "
 /** A figure as a finite number, else null. */
 const numeric = (v) => (v === null || v === undefined || v === "" || typeof v === "boolean" || !Number.isFinite(Number(v)) ? null : Number(v));
 
-/** HTML-escape a value for an attribute or a text node. */
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 
 /** A random id for one press, so a by-hand entry is never mistaken for an earlier one. */
 const pressId = () => globalThis.crypto?.randomUUID?.().slice(0, 8) ?? Math.random().toString(36).slice(2, 10);

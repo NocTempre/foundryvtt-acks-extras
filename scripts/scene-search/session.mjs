@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync, CONST */
+/* global game, foundry, CONST */
 /**
  * The scene session on the table, the Foundry side of `session-logic.mjs`: read
  * the session off the party actor, find the place and its entries, write one
@@ -17,7 +17,7 @@ import { tokenCentre } from "../lib/token-centre.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
 import { regionDistance } from "../lib/regions.mjs";
-import { unset } from "../lib/util.mjs";
+import { docOf, unset } from "../lib/util.mjs";
 import { regionOfLocation } from "../location/scene-link.mjs";
 import { isDoor } from "../formation/doors.mjs";
 import { getFormation, getPartyActor, getPartyToken } from "../formation/formation-model.mjs";
@@ -50,12 +50,8 @@ export async function writeSession(formation, session) {
 
 /** The place actor a session names, or null. */
 export function placeOfSession(session) {
-  try {
-    const place = session?.placeUuid ? fromUuidSync(session.placeUuid, { strict: false }) : null;
-    return place?.documentName === "Actor" ? place : null;
-  } catch {
-    return null;
-  }
+  const place = docOf(session?.placeUuid);
+  return place?.documentName === "Actor" ? place : null;
 }
 
 /** How far outside its area a door may lie and still be the area's, as a fraction of a grid square: a Region is drawn by hand and its edge lands near the wall, not on it. */
@@ -170,11 +166,7 @@ export function reachContext(formation, session) {
 
 /** The document an entry points at, or null where it points at none, the document is gone or the reference is no uuid. */
 function refDocOf(entry) {
-  try {
-    return entry.ref ? (fromUuidSync(entry.ref, { strict: false }) ?? null) : null;
-  } catch {
-    return null;
-  }
+  return docOf(entry.ref);
 }
 
 /** The name the document an entry points at carries, or empty. */

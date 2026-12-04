@@ -15,6 +15,7 @@
  * imported saying so rather than guessing.
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 import { extractTable } from "../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { extractionCite } from "../scripts/importer/produces.mjs";
@@ -748,6 +749,7 @@ class Stub {}
 globalThis.foundry = {
   data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
   utils: {
+    Semaphore,
     escapeHTML: (s) => String(s),
     deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
   },

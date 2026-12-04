@@ -219,7 +219,6 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
       toggleKey: PartySheet.#onToggleKey,
       toggleMagical: PartySheet.#onToggleMagical,
       editDescription: PartySheet.#onEditDescription,
-      ownership: PartySheet.#onOwnership,
     },
   };
 
@@ -755,11 +754,5 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     if (!this.actor.isOwner) return;
     this.#ui.editing = !this.#ui.editing;
     this.render();
-  }
-
-  static #onOwnership() {
-    if (!game.user.isGM) return;
-    const Config = foundry.applications.apps.DocumentOwnershipConfig;
-    if (Config) new Config({ document: this.actor }).render(true);
   }
 }

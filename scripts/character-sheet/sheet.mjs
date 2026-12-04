@@ -20,7 +20,7 @@
  * system's own sheet stays registered and Sheet Config switches back.
  */
 import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
-import { askCoreHook, makeLoc, libStorage } from "../lib/util.mjs";
+import { askCoreHook, makeLoc, libStorage, toNum as num } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
@@ -122,7 +122,6 @@ const FOLLOWERS_ORG_VIEW_ACTIONS = Object.freeze(["orgOpen", "orgToggle", "orgEx
 
 /** The frame's own strings — the fold, the pins, the roll verbs — are the lib's. */
 const frameLoc = makeLoc(FRAME_LANG_PREFIX);
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
 /** The token fields the party cell reads (`partyOf`); an update touching none of them leaves it as it was. */
 const PARTY_TOKEN_KEYS = Object.freeze(["actorId", "actorLink", "name", "texture", "delta"]);
@@ -173,7 +172,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       editDescription: AcksCharacterSheet.#onEditDescription,
       changeArt: AcksCharacterSheet.#onChangeArt,
       editTags: AcksCharacterSheet.#onEditTags,
-      ownership: AcksCharacterSheet.#onOwnership,
       source: AcksCharacterSheet.#onSource,
       modifiers: AcksCharacterSheet.#onModifiers,
       generateScores: AcksCharacterSheet.#onGenerateScores,
@@ -1155,7 +1153,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
           return { alignment: f.alignment.value, title: f.title.value, age: f.age.valueAsNumber, fatepoints: f.fatepoints?.valueAsNumber ?? NaN };
         },
       },
-      rejectClose: false,
     });
     if (!result) return;
     await this.actor.update({
@@ -1164,11 +1161,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ...(Number.isFinite(result.age) ? { "system.details.age": result.age } : {}),
       ...(Number.isFinite(result.fatepoints) ? { "system.details.fatepoints": result.fatepoints } : {}),
     });
-  }
-
-  static #onOwnership() {
-    const Config = foundry.applications.apps.DocumentOwnershipConfig;
-    if (Config) new Config({ document: this.actor }).render(true);
   }
 
   static #onSource() {
@@ -1197,7 +1189,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: game.i18n.localize("ACKS.HitDice") },
       content: `<p>${loc("vitals.rerollConfirm", { hd: this.actor.system?.hp?.hd ?? "" })}</p>`,
-      rejectClose: false,
     });
     if (!ok) return;
     const built = await rerollHitPoints(this.actor);
@@ -1342,7 +1333,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: game.i18n.localize("ACKS-EQUIPMENT.container.bash") },
       content: `<p>${game.i18n.format(fragile ? "ACKS-EQUIPMENT.container.bashConfirmFragile" : "ACKS-EQUIPMENT.container.bashConfirm", { name: item.name })}</p>`,
-      rejectClose: false,
     });
     if (ok) await bashOpen(this.actor, item);
   }

@@ -8,6 +8,7 @@
  * Run: node tools/test-group-lifecycle.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -34,6 +35,7 @@ globalThis.foundry = {
   abstract: { TypeDataModel: class {} },
   data: { fields: new Proxy({}, { get: () => class {} }) },
   utils: {
+    Semaphore,
     deepClone: (v) => structuredClone(v),
     getProperty: (o, p) => p.split(".").reduce((a, k) => a?.[k], o),
   },

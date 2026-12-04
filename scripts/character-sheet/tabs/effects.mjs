@@ -1,4 +1,4 @@
-/* global game, fromUuidSync */
+/* global game */
 /**
  * The Effects tab's data: what is burning and what is blessing you (timers,
  * each with its bar in the tone of what it is), what is riding on a save,
@@ -7,7 +7,7 @@
  * actor's items bring.
  */
 import { LANG, CONDITION_SAVES, RAIL_CONDITIONS } from "../constants.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { docOf, makeLoc, toNum as num } from "../../lib/util.mjs";
 import { isManagedEffect } from "../../lib/managed-effects.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { bearerLights, LIGHT_SOURCES, lightFigures, lightControl, writesMagicLight } from "../../lib/light.mjs";
@@ -33,7 +33,6 @@ export function heroicFateOn() {
     return true;
   }
 }
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
 /**
  * The kind each tone stands for, as a glyph and the lang key of its word. The
@@ -57,12 +56,7 @@ function toneCue(tone) {
 function toneOf(effect) {
   const statuses = [...(effect.statuses ?? [])];
   if (statuses.some((s) => CONDITION_SAVES[s] || RAIL_CONDITIONS[s])) return "neg";
-  let origin = null;
-  try {
-    origin = effect.origin ? fromUuidSync(effect.origin) : null;
-  } catch {
-    origin = null;
-  }
+  const origin = docOf(effect.origin);
   if (origin?.type === ITEM_TYPE.spell) return "ts";
   return "pos";
 }

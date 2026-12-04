@@ -41,8 +41,7 @@ async function askReveal(prefill) {
       { action: "post", label: loc("sightingsTab.revealPost"), icon: "fa-solid fa-bullhorn", default: true, callback: (_event, button) => ({ text: button.form.elements.text?.value ?? "" }) },
       { action: "dismiss", label: loc("sightingsTab.revealClose"), icon: "fa-solid fa-xmark", callback: () => false },
     ],
-    rejectClose: false,
-  }).catch(() => null);
+  });
 }
 
 /** The party sheet's Sightings actions. */

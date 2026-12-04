@@ -1,4 +1,4 @@
-/* global game, fromUuidSync */
+/* global game */
 /**
  * The open blood sacrifice's shared record as the live world has it (`sacrifice-record.mjs` is the model): the
  * flag `flags["acks-extras"].magic.sacrifice` on the caster, the one write path every seat takes, the GM's
@@ -17,22 +17,13 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC, FLAG_SACRIFICE, SACRIFICE_HANDLER } from "./constants.mjs";
 import { OP, REFUSED, cleanRecord, isOpen, applyOp, checkRecordRequest, openerVisible } from "./sacrifice-record.mjs";
-import { unset } from "../lib/util.mjs";
+import { docOf as resolve, unset } from "../lib/util.mjs";
 import { actorAlignment } from "../lib/actor-read.mjs";
 import { classForActor } from "../classes/registry.mjs";
 import { foldKey } from "./spell-logic.mjs";
 
 /** A string of the sacrifice's lang group. */
 export const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.sacrifice.${key}`, data ?? {});
-
-/** A document of a uuid that resolves now, else null; a uuid into an unloaded pack throws. */
-export function resolve(uuid) {
-  try {
-    return uuid ? fromUuidSync(uuid) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** The creature a document is: an actor, or the actor of a token. Null for anything else. */
 export const creatureOf = (doc) => (doc?.documentName === "Token" ? doc.actor ?? null : doc?.documentName === "Actor" ? doc : null);

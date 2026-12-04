@@ -11,13 +11,13 @@
  * rolls the same offer for every head it reaches (`rollGroupHire`).
  */
 import { MODULE_ID, HOOKS } from "../constants.mjs";
+import { askOne, pickOne } from "../../lib/ask.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
 import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-group.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
-import { escape as esc } from "../../lib/util.mjs";
 import { openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
 import { now } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
@@ -39,15 +39,7 @@ export async function pickEmployer(preferred, { title = game.i18n.localize("ACKS
   const choices = actingActors().filter((a) => !bases.has(a.uuid));
   if (!choices.length) return null;
   if (choices.length === 1) return choices[0];
-  const options = choices.map((a) => `<option value="${a.id}">${a.name}</option>`).join("");
-  const id = await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title },
-    content: `<select name="employerId">${options}</select>`,
-    ok: {
-      callback: (_event, button) => button.form.elements.employerId.value,
-    },
-  }).catch(() => null);
+  const id = await pickOne({ title, name: "employerId", options: choices.map((a) => ({ value: a.id, label: a.name })) });
   return id ? game.actors.get(id) : null;
 }
 
@@ -142,14 +134,15 @@ async function launchOffer({ location, employer, offer }) {
  */
 async function askHeads(candidate) {
   const max = Math.max(1, Number(candidate.quantity) || 1);
-  const label = esc(game.i18n.format("ACKS-HENCHMEN.recruit.headsLabel", { n: max }));
-  const value = await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title: game.i18n.format("ACKS-HENCHMEN.recruit.headsTitle", { name: candidate.name ?? "" }) },
-    content: `<label>${label} <input type="number" name="heads" min="1" max="${max}" step="1" value="${max}" autofocus></label>
-      <p class="hint">${esc(game.i18n.localize("ACKS-HENCHMEN.recruit.headsHint"))}</p>`,
-    ok: { callback: (_event, button) => button.form.elements.heads.value },
-  }).catch(() => null);
+  const value = await askOne({
+    title: game.i18n.format("ACKS-HENCHMEN.recruit.headsTitle", { name: candidate.name ?? "" }),
+    label: game.i18n.format("ACKS-HENCHMEN.recruit.headsLabel", { n: max }),
+    hint: game.i18n.localize("ACKS-HENCHMEN.recruit.headsHint"),
+    name: "heads",
+    type: "number",
+    value: max,
+    attrs: { min: 1, max, step: 1 },
+  });
   return value == null ? null : headsOffered(value, max);
 }
 

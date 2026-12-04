@@ -26,7 +26,7 @@ globalThis.foundry = {
         // Core resolves the OK button's callback value; a null answer is a dismissal.
         prompt: async (config) => {
           prompts.push(config);
-          if (promptAnswer == null) throw new Error("dismissed");
+          if (promptAnswer == null) return null;
           return config.ok.callback(null, { form: { elements: { applies: { value: promptAnswer } } } });
         },
         confirm: async () => true,

@@ -551,17 +551,6 @@ export function domainRecord(doc) {
   };
 }
 
-/**
- * Would making `liegeUuid` this domain's liege close a loop? A domain cannot
- * be its own liege, nor its own vassal's vassal.
- * @param {Map<string, {parentUuid: string}>} index domain records by uuid (`indexPlaces`)
- */
-export function wouldCycleDomain(uuid, liegeUuid, index) {
-  if (!uuid || !liegeUuid) return false;
-  if (uuid === liegeUuid) return true;
-  return ancestorUuids(liegeUuid, index).includes(uuid);
-}
-
 /** Does this record hold exactly this place? */
 export const holdsIn = (record, placeUuid) => !!placeUuid && rowsOf(record?.holdings).some((h) => h?.uuid === placeUuid);
 

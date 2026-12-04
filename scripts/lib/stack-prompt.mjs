@@ -4,6 +4,7 @@
  * every sheet that lists one.
  */
 import { LANG_PREFIX } from "./constants.mjs";
+import { askOne } from "./ask.mjs";
 import { makeLoc } from "./util.mjs";
 import { divideStack, stackCountOf } from "./item-model.mjs";
 import { isStackable } from "./storage-logic.mjs";
@@ -20,17 +21,18 @@ const loc = makeLoc(LANG_PREFIX);
 export async function promptDivide(item) {
   const have = stackCountOf(item) ?? 0;
   if (!item || !isStackable(item) || have < 2) return null;
-  const count = await foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title: loc("stack.divideTitle", { name: item.name }) },
-    content: `<div class="form-group"><label>${loc("stack.divideCount", { have })}</label>
-      <input type="number" name="count" value="${Math.floor(have / 2)}" min="1" max="${have - 1}" step="1" autofocus></div>`,
-    ok: { label: loc("stack.divide"), callback: (_event, button) => Number(button.form.elements.count.value) },
-    rejectClose: false,
+  const answer = await askOne({
+    title: loc("stack.divideTitle", { name: item.name }),
+    label: loc("stack.divideCount", { have }),
+    name: "count",
+    type: "number",
+    value: Math.floor(have / 2),
+    attrs: { min: 1, max: have - 1, step: 1 },
+    okLabel: loc("stack.divide"),
   });
   // A dismissed prompt answers null; a count of 0 is an answer, and a refused one.
-  if (count == null) return null;
-  const made = await divideStack(item, count);
+  if (answer == null) return null;
+  const made = await divideStack(item, Number(answer));
   if (!made) ui.notifications.warn(loc("stack.divideRefused", { have }));
   return made;
 }

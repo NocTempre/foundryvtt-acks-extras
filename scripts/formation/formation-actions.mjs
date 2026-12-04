@@ -426,8 +426,7 @@ export const SHARED_ACTIONS = {
           note: button.form.elements.note.value.trim(),
         }),
       },
-      rejectClose: false,
-    }).catch(() => null);
+    });
     if (!picked) return;
     await addPlacedPoint(formation, picked);
     this.render();
@@ -442,8 +441,7 @@ export const SHARED_ACTIONS = {
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("hexStock.clear") },
       content: `<p>${foundry.utils.escapeHTML(loc("hexStock.clearConfirm", { hex: here.label }))}</p>`,
-      rejectClose: false,
-    }).catch(() => null);
+    });
     if (!confirmed) return;
     await clearStock(here.scene, here.key);
     this.render();
@@ -1079,8 +1077,7 @@ export const SHARED_ACTIONS = {
       window: { title: loc("frame.checks.title"), icon: "fa-solid fa-ear-listen" },
       content: `<p>${foundry.utils.escapeHTML(loc("frame.checks.prompt"))}</p>`,
       buttons,
-      rejectClose: false,
-    }).catch(() => null);
+    });
     if (typeof picked !== "string" || !Object.hasOwn(PARTY_CHECKS, picked) || PARTY_CHECKS[picked].solo) return;
     if (!game.user.isGM) {
       if (PARTY_CHECKS[picked].judgeOnly) return;
@@ -1115,8 +1112,7 @@ export const SHARED_ACTIONS = {
         label: loc("frame.tweaks.save"),
         callback: (_event, button) => ({ tableId: button.form.elements.tableId.value }),
       },
-      rejectClose: false,
-    }).catch(() => null);
+    });
     if (!picked) return;
     await onChangeForm.call(this, null, null, { object: { tableId: picked.tableId } });
   },

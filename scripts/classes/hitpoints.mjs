@@ -7,6 +7,7 @@
 import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
 import { MODULE_ID, LANG_PREFIX, FLAG_CLASSES } from "./constants.mjs";
 import { clampLevel } from "./level-cap.mjs";
+import { signed } from "../lib/frame-model.mjs";
 
 /** The registered ruledata document these derivations read. */
 export const HITPOINTS_DOC = "hitPoints";
@@ -294,15 +295,14 @@ export function hitPointAudit(actor) {
 }
 
 const fmt = (key, data) => game.i18n.format(`${LANG_PREFIX}.hpAudit.${key}`, data);
-const signedMod = (n) => (n >= 0 ? `+${n}` : `${n}`);
 
 /** One step as the tooltip states it: its dice, faces, parts and figures. */
 function stepText(s) {
   const data = { level: s.level, total: s.total, max: s.max };
   if (s.kind === "none") return fmt("stepNone", { ...data, prior: s.prior ?? s.max });
   const faces = Array.isArray(s.faces) ? s.faces.join(", ") : fmt("facesUnknown");
-  const parts = [fmt("conPerDie", { con: signedMod(s.con) })];
-  if (s.flat) parts.push(fmt("flat", { flat: signedMod(s.flat) }));
+  const parts = [fmt("conPerDie", { con: signed(s.con) })];
+  if (s.flat) parts.push(fmt("flat", { flat: signed(s.flat) }));
   if (s.floor != null) parts.push(fmt("floor", { floor: s.floor }));
   const text = fmt(s.whole ? "stepWhole" : "stepRoll", { ...data, formula: s.formula ?? "", faces, parts: parts.join(", ") });
   return s.prior !== undefined ? `${text} ${fmt("prior", { prior: s.prior })}` : text;

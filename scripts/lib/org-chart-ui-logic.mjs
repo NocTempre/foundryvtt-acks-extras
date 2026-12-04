@@ -10,6 +10,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { clampOfficerMoraleBonus } from "./group-logic.mjs";
 import { nodesOf, rowAncestors } from "./org-tree-logic.mjs";
 import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
+import { signed } from "./frame-model.mjs";
 
 /**
  * Whether a row is a part of the Roll's entry rather than a unit: the Roll wrote it for one non-body
@@ -529,8 +530,8 @@ export const officerChangeOf = (uuid, command = null) => ({
   level: Number.isInteger(command?.level) ? command.level : null,
 });
 
-/** A figure signed for a modifier ("+2", "-1", "0"), or the dash for one not read. */
-const signedFigure = (n) => (Number.isFinite(n) ? (n > 0 ? `+${n}` : String(n)) : "—");
+/** A figure signed for a modifier, or the dash for one not read. */
+const signedFigure = (n) => (Number.isFinite(n) ? signed(n) : "—");
 
 /**
  * The tooltip of an officer's two figures: what the group stores now, then what the officer's own

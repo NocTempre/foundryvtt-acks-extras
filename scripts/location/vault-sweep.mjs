@@ -21,6 +21,7 @@ import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { coinCount } from "../lib/money-logic.mjs";
 import { mintCoin } from "../lib/money.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
+import { serialLane } from "../lib/lanes.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -197,14 +198,12 @@ registerHandler(SWEEP_HANDLER, ({ announce = true, only = null, requestUserId = 
   requestUserId ? null : queueSweep({ announce, only: only ? new Set(only) : null })
 );
 
-/** The tail of this client's sweeps. */
-let sweeps = Promise.resolve();
+/** This client's sweeps, which run one at a time. */
+const sweeps = serialLane();
 
 /** Run a sweep once every sweep already queued on this client has settled. */
 function queueSweep(options) {
-  const run = sweeps.then(() => sweepNow(options));
-  sweeps = run.then(() => {}, () => {});
-  return run;
+  return sweeps(() => sweepNow(options));
 }
 
 /** `runVaultSweep`, in its turn. */

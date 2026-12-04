@@ -49,6 +49,7 @@ import { mountOutcome, riderKey } from "./group-mount-logic.mjs";
 import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
 import { registerGroupCombat, whisperJudges } from "./group-combat.mjs";
 import { isPrimaryGM, makeLoc, replacementToken } from "./util.mjs";
+import { serialLane } from "./lanes.mjs";
 
 // Re-export the Foundry-free lifecycle logic so consumers reach it all through
 // `acksLib.groups`, while the pure half stays independently Node-importable.
@@ -333,8 +334,8 @@ async function reconcileDeletedToken(tokenDoc, next) {
   if (dead) Hooks.callAll(GROUP_HOOKS.CASUALTY, group, dead, stackKey);
 }
 
-/** The tail of this client's reconciliations, which run one at a time. */
-let reconciling = Promise.resolve();
+/** This client's reconciliations, which run one at a time. */
+const reconcileLane = serialLane();
 
 /**
  * Keep every stack's roster true to the canvas. One client does the write, so
@@ -352,9 +353,7 @@ export function registerGroupCleanup() {
     // In order, each reading what the one before it wrote: a round trip
     // deletes twice before the first write lands, and the second deletion's
     // guard is the token the first one recorded.
-    reconciling = reconciling
-      .then(() => reconcileDeletedToken(tokenDoc, next))
-      .catch((err) => console.error(`${MODULE_ID} | group roster reconciliation failed`, err));
+    reconcileLane(() => reconcileDeletedToken(tokenDoc, next)).catch((err) => console.error(`${MODULE_ID} | group roster reconciliation failed`, err));
   });
 }
 

@@ -29,6 +29,7 @@ import { classItems } from "../classes/registry.mjs";
 import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
+import { docOf } from "../lib/util.mjs";
 import { areaExtent } from "./cast-area.mjs";
 import { corruptionKindOf, corruptionShown, corruptionTip } from "./spell-corruption.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
@@ -230,14 +231,9 @@ function areaExtentView(area, cite) {
  */
 function reverseNamed(ref, redraw) {
   if (!ref) return null;
-  if (ref.uuid) {
-    try {
-      const doc = fromUuidSync(ref.uuid);
-      if (doc) return doc;
-    } catch {
-      /* a uuid nothing answers falls through to the id */
-    }
-  }
+  // A uuid nothing answers falls through to the id.
+  const doc = docOf(ref.uuid);
+  if (doc) return doc;
   return ref.cookbookId ? cookbookRow("Item", ref.cookbookId, { redraw }) : null;
 }
 

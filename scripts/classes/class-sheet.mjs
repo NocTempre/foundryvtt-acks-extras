@@ -34,6 +34,7 @@ import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
 import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
+import { serialLane } from "../lib/lanes.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -105,7 +106,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
   #tab = "overview";
 
   /** Training writes land in order: each edit rewrites the effect the last one left. */
-  #trainingWrite = Promise.resolve();
+  #trainingLane = serialLane();
 
   /** @override */
   async _prepareContext(options) {
@@ -425,8 +426,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     if (!event?.target?.closest?.("[data-class-training]")) return;
     const read = (name) => form.elements.namedItem(name)?.value ?? "";
     const training = { weapons: read("training.weapons"), armour: read("training.armour"), styles: read("training.styles") };
-    this.#trainingWrite = this.#trainingWrite.then(() => setClassTraining(this.item, training)).catch((error) => console.error(error));
-    await this.#trainingWrite;
+    await this.#trainingLane(() => setClassTraining(this.item, training)).catch((error) => console.error(error));
   }
 
   /** @override — reconstruct arrays before the model cleans the submit. */

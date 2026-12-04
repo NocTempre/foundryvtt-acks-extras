@@ -1,4 +1,4 @@
-/* global Hooks, foundry, fromUuidSync, game, ui */
+/* global Hooks, foundry, game, ui */
 /**
  * Treasure: a window a table turns treasure over in, built on one core `pile`
  * Cards document per pot. This file wires the feature: the pot's sheet (chosen
@@ -9,6 +9,7 @@
  */
 import { acksExtras } from "../namespace.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
+import { docOf } from "../lib/util.mjs";
 import { DEAL_BLOCK_TEMPLATE, DEAL_OPTIONS_TEMPLATE, LANG, MODULE_ID, POT_HANDLER } from "./constants.mjs";
 import { dealOfferedPot, dealStagedPot, newDealPot } from "./deal.mjs";
 import { declareTreasureTables } from "./expected.mjs";
@@ -25,13 +26,7 @@ registerHandler(POT_HANDLER, createPotRelay({ dealOffered: dealOfferedPot, dealS
 Hooks.on(
   "dropActorSheetData",
   createCardDrop({
-    resolveCard: (uuid) => {
-      try {
-        return fromUuidSync(uuid);
-      } catch {
-        return null;
-      }
-    },
+    resolveCard: docOf,
     potOf: (pile) => (isPot(pile) ? potOf(pile) : null),
     send: (request) => executeAsGM(POT_HANDLER, request),
     report,

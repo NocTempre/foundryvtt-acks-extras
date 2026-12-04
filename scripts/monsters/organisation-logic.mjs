@@ -34,6 +34,7 @@
 import { OFFICER_MORALE_RANGE } from "../lib/group-logic.mjs";
 import { rollDie } from "../lib/template-logic.mjs";
 import { bandDie } from "../lib/tables.mjs";
+import { numOrNull as whole } from "../lib/util.mjs";
 import { evaluateRecipe, rollFormula, unitWord, walk } from "./encounter-recipe.mjs";
 import { REFERENCE, beastCellPart, readBeastCell, readMountCell, resolveOutside } from "./outside-reference.mjs";
 
@@ -42,8 +43,6 @@ export const SPECIAL = "special";
 
 /** The roles whose part names its creature by a link to that creature's entry. */
 const LINKED_ROLES = new Set(["mount", "beast"]);
-
-const whole = (v) => (Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : null);
 
 /** A prototype's identity: its fields in a fixed order, so identical creatures share one. */
 export function protoKey(spec) {

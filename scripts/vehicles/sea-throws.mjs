@@ -112,7 +112,6 @@ export async function openNavigationDialog(vehicleActor) {
         ${check("navigation", loc("sea.navigationArt"), preNav)}
       </div>`,
     ok: { label: loc("sea.roll"), callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object },
-    rejectClose: false,
   });
   if (!result) return null;
 
@@ -173,7 +172,6 @@ export async function openHazardDialog(vehicleActor) {
         ${check("shallowDraft", loc("sea.shallowDraft"), false)}
       </div>`,
     ok: { label: loc("sea.roll"), callback: (event, button) => new foundry.applications.ux.FormDataExtended(button.form).object },
-    rejectClose: false,
   });
   if (!result) return null;
 

@@ -632,11 +632,11 @@ t("a figure read off a table is in its tooltip as imported, a table set by hand 
   const frag = (key, data) => W.fragmentText({ key: `${ROOT}.${key}`, data }, realLoc);
   assert.equal(frag("tip.cite", { cite: "Test p. 9", figure: "grid" }), realLoc(`${ROOT}.tip.cite`, { cite: "Test p. 9" }));
   assert.equal(frag("tip.cite", { cite: "Test p. 9", figure: "grid", byHand: true }), realLoc(`${ROOT}.tip.cite`, { cite: realLoc(`${ROOT}.tip.byHand`) }), "set by hand, no page");
-  assert.match(frag("tip.part.pace", { value: -2, cite: "Test p. 9", byHand: false }), /-2 \(Test p\. 9\)/);
+  assert.match(frag("tip.part.pace", { value: -2, cite: "Test p. 9", byHand: false }), /−2 \(Test p\. 9\)/);
   assert.match(frag("tip.part.wisdom", { value: 1, score: null, cite: null, byHand: false }), /—/, "a Wisdom score the sheet holds none of is a dash");
   assert.match(frag("tip.botchBand", { min: 1, max: 3 }), /1-3/);
   assert.match(frag("tip.botchBand", { min: null, max: 3 }), /<= 3/);
-  assert.match(frag("row.throwDetail", { pace: "hasty", parts: [{ key: "pace", value: -2 }, { key: "wisdom", value: 1 }] }), /Hasty: Pace -2, Wisdom \+1/);
+  assert.match(frag("row.throwDetail", { pace: "hasty", parts: [{ key: "pace", value: -2 }, { key: "wisdom", value: 1 }] }), /Hasty: Pace −2, Wisdom \+1/);
   assert.match(frag("tip.gridIncludes", { parts: ["invokerAbilities", "supplementBonus"] }), /invoker's abilities, a supplementary bonus/);
   assert.equal(W.fragmentText(null, realLoc), "");
 });

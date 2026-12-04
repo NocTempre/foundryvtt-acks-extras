@@ -10,8 +10,10 @@
  * reads the actor when its turn comes. Module-internal: not on the lib api.
  */
 
-/** The tail of each actor's writes on this client. */
-const tails = new WeakMap();
+import { keyedLanes } from "./lanes.mjs";
+
+/** Each actor's writes on this client, one at a time. */
+const turns = keyedLanes();
 
 /** Whether an actor still holds an effect, for a collection or a plain list of effects. */
 function holds(actor, id) {
@@ -31,9 +33,7 @@ function holds(actor, id) {
  * @returns {Promise<*>} what `run` answered
  */
 export function inTurn(actor, run) {
-  const turn = (tails.get(actor) ?? Promise.resolve()).then(run);
-  tails.set(actor, turn.catch(() => {}));
-  return turn;
+  return turns(actor, run);
 }
 
 /**

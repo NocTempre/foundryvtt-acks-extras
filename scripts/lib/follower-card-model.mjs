@@ -4,7 +4,8 @@
  * which save targets a body has, and how a power's text shortens to a line.
  * `follower-card.mjs` reads an actor through these.
  */
-import { num, signed, SAVE_KEYS } from "./frame-model.mjs";
+import { signed, SAVE_KEYS } from "./frame-model.mjs";
+import { toNum as num } from "./util.mjs";
 
 /** Hit Dice as the printed card writes them: an integer, or the fraction glyph. */
 export function hdText(hd) {

@@ -31,6 +31,8 @@ export const TURNS_PER_HOUR = 6;
 export const SECONDS_PER_HOUR = 3600;
 /** Hours in a day of game time. */
 export const HOURS_PER_DAY = 24;
+/** Seconds in a day of game time, for the clock that keeps no calendar of its own. */
+export const SECONDS_PER_DAY = SECONDS_PER_HOUR * HOURS_PER_DAY;
 
 /** The registered document a world may hold the two counts in. */
 const TIME_DOC = "formation";

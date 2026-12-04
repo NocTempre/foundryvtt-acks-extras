@@ -16,6 +16,7 @@
  */
 import { getDoc, hasDoc } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 import { isNightOf } from "../lib/world-time.mjs";
 import { diceFormula } from "./constants.mjs";
 
@@ -587,9 +588,6 @@ export function pickIncidentSource({ district = null, zone = null, wanted = fals
   candidates.push({ tableUuid: null, source: "city" });
   return { ...candidates[0], candidates };
 }
-
-/** A shift as the panel prints it, the sign written out. */
-const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 
 /**
  * Which list answers for the street here, as lines for the Judge: every list

@@ -26,7 +26,8 @@ import { inService } from "../../lib/actor-read.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { now } from "../../henchmen/time.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { docOf, makeLoc } from "../../lib/util.mjs";
+import { signed } from "../../lib/frame-model.mjs";
 import { coinStores } from "../../lib/money.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
@@ -80,7 +81,6 @@ const locationLoc = makeLoc(LOCATION_LANG);
 const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 
 const plain = (row) => row.toObject?.() ?? foundry.utils.deepClone(row);
-const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 const daysUntil = (time, t) => Math.max(0, calendarDaysUntil(Number(time), t));
 
 /**
@@ -108,13 +108,8 @@ async function coinDenominations(held) {
 
 /** The actor a uuid names, or null. Never throws: an unloaded pack's uuid does. */
 function actorOfUuid(uuid) {
-  if (!uuid) return null;
-  try {
-    const doc = fromUuidSync(uuid);
-    return doc?.actor ?? doc ?? null;
-  } catch {
-    return null;
-  }
+  const doc = docOf(uuid);
+  return doc?.actor ?? doc;
 }
 
 /** Display name of a party id: its configured name, or the implicit table party. */
@@ -526,7 +521,7 @@ async function promptNumber({ title, label, value, min, max }) {
     window: { title },
     content,
     ok: { callback: (_ev, button) => Number(button.form.elements.value?.value) || 0 },
-  }).catch(() => null);
+  });
 }
 
 /** A tooltip's text with the page the imported table was read from after it, where there is one. */
@@ -824,7 +819,7 @@ async function promptEntry(trader, location) {
         return { vehicleUuids, cargoSt: otherSt, forSale, smuggled, sneak, mode: separately ? "separately" : "party", networkMode: button.form.elements.networkMode?.value ?? "auto", stayAt, stabled, animals };
       },
     },
-  }).catch(() => null);
+  });
 }
 
 /**
@@ -940,7 +935,7 @@ export const TRADE_TAB_ACTIONS = {
         count: Number(button.form.elements.count.value),
         toCv: Number(button.form.elements.toCv.value),
       }) },
-    }).catch(() => null);
+    });
     if (!form) return;
     // This seat declares the exchange, so a Judge's is the Judge's own.
     const r = await acksExtras.lib.money.exchangeCoins({ actor: trader, place: this.actor, ...form, judge: game.user.isGM });
@@ -1041,8 +1036,7 @@ export const TRADE_TAB_ACTIONS = {
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("ventures.cancelTitle") },
       content: `<p>${loc("ventures.cancelBody")}</p>`,
-      rejectClose: false,
-    }).catch(() => false);
+    });
     if (!sure) return;
     reportResult(this, await performVentureCancel(this.actor, { actionId }), loc("ventures.cancelled"));
   },
@@ -1062,8 +1056,7 @@ export const TRADE_TAB_ACTIONS = {
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("ventures.leaveTitle") },
       content: `<p>${loc("ventures.leaveBody")}</p>${stay}`,
-      rejectClose: false,
-    }).catch(() => false);
+    });
     if (!sure) return;
     const result = await performVentureLeave(this.actor, { actorUuid: trader.uuid });
     reportResult(this, result, result?.stay ? loc("ventures.leftStay", { gp: result.stay.gp, days: result.stay.days }) : loc("ventures.left"));
@@ -1099,14 +1092,13 @@ export const TRADE_TAB_ACTIONS = {
       classes: DIALOG_CLASSES,
       window: { title: loc("ventures.setDemand") },
       content,
-      rejectClose: false,
       buttons: [
         { action: "set", label: loc("ventures.demandSet"), icon: "fas fa-check", default: true, callback: (ev, button) => ({ layer: "base", modifier: value(ev, button) }) },
         { action: "pin", label: loc("ventures.demandPin"), icon: "fas fa-thumbtack", callback: (ev, button) => ({ layer: "override", modifier: value(ev, button) }) },
         { action: "clear", label: loc("ventures.demandClear"), icon: "fas fa-eraser", callback: () => ({ layer: "base", modifier: null }) },
         { action: "unpin", label: loc("ventures.demandUnpin"), icon: "fas fa-link-slash", callback: () => ({ layer: "override", modifier: null }) },
       ],
-    }).catch(() => null);
+    });
     if (!choice || typeof choice !== "object") return;
     reportResult(this, await writeDemand(this.actor, { category, ...choice }));
   },

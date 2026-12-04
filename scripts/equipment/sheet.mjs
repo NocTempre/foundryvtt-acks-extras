@@ -593,7 +593,6 @@ function containerHeader(actor, c, onRerender) {
               classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
               window: { title: game.i18n.localize("ACKS-EQUIPMENT.container.bash") },
               content: `<p>${warning}</p>`,
-              rejectClose: false,
             });
             if (ok) {
               await bashOpen(actor, c.item);

@@ -18,9 +18,10 @@
  * GM's seat (`money.mjs`). Module-internal: not on the lib api.
  */
 import { planStackMerge } from "./storage-logic.mjs";
+import { serialLane } from "./lanes.mjs";
 
-/** The tail of the queue on this client. */
-let tail = Promise.resolve();
+/** The queue on this client. */
+const goodsLane = serialLane();
 
 /**
  * Run `run` after every write this client already has in flight. A read that
@@ -30,9 +31,7 @@ let tail = Promise.resolve();
  * @returns {Promise<*>} what `run` answered
  */
 export function inGoodsTurn(run) {
-  const turn = tail.then(run);
-  tail = turn.then(() => {}, () => {});
-  return turn;
+  return goodsLane(run);
 }
 
 /**

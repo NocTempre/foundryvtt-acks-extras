@@ -12,7 +12,7 @@ import { holdsAbility } from "../lib/capabilities.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { cookbookId, openPacks } from "../lib/library.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
-import { HOURS_PER_DAY, SECONDS_PER_HOUR } from "../lib/time-unit.mjs";
+import { SECONDS_PER_DAY as DAY_SECONDS } from "../lib/time-unit.mjs";
 import { readFormations, patchFormation, partyHeadcount, realMembers, getMemberActor } from "./formation-model.mjs";
 import { storedTravelOf, travelOf } from "./travel.mjs";
 import {
@@ -30,6 +30,7 @@ import { sceneIncidents } from "../battlemap/scene-setup.mjs";
 import { dropIncidentNote } from "./poi.mjs";
 import { linkCreatureNames } from "./creature-link.mjs";
 import { hunterName, withHunt } from "./hunt.mjs";
+import { serialLane } from "../lib/lanes.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -217,9 +218,6 @@ export async function runHoledUpDays(formation, days) {
   return { board: next, events, credited: n, asked };
 }
 
-/** Seconds in a day, the unit a stay is counted in. */
-const DAY_SECONDS = HOURS_PER_DAY * SECONDS_PER_HOUR;
-
 /**
  * How many days of a stay one clock advance credits.
  *
@@ -232,19 +230,10 @@ const MAX_STAY_DAYS_PER_CREDIT = 30;
  * The queue every credit runs in, so two callers answering one clock advance
  * run in turn and the stamp stays the guard (see docs/formation/DECISIONS.md,
  * "A stay is credited once per advance, by the queue and not by the caller
- * (2026-09-15)"). The chain swallows an outcome so a failed credit does not
- * block the next; the promise handed back still rejects for its caller.
+ * (2026-09-15)"). A failed credit does not block the next; the promise handed
+ * back still rejects for its caller.
  */
-let creditChain = Promise.resolve();
-
-function enqueueCredit(fn) {
-  const run = creditChain.then(fn, fn);
-  creditChain = run.then(
-    () => undefined,
-    () => undefined,
-  );
-  return run;
-}
+const enqueueCredit = serialLane();
 
 /**
  * Credit whatever whole days have passed for every party holed up in a city.

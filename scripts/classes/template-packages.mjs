@@ -46,8 +46,9 @@ import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { isOffer } from "./pending-choices.mjs";
 import { templateDie } from "./chargen-values.mjs";
+import { foldName } from "../lib/name-match.mjs";
 
-const fold = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const fold = foldName;
 
 /**
  * The shelves building or detaching a package reads whole before its first

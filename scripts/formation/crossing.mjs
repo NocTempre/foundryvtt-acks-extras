@@ -102,6 +102,8 @@ import { citeOf } from "../lib/tables.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { makeLoc, unset } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
 /** The party actor's flag holding the crossing. */
 export const CROSSING_FLAG = "crossing";
@@ -1765,7 +1767,7 @@ function pressTiming(formation, crossing, seen, { record, row, read, stepped }) 
 }
 
 /** The billers in the turn, keyed by formation: two presses landing together are billed one after the other. */
-const billQueues = new Map();
+const billQueues = keyedLanes();
 
 /**
  * Put the rounds a crossing has taken and not yet paid on the party's clock.
@@ -1783,14 +1785,7 @@ const billQueues = new Map();
  * @returns {Promise<number>} the whole rounds put on the clock
  */
 export function billCrossing(formationId, crossingId) {
-  const prior = billQueues.get(formationId) ?? Promise.resolve();
-  const next = prior.then(() => payCrossing(formationId, crossingId));
-  const settled = next.then(() => undefined, () => undefined);
-  billQueues.set(formationId, settled);
-  settled.then(() => {
-    if (billQueues.get(formationId) === settled) billQueues.delete(formationId);
-  });
-  return next;
+  return billQueues(formationId, () => payCrossing(formationId, crossingId));
 }
 
 /** One turn of the biller: read, check, write the rounds paid, advance the clock. */
@@ -2810,9 +2805,6 @@ const squeezingRef = () => loc("crossing.ref.squeezing");
 
 /** The imported page of a squeeze figure's table, or the chapter's reference where none was imported. */
 const squeezeCite = (table) => citeFor(table) ?? squeezingRef();
-
-/** A figure with the sign of what it does to the number to roll. */
-const signed = (n) => `${n < 0 ? "−" : "+"}${Math.abs(n)}`;
 
 /** A target's parts as words, each signed by what it adds to the number to roll. */
 const squeezeParts = (parts, judgeModBy = null) => parts.map((part) => `${loc(`crossing.squeeze.part.${partKey(part)}`, { mod: signed(part.mod ?? 0) })} ${signed(part.value)}${judgePartSuffix(part, judgeModBy)}`);

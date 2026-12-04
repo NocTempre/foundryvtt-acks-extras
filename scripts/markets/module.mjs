@@ -22,8 +22,8 @@ import * as commissionRules from "./rules/commissions.mjs";
 import { purchase, sell, performPurchase, performSell, performSearchDay, availabilityFor, buildCatalog, salePlan } from "./engine/trade.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
 import { partyOf, partySize } from "./engine/parties.mjs";
-import { openPurchaseDialog, PurchaseDialog } from "./apps/purchase-dialog.mjs";
-import { openSellDialog, SellDialog } from "./apps/sell-dialog.mjs";
+import { openPurchaseDialog } from "./apps/purchase-dialog.mjs";
+import { openSellDialog } from "./apps/sell-dialog.mjs";
 import {
   placeImportOrder,
   performImportOrder,
@@ -53,10 +53,10 @@ import {
 import { manifestOf, removeLoads, manifestRows, manifestTotals } from "./engine/manifest.mjs";
 import * as gate from "./engine/gate.mjs";
 import * as stay from "./rules/stay.mjs";
-import { openVentureTradeDialog, VentureTradeDialog } from "./apps/venture-dialog.mjs";
+import { openVentureTradeDialog } from "./apps/venture-dialog.mjs";
 import { PartyConfigApp } from "./apps/party-config.mjs";
 import { CatalogSourcesApp } from "./apps/catalog-sources.mjs";
-import { openCommissionDialog, CommissionDialog } from "./apps/commission-dialog.mjs";
+import { openCommissionDialog } from "./apps/commission-dialog.mjs";
 import * as arbitrageRules from "./rules/arbitrage.mjs";
 import * as demandRules from "./rules/demand.mjs";
 import { writeDemand, applyGenerated } from "./engine/demand.mjs";
@@ -202,13 +202,9 @@ Hooks.once("setup", () => {
     METHODS,
     // apps
     openPurchaseDialog,
-    PurchaseDialog,
     openSellDialog,
-    SellDialog,
     openCommissionDialog,
-    CommissionDialog,
     openVentureTradeDialog,
-    VentureTradeDialog,
     buildMagicPanel,
     // the merchandise catalogue
     merchandiseCatalog,

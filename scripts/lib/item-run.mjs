@@ -59,7 +59,7 @@ import { admittedWithCount, freshKey, patchCountIn, patchEngagedClose, patchEnga
 import { addItemUseClaimant } from "./patches/item-use.mjs";
 import { managedDelete } from "./managed-effects.mjs";
 import { deleteRecords, inTurn } from "./record-delete.mjs";
-import { actorsHolding } from "./record-holders.mjs";
+import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
@@ -70,6 +70,7 @@ import { actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } fr
 import { onWorldTimeAdvanced } from "./world-time.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
+import { keyedLanes } from "./lanes.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -362,14 +363,12 @@ export function cardOfActivation(activationId) {
   return found ? cardOf(found.id) : { message: null, card: null };
 }
 
-/** Card writes in flight, by message: one chain each, so decisions read what the one before wrote. */
-const chains = new Map();
+/** Card writes in flight, by message: one queue each, so decisions read what the one before wrote. */
+const cardLanes = keyedLanes();
 
 /** Run `fn` after every earlier write to this message has settled. */
 export function serialized(messageId, fn) {
-  const run = (chains.get(messageId) ?? Promise.resolve()).catch(() => {}).then(fn);
-  chains.set(messageId, run);
-  return run;
+  return cardLanes(messageId, fn);
 }
 
 /**
@@ -1271,17 +1270,7 @@ const isTimedRecord = (effect) => isFuse(effect) || (effect?.flags?.[MODULE_ID]?
 const isRunTurnLife = (effect) => !!effect?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN] && effect?.flags?.[MODULE_ID]?.[FLAG_TURN_LIFE] !== undefined;
 
 /** Every fuse effect on `actors`, once each. */
-function* fuseEffects(actors) {
-  const done = new Set();
-  for (const actor of actors ?? []) {
-    for (const effect of [...(actor?.effects ?? [])]) {
-      const raw = effect?.flags?.[MODULE_ID]?.[FLAG_FUSE];
-      if (raw === undefined || done.has(effect.uuid ?? effect)) continue;
-      done.add(effect.uuid ?? effect);
-      yield { actor, effect, raw };
-    }
-  }
-}
+const fuseEffects = (actors) => flaggedEffects(actors, FLAG_FUSE);
 
 /**
  * Apply a turn event to every fuse on the actors of `combat`: a turn that is

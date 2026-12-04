@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync, ui */
+/* global game, foundry, ui */
 /**
  * The power ledger as the live world has it (`power-ledger.mjs` is the model):
  * the flag on the actor, the imported lifetimes in the calendar's days,
@@ -11,6 +11,7 @@ import { castsKind, readRecord } from "./sacrifice-record-live.mjs";
 import { POWER_KIND, POWER_KINDS, POWER_OP, POWER_ROW_PREFIX, powerOps, powerRow, kindOfRow, readLedger, nextExpiry, chipModel, checkPowerRequest } from "./power-ledger.mjs";
 import { readDivineLifetime, readArcaneLifetime } from "./research-tables.mjs";
 import { currentCalendar, dayOfWorldTime, spanDaysOf } from "../lib/world-time.mjs";
+import { docOf } from "../lib/util.mjs";
 
 /** A string of the ledger's lang group. */
 const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.power.${key}`, data ?? {});
@@ -66,12 +67,7 @@ export const ledgerOf = (actor) => readLedger(liveDeps().read(actor));
  */
 export async function powerHandler(payload = {}) {
   const { judgeDeclares } = await import("../lib/sockets.mjs");
-  let actor = null;
-  try {
-    actor = payload.actorUuid ? fromUuidSync(payload.actorUuid) : null;
-  } catch {
-    actor = null;
-  }
+  const actor = docOf(payload.actorUuid);
   const fromJudge = judgeDeclares(payload.requestUserId);
   const user = game.users.get(payload.requestUserId);
   const verdict = checkPowerRequest(payload, { actor, fromJudge, owns: fromJudge || actor?.testUserPermission?.(user, "OWNER") === true });

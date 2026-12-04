@@ -40,7 +40,7 @@ import { traditionFor } from "./cast-capacity.mjs";
 import { STATES_LOST_HOOK } from "../lib/constants.mjs";
 import { liftInFlight } from "../lib/status-effects.mjs";
 import { hasStock } from "../lib/item-model.mjs";
-import { isPrimaryGM } from "../lib/util.mjs";
+import { docOf, isPrimaryGM } from "../lib/util.mjs";
 
 /** The status the declaration puts on the caster. */
 const CASTING = "casting";
@@ -522,12 +522,7 @@ const liveStripDeps = () => ({
 
 /** Does the world no longer hold this item in an inventory: gone, or a stack with nothing left? */
 function itemGone(uuid) {
-  let item = null;
-  try {
-    item = fromUuidSync(uuid);
-  } catch {
-    item = null;
-  }
+  const item = docOf(uuid);
   return !item || !hasStock(item);
 }
 

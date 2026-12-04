@@ -8,13 +8,13 @@
  * is handed.
  */
 import { castableSpells } from "../lib/spell-sources.mjs";
-import { HOURS_PER_DAY, SECONDS_PER_HOUR, roundsPerTurn, turnSeconds } from "../lib/time-unit.mjs";
+import { SECONDS_PER_DAY, SECONDS_PER_HOUR, roundsPerTurn, turnSeconds } from "../lib/time-unit.mjs";
 import { castDuration } from "./cast-duration.mjs";
 import { durationShapeOf } from "./cast-spell.mjs";
 import { twinLookups } from "./cast-reach.mjs";
 
 /** The seconds one unit of each time unit `castDuration` answers in (`rounds` is read apart, from the dungeon turn's rounds); months and years have no fixed length here. */
-const UNIT_SECONDS = Object.freeze({ seconds: 1, minutes: 60, hours: SECONDS_PER_HOUR, days: SECONDS_PER_HOUR * HOURS_PER_DAY });
+const UNIT_SECONDS = Object.freeze({ seconds: 1, minutes: 60, hours: SECONDS_PER_HOUR, days: SECONDS_PER_DAY });
 
 /** A resolved duration as whole dungeon turns, or null where it is under one turn or in a unit with no fixed length. */
 function wholeTurns({ value, units }) {

@@ -4,6 +4,7 @@
  * no book value ships in this repo; a world's real tables arrive by import.
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 import {
   BUILDER_DOC_ID,
   BUILDER_TABLE_IDS,
@@ -1381,6 +1382,7 @@ await (async () => {
   const saved = globalThis.foundry;
   globalThis.foundry = {
     utils: {
+      Semaphore,
       setProperty(obj, path, value) {
         const keys = path.split(".");
         const last = keys.pop();
@@ -3174,7 +3176,7 @@ test("the maximum's tooltip names each level's parts with the character's number
       stored: 6,
     }),
   );
-  assert.match(kinds.tip, /stepRoll\{"level":1,[^}]*"parts":"conPerDie\{\\"con\\":\\"-1\\"\}"\}/);
+  assert.match(kinds.tip, /stepRoll\{"level":1,[^}]*"parts":"conPerDie\{\\"con\\":\\"−1\\"\}"\}/);
   assert.match(kinds.tip, /stepNone\{"level":2,"total":0,"max":5,"prior":4\} · /, "a level with no hit dice names the maximum it rose from, once");
   assert.match(kinds.tip, /stepRoll\{"level":3,"total":5,"max":6,"formula":"2d7","faces":"facesUnknown",.*?flat\{\\"flat\\":\\"\+2\\"\}.*?\} prior\{"prior":5\}/, "a level past the last die rolls its whole pool, held over the previous");
   const whole = auditText(recorded({ steps: [{ ...STEPS[1], level: 3, whole: true }], level: 3, stored: 7 }));
@@ -3333,6 +3335,7 @@ await atest("a legacy ledger write re-renders the open sheets of that player's c
   globalThis.Hooks = { on() {}, once() {} };
   globalThis.foundry = {
     applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} }, instances: new Map() },
+    utils: { Semaphore },
   };
   globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
   try {
@@ -3381,7 +3384,7 @@ await atest("a legacy ledger is written by the seat Foundry lets write that User
   globalThis.Hooks = { on() {}, once() {} };
   globalThis.foundry = {
     applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class {} }, instances: new Map() },
-    utils: { randomID: (() => { let n = 0; return () => `id${++n}`; })(), deepClone: (o) => structuredClone(o) },
+    utils: { Semaphore, randomID: (() => { let n = 0; return () => `id${++n}`; })(), deepClone: (o) => structuredClone(o) },
   };
   globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
   const paid = [];

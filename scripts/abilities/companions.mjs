@@ -115,7 +115,7 @@ export async function openCompanionPicker(actor, item, index) {
         name: button.form.elements.name.value.trim(),
       }),
     },
-  }).catch(() => null);
+  });
   if (!form || (!form.uuid && !form.name)) return null;
   return bindCompanion(actor, item, index, form);
 }

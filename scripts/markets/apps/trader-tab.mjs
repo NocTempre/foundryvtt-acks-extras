@@ -1,4 +1,4 @@
-/* global game, ui, foundry, fromUuid, fromUuidSync */
+/* global game, ui, foundry, fromUuid */
 /**
  * The Trade tab on the character sheet, for a trader (the sheet owns the tab
  * strip and one mount line per hook; markets owns what the tab prepares and
@@ -16,7 +16,7 @@
  */
 import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { docOf, makeLoc } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
@@ -49,12 +49,8 @@ const goodName = (category) => merchandiseFor(category)?.label ?? category;
 
 /** A market's goods record, read without awaiting; null when the market no longer resolves. */
 function marketGoodsSync(marketUuid) {
-  try {
-    const doc = marketUuid ? fromUuidSync(marketUuid) : null;
-    return (doc?.actor ?? doc)?.system?.market?.goods ?? null;
-  } catch {
-    return null;
-  }
+  const doc = docOf(marketUuid);
+  return (doc?.actor ?? doc)?.system?.market?.goods ?? null;
 }
 
 /** Dialog classes every prompt this tab opens carries (the scroll contract). */
@@ -254,7 +250,7 @@ export const TRADER_TAB_ACTIONS = {
       window: { title: loc("trader.giveTitle") },
       content: `<label class="form-group"><span>${loc("trader.giveTo")}</span><select name="to">${options}</select></label>`,
       ok: { label: loc("trader.give"), callback: (_ev, button) => button.form.elements.to.value },
-    }).catch(() => null);
+    });
     const recipient = chosen ? targets.find((t) => t.uuid === chosen) : null;
     if (!recipient) return;
     reportResult(await performGive(item, recipient), loc("trader.given", { name: recipient.name }));

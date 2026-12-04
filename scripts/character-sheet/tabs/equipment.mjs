@@ -39,7 +39,7 @@ import { wearableSlots } from "../../equipment/profiles.mjs";
 import { coinTotalGC } from "../../lib/money-logic.mjs";
 import { coinOrderView } from "../../lib/coin-order.mjs";
 import { WEAR_SLOT_ORDER, WEAR_SLOTS, ITEM_TYPE, slotCapacitySource } from "../../lib/vocab.mjs";
-import { libStorage } from "../../lib/util.mjs";
+import { libStorage, toNum as num } from "../../lib/util.mjs";
 import { depositReach, listsWhenEmpty, pinnedPlaces, reachScan } from "../../location/reach.mjs";
 import { GROUND_FLAG, isGroundPile } from "../../lib/place.mjs";
 import { SET_DOWN_FLAG } from "../../location/ground.mjs";
@@ -48,7 +48,6 @@ import { spendPicks } from "../../lib/picks.mjs";
 import { itemRunRowFor } from "../../lib/item-run-row-view.mjs";
 
 const loc = makeLoc(LANG);
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
 /** What a row says under its name: damage for a weapon, AC for armour, worth for coin, weight for goods. */
 function lineOf(item, held) {

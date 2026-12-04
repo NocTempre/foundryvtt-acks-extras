@@ -24,7 +24,9 @@ import { summonerOf } from "../lib/summons-logic.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
-import { loc, resolve, creatureOf, castsDivine, recordHandler, openSacrifice } from "./sacrifice-record-live.mjs";
+import { loc, creatureOf, castsDivine, recordHandler, openSacrifice } from "./sacrifice-record-live.mjs";
+import { docOf as resolve } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 
 export { loc, creatureOf };
 
@@ -178,7 +180,6 @@ export async function postCard(result, plan, { caster, tables }) {
     if (result.failed.length) lines.push(loc("card.failedMark", { n: result.failed.length }));
     if (result.amount > 0 && !result.gain?.ok) lines.push(loc("card.gainFailed"));
   }
-  const signed = (n) => (n >= 0 ? `+${n}` : String(n));
   const row = result.nothing
     ? null
     : {

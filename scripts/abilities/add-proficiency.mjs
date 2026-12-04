@@ -78,8 +78,7 @@ async function askProficiency(list, options) {
       },
       { action: "blank", label: loc("add.blank"), icon: "fa-regular fa-file", callback: () => ({ blank: true }) },
     ],
-    rejectClose: false,
-  }).catch(() => null);
+  });
   return answer && typeof answer === "object" ? answer : null;
 }
 

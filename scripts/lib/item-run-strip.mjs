@@ -33,7 +33,7 @@ import { FLAG_ITEM_RUN, FLAG_ROLL_MODS, FLAG_TURN_LIFE, LANG_PREFIX, MODULE_ID, 
 import { figureNumber, isEngagedActivation, readAuraConfig, readReach, reachAdmits } from "./aura-reach-logic.mjs";
 import { attachedToken, behaviorsUnder } from "./regions.mjs";
 import { itemCite, itemRunRowsOf, kindKeyOf, lastsRecordId } from "./item-run-logic.mjs";
-import { admittedWithCount, blankTip, cardSubjectUuids, importTip, openEngagedEntryFor, rowStateOf, safeKey, shownTokenName, signedFigure, stripModel, windowLeft } from "./item-run-card-logic.mjs";
+import { admittedWithCount, blankTip, cardSubjectUuids, importTip, openEngagedEntryFor, rowStateOf, safeKey, shownTokenName, stripModel, windowLeft } from "./item-run-card-logic.mjs";
 import { cardOf, pressRoll } from "./item-run.mjs";
 import { messageIdFor, refusal, saveFigureOf } from "./item-run-presenter.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
@@ -42,6 +42,7 @@ import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { makeLoc, viewedTokenOf } from "./util.mjs";
+import { signed } from "./frame-model.mjs";
 // reach-glyph.mjs imports this file back; the binding is read only inside hook callbacks, after both modules have loaded.
 import { sceneHasReach } from "./reach-glyph.mjs";
 
@@ -140,8 +141,8 @@ function readReachOn({ behavior, region }, token, actor) {
   if (reach.pulse === "standing") {
     const value = figureNumber(reach.modifier);
     const rolls = reach.on.map((key) => loc(`itemRun.strip.on.${key}`)).join(", ");
-    const pieces = [item.name, loc("itemRun.strip.tip.from", { source }), feet === null ? "" : loc("itemRun.strip.tip.away", { feet }), radius === null ? "" : loc("itemRun.strip.tip.reach", { radius }), value === null ? "" : `${rolls} ${signedFigure(value)}`, cite];
-    return { ...out, tag: "always", part: value === null ? null : { value: signedFigure(value), rolls, tip: pieces.filter(Boolean).join(" · ") } };
+    const pieces = [item.name, loc("itemRun.strip.tip.from", { source }), feet === null ? "" : loc("itemRun.strip.tip.away", { feet }), radius === null ? "" : loc("itemRun.strip.tip.reach", { radius }), value === null ? "" : `${rolls} ${signed(value)}`, cite];
+    return { ...out, tag: "always", part: value === null ? null : { value: signed(value), rolls, tip: pieces.filter(Boolean).join(" · ") } };
   }
   const state = card ? rowStateOf(card, token.uuid) : "waiting";
   const entryKey = card?.subjects?.[safeKey(token.uuid)]?.latest ?? "";

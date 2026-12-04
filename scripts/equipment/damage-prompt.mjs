@@ -36,8 +36,7 @@ async function askFormula(item) {
       window: { title: loc("damagePrompt.title", { name: item.name ?? "" }) },
       content: `<div class="form-group"><label>${esc(loc("damagePrompt.label"))}<input type="text" name="formula" autofocus></label><p class="hint">${esc(loc("damagePrompt.hint"))}</p></div>`,
       ok: { label: loc("damagePrompt.save"), callback: (_e, button) => button.form.elements.formula.value },
-      rejectClose: false,
-    }).catch(() => null);
+    });
     if (typed === null || typed === undefined) return null;
     const formula = damageAnswer(typed, (f) => Roll.validate(f));
     if (formula) return formula;

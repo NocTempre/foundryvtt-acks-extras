@@ -42,7 +42,7 @@ globalThis.game = {
 globalThis.acksExtras ??= {};
 
 const {
-  subjectsOf, matchesSubject, sumStanding, rowsFor, isWanted, huntersAmong, classStepsFor, wouldCycleFaction, factionRecord,
+  subjectsOf, matchesSubject, sumStanding, rowsFor, isWanted, huntersAmong, classStepsFor, factionRecord,
   relationOf, regardedBy, placesHeld, readableRows, readableLeaderUuid, headcountOf, normalizeStrength, strengthTotal,
   strengthColumnTotals, strengthRevenue,
 } = await import("../scripts/factions/standing-logic.mjs");
@@ -53,6 +53,7 @@ const { getSocialRank } = await import("../scripts/henchmen/facts.mjs");
 const { computeDefaults } = await import("../scripts/influence/actor-data.mjs");
 const { overrideRarity, rollMonthlyPool } = await import("../scripts/henchmen/rules/availability.mjs");
 const { resolveLevelValue } = await import("../scripts/lib/vocab.mjs");
+const { wouldCycle } = await import("../scripts/lib/place-logic.mjs");
 globalThis.acksExtras.lib = { resolveLevelValue };
 
 // --- subjects ------------------------------------------------------------------
@@ -124,11 +125,11 @@ const index = new Map([
   ["Actor.mid", { uuid: "Actor.mid", parentUuid: "Actor.top" }],
   ["Actor.leaf", { uuid: "Actor.leaf", parentUuid: "Actor.mid" }],
 ]);
-assert.equal(wouldCycleFaction("Actor.top", "Actor.leaf", index), true, "the top under its own leaf is a loop");
-assert.equal(wouldCycleFaction("Actor.leaf", "Actor.top", index), false);
-assert.equal(wouldCycleFaction("Actor.x", "Actor.x", index), true);
-assert.equal(wouldCycleFaction("Actor.x", "", index), false);
-assert.equal(wouldCycleFaction("Actor.mid", "Actor.stranger", index), false, "an unknown parent walks nowhere");
+assert.equal(wouldCycle("Actor.top", "Actor.leaf", index), true, "the top under its own leaf is a loop");
+assert.equal(wouldCycle("Actor.leaf", "Actor.top", index), false);
+assert.equal(wouldCycle("Actor.x", "Actor.x", index), true);
+assert.equal(wouldCycle("Actor.x", "", index), false);
+assert.equal(wouldCycle("Actor.mid", "Actor.stranger", index), false, "an unknown parent walks nowhere");
 
 const record = factionRecord({
   uuid: "Actor.f",

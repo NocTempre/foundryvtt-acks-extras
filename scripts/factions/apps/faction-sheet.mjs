@@ -32,12 +32,12 @@ import {
 } from "../standing.mjs";
 import {
   factionRecord, headcountOf, normalizeStrength, readableLeaderUuid, readableRows, strengthColumnTotals, strengthRevenue,
-  strengthTotal, wouldCycleFaction,
+  strengthTotal,
 } from "../standing-logic.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { liveRows } from "../../lib/group-logic.mjs";
 import { ORG_ACTIONS, actorExists, bindOfficerDrops, chartContext, hostLeaderLine, locationsContext, restoreHeldDrafts } from "../../lib/org-chart-ui.mjs";
-import { indexPlaces } from "../../lib/place-logic.mjs";
+import { indexPlaces, wouldCycle } from "../../lib/place-logic.mjs";
 import { isLocation, occupantRow } from "../../lib/place.mjs";
 import { docOf, escape as esc, makeLoc, refOf } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
@@ -160,7 +160,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     context.parentOptions = [
       opt("", loc("sheet.none"), !sys.parentUuid),
       ...factions
-        .filter((f) => f.uuid !== actor.uuid && (f.uuid === sys.parentUuid || !wouldCycleFaction(actor.uuid, f.uuid, index)))
+        .filter((f) => f.uuid !== actor.uuid && (f.uuid === sys.parentUuid || !wouldCycle(actor.uuid, f.uuid, index)))
         .map((f) => opt(f.uuid, f.name, f.uuid === sys.parentUuid)),
     ];
     if (sys.parentUuid && !factions.some((f) => f.uuid === sys.parentUuid)) {
@@ -359,7 +359,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
 
   async #setParent(faction) {
     const index = indexPlaces(allFactions().map(factionRecord));
-    if (wouldCycleFaction(this.actor.uuid, faction.uuid, index)) {
+    if (wouldCycle(this.actor.uuid, faction.uuid, index)) {
       ui.notifications.warn(loc("sheet.cycle", { name: faction.name }));
       return;
     }
@@ -660,7 +660,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
           return { subject: { scope, uuid }, value: f.value.value, source: f.source.value, reason: f.reason.value.trim() };
         },
       },
-    }).catch(() => null);
+    });
     if (!row) return;
     if (row.subject.scope !== "all" && !row.subject.uuid) {
       ui.notifications.warn(loc("standing.noSubject"));

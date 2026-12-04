@@ -39,7 +39,7 @@ async function pickLanguage() {
         typed: button.form.elements.typed.value.trim(),
       }),
     },
-  }).catch(() => null);
+  });
   if (!form) return;
   if (!form.uuid && !form.typed) return;
   const r = await fillSlot(this.item, { name: form.typed, uuid: form.uuid });

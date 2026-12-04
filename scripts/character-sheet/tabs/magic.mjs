@@ -13,7 +13,7 @@
  * caster's turn (`declaredRowOf`).
  */
 import { LANG } from "../constants.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { makeLoc, toNum as num } from "../../lib/util.mjs";
 import { poolState } from "../../classes/casting.mjs";
 import { slotsOfClass } from "../../magic/repertoire.mjs";
 import { classForActor } from "../../classes/registry.mjs";
@@ -31,7 +31,6 @@ import { summonsOnScene, currentScene } from "../snapshot.mjs";
 
 const loc = makeLoc(LANG);
 const classesLoc = makeLoc(CLASSES_LANG);
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
 /**
  * What a spell's row shows of a cast declared in a fight and waiting for the

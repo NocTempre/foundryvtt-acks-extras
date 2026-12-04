@@ -36,12 +36,12 @@ import {
 } from "../rules/demand.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
+import { signed } from "../../lib/frame-model.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 const t = (key, data) => (data ? game.i18n.format(`${LANG}.demand.${key}`, data) : game.i18n.localize(`${LANG}.demand.${key}`));
 const envLabel = (key) => game.i18n.localize(`${LANG}.merchandise.env.${key}`);
-const signed = (n) => (n > 0 ? `+${n}` : `${n}`);
 
 /** The age-band header text the merchandise import wrote, by column key; empty before an import. */
 function ageHeaders() {
@@ -272,9 +272,8 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
         classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
         window: { title: t("confirmTitle") },
         content: `<p>${body}</p><p>${escape(t("confirmOverrides"))}</p>`,
-        rejectClose: false,
         yes: { default: false },
-      }).catch(() => false);
+      });
       if (!ok) return;
     }
     const s = this.draft;

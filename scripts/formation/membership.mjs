@@ -16,6 +16,7 @@ import { addSummonMembers, addSummonStashes, getFormation, getFormations, getMem
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
 import { summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
 /** Can this actor stand in a party at all? A party cannot, and a marker's body marks a place. */
 export const canMarch = (actor) => !!actor && actor.type !== PARTY_TYPE && !isMarkerActor(actor);
@@ -210,8 +211,8 @@ export function bringableActors(user) {
 /*  Gathering summons                           */
 /* -------------------------------------------- */
 
-/** A gather's tail per formation: gathers for one party run one after another. */
-const gatherTails = new Map();
+/** Each party's gathers, which run one after another. */
+const gathers = keyedLanes();
 
 /** The scene tokens a gather has claimed and not yet finished with, as `scene.token`. */
 const claimed = new Set();
@@ -271,7 +272,7 @@ export function summonerParty(actorId) {
  */
 export function admitSummons(partyId, summonerUuid, stashes) {
   if (!game.user?.isGM) return Promise.resolve({ actorIds: [], reason: "notGm" });
-  const run = (gatherTails.get(partyId) ?? Promise.resolve()).then(async () => {
+  return gathers(partyId, async () => {
     const fresh = partyId ? getFormation(partyId) : null;
     if (!fresh || !getPartyToken(fresh)?.parent) return { actorIds: [], reason: "noParty" };
     if (fresh.combat?.active) return { actorIds: [], reason: "inCombat" };
@@ -283,8 +284,6 @@ export function admitSummons(partyId, summonerUuid, stashes) {
     const actorIds = kept.length ? await addSummonStashes(partyId, kept) : [];
     return actorIds.length ? { actorIds } : { actorIds, reason: "noStash" };
   });
-  gatherTails.set(partyId, run.catch(() => 0));
-  return run;
 }
 
 /** Does any party's member stand as this scene token? A deployed summon's token is no new arrival. */
@@ -326,21 +325,20 @@ export function gatherSummons(formation, summonerIds) {
   });
   if (!tokens.length) return Promise.resolve(0);
   for (const token of tokens) claimed.add(claimKey(token));
-  const run = (gatherTails.get(id) ?? Promise.resolve()).then(async () => {
-    // The record as it stands now: a summoner may have left or gone out meanwhile.
-    const fresh = getFormation(id);
-    const still = fresh ? gatheringSummoners(fresh, summonerIds ?? []) : new Set();
-    const joining = tokens.filter((token) => {
-      const { summonedBy, summon } = summonOfData(token.toObject());
-      return summon && gatherable(token) && still.has(summonedBy);
-    });
-    if (!joining.length) return 0;
-    await addSummonMembers(id, joining, formation);
-    return joining.length;
+  return gathers(id, async () => {
+    try {
+      // The record as it stands now: a summoner may have left or gone out meanwhile.
+      const fresh = getFormation(id);
+      const still = fresh ? gatheringSummoners(fresh, summonerIds ?? []) : new Set();
+      const joining = tokens.filter((token) => {
+        const { summonedBy, summon } = summonOfData(token.toObject());
+        return summon && gatherable(token) && still.has(summonedBy);
+      });
+      if (!joining.length) return 0;
+      await addSummonMembers(id, joining, formation);
+      return joining.length;
+    } finally {
+      for (const token of tokens) claimed.delete(claimKey(token));
+    }
   });
-  const settled = run.finally(() => {
-    for (const token of tokens) claimed.delete(claimKey(token));
-  });
-  gatherTails.set(id, settled.catch(() => 0));
-  return settled;
 }

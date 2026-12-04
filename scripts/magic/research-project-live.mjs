@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync, ui, Hooks */
+/* global game, foundry, ui, Hooks */
 /**
  * Research projects as the live world has them (`research-project.mjs` is the
  * model): the flag on the location, the characters linked to it, the imported
@@ -20,22 +20,13 @@ import { PROJECT_KIND, PROJECT_KINDS, FACILITY, FACILITY_KEYS, PROJECT_OP, PACE,
 import { outcomeDeps, canFinish, canPlace, projectEntries, formulasOf, cookbookOf, subjectTypeOf, partXpOf, heldItemInfo, takeEffectNow } from "./research-outcome-live.mjs";
 import { readResearchTables } from "./research-tables.mjs";
 import { dayOfWorldTime, onWorldTimeAdvanced } from "../lib/world-time.mjs";
-import { primaryGMSettled } from "../lib/util.mjs";
+import { docOf as resolve, primaryGMSettled } from "../lib/util.mjs";
 import { isLocation, rosterFor } from "../lib/place.mjs";
 import { sceneOfLocation } from "../location/scene-link.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
 /** A string of the research lang group. */
 export const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.research.${key}`, data ?? {});
-
-/** The documents of a uuid that resolves, else null; a uuid into an unloaded pack throws. */
-function resolve(uuid) {
-  try {
-    return uuid ? fromUuidSync(uuid) : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * The characters linked to a location: its roster, stored rows and the tokens on

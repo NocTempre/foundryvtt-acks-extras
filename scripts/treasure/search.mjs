@@ -20,7 +20,7 @@
  * for the lots a check has just found, so a good leaves its body when its lot
  * is found, and only from a body that still exists.
  */
-import { gmIds, isPrimaryGM, makeLoc } from "../lib/util.mjs";
+import { docOf, gmIds, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { combatantDown } from "../lib/hp-logic.mjs";
 import { isGoods } from "../lib/item-model.mjs";
 import { drawQuietly } from "../lib/roll-audience.mjs";
@@ -39,13 +39,9 @@ const TEMPLATE = `modules/${MODULE_ID}/templates/treasure/search-card.hbs`;
 
 /** The actor a uuid names: a world actor, or the actor behind an unlinked token's uuid. Null once it is gone. */
 function actorOfUuid(uuid) {
-  try {
-    const doc = uuid ? fromUuidSync(uuid) : null;
-    if (doc?.documentName === "Token") return doc.actor ?? null;
-    return doc?.documentName === "Actor" ? doc : null;
-  } catch {
-    return null;
-  }
+  const doc = docOf(uuid);
+  if (doc?.documentName === "Token") return doc.actor ?? null;
+  return doc?.documentName === "Actor" ? doc : null;
 }
 
 /**

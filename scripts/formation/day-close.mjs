@@ -110,7 +110,6 @@ export async function offerDayEnd(formationId) {
       ...(canCamp ? [{ action: "camp", label: loc("campNight.make") }] : []),
       { action: "later", label: loc("travel.dayEnd.later") },
     ],
-    rejectClose: false,
   });
 
   // The party is on the road either way; only the answer differs.

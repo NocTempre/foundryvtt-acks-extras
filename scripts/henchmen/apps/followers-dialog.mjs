@@ -150,7 +150,7 @@ export async function openFollowersDialog(actor) {
     ok: {
       callback: (_e, button) => ({ classKey: button.form.elements.classKey.value, troopTable: button.form.elements.troopTable.value }),
     },
-  }).catch(() => null);
+  });
   if (!picked?.classKey) return;
   const row = rows.find((r) => r.class === picked.classKey);
   if (!row) return;

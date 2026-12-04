@@ -60,6 +60,7 @@ import { attackTypeOfRow } from "../lib/patches/attack-throw.mjs";
 import { hasDoc, getDoc, citeOf, optTable } from "../lib/tables.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
+import { itemCite } from "../lib/library.mjs";
 
 /**
  * The `equipment` document's tables for two figures a single sentence prints:
@@ -380,7 +381,7 @@ function riderRows(actor, maneuver) {
   for (const { item, spec } of consumedRows(actor, "maneuverRider")) {
     const dice = String(spec.dice ?? "").trim();
     if (!RIDER_DICE.test(dice) || !Array.isArray(spec.maneuvers) || !spec.maneuvers.includes(maneuver)) continue;
-    const cite = String(item?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? item?.flags?.[MODULE_ID]?.cookbook?.cite ?? "").trim();
+    const cite = itemCite(item);
     out.push({ label: cite ? `${item.name} (${cite})` : String(item.name ?? ""), value: `+${dice}` });
   }
   return out;

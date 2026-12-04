@@ -1204,8 +1204,7 @@ async function askDischargeHere(name = "") {
       { action: "disarm", default: true, icon: "fa-solid fa-lock", label: loc("chooseDisarm"), callback: () => false },
       { action: "discharge", icon: "fa-solid fa-burst", label: loc("chooseDischarge"), callback: () => true },
     ],
-    rejectClose: false,
-  }).catch(() => null);
+  });
   // Dismissing the question leaves the trap disarmed; only the discharge button's own `true` counts.
   return chosen === true;
 }

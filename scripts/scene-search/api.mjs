@@ -1,4 +1,4 @@
-/* global game, fromUuidSync */
+/* global game */
 /**
  * `acksExtras.sceneSearch`: the calls a scene screen makes. Opening and ending a
  * session are the Judge's alone; a player's call to either is refused with a
@@ -14,6 +14,7 @@
  * module's wiring supplies the real ones.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { docOf } from "../lib/util.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 import { thingsOf } from "../lib/place-things.mjs";
 import { SEARCH_FLAG, normalizeRecord } from "../treasure/search-logic.mjs";
@@ -36,12 +37,8 @@ const activityOf = (layer) => (layer === LAYER.METHODICAL ? ACTIVITY.METHODICAL 
 
 /** The place actor a uuid names, when it is a location. */
 function locationOf(uuid) {
-  try {
-    const doc = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-    return doc?.documentName === "Actor" && doc.type === LOCATION_TYPE ? doc : null;
-  } catch {
-    return null;
-  }
+  const doc = docOf(uuid);
+  return doc?.documentName === "Actor" && doc.type === LOCATION_TYPE ? doc : null;
 }
 
 /**

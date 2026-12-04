@@ -6,6 +6,7 @@
  * Run: npm test
  */
 import assert from "node:assert";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 const { buildMacros, packs } = await import(new URL("./pack-data/henchmen.mjs", import.meta.url));
 
@@ -1141,7 +1142,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   globalThis.foundry = {
     data: { fields: new Proxy({}, { get: () => Field }), operators: { ForcedDeletion: class ForcedDeletion {} } },
     abstract: { DataModel: class { constructor(d = {}) { this._d = structuredClone(d); } toObject() { return structuredClone(this._d); } } },
-    utils: { randomID: () => Math.random().toString(36).slice(2), deepClone: (v) => structuredClone(v), mergeObject: (a, b) => Object.assign(a, b), getProperty: () => undefined, setProperty: () => {} },
+    utils: { Semaphore, randomID: () => Math.random().toString(36).slice(2), deepClone: (v) => structuredClone(v), mergeObject: (a, b) => Object.assign(a, b), getProperty: () => undefined, setProperty: () => {} },
     applications: { api: { HandlebarsApplicationMixin: (c) => c, ApplicationV2: class {}, DialogV2: class {} }, handlebars: { renderTemplate: async (_t, d) => JSON.stringify(d) } },
   };
   const posted = [];

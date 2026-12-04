@@ -166,13 +166,7 @@ async function groupGoneOf(card) {
 /** The actor type a row's Make creates, read from its family template where the world holds it, else the generator's default. */
 function makeTypeOf(rows, key, hostGen) {
   const uuid = templateOf(rows, key, hostGen).template;
-  let family = null;
-  try {
-    family = uuid ? fromUuidSync(uuid) : null;
-  } catch {
-    family = null;
-  }
-  return outputActorType(family?.system);
+  return outputActorType(docOf(uuid)?.system);
 }
 
 /**
@@ -852,12 +846,7 @@ const typesOfLine = (line) => (line?.dataset?.orgDropTypes ?? "").split(" ").fil
 function dragInfoOf(drag, line) {
   if (!drag) return { known: false };
   if (drag.type !== "Actor") return { known: true, accepts: false };
-  let doc = null;
-  try {
-    doc = drag.uuid ? fromUuidSync(drag.uuid) : null;
-  } catch {
-    doc = null;
-  }
+  const doc = docOf(drag.uuid);
   if (!doc) return { known: false };
   return { known: true, accepts: officerDropVerdict({ isActor: true, type: doc.type, creatureTypes: typesOfLine(line), owns: true }) !== "ignore", name: doc.name ?? "" };
 }
@@ -1059,7 +1048,6 @@ async function onSendOut(_event, target) {
     window: { title: loc("send.title") },
     content,
     ok: { label: loc("send.press"), callback: (_event_, button) => button.form.elements.namedItem("place")?.value || null },
-    rejectClose: false,
   });
   if (!picked) return;
   // A lord's service tree names its follower by uuid, which is the card's key there; a chart row's key is the row's.
@@ -1097,7 +1085,6 @@ async function removeRow(app, host, key) {
       classes: DIALOG_CLASSES,
       window: { title: loc("remove.title", { name: row.label }) },
       content: `<p>${content}</p>`,
-      rejectClose: false,
       yes: { label: loc("remove.press"), icon: "fa-solid fa-xmark", callback: () => true },
       no: { label: loc("remove.cancel"), callback: () => false },
     });
@@ -1154,7 +1141,6 @@ async function askDelete(model) {
     classes: DIALOG_CLASSES,
     window: { title: loc("delete.title", { name: model.top }) },
     content,
-    rejectClose: false,
     render: (_event, dialog) => {
       dialog.element.querySelector('[data-action="delete"]')?.setAttribute("data-tooltip-text", loc("delete.pressTip"));
       dialog.element.querySelector('[data-action="cancel"]')?.setAttribute("data-tooltip-text", loc("delete.cancelTip"));

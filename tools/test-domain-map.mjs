@@ -18,12 +18,13 @@
  * Run: npm test
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 import { readFileSync } from "node:fs";
 import { cellGrid, paintRegion, paintScene } from "./region-fixture.mjs";
 
 /* ------------------------- the world --------------------------------------- */
 const hasProperty = (obj, path) => path.split(".").reduce((o, k) => (o !== null && typeof o === "object" && k in o ? o[k] : undefined), obj) !== undefined;
-globalThis.foundry = { utils: { hasProperty } };
+globalThis.foundry = { utils: { hasProperty, Semaphore } };
 globalThis.CONST = {
   GRID_TYPES: { HEXODDR: 2, HEXEVENR: 3, HEXODDQ: 4, HEXEVENQ: 5 },
   REGION_VISIBILITY: { LAYER: 0, GAMEMASTER: 1, ALWAYS: 2 },

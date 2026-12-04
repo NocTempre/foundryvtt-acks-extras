@@ -31,6 +31,7 @@
 import {
   MODULE_ID, LANG_PREFIX, DOMAIN_TYPE, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, REVENUE_LINES,
 } from "../constants.mjs";
+import { pickOne as askPick } from "../../lib/ask.mjs";
 import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow, rowsOf } from "../domain-logic.mjs";
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
@@ -88,7 +89,6 @@ async function confirm(title, text) {
     window: { title },
     content: `<p>${escape(text)}</p>`,
     modal: true,
-    rejectClose: false,
   });
   return ok === true;
 }
@@ -102,15 +102,7 @@ async function pickOne({ title, label, options }) {
     ui.notifications.info(loc("frame.pickNone"));
     return null;
   }
-  const choices = options.map((o) => `<option value="${escape(o.value)}">${escape(o.label)}</option>`).join("");
-  const picked = await DialogV2.prompt({
-    classes: DIALOG_CLASSES,
-    window: { title },
-    content: `<label class="acks-extras-domain-sheet__pick">${escape(label)} <select name="choice">${choices}</select></label>`,
-    ok: { label: loc("frame.choose"), callback: (_event, button) => button.form.elements.choice.value },
-    modal: true,
-    rejectClose: false,
-  });
+  const picked = await askPick({ title, label, options, labelClass: "acks-extras-domain-sheet__pick", okLabel: loc("frame.choose"), modal: true });
   return typeof picked === "string" && picked ? picked : null;
 }
 
@@ -592,7 +584,6 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       content: `<label class="acks-extras-domain-sheet__pick">${escape(loc("field.name"))} <input type="text" name="settlement" value="${escape(loc("sheet.newSettlement"))}"></label>`,
       ok: { label: loc("frame.found"), callback: (_event, button) => button.form.elements.settlement.value.trim() || loc("sheet.newSettlement") },
       modal: true,
-      rejectClose: false,
     });
     if (typeof name !== "string" || !name) return;
     const result = await foundSettlement(this.actor, { name });

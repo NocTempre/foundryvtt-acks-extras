@@ -7,6 +7,7 @@
  * docs/lib/API.md for the generation engine (template-logic.mjs).
  */
 import { MODULE_ID, TEMPLATE_TYPE } from "../constants.mjs";
+import { askOne } from "../ask.mjs";
 import { generateFromTemplate } from "../template-generate.mjs";
 import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
@@ -286,14 +287,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
 
   /** One-line text prompt via DialogV2; null on cancel. */
   static async #prompt(title, label, initial = "") {
-    const esc = foundry.utils.escapeHTML;
-    return foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title },
-      content: `<label>${esc(label)} <input type="text" name="value" value="${esc(initial)}" autofocus /></label>`,
-      ok: { callback: (event, button) => button.form.elements.value.value.trim() },
-      rejectClose: false,
-    });
+    return askOne({ title, label, value: initial, trim: true });
   }
 
   static async #onAddAxis() {

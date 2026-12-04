@@ -18,6 +18,7 @@ import { citeOf } from "../lib/tables.mjs";
 import { judgeDeclares } from "../lib/sockets.mjs";
 import { dieFloor, throwFigures, throwsCite } from "../lib/throws.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";
@@ -365,9 +366,6 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
     return (await this._placement())?.uuid ?? null;
   }
 }
-
-/** A signed figure: a plus on a positive one. */
-const signed = (n) => `${n > 0 ? "+" : ""}${n}`;
 
 /** One part of a throw as a tooltip: its name, its figure and the page it came from (the throw's own page when it names none). */
 const partTip = (part, fallbackPage) => `${part.label} ${signed(part.value)} (${part.cite ?? fallbackPage})`;

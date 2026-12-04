@@ -14,6 +14,13 @@ import { MODULE_ID } from "./constants.mjs";
 export const cookbookId = (doc) => String(doc?.flags?.[MODULE_ID]?.cookbook?.id ?? "");
 
 /**
+ * The page reference the importer stamped on a document (`cookbook.cite`),
+ * trimmed, or the empty string; the ONE read of that stamp. A document that
+ * exposes only `getFlag` is read through it.
+ */
+export const itemCite = (doc) => String(doc?.flags?.[MODULE_ID]?.cookbook?.cite ?? doc?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "").trim();
+
+/**
  * Is this world document a copy of an imported one, rather than an import? A
  * copy keeps the cookbook flag it was copied with, so the flag alone cannot
  * tell. A scene's copy carries `worldCopy`; a drag out of a world compendium

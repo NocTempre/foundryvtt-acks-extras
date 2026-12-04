@@ -37,7 +37,8 @@ import { readTurnLife, turnLifeStep } from "./turn-life.mjs";
 import { roundSeconds } from "./time-unit.mjs";
 import { isPrimaryGM, makeLoc, numOrNull, unset } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
-import { actorsHolding } from "./record-holders.mjs";
+import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
+import { serialLane } from "./lanes.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -152,19 +153,7 @@ const actorDown = (actor) => actor?.statuses?.has?.("dead") === true;
 const isDown = (combatant) => combatant?.isDefeated === true || actorDown(combatant?.actor);
 
 /** Every delayed-damage effect on `actors`, once each (one actor behind two combatants holds each record once). */
-function* recordEffects(actors) {
-  const done = new Set();
-  for (const actor of actors ?? []) {
-    if (!actor) continue;
-    for (const effect of [...(actor.effects ?? [])]) {
-      const raw = effect?.flags?.[MODULE_ID]?.[FLAG_DELAYED_DAMAGE];
-      const key = effect?.uuid ?? effect;
-      if (raw === undefined || done.has(key)) continue;
-      done.add(key);
-      yield { actor, effect, raw };
-    }
-  }
-}
+const recordEffects = (actors) => flaggedEffects(actors, FLAG_DELAYED_DAMAGE);
 
 /** Roll or read a due record's amount and write it: the entry that landed, or null when no amount could be read. */
 async function deal(actor, combatant, name, record, deps) {
@@ -325,13 +314,10 @@ async function recordHolders() {
 }
 
 let installed = false;
-let clockQueue = Promise.resolve();
+const clockLane = serialLane();
 
-/** Run `work` after the one before it, so two clock steps in quick succession never lift one record twice. */
-const queued = (work) => {
-  clockQueue = clockQueue.then(work).catch((err) => console.error(`${MODULE_ID} | delayed damage could not be run`, err));
-  return clockQueue;
-};
+/** Run `work` after the one before it, so two clock steps in quick succession never lift one record twice. A failure is logged, never thrown. */
+const queued = (work) => clockLane(work).catch((err) => console.error(`${MODULE_ID} | delayed damage could not be run`, err));
 
 /**
  * Listen on the tracker's turn edges, on a fight's deletion and on the world

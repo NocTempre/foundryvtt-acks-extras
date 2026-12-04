@@ -7,6 +7,7 @@
  */
 
 import { DASH } from "../../lib/figure-text.mjs";
+import { signed as frameSigned } from "../../lib/frame-model.mjs";
 
 /** The sheet's one "nothing here" mark (lib's `DASH`); weight and gold print through `lib/figure-text.mjs`. */
 export { DASH };
@@ -21,8 +22,7 @@ export function countLabel(count) {
 
 /** A signed modifier with a real minus sign: `+1`, `−2`, `+0`. */
 export function signed(n) {
-  const v = Number(n) || 0;
-  return v < 0 ? `−${Math.abs(v)}` : `+${v}`;
+  return frameSigned(Number(n) || 0);
 }
 
 /** A whole percentage, clamped to 0–100. */

@@ -46,6 +46,7 @@ import { POWER_KIND, POWER_ROW_PREFIX } from "./power-ledger.mjs";
 import { foldName } from "../lib/spell-sources.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { gpText } from "../lib/figure-text.mjs";
+import { numOrNull as num } from "../lib/util.mjs";
 import { autoVerdict } from "../lib/throws.mjs";
 
 /** The kinds of project: what the facility check reads, not what any of them costs. */
@@ -311,8 +312,6 @@ export function cleanCredited(raw) {
 /** A list of uuids, each once and none blank. */
 const uuids = (raw) => [...new Set((Array.isArray(raw) ? raw : []).map(str).filter(Boolean))];
 
-/** A finite number, else null. */
-const num = (raw) => (raw === null || raw === undefined || raw === "" || !Number.isFinite(Number(raw)) ? null : Number(raw));
 
 /**
  * What Finish came to as stored: `{result, die, total, target, day}`, or null where there is none to read. A Finish

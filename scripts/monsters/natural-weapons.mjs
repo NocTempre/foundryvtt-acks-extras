@@ -7,6 +7,7 @@
  */
 import { expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { DAMAGE_TYPES } from "../lib/vocab.mjs";
+import { foldName } from "../lib/name-match.mjs";
 
 /** The registry document the figures sit on. */
 export const NATURAL_DOC = "monsters";
@@ -25,7 +26,7 @@ function tableOf(id) {
 }
 
 /** A weapon word as a key: lowercase, letters and digits only. */
-const fold = (word) => String(word ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+const fold = foldName;
 
 /**
  * The damage type each natural weapon is listed against, folded weapon word to

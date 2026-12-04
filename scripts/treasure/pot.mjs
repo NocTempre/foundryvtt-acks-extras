@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuid, fromUuidSync, ChatMessage, CONST, ui */
+/* global game, foundry, fromUuid, ChatMessage, CONST, ui */
 /**
  * A pot's Foundry half: the pile document, the cards a Judge puts in it, what a
  * claim delivers, opening it to the table and closing it. The rules are
@@ -15,7 +15,7 @@
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { disguiseData } from "../equipment/disguise-logic.mjs";
 import { variationDataOf, withVariations } from "../equipment/variation-items.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { docOf, makeLoc } from "../lib/util.mjs";
 import { executeAsGM } from "../lib/sockets.mjs";
 import { listsGoods, deliverItems, droppedGoods } from "../lib/bundles.mjs";
 import { HOUSE_OWNER, coinTemplate, creditCoin, mintCoin, mintedWeights6 } from "../lib/money.mjs";
@@ -522,12 +522,8 @@ async function splitCard(pile, cardId, count) {
 
 /** The world's actor a uuid names, or null. */
 const actorOf = (uuid) => {
-  try {
-    const doc = fromUuidSync(uuid);
-    return doc?.documentName === "Actor" ? doc : null;
-  } catch {
-    return null;
-  }
+  const doc = docOf(uuid);
+  return doc?.documentName === "Actor" ? doc : null;
 };
 
 /**

@@ -20,6 +20,7 @@ import { needsBearer, kindChoices, saveModifierOf } from "../cast-mods.mjs";
 import { FIELD_KIND } from "../../lib/field-spec.mjs";
 import { bucketView, BUCKET_LANG_PREFIX, BUCKET_ACTIONS } from "../../lib/bucket.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { signed } from "../../lib/frame-model.mjs";
 import { invocationFigure } from "../cast-level.mjs";
 import { procedureHeading } from "../cast-procedure.mjs";
 import { seatLabel } from "../../lib/summons-logic.mjs";
@@ -29,9 +30,6 @@ import { fightPhrase } from "../declared-fight.mjs";
 export const VISIBILITY_MODES = ["public", "gm", "blind", "self"];
 
 const loc = (key, data = {}) => game.i18n.format(`ACKS-MAGIC.cast.${key}`, data);
-
-/** A figure with its sign, as the cast's lists print one. */
-const signed = (n) => (Number(n) > 0 ? `+${n}` : String(n));
 
 /** The text of a range verdict's tooltip: the targets out of range with each measured distance, then the range's parts (figure and source) and the spell's page reference. */
 export function rangeTip(v, cite) {

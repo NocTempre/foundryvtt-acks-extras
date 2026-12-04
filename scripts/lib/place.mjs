@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ui, Actor, fromUuidSync */
+/* global game, foundry, Hooks, ui, Actor */
 /**
  * PLACES — nesting, occupancy and stacking over the storage primitive. The
  * document reads and writes around the Foundry-free rules in
@@ -35,6 +35,7 @@ import {
   wouldCycle,
 } from "./place-logic.mjs";
 import { inService, isMonsterChassis } from "./actor-read.mjs";
+import { docOf } from "./util.mjs";
 
 // Re-export the Foundry-free half so consumers reach it all through
 // `acksLib.places`, while the pure half stays independently Node-importable.
@@ -309,14 +310,8 @@ export const placeIndex = (opts) => indexPlaces(allPlaces(opts));
  */
 export function resolvePlaceSync(uuid) {
   if (typeof uuid !== "string") return null;
-  try {
-    const doc = fromUuidSync(uuid);
-    return isPlace(doc) ? doc : null;
-  } catch {
-    // A uuid pointing into an unloaded compendium throws rather than returning
-    // null; a place we cannot see is the same as no place for every caller here.
-    return null;
-  }
+  const doc = docOf(uuid);
+  return isPlace(doc) ? doc : null;
 }
 
 /* -------------------------------------------- */

@@ -185,8 +185,7 @@ export const recordFlags = ({ source, activationId, rowKey, dueAt = null, cardId
   ...extra,
 });
 
-/** The page reference an item carries from the importer (`cookbook.cite`), or "". */
-export const itemCite = (item) => String(flagsOf(item, "cookbook")?.cite ?? "");
+export { itemCite } from "./library.mjs";
 
 /**
  * A condition record: the status data of the catalogue key the row names, owned

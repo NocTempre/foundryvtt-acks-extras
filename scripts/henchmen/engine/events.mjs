@@ -48,6 +48,7 @@ import { getSetting } from "../settings.mjs";
 import { now, daysUntil, onTimeAdvanced } from "../time.mjs";
 import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { serialLane } from "../../lib/lanes.mjs";
 
 /* ------------------------- effective scores ------------------------- */
 
@@ -913,7 +914,7 @@ async function checkWagesDue(currentTime) {
   }
 }
 
-let wageCheck = Promise.resolve();
+const wageLane = serialLane();
 
 /**
  * Run the wages-due check at `worldTime` once every check queued before it has
@@ -922,8 +923,7 @@ let wageCheck = Promise.resolve();
  * @returns {Promise<void>} settles when this tick's check has run
  */
 export function queueWagesDue(worldTime) {
-  wageCheck = wageCheck.then(() => checkWagesDue(worldTime)).catch((err) => console.error(`${MODULE_ID} | wage reminder failed`, err));
-  return wageCheck;
+  return wageLane(() => checkWagesDue(worldTime)).catch((err) => console.error(`${MODULE_ID} | wage reminder failed`, err));
 }
 
 /* ------------------------- watchers ------------------------- */

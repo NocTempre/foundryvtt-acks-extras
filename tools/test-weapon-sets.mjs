@@ -21,6 +21,7 @@
  */
 import assert from "node:assert";
 import { readFileSync } from "node:fs";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 globalThis.acksExtras ??= {};
 const SETTINGS_STATE = { enforceMode: "resolve" };
@@ -43,6 +44,7 @@ class StubApplicationV2 {
 class ForcedDeletion {}
 globalThis.foundry = {
   utils: {
+    Semaphore,
     deepClone: (x) => JSON.parse(JSON.stringify(x)),
     randomID: () => "rand0000",
     hasProperty: (o, p) => p.split(".").reduce((a, k) => (a == null ? a : a[k]), o) !== undefined,

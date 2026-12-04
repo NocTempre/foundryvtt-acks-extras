@@ -126,7 +126,6 @@ export async function settleAdvance(actor, classItem, before) {
       label: loc("apply"),
       callback: (_event, button) => rows.map((_, index) => button.form.elements[`settle-${index}`]?.value ?? SETTLE.keep),
     },
-    rejectClose: false,
   });
   if (!Array.isArray(answers)) return;
 

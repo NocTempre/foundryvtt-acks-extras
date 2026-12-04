@@ -160,9 +160,6 @@ export function patchUncount(card) {
   return patch;
 }
 
-/** The figure of a rule modifier with its sign, a true minus for a negative one. */
-export const signedFigure = (n) => `${n >= 0 ? "+" : "−"}${Math.abs(n)}`;
-
 /**
  * The tooltip of a body a standing reach holds a part on: the item's name and
  * the part (the rolls it names and its figure, read from the world), then the

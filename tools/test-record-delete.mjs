@@ -5,6 +5,9 @@
  */
 import assert from "node:assert/strict";
 import { deleteRecords, inTurn } from "../scripts/lib/record-delete.mjs";
+import { Semaphore } from "./semaphore-mock.mjs";
+
+globalThis.foundry = { utils: { Semaphore } };
 
 /** An actor holding `ids`, with every delete it was sent in `sent`. */
 function actorOf(ids, { list = false } = {}) {

@@ -32,7 +32,7 @@
  * Foundry-free.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope } from "./vocab.mjs";
+import { resolveLevelValue, scopeApplies, satisfies, abilitySlug, hasScope, slug } from "./vocab.mjs";
 import { cookbookId, cookbookCite, byCookbookId, libraryDocsWhere } from "./library.mjs";
 import { heldAbility, rankOf } from "./capabilities.mjs";
 import { RELEASED_SAVE_KEYS } from "./actor-compat.mjs";
@@ -524,8 +524,7 @@ export async function proficiencyTermsReady() {
  * read: the caller is the situation it names.
  */
 function termRow(effects, target, forWhat) {
-  const fold = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-  const same = (a, b) => (target === "save" ? saveKeyOf(a) === saveKeyOf(b) : fold(a) === fold(b));
+  const same = (a, b) => (target === "save" ? saveKeyOf(a) === saveKeyOf(b) : slug(a) === slug(b));
   const wanted = String(forWhat ?? "").trim();
   for (let index = 0; index < (effects?.length ?? 0); index++) {
     const spec = effects[index];
@@ -674,7 +673,7 @@ function conflicts(a, b) {
 export function capabilitiesOf(ref) {
   const out = [];
   if (ref?.id) {
-    const tail = String(ref.id).split(".").slice(2).join("").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const tail = slug(String(ref.id).split(".").slice(2).join(""));
     if (tail) out.push(`kw:${tail}`);
   }
   for (const p of ref?.provides ?? []) out.push(String(p).toLowerCase());

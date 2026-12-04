@@ -16,7 +16,7 @@
  * stamp names, "by hand" where the document was typed in, or "edited by hand"
  * where a Judge changed the figures the import stamped as read.
  */
-import { libraryHeld, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
+import { libraryHeld, libraryDocsWhere, cookbookId, itemCite } from "../lib/library.mjs";
 import { containedIn, capacityOf, contentsIn, isContainer } from "../lib/item-model.mjs";
 import { MODULE_ID, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { MASTERWORK } from "./config.mjs";
@@ -73,8 +73,7 @@ export async function libraryVariationOrWarn(key, cite) {
 }
 
 /** The page a variation document's import stamp names, or the empty string. */
-const citeOfVariation = (doc) =>
-  String(doc?.system?.source?.cite ?? doc?.flags?.[MODULE_ID]?.cookbook?.cite ?? doc?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "");
+const citeOfVariation = (doc) => String(doc?.system?.source?.cite ?? "") || itemCite(doc);
 
 /** A variation's `deltas` and `cost` summed into the slots `sumDeltas` fills, neutral where unstated. */
 const slotsOf = ({ deltas = null, cost = null } = {}) => sumDeltas([{ key: "slots" }], () => ({ deltas, cost }));

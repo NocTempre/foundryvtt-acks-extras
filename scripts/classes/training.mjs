@@ -1,4 +1,4 @@
-/* global game, fromUuid, fromUuidSync */
+/* global game, fromUuid */
 /**
  * The class's combat training as something a Judge can edit slot by slot, and
  * where each piece of a character's training came from.
@@ -24,7 +24,7 @@
 import { MODULE_ID, FLAG_FROM_CLASS, LANG_PREFIX } from "./constants.mjs";
 import { SLOT_VOCAB, weaponTokenClasses, abilityContributions } from "../lib/proficiency-strip.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
-import { unset } from "../lib/util.mjs";
+import { docOf, unset } from "../lib/util.mjs";
 import { coveredUnits, grantTokens, shortcutUnits, toggledGrant, toggledUnits } from "../equipment/training-view.mjs";
 import { bridgeContributions } from "../equipment/abilities-bridge.mjs";
 import { pathTrainingChanges, actorPaths } from "./paths.mjs";
@@ -207,12 +207,7 @@ const classDocument = (item) => (item?.type === `${MODULE_ID}.class` && typeof i
  */
 export function trainingClassItem(actor) {
   const uuid = trainingClassUuid(actor);
-  if (!uuid) return null;
-  try {
-    return classDocument(fromUuidSync(uuid));
-  } catch {
-    return null;
-  }
+  return uuid ? classDocument(docOf(uuid)) : null;
 }
 
 /** `trainingClassItem` for a caller that can wait: the class is loaded back into its pack first. */

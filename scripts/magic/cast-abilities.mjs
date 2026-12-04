@@ -23,6 +23,7 @@ import { foldKey } from "./spell-logic.mjs";
 import { spellRefOf } from "../lib/spell-sources.mjs";
 import { stackingPart, resolveStacking } from "../lib/typed-modifiers.mjs";
 import { satisfiesAll } from "../lib/vocab.mjs";
+import { signed } from "../lib/frame-model.mjs";
 
 /** The three things a spellcasting row can change, and the order a result lists them in. */
 export const ABILITY_BUCKETS = Object.freeze(["casterLevel", "save", "damage"]);
@@ -129,9 +130,6 @@ function holder(has, rows) {
   const abilities = Array.isArray(has) ? has : rows.map((r) => r.ref).filter(Boolean);
   return (tokens) => satisfiesAll(abilities, tokens);
 }
-
-/** The signed text of a figure: `+2`, `-1`. */
-export const signed = (n) => (n > 0 ? `+${n}` : String(n));
 
 /**
  * The spellcasting rows that apply to one spell, per bucket, after stacking.

@@ -10,6 +10,7 @@
  * Run: node tools/test-roster-pace.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 const clone = (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v)));
 class FieldStub {}
@@ -17,6 +18,7 @@ class FieldStub {}
 globalThis.Hooks = { callAll() {}, on: () => 0, once() {}, off() {} };
 globalThis.foundry = {
   utils: {
+    Semaphore,
     randomID: (() => { let n = 0; return () => `rnd${++n}`; })(),
     deepClone: clone,
     escapeHTML: (s) => String(s),

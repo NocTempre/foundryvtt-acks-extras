@@ -23,7 +23,8 @@ import { castVerdicts, blocked } from "./cast-plan.mjs";
 import { throwPlan, throwResult, THROW_DIE } from "./research-project.mjs";
 import { sacrificeBonus } from "./research-tables.mjs";
 import { POWER_KIND } from "./power-ledger.mjs";
-import { cleanState, num } from "./sacrifice-record.mjs";
+import { cleanState } from "./sacrifice-record.mjs";
+import { numOrNull } from "../lib/util.mjs";
 import { makeEntry, settlementPlan, bucketView, ENTRY_KIND, OUTCOME, SETTLE } from "../lib/bucket.mjs";
 
 export { cleanState };
@@ -126,9 +127,9 @@ export function sacrificeThrow(tables, { level = null, intBonus = null } = {}) {
  * through the multiplier and null while a figure is missing. `rows` is each counted victim's `{uuid, now, extra}`.
  */
 export function yieldOf(counted, { basis, traits, power }) {
-  const values = counted.map((c) => num(c.value?.gp));
+  const values = counted.map((c) => numOrNull(c.value?.gp));
   const base = values.some((v) => v === null) ? null : values.reduce((n, v) => n + v, 0);
-  const multiplier = basis === BASIS.arcane ? num(power?.multiplier) : 1;
+  const multiplier = basis === BASIS.arcane ? numOrNull(power?.multiplier) : 1;
   const extras = counted.map((c, i) => (c.state.traits.length === 0 ? 0 : values[i] === null ? null : sacrificeBonus(traits, c.state.traits, values[i])));
   const extra = extras.some((e) => e === null) ? null : extras.reduce((n, e) => n + e, 0);
   const through = (n) => (n === null || multiplier === null ? null : n * multiplier);
@@ -174,7 +175,7 @@ export function planOf({ caster, victims, state, tables, judge = false, loc = (k
   const rows = victims.map((v) => {
     const st = cleanState(state.victims?.[v.uuid]);
     const hand = st.value;
-    const value = hand === null ? v.value : { gp: hand, source: "edited", cite: v.value?.cite ?? null, basis: { was: num(v.value?.gp) } };
+    const value = hand === null ? v.value : { gp: hand, source: "edited", cite: v.value?.cite ?? null, basis: { was: numOrNull(v.value?.gp) } };
     const standing = victimStanding({ ...v, value }, st, { caster });
     return { ...v, value, state: st, standing };
   });

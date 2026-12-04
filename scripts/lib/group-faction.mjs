@@ -122,7 +122,6 @@ async function askFaction(factions, preselected, group) {
       { action: "cancel", label: loc("faction.pickCancel"), callback: () => ({ cancelled: true }) },
     ],
     render: (_event, dialog) => bindUnder(dialog, factions),
-    rejectClose: false,
   });
   return joinChoiceOf(picked);
 }

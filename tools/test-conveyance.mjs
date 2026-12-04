@@ -10,6 +10,7 @@
  * Run: node tools/test-conveyance.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry stand-ins                           */
@@ -45,6 +46,7 @@ globalThis.Hooks = {
 
 globalThis.foundry = {
   utils: {
+    Semaphore,
     randomID: () => "rnd",
     deepClone: clone,
     escapeHTML: (s) => String(s),

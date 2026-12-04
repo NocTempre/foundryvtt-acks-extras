@@ -1,4 +1,4 @@
-/* global game, ui, fromUuidSync */
+/* global game, ui */
 /**
  * A Judge's hand on one cast's control end, after the fact. The two cards a
  * cast's end posts (concentration's, `cast-held.mjs`, and the clock's,
@@ -35,7 +35,7 @@
 import { MODULE_ID, LANG_PREFIX, HELD_END_HANDLER } from "./constants.mjs";
 import { CONTROL_PICKS } from "../lib/summons-logic.mjs";
 import { castSummons } from "../lib/summons.mjs";
-import { unset, isUnset } from "../lib/util.mjs";
+import { docOf as lookup, unset, isUnset } from "../lib/util.mjs";
 import * as services from "../lib/services.mjs";
 
 export { CONTROL_PICKS, isUnset as isUnsetValue };
@@ -173,15 +173,6 @@ export function flagPatch(path, old, next) {
   for (const k of Object.keys(old ?? {})) if (!(k in next)) out[`${path}.${k}`] = unset();
   return out;
 }
-
-/** A document looked up by uuid, null where it is gone or the uuid is not one. */
-const lookup = (uuid) => {
-  try {
-    return uuid ? (fromUuidSync(uuid) ?? null) : null;
-  } catch {
-    return null;
-  }
-};
 
 /**
  * The world as a card's creatures stand in it: the creatures it lists (a

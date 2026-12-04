@@ -257,7 +257,6 @@ async function runLevelUp(actor) {
       label: game.i18n.localize(`${LANG_PREFIX}.levelup.apply`),
       callback: (_event, button) => readRungs(button.form, "choice-", choices.length),
     },
-    rejectClose: false,
   });
   if (!picked) return;
   // Another seat or the picker may have moved the level while the wizard was open.

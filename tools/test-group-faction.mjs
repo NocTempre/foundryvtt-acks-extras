@@ -168,7 +168,6 @@ t("join opens the picker with every world faction and writes nothing when it is 
   const view = JSON.parse(picker.asked[0].content).view;
   assert.deepEqual(view.factions.map((f) => f.name), ["Card one", "Card two"]);
   assert.deepEqual(picker.asked[0].classes.includes("acks-extras-scroll"), true, "the picker is in the scroll contract");
-  assert.equal(picker.asked[0].rejectClose, false);
   assert.deepEqual(lone.system.units, []);
   assert.deepEqual(said, []);
 });

@@ -10,6 +10,7 @@
  * attachment index is invalidated from that hook and nowhere else.
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -49,7 +50,7 @@ globalThis.Hooks = {
   callAll() {},
 };
 globalThis.ui = { notifications: { info: (text) => said.info.push(text), warn: (text) => said.warn.push(text), error() {} } };
-globalThis.foundry = { utils: { setProperty, randomID: () => `r${++serial}`, deepClone: (v) => structuredClone(v) } };
+globalThis.foundry = { utils: { Semaphore, setProperty, randomID: () => `r${++serial}`, deepClone: (v) => structuredClone(v) } };
 const scenes = new Coll();
 globalThis.game = {
   actors: worldActors,

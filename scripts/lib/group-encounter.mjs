@@ -29,8 +29,10 @@ import {
   stackHeld,
   treeStacks,
 } from "./group-encounter-logic.mjs";
+import { itemCite } from "./library.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { actorFolder, actorTokens, isPrimaryGM, makeLoc } from "./util.mjs";
+import { serialLane } from "./lanes.mjs";
 
 export { ROLL_CONTEXT_HOOK };
 
@@ -166,7 +168,7 @@ async function postRollCard(group, { context, found, lair, plan, noun }) {
 }
 
 /** A creature's page, where the importer recorded one. */
-export const citeOf = (source) => source?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? source?.flags?.[MODULE_ID]?.cookbook?.cite ?? "";
+export const citeOf = itemCite;
 
 /**
  * Where a stack's count came from, with the group's own numbers: what the
@@ -325,8 +327,8 @@ async function syncFace(group) {
   }
 }
 
-/** The tail of this client's face writes, which run one at a time. */
-let facing = Promise.resolve();
+/** This client's face writes, which run one at a time. */
+const faceLane = serialLane();
 
 /**
  * Keep every encounter's token true to its reveal and its count. The token's
@@ -340,11 +342,9 @@ export function registerEncounterTokens() {
     // A group's token reads every group inside it, so the groups it stands inside re-read too.
     const faces = [actor, ...groupAncestors(actor).map((uuid) => fromUuidSync(uuid))].filter((g) => isGroupActor(g) && g.system?.reveal);
     if (!faces.length) return;
-    facing = facing
-      .then(async () => {
-        for (const group of faces) await syncFace(group);
-      })
-      .catch((err) => console.error(`${MODULE_ID} | encounter token write failed`, err));
+    faceLane(async () => {
+      for (const group of faces) await syncFace(group);
+    }).catch((err) => console.error(`${MODULE_ID} | encounter token write failed`, err));
   });
   // The caption reads every group in the world, and core fires `refreshToken` on
   // every frame a token moves, so it is rebuilt only when core rewrites the nameplate

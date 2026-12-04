@@ -150,19 +150,13 @@ export async function openChoiceDialog(actor, item) {
     offerAnswered: false,
     placeholder: true,
   });
-  let ref = null;
-  try {
-    ref = await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: game.i18n.localize(`${LANG_PREFIX}.pending.title`) },
-      content,
-      modal: true,
-      ok: { callback: (_event, button) => button.form.elements.pick.value },
-      rejectClose: true,
-    });
-  } catch {
-    return false; // dismissed
-  }
+  const ref = await foundry.applications.api.DialogV2.prompt({
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    window: { title: game.i18n.localize(`${LANG_PREFIX}.pending.title`) },
+    content,
+    modal: true,
+    ok: { callback: (_event, button) => button.form.elements.pick.value },
+  });
   return ref ? redeemChoice(actor, item, ref) : false;
 }
 

@@ -51,7 +51,7 @@ import { itemCite, itemRunRowsOf, mayUndoEntry, promptCardModel, reachFigures } 
 import { HP_REASON } from "./hp-logic.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "./defenses.mjs";
 import { pickPoint } from "./point-pick.mjs";
-import { admittedWithCount, blankBurstModel, blankTip, burstCardModel, burstDamageOf, countSubjectAction, damageTip, defenseStepsOf, fuseCardModel, healTip, importTip, outcomeCardModel, resultCardModel, swigUnknownModel, throwTip, engagedCardKey, engagedCardModel, engagedEntry, isCountedIn, newEngagedCard, openEngagedOf, ownsEveryBearer, patchEngagedPrompt, patchForget, patchOut, patchPrompt, patchSubject, patchUncount, patchUndetermined, reachCardModel, rowStateOf, safeKey, saveCardModel, saveTip, newCard, signedFigure, standingPartTip, unsettledRows } from "./item-run-card-logic.mjs";
+import { admittedWithCount, blankBurstModel, blankTip, burstCardModel, burstDamageOf, countSubjectAction, damageTip, defenseStepsOf, fuseCardModel, healTip, importTip, outcomeCardModel, resultCardModel, swigUnknownModel, throwTip, engagedCardKey, engagedCardModel, engagedEntry, isCountedIn, newEngagedCard, openEngagedOf, ownsEveryBearer, patchEngagedPrompt, patchForget, patchOut, patchPrompt, patchSubject, patchUncount, patchUndetermined, reachCardModel, rowStateOf, safeKey, saveCardModel, saveTip, newCard, standingPartTip, unsettledRows } from "./item-run-card-logic.mjs";
 import { applyAllEntries, applyEntry, cardOf, cardSaveOptions, handOn, kindKeyOf, moveFuseSpot, notEngaged, onActivationLifted, ownerIdsOf, patchCard, pressRoll, saveNameOf, serialized, setFuseOffNow, setPressListener, setUsePresenter, swigAskSave, swigHeal, tickBearer, tickSubject, undoCardEntry, untickBearer } from "./item-run.mjs";
 import { saveSpec } from "./saves.mjs";
 import { fightOf } from "./actor-read.mjs";
@@ -61,6 +61,7 @@ import { executeAsGM, judgeDeclares, registerHandler } from "./sockets.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
 import { isPrimaryGM, makeLoc, unset } from "./util.mjs";
+import { signed } from "./frame-model.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
@@ -597,8 +598,8 @@ function outcomeBody(message, card) {
     const state = ["applied", "judge", "undone"].includes(entry?.state) ? entry.state : "open";
     const figure = burstSaveFigure(fromUuidSync(sub.uuid)?.actor ?? null, saveName, cite, cardSaveOptions(card));
     const row = { key: sub.uuid, name: sub.name, state, entryKey, entry, target: figure.target, targetTip: figure.tip };
-    if (saveName) row.detail = mod === null ? saveName : `${saveName} ${signedFigure(mod)}`;
-    if (saveName && mod !== null) row.nameTooltip = rowTip({ label: card.saveLabel || loc("itemRun.card.saveModTip", { source: card.source ?? card.title ?? "" }), figure: signedFigure(mod), cite });
+    if (saveName) row.detail = mod === null ? saveName : `${saveName} ${signed(mod)}`;
+    if (saveName && mod !== null) row.nameTooltip = rowTip({ label: card.saveLabel || loc("itemRun.card.saveModTip", { source: card.source ?? card.title ?? "" }), figure: signed(mod), cite });
     if (state === "applied" || state === "judge") row.result = outcomeResult(card, entry, cite, w);
     if (state === "applied" && entry.declared === true) row.result = { ...row.result, text: `${row.result.text} (${w.declared})` };
     return row;
@@ -727,7 +728,7 @@ function reachNote(item, reach) {
 function heldTipOf(item, reach) {
   const value = figureNumber(reach?.modifier);
   const rolls = (reach?.on ?? []).map((key) => loc(`itemRun.strip.on.${key}`)).join(", ");
-  const line = value === null ? "" : loc("itemRun.card.tip.held", { item: item?.name ?? "", part: `${rolls} ${signedFigure(value)}`.trim() });
+  const line = value === null ? "" : loc("itemRun.card.tip.held", { item: item?.name ?? "", part: `${rolls} ${signed(value)}`.trim() });
   return standingPartTip({ line, cite: itemCite(item) });
 }
 

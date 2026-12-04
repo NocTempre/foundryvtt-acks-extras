@@ -12,11 +12,11 @@
  * `post:<itemId>` (one without, which posts its card). Each kind is its own,
  * so a throw added later can never take another's id.
  */
-import { SAVE_KEYS, num, signed, clampPct } from "../lib/frame-model.mjs";
+import { SAVE_KEYS, signed, clampPct } from "../lib/frame-model.mjs";
 import { convertedDie } from "./kits.mjs";
 import { loadStanding } from "../lib/load-rule.mjs";
 import { printKey } from "../importer/printed-name.mjs";
-import { numOrNull } from "../lib/util.mjs";
+import { numOrNull, toNum as num } from "../lib/util.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 import { damageTypeOf, extraordinaryOf } from "../lib/damage-type.mjs";
 import { isNaturalMark } from "../lib/vocab.mjs";

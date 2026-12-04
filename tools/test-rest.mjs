@@ -12,6 +12,7 @@
  * Run: node tools/test-rest.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -21,6 +22,7 @@ class FieldStub {}
 globalThis.Hooks = { callAll() {}, on() {}, once() {} };
 globalThis.foundry = {
   utils: {
+    Semaphore,
     deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
     randomID: () => "rnd",
     escapeHTML: (s) => String(s),

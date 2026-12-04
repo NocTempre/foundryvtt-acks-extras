@@ -46,9 +46,10 @@ import { DISTANCE_UNITS, feetPerUnit, sceneMilesPerCell } from "../lib/distance-
 import { clockReading, isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
 import { routesOf, stepBetweenHexes } from "../battlemap/hex-routes.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
-/** The move each formation is still spending, so the next waits its turn. */
-const moveQueues = new Map();
+/** Each formation's moves, so the next waits its turn. */
+const moveQueues = keyedLanes();
 
 /**
  * The party token moved: hand it to the engine its formation's mode uses,
@@ -71,20 +72,13 @@ const moveQueues = new Map();
  * @param {(span: {from: ?{x: number, y: number}, to: {x: number, y: number}}) => Promise<*>|*} [options.afterMove]
  */
 export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPosition(tokenDoc), { primary = isActiveGMSeat(), walked = null, afterMove = null } = {}) {
-  const prior = moveQueues.get(formationId) ?? Promise.resolve();
-  const next = prior.then(async () => {
+  return moveQueues(formationId, async () => {
     const before = getFormation(formationId)?.clock?.lastPosition;
     const from = before ? { x: before.x, y: before.y } : null;
     const result = await dispatchPartyTokenMoved(tokenDoc, formationId, to, primary, walked);
     if (afterMove) await afterMove({ from, to });
     return result;
   });
-  const settled = next.then(() => undefined, () => undefined);
-  moveQueues.set(formationId, settled);
-  settled.then(() => {
-    if (moveQueues.get(formationId) === settled) moveQueues.delete(formationId);
-  });
-  return next;
 }
 
 /**

@@ -25,7 +25,7 @@
  * kind, so a throw added later can never take its id.
  */
 import { LANG, SAVE_KEYS, ADVENTURING_KEYS } from "./constants.mjs";
-import { makeLoc, numOrNull, plainRoll } from "../lib/util.mjs";
+import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
 import { inService } from "../lib/actor-read.mjs";
 import { FRAME_LANG_PREFIX } from "../lib/frame.mjs";
 import { carriesMorale, signed } from "./view-model.mjs";
@@ -49,7 +49,6 @@ import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 
 const loc = makeLoc(LANG);
 const frameLoc = makeLoc(FRAME_LANG_PREFIX);
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
 /**
  * Where an Adventuring row's figure came from: the source that won, with the

@@ -178,7 +178,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
         window: { title: loc("discardTitle") },
         classes: DIALOG_CLASSES,
         content: `<p>${foundry.utils.escapeHTML(loc("discard"))}</p>`,
-      }).catch(() => null);
+      });
       if (!discard) return this;
       this.#dirty = false;
     }
@@ -403,8 +403,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
         },
         { action: "cancel", icon: "fa-solid fa-xmark", label: loc("edit.cancel"), callback: () => false },
       ],
-      rejectClose: false,
-    }).catch(() => null);
+    });
   }
 
   /**
@@ -489,7 +488,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
       window: { title: loc("deleteTitle") },
       classes: DIALOG_CLASSES,
       content: `<p>${foundry.utils.escapeHTML(loc("delete", { name: this.#custom[at].name }))}</p>`,
-    }).catch(() => null);
+    });
     if (!sure) return;
     this.#custom.splice(at, 1);
     this.#layout = this.#layout.filter((other) => other !== id);

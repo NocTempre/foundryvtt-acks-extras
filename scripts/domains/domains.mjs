@@ -12,9 +12,9 @@
 import { DOMAIN_TYPE, LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import {
   domainHolding, domainRecord, figure, holdConflict, ledgerOf, normalizeHolding, peasantFamiliesOf, promoteVassalRow,
-  rowsOf, urbanFamiliesOf, wouldCycleDomain,
+  rowsOf, urbanFamiliesOf,
 } from "./domain-logic.mjs";
-import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
+import { ancestorUuids, indexPlaces, wouldCycle as indexWouldCycle } from "../lib/place-logic.mjs";
 import { loadIds, packDocsWhere } from "../lib/library.mjs";
 import { allPlaces, placePackOf } from "../lib/place.mjs";
 import { docOf } from "../lib/util.mjs";
@@ -148,7 +148,7 @@ export function liegeOf(domain) {
 /** Would making `liege` this domain's liege close a loop? */
 export function wouldCycle(domain, liege) {
   const index = indexPlaces(allDomains().map(domainRecord));
-  return wouldCycleDomain(uuidOf(domain), uuidOf(liege), index);
+  return indexWouldCycle(uuidOf(domain), uuidOf(liege), index);
 }
 
 /**

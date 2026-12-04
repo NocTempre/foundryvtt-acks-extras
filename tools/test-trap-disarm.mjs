@@ -360,7 +360,6 @@ await ok("the dialog escapes the actor's name and only the discharge button's tr
   assert.ok(config.content.includes("&lt;img src=x onerror=boom()&gt; &amp; &quot;Al&quot;"));
   const by = Object.fromEntries(config.buttons.map((b) => [b.action, b.callback()]));
   assert.deepEqual(by, { disarm: false, discharge: true }, "a nullish callback would turn into the action string");
-  assert.equal(config.rejectClose, false);
 });
 
 /* --- the three callers ------------------------------------------------------ */

@@ -90,23 +90,18 @@ export async function rollDetailsDialog({ title, formula, messageMode, lockMode 
       <div class="form-fields"><input type="number" name="bonus" placeholder="0" step="1" value="${start || ""}" autofocus /></div>
       <p class="hint">${esc(hint || loc("bonusHint"))}</p></div>
     ${visibility}`;
-  try {
-    return await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title, resizable: true },
-      content,
-      ok: {
-        label: loc("roll"),
-        callback: (_ev, button) => ({
-          bonus: Math.trunc(Number(button.form.elements.bonus.value)) || 0,
-          messageMode: lockMode ? mode : button.form.elements.messageMode?.value || mode,
-        }),
-      },
-      rejectClose: true,
-    });
-  } catch {
-    return null;
-  }
+  return foundry.applications.api.DialogV2.prompt({
+    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
+    window: { title, resizable: true },
+    content,
+    ok: {
+      label: loc("roll"),
+      callback: (_ev, button) => ({
+        bonus: Math.trunc(Number(button.form.elements.bonus.value)) || 0,
+        messageMode: lockMode ? mode : button.form.elements.messageMode?.value || mode,
+      }),
+    },
+  });
 }
 
 /**

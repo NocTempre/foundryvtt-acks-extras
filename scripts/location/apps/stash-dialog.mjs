@@ -184,7 +184,7 @@ export async function openStashDialog(sources, provider, { mode = "stash" } = {}
         return { actorId: actor.id, spec };
       },
     },
-  }).catch(() => null);
+  });
 
   if (!result?.spec?.length) return false;
   if (paying) {

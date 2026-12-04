@@ -13,7 +13,7 @@
  * label and a note, read here and never summed.
  */
 import { affiliationRows } from "../lib/org-tree-logic.mjs";
-import { ancestorUuids, headcount } from "../lib/place-logic.mjs";
+import { headcount } from "../lib/place-logic.mjs";
 
 import { subjectsOf, matchesSubject } from "../lib/subject-logic.mjs";
 
@@ -64,16 +64,6 @@ export function classStepsFor(sum, step) {
   const size = Number(step) || 0;
   if (size <= 0) return 0;
   return Math.trunc((Number(sum) || 0) / size);
-}
-
-/**
- * Would making `parentUuid` the parent of the faction `uuid` close a loop?
- * The place layer's walk, over an index of `{uuid, parentUuid}` records.
- */
-export function wouldCycleFaction(uuid, parentUuid, index) {
-  if (!uuid || !parentUuid) return false;
-  if (uuid === parentUuid) return true;
-  return ancestorUuids(parentUuid, index).includes(uuid);
 }
 
 /** A plain faction record, the shape the pure derivations read. */

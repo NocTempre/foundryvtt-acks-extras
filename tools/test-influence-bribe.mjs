@@ -15,6 +15,7 @@
  * Run: node tools/test-influence-bribe.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 /* -------------------------------------------- */
 /*  Foundry mock                                */
@@ -71,6 +72,7 @@ globalThis.Roll = MockRoll;
 globalThis.ChatMessage = { create: (message) => cards.push(message), getSpeaker: () => ({}) };
 globalThis.foundry = {
   utils: {
+    Semaphore,
     setProperty,
     randomID: () => `r${++serial}`,
     deepClone: (v) => structuredClone(v),

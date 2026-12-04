@@ -19,6 +19,7 @@ import { GROUP_LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { MEMBER_FLAG, deployedTree, gangPartition, groupTree, isGroupActor } from "./group-logic.mjs";
 import { gmIds, isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { noticeOnce, tokenlessNames } from "./patches/tokenless-combat.mjs";
+import { serialLane } from "./lanes.mjs";
 
 const loc = makeLoc(GROUP_LANG_PREFIX);
 
@@ -236,8 +237,8 @@ async function onCombatDeleted(combat, { recall }) {
   }
 }
 
-/** The tail of this client's combat work, which runs one at a time. */
-let turn = Promise.resolve();
+/** This client's combat work, which runs one at a time. */
+const combatLane = serialLane();
 
 /**
  * Install the combat hooks. `ops` carries the lifecycle `deploy` and `recall` of
@@ -247,7 +248,7 @@ let turn = Promise.resolve();
  */
 export function registerGroupCombat(ops) {
   const inTurn = (work) => {
-    turn = turn.then(work).catch((err) => console.error(`${MODULE_ID} | group combat failed`, err));
+    combatLane(work).catch((err) => console.error(`${MODULE_ID} | group combat failed`, err));
   };
   Hooks.on("createCombatant", (combatant) => {
     if (!isPrimaryGM()) return;

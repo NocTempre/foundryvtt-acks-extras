@@ -201,8 +201,7 @@ export async function pressBegin({ formationId, placeUuid, thingId, placeName = 
       content: `<p>${foundry.utils.escapeHTML(loc("confirm.body", { open: game.i18n.localize(hazardLabelKey(open.kind) ?? ""), next: game.i18n.localize(hazardLabelKey(seeded.entry.kind) ?? "") }))}</p>`,
       yes: { label: loc("confirm.endAndBegin"), callback: () => true },
       no: { label: loc("confirm.cancel"), callback: () => false },
-      rejectClose: false,
-    }).catch(() => false);
+    });
     if (confirmed !== true) return { ok: false, refused: "cancelled" };
     if (readCrossing(getFormation(formationId) ?? formation)?.id !== open.id) {
       ui.notifications.warn(loc("warn.changed"));

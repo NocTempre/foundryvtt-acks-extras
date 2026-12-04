@@ -10,7 +10,7 @@
  * reads (this is the pen; Rolls is the gauge).
  */
 import { LANG, SAVE_KEYS, ADVENTURING_KEYS, MOVE_MODES, LIGHT_ICONS } from "../constants.mjs";
-import { makeLoc, numOrNull } from "../../lib/util.mjs";
+import { makeLoc, numOrNull, toNum as num } from "../../lib/util.mjs";
 import { inService } from "../../lib/actor-read.mjs";
 import { profileStrips, SLOT_VOCAB } from "../../lib/proficiency-strip.mjs";
 import { EFFECT_DOMAINS } from "../../equipment/constants.mjs";
@@ -35,7 +35,6 @@ import { saveSystemKey, saveLabel, saveModifiers } from "../snapshot.mjs";
 import { effectLines, kindWords, lineLabel } from "../../lib/roll-mods.mjs";
 
 const loc = makeLoc(LANG);
-const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 const norm = (s) => String(s ?? "").toLowerCase().replace(/[^a-z]/g, "");
 
 /**

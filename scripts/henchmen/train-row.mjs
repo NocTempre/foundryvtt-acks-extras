@@ -63,7 +63,7 @@ export function trainRowControls(group, stack) {
           window: { title: loc("stopTitle") },
           content: `<p>${foundry.utils.escapeHTML(loc("stopAsk", { count: batch.count, type: typeText(batch.type) }))}</p>`,
           classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-        }).catch(() => false);
+        });
         return sure ? stopTraining(group, stack.key) : false;
       },
     });

@@ -1,4 +1,4 @@
-/* global game, fromUuid, fromUuidSync, Hooks, Item, ChatMessage */
+/* global game, fromUuid, Hooks, Item, ChatMessage */
 /**
  * What a research project's Finish writes in the live world (`research-project.mjs` `finish` is the model and
  * decides the order; this is the half that touches documents): the natural die, the researcher's formulas, the
@@ -28,18 +28,12 @@ import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { isMagical, magicKindOf } from "../lib/item-model.mjs";
 import { itemWorthTrue } from "../lib/item-worth.mjs";
 import { ITEM_FLAG } from "../markets/constants.mjs";
+import { docOf as resolve } from "../lib/util.mjs";
+import { signed } from "../lib/frame-model.mjs";
 
 /** A string of the research lang group. */
 const loc = (key, data) => game.i18n.format(`${LANG_PREFIX}.research.${key}`, data ?? {});
 
-/** A document of a uuid that resolves now, else null; a uuid into an unloaded pack throws. */
-function resolve(uuid) {
-  try {
-    return uuid ? fromUuidSync(uuid) : null;
-  } catch {
-    return null;
-  }
-}
 
 /** A document of a uuid, loading a compendium's if need be; null for none. */
 const resolveAsync = (uuid) => (uuid ? fromUuid(uuid).catch(() => null) : Promise.resolve(null));
@@ -273,7 +267,6 @@ export function outcomeDeps() {
       const actor = resolve(project.researcher);
       const name = project.subject.name || loc(`kind.${project.kind}`);
       const modifier = plan.modifier;
-      const signed = (n) => (n >= 0 ? `+${n}` : String(n));
       // A Finish with no throw carries no die, total or target, and its outcome strip says how it was made.
       const parts = result.noThrow ? [] : [
         plan.levelRaise ? loc("throwPartLevel", { n: plan.levelRaise }) : "",

@@ -169,8 +169,7 @@ async function askPickMode(modes, name) {
     window: { title: loc("title"), icon: "fa-solid fa-key" },
     content: `<p>${loc("hint", { name: foundry.utils.escapeHTML(String(name ?? "")) })}</p>`,
     buttons: modes.map((mode, i) => ({ action: mode, default: i === 0, icon: "fa-solid fa-key", label: loc(mode), callback: () => mode })),
-    rejectClose: false,
-  }).catch(() => null);
+  });
   return modes.includes(chosen) ? chosen : null;
 }
 

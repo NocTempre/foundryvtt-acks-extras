@@ -13,6 +13,39 @@
  * it overrides as a whole record under the base effect's `_id`; either way the
  * base effect with that id is no longer the token's.
  */
+import { MODULE_ID } from "./constants.mjs";
+
+/**
+ * Every effect on `actors` that carries a flag of this module, once each: an
+ * actor behind two combatants, or listed twice, yields each record once.
+ *
+ * @param {Iterable<object>} actors  the holders to read; an absent entry is skipped
+ * @param {string} flag  the key under this module's flag scope that marks a record
+ * @returns {Generator<{actor: object, effect: object, raw: *}>} `raw` is the flag's stored value
+ */
+export function* flaggedEffects(actors, flag) {
+  const done = new Set();
+  for (const actor of actors ?? []) {
+    for (const effect of listOf(actor?.effects)) {
+      const raw = effect?.flags?.[MODULE_ID]?.[flag];
+      const key = effect?.uuid ?? effect;
+      if (raw === undefined || done.has(key)) continue;
+      done.add(key);
+      yield { actor, effect, raw };
+    }
+  }
+}
+
+/** Every actor a world-wide walk visits: the world's own, then each unlinked token's synthetic actor. */
+export function worldActors() {
+  const out = [...(game.actors ?? [])];
+  for (const scene of game.scenes ?? []) {
+    for (const token of scene.tokens ?? []) {
+      if (!token.actorLink && token.actor) out.push(token.actor);
+    }
+  }
+  return out;
+}
 
 /** The effect data of one embedded collection, or an empty list where it is absent. */
 const listOf = (effects) => (effects ? [...effects] : []);

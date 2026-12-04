@@ -18,7 +18,7 @@
  * adds nothing, and a gate that cannot decide (no token for the attacker) adds
  * nothing either: the roll is never changed on a guess.
  */
-import { MODULE_ID } from "./constants.mjs";
+import { itemCite } from "./library.mjs";
 import { addAttackContributor, attackInFlight } from "./patches/attack-throw.mjs";
 import { consumedRows, gateVerdict, rollGatedModifiers } from "./typed-modifiers.mjs";
 import { conditionLabel } from "./conditions.mjs";
@@ -62,9 +62,6 @@ const listed = (value, word) =>
     .filter((w) => typeof w === "string" && w.trim())
     .map((w) => word(w.trim()))
     .join(", ");
-
-/** The page reference the import stamped on an item, or "". */
-const citeOf = (item) => String(item?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? item?.flags?.[MODULE_ID]?.cookbook?.cite ?? "").trim();
 
 /**
  * Whether a spec's `forWhat` lets it ride an attack of this kind: unnarrowed, or
@@ -114,7 +111,7 @@ export function gateLabel(gate) {
 /** The label of one gated row: `{name} · {what the gate names} (cite)`. */
 function labelOf({ item, gate }) {
   const level = gateLabel(gate);
-  const cite = citeOf(item);
+  const cite = itemCite(item);
   return `${item.name}${level ? ` · ${level}` : ""}${cite ? ` (${cite})` : ""}`;
 }
 

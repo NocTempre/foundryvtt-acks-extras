@@ -345,7 +345,7 @@ export async function openHireGroupDialog(location) {
         };
       },
     },
-  }).catch(() => null);
+  });
   if (!picks || (!picks.troops.length && !picks.officer)) return;
 
   // Every head answers the Reaction to Hiring Offer (RR 162) before it is hired, unless the Judge's seat asks for none; the

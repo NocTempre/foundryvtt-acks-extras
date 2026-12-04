@@ -11,6 +11,7 @@
  * Run: npm test
  */
 import assert from "node:assert";
+import { Semaphore } from "./semaphore-mock.mjs";
 import { hash36 } from "../scripts/importer/printed-name.mjs";
 import { abilityEntry, countAndName, diceText, lastNumber, numbers, splitOutside, throwValue, wholeNumber } from "../scripts/character-sheet/pdf/parse.mjs";
 import { buildPlan } from "../scripts/character-sheet/pdf/plan.mjs";
@@ -485,7 +486,7 @@ test("a weapon's damage box holds the formula, whatever shape the item stores it
   globalThis.foundry = {
     abstract: { DataModel: class {}, TypeDataModel: class {} },
     applications: { api: { HandlebarsApplicationMixin: (base) => base, ApplicationV2: class {}, DialogV2: class {} }, sheets: {}, handlebars: {} },
-    utils: { flattenObject: (o) => o },
+    utils: { flattenObject: (o) => o, Semaphore },
     data: { fields: new Proxy({}, { get: () => class {} }) },
   };
   try {
@@ -631,7 +632,7 @@ test("two hand lines naming a stack of two place two different rows, and the sec
     foundry: {
       abstract: { DataModel: Stub, TypeDataModel: Stub },
       data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-      utils: { escapeHTML: (v) => v, deepClone: (v) => v, flattenObject: (o) => o },
+      utils: { escapeHTML: (v) => v, deepClone: (v) => v, flattenObject: (o) => o, Semaphore },
       applications: { api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub }, handlebars: {} },
     },
   });

@@ -44,6 +44,7 @@ import {
   rowView,
   stackFigures,
 } from "./occupants-logic.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
 export { ANCHOR, SIDE_OWN, anchorKey, hpFigures, parseAnchor } from "./occupants-logic.mjs";
 
@@ -254,19 +255,12 @@ export function stackWords(figures, { short = false } = {}) {
 /*  Placing                                      */
 /* -------------------------------------------- */
 
-/** The tail of each place's placements and recalls, which run one at a time. */
-const queues = new Map();
+/** Each place's placements and recalls, which run one at a time. */
+const placeQueues = keyedLanes();
 
 /** Run `work` after what is queued for a place. */
 function queued(place, work) {
-  const key = place?.uuid ?? "";
-  const run = (queues.get(key) ?? Promise.resolve()).then(work);
-  const tail = run.catch(() => {});
-  queues.set(key, tail);
-  tail.then(() => {
-    if (queues.get(key) === tail) queues.delete(key);
-  });
-  return run;
+  return placeQueues(place?.uuid ?? "", work);
 }
 
 /** The words of a refusal, said as a notice; the reasons without words are answered and left unsaid. */

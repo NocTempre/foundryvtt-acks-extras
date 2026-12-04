@@ -25,6 +25,7 @@ import { isLeadClient } from "../lib/automation-client.mjs";
 import { divertsEquip, takeOneToEquip, holdsWrite, afterTurn, holdWhile } from "./item-sheet/stack.mjs";
 import { unstowOnUse } from "./containers.mjs";
 import { handsHeld } from "./hands-settle.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
 /**
  * Is this an equip-state change on a wearable item of a character?
@@ -229,22 +230,14 @@ async function autoResolve(actor, loadout, blocking) {
  * `primaryResponder` does not help: it settles WHICH CLIENT writes, not how
  * many writes that client has in flight.
  *
- * Chaining onto the actor's own pending sync serialises them without
- * blocking anything else, and the entry is dropped once the queue drains. A
- * failed sync must not poison the chain, so the link swallows — the error
- * is reported by the caller.
+ * Queueing behind the actor's own pending sync serialises them without
+ * blocking anything else, and the queue is dropped once it drains. A failed
+ * sync does not hold the next one; its error is reported by the caller.
  */
-const syncQueue = new Map();
+const syncQueue = keyedLanes();
 
 function queueSync(actor, run) {
-  const key = actor.uuid ?? actor.id;
-  const previous = syncQueue.get(key) ?? Promise.resolve();
-  const next = previous.catch(() => {}).then(run);
-  syncQueue.set(key, next);
-  next.catch(() => {}).finally(() => {
-    if (syncQueue.get(key) === next) syncQueue.delete(key);
-  });
-  return next;
+  return syncQueue(actor.uuid ?? actor.id, run);
 }
 
 /** Rebuild the loadout effect without an equip toggle (e.g. style/prof change). */

@@ -24,7 +24,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { sizeKeyOf } from "../lib/actor-read.mjs";
 import { mountOf, riderOf } from "../lib/mount.mjs";
-import { signedFigure } from "../lib/item-run-card-logic.mjs";
+import { signed } from "../lib/frame-model.mjs";
 import { LANG, MODULE_ID } from "./constants.mjs";
 import { MANEUVERS, maneuverMods, overlayEnabled } from "./overlays/maneuvers.mjs";
 import { classifyWeapon, isTwoHandedOnly } from "./profiles.mjs";
@@ -102,7 +102,7 @@ export function maneuverSavePost({ maneuver, isHit, target, attacker, weapon, mo
   if (isHit !== true || !target?.uuid || !m?.save) return null;
   const read = !!mods && Number.isFinite(mods.targetSaveMod) && !(mods.unread ?? []).length;
   const mod = read && mods.targetSaveMod !== 0 ? mods.targetSaveMod : null;
-  const parts = read ? (mods.saveParts ?? []).map((p) => `${partName(p.part)} ${signedFigure(p.value)}`).join(" · ") : "";
+  const parts = read ? (mods.saveParts ?? []).map((p) => `${partName(p.part)} ${signed(p.value)}`).join(" · ") : "";
   const attackerName = attacker?.name ?? "";
   const targetName = target.name ?? "";
   const cite = loc("maneuverSave.cite");

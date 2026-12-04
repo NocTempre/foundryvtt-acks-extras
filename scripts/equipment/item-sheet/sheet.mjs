@@ -91,7 +91,6 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       favorite: AcksItemSheet.#onFavorite,
       edit: AcksItemSheet.#onEdit,
       changeArt: AcksItemSheet.#onChangeArt,
-      ownership: AcksItemSheet.#onOwnership,
       source: AcksItemSheet.#onSource,
       showDetails: AcksItemSheet.#onShowDetails,
       openScene: AcksItemSheet.#onOpenScene,
@@ -627,11 +626,6 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     }).browse();
   }
 
-  static #onOwnership() {
-    const Config = foundry.applications.apps.DocumentOwnershipConfig;
-    if (Config) new Config({ document: this.item }).render(true);
-  }
-
   /** The ✳ cell: where the item came from, and the identification state. */
   static #onSource() {
     const source = this.item._stats?.compendiumSource;
@@ -733,7 +727,6 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
         icon: icon[action],
         default: i === 0,
       })),
-      rejectClose: false,
     });
   }
 

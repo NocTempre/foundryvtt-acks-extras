@@ -23,9 +23,8 @@
 import { ACCESS_COSTS } from "../lib/vocab.mjs";
 import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { MODULE_ID } from "../lib/constants.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
-import { cookbookId } from "../lib/library.mjs";
+import { cookbookId, itemCite } from "../lib/library.mjs";
 import { LANG } from "./constants.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 
@@ -94,7 +93,7 @@ export function switchWaivers(actor) {
   for (const { item, spec } of consumedRows(actor, SWAP_WAIVER_TARGET)) {
     if (!appliesWaiver(spec)) continue;
     const name = String(item?.name ?? "").trim();
-    const cite = String(item?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? item?.flags?.[MODULE_ID]?.cookbook?.cite ?? "").trim();
+    const cite = itemCite(item);
     const held = sources[spec.waives];
     if (!held.some((s) => s.name === name && s.cite === cite)) held.push({ name, cite });
   }

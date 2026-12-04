@@ -12,6 +12,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { RELEASED_SAVE_KEYS as SAVE_KEYS } from "./actor-compat.mjs";
+import { toNum as num } from "./util.mjs";
 
 /** How many rail cells a side. */
 export const RAIL_ROWS = 6;
@@ -62,8 +63,6 @@ export const AC_MODES = Object.freeze(["shield", "armour", "none"]);
 
 /** A fill for a track: whole, 0 to 100. */
 export const clampPct = (n) => Math.max(0, Math.min(100, Math.round(Number(n) || 0)));
-/** A finite number, else the fallback. */
-export const num = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 /** A figure with its sign, the minus a true minus sign: `+2`, `−1`. */
 export const signed = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 

@@ -1,4 +1,4 @@
-/* global document, game, Hooks, fromUuidSync, ui, CSS */
+/* global document, game, Hooks, ui, CSS */
 /**
  * The doorway: the chat card a pot posts when it opens. It carries only the
  * pot's uuid (`flags.acks-extras.treasure.uuid`); every seat's client fills the
@@ -7,7 +7,7 @@
  * flip. Closing rewrites the message as the record, which clears the uuid, and
  * from then on there is nothing here to fill.
  */
-import { makeLoc } from "../lib/util.mjs";
+import { docOf, makeLoc } from "../lib/util.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { LANG, MODULE_ID, PHASE, POT_FLAG } from "./constants.mjs";
 import { seatCards } from "./pot-logic.mjs";
@@ -18,12 +18,8 @@ const ROOT = ".acks-extras-treasure-door";
 
 /** The live pot a doorway element names, or null once it is gone. */
 function potOfDoor(el) {
-  try {
-    const pile = fromUuidSync(el.dataset.potUuid ?? "");
-    return pile && findPot(pile.id) ? pile : null;
-  } catch {
-    return null;
-  }
+  const pile = docOf(el.dataset.potUuid);
+  return pile && findPot(pile.id) ? pile : null;
 }
 
 /** Fill one doorway's count, haul and row of card backs from the live pot. */

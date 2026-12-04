@@ -73,18 +73,15 @@ async function reloadEveryone(sceneId) {
  */
 function showDiscovery({ days = null, fakedHexes = 0, requestUserId = null } = {}) {
   if (requestUserId) return;
-  const DialogV2 = foundry.applications?.api?.DialogV2;
-  if (!DialogV2) return;
   const content = `<p>${loc("lost.discovered.body")}</p>`
     + (days != null ? `<p>${loc("lost.discovered.drift", { days: Number(days) || 0, hexes: Number(fakedHexes) || 0 })}</p>` : "")
     + `<p class="hint">${loc("lost.discovered.hint")}</p>`;
-  DialogV2.prompt({
+  foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: loc("lost.discovered.title"), icon: "fa-solid fa-compass-drafting" },
     content,
     ok: { label: loc("lost.discovered.ok") },
-    rejectClose: false,
-  }).catch(() => {});
+  });
 }
 
 /**

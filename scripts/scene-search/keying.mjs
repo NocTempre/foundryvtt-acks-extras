@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync, ui */
+/* global game, foundry, ui */
 /**
  * Keying on the table: the Foundry half of `keying-logic.mjs`. It draws the one
  * keying rail (`templates/scene-search/keying-rail.hbs`) for both windows that
@@ -16,6 +16,7 @@
  * seat besides.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { docOf } from "../lib/util.mjs";
 import { definitionId } from "../lib/capabilities.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { spendPicks } from "../lib/picks.mjs";
@@ -66,11 +67,7 @@ const say = (key, data) => (data && Object.keys(data).length ? game.i18n.format(
 
 /** A document's name by uuid, or empty where it does not resolve. */
 function nameOfRef(uuid) {
-  try {
-    return fromUuidSync(uuid, { strict: false })?.name ?? "";
-  } catch {
-    return "";
-  }
+  return docOf(uuid)?.name ?? "";
 }
 
 /**

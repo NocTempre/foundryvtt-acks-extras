@@ -12,7 +12,7 @@ import { MODULE_ID, FLAG_EXTRAS, ABILITY_TYPE } from "./constants.mjs";
 import AbilityExtras from "./ability-extras.mjs";
 import { slug, ATTRIBUTES, isMeasure, ITEM_TYPE, capabilityForId, satisfies, TIME_UNITS } from "../lib/vocab.mjs";
 import { postSecretThrow } from "../lib/roll-audience.mjs";
-import { cookbookId, byCookbookId, byCookbookIdAsync, redrawOpen } from "../lib/library.mjs";
+import { cookbookId, byCookbookId, byCookbookIdAsync, itemCite, redrawOpen } from "../lib/library.mjs";
 import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
@@ -47,11 +47,8 @@ const namesActivity = (forWhat, wanted) =>
     .split(/\s*(?:,|\band\b|\bor\b|&|\/)\s*/i)
     .some((part) => slug(part) === wanted);
 
-/**
- * The page an imported item's own stamp names, or the empty string: the
- * citation a figure's tooltip points at.
- */
-export const citeOf = (item) => String(item?.flags?.[MODULE_ID]?.cookbook?.cite ?? item?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "");
+/** The page an imported item's own stamp names, or the empty string: the citation a figure's tooltip points at. */
+export const citeOf = itemCite;
 
 /** An ability as the `{id, provides}` a capability test reasons over. */
 const refOf = (item) => ({ id: cookbookId(item) || null, provides: item?.getFlag?.(MODULE_ID, FLAG_EXTRAS)?.provides ?? [] });

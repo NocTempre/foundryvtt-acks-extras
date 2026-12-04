@@ -11,6 +11,7 @@ import { LAIR_KEY, NOT_IMPORTED, isShelved, lairOf, planLair } from "./lair-logi
 import { occupantRow } from "./place.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { docOf, escape as esc, makeLoc } from "./util.mjs";
+import { keyedLanes } from "./lanes.mjs";
 
 export { LAIR_KEY, isShelved, lairData, lairForCopy, lairOf, planLair } from "./lair-logic.mjs";
 
@@ -105,8 +106,8 @@ async function rollOnce(place, { context }) {
   return { ok: true, group, total: rolled.total };
 }
 
-/** The tail of each place's rolls, which run one at a time. */
-const queues = new Map();
+/** Each place's rolls, which run one at a time. */
+const rolls = keyedLanes();
 
 /**
  * Roll a lair's encounter once. Refused on a compendium place and where the place
@@ -119,14 +120,7 @@ const queues = new Map();
  * @returns {Promise<{ok: boolean, reason?: string, text?: string, group?: Actor, total?: number}>}
  */
 export function rollLair(place, { context = DEFAULT_CONTEXT } = {}) {
-  const key = place?.uuid ?? "";
-  const run = (queues.get(key) ?? Promise.resolve()).then(() => rollOnce(place, { context }));
-  const tail = run.catch(() => {});
-  queues.set(key, tail);
-  tail.then(() => {
-    if (queues.get(key) === tail) queues.delete(key);
-  });
-  return run;
+  return rolls(place?.uuid ?? "", () => rollOnce(place, { context }));
 }
 
 /**

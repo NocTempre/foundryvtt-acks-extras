@@ -72,7 +72,6 @@ export async function restoreItemLoss(item) {
     content: `<p>${esc(loc("itemLoss.restoreBody", { name: item.name, n: lost }))}</p>`,
     yes: { label: loc("itemLoss.restoreYes") },
     no: { label: loc("itemLoss.cancel") },
-    rejectClose: false,
   });
   if (go !== true) return false;
   return setItemLossAc(item, 0);
@@ -143,7 +142,6 @@ export async function openItemLoss(actor = defaultActor()) {
       <label><input type="checkbox" name="rear"> ${esc(loc("itemLoss.rear"))}</label>
     </div>`,
     ok: { label: loc("itemLoss.resolve"), callback: (_event, button) => new FormData(button.form) },
-    rejectClose: false,
   });
   if (!form) return null;
 
@@ -162,7 +160,6 @@ export async function openItemLoss(actor = defaultActor()) {
     content: card,
     yes: { label: loc("itemLoss.apply") },
     no: { label: loc("itemLoss.cancel") },
-    rejectClose: false,
   });
   if (!go) return { plan, result: null };
   const result = await applyItemLoss(plan);

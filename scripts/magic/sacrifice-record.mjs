@@ -16,14 +16,12 @@
  * an owner of the caster or a Judge.
  */
 import { MODULE_ID } from "./constants.mjs";
-
-/** A figure as a finite number, else null. */
-export const num = (n) => (n === null || n === undefined || n === "" || !Number.isFinite(Number(n)) ? null : Number(n));
+import { numOrNull } from "../lib/util.mjs";
 
 /** A victim's state as the window holds it, cleaned: the toggles, the ticked trait rows, and the hand-set value and young mark. */
 export function cleanState(raw) {
   const traits = Array.isArray(raw?.traits) ? [...new Set(raw.traits.map(Number).filter((i) => Number.isInteger(i) && i >= 0))].sort((a, b) => a - b) : [];
-  return { willing: raw?.willing === true, helpless: raw?.helpless === true, young: raw?.young === true, traits, value: num(raw?.value) };
+  return { willing: raw?.willing === true, helpless: raw?.helpless === true, young: raw?.young === true, traits, value: numOrNull(raw?.value) };
 }
 
 /** The ops a record takes: a victim dropped, a victim removed, the owner's facts (`judge`, the op's name), and the record cleared. */

@@ -370,7 +370,7 @@ function sheetCells({ seat, keyOpen, editing }) {
   const tools = [
     seat.ownsParty && { key: "description", action: "editDescription", icon: "fa-solid fa-pen-to-square", title: loc("sheet.description"), toggle: true, on: !!editing, cls: editing ? "is-on" : "" },
     seat.ownsParty && seat.canBrowse && { key: "image", action: "editPartyImage", icon: "fa-solid fa-image", title: loc("sheet.image") },
-    seat.isGM && { key: "ownership", action: "ownership", icon: "fa-solid fa-user-lock", title: loc("sheet.ownership") },
+    seat.isGM && { key: "ownership", action: "configureOwnership", icon: "fa-solid fa-user-lock", title: loc("sheet.ownership") },
     seat.isGM && { key: "tweaks", action: "tweaks", icon: "fa-solid fa-sliders", title: loc("sheet.tweaks") },
   ].filter(Boolean);
   tools.push({ key: "key", action: "toggleKey", icon: "fa-solid fa-circle-question", title: loc("sheet.key"), toggle: true, on: !!keyOpen, cls: keyOpen ? "is-on" : "" });

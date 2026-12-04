@@ -20,6 +20,7 @@ import { payIntoVault } from "../location/vault-sweep.mjs";
 import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
 import { uncappedXp } from "./levelup.mjs";
 import { LEGACY_KIND, legacyTotals, settleEstate, startingXp, xpForGp } from "./legacy-logic.mjs";
+import { keyedLanes } from "../lib/lanes.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const classLoc = makeLoc(LANG_PREFIX);
@@ -80,8 +81,8 @@ export function rerenderLegacySheets(user, changes) {
 
 const now = () => game.time?.worldTime ?? 0;
 
-/** The tail of each key's queue of writes. */
-const queues = new Map();
+/** Each key's queue of writes. */
+const writes = keyedLanes();
 
 /**
  * Run `fn` after every earlier write under `key` has settled. Each write reads
@@ -90,9 +91,7 @@ const queues = new Map();
  * later write drops the earlier one's entry — or a will pays twice.
  */
 function serial(key, fn) {
-  const run = (queues.get(key) ?? Promise.resolve()).then(fn);
-  queues.set(key, run.catch(() => null));
-  return run;
+  return writes(key, fn);
 }
 
 /** Warn and answer null: the one shape of a refused legacy write. */

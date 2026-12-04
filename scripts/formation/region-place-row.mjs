@@ -1,4 +1,4 @@
-/* global game, foundry, ui, Hooks, document, fromUuid, fromUuidSync */
+/* global game, foundry, ui, Hooks, document, fromUuid */
 /**
  * The "Place" row the module adds to core's own Region window, and the picker
  * both it and the District behaviour's row are built from. The row names the
@@ -17,7 +17,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 import { placesAround } from "../location/places-around.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
-import { elementOf, escape as esc } from "../lib/util.mjs";
+import { docOf, elementOf, escape as esc } from "../lib/util.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
 import { THING_KINDS, kindOfDrop } from "../lib/place-things-logic.mjs";
 import { addThingTo, thingsOf } from "../lib/place-things.mjs";
@@ -90,11 +90,7 @@ export function placePickerOf({ region, scenes, say, cls, afterMake, afterLink }
 
 /** A thing's ref as its document's name, or null where the ref cannot be named without a fetch. */
 function nameOfRef(ref) {
-  try {
-    return fromUuidSync(ref, { strict: false })?.name ?? null;
-  } catch {
-    return null;
-  }
+  return docOf(ref)?.name ?? null;
 }
 
 /**

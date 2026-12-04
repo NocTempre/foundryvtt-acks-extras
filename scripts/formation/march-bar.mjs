@@ -69,7 +69,6 @@ export async function confirmBarOverride(barred) {
     content: `<p>${foundry.utils.escapeHTML(loc("travel.forcedBar.body", { names: barredNames(barred) }))}</p>`,
     yes: { label: loc("travel.forcedBar.override") },
     no: { label: loc("travel.forcedBar.cancel"), default: true },
-    rejectClose: false,
-  }).catch(() => false);
+  });
   return answer === true;
 }

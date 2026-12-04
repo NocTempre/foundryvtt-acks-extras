@@ -14,10 +14,11 @@
  * Usage: node tools/test-gear-run.mjs
  */
 import assert from "node:assert/strict";
+import { Semaphore } from "./semaphore-mock.mjs";
 
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };
 class ForcedDeletion {}
-globalThis.foundry = { utils: { randomID: () => "rid" }, data: { operators: { ForcedDeletion }, EmanationShapeData: class {} } };
+globalThis.foundry = { utils: { randomID: () => "rid", Semaphore }, data: { operators: { ForcedDeletion }, EmanationShapeData: class {} } };
 const gameStub = { i18n: { format: (key) => key, localize: (key) => key }, users: [], user: { isGM: true }, time: { worldTime: 0 }, combat: null, messages: { get: () => null } };
 globalThis.game = gameStub;
 const notes = [];

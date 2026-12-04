@@ -50,8 +50,7 @@ async function askMore(group) {
       { action: "rename", label: loc("subgroup.rename"), icon: "fa-solid fa-pen", default: true, callback: (_event, button) => ({ action: "rename", name: button.form.elements.name?.value ?? "" }) },
       { action: "delete", label: loc("subgroup.delete"), icon: "fa-solid fa-trash", callback: () => ({ action: "delete" }) },
     ],
-    rejectClose: false,
-  }).catch(() => null);
+  });
 }
 
 /** The party sheet's group actions, spread into `SHARED_ACTIONS`. Handlers run with `this` = the application. */

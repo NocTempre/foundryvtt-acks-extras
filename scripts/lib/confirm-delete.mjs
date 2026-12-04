@@ -62,7 +62,6 @@ export async function confirmDelete({ name, text, title, html = "", yes, always 
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title: title ?? game.i18n.localize("ACKS.Delete") },
     content: `<p>${foundry.utils.escapeHTML(question)}</p>${html}${tick}`,
-    rejectClose: false,
     yes: {
       ...(yes ? { label: yes } : {}),
       callback: (_event, button) => {
@@ -71,7 +70,7 @@ export async function confirmDelete({ name, text, title, html = "", yes, always 
       },
     },
     no: { callback: () => false },
-  }).catch(() => false);
+  });
   if (ok !== true) return false;
   if (dismissed) {
     try {

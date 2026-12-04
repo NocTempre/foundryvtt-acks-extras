@@ -3,7 +3,7 @@
       remain. Context: cells {left, right, cast?} of cell.hbs objects, `cast`
       a second column beside the right rail that a sheet may leave out; art {img, alt,
       overline, prose, proseSource, proseField, editing, tags}; sheetTools
-      [{key, icon, title}]; editable; folded; actor.uuid. --}}
+      [{key, action?, icon, title}], a button pressing `action` where it names one and `key` where not; editable; folded; actor.uuid. --}}
 <div class="acks-extras-frame__rail acks-extras-frame__rail--left">
   {{#each cells.left}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}
 </div>
@@ -45,7 +45,7 @@
   {{#if editable}}
   <div class="acks-extras-frame__rail acks-extras-frame__rail--tools">
     {{#each sheetTools}}
-    <button type="button" class="acks-extras-frame__cell is-icon" data-action="{{key}}" data-tooltip="{{title}}">
+    <button type="button" class="acks-extras-frame__cell is-icon" data-action="{{#if action}}{{action}}{{else}}{{key}}{{/if}}" data-tooltip="{{title}}">
       <i class="{{icon}}" inert></i><span class="acks-sr-only">{{title}}</span>
     </button>
     {{/each}}

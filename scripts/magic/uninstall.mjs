@@ -28,16 +28,8 @@
  */
 import { MODULE_ID, FLAG_SPELL, FLAG_SPELL_EFFECT, SPELL_TYPE } from "./constants.mjs";
 import { unset } from "../lib/util.mjs";
+import { worldActors } from "../lib/record-holders.mjs";
 
-/** All actors the cleanup must visit: world actors + unlinked token actors. */
-function* allActors() {
-  for (const actor of game.actors) yield actor;
-  for (const scene of game.scenes) {
-    for (const token of scene.tokens) {
-      if (!token.actorLink && token.actor) yield token.actor;
-    }
-  }
-}
 
 const FLAG_PATH = `flags.${MODULE_ID}.${FLAG_SPELL}`;
 
@@ -85,8 +77,8 @@ export async function stripModuleData() {
   }
   const counts = { actors: 0, items: 0, effects: 0, failed: 0 };
   // Records first: a held cast's end card reads its spell's primitive (page reference, what becomes of its creatures), so the primitive outlives the records.
-  for (const actor of allActors()) await stripCasts(actor, counts);
-  for (const actor of allActors()) await stripItems(actor, actor.items, counts);
+  for (const actor of worldActors()) await stripCasts(actor, counts);
+  for (const actor of worldActors()) await stripItems(actor, actor.items, counts);
   await stripItems(null, game.items, counts);
   console.log(`${MODULE_ID} | magic strip complete`, counts);
   return counts;
