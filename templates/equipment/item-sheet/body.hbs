@@ -1,6 +1,6 @@
 {{!-- Everything below the band: the art row, the tab strip and the panels. --}}
 <div class="acks-extras-item-sheet__scroll{{#if band.striped}} is-striped{{/if}}">
-  <div class="acks-extras-item-sheet__art-row">
+  <div class="acks-extras-item-sheet__art-row acks-extras-frame__art-row">
     {{> "modules/acks-extras/templates/equipment/item-sheet/rails.hbs"}}
   </div>
 
@@ -36,7 +36,7 @@
       {{#each tabs}}
       <button type="button" class="acks-tab{{#if active}} active{{/if}}" data-action="tab" data-group="primary" data-tab="{{key}}"
               aria-selected="{{#if active}}true{{else}}false{{/if}}">
-        {{localize (concat "ACKS-EQUIPMENT.itemSheet.tab." key)}}{{#if count}}<span class="acks-extras-item-sheet__tab-count acks-nums">{{count}}</span>{{/if}}
+        {{localize (concat "ACKS-EQUIPMENT.itemSheet.tab." key)}}{{#if count}}<span class="acks-extras-item-sheet__tab-count acks-extras-frame__tab-count acks-nums">{{count}}</span>{{/if}}
       </button>
       {{/each}}
     </nav>

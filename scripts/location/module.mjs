@@ -61,6 +61,7 @@ const TEMPLATES = [
   `modules/${MODULE_ID}/templates/location/storage-manager.hbs`,
   `modules/${MODULE_ID}/templates/location/occupants.hbs`,
   `modules/${MODULE_ID}/templates/location/occupants-footer.hbs`,
+  "templates/generic/tab-navigation.hbs",
 ];
 
 Hooks.once("init", () => {

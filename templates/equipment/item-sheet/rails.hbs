@@ -1,6 +1,6 @@
 {{!-- The art row: left rail (type, slot, pinned rolls), the art, the right rail
       (equip, pin, capacity, lock), the description and the editor rail. --}}
-<div class="acks-extras-item-sheet__rail acks-extras-item-sheet__rail--left">
+<div class="acks-extras-item-sheet__rail acks-extras-item-sheet__rail--left acks-extras-frame__rail--left">
   <span class="acks-extras-item-sheet__cell acks-extras-item-sheet__cell--ident" data-tooltip="{{rails.type.title}}">
     {{#if (eq rails.type.icon.kind "dmg")}}
       <i class="acks-dmg acks-extras-item-sheet__cell-glyph" data-acks-dmg="{{rails.type.icon.value}}" aria-hidden="true"></i>
@@ -27,7 +27,7 @@
   {{/each}}
 </div>
 
-<div class="acks-extras-item-sheet__art{{#if art.aura}} has-aura is-{{art.aura}}{{/if}}{{#if art.struck}} is-struck{{/if}}">
+<div class="acks-extras-item-sheet__art acks-extras-frame__art{{#if art.aura}} has-aura is-{{art.aura}}{{/if}}{{#if art.struck}} is-struck{{/if}}">
   {{#if editing}}
   <img class="acks-extras-item-sheet__img" src="{{art.img}}" alt="{{band.name}}" data-action="editImage" data-edit="img"
        data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.rail.changeArt'}}">
@@ -46,7 +46,7 @@
 </div>
 
 {{#unless simple}}
-<div class="acks-extras-item-sheet__rail acks-extras-item-sheet__rail--right">
+<div class="acks-extras-item-sheet__rail acks-extras-item-sheet__rail--right acks-extras-frame__rail--right">
   {{#each rails.right}}
   <button type="button" class="acks-extras-item-sheet__cell acks-extras-item-sheet__cell--state{{#if on}} is-on{{/if}}"
           data-action="{{#if (eq key "capacity")}}goTab{{else if (eq key "lock")}}goTab{{else}}{{key}}{{/if}}"

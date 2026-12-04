@@ -37,6 +37,7 @@ import { importedOrganisation } from "./organisation.mjs";
 import { orgRollService, rulesCarried } from "./org-roll-service.mjs";
 import { rollOrganisation } from "./organisation-run.mjs";
 import { resolveStandUp, standsUp } from "./stand-up.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -92,7 +93,7 @@ function placesOf() {
 }
 
 /** The Group generator window. */
-export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
+export class GroupGenerator extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     tag: "form",
     id: "acks-extras-group-generator-{id}",
@@ -128,7 +129,6 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   #choices = { branch: {} };
   #status = "";
   #busy = false;
-  #hook = null;
   #host = null;
   #rowKey = "";
   #root = "";
@@ -188,18 +188,20 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  _onFirstRender(context, options) {
-    super._onFirstRender?.(context, options);
+  async _onFirstRender(context, options) {
+    await super._onFirstRender?.(context, options);
     this.element.addEventListener("change", (event) => this.#onChange(event));
     this.element.addEventListener("input", (event) => this.#onInput(event));
-    // A family the recipe editor changed is read again.
-    // A chart's host a unit row's own press changed is read again.
-    this.#hook = Hooks.on("updateActor", (actor) => {
-      if (this.#host && actor.uuid === this.#host.uuid) return void this.render();
-      if (actor.uuid !== this.#source) return;
+  }
+
+  /** @override — a chart's host a unit row's own press changed, and a family the recipe editor changed, are read again. */
+  _watchList() {
+    return [["updateActor", (actor) => {
+      if (this.#host && actor.uuid === this.#host.uuid) return true;
+      if (actor.uuid !== this.#source) return false;
       this.#loaded.set(actor.uuid, actor);
-      this.render();
-    });
+      return true;
+    }]];
   }
 
   /** @override */
@@ -212,13 +214,6 @@ export class GroupGenerator extends HandlebarsApplicationMixin(ApplicationV2) {
       zone.addEventListener("dragover", (event) => event.preventDefault());
       zone.addEventListener("drop", handler);
     }
-  }
-
-  /** @override */
-  _onClose(options) {
-    if (this.#hook !== null) Hooks.off("updateActor", this.#hook);
-    this.#hook = null;
-    super._onClose?.(options);
   }
 
   /** A change in the window's own fields: what it sets is kept, and the window draws again. The two text fields keep their value as it is typed (`#onInput`) and draw nothing, since a draw would take the button out from under the click that blurred them. */

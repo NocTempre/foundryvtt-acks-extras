@@ -1,4 +1,4 @@
-/* global game, foundry, ui, Hooks, ChatMessage */
+/* global game, foundry, ui, ChatMessage */
 import { MODULE_ID } from "./constants.mjs";
 import { atTypeScale, escape as esc, gmIds, judgesAndOwners, makeLoc } from "../lib/util.mjs";
 import * as services from "../lib/services.mjs";
@@ -9,6 +9,7 @@ import { SETTING_FORMATIONS, getFormation, getMemberActor, realMembers } from ".
 import { SHARE_KIND, participantsOf, reasonLabel, shareFor } from "./xp-shares.mjs";
 import { dealXpTotal, readBonuses, xpSection } from "./xp-app.mjs";
 import { buildTreasureView, cpText, divisionCard, payTransfers, transfersOf, undividedLines } from "./rewards-view.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -63,7 +64,7 @@ export function openRewards(formation) {
  * What is typed is held on the window and never in the page: every draw
  * replaces the part's HTML, and the focused field is found again by its name.
  */
-export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   #formationId;
 
   /** What the user has typed or chosen; absent keys are the figures the world gives. */
@@ -86,8 +87,8 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
   /** What the last division left: the debts still owed and any refusal. */
   #outcome = null;
 
-  /** Hook ids for the watch on the pot's cards and the party's roster. */
-  #watch = [];
+  /** How long a write to the pot's cards or the party's record settles before the window draws again. */
+  static WATCH_SETTLE_MS = SETTLE_MS;
 
   constructor(options = {}) {
     super({ ...options, id: options.id ?? rewardsWindowId(options.formationId) });
@@ -138,25 +139,19 @@ export default class RewardsApp extends HandlebarsApplicationMixin(ApplicationV2
    * write to either draws it again once.
    * @override
    */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    const soon = () => this.#redraw(SETTLE_MS);
-    const onSetting = (setting) => {
-      if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}`) soon();
-    };
-    this.#watch = [
-      ...["createCard", "updateCard", "deleteCard", "updateCards"].map((name) => [name, Hooks.on(name, soon)]),
-      ["createSetting", Hooks.on("createSetting", onSetting)],
-      ["updateSetting", Hooks.on("updateSetting", onSetting)],
+  _watchList() {
+    const onSetting = (setting) => setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}`;
+    return [
+      ...["createCard", "updateCard", "deleteCard", "updateCards"].map((name) => [name]),
+      ["createSetting", onSetting],
+      ["updateSetting", onSetting],
       // A Judge connecting or leaving changes whether Divide may move a pot's cards.
-      ["userConnected", Hooks.on("userConnected", soon)],
+      ["userConnected"],
     ];
   }
 
   /** @override */
   async _onClose(options) {
-    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
-    this.#watch = [];
     clearTimeout(this.#timer);
     if (OPEN.get(this.#formationId) === this) OPEN.delete(this.#formationId);
     await super._onClose(options);

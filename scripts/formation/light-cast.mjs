@@ -82,27 +82,26 @@ export function showLightPick(box, select) {
   if (button) button.disabled = data.blocked === "1";
 }
 
-/** The selects already carrying a listener, so a re-render that kept an element does not stack a second. */
-const bound = new WeakSet();
+/**
+ * Draw the row's line from the select's own value, which a render must do since
+ * a restored pick fires no change event.
+ */
+export function drawLightCast(app) {
+  const select = app.element?.querySelector?.(`select[data-pick=${PICK}]`);
+  if (select) showLightPick(select.closest?.(ROOT), select);
+}
 
 /**
- * Bind the row's select: a pick is remembered on the sheet (`lightCastPick`) and
- * its line drawn with no redraw. The line is drawn from the select's own value on
- * every render too, since a restored pick fires no change event. The select is a
- * staging pick, so its change is no form submit.
+ * The row's select, by the selector the party sheet's `_onChangeForm` matches: a
+ * pick is remembered on the sheet (`lightCastPick`) and its line drawn with no
+ * redraw. The select is a staging pick, so its change is no form submit.
  */
-export function bindLightCast(app) {
-  const select = app.element?.querySelector?.(`select[data-pick=${PICK}]`);
-  if (!select) return;
-  const box = select.closest?.(ROOT);
-  showLightPick(box, select);
-  if (bound.has(select)) return;
-  bound.add(select);
-  select.addEventListener("change", () => {
+export const LIGHT_CAST_CHANGES = Object.freeze({
+  [`select[data-pick=${PICK}]`]: (app, select) => {
     app.lightCastPick = select.value;
-    showLightPick(box, select);
-  });
-}
+    showLightPick(select.closest?.(ROOT), select);
+  },
+});
 
 /**
  * The Cast press: the offers are read again, so a pick whose spell or slot has

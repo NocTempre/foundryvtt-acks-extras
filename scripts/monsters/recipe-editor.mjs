@@ -1,4 +1,4 @@
-/* global foundry, game, ui, Hooks, fromUuid */
+/* global foundry, game, ui, fromUuid */
 /**
  * The recipe editor window: the Judge's tool over `extras.encounter.recipe`, the
  * parts the import read from a creature's Combat and Ecology text. Three doors
@@ -18,6 +18,7 @@
  * keeps its place; the footer is a second part so Reset all and Close stay pinned.
  */
 import { isMonsterChassis } from "../lib/actor-read.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { hostGenOf, unitsOf } from "../lib/org.mjs";
 import { templateOf } from "../lib/org-chart-ui-logic.mjs";
@@ -43,7 +44,7 @@ const loc = (key, data = {}) => game.i18n.format(key, data);
 const OPEN = new Map();
 
 /** The recipe editor. One window is one document and one stored recipe. */
-export class RecipeEditor extends HandlebarsApplicationMixin(ApplicationV2) {
+export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-recipe-{id}",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-recipe"],
@@ -83,7 +84,6 @@ export class RecipeEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   #linkQuery = "";
   /** Set where the next render scrolls the reading pane to the part in edit's sentence. */
   #scrollPane = false;
-  #hook = [];
 
   /**
    * @param {{doc: object, target: object, name: string, option: string}} door `doorOf`'s answer
@@ -116,20 +116,20 @@ export class RecipeEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  _onFirstRender(context, options) {
-    super._onFirstRender?.(context, options);
+  async _onFirstRender(context, options) {
+    await super._onFirstRender?.(context, options);
     this.element.addEventListener("change", (event) => this.#onChange(event));
+  }
+
+  /** @override — the creature the window edits: drawn again when it changes, closed when it is deleted. */
+  _watchList() {
     const id = this.#doc.id;
-    this.#hook = [
-      ["updateActor", Hooks.on("updateActor", (actor) => { if (actor.id === id) this.render(); })],
-      ["deleteActor", Hooks.on("deleteActor", (actor) => { if (actor.id === id) this.close(); })],
-    ];
+    const mine = (actor) => actor.id === id;
+    return [["updateActor", mine], ["deleteActor", mine, "close"]];
   }
 
   /** @override */
   _onClose(options) {
-    for (const [name, id] of this.#hook) Hooks.off(name, id);
-    this.#hook = [];
     for (const [key, app] of OPEN) if (app === this) OPEN.delete(key);
     super._onClose?.(options);
   }

@@ -2,22 +2,26 @@
 /**
  * ITEM PROPERTY LAYERS — one baseline, recomputed.
  *
- * Masterwork (RR p159), a scavenged condition (RR p160) and every other
- * variation an item holds express themselves in the SAME core fields:
- * `system.bonus.attack`, the base damage formula, `system.ac.value`,
- * `system.weight6`. So there is exactly ONE snapshot,
- * `flags.acks-extras.pristine`, captured the first time any layer is applied,
- * and every change RECOMPUTES the fields from it:
+ * Masterwork (RR p159), a scavenged condition (RR p160), the rungs a named item
+ * has unlocked (JJ p399) and every other variation an item holds express
+ * themselves in the SAME core fields: `system.bonus.attack`,
+ * `system.bonus.damage`, `system.ac.value`, `system.weight6`. So there is
+ * exactly ONE snapshot, `flags.acks-extras.pristine`, captured the first time
+ * any layer is applied, and every change RECOMPUTES the fields from it:
  *
- *     pristine → + scavenged → − item loss → + variations → written to the item
+ *     pristine → + scavenged → − item loss → + named → + variations → written to the item
  *
- * Clearing the last layer restores the pristine values exactly and drops the
- * snapshot. Damage deltas are combined NUMERICALLY (a +1 and a -1 cancel to
- * "1d6", not "1d6 + 1-1").
+ * Applying or clearing one layer recomputes from the baseline, so a removal
+ * takes only its own share, in any order. Clearing the last layer restores the
+ * pristine values exactly and drops the snapshot. The damage formula is the
+ * weapon's own die and no layer writes it: the flat damage the layers sum goes
+ * to the system's `bonus.damage`, which core adds to the throw as the weapon's
+ * own row.
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { MASTERWORK } from "./config.mjs";
 import { provenanceTip, sourceOf } from "./printed-layers.mjs";
+import { unlockedBonuses } from "./overlays/named.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { sumDeltas, entryOf, definitionFrom, familyOf } from "./variations.mjs";
 import { variationItemsOf, variationsFor, visibleVariationsOf } from "./variation-items.mjs";
@@ -48,6 +52,22 @@ export function withFlatDelta(damage, delta) {
   return joinDamage(die, flat + (delta ?? 0));
 }
 
+/** A weapon's flat damage bonus: the system's `bonus.damage`, 0 where the item carries none. */
+export function damageBonusOf(item) {
+  const bonus = item?.system?.bonus;
+  return Number((typeof bonus === "object" && bonus !== null ? bonus.damage : 0) ?? 0);
+}
+
+/**
+ * The damage a weapon deals as text, as the throw rolls it: the formula with
+ * the weapon's `bonus.damage` added. A blank formula stays blank, since no
+ * figure stands in for a die. `formula` takes the die of a grip other than the
+ * stored one.
+ */
+export function damageShownOf(item, formula = damageFormulaOf(item)) {
+  return String(formula ?? "").trim() ? withFlatDelta(formula, damageBonusOf(item)) : "";
+}
+
 /**
  * The die a weapon item deals: the system's base damage formula, or a bare
  * `system.damage` string where the item carries one.
@@ -69,7 +89,7 @@ export function pristineOf(item) {
   return (
     item?.getFlag?.(MODULE_ID, PRISTINE) ?? {
       bonus: attackBonusOf(item),
-      damage: damageFormulaOf(item),
+      damageBonus: damageBonusOf(item),
       ac: Number(item?.system?.ac?.value ?? 0),
       weight6: Number(item?.system?.weight6 ?? 0),
       cost: Number(item?.system?.cost ?? 0),
@@ -105,12 +125,24 @@ export const scavengedOf = (item) => item?.getFlag?.(MODULE_ID, "scavenged") ?? 
 export const itemLossAcOf = (item) => Math.max(0, Number(item?.getFlag?.(MODULE_ID, ITEM_FLAGS.ITEM_LOSS_AC)) || 0);
 
 /**
- * The combined deltas of every active layer: the variations the item holds
- * (a masterwork tier and a silver plating among them), a scavenged condition
- * and the armour class item loss took.
+ * What the rungs a named item has unlocked add to its fields (`unlockedBonuses`
+ * counts them per category): a point of hit, damage or armour class each, and a
+ * point of encumbrance off the weight.
+ * @param {{hit:number, damage:number, ac:number, encumbrance:number}} rungs
  * @returns {{bonus:number, damage:number, ac:number, weight6:number}}
  */
-export function layerDeltas(item, { scavenged = scavengedOf(item), itemLossAc = itemLossAcOf(item) } = {}) {
+export function namedDeltaOf(rungs) {
+  return { bonus: rungs?.hit ?? 0, damage: rungs?.damage ?? 0, ac: rungs?.ac ?? 0, weight6: -(rungs?.encumbrance ?? 0) * 6 };
+}
+
+/**
+ * The combined deltas of every active layer: the variations the item holds
+ * (a masterwork tier and a silver plating among them), a scavenged condition,
+ * the armour class item loss took and the rungs a named item has unlocked.
+ * `named` takes another rung count in place of the item's own, and `null` none.
+ * @returns {{bonus:number, damage:number, ac:number, weight6:number}}
+ */
+export function layerDeltas(item, { scavenged = scavengedOf(item), itemLossAc = itemLossAcOf(item), named = unlockedBonuses(item) } = {}) {
   // `costBaseMul` scales the weapon's OWN listed price, `costAdd` is then added,
   // and `costMul` scales the whole: silver (RR ch.4) cannot multiply a
   // masterwork surcharge (RR p. 159), and a scavenged item's fraction (RR
@@ -124,6 +156,11 @@ export function layerDeltas(item, { scavenged = scavengedOf(item), itemLossAc = 
     if (Number.isFinite(scavenged.valueMultiplier)) d.costMul *= scavenged.valueMultiplier;
   }
   d.ac -= itemLossAc;
+  const rungs = namedDeltaOf(named);
+  d.bonus += rungs.bonus;
+  d.damage += rungs.damage;
+  d.ac += rungs.ac;
+  d.weight6 += rungs.weight6;
 
   // Variations: documents applied to this item that carry their own numbers.
   // Both halves share one delta set and one cost order.
@@ -149,13 +186,15 @@ export function layerDeltas(item, { scavenged = scavengedOf(item), itemLossAc = 
  *
  * `overrides` lets a caller recompute for a layer it is about to store (or
  * remove) without a second write — pass `{scavenged: null}` to drop the
- * scavenged condition.
+ * scavenged condition, `{named: null}` to drop a named item's rungs.
  */
 export async function recomputeItemFields(item, overrides = {}) {
   if (!item) return;
   const scavenged = "scavenged" in overrides ? overrides.scavenged : scavengedOf(item);
   const itemLossAc = "itemLossAc" in overrides ? overrides.itemLossAc : itemLossAcOf(item);
-  const anyLayer = !!scavenged || itemLossAc > 0 || variationItemsOf(item).length > 0;
+  const named = "named" in overrides ? overrides.named : unlockedBonuses(item);
+  const anyNamed = Object.values(named ?? {}).some((n) => n > 0);
+  const anyLayer = !!scavenged || itemLossAc > 0 || anyNamed || variationItemsOf(item).length > 0;
 
   const stored = item.getFlag?.(MODULE_ID, PRISTINE) ?? null;
   // With no snapshot yet, the item as it stands IS pristine.
@@ -166,7 +205,7 @@ export async function recomputeItemFields(item, overrides = {}) {
     // Nothing left: restore exactly, then forget the baseline.
     if (item.type === ITEM_TYPE.weapon) {
       update["system.bonus.attack"] = base.bonus;
-      update["system.damage.base.formula"] = base.damage;
+      update["system.bonus.damage"] = base.damageBonus ?? 0;
     }
     if (item.type === ITEM_TYPE.armor) update["system.ac.value"] = base.ac;
     update["system.weight6"] = base.weight6;
@@ -176,11 +215,10 @@ export async function recomputeItemFields(item, overrides = {}) {
     return;
   }
 
-  const d = layerDeltas(item, { scavenged, itemLossAc });
+  const d = layerDeltas(item, { scavenged, itemLossAc, named });
   if (item.type === ITEM_TYPE.weapon) {
     update["system.bonus.attack"] = base.bonus + d.bonus;
-    // A blank baseline stays blank: a delta over no die is no formula.
-    update["system.damage.base.formula"] = String(base.damage ?? "").trim() ? withFlatDelta(base.damage, d.damage) : "";
+    update["system.bonus.damage"] = (base.damageBonus ?? 0) + d.damage;
   }
   if (item.type === ITEM_TYPE.armor) update["system.ac.value"] = Math.max(0, base.ac + d.ac);
   update["system.weight6"] = Math.max(0, base.weight6 + d.weight6);
@@ -194,12 +232,12 @@ export async function recomputeItemFields(item, overrides = {}) {
 
 /**
  * The snapshot value that `recomputeItemFields` turns into `typed` under
- * `delta`, for one snapshot key (`bonus`, `damage`, `ac`, `weight6`). A blank
- * damage stays blank; a number that is not one is null.
+ * `delta`, for one snapshot key (`bonus`, `damageBonus`, `ac`, `weight6`); a
+ * number that is not one is null. The delta carries the damage under its own
+ * name, `damage`.
  */
 export function baseForTyped(key, typed, delta) {
-  if (key === "damage") return String(typed ?? "").trim() ? withFlatDelta(typed, -(delta?.damage ?? 0)) : "";
-  const base = Number(typed) - (delta?.[key] ?? 0);
+  const base = Number(typed) - (delta?.[key === "damageBonus" ? "damage" : key] ?? 0);
   return Number.isFinite(base) ? base : null;
 }
 

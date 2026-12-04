@@ -16,7 +16,7 @@
 import { LANG } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { classifyWeapon, canOneHand, isTwoHandedOnly } from "../profiles.mjs";
-import { attackBonusOf, damageFormulaOf } from "../properties.mjs";
+import { attackBonusOf, damageFormulaOf, damageShownOf } from "../properties.mjs";
 import { skipDialogFor } from "../../lib/roll-dialog.mjs";
 import { MANEUVERS, maneuverMods, overlayEnabled as maneuverOverlayEnabled, trickeryFor } from "../overlays/maneuvers.mjs";
 import { RULEDATA_DOC } from "../overlays/scavenged.mjs";
@@ -90,8 +90,9 @@ export function rollGroups(item, actor = rollerFor(item)) {
     const glyph = damageGlyphOf(item);
     const typeLabel = damageTypeOf(item) ? damageTypeLabel(damageTypeOf(item)) : "";
     const damage = damageFormulaOf(item) || profile.damage;
-    // No die stated by the item or a row is blank, never a die.
-    const dieShown = damage || "";
+    // No die stated by the item or a row is blank, never a die. The weapon's
+    // own damage bonus rides on the die, as the throw rolls it.
+    const dieShown = damageShownOf(item, damage);
     const bonus = attackBonusOf(item);
     // Where the die came from: the item's own, the weapon row's with its page,
     // or nothing imported. It rides the row's line, which names the die.
@@ -112,15 +113,16 @@ export function rollGroups(item, actor = rollerFor(item)) {
       // the die `rollById` sends the system.
       const held = heldGrip(actor, item);
       const twoHandedDie = held.mode === DAMAGE_MODE.alternate;
+      const heldShown = damageShownOf(item, held.formula);
       const hands = held.twoHanded || isTwoHandedOnly(profile) ? "2H" : canOneHand(profile) ? "1H" : "2H";
       rows.push({
         id: "atk:melee",
         m: hands,
         glyph,
-        v: held.formula || null,
+        v: heldShown || null,
         twoHanded: twoHandedDie,
         label: loc(twoHandedDie ? "itemSheet.rolls.row.twoHanded" : "itemSheet.rolls.row.melee"),
-        line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${held.formula || ""} ${typeLabel}`.trim()].filter(Boolean).join(" · "),
+        line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${heldShown} ${typeLabel}`.trim()].filter(Boolean).join(" · "),
         tip: heldDieTip(held, loc("itemSheet.rolls.dieLabel")),
         mods: twoHandedDie ? [...meleeMods, loc("itemSheet.rolls.mod.noShield")] : [...meleeMods],
         rollable: !!actor,
@@ -133,7 +135,7 @@ export function rollGroups(item, actor = rollerFor(item)) {
         id: "atk:missile",
         m: profile.thrown ? "HRL" : "SHT",
         glyph,
-        v: damage || null,
+        v: dieShown || null,
         label: loc(profile.thrown ? "itemSheet.rolls.row.hurled" : "itemSheet.rolls.row.shoot"),
         line: [`${signed(bonus)} ${loc("itemSheet.rolls.throw")}`, `${dieShown} ${typeLabel}`.trim(), range ? loc("itemSheet.rolls.range", { range }) : null].filter(Boolean).join(" · "),
         tip: dieTip,

@@ -1,6 +1,6 @@
 {{!-- Durability: condition, armour class now-of-full, material; and the lock
       on a container — the only place locks live. --}}
-<div class="acks-extras-item-sheet__stack">
+<div class="acks-extras-item-sheet__stack acks-extras-frame__stack">
   {{#unless durability.bare}}
   <div class="acks-extras-item-sheet__facts">
     <div class="acks-extras-item-sheet__fact">
@@ -59,7 +59,7 @@
   {{#if durability.implement}}
   <div class="acks-extras-item-sheet__group acks-extras-implement">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-MAGIC.gnosis.implements.title'}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-MAGIC.gnosis.implements.title'}}</span>
       <span class="acks-spacer"></span>
       {{#if durability.implement.offered}}
       <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="ceremonyMakeSet" data-tooltip-text="{{localize 'ACKS-MAGIC.gnosis.implements.makeTip'}}">
@@ -111,7 +111,7 @@
   {{#if durability.lock}}
   <div class="acks-extras-item-sheet__group">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.lock.title'}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.lock.title'}}</span>
       <span class="acks-spacer"></span>
       <span class="acks-extras-item-sheet__rule-note">{{#if durability.lock.locked}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.group.lockShut'}}{{else}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.group.lockOpen'}}{{/if}}</span>
     </div>
@@ -138,7 +138,7 @@
       </label>
     </div>
     <div class="acks-extras-item-sheet__row" data-drop="keys">
-      <span class="acks-extras-item-sheet__row-text">
+      <span class="acks-extras-item-sheet__row-text acks-extras-frame__row-text">
         <span class="acks-extras-item-sheet__row-label" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.lock.keysHint'}}">{{localize 'ACKS-EQUIPMENT.itemSheet.lock.keys'}}</span>
       </span>
       <span class="acks-tag-group">
@@ -150,9 +150,9 @@
       </span>
     </div>
     <div class="acks-extras-item-sheet__row">
-      <span class="acks-extras-item-sheet__row-text">
+      <span class="acks-extras-item-sheet__row-text acks-extras-frame__row-text">
         <span class="acks-extras-item-sheet__row-label">{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bash'}}</span>
-        <span class="acks-extras-item-sheet__row-line">{{#if durability.lock.fragile}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bashFragile'}}{{else}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bashLine'}}{{/if}}</span>
+        <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line">{{#if durability.lock.fragile}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bashFragile'}}{{else}}{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.row.bashLine'}}{{/if}}</span>
       </span>
       <button type="button" class="acks-btn acks-btn--roll acks-btn--sm" data-action="roll" data-roll="lock:bash">
         <i class="fa-solid fa-hammer" inert></i>{{localize 'ACKS-EQUIPMENT.itemSheet.lock.bash'}}

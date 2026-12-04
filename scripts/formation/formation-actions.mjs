@@ -1657,68 +1657,49 @@ export async function onChangeForm(event, form, formData) {
   if (changed || redraw) this.render();
 }
 
-/** The rescuer selects already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const rescuerBound = new WeakSet();
-
 /**
- * Bind each drowning member's Rescuer select: a change names or clears the
- * rescuer. The Judge's seat writes it; a player's relays it for a rescuer they
- * own (`requestCrossingRescue`). The select is a staging pick, so its change
- * is no form submit, and it is spent before the write so the redraw shows what
- * was stored; a refusal is said as a warning and the redraw puts the stored
+ * A drowning member's Rescuer select: a change names or clears the rescuer. The
+ * Judge's seat writes it; a player's relays it for a rescuer they own
+ * (`requestCrossingRescue`). The select is a staging pick, so its change is no
+ * form submit, and it is spent before the write so the redraw shows what was
+ * stored; a refusal is said as a warning and the redraw puts the stored
  * rescuer back.
  */
-export function bindCrossingRescuer(app) {
-  for (const select of app.element?.querySelectorAll?.("select[data-rescue-for]") ?? []) {
-    if (rescuerBound.has(select)) continue;
-    rescuerBound.add(select);
-    select.addEventListener("change", async () => {
-      const formation = app.formation;
-      const drownedId = select.dataset.rescueFor;
-      if (!formation || !drownedId) return;
-      spendPicks(app.element, [select.dataset.pick]);
-      if (game.user.isGM) {
-        const result = await setRescuer(formation, drownedId, select.value);
-        if (!result.ok) {
-          const said = rescueRefusalWords(result.refused, game.actors.get(select.value));
-          if (said) ui.notifications.warn(said);
-        }
-      } else {
-        await requestCrossingRescue(formation, drownedId, select.value);
-      }
-      app.render?.();
-    });
+async function changeRescuer(app, select) {
+  const formation = app.formation;
+  const drownedId = select.dataset.rescueFor;
+  if (!formation || !drownedId) return;
+  spendPicks(app.element, [select.dataset.pick]);
+  if (game.user.isGM) {
+    const result = await setRescuer(formation, drownedId, select.value);
+    if (!result.ok) {
+      const said = rescueRefusalWords(result.refused, game.actors.get(select.value));
+      if (said) ui.notifications.warn(said);
+    }
+  } else {
+    await requestCrossingRescue(formation, drownedId, select.value);
   }
+  app.render?.();
 }
 
-/** The camp's rung selects already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const rungBound = new WeakSet();
-
 /**
- * Bind each rung select of the Camp section's Going without table: a change
- * sets that member's hunger or thirst rung by hand (`setBodyRung`). A rung
- * belongs to the actor, not the formation record, so the write is the
- * actor's, made from this seat where it owns the actor: the select is a
- * staging pick, so its change is no form submit, and it is spent before the
- * write so the redraw shows what was stored. A seat that does not own the
- * member, or a member the formation does not hold, writes nothing; the redraw
- * puts the stored rung back.
+ * A rung select of the Camp section's Going without table: a change sets that
+ * member's hunger or thirst rung by hand (`setBodyRung`). A rung belongs to the
+ * actor, not the formation record, so the write is the actor's, made from this
+ * seat where it owns the actor: the select is a staging pick, so its change is
+ * no form submit, and it is spent before the write so the redraw shows what was
+ * stored. A seat that does not own the member, or a member the formation does
+ * not hold, writes nothing; the redraw puts the stored rung back.
  */
-export function bindCampRungs(app) {
-  for (const select of app.element?.querySelectorAll?.("select[data-rung-for]") ?? []) {
-    if (rungBound.has(select)) continue;
-    rungBound.add(select);
-    select.addEventListener("change", async () => {
-      const formation = app.formation;
-      const actorId = select.dataset.rungFor;
-      if (!formation || !actorId) return;
-      spendPicks(app.element, [select.dataset.pick]);
-      const actor = realMembers(formation).map(getMemberActor).find((a) => a?.id === actorId);
-      if (actor?.isOwner) await setBodyRung(actor, select.dataset.ladder, select.value);
-      else if (actor) ui.notifications.warn(loc("camp.without.notOwner", { name: actor.name }));
-      app.render?.();
-    });
-  }
+async function changeCampRung(app, select) {
+  const formation = app.formation;
+  const actorId = select.dataset.rungFor;
+  if (!formation || !actorId) return;
+  spendPicks(app.element, [select.dataset.pick]);
+  const actor = realMembers(formation).map(getMemberActor).find((a) => a?.id === actorId);
+  if (actor?.isOwner) await setBodyRung(actor, select.dataset.ladder, select.value);
+  else if (actor) ui.notifications.warn(loc("camp.without.notOwner", { name: actor.name }));
+  app.render?.();
 }
 
 /** What each group button of the camp's night rows writes to every head the seat owns. */
@@ -1728,186 +1709,149 @@ const CAMP_HEAD_SETS = Object.freeze({
   armourOff: Object.freeze({ armour: false }),
 });
 
-/** The night rows' controls already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const headBound = new WeakSet();
-
 /**
- * Bind each control of the camp's night rows: a change writes that head's one
- * answer through the `campHead` press (the Judge's seat runs it directly, any
- * other relays it and the Judge's client tests the seat's ownership of the
- * head). The control is a staging pick, so its change is no form submit, and
- * it is spent before the write so the redraw shows what was stored; a refusal
- * is said as a warning and the redraw puts the stored answer back.
+ * A control of the camp's night rows: a change writes that head's one answer
+ * through the `campHead` press (the Judge's seat runs it directly, any other
+ * relays it and the Judge's client tests the seat's ownership of the head). The
+ * control is a staging pick, so its change is no form submit, and it is spent
+ * before the write so the redraw shows what was stored; a refusal is said as a
+ * warning and the redraw puts the stored answer back.
  */
-export function bindCampHeads(app) {
-  for (const input of app.element?.querySelectorAll?.("[data-head-for]") ?? []) {
-    if (headBound.has(input)) continue;
-    headBound.add(input);
-    input.addEventListener("change", async () => {
-      const formation = app.formation;
-      const { headFor: head, headField: field } = input.dataset;
-      if (!formation || !head || !field) return;
-      spendPicks(app.element, [input.dataset.pick]);
-      const value = input.type === "checkbox" ? input.checked : Number(input.value);
-      if (typeof value === "number" && Number.isNaN(value)) {
-        app.render?.();
-        return;
-      }
-      await requestPartyPress(formation, "campHead", { heads: [head], patch: { [field]: value } });
-      app.render?.();
-    });
+async function changeCampHead(app, input) {
+  const formation = app.formation;
+  const { headFor: head, headField: field } = input.dataset;
+  if (!formation || !head || !field) return;
+  spendPicks(app.element, [input.dataset.pick]);
+  const value = input.type === "checkbox" ? input.checked : Number(input.value);
+  if (typeof value === "number" && Number.isNaN(value)) {
+    app.render?.();
+    return;
   }
+  await requestPartyPress(formation, "campHead", { heads: [head], patch: { [field]: value } });
+  app.render?.();
 }
 
-/** The pace selects already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const paceBound = new WeakSet();
-
 /**
- * Bind each holder's Pace select: a change sets or clears the member's pace. The
+ * A holder's Pace select: a change sets or clears the member's pace. The
  * Judge's seat writes it; a player's relays it for a member they own
  * (`requestCrossingPace`). The select is a staging pick, so its change is no form
  * submit, and it is spent before the write so the redraw shows what was stored; a
  * refusal is said as a warning and the redraw puts the stored pace back.
  */
-export function bindCrossingPace(app) {
-  for (const select of app.element?.querySelectorAll?.("select[data-pace-for]") ?? []) {
-    if (paceBound.has(select)) continue;
-    paceBound.add(select);
-    select.addEventListener("change", async () => {
-      const formation = app.formation;
-      const actorId = select.dataset.paceFor;
-      if (!formation || !actorId) return;
-      spendPicks(app.element, [select.dataset.pick]);
-      if (game.user.isGM) {
-        const result = await setPace(formation, actorId, select.value);
-        if (!result.ok) {
-          const said = relayRefusalWords(result.refused, game.actors.get(actorId));
-          if (said) ui.notifications.warn(said);
-        }
-      } else {
-        await requestCrossingPace(formation, actorId, select.value);
-      }
-      app.render?.();
-    });
+async function changeCrossingPace(app, select) {
+  const formation = app.formation;
+  const actorId = select.dataset.paceFor;
+  if (!formation || !actorId) return;
+  spendPicks(app.element, [select.dataset.pick]);
+  if (game.user.isGM) {
+    const result = await setPace(formation, actorId, select.value);
+    if (!result.ok) {
+      const said = relayRefusalWords(result.refused, game.actors.get(actorId));
+      if (said) ui.notifications.warn(said);
+    }
+  } else {
+    await requestCrossingPace(formation, actorId, select.value);
   }
+  app.render?.();
 }
 
-/** The belay controls already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const belayBound = new WeakSet();
-
 /**
- * Bind each climber's Belayed by select and Rope field: a change names the belayer
- * with the rope's length, changes either, or clears the belayer for "None". The
+ * A climber's Belayed by select or Rope field: a change names the belayer with
+ * the rope's length, changes either, or clears the belayer for "None". The
  * Judge's seat writes it (`setBelay`); a player's relays it for a belayer they own
  * (`requestCrossingBelay`). The controls are staging picks, so a change is no form
  * submit: a belayer chosen before the rope is typed stays staged until it is, and
  * both are spent once the choice has been sent, so the redraw shows what was stored.
  * A refusal is said as a warning and the redraw puts the stored belay back.
  */
-export function bindCrossingBelay(app) {
-  for (const control of app.element?.querySelectorAll?.("[data-belay-for]") ?? []) {
-    if (belayBound.has(control)) continue;
-    belayBound.add(control);
-    control.addEventListener("change", async () => {
-      const formation = app.formation;
-      const climberId = control.dataset.belayFor;
-      if (!formation || !climberId) return;
-      const select = app.element.querySelector(`select[data-belay-for="${CSS.escape(climberId)}"]`);
-      const rope = app.element.querySelector(`input[data-belay-for="${CSS.escape(climberId)}"]`);
-      if (!select || !rope) return;
-      const belayerId = select.value;
-      if (!belayerId && !select.dataset.current) return;
-      if (belayerId && !(Number(rope.value) > 0)) {
-        const said = relayRefusalWords("belayRope", game.actors.get(belayerId));
-        if (said) ui.notifications.warn(said);
-        return;
-      }
-      spendPicks(app.element, [select.dataset.pick, rope.dataset.pick]);
-      const result = game.user.isGM
-        ? await setBelay(formation, climberId, belayerId, rope.value, { crossingId: select.dataset.crossingId || null })
-        : await requestCrossingBelay(formation, climberId, belayerId, rope.value);
-      if (!result.ok && game.user.isGM) {
-        const said = relayRefusalWords(result.refused, game.actors.get(belayerId));
-        if (said) ui.notifications.warn(said);
-      }
-      app.render?.();
-    });
+async function changeCrossingBelay(app, control) {
+  const formation = app.formation;
+  const climberId = control.dataset.belayFor;
+  if (!formation || !climberId) return;
+  const select = app.element.querySelector(`select[data-belay-for="${CSS.escape(climberId)}"]`);
+  const rope = app.element.querySelector(`input[data-belay-for="${CSS.escape(climberId)}"]`);
+  if (!select || !rope) return;
+  const belayerId = select.value;
+  if (!belayerId && !select.dataset.current) return;
+  if (belayerId && !(Number(rope.value) > 0)) {
+    const said = relayRefusalWords("belayRope", game.actors.get(belayerId));
+    if (said) ui.notifications.warn(said);
+    return;
   }
+  spendPicks(app.element, [select.dataset.pick, rope.dataset.pick]);
+  const result = game.user.isGM
+    ? await setBelay(formation, climberId, belayerId, rope.value, { crossingId: select.dataset.crossingId || null })
+    : await requestCrossingBelay(formation, climberId, belayerId, rope.value);
+  if (!result.ok && game.user.isGM) {
+    const said = relayRefusalWords(result.refused, game.actors.get(belayerId));
+    if (said) ui.notifications.warn(said);
+  }
+  app.render?.();
 }
 
-/** The hook state select already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const hookBound = new WeakSet();
-
 /**
- * Bind the Judge's Hook state select: a change sets the hook by hand (`setHookState`). The select is a
+ * The Judge's Hook state select: a change sets the hook by hand (`setHookState`). The select is a
  * staging pick, so its change is no form submit, and it is spent before the write so the redraw shows what
  * was stored.
  */
-export function bindCrossingHook(app) {
-  for (const select of app.element?.querySelectorAll?.("select[data-hook-state]") ?? []) {
-    if (hookBound.has(select)) continue;
-    hookBound.add(select);
-    select.addEventListener("change", async () => {
-      const formation = app.formation;
-      if (!formation || !game.user.isGM) return;
-      spendPicks(app.element, [select.dataset.pick]);
-      await setHookState(formation, select.value, { crossingId: select.dataset.crossingId || null });
-      app.render?.();
-    });
-  }
+async function changeCrossingHook(app, select) {
+  const formation = app.formation;
+  if (!formation || !game.user.isGM) return;
+  spendPicks(app.element, [select.dataset.pick]);
+  await setHookState(formation, select.value, { crossingId: select.dataset.crossingId || null });
+  app.render?.();
 }
 
-/** The Rigged by select already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const riggerBound = new WeakSet();
-
 /**
- * Bind the Judge's Rigged by select: a change names who rigged (`setRigger`) once the rig is complete. Before
+ * The Judge's Rigged by select: a change names who rigged (`setRigger`) once the rig is complete. Before
  * that the select is the press's own staging pick and is left as it stands; once written it is spent, so
  * the redraw shows what was stored.
  */
-export function bindCrossingRig(app) {
-  for (const select of app.element?.querySelectorAll?.("select[data-rig-by]") ?? []) {
-    if (riggerBound.has(select)) continue;
-    riggerBound.add(select);
-    select.addEventListener("change", async () => {
-      const formation = app.formation;
-      if (!formation || !game.user.isGM) return;
-      const out = await setRigger(formation, select.value, { crossingId: select.dataset.crossingId || null });
-      if (!out.ok) return;
-      spendPicks(app.element, [select.dataset.pick]);
-      app.render?.();
-    });
-  }
+async function changeCrossingRig(app, select) {
+  const formation = app.formation;
+  if (!formation || !game.user.isGM) return;
+  const out = await setRigger(formation, select.value, { crossingId: select.dataset.crossingId || null });
+  if (!out.ok) return;
+  spendPicks(app.element, [select.dataset.pick]);
+  app.render?.();
 }
-
-/** The kit and Assisted by controls already carrying a listener, so a re-render of a part that kept its element does not stack a second. */
-const leadBound = new WeakSet();
 
 /**
- * Bind each member's kit checkbox and Assisted by select: a change marks the
- * kit or names the leading member on the party, from the seat that owns the
- * party (`setLead`). The controls are staging picks, so a change is no form
- * submit; a refusal is said as a warning and the redraw puts the stored value back.
+ * A member's kit checkbox or Assisted by select: a change marks the kit or
+ * names the leading member on the party, from the seat that owns the party
+ * (`setLead`). The controls are staging picks, so a change is no form submit; a
+ * refusal is said as a warning and the redraw puts the stored value back.
  */
-export function bindCrossingLead(app) {
-  for (const control of app.element?.querySelectorAll?.("[data-lead-for]") ?? []) {
-    if (leadBound.has(control)) continue;
-    leadBound.add(control);
-    control.addEventListener("change", async () => {
-      const formation = app.formation;
-      const actorId = control.dataset.leadFor;
-      const field = control.dataset.leadField;
-      if (!formation || !actorId || !field) return;
-      spendPicks(app.element, [control.dataset.pick]);
-      const result = await setLead(formation, actorId, field, field === "kit" ? control.checked : control.value, { crossingId: control.dataset.crossingId || null });
-      if (!result.ok) {
-        const said = relayRefusalWords(result.refused, game.actors.get(actorId));
-        if (said) ui.notifications.warn(said);
-      }
-      app.render?.();
-    });
+async function changeCrossingLead(app, control) {
+  const formation = app.formation;
+  const actorId = control.dataset.leadFor;
+  const field = control.dataset.leadField;
+  if (!formation || !actorId || !field) return;
+  spendPicks(app.element, [control.dataset.pick]);
+  const result = await setLead(formation, actorId, field, field === "kit" ? control.checked : control.value, { crossingId: control.dataset.crossingId || null });
+  if (!result.ok) {
+    const said = relayRefusalWords(result.refused, game.actors.get(actorId));
+    if (said) ui.notifications.warn(said);
   }
+  app.render?.();
 }
+
+/**
+ * The party sheet's crossing and camp controls that write on a change, by the
+ * selector of the control: each handler takes the sheet and the control, and the
+ * sheet's `_onChangeForm` runs the first whose selector the changed control
+ * matches, in place of the form's submit.
+ */
+export const CROSSING_CHANGES = Object.freeze({
+  "select[data-rescue-for]": changeRescuer,
+  "select[data-rung-for]": changeCampRung,
+  "[data-head-for]": changeCampHead,
+  "select[data-pace-for]": changeCrossingPace,
+  "[data-belay-for]": changeCrossingBelay,
+  "select[data-hook-state]": changeCrossingHook,
+  "select[data-rig-by]": changeCrossingRig,
+  "[data-lead-for]": changeCrossingLead,
+});
 
 /**
  * An actor or token dropped on the party sheet, as a new member: the Judge's

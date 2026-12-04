@@ -1,17 +1,17 @@
 {{!-- Effects: the item's own Active Effects, what the bearer grants it, and
       for a named item, the name's unlock track. --}}
-<div class="acks-extras-item-sheet__stack">
+<div class="acks-extras-item-sheet__stack acks-extras-frame__stack">
   <div class="acks-extras-item-sheet__group">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.effects.own'}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.effects.own'}}</span>
       <span class="acks-spacer"></span>
       <span class="acks-extras-item-sheet__rule-note">{{localize 'ACKS-EQUIPMENT.itemSheet.effects.ownNote'}}</span>
     </div>
     {{#each effects.own}}
     <div class="acks-extras-item-sheet__row">
-      <span class="acks-extras-item-sheet__row-text">
+      <span class="acks-extras-item-sheet__row-text acks-extras-frame__row-text">
         <span class="acks-extras-item-sheet__row-label">{{label}}</span>
-        <span class="acks-extras-item-sheet__row-line">{{detail}}</span>
+        <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line">{{detail}}</span>
       </span>
       {{#if light}}
       <span class="acks-tag{{#unless light.shining}} acks-tag--ghost{{/unless}}" data-state="{{light.state}}" data-tooltip-text="{{light.stateTip}}">{{light.badge}}</span>
@@ -46,15 +46,15 @@
 
   <div class="acks-extras-item-sheet__group">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.effects.inherited'}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.effects.inherited'}}</span>
       <span class="acks-spacer"></span>
       <span class="acks-extras-item-sheet__rule-note">{{localize 'ACKS-EQUIPMENT.itemSheet.effects.inheritedNote'}}</span>
     </div>
     {{#each effects.inherited}}
     <div class="acks-extras-item-sheet__row is-inherited">
-      <span class="acks-extras-item-sheet__row-text">
+      <span class="acks-extras-item-sheet__row-text acks-extras-frame__row-text">
         <span class="acks-extras-item-sheet__row-label">{{label}}</span>
-        <span class="acks-extras-item-sheet__row-line"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{detail}}</span>
+        <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{detail}}</span>
       </span>
       <span class="acks-tag acks-tag--ghost">{{src}}</span>
     </div>
@@ -69,15 +69,15 @@
   {{#if effects.named}}
   <div class="acks-extras-item-sheet__group">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.named.title'}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.named.title'}}</span>
       <span class="acks-tag acks-tag--ghost">{{localize 'ACKS-EQUIPMENT.itemSheet.tag.named'}}</span>
       <span class="acks-spacer"></span>
       <span class="acks-extras-item-sheet__rule-note acks-nums">{{localize 'ACKS-EQUIPMENT.itemSheet.named.unlocked' n=effects.named.unlocked max=effects.named.total}}</span>
     </div>
     <div class="acks-extras-item-sheet__row">
-      <span class="acks-extras-item-sheet__row-text">
+      <span class="acks-extras-item-sheet__row-text acks-extras-frame__row-text">
         <span class="acks-extras-item-sheet__row-label">{{effects.named.given}}</span>
-        <span class="acks-extras-item-sheet__row-line">{{localize 'ACKS-EQUIPMENT.itemSheet.named.givenLine'}}</span>
+        <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line">{{localize 'ACKS-EQUIPMENT.itemSheet.named.givenLine'}}</span>
       </span>
       <span class="acks-extras-item-sheet__pips" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.named.unlocked' n=effects.named.unlocked max=effects.named.total}}">
         {{#each effects.named.pips}}<span class="acks-extras-item-sheet__pip{{#if lit}} is-lit{{/if}}"></span>{{/each}}
@@ -85,9 +85,9 @@
     </div>
     {{#if gm}}
     <div class="acks-extras-item-sheet__row">
-      <span class="acks-extras-item-sheet__row-text">
+      <span class="acks-extras-item-sheet__row-text acks-extras-frame__row-text">
         <span class="acks-extras-item-sheet__row-label is-spot">{{#if effects.named.trueName}}{{effects.named.trueName}}{{else}}{{localize 'ACKS-EQUIPMENT.itemSheet.named.noTrueName'}}{{/if}}</span>
-        <span class="acks-extras-item-sheet__row-line">{{localize 'ACKS-EQUIPMENT.itemSheet.named.trueLine'}}</span>
+        <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line">{{localize 'ACKS-EQUIPMENT.itemSheet.named.trueLine'}}</span>
       </span>
       <span class="acks-tag acks-tag--solid">{{#if effects.named.revealed}}{{localize 'ACKS-EQUIPMENT.itemSheet.named.revealed'}}{{else}}{{localize 'ACKS-EQUIPMENT.itemSheet.named.unrevealed'}}{{/if}}</span>
     </div>

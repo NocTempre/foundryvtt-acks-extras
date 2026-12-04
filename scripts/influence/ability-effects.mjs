@@ -16,6 +16,7 @@
  */
 import { CHANGE_KEY_FAMILY, ROLL_FAMILY } from "./constants.mjs";
 import { ladderLevel } from "../lib/actor-read.mjs";
+import { rankOf } from "../lib/capabilities.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { resolveLevelValue } from "../lib/vocab.mjs";
 import { gateVerdict } from "../lib/typed-modifiers.mjs";
@@ -55,15 +56,17 @@ export function getAbilityReactionMods(actor, skipItemIds = new Set()) {
     const effects = extras?.effects;
     if (!Array.isArray(effects) || !effects.length) continue;
 
+    const rank = rankOf(actor, item);
     let idx = 0;
     for (const effect of effects) {
       const i = idx++;
       if (effect?.type !== "modifier") continue;
       if (!SOCIAL_TARGETS.has(effect.target)) continue;
 
-      // A level ladder resolves against THIS actor's level. See
+      // A level ladder resolves against THIS actor's level, a rank one against the
+      // rank this item stands at (`rankOf`). See
       // docs/influence/DECISIONS.md, "An unknown is not a modifier".
-      const value = resolveLevelValue(effect.value, level, { level, rank: 1 });
+      const value = resolveLevelValue(effect.value, level, { level, rank });
       if (!Number.isFinite(value) || value === 0) continue;
 
       // A gated row is decided here: yes pre-ticks it, no drops it, undecided offers it.

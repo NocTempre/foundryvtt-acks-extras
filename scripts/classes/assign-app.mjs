@@ -87,7 +87,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
   // columns already are one — the Apply button cannot live beside them.
   static PARTS = {
     columns: { template: `modules/${MODULE_ID}/templates/classes/assign.hbs`, scrollable: [""] },
-    footer: { template: `modules/${MODULE_ID}/templates/classes/assign-footer.hbs` },
+    footer: { template: "templates/generic/form-footer.hbs" },
   };
 
   /** @override */
@@ -222,6 +222,7 @@ export class ClassAssignApp extends HandlebarsApplicationMixin(ApplicationV2) {
       })),
       offerAnswered: true,
     });
+    context.buttons = [{ type: "submit", icon: "fa-solid fa-graduation-cap", label: "ACKS-CLASSES.pick.apply" }];
     return context;
   }
 

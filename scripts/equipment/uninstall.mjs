@@ -11,7 +11,8 @@
  *     only in our flag; the reveal also drops the mask flag.
  *   • Masterwork / scavenged / item-loss stat layers — OPTIONALLY reverted to
  *     the pristine snapshot (`revertLayers`, off by default). Named-item rungs
- *     already unlocked stay in core fields either way.
+ *     already unlocked stay in core fields either way: the revert recomputes
+ *     with the rungs alone, and the snapshot then goes or takes their share in.
  *   • The flags only equipment reads or writes (`OWN_ITEM_FLAGS`,
  *     `OWN_ACTOR_FLAGS`) — REMOVED, each by its own key.
  *
@@ -43,7 +44,9 @@
  */
 import { MODULE_ID, LOADOUT_EFFECT_FLAG, ITEM_FLAGS, ACTOR_FLAGS, SHEET_FLAGS } from "./constants.mjs";
 import { revealItem } from "./actions.mjs";
-import { recomputeItemFields } from "./properties.mjs";
+import { PRISTINE, recomputeItemFields, namedDeltaOf } from "./properties.mjs";
+import { unlockedBonuses } from "./overlays/named.mjs";
+import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { variationItemsOf, removeVariation } from "./variation-items.mjs";
 import { familyOf } from "./variations.mjs";
 import { CHART_FLAG } from "./item-sheet/chart.mjs";
@@ -92,6 +95,20 @@ function stripUpdate(doc, keys) {
   return Object.keys(update).length ? update : null;
 }
 
+/** The update that adds a named item's unlocked share to the stored baseline, field by field for the item's type. */
+function namedShareInBaseline(item) {
+  const base = item.getFlag?.(MODULE_ID, PRISTINE);
+  const share = namedDeltaOf(unlockedBonuses(item));
+  const at = (key) => `flags.${MODULE_ID}.${PRISTINE}.${key}`;
+  const update = { [at("weight6")]: Number(base?.weight6 ?? 0) + share.weight6 };
+  if (item.type === ITEM_TYPE.weapon) {
+    update[at("bonus")] = Number(base?.bonus ?? 0) + share.bonus;
+    update[at("damageBonus")] = Number(base?.damageBonus ?? 0) + share.damage;
+  }
+  if (item.type === ITEM_TYPE.armor) update[at("ac")] = Number(base?.ac ?? 0) + share.ac;
+  return update;
+}
+
 /** All actors the cleanup must visit: world actors + unlinked token actors. */
 function* allActors() {
   for (const actor of game.actors) yield actor;
@@ -114,6 +131,10 @@ async function cleanItems(parent, items, counts, { revertLayers }) {
       await revealItem(item);
       counts.revealed++;
     }
+    // The named rungs are earned state and stay in the fields as plain values:
+    // the baseline either goes (a revert leaves nothing but them) or takes
+    // their share in, because the record that held them goes with this strip.
+    const baseline = {};
     if (revertLayers) {
       const stamped = variationItemsOf(item).filter((v) => REVERTED_FAMILIES.includes(familyOf(v.system?.key)));
       if (stamped.length || flags.scavenged || flags[ITEM_FLAGS.ITEM_LOSS_AC] || flags.pristine) {
@@ -123,10 +144,13 @@ async function cleanItems(parent, items, counts, { revertLayers }) {
         }
         await recomputeItemFields(item, { scavenged: null, itemLossAc: 0 });
         counts.reverted++;
+        if (item.flags?.[MODULE_ID]?.[PRISTINE]) baseline[`flags.${MODULE_ID}.${PRISTINE}`] = unset();
       }
+    } else if (flags[PRISTINE] && flags[ITEM_FLAGS.NAMED]) {
+      Object.assign(baseline, namedShareInBaseline(item));
     }
-    const update = stripUpdate(item, OWN_ITEM_FLAGS);
-    if (update) strips.push({ _id: item.id, ...update });
+    const update = { ...baseline, ...stripUpdate(item, OWN_ITEM_FLAGS) };
+    if (Object.keys(update).length) strips.push({ _id: item.id, ...update });
   }
   const live = strips.filter((u) => !gone.has(u._id));
   if (!live.length) return;

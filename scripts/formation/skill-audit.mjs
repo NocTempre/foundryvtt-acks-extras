@@ -1,6 +1,7 @@
 /* global game, foundry, fromUuidSync, Hooks, document */
 import { atTypeScale, elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import {
   abilityKey,
@@ -66,7 +67,7 @@ function memberActorIds(formation) {
  * flagged to participate in a party roll (`checkKey`). How a skill scales
  * with level is the item's own throw, edited on its ability sheet.
  */
-export default class SkillAuditApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   #formationId;
 
   /** The press whose render is pending: where keyboard focus returns once the body's HTML is replaced. */
@@ -74,12 +75,6 @@ export default class SkillAuditApp extends HandlebarsApplicationMixin(Applicatio
 
   /** The Used-for select a change just re-rendered under, `{uuid, field, at}`, until focus is held again. */
   #fieldFocus = null;
-
-  /** Hook ids for the watch on the party's roster and its members' abilities. */
-  #watch = [];
-
-  /** The debounced re-render the watch calls, made at first render. */
-  #renderSoon = null;
 
   /** The roster the last render read, as one string: a record write that leaves it alone is no reason to draw again. */
   #roster = "";
@@ -163,37 +158,23 @@ export default class SkillAuditApp extends HandlebarsApplicationMixin(Applicatio
    *
    * @override
    */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    this.#renderSoon ??= foundry.utils.debounce(() => {
-      if (this.rendered) this.render();
-    }, 60);
+  _watchList() {
     this.#roster = memberActorIds(this.formation).join();
     const onSetting = (setting) => {
-      if (setting?.key !== `${MODULE_ID}.${SETTING_FORMATIONS}`) return;
+      if (setting?.key !== `${MODULE_ID}.${SETTING_FORMATIONS}`) return false;
       const roster = memberActorIds(this.formation).join();
-      if (roster === this.#roster) return;
+      if (roster === this.#roster) return false;
       this.#roster = roster;
-      this.#renderSoon();
+      return true;
     };
-    const onItem = (item) => {
-      if (item?.type !== ITEM_TYPE.ability || !item.parent?.id) return;
-      if (memberActorIds(this.formation).includes(item.parent.id)) this.#renderSoon();
-    };
-    this.#watch = [
-      ["createSetting", Hooks.on("createSetting", onSetting)],
-      ["updateSetting", Hooks.on("updateSetting", onSetting)],
-      ["createItem", Hooks.on("createItem", onItem)],
-      ["updateItem", Hooks.on("updateItem", onItem)],
-      ["deleteItem", Hooks.on("deleteItem", onItem)],
+    const onItem = (item) => item?.type === ITEM_TYPE.ability && !!item.parent?.id && memberActorIds(this.formation).includes(item.parent.id);
+    return [
+      ["createSetting", onSetting],
+      ["updateSetting", onSetting],
+      ["createItem", onItem],
+      ["updateItem", onItem],
+      ["deleteItem", onItem],
     ];
-  }
-
-  /** @override */
-  async _onClose(options) {
-    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
-    this.#watch = [];
-    await super._onClose(options);
   }
 
   /**

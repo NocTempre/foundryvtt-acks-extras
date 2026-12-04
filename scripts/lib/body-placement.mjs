@@ -14,6 +14,7 @@
  * read a scene.
  */
 import { isMarkerActor } from "./place.mjs";
+import { tokenSize } from "./token-centre.mjs";
 import { movementWalls, segmentTouchesRect, stepCrosses } from "./wall-geometry.mjs";
 
 /** The most squares a flood fill gathers. Past it tokens share squares. */
@@ -166,11 +167,11 @@ export function sceneGrid(scene) {
   };
 }
 
-/** Whether a token stands where a body would: its box holds the cell's centre. A marker (a pin, a faction's banner) is a point of interest and holds none. */
+/** Whether a token stands where a body would: its box (`tokenSize`, which counts a hex token's cells as the grid lays them) holds the cell's centre. A marker (a pin, a faction's banner) is a point of interest and holds none. */
 function underfoot(scene, grid) {
   const boxes = [...scene.tokens]
     .filter((t) => !isMarkerActor(t.actor))
-    .map((t) => ({ x: t.x, y: t.y, w: t.width * grid.sx, h: t.height * grid.sy }));
+    .map((t) => ({ x: t.x, y: t.y, ...tokenSize(t, scene) }));
   return (cell) => {
     const p = grid.centre(cell);
     return boxes.some((b) => p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h);

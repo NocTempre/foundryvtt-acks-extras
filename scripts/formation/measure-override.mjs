@@ -19,9 +19,6 @@ const loc = makeLoc("ACKS-FORMATION");
 /** The select's value for "no override": the mapping verdict decides. */
 const AUTO = "auto";
 
-/** The selects already carrying a listener, so a re-render that kept one does not stack a second. */
-const bound = new WeakSet();
-
 /**
  * The override as the Judge's tabs draw it: `{usable, value, active, options,
  * note, chip}`. The select is drawn disabled, with the reason in `note`, where
@@ -72,19 +69,16 @@ export const MEASURE_ACTIONS = {
 };
 
 /**
- * Bind the Judge tab's select, a staging pick: a change is no form submit, and
- * the pick is spent before the write so the redraw shows what was stored.
+ * The Judge tab's select, by the selector the party sheet's `_onChangeForm`
+ * matches. It is a staging pick: a change is no form submit, and the pick is
+ * spent before the write so the redraw shows what was stored.
  */
-export function bindMeasureOverride(app) {
-  for (const select of app.element?.querySelectorAll?.("select[data-measure-override]") ?? []) {
-    if (bound.has(select)) continue;
-    bound.add(select);
-    select.addEventListener("change", async () => {
-      const formation = app.formation;
-      if (!formation) return;
-      spendPicks(app.element, [select.dataset.pick]);
-      await setMeasureOverride(formation, select.value);
-      app.render?.();
-    });
-  }
-}
+export const MEASURE_CHANGES = Object.freeze({
+  "select[data-measure-override]": async (app, select) => {
+    const formation = app.formation;
+    if (!formation) return;
+    spendPicks(app.element, [select.dataset.pick]);
+    await setMeasureOverride(formation, select.value);
+    app.render?.();
+  },
+});

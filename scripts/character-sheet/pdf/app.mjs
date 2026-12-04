@@ -130,7 +130,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   // is a second part so Import never scrolls away.
   static PARTS = {
     body: { template: `modules/${MODULE_ID}/templates/character-sheet/pdf.hbs`, scrollable: [""] },
-    footer: { template: `modules/${MODULE_ID}/templates/character-sheet/pdf-footer.hbs` },
+    footer: { template: "templates/generic/form-footer.hbs" },
   };
 
   /** @type {Actor|null} */
@@ -198,7 +198,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       canOpenBooks: typeof books?.bookStatus === "function",
       exportNote: this.#exportNote,
       busy: this.#busy,
-      cannotImport: this.#busy || !this.#read?.isForm,
+      buttons: [{ type: "button", action: "import", icon: "fa-solid fa-file-import", label: "ACKS-CHARACTER.pdf.import.button", disabled: this.#busy || !this.#read?.isForm }],
       cannotExport: this.#busy || !sheetOpen,
     };
   }

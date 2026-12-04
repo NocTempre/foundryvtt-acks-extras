@@ -829,4 +829,22 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 - It reaches any actor that has the field. `system.ac.mod` is still read in a character's `computeAC` alone, as "A worn item's AC and save are changes on the stored fields" says.
 - It is no longer listed as a row of the item sheet's Inherited list, nor named in the loadout's ledger tooltips.
 
+## 2026-12-03 — A weapon's layers share one baseline, and their damage is the system's bonus (T-1248, T-1088) — supersedes in part "A weapon with no damage formula stays blank, and its first attack asks" (its named-overlay and property-layer clauses) and the archived "typed damage goes into the snapshot" ruling
+
+**Ruled** (the orchestrator's design call under the owner's standing rule that bugs are fixed, not held): masterwork, a scavenged condition, item loss and a named item's unlocked rungs are deltas over the one `pristine` snapshot (`layerDeltas`, `recomputeItemFields`). A named item keeps no base of its own: its rungs are one more delta, and naming, a level-up, a guess, the Judge's save of the record and the unmaking each write their flag and recompute. Damage is `system.bonus.damage`, which core adds to the throw as the weapon's own row. No layer writes the damage formula any more: the formula is the weapon's die, a Judge types it in the Damage field, and the baseline holds the Judge's own bonus, which the layers add to. An example: a scavenged -2 and a named record with one hit rung and one damage rung give attack -1 and damage bonus -1 in either order, +1 and +1 once the scavenged condition is cleared, and the die stays `1d6`. The Rolls tab rows and the character sheet export read the die with the bonus added (`damageShownOf`); the import check compares against the same text.
+
+**Evidence.** Each snapshot absorbed the other's share when it was captured. Scavenged, then named: attack -1 and formula `1d6 - 2+1`; clearing scavenged then gave 0 and `1d6`, not +1 and `1d6+1`. Named, then scavenged: -1 and `1d6 - 1`; naming again gave +1 and `1d6+1`, the scavenged share lost.
+
+**Uninstall stands.** Layers revert only when `revertLayers` is asked, and unlocked rungs stay as earned state. The revert recomputes with the rungs alone and then drops the snapshot; a strip without a revert adds the rungs' share into the snapshot, since the record that held them goes.
+
+**Rejected.** Keeping the named base beside the snapshot and reconciling the two on every write: two answers to one question. Writing the summed damage into the formula, as before: it is text parsed back by a regular expression, and the system has a field for it.
+
+**Cost.** A weapon layered before this change carries the old text in its formula and the layers' share again in `bonus.damage`, so its damage counts twice until the Judge corrects the formula; nothing converts it (alpha: no tool for earlier data). A snapshot from before holds no damage bonus and reads as 0. A formula typed on a layered weapon stays as typed, and no longer moves the snapshot. `acksExtras.equipment.named` no longer exports `captureBase`, `baseOf`, `applyUpdates` or `toItemUpdates`; `actions.addToDamage` is gone.
+
+## 2026-12-03 — A Secret block stays out of its owner's editor — supersedes in part "Hidden text on an item is core's Secret block" (its Cost)
+
+**Ruled.** The Cost paragraph's "a player who may open the editor sees the source, as in core" no longer holds. An item's or actor's sheet hands each of its editors the text without its unrevealed blocks on a seat that reads no secrets, and what that seat writes keeps the stored blocks (`hideEditorSecrets`, `keepHiddenSecrets`, `lib/secrets.mjs`). The rest of the Cost stands: Foundry replicates the source to every seat that owns the document, so a block is hidden from the sheets and is not a security boundary; a seat that reads the document's data by script still sees it.
+
+**New evidence.** `hideEditorSecrets` and `keepHiddenSecrets`, added the same day as the entry (commit 71a38d4d2, "A Secret block stays out of its owner's editor"); the entry's Cost was not corrected with it.
+
 **Rejected.** A scanner for the system keys that rebuilds those rows: the Inherited list read the module's own keys, and the actor sheet shows the field.

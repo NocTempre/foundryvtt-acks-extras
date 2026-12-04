@@ -15,13 +15,12 @@
  *    the points unlocked so far and advances them on their own level-ups.
  *
  * The item keeps no renown or XP track of its own.
- * Unlocked points are applied to fields core already owns (bonus.attack, the
- * base damage formula, ac.value, weight6), as masterwork does.
+ * Unlocked points are one more layer over the item's pristine baseline
+ * (`properties.mjs`), applied to fields core already owns (bonus.attack,
+ * bonus.damage, ac.value, weight6), as masterwork is.
  */
 import { overlayGate } from "../settings.mjs";
 import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "../constants.mjs";
-import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { attackBonusOf, damageFormulaOf } from "../properties.mjs";
 
 /**
  * Bonus categories a named item can unlock (JJ p. 399): each with the lang key
@@ -138,50 +137,8 @@ export function resolveGuess(item, actor, spoken) {
 }
 
 /**
- * The item's mundane stats, captured once so unlocking is idempotent: every
- * application recomputes from this base, never from the modified value. A
- * weapon with no damage formula captures a blank one; no die stands in for it.
- */
-export function captureBase(item) {
-  return {
-    bonus: attackBonusOf(item),
-    damage: damageFormulaOf(item),
-    // The stored record names the armour class `aac`.
-    aac: Number(item.system?.ac?.value ?? 0),
-    weight6: Number(item.system?.weight6 ?? 0),
-  };
-}
-
-/**
- * The stored base stats, falling back to the item's current values. A stored
- * base whose damage is blank takes the weapon's formula once it has one, since
- * nothing was layered over a blank: the formula the item now holds is the base.
- */
-export function baseOf(item) {
-  const stored = namedOf(item)?.base;
-  if (!stored) return captureBase(item);
-  if (item?.type === ITEM_TYPE.weapon && !String(stored.damage ?? "").trim()) {
-    const now = String(damageFormulaOf(item) ?? "").trim();
-    if (now) return { ...stored, damage: now };
-  }
-  return stored;
-}
-
-/**
- * The write that stores a damage formula `baseOf` took up in place of a blank
- * stored one, so the base is fixed before bonuses are layered over the field
- * and a second application reads the base, not its own output.
- */
-function recapturedBase(item) {
-  const stored = namedOf(item)?.base;
-  if (!stored || String(stored.damage ?? "").trim()) return {};
-  const damage = baseOf(item).damage;
-  return String(damage ?? "").trim() ? { [`flags.${MODULE_ID}.${ITEM_FLAGS.NAMED}.base.damage`]: damage } : {};
-}
-
-/**
  * Re-name a found item: naming it grants one point immediately and renames the
- * item document. Captures the mundane base stats on first naming.
+ * item document. The item's fields follow through `recomputeItemFields`.
  */
 export function renameUpdates(item, givenName, wielderLevel) {
   const rec = namedOf(item) ?? {};
@@ -192,16 +149,7 @@ export function renameUpdates(item, givenName, wielderLevel) {
     [`flags.${MODULE_ID}.${ITEM_FLAGS.NAMED}.namedAtLevel`]: Number(wielderLevel ?? 1),
     [`flags.${MODULE_ID}.${ITEM_FLAGS.NAMED}.revealed`]: false,
   };
-  if (!rec.base) updates[`flags.${MODULE_ID}.${ITEM_FLAGS.NAMED}.base`] = captureBase(item);
   return updates;
-}
-
-/**
- * Everything an item needs written after its unlocked count changes: the core
- * fields recomputed from the captured base. Idempotent by construction.
- */
-export function applyUpdates(item) {
-  return { ...recapturedBase(item), ...toItemUpdates(item, baseOf(item)) };
 }
 
 /**
@@ -219,8 +167,10 @@ export function levelsGained(from, to) {
 }
 
 /**
- * Advance every named item the actor currently wields, then restate its bonuses.
- * Driven by the levels just gained, never the wielder's absolute level.
+ * The ladder advance of every named item the actor currently wields, one rung
+ * per level gained. Driven by the levels just gained, never the wielder's
+ * absolute level. The caller writes each `updates`, then recomputes the item's
+ * fields (`recomputeItemFields`).
  * @param {Actor} actor
  * @param {number} [levels] levels gained by the change; a rung is unlocked for each, up to the ladder's end
  * @returns {{item, updates:object}[]}
@@ -229,13 +179,8 @@ export function advanceWieldedOnLevelUp(actor, levels = 1) {
   const out = [];
   for (const item of actor.items ?? []) {
     if (!isNamed(item) || !item.system?.equipped) continue;
-    const advance = advanceOnLevelUp(item, levels);
-    if (!advance) continue;
-    // Recompute from base using the POST-advance count.
-    const rec = namedOf(item);
-    const next = { ...rec, unlocked: advance[`flags.${MODULE_ID}.${ITEM_FLAGS.NAMED}.unlocked`] };
-    const preview = { ...item, getFlag: (_m, k) => (k === ITEM_FLAGS.NAMED ? next : item.getFlag?.(_m, k)) };
-    out.push({ item, updates: { ...advance, ...recapturedBase(item), ...toItemUpdates(preview, baseOf(item)) } });
+    const updates = advanceOnLevelUp(item, levels);
+    if (updates) out.push({ item, updates });
   }
   return out;
 }
@@ -257,30 +202,4 @@ export function advanceOnLevelUp(item, levels = 1) {
   const now = unlockedCount(item);
   if (now >= ladder.length) return null;
   return { [`flags.${MODULE_ID}.${ITEM_FLAGS.NAMED}.unlocked`]: Math.min(ladder.length, now + rungs) };
-}
-
-/**
- * Apply the unlocked bonuses to the fields core already owns.
- * Called with the item's BASE values so repeated application is idempotent, and
- * it states every field its category governs for the item's type (an
- * unlocked count of 0 included), so lowering the count or reordering the
- * ladder puts the base back instead of leaving the last write standing.
- */
-export function toItemUpdates(item, base = {}) {
-  const b = unlockedBonuses(item);
-  const updates = {};
-  if (item.type === ITEM_TYPE.weapon) {
-    updates["system.bonus.attack"] = Number(base.bonus ?? attackBonusOf(item)) + b.hit;
-    // A blank base writes nothing to the damage field: no die is invented
-    // under the bonus, and the field waits for a formula (`damage-blank.mjs`).
-    const formula = String(base.damage ?? damageFormulaOf(item) ?? "").trim();
-    if (formula) updates["system.damage.base.formula"] = b.damage ? `${formula}+${b.damage}` : formula;
-  }
-  if (item.type === ITEM_TYPE.armor) {
-    updates["system.ac.value"] = Number(base.aac ?? item.system?.ac?.value ?? 0) + b.ac;
-  }
-  if (item.system && "weight6" in item.system) {
-    updates["system.weight6"] = Math.max(0, Number(base.weight6 ?? item.system.weight6 ?? 0) - b.encumbrance * 6);
-  }
-  return updates;
 }

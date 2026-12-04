@@ -299,7 +299,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
   }
 
   /** The document fields the layers recompute, by the snapshot key each is computed from. */
-  static #LAYERED = { "system.bonus.attack": "bonus", "system.damage.base.formula": "damage", "system.ac.value": "ac", "system.weight6": "weight6" };
+  static #LAYERED = { "system.bonus.attack": "bonus", "system.bonus.damage": "damageBonus", "system.ac.value": "ac", "system.weight6": "weight6" };
 
   /**
    * With layers applied, a field they write is recomputed from the snapshot on
@@ -773,7 +773,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     box.value = "";
     await item.update(res.updates);
     if (res.correct) {
-      await item.update(named.applyUpdates(item));
+      await recomputeItemFields(item);
       ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.named.correct", { item: item.name }));
     } else {
       ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.named.wrong", { name: speaker.name }));
@@ -787,7 +787,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     const wielderLevel = Number((item.parent ?? game.user.character)?.system?.details?.level ?? 1);
     spendPicks(this.element, ["rename"]);
     await item.update(named.renameUpdates(item, given, wielderLevel));
-    await item.update(named.applyUpdates(item));
+    await recomputeItemFields(item);
     ui.notifications.info(game.i18n.format("ACKS-EQUIPMENT.named.renamed", { item: given }));
   }
 
@@ -805,22 +805,17 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       ladder,
       unlocked: Math.max(0, parseInt(field("unlocked"), 10) || 0),
       revealed: rec?.revealed ?? false,
-      base: rec?.base ?? named.captureBase(item),
     };
     // The redraw shows the record as stored: the ladder keeps only the words it knows.
     spendPicks(this.element, ["trueName", "ladder", "unlocked"]);
     await item.setFlag(MODULE_ID, ITEM_FLAGS.NAMED, record);
-    await item.update(named.applyUpdates(item));
+    await recomputeItemFields(item);
   }
 
+  /** Take the named record off, and with it only the share of the fields its rungs gave. */
   static async #onUnmakeNamed() {
     const item = this.item;
-    const base = named.baseOf(item);
-    await item.update({
-      ...(item.type === ITEM_TYPE.weapon ? { "system.bonus.attack": base.bonus, "system.damage.base.formula": base.damage } : {}),
-      ...(item.type === ITEM_TYPE.armor ? { "system.ac.value": base.aac } : {}),
-      "system.weight6": base.weight6,
-    });
+    await recomputeItemFields(item, { named: null });
     await item.unsetFlag(MODULE_ID, ITEM_FLAGS.NAMED);
   }
 

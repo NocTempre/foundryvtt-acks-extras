@@ -20,7 +20,7 @@ import { makeLoc } from "../../lib/util.mjs";
 import { ACTOR_TYPE, ALIGNMENTS, ITEM_TYPE, SLOT, slug } from "../../lib/vocab.mjs";
 import { savesUpdateData } from "../../lib/actor-compat.mjs";
 import { wearableSlots } from "../../equipment/profiles.mjs";
-import { damageFormulaOf } from "../../equipment/properties.mjs";
+import { damageShownOf } from "../../equipment/properties.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
 import { deliverItems } from "../../lib/bundles.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../../lib/money.mjs";
@@ -324,7 +324,7 @@ async function landWeapons(actor, weapons, report) {
       item = created[0] ?? null;
       if (item) report.granted.push(item.name);
     }
-    const formula = item?.type === ITEM_TYPE.weapon ? damageFormulaOf(item) : "";
+    const formula = item?.type === ITEM_TYPE.weapon ? damageShownOf(item) : "";
     if (formula && row.damage && !same(diceText(formula), row.damage)) {
       report.checks.push({ label: loc("pdf.field.weaponDamage", { name: item.name }), sheet: row.damageText, inForce: formula });
     }

@@ -70,11 +70,7 @@
     </div>
   </header>
 
-  <nav class="tabs sheet-tabs" data-group="primary">
-    {{#each tabs}}
-    <a class="{{this.cssClass}}" data-action="tab" data-group="primary" data-tab="{{this.id}}"><i class="{{this.icon}}"></i> {{this.label}}</a>
-    {{/each}}
-  </nav>
+  {{> "templates/generic/tab-navigation.hbs"}}
 
   {{!-- --------------------------- Contents --------------------------- --}}
   {{!-- What this place is inside of, what places are inside it, and who is

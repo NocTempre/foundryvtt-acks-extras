@@ -1,4 +1,4 @@
-/* global foundry, game, ui, Hooks, fromUuid */
+/* global foundry, game, ui, fromUuid */
 /**
  * The Kits window: one window onto a group, with two tools and no tabs. Pick at
  * random draws a kit for every stack (or the one body) the chosen scope reaches
@@ -17,6 +17,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { countKey, makeLoc } from "../lib/util.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { GROUP_STATE } from "../lib/data/group-data.mjs";
 import { memberName } from "../lib/group-logic.mjs";
 import { BOOKS } from "../importer/books.mjs";
@@ -52,7 +53,7 @@ function suitsLine(kit) {
 }
 
 /** The Kits window. */
-export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
+export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     id: "acks-extras-kits-{id}",
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-extras-kits"],
@@ -80,7 +81,6 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   #leaveHand = true;
   #pick = "";
   #status = "";
-  #hook = [];
 
   /** @param {Actor} group */
   constructor(group, options = {}) {
@@ -104,20 +104,22 @@ export class KitsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** @override */
-  _onFirstRender(context, options) {
-    super._onFirstRender?.(context, options);
+  async _onFirstRender(context, options) {
+    await super._onFirstRender?.(context, options);
     this.element.addEventListener("change", (event) => this.#onChange(event));
+  }
+
+  /** @override — the group, its officer and the groups nested in it: drawn again when one changes, closed when the group is deleted. */
+  _watchList() {
     const id = this.#group.id;
-    this.#hook = [
-      ["updateActor", Hooks.on("updateActor", (actor) => { if (actor.id === officerOf(this.#group)?.id || kitGroups(this.#group, "group").some((n) => n.group.id === actor.id)) this.render(); })],
-      ["deleteActor", Hooks.on("deleteActor", (actor) => { if (actor.id === id) this.close(); })],
+    return [
+      ["updateActor", (actor) => actor.id === officerOf(this.#group)?.id || kitGroups(this.#group, "group").some((n) => n.group.id === actor.id)],
+      ["deleteActor", (actor) => actor.id === id, "close"],
     ];
   }
 
   /** @override */
   _onClose(options) {
-    for (const [name, id] of this.#hook) Hooks.off(name, id);
-    this.#hook = [];
     OPEN.delete(this.#group.uuid);
     super._onClose?.(options);
   }

@@ -125,50 +125,16 @@
 
 /* --- The frame: window chrome. The band IS the header. --------------------- */
 
+/* The header's shared chrome is lib-frame.css's (the class `moveBandIntoHeader`
+   puts on it); this sheet adds its own gap, padding and ground. */
 .acks-extras.acks-extras-party-sheet.application > .window-header {
-  display: flex;
-  align-items: center;
   gap: calc(10px * var(--acks-extras-k));
-  /* The basis, not the height: core pins the header with `flex: 0 0 36px`,
-     and a flex-basis outranks `height: auto` on a flex item, so the band would
-     be cut off at both edges. */
-  flex: 0 0 auto;
-  height: auto;
   min-height: 0;
   padding: var(--acks-sp-4) calc(10px * var(--acks-extras-k));
   border: none;
   border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
   background: var(--acks-paper-warm);
   box-shadow: none;
-  color: var(--acks-ink);
-  /* Core sizes its own chrome, and the band lives inside that chrome rather
-     than in the content, so the knob reaches it only through this. */
-  font-size: var(--acks-fs-body);
-}
-
-.acks-extras.acks-extras-party-sheet.application > .window-header :is(.window-icon, .window-title) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.acks-extras.acks-extras-party-sheet.application > .window-header .header-control {
-  flex: none;
-  inline-size: calc(26px * var(--acks-extras-k));
-  min-height: calc(26px * var(--acks-extras-k));
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  font-size: var(--acks-fs-body);
-}
-
-.acks-extras.acks-extras-party-sheet.application > .window-header .header-control:hover {
-  background: var(--acks-tint);
-  color: var(--acks-spot);
 }
 
 .acks-extras.acks-extras-party-sheet.application .acks-extras-party-sheet__content {

@@ -105,7 +105,7 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   ([DECISIONS.md](DECISIONS.md), "2026-11-14 — A named item's bonus categories
   are procedure, and their labels name fields"); the owner has not ruled. If
   it is a table of options, it wants an importer extraction and a registered
-  table, with `toItemUpdates` reading which field each category writes.
+  table, with `namedDeltaOf` reading which field each category writes.
 - **A core `system.encumbrance.mod` would let a wrapper go.**
   `roll-wrap.mjs` `onComputeEncumbrance` corrects the stored encumbrance after
   core computes it, because core has no adjustment field. If the system gains
@@ -114,13 +114,6 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   `sheet.mjs` moves core's inventory rows into wear-location buckets. If the
   system gains a list the module can extend, the regrouping is deleted in
   favour of it.
-- **Named and property layers write the same fields without coordination.**
-  `overlays/named.mjs` `toItemUpdates` and `properties.mjs` `layerDeltas` both
-  write an item's attack bonus, damage formula, armour class and weight from
-  their own captured base, so a masterwork or scavenged layer applied after
-  naming is lost on the next level-up, and the reverse. The fix is a named
-  layer in `layerDeltas`, with `recomputeItemFields` called from every caller
-  that now calls `named.applyUpdates`; it needs a DECISIONS entry first.
 - **An item's charges are shown nowhere.** The system stores a plain item's
   `charges` (value and max) and marks the field as not yet used by its own
   sheet; the item sheet's Durability tab read only the dropped quantity

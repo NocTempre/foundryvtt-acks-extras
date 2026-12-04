@@ -19,7 +19,7 @@ import { unarmedDieOf } from "./attack-mods.mjs";
 import {
   tableFor, importedTable, importedNeedsReroll, accumulateImported,
 } from "./overlays/scavenged.mjs";
-import { recomputeItemFields, withFlatDelta, scavengedOf, itemLossAcOf, heldMasterwork } from "./properties.mjs";
+import { recomputeItemFields, scavengedOf, itemLossAcOf, heldMasterwork } from "./properties.mjs";
 import { replaceFamily, seenByUser } from "./variation-items.mjs";
 import { libraryVariationOrWarn } from "./printed-layers.mjs";
 import { unset } from "../lib/util.mjs";
@@ -514,9 +514,6 @@ export async function removeItem(item) {
 /* -------------------------------------------------------------------------- */
 /*  #4 Masterwork (RR p159): a variation of the library, on the item           */
 /* -------------------------------------------------------------------------- */
-
-/** Append a flat +N/−N to a damage die string, combining any existing one. */
-export const addToDamage = withFlatDelta;
 
 /** The masterwork tiers that apply to a given item type (drives the picker). */
 export function masterworkTiersFor(type) {

@@ -18,7 +18,7 @@ const loc = makeLoc("ACKS-FORMATION");
 const groupIdOf = (target) => target?.closest?.("[data-group-id]")?.dataset.groupId ?? "";
 const actorIdOf = (target) => target?.closest?.("[data-actor-id]")?.dataset.actorId ?? "";
 
-/** The inputs and selects already carrying a listener, so a re-render that kept an element does not stack a second. */
+/** The name fields already carrying a listener, so a re-render that kept an element does not stack a second. */
 const bound = new WeakSet();
 
 /**
@@ -112,30 +112,33 @@ export const GROUP_ACTIONS = {
 };
 
 /**
- * Bind the group controls that are no click: each member row's group select
- * (put in, move or take out of a group, by the select's value) and the strip's
- * name field (Enter adds the group, where the form would otherwise submit). Both
- * are staging picks, so a change is no form submit, and a pick is spent before
- * the write so the redraw shows what was stored; a refusal is said as a warning
- * and the redraw puts the stored group back.
+ * A member row's group select, by the selector the party sheet's `_onChangeForm`
+ * matches: a change puts the member in, moves or takes them out of a group, by
+ * the select's value. It is a staging pick, so a change is no form submit, and
+ * the pick is spent before the write so the redraw shows what was stored; a
+ * refusal is said as a warning and the redraw puts the stored group back.
+ */
+export const GROUP_CHANGES = Object.freeze({
+  "select[data-group-for]": async (app, select) => {
+    const formation = app.formation;
+    const actorId = select.dataset.groupFor;
+    if (!formation || !actorId) return;
+    spendPicks(app.element, [select.dataset.pick]);
+    const was = subgroupOf(formation, actorId);
+    const groupId = select.value;
+    if (!groupId && was) await requestPartyPress(formation, "subgroupRemove", { actorId });
+    else if (groupId && was && was.id !== groupId) await requestPartyPress(formation, "subgroupMove", { groupId, actorId });
+    else if (groupId && !was) await requestPartyPress(formation, "subgroupAdd", { groupId, actorId });
+    app.render?.();
+  },
+});
+
+/**
+ * Bind the strip's name field: Enter adds the group, where the form would
+ * otherwise submit. The field is a staging pick, and a pick is spent before the
+ * write so the redraw shows what was stored.
  */
 export function bindGroups(app) {
-  for (const select of app.element?.querySelectorAll?.("select[data-group-for]") ?? []) {
-    if (bound.has(select)) continue;
-    bound.add(select);
-    select.addEventListener("change", async () => {
-      const formation = app.formation;
-      const actorId = select.dataset.groupFor;
-      if (!formation || !actorId) return;
-      spendPicks(app.element, [select.dataset.pick]);
-      const was = subgroupOf(formation, actorId);
-      const groupId = select.value;
-      if (!groupId && was) await requestPartyPress(formation, "subgroupRemove", { actorId });
-      else if (groupId && was && was.id !== groupId) await requestPartyPress(formation, "subgroupMove", { groupId, actorId });
-      else if (groupId && !was) await requestPartyPress(formation, "subgroupAdd", { groupId, actorId });
-      app.render?.();
-    });
-  }
   for (const input of app.element?.querySelectorAll?.("[data-group-new]") ?? []) {
     if (bound.has(input)) continue;
     bound.add(input);

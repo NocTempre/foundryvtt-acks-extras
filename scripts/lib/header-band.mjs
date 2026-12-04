@@ -13,6 +13,9 @@
  */
 import { elementOf } from "./util.mjs";
 
+/** The class the header takes once it holds a band; the shared chrome rules in `lib-frame.css` are keyed on it. */
+const HEADER_CLASS = "acks-extras-band-header";
+
 /** A control in the band keeps the header's two gestures for itself. */
 const CONTROLS = "input, button, a, select, textarea, label";
 
@@ -91,6 +94,7 @@ export function moveBandIntoHeader(root, part = "band") {
   const bands = [...(element?.querySelectorAll(`[data-application-part="${part}"]`) ?? [])];
   const band = bands.find((b) => b.parentElement !== header) ?? bands[0];
   if (!header || !band) return;
+  header.classList.add(HEADER_CLASS);
   // The stale band's blur hook must not fire when that band is removed below.
   blurHooks.get(header)?.abort();
   blurHooks.delete(header);

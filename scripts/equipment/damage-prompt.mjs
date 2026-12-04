@@ -9,8 +9,8 @@
  * button reaches that call, so every one is asked before the system builds
  * the throw and, on a hit, rolls the damage from `getDamageFormula`.
  *
- * The answer is saved to the weapon (`damage-blank.mjs` says what is
- * written) and the attack goes ahead with it. Closing the prompt cancels the
+ * The answer is saved to the weapon as its base formula and the attack goes
+ * ahead with it. Closing the prompt cancels the
  * attack: nothing is written and nothing is rolled. Answers to no setting,
  * since a blank formula is a blank whether or not rolls are automated.
  */
@@ -20,9 +20,7 @@ import { addAttackContributor, isSpellCarrier } from "../lib/patches/attack-thro
 import { isUnarmedStrike } from "./actions.mjs";
 import { prepareUnarmedStrike } from "./unarmed-prompt.mjs";
 import { registerUnarmedOffer } from "./unarmed-offer.mjs";
-import { needsDamageFormula, damageAnswer, savedFormulaUpdates, DAMAGE_FIELD } from "./damage-blank.mjs";
-import { recomputeItemFields } from "./properties.mjs";
-import * as named from "./overlays/named.mjs";
+import { needsDamageFormula, damageAnswer, DAMAGE_FIELD } from "./damage-blank.mjs";
 
 const loc = makeLoc(LANG);
 const CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
@@ -48,18 +46,15 @@ async function askFormula(item) {
 }
 
 /**
- * Save `formula` onto the weapon and apply its layers over it again. A copy
- * an attack button rolls in place of the stored weapon (a Follower Card
- * override keeps the stored id) takes the formula in memory too, so this
- * attack rolls it; an unsaved weapon takes it in memory only.
+ * Save `formula` onto the weapon. A copy an attack button rolls in place of
+ * the stored weapon (a Follower Card override keeps the stored id) takes the
+ * formula in memory too, so this attack rolls it; an unsaved weapon takes it
+ * in memory only.
  */
 async function saveFormula(item, formula) {
   const live = item.id ? (item.collection?.get?.(item.id) ?? null) : null;
   if (live) {
-    const { update, layers } = savedFormulaUpdates(live, formula);
-    await live.update(update);
-    if (layers.pristine) await recomputeItemFields(live);
-    if (named.isNamed(live)) await live.update(named.applyUpdates(live));
+    await live.update({ [DAMAGE_FIELD]: formula });
     if (live === item) return;
   }
   item.updateSource({ [DAMAGE_FIELD]: live ? (live.system?.damage?.base?.formula ?? formula) : formula });

@@ -3,8 +3,9 @@
  * Overlay: scavenged equipment (RR p. 160; equipment RULES.md §11).
  * Gated by the `overlayScavenged` world setting.
  *
- * A condition table plus a planner (`toItemUpdates`) that returns updates on
- * fields core already owns: damage formula, `bonus.attack`, `weight6`,
+ * A condition table plus the accumulation of the landed rows into one
+ * condition, which `properties.mjs` applies over the item's pristine baseline
+ * to fields core already owns: `bonus.attack`, `bonus.damage`, `weight6`,
  * `ac.value`. There is no runtime layer and nothing to intercept.
  *
  * Every figure is read from the Judge's own copy at import: the condition
@@ -16,10 +17,9 @@
  * the Judge, never destroyed.
  */
 import { overlayGate } from "../settings.mjs";
-import { MODULE_ID, SETTINGS } from "../constants.mjs";
+import { SETTINGS } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { bracketRow, citeOf, getDoc, getLayer, getTable, hasDoc, isMissingRow, PRIORITY } from "../../lib/tables.mjs";
-import { attackBonusOf, damageFormulaOf } from "../properties.mjs";
 
 /* -------------------------------------------------------------------------- */
 /*  The IMPORTED tables (importer extraction → lib ruledata registry)  */
@@ -181,33 +181,4 @@ export function tableFor(item, profile) {
     return type === "bludgeoning" ? "bludgeoning" : "piercingSlashing";
   }
   return "armourEquipment";
-}
-
-/**
- * Translate an accumulated condition into updates on fields core already owns.
- * @returns {object} a Foundry update object for the item
- */
-export function toItemUpdates(item, cond) {
-  const updates = {};
-  if (item.type === ITEM_TYPE.weapon) {
-    if (cond.attack) updates["system.bonus.attack"] = attackBonusOf(item) + cond.attack;
-    // A weapon with no damage formula keeps it blank: the condition is not
-    // written over an invented die.
-    const base = String(damageFormulaOf(item) ?? "").trim();
-    if (cond.damage && base) updates["system.damage.base.formula"] = `${base}${cond.damage}`; // e.g. "1d6" + "-1"
-  }
-  if (item.type === ITEM_TYPE.armor && cond.ac) {
-    updates["system.ac.value"] = Math.max(0, Number(item.system?.ac?.value ?? 0) + cond.ac);
-  }
-  if (cond.encumbrance) {
-    updates["system.weight6"] = Math.max(0, Number(item.system?.weight6 ?? 0) + cond.encumbrance * 6);
-  }
-  updates[`flags.${MODULE_ID}.scavenged`] = {
-    labels: cond.labels,
-    breaks: cond.breaks,
-    cannotSneak: cond.cannotSneak,
-    initiative: cond.initiative,
-    valueMultiplier: Number(cond.valueMultiplier.toFixed(2)),
-  };
-  return updates;
 }

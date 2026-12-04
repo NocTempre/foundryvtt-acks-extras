@@ -22,7 +22,7 @@
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-sheetpdf .acks-extras-sheetpdf-footer {
+.acks-extras-sheetpdf .form-footer {
   flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
@@ -32,7 +32,7 @@
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-sheetpdf .acks-extras-sheetpdf-footer button,
+.acks-extras-sheetpdf .form-footer button,
 .acks-extras-sheetpdf .acks-extras-sheetpdf-bar button {
   flex: 0 0 auto;
   width: auto;

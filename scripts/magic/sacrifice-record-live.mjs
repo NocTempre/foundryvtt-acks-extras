@@ -1,8 +1,8 @@
-/* global game, fromUuidSync, Hooks */
+/* global game, fromUuidSync */
 /**
  * The open blood sacrifice's shared record as the live world has it (`sacrifice-record.mjs` is the model): the
  * flag `flags["acks-extras"].magic.sacrifice` on the caster, the one write path every seat takes, the GM's
- * half of it, the redraw of every open window when it changes, and the casting strip's Sacrifice button.
+ * half of it, the registry of its open windows, and the casting strip's Sacrifice button.
  *
  * The flag is `{site, power, list}` (`cleanRecord`) and exists only while a sacrifice is open: the facts an
  * owner set and the dropped victims are stored on the caster so every seat's window draws the same thing. Only the
@@ -12,11 +12,11 @@
  * owner update a flag of their own actor directly; nothing on a client can stop a hand-made call, which is why
  * this module's seats write only through here and the window draws a seat's checks as text where it cannot edit.
  *
- * Every window the module has open for a caster is registered here (`openWindows`), so the update hook can redraw
- * it without importing the window.
+ * Every window the module has open for a caster is registered here (`openWindows`), so a second press brings the
+ * one open to the front without this file importing the window; the window redraws itself when the record changes.
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_MAGIC, FLAG_SACRIFICE, SACRIFICE_HANDLER } from "./constants.mjs";
-import { OP, REFUSED, cleanRecord, isOpen, applyOp, checkRecordRequest, touchesRecord, openerVisible } from "./sacrifice-record.mjs";
+import { OP, REFUSED, cleanRecord, isOpen, applyOp, checkRecordRequest, openerVisible } from "./sacrifice-record.mjs";
 import { unset } from "../lib/util.mjs";
 import { actorAlignment } from "../lib/actor-read.mjs";
 import { classForActor } from "../classes/registry.mjs";
@@ -110,21 +110,6 @@ export async function clearRecord(actor) {
 
 /** Tell the user why a write to the record was refused, in the sacrifice's own words. */
 export const refusal = (reason) => loc(`refused.${Object.values(REFUSED).includes(reason) || reason === "noGm" ? reason : "failed"}`);
-
-/** The hook that draws every open window for a caster again when the record changed under it. */
-export function onActorUpdate(actor, changes) {
-  if (!touchesRecord(changes)) return;
-  void openWindows.get(actor?.uuid)?.render();
-}
-
-let hooked = false;
-
-/** Register the record's update hook, once, at `init`. */
-export function registerRecordHook() {
-  if (hooked) return;
-  hooked = true;
-  Hooks.on("updateActor", onActorUpdate);
-}
 
 /**
  * Open the Blood sacrifice window for a caster; one window per caster. The window's file is read on first use.

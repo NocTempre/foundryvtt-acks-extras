@@ -19,6 +19,7 @@
 import { LOCATION_TYPE } from "./constants.mjs";
 import { partyPoint } from "../formation/zones.mjs";
 import { isDeployed, isGroundPile } from "../lib/place.mjs";
+import { tokenSize } from "../lib/token-centre.mjs";
 
 /**
  * Does this token's actor stand on the map AS a place: a location, or a
@@ -31,15 +32,18 @@ import { isDeployed, isGroundPile } from "../lib/place.mjs";
 export const standsAsPlace = (actor) => !isGroundPile(actor) && (actor?.type === LOCATION_TYPE || isDeployed(actor));
 
 /**
- * Is this point within reach of this token's footprint? The footprint is
- * padded by one grid square on every side; rotation is not applied.
+ * Is this point within reach of this token's footprint? The footprint is the
+ * token's own pixel size (`tokenSize`, which counts a hex token's cells as the
+ * grid lays them), padded by one grid square on every side; rotation is not
+ * applied.
  */
-function footprintReaches(token, point, gridSize) {
-  const pad = gridSize;
+function footprintReaches(token, point, scene) {
+  const pad = scene.grid.size;
+  const { w, h } = tokenSize(token, scene);
   const x0 = token.x - pad;
   const y0 = token.y - pad;
-  const x1 = token.x + token.width * gridSize + pad;
-  const y1 = token.y + token.height * gridSize + pad;
+  const x1 = token.x + w + pad;
+  const y1 = token.y + h + pad;
   return point.x >= x0 && point.x <= x1 && point.y >= y0 && point.y <= y1;
 }
 
@@ -79,10 +83,9 @@ function* placeTokensOn(scene, place = null) {
  */
 export function placeReachesSpot(place, spot) {
   if (!place || !spot?.scene) return false;
-  const gridSize = spot.scene.grid.size;
   for (const token of placeTokensOn(spot.scene, place)) {
     if (!sameFloor(token.elevation, spot.elevation, spot.scene)) continue;
-    if (footprintReaches(token, spot.point, gridSize)) return true;
+    if (footprintReaches(token, spot.point, spot.scene)) return true;
   }
   return false;
 }
@@ -114,12 +117,11 @@ export function placeStandsOn(scene, place) {
 export function placeUnderParty(formation) {
   const at = partyPoint(formation);
   if (!at) return null;
-  const gridSize = at.scene.grid.size;
   // A location outranks a deployed vehicle beside it.
   let deployed = null;
   for (const token of placeTokensOn(at.scene)) {
     if (!sameFloor(token.elevation, at.elevation, at.scene)) continue;
-    if (!footprintReaches(token, at.point, gridSize)) continue;
+    if (!footprintReaches(token, at.point, at.scene)) continue;
     const place = game.actors?.get(token.actorId) ?? null;
     if (place?.type === LOCATION_TYPE) return place;
     deployed ??= place;

@@ -1,22 +1,22 @@
 {{!-- Rolls: every throw the item can make, grouped; a lozenge pins a row to the art. --}}
-<div class="acks-extras-item-sheet__stack">
+<div class="acks-extras-item-sheet__stack acks-extras-frame__stack">
   {{#each rolls.groups}}
   <div class="acks-extras-item-sheet__group">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{name}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{name}}</span>
       {{#if src}}<span class="acks-tag acks-tag--ghost">{{src}}</span>{{/if}}
       <span class="acks-spacer"></span>
       {{#if note}}<span class="acks-extras-item-sheet__rule-note">{{note}}</span>{{/if}}
     </div>
     {{#each rows}}
     <div class="acks-extras-item-sheet__row">
-      <button type="button" class="acks-extras-item-sheet__pin{{#if pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="{{id}}"
+      <button type="button" class="acks-extras-item-sheet__pin acks-extras-frame__pin{{#if pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="{{id}}"
               data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.rolls.' (ifThen pinned 'unpin' 'pin'))}}" {{disabled (not @root.editable)}}>
         <span class="acks-sr-only">{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.pin'}}</span>
       </button>
-      <span class="acks-extras-item-sheet__row-text">
+      <span class="acks-extras-item-sheet__row-text acks-extras-frame__row-text">
         <span class="acks-extras-item-sheet__row-label">{{label}}</span>
-        <span class="acks-extras-item-sheet__row-line acks-nums"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{line}}</span>
+        <span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line acks-nums"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{line}}</span>
       </span>
       {{#if mods.length}}
       <span class="acks-tag-group acks-extras-item-sheet__row-mods">

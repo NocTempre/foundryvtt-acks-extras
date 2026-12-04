@@ -18,7 +18,8 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { entryFromDrop, BUCKET_ACTIONS, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE, BUCKET_LANG_PREFIX } from "../../lib/bucket.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { panelModel, planOf, VICTIM_KINDS } from "../sacrifice.mjs";
-import { OP, stateOf, diffJudge } from "../sacrifice-record.mjs";
+import { OP, stateOf, diffJudge, touchesRecord } from "../sacrifice-record.mjs";
+import { WatchMixin } from "../../lib/watch-mixin.mjs";
 import { casterFacts, victimsOf, tablesNow, sacrificeCites, sacrifice, creatureOf, holdsCreature, loc, announce } from "../sacrifice-live.mjs";
 import { openWindows, readRecord, writeRecord, clearRecord, refusal } from "../sacrifice-record-live.mjs";
 
@@ -28,7 +29,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const ROW_PARTIAL = `modules/${MODULE_ID}/templates/magic/sacrifice-victim.hbs`;
 
 /** The Blood sacrifice window. */
-export class SacrificeWindow extends HandlebarsApplicationMixin(ApplicationV2) {
+export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   #actor;
   #acting = false;
   #dragDrop;
@@ -110,6 +111,11 @@ export class SacrificeWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return { ...context, ...view, caster: { name: caster.name, img: caster.img }, acting: this.#acting };
   }
 
+  /** @override — the caster's shared record, whichever seat wrote it. */
+  _watchList() {
+    return [["updateActor", (actor, changes) => actor?.uuid === this.#actor.uuid && touchesRecord(changes)]];
+  }
+
   /** @override */
   _onRender(context, options) {
     super._onRender?.(context, options);
@@ -119,7 +125,7 @@ export class SacrificeWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** @override */
   _onClose(options) {
     super._onClose?.(options);
-    // Leave the registry first: the clear this close writes is a change the update hook draws, and it must not find this window.
+    // Leave the registry, so the next press opens a window of its own.
     openWindows.delete(this.#actor.uuid);
     if (this.#actor.isOwner) void clearRecord(this.#actor);
   }

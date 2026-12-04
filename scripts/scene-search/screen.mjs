@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync, Hooks, ui */
+/* global game, foundry, fromUuidSync, ui */
 /**
  * The scene screen: one window per party that shows a scene search, drawn from
  * `screen-logic.mjs`'s model for the seat that opened it. A Judge sees every
@@ -23,6 +23,7 @@
 import { MODULE_ID } from "../lib/constants.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { getSocket, registerHandler } from "../lib/sockets.mjs";
 import { atTypeScale } from "../lib/util.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, getPartyActor, realMembers } from "../formation/formation-model.mjs";
@@ -73,7 +74,7 @@ function potViewOf(uuid) {
  * The scene screen of one party's search. Opened by `openSceneScreen`, and on a
  * player's seat by the Judge showing the scene.
  */
-export default class SceneSearchScreen extends PicksMixin(HandlebarsApplicationMixin(ApplicationV2)) {
+export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2))) {
   #partyId;
 
   /** The entry the Judge's keying rail has open, by key, or null. */
@@ -84,12 +85,6 @@ export default class SceneSearchScreen extends PicksMixin(HandlebarsApplicationM
 
   /** The rail whose assign picker is open, `{key, layer}`, or null. */
   #picking = null;
-
-  /** Hook ids the window watches its party, place and pot through. */
-  #watch = [];
-
-  /** The debounced re-render the watch calls, made at first render. */
-  #renderSoon = null;
 
   constructor(options = {}) {
     super({ ...options, id: options.id ?? screenWindowId(options.partyId) });
@@ -216,46 +211,39 @@ export default class SceneSearchScreen extends PicksMixin(HandlebarsApplicationM
    */
   _configureRenderOptions(options) {
     super._configureRenderOptions(options);
-    if (!this.#watch.length) this.#watchWorld();
+    this._watchStart();
+  }
+
+  /** @override — a change that lands while the first draw is being made still draws again. */
+  _watchLive() {
+    return this.state >= foundry.applications.api.ApplicationV2.RENDER_STATES.RENDERING;
   }
 
   /**
    * Watch what the window draws: the formations record (the plan, the clock,
    * the roster), the party actor (the session), the place (the things) and the
    * pot's cards (the found marks). A change during a draw queues another.
+   *
+   * @override
    */
-  #watchWorld() {
-    const { RENDERING } = foundry.applications.api.ApplicationV2.RENDER_STATES;
-    this.#renderSoon ??= foundry.utils.debounce(() => {
-      if (this.state >= RENDERING) this.render();
-    }, 60);
-    const onSetting = (setting) => {
-      if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}`) this.#renderSoon();
-    };
+  _watchList() {
+    const onSetting = (setting) => setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}`;
     const onActor = (actor) => {
       const formation = this.formation;
-      if (!formation) return;
-      if (actor?.id === getPartyActor(formation)?.id || actor?.uuid === readSceneSearch(this.#partyId)?.place.uuid) this.#renderSoon();
+      return !!formation && (actor?.id === getPartyActor(formation)?.id || actor?.uuid === readSceneSearch(this.#partyId)?.place.uuid);
     };
     const onCard = (card) => {
       const potUuid = readSceneSearch(this.#partyId)?.session.potUuid;
-      if (potUuid && card?.parent?.uuid === potUuid) this.#renderSoon();
+      return !!potUuid && card?.parent?.uuid === potUuid;
     };
-    this.#watch = [
-      ["createSetting", Hooks.on("createSetting", onSetting)],
-      ["updateSetting", Hooks.on("updateSetting", onSetting)],
-      ["updateActor", Hooks.on("updateActor", onActor)],
-      ["createCard", Hooks.on("createCard", onCard)],
-      ["updateCard", Hooks.on("updateCard", onCard)],
-      ["deleteCard", Hooks.on("deleteCard", onCard)],
+    return [
+      ["createSetting", onSetting],
+      ["updateSetting", onSetting],
+      ["updateActor", onActor],
+      ["createCard", onCard],
+      ["updateCard", onCard],
+      ["deleteCard", onCard],
     ];
-  }
-
-  /** @override */
-  async _onClose(options) {
-    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
-    this.#watch = [];
-    await super._onClose(options);
   }
 
   /** Note every `[data-action]` press as it lands, so focus returns to its successor after the draw. @override */

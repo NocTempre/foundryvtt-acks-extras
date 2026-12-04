@@ -70,28 +70,29 @@
 
 /* --- Window chrome: the band IS the header. ------------------------------ */
 
-.acks-extras-frame.application > .window-header {
+/* The header a sheet's band has been moved into (lib `moveBandIntoHeader`
+ * names it): every sheet that draws its title band there shares this chrome,
+ * the character sheet, the item sheet, the domain sheet and the party sheet
+ * alike. Each sheet's own header rule adds what differs: the gap, the padding,
+ * the ground and the rule under it. */
+.acks-extras.application > .window-header.acks-extras-band-header {
   display: flex;
   align-items: center;
-  gap: var(--acks-sp-2);
   /* The basis, not the height: core pins the header with `flex: 0 0 36px` off
    * its own --header-height, and a flex-basis outranks `height: auto` on a flex
    * item. Without this the band is cut off at both edges — it is taller than
    * core's chrome by design, and the header clips what overflows it. */
   flex: 0 0 auto;
   height: auto;
-  min-height: 0;
-  padding: 0 var(--acks-sp-2) 0 0;
-  background: transparent;
-  border-block-end: var(--acks-rule) solid var(--acks-spot);
   color: var(--acks-ink);
   /* As on the content below, and for the same reason: core sizes its own
    * chrome, and the band lives inside that chrome rather than in the form. */
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-frame.application > .window-header .window-icon,
-.acks-extras-frame.application > .window-header .window-title {
+/* Core's own title and icon stay in the header for its drag handle and
+ * accessible name, hidden: the band draws the title. */
+.acks-extras.application > .window-header.acks-extras-band-header :is(.window-icon, .window-title) {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -100,7 +101,7 @@
   white-space: nowrap;
 }
 
-.acks-extras-frame.application > .window-header .header-control {
+.acks-extras.application > .window-header.acks-extras-band-header .header-control {
   flex: none;
   inline-size: calc(26px * var(--acks-extras-k));
   min-height: calc(26px * var(--acks-extras-k));
@@ -111,9 +112,18 @@
   font-size: var(--acks-fs-body);
 }
 
-.acks-extras-frame.application > .window-header .header-control:hover {
+.acks-extras.application > .window-header.acks-extras-band-header .header-control:hover {
   background: var(--acks-tint);
   color: var(--acks-spot);
+}
+
+.acks-extras-frame.application > .window-header,
+.acks-extras-item-sheet.application > .window-header {
+  gap: var(--acks-sp-2);
+  min-height: 0;
+  padding: 0 var(--acks-sp-2) 0 0;
+  background: transparent;
+  border-block-end: var(--acks-rule) solid var(--acks-spot);
 }
 
 .acks-extras-frame.application .acks-extras-frame__content {

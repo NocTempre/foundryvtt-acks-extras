@@ -130,12 +130,10 @@ export const TRAIN_ACTIONS = {
 };
 
 /**
- * Bind the Train's drag and its two selects. A card drags only where its seat
- * may place the actor (the template draws `draggable` there), a column takes
- * the drop, and a drop on a vehicle takes it first. A drop that is not a card
- * of this tab is left to the sheet's own (an actor from the sidebar joins the
- * party). Both selects are staging picks, so a change is no form submit, and a
- * pick is spent before the write so the redraw shows what was stored.
+ * Bind the Train's drag. A card drags only where its seat may place the actor
+ * (the template draws `draggable` there), a column takes the drop, and a drop
+ * on a vehicle takes it first. A drop that is not a card of this tab is left to
+ * the sheet's own (an actor from the sidebar joins the party).
  */
 export function bindTrain(app) {
   const root = app.element;
@@ -176,25 +174,25 @@ export function bindTrain(app) {
       else await placeCard(app, actorId, zone.dataset.groupId ?? "");
     });
   }
-  for (const select of root?.querySelectorAll?.("select[data-train-group]") ?? []) {
-    if (bound.has(select)) continue;
-    bound.add(select);
-    select.addEventListener("change", async () => {
-      spendPicks(root, [select.dataset.pick]);
-      await placeCard(app, select.dataset.trainGroup, select.value);
-      app.render?.();
-    });
-  }
-  for (const select of root?.querySelectorAll?.("select[data-train-ride]") ?? []) {
-    if (bound.has(select)) continue;
-    bound.add(select);
-    select.addEventListener("change", async () => {
-      const actorId = select.dataset.trainRide;
-      const value = select.value;
-      spendPicks(root, [select.dataset.pick]);
-      if (value === "off") await alight(app, actorId);
-      else if (value) await board(app, actorId, value);
-      app.render?.();
-    });
-  }
 }
+
+/**
+ * The Train's two selects, by the selector the party sheet's `_onChangeForm`
+ * matches. Both are staging picks, so a change is no form submit, and a pick is
+ * spent before the write so the redraw shows what was stored.
+ */
+export const TRAIN_CHANGES = Object.freeze({
+  "select[data-train-group]": async (app, select) => {
+    spendPicks(app.element, [select.dataset.pick]);
+    await placeCard(app, select.dataset.trainGroup, select.value);
+    app.render?.();
+  },
+  "select[data-train-ride]": async (app, select) => {
+    const actorId = select.dataset.trainRide;
+    const value = select.value;
+    spendPicks(app.element, [select.dataset.pick]);
+    if (value === "off") await alight(app, actorId);
+    else if (value) await board(app, actorId, value);
+    app.render?.();
+  },
+});

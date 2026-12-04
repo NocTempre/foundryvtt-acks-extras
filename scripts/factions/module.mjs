@@ -34,7 +34,7 @@ import {
 /** The picture a faction is made with when its maker names none: core's own hanging sign. */
 const FACTION_IMG = "icons/svg/hanging-sign.svg";
 
-const TEMPLATES = [`modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`];
+const TEMPLATES = [`modules/${MODULE_ID}/templates/factions/faction-sheet.hbs`, "templates/generic/tab-navigation.hbs"];
 
 Hooks.once("init", () => {
   // The one place the data model and the sheet register; this feature owns the

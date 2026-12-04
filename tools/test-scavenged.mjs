@@ -63,13 +63,13 @@ const doc = (name, type, system) => {
         else if (path === "system.weight6") this.system.weight6 = v;
         else if (path === "system.cost") this.system.cost = v;
         else if (path === "system.bonus.attack") this.system.bonus.attack = v;
-        else if (path === "system.damage.base.formula") this.system.damage.base.formula = v;
+        else if (path === "system.bonus.damage") this.system.bonus.damage = v;
       }
     },
   };
 };
 const armour = () => doc("Mail", "armor", { cost: 60, weight6: 30, quantity: 1, ac: { value: 6 }, type: "heavy", equipped: false });
-const blade = () => doc("Blade", "weapon", { cost: 10, weight6: 6, quantity: 1, damage: { base: { formula: "1d6" } }, bonus: { attack: 0 }, melee: true });
+const blade = () => doc("Blade", "weapon", { cost: 10, weight6: 6, quantity: 1, damage: { base: { formula: "1d6" } }, bonus: { attack: 0, damage: 0 }, melee: true });
 
 const row = (category, effect, value, min, max) => ({ category, effect, value, min, max });
 const REROLL = (min, max) => row("Roll again twice", "-", "-", min, max);
@@ -198,13 +198,12 @@ check("clearing restores the item and drops the baseline", mail.system.ac.value 
 
 const sword = blade();
 await scavengeItem(sword, { roll: () => 5 });
-check("a weapon roll puts the damage penalty on its formula", /1d6\s*-\s*2/.test(sword.system.damage.base.formula));
+check("a weapon roll puts the damage penalty on its damage bonus and leaves the die", sword.system.bonus.damage === -2 && sword.system.damage.base.formula === "1d6");
 await clearScavenged(sword);
 const spawned = (() => { const a = [19, 5, 10]; let i = 0; return () => a[i++]; })();
 const stack = await scavengeItem(sword, { roll: spawned });
 check("a reroll row spawns two more rolls and all three accumulate", stack.rolls.join() === "19,5,10" && stack.cond.damage === -2 && stack.cond.attack === -2);
-check("the weapon carries the attack penalty and the damage penalty", sword.system.bonus.attack === -2 && /1d6\s*-\s*2/.test(sword.system.damage.base.formula));
+check("the weapon carries the attack penalty and the damage penalty", sword.system.bonus.attack === -2 && sword.system.bonus.damage === -2 && sword.system.damage.base.formula === "1d6");
 await clearScavenged(sword);
-
 clearAll();
 console.log(`test-scavenged: ${pass} checks passed.`);

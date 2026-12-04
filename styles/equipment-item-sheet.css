@@ -59,50 +59,9 @@
 
 /* --- Window chrome: the band IS the header. ------------------------------ */
 
-.acks-extras-item-sheet.application > .window-header {
-  display: flex;
-  align-items: center;
-  gap: var(--acks-sp-2);
-  /* The basis, not the height: core pins the header with `flex: 0 0 36px` off
-     its own --header-height, and a flex-basis outranks `height: auto` on a
-     flex item, so the band is clipped without this. */
-  flex: 0 0 auto;
-  height: auto;
-  min-height: 0;
-  padding: 0 var(--acks-sp-2) 0 0;
-  background: transparent;
-  border-block-end: var(--acks-rule) solid var(--acks-spot);
-  color: var(--acks-ink);
-  /* Core sizes its own chrome, and the band lives inside that chrome rather
-     than in the form — without this the band's inherited type ignores the knob. */
-  font-size: var(--acks-fs-body);
-}
-
-.acks-extras-item-sheet.application > .window-header .window-icon,
-.acks-extras-item-sheet.application > .window-header .window-title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-
-.acks-extras-item-sheet.application > .window-header .header-control {
-  flex: none;
-  inline-size: calc(26px * var(--acks-extras-k));
-  min-height: calc(26px * var(--acks-extras-k));
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--acks-spot);
-  font-size: var(--acks-fs-body);
-}
-
-.acks-extras-item-sheet.application > .window-header .header-control:hover {
-  background: var(--acks-tint);
-  color: var(--acks-spot);
-}
+/* The header chrome and the frame classes the template names beside this
+   file's own (`acks-extras-frame__*`) are lib-frame.css's; what follows is the
+   item sheet's own geometry and the rules where it differs from the frame. */
 
 .acks-extras-item-sheet.application .acks-extras-item-sheet__content {
   padding: 0;
@@ -273,26 +232,11 @@
 
 /* --- Art row -------------------------------------------------------------- */
 
-.acks-extras-item-sheet__art-row {
-  display: flex;
-  align-items: flex-start;
-  padding: var(--acks-sp-5);
-}
-
 .acks-extras-item-sheet__rail {
   display: grid;
   gap: var(--acks-sp-1);
   flex: none;
   align-content: start;
-}
-
-.acks-extras-item-sheet__rail--left {
-  width: var(--acks-extras-rail-left);
-}
-
-.acks-extras-item-sheet__rail--right {
-  width: var(--acks-extras-rail-right);
-  margin-inline-start: calc(5px * var(--acks-extras-k));
 }
 
 /* The editor rail stacks four cells and spills into further columns that grow
@@ -414,19 +358,6 @@
 
 .acks-extras-item-sheet__cell--roll .acks-extras-item-sheet__cell-sub {
   color: var(--acks-on-burgundy-soft);
-}
-
-.acks-extras-item-sheet__art {
-  position: relative;
-  flex: none;
-  width: var(--acks-extras-art);
-  height: var(--acks-extras-art);
-  border: var(--acks-rule-hair) solid var(--acks-spot);
-  border-inline-start: none;
-  background: var(--acks-tint);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
 }
 
 .acks-extras-item-sheet__img {
@@ -573,14 +504,6 @@
   color: var(--acks-on-burgundy);
 }
 
-.acks-extras-item-sheet__tab-count {
-  font-family: var(--acks-font-ui);
-  font-size: calc(10px * var(--acks-extras-k));
-  font-weight: var(--acks-weight-body);
-  opacity: 0.75;
-  margin-inline-start: var(--acks-sp-2);
-}
-
 .acks-extras-item-sheet__panel {
   display: none;
   padding: var(--acks-sp-4) var(--acks-sp-5) var(--acks-sp-5);
@@ -588,11 +511,6 @@
 
 .acks-extras-item-sheet__panel.active {
   display: block;
-}
-
-.acks-extras-item-sheet__stack {
-  display: grid;
-  gap: var(--acks-sp-4);
 }
 
 .acks-extras-item-sheet__group {
@@ -614,15 +532,6 @@
   gap: var(--acks-sp-4);
   padding-block-end: calc(3px * var(--acks-extras-k));
   border-block-end: var(--acks-rule-hair) solid var(--acks-spot);
-}
-
-.acks-extras-item-sheet__rule-title {
-  font-family: var(--acks-caps-font, var(--acks-font-display));
-  font-size: calc(10px * var(--acks-extras-k));
-  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
-  letter-spacing: var(--acks-caps-tracking, 0.1em);
-  text-transform: var(--acks-caps);
-  color: var(--acks-spot);
 }
 
 .acks-extras-item-sheet__rule-note {
@@ -648,13 +557,6 @@
   opacity: 0.92;
 }
 
-.acks-extras-item-sheet__row-text {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  flex: 1;
-}
-
 .acks-extras-item-sheet__row-label {
   font-family: var(--acks-caps-font, var(--acks-font-display));
   font-size: calc(10.5px * var(--acks-extras-k));
@@ -665,12 +567,6 @@
 
 .acks-extras-item-sheet__row-label.is-spot {
   color: var(--acks-spot);
-}
-
-.acks-extras-item-sheet__row-line {
-  font-family: var(--acks-font-ui);
-  font-size: calc(11px * var(--acks-extras-k));
-  color: var(--acks-ink-soft);
 }
 
 .acks-extras-item-sheet__row-name {
@@ -704,27 +600,6 @@
 .acks-extras-item-sheet__grow {
   flex: 1;
   min-width: 0;
-}
-
-/* The pin: a 16px box that holds a lozenge when the roll is on the art. */
-.acks-extras-item-sheet__pin {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: calc(16px * var(--acks-extras-k));
-  height: calc(16px * var(--acks-extras-k));
-  padding: 0;
-  border: var(--acks-rule-hair) solid var(--acks-ink-faint);
-  background: none;
-  cursor: pointer;
-}
-
-.acks-extras-item-sheet__pin.is-on::before {
-  content: "";
-  width: calc(7px * var(--acks-extras-k));
-  height: calc(7px * var(--acks-extras-k));
-  background: var(--acks-spot);
-  transform: rotate(45deg);
 }
 
 /* Facts: a two-column ledger of label and value. */

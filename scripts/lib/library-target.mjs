@@ -10,8 +10,10 @@ import { libraryPackLabel, findLibraryPack, isJudgeLine, JUDGE_SHELF_OWNERSHIP }
 import { fileImportedPack } from "./compendium-folders.mjs";
 
 /**
- * A pack can hold folders two deep and no deeper; a third level is refused
- * by Foundry, so a path is cut to what a pack accepts.
+ * The deepest a shelf's folder path goes: the library keeps its shelves two
+ * levels deep, the depth the importer's own tree stops at, and a path is cut
+ * there. Foundry itself takes three levels in a pack (`CONST.FOLDER_MAX_DEPTH`
+ * less one) and refuses a fourth.
  */
 const PACK_FOLDER_DEPTH = 2;
 

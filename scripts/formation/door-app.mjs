@@ -19,6 +19,7 @@ import { atTypeScale } from "../lib/util.mjs";
 import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from "./formation-model.mjs";
 import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -29,9 +30,6 @@ const WINDOW_ID_ROOT = "acks-extras-door";
 /** The optional icon module whose glyph stands in the picture frame, and the file in it. */
 const ICON_MODULE = "game-icons-net";
 const DOOR_GLYPH = `modules/${ICON_MODULE}/blacktransparent/wooden-door.svg`;
-
-/** How long the selection settles before the window draws again: a switch of tokens releases one and controls the next. */
-const SELECTION_SETTLE_MS = 60;
 
 /**
  * The window id of one door's window. Core keeps one element per id, so a
@@ -94,7 +92,7 @@ function termSource(key, { strMod, steps, spikes }) {
 }
 
 /** The Judge's door window. */
-export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks", "acks2", "acks-extras", "acks-extras-scroll", "acks-extras-door-window"],
     tag: "form",
@@ -123,11 +121,8 @@ export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
   #token = null;
   #actor = null;
 
-  /** Hook ids for the watch on the selection. */
-  #watch = [];
-
-  /** The debounced redraw the selection watch calls, made at first render. */
-  #renderSoon = null;
+  /** How long the selection settles before the window draws again: a switch of tokens releases one and controls the next. */
+  static WATCH_SETTLE_MS = 60;
 
   /** @param {WallDocument} wall */
   constructor(wall, options = {}) {
@@ -160,13 +155,13 @@ export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
    *
    * @override
    */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    this.#renderSoon ??= foundry.utils.debounce(() => {
-      if (!this.rendered) return;
-      if ((canvas?.tokens?.controlled?.[0]?.id ?? null) !== (this.#token?.id ?? null)) this.render();
-    }, SELECTION_SETTLE_MS);
-    this.#watch = [["controlToken", Hooks.on("controlToken", () => this.#renderSoon())]];
+  _watchList() {
+    return [["controlToken"]];
+  }
+
+  /** The selection is compared once it has settled: a token released and controlled again draws nothing. @override */
+  _watchDraw() {
+    if ((canvas?.tokens?.controlled?.[0]?.id ?? null) !== (this.#token?.id ?? null)) return this.render();
   }
 
   /**
@@ -196,13 +191,6 @@ export default class DoorApp extends HandlebarsApplicationMixin(ApplicationV2) {
     if (keys.some((k) => sameKey(k, dropped))) return;
     await setDoorKeys(this.wall, [...keys, { uuid: dropped.uuid, name: dropped.name, source: keySourceOf(dropped) }]);
     this.render();
-  }
-
-  /** @override */
-  async _onClose(options) {
-    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
-    this.#watch = [];
-    await super._onClose(options);
   }
 
   /** The partner the form names, if the basher still has that one among their party's members here; else null. */

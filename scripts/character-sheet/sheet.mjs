@@ -1,4 +1,4 @@
-/* global foundry, game, ui, Hooks, canvas, ChatMessage, fromUuidSync */
+/* global foundry, game, ui, canvas, ChatMessage, fromUuidSync */
 /**
  * The ACKS character sheet — this module's own window for a character. Its
  * shape is fixed: the title band is the window header, the art row carries
@@ -31,6 +31,7 @@ import { buildFrameModel, nextAcMode, partyMenuModel, castMenuModel, castTracker
 import { rollInventory, rollById } from "./rolls.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
 import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
 import { buildStatsTab } from "./tabs/stats.mjs";
@@ -140,7 +141,7 @@ const trackerTip = (t) =>
 const attr = (o) =>Object.entries(o).map(([k, v]) => `data-${k}="${foundry.utils.escapeHTML(String(v))}"`).join(" ");
 
 /** The ACKS character sheet: the window the file header describes, registered as the default for `character`. */
-export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2)))) {
+export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ActorSheetV2))))) {
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its PART root, not at `.window-content`.
     // The shared contract would move the scroller onto `.window-content`, which
@@ -293,13 +294,6 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
   /** The cast column's tracker fills at the last render or paint (`castTrackerKey`). */
   #castKey = "";
 
-  /** Hook ids for the watch on documents this sheet shows but does not own. */
-  #watch = [];
-
-  #renderSoon = foundry.utils.debounce(() => {
-    if (this.rendered) this.render();
-  }, 60);
-
   /* -------------------------------------------- */
   /*  State                                        */
   /* -------------------------------------------- */
@@ -315,32 +309,21 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
   }
 
   /** @override */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
+  _watchList() {
     const related = (doc) => doc?.documentName === "Actor" && doc.id !== this.actor.id && this.#related().has(doc.id);
-    const watchActor = (doc) => {
-      if (related(doc)) this.#renderSoon();
-    };
+    const watchActor = (doc) => related(doc);
     // A pile that is deleted is already out of `providers()` when the hook
     // fires, so `related` no longer names it; its own flag still says it was
     // one. Any pile, since the tab also lists one the character stands at.
     // What a pile holds changing needs no hook of its own: every provider's
-    // id is in `related`, so `watchItem` answers, and `#renderSoon` folds a
+    // id is in `related`, so `watchItem` answers, and the watch folds a
     // burst of rows (a take of several) into one render.
-    const watchPile = (doc) => {
-      if (doc?.documentName === "Actor" && isGroundPile(doc)) this.#renderSoon();
-    };
-    const watchItem = (doc) => {
-      if (related(doc?.parent)) this.#renderSoon();
-    };
-    const watchMine = (actor) => {
-      if (actor?.id === this.actor.id) this.#renderSoon();
-    };
+    const watchPile = (doc) => doc?.documentName === "Actor" && isGroundPile(doc);
+    const watchItem = (doc) => related(doc?.parent);
+    const watchMine = (actor) => actor?.id === this.actor.id;
     // The party cell counts tokens on the scene, so the scene's tokens, the
     // scene change itself and the formation record all re-count it.
-    const watchToken = (doc) => {
-      if (doc?.parent?.id === currentScene()?.id) this.#renderSoon();
-    };
+    const watchToken = (doc) => doc?.parent?.id === currentScene()?.id;
     // Of a token's own changes the cell reads only which actor it is, what it
     // is called and shows, and an unlinked token's actor data (whose summons it
     // is). A move changes none of those and is nearly every token update on a
@@ -350,12 +333,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
     // which piles the character stands at: the bystander row and its Take come
     // and go with it.
     const watchTokenUpdate = (doc, changes) => {
-      if (PARTY_TOKEN_KEYS.some((k) => k in (changes ?? {}))) return void watchToken(doc);
-      if (movesForPiles(this.actor, doc, changes) && pileReachKey(this.actor) !== this.#pileReach) this.#renderSoon();
+      if (PARTY_TOKEN_KEYS.some((k) => k in (changes ?? {}))) return watchToken(doc);
+      return movesForPiles(this.actor, doc, changes) && pileReachKey(this.actor) !== this.#pileReach;
     };
-    const watchSetting = (setting) => {
-      if (setting?.key === `${MODULE_ID}.formations`) this.#renderSoon();
-    };
+    const watchSetting = (setting) => setting?.key === `${MODULE_ID}.formations`;
     // The wage line counts days on the world's clock. Nearly every advance of
     // the clock leaves the line reading what it read, so only one that
     // changes its figures re-renders. The cast column's trackers run down on
@@ -365,31 +346,24 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(PicksMixin(Handl
     // The actor's own effects and spells re-render the sheet through core, so
     // no hook of theirs is watched here.
     const watchClock = () => {
-      if (wageLineKey(this.actor) !== this.#wageLine) return void this.#renderSoon();
+      if (wageLineKey(this.actor) !== this.#wageLine) return true;
       const records = castOf(this.actor).records;
       const key = castTrackerKey(records);
-      if (key === this.#castKey) return;
+      if (key === this.#castKey) return false;
       const trackers = castTrackers(records);
-      if (castTrackerShape(trackers) !== this.#castShape || !this.#paintTrackers(trackers)) return void this.#renderSoon();
+      if (castTrackerShape(trackers) !== this.#castShape || !this.#paintTrackers(trackers)) return true;
       this.#castKey = key;
+      return false;
     };
-    const pairs = [
+    return [
       ["updateActor", watchActor], ["deleteActor", watchActor], ["deleteActor", watchPile],
       ["createItem", watchItem], ["updateItem", watchItem], ["deleteItem", watchItem],
       ["createToken", watchToken], ["updateToken", watchTokenUpdate], ["deleteToken", watchToken],
-      ["canvasReady", () => this.#renderSoon()], ["createSetting", watchSetting], ["updateSetting", watchSetting],
+      ["canvasReady"], ["createSetting", watchSetting], ["updateSetting", watchSetting],
       ["acksExtras.lightChanged", watchMine], ["acksExtras.roleChanged", watchMine],
-      ["updateCombat", () => this.#renderSoon()], ["deleteCombat", () => this.#renderSoon()],
+      ["updateCombat"], ["deleteCombat"],
       ["updateWorldTime", watchClock],
     ];
-    for (const [hook, fn] of pairs) this.#watch.push([hook, Hooks.on(hook, fn)]);
-  }
-
-  /** @override */
-  async _onClose(options) {
-    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
-    this.#watch = [];
-    await super._onClose(options);
   }
 
   /* -------------------------------------------- */

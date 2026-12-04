@@ -1,4 +1,4 @@
-/* global game, foundry, ui, fromUuid, fromUuidSync, Hooks */
+/* global game, foundry, ui, fromUuid, fromUuidSync */
 /**
  * The `acks-extras.group` sheet.
  *
@@ -61,6 +61,7 @@ import { coinOrderView } from "../coin-order.mjs";
 import { isCurrency } from "../item-model.mjs";
 import { landCoin, refuseGoods } from "../bundles.mjs";
 import { PicksMixin } from "../picks.mjs";
+import { WatchMixin } from "../watch-mixin.mjs";
 import { enrichFor } from "../secrets.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -81,7 +82,7 @@ const dialogContent = (name, view) =>
  * which is a different shape from a single creature and so gets its own sheet
  * rather than an alternate character one.
  */
-export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)) {
+export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2))) {
   static DEFAULT_OPTIONS = {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-lib-group-sheet"],
     position: { width: 600, height: 680 },
@@ -245,30 +246,16 @@ export class GroupSheet extends PicksMixin(HandlebarsApplicationMixin(foundry.ap
     return sides.length ? [loc("roll.note.units", { sides: sides.join(" · ") })] : [];
   }
 
-  #treeHook = null;
-  #treeTimer = null;
+  /** How long a burst of changes to the groups inside the tree settles before the one draw. */
+  static WATCH_SETTLE_MS = 150;
 
   /**
    * @override — a group nested in this one is written by its own actor's update, which
    * redraws only its own sheet; this sheet's tree totals and strips read it, so a
    * change to a group inside the tree draws this sheet again, the burst once.
    */
-  _onFirstRender(context, options) {
-    super._onFirstRender?.(context, options);
-    this.#treeHook = Hooks.on("updateActor", (actor) => {
-      if (actor.id === this.actor.id || !groups.isGroupActor(actor)) return;
-      if (!groups.groupTree(this.actor).some((g) => g.id === actor.id)) return;
-      clearTimeout(this.#treeTimer);
-      this.#treeTimer = setTimeout(() => this.render(), 150);
-    });
-  }
-
-  /** @override */
-  _onClose(options) {
-    if (this.#treeHook !== null) Hooks.off("updateActor", this.#treeHook);
-    this.#treeHook = null;
-    clearTimeout(this.#treeTimer);
-    super._onClose?.(options);
+  _watchList() {
+    return [["updateActor", (actor) => actor.id !== this.actor.id && groups.isGroupActor(actor) && groups.groupTree(this.actor).some((g) => g.id === actor.id)]];
   }
 
   /**

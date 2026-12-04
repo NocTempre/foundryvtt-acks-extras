@@ -1,9 +1,9 @@
 {{!-- Appearance (Judge only): what the players know, the market identity, and
       the disguise. --}}
-<div class="acks-extras-item-sheet__stack">
+<div class="acks-extras-item-sheet__stack acks-extras-frame__stack">
   <div class="acks-extras-item-sheet__group">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.know.title'}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.know.title'}}</span>
       <span class="acks-spacer"></span>
       <label class="acks-check">
         <input type="checkbox" data-action="toggleMagic" {{checked appearance.magic}} {{disabled (not editing)}}>
@@ -52,7 +52,7 @@
 
   <div class="acks-extras-item-sheet__group">
     <div class="acks-extras-item-sheet__rule">
-      <span class="acks-extras-item-sheet__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.disguise.title'}}</span>
+      <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.disguise.title'}}</span>
       <span class="acks-spacer"></span>
       <label class="acks-check">
         <input type="checkbox" data-action="toggleDisguisable" {{checked appearance.disguisable}} {{disabled (not editing)}}>

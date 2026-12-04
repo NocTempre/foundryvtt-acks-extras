@@ -1,11 +1,11 @@
-/* global game, foundry, document, CSS, Hooks */
+/* global game, foundry, document, CSS */
 import { MODULE_ID, PANEL_FLAG, PARTY_TYPE } from "./constants.mjs";
-import { SHARED_ACTIONS, bindCampHeads, bindCampRungs, bindCrossingHook, bindCrossingLead, bindCrossingRig, bindCrossingPace, bindCrossingRescuer, dropMember, onChangeForm, bindCrossingBelay } from "./formation-actions.mjs";
-import { bindGroups } from "./subgroup-actions.mjs";
-import { bindTrain } from "./train-actions.mjs";
+import { CROSSING_CHANGES, SHARED_ACTIONS, dropMember, onChangeForm } from "./formation-actions.mjs";
+import { GROUP_CHANGES, bindGroups } from "./subgroup-actions.mjs";
+import { TRAIN_CHANGES, bindTrain } from "./train-actions.mjs";
 import { changesOnlyFeed, sightingsView } from "./sightings.mjs";
 import { MEASURE_OVERRIDE_FLAG } from "./measure-fuzz.mjs";
-import { bindMeasureOverride, buildMeasureView } from "./measure-override.mjs";
+import { MEASURE_CHANGES, buildMeasureView } from "./measure-override.mjs";
 import { ALL_KINDS, buildFeedView } from "./sightings-tab.mjs";
 import { leftOutOf } from "./subgroups.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
@@ -13,7 +13,7 @@ import { stackTip } from "./order-tips.mjs";
 import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
 import { campTabStands } from "./camp.mjs";
 import { seatChanged } from "./conveyance.mjs";
-import { bindLightCast, lightCastContext } from "./light-cast.mjs";
+import { LIGHT_CAST_CHANGES, drawLightCast, lightCastContext } from "./light-cast.mjs";
 import { FLAG_CLASSES } from "../classes/constants.mjs";
 import { STOCK_FLAG } from "./hex-stock-run.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
@@ -27,8 +27,9 @@ import { travelOf } from "./travel.mjs";
 import { acksCompatStubs } from "../lib/actor-compat.mjs";
 import { refuseGoods } from "../lib/bundles.mjs";
 import { moveBandIntoHeader } from "../lib/header-band.mjs";
-import { isPick, readPicks, restorePicks } from "../lib/picks.mjs";
+import { PicksMixin } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { atTypeScale } from "../lib/util.mjs";
 import { clockText } from "../lib/world-time.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
@@ -43,6 +44,9 @@ import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
  */
 
 export { PARTY_TYPE };
+
+/** The controls the sheet writes by itself on a change, by selector: the first whose selector the changed control matches handles it. */
+const CHANGE_HANDLERS = Object.entries({ ...CROSSING_CHANGES, ...GROUP_CHANGES, ...TRAIN_CHANGES, ...MEASURE_CHANGES, ...LIGHT_CAST_CHANGES });
 
 /**
  * The party actor's data model: the compat stub from the lib's
@@ -192,7 +196,7 @@ function stackRows(formation) {
  * The band renders as a part and is then MOVED into `.window-header`. Every
  * part renders inside the one form, so an inactive tab's inputs still submit.
  */
-export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2) {
+export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2))) {
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its tab PART roots, not at
     // `.window-content`. The shared contract would move the scroller onto
@@ -281,14 +285,8 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   /** The Sightings tab's chosen chip (`sighting-actions.mjs`): a kind, or `all`. */
   sightingsKind = ALL_KINDS;
 
-  /** Hook ids for the watch on the members' hit points, which the figures rail reads. */
-  #watch = [];
-
   /** The press whose render is pending: where keyboard focus returns once the part's HTML is replaced. */
   #press = new PressFocus();
-
-  /** The debounced re-render the watch calls, made at first render. */
-  #renderSoon = null;
 
   /** Set by a press that redraws the frame's own readings: the next render replaces the frame even while the description editor is open. */
   #forceFrame = false;
@@ -365,11 +363,7 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   }
 
   /** @override */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    this.#renderSoon ??= foundry.utils.debounce(() => {
-      if (this.rendered) this.render();
-    }, 60);
+  _watchList() {
     // The primary GM's formation refresh does not reach other seats when only a
     // member's hit points or seat move, and the hurt figure and the pace read them.
     const isMember = (actorId) => !!actorId && (this.formation?.members ?? []).some((m) => m?.actorId === actorId);
@@ -377,79 +371,53 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     // effect's `isOwner`, which changes with no other write.
     // A member's spell list and class record move the light-cast row's offers and their slot lines.
     const castChanged = (changes) => foundry.utils.hasProperty(changes, "system.spells") || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${FLAG_CLASSES}`);
-    const onActor = (actor, changes) => {
-      if (isMember(actor?.id) && (foundry.utils.hasProperty(changes, "system.hp") || foundry.utils.hasProperty(changes, "ownership") || seatChanged(changes) || castChanged(changes))) this.#renderSoon();
-    };
+    const onActor = (actor, changes) => isMember(actor?.id) && (foundry.utils.hasProperty(changes, "system.hp") || foundry.utils.hasProperty(changes, "ownership") || seatChanged(changes) || castChanged(changes));
     // A member's deployed token turning hostile or hidden moves the hostile-member warning.
     const isMemberToken = (token) => (this.formation?.members ?? []).some((m) => m?.deployedTokenId === token?.id && m.deployedSceneId === token?.parent?.id);
-    const onToken = (token, changes) => {
-      if (isMember(token?.actorId) && foundry.utils.hasProperty(changes, "delta.system.hp")) this.#renderSoon();
-      else if (hostileReadingMoved(changes) && isMemberToken(token)) this.#renderSoon();
-    };
-    // The warning reads the scene the seat is viewing, and drawing another scene changes it.
-    const onCanvasReady = () => this.#renderSoon();
+    const onToken = (token, changes) => (isMember(token?.actorId) && foundry.utils.hasProperty(changes, "delta.system.hp")) || (hostileReadingMoved(changes) && isMemberToken(token));
     // A magic light's state follows where its item sits (worn, in a container),
     // and the primary GM's item refresh does not reach other seats either.
-    const onItem = (item) => {
-      if (item?.effects?.size && isMember(item.parent?.id)) this.#renderSoon();
-    };
+    const onItem = (item) => !!item?.effects?.size && isMember(item.parent?.id);
     // A member's spell is drawn in the light-cast row: its slot spent (`system.cast`), its list, its light row and its name. An update names what it changed; a create or a delete passes no changes.
     const onSpell = (item, changes) => {
-      if (item?.type !== ITEM_TYPE.spell || !isMember(item.parent?.id)) return;
-      if (changes && !["system", "flags", "name"].some((path) => foundry.utils.hasProperty(changes, path))) return;
-      this.#renderSoon();
+      if (item?.type !== ITEM_TYPE.spell || !isMember(item.parent?.id)) return false;
+      return !changes || ["system", "flags", "name"].some((path) => foundry.utils.hasProperty(changes, path));
     };
     // The Kit tab's Light here line reads the party scene's darkness, its placed lights, the party token's place and the light any token there carries; none of those writes the formation.
     const onPartyScene = (sceneId) => !!sceneId && this.formation?.sceneId === sceneId;
-    const onSceneLight = (scene, changes) => {
-      if (onPartyScene(scene?.id) && (foundry.utils.hasProperty(changes, "environment") || foundry.utils.hasProperty(changes, "darkness"))) this.#renderSoon();
-    };
+    const onSceneLight = (scene, changes) => onPartyScene(scene?.id) && (foundry.utils.hasProperty(changes, "environment") || foundry.utils.hasProperty(changes, "darkness"));
     // The Wilderness tab's found points read the party scene's hex stock, and its Search and Survey presses read whether a Judge's client is connected.
-    const onStock = (scene, changes) => {
-      if (onPartyScene(scene?.id) && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${STOCK_FLAG}`)) this.#renderSoon();
-    };
+    const onStock = (scene, changes) => onPartyScene(scene?.id) && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.${STOCK_FLAG}`);
     // The Judge tab's ruler select and the Kit tab's chip read the party scene's measurement override, set or taken off from any Judge seat.
     const onMeasure = (scene, changes) => {
       const mine = changes?.flags?.[MODULE_ID];
-      if (onPartyScene(scene?.id) && mine && (MEASURE_OVERRIDE_FLAG in mine || `-=${MEASURE_OVERRIDE_FLAG}` in mine)) this.#renderSoon();
+      return onPartyScene(scene?.id) && !!mine && (MEASURE_OVERRIDE_FLAG in mine || `-=${MEASURE_OVERRIDE_FLAG}` in mine);
     };
-    const onPlacedLight = (light) => {
-      if (onPartyScene(light?.parent?.id)) this.#renderSoon();
-    };
-    const onLightToken = (token, changes) => {
-      if (onPartyScene(token?.parent?.id) && tokenStirsLight(token, changes, this.formation?.tokenId)) this.#renderSoon();
-    };
-    const onTokenPresence = (token) => {
-      if (onPartyScene(token?.parent?.id) && tokenStirsLight(token, null, this.formation?.tokenId)) this.#renderSoon();
-    };
-    this.#watch = [
-      ["updateActor", Hooks.on("updateActor", onActor)],
-      ["updateToken", Hooks.on("updateToken", onToken)],
-      ["canvasReady", Hooks.on("canvasReady", onCanvasReady)],
-      ["updateToken", Hooks.on("updateToken", onLightToken)],
-      ["createToken", Hooks.on("createToken", onTokenPresence)],
-      ["deleteToken", Hooks.on("deleteToken", onTokenPresence)],
-      ["updateScene", Hooks.on("updateScene", onSceneLight)],
-      ["updateScene", Hooks.on("updateScene", onStock)],
-      ["updateScene", Hooks.on("updateScene", onMeasure)],
-      ["userConnected", Hooks.on("userConnected", () => this.#renderSoon())],
-      ["createAmbientLight", Hooks.on("createAmbientLight", onPlacedLight)],
-      ["updateAmbientLight", Hooks.on("updateAmbientLight", onPlacedLight)],
-      ["deleteAmbientLight", Hooks.on("deleteAmbientLight", onPlacedLight)],
-      ["createItem", Hooks.on("createItem", onItem)],
-      ["updateItem", Hooks.on("updateItem", onItem)],
-      ["deleteItem", Hooks.on("deleteItem", onItem)],
-      ["createItem", Hooks.on("createItem", (item) => onSpell(item))],
-      ["updateItem", Hooks.on("updateItem", onSpell)],
-      ["deleteItem", Hooks.on("deleteItem", (item) => onSpell(item))],
+    const onPlacedLight = (light) => onPartyScene(light?.parent?.id);
+    const onLightToken = (token, changes) => onPartyScene(token?.parent?.id) && tokenStirsLight(token, changes, this.formation?.tokenId);
+    const onTokenPresence = (token) => onPartyScene(token?.parent?.id) && tokenStirsLight(token, null, this.formation?.tokenId);
+    return [
+      ["updateActor", onActor],
+      ["updateToken", onToken],
+      // The warning reads the scene the seat is viewing, and drawing another scene changes it.
+      ["canvasReady"],
+      ["updateToken", onLightToken],
+      ["createToken", onTokenPresence],
+      ["deleteToken", onTokenPresence],
+      ["updateScene", onSceneLight],
+      ["updateScene", onStock],
+      ["updateScene", onMeasure],
+      ["userConnected"],
+      ["createAmbientLight", onPlacedLight],
+      ["updateAmbientLight", onPlacedLight],
+      ["deleteAmbientLight", onPlacedLight],
+      ["createItem", onItem],
+      ["updateItem", onItem],
+      ["deleteItem", onItem],
+      ["createItem", (item) => onSpell(item)],
+      ["updateItem", onSpell],
+      ["deleteItem", (item) => onSpell(item)],
     ];
-  }
-
-  /** @override */
-  async _onClose(options) {
-    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
-    this.#watch = [];
-    await super._onClose(options);
   }
 
   /**
@@ -621,18 +589,9 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     const steps = [
       ["band", () => moveBandIntoHeader(this.element)],
       ["parts", () => this.#dropStaleParts()],
-      ["rescuer", () => bindCrossingRescuer(this)],
-      ["pace", () => bindCrossingPace(this)],
-      ["belay", () => bindCrossingBelay(this)],
-      ["hook", () => bindCrossingHook(this)],
-      ["rig", () => bindCrossingRig(this)],
-      ["lead", () => bindCrossingLead(this)],
-      ["rungs", () => bindCampRungs(this)],
-      ["heads", () => bindCampHeads(this)],
       ["groups", () => bindGroups(this)],
       ["train", () => bindTrain(this)],
-      ["measure", () => bindMeasureOverride(this)],
-      ["lightcast", () => bindLightCast(this)],
+      ["lightcast", () => drawLightCast(this)],
       ["stacks", () => this.#markStacks(context)],
       ["plates", () => this.#paintPlates(context)],
     ];
@@ -693,18 +652,28 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
     }
   }
 
-  /** @override — a staging pick's value is read off the part being replaced (lib/picks.mjs). */
-  _preSyncPartState(partId, newElement, priorElement, state) {
-    super._preSyncPartState(partId, newElement, priorElement, state);
-    state.picks = readPicks(priorElement);
-    // A redraw of the frame the Judge asked for while the editor was open keeps the text typed so far.
-    state.draft = partId === "frame" ? (priorElement.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]")?.value ?? null) : null;
+  /**
+   * @override — a change to a control the sheet writes by itself (the crossing,
+   * camp, group, train, measurement and light-cast controls, which are staging
+   * picks) runs that control's handler in place of the form's submit.
+   */
+  _onChangeForm(formConfig, event) {
+    const target = event?.target;
+    for (const [selector, handler] of CHANGE_HANDLERS) {
+      if (target?.matches?.(selector)) return handler(this, target);
+    }
+    return super._onChangeForm(formConfig, event);
   }
 
-  /** @override — and written into its replacement, so a redraw keeps the member or spell picked. */
+  /** @override — a redraw of the frame the Judge asked for while the editor was open keeps the text typed so far; the picks are `PicksMixin`'s. */
+  _preSyncPartState(partId, newElement, priorElement, state) {
+    super._preSyncPartState(partId, newElement, priorElement, state);
+    state.draft =partId === "frame" ? (priorElement.querySelector("prose-mirror.acks-extras-party-sheet__editor[open]")?.value ?? null) : null;
+  }
+
+  /** @override */
   _syncPartState(partId, newElement, priorElement, state) {
     super._syncPartState(partId, newElement, priorElement, state);
-    restorePicks(newElement, state.picks);
     // The value is set below the setter, which would write the draft as a change; opening the editor draws it.
     const editor = state.draft == null ? null : newElement.querySelector("prose-mirror.acks-extras-party-sheet__editor");
     if (editor) {
@@ -751,12 +720,10 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
   /**
    * The form's submit: the formation's own handler, and the description editor
    * closed once a submit has carried its field. A change to a staging pick is
-   * no submit, refused before the closing below: core submits on every
-   * control's change, and the travel write and redraw would put the pick back
-   * on its first option and close an open description editor.
+   * no submit (`PicksMixin`): the travel write and redraw would put the pick
+   * back on its first option and close an open description editor.
    */
   static async #onSubmit(event, form, formData) {
-    if (isPick(event?.target)) return;
     const closing = this.#ui.editing && "system.description" in (formData?.object ?? {});
     if (closing) this.#ui.editing = false;
     await onChangeForm.call(this, event, form, formData);

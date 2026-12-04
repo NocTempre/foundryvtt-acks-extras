@@ -1,4 +1,4 @@
-/* global game, foundry, ui, Hooks */
+/* global game, foundry, ui */
 import { FORMATION_DOC, MODULE_ID } from "./constants.mjs";
 import { STATES, lockLevelOf } from "./trap-rules.mjs";
 import {
@@ -18,6 +18,7 @@ import { citeOf } from "../lib/tables.mjs";
 import { judgeDeclares } from "../lib/sockets.mjs";
 import { dieFloor, throwFigures, throwsCite } from "../lib/throws.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { WatchMixin } from "../lib/watch-mixin.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.traps";
 const loc = makeLoc(LANG_PREFIX);
@@ -28,9 +29,6 @@ const TYPED_TIP = () => game.i18n.localize("ACKS-FORMATION.doors.judgeModTyped")
 
 /** The id every Trapbreaking window takes before its party and character are added. */
 const WINDOW_ID_ROOT = "acks-extras-trapbreak";
-
-/** How long a burst of document writes settles before the window draws again. */
-const REDRAW_SETTLE_MS = 80;
 
 /** Refusals whose sentence is the character's own state at this trap, and not the module's words. */
 const STATE_REFUSALS = new Set(["alreadyFailedHasty"]);
@@ -92,14 +90,11 @@ const touches = (changes, path) => {
  * leaves nothing to roll stops the Judge too (`disarmGate`). The footer is its
  * own part, pinned under the scrolling body.
  */
-export default class TrapbreakApp extends HandlebarsApplicationMixin(ApplicationV2) {
+export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(ApplicationV2)) {
   #formationId;
 
-  /** Hook ids for the watch on the trap, the party and the character. */
-  #watch = [];
-
-  /** The debounced redraw the watch calls, made at first render. */
-  #renderSoon = null;
+  /** How long a burst of document writes settles before the window draws again. */
+  static WATCH_SETTLE_MS = 80;
 
   /**
    * @param {object} [options]
@@ -178,39 +173,27 @@ export default class TrapbreakApp extends HandlebarsApplicationMixin(Application
    *
    * @override
    */
-  async _onFirstRender(context, options) {
-    await super._onFirstRender(context, options);
-    // A party deleted under the open window takes the window with it: nothing is left to draw.
-    this.#renderSoon ??= foundry.utils.debounce(() => {
-      if (!this.rendered) return;
-      if (this.formation) this.render();
-      else this.close();
-    }, REDRAW_SETTLE_MS);
+  _watchList() {
     const mine = (id) => !!id && this.candidates.some((a) => a.id === id);
-    const soon = () => this.#renderSoon();
-    const onActor = (actor, changes) => {
-      if (mine(actor?.id) || touches(changes, `flags.${MODULE_ID}`) || touches(changes, "ownership")) soon();
-    };
-    const onItem = (item) => { if (mine(item?.parent?.id)) soon(); };
-    const onEffect = (effect) => { if (mine(effect?.parent?.id) || mine(effect?.parent?.parent?.id)) soon(); };
-    const onToken = (token) => { if (token?.id === this.formation?.tokenId) soon(); };
-    const onSetting = (setting) => { if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}`) soon(); };
-    this.#watch = [
-      ...["updateWall", "createWall", "deleteWall", "updateRegion", "updateRegionBehavior", "createRegionBehavior", "deleteRegionBehavior"].map((name) => [name, Hooks.on(name, soon)]),
-      ["updateActor", Hooks.on("updateActor", onActor)],
-      ...["createItem", "updateItem", "deleteItem"].map((name) => [name, Hooks.on(name, onItem)]),
-      ...["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"].map((name) => [name, Hooks.on(name, onEffect)]),
-      ["updateToken", Hooks.on("updateToken", onToken)],
-      ["createSetting", Hooks.on("createSetting", onSetting)],
-      ["updateSetting", Hooks.on("updateSetting", onSetting)],
+    const onActor = (actor, changes) => mine(actor?.id) || touches(changes, `flags.${MODULE_ID}`) || touches(changes, "ownership");
+    const onItem = (item) => mine(item?.parent?.id);
+    const onEffect = (effect) => mine(effect?.parent?.id) || mine(effect?.parent?.parent?.id);
+    const onToken = (token) => token?.id === this.formation?.tokenId;
+    const onSetting = (setting) => setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}`;
+    return [
+      ...["updateWall", "createWall", "deleteWall", "updateRegion", "updateRegionBehavior", "createRegionBehavior", "deleteRegionBehavior"].map((name) => [name]),
+      ["updateActor", onActor],
+      ...["createItem", "updateItem", "deleteItem"].map((name) => [name, onItem]),
+      ...["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"].map((name) => [name, onEffect]),
+      ["updateToken", onToken],
+      ["createSetting", onSetting],
+      ["updateSetting", onSetting],
     ];
   }
 
-  /** @override */
-  async _onClose(options) {
-    for (const [hook, id] of this.#watch) Hooks.off(hook, id);
-    this.#watch = [];
-    await super._onClose(options);
+  /** A party deleted under the open window takes the window with it: nothing is left to draw. @override */
+  _watchDraw() {
+    return this.formation ? this.render() : this.close();
   }
 
   static async #submit(_event, _form, formData) {

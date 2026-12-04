@@ -177,7 +177,7 @@ console.log("item sheet: the Contents tab's count");
     const tpl = Handlebars.compile(read("../templates/equipment/item-sheet/contents.hbs"));
     const rows = [piece("item", 1), piece("item", 3), coin(0)].map(contentRowOf);
     const html = tpl({ contents: { canSee: true, contents: rows.map((r, i) => ({ ...r, wt: "1", id: `r${i}` })), accepts: [] }, editable: false });
-    const counts = [...html.matchAll(/<span class="acks-extras-item-sheet__row-line acks-nums" data-tooltip-text="([^"]*)">×(\d+)<\/span>/g)].map((m) => [m[2], m[1]]);
+    const counts = [...html.matchAll(/<span class="acks-extras-item-sheet__row-line acks-extras-frame__row-line acks-nums" data-tooltip-text="([^"]*)">×(\d+)<\/span>/g)].map((m) => [m[2], m[1]]);
     assert.deepEqual(counts, [["3", "3 in the stack: the item&#x27;s Quantity."], ["0", "0 in the stack: the item&#x27;s Quantity."]]);
   });
 }

@@ -32,7 +32,7 @@ import { registerMountedOverlay } from "./overlays/mounted.mjs";
 import { isWearable, registerWearInference } from "../lib/item-model.mjs";
 import { registerGearConcealment } from "../lib/gear-concealment.mjs";
 import { registerItemWorthReader } from "../lib/item-worth.mjs";
-import { costSeenBy } from "./properties.mjs";
+import { costSeenBy, recomputeItemFields } from "./properties.mjs";
 import { effectsConcealed } from "./item-sheet/snapshot.mjs";
 import { inferGear } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
@@ -335,6 +335,7 @@ async function advanceNamedOnLevelUp(actor, levels) {
   const advances = advanceWieldedOnLevelUp(actor, levels);
   for (const { item, updates } of advances) {
     await item.update(updates);
+    await recomputeItemFields(item);
     ui.notifications?.info(
       game.i18n.has("ACKS-EQUIPMENT.notify.namedAdvanced")
         ? game.i18n.format("ACKS-EQUIPMENT.notify.namedAdvanced", { item: item.name, name: actor.name })

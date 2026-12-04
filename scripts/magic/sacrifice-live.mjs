@@ -24,7 +24,7 @@ import { summonerOf } from "../lib/summons-logic.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
-import { loc, resolve, creatureOf, castsDivine, recordHandler, registerRecordHook, openSacrifice } from "./sacrifice-record-live.mjs";
+import { loc, resolve, creatureOf, castsDivine, recordHandler, openSacrifice } from "./sacrifice-record-live.mjs";
 
 export { loc, creatureOf };
 
@@ -161,7 +161,6 @@ let registered = false;
 export function registerSacrifice() {
   if (registered) return;
   registered = true;
-  registerRecordHook();
   void import("../lib/sockets.mjs").then(({ registerHandler }) => registerHandler(SACRIFICE_HANDLER, sacrificeHandler));
 }
 
