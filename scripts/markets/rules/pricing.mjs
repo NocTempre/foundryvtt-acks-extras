@@ -7,6 +7,7 @@
  * adapter's math.
  */
 import { requireNumber } from "./required.mjs";
+import { numOrNull } from "../../lib/util.mjs";
 
 /** Converts a gp amount to integer copper. */
 export const toCopper = (gp) => Math.round(Number(gp || 0) * 100);
@@ -46,11 +47,7 @@ export function bargainWinner({ partyRanks = 0, merchantRanks = 0, opposedWinner
  * @param {*} value  the field's raw value
  * @returns {number|null}
  */
-export function typedFigure(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-}
+export const typedFigure = numOrNull;
 
 /**
  * The merchant's Bargaining ranks and Charisma modifier a trade is priced with.

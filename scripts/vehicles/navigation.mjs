@@ -17,7 +17,8 @@
  * `tablesMissing` part instead of a number, never a guess.
  */
 
-import { readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 
 /** The waters a course can be lost in — the structural key list. */
 export const WATERS = Object.freeze({
@@ -38,7 +39,7 @@ export const WATERS = Object.freeze({
  * @returns {{target, bonus, effective, parts: object[], missing: boolean}}
  */
 export function navigationThrow({ terrain = "openSea", pathfinding = false, navigation = false } = {}) {
-  const nav = readTable(VOYAGES_DOC, "navigation");
+  const nav = optTable(VOYAGES_DOC, "navigation");
   const water = WATERS[terrain] ? terrain : "openSea";
   const target = Number(nav?.targets?.[water]);
   const parts = [];
@@ -73,7 +74,7 @@ export function navigationThrow({ terrain = "openSea", pathfinding = false, navi
  * was not imported or is no share between none and all.
  */
 export function reducedSpeed() {
-  const table = readTable(VOYAGES_DOC, "hazardThrow");
+  const table = optTable(VOYAGES_DOC, "hazardThrow");
   const share = (v) => (Number(v) > 0 && Number(v) < 1 ? Number(v) : null);
   return { speedShare: share(table?.speedShare), damageShare: share(table?.damageShare) };
 }
@@ -92,7 +93,7 @@ export function reducedSpeed() {
  * @returns {{target, bonus, effective, parts: object[], missing: boolean}}
  */
 export function hazardThrow({ masterMariner = false, halfSpeed = false, shallowDraft = false } = {}) {
-  const table = readTable(VOYAGES_DOC, "hazardThrow");
+  const table = optTable(VOYAGES_DOC, "hazardThrow");
   const target = Number(table?.[masterMariner ? "masterMariner" : "captain"]);
   const parts = [];
   let missing = !Number.isFinite(target);
@@ -137,7 +138,7 @@ export const HAZARD_KINDS = Object.freeze({
 export function hazardSpec(kind) {
   const structure = HAZARD_KINDS[kind];
   if (!structure) return null;
-  const row = readTable(VOYAGES_DOC, "hazards")?.[kind] ?? {};
+  const row = optTable(VOYAGES_DOC, "hazards")?.[kind] ?? {};
   return {
     kind,
     ...structure,

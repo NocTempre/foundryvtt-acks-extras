@@ -15,7 +15,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-07 — [extras guards the system's round counter, and the guard is](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-02 — [hiding compendiums was a BAD DIRECTION. Explored, shipped,](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-02 — [the library reads every shelf, and a caller that cannot](DECISIONS-through-v11.14.5.md#shared-library--decision-record), qualified 2026-11-26: [the library is read narrowly from the index](#2026-11-26--the-library-is-read-narrowly-from-the-index-and-its-stamp-is-declared) and 2026-11-28: [no warm at `ready`](#2026-11-28--no-warm-at-ready-and-no-read-loads-a-shelf--superseded-in-part-2026-11-29)
-- 2026-09-01 — [the system's compendium tree is the system's, and the library](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
+- 2026-09-01 — [the system's compendium tree is the system's, and the library](DECISIONS-through-v11.14.5.md#shared-library--decision-record), superseded in part 2026-12-03: [a pack folder a Judge cleared stays cleared, and the server files the declared packs at launch](#2026-12-03--a-pack-folder-a-judge-cleared-stays-cleared-and-the-server-files-the-declared-packs-at-launch-t-1101) (its load-time fill)
 - 2026-08-30 — [a missing-tables notice asks which TABLES are readable, never](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-25 — [the effects the module maintains refuse hand-deletion, and](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-08-24 — [the name-form rules live in `lib/vocab.mjs`, once](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
@@ -4465,3 +4465,13 @@ Supersedes in part "Whether a place is dark has one reader, and whether it is ni
 **Rejected.** *Reading `tokenData.delta.ownership` as a map and applying the level rule by hand:* it would restate Foundry's merge and its default level. *Naming the party's scene as the stash token's parent:* the synthetic actor needs only the world actor. *Relaying the Judge's mint writers (`mintCoin`, `creditCoin`):* they stay local writes, reported for a ruling; `sinkCoin` goes through `moveCoin` and is relayed with it.
 
 **Cost.** A summon on the party sheet builds a `TokenDocument` for each ownership read while it rides stashed. Offline checks use a mocked `game`; the real `ActorDelta` was read, not run.
+
+## 2026-12-03 — A pack folder a Judge cleared stays cleared, and the server files the declared packs at launch (T-1101)
+
+Supersedes "2026-09-01 — the system's compendium tree is the system's, and the library can be put back" in part: its ruling that a pass at every load FILLS a pack with no folder or a dangling one. The tree-is-the-package's-own ruling and the restore macro stand. The ruling is 3 months old; the new evidence: the server's `updateActivePacks` (Foundry's `dist/packages/world.mjs`) files every pack a package declares into that package's `packFolders` each time the world launches and the pack set changes, which is every launch. It fills a pack with no `folder` key, repairs one naming a folder that is gone, and keeps a `folder` of `null`, so a Judge who clears a pack's folder in the Compendium Packs sidebar tab (core's `setFolder(null)`) is honoured. The load-time pass ran after the server and, taking `null` for "empty", put the pack back.
+
+**Ruled.** `organizeCompendiumFolders` and its `ready` call are gone, and `api.packs` no longer carries it. The filing that stays, `fileImportedPack`, writes a pack with no `folder` key and leaves a `null` or a folder that resolves; it covers the importer's world packs, which no package declares and the server does not file. A restore still files every pack, since overruling is what it is for.
+
+**Rejected.** *A load pass that fills only an absent key:* the server already does that for every declared pack. *Keeping a load pass for the importer's world packs:* `fileImportedPack` files each at the moment it is made.
+
+**Cost.** A world pack of the importer made by a path that skips `fileImportedPack` is not shelved until a restore; none does today. Folders merge by name across packages and the server's initializer does that merge, so nothing else here relied on the refile.

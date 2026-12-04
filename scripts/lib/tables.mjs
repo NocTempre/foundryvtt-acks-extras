@@ -207,6 +207,45 @@ export function getTable(docId, tableId) {
   return table;
 }
 
+/**
+ * The registry a read goes through, resolved at call time: the family's shared
+ * `acksExtras.lib.tables` where one is attached, else this module's own.
+ */
+function registry() {
+  return globalThis.acksExtras?.lib?.tables ?? { hasDoc, getTable, getLayer, citeOf, PRIORITY };
+}
+
+/**
+ * One table of a ruledata document, or `null` when the document is not
+ * imported, holds no such table, or the registry cannot answer. For a reader
+ * that degrades gracefully; a feature that requires the table uses `getTable`
+ * and surfaces the missing-tables notice. A table is returned as stored, of
+ * whatever shape, so a caller that wants an object checks it.
+ * @returns {object|null}
+ */
+export function optTable(docId, tableId) {
+  try {
+    const reg = registry();
+    return reg.hasDoc(docId) ? (reg.getTable(docId, tableId) ?? null) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Where a table's figures come from right now: `override` when a Judge's
+ * layer holds the table, `imported` with the page it was read from, else
+ * `missing`. `citeOf` answers null for both an override and an absent table,
+ * so the layer is asked first.
+ * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
+ */
+export function optOrigin(docId, tableId) {
+  if (!optTable(docId, tableId)) return { state: "missing", cite: null };
+  const reg = registry();
+  if (reg.PRIORITY && reg.getLayer?.(docId, reg.PRIORITY.OVERRIDE)?.tables?.[tableId] != null) return { state: "override", cite: null };
+  return { state: "imported", cite: reg.citeOf?.(docId, tableId) ?? null };
+}
+
 /** @returns {object} one throw definition of a ruledata document */
 export function getThrowDef(docId, throwId) {
   const doc = getDoc(docId);

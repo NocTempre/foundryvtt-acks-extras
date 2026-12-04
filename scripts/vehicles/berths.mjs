@@ -15,7 +15,8 @@
  * howdah. `hold.mjs` totals the load these feed.
  */
 
-import { readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 
 /**
  * The book's berth: what one unnamed person costs when nobody has weighed
@@ -25,7 +26,7 @@ import { readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
  * is only the general rate behind it. Null until imported.
  */
 export function berthStone() {
-  const v = Number(readTable(VOYAGES_DOC, "berth")?.stone);
+  const v = Number(optTable(VOYAGES_DOC, "berth")?.stone);
   return Number.isFinite(v) && v > 0 ? v : null;
 }
 

@@ -34,7 +34,7 @@ import {
   drawLandPicks,
   hasRandomBands,
 } from "../rules/demand.mjs";
-import { optTable } from "../../henchmen/rules/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;

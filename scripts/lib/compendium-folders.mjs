@@ -1,12 +1,15 @@
 /* global game, ui, foundry, Folder */
 /**
- * Where every compendium sits in the sidebar, in two strengths —
- * `organizeCompendiumFolders()` (fills only) and `restoreCompendiumLibrary()`
- * (overrules).
+ * Where every compendium sits in the sidebar. The server files each declared
+ * pack into its package's `packFolders` at every world launch and leaves a pack
+ * whose folder a Judge cleared to null alone, so nothing here refiles at load.
+ * What is left is `restoreCompendiumLibrary()` (the macro, which overrules) and
+ * `fileImportedPack()` (shelves a world pack the importer has just made, which
+ * the server's declarations do not cover).
  *
- * THE SYSTEM'S TREE IS THE SYSTEM'S. Both strengths read the SYSTEM's own
+ * THE SYSTEM'S TREE IS THE SYSTEM'S. A restore reads the SYSTEM's own
  * declaration for the system's packs and this module's for this module's;
- * neither states a folder name belonging to the other.
+ * it states no folder name belonging to the other.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { importedPacks, isJudgeLine, JUDGE_FOLDER, JUDGE_SHELF_OWNERSHIP, seriesOfLine } from "./library.mjs";
@@ -101,8 +104,8 @@ function importPath(line, root) {
 /**
  * Every placement this module maintains: pack collection id → folder path.
  *
- * Reading the declarations creates nothing, so both strengths plan alike and
- * differ only in what they then write.
+ * Reading the declarations creates nothing, so planning is separate from what a
+ * restore or a filing then writes.
  */
 function plan() {
   const targets = new Map();
@@ -160,12 +163,12 @@ async function materialize(path, reconcile = false) {
 /**
  * Does this pack's entry need writing, given the strength of the pass?
  *
- * The gentle pass claims only an EMPTY or DANGLING slot — a folder reference
- * that resolves is a Judge's arrangement, honoured. A restore claims every
- * slot, because dropping the per-pack overrides is half of what it does.
+ * A filing claims only a slot with no `folder` key — a folder reference that
+ * resolves, and a `null` a Judge cleared, are the Judge's arrangement,
+ * honoured. A restore claims every slot, because dropping the per-pack
+ * overrides is half of what it does.
  */
-const needsWrite = (entry, reset) =>
-  reset || !entry.folder || !game.folders.get(entry.folder);
+const needsWrite = (entry, reset) => reset || entry.folder === undefined;
 
 /**
  * A pack's configuration entry as it was given. Core hands one back with every
@@ -179,8 +182,9 @@ const given = (entry) =>
 /**
  * Write the folder assignments and answer what changed.
  *
- * `reset` is the difference between the two strengths: a restore
- * rewrites each entry down to `{folder}` alone, dropping every per-pack override back to the package's own defaults.
+ * With `reset` (a restore) each entry is rewritten down to `{folder}` alone,
+ * dropping every per-pack override back to the package's own defaults;
+ * without it only an entry with no folder is filled.
  * Clearing `locked` is not the same as unlocking it: with no entry Foundry
  * reads a package's pack as locked and a world pack as writable.
  */
@@ -281,19 +285,8 @@ async function sweepVacated(vacated, { withinOwnTree = false } = {}) {
 }
 
 /* -------------------------------------------- */
-/*  The two strengths                            */
+/*  The two entry points                         */
 /* -------------------------------------------- */
-
-/**
- * The `ready` pass: file what is unfiled, repair what dangles, leave the rest.
- *
- * @returns {Promise<number>} how many packs were filed.
- */
-export async function organizeCompendiumFolders() {
-  if (!game.user?.isGM) return 0;
-  const { moved } = await filePacks(plan(), { reset: false });
-  return moved;
-}
 
 /**
  * The macro: put the whole ACKS library back where it belongs.
@@ -336,6 +329,7 @@ export async function restoreCompendiumLibrary({ confirm = true } = {}) {
 
 /**
  * File a pack the importer has just minted, without disturbing anything else.
+ * A pack whose entry already carries a folder, or a cleared `null`, is left.
  * Called from the importer's own `packFor` at the moment of creation, since a
  * pack made through `CompendiumCollection.createCompendium` carries no folder
  * at all. `line` is the one the label was built from, so the shelf and the

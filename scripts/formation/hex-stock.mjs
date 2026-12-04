@@ -16,10 +16,9 @@
  * asks the Judge for a count rather than guessing one.
  */
 import { ENCOUNTERS_DOC, monsterDraw, rarityThrow, rollDice, terrainEncounterDraw } from "./encounters.mjs";
-import { readTable } from "../vehicles/vehicle-speed.mjs";
 import { hexKeyOf } from "../battlemap/terrain-paint.mjs";
 import { uniform } from "../lib/dice-random.mjs";
-import { bracketRow } from "../lib/tables.mjs";
+import { bracketRow, optTable } from "../lib/tables.mjs";
 import { calendarDayOf } from "../lib/world-time.mjs";
 
 /** What a stocked point is: a creature's lair, a terrain find of either list, a unique find, or a point the Judge placed by hand. */
@@ -109,9 +108,9 @@ export function stockHex({
   row = null, terrain = "", territory = "unsettled", substitute = false, judgeCount = null,
   rng = uniform, budget, mintId, now = null, label = "",
 } = {}) {
-  const dice = row == null ? null : (readTable(ENCOUNTERS_DOC, "lairsPerHex")?.[row] ?? null);
+  const dice = row == null ? null : (optTable(ENCOUNTERS_DOC, "lairsPerHex")?.[row] ?? null);
   const settled = !!territory && territory !== "unsettled";
-  const rawShare = settled ? readTable(ENCOUNTERS_DOC, "settledLairShare")?.[territory] : null;
+  const rawShare = settled ? optTable(ENCOUNTERS_DOC, "settledLairShare")?.[territory] : null;
   const share = validShare(rawShare) ? rawShare : null;
   const typed = isCount(judgeCount) ? judgeCount : null;
 
@@ -124,7 +123,7 @@ export function stockHex({
     count = settledCount(rolled, share);
   }
 
-  const bands = substitute ? readTable(ENCOUNTERS_DOC, "lairSubstitution") : null;
+  const bands = substitute ? optTable(ENCOUNTERS_DOC, "lairSubstitution") : null;
   const die = Array.isArray(bands) && bands.length ? bands.at(-1).max : null;
   if (substitute && !die) return { ok: false, needsSubstitution: true, reason: "lairSubstitution" };
 

@@ -976,7 +976,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.deepStrictEqual([irrefusableStart("betrayal").figure, irrefusableStart("escape").tableId], [-6, LOYALTY_CHANGES.tableId], "a feigned acceptance starts at the forced-servitude figure");
     assert.strictEqual(irrefusableStart("nonsense"), null, "an outcome of no such roll has no start");
 
-    const { optOrigin } = await import(new URL("../scripts/henchmen/rules/tables.mjs", import.meta.url));
+    const { optOrigin } = await import(new URL("../scripts/lib/tables.mjs", import.meta.url));
     const layers = { 20: { tables: { [LOYALTY_CHANGES.tableId]: {} } } };
     Object.assign(globalThis.acksExtras.lib.tables, {
       PRIORITY: { WORLD: 20, OVERRIDE: 30 },

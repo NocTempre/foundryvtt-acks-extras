@@ -24,7 +24,7 @@ import { offersCount } from "./storage-logic.mjs";
 import { divertsEquip } from "../equipment/item-sheet/stack.mjs";
 import { characterSpeeds, load6 } from "./capacity.mjs";
 import { coinOrderView } from "./coin-order.mjs";
-import { attackOptionsFor, damageTypeLabel, DAMAGE_TYPE_ICONS, UNTYPED_ICON } from "./damage-type.mjs";
+import { attackOptionsFor, damageTypeIcon, damageTypeLabel } from "./damage-type.mjs";
 import { profileStrips, isProfileAbility, sizePips } from "./proficiency-strip.mjs";
 import { ITEM_TYPE, scoreLabel } from "./vocab.mjs";
 import { ANIMAL_TRAINING } from "./data/animal-data.mjs";
@@ -421,7 +421,7 @@ export async function followerCardContext(actor, { editable = false, interactive
         label: coreLabel("ACKS-LIB.followerCard.attack", "Attack"),
         type: "attack",
         itemId: null,
-        icon: DAMAGE_TYPE_ICONS.varies ?? UNTYPED_ICON,
+        icon: damageTypeIcon("varies"),
         damageTypeLabel: "",
         target: throwTarget,
         targetText: throwFigure(throwTarget),

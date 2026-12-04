@@ -12,7 +12,7 @@
  * types and a `null` result column into a roll that names no result, or into
  * a page that refuses to roll.
  */
-import { citeOf, getDoc, getLayer, hasDoc, PRIORITY, quantity, resultText } from "../lib/tables.mjs";
+import { optTable, quantity, resultText } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 
 /** Ruledata document holding the morale pages' printed tables. */
@@ -20,8 +20,7 @@ export const MORALE_DOC = "morale";
 
 /** One table of a printed document as a flat object of keys, or null. */
 function tableOf(tableId, docId = MORALE_DOC) {
-  if (!tableId || !hasDoc(docId)) return null;
-  const table = getDoc(docId)?.tables?.[tableId];
+  const table = optTable(docId, tableId);
   return table && typeof table === "object" && !Array.isArray(table) ? table : null;
 }
 
@@ -134,19 +133,6 @@ export function printedResultText(tableId, key, docId = MORALE_DOC) {
  */
 export function printedQuantity(tableId, key, docId = MORALE_DOC) {
   return quantity(tableOf(tableId, docId)?.[key]);
-}
-
-/**
- * Where a table's figures come from right now: `override` when a Judge's
- * layer holds the table, `imported` with the page it was read from, else
- * `missing`. `citeOf` answers null for both an override and an absent table,
- * so the layer is asked first.
- * @returns {{state: "override"|"imported"|"missing", cite: string|null}}
- */
-export function figureOrigin(tableId, docId = MORALE_DOC) {
-  if (!tableOf(tableId, docId)) return { state: "missing", cite: null };
-  if (getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null) return { state: "override", cite: null };
-  return { state: "imported", cite: citeOf(docId, tableId) };
 }
 
 /**

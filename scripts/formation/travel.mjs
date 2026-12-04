@@ -113,7 +113,8 @@ export const ANCILLARY_ACTIVITIES = Object.freeze({
 
 /** The road vocabulary is the vehicles feature's; re-exported for callers. */
 export { ROAD_KINDS } from "../vehicles/vehicle-speed.mjs";
-import { ROAD_KINDS, readTable, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { ROAD_KINDS, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { settlementOf, reenterSettlement, carryStay, sceneStamp, HOUR_MODES } from "./settlement.mjs";
 import { withHunt } from "./hunt.mjs";
 import { skyFor, skyFrom, readSkyCache, writeSkyCache, priorSky } from "./sky.mjs";
@@ -1203,7 +1204,7 @@ export function navigationCompetence(formation) {
     if (!pathfinding && holdsAbility(actor, "kw:pathfinding", /pathfinding/i)) pathfinding = true;
     if (navigation && pathfinding) break;
   }
-  const row = readTable(TRAVEL_DOC, "navigationBonus");
+  const row = optTable(TRAVEL_DOC, "navigationBonus");
   const one = Number(row?.either);
   const both = Number(row?.both);
   let bonus = 0;
@@ -1237,7 +1238,7 @@ export function landNavigationSpec(formation) {
   const t = travelOf(formation);
   const route = routeFollowed(t);
   if (route) return { throws: false, reason: route };
-  const targets = readTable(TRAVEL_DOC, "gettingLost");
+  const targets = optTable(TRAVEL_DOC, "gettingLost");
   const target = Number(targets?.[t.ground]);
   const competence = navigationCompetence(formation);
   // The sky's signed modifier on the throw (RR 277-279), from the party's own

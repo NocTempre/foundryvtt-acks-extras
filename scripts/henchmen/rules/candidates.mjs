@@ -6,7 +6,8 @@
  * See docs/henchmen/DECISIONS.md,
  * "Candidate class and level are fixed at the market roll, not at hire".
  */
-import { bandDie, bracketRow, getTable, optTable } from "./tables.mjs";
+import { bandDie, bracketRow, getTable } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { classBlocked } from "./availability.mjs";
 
 /**

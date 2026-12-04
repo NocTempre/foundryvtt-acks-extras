@@ -9,8 +9,7 @@ import { performCommission } from "../engine/imports.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import { commissionPlan } from "../rules/commissions.mjs";
 import { toGp } from "../rules/pricing.mjs";
-import { optTable } from "../../henchmen/rules/tables.mjs";
-import { isMissingRow } from "../../lib/tables.mjs";
+import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;

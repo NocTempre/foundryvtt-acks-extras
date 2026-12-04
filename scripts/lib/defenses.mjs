@@ -30,7 +30,7 @@
  */
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { getMonsterExtras } from "./senses.mjs";
-import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
+import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { consumedRows } from "./typed-modifiers.mjs";
 import { locOr, numOrNull } from "./util.mjs";
 
@@ -57,7 +57,7 @@ export function declareDefenseTables() {
 }
 
 /** One figure of the resistance table, or undefined where nothing is imported. */
-const printed = (key) => (hasDoc(DEFENSES_DOC) ? getDoc(DEFENSES_DOC)?.tables?.[RESISTANCE_TABLE]?.[key] : undefined);
+const printed = (key) => optTable(DEFENSES_DOC, RESISTANCE_TABLE)?.[key];
 
 /**
  * The page the resistance figures were read from, or null when they are the

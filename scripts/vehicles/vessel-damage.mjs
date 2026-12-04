@@ -20,7 +20,8 @@
  * what the rule says, so the sheet and any macro read the same answer and the
  * rule can be tested without a world.
  */
-import { crewFraction, readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { crewFraction, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 
 /**
  * Who can hurt a hull at all — the STRUCTURAL half. A man-sized or large
@@ -44,7 +45,7 @@ export const SHARE_SOURCES = Object.freeze({
 
 /** The area multiplier on a spell: its footprint over the imported divisor. */
 export function spellAreaFactor(squareFeet) {
-  const divisor = Number(readTable(VOYAGES_DOC, "damageShares")?.aoeDivisor);
+  const divisor = Number(optTable(VOYAGES_DOC, "damageShares")?.aoeDivisor);
   if (!Number.isFinite(divisor) || divisor <= 0) return null;
   return Math.max(1, (Number(squareFeet) || 0) / divisor);
 }
@@ -61,7 +62,7 @@ export function spellAreaFactor(squareFeet) {
  */
 export function damageToVessel(amount, source = "personal", { areaSquareFeet = 0 } = {}) {
   const spec = SHARE_SOURCES[source] ?? SHARE_SOURCES.personal;
-  const share = spec.tableKey != null ? Number(readTable(VOYAGES_DOC, "damageShares")?.[spec.tableKey]) : spec.share;
+  const share = spec.tableKey != null ? Number(optTable(VOYAGES_DOC, "damageShares")?.[spec.tableKey]) : spec.share;
   if (!Number.isFinite(share)) return { dealt: null, share: null, ignored: false, missing: true };
   const area = spec.area && areaSquareFeet ? spellAreaFactor(areaSquareFeet) : 1;
   if (area == null) return { dealt: null, share, ignored: false, missing: true };
@@ -90,7 +91,7 @@ export const isSinking = (vehicle) => {
 };
 
 /** The imported formula for how long she stays up; null until imported. */
-export const sinkFormula = () => readTable(VOYAGES_DOC, "damageShares")?.sinkDice ?? null;
+export const sinkFormula = () => optTable(VOYAGES_DOC, "damageShares")?.sinkDice ?? null;
 
 /**
  * How much of her speed a vessel keeps.
@@ -120,7 +121,7 @@ export function speedFactor(vehicle, { roles = null } = {}) {
  * the imported `rounding` table; unimported they round to nothing, which is
  * only ever a cosmetic difference.
  */
-const grain = (key) => Number(readTable(VOYAGES_DOC, "rounding")?.[key]) || 1;
+const grain = (key) => Number(optTable(VOYAGES_DOC, "rounding")?.[key]) || 1;
 /** Rounds a voyage speed in miles to the imported voyage grain. */
 export const roundVoyage = (miles) => Math.round((Number(miles) || 0) / grain("voyageMiles")) * grain("voyageMiles");
 /** Rounds a combat speed in feet to the imported combat grain. */
@@ -145,7 +146,7 @@ export const roundCombat =(feet) => Math.round((Number(feet) || 0) / grain("comb
  * @returns {{repairable, dockOnly, turns, crewPerPoint, missing}}
  */
 export function repairPlan(points, crew = 0, { atSea = true } = {}) {
-  const table = readTable(VOYAGES_DOC, "repair");
+  const table = optTable(VOYAGES_DOC, "repair");
   const per = Number(table?.crewPerPoint);
   const seaFraction = Number(table?.seaFraction);
   const standing = Math.max(0, Math.floor(Number(points) || 0));

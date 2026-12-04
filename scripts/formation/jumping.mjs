@@ -25,6 +25,7 @@
  */
 import { diceFormula, formationValue } from "./constants.mjs";
 import { attributeModifier } from "../lib/actor-read.mjs";
+import { numOrNull } from "../lib/util.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 
 /**
@@ -35,22 +36,8 @@ import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs
  */
 export const NO_ACROBATICS = Object.freeze({ dexCap: null, saveBonus: null });
 
-/**
- * A number that was actually supplied, or null.
- *
- * `Number(null)` is ZERO, not NaN, so a bare `Number.isFinite` check reads every
- * absent option as a supplied zero — which silently caps an uncapped score at 0
- * and answers every modifier with 0. Nothing here may treat "not given" and
- * "given as zero" alike; both are meaningful and they are not the same.
- */
-function given(value) {
-  if (value === null || value === undefined || value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-}
-
 /** One figure of the `jumping` table as a number, or null until imported. */
-const figure = (key) => given(formationValue("jumping")?.[key]);
+const figure = (key) => numOrNull(formationValue("jumping")?.[key]);
 
 /** A figure that must be above zero to mean anything, else null. */
 const positive = (key) => {
@@ -97,9 +84,9 @@ export function extendedDexBands() {
   if (!Array.isArray(rows) || !rows.length) return null;
   const bands = [];
   for (const row of rows) {
-    const min = given(row?.min);
-    const max = given(row?.max);
-    const mod = given(row?.mod);
+    const min = numOrNull(row?.min);
+    const max = numOrNull(row?.max);
+    const mod = numOrNull(row?.mod);
     if (![min, max, mod].every(Number.isInteger) || max < min) return null;
     bands.push({ min, max, mod });
   }
@@ -116,7 +103,7 @@ export function extendedDexBands() {
  * unknown.
  */
 export function scoreModifier(score) {
-  const s = given(score);
+  const s = numOrNull(score);
   const bands = extendedDexBands();
   if (s === null || bands === null) return null;
   const band = bands.find((b) => s >= b.min && s <= b.max);
@@ -144,7 +131,7 @@ export const shortfallDie = () => diceFormula(formationValue("jumping")?.shortfa
 export function fallFigures() {
   const table = formationValue("fall");
   const die = /^(\d+)d(\d+)$/.exec(diceFormula(table?.die) ?? "");
-  const feet = given(table?.feetPerDie);
+  const feet = numOrNull(table?.feetPerDie);
   if (!die || feet === null || !(feet > 0)) return null;
   return { count: Number(die[1]), faces: Number(die[2]), feetPerDie: feet };
 }
@@ -166,10 +153,10 @@ export function fallFigures() {
  * @returns {number|null}
  */
 export function dexModifier({ mod = null, extended = null, score = null, raised = false } = {}) {
-  const supplied = given(extended);
+  const supplied = numOrNull(extended);
   if (supplied !== null) return supplied;
-  const held = given(mod);
-  if (!raised && (held !== null || given(score) === null)) return held ?? 0;
+  const held = numOrNull(mod);
+  if (!raised && (held !== null || numOrNull(score) === null)) return held ?? 0;
   return scoreModifier(score);
 }
 
@@ -182,11 +169,11 @@ export function dexModifier({ mod = null, extended = null, score = null, raised 
  * down while the creature's assumed one is not imported (`creatureDex`).
  */
 function scoreFigures({ dex, acrobatics = false, level = 0, dexCap = null } = {}) {
-  const base = given(dex) ?? creatureDex();
+  const base = numOrNull(dex) ?? creatureDex();
   if (base === null) return { score: null, unknown: ["creatureDex"] };
   const gain = acrobatics ? Math.max(0, Number(level) || 0) : 0;
   if (!gain) return { score: base, unknown: [] };
-  const cap = given(dexCap) ?? acrobaticsDexCap();
+  const cap = numOrNull(dexCap) ?? acrobaticsDexCap();
   if (cap === null) return { score: null, unknown: ["acrobaticsDexCap"] };
   return { score: Math.min(cap, base + gain), unknown: [] };
 }
@@ -227,7 +214,7 @@ function conditions({ encumbrance = 0, runningStart = true, runSpeed = null } = 
     if (share === null) unknown.push("standingShare");
     else parts.push({ key: "standing", value: share });
   }
-  const speed = given(runSpeed);
+  const speed = numOrNull(runSpeed);
   const scaled = speed !== null && speed > 0;
   const base = scaled ? creatureSpeedBase() : null;
   if (scaled) {
@@ -282,7 +269,7 @@ export function leapHeight({
   const figures = scoreFigures({ dex, acrobatics, level, dexCap });
   const score = figures.score;
   const raised = !!acrobatics && (Number(level) || 0) > 0;
-  const needsScore = given(extended) === null && (raised || given(mod) === null);
+  const needsScore = numOrNull(extended) === null && (raised || numOrNull(mod) === null);
   const bonus = needsScore && score === null ? null : dexModifier({ mod, extended, score, raised });
   const plus = leapPlus();
   const floor = leapMinimum();

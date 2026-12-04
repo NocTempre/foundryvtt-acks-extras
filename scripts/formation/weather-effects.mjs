@@ -15,7 +15,8 @@
  * condition's own risk, since each is thrown on its own week.
  */
 import { numOrNull } from "../lib/util.mjs";
-import { readTable, WEATHER_DOC } from "../vehicles/vehicle-speed.mjs";
+import { WEATHER_DOC } from "../vehicles/vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 
 /** The throws a condition can tax, as the table keys them. */
 export const WEATHER_THROWS = Object.freeze([
@@ -79,7 +80,7 @@ function stricterRest(a, b, key) {
  *   nothing stated, and a consumer adds nothing.
  */
 export function weatherEffects(conditions = [], { terrain = "" } = {}) {
-  const table = readTable(WEATHER_DOC, "conditionEffects");
+  const table = optTable(WEATHER_DOC, "conditionEffects");
   const out = emptyEffects(!!table);
   if (!table) return out;
 
@@ -158,5 +159,5 @@ export function foragePenalty(effects, kind) {
 
 /** True once the registry holds the table at all. */
 export function weatherEffectsReady() {
-  return !!readTable(WEATHER_DOC, "conditionEffects");
+  return !!optTable(WEATHER_DOC, "conditionEffects");
 }

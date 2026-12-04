@@ -17,7 +17,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { turnSeconds } from "../lib/time-unit.mjs";
 import { elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
-import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
 import { partyPoint } from "./zones.mjs";
@@ -297,7 +297,7 @@ export async function travelToPlace(formationId, tokenId, { spend = true } = {})
   });
   const board = settlementOf(travelOf(formation));
   const pace = SETTLEMENT_PACES[board.pace] ? board.pace : "meandering";
-  const figures = hasDoc(SETTLEMENT_DOC) ? (getDoc(SETTLEMENT_DOC)?.tables?.districtTravel ?? null) : null;
+  const figures = optTable(SETTLEMENT_DOC, "districtTravel");
   const cost = poiTravelTurns(figures, relation, pace);
   if (cost.turns == null) return { moved: false, reason: cost.missing, relation };
 

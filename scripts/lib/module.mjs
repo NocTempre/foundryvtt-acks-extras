@@ -51,7 +51,6 @@ import { BUCKET_ROW_TEMPLATE, BUCKET_TEMPLATE } from "./bucket.mjs";
 import * as bucketValue from "./bucket-value.mjs";
 import { applySettlement } from "./bucket-apply.mjs";
 import {
-  organizeCompendiumFolders,
   restoreCompendiumLibrary,
   fileImportedPack,
 } from "./compendium-folders.mjs";
@@ -396,12 +395,12 @@ const localImpl = Object.freeze({
   /**
    * The compendium sidebar: where every ACKS pack sits
    * (compendium-folders.mjs). `restoreCompendiumLibrary` is the macro's call
-   * and OVERRULES a Judge's arrangement; `organizeCompendiumFolders` is the
-   * gentle pass that only fills an empty or dangling slot. Nothing here hides
-   * a pack — every compendium a world has stays in the sidebar.
+   * and OVERRULES a Judge's arrangement; `fileImportedPack` shelves a world
+   * pack the importer has just made and leaves one that has a folder, or a
+   * cleared one, as it is. Nothing here hides a pack — every compendium a
+   * world has stays in the sidebar.
    */
   packs: {
-    organizeCompendiumFolders,
     restoreCompendiumLibrary,
     fileImportedPack,
   },
@@ -1239,15 +1238,6 @@ function applyClientPins() {
  * rather than failing the world, and the console says which.
  */
 Hooks.once("ready", () => {
-  // File any compendium that has no folder, or names one that is gone — the
-  // system's into the system's own declared tree, this module's into this
-  // module's. A slot that resolves is a Judge's arrangement and is left; the
-  // macro is what overrules (compendium-folders.mjs). The window that automates
-  // files them: a second would make each missing folder again.
-  primaryGMSettled()
-    .then((primary) => primary && organizeCompendiumFolders())
-    .catch((err) => console.error(`${MODULE_ID} | filing the ACKS compendiums failed`, err));
-
   // `body.acks-lib-sheet-theme` is the marker that ACKS surfaces are themed;
   // it stays a class so these rules
   // out-specify the system's own unscoped window-header selectors.

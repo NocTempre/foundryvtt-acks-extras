@@ -6,7 +6,7 @@
  * further heads all answer from one column. Nothing here ships a figure; an
  * unread figure is null, and a caller that needs it refuses to roll.
  */
-import { optTable } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { HIRING_OUTCOMES, outcomeTableFromBands } from "./bulk-offer.mjs";
 
 /** The imported document the hiring figures arrive in. */

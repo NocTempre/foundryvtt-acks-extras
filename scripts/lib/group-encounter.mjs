@@ -30,7 +30,7 @@ import {
   treeStacks,
 } from "./group-encounter-logic.mjs";
 import { postToJudges } from "./roll-audience.mjs";
-import { actorFolder, isPrimaryGM, makeLoc } from "./util.mjs";
+import { actorFolder, actorTokens, isPrimaryGM, makeLoc } from "./util.mjs";
 
 export { ROLL_CONTEXT_HOOK };
 
@@ -318,10 +318,10 @@ async function syncFace(group) {
   if (proto.name !== face.name || proto.texture.src !== face.src) {
     await group.update({ "prototypeToken.name": face.name, "prototypeToken.texture.src": face.src });
   }
-  for (const scene of game.scenes ?? []) {
-    const stale = [...scene.tokens].filter((t) => t.actorId === group.id && (t.name !== face.name || t.texture.src !== face.src));
-    if (!stale.length) continue;
-    await scene.updateEmbeddedDocuments("Token", stale.map((t) => ({ _id: t.id, name: face.name, "texture.src": face.src })));
+  const stale = actorTokens(group).filter((t) => t.name !== face.name || t.texture.src !== face.src);
+  for (const scene of new Set(stale.map((t) => t.parent))) {
+    const here = stale.filter((t) => t.parent === scene);
+    await scene.updateEmbeddedDocuments("Token", here.map((t) => ({ _id: t.id, name: face.name, "texture.src": face.src })));
   }
 }
 

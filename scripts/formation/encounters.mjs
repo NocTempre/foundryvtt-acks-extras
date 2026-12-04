@@ -29,9 +29,8 @@
  */
 
 import { uniform } from "../lib/dice-random.mjs";
-import { bracketRow } from "../lib/tables.mjs";
+import { bracketRow, optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
-import { readTable } from "../vehicles/vehicle-speed.mjs";
 import { TERRITORY_KEYS } from "./travel.mjs";
 import { ENCOUNTER_TERRAINS, MONSTER_TABLE_KEYS, encounterTerrainFor } from "./encounter-terrains.mjs";
 
@@ -198,7 +197,7 @@ export function encounterColumnFor({ territory = "borderlands", road = false, ni
  * no further). Returns every roll made, so the card can show its work.
  */
 export function territoryThrow({ territory, road = false, night = false, rng = uniform } = {}) {
-  const table = readTable(ENCOUNTERS_DOC, "territory");
+  const table = optTable(ENCOUNTERS_DOC, "territory");
   if (!table) return { ok: false, missing: "territory" };
   let column = encounterColumnFor({ territory, road, night });
   const rolls = [];
@@ -216,7 +215,7 @@ export function territoryThrow({ territory, road = false, night = false, rng = u
 
 /** The rarity throw: 1d20 against the territory's rarity bands. */
 export function rarityThrow({ territory = "borderlands", rng = uniform } = {}) {
-  const table = readTable(ENCOUNTERS_DOC, "rarity");
+  const table = optTable(ENCOUNTERS_DOC, "rarity");
   const bands = table?.[territory];
   if (!bands) return { ok: false, missing: "rarity" };
   const roll = d20(rng);
@@ -227,7 +226,7 @@ export function rarityThrow({ territory = "borderlands", rng = uniform } = {}) {
 /** The terrain-and-rarity monster draw: 1d100 → a creature's printed name, and the table key it was read from (`table`, the key the imported `monsterStandIns` are filed under). */
 export function monsterDraw({ terrain, rarity, rng = uniform } = {}) {
   const tableKey = ENCOUNTER_TERRAINS[terrain]?.monsters ?? terrain;
-  const bands = readTable(ENCOUNTERS_DOC, `monsters.${tableKey}`)?.[rarity];
+  const bands = optTable(ENCOUNTERS_DOC, `monsters.${tableKey}`)?.[rarity];
   if (!bands) return { ok: false, missing: `monsters.${tableKey}` };
   const roll = d100(rng);
   const name = bracketRow(bands, roll)?.name ?? null;
@@ -237,7 +236,7 @@ export function monsterDraw({ terrain, rarity, rng = uniform } = {}) {
 /** The civilized draw: 1d100 on the terrain's column group. */
 export function civilizedDraw({ terrain, rng = uniform } = {}) {
   const group = ENCOUNTER_TERRAINS[terrain]?.civilized;
-  const bands = readTable(ENCOUNTERS_DOC, "civilized")?.[group];
+  const bands = optTable(ENCOUNTERS_DOC, "civilized")?.[group];
   if (!bands) return { ok: false, missing: "civilized" };
   const roll = d100(rng);
   const name = bracketRow(bands, roll)?.name ?? null;
@@ -272,7 +271,7 @@ function drawNode(kind, ctx) {
 
 /** 1d12 on a kind's list, spending one unit of the budget; no follow-ups. */
 function rollList(kind, ctx) {
-  const list = readTable(ENCOUNTERS_DOC, "terrainEncounters")?.[kind];
+  const list = optTable(ENCOUNTERS_DOC, "terrainEncounters")?.[kind];
   if (!Array.isArray(list) || !list.length) return { ok: false, kind, missing: "terrainEncounters" };
   if (ctx.left <= 0) return { ok: false, kind, exhausted: true };
   ctx.left -= 1;
@@ -335,7 +334,7 @@ function creatureHandOff(ctx) {
  * An unimported share leaves a missing-table node in `then`.
  */
 function resolveEither([first, second], ctx) {
-  const share = readTable(ENCOUNTERS_DOC, "lesserTerrainShare");
+  const share = optTable(ENCOUNTERS_DOC, "lesserTerrainShare");
   const pct = share == null || share === "" ? NaN : Number(share);
   if (!Number.isFinite(pct)) return { then: [{ ok: false, missing: "lesserTerrainShare" }] };
   const roll = d100(ctx.rng);
@@ -364,7 +363,7 @@ export function flattenTerrainDraw(draw) {
  * marks a roll on the table's last band, which is where a `chain` climbs.
  */
 export function subTableDraw({ table, rng = uniform } = {}) {
-  const bands = readTable(ENCOUNTERS_DOC, "terrainSubTables")?.[table];
+  const bands = optTable(ENCOUNTERS_DOC, "terrainSubTables")?.[table];
   const faces = Math.max(0, ...(Array.isArray(bands) ? bands : []).map((b) => Number(b?.max ?? b?.min) || 0));
   if (!faces) return { table, ok: false, missing: "terrainSubTables" };
   const roll = die(faces, rng);
@@ -385,7 +384,7 @@ export function terrainLookup({ kind, terrain = "" } = {}) {
   const tableId = TERRAIN_LOOKUPS[kind];
   const group = ENCOUNTER_TERRAINS[terrain]?.[kind];
   if (!tableId || !group) return { kind, ok: false, noTerrain: true };
-  const value = readTable(ENCOUNTERS_DOC, tableId)?.[group];
+  const value = optTable(ENCOUNTERS_DOC, tableId)?.[group];
   return value == null ? { kind, ok: false, missing: tableId } : { kind, ok: true, value };
 }
 
@@ -418,7 +417,7 @@ export function encounterDistance({ terrain, rng = uniform } = {}) {
   // null mapping = the book prints no row for this pick (a river) — a
   // different truth from an unimported table, and the card says which.
   if (!key) return { ok: false, noRow: true };
-  const row = readTable(ENCOUNTERS_DOC, "distance")?.[key];
+  const row = optTable(ENCOUNTERS_DOC, "distance")?.[key];
   if (!row) return { ok: false, missing: "distance" };
   const rolled = rollDice(row.dice, rng);
   if (rolled == null) return { ok: false, missing: "distance" };
@@ -431,7 +430,7 @@ export function encounterDistance({ terrain, rng = uniform } = {}) {
  * body as one and says nothing it cannot back.
  */
 export function headEquivalents({ men = 0, mounted = 0, large = 0, huge = 0, gigantic = 0, colossal = 0 } = {}) {
-  const ladder = readTable(ENCOUNTERS_DOC, "visibility")?.headCounts ?? {};
+  const ladder = optTable(ENCOUNTERS_DOC, "visibility")?.headCounts ?? {};
   const per = (k, fallback) => Number(ladder[k]) || fallback;
   return (
     men +
@@ -454,7 +453,7 @@ export function headEquivalents({ men = 0, mounted = 0, large = 0, huge = 0, gig
  * figure as the light and the size made it.
  */
 export function visibilityMax({ light = "daylight", heads = 1, weather = null } = {}) {
-  const vis = readTable(ENCOUNTERS_DOC, "visibility");
+  const vis = optTable(ENCOUNTERS_DOC, "visibility");
   const base = Number(vis?.[light]);
   if (!Number.isFinite(base)) return null;
   const scale = bracketRow(vis?.formationScale ?? [], heads)?.pct ?? 0;
@@ -499,7 +498,7 @@ export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1,
   const start = Math.min(feet, Math.max(partyVisibleAt ?? feet, monstersVisibleAt ?? feet));
   const partySees = monstersVisibleAt == null || start <= monstersVisibleAt;
   const monstersSee = partyVisibleAt == null || start <= partyVisibleAt;
-  const altitudeFraction = Number(readTable(ENCOUNTERS_DOC, "visibility")?.altitudeFraction) || null;
+  const altitudeFraction = Number(optTable(ENCOUNTERS_DOC, "visibility")?.altitudeFraction) || null;
 
   return {
     ok: true,
@@ -521,7 +520,7 @@ export function detection({ partyTerrain, monsterTerrain = null, partyHeads = 1,
 export function evasionTarget({ terrain, partySize = 1 } = {}) {
   const key = ENCOUNTER_TERRAINS[terrain] ? ENCOUNTER_TERRAINS[terrain].evasion : terrain;
   if (!key) return { ok: false, noRow: true };
-  const bands = readTable(ENCOUNTERS_DOC, "evasion")?.[key];
+  const bands = optTable(ENCOUNTERS_DOC, "evasion")?.[key];
   if (!bands) return { ok: false, missing: "evasion" };
   const target = bracketRow(bands, partySize)?.target ?? null;
   return target != null ? { ok: true, target } : { ok: false, missing: "evasion" };
@@ -536,7 +535,7 @@ export function evasionTarget({ terrain, partySize = 1 } = {}) {
  * on `autoEvade`.
  */
 export function evasionModifiers({ terrain, monstersFly = false, partyFlies = false, monstersWalk = true, explorerGuide = false, forlornHope = false, fasterMonsters = false, slowerMonsters = false } = {}) {
-  const mods = readTable(ENCOUNTERS_DOC, "evasionModifiers") ?? {};
+  const mods = optTable(ENCOUNTERS_DOC, "evasionModifiers") ?? {};
   const parts = [];
   const add = (key, value, sign) => {
     const v = Number(value);
@@ -558,7 +557,7 @@ export function evasionModifiers({ terrain, monstersFly = false, partyFlies = fa
  */
 export function aftermath({ terrain, rng = uniform } = {}) {
   const leg = encounterDistance({ terrain, rng });
-  const nav = Number(readTable(ENCOUNTERS_DOC, "evasionModifiers")?.aftermathNavigation);
+  const nav = Number(optTable(ENCOUNTERS_DOC, "evasionModifiers")?.aftermathNavigation);
   return {
     ok: leg.ok,
     ...(leg.ok ? { feet: leg.feet } : { missing: leg.missing }),

@@ -7,7 +7,6 @@
  * guessed. See docs/lib/DECISIONS.md, "Profile strips render states, not a
  * list of granted proficiencies".
  */
-import { DAMAGE_TYPE_ICONS, UNTYPED_ICON } from "./damage-type.mjs";
 import { ITEM_TYPE, ACTOR_TYPE, SELECTION_VOCAB, matchSelectionKey } from "./vocab.mjs";
 import { locOr as loc } from "./util.mjs";
 import { weaponRow, weaponKeys, hasWeaponRows } from "./weapons.mjs";
@@ -447,5 +446,3 @@ export function sizePips(item) {
  * on; `token` is the canonical spelling a grant is written as.
  */
 export const SLOT_VOCAB = Object.freeze({ styles: STYLES, weapons: WEAPON_CLASSES, armour: ARMOUR });
-
-export { DAMAGE_TYPE_ICONS, UNTYPED_ICON };

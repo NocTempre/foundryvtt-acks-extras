@@ -4,7 +4,7 @@
  * `slavery` ruledata doc; no book values live here — every number
  * comes from the world's imported tables; absent tables read as null.
  */
-import { optTable } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 
 /** Purchase cost + upkeep + loyalty/morale presets for a common slave type. */
 export function commonSlave(type) {

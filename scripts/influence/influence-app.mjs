@@ -45,7 +45,8 @@ import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effe
 import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine } from "./record-effects.mjs";
 import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
-import { attitudeFigure, figureOrigin, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
+import { attitudeFigure, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
+import { optOrigin } from "../lib/tables.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
 import { abilityMod, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
@@ -612,7 +613,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
    * @param {string} tone the page the row is on, which names the page to cite
    */
   #figureTip({ docId, tableId, cite: own }, tone) {
-    const origin = figureOrigin(tableId, docId);
+    const origin = optOrigin(docId, tableId);
     const cite = own ?? this.#pageCite(tone);
     if (origin.state === "override") return game.i18n.localize("ACKS-INFLUENCE.figure.tipOverride");
     if (origin.state === "imported") return game.i18n.format("ACKS-INFLUENCE.figure.tipImported", { cite: origin.cite ?? cite });
@@ -906,7 +907,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     const tone = this.#system.tone;
     const labels = INFLUENCE_ATTITUDE_LABELS[tone];
     const table = TONE_PAGES[tone].attitude;
-    const origin = figureOrigin(table, INFLUENCE_DOC);
+    const origin = optOrigin(INFLUENCE_DOC, table);
     const heading = game.i18n.localize("ACKS-INFLUENCE.tracker.relationship");
     return labels.map((label, index) => {
       const modifier = this.#rungFigure(tone, index);
@@ -1084,7 +1085,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       if (rungFigure !== null) {
         context.relationshipText = signed(rungFigure);
         context.relationshipTip = this.#figureTip({ docId: INFLUENCE_DOC, tableId: table }, tone);
-      } else if (figureOrigin(table, INFLUENCE_DOC).state === "missing") {
+      } else if (optOrigin(INFLUENCE_DOC, table).state === "missing") {
         context.relationshipText = "";
         context.relationshipTip = cite;
       } else {

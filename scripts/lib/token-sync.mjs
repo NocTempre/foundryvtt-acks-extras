@@ -18,7 +18,7 @@
  */
 
 import { MODULE_ID } from "./constants.mjs";
-import { isActiveGMSeat, isPrimaryGM, unset } from "./util.mjs";
+import { actorTokens, isActiveGMSeat, isPrimaryGM, unset } from "./util.mjs";
 import { feetPerUnit, feetToUnits } from "./distance-units.mjs";
 import { hasNightVision, senseProfile } from "./senses.mjs";
 import { DETECTION_MODES } from "./perception.mjs";
@@ -356,14 +356,15 @@ async function syncTokenBatch(scene, tokenDocs) {
 
 /**
  * Every token of this actor, across every scene (unlinked copies included),
- * as a Map of scene to its matching tokens.
+ * as a Map of scene to its matching tokens. A synthetic actor stands for its
+ * base actor: every token of the base is answered, not only its own.
  */
 export function tokensOf(actor) {
   const byScene = new Map();
-  for (const scene of game.scenes ?? []) {
-    // The match reads the stored `actorId`: reading `actor` builds an unlinked token's synthetic actor.
-    const tokens = scene.tokens.filter((t) => t.actorId === actor.id);
-    if (tokens.length) byScene.set(scene, tokens);
+  const base = actor?.isToken ? actor.token?.baseActor : actor;
+  for (const token of actorTokens(base)) {
+    const scene = token.parent;
+    byScene.set(scene, [...(byScene.get(scene) ?? []), token]);
   }
   return byScene;
 }

@@ -10,7 +10,8 @@
  * typed counts are the unnamed complement; named add."
  */
 import { complementMeans } from "./berths.mjs";
-import { readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 
 /** Officer seats a vessel always offers, and the station each assigns. */
 export const OFFICER_STATIONS = Object.freeze(["captain", "navigator"]);
@@ -24,7 +25,7 @@ const MAX_EMPTY_SLOTS = 12;
  * read from the imported `voyages` document; null until imported.
  */
 export function unproficientHand() {
-  const missing = Number(readTable(VOYAGES_DOC, "crew")?.unproficientMissing);
+  const missing = Number(optTable(VOYAGES_DOC, "crew")?.unproficientMissing);
   return Number.isFinite(missing) && missing >= 0 && missing <= 1 ? 1 - missing : null;
 }
 

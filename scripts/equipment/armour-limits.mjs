@@ -23,7 +23,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { armourCeiling } from "./proficiency.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
-import { getDoc, getLayer, hasDoc, citeOf, PRIORITY } from "../lib/tables.mjs";
+import { getLayer, citeOf, optTable, PRIORITY } from "../lib/tables.mjs";
 
 /** The raw table of the class-builder document the limits are read into. */
 export const THIEF_LIMITS_TABLE = "thiefLimits";
@@ -107,11 +107,7 @@ export function parseArmourLimits(table) {
 
 /** The merged `thiefLimits` table (an override beats the import), or null. */
 function limitsTable() {
-  try {
-    return hasDoc(BUILDER_DOC_ID) ? (getDoc(BUILDER_DOC_ID).tables?.[THIEF_LIMITS_TABLE] ?? null) : null;
-  } catch {
-    return null;
-  }
+  return optTable(BUILDER_DOC_ID, THIEF_LIMITS_TABLE);
 }
 
 /** The parsed limits the registry holds now, or null until a table is imported. */

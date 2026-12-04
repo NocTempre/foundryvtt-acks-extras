@@ -32,7 +32,7 @@
 import { SIZE, WEAPON_CATEGORY } from "./config.mjs";
 import { hasWeaponRows, keyForName, optionUnits, weaponFocusGroup, weaponKeys, weaponLists, weaponOptions, weaponRow } from "../lib/weapons.mjs";
 import { grantMatches, classifyGrantToken, normalizeGrantToken } from "./proficiency.mjs";
-import { DAMAGE_TYPE_ICONS, UNTYPED_ICON } from "../lib/damage-type.mjs";
+import { damageTypeIcon } from "../lib/damage-type.mjs";
 import { slug } from "../lib/vocab.mjs";
 
 /**
@@ -69,7 +69,7 @@ function readUnits() {
           size: w.size ?? null,
           melee: !!w.melee,
           missile: !!w.missile,
-          icon: DAMAGE_TYPE_ICONS[w.type] ?? UNTYPED_ICON,
+          icon: damageTypeIcon(w.type),
           profile: Object.freeze({ ...w, key }),
         }),
       )

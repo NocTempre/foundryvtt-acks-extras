@@ -20,7 +20,7 @@ import { STYLE } from "./config.mjs";
 import { shieldACCorrection, specApplies } from "./overlays/shield-variants.mjs";
 import { HELM_TABLE, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
-import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../lib/tables.mjs";
+import { PRIORITY, citeOf, getLayer, optTable } from "../lib/tables.mjs";
 import { bridgeContributions } from "./abilities-bridge.mjs";
 import { appliedEffects, makeEffectMeta, activeNumericChanges, csvFlagSet, csvFlagValue, csvTokens, orderedChanges, changeType, CHANGE, sumModifiers } from "../lib/effect-scan.mjs";
 import { creatureKinds } from "../lib/actor-read.mjs";
@@ -28,6 +28,7 @@ import { standingModifiers, registerGate } from "../lib/typed-modifiers.mjs";
 import { lightlyEquipped, armourCeiling } from "./proficiency.mjs";
 import { resolveArmourGate } from "./armour-limits.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
+import { numOrNull } from "../lib/util.mjs";
 
 const effectMeta = makeEffectMeta(MODULE_ID);
 
@@ -185,10 +186,7 @@ export const DUAL_STYLE_TABLE = "dualWeaponStyle";
  * null until imported; nothing applies in its place.
  */
 export function dualStyleFigure() {
-  const raw = hasDoc(RULEDATA_DOC) ? getDoc(RULEDATA_DOC)?.tables?.[DUAL_STYLE_TABLE]?.attack : null;
-  if (raw == null || raw === "") return null;
-  const v = Number(raw);
-  return Number.isFinite(v) ? v : null;
+  return numOrNull(optTable(RULEDATA_DOC, DUAL_STYLE_TABLE)?.attack);
 }
 
 /**
@@ -361,29 +359,6 @@ async function writeUnlessRaced(write, overtaken) {
 }
 
 /**
- * Delete every managed loadout effect but the one `findLoadoutEffect` keeps.
- *
- * There must only ever be one — its changes are the WHOLE loadout, so a
- * second copy doubles every bonus on the actor (see
- * docs/equipment/DECISIONS.md, "Concurrent syncs could create duplicate
- * loadout effects (2026-09-22)"). `queueSync` in enforce.mjs serialises one
- * client's syncs and `LOADOUT_EFFECT_ID` makes a second client's create
- * fail; this is the repair for a world that already has copies, run on the
- * ordinary sync path.
- */
-async function collapseDuplicates(actor) {
-  const keep = findLoadoutEffect(actor);
-  const extra = loadoutEffects(actor).filter((e) => e !== keep);
-  if (!extra.length) return;
-  console.warn(`${MODULE_ID} | ${actor.name} carried ${extra.length + 1} loadout effects; keeping one.`);
-  const ids = extra.map((e) => e.id);
-  await writeUnlessRaced(
-    () => actor.deleteEmbeddedDocuments("ActiveEffect", ids, managedDelete()),
-    () => !ids.some((id) => actor.effects.has(id)),
-  );
-}
-
-/**
  * Create/update/delete the managed loadout Active Effect to match the computed
  * changes. No-ops when unchanged. Only runs where the user may modify the actor;
  * otherwise a GM client handles it (see module.mjs primary-GM routing).
@@ -392,7 +367,6 @@ async function collapseDuplicates(actor) {
 export async function syncLoadoutEffect(actor, loadout) {
   if (!actor?.isOwner) return;
   const { changes, parts } = buildLoadoutParts(actor, loadout);
-  await collapseDuplicates(actor);
   let existing = findLoadoutEffect(actor);
 
   if (!changes.length) {

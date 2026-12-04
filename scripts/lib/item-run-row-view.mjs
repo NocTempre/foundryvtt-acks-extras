@@ -24,13 +24,10 @@ import { cardOfActivation, hasActivationRunner } from "./item-run.mjs";
 import { radiusFigure } from "./item-run-strip.mjs";
 import { refusal } from "./item-run-presenter.mjs";
 import { ITEM_RUN_ACTIVATIONS } from "./vocab.mjs";
-import { elementOf, makeLoc } from "./util.mjs";
+import { elementOf, makeLoc, viewedTokenOf } from "./util.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 const say = (key, data) => loc(`itemRun.${key}`, data);
-
-/** The bearer's token on the scene this window views: a synthetic actor's own, else the first on the canvas. */
-const viewedToken = (actor) => (actor?.isToken ? actor.token : (actor?.getActiveTokens?.(false, true)?.[0] ?? null));
 
 /** The pulses a toggle and a once-only use act on, as the carrier's runners read them. */
 const KIND_PULSES = Object.freeze({ toggle: ["turnStart+moveIn", "standing"], once: ["action"] });
@@ -96,7 +93,7 @@ export function itemRunRowFor(item) {
     reach = { engaged: false, feet: radius, tip, cite: itemCite(item) };
   }
   const active = run?.activation.state.active === true;
-  const token = viewedToken(item.actor);
+  const token = viewedTokenOf(item.actor);
   const lit = kind === "fuse" ? litOf(item) : null;
   const model = itemRunRowModel({
     kind,

@@ -28,7 +28,8 @@ import {
   wallSheetFields,
   wallsFlagged,
 } from "../lib/wall-layers.mjs";
-import { ROAD_KINDS, TRAVEL_DOC, readTable } from "../vehicles/vehicle-speed.mjs";
+import { ROAD_KINDS, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { sceneTravelSystem } from "./scene-setup.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -52,7 +53,7 @@ export const ROAD_SURFACES = Object.freeze(ROAD_KINDS.filter((k) => k !== "none"
  * able to name a surface the toolbar itself only offers the structural few of.
  */
 export function roadSurfaceKeys() {
-  const imported = Object.keys(readTable(TRAVEL_DOC, "roads") ?? {}).filter((k) => k && k !== "none");
+  const imported = Object.keys(optTable(TRAVEL_DOC, "roads") ?? {}).filter((k) => k && k !== "none");
   return [...new Set([...ROAD_SURFACES, ...imported])];
 }
 

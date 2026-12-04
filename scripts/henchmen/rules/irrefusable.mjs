@@ -6,7 +6,7 @@
  * figure; an unread figure is null, and a caller that needs it applies
  * nothing and says so.
  */
-import { optTable } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { outcomeTableFromBands } from "./bulk-offer.mjs";
 import { LOYALTY_CHANGES, loyaltyChange } from "./loyalty.mjs";
 

@@ -5,7 +5,8 @@
  * all generated from the LOCATION's demographics (weighted culture mix).
  */
 import { uniform } from "../../lib/dice-random.mjs";
-import { getTable, optTable } from "./tables.mjs";
+import { getTable } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 
 function pick(rand, list) {
   return list[Math.floor(rand() * list.length)];

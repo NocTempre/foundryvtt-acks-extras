@@ -23,7 +23,8 @@
  * See docs/battlemap/DECISIONS.md, "Paint is a core grid shape per value."
  */
 import { MODULE_ID, LANG_PREFIX, CONTROL_GROUP, TOOL_OFF } from "./constants.mjs";
-import { TERRAIN, readTable, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { TERRAIN, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { ENCOUNTER_TERRAINS } from "../formation/encounter-terrains.mjs";
 import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
 import { CLIMATES } from "../formation/weather.mjs";
@@ -220,7 +221,7 @@ export function paintableTerrains() {
   const covered = new Set(Object.values(ENCOUNTER_TERRAINS).map((t) => t.ground).filter(Boolean));
   let imported = [];
   try {
-    imported = Object.keys(readTable(TRAVEL_DOC, "terrainMultipliers") ?? {});
+    imported = Object.keys(optTable(TRAVEL_DOC, "terrainMultipliers") ?? {});
   } catch {
     imported = [];
   }

@@ -50,13 +50,15 @@ export function roundsCount(total) {
  * The extremes a rolled count may fall between: the formula's own, each held to
  * the same floor of one.
  * @param {string} formula
- * @param {(formula: string) => {min: number, max: number}} boundsOf  the extremes of a formula, throwing where it is no formula
+ * @param {(formula: string) => {min: number, max: number}|null} boundsOf  the extremes of a formula, null (or a throw) where it is no formula
  * @returns {{min: number, max: number}|null} null where the formula cannot be read
  */
 export function roundsBounds(formula, boundsOf) {
   if (!formula) return null;
   try {
-    const { min, max } = boundsOf(formula);
+    const bounds = boundsOf(formula);
+    if (!bounds) return null;
+    const { min, max } = bounds;
     return Number.isFinite(min) && Number.isFinite(max) ? { min: Math.max(1, Math.floor(min)), max: Math.max(1, Math.floor(max)) } : null;
   } catch {
     return null;

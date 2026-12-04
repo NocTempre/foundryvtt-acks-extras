@@ -12,7 +12,7 @@
  * call; adapted rows are memoized on the resolver's answer, so a row keeps its
  * identity until the registry changes.
  */
-import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { resolveRows, weaponLists } from "../lib/weapons.mjs";
 import { IMPROVISED_THROWN } from "./config.mjs";
 
@@ -85,7 +85,7 @@ const ADAPTED = new WeakMap();
 
 /** The rows now: the registry's grid, placed, adapted. Empty where none is imported. */
 function current() {
-  const grid = hasDoc(WEAPONS_DOC) ? (getDoc(WEAPONS_DOC).tables?.[WEAPONS_TABLE] ?? null) : null;
+  const grid = optTable(WEAPONS_DOC, WEAPONS_TABLE);
   const resolved = resolveRows(grid, weaponLists());
   let held = ADAPTED.get(resolved);
   if (!held) {

@@ -6,7 +6,8 @@
  * employer level cap (RR 168) before rolling the month's pool.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { getTable, optTable } from "../rules/tables.mjs";
+import { getTable } from "../rules/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { createPosting, PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
 import { henchmanLevels, classBlocked, searchSteps } from "../rules/availability.mjs";

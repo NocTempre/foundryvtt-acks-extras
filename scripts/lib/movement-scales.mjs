@@ -28,7 +28,7 @@
  * a figure of its own: it is that pace's hours over the dedicated day's, which
  * is what the page prints it as.
  */
-import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
+import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { positiveFigure } from "./util.mjs";
 import { getMonsterExtras } from "./senses.mjs";
 
@@ -54,7 +54,7 @@ export function declareMovementTables() {
  * @returns {Record<typeof EXPEDITION_KEYS[number], number|null>}
  */
 export function expeditionFigures() {
-  const row = hasDoc(TRAVEL_DOC) ? getDoc(TRAVEL_DOC)?.tables?.[EXPEDITION_TABLE] : null;
+  const row = optTable(TRAVEL_DOC, EXPEDITION_TABLE);
   const read = row && typeof row === "object" ? row : {};
   return Object.fromEntries(EXPEDITION_KEYS.map((key) => [key, positiveFigure(read[key])]));
 }

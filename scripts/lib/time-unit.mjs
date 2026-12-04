@@ -19,7 +19,7 @@
  * This file imports `tables.mjs` and `util.mjs`, neither of which imports a
  * feature, so an importer binding may read the same units.
  */
-import { getDoc, hasDoc } from "./tables.mjs";
+import { optTable } from "./tables.mjs";
 import { positiveFigure } from "./util.mjs";
 
 /** Rounds to a dungeon turn for time-keeping (RR p. 263). */
@@ -37,7 +37,7 @@ const TIME_DOC = "formation";
 
 /** A world's table as a positive whole number, or null (no document, absent, blank, not a number, not whole). */
 function wholeFigure(tableId) {
-  const n = positiveFigure(hasDoc(TIME_DOC) ? getDoc(TIME_DOC)?.tables?.[tableId] : null);
+  const n = positiveFigure(optTable(TIME_DOC, tableId));
   return Number.isInteger(n) ? n : null;
 }
 

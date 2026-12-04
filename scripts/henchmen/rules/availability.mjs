@@ -2,9 +2,9 @@
  * Availability rules (RR 162-165, JJ 118-119). Pure module — dice arrive via
  * an injected async roller so Node tests stay deterministic.
  */
-import { getTable, optTable, bracketRow } from "./tables.mjs";
+import { getTable, bracketRow } from "./tables.mjs";
 import { uniform } from "../../lib/dice-random.mjs";
-import { isMissingRow } from "../../lib/tables.mjs";
+import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
 import { rollAvailability, arrivalSplit } from "./dice.mjs";
 import { RARITY_TIERS } from "../config.mjs";

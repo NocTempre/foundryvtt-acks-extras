@@ -57,7 +57,7 @@ import { isNaturalAttack } from "../lib/item-model.mjs";
 import { extraordinaryOf } from "../lib/damage-type.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { attackTypeOfRow } from "../lib/patches/attack-throw.mjs";
-import { hasDoc, getDoc, citeOf } from "../lib/tables.mjs";
+import { hasDoc, getDoc, citeOf, optTable } from "../lib/tables.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 
@@ -69,7 +69,7 @@ export const PRINTED_FIGURE_TABLES = Object.freeze({ finesse: "weaponFinesse", u
 
 /** One table of the `equipment` document as the registry holds it now, or `{}`. */
 function equipmentTable(table) {
-  const t = hasDoc(RULEDATA_DOC) ? getDoc(RULEDATA_DOC)?.tables?.[table] : null;
+  const t = optTable(RULEDATA_DOC, table);
   return t && typeof t === "object" ? t : {};
 }
 

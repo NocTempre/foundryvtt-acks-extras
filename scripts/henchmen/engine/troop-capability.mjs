@@ -24,7 +24,7 @@
  * file loads, which its importers do before any window opens.
  */
 import { MODULE_ID, FLAG_RECORD } from "../constants.mjs";
-import { optTable } from "../rules/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { capabilityOf, roleOfType } from "../rules/troop-capability.mjs";
 import { collectEffectModifiers, unvaluedPowers } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";

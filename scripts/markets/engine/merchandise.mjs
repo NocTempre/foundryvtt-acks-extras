@@ -15,8 +15,7 @@
 import { MODULE_ID, LANG, MERCHANDISE_TYPE } from "../constants.mjs";
 import { merchandiseLabel } from "../config.mjs";
 import { DEMAND_COLUMN_KEYS, MARKET_CLASS_COUNT, MERCHANDISE_KEYS, merchandiseTierOf } from "../merchandise-keys.mjs";
-import { optTable } from "../../henchmen/rules/tables.mjs";
-import { isMissingRow, citeOf } from "../../lib/tables.mjs";
+import { isMissingRow, citeOf, optTable } from "../../lib/tables.mjs";
 import { loadIds, openPacks } from "../../lib/library.mjs";
 import { hasCapability } from "../../lib/capabilities.mjs";
 import { trueDemand } from "../rules/demand.mjs";

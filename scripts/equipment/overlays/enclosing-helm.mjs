@@ -21,7 +21,8 @@ import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "../constants.mjs";
 // profiles.mjs owns "is this a helmet at all"; this overlay decides which KIND.
 import { isHelmet } from "../profiles.mjs";
 import { isWorn } from "../../lib/item-model.mjs";
-import { hasDoc, getDoc } from "../../lib/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
+import { numOrNull } from "../../lib/util.mjs";
 import { RULEDATA_DOC } from "./scavenged.mjs";
 
 /**
@@ -37,13 +38,8 @@ export const HELM_TABLE = "heavyHelm";
  * @returns {{surprise: number|null, listening: number|null, mortalWounds: number|null}}
  */
 export function helmFigures() {
-  const row = hasDoc(RULEDATA_DOC) ? (getDoc(RULEDATA_DOC)?.tables?.[HELM_TABLE] ?? {}) : {};
-  const read = (key) => {
-    const raw = row[key];
-    if (raw == null || raw === "") return null;
-    const v = Number(raw);
-    return Number.isFinite(v) ? v : null;
-  };
+  const row = optTable(RULEDATA_DOC, HELM_TABLE) ?? {};
+  const read = (key) => numOrNull(row[key]);
   return { surprise: read("surprise"), listening: read("listening"), mortalWounds: read("mortalWounds") };
 }
 

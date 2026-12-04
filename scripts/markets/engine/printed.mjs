@@ -15,15 +15,15 @@
  */
 import { LANG } from "../constants.mjs";
 import { RARITIES } from "../config.mjs";
-import { optTable, optCite } from "../../henchmen/rules/tables.mjs";
+import { optCite } from "../../henchmen/rules/tables.mjs";
 import { numOrNull } from "../../lib/util.mjs";
 import { tiersNamed } from "../rules/identification.mjs";
 import { stepFractionOf } from "../rules/pricing.mjs";
 import { HUBS, parseHubWait } from "../rules/imports.mjs";
 import { diceRange, parseStayFee } from "../rules/arbitrage.mjs";
-import { parseDiceTerm } from "../rules/gate-toll.mjs";
+import { formulaBounds } from "../../lib/dice-bounds.mjs";
 import { parseMiles } from "../rules/routes.mjs";
-import { findRow, isMissingRow } from "../../lib/tables.mjs";
+import { findRow, isMissingRow, optTable } from "../../lib/tables.mjs";
 import { spanSecondsOf, currentCalendar } from "../../lib/world-time.mjs";
 import { merchandiseFor } from "./merchandise.mjs";
 
@@ -225,9 +225,9 @@ export function cityGateTolls() {
   const t = flat(optTable("cityTravel", "gateTolls"));
   const dice = typeof t?.toll?.dice === "string" ? t.toll.dice.trim() : "";
   const perStones = numOrNull(t?.toll?.perStones);
-  if (!parseDiceTerm(dice) || !(perStones > 0)) return null;
+  if (!formulaBounds(dice) || !(perStones > 0)) return null;
   const hasDuty = t.duty !== undefined && t.duty !== null;
   const dutyDice = typeof t.duty?.dicePercent === "string" ? t.duty.dicePercent.trim() : "";
-  if (hasDuty && !parseDiceTerm(dutyDice)) return null;
+  if (hasDuty && !formulaBounds(dutyDice)) return null;
   return { toll: { dice, perStones }, duty: hasDuty ? { dicePercent: dutyDice } : null, cite: optCite("cityTravel", "gateTolls") };
 }

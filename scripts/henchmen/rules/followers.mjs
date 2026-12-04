@@ -1,5 +1,6 @@
 /** Follower rules (RR 334-337): what the follower roll reads from the import; null where not imported. */
-import { optTable, optCite } from "./tables.mjs";
+import { optCite } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 
 /** The class level at which followers begin to arrive (RR 334); null where not imported. */
 export function arrivalLevel() {

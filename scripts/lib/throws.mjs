@@ -40,7 +40,7 @@
  * edges (`attackHits`).
  */
 import { labelledTerm } from "./roll-dialog.mjs";
-import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
+import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The registered document the natural-die figures arrive in. */
@@ -54,7 +54,7 @@ export function declareThrowTables() {
 }
 
 /** One stored figure, or undefined where nothing is imported. */
-const printed = (key) => (hasDoc(THROWS_DOC) ? getDoc(THROWS_DOC)?.tables?.[THROW_TABLE]?.[key] : undefined);
+const printed = (key) => optTable(THROWS_DOC, THROW_TABLE)?.[key];
 
 /** A whole number at or above `min`, else null. */
 function whole(v, min) {

@@ -25,7 +25,8 @@ import {
   effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, apparentLevelPenalty, insistPenalty, insistPenaltyIsJudges,
   loyaltyChange, LOYALTY_CHANGES, hirelingLoyaltyOutcomes, loyaltyStartOf, startFromSheet, isTamperingEntry,
 } from "../rules/loyalty.mjs";
-import { optCite, optOrigin, optResultText } from "../rules/tables.mjs";
+import { optCite, optResultText } from "../rules/tables.mjs";
+import { optOrigin } from "../../lib/tables.mjs";
 import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
 import { termsOf, keepsLoyalty } from "../rules/service.mjs";

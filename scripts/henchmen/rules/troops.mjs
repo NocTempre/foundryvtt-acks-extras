@@ -12,7 +12,8 @@
  * A troop type is the mercenary wage grid's key (`lightInfantry`, `bowman`,
  * `mediumCavalry`, ...), or `conscript` for the untrained line.
  */
-import { optTable, optCite } from "./tables.mjs";
+import { optCite } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { roundHalfEven } from "../../lib/hp-logic.mjs";
 import { mercenaryMorale, mercenaryWage } from "./wages.mjs";
 

@@ -5,7 +5,8 @@
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
-import { optTable, optResultText } from "../rules/tables.mjs";
+import { optResultText } from "../rules/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 
 /** Normalized package key: lowercase alphanumerics (matches the harvest). */
 export const packageKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");

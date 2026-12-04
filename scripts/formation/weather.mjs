@@ -16,9 +16,9 @@
  */
 
 import { uniform } from "../lib/dice-random.mjs";
-import { bracketRow } from "../lib/tables.mjs";
+import { bracketRow, optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
-import { readTable, WEATHER_DOC, WIND, TERRAIN } from "../vehicles/vehicle-speed.mjs";
+import { WEATHER_DOC, WIND, TERRAIN } from "../vehicles/vehicle-speed.mjs";
 
 export { WEATHER_DOC };
 
@@ -224,7 +224,7 @@ const roll2d6 = (rng) => 2 + Math.floor(rng() * 6) + Math.floor(rng() * 6);
  * the row's `exempt` lists stand. With no row imported nothing drifts.
  */
 export function frontShift(natural, prior) {
-  const row = readTable(WEATHER_DOC, "fronts");
+  const row = optTable(WEATHER_DOC, "fronts");
   const step = numOrNull(row?.step);
   if (step == null || step <= 0) return natural;
   const spared = Array.isArray(row.exempt) ? row.exempt : String(row.exempt ?? "").match(/\d+/g) ?? [];
@@ -250,13 +250,13 @@ export function frontShift(natural, prior) {
 export function generateDay({ climate = "", season = "spring", prior = null, fronts = false, rng = uniform, rolls = null } = {}) {
   const missing = [];
   if (!CLIMATES[climate]) missing.push("climate");
-  const mods = readTable(WEATHER_DOC, "climateModifiers")?.[climate]?.[season];
+  const mods = optTable(WEATHER_DOC, "climateModifiers")?.[climate]?.[season];
   if (!missing.length && !mods) missing.push("climateModifiers");
 
   const tempTableId = Number(mods?.tDay) <= 0 ? "dailyTemperatureLow" : "dailyTemperatureHigh";
-  const tempTable = readTable(WEATHER_DOC, tempTableId);
-  const precipTable = readTable(WEATHER_DOC, "dailyPrecipitation");
-  const windTable = readTable(WEATHER_DOC, "dailyWind");
+  const tempTable = optTable(WEATHER_DOC, tempTableId);
+  const precipTable = optTable(WEATHER_DOC, "dailyPrecipitation");
+  const windTable = optTable(WEATHER_DOC, "dailyWind");
   if (mods && !Array.isArray(tempTable)) missing.push(tempTableId);
   if (!Array.isArray(precipTable)) missing.push("dailyPrecipitation");
   if (!Array.isArray(windTable)) missing.push("dailyWind");
@@ -293,7 +293,7 @@ export function generateDay({ climate = "", season = "spring", prior = null, fro
  * Consecutive-day counters live in `runs` and reset the day their condition breaks.
  */
 export function advanceGround(footing, { temperature = "", precipitation = "", mudProne = true } = {}) {
-  const th = readTable(WEATHER_DOC, "accumulation");
+  const th = optTable(WEATHER_DOC, "accumulation");
   const f = { ...freshFooting(), ...(footing ?? {}) };
   if (!th) return { ...f, missing: true };
 
@@ -348,9 +348,9 @@ export function terrainMudProne(terrain) {
 /** Whether the registry holds enough of the `weather` document to generate. */
 export function generatorReady() {
   return !!(
-    readTable(WEATHER_DOC, "climateModifiers") &&
-    readTable(WEATHER_DOC, "dailyPrecipitation") &&
-    readTable(WEATHER_DOC, "dailyWind") &&
-    (readTable(WEATHER_DOC, "dailyTemperatureLow") || readTable(WEATHER_DOC, "dailyTemperatureHigh"))
+    optTable(WEATHER_DOC, "climateModifiers") &&
+    optTable(WEATHER_DOC, "dailyPrecipitation") &&
+    optTable(WEATHER_DOC, "dailyWind") &&
+    (optTable(WEATHER_DOC, "dailyTemperatureLow") || optTable(WEATHER_DOC, "dailyTemperatureHigh"))
   );
 }

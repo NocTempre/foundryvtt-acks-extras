@@ -29,7 +29,7 @@
  * Every function here is arithmetic over plain objects: no documents, no dice.
  */
 
-import { getTable, hasDoc, bracketRow } from "../lib/tables.mjs";
+import { optTable, bracketRow } from "../lib/tables.mjs";
 
 /** The registered ruledata documents this module's ground and wind read. */
 export const TRAVEL_DOC = "travel";
@@ -38,18 +38,9 @@ export const VOYAGES_DOC = "voyages";
 /** The id of the registered `weather` document. */
 export const WEATHER_DOC ="weather";
 
-/** A registered table, or null — absent doc and absent table read the same. */
-export function readTable(docId, tableId) {
-  try {
-    return hasDoc(docId) ? getTable(docId, tableId) : null;
-  } catch {
-    return null;
-  }
-}
-
 /** The Seafaring rank that makes a master mariner (RR ch. 3, RR ch. 7); null until imported. */
 export function masterMarinerRank() {
-  const rank = Number(readTable(VOYAGES_DOC, "masterMariner")?.rank);
+  const rank = Number(optTable(VOYAGES_DOC, "masterMariner")?.rank);
   return Number.isInteger(rank) && rank >= 1 ? rank : null;
 }
 
@@ -122,7 +113,7 @@ export function travelMultiplier({ terrain = "grassland", road = "none", driverP
   let multiplier = 1;
   let missing = false;
 
-  const terrains = readTable(TRAVEL_DOC, "terrainMultipliers");
+  const terrains = optTable(TRAVEL_DOC, "terrainMultipliers");
   const t = Number(terrains?.[terrain]);
   const stated = Number(zone?.factor);
   if (Number.isFinite(stated) && stated > 0) {
@@ -146,7 +137,7 @@ export function travelMultiplier({ terrain = "grassland", road = "none", driverP
   // the same reading `canEnter` gives it.
   const roadKind = road === true ? "earth" : road;
   if (roadKind && roadKind !== "none" && ROAD_KINDS.includes(roadKind)) {
-    const row = readTable(TRAVEL_DOC, "roads")?.[roadKind];
+    const row = optTable(TRAVEL_DOC, "roads")?.[roadKind];
     if (row) {
       const nulledBy = row.ineffectiveIf ?? [];
       const washedOut = nulledBy.some((k) => active.has(k));
@@ -165,7 +156,7 @@ export function travelMultiplier({ terrain = "grassland", road = "none", driverP
   // Mud alone yields to pavement: a paved road that still holds lifts the
   // muddy factor (and says so), while snow cares for no road.
   if (active.size) {
-    const factors = readTable(WEATHER_DOC, "conditionSpeed");
+    const factors = optTable(WEATHER_DOC, "conditionSpeed");
     if (factors) {
       for (const key of conditions ?? []) {
         const f = Number(factors[key]);
@@ -208,14 +199,14 @@ export const WIND = Object.freeze({
 
 /** The registered wind row for a strength key, or null. */
 export function windSpec(key) {
-  const rows = readTable(VOYAGES_DOC, "windStrength");
+  const rows = optTable(VOYAGES_DOC, "windStrength");
   if (!Array.isArray(rows)) return null;
   return rows.find((r) => r?.key === key) ?? null;
 }
 
 /** The wind a roll (its seasonal modifier included) landed on; moderate when no table is in. */
 export function windFor(roll) {
-  const rows = readTable(VOYAGES_DOC, "windStrength");
+  const rows = optTable(VOYAGES_DOC, "windStrength");
   if (!Array.isArray(rows)) return "moderate";
   const row = bracketRow(rows, Number(roll) || 0);
   return WIND[row?.key] ? row.key : "moderate";
@@ -230,7 +221,7 @@ export function windFor(roll) {
 export function conditionMultiplier({ underfed = false, starving = false } = {}) {
   const rung = starving ? "starving" : underfed ? "underfed" : null;
   if (!rung) return 1;
-  const share = Number(readTable(VOYAGES_DOC, "hunger")?.[rung]);
+  const share = Number(optTable(VOYAGES_DOC, "hunger")?.[rung]);
   return Number.isFinite(share) && share > 0 && share < 1 ? share : null;
 }
 
@@ -239,7 +230,7 @@ export function conditionMultiplier({ underfed = false, starving = false } = {})
  * from the imported `mast` table; null until imported.
  */
 export function stowedMastFeet() {
-  const feet = Number(readTable(VOYAGES_DOC, "mast")?.stowedFeet);
+  const feet = Number(optTable(VOYAGES_DOC, "mast")?.stowedFeet);
   return Number.isFinite(feet) && feet > 0 ? feet : null;
 }
 
@@ -304,7 +295,7 @@ export function seaSpeeds(vehicle, { wind = "moderate", roles = null } = {}) {
   // What tacking is worth is printed with the points of sail and read from
   // the same voyages document; without it a master mariner still MAY tack in
   // a strong wind (the permission is structural), with no rate to show.
-  const tackFactor = Number(readTable(VOYAGES_DOC, "tacking")?.multiplier);
+  const tackFactor = Number(optTable(VOYAGES_DOC, "tacking")?.multiplier);
 
   return {
     oarSprint: round5(oar(s.oarSprint)),
@@ -404,7 +395,7 @@ export function landSpeed(vehicle, loadStone = 0, ground = null, { pull: statedP
  */
 export function draftEquivalent(kind) {
   if (kind === "heavyHorse") return 1;
-  const v = Number(readTable(TRAVEL_DOC, "draftEquivalents")?.[kind]);
+  const v = Number(optTable(TRAVEL_DOC, "draftEquivalents")?.[kind]);
   return Number.isFinite(v) && v >= 0 ? v : null;
 }
 
@@ -454,7 +445,7 @@ export function canEnter(vehicle, terrain, { road = false, mud = "none", snow = 
  */
 export function cargoRemaining(vehicle, loadStone = 0, namedStone = 0) {
   const cap = Number(vehicle?.cargo?.capacityStone) || 0;
-  const per = Number(vehicle?.cargo?.passengerStone) || Number(readTable(VOYAGES_DOC, "berth")?.stone) || 0;
+  const per = Number(vehicle?.cargo?.passengerStone) || Number(optTable(VOYAGES_DOC, "berth")?.stone) || 0;
   // Unnamed passengers cost the book's flat berth; named ones cost what they
   // actually cost, which the caller has already weighed.
   const riders = (Number(vehicle?.cargo?.passengers) || 0) * per + Math.max(0, Number(namedStone) || 0);

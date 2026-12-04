@@ -1,7 +1,8 @@
 /**
  * Wage rules (RR 166-171). Pure module.
  */
-import { getTable, optTable, optCite } from "./tables.mjs";
+import { getTable, optCite } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { currentCalendar, ofMonthOf, perMonthOf } from "../../lib/world-time.mjs";
 
 /** A level rounded and held between a ladder's own lowest and highest rung. */

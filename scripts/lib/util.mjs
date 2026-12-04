@@ -257,6 +257,21 @@ export function replacementToken(tokenDoc, options) {
 }
 
 /**
+ * The token documents standing for an actor, across every scene of the world,
+ * through core's `getDependentTokens`: a synthetic actor answers its own token
+ * alone, a world actor every token that names it (unlinked copies included,
+ * `linked` limits it to the linked ones). An unsaved token is never counted, and
+ * reading the list builds no synthetic actor.
+ * @param {Actor|null} actor
+ * @param {{linked?: boolean}} [options]
+ * @returns {TokenDocument[]}
+ */
+export const actorTokens = (actor, { linked = false } = {}) => actor?.getDependentTokens?.({ linked, concreteOnly: true }) ?? [];
+
+/** The actor's token document on the scene this window views: a synthetic actor's own, else the first on the canvas, or null. */
+export const viewedTokenOf = (actor) => (actor?.isToken ? actor.token : (actor?.getActiveTokens?.(false, true)?.[0] ?? null));
+
+/**
  * The `fontScale` setting as a RATIO against the token default — the JS twin
  * of the `--acks-extras-k` custom property. A window transcribed from a px
  * design canvas scales its opening size by this along with its drawing; core

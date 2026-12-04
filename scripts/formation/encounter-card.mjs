@@ -27,9 +27,9 @@ import { MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import * as services from "../lib/services.mjs";
 import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
-import { readTable, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
+import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { uniform } from "../lib/dice-random.mjs";
-import { citeOf } from "../lib/tables.mjs";
+import { citeOf, optTable } from "../lib/tables.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "./constants.mjs";
 import { DAY_SECONDS, travelOf, trueTravelOf, storedTravelOf, DAY_KINDS } from "./travel.mjs";
 import {
@@ -528,7 +528,7 @@ export function installEncounterCardActions() {
  * the cell is not a per-hex one.
  */
 export function cadenceMilesFor(territory) {
-  const cell = readTable(TRAVEL_DOC, "encounterFrequency")?.traveling?.[territory];
+  const cell = optTable(TRAVEL_DOC, "encounterFrequency")?.traveling?.[territory];
   const miles = Number(cell?.mileHex);
   return cell?.kind === "perHex" && miles > 0 ? miles : null;
 }
@@ -578,7 +578,7 @@ export async function rollDayEncounters(formation, entry, { rng = uniform } = {}
   const nightThrows = periods ? zone.nightThrows : 0;
   const travelled = DAY_KINDS[entry?.dayKind]?.travels !== false;
 
-  const freq = readTable(TRAVEL_DOC, "encounterFrequency");
+  const freq = optTable(TRAVEL_DOC, "encounterFrequency");
   const cell = (activity) => freq?.[activity]?.[t.territory];
 
   if (dayThrows) {

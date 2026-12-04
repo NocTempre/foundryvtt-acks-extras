@@ -21,7 +21,7 @@ import { makeLoc, gmIds, elementOf, escape as esc, unset } from "../lib/util.mjs
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
 import { hexLabelFromOffset, isHexScene } from "../battlemap/terrain-paint.mjs";
-import { readTable } from "../vehicles/vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { getFormation, getMemberActor, getPartyScene, getPartyToken, realMembers } from "./formation-model.mjs";
 import { holdsAbility } from "./ability-bridge.mjs";
 import { TERRITORY_KEYS, travelOf, trueTravelOf } from "./travel.mjs";
@@ -145,7 +145,7 @@ export async function stockFromInputs(formation, { terrain, territory, substitut
 
 /** The dialog's template context for the given field values. */
 function dialogContext(values, needs) {
-  const dice = readTable(ENCOUNTERS_DOC, "lairsPerHex");
+  const dice = optTable(ENCOUNTERS_DOC, "lairsPerHex");
   const rowDice = (key) => {
     const row = ENCOUNTER_TERRAINS[key]?.lairs ?? null;
     return row == null ? null : (dice?.[row] ?? null);

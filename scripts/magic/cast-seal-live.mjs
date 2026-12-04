@@ -27,7 +27,7 @@ import { spellEffectOf } from "./spell-effect.mjs";
 import { effectRowsOf, rowsOf } from "./cast-rows.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { centreOfToken, pointGapFeet } from "../lib/distance-units.mjs";
-import { isPrimaryGM, primaryGMSettled, unset } from "../lib/util.mjs";
+import { actorTokens, isPrimaryGM, primaryGMSettled, unset } from "../lib/util.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../lib/sockets.mjs";
 
 /** The wall's flag path for the stamp. */
@@ -38,13 +38,7 @@ const wallOf = (sceneId, wallId) => game.scenes?.get(sceneId)?.walls?.get(wallId
 
 /** The tokens of an actor across the world's scenes: the scene each stands on and the token itself. */
 function tokensOf(actor) {
-  const out = [];
-  for (const scene of game.scenes ?? []) {
-    for (const token of scene.tokens ?? []) {
-      if (token.actor?.uuid === actor?.uuid) out.push({ sceneId: scene.id, token });
-    }
-  }
-  return out;
+  return actorTokens(actor, { linked: true }).map((token) => ({ sceneId: token.parent.id, token }));
 }
 
 /** Whether the spell carries a seal row, its own or its library twin's. */

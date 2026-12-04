@@ -5,6 +5,7 @@
  * here, so they agree.
  */
 import { fightHolding } from "./cast-moment.mjs";
+import { actorTokens } from "../lib/util.mjs";
 
 /**
  * The ids of the scenes a creature's tokens stand on, read from the scenes'
@@ -25,10 +26,7 @@ export function casterSceneIds(actor, token = null) {
     return id ? [String(id)] : [];
   }
   const found = new Set();
-  if (!actor?.id) return [];
-  for (const scene of game.scenes ?? []) {
-    for (const stand of scene?.tokens ?? []) if (stand.actorLink && stand.actorId === actor.id) found.add(String(scene.id));
-  }
+  for (const stand of actorTokens(actor, { linked: true })) found.add(String(stand.parent.id));
   return [...found];
 }
 

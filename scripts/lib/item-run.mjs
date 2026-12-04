@@ -66,7 +66,7 @@ import { saveSpec, saveThrow } from "./saves.mjs";
 import { executeAsGM, judgeDeclares, registerHandler } from "./sockets.mjs";
 import { attackDie, rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
-import { isPrimaryGM, makeLoc, plainRoll, unset } from "./util.mjs";
+import { actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
@@ -175,19 +175,6 @@ export function registerStructureDamage(fn) {
 /*  The use                                      */
 /* -------------------------------------------- */
 
-/** The bearer's token document on the scene this window views: a synthetic actor's own, else the first on the canvas. */
-const canvasTokenOf = (actor) => (actor?.isToken ? actor.token : (actor?.getActiveTokens?.(false, true)?.[0] ?? null));
-
-/** Every linked token of the actor on any scene, wherever it stands. */
-function linkedTokensOf(actor) {
-  const found = [];
-  if (!actor?.id) return found;
-  for (const scene of game.scenes ?? []) {
-    for (const token of scene.tokens ?? []) if (token.actorLink && token.actorId === actor.id) found.push(token);
-  }
-  return found;
-}
-
 /**
  * Every token an actor stands as, wherever it stands: a synthetic actor's own, else
  * those on the scene this window views and the actor's linked tokens on any scene,
@@ -197,7 +184,7 @@ function linkedTokensOf(actor) {
 export function tokensOfActor(actor) {
   if (actor?.isToken) return actor.token ? [actor.token] : [];
   const found = new Map();
-  for (const token of [...(actor?.getActiveTokens?.(false, true) ?? []), ...linkedTokensOf(actor)]) found.set(token.uuid ?? token.id, token);
+  for (const token of [...(actor?.getActiveTokens?.(false, true) ?? []), ...actorTokens(actor, { linked: true })]) found.set(token.uuid ?? token.id, token);
   return [...found.values()];
 }
 
@@ -322,8 +309,8 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null })
   const chosen = chooseBearerToken({
     carried: tokenUuid ? fromUuidSync(tokenUuid) : null,
     carries: (candidate) => carriesItem(actor, candidate),
-    canvas: canvasTokenOf(actor),
-    linked: () => linkedTokensOf(actor),
+    canvas: viewedTokenOf(actor),
+    linked: () => actorTokens(actor, { linked: true }),
   });
   if (!chosen.ok) return refuse(chosen.reason);
   const token = chosen.token;
@@ -341,7 +328,7 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null })
  * against the token the seat sees.
  */
 export async function useItem(item) {
-  const tokenUuid = canvasTokenOf(item.actor)?.uuid ?? "";
+  const tokenUuid = viewedTokenOf(item.actor)?.uuid ?? "";
   if (game.user.isGM) return runUse({ itemUuid: item.uuid, tokenUuid });
   const result = (await executeAsGM(HANDLER.use, { itemUuid: item.uuid, tokenUuid })) ?? { ok: false, reason: "relay" };
   // The GM's window that ran the use told its own seat; the Player's seat is told here.

@@ -12,7 +12,8 @@
  * (scripts/facts.mjs): structures-module API → flag → inventory marker item
  * ("Stronghold: Castle", cost = value) → GM confirm.
  */
-import { bandDie, bracketRow, getTable, optOrigin } from "../rules/tables.mjs";
+import { bandDie, bracketRow, getTable } from "../rules/tables.mjs";
+import { optOrigin } from "../../lib/tables.mjs";
 import {
   arrivalLevel, arrivalLevelCite, followerGate, followerTablesImported, knownLevel, platoonCount, platoonSizeCite,
   troopTableChoice, troopTableOptions, troopTablesCite, troopTablesOpen,

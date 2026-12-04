@@ -185,7 +185,7 @@ function choices() {
     effect: CFG.choicesOf(CFG.EFFECT_KEYS),
     condition: CFG.choicesOf(CFG.CONDITION_KEYS),
     alignment: { Lawful: "Lawful", Neutral: "Neutral", Chaotic: "Chaotic" },
-    category: { henchman: "Henchman", mercenary: "Mercenary", specialist: "Specialist" },
+    category: { ...CONFIG.ACKS?.hireling_categories },
   };
 }
 

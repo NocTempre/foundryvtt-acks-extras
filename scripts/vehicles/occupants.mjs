@@ -14,7 +14,8 @@ import { bodyCount } from "../lib/group-logic.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { abilityRank } from "../lib/capabilities.mjs";
 import { DRAFT_KINDS } from "./vehicle-data.mjs";
-import { draftPull, draftEquivalent, readTable, masterMarinerRank, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { draftPull, draftEquivalent, masterMarinerRank, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { stationKeyOf, OFFICER_STATIONS } from "./stations.mjs";
 
 /** The attachment roles a vehicle seats, in the order a sheet shows them. */
@@ -123,7 +124,7 @@ function isNonMotiveStation(sys, station) {
 
 /** The Seafaring rank a seat asks (RR p. 315), from the imported `seatRanks` table; null until imported. */
 function seatRank(seat) {
-  const rank = Number(readTable(VOYAGES_DOC, "seatRanks")?.[seat]);
+  const rank = Number(optTable(VOYAGES_DOC, "seatRanks")?.[seat]);
   return Number.isInteger(rank) && rank >= 1 ? rank : null;
 }
 

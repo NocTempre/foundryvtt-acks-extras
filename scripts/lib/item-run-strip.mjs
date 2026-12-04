@@ -41,14 +41,11 @@ import { citeOf } from "./tables.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
-import { makeLoc } from "./util.mjs";
+import { makeLoc, viewedTokenOf } from "./util.mjs";
 // reach-glyph.mjs imports this file back; the binding is read only inside hook callbacks, after both modules have loaded.
 import { sceneHasReach } from "./reach-glyph.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
-
-/** The body's token on the scene this window views: a synthetic actor's own, else the first on the canvas. */
-const viewedToken = (actor) => (actor?.isToken ? actor.token : (actor?.getActiveTokens?.(false, true)?.[0] ?? null));
 
 /** The tag words and the variant each wears, by state. */
 const TAGS = Object.freeze({ owed: "danger", waiting: "ghost", failed: "danger", always: "ghost", immune: "solid" });
@@ -239,7 +236,7 @@ export function reachLineOf(row, { withTag = false } = {}) {
  */
 export function reachStripFor(actor) {
   if (!actor?.testUserPermission?.(game.user, "OWNER")) return null;
-  const token = viewedToken(actor);
+  const token = viewedTokenOf(actor);
   if (!token) return null;
   const strip = stripModel(reachRowsOn(token, actor));
   if (!strip.count) return null;

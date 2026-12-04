@@ -14,29 +14,22 @@
 import { MODULE_ID } from "./constants.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "./vocab.mjs";
 
-/**
- * Font Awesome 6 FREE icons per damage type, for surfaces that render inside
- * core's own markup (Foundry bundles the free set). An `.acks-ui` surface draws
- * the real Acks Symbols glyph instead — see `DAMAGE_GLYPHS` below.
- */
-export const DAMAGE_TYPE_ICONS = Object.freeze({
-  bludgeoning: "fas fa-hammer",
-  slashing: "fas fa-khanda",
-  piercing: "fas fa-location-arrow",
-  acidic: "fas fa-droplet",
-  arcane: "fas fa-wand-sparkles",
-  cold: "fas fa-snowflake",
-  electrical: "fas fa-bolt",
-  fire: "fas fa-fire",
-  luminous: "fas fa-sun",
-  necrotic: "fas fa-skull",
-  poisonous: "fas fa-skull-crossbones",
-  seismic: "fas fa-mountain",
-  varies: "fas fa-dice-d20",
-});
-
 /** Neutral icon when the type is genuinely unknown — never a guessed type. */
 export const UNTYPED_ICON = "fas fa-circle-dot";
+
+/**
+ * The icon classes for a damage type key: the system's own symbol-font class
+ * (`acks-icon acks-icon-<key>`, the key in kebab-case, `varies` being the
+ * system's `variesByWeapon`), the one core draws on its weapon cards. The
+ * system's stylesheet defines the class unscoped. A key the vocabulary does not
+ * hold, or none, answers `UNTYPED_ICON`. An `.acks-ui` surface draws the design
+ * system's glyph instead — see `DAMAGE_GLYPHS` below.
+ */
+export function damageTypeIcon(key) {
+  if (!key || !Object.hasOwn(DAMAGE_TYPES, key)) return UNTYPED_ICON;
+  const core = key === "varies" ? CORE_VARIES : key;
+  return `acks-icon acks-icon-${core.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`;
+}
 
 /**
  * The vocabulary's damage keys as the design system's glyph font names them
@@ -142,10 +135,10 @@ export const damageTypeUpdate = (key) => ({ "system.damage.base.types": key ? [c
  */
 export const damageTypeOf = (item) => ownDamageType(item);
 
-/** Localised label for a damage type key. */
+/** Localised label for a damage type key: the system's own (`ACKS.damage.type.*`), the vocabulary's label offline. */
 export function damageTypeLabel(key) {
   if (!key) return "";
-  const lang = `ACKS-LIB.damageType.${key}`;
+  const lang = `ACKS.damage.type.${key === "varies" ? CORE_VARIES : key}`;
   return game.i18n?.has?.(lang) ? game.i18n.localize(lang) : (DAMAGE_TYPES[key]?.label ?? key);
 }
 
@@ -170,7 +163,7 @@ export function attackOptionsFor(actor) {
   const options = [];
   for (const w of weapons) {
     const damageType = damageTypeOf(w);
-    const icon = DAMAGE_TYPE_ICONS[damageType] ?? UNTYPED_ICON;
+    const icon = damageTypeIcon(damageType);
     const base = { label: w.name, itemId: w.id, damageType, icon, damage: w.system?.damage?.base?.formula || "", at: 1 };
     // The die a melee swing deals is the one in the grip the weapon is held
     // in; `damage` stays the item's own base die, the field an edit writes.
@@ -185,7 +178,7 @@ export function attackOptionsFor(actor) {
 
   const L = (k, d) => (game.i18n?.has?.(`ACKS-LIB.attack.${k}`) ? game.i18n.localize(`ACKS-LIB.attack.${k}`) : d);
   return [
-    { key: "unarmed", label: L("unarmed", "Unarmed"), type: "melee", itemId: null, damageType: "bludgeoning", icon: DAMAGE_TYPE_ICONS.bludgeoning, damage: "", at: 1 },
+    { key: "unarmed", label: L("unarmed", "Unarmed"), type: "melee", itemId: null, damageType: "bludgeoning", icon: damageTypeIcon("bludgeoning"), damage: "", at: 1 },
     { key: "improvised", label: L("improvised", "Improvised"), type: "melee", itemId: null, damageType: null, icon: UNTYPED_ICON, damage: "", at: 1 },
     { key: "improvisedThrown", label: L("improvisedThrown", "Improvised (thrown)"), type: "missile", itemId: null, damageType: null, icon: UNTYPED_ICON, damage: "", at: 1 },
   ];

@@ -19,7 +19,7 @@
  * owner is returned to the slot it was set down from.
  */
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "./constants.mjs";
-import { makeLoc, isPrimaryGM } from "../lib/util.mjs";
+import { actorTokens, makeLoc, isPrimaryGM } from "../lib/util.mjs";
 import { GROUND_FLAG, isGroundPile } from "../lib/place.mjs";
 import { isContainer, containedIn, isEquippable, isWorn, setEquipped, wearAt, wornSlotOf } from "../lib/item-model.mjs";
 import { coinOrderOf } from "../lib/money-logic.mjs";
@@ -75,11 +75,7 @@ export function pileData({ flag, img, parentUuid = "" }) {
 
 /** The tokens of this pile on every scene. */
 function tokensOf(pile) {
-  const out = [];
-  for (const scene of game.scenes ?? []) {
-    for (const token of scene.tokens?.filter?.((t) => t.actorId === pile.id) ?? []) out.push({ scene, token });
-  }
-  return out;
+  return actorTokens(pile).map((token) => ({ scene: token.parent, token }));
 }
 
 /** Delete every token of a pile, scene by scene. */

@@ -28,7 +28,8 @@
 import { overlayGate } from "../settings.mjs";
 import { MODULE_ID, SETTINGS, EFFECT_DOMAINS } from "../constants.mjs";
 import { collectStringFlags } from "../effects.mjs";
-import { hasDoc, getDoc } from "../../lib/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
+import { numOrNull } from "../../lib/util.mjs";
 import { RULEDATA_DOC } from "./scavenged.mjs";
 
 /**
@@ -72,11 +73,8 @@ export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_MANEUVERS);
 
 /** One figure of an `equipment` table as a finite number, or null when the table, the field or its number is not there. */
 function figureOf(table, field) {
-  const row = hasDoc(RULEDATA_DOC) ? getDoc(RULEDATA_DOC)?.tables?.[table] : null;
-  const raw = row && typeof row === "object" ? row[field] : null;
-  if (raw == null || raw === "") return null;
-  const v = Number(raw);
-  return Number.isFinite(v) ? v : null;
+  const row = optTable(RULEDATA_DOC, table);
+  return numOrNull(row && typeof row === "object" ? row[field] : null);
 }
 
 /** Maneuvers the actor has Combat Trickery for (lowercased tokens). */

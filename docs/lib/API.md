@@ -131,7 +131,10 @@ replaces — idempotent re-import) · `initTables(doc)` (drop-in alias, layer
 0) · `unregisterTable(docId, {priority?})` (layer removal falls back to the
 next-highest; no priority = remove all layers) · `getDoc` / `getTable` /
 `getThrowDef` (the merged read; throw when absent — callers gate with
-`hasDoc`) · `getLayer(docId, priority)` → that one layer as registered, or
+`hasDoc`) · `optTable(docId, tableId)` → the table or null, never throwing
+(read through the shared `acksExtras.lib.tables` where attached) ·
+`optOrigin(docId, tableId)` → `{state: "override"|"imported"|"missing", cite}`
+· `getLayer(docId, priority)` → that one layer as registered, or
 null, never merged · `hasDoc` · `docInfo()` → `[{id, priority, source}]` for
 diagnostics · `bracketRow(rows, value)` (null max = open-ended) ·
 `bandDie(rows)` → `"1d<top>"`, the die of a table rolled on one die, its faces

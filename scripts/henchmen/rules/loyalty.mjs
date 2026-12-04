@@ -8,7 +8,7 @@
  * Employer-derived pieces (CHA, effect bonuses) are computed at read time so
  * transfers between employers recalculate automatically (RR 163).
  */
-import { optTable } from "./tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { LOYALTY_FIGURES, blankLoyaltyCite } from "../../lib/score-bounds.mjs";
 import { outcomeTableFromBands } from "./bulk-offer.mjs";
 

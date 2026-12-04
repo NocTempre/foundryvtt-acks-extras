@@ -38,7 +38,7 @@ import { effectsConcealed } from "./item-sheet/snapshot.mjs";
 import { inferGear } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
-import { registerManagedEffect, managedDelete } from "../lib/managed-effects.mjs";
+import { registerManagedEffect } from "../lib/managed-effects.mjs";
 import { expectTables } from "../lib/tables.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
@@ -238,20 +238,6 @@ Hooks.once("ready", async () => {
   // Clearing one rebuilds that actor's loadout through the actor-flag hook.
   if (isPrimaryGM()) {
     clearStrandedHolds().catch((err) => console.warn(`${MODULE_ID} | could not clear stranded hand holds`, err));
-  }
-
-  // One-time hygiene: removes any managed loadout effect stranded on a
-  // non-character actor (see docs/equipment/DECISIONS.md, "Loadout automation
-  // reacted to monster item churn (2026-09-22)").
-  for (const actor of game.actors.filter((a) => a.type !== ACTOR_TYPE.character && a.isOwner)) {
-    if (!primaryResponder(actor)) continue;
-    const strays = actor.effects.filter((e) => e.getFlag?.(MODULE_ID, LOADOUT_EFFECT_FLAG) === true).map((e) => e.id);
-    if (strays.length) {
-      actor
-        .deleteEmbeddedDocuments("ActiveEffect", strays, managedDelete())
-        .then(() => console.log(`${MODULE_ID} | removed ${strays.length} stray loadout effect(s) from ${actor.name} (${actor.type}).`))
-        .catch((err) => console.warn(`${MODULE_ID} | could not remove stray loadout effects on ${actor.name}`, err));
-    }
   }
 });
 

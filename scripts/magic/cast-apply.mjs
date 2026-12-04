@@ -103,12 +103,14 @@ const inFlight = new Set();
  *
  * @param {{formula: string}} spec  a roll spec
  * @param {{critical?: boolean, thrown?: boolean}} o
- * @param {(formula: string) => {min: number, max: number}} boundsOf  the extremes of a formula
- * @returns {{min: number, max: number}|null}
+ * @param {(formula: string) => {min: number, max: number}|null} boundsOf  the extremes of a formula, null where it cannot be read
+ * @returns {{min: number, max: number}|null} null where the spec has no formula or its formula cannot be read
  */
 export function damageBounds(spec, { critical = false, thrown = false } = {}, boundsOf) {
   if (!spec?.formula) return null;
-  const { min, max } = boundsOf(spec.formula);
+  const bounds = boundsOf(spec.formula);
+  if (!bounds) return null;
+  const { min, max } = bounds;
   if (!thrown) return { min, max };
   return { min: Math.max(1, min), max: critical ? max * 2 : max };
 }
@@ -936,12 +938,6 @@ export async function undoEntries(card, targetKey, rowKey, deps) {
 /*  Foundry                                      */
 /* -------------------------------------------- */
 
-/** The extremes of a dice formula, by Foundry's own evaluation. */
-const foundryBounds = (formula) => ({
-  min: new Roll(formula).evaluateSync({ minimize: true }).total,
-  max: new Roll(formula).evaluateSync({ maximize: true }).total,
-});
-
 /**
  * The ids, of those a card names, of effects the cast itself wrote: each one held
  * by `effects` whose spell-effect mark carries the anchor's `castId` and
@@ -1031,8 +1027,8 @@ async function recomputeDuration(spell, card) {
   const level = card.casterLevel?.value;
   const exact = castDurationOf(spell, lookups, level, undefined, card.mode);
   if (exact?.none !== "noRoll") return exact;
-  const low = castDurationOf(spell, lookups, level, (f) => foundryBounds(f).min, card.mode);
-  const high = castDurationOf(spell, lookups, level, (f) => foundryBounds(f).max, card.mode);
+  const low = castDurationOf(spell, lookups, level, (f) => formulaBounds(f)?.min, card.mode);
+  const high = castDurationOf(spell, lookups, level, (f) => formulaBounds(f)?.max, card.mode);
   const asked = card.duration;
   const fits = asked && !asked.none && !low.none && !high.none && asked.units === low.units && asked.units === high.units && asked.value >= low.value && asked.value <= high.value;
   return fits ? { value: asked.value, units: asked.units } : low;
@@ -1107,10 +1103,11 @@ export async function worldFor(req, message, { card: given = null, source = null
     });
     // An exploding die has no highest total (Foundry's maximized explosion never ends), so its lowest total bounds the throw from below alone.
     const exploding = /^\s*\d*d\d+x/i.test(spec.formula);
-    const bounds = foundryBounds(spec.formula.replace(/^(\s*\d*d\d+)x/i, "$1"));
+    const bounds = formulaBounds(spec.formula.replace(/^(\s*\d*d\d+)x/i, "$1"));
     // The throw's formula opens with its die: that die's extremes bound the `natural` a resist may carry.
     const die = formulaBounds(/^\s*\d*d\d+/i.exec(spec.formula)?.[0] ?? "");
-    resist = { target: spec.target, min: bounds.min, max: exploding ? Infinity : bounds.max, die, auto: Boolean(spec.auto) };
+    // A throw whose extremes cannot be read leaves no resist to check a request against.
+    if (bounds) resist = { target: spec.target, min: bounds.min, max: exploding ? Infinity : bounds.max, die, auto: Boolean(spec.auto) };
   }
   const { rowSpecOf } = await import("./cast-spell.mjs");
   const specs = new Map();
@@ -1128,10 +1125,10 @@ export async function worldFor(req, message, { card: given = null, source = null
     weaponOf: targetActor ? (named) => chosenWeapon(targetActor, named) : null,
     item: inputs.item,
     inputs,
-    roundsBoundsOf: (row) => roundsBounds(roundsFormulaOf(row), foundryBounds),
+    roundsBoundsOf: (row) => roundsBounds(roundsFormulaOf(row), formulaBounds),
     boundsOf: (keyed, critical) => {
       const spec = specs.get(keyed.key);
-      return spec ? damageBounds(spec, { critical, thrown: rowNeedsThrow(keyed.row) }, foundryBounds) : null;
+      return spec ? damageBounds(spec, { critical, thrown: rowNeedsThrow(keyed.row) }, formulaBounds) : null;
     },
   };
 }

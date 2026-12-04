@@ -13,7 +13,7 @@
  * have supplied one, else a placeholder world setting.
  */
 import { getSetting } from "../settings.mjs";
-import { optTable } from "../../henchmen/rules/tables.mjs";
+import { optTable } from "../../lib/tables.mjs";
 import { mintCoin, ownCoin } from "../../lib/money.mjs";
 import { coinTotalCp } from "../../lib/money-logic.mjs";
 import { marketMonthStart } from "./trade.mjs";

@@ -10,7 +10,7 @@
  * which floor are the page's (RR ch. 1, Attributes; JJ ch. 16, Generating
  * Attributes; RR ch. 1, Starting templates).
  */
-import { getDoc, hasDoc, expectTables } from "../lib/tables.mjs";
+import { optTable, expectTables } from "../lib/tables.mjs";
 
 /** The registered ruledata document these readers answer from. */
 export const CHARGEN_DOC = "chargen";
@@ -29,7 +29,7 @@ export const variantKey = (n) => `variant${n}`;
 /** The dice term a formula opens with ("5d6kh3" is "5d6"), or "" for none. */
 export const poolOf = (formula) => /^\d+d\d+/.exec(String(formula ?? ""))?.[0] ?? "";
 
-const table = (id) => (hasDoc(CHARGEN_DOC) ? (getDoc(CHARGEN_DOC)?.tables?.[id] ?? null) : null);
+const table = (id) => optTable(CHARGEN_DOC, id);
 const pool = (v) => (/^\d+d\d+$/.test(String(v ?? "")) ? String(v) : null);
 const whole = (v) => (Number.isInteger(v) && v > 0 ? v : null);
 

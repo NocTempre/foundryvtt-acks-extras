@@ -16,14 +16,14 @@
  * (`entryQuote`), never through this file.
  */
 import { parseTollCpPerSt, parseTariffPct, tariffOn, diceRange } from "../rules/arbitrage.mjs";
-import { cityTollOn, dutyOn, diceSpan, merchandiseStonesOf } from "../rules/gate-toll.mjs";
+import { cityTollOn, dutyOn, merchandiseStonesOf } from "../rules/gate-toll.mjs";
+import { formulaBounds } from "../../lib/dice-bounds.mjs";
 import { marketsFlagOf } from "../rules/goods.mjs";
 import { stayPerDay, defaultStabledAs, STABLED_AS } from "../rules/stay.mjs";
 import { merchandiseTierOf } from "../merchandise-keys.mjs";
 import { MODULE_ID, HOOKS, ITEM_FLAG, STABLED_FLAG } from "../constants.mjs";
 import { getSetting } from "../settings.mjs";
-import { optTable } from "../../henchmen/rules/tables.mjs";
-import { findRow } from "../../lib/tables.mjs";
+import { findRow, optTable } from "../../lib/tables.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { isMagical, stackCountOf, weightStoneOf } from "../../lib/item-model.mjs";
@@ -258,9 +258,9 @@ function cityCharges({ location, loads, prices, tolls }) {
     if (!known && !unpriced.includes(l.category)) unpriced.push(l.category);
     return { category: l.category, label: l.label, holderName: l.holderName ?? "", kind: l.kind ?? "load", stones, valueCp: known ? stones * unitCp : null };
   });
-  const pctRange = diceSpan(tolls.duty.dicePercent);
+  const pctRange = formulaBounds(tolls.duty.dicePercent);
   const at = (end) => dutyOn(lines, pctRange[end]).totalCp;
-  const range = unpriced.length ? null : { minCp: at("min"), maxCp: at("max") };
+  const range = unpriced.length || !pctRange ? null : { minCp: at("min"), maxCp: at("max") };
   return { toll, duty: { dice: tolls.duty.dicePercent, pctRange, lines, range, unpriced } };
 }
 

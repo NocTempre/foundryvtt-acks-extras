@@ -27,7 +27,8 @@ import { overlayGate } from "../settings.mjs";
 import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "../constants.mjs";
 import { containedIn } from "../containers.mjs";
 import { isClothing, isPhysical, slotsOf, declaresSlots, weight6Of, STONE } from "../../lib/item-model.mjs";
-import { hasDoc, getDoc, citeOf } from "../../lib/tables.mjs";
+import { citeOf, optTable } from "../../lib/tables.mjs";
+import { numOrNull } from "../../lib/util.mjs";
 import { SLOT, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { RULEDATA_DOC } from "./scavenged.mjs";
 
@@ -60,19 +61,6 @@ export const ITEM_LOSS_FIGURE_KEYS = Object.freeze(["threshold", "step", "clothi
 /** Whether the `overlayItemLoss` world setting is on. */
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_ITEM_LOSS);
 
-/** One table of the `equipment` document as the layers merge it, or null. */
-function tableOf(id) {
-  if (!hasDoc(RULEDATA_DOC)) return null;
-  return getDoc(RULEDATA_DOC)?.tables?.[id] ?? null;
-}
-
-/** A stored figure as a finite number, or null for blank, absent or not a number. */
-function figure(raw) {
-  if (raw == null || raw === "") return null;
-  const v = Number(raw);
-  return Number.isFinite(v) ? v : null;
-}
-
 /**
  * The procedure's figures as the Judge's import holds them (the `itemLoss`
  * table), each null until imported. A step that is not above zero reads as
@@ -81,8 +69,8 @@ function figure(raw) {
  *   lightMax: number|null, heavyMin: number|null, acPerStone: number|null}}
  */
 export function itemLossFigures() {
-  const row = tableOf(ITEM_LOSS_TABLES.figures) ?? {};
-  const out = Object.fromEntries(ITEM_LOSS_FIGURE_KEYS.map((key) => [key, figure(row[key])]));
+  const row = optTable(RULEDATA_DOC, ITEM_LOSS_TABLES.figures) ?? {};
+  const out = Object.fromEntries(ITEM_LOSS_FIGURE_KEYS.map((key) => [key, numOrNull(row[key])]));
   if (!(out.step > 0)) out.step = null;
   return out;
 }
@@ -95,7 +83,7 @@ export function itemLossFigures() {
  * @returns {Object<string, string[]>|null}
  */
 export function itemLossMaterials() {
-  const table = tableOf(ITEM_LOSS_TABLES.materials);
+  const table = optTable(RULEDATA_DOC, ITEM_LOSS_TABLES.materials);
   if (!table || typeof table !== "object") return null;
   const out = {};
   for (const [type, row] of Object.entries(table)) {

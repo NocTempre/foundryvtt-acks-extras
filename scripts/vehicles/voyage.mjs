@@ -9,7 +9,8 @@
  * figures are null. The ruling is docs/vehicles/DECISIONS.md, 2026-08-15.
  */
 import { paceFigures } from "../lib/movement-scales.mjs";
-import { seaSpeeds, readTable, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { seaSpeeds, VOYAGES_DOC } from "./vehicle-speed.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { speedFactor, roundVoyage, roundCombat } from "./vessel-damage.mjs";
 
 /**
@@ -17,7 +18,7 @@ import { speedFactor, roundVoyage, roundCombat } from "./vessel-damage.mjs";
  * walks — from the imported `day` table; null until imported.
  */
 export function voyageHours() {
-  const hours = Number(readTable(VOYAGES_DOC, "day")?.hours);
+  const hours = Number(optTable(VOYAGES_DOC, "day")?.hours);
   return Number.isInteger(hours) && hours >= 1 ? hours : null;
 }
 

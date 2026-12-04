@@ -117,13 +117,6 @@ function table(key) {
   return t == null ? null : t;
 }
 
-/** A world-time stamp, or null for anything that is not one. */
-function stampOrNull(value) {
-  if (value == null || value === "") return null;
-  const n = Number(value);
-  return Number.isFinite(n) ? n : null;
-}
-
 /**
  * A board's city stamp: a scene id, or null for anything that names no scene.
  *
@@ -204,7 +197,7 @@ export function settlementOf(travel) {
     turns: Number(s.turns) || 0,
     days: Number(s.days) || 0,
     // Never coerced: `Number(null)` is 0, a stamp the clock watcher would charge from world time zero.
-    holeUpSince: stampOrNull(s.holeUpSince),
+    holeUpSince: numOrNull(s.holeUpSince),
     lost: !!s.lost,
     road: s.road?.surface
       ? {
