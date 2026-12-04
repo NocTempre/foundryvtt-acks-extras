@@ -202,7 +202,7 @@ category description.
 
 State known-clean baselines and deliberate designs in those blocks too. Both
 modules are currently free of legacy AppV1 patterns, and `scripts/lib/sockets.mjs`
-uses `game.socket` directly **on purpose** as a socketlib-absent fallback — the
+uses `game.socket` directly **on purpose** for broadcasts beside Foundry's user queries — the
 context blocks say so, which is what stops thirty agents re-flagging the same
 false positive.
 

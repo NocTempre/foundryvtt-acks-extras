@@ -24,7 +24,7 @@ import { MODULE_ID } from "../lib/constants.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
-import { getSocket, registerHandler } from "../lib/sockets.mjs";
+import { executeForOthers, registerHandler } from "../lib/sockets.mjs";
 import { atTypeScale, docOf } from "../lib/util.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, getPartyActor, realMembers } from "../formation/formation-model.mjs";
 import { resolvePlanTurn } from "../formation/turn-plan.mjs";
@@ -405,7 +405,7 @@ export function openSceneScreen(partyId) {
  * @param {string} partyId
  */
 export function announceSceneShown(partyId) {
-  getSocket()?.executeForOthers(SHOWN_ACTION, { partyId });
+  executeForOthers(SHOWN_ACTION, { partyId });
 }
 
 /** A seat told the scene was shown: open the screen when this user plays one of the party. */

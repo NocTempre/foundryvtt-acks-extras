@@ -54,7 +54,7 @@ globalThis.game = {
   user: GM,
   actors: [],
 };
-globalThis.Hooks = { once() {}, on() {}, callAll() {} };
+globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 globalThis.ChatMessage = { create: async (m) => void cards.push(m), getSpeaker: () => ({}) };
 
@@ -231,7 +231,9 @@ const DISPATCH = {
 const savedUser = game.user;
 const savedUsers = game.users;
 const emitted = [];
-game.socket = { emit: (channel, message) => emitted.push(message) };
+/** The active GM, whose window answers a query with nothing. */
+const judge = { id: "judge", active: true, query: async (name, data) => (emitted.push({ name, payload: data.payload }), undefined) };
+PLAYER.hasPermission = () => true;
 for (const [name, [call, handler]] of Object.entries(DISPATCH)) {
   await section(`${name} relays`, async () => {
     // A player's seat that owns the market and the buyer, with a GM connected.
@@ -239,16 +241,16 @@ for (const [name, [call, handler]] of Object.entries(DISPATCH)) {
     const trace = [];
     const owned = place({ trace });
     game.user = PLAYER;
-    game.users = { get: () => null, filter: () => [], activeGM: { id: "judge" } };
-    assert.strictEqual(await call(owned), undefined, "the relay answers nothing without socketlib");
+    game.users = { get: (id) => (id === "judge" ? judge : null), filter: () => [], activeGM: judge };
+    assert.strictEqual(await call(owned), undefined, "the relay answers what the GM's window answers: nothing");
     assert.deepStrictEqual([owned.updates.length, trace.length], [0, 0], "an owner's seat neither reads nor writes a market a GM is connected to");
-    assert.deepStrictEqual(emitted.map((m) => [m.action, m.payload.locationUuid]), [[handler, "Actor.place"]], "it asks the GM; the sender is the one the server attests (runRelayed), not a payload field");
+    assert.deepStrictEqual(emitted.map((m) => [m.name, m.payload.locationUuid]), [[`acks-extras.${handler}`, "Actor.place"]], "it asks the GM; the sender is the one the server attests (runRelayed), not a payload field");
 
     // A GM who is not the active one asks the active one and writes nothing here.
     emitted.length = 0;
-    game.user = { id: "second", isGM: true };
-    assert.strictEqual(await call(owned), undefined, "a GM who is not the active one gets no answer without socketlib");
-    assert.deepStrictEqual([owned.updates.length, trace.length, emitted.length], [0, 0, 0], "and neither writes nor takes the player's relay path");
+    game.user = { id: "second", isGM: true, hasPermission: () => true };
+    assert.strictEqual(await call(owned), undefined, "a GM who is not the active one gets what the active GM's window answers: nothing");
+    assert.deepStrictEqual([owned.updates.length, trace.length, emitted.length], [0, 0, 1], "and writes nothing here: it asks the active GM, as a player's seat does");
   });
 }
 
@@ -277,7 +279,6 @@ await section("no GM connected", async () => {
 });
 game.user = savedUser;
 game.users = savedUsers;
-delete game.socket;
 
 if (failures.length) {
   for (const f of failures) console.error(`FAIL ${f}`);

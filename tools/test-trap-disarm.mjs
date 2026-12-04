@@ -56,29 +56,20 @@ globalThis.foundry = {
 const notices = [];
 globalThis.game = {
   i18n: { localize: (key) => key, format: (key, data = {}) => `${key} ${JSON.stringify(data)}`, has: () => true },
-  user: { id: "judge", isGM: true },
+  user: { id: "judge", isGM: true, hasPermission: () => true },
   users: Object.assign(
     [{ id: "judge", isGM: true, active: true }],
-    { get: (id) => ({ judge: { id: "judge", isGM: true, active: true }, player: { id: "player", name: "Pat", isGM: false, active: true }, away: { id: "away", isGM: false, active: false } })[id] },
+    { get: (id) => ({ judge: { id: "judge", isGM: true, active: true }, player: { id: "player", name: "Pat", isGM: false, active: true, query: (name, data) => asked.push({ name, userId: "player", payload: data.payload }) && remoteAnswer(data.payload) }, away: { id: "away", isGM: false, active: false } })[id] },
   ),
   scenes: new Map(),
   settings: { get: (module, key) => (key === "exploding20s" ? false : { F: formation }) },
 };
 globalThis.ui = { notifications: { warn: (m) => notices.push(m) } };
-globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
-/** The hooks sockets.mjs queues; `socketlib.ready` is fired by hand once the handlers are registered. */
-const queued = [];
-globalThis.Hooks = { on() {}, once: (name, fn) => queued.push([name, fn]), off() {}, call() {}, callAll() {} };
-/** What socketlib was handed (`register`) and what the Judge's client sent another user (`asked`). */
-const registered = new Map();
+globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} }, queries: {} };
+globalThis.Hooks = { on() {}, once() {}, off() {}, call() {}, callAll() {} };
+/** What the Judge's client queried another user with (`asked`), and that user's answer. */
 const asked = [];
 let remoteAnswer = () => false;
-globalThis.socketlib = {
-  registerModule: () => ({
-    register: (name, fn) => registered.set(name, fn),
-    executeAsUser: async (name, userId, payload) => (asked.push({ name, userId, payload }), remoteAnswer(payload)),
-  }),
-};
 const chats = [];
 globalThis.ChatMessage = { create: async (data) => (chats.push(data), {}) };
 globalThis.fromUuid = async (uuid) => (uuid === "Item.trap" ? { type: "acks-extras.trap", name: "Probe trap", system: { crude: false } } : null);
@@ -149,9 +140,8 @@ const stateNow = () => thingsOf(place)[0].state.state ?? "armed";
 
 registerTrapZoneSocket();
 registerRequestSocket();
-for (const [name, fn] of queued) if (name === "socketlib.ready") fn();
-/** A player's request as the Judge's client receives it: socketlib stamps the sender. */
-const relayed = (name, senderId, payload) => registered.get(name).call({ socketdata: { userId: senderId } }, payload);
+/** A player's request as the Judge's client receives it: Foundry stamps the sender. */
+const relayed = (name, senderId, payload) => CONFIG.queries[`acks-extras.${name}`]({ payload }, { user: { id: senderId } });
 
 const throwOnce = (natural, total) => throws.push([natural, total]);
 
@@ -316,7 +306,7 @@ await ok("another user is asked through the socket and the Judge's own client op
   throwOnce(15, 20);
   const done = await attemptDisarm(formation, alder, { targetUuid, spend: false, askUserId: "player" });
   assert.deepEqual(dialogs, [], "no dialog on the Judge's screen");
-  assert.deepEqual(asked.map((a) => [a.name, a.userId, a.payload]), [["trapAskDischarge", "player", { name: "Alder" }]]);
+  assert.deepEqual(asked.map((a) => [a.name, a.userId, a.payload]), [["acks-extras.trapAskDischarge", "player", { name: "Alder" }]]);
   assert.equal(done.outcome, "disarmed");
   await done.asked;
   assert.deepEqual(writes.map((w) => w.state), ["disarmed", "discharged"]);

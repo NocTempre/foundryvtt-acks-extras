@@ -653,20 +653,23 @@ async function executeRequest(formation, user, type, payload) {
 /**
  * Relay handler, on the active GM: acts for the attested sender
  * (`requestUserId`, null when a GM sent it). Returns the executed request's
- * answer, so a result-bearing relay reaches the requesting seat.
+ * answer, so a result-bearing relay reaches the requesting seat; a request
+ * kind that gives none answers `{ok: true}`, so the requesting seat can tell
+ * an executed request from a relay that came back with nothing.
  */
 async function handlePartyRequest({ formationId, type, payload, requestUserId } = {}) {
   const formation = getFormation(formationId);
   const user = requesterOf(requestUserId);
   if (!formation || !user) return;
-  return executeRequest(formation, user, type, payload ?? {});
+  return (await executeRequest(formation, user, type, payload ?? {})) ?? { ok: true };
 }
 
 /**
  * Declare a party action. GMs execute directly; players relay to the active
  * GM (executeAsGM routes to exactly one GM client). A player's seat is told
- * "sent" only when the GM client did not answer with a refusal: a request kind
- * that answers `{ok: false}` (a crossing's throw) is not announced as declared.
+ * "sent" only when the GM client answered and did not refuse: a request kind
+ * that answers `{ok: false}` (a crossing's throw) is not announced as declared,
+ * and a relay that came back with no answer is not announced either.
  * `sent: false` leaves the "sent" notice out, for a request a seat makes on
  * every field edit.
  * @returns {Promise<{ok: boolean, refused?: string}|undefined>} the executing
@@ -681,7 +684,7 @@ export async function requestPartyAction(formationId, type, payload = {}, { sent
     return;
   }
   const answer = await executeAsGM(REQUEST_HANDLER, { formationId, type, payload });
-  if (sent && answer?.ok !== false) ui.notifications.info(game.i18n.localize("ACKS-FORMATION.request.sent"));
+  if (sent && answer && answer.ok !== false) ui.notifications.info(game.i18n.localize("ACKS-FORMATION.request.sent"));
   return answer;
 }
 
@@ -1012,7 +1015,7 @@ export async function requestPartyForm(formation, data) {
   return answer;
 }
 
-/** Register the GM-side request handler with socketlib. */
+/** Register the GM-side request handler. */
 export function registerRequestSocket() {
   registerHandler(REQUEST_HANDLER, handlePartyRequest);
 }

@@ -23,8 +23,6 @@ const USERS = [GM, PLAYER, OTHER];
 /** Every run of the stand-in core method: the seat it ran on and the combat. */
 const coreRuns = [];
 const warnings = [];
-/** What was registered for a one-time hook, so the test can fire `socketlib.ready` itself. */
-const onceHooks = new Map();
 /** The handler names a player's seat sent to the GM, and their payloads. */
 const relayed = [];
 
@@ -64,9 +62,9 @@ class Combat {
 }
 
 const combats = new Map();
-globalThis.Hooks = { on() {}, once: (name, fn) => onceHooks.set(name, [...(onceHooks.get(name) ?? []), fn]), call() {}, callAll() {} };
+globalThis.Hooks = { on() {}, off() {}, once() {}, call() {}, callAll() {} };
 globalThis.ui = { notifications: { warn: (text) => warnings.push(text), info() {}, error() {} } };
-globalThis.CONFIG = { Combat: { documentClass: Combat } };
+globalThis.CONFIG = { Combat: { documentClass: Combat }, queries: {} };
 globalThis.game = {
   user: GM,
   users: { get: (id) => USERS.find((u) => u.id === id) ?? null, activeGM: GM },
@@ -77,24 +75,20 @@ globalThis.game = {
 const { installCombatRoundPatch, roundRefusal, NEXT_ROUND_HANDLER } = await import("../scripts/lib/patches/combat-round.mjs");
 installCombatRoundPatch();
 
-// socketlib as it runs a request: on the GM's seat, with the sender attested.
-const handlers = new Map();
-globalThis.socketlib = {
-  registerModule: () => ({
-    register: (name, fn) => handlers.set(name, fn),
-    executeAsGM: async (name, payload) => {
-      const seat = game.user;
-      relayed.push({ name, payload: structuredClone(payload) });
-      game.user = GM;
-      try {
-        return await handlers.get(name).call({ socketdata: { userId: seat.id } }, structuredClone(payload));
-      } finally {
-        game.user = seat;
-      }
-    },
-  }),
+// User#query as the server runs it: on the GM's seat, with the sender attested.
+PLAYER.hasPermission = () => true;
+GM.active = true;
+GM.query = async (name, data) => {
+  const seat = game.user;
+  relayed.push({ name, payload: structuredClone(data.payload) });
+  game.user = GM;
+  try {
+    return await CONFIG.queries[name](structuredClone(data), { user: seat });
+  } finally {
+    game.user = seat;
+  }
 };
-for (const fn of onceHooks.get("socketlib.ready") ?? []) fn();
+const QUERY = `acks-extras.${NEXT_ROUND_HANDLER}`;
 
 /** A combat of three rows, the last owned by `owner`, standing on that row in round 1. */
 function fight(id, { owner = PLAYER, round = 1 } = {}) {
@@ -134,14 +128,14 @@ await test("a player's advance runs core's method once, on the GM's seat, and ne
   const combat = fight("c-player");
   const result = await asPlayer(() => combat.nextRound());
   assert.equal(result, combat, "the player's call resolves to the combat, as core's does");
-  assert.deepEqual(relayed, [{ name: NEXT_ROUND_HANDLER, payload: { combatId: "c-player", round: 1, turn: 2 } }]);
+  assert.deepEqual(relayed, [{ name: QUERY, payload: { combatId: "c-player", round: 1, turn: 2 } }]);
   assert.deepEqual(coreRuns, [{ seat: "gm", combat: "c-player" }]);
   assert.deepEqual([combat.round, combat.turn, warnings], [2, 0, []]);
 });
 
 await test("a request on a round or turn the combat has left is refused as stale", async () => {
   const combat = fight("c-stale");
-  const send = (payload) => socketlib.registerModule().executeAsGM(NEXT_ROUND_HANDLER, payload);
+  const send = (payload) => GM.query(QUERY, { payload });
   const answers = await asPlayer(async () => [
     await send({ combatId: "c-stale", round: 0, turn: 2 }),
     await send({ combatId: "c-stale", round: 1, turn: 1 }),
@@ -154,10 +148,9 @@ await test("a press made twice before the first advance resolves advances once",
   const combat = fight("c-double");
   coreRuns.length = 0;
   // Both requests as the GM's seat receives them, the second while the first is in flight.
-  const relay = handlers.get(NEXT_ROUND_HANDLER);
-  const payload = { combatId: "c-double", round: 1, turn: 2 };
-  const sent = { socketdata: { userId: PLAYER.id } };
-  const answers = await Promise.all([relay.call(sent, payload), relay.call(sent, payload)]);
+  const relay = CONFIG.queries[QUERY];
+  const data = { payload: { combatId: "c-double", round: 1, turn: 2 } };
+  const answers = await Promise.all([relay(data, { user: PLAYER }), relay(data, { user: PLAYER })]);
   assert.deepEqual(answers, [{ ok: true, round: 2, turn: 0 }, { error: "stale" }]);
   assert.deepEqual(coreRuns, [{ seat: "gm", combat: "c-double" }]);
 });

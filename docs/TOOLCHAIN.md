@@ -129,8 +129,8 @@ acks-<feature>/
   modules keep their historical minimums until retested).
 - `relationships.systems`: `acks`, `minimum: "14"`.
 - Every `relationships.requires` entry carries a human `reason`. Standard deps
-  when needed: `lib-wrapper` (>=1.12.0) for safe method wrapping, `socketlib`
-  (>=1.1.0) for GM-routed writes.
+  when needed: `lib-wrapper` (>=1.12.0) for safe method wrapping. Cross-client
+  calls need no dependency: they travel as Foundry's own user queries.
 - **INTRA-FAMILY version minimums are development-tracking only, not a contract.**
   The acks-* modules co-develop as siblings, all at current versions, and these
   GitHub releases are temporary artifacts for testing on a remote — not
@@ -138,11 +138,10 @@ acks-<feature>/
   module (none today — the importer → extras edge closed 2026-09-01): declare
   it in `requires`, but do NOT compute or bump `compatibility.minimum`. Let a real
   incompatibility surface in live testing and roll the floor into that module's
-  own next release, naturally. (Third-party deps like lib-wrapper/socketlib still
+  own next release, naturally. (Third-party deps like lib-wrapper still
   carry their real minimums — this waiver is intra-family only.)
 - A dependency the module can genuinely run without (a native fallback exists
-  and is maintained — e.g. the `game.socket` path when socketlib is inactive)
-  goes in `recommends` with a reason, not `requires`. Hard-require only what the
+  and is maintained) goes in `recommends` with a reason, not `requires`. Hard-require only what the
   module cannot degrade around.
 - `url`: `https://github.com/NocTempre/<id>` (the repo), on every module.
 - `manifest`/`download`: `https://github.com/NocTempre/<id>/releases/latest/download/module.json|zip`.
@@ -557,8 +556,9 @@ renamed every pre-existing deviation rather than grandfathering it):
   packs. It exists only because ids are exactly 16 chars (the camel namespace
   wouldn't leave room). Keep it short; scaffolding derives a default
   (`acks` + word initials) overridable with `--key`.
-- Settings, document flags, and socketlib channels are already scoped by the
-  Foundry APIs — no check needed.
+- Settings and document flags are already scoped by the Foundry APIs — no
+  check needed. Foundry's user query names are global, so the module prefixes
+  each with its id (`acks-extras.<name>`).
 
 Declared short key: `acks` (the importer's macros keep their `acksc…` ids under
 it — an id is identity). Keys were once required to be unique family-wide so an

@@ -232,9 +232,10 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         playersSeeDetails: data.playersSeeDetails !== false,
         network: data.network === true,
       });
-      // The GM's refusal comes back on the socketlib path; the native fallback
-      // resolves without a result, and the post then reads as submitted.
-      if (relayed?.error) {
+      // No answer means no GM took the request, and the relay has said why where
+      // it could: the post is not reported as submitted.
+      if (!relayed) return;
+      if (relayed.error) {
         refusal(relayed.error);
         return;
       }

@@ -1184,7 +1184,8 @@ export function registerTrapZoneSocket() {
  * Disarm, or set it off on purpose? The choice is the thrower's, and only a
  * disarmed trap can be re-armed afterwards. Asked on this client unless
  * `askUserId` names another user, whose own client puts the question; an
- * answer that does not come (offline, no socketlib, a throw) is not a discharge.
+ * answer that does not come (offline, a seat that may not query users, a throw)
+ * is not a discharge.
  * @param {Actor} actor
  * @param {string|null} [askUserId]
  * @returns {Promise<boolean>} true only when discharge was chosen.

@@ -209,14 +209,6 @@
         "compatibility": {
           "minimum": "1.12.0"
         }
-      },
-      {
-        "id": "socketlib",
-        "type": "module",
-        "reason": "Routes equip auto-resolve, loadout-effect writes and GM-only rolls through the primary GM so players can act without ownership grants.",
-        "compatibility": {
-          "minimum": "1.1.0"
-        }
       }
     ],
     "recommends": [

@@ -19,9 +19,8 @@ const extreme = (formula, high) => {
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = {
   i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key },
-  user: { id: "p1", isGM: false, targets: new Set() },
-  users: { get: (id) => ({ id, isGM: true }), activeGM: { id: "gm" } },
-  socket: { emit: (_channel, message) => emitted.push(message) },
+  user: { id: "p1", isGM: false, targets: new Set(), hasPermission: () => true },
+  users: { get: (id) => ({ id, isGM: true }), activeGM: { id: "gm", active: true, query: async (name, data) => void emitted.push({ action: name, payload: data.payload }) } },
 };
 const emitted = [];
 const rolled = [];
@@ -41,7 +40,7 @@ globalThis.Roll = class {
   }
 };
 const hooked = {};
-globalThis.Hooks = { once() {}, on: (name, fn) => void (hooked[name] = fn), callAll() {} };
+globalThis.Hooks = { once() {}, on: (name, fn) => void (hooked[name] = fn), off() {}, callAll() {} };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 class FakeItem {
   constructor(data, { parent } = {}) {
@@ -394,7 +393,7 @@ await ta("an owner of the caster who did not author the card presses Apply to my
   for (const end = Date.now() + 10_000; !emitted.length && Date.now() < end; ) await new Promise((resolve) => setTimeout(resolve, 1));
   game.user.targets = new Set();
   assert.deepEqual(updates, [], "nothing is written from the presser's own client");
-  assert.deepEqual(emitted.map((e) => [e.action, e.payload]), [["magicCastWrite", { op: "targets", messageId: "m5", tokenUuids: [token.uuid] }]]);
+  assert.deepEqual(emitted.map((e) => [e.action, e.payload]), [["acks-extras.magicCastWrite", { op: "targets", messageId: "m5", tokenUuids: [token.uuid] }]]);
   const { magicCastWrite } = await import("../scripts/magic/cast-apply.mjs");
   const savedUsers = game.users;
   const savedMessages = game.messages;

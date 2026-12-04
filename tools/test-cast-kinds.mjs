@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 
 globalThis.foundry = { utils: { escapeHTML: (s) => String(s) } };
 globalThis.game = { i18n: { format: (key, data) => (data ? `${key}|${JSON.stringify(data)}` : key), localize: (key) => key }, user: { targets: new Set() } };
-globalThis.Hooks = { once() {}, on() {}, callAll() {} };
+globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 globalThis.Roll = class {
   constructor(formula) {
@@ -602,9 +602,8 @@ await ta("a Player whose press the relay refuses as badItem is told the weapon c
 
 await ta("a recurring Save press rolls no save for a row no save governs and sends none, and the relay holds that to the stored resist", async () => {
   const sent = [];
-  globalThis.game.socket = { emit: (_c, message) => sent.push(message) };
-  globalThis.game.users = { get: () => ({ id: "p1", isGM: true }), activeGM: { id: "gm" } };
-  globalThis.game.user = { id: "p1", isGM: false, targets: new Set() };
+  globalThis.game.users = { get: () => ({ id: "p1", isGM: true }), activeGM: { id: "gm", active: true, query: async (_name, data) => void sent.push(data) } };
+  globalThis.game.user = { id: "p1", isGM: false, targets: new Set(), hasPermission: () => true };
   const free = { key: "choke", type: "conditionGrant", conditions: ["dread"], recur: "eachRound", recurAt: "casterTurn", recurSave: "cast", saveEffect: "none", lasts: "duration" };
   const target = { uuid: "Scene.s.Token.k1", name: "Held", id: "k1", documentName: "Token", actor: holder("Actor.h1") };
   globalThis.fromUuid = async (u) => (u === target.uuid ? target : null);

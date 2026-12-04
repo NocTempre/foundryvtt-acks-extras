@@ -4,6 +4,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
+- 2026-10-17 — [One automation client per seat, chosen by the last relayed claim](DECISIONS-through-v11.14.5.md#one-automation-client-per-seat-chosen-by-the-last-relayed-claim-2026-10-17), qualified 2026-12-04: [cross-client calls are Foundry's user queries, and socketlib is no longer required](#2026-12-04--cross-client-calls-are-foundrys-user-queries-and-socketlib-is-no-longer-required-t-1086) (a follower window still never answers; the reason is now the server's first-answer-wins)
 - 2026-09-23 — [a sheet writes a list of rows whole, and keeps what its form](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-22 — [the attack dialog opens on the chat's mode, and an empty](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
 - 2026-09-22 — ["Full sheet" opens the sheet the world chose](DECISIONS-through-v11.14.5.md#shared-library--decision-record)
@@ -4495,3 +4496,13 @@ Supersedes "2026-09-11 — A deletion is the operator, spelled once" in part: it
 **Rejected.** *Keeping the legacy spelling beside the plain key:* it can never match, and a reader that carries it invites a test that feeds a shape core no longer delivers.
 
 **Cost.** The offline mocks that fire a hook for an unset flag send the plain key.
+
+## 2026-12-04 — Cross-client calls are Foundry's user queries, and socketlib is no longer required (T-1086)
+
+The owner, asked whether the module should drop socketlib for Foundry 14's user queries: "Yes, drop it". Qualifies the archived "One automation client per seat, chosen by the last relayed claim" (2026-10-17): its election stands, and its reason that a follower window must not answer because socketlib would send its answer back becomes the server's own rule, read in its activity component, that a query reaches every window of the recipient and the first answer wins.
+
+**Ruled.** `lib/sockets.mjs` registers each request handler as its own `CONFIG.queries` entry named `acks-extras.<name>`, since Foundry's query names are global. `executeAsGM` and `executeAsUser` go through one asker built on `User#query`: it refuses where the sender lacks Foundry's query permission (one warning on the seat that pressed, an answer of nothing), answers nothing for a recipient who is not connected or leaves before answering, and takes no default timeout. The entry waits for the seat election and answers on the lead window alone; a follower returns a promise that never settles. The server stamps the sender, so `runRelayed` and every handler's authorization are unchanged. A broadcast is a `game.socket` message on the module channel, run by every window for the names registered as broadcasts. A caller that read no answer as success reads it as a refusal. socketlib leaves `requires`.
+
+**Rejected.** *One dispatch entry for every handler:* it hides each call's name from Foundry's own query debugging. *A default timeout:* socketlib had none, and a reply that lands after one becomes a second write wherever the caller falls back to writing locally. *A native fallback when the query permission is withdrawn:* it routes around a permission the Judge set (follow Foundry's permissions, invent none). *A new lead window re-running parked queries:* double execution.
+
+**Cost.** A lead window that closes mid-handler while another window of its seat stays leaves the asker waiting, as it did under socketlib. A Judge who withdraws the Player role's query permission stops every Player request to the Judge; the warning names the permission.

@@ -466,7 +466,7 @@ await test("random joins, closes, crashes, freezes, drops and throttles never do
 /*  The window half and the relay gate          */
 /* -------------------------------------------- */
 
-await test("a relayed request runs on the seat's lead alone; a broadcast and a window's own call run anywhere", async () => {
+await test("a relayed request runs on the seat's lead alone; a broadcast runs anywhere", async () => {
   const once = new Map();
   globalThis.Hooks = {
     once(name, fn) {
@@ -479,8 +479,7 @@ await test("a relayed request runs on the seat's lead alone; a broadcast and a w
     for (const fn of once.get(name) ?? []) fn();
     once.delete(name);
   };
-  const registered = new Map();
-  globalThis.socketlib = { registerModule: () => ({ register: (name, fn) => registered.set(name, fn) }) };
+  globalThis.CONFIG = { queries: {} };
   const listeners = new Map();
   const emitted = [];
   const order = [];
@@ -518,7 +517,6 @@ await test("a relayed request runs on the seat's lead alone; a broadcast and a w
   const ran = [];
   sockets.registerHandler("act", (payload) => (ran.push(["act", payload]), "done"));
   sockets.registerHandler("fog", (payload) => (ran.push(["fog", payload]), "shown"), { broadcast: true });
-  fire("socketlib.ready");
   assert.equal(client.isLeadClient(), false, "a live window does not lead before it joins");
   assert.equal(emitted.length, 0, "and says nothing before ready");
   fire("ready");
@@ -529,7 +527,10 @@ await test("a relayed request runs on the seat's lead alone; a broadcast and a w
   const deliver = (op, from, senderId = "gm") => {
     for (const fn of listeners.get("module.acks-extras") ?? []) fn({ seatElection: { op, from } }, senderId);
   };
-  const relay = (name, senderId) => registered.get(name).call({ socketdata: { userId: senderId } }, { n: 1 });
+  const relay = (name, senderId) => CONFIG.queries[`acks-extras.${name}`]({ payload: { n: 1 } }, { user: { id: senderId } });
+  const broadcast = async (name, senderId) => {
+    for (const fn of listeners.get("module.acks-extras") ?? []) await fn({ broadcast: { name, payload: { n: 1 } } }, senderId);
+  };
   const within = (result, ms = 30) =>
     Promise.race([Promise.resolve(result).then((v) => ({ v })), new Promise((r) => setTimeout(() => r("pending"), ms))]);
 
@@ -543,14 +544,15 @@ await test("a relayed request runs on the seat's lead alone; a broadcast and a w
   assert.equal(util.isPrimaryGM(), false);
   assert.equal(await util.primaryGMSettled(), false);
   assert.equal(util.isActiveGMSeat(), true, "the seat still answers for its own user's acts");
-  assert.deepEqual(await within(relay("fog", "player")), { v: "shown" }, "a broadcast handler runs on a follower");
-  assert.deepEqual(await within(relay("act", "gm")), { v: "done" }, "a call this window made runs here");
+  await broadcast("fog", "player");
+  assert.deepEqual(ran.filter(([name]) => name === "fog"), [["fog", { n: 1, requestUserId: "player" }]], "a broadcast handler runs on a follower, with the sender attested");
+  assert.equal(CONFIG.queries["acks-extras.fog"], undefined, "and is no query");
 
   deliver("claim", "self");
   assert.equal(client.isLeadClient(), true);
   assert.equal(util.isPrimaryGM(), true);
   assert.deepEqual(await within(relay("act", "player")), { v: "done" }, "the lead answers a relayed request");
-  assert.equal(ran.filter(([name]) => name === "act").length, 2, "the request a follower saw was never run");
+  assert.equal(ran.filter(([name]) => name === "act").length, 1, "the request a follower saw was never run");
 
   order.length = 0;
   for (const [type, fn] of [...unload]) if (type === "beforeunload") fn();

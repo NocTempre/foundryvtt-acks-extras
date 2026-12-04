@@ -55,9 +55,7 @@ const SEAT_WAIT_MS = 10000;
  * the seat posts nothing.
  */
 function askSeat(userId, request) {
-  let timer;
-  const unanswered = new Promise((resolve) => { timer = setTimeout(() => resolve(undefined), SEAT_WAIT_MS); });
-  return Promise.race([executeAsUser(THROW_HANDLER, userId, request), unanswered]).finally(() => clearTimeout(timer));
+  return executeAsUser(THROW_HANDLER, userId, request, { timeout: SEAT_WAIT_MS });
 }
 
 /**

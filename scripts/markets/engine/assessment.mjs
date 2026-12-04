@@ -47,8 +47,6 @@ async function postAssessmentDay(payload) {
   } else if (result?.ok) {
     ui.notifications.info(game.i18n.localize(`${LANG}.ventures.posted`));
     location.sheet?.rendered && location.sheet.render();
-  } else if (!game.user.isGM) {
-    ui.notifications.info(game.i18n.localize(`${LANG}.relay.sent`));
   }
 }
 

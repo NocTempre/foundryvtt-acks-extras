@@ -45,8 +45,8 @@ globalThis.foundry = {
     handlebars: {},
   },
 };
-const judge = { id: "judge", isGM: true, active: true };
-const player = { id: "player", name: "Pat", isGM: false, active: true };
+const judge = { id: "judge", isGM: true, active: true, hasPermission: () => true };
+const player = { id: "player", name: "Pat", isGM: false, active: true, query: async () => false };
 globalThis.game = {
   i18n: { localize: (key) => key, format: (key, data = {}) => (Object.keys(data).length ? `${key} ${JSON.stringify(data)}` : key), has: () => true },
   user: judge,
@@ -57,7 +57,6 @@ globalThis.game = {
 globalThis.ui = { notifications: { warn() {}, info() {} } };
 globalThis.CONFIG = { RegionBehavior: { dataModels: {}, typeIcons: {} } };
 globalThis.Hooks = { on: () => 1, once() {}, off() {}, call() {}, callAll() {} };
-globalThis.socketlib = { registerModule: () => ({ register() {}, executeAsGM: async () => undefined, executeAsUser: async () => false }) };
 globalThis.Roll = class {
   constructor(formula) { this.formula = formula; }
   async evaluate() { this.total = 20; this.dice = [{ results: [{ result: 15 }] }]; return this; }

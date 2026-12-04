@@ -1,4 +1,4 @@
-/* global Hooks, game, foundry, canvas, CONFIG, socketlib */
+/* global Hooks, game, foundry, canvas, CONFIG */
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
 import { registerHandler } from "../lib/sockets.mjs";
 import InfluenceApp from "./influence-app.mjs";

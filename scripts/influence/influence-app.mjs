@@ -1,5 +1,5 @@
 /* global foundry, game, ChatMessage, CONST, Roll, fromUuid, ui, Hooks */
-import { getSocket, senderOwns } from "../lib/sockets.mjs";
+import { executeAsGM, senderOwns } from "../lib/sockets.mjs";
 import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import {
   INFLUENCE_ATTITUDE_LABELS,
@@ -127,9 +127,6 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   #finalModifier = 0;
   /** DragDrop instances for the declared configs; _onRender only re-binds them. */
   #dragDrop;
-
-  /** socketlib module socket, set in module.mjs on `socketlib.ready`. */
-  static socket = null;
 
   constructor(options = {}) {
     super(options);
@@ -844,7 +841,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   }
 
   /**
-   * Player-side: hand the roll to a GM (via socketlib) to resolve against a
+   * Player-side: hand the roll to a GM (`executeAsGM`) to resolve against a
    * hidden target, whose data the player's client doesn't have.
    */
   #requestGmRoll() {
@@ -873,10 +870,10 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
       // Blind bribe guess: the gp the player offers without knowing the tiers.
       bribeOffer: Number(this.#modifiers[INFLUENCE_TONE.DIPLOMACY]?.bribeFee) || 0,
     };
-    getSocket()
-      .executeAsGM("resolveHiddenRoll", payload)
+    executeAsGM("resolveHiddenRoll", payload)
       .catch((err) => console.error(`${MODULE_ID} | hidden roll relay failed`, err));
-    ui.notifications?.info(game.i18n.localize("ACKS-INFLUENCE.hidden.sentToGm"));
+    // A seat without Foundry's query permission is refused by the relay, which says so; it is told nothing was sent.
+    if (game.user.hasPermission("QUERY_USER")) ui.notifications?.info(game.i18n.localize("ACKS-INFLUENCE.hidden.sentToGm"));
   }
 
   /**

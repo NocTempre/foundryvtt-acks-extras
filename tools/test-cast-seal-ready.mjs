@@ -35,7 +35,6 @@ const fire = (name) => {
 };
 const listeners = new Map();
 const unload = [];
-globalThis.socketlib = { registerModule: () => ({ register: () => {} }) };
 globalThis.window = { addEventListener: (type, fn) => unload.push([type, fn]), removeEventListener() {} };
 globalThis.foundry = { utils: { randomID: () => "self" }, data: { operators: { ForcedDeletion: class ForcedDeletion {} } } };
 
@@ -75,7 +74,6 @@ const deliver = (op, from) => {
 await import("../scripts/lib/sockets.mjs");
 const { registerCastSeal } = await import("../scripts/magic/cast-seal-live.mjs");
 registerCastSeal();
-fire("socketlib.ready");
 
 await test("a seal due before the page loaded is swept once the window learns it leads", async () => {
   fire("ready");

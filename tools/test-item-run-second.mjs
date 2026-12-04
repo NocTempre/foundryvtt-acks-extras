@@ -19,8 +19,8 @@ import assert from "node:assert/strict";
 import { Semaphore } from "./semaphore-mock.mjs";
 
 const uuids = {};
-const ready = [];
-globalThis.Hooks = { once(name, fn) { if (name === "socketlib.ready") ready.push(fn); }, on() {}, callAll() {} };
+globalThis.Hooks = { once() {}, on() {}, off() {}, callAll() {} };
+globalThis.CONFIG = { queries: {} };
 class ForcedDeletion {}
 let rid = 0;
 globalThis.foundry = { utils: { randomID: () => `rid${++rid}`, Semaphore }, data: { operators: { ForcedDeletion } } };
@@ -73,25 +73,19 @@ run.setUsePresenter(async (result) => {
 });
 run.installItemRun();
 
-/* A socketlib stand-in: a relayed call runs its handler as the window of the user it reaches, stamped with the calling user, as socketlib does. */
-const registered = {};
-const onWindowOf = async (user, name, payload) => {
-  const caller = gameStub.user;
-  gameStub.user = user;
-  try {
-    return await registered[name].call({ socketdata: { userId: caller.id } }, payload);
-  } finally {
-    gameStub.user = caller;
-  }
-};
-globalThis.socketlib = {
-  registerModule: () => ({
-    register(name, fn) { registered[name] = fn; },
-    executeAsGM: (name, payload) => onWindowOf(gameStub.users.activeGM, name, payload),
-    executeAsUser: (name, userId, payload) => onWindowOf(gameStub.users.get(userId), name, payload),
-  }),
-};
-for (const fn of ready) fn();
+/* A User#query stand-in: a query runs its entry as the window of the user it reaches, stamped with the asking user, as Foundry does. */
+for (const user of gameStub.users) {
+  user.hasPermission = () => true;
+  user.query = async (name, data) => {
+    const caller = gameStub.user;
+    gameStub.user = user;
+    try {
+      return await CONFIG.queries[name](data, { user: caller });
+    } finally {
+      gameStub.user = caller;
+    }
+  };
+}
 
 let passed = 0;
 const t = async (name, fn) => {

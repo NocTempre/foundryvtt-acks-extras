@@ -10,7 +10,7 @@
  * documents are reachable anywhere, but its fog TEXTURE only exists where it
  * is drawn.
  */
-import { getSocket, registerHandler } from "../lib/sockets.mjs";
+import { executeForEveryone, executeForOthers, registerHandler } from "../lib/sockets.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { fogTextureDims, textureFromBase64, compositeToBase64, exploredDocs, writeExplored, deleteExplored } from "./map-items.mjs";
 
@@ -57,9 +57,7 @@ export async function restoreFog(sceneId, snapshot, level) {
 
 /** Tell every client to re-pull the scene's fog, the way anchoring does. */
 async function reloadEveryone(sceneId) {
-  const socket = getSocket();
-  if (socket) await socket.executeForEveryone("reloadFog", sceneId);
-  else if (canvas?.scene?.id === sceneId) await canvas.fog?.load?.();
+  await executeForEveryone("reloadFog", sceneId);
 }
 
 /**
@@ -90,9 +88,7 @@ function showDiscovery({ days = null, fakedHexes = 0, requestUserId = null } = {
  * awaited — a dialog nobody is looking at must not hold up the Judge's turn.
  */
 export function announceDiscovery(payload = {}) {
-  const socket = getSocket();
-  if (socket) socket.executeForOthers("lostDiscovered", payload);
-  else showDiscovery(payload);
+  executeForOthers("lostDiscovered", payload);
 }
 
 /** Register the player-side handler. Called once, beside the fog handler. */

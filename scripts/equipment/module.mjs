@@ -5,7 +5,7 @@
  * init  — settings, public API, template preload.
  * setup — the encumbrance wrapper, and the attack-roll wrapper where rolls
  *         are automated.
- * ready — system guard, socketlib, paper-doll wiring (Phase 4), initial
+ * ready — system guard, paper-doll wiring (Phase 4), initial
  *         loadout sync, equip-enforcement hooks.
  */
 import { isPrimaryGM } from "../lib/util.mjs";

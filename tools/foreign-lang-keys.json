@@ -96,6 +96,7 @@
       "EFFECT.CHANGES.TYPES.",
       "EFFECT.StatusDead",
       "EFFECT.StatusInvisible",
+      "PERMISSION.QueryUser",
       "TOKEN.DISPOSITION."
     ]
   },

@@ -9,7 +9,7 @@ import {
   mapperIsProficient,
   patchFormation,
 } from "./formation-model.mjs";
-import { getSocket, registerHandler } from "../lib/sockets.mjs";
+import { executeForEveryone, registerHandler } from "../lib/sockets.mjs";
 
 /**
  * Maps as objects (docs/formation/FOG.md).
@@ -457,9 +457,7 @@ export async function anchorMap(formation, itemUuid) {
   await item.setFlag(MODULE_ID, MAP_FLAG, { ...map, anchored: true });
   // Reload fog on every client (executeForEveryone runs here too, so the
   // guard inside reloadFog handles clients not viewing this scene).
-  const socket = getSocket();
-  if (socket) await socket.executeForEveryone("reloadFog", sceneId);
-  else await reloadFog(sceneId);
+  await executeForEveryone("reloadFog", sceneId);
   await announce(formation, loc("map.anchored", { name: item.name }));
   if (map.quality === "distorted") {
     await announce(formation, loc("map.anchoredDistorted"), { whisper: true });
@@ -516,7 +514,7 @@ async function reloadFog(sceneId) {
   canvas.perception.initialize();
 }
 
-/** Register the fog-reload handler with socketlib: every window reloads its own fog. */
+/** Register the fog-reload broadcast handler: every window reloads its own fog. */
 export function registerMapSocket() {
   registerHandler("reloadFog", reloadFog, { broadcast: true });
 }

@@ -1,26 +1,24 @@
-/* global game, Hooks, socketlib, ui */
+/* global game, Hooks, ui */
 /**
- * The module's ONE cross-client transport: one socketlib registration, one
- * handler registry that throws on a duplicate name (the collision has no
- * other tripwire), and one native fallback channel. socketlib is a `requires`
- * in module.json, so the fallback is belt-and-suspenders; only fire-and-forget
- * actions can use it — a result-bearing call needs the socketlib path. The
- * channel also carries the seat election (`automation-client.mjs`), which
- * decides which window of the GM's seat answers a relayed request.
+ * The module's ONE cross-client transport. A request to a GM's seat or to one
+ * user is a Foundry user query (`User#query`): each handler registered here is
+ * its own `CONFIG.queries` entry, named `acks-extras.<handler name>` because
+ * core reserves the unprefixed names. A broadcast travels as a plain event on
+ * the module's channel. One handler registry throws on a duplicate name (the
+ * collision has no other tripwire). The channel also carries the seat election
+ * (`automation-client.mjs`), which decides which window of a user's seat answers
+ * a query.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { automationSettled, isLeadClient, joinSeatElection } from "./automation-client.mjs";
-import { isPrimaryGM } from "./util.mjs";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const handlers = new Map();
 const broadcasts = new Set();
-let socket = null;
+const queryNames = new Set();
 
-/** The socketlib socket, or null before `socketlib.ready` / without socketlib. */
-export function getSocket() {
-  return socket;
-}
+/** The `CONFIG.queries` key for a handler: its name under the module's prefix, once. */
+const queryName = (name) => (name.startsWith(`${MODULE_ID}.`) ? name : `${MODULE_ID}.${name}`);
 
 /**
  * Runs a handler for a call another client sent. An object payload's
@@ -73,49 +71,57 @@ export function senderOwns(requestUserId, ...documents) {
 }
 
 /**
- * What a window that does not lead its seat answers a relayed request with: a
- * promise that never settles, so socketlib sends nothing and the requester
- * takes the lead's answer. Never a throw, which socketlib would send back.
+ * What a window that does not lead its seat answers a query with: a promise
+ * that never settles. The server hands a query to every socket of the user and
+ * keeps the first answer, so any answer from a follower, a throw included,
+ * would beat the lead's.
  */
 const unanswered = () => new Promise(() => {});
 
 /**
- * socketlib binds `this.socketdata.userId` to the attested sender, locally too.
- * A request another window sent runs on the window its seat elected; one still
- * joining waits to learn whether that is itself. A call this window made, and a
- * broadcast, run here.
+ * The `CONFIG.queries` entry for a handler. The query runs on the window its
+ * seat elected; one still joining waits to learn whether that is itself. Foundry
+ * hands the entry the sender it attested (`user`), and `runRelayed` stamps it.
+ * Foundry sends back only a thrown error's message, so the error is logged here
+ * with its stack before it is rethrown.
  */
-const viaSocketlib = (name, fn) =>
-  function relayed(...args) {
-    const senderId = this?.socketdata?.userId;
-    if (broadcasts.has(name) || senderId === game.user?.id) return runRelayed(fn, senderId, args);
-    return automationSettled().then(() => (isLeadClient() ? runRelayed(fn, senderId, args) : unanswered()));
+const queryEntry = (name, fn) =>
+  async function relayed(data, { user }) {
+    await automationSettled();
+    if (!isLeadClient()) return unanswered();
+    try {
+      return await runRelayed(fn, user.id, [data?.payload]);
+    } catch (err) {
+      console.error(`${MODULE_ID} | socket action ${name} failed`, err);
+      throw err;
+    }
   };
 
 /**
- * Register a named handler. Safe at import time (queued until the socket is
- * up). Handler names share one module-wide registry — a duplicate is a
- * programming error and throws rather than silently rebinding. A relayed call
- * reaches the handler through `runRelayed`.
+ * Register a named handler. Safe at import time. Handler names share one
+ * module-wide registry — a duplicate, in the name or in the query name derived
+ * from it, is a programming error and throws rather than silently rebinding. A
+ * relayed call reaches the handler through `runRelayed`.
  * @param {string} name  Unique handler name.
- * @param {Function} fn  Handler; its return value reaches socketlib callers.
+ * @param {Function} fn  Handler; its return value reaches the asking client.
  * @param {{broadcast?: boolean}} [o]  `broadcast` for a handler sent to every
  *   window (`executeForEveryone` / `executeForOthers`), which every window
- *   runs; a request runs on the GM seat's elected window alone.
+ *   runs; a request runs on the asked user's elected window alone.
  */
 export function registerHandler(name, fn, { broadcast = false } = {}) {
-  if (handlers.has(name)) {
+  const query = queryName(name);
+  if (handlers.has(name) || queryNames.has(query)) {
     throw new Error(`${MODULE_ID} | socket handler "${name}" registered twice — one module, one handler namespace`);
   }
   handlers.set(name, fn);
-  if (broadcast) broadcasts.add(name);
-  if (socket) socket.register(name, viaSocketlib(name, fn));
+  queryNames.add(query);
+  if (broadcast) {
+    broadcasts.add(name);
+    return;
+  }
+  const queries = globalThis.CONFIG?.queries;
+  if (queries) queries[query] = queryEntry(name, fn);
 }
-
-Hooks.once("socketlib.ready", () => {
-  socket = socketlib.registerModule(MODULE_ID);
-  for (const [name, fn] of handlers) socket.register(name, viaSocketlib(name, fn));
-});
 
 /**
  * Does the GM who runs the world's writes sit on another client? True while a
@@ -130,17 +136,53 @@ export function writerElsewhere() {
 }
 
 /**
+ * Put a registered handler's query to one user's client and take its answer.
+ * Answers undefined when this seat may not query users (one line of warning
+ * says why), when the user is not connected, when the user leaves before
+ * answering (Foundry never answers a query its recipient's connection dropped,
+ * so the `userConnected` hook ends the wait), and, where `timeout` is given,
+ * when no answer came in that many milliseconds; only a caller whose late
+ * answer is harmless gives one. A throw in the handler rejects.
+ * @param {User} user       The user whose client answers.
+ * @param {string} action   The registered handler's name.
+ * @param {*} payload
+ * @param {{timeout?: number}} [o]
+ * @returns {Promise<*>}
+ */
+async function ask(user, action, payload, { timeout } = {}) {
+  if (!user?.active) return undefined;
+  if (!game.user.hasPermission("QUERY_USER")) {
+    ui.notifications.warn(game.i18n.format("ACKS-LIB.socket.noQuery", { permission: game.i18n.localize("PERMISSION.QueryUser") }));
+    return undefined;
+  }
+  let leave;
+  let timer;
+  const gone = new Promise((resolve) => {
+    leave = (who, connected) => {
+      if (who?.id === user.id && !connected) resolve(undefined);
+    };
+    Hooks.on("userConnected", leave);
+    if (timeout) timer = setTimeout(resolve, timeout);
+  });
+  try {
+    return await Promise.race([user.query(queryName(action), { payload }), gone]);
+  } finally {
+    Hooks.off("userConnected", leave);
+    clearTimeout(timer);
+  }
+}
+
+/**
  * Run an action on the active GM's client, the one chooser of where a GM-side
- * write runs. A Player's seat sends it to the active GM through socketlib. A GM
+ * write runs. A Player's seat asks the active GM's window by user query. A GM
  * who is the active GM runs it here. A GM who is not asks the active GM by user
  * (`executeAsUser`), so two Judges' presses write on one window, in order, and
  * the handler sees the second Judge as a GM sender (`runRelayed`: no
  * `requestUserId`); a payload that must name the presser carries it itself. A
- * second Judge's call needs socketlib for the answer: with none, or with the
- * active GM's window not answering, the result is undefined and nothing ran
- * twice.
- * @returns {Promise<*>} the handler result on the socketlib path; resolves on
- * dispatch (without a result) on the native fallback.
+ * seat that may not query users, a world with no GM connected, and an active
+ * GM who leaves before answering answer undefined, with nothing run twice; a
+ * Player's call rethrows a throw in the handler.
+ * @returns {Promise<*>} the handler's result, or undefined.
  */
 export async function executeAsGM(action, payload) {
   if (game.user.isGM) {
@@ -153,8 +195,7 @@ export async function executeAsGM(action, payload) {
     ui.notifications.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
     return;
   }
-  if (socket) return socket.executeAsGM(action, payload);
-  game.socket.emit(CHANNEL, { action, payload });
+  return ask(game.users.activeGM, action, payload);
 }
 
 /**
@@ -190,28 +231,51 @@ export async function askActiveGM(action, payload, none) {
 /**
  * Ask one user's client a question and take its answer: a window that has to
  * reach the person a request came from, not the Judge's seat. Runs locally when
- * the user is this client's own. The call reaches the user's own lead window
- * (`viaSocketlib`: a seat's election is per user, so a player's single window
+ * the user is this client's own. The query reaches the user's own lead window
+ * (`queryEntry`: a seat's election is per user, so a player's single window
  * leads its seat, and a second window of theirs stays silent). A user who is
- * not connected, a missing socketlib (the native fallback carries no result), an
- * unregistered handler or a throw in either client all answer undefined, which
- * the caller reads as its default. On the remote path an object payload's
- * `requestUserId` is stamped by `runRelayed`, so a payload never carries it.
+ * not connected or leaves before answering, a seat that may not query users, an
+ * unregistered handler, a `timeout` that runs out, or a throw in either client
+ * all answer undefined, which the caller reads as its default. On the remote
+ * path an object payload's `requestUserId` is stamped by `runRelayed`, so a
+ * payload never carries it.
  * @param {string} action   The registered handler's name.
  * @param {string} userId   The user whose client answers.
  * @param {*} [payload]
+ * @param {{timeout?: number}} [o]  Milliseconds to wait before answering undefined; none by default.
  * @returns {Promise<*>} The handler's result, or undefined.
  */
-export async function executeAsUser(action, userId, payload) {
+export async function executeAsUser(action, userId, payload, { timeout } = {}) {
   try {
     if (!userId) return undefined;
     if (userId === game.user?.id) return await handlers.get(action)?.(payload);
-    if (!socket || !game.users?.get(userId)?.active) return undefined;
-    return await socket.executeAsUser(action, userId, payload);
+    return await ask(game.users?.get(userId), action, payload, { timeout });
   } catch (err) {
     console.error(`${MODULE_ID} | socket action ${action} as ${userId} failed`, err);
     return undefined;
   }
+}
+
+/**
+ * Run a broadcast handler on this window and on every other client's, each
+ * with the sender Foundry attested (`runRelayed`). The others are told through
+ * the module's channel; a window that does not run the game never hears it.
+ * @param {string} name  A handler registered with `broadcast: true`.
+ * @param {*} [payload]
+ */
+export async function executeForEveryone(name, payload) {
+  executeForOthers(name, payload);
+  const fn = handlers.get(name);
+  if (fn) await runRelayed(fn, game.user.id, [payload]);
+}
+
+/**
+ * Run a broadcast handler on every client but this one.
+ * @param {string} name  A handler registered with `broadcast: true`.
+ * @param {*} [payload]
+ */
+export function executeForOthers(name, payload) {
+  game.socket?.emit(CHANNEL, { broadcast: { name, payload } });
 }
 
 // This window joins its seat's election on the module's channel. At `ready`,
@@ -220,22 +284,19 @@ export async function executeAsUser(action, userId, payload) {
 // events the seat's lead already handled.
 Hooks.once("ready", () => joinSeatElection({ channel: CHANNEL }));
 
-// Native-channel fallback listener: wired only when socketlib never came up.
-// A context with neither socketlib nor a native socket is headless. The
-// server passes the sender's id as the second argument.
+// Every window runs a broadcast, the sender's id being the server's. Only a
+// name registered as a broadcast runs; a context with no native socket is
+// headless.
 Hooks.once("ready", () => {
-  if (socket || typeof game.socket?.on !== "function") return;
-  game.socket.on(CHANNEL, async ({ action, payload } = {}, senderId) => {
-    // One window runs a request: the active GM's elected one.
-    if (!action) return;
-    await automationSettled();
-    if (!isPrimaryGM()) return;
-    const handler = handlers.get(action);
-    if (!handler) return;
+  if (typeof game.socket?.on !== "function") return;
+  game.socket.on(CHANNEL, async (message, senderId) => {
+    const broadcast = message?.broadcast;
+    const fn = broadcast && broadcasts.has(broadcast.name) ? handlers.get(broadcast.name) : null;
+    if (!fn) return;
     try {
-      await runRelayed(handler, senderId, [payload]);
+      await runRelayed(fn, senderId, [broadcast.payload]);
     } catch (err) {
-      console.error(`${MODULE_ID} | socket action ${action} failed`, err);
+      console.error(`${MODULE_ID} | socket broadcast ${broadcast.name} failed`, err);
     }
   });
 });

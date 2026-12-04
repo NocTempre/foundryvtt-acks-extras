@@ -15,7 +15,7 @@ import { Semaphore } from "./semaphore-mock.mjs";
 
 const hooked = {};
 const uuids = {};
-globalThis.Hooks = { once() {}, on(name, fn) { (hooked[name] ??= []).push(fn); }, callAll() {} };
+globalThis.Hooks = { once() {}, on(name, fn) { (hooked[name] ??= []).push(fn); }, off() {}, callAll() {} };
 class ForcedDeletion {}
 let rid = 0;
 globalThis.foundry = { utils: { randomID: () => `rid${++rid}`, Semaphore }, data: { operators: { ForcedDeletion } } };
@@ -29,9 +29,11 @@ const gameStub = {
   i18n: { format: (key) => key, localize: (key) => key },
   users: Users.from([{ id: "owner" }, { id: "other" }, gm]),
   user: gm, time: { worldTime: 0 }, scenes: [], actors: { get: (id) => Object.values(uuids).find((d) => d.documentName === "Actor" && d.id === id) ?? null, [Symbol.iterator]: function* () {} }, combat: null,
-  socket: { emit: (...args) => emitted.push(args) },
 };
-gameStub.users.activeGM = { id: "gm", isSelf: true };
+/** The active GM as a Player's seat sees it: a query records what it was sent and answers nothing. */
+const activeGm = () => ({ id: "gm", isSelf: true, active: true, query: async (name, data) => void emitted.push({ action: name, payload: data.payload }) });
+const ownerSeat = () => ({ id: "owner", isGM: false, hasPermission: () => true });
+gameStub.users.activeGM = activeGm();
 globalThis.game = gameStub;
 globalThis.ui = { notifications: { warn: (text) => notes.push(["warn", text]), error: (text) => notes.push(["error", text]) } };
 globalThis.CONFIG = { statusEffects: [{ id: "held", name: "Held Name" }] };
@@ -139,7 +141,7 @@ const cardAt = (id) => messages.get(id).flags["acks-extras"].itemRunCard;
 const reset = () => {
   presented.length = 0; posted.length = 0; order.length = 0; notes.length = 0; emitted.length = 0;
   RollStub.queue.length = 0; RollStub.made.length = 0;
-  gameStub.combats = []; gameStub.user = gm; gameStub.users.activeGM = { id: "gm", isSelf: true };
+  gameStub.combats = []; gameStub.user = gm; gameStub.users.activeGM = activeGm();
 };
 
 const priorOn = globalThis.Hooks.on;
@@ -375,7 +377,7 @@ await t("a swig card that names no save is settled by the Judge's declared verdi
     assert.deepEqual(await press(named, token.uuid, 12, { declared: true, requestUserId: null }), { ok: false, reason: "figure" }, "a card that names a save is thrown for");
     assert.deepEqual(await run.pressRoll({ ...base(named), declared: true }), { ok: false, reason: "figure" }, "from the Judge's seat too");
     assert.equal(asked.length, 2);
-    gameStub.user = { id: "owner", isGM: false };
+    gameStub.user = ownerSeat();
     assert.deepEqual(await run.pressRoll({ ...base(blank), declared: true }), { ok: false, reason: "judgeOnly" }, "a player's seat is refused on its own side");
   } finally {
     gameStub.user = gm;
@@ -439,10 +441,10 @@ await t("an outcome card posts from any seat: a Player's seat relays and the GM'
   reset();
   const { actor, token } = bodyOf("s1", { owner: "owner" });
   const ask = (over = {}) => ({ kind: "swig", itemUuid: "I.none", title: "Shot", subtitle: "Body s1", subjects: [{ key: token.uuid, name: token.name }], saveName: "paralysis", saveMod: -2, facts: { formula: "3d5", cite: "XX p. 2" }, speakerActorUuid: actor.uuid, ...over });
-  gameStub.user = { id: "owner", isGM: false };
+  gameStub.user = ownerSeat();
   assert.deepEqual(await run.postOutcomeCard(ask()), { ok: false, reason: "relay" }, "no answer from the Judge's seat");
-  assert.equal(emitted[0][1].action, "acks-extras.itemRun.postCard", "relayed to the GM's window");
-  assert.deepEqual(emitted[0][1].payload.speakerActorUuid, "A.s1");
+  assert.equal(emitted[0].action, "acks-extras.itemRun.postCard", "relayed to the GM's window");
+  assert.deepEqual(emitted[0].payload.speakerActorUuid, "A.s1");
   assert.deepEqual(presented, [], "a Player's seat posts nothing itself");
   gameStub.user = gm;
   const here = (over, userId) => as("postCard", ask(over), userId);

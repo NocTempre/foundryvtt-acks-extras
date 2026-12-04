@@ -25,8 +25,8 @@ manifest URL:
 https://github.com/NocTempre/foundryvtt-acks-extras/releases/latest/download/module.json
 ```
 
-Foundry offers to install the two required modules, lib-wrapper and socketlib,
-along with it; accept. Updates arrive the same way, from **Add-on Modules →
+Foundry offers to install the required module, lib-wrapper, along with it;
+accept. Updates arrive the same way, from **Add-on Modules →
 Update All**.
 
 **Requirements**
@@ -36,7 +36,6 @@ Update All**.
 | Foundry VTT | v14+ |
 | System | ACKS II (`acks`) 14.2.0+ |
 | [lib-wrapper](https://github.com/ruipin/fvtt-lib-wrapper) | v1.12.0+ — wraps core roll methods |
-| [socketlib](https://github.com/manuelVo/foundryvtt-socketlib) | v1.1.0+ — routes GM-only writes so players can act without ownership grants |
 | Your own ACKS II PDFs | Only for importing. The importer reads them in the browser; a book leaves your machine only if the GM puts it on your own Foundry server for the table. Everything else works without them |
 
 **Recommended:** [game-icons-net](https://foundryvtt.com/packages/game-icons-net)
@@ -82,8 +81,8 @@ so a tag is enough to get that release running, with or without its zip.
 
 ## Getting started
 
-1. Enable the module in **Settings tab → Manage Modules**, and accept when
-   Foundry offers to enable lib-wrapper and socketlib with it. Nothing is
+1. Enable the module in **Settings tab → Module Management**, and accept when
+   Foundry offers to enable lib-wrapper with it. Nothing is
    mandatory — every feature is opt-in through its own settings, and the
    defaults are RAW.
 2. Open **Settings tab → Game Settings → ACKS II — Extras**. World-scoped

@@ -10,7 +10,7 @@
  */
 import { createSeatElection } from "./automation-client-logic.mjs";
 
-/** The envelope key on the module's channel, beside socketlib's messages (which carry `type` and `id`). */
+/** The envelope key on the module's channel, beside the broadcast envelope (`broadcast`). */
 const SEAT_KEY = "seatElection";
 
 let election = null;

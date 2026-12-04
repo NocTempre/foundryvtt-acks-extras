@@ -1,11 +1,11 @@
 /**
  * `executeAsUser` (scripts/lib/sockets.mjs): a question put to one user's own
- * client. Foundry and socketlib are stand-ins.
+ * client. Foundry's `User#query` and `CONFIG.queries` are stand-ins.
  *
  * What this pins: the user's own id runs the registered handler here, with no
- * socketlib needed; another user's active seat is asked through socketlib's
- * `executeAsUser` and its answer comes back; and every way the answer cannot
- * come (no socketlib, a user who is not connected or unknown, no user id, an
+ * query; another user's active seat is asked through `User#query`, under the
+ * handler's `acks-extras.` query name, and its answer comes back; and every way
+ * the answer cannot come (a user who is not connected or unknown, no user id, an
  * unregistered handler, a throw here or over the wire) answers undefined, never
  * a rejection. The one-window-per-user half is the seat election's own
  * (test-automation-client.mjs): a relayed non-broadcast call runs on the lead
@@ -22,26 +22,17 @@ const test = async (name, fn) => {
   console.log(`ok   ${name}`);
 };
 
-const once = new Map();
-globalThis.Hooks = {
-  once: (name, fn) => once.set(name, [...(once.get(name) ?? []), fn]),
-  on() {},
-};
-const fire = (name) => {
-  for (const fn of once.get(name) ?? []) fn();
-  once.delete(name);
-};
+globalThis.Hooks = { once() {}, on() {}, off() {} };
 const asked = [];
-let wire = async (name, userId, ...args) => (asked.push({ name, userId, args }), "wired");
-globalThis.socketlib = {
-  registerModule: () => ({ register() {}, executeAsUser: (...a) => wire(...a) }),
-};
+let wire = async (userId, name, data) => (asked.push({ name, userId, data }), "wired");
+const queryOf = (id, active) => ({ id, active, query: (...a) => wire(id, ...a) });
+globalThis.CONFIG = { queries: {} };
 globalThis.game = {
-  user: { id: "me" },
+  user: { id: "me", hasPermission: () => true },
   users: new Map([
-    ["me", { id: "me", active: true }],
-    ["there", { id: "there", active: true }],
-    ["away", { id: "away", active: false }],
+    ["me", queryOf("me", true)],
+    ["there", queryOf("there", true)],
+    ["away", queryOf("away", false)],
   ]),
 };
 
@@ -62,22 +53,16 @@ const quiet = async (fn) => {
   }
 };
 
-await test("before socketlib is up, another user's call answers undefined and sends nothing", async () => {
-  assert.equal(await sockets.executeAsUser("ask", "there", { q: 1 }), undefined);
-  assert.deepEqual(asked, []);
-});
-
-await test("the user's own id runs the handler here, with the payload as given, even without socketlib", async () => {
+await test("the user's own id runs the handler here, with the payload as given", async () => {
   assert.equal(await sockets.executeAsUser("ask", "me", { q: 2 }), "local answer");
   assert.deepEqual(ran, [{ q: 2 }]);
   assert.deepEqual(asked, [], "nothing crossed the wire");
 });
 
-fire("socketlib.ready");
-
-await test("another active user is asked through socketlib and the answer comes back", async () => {
+await test("another active user is asked through a user query and the answer comes back", async () => {
+  assert.ok(CONFIG.queries["acks-extras.ask"], "the handler is a registered query");
   assert.equal(await sockets.executeAsUser("ask", "there", { q: 3 }), "wired");
-  assert.deepEqual(asked, [{ name: "ask", userId: "there", args: [{ q: 3 }] }]);
+  assert.deepEqual(asked, [{ name: "acks-extras.ask", userId: "there", data: { payload: { q: 3 } } }]);
   assert.equal(ran.length, 1, "the handler did not run here");
 });
 

@@ -178,8 +178,6 @@ function reportResult(sheet, result, successMessage) {
     sheet.render();
     return true;
   }
-  const gmOnline = !!(game.users.activeGM ?? game.users.find((u) => u.isGM && u.active));
-  if (result === undefined && !game.user.isGM && gmOnline) ui.notifications.info(loc("relay.sent"));
   return false;
 }
 

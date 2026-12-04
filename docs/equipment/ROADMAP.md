@@ -81,11 +81,12 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
 - **The `NO_SHIELD_BENEFIT` effect domain is declared but not read.**
   Same shape as `SLAYER` (`scripts/equipment/constants.mjs`): a seam for a
   future consumer, currently write-only.
-- **Primary-GM socketlib routing for loadout writes.** `primaryResponder`
+- **Primary-GM query routing for loadout writes.** `primaryResponder`
   (`scripts/equipment/enforce.mjs`) picks the active GM, else the actor's
   owner, as the one client that performs loadout writes. A later phase
-  replaces this with explicit socketlib routing to the primary GM so a
-  non-GM owner never has to be the writer.
+  replaces this with explicit routing of the write to the primary GM through
+  a user query (`scripts/lib/sockets.mjs`), so a non-GM owner never has to be
+  the writer.
 - **Two macros still carry a form of their own.** *Configure
   Proficiencies* and *Loadout Inspector* (`tools/pack-data/equipment.mjs`)
   build their dialog and their chat card in the macro body, so their strings
