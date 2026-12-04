@@ -9,7 +9,7 @@ import {
   baseTypeIsDeclared,
   baseTypeOf,
   baseTypesFor,
-  clothingDeclarationPatch,
+  baseTypeWrite,
   documentBaseType,
 } from "../scripts/equipment/base-types.mjs";
 import {
@@ -135,61 +135,47 @@ test("core's clothing subtype is read before any name", () => {
 });
 
 /* -------------------------------------------- */
-/*  One clothing declaration                    */
+/*  Clothing is core's subtype                  */
 /* -------------------------------------------- */
 
-const stored = (baseType = null, subtype = "item", type = "item") => ({ type, baseType, subtype });
+const stored = (baseType = null, subtype = "item", type = "item") => ({ type, system: { subtype }, flags: baseType ? { "acks-extras": { baseType } } : {} });
 
 test("clothing sits on an item document alone, the one core leaves unweighed", () => {
   assert.deepEqual(baseTypesFor("armor").includes(BASE_TYPE.clothing), false);
   assert.equal(baseTypeOf(item("armor", BASE_TYPE.clothing)), BASE_TYPE.armour);
 });
 
-test("declaring clothing on the flag writes the subtype in the same write", () => {
-  assert.deepEqual(clothingDeclarationPatch(stored(), { baseType: BASE_TYPE.clothing }), { subtype: "clothing" });
+test("declaring clothing writes core's subtype and no flag", () => {
+  assert.deepEqual(baseTypeWrite(stored(), BASE_TYPE.clothing), { baseType: null, subtype: "clothing" });
+  assert.deepEqual(baseTypeWrite(stored(BASE_TYPE.gem), BASE_TYPE.clothing), { baseType: null, subtype: "clothing" });
 });
 
-test("moving the flag off clothing, or unsetting it, weighs the item again", () => {
-  assert.deepEqual(clothingDeclarationPatch(stored(BASE_TYPE.clothing, "clothing"), { baseType: BASE_TYPE.gem }),
-    { subtype: "item" });
-  assert.deepEqual(clothingDeclarationPatch(stored(BASE_TYPE.clothing, "clothing"), { baseType: null }),
-    { subtype: "item" });
+test("moving off clothing, or back to Auto, weighs the item again", () => {
+  assert.deepEqual(baseTypeWrite(stored(null, "clothing"), BASE_TYPE.gem), { baseType: BASE_TYPE.gem, subtype: "item" });
+  assert.deepEqual(baseTypeWrite(stored(null, "clothing"), null), { baseType: null, subtype: "item" });
 });
 
-test("setting the subtype writes the flag to match", () => {
-  assert.deepEqual(clothingDeclarationPatch(stored(), { subtype: "clothing" }), { baseType: BASE_TYPE.clothing });
-  assert.deepEqual(clothingDeclarationPatch(stored(BASE_TYPE.gem), { subtype: "clothing" }), { baseType: BASE_TYPE.clothing });
-  assert.deepEqual(clothingDeclarationPatch(stored(BASE_TYPE.clothing, "clothing"), { subtype: "item" }), { baseType: null });
+test("another base type is the flag alone, and clothing already stated needs no subtype write", () => {
+  assert.deepEqual(baseTypeWrite(stored(), BASE_TYPE.gem), { baseType: BASE_TYPE.gem });
+  assert.deepEqual(baseTypeWrite(stored(), null), { baseType: null });
+  assert.deepEqual(baseTypeWrite(stored(null, "clothing"), BASE_TYPE.clothing), { baseType: null });
 });
 
-test("a write that moves both halves apart is settled by the flag", () => {
-  // A form re-submitting the stored subtype beside a moved flag follows the flag.
-  assert.deepEqual(clothingDeclarationPatch(stored(), { baseType: BASE_TYPE.clothing, subtype: "item" }),
-    { subtype: "clothing" });
-  assert.deepEqual(
-    clothingDeclarationPatch(stored(BASE_TYPE.clothing, "clothing"), { baseType: BASE_TYPE.gem, subtype: "clothing" }),
-    { subtype: "item" },
-  );
-  assert.deepEqual(clothingDeclarationPatch(stored(BASE_TYPE.gem), { baseType: BASE_TYPE.clothing, subtype: "item" }),
-    { subtype: "clothing" });
+test("core's subtype is read as the clothing declaration, ahead of the flag", () => {
+  const garment = (flag) => ({ ...item("item", flag), system: { subtype: "clothing" } });
+  assert.equal(baseTypeOf(garment()), BASE_TYPE.clothing);
+  assert.equal(baseTypeOf(garment(BASE_TYPE.gem)), BASE_TYPE.clothing);
+  assert.equal(baseTypeIsDeclared(garment()), true);
 });
 
-test("a write that moves neither half leaves a disagreement standing", () => {
-  // A form re-submitting the stored subtype is not a declaration; a world's
-  // existing disagreement is a Judge's to settle, never an edit's side effect.
-  assert.equal(clothingDeclarationPatch(stored(BASE_TYPE.clothing, "item"), {}), null);
-  assert.equal(clothingDeclarationPatch(stored(BASE_TYPE.clothing, "item"), { subtype: "item" }), null);
-  assert.equal(clothingDeclarationPatch(stored(BASE_TYPE.gem, "clothing"), { baseType: BASE_TYPE.gem }), null);
-});
-
-test("halves that already agree need nothing", () => {
-  assert.equal(clothingDeclarationPatch(stored(), { baseType: BASE_TYPE.gem }), null);
-  assert.equal(clothingDeclarationPatch(stored(BASE_TYPE.clothing, "item"), { subtype: "clothing" }), null);
+test("a flag that says clothing declares nothing, since the subtype is where clothing is declared", () => {
+  assert.equal(baseTypeIsDeclared(item("item", BASE_TYPE.clothing)), false);
+  assert.equal(baseTypeOf(item("item", BASE_TYPE.clothing)), BASE_TYPE.gear);
 });
 
 test("only an item document carries the declaration", () => {
-  assert.equal(clothingDeclarationPatch(stored(null, undefined, "armor"), { baseType: BASE_TYPE.clothing }), null);
-  assert.equal(clothingDeclarationPatch(stored(null, undefined, "weapon"), { subtype: "clothing" }), null);
+  assert.equal(baseTypeIsDeclared({ type: "armor", system: { subtype: "clothing" } }), false);
+  assert.deepEqual(baseTypeWrite(stored(null, "clothing", "armor"), null), { baseType: null });
 });
 
 /* -------------------------------------------- */

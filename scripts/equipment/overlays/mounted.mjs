@@ -26,7 +26,6 @@ import { mountOf, riderOf } from "../../lib/mount.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { onHpFall } from "../../lib/status-effects.mjs";
 import { gmIds, isPrimaryGM } from "../../lib/util.mjs";
-import { SIZES } from "../../monsters/config.mjs";
 
 /** Whether the `overlayMounted` world setting is on. */
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_MOUNTED);
@@ -36,24 +35,6 @@ const L = (key, data = {}) => game.i18n.format(`ACKS-EQUIPMENT.mounted.${key}`, 
 /* -------------------------------------------------------------------- */
 /*  Pure rules shapes (committed tests)                                 */
 /* -------------------------------------------------------------------- */
-
-/** The size ladder, smallest first — SIZES' own declaration order. */
-export const SIZE_ORDER = Object.freeze(Object.keys(SIZES));
-
-/** A size key's rung; an unstated size is man-sized. */
-export const sizeRankOf = (key) => {
-  const i = SIZE_ORDER.indexOf(key);
-  return i < 0 ? SIZE_ORDER.indexOf("man") : i;
-};
-
-/**
- * Height advantage: the rider's mount stands taller than the target, or the
- * target's own mount, so the target counts as subjacent. Structural only; it
- * carries no modifier.
- */
-export function heightAdvantage({ attackerMountSize, defenderSize, defenderMountSize = null }) {
-  return sizeRankOf(attackerMountSize) > sizeRankOf(defenderMountSize ?? defenderSize);
-}
 
 /**
  * Who owes a staying-mounted save after an ATTACK: the rider, whenever the

@@ -103,7 +103,6 @@ export const ITEM_FLAGS = Object.freeze({
   // the name. Written by the annotate pass and by the Repair window; outranks
   // every other source in `weaponIdentity`.
   PROFILE_KEY: "profileKey",
-  SIZE: "size", // "tiny" | "small" | "medium" | "large"
   // Which grips the weapon OFFERS: "1h" | "versatile" | "2h". A capability of
   // the weapon, and the declared form of what size otherwise implies (RR
   // p. 127). Distinct from GRIP below, which is the grip a player has CHOSEN

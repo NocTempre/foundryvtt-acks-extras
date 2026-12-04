@@ -33,21 +33,28 @@ globalThis.foundry = {
 };
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OWNER: 3 } };
 
-/** An invented calendar: twelve months of thirty days, day-of-month counted from 0. */
+/** An invented calendar in core's shape: twelve months of thirty days, `day` of the year and `dayOfMonth` counted from 0. */
 const CALENDAR = {
-  months: { values: Array.from({ length: MONTHS }, (_, i) => ({ name: `m${i}` })) },
-  days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60 },
+  months: { values: Array.from({ length: MONTHS }, (_, i) => ({ name: `m${i}`, days: MONTH_DAYS })) },
+  days: { hoursPerDay: 24, minutesPerHour: 60, secondsPerMinute: 60, daysPerYear: MONTH_DAYS * MONTHS },
   timeToComponents(t) {
-    const day = Math.floor(t / DAY);
-    const rest = t - day * DAY;
+    const total = Math.floor(t / DAY);
+    const rest = t - total * DAY;
+    const year = Math.floor(total / (MONTH_DAYS * MONTHS));
+    const day = total - year * MONTH_DAYS * MONTHS;
     return {
-      year: Math.floor(day / (MONTH_DAYS * MONTHS)),
-      month: Math.floor(day / MONTH_DAYS) % MONTHS,
+      year,
+      day,
+      month: Math.floor(day / MONTH_DAYS),
       dayOfMonth: day % MONTH_DAYS,
+      leapYear: false,
       hour: Math.floor(rest / 3600),
       minute: Math.floor((rest % 3600) / 60),
       second: rest % 60,
     };
+  },
+  componentsToTime({ year = 0, day = 0 }) {
+    return (year * MONTH_DAYS * MONTHS + day) * DAY;
   },
 };
 

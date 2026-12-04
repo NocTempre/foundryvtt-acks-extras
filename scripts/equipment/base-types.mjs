@@ -68,20 +68,42 @@ export function documentBaseType(documentType) {
   return BASE_TYPE.gear;
 }
 
+/** Core's `system.subtype` value that leaves an `item` out of the weight. */
+export const CLOTHING_SUBTYPE = "clothing";
+
+/** Core's `system.subtype` value of an item that is not clothing. */
+const PLAIN_SUBTYPE = "item";
+
 /**
- * The base type of an item: what it DECLARES, else what can be inferred. The
- * declared flag always wins.
+ * Clothing is declared in core's own `system.subtype`, which is also what leaves
+ * the item out of the weight, so no flag restates it. On an `item` document the
+ * subtype says clothing or the item is not.
+ */
+const statesClothing = (item) => item?.type === ITEM_TYPE.item && item?.system?.subtype === CLOTHING_SUBTYPE;
+
+/**
+ * The base type an item declares, or null. Core's subtype answers for clothing
+ * first; every other base type is the flag, and the flag never says clothing.
+ */
+export function declaredBaseType(item) {
+  if (statesClothing(item)) return BASE_TYPE.clothing;
+  const declared = item?.flags?.["acks-extras"]?.[BASE_TYPE_FLAG];
+  if (!declared || declared === BASE_TYPE.clothing || !Object.hasOwn(BASE_TYPE, declared)) return null;
+  return baseTypeAllowed(declared, item?.type) ? declared : null;
+}
+
+/**
+ * The base type of an item: what it DECLARES, else what can be inferred. A
+ * declaration always wins.
  *
- * @param {object} item a Foundry Item, or any `{type, name, flags}` shape
+ * @param {object} item a Foundry Item, or any `{type, name, system, flags}` shape
  * @param {object} [opts]
  * @param {(item: object) => string|null} [opts.infer] the name-pattern guess,
  *   injected so this file needs neither the pattern tables nor Foundry.
  */
 export function baseTypeOf(item, { infer = null } = {}) {
-  const declared = item?.flags?.["acks-extras"]?.[BASE_TYPE_FLAG];
-  if (declared && Object.hasOwn(BASE_TYPE, declared) && baseTypeAllowed(declared, item?.type)) {
-    return declared;
-  }
+  const declared = declaredBaseType(item);
+  if (declared) return declared;
   const guessed = infer?.(item) ?? null;
   if (guessed && baseTypeAllowed(guessed, item?.type)) return guessed;
   return documentBaseType(item?.type);
@@ -89,39 +111,23 @@ export function baseTypeOf(item, { infer = null } = {}) {
 
 /** Has a Judge (or the importer) actually declared this one? */
 export function baseTypeIsDeclared(item) {
-  const declared = item?.flags?.["acks-extras"]?.[BASE_TYPE_FLAG];
-  return !!declared && Object.hasOwn(BASE_TYPE, declared);
+  return declaredBaseType(item) !== null;
 }
 
-/** Core's `system.subtype` value that leaves an `item` out of the weight. */
-export const CLOTHING_SUBTYPE = "clothing";
-
 /**
- * The half of a clothing declaration that one write leaves out.
+ * What declaring `baseType` writes, or clearing it with a falsy one: the
+ * `baseType` flag (null unsets it) and, on an `item` document, core's subtype
+ * when it must move for the item to be, or stop being, clothing.
  *
- * On an `item` document the `baseType` flag says clothing exactly when
- * `system.subtype` does. The flag is what the rail shows; the subtype is what
- * core leaves out of the weight. Returns what the same write must also set:
- * `{subtype}`, or `{baseType}` where null unsets the flag. Returns null when the
- * write leaves the two agreeing or moves neither. A write that moves both, and
- * leaves them disagreeing, is settled by the flag.
- *
- * @param {object} was  `{type, baseType, subtype}` as stored; a create passes
- *   no flag and core's initial subtype
- * @param {object} write  `{baseType?, subtype?}` as the write sets them: null for
- *   a flag it unsets, absent for a half it does not set
- * @returns {{subtype: string}|{baseType: string|null}|null}
+ * @param {object} item a Foundry Item, or any `{type, system}` shape
+ * @param {string|null} baseType the base type to declare, null for Auto
+ * @returns {{baseType: string|null, subtype?: string}}
  */
-export function clothingDeclarationPatch(was, write = {}) {
-  if (was?.type !== ITEM_TYPE.item) return null;
-  const wasFlag = was.baseType ?? null;
-  const wasSubtype = was.subtype ?? "item";
-  const flagMoved = "baseType" in write && (write.baseType ?? null) !== wasFlag;
-  const subtypeMoved = "subtype" in write && write.subtype !== wasSubtype;
-  if (!flagMoved && !subtypeMoved) return null;
-  const flagSays = (flagMoved ? write.baseType : wasFlag) === BASE_TYPE.clothing;
-  const subtypeSays = (subtypeMoved ? write.subtype : wasSubtype) === CLOTHING_SUBTYPE;
-  if (flagSays === subtypeSays) return null;
-  if (flagMoved) return { subtype: flagSays ? CLOTHING_SUBTYPE : "item" };
-  return { baseType: subtypeSays ? BASE_TYPE.clothing : null };
+export function baseTypeWrite(item, baseType) {
+  if (baseType === BASE_TYPE.clothing) {
+    return statesClothing(item) ? { baseType: null } : { baseType: null, subtype: CLOTHING_SUBTYPE };
+  }
+  const out = { baseType: baseType || null };
+  if (statesClothing(item)) out.subtype = PLAIN_SUBTYPE;
+  return out;
 }

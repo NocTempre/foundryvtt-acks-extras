@@ -41,25 +41,17 @@ export function reclaimSubtypeSheets() {
       }
       if (mine.some((sheet) => sheet.default)) continue;
       const held = registered.find((sheet) => sheet.default);
-      registered.forEach((sheet) => {
-        sheet.default = false;
-      });
-      mine[0].default = true;
       reclaimed.push({ documentName, type, from: held?.id ?? null, to: mine[0].id });
     }
   }
   if (!reclaimed.length) return reclaimed;
 
-  // A document that already cached a sheet built from the displaced default
-  // keeps rendering it. Same treatment core gives a default it changes itself.
-  for (const { documentName, type } of reclaimed) {
-    const collection = CONFIG[documentName]?.collection?.instance ?? [];
-    for (const document of collection) {
-      if (document.type !== type) continue;
-      for (const app of Object.values(document.apps ?? {})) app.close();
-      document._sheet = null;
-    }
-  }
+  // Core flags each default and drops the sheets already built from the
+  // displaced one, which a document would otherwise keep rendering. It closes
+  // every sheet of the document type, not only the reclaimed sub-type's.
+  const retaken = {};
+  for (const { documentName, type, to } of reclaimed) (retaken[documentName] ??= {})[type] = to;
+  foundry.applications.apps.DocumentSheetConfig.updateDefaultSheets(retaken);
   for (const { documentName, type, from, to } of reclaimed) {
     console.warn(
       `${MODULE_ID} | ${documentName} sub-type ${type} was set to open on ${from ?? "no sheet"}, ` +

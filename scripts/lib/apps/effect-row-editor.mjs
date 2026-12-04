@@ -1084,8 +1084,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
 /** Every open row editor on one store. */
 function editorsOn(storeKey) {
-  const open = foundry.applications.instances?.values?.() ?? [];
-  return [...open].filter((app) => app instanceof EffectRowEditor && app.store?.key === storeKey);
+  return [...EffectRowEditor.instances()].filter((app) => app.store?.key === storeKey);
 }
 
 /**

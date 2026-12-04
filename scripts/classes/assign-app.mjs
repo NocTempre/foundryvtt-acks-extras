@@ -37,9 +37,7 @@ export function offeredClasses(actor, showAll = false) {
 
 /** Draw every open class picker again: the world's ACKS I setting changes which versions it offers. */
 export function redrawClassPickers() {
-  for (const app of foundry.applications.instances?.values?.() ?? []) {
-    if (app instanceof ClassAssignApp) app.render();
-  }
+  for (const app of ClassAssignApp.instances()) app.render();
 }
 
 /**

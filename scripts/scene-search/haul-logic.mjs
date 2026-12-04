@@ -194,35 +194,6 @@ export function bodiesWithFound(bodies, lots, view) {
 }
 
 /**
- * The place's thing list with each lot's key added to the `yields.lots` of the
- * layer of the thing that hides it: a NEW list, the input untouched. A lot whose
- * thing is not in the list (a fight's body is read from its record, not stored
- * here) is returned in `missing`, and the caller keeps it where that entry's
- * layers live.
- * @param {object[]} things the place's stored list
- * @param {Array<{key: string, thing: string, layer: string}>} lots
- * @returns {{things: object[], missing: string[]}}
- */
-export function attachLots(things, lots) {
-  const out = structuredClone(Array.isArray(things) ? things : []);
-  const missing = [];
-  for (const lot of Array.isArray(lots) ? lots : []) {
-    const thing = out.find((t) => t?.id === lot.thing);
-    if (!thing) {
-      missing.push(lot.key);
-      continue;
-    }
-    thing.layers = isPlain(thing.layers) ? thing.layers : {};
-    const layer = isPlain(thing.layers[lot.layer]) ? thing.layers[lot.layer] : {};
-    thing.layers[lot.layer] = layer;
-    layer.yields = isPlain(layer.yields) ? layer.yields : {};
-    const held = Array.isArray(layer.yields.lots) ? layer.yields.lots : [];
-    layer.yields.lots = held.includes(lot.key) ? held : [...held, lot.key];
-  }
-  return { things: out, missing };
-}
-
-/**
  * The lot keys a check's outcome finds: the `lots` of a `scene:found` answer,
  * and nothing for any other answer (a vague hint, found-nothing, a refusal).
  * @param {{code?: string, lots?: string[]}|null} outcome `outcomeOf`'s answer

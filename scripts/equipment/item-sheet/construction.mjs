@@ -32,12 +32,12 @@ import { masterworkTierOf, heldMasterwork, scavengedOf, layerSummary, layerProve
 import { canBeSilvered, isSilvered, setSilvered, platingOf } from "../silver.mjs";
 import { heldVariations, libraryVariation } from "../printed-layers.mjs";
 import { silverOf } from "../../lib/damage-type.mjs";
-import { classifyWeapon, isHelmet, inferGear, weaponIdentity, inferredGrips, WEAPON_CATEGORY_VALUES } from "../profiles.mjs";
+import { classifyWeapon, isHelmet, inferGear, weaponIdentity, inferredGrips, WEAPON_CATEGORY_VALUES, statedSizeOf } from "../profiles.mjs";
 import { weaponName, CATEGORY_TOKENS } from "../training-view.mjs";
 import { weaponKeys, weaponRow, hasWeaponRows } from "../../lib/weapons.mjs";
 import { figureState, figureTip } from "../weapon-figures.mjs";
 import { setBaseType } from "../variation-items.mjs";
-import { baseTypesFor, baseTypeIsDeclared, baseTypeOf, BASE_TYPE_FLAG } from "../base-types.mjs";
+import { baseTypesFor, declaredBaseType, baseTypeOf } from "../base-types.mjs";
 import { inferBaseType } from "../base-type-infer.mjs";
 import { declaresSlots, slotsOf, gearOf, reliefOf } from "../../lib/item-model.mjs";
 import { ACCESS_COSTS, retrievalAccessSource, slotCapacity, slotCapacitySource, ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -180,7 +180,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
   row("ACKS-EQUIPMENT.props.baseType", select(
     [{ value: "", label: loc("props.baseTypeAuto", { guess: game.i18n.localize(`ACKS-EQUIPMENT.baseType.${baseGuess}`) }) },
       ...baseTypesFor(item.type).map((k) => ({ value: k, label: game.i18n.localize(`ACKS-EQUIPMENT.baseType.${k}`) }))],
-    baseTypeIsDeclared(item) ? item.getFlag(MODULE_ID, BASE_TYPE_FLAG) : "",
+    declaredBaseType(item) ?? "",
     (v) => setBaseType(item, v || null),
   ));
 
@@ -239,7 +239,7 @@ export function buildConstructionPanel(item, { editing = false, redraw = null } 
       (v) => setWeaponCategory(item, v),
     )), "cat", classDeclared, "ACKS-EQUIPMENT.props.weaponClass");
 
-    const sizeDeclared = item.getFlag(MODULE_ID, ITEM_FLAGS.SIZE);
+    const sizeDeclared = statedSizeOf(item);
     withTip(row("ACKS-EQUIPMENT.props.weaponSize", select(
       [{ value: SLOT_AUTO, label: autoLabel("props.weaponSizeAuto", figures.size ? game.i18n.localize(`ACKS-EQUIPMENT.size.${figures.size}`) : "") },
         ...Object.values(SIZE).map((s) => ({ value: s, label: game.i18n.localize(`ACKS-EQUIPMENT.size.${s}`) }))],

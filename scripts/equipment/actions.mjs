@@ -12,7 +12,7 @@ import { ITEM_TYPE, isWearSlot, isNaturalMark, slug } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
 import { naturalWeaponDamageMap } from "../monsters/natural-weapons.mjs";
 import { MASTERWORK } from "./config.mjs";
-import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag } from "./profiles.mjs";
+import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag, CORE_SIZE_UNSTATED } from "./profiles.mjs";
 import { consumeItem, roundsOf } from "./ammo.mjs";
 import { rowsSettled } from "./weapon-rows.mjs";
 import { unarmedDieOf } from "./attack-mods.mjs";
@@ -381,11 +381,14 @@ export async function setWeaponProfile(item, key) {
   return true;
 }
 
-/** Declare a weapon's size (RR p. 127); `auto` returns it to the table's own. */
+/**
+ * Declare a weapon's size (RR p. 127) in the system's own `size` field;
+ * `auto` writes the system's unstated value, which returns it to the table's.
+ */
 export async function setWeaponSize(item, size) {
   if (!item) return false;
-  if (size === SLOT_AUTO || !size) await item.update({ [`flags.${MODULE_ID}.${ITEM_FLAGS.SIZE}`]: unset() });
-  else await item.update({ [`flags.${MODULE_ID}.${ITEM_FLAGS.SIZE}`]: size });
+  const stated = size === SLOT_AUTO || !size ? CORE_SIZE_UNSTATED : size;
+  await item.update({ "system.size": stated });
   return true;
 }
 

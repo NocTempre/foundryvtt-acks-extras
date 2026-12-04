@@ -21,7 +21,6 @@ import { registerPreparedChanges } from "../lib/patches/prepared-changes.mjs";
 import { findLoadoutEffect } from "./effects.mjs";
 import { clearStrandedHolds } from "./hands-settle.mjs";
 import { releaseContents } from "./containers.mjs";
-import { registerClothingDeclaration } from "./clothing-declaration.mjs";
 import { registerEncumbranceWrap, registerRollWrap } from "./roll-wrap.mjs";
 import { registerDamagePrompt } from "./damage-prompt.mjs";
 import { installOnHit } from "./on-hit.mjs";
@@ -65,8 +64,6 @@ Hooks.once("init", () => {
   // Mounted combat's save prompts hang off the post-attack and pre-update
   // seams; every handler gates on the overlay's own setting.
   registerMountedOverlay();
-  // A garment declared on either half is declared on both, in the same write.
-  registerClothingDeclaration();
   // Lib's surfaces (the follower card) read an unannotated garment's place
   // from its name through this, and wear it as the equipment tab does.
   registerWearInference({ slots: (item) => inferGear(item).slots, wear: wearItem });

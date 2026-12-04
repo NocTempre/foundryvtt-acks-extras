@@ -36,9 +36,8 @@
  * pace. Who may try and against what figure is the crossing's
  * (`crossing-logic.mjs` `proficiencyFor`), not this file's.
  */
-import { postToJudges } from "../lib/roll-audience.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { autoVerdict, rollThrow } from "../lib/throws.mjs";
+import { autoVerdict } from "../lib/throws.mjs";
 import { FORMATION_DOC, MODULE_ID, formationValue } from "./constants.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.obstacles";
@@ -397,81 +396,6 @@ export function obstacleStep({ covered = 0, stretches, read } = {}) {
   }
   const now = so + 1;
   return { step: now >= stretches ? "across" : "covered", covered: now };
-}
-
-/**
- * Send a party at an obstacle, one member at a time, and report what happened
- * to each. Members who may not attempt it at all are listed as such rather
- * than rolled for. A member's row carries `covered`, the stretches made, and
- * `across`, whether the last was; each attempt carries its `step`.
- *
- * The length is the obstacle's, in feet; left out it is one stretch of the
- * imported table. With the stretch not imported no throw count can be made, so
- * every member is listed as unable to attempt it, naming the table.
- *
- * @param {Array<{actor: Actor, proficient?: boolean, classThrow?: number}>} members
- */
-export async function attemptObstacle(members, { kind, ropeFixed = false, feet = stretchFeet() } = {}) {
-  const throws = throwsFor(feet);
-  const results = [];
-
-  for (const m of members) {
-    const plan = throws === null
-      ? { permitted: false, target: null, reason: "notImported", obstacle: OBSTACLES[kind] ?? null }
-      : obstaclePlan({ kind, proficient: m.proficient, classThrow: m.classThrow, ropeFixed });
-    if (!plan.permitted || plan.target == null) {
-      results.push({ name: m.actor?.name, plan, blocked: true });
-      continue;
-    }
-    // Every stretch is its own throw. A fall ends the climb, and so does a miss
-    // that covers no ground: that stretch is not thrown again.
-    const attempts = [];
-    let covered = 0;
-    let across = false;
-    for (let i = 0; i < throws; i++) {
-      const { roll, natural } = await rollThrow();
-      const read = readThrow({ plan, natural, total: roll.total });
-      const stepped = obstacleStep({ covered, stretches: throws, read });
-      covered = stepped.covered;
-      across = stepped.step === "across";
-      attempts.push({ ...read, step: stepped.step, natural, total: roll.total, roll });
-      if (stepped.step === "fell" || stepped.step === "stalled" || across) break;
-    }
-    results.push({ name: m.actor?.name, plan, attempts, covered, across, blocked: false });
-  }
-
-  await postToJudges({
-    flavor: feet == null
-      ? game.i18n.localize(OBSTACLES[kind]?.label ?? `${LANG_PREFIX}.unknown`)
-      : game.i18n.format(`${LANG_PREFIX}.flavor`, {
-        obstacle: game.i18n.localize(OBSTACLES[kind]?.label ?? `${LANG_PREFIX}.unknown`),
-        feet,
-      }),
-    content: `<ul class="acks-extras-obstacle-results">${results.map((r) => {
-      if (r.blocked) {
-        // A table nobody imported gives the refusal no words.
-        const why = r.plan.reason === "notImported" ? "" : game.i18n.localize(`${LANG_PREFIX}.reason.${r.plan.reason}`);
-        return `<li><strong>${r.name}</strong>${why ? ` — ${why}` : ""}</li>`;
-      }
-      const last = r.attempts[r.attempts.length - 1];
-      // The imported words are free text from the Judge's book or override, so
-      // they are escaped; the tooltip says which of the two, and is empty
-      // while nothing is imported.
-      const said = last.success
-        ? game.i18n.localize(`${LANG_PREFIX}.outcome.progress`)
-        : `<span data-tooltip-text="${foundry.utils.escapeHTML(outcomeProvenance(last.outcome))}">`
-          + `${foundry.utils.escapeHTML(last.outcome?.text ?? game.i18n.localize(`${LANG_PREFIX}.outcome.missed`))}</span>`;
-      // A face of several stretches says how far a member who is not across got.
-      const reach = throws > 1 && !r.across
-        ? ` <span>${game.i18n.format(`${LANG_PREFIX}.covered`, { covered: r.covered, stretches: throws })}</span>`
-        : "";
-      return `<li><strong>${r.name}</strong> — ${said}` +
-        ` <span>(${r.attempts.map((a) => a.total).join(", ")})</span>${reach}</li>`;
-    }).join("")}</ul>`,
-    rolls: results.flatMap((r) => (r.attempts ?? []).map((a) => a.roll)),
-  });
-
-  return results;
 }
 
 /** Names this module answers to, for a caller binding its own UI. */

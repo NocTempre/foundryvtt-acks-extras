@@ -213,8 +213,8 @@ export function leadingNameHit(raw, names) {
   return new Set(fits.map((i) => slug(list[i]))).size === 1 ? fits[0] : null;
 }
 
-// `alignmentKey` (Scoping, below) is the one reader of a free-text alignment;
-// influence keeps its own token set and delegates its classifier to it.
+// `alignmentKey` (Scoping, below) is the one reader of a free-text alignment,
+// and influence compares and passes its keys as they are.
 
 /* ---------------------------------------------------------------- */
 /*  Shared vocabulary — defined here, re-exported by monsters/config */

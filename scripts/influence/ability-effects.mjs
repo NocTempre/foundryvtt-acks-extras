@@ -16,6 +16,7 @@
  */
 import { CHANGE_KEY_FAMILY, ROLL_FAMILY } from "./constants.mjs";
 import { ladderLevel } from "../lib/actor-read.mjs";
+import { appliedEffects } from "../lib/effect-scan.mjs";
 import { resolveLevelValue } from "../lib/vocab.mjs";
 import { gateVerdict } from "../lib/typed-modifiers.mjs";
 import { actorToken } from "../lib/patches/attack-throw.mjs";
@@ -119,7 +120,7 @@ export function getAbilityReactionMods(actor, skipItemIds = new Set()) {
  */
 export function itemsWithReactionEffects(actor) {
   const ids = new Set();
-  for (const effect of actor?.appliedEffects ?? actor?.effects ?? []) {
+  for (const effect of appliedEffects(actor)) {
     if (effect.disabled) continue;
     const social = (effect.changes ?? []).some((c) => Object.hasOwn(CHANGE_KEY_FAMILY, String(c.key ?? "")));
     if (!social) continue;

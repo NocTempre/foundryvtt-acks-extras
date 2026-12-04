@@ -232,16 +232,6 @@ export function remainingKinds(entry, entries, { skip = [] } = {}) {
   return [...kinds];
 }
 
-/**
- * The public GUMSHOE mark: does more remain on this entry? True when a layer
- * of a visible entry still holds something unfound. What hides behind an
- * unsolved clue marks the clue in front of it (that entry's `reveal`), and
- * carries no mark of its own: an entry players cannot see answers false.
- */
-export function moreRemains(entry, entries) {
-  return isVisible(entry) && remainingKinds(entry, entries).length > 0;
-}
-
 /* -------------------------------------------- */
 /*  Who may attempt what                         */
 /* -------------------------------------------- */

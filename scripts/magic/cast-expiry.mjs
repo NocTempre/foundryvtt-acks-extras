@@ -41,7 +41,6 @@ import { MODULE_ID, LANG_PREFIX, FLAG_SPELL_EFFECT } from "./constants.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { turnGoverns, clockAfterTurns } from "./cast-life.mjs";
 import { roundSeconds } from "../lib/time-unit.mjs";
-import { summonerOf, summonRecordOf } from "../lib/summons-logic.mjs";
 import { onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
@@ -112,22 +111,6 @@ export function endAction(effect, { worldTime, secondsOf, fightHolds }) {
   if (end == null || !(Number(worldTime) >= end)) return null;
   if (record.duration && record.startTime != null) return "delete";
   return record.role === "caster" ? "announce" : null;
-}
-
-/**
- * The tokens one cast left standing, on every scene given: those whose actor
- * names the caster as summoner and whose record carries the cast's id.
- * @param {Iterable<{tokens: Iterable<object>}>} scenes
- * @param {string} casterUuid
- * @param {string} castId
- * @returns {object[]} the token documents
- */
-export function castTokens(scenes, casterUuid, castId) {
-  const out = [];
-  for (const scene of scenes ?? []) {
-    for (const t of scene?.tokens ?? []) if (summonerOf(t.actor) === casterUuid && summonRecordOf(t.actor)?.castId === castId) out.push(t);
-  }
-  return out;
 }
 
 /** Records being announced on this window, by uuid: a second step of the clock before the stamp lands passes them by. */

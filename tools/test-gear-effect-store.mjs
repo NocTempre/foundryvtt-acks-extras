@@ -27,7 +27,7 @@ globalThis.foundry = {
     deepClone: (value) => JSON.parse(JSON.stringify(value)),
   },
   applications: {
-    api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} } },
+    api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static *instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } },
     handlebars: {
       renderTemplate: async (path, model) => {
         rendered.push({ path, model });

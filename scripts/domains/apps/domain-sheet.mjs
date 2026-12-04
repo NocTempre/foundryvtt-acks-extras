@@ -630,8 +630,8 @@ export function registerDomainSheetRefresh() {
   const reads = (sheetActor, actor) => isDomain(actor) || isLocation(actor) || sheetActor?.system?.rulerUuid === actor.uuid;
   const changed = (actor) => {
     if (!actor) return;
-    for (const app of foundry.applications.instances.values()) {
-      if (!(app instanceof DomainSheet) || !app.rendered || app.actor === actor) continue;
+    for (const app of DomainSheet.instances()) {
+      if (!app.rendered || app.actor === actor) continue;
       if (reads(app.actor, actor)) pending.add(app);
     }
     if (pending.size) flush();
@@ -645,16 +645,16 @@ export function registerDomainSheetRefresh() {
   const painted = (region) => {
     const uuid = region?.getFlag?.(MODULE_ID, DOMAIN_FLAG);
     if (!uuid) return;
-    for (const app of foundry.applications.instances.values()) {
-      if (app instanceof DomainSheet && app.rendered && app.actor?.uuid === uuid) pending.add(app);
+    for (const app of DomainSheet.instances()) {
+      if (app.rendered && app.actor?.uuid === uuid) pending.add(app);
     }
     if (pending.size) flush();
   };
   for (const hook of ["createRegion", "updateRegion", "deleteRegion"]) Hooks.on(hook, painted);
   // A scene deleted takes its regions with it, and no region hook fires for them.
   Hooks.on("deleteScene", () => {
-    for (const app of foundry.applications.instances.values()) {
-      if (app instanceof DomainSheet && app.rendered) pending.add(app);
+    for (const app of DomainSheet.instances()) {
+      if (app.rendered) pending.add(app);
     }
     if (pending.size) flush();
   });

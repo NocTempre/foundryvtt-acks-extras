@@ -303,24 +303,10 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
   eq(L.withBands(some.view).cards.map((c) => c.value), v.cards.map((c) => c.value), "an opened pot's bands are not re-ranked over what is found");
 }
 
-/* --- attaching lots to the place's things --- */
+/* --- the loop with the scene's checks --- */
 {
-  const things = [{ id: "den", kind: "floor", layers: { hasty: { yields: { lots: ["old"], clue: null } } } }, { id: "chest", kind: "container" }];
-  const before = structuredClone(things);
-  const r = H.attachLots(things, [
-    { key: "den/1", thing: "den", layer: "hasty" },
-    { key: "den/1", thing: "den", layer: "hasty" },
-    { key: "chest/1", thing: "chest", layer: "methodical" },
-    { key: "body/1", thing: "body", layer: "hasty" },
-  ]);
-  eq(r.things[0].layers.hasty.yields, { lots: ["old", "den/1"], clue: null }, "a key joins the layer's list once, the layer's other keys kept");
-  eq(r.things[1].layers.methodical.yields.lots, ["chest/1"], "a layer that was not authored is made");
-  eq(r.missing, ["body/1"], "a lot whose thing is not in the stored list is reported");
-  eq(things, before, "the input list is not changed");
-  eq(H.attachLots(null, []), { things: [], missing: [] }, "no list, no things");
-
-  // The loop with S1: a check at the entry answers with the keys, and the keys find the cards.
-  const hidden = H.attachLots([{ id: "den", kind: "floor", hidden: false }], [{ key: "den/1", thing: "den", layer: "hasty" }]).things;
+  // A check at the entry answers with the keys, and the keys find the cards.
+  const hidden = [{ id: "den", kind: "floor", hidden: false, layers: { hasty: { yields: { lots: ["den/1"] } } } }];
   const entries = sceneEntries({ things: hidden });
   const entry = entries.find((e) => e.key === "thing:den");
   const out = outcomeOf(entry, "hasty", { id: "m1", level: 1, capabilities: ["kw:searching"], tools: [] }, { entries, figures: { hastyTarget: 11, searchBonus: 0 } }, { passed: true });

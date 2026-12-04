@@ -4,7 +4,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
-- 2026-09-07 — [What a weapon IS is declared, not read off its name (2026-09-07)](DECISIONS-through-v11.14.5.md#what-a-weapon-is-is-declared-not-read-off-its-name-2026-09-07) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (the hands flag)
+- 2026-09-07 — [What a weapon IS is declared, not read off its name (2026-09-07)](DECISIONS-through-v11.14.5.md#what-a-weapon-is-is-declared-not-read-off-its-name-2026-09-07) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (the hands flag) and by "2026-12-03 — Clothing and a weapon's size are the system's own fields" (the size flag)
 - 2026-09-01 — [The module stops shipping a library of its own (2026-09-01)](DECISIONS-through-v11.14.5.md#the-module-stops-shipping-a-library-of-its-own-2026-09-01)
 - 2026-08-30 — [Putting gear to use takes it out of the pack (2026-08-30)](DECISIONS-through-v11.14.5.md#putting-gear-to-use-takes-it-out-of-the-pack-2026-08-30)
 - 2026-08-21 — [Whether it is on comes before where it goes (2026-08-21)](DECISIONS-through-v11.14.5.md#whether-it-is-on-comes-before-where-it-goes-2026-08-21)
@@ -23,7 +23,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-03 — [Retrieval cost is per-container, not per-slot (2026-08-03)](DECISIONS-through-v11.14.5.md#retrieval-cost-is-per-container-not-per-slot-2026-08-03)
 - 2026-08-06 — [Silver is a quality, not a material (2026-08-06)](DECISIONS-through-v11.14.5.md#silver-is-a-quality-not-a-material-2026-08-06) — superseded in part by "2026-11-17 — Silver's answer reads the weapon's own extraordinary mark" and "2026-11-19 — A weapon is silver when core says so" (its "rides its own flag" and name-denial lines), and "2026-12-02 — Masterwork and silver plating are variations (T-1168)" (the plating flag)
 - 2026-08-06 — [The weapon table is searched longest-key-first (2026-08-06)](DECISIONS-through-v11.14.5.md#the-weapon-table-is-searched-longest-key-first-2026-08-06) — superseded in part by "The weapon table is gone: rows come from the import, and only the procedure stays (2026-11-11)" and, for its armour-training paragraph, "Armour Training's step is imported, and its name grants nothing (2026-11-04)"
-- 2026-08-15 — [Base type is a flag on the item, and it refines the document type rather than replacing it (2026-08-15)](DECISIONS-through-v11.14.5.md#base-type-is-a-flag-on-the-item-and-it-refines-the-document-type-rather-than-replacing-it-2026-08-15)
+- 2026-08-15 — [Base type is a flag on the item, and it refines the document type rather than replacing it (2026-08-15)](DECISIONS-through-v11.14.5.md#base-type-is-a-flag-on-the-item-and-it-refines-the-document-type-rather-than-replacing-it-2026-08-15) — superseded in part by "2026-12-03 — Clothing and a weapon's size are the system's own fields" (clothing)
 - 2026-08-23 — [One item sheet, this module's own markup (2026-08-23)](DECISIONS-through-v11.14.5.md#one-item-sheet-this-modules-own-markup-2026-08-23)
 - 2026-08-28 — [The mounted overlay ships its structure; the numbers wait](DECISIONS-through-v11.14.5.md#2026-08-28--the-mounted-overlay-ships-its-structure-the-numbers-wait) — superseded in part by "2026-10-17 — One automation client per seat, chosen by the last relayed claim"; "2026-10-22 — An imported weapon is written in the system's own fields, and a quiver is its arrows"; "2026-11-11 — A held weapon shows and rolls one die"
 - 2026-10-21 — [The non-proficient package's figures are imported](DECISIONS-through-v11.14.5.md#2026-10-21--the-non-proficient-packages-figures-are-imported) — superseded in part by "2026-11-11 — A throwable needs no tag"; "2026-11-13 — Only what the module and the current system write is served"
@@ -803,3 +803,15 @@ Supersedes in part "A variation is a document, and applying it is putting it ins
 **Rejected.** Keeping the patterns with a stronger excuse: the excuse is for a mechanical pattern, and a phrase pattern is a word the ratchet cannot see.
 
 **Cost.** A reprint that moves a word in a cell, or adds a form, reads nothing for that form until its entry in `CELLS` is re-derived.
+
+## 2026-12-03 — Clothing and a weapon's size are the system's own fields (T-1087, T-1089) — supersedes in part "What a weapon IS is declared, not read off its name" and "Base type is a flag on the item, and it refines the document type rather than replacing it"
+
+**Ruled.** Two declarations that restated a field the system already holds are one field each.
+- *Clothing is `system.subtype: "clothing"`.* The base-type rail writes the subtype for clothing and the `baseType` flag for every other base type; `baseTypeOf` and `baseTypeIsDeclared` read the subtype first, and a flag that says clothing declares nothing. The two hooks that kept flag and subtype equal, `clothingDeclarationPatch` and Annotate's write-through, are gone. This qualifies "Base type is a flag on the item" for clothing alone; its other base types stay flags. It also ends the archived "Clothing is declared once, whichever half is written" (2026-09-23), which had kept two halves equal; its rejection of `isClothing` reading the flag stands, since `isClothing` still reads the subtype.
+- *A weapon's declared size is `system.size`.* The Size control writes the system's field and Auto writes its `na`, which means unstated and answers from the table's row. `classifyWeapon` reads the system's size and no `size` flag, so a size set on the sheet reaches every reader of `system.size`, the formation column among them. This qualifies "What a weapon IS is declared": its premise that the importer and a Judge write one flag does not hold for size, because the importer already writes `system.size`. The class (`category`) is not the same case: the system's initial there is a real value, so it stays a flag.
+
+**New evidence.** The system's `subtype` field, which core reads at `documents/actor.mjs` to leave clothing out of the weight, and its `size` field with an unstated value (`data/item/weapon-data.mjs`). The rejection that stood in 2026-09-23 was of the flag becoming the truth; here the system's field is.
+
+**Rejected.** Keeping the flags and mirroring them: that is the pair of hooks this removes.
+
+**Cost.** An item holding only the old `baseType: "clothing"` flag, or only an old `size` flag, reads as undeclared and is not converted (alpha: no tool for earlier data). A write that sets the flag to clothing through the API no longer reaches the weight.

@@ -2,7 +2,8 @@
 import { MODULE_ID, ITEM_FLAGS, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { containedIn, contentsIn, siblingsOf } from "../lib/item-model.mjs";
 import { addRefusal, entryOf, definitionFrom, familyOf } from "./variations.mjs";
-import { BASE_TYPE_FLAG, baseTypeAllowed, baseTypeOf } from "./base-types.mjs";
+import { BASE_TYPE_FLAG, baseTypeAllowed, baseTypeOf, baseTypeWrite } from "./base-types.mjs";
+import { unset } from "../lib/util.mjs";
 import { inferBaseType } from "./base-type-infer.mjs";
 import { recomputeItemFields, scavengedOf } from "./properties.mjs";
 import { SILVER } from "./config.mjs";
@@ -83,15 +84,16 @@ export function baseItemOf(variation) {
 }
 
 /**
- * The base type of a live item: the declared `baseType` flag, else the guess
- * from its document type and name. The importer writes no flag, so the guess
- * answers for every imported item and for any a Judge has not declared.
+ * The base type of a live item: what it declares (the `baseType` flag, or
+ * core's clothing subtype), else the guess from its document type and name.
+ * The importer writes no flag, so the guess answers for every imported item
+ * and for any a Judge has not declared.
  */
 export const itemBaseType = (item) => baseTypeOf(item, { infer: inferBaseType });
 
 /**
  * Declare what an item IS, or clear the declaration with a falsy `baseType`.
- * Refused (false, with a warning) where the base type is not allowed on the
+ * Clothing is core's subtype; every other base type is the flag. Refused (false, with a warning) where the base type is not allowed on the
  * item's document type.
  */
 export async function setBaseType(item, baseType) {
@@ -99,8 +101,10 @@ export async function setBaseType(item, baseType) {
     ui.notifications?.warn(game.i18n.format("ACKS-EQUIPMENT.variations.badBaseType", { type: baseType }));
     return false;
   }
-  if (!baseType) await item.unsetFlag(MODULE_ID, BASE_TYPE_FLAG);
-  else await item.setFlag(MODULE_ID, BASE_TYPE_FLAG, baseType);
+  const write = baseTypeWrite(item, baseType);
+  const updates = { [`flags.${MODULE_ID}.${BASE_TYPE_FLAG}`]: write.baseType ?? unset() };
+  if (write.subtype) updates["system.subtype"] = write.subtype;
+  await item.update(updates);
   return true;
 }
 

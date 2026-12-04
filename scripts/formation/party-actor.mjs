@@ -310,8 +310,8 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
    */
   static refreshAll() {
     const generation = ++PartySheet.#generation;
-    for (const app of foundry.applications.instances.values()) {
-      if (!(app instanceof PartySheet) || !app.rendered) continue;
+    for (const app of PartySheet.instances()) {
+      if (!app.rendered) continue;
       app.#askedAt = generation;
       app.render();
     }
@@ -319,8 +319,8 @@ export class PartySheet extends HandlebarsApplicationMixin(foundry.applications.
 
   /** Redraw the frame, which holds the overline's clock, on every open party sheet in dungeon mode: the only part there that reads world time. */
   static refreshClocks() {
-    for (const app of foundry.applications.instances.values()) {
-      if (app instanceof PartySheet && app.rendered && !app.#editorOpen) app.render({ parts: ["frame"] });
+    for (const app of PartySheet.instances()) {
+      if (app.rendered && !app.#editorOpen) app.render({ parts: ["frame"] });
     }
   }
 

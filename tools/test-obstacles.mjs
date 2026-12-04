@@ -9,13 +9,12 @@ import { FORMATION_DOC } from "../scripts/formation/constants.mjs";
 import { PROGRESS_SPEED_WORDS, SPELUNKING_COLUMNS } from "../scripts/importer/formation-binding.mjs";
 import {
   OBSTACLES, OBSTACLE_KEYS, OUTCOMES_TABLE, adventuringTarget, stretchFeet, throwsFor, obstaclePlan, readThrow,
-  obstacleStep, attemptObstacle, obstacleOutcome, outcomeProvenance, obstacleVulnerable, botchBand,
+  obstacleStep, obstacleOutcome, outcomeProvenance, obstacleVulnerable, botchBand,
   PROGRESS_SPEEDS, progressRate,
 } from "../scripts/formation/obstacles.mjs";
 
 let passed = 0;
 const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
-const okAsync = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
 
 /** The registered `spelunking` table, with invented figures. */
 const SPELUNKING = {
@@ -396,142 +395,6 @@ ok("a helplessness that is no boolean reads as not imported", () => {
 ok("a plan with no target is not thrown against", () => {
   assert.deepEqual(readThrow({ plan: { permitted: true, target: null, obstacle: OBSTACLES.crawl }, natural: 20, total: 20 }),
     { ok: false, outcome: null });
-});
-
-// ---- the card --------------------------------------------------------------
-/** Mocked Foundry globals, with a queue of naturals for the d20. */
-function mockWorld(naturals) {
-  const posted = [];
-  const rolled = [];
-  globalThis.game = {
-    users: [{ id: "gm", isGM: true }],
-    i18n: { localize: (k) => k, format: (k, d) => `${k}${JSON.stringify(d)}` },
-  };
-  globalThis.foundry = { utils: { escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;") } };
-  globalThis.ChatMessage = { create: async (m) => { posted.push(m); return m; } };
-  globalThis.Roll = class {
-    constructor(formula) { this.formula = formula; rolled.push(formula); }
-    async evaluate() { this.total = naturals.shift(); this.dice = [{ results: [{ result: this.total }] }]; return this; }
-  };
-  return { posted, rolled };
-}
-
-await okAsync("a party at an obstacle with no stretch imported rolls nothing and lists each name with no reason", async () => {
-  resetTables();
-  const world = mockWorld([]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" } }, { actor: { name: "Brun" }, proficient: true, classThrow: 9 }],
-    { kind: "easyClimb" });
-  assert.deepEqual(world.rolled, []);
-  assert.equal(results.length, 2);
-  assert.ok(results.every((r) => r.blocked && r.plan.reason === "notImported"));
-  assert.equal(world.posted.length, 1);
-  assert.doesNotMatch(world.posted[0].content, /obstacles\.reason/);
-  assert.match(world.posted[0].content, /<li><strong>Ayla<\/strong><\/li>/);
-});
-
-await okAsync("with the stretch imported each member throws once per stretch and a fall ends the climb", async () => {
-  load();
-  const world = mockWorld([4, 2, 15, 15]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" } }, { actor: { name: "Brun" } }],
-    { kind: "easyClimb", feet: 80 });
-  // Two stretches each. Ayla's 4 and 2 miss the target of 6, and the easy
-  // climb's outcome still covers ground, so both stretches are thrown; Brun's
-  // two 15s make it.
-  assert.deepEqual(world.rolled, ["1d20", "1d20", "1d20", "1d20"]);
-  assert.equal(results[0].attempts.length, 2);
-  assert.equal(results[0].attempts.every((a) => a.success === false), true);
-  assert.deepEqual(results[0].attempts.map((a) => a.step), ["covered", "across"]);
-  assert.equal(results[0].across, true);
-  assert.equal(results[0].covered, 2);
-  assert.equal(results[1].attempts.every((a) => a.success === true), true);
-  assert.deepEqual(results[1].attempts.map((a) => a.step), ["covered", "across"]);
-  resetTables();
-});
-
-await okAsync("a miss that does not advance stalls the member: the next stretch is not thrown, and a make never comes", async () => {
-  load();
-  const world = mockWorld([5, 15]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" }, proficient: true, classThrow: 9 }],
-    { kind: "sheerClimb", feet: 80 });
-  assert.equal(world.rolled.length, 1, "the sheer face's miss says nothing of ground covered");
-  assert.deepEqual(results[0].attempts.map((a) => a.step), ["stalled"]);
-  assert.equal(results[0].covered, 0);
-  assert.equal(results[0].across, false);
-  assert.match(world.posted[0].content, /obstacles\.covered\{"covered":0,"stretches":2\}/, "the card says how far the member got");
-  resetTables();
-});
-
-await okAsync("a miss whose outcome has no `advances` key ends the attempt", async () => {
-  load(SPELUNKING, { crawl: { fail: { text: "Wait a moment", falls: false } } });
-  const world = mockWorld([2, 15]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" } }], { kind: "crawl", feet: 80 });
-  assert.equal(world.rolled.length, 1);
-  assert.equal(results[0].attempts[0].step, "stalled");
-  assert.equal(results[0].across, false);
-  resetTables();
-});
-
-await okAsync("a stretch made before a stall stays covered, and a miss that advances covers its own", async () => {
-  load();
-  let world = mockWorld([15, 5, 15]);
-  let results = await attemptObstacle([{ actor: { name: "Ayla" }, proficient: true, classThrow: 9 }],
-    { kind: "sheerClimb", feet: 120 });
-  assert.equal(world.rolled.length, 2, "made, then missed with nothing gained: stalled before the third");
-  assert.deepEqual(results[0].attempts.map((a) => a.step), ["covered", "stalled"]);
-  assert.equal(results[0].covered, 1);
-  world = mockWorld([4, 15]);
-  results = await attemptObstacle([{ actor: { name: "Brun" } }], { kind: "easyClimb", feet: 80 });
-  assert.deepEqual(results[0].attempts.map((a) => a.step), ["covered", "across"], "a miss that advances, then a make");
-  assert.equal(results[0].covered, 2);
-  resetTables();
-});
-
-await okAsync("a fall ends the attempt as fell, with the stretch uncovered", async () => {
-  load();
-  const world = mockWorld([15, 1, 15]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" }, proficient: true, classThrow: 9 }],
-    { kind: "sheerClimb", feet: 120 });
-  assert.equal(world.rolled.length, 2);
-  assert.deepEqual(results[0].attempts.map((a) => a.step), ["covered", "fell"]);
-  assert.equal(results[0].covered, 1);
-  assert.equal(results[0].across, false);
-  resetTables();
-});
-
-await okAsync("a one-stretch face made is across, and its card carries no count", async () => {
-  load();
-  const world = mockWorld([15]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" }, proficient: true, classThrow: 9 }],
-    { kind: "sheerClimb", feet: 40 });
-  assert.deepEqual(results[0].attempts.map((a) => a.step), ["across"]);
-  assert.equal(results[0].across, true);
-  assert.doesNotMatch(world.posted[0].content, /obstacles\.covered/);
-  resetTables();
-});
-
-await okAsync("a fall on the first stretch stops that member's throws", async () => {
-  load();
-  const world = mockWorld([1]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" }, proficient: true, classThrow: 9 }],
-    { kind: "sheerClimb", feet: 120 });
-  assert.equal(world.rolled.length, 1);
-  assert.deepEqual(results[0].attempts[0].outcome, OUTCOMES.sheerClimb.botch);
-  assert.match(world.posted[0].content, /Plummets/, "the card prints the imported words");
-  assert.match(world.posted[0].content, /data-tooltip-text="[^"]*cadenceFrom/, "with a tooltip saying where they came from");
-  resetTables();
-});
-
-await okAsync("imported words reach the card escaped, and an unimported outcome reads as a plain miss", async () => {
-  load(SPELUNKING, { crawl: { fail: { text: "<b>Stuck</b>", falls: false } } });
-  let world = mockWorld([2, 2]);
-  await attemptObstacle([{ actor: { name: "Ayla" } }], { kind: "crawl", feet: 80 });
-  assert.match(world.posted[0].content, /&lt;b>Stuck&lt;\/b>/);
-  world = mockWorld([2]);
-  const results = await attemptObstacle([{ actor: { name: "Ayla" } }], { kind: "narrowLedge", feet: 80 });
-  assert.equal(world.rolled.length, 1, "a miss with no outcome imported stops that climber");
-  assert.equal(results[0].attempts[0].outcome, null);
-  assert.match(world.posted[0].content, /obstacles\.outcome\.missed/);
-  resetTables();
 });
 
 console.log(`test-obstacles: all ${passed} checks passed`);

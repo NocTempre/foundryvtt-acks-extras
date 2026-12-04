@@ -199,7 +199,7 @@ reads", shows the loads gone.
 
 *Cost:* lib `apiVersion` is 49 (`ACCESS_COSTS` entries lose `label`; `vocab` gains `GEAR_ACCESS_DOC`, `RETRIEVAL_TABLE`, `declareGearAccessTables`, `retrievalAccess`, `retrievalAccessSource`). A world that has not imported the Revised Rulebook's tables stamps no access on a carrier.
 
-## 2026-11-15 — A scope can be relative to its source, name an enemy, and be a disjunction
+## 2026-11-15 — A scope can be relative to its source, name an enemy, and be a disjunction — SUPERSEDED IN PART 2026-12-03 (`classifyAlignment`)
 
 **Ruled.** The owner (2026-11-15): "Build out missing surfaces like alignment checks (should already exist)". The evaluator existed (`scopeApplies`); what a spell's rows need did not. It gains four things, all pure, and the callers that gate on a scope read one question:
 
@@ -4475,3 +4475,13 @@ Supersedes "2026-09-01 — the system's compendium tree is the system's, and the
 **Rejected.** *A load pass that fills only an absent key:* the server already does that for every declared pack. *Keeping a load pass for the importer's world packs:* `fileImportedPack` files each at the moment it is made.
 
 **Cost.** A world pack of the importer made by a path that skips `fileImportedPack` is not shelved until a restore; none does today. Folders merge by name across packages and the server's initializer does that merge, so nothing else here relied on the refile.
+
+## 2026-12-03 — Influence reads alignments as lib's keys and its reaction effects through lib's change replay (T-1096)
+
+Supersedes "2026-11-15 — A scope can be relative to its source…" in part: its line that `classifyAlignment` delegates to `alignmentKey`, and with it the archived influence reason "Alignment is translated at the boundary, not renamed" (influence keeps its own tokens). The ruling is 18 days old; the new evidence is that the two translations were inverse maps around `alignmentKey` (`toLibAlignment(classifyAlignment(x))`), so the module's own tokens carried nothing the lib keys do not.
+
+**Ruled.** `ALIGNMENT`, `classifyAlignment` and `toLibAlignment` are gone. The influence page's alignment direction compares `actorAlignment`'s keys, a record row and the page's scope take `actorAlignment` of the target, and an effect's `alignmentSign`/`alignmentOnly` flag is read by `alignmentKey` like any free-text alignment, so a flag spelled "lawful good" or "n" now reads as its first word where it read as none. `getEffectReactionMods`, `getActsAsPowers` and `itemsWithReactionEffects` read the actor's effects through lib's `appliedEffects`, and a reaction, loyalty or morale change is worth the signed step `activeNumericChanges` replays, as a hiring roll's reading of the same key already was.
+
+**Rejected.** *Keeping the module's own tokens at the boundary:* nothing outside the two call sites held them.
+
+**Cost.** A `subtract`, `multiply` or `override` reaction effect now counts on the influence page by the shift it makes; every type was read as an add of its value before, and a `custom` change now counts for nothing. A change that moves nothing is no row, as a zero value already was.

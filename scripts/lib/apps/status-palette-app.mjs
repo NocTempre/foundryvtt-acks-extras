@@ -11,6 +11,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
+import { openSingleton, openWindowOf, raiseOpenSibling } from "../open-window.mjs";
 import { STATUS_PALETTE_SETTING, knownStatuses, takenStatusIds } from "../status-effects.mjs";
 import {
   CUSTOM_EFFECT_FIELDS, PALETTE_SOURCES, isArranged, normalizeCustom, normalizePalette, paletteSetting,
@@ -33,8 +34,6 @@ const nameOf = (status) => game.i18n.localize(status.name ?? status.id);
 const byName = (statuses) => [...statuses].sort((a, b) => nameOf(a).localeCompare(nameOf(b), game.i18n.lang));
 /** The element an event landed on: a text node answers with its parent. */
 const elementOf = (node) => (node?.nodeType === 1 ? node : (node?.parentElement ?? null));
-
-let instance = null;
 
 /** The palette editor window. */
 export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -184,12 +183,6 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
       this.#dirty = false;
     }
     return super.close(options);
-  }
-
-  /** @override */
-  _onClose(options) {
-    super._onClose(options);
-    if (instance === this) instance = null;
   }
 
   /* -------------------------------------------- */
@@ -533,11 +526,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
 /** The settings-menu entry: Foundry builds its own instance, which hands off to the open one. */
 export class StatusPaletteMenu extends StatusPaletteApp {
   async render(...args) {
-    if (instance && instance !== this && instance.rendered) {
-      instance.bringToFront();
-      return this;
-    }
-    instance = this;
+    if (raiseOpenSibling(this)) return this;
     return super.render(...args);
   }
 }
@@ -553,13 +542,7 @@ export function openStatusPalette() {
     ui.notifications.warn(loc("noSettings"));
     return null;
   }
-  if (instance?.rendered) {
-    instance.bringToFront();
-    return instance;
-  }
-  instance = new StatusPaletteApp();
-  instance.render(true);
-  return instance;
+  return openSingleton(StatusPaletteApp);
 }
 
 /**
@@ -567,5 +550,6 @@ export function openStatusPalette() {
  * up. One with unsaved changes keeps its draft, which the Judge's Save writes.
  */
 export function refreshStatusPalette() {
-  if (instance?.rendered && !instance.dirty) instance.reload();
+  const open = openWindowOf(StatusPaletteApp);
+  if (open && !open.dirty) open.reload();
 }

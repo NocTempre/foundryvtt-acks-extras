@@ -16,6 +16,7 @@ import { vaultFor } from "../vault-sweep.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 import { countView } from "../../lib/stack-count.mjs";
+import { openSingleton, openWindowOf, raiseOpenSibling } from "../../lib/open-window.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const { DialogV2 } = foundry.applications.api;
@@ -177,10 +178,15 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     return [...this.#selection.entries()].map(([id, quantity]) => ({ id, quantity }));
   }
 
-  static #onSelectPlace(_event, target) {
-    this.#placeUuid = target.closest("[data-place-uuid]")?.dataset.placeUuid ?? this.#placeUuid;
+  /** Turn to another place, dropping the selection made on the one before. */
+  showPlace(uuid) {
+    this.#placeUuid = uuid ?? this.#placeUuid;
     this.#selection.clear();
     this.render();
+  }
+
+  static #onSelectPlace(_event, target) {
+    this.showPlace(target.closest("[data-place-uuid]")?.dataset.placeUuid);
   }
 
   static #onOpenPlace() {
@@ -413,22 +419,11 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
   }
 }
 
-let instance = null;
-
-/** Open the manager, focused on a place if one is given. */
+/** Open the manager, focused on a place if one is given; an open one turns to that place. */
 export function openStorageManager(place = null) {
-  if (instance?.rendered) {
-    if (place) {
-      instance.close();
-      instance = null;
-    } else {
-      instance.bringToFront();
-      return instance;
-    }
-  }
-  instance = new StorageManager({ placeUuid: place?.uuid ?? null });
-  instance.render(true);
-  return instance;
+  return openSingleton(StorageManager, { placeUuid: place?.uuid ?? null }, (open) => {
+    if (place) open.showPlace(place.uuid);
+  });
 }
 
 /**
@@ -438,11 +433,7 @@ export function openStorageManager(place = null) {
  */
 export class StorageManagerMenu extends StorageManager {
   async render(...args) {
-    if (instance && instance !== this && instance.rendered) {
-      instance.bringToFront();
-      return this;
-    }
-    instance = this;
+    if (raiseOpenSibling(this)) return this;
     return super.render(...args);
   }
 }
@@ -451,6 +442,6 @@ export class StorageManagerMenu extends StorageManager {
 export function installManagerRefresh() {
   const hooks = storage()?.STORAGE_HOOKS ?? {};
   for (const name of [hooks.STASHED, hooks.RETRIEVED, hooks.MOVED, hooks.PROVIDER_CHANGED]) {
-    if (name) Hooks.on(name, () => instance?.rendered && instance.render(false));
+    if (name) Hooks.on(name, () => openWindowOf(StorageManager)?.render(false));
   }
 }

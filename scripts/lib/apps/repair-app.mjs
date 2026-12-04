@@ -9,6 +9,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
+import { openSingleton, raiseOpenSibling } from "../open-window.mjs";
 import { failureText, fixRepairs, postRepairReport, repairChecks, scanRepairs } from "../repair.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api;
@@ -17,8 +18,6 @@ const loc = makeLoc(LANG_PREFIX);
 /** A pick names a finding across checks. Check ids hold no `|`, so the first one splits it. */
 const pickOf = (checkId, key) => `${checkId}|${key}`;
 const splitPick = (pick) => [pick.slice(0, pick.indexOf("|")), pick.slice(pick.indexOf("|") + 1)];
-
-let instance = null;
 
 /** The repair window. */
 export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
@@ -121,12 +120,6 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** @override */
-  _onClose(options) {
-    super._onClose(options);
-    if (instance === this) instance = null;
-  }
-
   /** A checkbox changed: one finding, or every fixable finding of a check. */
   #onPick(event) {
     const box = event.target;
@@ -214,11 +207,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
 /** The settings-menu entry: Foundry builds its own instance, which hands off to the open one. */
 export class RepairMenu extends RepairApp {
   async render(...args) {
-    if (instance && instance !== this && instance.rendered) {
-      instance.bringToFront();
-      return this;
-    }
-    instance = this;
+    if (raiseOpenSibling(this)) return this;
     return super.render(...args);
   }
 }
@@ -234,13 +223,8 @@ export function openRepairTool({ only = null, scan = false } = {}) {
     ui.notifications.warn(loc("repair.gmOnly"));
     return null;
   }
-  if (instance?.rendered) {
-    instance.showOnly(only);
-    instance.bringToFront();
-    if (scan) instance.scan(null);
-    return instance;
-  }
-  instance = new RepairApp({ only, scan });
-  instance.render(true);
-  return instance;
+  return openSingleton(RepairApp, { only, scan }, (open) => {
+    open.showOnly(only);
+    if (scan) open.scan(null);
+  });
 }

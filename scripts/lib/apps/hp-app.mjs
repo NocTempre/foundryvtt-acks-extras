@@ -10,6 +10,7 @@
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
 import { openCoreWindow } from "../core-windows.mjs";
+import { openSingleton } from "../open-window.mjs";
 import { ACTOR_TYPE } from "../vocab.mjs";
 import { HP_MODE, planHpChange } from "../hp-logic.mjs";
 import {
@@ -28,8 +29,6 @@ const loc = makeLoc(LANG_PREFIX);
 
 /** The multipliers a row offers. */
 const MULTIPLIERS = Object.freeze([0, 0.5, 1, 2]);
-
-let instance = null;
 
 /** The canvas's selected tokens, when there is a canvas. */
 const selectedTokens = () => canvas?.tokens?.controlled ?? [];
@@ -170,12 +169,6 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("change", (event) => this.#onChange(event));
   }
 
-  /** @override */
-  _onClose(options) {
-    super._onClose(options);
-    if (instance === this) instance = null;
-  }
-
   /** A control changed: the change being set up, or one row's settings. */
   #onChange(event) {
     const el = event.target;
@@ -290,14 +283,7 @@ export function openHpTool(from = null) {
     ui.notifications.warn(loc("hp.noneOwned"));
     return null;
   }
-  if (instance?.rendered) {
-    instance.seed(seed);
-    instance.bringToFront();
-    return instance;
-  }
-  instance = new HpApp({ from: seed });
-  instance.render(true);
-  return instance;
+  return openSingleton(HpApp, { from: seed }, (open) => open.seed(seed));
 }
 
 /**

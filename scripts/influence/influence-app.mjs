@@ -24,7 +24,6 @@ import {
   autoKeysByTone,
   bewitchMark,
   bribeCrimeMark,
-  classifyAlignment,
   computeDefaults,
   effectRowsForPage,
   exclusivePeers,
@@ -38,7 +37,6 @@ import {
   openingTarget,
   resolveHeldRows,
   resolveParties,
-  toLibAlignment,
 } from "./actor-data.mjs";
 import { collectModifiers } from "./modifier-hook.mjs";
 import { getAbilityReactionMods, itemsWithReactionEffects } from "./ability-effects.mjs";
@@ -48,7 +46,7 @@ import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } 
 import { attitudeFigure, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
 import { optOrigin } from "../lib/tables.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
-import { abilityMod, racesReady } from "../lib/actor-read.mjs";
+import { abilityMod, actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { sinkCoin, spendableGp, transferCoin } from "../lib/money.mjs";
@@ -286,7 +284,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
         tone,
         rollKey,
         kinds: this.#targetCategories(),
-        alignment: toLibAlignment(classifyAlignment(this.#targetActor?.system?.details?.alignment)),
+        alignment: actorAlignment(this.#targetActor),
         optionalRules: this.#optionalRules(),
       });
     // WHOSE effects feed this page: usually the roller, but a morale or
@@ -306,7 +304,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     const aeClaimed = itemsWithReactionEffects(subject);
     if (subject === this.#actor) for (const id of offeredItems) aeClaimed.add(id);
     const effectMods = [...aeMods, ...offered, ...getAbilityReactionMods(subject, aeClaimed)];
-    const targetAlign = toLibAlignment(classifyAlignment(this.#targetActor?.system?.details?.alignment));
+    const targetAlign = actorAlignment(this.#targetActor);
     const targetCats = this.#targetCategories();
     const config = {};
 

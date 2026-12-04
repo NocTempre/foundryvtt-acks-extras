@@ -342,9 +342,8 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
 
 /** Open (or focus) the editor for one of an item's rolls. */
 function openEditor(item, rollKey) {
-  const open = foundry.applications.instances?.values?.() ?? [];
-  for (const app of open) {
-    if (app instanceof AbilityRollEditor && app.item?.id === item.id && app.rollKey === rollKey) {
+  for (const app of AbilityRollEditor.instances()) {
+    if (app.item?.id === item.id && app.rollKey === rollKey) {
       app.bringToFront?.();
       return app;
     }

@@ -93,7 +93,7 @@ function stylePicksOf(item) {
 /**
  * The exact set of change keys this feature speaks — checked by membership,
  * not a prefix test, since sibling features share the flag scope and a plain
- * item flag like `flags.acks-extras.size` is not an effect domain at all.
+ * item flag like `flags.acks-extras.grips` is not an effect domain at all.
  */
 const OWN_CHANGE_KEYS = new Set(Object.values(EFFECT_DOMAINS).map((d) => `${EFFECT_PREFIX}${d}`));
 

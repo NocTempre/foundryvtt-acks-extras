@@ -9,61 +9,28 @@ import { meetsQuantity } from "../lib/tables.mjs";
 import { inferRace, optionalRuleEnabled, parseKindList } from "./racial.mjs";
 // Ability mod and level-or-HD read once from the lib subsystem (the
 // henchmen feature reads the same schema).
-import { abilityMod, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
+import { abilityMod, actorAlignment, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
+import { activeNumericChanges, appliedEffects } from "../lib/effect-scan.mjs";
 import { abilityRank, answersTo } from "../lib/capabilities.mjs";
 import { CAPABILITY_PREFIX, ITEM_TYPE, alignmentKey, slug } from "../lib/vocab.mjs";
 
 const GENERIC_IMG = "icons/svg/mystery-man.svg";
 
 /**
- * Alignment enum: law, chaos, neutral; anything else (blank/unknown) → other.
- */
-export const ALIGNMENT = Object.freeze({ LAW: "law", CHAOS: "chaos", NEUTRAL: "neutral", OTHER: "other" });
-
-/** The `ALIGNMENT` value of each lib alignment key. */
-const FROM_LIB_KEY = Object.freeze({ lawful: ALIGNMENT.LAW, chaotic: ALIGNMENT.CHAOS, neutral: ALIGNMENT.NEUTRAL });
-
-/** Returns the `ALIGNMENT` value for a free-text alignment; lib's `alignmentKey` reads it. */
-export function classifyAlignment(value) {
-  return FROM_LIB_KEY[alignmentKey(value)] ?? ALIGNMENT.OTHER;
-}
-
-/**
- * This module's alignment tokens → the lib subsystem's (`lawful`/`neutral`/
- * `chaotic`, which the monsters feature and the importer already use). See
- * docs/influence/DECISIONS.md, "Alignment is translated at the boundary, not
- * renamed". Unknown/"other" maps to null, which `scopeApplies` treats as
- * undetermined.
- */
-const LIB_ALIGNMENT = Object.freeze({
-  [ALIGNMENT.LAW]: "lawful",
-  law: "lawful",
-  lawful: "lawful",
-  [ALIGNMENT.CHAOS]: "chaotic",
-  chaos: "chaotic",
-  chaotic: "chaotic",
-  [ALIGNMENT.NEUTRAL]: "neutral",
-  neutral: "neutral",
-});
-
-/** Returns the lib subsystem's alignment token for a value, or null when it is not one. */
-export const toLibAlignment = (value) => LIB_ALIGNMENT[String(value ?? "").toLowerCase()] ?? null;
-
-
-/**
  * Diplomacy alignment direction: 1 when the two alignments match (same
  * L/N/C), -1 when they are opposed (Law vs Chaos), 0 otherwise (a Neutral
  * mixed with a non-matching alignment). The row maps it to a rung (`autoRung`)
- * worth the page's figure. Always overridable in the form.
+ * worth the page's figure. Always overridable in the form. Alignments are
+ * lib's keys (`actorAlignment`).
  */
 function alignmentModifier(charActor, targetActor) {
   if (!charActor || !targetActor) return 0;
-  const c = classifyAlignment(charActor.system?.details?.alignment);
-  const t = classifyAlignment(targetActor.system?.details?.alignment);
+  const c = actorAlignment(charActor);
+  const t = actorAlignment(targetActor);
   // Unknown/undefined alignment can't establish a match or mismatch.
-  if (c === ALIGNMENT.OTHER || t === ALIGNMENT.OTHER) return 0;
+  if (!c || !t) return 0;
   if (c === t) return 1;
-  if ((c === ALIGNMENT.LAW && t === ALIGNMENT.CHAOS) || (c === ALIGNMENT.CHAOS && t === ALIGNMENT.LAW)) return -1;
+  if ((c === "lawful" && t === "chaotic") || (c === "chaotic" && t === "lawful")) return -1;
   return 0;
 }
 
@@ -467,70 +434,59 @@ export function exclusivePeers(groups, key) {
 export function getEffectReactionMods(actor) {
   if (!actor) return [];
   const out = [];
-  const effects = actor.appliedEffects ?? actor.effects ?? [];
-  let idx = 0;
-  for (const effect of effects) {
-    if (effect.disabled) continue;
+  const applied = appliedEffects(actor);
+  // Effects that stand in for a core proficiency are handled by getActsAsPowers;
+  // effects tied to an optional rule (e.g. BTA dwarven caste) obey its setting.
+  const admit = (effect) => {
     const f = effect.flags?.[MODULE_ID] ?? {};
-    // Effects tied to an optional rule (e.g. BTA dwarven caste) obey its setting.
-    if (f.optionalRule && !optionalRuleEnabled(f.optionalRule)) {
-      idx++;
-      continue;
+    return !f.actsAs && !(f.optionalRule && !optionalRuleEnabled(f.optionalRule));
+  };
+  // Which family of 2d6 social roll a change feeds (reaction/loyalty/morale) is
+  // its key's. One effect may carry several — that is how Inhumanity spans all
+  // three without becoming three items to keep in sync. Each row is worth the
+  // signed step its change makes in Foundry's order (`activeNumericChanges`),
+  // as a hiring roll reads the same key.
+  for (const [key, family] of Object.entries(CHANGE_KEY_FAMILY)) {
+    for (const { effect, change, value } of activeNumericChanges(actor, key, { admit })) {
+      const f = effect.flags?.[MODULE_ID] ?? {};
+      // The item this effect rides, which is the unit a claim is made against
+      // (see itemsWithProficiencyRows). An effect written straight onto the actor
+      // has no item and so is nobody's second voice.
+      const itemId = effect.parent?.documentName === "Item" ? effect.parent.id : null;
+      // `tone` may be "all", a single tone, an array, or a comma-separated list.
+      const raw = f.tone ?? "all";
+      const tones = (Array.isArray(raw) ? raw : String(raw).split(","))
+        .map((t) => String(t).trim().toLowerCase())
+        .filter(Boolean);
+      // Translates this module's own flag vocabulary into the lib
+      // subsystem's, so both effect sources reach scopeApplies() in one
+      // shape. `alignmentSign` and `alignmentOnly` are the same axis with
+      // different modes.
+      const vs = f.vs ? parseKindList(f.vs) : null;
+      out.push({
+        id: `eff:${effect.id ?? applied.indexOf(effect)}:${(effect.changes ?? []).indexOf(change)}`,
+        itemId,
+        label: f.label || effect.name || "Effect",
+        value,
+        family,
+        appliesTo: "self",
+        situational: f.situational !== false,
+        vsKinds: vs?.length ? vs : [],
+        vsAlignment: alignmentKey(f.alignmentSign || f.alignmentOnly),
+        vsAlignmentMode: f.alignmentSign ? "sign" : "gate",
+        // "all" is the absence of a tone restriction, which lib spells as
+        // an empty list rather than a magic token.
+        tones: tones.length && !tones.includes("all") ? tones : [],
+        optionalRule: f.optionalRule ? String(f.optionalRule) : null,
+        // A bewitching source: the total that bewitches is the Mystic Aura
+        // page's (`bewitchMark`), not a figure of the effect.
+        bewitching: f.bewitched === true,
+        kickerAt: null,
+        kickerNote: "",
+        unaudited: false,
+        source: "activeEffect",
+      });
     }
-    // The item this effect rides, which is the unit a claim is made against
-    // (see itemsWithProficiencyRows). An effect written straight onto the actor
-    // has no item and so is nobody's second voice.
-    const itemId = effect.parent?.documentName === "Item" ? effect.parent.id : null;
-    let ci = 0;
-    for (const change of effect.changes ?? []) {
-      // Which family of 2d6 social roll this change feeds (reaction/loyalty/
-      // morale). One effect may carry several — that is how Inhumanity spans
-      // all three without becoming three items to keep in sync.
-      const family = CHANGE_KEY_FAMILY[change.key];
-      // Effects that stand in for a core proficiency are handled by getActsAsPowers.
-      if (family && !f.actsAs) {
-        const value = Number(change.value) || 0;
-        if (value) {
-          // `tone` may be "all", a single tone, an array, or a comma-separated list.
-          const raw = f.tone ?? "all";
-          const tones = (Array.isArray(raw) ? raw : String(raw).split(","))
-            .map((t) => String(t).trim().toLowerCase())
-            .filter(Boolean);
-          // Translates this module's own flag vocabulary into the lib
-          // subsystem's, so both effect sources reach scopeApplies() in one
-          // shape. `alignmentSign` and `alignmentOnly` are the same axis with
-          // different modes.
-          const vs = f.vs ? parseKindList(f.vs) : null;
-          const signed = f.alignmentSign ? String(f.alignmentSign).toLowerCase() : null;
-          const gated = f.alignmentOnly ? String(f.alignmentOnly).toLowerCase() : null;
-          out.push({
-            id: `eff:${effect.id ?? idx}:${ci}`,
-            itemId,
-            label: f.label || effect.name || "Effect",
-            value,
-            family,
-            appliesTo: "self",
-            situational: f.situational !== false,
-            vsKinds: vs?.length ? vs : [],
-            vsAlignment: toLibAlignment(signed ?? gated),
-            vsAlignmentMode: signed ? "sign" : "gate",
-            // "all" is the absence of a tone restriction, which lib spells as
-            // an empty list rather than a magic token.
-            tones: tones.length && !tones.includes("all") ? tones : [],
-            optionalRule: f.optionalRule ? String(f.optionalRule) : null,
-            // A bewitching source: the total that bewitches is the Mystic Aura
-            // page's (`bewitchMark`), not a figure of the effect.
-            bewitching: f.bewitched === true,
-            kickerAt: null,
-            kickerNote: "",
-            unaudited: false,
-            source: "activeEffect",
-          });
-        }
-      }
-      ci++;
-    }
-    idx++;
   }
   return out;
 }
@@ -665,8 +621,7 @@ export function offeredEffectRows(rows, family) {
 export function getActsAsPowers(actor) {
   const map = {};
   if (!actor) return map;
-  const effects = actor.appliedEffects ?? actor.effects ?? [];
-  for (const effect of effects) {
+  for (const effect of appliedEffects(actor)) {
     if (effect.disabled) continue;
     const f = effect.flags?.[MODULE_ID];
     if (!f?.actsAs) continue;

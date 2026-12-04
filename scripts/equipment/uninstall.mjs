@@ -54,7 +54,6 @@ import { unset } from "../lib/util.mjs";
 /** The item flag keys only the equipment feature reads or writes; a strip unsets each. */
 const OWN_ITEM_FLAGS = Object.freeze([
   ITEM_FLAGS.PROFILE_KEY,
-  ITEM_FLAGS.SIZE,
   ITEM_FLAGS.GRIPS,
   ITEM_FLAGS.CATEGORY,
   ITEM_FLAGS.STYLE,

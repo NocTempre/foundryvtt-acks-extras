@@ -11,8 +11,7 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   machinery yet carries an imported effect into `PRE_ATTACK_HOOK`. Building
   that bridge (imported modifier effects, condition-gated by machine-readable
   scopes like "while mounted", contributing labelled terms) upgrades the
-  mounted overlay — `heightAdvantage` is already published and waiting — and
-  every other conditional combat proficiency with it.
+  mounted overlay, and every other conditional combat proficiency with it.
 
 - **The Proficiency penalties "Automatic" choice is inert.** It enforces only
   while `acksExtras.abilities` is absent, and the abilities feature assigns

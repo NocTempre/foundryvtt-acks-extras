@@ -23,7 +23,6 @@ import {
   isVisible,
   layerOptions,
   layerRefusal,
-  moreRemains,
   normalizeLayer,
   normalizeSceneThings,
   outcomeOf,
@@ -31,6 +30,7 @@ import {
   remainingKinds,
   revealedKeys,
   sceneEntries,
+  sceneView,
   seatView,
 } from "../scripts/scene-search/scene-logic.mjs";
 
@@ -56,6 +56,8 @@ const layer = (over = {}) => ({ check: CHECK.INSPECT, yields: { lots: [], clue: 
 const thing = (over = {}) => ({ id: "t1", kind: THING_KINDS.CONTAINER, ...over });
 const entriesOf = (things, extra = {}) => sceneEntries({ things, ...extra });
 const byKey = (entries, key) => entries.find((e) => e.key === key);
+/** The mark the Judge's view of the scene puts on this entry. */
+const moreRemains = (entry, entries) => byKey(sceneView(entries, { isGM: true }), entry.key).moreRemains;
 
 const THIEF = { id: "a-thief", level: 3, capabilities: [CAPABILITY.SEARCHING], tools: [] };
 const PLAIN = { id: "a-plain", level: 3, capabilities: [], tools: [] };

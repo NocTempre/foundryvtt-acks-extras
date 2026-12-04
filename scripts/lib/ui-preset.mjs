@@ -77,11 +77,12 @@ function sheetsOf(entries, all) {
 
 /**
  * Flag each Actor and Item type's default sheet from the preset.
- * @returns {string[]} the document names whose flags moved.
+ * @returns {Record<string, Record<string, string>>} the defaults that moved, shaped
+ *   like the `core.sheetClasses` setting: document name, then type, then sheet id.
  */
 export function applySheetLadder(preset = uiPreset()) {
   const stored = game.settings.get("core", "sheetClasses") ?? {};
-  const moved = new Set();
+  const moved = {};
   for (const doc of LADDER_DOCUMENTS) {
     for (const [type, entries] of Object.entries(CONFIG[doc]?.sheetClasses ?? {})) {
       const pin = stored?.[doc]?.[type];
@@ -92,26 +93,20 @@ export function applySheetLadder(preset = uiPreset()) {
       const id = chooseDefault(sheets, preset, declared.get(key), type);
       if (!id || entries[id].default) continue;
       for (const [eid, e] of Object.entries(entries)) e.default = eid === id;
-      moved.add(doc);
+      (moved[doc] ??= {})[type] = id;
     }
   }
-  return [...moved];
+  return moved;
 }
 
-/** Close and forget every world document's sheet in `docs`, as core does when a default changes. */
-function resheet(docs) {
-  for (const doc of docs) {
-    for (const document of CONFIG[doc]?.collection?.instance ?? []) {
-      for (const app of Object.values(document.apps ?? {})) app.close();
-      document._sheet = null;
-    }
-  }
-}
-
-/** Apply the ladder for `preset` and re-sheet what moved. */
+/**
+ * Apply the ladder for `preset`, then let core close and forget the sheets of
+ * every world document whose type's default moved.
+ * @returns {Record<string, Record<string, string>>} what `applySheetLadder` moved.
+ */
 export function refreshSheetDefaults(preset = uiPreset()) {
   const moved = applySheetLadder(preset);
-  if (moved.length) resheet(moved);
+  if (!foundry.utils.isEmpty(moved)) foundry.applications.apps.DocumentSheetConfig.updateDefaultSheets(moved);
   return moved;
 }
 
@@ -143,7 +138,7 @@ export async function applyUiPreset(preset) {
   await game.settings.set(MODULE_ID, PRESET_SETTING, preset);
   await game.settings.set(MODULE_ID, PROMPTED_SETTING, true);
   const moved = refreshSheetDefaults(preset);
-  return unpinned || was !== preset || moved.length > 0;
+  return unpinned || was !== preset || !foundry.utils.isEmpty(moved);
 }
 
 /**

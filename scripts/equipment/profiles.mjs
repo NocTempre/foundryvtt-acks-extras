@@ -4,9 +4,9 @@
  * used by the Loadout model and roll wrapper.
  *
  * Source order (reuse → override → lookup → default):
- *   1. core weapon data (`system.melee/missile`, `system.special.*`, `system.customTags`,
- *      `system.damage.base.types`)
- *   2. per-item overrides `flags.acks-extras.{size,grips,category,style}`
+ *   1. core weapon data (`system.melee/missile`, `system.size`, `system.special.*`,
+ *      `system.customTags`, `system.damage.base.types`)
+ *   2. per-item overrides `flags.acks-extras.{grips,category,style}`
  *   3. the weapon-table row the item is identified as (`weaponIdentity`)
  *   4. default: melee, one-handed; a size, class or damage die nothing above
  *      states is null (the die "")
@@ -208,6 +208,12 @@ function tagTokens(item) {
 /** The system's weapon sizes that name a size of the table's; `na` names none. */
 export const CORE_SIZES = Object.freeze({ tiny: SIZE.TINY, small: SIZE.SMALL, medium: SIZE.MEDIUM, large: SIZE.LARGE });
 
+/** The system's value for a weapon size nobody has stated; it reads as Auto. */
+export const CORE_SIZE_UNSTATED = "na";
+
+/** The size a weapon item states in the system's own `size` field, or null. */
+export const statedSizeOf = (item) => CORE_SIZES[item?.system?.size] ?? null;
+
 /** A module flag read off a live document or a plain data object alike. */
 function mflag(item, key) {
   return item?.getFlag?.(MODULE_ID, key) ?? item?.flags?.[MODULE_ID]?.[key];
@@ -408,14 +414,14 @@ const coreAlternateFill = () => globalThis.CONFIG?.Item?.dataModels?.weapon?.sch
  * The system fills an alternate nobody entered with a die of its own, and
  * offers an alternate only on a medium melee weapon (RR p. 127). A stored
  * alternate equal to that fill counts where the system offers it, or where the
- * Judge declared the weapon medium or versatile, and gives way to `row2h`, the
+ * Judge declared the weapon versatile, and gives way to `row2h`, the
  * two-handed figure of the weapon's imported row. Any other die was entered
  * and stands at every size.
  */
-function statedAlternate(item, { melee, sizeOverride, grips, row2h }) {
+function statedAlternate(item, { melee, grips, row2h }) {
   const alternate = item.system?.damage?.alternate?.formula?.trim?.() || null;
   if (!alternate || alternate !== coreAlternateFill()) return alternate;
-  const offered = melee && (item.system?.size === SIZE.MEDIUM || sizeOverride === SIZE.MEDIUM || grips === "versatile");
+  const offered = melee && (item.system?.size === SIZE.MEDIUM || grips === "versatile");
   return offered && !row2h ? alternate : null;
 }
 
@@ -443,16 +449,14 @@ export function classifyWeapon(item) {
   const handyTag = tags.has("handy");
   const thrownTag = tags.has("thrown") || tags.has("throw");
 
-  // (2) overrides win; the item's own declared size and special properties
+  // (2) overrides win; the item's own stated size and special properties
   // come before the table's row, and a property the item leaves off is no
   // declaration.
-  const sizeOverride = flag(ITEM_FLAGS.SIZE);
-  const coreSize = CORE_SIZES[item.system?.size] ?? null;
-  const size = sizeOverride ?? coreSize ?? base?.size ?? null;
+  const size = statedSizeOf(item) ?? base?.size ?? null;
   // The item's own die, else the row's: a weapon neither states has none.
   const damage = damageFormulaOf(item) || base?.damage || "";
   const row2h = twoHandedDamage(damage, base);
-  const stated2h = statedAlternate(item, { melee, sizeOverride, grips: flag(ITEM_FLAGS.GRIPS), row2h });
+  const stated2h = statedAlternate(item, { melee, grips: flag(ITEM_FLAGS.GRIPS), row2h });
 
   const profile = {
     key,

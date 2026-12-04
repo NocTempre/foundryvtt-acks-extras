@@ -1,4 +1,4 @@
-/* global foundry, game, ui, CONFIG, document */
+/* global foundry, game, ui, CONFIG */
 /**
  * FollowerCardSheet — the compact "Follower Card" as an actor's own sheet.
  *
@@ -165,7 +165,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     if (item && "favorite" in (item.system ?? {})) await item.update({ "system.favorite": !item.system.favorite });
   }
 
-  /** @override — the band into the header, the override inputs, the view-only actions and the Expand button. */
+  /** @override — the band into the header, the override inputs and the view-only actions. */
   async _onRender(context, options) {
     await super._onRender(context, options);
     moveBandIntoHeader(this.element);
@@ -200,17 +200,13 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     } catch {
       /* position not settable yet — harmless */
     }
+  }
 
-    const header = this.element?.querySelector(".window-header");
-    if (!header || header.querySelector(".acks-lib-fc-expand")) return;
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "header-control icon fa-solid fa-up-right-from-square acks-lib-fc-expand";
-    btn.dataset.tooltip = game.i18n.localize("ACKS-LIB.followerCard.expand");
-    btn.addEventListener("click", () => this.#openFull());
-    const close = header.querySelector('[data-action="close"]');
-    if (close) header.insertBefore(btn, close);
-    else header.append(btn);
+  /** @override — the way out to the full sheet, beside Close; its tooltip is the label. */
+  _getFrameButtons(options) {
+    const buttons = super._getFrameButtons(options);
+    buttons.push({ icon: "fa-solid fa-up-right-from-square", label: "ACKS-LIB.followerCard.expand", action: "fcOpenFull" });
+    return buttons;
   }
 
   /**

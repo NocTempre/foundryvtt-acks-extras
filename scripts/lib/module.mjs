@@ -1518,8 +1518,11 @@ Hooks.on("updateSetting", relightFormations);
  * own Sheet Configuration dialog writes, so the two surfaces can never
  * disagree. "Full sheet" DELETES the flag rather than writing the system
  * sheet's id: absence means "the type's default", which keeps following the
- * default if it ever changes. An open sheet is closed, the resolver cache
- * dropped (ClientDocument#sheet memoizes), and re-opened as the new face.
+ * default if it ever changes. An open sheet is closed and re-opened as the new
+ * face by core's sheet-change path (`ClientDocument#_onSheetChange`), which an
+ * update of `flags.core.sheetClass` runs itself; a deleted flag reaches that
+ * update hook as `-=sheetClass`, which core's test does not read, so the delete
+ * runs the path by hand.
  *
  * @param {Actor} actor
  * @param {boolean} useCard
@@ -1529,13 +1532,13 @@ export async function setFollowerSheet(actor, useCard) {
   if (!actor || !FOLLOWER_TYPES.has(actor.type) || !actor.isOwner) return false;
   const isCard = actor.getFlag("core", "sheetClass") === FOLLOWER_SHEET_KEY;
   if (isCard === !!useCard) return false;
-  const wasOpen = actor.sheet?.rendered ?? false;
-  if (wasOpen) await actor.sheet.close();
-  actor._sheet = null;
-  if (useCard) await actor.setFlag("core", "sheetClass", FOLLOWER_SHEET_KEY);
-  else await actor.unsetFlag("core", "sheetClass");
-  actor._sheet = null;
-  if (wasOpen) actor.sheet?.render(true);
+  if (useCard) {
+    await actor.setFlag("core", "sheetClass", FOLLOWER_SHEET_KEY);
+    return true;
+  }
+  const sheetOpen = actor.sheet?.rendered ?? false;
+  await actor.unsetFlag("core", "sheetClass");
+  await actor._onSheetChange({ sheetOpen });
   return true;
 }
 

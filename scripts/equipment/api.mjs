@@ -13,7 +13,6 @@ import {
   mountedCombatCard,
   whoMayAct,
   vehicleTransportersMayAct,
-  heightAdvantage,
   riderWaivers,
   hasMilitarySaddle,
 } from "./overlays/mounted.mjs";
@@ -32,7 +31,7 @@ import * as named from "./overlays/named.mjs";
 import { consumeForAttack, recoverThrown, isThrownAway, consumeItem, nockAmmo } from "./ammo.mjs";
 import * as variationRules from "./variations.mjs";
 import * as variationItems from "./variation-items.mjs";
-import { BASE_TYPE, BASE_TYPE_FLAG, CLOTHING_SUBTYPE, baseTypesFor, clothingDeclarationPatch } from "./base-types.mjs";
+import { BASE_TYPE, baseTypesFor } from "./base-types.mjs";
 import { prepareTorch, rollUnarmed, unarmedStrikeData, rollNatural, naturalAttackRows, naturalStrikeData, setMasterwork, masterworkTiersFor, drawItem, sheatheItem, scavengeItem, clearScavenged, setShieldVariant, disguiseItem, revealItem, isDisguised, setWeaponProfile, setWeaponSize, setWeaponGrips, setWeaponCategory, setGearSlotList } from "./actions.mjs";
 import { cycleStrap, strapOf, canStrap, shieldDefends, shieldVariantKeys } from "./overlays/shield-variants.mjs";
 import { helmetType, isEnclosingHelm, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
@@ -172,18 +171,6 @@ export async function annotateItem(item) {
     }
   }
 
-  // The flag's half of a clothing declaration, written through, so a garment
-  // the rail declared leaves the weight. A subtype of clothing under another
-  // flag is a disagreement only a Judge can settle, so it is left alone.
-  const through = clothingDeclarationPatch(
-    { type: item.type, baseType: null, subtype: item.system?.subtype },
-    { baseType: item.flags?.[MODULE_ID]?.[BASE_TYPE_FLAG] ?? null },
-  );
-  if (through?.subtype === CLOTHING_SUBTYPE) {
-    updates["system.subtype"] = CLOTHING_SUBTYPE;
-    key ??= "clothing";
-  }
-
   if (!Object.keys(updates).length) return null;
   await item.update(updates);
   return key;
@@ -198,7 +185,6 @@ export function buildApi() {
       mountedCombatCard,
       whoMayAct,
       vehicleTransportersMayAct,
-      heightAdvantage,
       riderWaivers,
       hasMilitarySaddle,
     },

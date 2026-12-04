@@ -1066,7 +1066,8 @@ await ta("a row naming a creature grants nothing: a named creature the asking se
 /*  A cast's end                                                       */
 /* ------------------------------------------------------------------ */
 
-const { castRecordEnd, castEnded, castTokens, announceEndedCast, sweepEndedCasts, postEnded, endedContent, bindCard: bindEndedCard } = await import("../scripts/magic/cast-expiry.mjs");
+const { castRecordEnd, castEnded, announceEndedCast, sweepEndedCasts, postEnded, endedContent, bindCard: bindEndedCard } = await import("../scripts/magic/cast-expiry.mjs");
+const { castSummons } = await import("../scripts/lib/summons.mjs");
 
 /** An invented calendar: a minute of 50 seconds, an hour of 40 minutes; any other unit is unknown. */
 const SECS = { seconds: 1, minutes: 50, hours: 2000 };
@@ -1105,7 +1106,7 @@ t("only an open caster record whose end the clock has reached has ended", () => 
 t("a cast's tokens are found on every scene, by the caster and the cast id, and no other", () => {
   const tok = (summoner, castId) => ({ actor: { getFlag: (_s, key) => (key === "summonedBy" ? summoner : castId ? { castId } : null) } });
   const scenes = [{ tokens: [tok("Actor.c1", "cast7"), tok("Actor.c1", "cast8"), tok("Actor.c2", "cast7")] }, { tokens: [tok("Actor.c1", "cast7"), tok("Actor.c1", null)] }];
-  assert.equal(castTokens(scenes, "Actor.c1", "cast7").length, 2);
+  assert.equal(castSummons({ uuid: "Actor.c1" }, "cast7", { scenes }).tokens.length, 2);
 });
 await ta("an ended cast is stamped before its card, and a second call finds it closed", async () => {
   const doc = castRecordDoc();
@@ -1415,7 +1416,7 @@ t("a normalized effect row keeps a nested scope: the schema holds exactly the br
   // The row editor declares a window class at load, so it needs the two application bases.
   const priorFoundry = globalThis.foundry;
   const priorGame = globalThis.game;
-  globalThis.foundry = { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} } } }, utils: {} };
+  globalThis.foundry = { applications: { api: { HandlebarsApplicationMixin: (Base) => class extends Base {}, ApplicationV2: class { render() {} async _prepareContext() { return {}; } close() {} static *instances() { for (const app of globalThis.foundry.applications.instances?.values() ?? []) if (app instanceof this) yield app; } } } }, utils: {} };
   globalThis.game = { i18n: { format: (key) => key, localize: (key) => key } };
   const { mergeRowEdit, anyOfText, fieldsForType, effectRowActions, EffectRowEditor } = await import("../scripts/lib/apps/effect-row-editor.mjs");
   globalThis.foundry = priorFoundry;
