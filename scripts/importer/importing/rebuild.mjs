@@ -2016,6 +2016,11 @@ export async function cookbookReimportEntries() {
  * before anything is written. See docs/importer/DECISIONS.md, "The entry
  * picker runs each importer over the ticked entries only". `mode` is ignored
  * (`ignoredMode`); `decision` and `choose` are `cookbookReimportShelf`'s.
+ *
+ * A ticked character the world lacks (`importedIdSet`) is imported here, once
+ * the first pass has run. `repairEntries` lists it with the characters and
+ * writes nothing for it, so the confirm's line counting the characters the
+ * world holds, and the result's `rebuildOnly`, are taken down by the absent.
  */
 async function runEntryReimport(all, { mode, decision = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportEntries");
@@ -2026,7 +2031,25 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
   const picked = all.filter((p) => !closed.includes(p));
   if (closed.length) ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.reimportLeft`, { n: closed.length })}`);
   if (!picked.length) return null;
-  return runMerged((t, at) => repairEntries(picked, closed.length, { tally: t, quiet: !at.first }), { decision, choose });
+  // The ticked characters, by the test `repairEntries` lists them under.
+  const characters = picked
+    .filter(({ key, id }) => key === "Monsters" && !monsterRepair(id) && characterEntry(cookbookEntry(id)?.entry))
+    .map(({ id }) => id);
+  const present = await importedIdSet();
+  const absent = characters.filter((id) => !present.has(id));
+  const heldLine = (n) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.repairMergedLeftEntries`, { n }) : "");
+  const ask = absent.length
+    ? ({ lines, title }) => confirmRepair(lines.map((line) => (line === heldLine(characters.length) ? heldLine(characters.length - absent.length) : line)), title)
+    : null;
+  return runMerged(async (t, at) => {
+    const result = await repairEntries(picked, closed.length, { tally: t, quiet: !at.first, ask });
+    // Null is a No to the confirm: nothing is written.
+    if (!result || !at.first || !absent.length) return result;
+    const made = await importMany(absent, game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
+    result.rebuildOnly -= absent.length;
+    result.refill.Monsters = (result.refill.Monsters ?? 0) + made;
+    return result;
+  }, { decision, choose });
 }
 
 /**
