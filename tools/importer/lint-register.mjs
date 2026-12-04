@@ -75,6 +75,8 @@ const LIGHT_WORDS = new Set(["scene.lights.light", "scene.lights.tone"]);
 // A route item's kind and reads are this module's vocabulary (`routesProblems` holds the values); its `serves` names a raster key of the same row and its `ref` a page reference.
 const ROUTE_WORDS = new Set(["scene.routes.kind", "scene.routes.reads"]);
 const PAGE_REF = /^[A-Z0-9]{1,6} pp?\.\d+(?:-\d+)?$/;
+// A terrain recipe item's `ground` and its points' `terrain` and `mode` are this module's own words (`countryProblems` holds them to the grounds, the encounter terrain keys and the modes); its `serves` names a raster key of the same row and a point's `ref` a page reference.
+const COUNTRY_WORDS = new Set(["scene.country.ground", "scene.country.points.terrain", "scene.country.points.mode"]);
 const zoneRows = []; // checked against every row once all are read
 // Grid cell patterns come from table-extract's applyCellPattern library (plus
 // "glyphs", the executor's PUA-char damage-mark map).
@@ -689,8 +691,8 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
             if (key === "note" || COMPOSITE_ID.test(v) || /^#[0-9a-f]{6}$/i.test(v) || bandOfSection(v)) return;
             if (path === "scene.grid.family" || path === "scene.grid.units" || path === "scene.cell.units" || path === "scene.travel" || path === "scene.audience") return;
             if (WALL_WORDS.has(path) || LIGHT_WORDS.has(path) || RASTER_WORDS.has(path)) return;
-            if ((path === "scene.show" || path === "scene.decode" || path === "scene.routes.serves") && rasterKeys.has(v)) return;
-            if (ROUTE_WORDS.has(path) || (path === "scene.routes.ref" && PAGE_REF.test(v))) return;
+            if ((path === "scene.show" || path === "scene.decode" || path === "scene.routes.serves" || path === "scene.country.serves") && rasterKeys.has(v)) return;
+            if (ROUTE_WORDS.has(path) || COUNTRY_WORDS.has(path) || ((path === "scene.routes.ref" || path === "scene.country.points.ref") && PAGE_REF.test(v))) return;
             words.push(v);
           } else if (Array.isArray(v)) v.forEach((x) => walk(x, key, path));
           else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) walk(x, k, `${path}.${k}`);
