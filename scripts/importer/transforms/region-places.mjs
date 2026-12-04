@@ -14,6 +14,8 @@
 import { printedNameOf } from "../printed-name.mjs";
 import { entryText } from "../prose.mjs";
 import { placeName } from "../market-profile-binding.mjs";
+import { isMapPlace } from "../poi-binding.mjs";
+import { readNameSpan } from "../text-spans.mjs";
 
 /** The keyed places that stand on this path: a book's own place that a region site pairs with. */
 export const REGION_KEYED = Object.freeze(["ax1.l1"]);
@@ -76,17 +78,35 @@ export function placeNode(records, id) {
 }
 
 /**
+ * The name a map place's row reads off the page, or null where it reads none: a
+ * name cell's heading, or the span of running text the row locates (`readNameSpan`,
+ * which reads nothing from another printing). The neutral label is never a read name.
+ * @param {{fields: object}} node the row's executed node
+ * @param {{name?: string, nameSpan?: {hash: string, at: number[], key: string}}} entry the row's cookbook entry
+ * @returns {string|null}
+ */
+function mapPlaceName(node, entry) {
+  if (entry.nameSpan) {
+    const text = node.fields.nameText?.[0]?.text;
+    return typeof text === "string" ? readNameSpan(text, entry.nameSpan, entry.nameSpan.key) : null;
+  }
+  return printedNameOf(node, "") || null;
+}
+
+/**
  * A place's name and notes from its row's records: the heading the page prints,
  * set as a title where it is in capitals (else the row's neutral label), and the
- * page's paragraphs in the stamped block with the citation closing it.
+ * page's paragraphs in the stamped block with the citation closing it. A map
+ * place (`isMapPlace`) has no neutral fallback: its name is null where its row
+ * reads none, so a join passes no name and the label stays only on a place made.
  * @param {{entry: string, field: string, value: *, in: object}[]} records the press's records
  * @param {{id: string, entry: {name?: string, cite?: string}}} row the row's cookbook id and entry
- * @returns {{name: string, notes: string}|null} null where the press put no record for the row
+ * @returns {{name: string|null, notes: string}|null} null where the press put no record for the row
  */
 export function placeBuild(records, { id, entry }) {
   const node = placeNode(records, id);
   if (!node) return null;
-  return { name: printedNameOf(node, entry.name), notes: entryText(node, id, entry.cite) };
+  return { name: isMapPlace(entry) ? mapPlaceName(node, entry) : printedNameOf(node, entry.name), notes: entryText(node, id, entry.cite) };
 }
 
 /**

@@ -987,3 +987,8 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 ## The importer ratchet: what its diff rule cannot see
 
 - **A `"*"` scene row cannot shrink by id.** `check-ratchet.mjs`'s `touch` rule widens a `"*"` or `null` base through `universe`, which reads a cookbook's `entries` and not its `scenes`, so a row serving a book's maps, zones or links as `"*"` (M286, M285, M317, M314) can only lose that book whole. Narrowing such a row to an id list first, in a change that leaves its symbol alone, is the way through until `universe` reads scenes as well.
+
+## JJ's region places: what the places do not yet carry
+
+- **JJ's paragraphs about places (p190–p194).** The number paragraphs on p190–p191 and the sentences on p194 are read by no row; a JJ place carries its name and its citation, and an AX book's text beneath. Each paragraph needs a row whose position and hash prove it against the Judge's copy, and the `meta.unique` of the AX3 rows that pair with it recounted.
+- **A lair's monster from p193.** The lair table names a monster for each row; a JJ lair is a place with no lair link until a row reads that cell into the lair flag (`meta.of`, `lib/lair.mjs`).

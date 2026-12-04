@@ -8,7 +8,7 @@ import { bookText, entryText, entryTable, escapeText, sumsUpdate } from "../pros
 import { placePairs } from "../place-pair.mjs";
 import { unstampedTwins } from "../refresh.mjs";
 import {
-  isPoiEntry, poiGroupOf, districtPlaceId, districtPlaceData, poiLocationData, isRegionSite, isRegionOverview, isMapPlace,
+  isPoiEntry, poiGroupOf, districtPlaceId, districtPlaceData, poiLocationData, isRegionSite, isRegionOverview, isMapPlace, regionGroupOf,
   keySpacesOf, isKeyedPlace, keyedParentId, occupantsOf, occupantFigures,
   adventurePlaceData, adventurePlaceId, CREATURE_REPLACEMENTS, replacementOf,
 } from "../poi-binding.mjs";
@@ -39,6 +39,7 @@ import {
   writeKeyedRegionPlace,
 } from "./region-places.mjs";
 import { isRegionKeyed } from "../transforms/region-places.mjs";
+import { openRegionBook } from "../region-press.mjs";
 
 /** The place a market stands on (`region-places.mjs`), re-exported for the domain step. */
 export { marketPlaceId } from "./region-places.mjs";
@@ -238,7 +239,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
  */
 export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet = false } = {}) {
   if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
-  const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!books || books.includes(b)));
+  const openBooks = [...data.books.keys()].filter((b) => openRegionBook(b) && (!books || books.includes(b)));
   const jobs = [];
   for (const bookId of openBooks) {
     const entries = data.books.get(bookId).entries;
@@ -246,12 +247,14 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
     for (const [id, e] of Object.entries(entries)) {
       if (ids && !ids.includes(id)) continue;
       if (isPoiEntry(e)) jobs.push({ bookId, id, e, group: poiGroupOf(e.meta?.group) });
-      else if (isRegionSite(e) || isRegionOverview(e)) jobs.push({ bookId, id, e, region: isRegionSite(e) ? "site" : "overview" });
+      else if (isRegionSite(e) || isRegionOverview(e) || isMapPlace(e)) jobs.push({ bookId, id, e, region: regionGroupOf(e.meta.group).kind });
       else if (isKeyedPlace(e, id, spaces)) jobs.push({ bookId, id, e, keyed: true });
     }
   }
-  // A key space may sit in a point of interest, so those are made before it.
-  jobs.sort((a, b) => !!a.keyed - !!b.keyed);
+  // A key space may sit in a point of interest, so those are made before it. A
+  // region's rows come first: one may stand on the book's own settlement, which
+  // another printing of the same place may already hold.
+  jobs.sort((a, b) => (a.keyed ? 2 : a.region ? 0 : 1) - (b.keyed ? 2 : b.region ? 0 : 1));
   if (!jobs.length) {
     if (quiet || books) return null;
     return ui.notifications.warn(`${MODULE_ID} | no keyed places in any open book — connect a settlement or an adventure first.`);

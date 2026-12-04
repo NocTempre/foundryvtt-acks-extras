@@ -1039,8 +1039,8 @@ function hasPlaceRows(bookId) {
 /**
  * The cookbook ids of the places and bodies a book's rows make, for a forced
  * repair to write over: a keyed place, a point of interest and a region site
- * that stands as its own place, an organisation and a domain. A place two books print
- * (a pair's either side) is joined by its own step and left out, as are the
+ * or a map place that stands as its own place, an organisation and a domain. A place
+ * several books print (any member of its group) is joined by its own step and left out, as are the
  * containers a place stands in (the book's own place, a quarter's, a region's).
  * @returns {{places: string[], factions: string[], domains: string[]}}
  */
@@ -1059,15 +1059,15 @@ function bodyRowIds(bookId) {
       if (poiGroupOf(e.meta?.group).kind !== "overview") places.push(id);
     } else if (isRegionSite(e)) {
       if (regionSiteClaim(bookId, e, id, entries).onto === "site") places.push(id);
-    } else if (isKeyedPlace(e, id, spaces)) places.push(id);
+    } else if (isMapPlace(e) || isKeyedPlace(e, id, spaces)) places.push(id);
   }
   return { places, factions, domains };
 }
 
 /**
  * The rows of one book that write their text onto a place they do not build,
- * each with the claim of that place: a row of a place two books print (the
- * place it shares, found under the row's own id), a region site bound onto a
+ * each with the claim of that place: a row of a place several books print (the
+ * place its group shares, found under the row's own id; a map place included), a region site bound onto a
  * market or the book's own settlement (`regionSiteClaim`), a quarter's
  * overview (its quarter's place) and a region's overview (the region's
  * place). Pure; a repair resolves each claim to the library's
@@ -1091,7 +1091,7 @@ export function placeBlockRows(bookId, entries, pairs) {
       const claim = regionSiteClaim(bookId, e, id, entries);
       if (claim.onto !== "site") rows.push({ id, place: claim.claimId });
       else if (pairs.has(id)) rows.push({ id, place: id });
-    } else if (isKeyedPlace(e, id, spaces) && pairs.has(id)) {
+    } else if ((isMapPlace(e) || isKeyedPlace(e, id, spaces)) && pairs.has(id)) {
       rows.push({ id, place: id });
     }
   }

@@ -166,6 +166,104 @@ export function bindPatch(target, earlier) {
   return patch;
 }
 
+/** The stamp ids of the book-text blocks a place's notes hold, in the order they stand. */
+const blockIdsOf = (html) => [...String(html ?? "").matchAll(/<div\b[^>]*\bdata-acks-entry="([^"]*)"/gi)].map((m) => m[1]);
+
+/**
+ * What a member of a place's group writes onto the place another member made,
+ * whichever of its members arrived first: the place is a function of which
+ * members are held, not of the order they landed in.
+ *
+ * `takeoverPatch` and `bindPatch` write the identity (id and book, the name,
+ * the role, a roster); this answers the rest by the group's order (`placePairs`,
+ * earliest printing first):
+ * - the later member's id, book and read name become the place's; a name the
+ *   later member read is written only while the place holds the one the import
+ *   wrote, and an earlier member never renames it, except that a read name
+ *   replaces a neutral label the place still holds (`placeholders`);
+ * - `merged` lists the other members, latest printing first;
+ * - the blocks stand latest printing first; a block is kept to the paragraphs
+ *   only it prints (`meta.unique` of the pair its row declares) while the twin
+ *   that pair names is held, else whole, so a twin arriving later trims the
+ *   block it finds;
+ * - the parent and the region follow the latest printing that wrote one: a
+ *   member writes its own over the place's only where the place holds none or
+ *   holds what an earlier member wrote, so a Judge's move stands.
+ *
+ * @param {object} o
+ * @param {Map<string, {group: string[]}>} o.pairs `placePairs`
+ * @param {object} o.source the held place's stored data (`toObject()`), with its `uuid`
+ * @param {{id: string, book: string, name?: string|null, notes?: string, parentUuid?: string, region?: string, role?: string, roster?: object[]}} o.built
+ *   the arriving member's build: the id it is claimed under, its stamped block as `notes`
+ * @param {(id: string) => string} [o.parentOf] the parent uuid the member claimed under `id` writes, "" for none
+ * @param {(id: string) => string} [o.regionOf] the region label the member claimed under `id` writes
+ * @param {string[]} [o.placeholders] the neutral labels a place may still hold: its own row's where that row reads no name, a market's
+ * @returns {object} an update payload, empty when nothing is owed
+ */
+export function groupJoin({ pairs, source, built, parentOf = () => "", regionOf = () => "", placeholders = [] }) {
+  const flag = source?.flags?.[MODULE_ID]?.cookbook ?? {};
+  const sys = source?.system ?? {};
+  const group = pairs?.get(built.id)?.group ?? [];
+  const rank = (id) => group.indexOf(id);
+  const takesOver = rank(built.id) > rank(flag.id);
+  const claims = [...new Set([...claimIds(flag), built.id])];
+  const bare = { ...built, notes: "", parentUuid: "", region: "" };
+  const relabel = () => placeholders.map((placeholder) => siteNamePatch(source, { id: flag.id, name: built.name, placeholder })).find((p) => Object.keys(p).length) ?? {};
+  const patch = takesOver ? takeoverPatch(source, bare, { id: flag.id, unique: [] }) : { ...bindPatch(source, bare), ...relabel() };
+  const sums = `flags.${MODULE_ID}.cookbook.sums.`;
+  for (const key of Object.keys(patch)) if (key === "system.notes" || key.startsWith(sums)) delete patch[key];
+
+  const mergedKey = `flags.${MODULE_ID}.cookbook.merged`;
+  const standing = takesOver ? built.id : flag.id;
+  const merged = claims.filter((id) => id !== standing).sort((a, b) => rank(b) - rank(a));
+  const held = flag.merged ?? [];
+  if (merged.length === held.length && merged.every((id, i) => id === held[i])) delete patch[mergedKey];
+  else patch[mergedKey] = merged;
+
+  // A block is kept to its own paragraphs once the twin its row's pair names is held:
+  // the arriving block is cut when it lands beside the twin, a block already in the
+  // notes when the twin arrives. Ordinals count the printed paragraphs, so a block is cut once.
+  const trimmed = (stamp, block, twin) => {
+    const pair = pairs?.get(stamp);
+    return pair?.earlier === stamp && twin(pair.later) ? keepParagraphs(block, pair.unique) : block;
+  };
+  // A block stands where its row's place does in the group: its own id, else its book's member.
+  const place = (stamp) => (group.includes(stamp) ? rank(stamp) : group.findIndex((id) => bookOfId(id) === bookOfId(stamp)));
+  const later = (a, b) => place(a) > place(b);
+  let notes = String(sys.notes ?? "");
+  const written = [];
+  const stamp = blockIdsOf(built.notes)[0] ?? "";
+  for (const id of blockIdsOf(notes)) {
+    if (id === stamp) continue;
+    const block = bookTextBlock(notes, id);
+    const kept = trimmed(id, block, (later) => later === built.id);
+    if (kept === block) continue;
+    notes = notes.replace(block, () => kept);
+    written.push(kept);
+  }
+  if (stamp && !bookTextBlock(notes, stamp)) {
+    const block = trimmed(stamp, built.notes, (later) => claims.includes(later));
+    const ids = blockIdsOf(notes);
+    const nearest = (list, closer) => list.reduce((best, id) => (!best || closer(id, best) ? id : best), "");
+    // The block goes after the nearest later printing's, else before the nearest earlier one's, else leads.
+    const after = nearest(ids.filter((id) => later(id, stamp)), (a, b) => later(b, a));
+    const before = nearest(ids.filter((id) => later(stamp, id)), (a, b) => later(a, b));
+    if (after) notes = insertBookTextAfter(notes, after, block);
+    else if (before) notes = notes.replace(bookTextBlock(notes, before), (held) => `${block}${held}`);
+    else notes = `${block}${notes}`;
+    written.push(block);
+  }
+  if (notes !== String(sys.notes ?? "")) {
+    patch["system.notes"] = notes;
+    for (const [key, sum] of Object.entries(blockSums(written.join(""), "system.notes"))) patch[`${sums}${key}`] = sum;
+  }
+
+  const supersedes = (stored, writes) => !stored || claims.some((id) => id !== built.id && rank(id) < rank(built.id) && writes(id) === stored);
+  if (built.parentUuid && built.parentUuid !== source?.uuid && supersedes(sys.parentUuid, parentOf)) patch["system.parentUuid"] = built.parentUuid;
+  if (built.region && supersedes(sys.region, regionOf)) patch["system.region"] = built.region;
+  return patch;
+}
+
 /**
  * One row's text written over in place on a place it shares: a place two
  * books print, a market or settlement a site is bound onto, a quarter or

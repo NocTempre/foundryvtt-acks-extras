@@ -244,7 +244,7 @@ export function placeTwinOf(rows, row) {
 /**
  * A market grid's columns that say which place they are (`meta.markets`), over
  * every row at once. Each key is one of the grid's own column keys, or a market
- * a row of the book claims that no band prints, and names exactly one of
+ * a row of the book claims that no band of the book's grids prints, and names exactly one of
  * `sameAs` or `place`. `sameAs` pairs the column's market with
  * a place a later book's (`laterBook`) own steps claim (`pairTargetProblem`);
  * the pair is declared on the earlier book's grid for the reason a place pair
@@ -268,8 +268,9 @@ export function marketColumnProblems(rows) {
       continue;
     }
     const cols = marketKeysOf(r);
-    // A market no band prints is still the grid's when a row of the book claims it: its place is made from that row.
-    for (const o of rows.values()) if (o.book === r.book && typeof o.meta?.market === "string") cols.add(o.meta.market);
+    // A market no band of the book's grids prints is still this grid's when a row of the book claims it: its place is made from that row.
+    const banded = new Set([...rows.values()].filter((g) => g.book === r.book && g.kind === "kind.marketGrid").flatMap((g) => [...marketKeysOf(g)]));
+    for (const o of rows.values()) if (o.book === r.book && typeof o.meta?.market === "string" && !banded.has(o.meta.market)) cols.add(o.meta.market);
     for (const [col, named] of Object.entries(meta.markets)) {
       const at = `${id}: meta.markets.${col}`;
       if (!cols.has(col)) out.push(`${at} is no market of the grid`);
