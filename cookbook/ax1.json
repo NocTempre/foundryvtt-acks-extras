@@ -43410,5 +43410,99 @@
         }
       }
     }
+  },
+  "routeKeys": {
+    "ax1.routeKey1": {
+      "kind": "kind.routeKey",
+      "name": "Route key 1",
+      "cite": "AX1 p.5",
+      "pages": [
+        6
+      ],
+      "key": {
+        "hash": "dnuwvx",
+        "at": [
+          50,
+          55
+        ],
+        "name": "ho38a6",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 6,
+            "box": {
+              "x0": 30,
+              "x1": 300,
+              "y0": 717,
+              "y1": 725
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "ax1.routeKey2": {
+      "kind": "kind.routeKey",
+      "name": "Route key 2",
+      "cite": "AX1 p.25",
+      "pages": [
+        26
+      ],
+      "key": {
+        "hash": "4vg7hl",
+        "at": [
+          7,
+          12
+        ],
+        "name": "3j5yl6",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 26,
+            "box": {
+              "x0": 20,
+              "x1": 300,
+              "y0": 699,
+              "y1": 707
+            },
+            "pattern": "raw",
+            "fixes": {
+              "joinSpace": [
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    "ax1.routeKey3": {
+      "kind": "kind.routeKey",
+      "name": "Route key 3",
+      "cite": "AX1 p.33",
+      "pages": [
+        34
+      ],
+      "key": {
+        "hash": "9gdwu9",
+        "at": [
+          47,
+          53
+        ],
+        "name": "1yf4sbt",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 34,
+            "box": {
+              "x0": 20,
+              "x1": 300,
+              "y0": 122,
+              "y1": 130
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    }
   }
 }

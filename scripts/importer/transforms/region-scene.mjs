@@ -37,9 +37,13 @@ export const REGION_ENTRIES = Object.freeze([
   "jj.terrainKey1", "jj.terrainKey2", "jj.terrainKey3", "jj.terrainKey4", "jj.terrainKey5", "jj.terrainKey6", "jj.terrainKey7",
   "rr.terrainKey1", "rr.terrainKey2", "rr.terrainKey3",
   "ax3.terrainKey1", "ax3.terrainKey2", "ax3.terrainKey3", "ax3.terrainKey4", "ax3.terrainKey5", "ax3.terrainKey6",
+  "jj.routeKey1", "jj.routeKey2", "jj.routeKey3",
+  "ax1.routeKey1", "ax1.routeKey2", "ax1.routeKey3",
+  "ax3.routeKey1", "ax3.routeKey2", "ax3.routeKey3",
+  "ax6.routeKey1",
 ]);
 
-/** The hint rows (`kind.terrainKey`, and a `kind.routeKey` once a book ships one) that say what a recipe's area or a route item is: read from the Judge's copy, never drawn. */
+/** The hint rows (`kind.terrainKey` and `kind.routeKey`) that say what a recipe's area or a route item is: read from the Judge's copy, never drawn. */
 const KEYS = Object.freeze(REGION_ENTRIES.filter((id) => id.includes(".terrainKey") || id.includes(".routeKey")));
 
 /** The pictures of the region's output: rows that stand in no scene of their own. */

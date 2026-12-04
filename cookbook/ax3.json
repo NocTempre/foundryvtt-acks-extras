@@ -43034,6 +43034,95 @@
       }
     }
   },
+  "routeKeys": {
+    "ax3.routeKey1": {
+      "kind": "kind.routeKey",
+      "name": "Route key 1",
+      "cite": "AX3 p.14",
+      "pages": [
+        16
+      ],
+      "key": {
+        "hash": "ap7y46",
+        "at": [
+          28,
+          33
+        ],
+        "name": "1u0n11j",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 16,
+            "box": {
+              "x0": 30,
+              "x1": 290,
+              "y0": 270,
+              "y1": 278
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "ax3.routeKey2": {
+      "kind": "kind.routeKey",
+      "name": "Route key 2",
+      "cite": "AX3 p.20",
+      "pages": [
+        22
+      ],
+      "key": {
+        "hash": "gbt8md",
+        "at": [
+          23,
+          28
+        ],
+        "name": "1yf4sbt",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 22,
+            "box": {
+              "x0": 300,
+              "x1": 580,
+              "y0": 638,
+              "y1": 646
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    },
+    "ax3.routeKey3": {
+      "kind": "kind.routeKey",
+      "name": "Route key 3",
+      "cite": "AX3 p.24",
+      "pages": [
+        26
+      ],
+      "key": {
+        "hash": "1pqjnvm",
+        "at": [
+          36,
+          41
+        ],
+        "name": "ho38a6",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 26,
+            "box": {
+              "x0": 30,
+              "x1": 290,
+              "y0": 288,
+              "y1": 296
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    }
+  },
   "scenes": {
     "ax3.regionMap": {
       "kind": "kind.scene",

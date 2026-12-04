@@ -1,0 +1,70 @@
+[
+  {
+    "id": "jj.routeKey1",
+    "kind": "kind.routeKey",
+    "book": "jj",
+    "name": "Route key 1",
+    "pages": [
+      188
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 298,
+        "x1": 575,
+        "y0": 452,
+        "y1": 460
+      },
+      "hash": "1x75hks",
+      "at": [
+        21,
+        26
+      ],
+      "name": "ho38a6"
+    }
+  },
+  {
+    "id": "jj.routeKey2",
+    "kind": "kind.routeKey",
+    "book": "jj",
+    "name": "Route key 2",
+    "pages": [
+      188
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 298,
+        "x1": 575,
+        "y0": 452,
+        "y1": 460
+      },
+      "hash": "1x75hks",
+      "at": [
+        35,
+        40
+      ],
+      "name": "1yf4sbt"
+    }
+  },
+  {
+    "id": "jj.routeKey3",
+    "kind": "kind.routeKey",
+    "book": "jj",
+    "name": "Route key 3",
+    "pages": [
+      190
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 40,
+        "x1": 290,
+        "y0": 572,
+        "y1": 580
+      },
+      "hash": "uvwb0c",
+      "at": [
+        18,
+        22
+      ]
+    }
+  }
+]

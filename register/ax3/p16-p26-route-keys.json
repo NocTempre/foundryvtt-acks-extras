@@ -1,0 +1,71 @@
+[
+  {
+    "id": "ax3.routeKey1",
+    "kind": "kind.routeKey",
+    "book": "ax3",
+    "name": "Route key 1",
+    "pages": [
+      16
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 30,
+        "x1": 290,
+        "y0": 270,
+        "y1": 278
+      },
+      "hash": "ap7y46",
+      "at": [
+        28,
+        33
+      ],
+      "name": "1u0n11j"
+    }
+  },
+  {
+    "id": "ax3.routeKey2",
+    "kind": "kind.routeKey",
+    "book": "ax3",
+    "name": "Route key 2",
+    "pages": [
+      22
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 300,
+        "x1": 580,
+        "y0": 638,
+        "y1": 646
+      },
+      "hash": "gbt8md",
+      "at": [
+        23,
+        28
+      ],
+      "name": "1yf4sbt"
+    }
+  },
+  {
+    "id": "ax3.routeKey3",
+    "kind": "kind.routeKey",
+    "book": "ax3",
+    "name": "Route key 3",
+    "pages": [
+      26
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 30,
+        "x1": 290,
+        "y0": 288,
+        "y1": 296
+      },
+      "hash": "1pqjnvm",
+      "at": [
+        36,
+        41
+      ],
+      "name": "ho38a6"
+    }
+  }
+]

@@ -1,0 +1,25 @@
+[
+  {
+    "id": "ax6.routeKey1",
+    "kind": "kind.routeKey",
+    "book": "ax6",
+    "name": "Route key 1",
+    "pages": [
+      8
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 320,
+        "x1": 580,
+        "y0": 180,
+        "y1": 188
+      },
+      "hash": "1fp4vn6",
+      "at": [
+        57,
+        62
+      ],
+      "name": "ho38a6"
+    }
+  }
+]

@@ -22493,6 +22493,37 @@
       }
     ]
   },
+  "routeKeys": {
+    "ax6.routeKey1": {
+      "kind": "kind.routeKey",
+      "name": "Route key 1",
+      "cite": "AX6 p.6",
+      "pages": [
+        8
+      ],
+      "key": {
+        "hash": "1fp4vn6",
+        "at": [
+          57,
+          62
+        ],
+        "name": "ho38a6",
+        "fields": {
+          "text": {
+            "op": "value",
+            "page": 8,
+            "box": {
+              "x0": 320,
+              "x1": 580,
+              "y0": 180,
+              "y1": 188
+            },
+            "pattern": "raw"
+          }
+        }
+      }
+    }
+  },
   "scenes": {
     "ax6.zone1": {
       "kind": "kind.sceneZone",
