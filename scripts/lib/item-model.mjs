@@ -207,21 +207,40 @@ export function isMagical(item) {
   return !!(item?.getFlag?.(MODULE_ID, "markets")?.magic ?? item?.flags?.[MODULE_ID]?.markets?.magic);
 }
 
+/** The feature's derivation of an apparent value, or null until one registers. */
+let derivesApparent = null;
+
 /**
- * What a magic item is taken to be worth at a glance, in gp: the figure the
- * markets flag holds as `apparentValueGp` (read from the book by the importer,
- * or typed by hand), or null where it holds none (no figure, or one that is not
- * a positive number). Null is the absence of a figure, never a worth of zero;
- * a caller that needs a number says what it falls back to. A document or plain
- * item data alike.
+ * Lets the feature that knows an item's mundane base and its variation prices
+ * say what a magic item with no printed apparent value is taken to be worth
+ * (`apparentValueOf`'s second source). Lib holds neither, so it asks.
+ * @param {((item: Item|object) => number|null)|null} fn the derivation: the item in, gp or null out
+ */
+export function registerApparentDerivation(fn) {
+  derivesApparent = typeof fn === "function" ? fn : null;
+}
+
+/**
+ * What a magic item is taken to be worth at a glance, in gp. A figure stated or
+ * printed comes first: the markets flag's `apparentValueGp` (read from the book
+ * by the importer, or typed by hand) where it is a positive number. Where there
+ * is none, the registered derivation answers (the mundane item's value plus the
+ * variation's, `registerApparentDerivation`), and with none registered, or one
+ * that cannot read both parts, the answer is null. Null is the absence of a
+ * figure, never a worth of zero; a caller that needs a number says what it falls
+ * back to. A document or plain item data alike.
  * @param {Item|object} item
+ * @param {object} [options]
+ * @param {boolean} [options.derive] false asks for the stated or printed figure alone
  * @returns {number|null}
  */
-export function apparentValueOf(item) {
+export function apparentValueOf(item, { derive = true } = {}) {
   const raw = (item?.getFlag?.(MODULE_ID, "markets") ?? item?.flags?.[MODULE_ID]?.markets)?.apparentValueGp;
-  if (raw == null || raw === "") return null;
-  const n = Number(raw);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const stated = raw == null || raw === "" ? NaN : Number(raw);
+  if (Number.isFinite(stated) && stated > 0) return stated;
+  if (!derive || !derivesApparent) return null;
+  const derived = Number(derivesApparent(item));
+  return Number.isFinite(derived) && derived > 0 ? derived : null;
 }
 
 /**

@@ -254,6 +254,38 @@ export function apparentOf(item, { bases, masterwork }) {
   return { baseUuid: base.uuid, baseGp, masterworkGp, ...(type ? { type } : {}) };
 }
 
+/** The base kinds a core item type can be the magic form of: a weapon of a weapon, a suit or a shield of armour. */
+const BASE_KINDS = Object.freeze({ weapon: ["weapon"], armor: ["armor", "shield"] });
+
+/**
+ * A magic arm held outside a pot, valued as the plain arm it is plus the
+ * variation it carries, in gp, or null. Only a core weapon or armour item
+ * qualifies, so a ring that shares a word with a base finds none. The base is the
+ * one `findBase` names from the item's own name (the leading-words rule needs
+ * exactly one fit), and it must be a base of the item's own kind. The added
+ * cost is `held`'s where the item holds a variation (the one its text states),
+ * and otherwise the masterwork tier's (`ARMS_TIER`), since a magic arm is
+ * masterwork unless it states another. A base without a positive cost, or an
+ * added cost that is missing or not positive, leaves it null: nothing stands in
+ * for a part the world does not hold.
+ *
+ * @param {{name?: string, type?: string}} item the item or its plain data
+ * @param {object} deps
+ * @param {object[]} deps.bases `armsBases`'
+ * @param {(tier: string) => number|null|undefined} deps.masterwork a masterwork tier's added cost in gp
+ * @param {{costAdd: number|null}|null} [deps.held] `heldCostAdd`'s answer for the item
+ * @returns {number|null}
+ */
+export function derivedApparentOf(item, { bases, masterwork, held = null }) {
+  const kinds = BASE_KINDS[item?.type];
+  if (!kinds) return null;
+  const base = findBase(item?.name, (bases ?? []).filter((b) => kinds.includes(b.kind)));
+  const baseGp = Number(base?.costGp);
+  if (!(baseGp > 0)) return null;
+  const addGp = Number(held ? held.costAdd : masterwork?.(ARMS_TIER[base.kind]));
+  return addGp > 0 ? baseGp + addGp : null;
+}
+
 /**
  * The setting columns of the imported arms grids, in column order:
  * `[{key, label}]`, a key (`s1` and on) with the label the import read for it.

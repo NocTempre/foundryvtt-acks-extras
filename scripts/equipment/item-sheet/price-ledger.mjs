@@ -122,7 +122,7 @@ export function costSeenFrom(data, variations = [], { gm = false } = {}) {
  * except for a magic item the seat has not fully identified. Its `system.cost`
  * is its true worth, which that seat is not told (the item sheet's value badge
  * reads the same line), so it reads the apparent figure the markets flag holds
- * (`apparentValueOf`), or null where none is printed. A Judge's seat, a seat
+ * (`apparentValueOf`: the printed figure, else the derived one), or null where neither stands. A Judge's seat, a seat
  * that has fully identified the item and a mundane item read `costSeenFrom`'s.
  * Reads the holder's knowledge, so a shop pricing its own stock keeps
  * `costSeenFrom`.

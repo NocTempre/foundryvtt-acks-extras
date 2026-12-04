@@ -10,11 +10,12 @@
  * (`newDealPot`).
  */
 import { acksExtras } from "../namespace.mjs";
-import { masterworkFigure } from "../equipment/printed-layers.mjs";
+import { heldCostAdd, heldVariations, masterworkFigure } from "../equipment/printed-layers.mjs";
 import { keyOfItem } from "../equipment/weapon-rows.mjs";
 import { VARIATION_TYPE } from "../lib/constants.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
-import { isWorldCopy, libraryDocsWhere } from "../lib/library.mjs";
+import { isMagical } from "../lib/item-model.mjs";
+import { isWorldCopy, libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
 import * as services from "../lib/services.mjs";
 import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
 import { MAGIC_ITEM_DOC } from "../magic-items/constants.mjs";
@@ -22,7 +23,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { LANG, MAGIC_ITEM_ROLL_CONTRACT, MODULE_ID } from "./constants.mjs";
 import { dealKey, dealLines, dealMessages, groupMonsters, monsterRows, runLetterDeal } from "./deal-logic.mjs";
 import { dealHoard } from "./hoard.mjs";
-import { armsBases, armsColumns, holdsMagicPlaceholder, isArmsBaseRow, rollMagicTruths } from "./magic-deal-logic.mjs";
+import { armsBases, armsColumns, derivedApparentOf, holdsMagicPlaceholder, isArmsBaseRow, rollMagicTruths } from "./magic-deal-logic.mjs";
 import { addTruths, markDealt, newPot, openPot, postTableLine, potOf, truthsFromItem } from "./pot.mjs";
 
 const loc = makeLoc(LANG);
@@ -210,6 +211,28 @@ export function armsSource() {
  */
 export async function armsSeam() {
   const docs = await libraryDocsWhere("Item", (row) => isArmsBaseRow(row) || row.type === VARIATION_TYPE);
-  const mints = docs.filter((i) => !isWorldCopy(i) && !i.flags?.[MODULE_ID]?.templatePart && !i.flags?.[MODULE_ID]?.templateFor);
-  return { bases: armsBases(mints, keyOfItem), masterwork: (tier) => masterworkFigure(tier, docs)?.costAdd };
+  return { bases: armsBases(docs.filter(isMint), keyOfItem), masterwork: (tier) => masterworkFigure(tier, docs)?.costAdd };
+}
+
+/** Is this library item the library's own mint: no world copy, no class template part. */
+const isMint = (i) => !isWorldCopy(i) && !i.flags?.[MODULE_ID]?.templatePart && !i.flags?.[MODULE_ID]?.templateFor;
+
+/**
+ * What a magic arm outside a pot is taken to be worth with no printed apparent
+ * value, in gp or null (`derivedApparentOf`): the registered derivation behind
+ * `apparentValueOf`. It is synchronous, so it reads the documents the shelves
+ * hold now (`libraryHeld`, `heldVariations`); a shelf not yet held answers null
+ * and loads in the background, and a document passed here is redrawn once it
+ * has. No shelf is scanned for an item that is not magic or is not a weapon or
+ * armour.
+ * @param {Item|object} item
+ * @returns {number|null}
+ */
+export function derivedApparentWorth(item) {
+  if (!isMagical(item) || (item?.type !== "weapon" && item?.type !== "armor")) return null;
+  const redraw = item?.apps ? item : null;
+  const bases = libraryHeld("Item", isArmsBaseRow, { redraw }).filter(isMint);
+  if (!bases.length) return null;
+  const variations = heldVariations(redraw);
+  return derivedApparentOf(item, { bases: armsBases(bases, keyOfItem), masterwork: (tier) => masterworkFigure(tier, variations)?.costAdd, held: heldCostAdd(item) });
 }

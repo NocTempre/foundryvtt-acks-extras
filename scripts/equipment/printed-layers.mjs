@@ -130,6 +130,31 @@ function figureOf(key, items) {
 export const masterworkFigure = (tier, items) => figureOf(MASTERWORK[tier], items);
 
 /**
+ * The added cost of the variations an item holds, or null where it holds none:
+ * `{costAdd}` summed over the variation documents inside it, `costAdd` null
+ * where one of them prices by a multiple or states no figure, since a flat sum
+ * would then read wrong. A caller that derives an item's apparent worth reads
+ * this in place of the default masterwork tier: what the item itself holds is
+ * the variation its text states.
+ *
+ * @param {object} item
+ * @returns {{costAdd: number|null}|null}
+ */
+export function heldCostAdd(item) {
+  let held = false;
+  let costAdd = 0;
+  for (const doc of contentsIn(item)) {
+    if (doc?.type !== VARIATION_ITEM_TYPE) continue;
+    held = true;
+    const def = definitionFrom(doc);
+    const total = def ? sumDeltas([entryOf(doc)], (k) => (k === def.key ? def : null), { item }) : null;
+    if (!total || !says(total) || total.costMul !== 1 || total.costBaseMul !== 1) costAdd = null;
+    else if (costAdd !== null) costAdd += total.costAdd;
+  }
+  return held ? { costAdd } : null;
+}
+
+/**
  * The masterwork share of a weapon's bonus on one roll, as lib's attack seam
  * reads an item bonus source (`registerItemBonusSource`): the parts of what core
  * already carries in the weapon's `system.bonus` and damage, so a spell record's

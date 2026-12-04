@@ -280,14 +280,15 @@ export function worthOf(truth) {
  * cost, which would give the seed away: it ranks by its mask's cost (an intentional disguise), else by the
  * apparent value its snapshot carries (`apparentWorth`, the non-magical worth
  * the import reads from the Judge's own copy), else, for an arm, its base's cost
- * with the masterwork cost added (`armsWorth`), else as worth nothing.
+ * with the masterwork cost added (`armsWorth`), else the worth derived from the
+ * snapshot's own name (`derivedWorth`), else as worth nothing.
  */
 export function rankWorth(truth) {
   const stated = worthOf(truth);
   if (stated != null) return stated;
   const maskCost = maskCostOf(truth);
   if (maskCost != null) return maskCost;
-  if (truth.magical && !truth.detected) return apparentWorth(truth) ?? armsWorth(truth) ?? 0;
+  if (truth.magical && !truth.detected) return apparentWorth(truth) ?? armsWorth(truth) ?? derivedWorth(truth) ?? 0;
   return num(seenCostOf(truth), 0);
 }
 
@@ -346,9 +347,19 @@ export function armsWorth(truth) {
  * The apparent value an item's snapshot carries in gp
  * (`flags.<module>.markets.apparentValueGp`, which the importer reads off the
  * item's entry, JJ ch.4), or null where it carries none: no snapshot, no
- * figure, a figure that is not a positive number.
+ * figure, a figure that is not a positive number. The printed figure alone: a
+ * card's own stored parts (`armsWorth`) come before a derived one.
  */
 export function apparentWorth(truth) {
+  return apparentValueOf(truth?.source?.data, { derive: false });
+}
+
+/**
+ * The apparent value derived for the snapshot's item in gp (the mundane item's
+ * value plus its variation's, from the item's own name), or null where none
+ * can be: the reader behind `apparentValueOf`, asked after a card's own figures.
+ */
+export function derivedWorth(truth) {
   return apparentValueOf(truth?.source?.data);
 }
 
@@ -363,7 +374,7 @@ const cpFromGp = (gp) => {
  * What a card counts for when treasure is divided by shares, in whole copper,
  * and which figure gave it: `stated` (coin by its count and rate, or a value
  * card), else `mask` (the mask's cost), else for a magic item `apparent` (the
- * snapshot's apparent value) or `arms` (an arm's base cost plus its masterwork
+ * snapshot's apparent value, printed or derived from its name) or `arms` (an arm's base cost plus its masterwork
  * cost), else for any other item `cost` (the snapshot's cost as a player reads
  * it, `seenCostOf`, whichever seat asks). A magic
  * item's true cost is never read, however well it is known: it counts at its
@@ -386,6 +397,8 @@ export function apparentLotWorth(truth) {
     if (apparent != null) return { cp: apparent, source: "apparent" };
     const arms = cpFromGp(armsWorth(truth));
     if (arms != null) return { cp: arms, source: "arms" };
+    const derived = cpFromGp(derivedWorth(truth));
+    if (derived != null) return { cp: derived, source: "apparent" };
     return { cp: null, source: null };
   }
   const cost = cpFromGp(seenCostOf(truth));

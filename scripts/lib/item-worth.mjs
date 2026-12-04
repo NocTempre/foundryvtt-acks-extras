@@ -21,7 +21,7 @@ export function registerItemWorthReader(fn) {
 /**
  * An item's worth in gp as the current user is shown it, or null where the
  * seat reads none (a magic item it has not identified, with no apparent value
- * printed). The item's own `system.cost` while no reader is registered.
+ * printed or derivable). The item's own `system.cost` while no reader is registered.
  * @param {Item|object} item
  * @returns {number|null}
  */
