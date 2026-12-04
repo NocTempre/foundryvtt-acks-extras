@@ -43,7 +43,7 @@ import { docOf, escape as esc, makeLoc, refOf } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
 import { DISTRICT_TYPE } from "../../formation/district-zone.mjs";
-import { readFormations } from "../../formation/formation-model.mjs";
+import { partyName, readFormations } from "../../formation/formation-model.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
@@ -620,7 +620,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     if (!mayCurate(this.actor)) return;
     const parties = Object.values(readFormations())
       .filter((f) => f?.actorId)
-      .map((f) => ({ uuid: `Actor.${f.actorId}`, name: f.name || docOf(`Actor.${f.actorId}`)?.name || f.actorId }));
+      .map((f) => ({ uuid: `Actor.${f.actorId}`, name: partyName(f) || docOf(`Actor.${f.actorId}`)?.name || f.actorId }));
     const characters = (game.actors ?? []).filter((a) => a.type === "character").map((a) => ({ uuid: a.uuid, name: a.name }));
     const factions = allFactions().filter((f) => f.uuid !== this.actor.uuid).map((f) => ({ uuid: f.uuid, name: f.name }));
     const presetFaction = preset && isFaction(preset) ? factions.find((f) => f.uuid === preset.uuid) : null;

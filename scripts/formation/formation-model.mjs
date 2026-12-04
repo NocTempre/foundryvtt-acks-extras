@@ -88,10 +88,28 @@ export function getFormations() {
  */
 const readAs = new WeakMap();
 
-/** A deep copy of a stored record that remembers what it was read as. */
+/**
+ * The party's name: the linked party actor's, the one identity a Judge renames
+ * in the Actors sidebar, else the record's own where no actor is linked. Every
+ * reader of a name goes through a copy `handOut` made or through this.
+ * @param {{name?: string, actorId?: string|null}|null} record a record, stored or copied
+ */
+export function partyName(record) {
+  return (record?.actorId ? game.actors?.get?.(record.actorId)?.name : null) ?? record?.name;
+}
+
+/**
+ * A deep copy of a stored record that remembers what it was read as. Both
+ * carry the party's current name (`partyName`), so a rename is no change of
+ * the copy's and is never written back to the record.
+ */
 function handOut(record) {
   const copy = foundry.utils.deepClone(record);
-  if (copy && typeof copy === "object") readAs.set(copy, foundry.utils.deepClone(record));
+  if (copy && typeof copy === "object") {
+    const name = partyName(copy);
+    if (name !== undefined) copy.name = name;
+    readAs.set(copy, foundry.utils.deepClone(copy));
+  }
   return copy;
 }
 
@@ -1272,6 +1290,7 @@ export async function ensurePartyToken(formation, scene, x, y) {
   Object.assign(formation, foundry.utils.deepClone(stored ?? getFormation(formation.id) ?? {}));
   formation.sceneId = scene.id;
   formation.tokenId = tokenDoc.id;
+  formation.name = partyName(formation);
   // The copy now holds the ledger's record, so that is what it was read as.
   readAs.set(formation, foundry.utils.deepClone(formation));
   await syncPartyActorSpeed(formation);
@@ -1293,21 +1312,7 @@ export async function syncPartyActorSpeed(formation) {
     updates["system.movement.value"] = `${speed}'/turn (exploration)`;
   }
   if (Object.keys(updates).length) await actor.update(updates);
-  // The actor is the source of truth for identity: renaming the party actor
-  // (like any other actor) renames the formation, never the reverse.
-  //
-  // A PATCH of the name alone. The party token's adoption (`module.mjs`)
-  // hands over a deep clone with no read on record, which a whole write would
-  // write whole over whatever a turn or a light saved meanwhile. From any
-  // other copy, among them the updateActor and item hooks' copies read when
-  // the hook fired, a whole write would also save whatever else its caller
-  // changed and has not written.
-  if (actor.name !== formation.name) {
-    formation.name = actor.name;
-    await patchFormation(formation.id, (rec) => {
-      rec.name = actor.name;
-    });
-  }
+  // The name is not synced: the actor is its source (`partyName`).
 }
 
 /* -------------------------------------------- */

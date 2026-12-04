@@ -53,6 +53,7 @@ import {
   isSummonMember,
   memberHp,
   memberOwnToken,
+  partyName,
   patchFormation,
   readFormations,
   realMembers,
@@ -340,7 +341,7 @@ function pace(partyId, actorId, { adding6 = 0 } = {}) {
 export function registerPartyRoster() {
   registerHandler(HP_HANDLER, handleStashedHp);
   services.register("party-roster", {
-    list: () => Object.values(readFormations()).map((f) => ({ id: f.id, name: f.name })),
+    list: () => Object.values(readFormations()).map((f) => ({ id: f.id, name: partyName(f) })),
     partyOf: (tokenDoc) => formationForToken(tokenDoc)?.id ?? null,
     members: (id) => realMembers(getFormation(id)).map(rosterMember).filter(Boolean),
     adjustStashedHp,

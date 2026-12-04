@@ -129,9 +129,11 @@ export async function applyPartyForm(formation, picked, { judge = false, overrid
   // field keeps showing the number the formation did not take.
   let redraw = false;
   if (typeof data.name === "string" && data.name.trim() && data.name !== formation.name) {
-    formation.name = data.name.trim();
-    // The actor mirrors the formation identity (and vice versa on rename).
-    await getPartyActor(formation)?.update({ name: formation.name });
+    // The linked actor holds the name (`partyName`); the record's own is the
+    // fallback of a party with no actor.
+    const actor = getPartyActor(formation);
+    if (actor) await actor.update({ name: data.name.trim() });
+    else formation.name = data.name.trim();
     changed = true;
   }
   if (judge && typeof data.tableId === "string" && data.tableId !== (formation.tableId ?? "")) {

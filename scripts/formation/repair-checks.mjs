@@ -23,6 +23,7 @@ import {
   getPartyActor,
   getPartyToken,
   isLinkedPartyToken,
+  partyName,
   patchFormation,
   readFormations,
 } from "./formation-model.mjs";
@@ -47,7 +48,7 @@ function shadowFinding(token, formation, why, { fixable = true, reason = null } 
   return {
     key: token.uuid,
     uuid: token.uuid,
-    name: formation?.name ?? token.name,
+    name: partyName(formation) ?? token.name,
     detail: loc(`shadows.${why}`, { scene: token.parent?.name ?? "?" }),
     fixable,
     reason: reason ? loc(`shadows.${reason}`) : null,
@@ -84,10 +85,10 @@ function tokenFinding(token, formation, why, action, { fixable = true, reason = 
   return {
     key: token.uuid,
     uuid: token.uuid,
-    name: formation?.name ?? token.name,
+    name: partyName(formation) ?? token.name,
     formationId: formation?.id ?? null,
     action,
-    detail: loc(`partyTokens.${why}`, { scene: token.parent?.name ?? "?", party: formation?.name ?? "" }),
+    detail: loc(`partyTokens.${why}`, { scene: token.parent?.name ?? "?", party: partyName(formation) ?? "" }),
     fixable,
     reason: reason ? loc(`partyTokens.${reason}`) : null,
   };
@@ -164,7 +165,7 @@ export function registerFormationRepairChecks() {
         .map(([f, dead]) => ({
           key: f.id,
           uuid: getPartyActor(f)?.uuid ?? null,
-          name: f.name,
+          name: partyName(f),
           formationId: f.id,
           detail: loc("members.detail", { count: dead.length }),
         })),
@@ -223,7 +224,7 @@ export function registerFormationRepairChecks() {
         out.push({
           key: `missing:${formation.id}`,
           uuid: getPartyActor(formation)?.uuid ?? null,
-          name: formation.name,
+          name: partyName(formation),
           detail: loc("shadows.missing"),
           fixable: false,
           reason: loc("shadows.viaPanel"),
@@ -285,7 +286,7 @@ export function registerFormationRepairChecks() {
           if (!formation) throw new Error(loc("partyTokens.noParty"));
           await adoptPartyToken(formation.id, token);
           await adoptSceneSystem(formation.id, token.parent);
-          return loc("partyTokens.adopted", { party: formation.name });
+          return loc("partyTokens.adopted", { party: partyName(formation) });
         }
         // Never the token the record links, however the finding was read.
         if (formation && isLinkedPartyToken(formation, token)) throw new Error(loc("partyTokens.linked"));
