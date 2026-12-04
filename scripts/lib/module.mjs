@@ -1520,9 +1520,9 @@ Hooks.on("updateSetting", relightFormations);
  * sheet's id: absence means "the type's default", which keeps following the
  * default if it ever changes. An open sheet is closed and re-opened as the new
  * face by core's sheet-change path (`ClientDocument#_onSheetChange`), which an
- * update of `flags.core.sheetClass` runs itself; a deleted flag reaches that
- * update hook as `-=sheetClass`, which core's test does not read, so the delete
- * runs the path by hand.
+ * update of `flags.core.sheetClass` runs itself, a deletion included (core's
+ * `unsetFlag` keeps the key in the change). Running the path a second time by
+ * hand races two closes of one window.
  *
  * @param {Actor} actor
  * @param {boolean} useCard
@@ -1536,9 +1536,7 @@ export async function setFollowerSheet(actor, useCard) {
     await actor.setFlag("core", "sheetClass", FOLLOWER_SHEET_KEY);
     return true;
   }
-  const sheetOpen = actor.sheet?.rendered ?? false;
   await actor.unsetFlag("core", "sheetClass");
-  await actor._onSheetChange({ sheetOpen });
   return true;
 }
 
