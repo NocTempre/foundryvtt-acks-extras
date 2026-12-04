@@ -1,21 +1,17 @@
 ---
 name: acks-bug-triage
-description: Investigate and resolve bug reports against acks-extras (its importer subsystem included) through the persistent intake ledger — pull open GitHub issues or take pasted batches, dedupe against earlier batches and unshipped fixes, dispose each report as false report, docs gap, style feedback or code fix, and ship what broke. Use when the user submits a batch of bug reports, says "triage the bugs", asks to pull or check the GitHub issues, or reports a bug without designating a release kind.
+description: Investigate and resolve bug reports against acks-extras (its importer subsystem included) through the persistent intake ledger — pull open GitHub issues or take pasted batches, dedupe against earlier batches and unshipped fixes, dispose each report as false report, docs gap, style feedback or code fix, and ship what broke. Use when the user submits a batch of bug reports, says "triage the bugs", asks to pull or check the GitHub issues, or reports a bug.
 ---
 
-The front door for bug reports. `acks-hotfix` turns symptoms into a patch and
-`acks-release` ships it; this skill owns what those assume has already
-happened — intake, dedupe against every earlier batch, the four-way
+The front door for bug reports. `acks-release` ships a fix; this skill owns
+what that assumes has already happened — intake, dedupe against every earlier
+batch, the four-way
 disposition (false report / docs gap / style feedback / code fix), and closing the loop with
 the reporter. Reports arrive in overlapping batches from two directions
 (pasted lists and the GitHub issue queues), and the hazards this skill exists
 to prevent are the batch hazards: diagnosing a symptom an earlier batch
 already fixed, two sessions colliding on the same repo, cutting two releases
 where one bump covers both, and a reporter who never hears back.
-
-Sibling skills, by scope: this → intake and disposition, `acks-hotfix` →
-routing and diagnosis mechanics (its §1–§3 are used from here verbatim),
-`acks-minor` → the tripwire obligations, `acks-release` → shipping.
 
 ## 1. Every report gets a ledger row before anything gets diagnosed
 
@@ -24,8 +20,7 @@ batch — an issue in the queue may be the same defect and should close with it.
 
 - **Pasted batch.** The user's message. Label it `paste:<YYYY-MM-DD><letter>`
   (letter disambiguates same-day batches: `paste:2026-08-11a`). One symptom =
-  one row; split compound bullets the way `acks-hotfix` §2 splits a field
-  report, and keep the reporter's phrasing in `title` — it is the evidence of
+  one row; split compound bullets, and keep the reporter's phrasing in `title` — it is the evidence of
   what they actually hit. A single report dropped into the session mid-work is
   a batch of one and takes the same path: row first, then diagnosis.
 - **GitHub issues.** Both queues:
@@ -48,7 +43,7 @@ batch — an issue in the queue may be the same defect and should close with it.
   green) and **`local-triage`** (local-model verdicts; treat as unverified
   leads, never as diagnoses). **The repo an issue was filed against is a
   guess, not a routing.** Reporters file where the site's chooser sent them;
-  route by symptom (`acks-hotfix` §1) and record your routing in `repo`,
+  route by symptom and record your routing in `repo`,
   which may disagree with the issue's home. The fix lands where the routing
   says; the close-out comment lands where the issue lives.
 
@@ -79,7 +74,7 @@ Columns:
 `closed_at` is stamped by `ledger.mjs` when a row leaves the open statuses
 (`new`, `claimed`, `deferred`). Ids are `T-0001` onward, stable forever,
 never reused. Rows are not deleted:
-at a major's roll, once that major is verified published, the closed rows
+when the logs are rolled (`docs-doctrine.md`), once the release is verified published, the closed rows
 (every closed status in the table below, and duplicates of closed rows) move
 to `ledger-through-v<version>.csv` beside the ledger. Dedupe reads the ledger
 and every archive — the trail of what was once reported is the dedupe corpus.
@@ -110,9 +105,9 @@ capped, and only the owner raises the ceiling.
 | `style-feedback` | a preference, not a defect — collected, never adjudicated; the accumulated rows are the feedback corpus |
 | `not-reproducible` | could not be made to happen — a different claim from `false-report`, never a synonym |
 | `duplicate` | same defect as `dup_of`; resolves with it |
-| `wontfix` | understood, and deliberately not built, by the owner's ruling; `notes` quotes it. Closed: it rolls at a major like the resolved statuses |
+| `wontfix` | understood, and deliberately not built, by the owner's ruling; `notes` quotes it. Closed: it rolls with the resolved statuses |
 | `routed-elsewhere` | belongs to another family repo or upstream core; `notes` says where it went |
-| `deferred` | real, but waiting on a designated minor/major; `notes` records the tripwire that forced the wait |
+| `deferred` | real, but set aside for now; `notes` records what it waits on |
 
 ## 3. Dedupe and claims — the batch discipline
 
@@ -127,7 +122,7 @@ Three checks between intake and diagnosis, in order:
    actually changed before declaring the new report covered by it.
 2. **Match against unledgered work.** `git status` and
    `git log v<last-tag>..HEAD --oneline` in each routed repo. A fix that is
-   already on `main` but unshipped — from a standalone hotfix run, or work
+   already on `main` but unshipped — from a fix made outside this ledger, or work
    the ledger never heard about — means the row goes straight to
    `fixed-unreleased` and the consolidating release (§6) picks it up.
 3. **Respect other sessions' claims.** A row under a live claim that is not
@@ -143,12 +138,6 @@ session that plainly died (no matching commits or uncommitted work) is taken
 with `--take`, and the report says so. `release` hands a row back.
 
 ## 4. Diagnose
-
-Mechanics are `acks-hotfix` §1–§3, used as written: the two orientation reads
-(`TEST_ENVIRONMENT.md`, the repo table), the rules-lookup order, the routing
-table, the report-kind split, live reproduction before long reading, and the
-Workflow fan-out with one investigator per symptom plus the cross-check.
-Nothing there is repeated here.
 
 The rules-lookup order (`.claude/rules/rules-lookup.md`) matters most in this
 skill, because a **false report** and a **docs gap** both turn on what the
@@ -169,14 +158,12 @@ writes, `gh` calls, dedupe and the release stay in the main session — a
 workflow script has no filesystem access, and the ledger has exactly one
 writer at a time by design.
 
-One extension: each investigator's verdict must support the **four-way
-disposition**, not just confirmed/not-found. So beyond the hotfix schema,
-require: `works_as_coded` verdicts to say whether the behaviour is also
-*documented* (cite the guide/reference line, or state that no doc says it)
-and whether the report contests the *behaviour* or the *taste* — broken
-against intent is a defect, working as intended but wanted different is
-style feedback — and `confirmed-defect` verdicts to flag any tripwire
-(migration / new setting / new surface) the minimal fix would cross.
+Each investigator's verdict must support the **four-way disposition**, not
+just confirmed/not-found: a `works_as_coded` verdict says whether the
+behaviour is also *documented* (cite the guide/reference line, or state that
+no doc says it) and whether the report contests the *behaviour* or the
+*taste* — broken against intent is a defect, working as intended but wanted
+different is style feedback.
 
 ## 5. The four dispositions
 
@@ -217,23 +204,19 @@ standing feedback corpus; when several reporters independently land on the
 same preference, say so in the report — whether it becomes a `ROADMAP.md`
 line is the user's call, never the triage's. Guard the boundary in both
 directions: a preference wrapped around a data-loss or defect clause is
-diagnosed as a defect (`acks-hotfix` §2's design-complaint row), and a
+diagnosed as a defect, and a
 defect must not be waved off as taste because fixing it is inconvenient.
 
 ### Code fix — something is actually broken
 
-Fix it under `acks-hotfix` §4–§5 discipline (data loss outranks everything; a
-destructive write gets a guard, not just a repair; generated `packs/_source`;
-the toolchain suites; offline green proves nothing).
+Data loss outranks everything; a destructive write gets a guard, not just a
+repair; `packs/_source` is generated (edit `tools/pack-data.mjs`); the
+toolchain suites that cover what the fix touched run; offline green proves
+nothing (`.claude/rules/live-testing.md`).
 
-**Release kind, standing designation (2026-08-11):** invoking this skill on a
-bug report is the user's declaration that broken code ships when the fix is
-done, as a **hotfix** by default. A fix that crosses one of `acks-minor` §1's
-tripwires (migration, new setting, new user-facing surface) ships as a
-**minor** instead, carrying that skill's obligations — name the tripwire in
-one line and carry on; do not park the work to wait for a decision already
-made. A major is never cut from this pipeline without the user saying
-"major".
+The fix lands on `main` and its row becomes `fixed-unreleased`. It ships with
+the next release, which the owner calls (`CLAUDE.md`, "Release"); there is no
+kind to name.
 
 ## 6. One release per repo, covering everything pending
 
@@ -277,7 +260,7 @@ Nothing resolves silently. Two audiences:
   as design feedback — neither a promise nor a refusal — and the issue
   closes; the ledger holds it. `duplicate` closes pointing at the surviving
   issue when there is one, or names the version whose fix covers it.
-- **Pasted batches.** The per-bullet report back, `acks-hotfix` §7 shape:
+- **Pasted batches.** The per-bullet report back:
   what it was, what it turned out to be, what shipped and in which version —
   and for anything not resolved, its status by name. A bullet that fell off
   the list is a defect in the triage, not a rounding error.

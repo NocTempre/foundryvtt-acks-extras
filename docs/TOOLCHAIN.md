@@ -231,10 +231,10 @@ The steps and their commands are the **`acks-release` skill**.
 - There is no release-cadence rule; ship as often as the gates pass.
 - **A published version is never retagged.** A release that needs fixing is
   the day's next version, which the preflight prints.
-- **A runtime or manifest change and its release travel together.** After
-  landing one, run the test pass and cut the release in the same motion — a
-  commit pushed after a release is silent drift between what users install
-  and what the repo says they have.
+- **A runtime or manifest change reaches users only in a release**, which the
+  owner calls (above). Until then it is local on `main`, and a commit pushed
+  after a release is silent drift between what users install and what the
+  repo says they have.
 - **On a shared working tree, gate the tree you commit, not the directory.**
   The rule is `.claude/rules/shared-tree.md` — own hunks only, the
   gated tree id is the committed one, when a moved base is carried, how a
@@ -252,7 +252,7 @@ checks run against mocked Foundry globals, and every module-breaking bug in
 this family's history passed a green offline suite.
 
 The canonical procedure — environment, fixtures built once and kept, real
-player seats, pre-upgrade shapes, what to report — is
+player seats, what to report — is
 **`.claude/rules/live-testing.md`**. This section
 states the policy and the gate that enforces it.
 

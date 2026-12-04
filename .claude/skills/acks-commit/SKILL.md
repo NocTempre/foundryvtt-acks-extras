@@ -16,12 +16,12 @@ writer and no ledger: commit there by hand, and land the branch on `main` with
 ## 1. Describe the change
 
 A directory outside the repository with `commit-msg.txt`, the message in the
-repo's own voice (`acks-hotfix`, "Voice", for a fix), and `change.json`:
+repo's own voice (`git log` shows it), and `change.json`:
 
 - `{}` for a change made with the Edit and Write tools: the tool takes every
   line the edit ledger gives this session, in every file, and no other.
 - A file a script wrote (a generator, a formatter, a sync) has no record and
-  is named `{ "whole": true }`; a new one goes under `added`, a deleted one
+  is named under `files` as `{ "whole": true }`; a new one goes under `added`, a deleted one
   (removed with `rm`) under `removed`, an executable under `mode`. The header
   has the rest: `own`, `adopt`, `expect`, `link`. An unknown key is refused.
 - **Naming paths switches the ledger off.** The change is refused while a

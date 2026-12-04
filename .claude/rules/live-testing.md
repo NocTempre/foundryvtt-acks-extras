@@ -91,9 +91,8 @@ test server tags one (TOOLCHAIN §4a).
    **Delete a fixture only where setup is the subject.** A check of how a
    document comes to exist or stops existing needs it absent: a create path
    or create hook, an import's first run (a standing import blocks the fresh
-   create), the DELETE path (Driving techniques, below), a migration of a
-   pre-upgrade shape. That check deletes the fixture first, under the
-   seated-peer rule above, with `ledger.retire(marker, kind)`, which tracks the
+   create), the DELETE path (Driving techniques, below). That check deletes
+   the fixture first, under the seated-peer rule above, with `ledger.retire(marker, kind)`, which tracks the
    lookup's one document and sweeps it alone. It then runs the setup under
    test, and what the setup produced is the fixture from then on:
    `ledger.mark(uuid, marker)` puts the marker on it.
@@ -115,12 +114,6 @@ test server tags one (TOOLCHAIN §4a).
    Rendering a template with `isGM: false` proves the template branches; it
    does not prove the API under it refuses a real player.
 
-   Where a release **changes or removes shipped content**, build the
-   *pre-upgrade* shape on purpose: recover the old definitions from git
-   (`git show <tag>:<path>`) and re-create them as world documents. "Existing
-   worlds keep working" is only testable against a world that actually holds
-   the old data — reasoning from "Foundry does not delete world documents" is
-   a citation, not a verification.
 5. Leave the world running or shut it down as you like — compiled packs are
    gitignored, so a running world can no longer dirty the repo.
 6. **Report what you exercised, and name what you did not.** "Live-verified"

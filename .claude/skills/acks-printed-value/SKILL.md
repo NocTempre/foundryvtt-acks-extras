@@ -32,14 +32,14 @@ it reaches that repo, where no route exists yet, is the owner's call.
 ## 2. Route by how the page prints it
 
 Every read is an extraction in `TABLE_EXTRACTIONS` (`scripts/importer/table-extractions.mjs`
-header) or a register `values` spec. Reuse the shape a sibling already reads
+header; each book's own are under `scripts/importer/books/<book>/`) or a register `values` spec. Reuse the shape a sibling already reads
 the same kind of thing with; `table-extract.mjs` holds the cell patterns and
 the `take` kinds.
 
 | The page prints it as | Read it with | Model and test |
 | --- | --- | --- |
-| a 2d6 result column: bands of a roll, each naming an outcome | `proseValues`, `take: "bandEdges"` | the `monsterMorale`, `hirelingObedience` and `hiringOffer` extractions, read through `printedBands` (`scripts/influence/printed.mjs`); its cases in `tools/test-influence.mjs` |
-| one figure inside a sentence | `proseValues` with the `take` for its shape (`signed`, `signedInt`, `wagePeriod`, `quantity`, …), read straight into the raw table | `baseLoyalty`, `apparentLevel`, `signingBonus`; `test-prose-values.mjs` |
+| a 2d6 result column: bands of a roll, each naming an outcome | `proseValues`, `take: "bandEdges"` | the `monsterMorale`, `hirelingObedience` and `hiringOffer` extractions, read through `printedBands` (`scripts/influence/printed.mjs`) |
+| one figure inside a sentence | `proseValues` with the `take` for its shape (`signed`, `signedInt`, `wagePeriod`, `quantity`, …), read straight into the raw table | `baseLoyalty`, `apparentLevel`, `signingBonus`; `tools/importer/test-prose-values.mjs` |
 | several figures in sentences that only make sense assembled | `proseValues` windows (`take: "window"`) plus a binding that assembles the engine table and exports `PRODUCES` | `light-binding.mjs`, `voyages-binding.mjs`, `produces.mjs`; `tools/test-light-binding.mjs` |
 | cells in labelled rows and columns | `gridRows` | `tools/importer/test-grid-rows.mjs` |
 | a thing's own passage stating what it is (a weight, an armour class) | a `values` spec on its register entry | `docs/importer/COOKBOOK.md`, "`values`" |
@@ -76,14 +76,13 @@ the `take` kinds.
 5. **Every copy is gone**: each literal, its sample row, each label and
    comment that restated it. The page reference stays (doctrine, "What a
    citation does not do"). Removing an exported constant is an API change: the
-   module's `apiVersion` moves, and the release kind follows the repo's
-   precedent (`acks-release`).
+   module's `apiVersion` moves (`docs/lib/API.md`).
 6. **Tests, offline.**
    - Removing the literal breaks every test that asserted it, and that
      failure is correct. Such a case is deleted, or keeps its place with an
      INVENTED figure it registers; no case is added (`CLAUDE.md`, "Sizing the
      task").
-   - `test-extraction-pages.mjs` checks every extraction's folio on its own. It skips
+   - `tools/importer/test-extraction-pages.mjs` checks every extraction's folio on its own. It skips
      without the books and never asserts a value.
    - Where the WIKI-SNAPSHOT covers the book, the read is checked against it
      and the result quoted as counts.
