@@ -1297,13 +1297,12 @@ export async function rollLandNavigation(formation) {
 
 /**
  * The day a navigation throw is owed on, as a key: the calendar day the world
- * clock stands in (empty where the clock keeps no calendar) and the End-day
- * counter, joined as `"<calendar day>:<counter>"`. A new day begins when
- * either moves. `travel` is a `travelOf` or `storedTravelOf` result.
+ * clock stands in and the End-day counter, joined as
+ * `"<calendar day>:<counter>"`. A new day begins when either moves. `travel` is
+ * a `travelOf` or `storedTravelOf` result.
  */
 export function journeyDayKey(travel) {
-  const calendar = calendarDay();
-  return `${calendar == null ? "" : calendar}:${Number(travel?.dayCount) || 0}`;
+  return `${calendarDay()}:${Number(travel?.dayCount) || 0}`;
 }
 
 /**
@@ -1576,20 +1575,12 @@ export function effectiveSeason(travel) {
 }
 
 /**
- * The day a sky is filed under: the calendar day the world clock stands in, or
- * where the clock keeps no calendar the End-day counter. Never
- * `journeyDayKey`, a string, where `skyKey` reads a number.
+ * The sky cache key for a party's ground on a day (the calendar day the world
+ * clock stands in by default, a number: never `journeyDayKey`, a string, where
+ * `skyKey` reads a number). The climate is `t`'s as `travelOf` resolves it, so
+ * `t` is a `travelOf` result, never a stored one.
  */
-function skyDayOf(t) {
-  return calendarDay() ?? (Number(t?.dayCount) || 0);
-}
-
-/**
- * The sky cache key for a party's ground on a day (`skyDayOf`). The climate is
- * `t`'s as `travelOf` resolves it, so `t` is a `travelOf` result, never a
- * stored one.
- */
-function skyParams(t, season, day = skyDayOf(t)) {
+function skyParams(t, season, day = calendarDay()) {
   return { day, climate: t.weather.climate, season };
 }
 
@@ -1613,22 +1604,20 @@ function settledDayOf(weather) {
  * the one `cache`, which is threaded through so a caller planning many
  * formations rolls each day's sky once and writes the cache once.
  *
- * `counter` is the calendar-less path: End day settles the single day it
- * names, in any mode, and neither reads nor writes the watermark.
  * @param {object} record  a formation as `getFormation` hands it out
  * @param {number} day
- * @param {{counter?: boolean, cache: object}} [options]
+ * @param {{cache: object}} options
  * @returns {{plan: null | {stamp: true} | {footing: object, bands: object, auto: boolean}, cache: object}}
  *   `plan` is null when there is nothing to write; `cache` is `options.cache`
  *   itself unless a sky was rolled into it.
  */
-export function planDaySettle(record, day, { counter = false, cache } = {}) {
+export function planDaySettle(record, day, { cache } = {}) {
   if (!record || !Number.isFinite(day)) return { plan: null, cache };
   // The sky follows the true hex, not the believed one.
   const t = trueTravelOf(record);
   const settled = settledDayOf(t.weather);
-  if (!counter && settled != null && day <= settled) return { plan: null, cache };
-  if (!counter && (settled == null || t.mode !== "journey")) return { plan: { stamp: true }, cache };
+  if (settled != null && day <= settled) return { plan: null, cache };
+  if (settled == null || t.mode !== "journey") return { plan: { stamp: true }, cache };
 
   const { climate, fronts, auto } = t.weather;
   const season = effectiveSeason(t).season;
@@ -1641,7 +1630,7 @@ export function planDaySettle(record, day, { counter = false, cache } = {}) {
     wind: t.weather.wind,
     rolls: t.weather.rolls,
   };
-  for (let d = counter ? day : settled + 1; d <= day; d++) {
+  for (let d = settled + 1; d <= day; d++) {
     // The finished day's bands settle onto the ground first; the new day's sky
     // governs the next settling.
     const { mud, snow, runs } = advanceGround(footing, {
@@ -1669,36 +1658,16 @@ export function planDaySettle(record, day, { counter = false, cache } = {}) {
  * stamp as for a settle: a day another writer already settled is left alone.
  * Returns `false` to decline, as a `patchFormation` mutate does.
  */
-function applyDaySettle(rec, day, plan, { counter = false } = {}) {
+function applyDaySettle(rec, day, plan) {
   const cur = storedTravelOf(rec);
-  if (!counter && (settledDayOf(cur.weather) ?? -Infinity) >= day) return false;
+  if ((settledDayOf(cur.weather) ?? -Infinity) >= day) return false;
   if (plan.stamp) {
     rec.travel = { ...cur, weather: { ...cur.weather, settledDay: day } };
     return undefined;
   }
-  const weather = { ...cur.weather, footing: plan.footing, ...(plan.auto ? plan.bands : {}) };
-  if (!counter) weather.settledDay = day;
+  const weather = { ...cur.weather, footing: plan.footing, ...(plan.auto ? plan.bands : {}), settledDay: day };
   rec.travel = { ...cur, weather };
   return undefined;
-}
-
-/**
- * Settle one formation across a change of calendar day (`planDaySettle` for
- * what is written and when), the sky cache written once and the formation
- * patched once. `counter` is End day's calendar-less path, which settles the
- * one day it names and leaves the watermark alone.
- * @returns {Promise<boolean>} whether the formation was settled
- */
-export async function settleDayChange(formationId, today, { counter = false } = {}) {
-  const day = Math.floor(Number(today));
-  const record = getFormation(formationId);
-  if (!record || !Number.isFinite(day)) return false;
-  const cache0 = readSkyCache();
-  const { plan, cache } = planDaySettle(record, day, { counter, cache: cache0 });
-  if (!plan) return false;
-  if (cache !== cache0) await writeSkyCache(cache, day);
-  const result = await patchFormation(formationId, (rec) => applyDaySettle(rec, day, plan, { counter }));
-  return !plan.stamp && !!result;
 }
 
 /** Settles run one at a time, so two clock steps in quick succession read the watermark in turn. */
@@ -1748,7 +1717,7 @@ export async function rollWeatherNow(formationId) {
   const season = effectiveSeason(t0).season;
   const params = skyParams(t0, season);
   // No prior and no drift, whatever the fronts toggle says: the drift belongs
-  // to the day change (`settleDayChange`).
+  // to the day change (`settleAllOnDayChange`).
   const { sky: gen } = await skyFor(params, () => generateDay({
     climate: t0.weather.climate,
     season,
@@ -1778,12 +1747,11 @@ export async function rollWeatherNow(formationId) {
  * dawn (when the module may). The caller supplies the miles and hexes the panel
  * shows, so the log records what the Judge saw.
  *
- * Where the clock keeps a calendar the weather does not settle here: the jump
- * to dawn crosses the day change, and the day-change watcher settles the ground
- * and the new sky (`settleDayChange`). Where it keeps no calendar, End day
- * settles the day itself, keyed on its own counter. Without a calendar the jump
- * is what the day has not already advanced of a whole day, so hours the march
- * ran are never charged twice.
+ * The weather does not settle here: the jump to dawn crosses the day change,
+ * and the day-change watcher settles the ground and the new sky
+ * (`settleAllOnDayChange`). Without a dawn to read the jump is what the day has
+ * not already advanced of a whole day, so hours the march ran are never
+ * charged twice.
  *
  * End day makes no navigation throw: the next day's is made at its first step
  * off a road (`throwDayNavigation`, journey.mjs).
@@ -1827,15 +1795,6 @@ export async function endDay(formationId, { miles = null, hours = null, hexes = 
     };
   });
   if (!record) return null;
-  // With no calendar there is no day change to watch: End day settles, keyed
-  // on the counter the patch just advanced.
-  if (calendarDay() == null) {
-    try {
-      await settleDayChange(formationId, entry.day, { counter: true });
-    } catch (err) {
-      console.error(`${MODULE_ID} | the day's weather could not settle; the day still ends`, err);
-    }
-  }
   const jump = untilNextDawn() ?? Math.max(0, DAY_SECONDS - advancedToday);
   if (jump > 0 && mayAdvanceWorldTime()) await game.time.advance(jump);
   return entry;

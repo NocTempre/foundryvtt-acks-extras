@@ -792,15 +792,6 @@ await t("a wagon that cannot roll is no pick, while a vessel on another clock st
   assert.ok(picks.includes(boat.uuid));
 });
 
-await t("closing the day is the dawn of a world with no calendar", async () => {
-  const a = person("a", 90);
-  const mount = horse("mount", 240);
-  const id = party([a]);
-  assert.equal(calendarDay(), null);
-  await closeDay(getFormation(id));
-  assert.equal(on(a), mount.uuid);
-});
-
 await t("a world with a calendar leaves closing the day alone: its dawn is the clock's", async () => {
   const a = person("a", 90);
   horse("mount", 240);

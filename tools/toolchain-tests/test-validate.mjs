@@ -1077,7 +1077,8 @@ try {
 
     // A case declares the variables it sets; the verdict variable is stripped
     // from the inherited env first, so a developer shell holding it changes no case.
-    const { ACKS_IP_SCAN_VERDICT: _inherited, ...inheritedEnv } = process.env;
+    // The sibling-repo variables a gate exports are stripped the same way.
+    const { ACKS_IP_SCAN_VERDICT: _inherited, ACKS_MAIN_TREE: _tree, CORE_REPO: _core, ...inheritedEnv } = process.env;
     const run = spawnSync(process.execPath, [path.join(root, "tools", "validate.mjs")], {
       encoding: "utf8",
       env: { ...inheritedEnv, ...testCase.env },

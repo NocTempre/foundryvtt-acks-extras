@@ -977,7 +977,8 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) {
  * any key that extends it. `unresolved` holds keys no source defines, tolerated
  * with a warning. Where a source can be read — core's lang from the local
  * install (FOUNDRY_LANG_FILE overrides the path), the system's from the
- * `release-<acks.version>` tag of its repo (CORE_REPO, else the sibling folder)
+ * `release-<acks.version>` tag of its repo (CORE_REPO, else the sibling folder of
+ * the tree ACKS_MAIN_TREE names, else of this one)
  * — each listed key and root is checked against it; an unreadable source is
  * reported as skipped and never fails. A source-text match, not a parse: a key
  * assembled from pieces is invisible to it. */
@@ -1070,10 +1071,12 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) {
       for (const key of listed.foundry) if (!defined(foundryLang, key, key.endsWith("."))) fail(LIST, `foundry key ${JSON.stringify(key)} is not in the installed core lang`);
     }
 
-    const coreRepo = process.env.CORE_REPO ?? path.join(ROOT, "..", "foundryvtt-acks-core");
+    /* A gate runs in a scratch clone, where no sibling folder exists; the gate
+     * tools name the tree the clone was made from in ACKS_MAIN_TREE. */
+    const coreRepo = process.env.CORE_REPO ?? path.join(process.env.ACKS_MAIN_TREE || ROOT, "..", "foundryvtt-acks-core");
     let systemLang = null;
     if (!acksVersion) skipped.push("system (acks.version unset)");
-    else if (!fs.existsSync(coreRepo)) skipped.push("system (no repo)");
+    else if (!fs.existsSync(coreRepo)) skipped.push(`system (no repo at ${coreRepo})`);
     else {
       const show = spawnSync("git", ["-C", coreRepo, "show", `release-${acksVersion}:src/lang/en.json`], { encoding: "utf8", maxBuffer: 1 << 26 });
       try {
@@ -1084,7 +1087,7 @@ if (module_?.id && fs.existsSync(path.join(ROOT, "lang", "en.json"))) {
       }
     }
     if (systemLang) {
-      read.push(`system lang at release-${acksVersion}`);
+      read.push(`system lang at release-${acksVersion} (${coreRepo})`);
       for (const key of listed.acks) if (!defined(systemLang, key, key.endsWith("."))) fail(LIST, `system key ${JSON.stringify(key)} is not in the system's lang at release-${acksVersion}`);
     }
   }

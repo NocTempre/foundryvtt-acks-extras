@@ -116,9 +116,11 @@ const rel = (f) => path.relative(ROOT, f).split(path.sep).join("/");
     }
   })();
   const aliased = new Set();
-  const SYSTEM_SRC = [path.join(ROOT, "..", "foundryvtt-acks-core", "src")].find((p) =>
-    fs.existsSync(path.join(p, "assets"))
-  );
+  // A gate runs in a scratch clone with no sibling folder; the gate tools name
+  // the tree the clone was made from in ACKS_MAIN_TREE.
+  const SYSTEM_WANTED = path.join(process.env.ACKS_MAIN_TREE || ROOT, "..", "foundryvtt-acks-core", "src");
+  const SYSTEM_SRC = [SYSTEM_WANTED].find((p) => fs.existsSync(path.join(p, "assets")));
+  console.log(`validate-extra: icon check reads ${SYSTEM_SRC ? `system icons from ${SYSTEM_SRC}` : `no system checkout at ${SYSTEM_WANTED} (systems/acks paths skipped)`}, ${FOUNDRY_PUBLIC ? `Foundry icons from ${FOUNDRY_PUBLIC}` : "no Foundry install (icons/ paths skipped)"}`);
   const skipped = new Set();
   const seen = new Set();
   for (const dir of ["tools/importer", "scripts/importer", "register"]) {

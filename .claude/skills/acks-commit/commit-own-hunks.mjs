@@ -941,7 +941,8 @@ function killTree(child) {
 function start(cmd, logName, timeoutMs) {
   return new Promise((resolve) => {
     const started = Date.now();
-    const child = spawn(cmd, { cwd: at("clone"), shell: true, windowsHide: true, detached: process.platform !== "win32" });
+    // ACKS_MAIN_TREE names the tree the clone was made from: validate's checks that read a sibling repo resolve it beside that tree, since none exists beside the clone.
+    const child = spawn(cmd, { cwd: at("clone"), shell: true, windowsHide: true, detached: process.platform !== "win32", env: { ...process.env, ACKS_MAIN_TREE: REPO } });
     let output = "";
     let timedOut = false;
     const timer = setTimeout(() => {
