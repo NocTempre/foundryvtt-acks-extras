@@ -26,7 +26,7 @@ import { inService } from "../../lib/actor-read.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { now } from "../../henchmen/time.mjs";
-import { docOf, makeLoc } from "../../lib/util.mjs";
+import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { askOne } from "../../lib/ask.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { coinStores } from "../../lib/money.mjs";
@@ -105,12 +105,6 @@ async function coinDenominations(held) {
   for (const item of game.items ?? []) if (item.type === ITEM_TYPE.money) add(item.name, coinRate(item));
   for (const item of held) add(item.name, coinRate(item));
   return [...byRate].sort((a, b) => b[0] - a[0]);
-}
-
-/** The actor a uuid names, or null. Never throws: an unloaded pack's uuid does. */
-function actorOfUuid(uuid) {
-  const doc = docOf(uuid);
-  return doc?.actor ?? doc;
 }
 
 /** Display name of a party id: its configured name, or the implicit table party. */

@@ -200,6 +200,44 @@ export function keepHiddenSecrets(document, changes, options) {
   }
 }
 
+const NAMED_ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/**
+ * A text with its HTML entities decoded, the named five and a non-breaking
+ * space (named or numeric, both a plain space), and any other numeric one. An
+ * entity it does not know stays as written.
+ * @param {string} text
+ * @returns {string}
+ */
+export function decodeEntities(text) {
+  return String(text ?? "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (whole, code) => {
+    if (/^#/.test(code)) {
+      const point = /^#x/i.test(code) ? parseInt(code.slice(2), 16) : Number(code.slice(1));
+      if (point === 160) return " ";
+      return Number.isInteger(point) && point > 0 && point <= 0x10ffff ? String.fromCodePoint(point) : whole;
+    }
+    return NAMED_ENTITIES[code.toLowerCase()] ?? whole;
+  });
+}
+
+/**
+ * The words of an HTML field as one line: a line break or the end of a block
+ * becomes a space, any other tag goes, entities are decoded after the tags (so
+ * an escaped `<` stays a character), runs of whitespace fold to one space and
+ * the ends are trimmed. The picture of an `<img>` is not text.
+ * @param {string} html
+ * @returns {string}
+ */
+export function htmlText(html) {
+  return decodeEntities(
+    String(html ?? "")
+      .replace(/<br\s*\/?>|<\/(?:p|div|li|h\d|tr|td|th|blockquote)>/gi, " ")
+      .replace(/<[^>]*>/g, ""),
+  )
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /**
  * Whether HTML says nothing: no text once tags and spaces are gone, and no picture.
  * @param {string} html
@@ -207,7 +245,7 @@ export function keepHiddenSecrets(document, changes, options) {
  */
 export function blankHTML(html) {
   const text = String(html ?? "");
-  return !/<img\b/i.test(text) && text.replace(/<[^>]*>|&nbsp;|\s+/gi, "") === "";
+  return !/<img\b/i.test(text) && htmlText(text) === "";
 }
 
 /**

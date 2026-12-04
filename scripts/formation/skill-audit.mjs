@@ -21,14 +21,6 @@ import { rollAbilityForParty as rollForParty } from "./audit-roll.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
-/**
- * How long a Used-for change keeps its select remembered for the render it
- * causes. The audit's render reads the ladders fresh and can outlast the press
- * window `press-focus.mjs` gives an action control, so a select waits longer;
- * focus held anywhere else drops it sooner.
- */
-const FIELD_FOCUS_MS = 10000;
-
 /** The window id every Skill audit takes before its party's id is added. */
 const AUDIT_ID_ROOT = "acks-formation-skill-audit";
 
@@ -72,9 +64,6 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
 
   /** The press whose render is pending: where keyboard focus returns once the body's HTML is replaced. */
   #press = new PressFocus();
-
-  /** The Used-for select a change just re-rendered under, `{uuid, field, at}`, until focus is held again. */
-  #fieldFocus = null;
 
   /** The roster the last render read, as one string: a record write that leaves it alone is no reason to draw again. */
   #roster = "";
@@ -192,42 +181,18 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
 
   /**
    * After every hook has run: focus back on the control a press re-rendered
-   * (`press-focus.mjs`), or on the Used-for select a change re-rendered under.
+   * (`press-focus.mjs`). A Used-for select holds its focus through core's own
+   * part sync, which finds it by its `name`.
    *
    * @override
    */
   async _postRender(context, options) {
     await super._postRender(context, options);
     try {
-      if (!this.#press.restore(this.element)) this.#restoreField(this.element);
+      this.#press.restore(this.element);
     } catch (err) {
       console.error(`${MODULE_ID} | ${this.constructor.name}: restoring focus failed`, err);
     }
-  }
-
-  /**
-   * Put focus back on the select a change was made in. A select is no
-   * `[data-action]` control, so `PressFocus` does not know it; it is named by
-   * its item and field. The change stays remembered across the renders one
-   * write causes, until focus is held again or the window after it lapses.
-   */
-  #restoreField(root) {
-    const pending = this.#fieldFocus;
-    if (!pending) return;
-    const doc = root.ownerDocument;
-    const held = doc.activeElement && doc.activeElement !== doc.body && doc.activeElement !== doc.documentElement;
-    if (held || Date.now() - pending.at > FIELD_FOCUS_MS) {
-      this.#fieldFocus = null;
-      return;
-    }
-    const field = [...root.querySelectorAll("[data-item-uuid][data-field]")].find(
-      (el) => el.dataset.itemUuid === pending.uuid && el.dataset.field === pending.field,
-    );
-    if (!field) return;
-    field.focus({ preventScroll: true });
-    // One write can draw the window more than once; each draw that puts focus
-    // back keeps the select remembered for the next.
-    pending.at = Date.now();
   }
 
   /** @override */
@@ -310,7 +275,6 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
         // The select replaces any press still remembered: noting a control that
         // is no action drops it, so the render returns focus here, not there.
         this.#press.note(event.currentTarget, this.element);
-        this.#fieldFocus = { uuid: itemUuid, field, at: Date.now() };
         const value = event.currentTarget.value;
         if (value === "" || value === null) await item.unsetFlag(MODULE_ID, field);
         else await item.setFlag(MODULE_ID, field, value);
@@ -486,20 +450,9 @@ function injectSkillUI(app, root, item) {
   section.dataset.group = "primary";
   section.dataset.tab = TAB_ID;
   section.innerHTML = buildSkillTabHTML(item, editable);
+  // The fields are named flag paths inside the sheet's form, so its own
+  // submit-on-change writes them.
   sections[sections.length - 1].after(section);
-
-  for (const el of section.querySelectorAll("[data-field]")) {
-    el.disabled = !editable;
-    el.addEventListener("change", async (event) => {
-      event.stopPropagation();
-      const field = event.currentTarget.dataset.field;
-      let value = event.currentTarget.value;
-      // 0 means "no adjustment", which is the same as no flag at all.
-      if (field === "targetMod") value = Number(value) || null;
-      if (value === "" || value === null) await item.unsetFlag(MODULE_ID, field);
-      else await item.setFlag(MODULE_ID, field, value);
-    });
-  }
 }
 
 /**
@@ -524,9 +477,9 @@ export function buildSkillTabHTML(item, editable) {
   html += `<fieldset class="acks-formation-flags"><legend>${loc("audit.sheetSection")}</legend>
     <div class="acks-formation-flag-row">
       <label>${loc("audit.usedFor")}</label>
-      <select data-field="checkKey" aria-label="${esc(loc("audit.usedForLabel", { name: item.name }))}" ${dis}>${checkOpts}</select>
+      <select name="flags.${MODULE_ID}.checkKey" aria-label="${esc(loc("audit.usedForLabel", { name: item.name }))}" ${dis}>${checkOpts}</select>
       <label data-tooltip="ACKS-FORMATION.audit.throwBonusHint">${loc("audit.throwBonus")}</label>
-      <input type="number" step="1" value="${esc(targetMod)}" data-field="targetMod" aria-label="${esc(loc("audit.throwBonus"))}" data-tooltip="ACKS-FORMATION.audit.throwBonusHint" ${dis}/>
+      <input type="number" step="1" value="${esc(targetMod)}" name="flags.${MODULE_ID}.targetMod" aria-label="${esc(loc("audit.throwBonus"))}" data-tooltip="ACKS-FORMATION.audit.throwBonusHint" ${dis}/>
     </div>
     ${checkKey ? "" : `<p class="hint">${loc("audit.tabNotSkill")}</p>`}
   </fieldset>`;

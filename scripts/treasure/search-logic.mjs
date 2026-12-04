@@ -19,6 +19,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { ANIMAL_TYPE } from "../lib/constants.mjs";
 import { WIELDED_WEAPON, isNaturalMark } from "../lib/vocab.mjs";
+import { htmlText } from "../lib/secrets.mjs";
 
 /** Flag key, under the module's scope, of the chat card that carries a fight's record. */
 export const SEARCH_FLAG = "treasureSearch";
@@ -269,7 +270,7 @@ export function settleSheetButtons(buttons, { isGM, record, resolve, sees = () =
  */
 export function specOfResult(result) {
   if (!result) return null;
-  const label = text(result.name) || text(result.text) || text(String(result.description ?? "").replace(/<[^>]*>/g, ""));
+  const label = text(result.name) || text(result.text) || htmlText(result.description);
   const uuid = text(result.documentUuid);
   if (uuid) return { kind: "item", uuid, label };
   return label ? { kind: "text", label } : null;

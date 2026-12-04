@@ -35,10 +35,10 @@ import { networkSteps } from "./network.mjs";
 import { marketKnownTo } from "./known-market.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { GATE_TOLLS } from "../rules/gate-toll.mjs";
-import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { registerHandler, executeAsGM, judgeDeclares, requesterOf, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { serializeMarketWrite } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { isPrimaryGM } from "../../lib/util.mjs";
+import { actorAt, actorOfUuid, isPrimaryGM } from "../../lib/util.mjs";
 import { postCard } from "./receipt.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
@@ -129,7 +129,7 @@ export function ventureVehicles(venture) {
  * requesting seat owns. The gate weighs what they bring (`entryQuote`).
  */
 async function enteringVehicles(uuids, requestUserId) {
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   const out = { uuids: [], names: [], docs: [] };
   for (const uuid of new Set((uuids ?? []).filter(Boolean))) {
     const doc = await fromUuid(uuid).catch(() => null);
@@ -275,15 +275,11 @@ export function postVentureAction(location, payload) {
 async function writeVentureAction(location, payload) {
   await placesReady(location);
   const { kind, actorUuid, category = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {} } = payload;
-  const actorDoc = await fromUuid(actorUuid).catch(() => null);
-  const actor = actorDoc?.actor ?? actorDoc;
+  const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !actor.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, actor)) return err("notYours");
   const away = awayFromMarket(actor, location, requestUserId);
   if (away) return away;
   const actions = clone(goods.actions);
@@ -450,17 +446,12 @@ async function writeVentureCancel(location, { actionId, requestUserId = null } =
   if (!goods) return err("noMarket");
   const actions = clone(goods.actions);
   const action = actions.find((a) => a.id === actionId);
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
-  const ownsActor = (uuid) => {
-    const doc = fromUuidSync(uuid);
-    const actor = doc?.actor ?? doc;
-    return !!actor?.testUserPermission?.(user, "OWNER");
-  };
+  const user = requesterOf(requestUserId);
+  const ownsActor = (uuid) => !!actorOfUuid(uuid)?.testUserPermission?.(user, "OWNER");
   const verdict = cancelVerdict(action, { isGM: !!user?.isGM, ownsActor });
   if (verdict !== "ok") return err(verdict);
   action.status = "cancelled";
-  const actorDoc = fromUuidSync(action.actorUuid);
-  const actor = actorDoc?.actor ?? actorDoc;
+  const actor = actorOfUuid(action.actorUuid);
   const log = clone(location.system.market.marketLog);
   log.push({
     time: now(),
@@ -497,13 +488,9 @@ export function leaveVentureMarket(location, request = {}) {
 async function writeVentureLeave(location, { actorUuid, requestUserId = null } = {}) {
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
-  const actorDoc = await fromUuid(actorUuid).catch(() => null);
-  const actor = actorDoc?.actor ?? actorDoc;
+  const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !actor.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, actor)) return err("notYours");
   const t = now();
   const monthStart = marketMonthStart(t);
   const state = { ventures: clone(goods.ventures), actions: clone(goods.actions), solicitations: clone(goods.solicitations) };
@@ -602,8 +589,7 @@ async function settleEndedStays(location, ventures, log, t, monthStart) {
     const departureDay = lastDayOfMonth(Number(row.monthStartTime));
     if (departureDay == null) continue;
     const owed = stayOwed({ cpPerDay: row.stayCpPerDay, arrivalDay: dayOfWorldTime(row.enteredTime), departureDay });
-    const doc = row.payerUuid ? await fromUuid(row.payerUuid).catch(() => null) : null;
-    const payer = doc?.actor ?? doc;
+    const payer = await actorAt(row.payerUuid);
     let why = "";
     if (!payer) why = "gone";
     else if (!coinReach(payer, location).can) why = "away";
@@ -646,8 +632,7 @@ export async function processVentureActions(location, log, t) {
 
   for (const action of due) {
     action.status = "done";
-    const actorDoc = await fromUuid(action.actorUuid).catch(() => null);
-    const actor = actorDoc?.actor ?? actorDoc;
+    const actor = await actorAt(action.actorUuid);
     if (!actor) continue;
 
     if (action.kind === "enter") {
@@ -917,15 +902,11 @@ export function tradeMerchandise(location, payload) {
 async function writeMerchandiseTrade(location, payload) {
   const { actorUuid, category, stones: rawStones, direction, negotiate = false, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
-  const actorDoc = await fromUuid(actorUuid).catch(() => null);
-  const actor = actorDoc?.actor ?? actorDoc;
+  const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !actor.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, actor)) return err("notYours");
   const away = awayFromMarket(actor, location, requestUserId);
   if (away) return away;
   const log = clone(location.system.market.marketLog);
@@ -945,10 +926,7 @@ async function writeMerchandiseTrade(location, payload) {
   if (holdUuid && holdUuid !== actor.uuid) {
     hold = ventureVehicles(venture).find((v) => v.uuid === holdUuid) ?? null;
     if (!hold) return err("notInVenture");
-    if (requestUserId) {
-      const user = game.users.get(requestUserId);
-      if (!user?.isGM && !hold.testUserPermission(user, "OWNER")) return err("notYourHold", { hold: hold.name });
-    }
+    if (!senderOwns(requestUserId, hold)) return err("notYourHold", { hold: hold.name });
   }
   const inVehicle = hold !== actor;
   // Refused before any negotiation is rolled: a trade that cannot land is not
@@ -1069,15 +1047,13 @@ async function writeMerchandiseTrade(location, payload) {
 /* ------------------------- socket relays ------------------------- */
 
 registerHandler("marketsVentureAction", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return postVentureAction(location, payload);
 });
 
 registerHandler("marketsVentureTrade", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return tradeMerchandise(location, payload);
 });
@@ -1107,8 +1083,7 @@ export async function performVentureAction(location, payload) {
 }
 
 registerHandler("marketsVentureCancel", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return cancelVentureAction(location, payload);
 });
@@ -1119,8 +1094,7 @@ export async function performVentureCancel(location, payload) {
 }
 
 registerHandler("marketsVentureLeave", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return leaveVentureMarket(location, payload);
 });

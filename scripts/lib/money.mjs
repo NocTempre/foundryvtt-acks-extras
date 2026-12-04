@@ -41,7 +41,7 @@ import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { isGroundPile, isLocation } from "./place.mjs";
 import { openPacks } from "./library.mjs";
 import { inService } from "./actor-read.mjs";
-import { registerHandler, executeAsGM, writerElsewhere } from "./sockets.mjs";
+import { registerHandler, executeAsGM, senderOwns, writerElsewhere } from "./sockets.mjs";
 
 // The sentinel is storage-logic's; it is offered here because coin is what it
 // is asked about.
@@ -791,10 +791,7 @@ registerHandler("libMoveCoin", async ({ fromUuid, toUuid = null, atUuid = null, 
   const from = resolveActorSync(fromUuid);
   const to = toUuid ? resolveActorSync(toUuid) : null;
   if (!from || (toUuid && !to) || !(Number(needCp) > 0)) return { ok: false, reason: "missing" };
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user || (!user.isGM && !from.testUserPermission(user, "OWNER"))) return { ok: false, reason: "notYours" };
-  }
+  if (!senderOwns(requestUserId, from)) return { ok: false, reason: "notYours" };
   return moveCoin({
     from, to, needCp: Math.round(Number(needCp)), at: atUuid ? resolveActorSync(atUuid) : null,
     gate: gate !== false, allowMint: !requestUserId && allowMint === true, upTo: !!upTo, within: scopeFromWire(within),
@@ -989,10 +986,7 @@ registerHandler("libExchangeCoins", async ({ actorUuid, placeUuid, requestUserId
   const actor = resolveActorSync(actorUuid);
   const place = resolveActorSync(placeUuid);
   if (!actor || !place) return { ok: false, reason: "missing" };
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !actor.testUserPermission(user, "OWNER")) return { ok: false, reason: "notYours" };
-  }
+  if (!senderOwns(requestUserId, actor)) return { ok: false, reason: "notYours" };
   // A Judge's window settled the reach before it relayed; a player's is asked again.
   return exchangeCoins({ actor, place, ...rest, gate: !!requestUserId || gate !== false, judge: false });
 });
@@ -1124,9 +1118,6 @@ registerHandler("libGiveCoin", async ({ fromUuid, toUuid, coins = [], gate = tru
   const from = resolveActorSync(fromUuid);
   const to = resolveActorSync(toUuid);
   if (!from || !to) return { ok: false, reason: "missing" };
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user || (!user.isGM && !from.testUserPermission(user, "OWNER"))) return { ok: false, reason: "notYours" };
-  }
+  if (!senderOwns(requestUserId, from)) return { ok: false, reason: "notYours" };
   return moveGive({ from, to, coins, gate: !!requestUserId || gate !== false });
 });

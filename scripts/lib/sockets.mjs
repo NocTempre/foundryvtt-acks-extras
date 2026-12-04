@@ -53,6 +53,26 @@ export function runRelayed(fn, senderId, args) {
 export const judgeDeclares = (requestUserId = null) => !requestUserId && !!game.user?.isGM;
 
 /**
+ * The user a relayed write acts for: the sender `runRelayed` stamped, else this
+ * client's own user (a press made here). Undefined for an id no user holds.
+ * @param {string|null} [requestUserId]  The relayed sender, as `runRelayed` stamps it.
+ */
+export const requesterOf = (requestUserId = null) => (requestUserId ? game.users.get(requestUserId) : game.user);
+
+/**
+ * Does the user who sent a relayed call own every one of these documents
+ * (Foundry's OWNER test; a GM passes it)? A call from a GM's seat carries no
+ * sender and passes; a sender no user holds does not.
+ * @param {string|null} requestUserId  The relayed sender, as `runRelayed` stamps it.
+ * @param {...Document} documents      The documents the call writes; a missing one fails the test.
+ */
+export function senderOwns(requestUserId, ...documents) {
+  if (!requestUserId) return true;
+  const user = game.users.get(requestUserId);
+  return !!user && documents.every((doc) => doc?.testUserPermission?.(user, "OWNER"));
+}
+
+/**
  * What a window that does not lead its seat answers a relayed request with: a
  * promise that never settles, so socketlib sends nothing and the requester
  * takes the lead's answer. Never a throw, which socketlib would send back.

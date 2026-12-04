@@ -22,7 +22,7 @@
 import { MODULE_ID, LANG_PREFIX, VEHICLE_TYPE } from "./constants.mjs";
 import { isProvider, setProvider } from "../lib/storage.mjs";
 import { PLACE_KEY, hasStoredGoods, isLocation, parentUuidOf, setParent } from "../lib/place.mjs";
-import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
+import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
 import { unset } from "../lib/util.mjs";
 
 /** The GM relay that stands or removes a marker for a seat without token rights. */
@@ -111,7 +111,7 @@ async function createMarker(vehicle, scene, { x, y }) {
 async function markerRelay({ op, vehicleUuid, sceneId, x, y, tokenUuid, requestUserId } = {}) {
   const vehicle = fromUuidSync(vehicleUuid);
   if (vehicle?.type !== VEHICLE_TYPE) return null;
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   if (!user || !vehicle.testUserPermission(user, "OWNER")) return null;
   if (op === "stand") {
     const scene = game.scenes.get(sceneId);

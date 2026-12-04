@@ -63,10 +63,10 @@ import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
-import { executeAsGM, judgeDeclares, registerHandler, relayToGM } from "./sockets.mjs";
+import { executeAsGM, judgeDeclares, registerHandler, relayToGM, requesterOf, senderOwns } from "./sockets.mjs";
 import { attackDie, rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
-import { actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } from "./util.mjs";
+import { actorOfUuid, actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
@@ -304,8 +304,7 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null })
     return { ok: false, reason };
   };
   if (!run || !actor) return refuse("gone");
-  const user = requestUserId ? game.users.get(requestUserId) : null;
-  if (requestUserId && !actor.testUserPermission?.(user, "OWNER")) return refuse("notOwner");
+  if (!senderOwns(requestUserId, actor)) return refuse("notOwner");
   const runner = runners.get(run.activation.kind);
   if (!runner) return refuse("noRunner");
   const chosen = chooseBearerToken({
@@ -1654,8 +1653,7 @@ const CARD_OWN_KEYS = new Set([
  * kind with no registered outcome other than `swigUnknown`).
  */
 async function postCardHere({ kind, itemUuid = "", title = "", subtitle = "", subjects = [], saveName = "", saveMod = null, facts = {}, speakerActorUuid = "", requestUserId = null }) {
-  const doc = speakerActorUuid ? fromUuidSync(speakerActorUuid) : null;
-  const actor = doc?.actor ?? doc;
+  const actor = actorOfUuid(speakerActorUuid);
   if (!actor) return { ok: false, reason: "gone" };
   // Only a kind whose Save press some feature writes, or the unknown drinker's card, is posted this way; a burst's facts are the GM's own roll and are never taken from a post.
   if (typeof kind !== "string" || !kind || kind === "burst" || (!outcomes.has(kind) && kind !== "swigUnknown")) return { ok: false, reason: "unsupported" };
@@ -1845,8 +1843,7 @@ async function swigOutcomeWriter({ phase, card, saved, subjectToken, actor }) {
 function unknownCardFor({ messageId, requestUserId }) {
   const { message, card } = cardOf(messageId);
   if (!message || !card || (card.kind !== "swigUnknown" && !card.asked)) return { ok: false, reason: "gone" };
-  const doc = fromUuidSync(card.drinkerActorUuid);
-  const actor = doc?.actor ?? doc ?? null;
+  const actor = actorOfUuid(card.drinkerActorUuid);
   if (!actor) return { ok: false, reason: "gone" };
   if (!actor.testUserPermission?.(requesterOf(requestUserId), "OWNER")) return { ok: false, reason: "notOwner" };
   if (card.resolved || card.asked) return { ok: false, reason: "applied" };
@@ -1982,9 +1979,6 @@ async function findFuse(activationId) {
   return null;
 }
 
-/** The seat a relayed request came from, or this window's own user for a Judge's press. */
-const requesterOf = (requestUserId) => (requestUserId ? game.users.get(requestUserId) : game.user);
-
 /**
  * The GM's side of Move the spot: a fuse's owner (Foundry's ownership of the
  * bearer's actor on the relayed seat, a GM included) rewrites where it bursts,
@@ -2087,8 +2081,7 @@ async function handOnHere({ messageId, vehicleUuid, requestUserId = null }) {
   const key = safeKey(vehicleUuid);
   const row = card?.kind === "burst" ? card.vehicles?.[key] : null;
   if (!message || !row) return { ok: false, reason: "gone" };
-  const doc = fromUuidSync(vehicleUuid);
-  const actor = doc?.actor ?? doc;
+  const actor = actorOfUuid(vehicleUuid);
   if (!actor) return { ok: false, reason: "gone" };
   if (!actor.testUserPermission?.(requesterOf(requestUserId), "OWNER")) return { ok: false, reason: "notOwner" };
   if (!structureDamage) return { ok: false, reason: "noStructure" };

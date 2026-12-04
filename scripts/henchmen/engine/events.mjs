@@ -41,7 +41,7 @@ import { sumEffectModifiers, hasEffectFlag } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
-import { registerHandler, executeAsGM } from "../../lib/sockets.mjs";
+import { registerHandler, executeAsGM, senderOwns } from "../../lib/sockets.mjs";
 import { resolveActorSync } from "../../lib/storage.mjs";
 import { postEventCard, registerCardAction } from "../chat/cards.mjs";
 import { getSetting } from "../settings.mjs";
@@ -758,10 +758,7 @@ export async function payWagesFor(employer, { markMissed = false } = {}) {
 registerHandler("henchmenPayWages", async ({ employerUuid, requestUserId = null } = {}) => {
   const employer = resolveActorSync(employerUuid);
   if (!employer) return { status: "gone" };
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user || !employer.testUserPermission(user, "OWNER")) return { status: "notYours" };
-  }
+  if (!senderOwns(requestUserId, employer)) return { status: "notYours" };
   return runPayday(employer);
 });
 

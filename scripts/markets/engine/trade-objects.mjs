@@ -18,8 +18,8 @@ import { LOCATION_TYPE } from "../../location/constants.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { STORAGE_KEY, setProvider, storedItems, ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { HOUSE_OWNER } from "../../lib/money.mjs";
-import { registerHandler, relayToGM } from "../../lib/sockets.mjs";
-import { docOf, numOrNull } from "../../lib/util.mjs";
+import { registerHandler, relayToGM, requesterOf } from "../../lib/sockets.mjs";
+import { actorAt, docOf, numOrNull } from "../../lib/util.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { handVerdict, notesToHtml, chooseVerdict, isAwaiting, dmLabel, storedDm } from "../rules/reports.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
@@ -140,9 +140,6 @@ function ownsStamp(item, user) {
   return !!(user && actor && (user.isGM || actor.testUserPermission(user, "OWNER")));
 }
 
-/** The user a GM-side write acts for: the relayed sender, else this client's user. */
-const actingUser = (requestUserId) => (requestUserId ? game.users.get(requestUserId) : game.user);
-
 /** An object is only handled while it is on the house and one of ours. */
 const housed = (item) => !!item && item.parent?.id === tradeHouseSync()?.id && item.type === REPORT_TYPE;
 
@@ -200,7 +197,7 @@ export async function writeReport(data) {
  */
 export async function give(item, toActor, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
-  const user = actingUser(requestUserId);
+  const user = requesterOf(requestUserId);
   const verdict = handVerdict({
     isGM: !!user?.isGM,
     ownsStamp: ownsStamp(item, user),
@@ -225,7 +222,7 @@ export async function give(item, toActor, { requestUserId = null } = {}) {
  */
 export async function retire(item, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
-  const user = actingUser(requestUserId);
+  const user = requesterOf(requestUserId);
   const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
   if (verdict.error) return verdict;
   await item.delete();
@@ -243,7 +240,7 @@ export async function retire(item, { requestUserId = null } = {}) {
  */
 export async function saveNotes(item, text, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
-  const user = actingUser(requestUserId);
+  const user = requesterOf(requestUserId);
   const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
   if (verdict.error) return verdict;
   await item.update({ "system.notes": notesToHtml(text) });
@@ -252,8 +249,7 @@ export async function saveNotes(item, text, { requestUserId = null } = {}) {
 
 /** The goods record of the market a report is about, or null when the market is gone. */
 async function marketGoods(marketUuid) {
-  const doc = marketUuid ? await fromUuid(marketUuid).catch(() => null) : null;
-  return (doc?.actor ?? doc)?.system?.market?.goods ?? null;
+  return (await actorAt(marketUuid))?.system?.market?.goods ?? null;
 }
 
 /**
@@ -299,7 +295,7 @@ async function postAwaitingCard(item, report, categories, goods, user) {
  */
 export async function chooseGoods(item, categories, { requestUserId = null } = {}) {
   if (!housed(item)) return err("notFound");
-  const user = actingUser(requestUserId);
+  const user = requesterOf(requestUserId);
   const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
   if (verdict.error) return verdict;
   const report = plainReport(item);
@@ -349,8 +345,7 @@ export async function answerFromMarket(item) {
 
 registerHandler("marketsReportGive", async ({ itemUuid, toUuid, requestUserId }) => {
   const item = await fromUuid(itemUuid).catch(() => null);
-  const target = await fromUuid(toUuid).catch(() => null);
-  return give(item, target?.actor ?? target, { requestUserId });
+  return give(item, await actorAt(toUuid), { requestUserId });
 });
 
 registerHandler("marketsReportRetire", async ({ itemUuid, requestUserId }) => {

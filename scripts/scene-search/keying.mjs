@@ -35,26 +35,14 @@ import { ROOT, editsFor, railOf, tabOf, withoutReveals } from "./keying-logic.mj
 import { sceneEntries } from "./scene-logic.mjs";
 import { derivedInputs, plateNamesOf } from "./session.mjs";
 
-/** The Things here tab's body and the rail it holds, both preloaded at `init`. */
-export const KEYING_TAB_TEMPLATE = `modules/${MODULE_ID}/templates/scene-search/keying-tab.hbs`;
-export const KEYING_RAIL_TEMPLATE = `modules/${MODULE_ID}/templates/scene-search/keying-rail.hbs`;
-export const KEYING_TEMPLATES = Object.freeze([KEYING_TAB_TEMPLATE, KEYING_RAIL_TEMPLATE]);
-
-let loading = null;
-
 /**
- * Load the two partials once. Called at `init` and again before a draw that
- * needs them, so a window drawn before the first load settled still finds the
- * rail registered.
- * @returns {Promise<void>}
+ * The Things here tab's body and the rail it holds. A window that draws either
+ * lists them as its PART's `templates`, which core loads before the part renders.
  */
-export function loadKeyingTemplates() {
-  loading ??= foundry.applications.handlebars.loadTemplates(KEYING_TEMPLATES).catch((err) => {
-    loading = null;
-    console.warn(`${MODULE_ID} | keying templates not loaded`, err);
-  });
-  return loading;
-}
+export const KEYING_TEMPLATES = Object.freeze([
+  `modules/${MODULE_ID}/templates/scene-search/keying-tab.hbs`,
+  `modules/${MODULE_ID}/templates/scene-search/keying-rail.hbs`,
+]);
 
 /** The tab's id on the place sheet. */
 export const KEYING_TAB = "things";
@@ -143,7 +131,6 @@ export async function railFor(entries, key, redraw = null) {
 export async function prepareKeyingTab(sheet, context) {
   context.keying = null;
   if (!game.user?.isGM) return;
-  await loadKeyingTemplates();
   const place = sheet.actor;
   const entries = sceneEntries({ things: thingsOf(place), ...derivedInputs(place, sceneOfPlace(place)) });
   const names = plateNamesOf(entries);

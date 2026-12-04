@@ -1,4 +1,4 @@
-/* global game, ui, document, foundry, CONST, Hooks */
+/* global game, ui, foundry, CONST, Hooks */
 /**
  * Water: a river or a coast the Judge drew, on any grid — a Wall that
  * restricts nothing, flagged as water, drawn with core's wall tool the way a
@@ -9,18 +9,17 @@
  * See docs/battlemap/DECISIONS.md, "A river or a coast is a line".
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { pointSegmentDistance } from "../lib/wall-geometry.mjs";
 import {
   armWallPreset,
-  blocksMovement,
   controlledWalls,
   currentWallPreset,
   hasWallLayer,
+  installWallLayerRow,
+  layerWalls,
   openWallData,
-  setWallLayer,
   wallLayer,
-  wallSheetFields,
   wallsFlagged,
 } from "../lib/wall-layers.mjs";
 
@@ -154,17 +153,10 @@ export async function waterFromSelection({ kind = WATER_KINDS[0] } = {}) {
     return { added: 0, updated: 0, blocking: 0, armed: true };
   }
   const k = kindOf(kind);
-  let added = 0;
-  let updated = 0;
-  let blocking = 0;
-  for (const wall of walls) {
+  const { added, updated, blocking } = await layerWalls(walls, WATER_FLAG, (wall) => {
     const had = wallWater(wall);
-    const navigable = had?.kind === k ? had.navigable : navigableByDefault(k);
-    await setWallLayer(wall, WATER_FLAG, { kind: k, navigable });
-    if (had) updated++;
-    else added++;
-    if (blocksMovement(wall)) blocking++;
-  }
+    return { kind: k, navigable: had?.kind === k ? had.navigable : navigableByDefault(k) };
+  });
   ui.notifications?.info(loc("water.marked", { added, updated }));
   if (blocking) ui.notifications?.warn(loc("water.blocking", { count: blocking }));
   return { added, updated, blocking, armed: false };
@@ -181,65 +173,29 @@ export function registerWaterHooks() {
 
 /**
  * The water row on a wall's configuration sheet: which kind, whether a boat
- * can follow it, and what it is called. The road row's pattern (roads.mjs):
- * hung on the generic render hook, filtered to a wall on a scene, written the
- * moment a field changes.
+ * can follow it, and what it is called. Built by the lib's wall-layer row, the
+ * road row's twin (roads.mjs).
  */
 function installWaterRow(app, element) {
-  if (!game.user?.isGM) return;
-  const wall = app?.document;
-  // An id makes it a wall on the SCENE, not the palette's unsaved preview.
-  if (wall?.documentName !== "Wall" || !wall.id) return;
-  const root = elementOf(element);
-  if (!root) return;
-  if (root.querySelector(".acks-extras-water-row")) return;
-
-  const water = wallWater(wall);
-  const option = (value, label, selected) =>
-    `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
-  const row = document.createElement("div");
-  row.className = "form-group acks-extras-water-row";
-  row.innerHTML = `<label>${esc(loc("water.wallLabel"))}</label>
-    <div class="form-fields">
-      <select class="acks-extras-water-kind" aria-label="${esc(loc("water.wallLabel"))}">
-        ${option("", loc("water.notWater"), !water)}
-        ${WATER_KINDS.map((k) => option(k, waterKindLabel(k), water?.kind === k)).join("")}
-      </select>
-      <label class="checkbox">
-        <input type="checkbox" class="acks-extras-water-navigable"${water?.navigable ? " checked" : ""}${water ? "" : " disabled"}>
-        ${esc(loc("water.navigable"))}
-      </label>
-      <input type="text" class="acks-extras-water-name" value="${esc(water?.name)}"${water ? "" : " disabled"}
-             aria-label="${esc(loc("water.namePlaceholder"))}" placeholder="${esc(loc("water.namePlaceholder"))}">
-    </div>
-    <p class="hint">${esc(loc(water && blocksMovement(wall) ? "water.wallBlocks" : "water.wallHint"))}</p>`;
-
-  const patch = async () => {
-    const kind = row.querySelector(".acks-extras-water-kind").value;
-    if (!kind) {
-      await wall.unsetFlag(MODULE_ID, WATER_FLAG);
-    } else {
-      await setWallLayer(wall, WATER_FLAG, {
-        kind,
-        navigable: row.querySelector(".acks-extras-water-navigable").checked,
-        name: row.querySelector(".acks-extras-water-name").value,
-      });
-    }
-    app.render(false);
-  };
-  for (const sel of [".acks-extras-water-kind", ".acks-extras-water-navigable", ".acks-extras-water-name"]) {
-    row.querySelector(sel).addEventListener("change", () => {
-      patch().catch((err) => console.error(`${MODULE_ID} | water row failed`, err));
-    });
-  }
-  // The tick and the name mean nothing off water, and the write drops them, so
-  // they are disabled until a kind is picked — at once, not on the re-render.
-  const kindSelect = row.querySelector(".acks-extras-water-kind");
-  kindSelect.addEventListener("change", () => {
-    for (const sel of [".acks-extras-water-navigable", ".acks-extras-water-name"]) row.querySelector(sel).disabled = !kindSelect.value;
+  installWallLayerRow(app, element, {
+    flag: WATER_FLAG,
+    rowClass: "acks-extras-water-row",
+    resolve: wallWater,
+    spec: () => ({
+      label: loc("water.wallLabel"),
+      hint: loc("water.wallHint"),
+      blockingHint: loc("water.wallBlocks"),
+      fields: [
+        {
+          key: "kind", cls: "acks-extras-water-kind", type: "select", label: loc("water.wallLabel"),
+          blank: loc("water.notWater"),
+          options: WATER_KINDS.map((k) => [k, waterKindLabel(k)]),
+        },
+        { key: "navigable", cls: "acks-extras-water-navigable", type: "checkbox", label: loc("water.navigable") },
+        { key: "name", cls: "acks-extras-water-name", type: "text", label: loc("water.namePlaceholder") },
+      ],
+    }),
   });
-
-  wallSheetFields(root).append(row);
 }
 
 /* -------------------------------------------- */

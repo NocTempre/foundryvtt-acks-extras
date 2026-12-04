@@ -6,7 +6,7 @@ import { anchorMap } from "./map-items.mjs";
 import { toggleDetachMember, toggleMemberLeft } from "./deployment.mjs";
 import { chooseConveyance, rideLabel } from "./conveyance.mjs";
 import { bringInRefusal, refusalText, takeOutRefusal, userOwnsMember } from "./membership.mjs";
-import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
+import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
 import { rollPartyCheck, PARTY_CHECKS } from "./party-rolls.mjs";
 import { attemptDisarm, attemptRearm } from "./trap-zone.mjs";
 import {
@@ -657,7 +657,7 @@ async function executeRequest(formation, user, type, payload) {
  */
 async function handlePartyRequest({ formationId, type, payload, requestUserId } = {}) {
   const formation = getFormation(formationId);
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   if (!formation || !user) return;
   return executeRequest(formation, user, type, payload ?? {});
 }

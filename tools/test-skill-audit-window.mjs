@@ -253,30 +253,6 @@ await ok("focus returns to the control a press re-rendered", async () => {
   assert.equal(dom.doc.activeElement, button);
 });
 
-await ok("focus returns to the select a change re-rendered, and stays where the user has gone", async () => {
-  const app = new SkillAuditApp({ formationId: "fA" });
-  const dom = fakeDom();
-  app.element = dom.root;
-  const item = { isOwner: true, setFlag: async () => {}, unsetFlag: async () => {}, getFlag: () => undefined };
-  items.set("Actor.a.Item.2", item);
-  await app._onRender({}, {});
-  const [first, second] = dom.selects;
-  dom.doc.activeElement = second;
-  await second.listeners.change({ currentTarget: Object.assign(second, { value: "search" }) });
-  dom.doc.activeElement = dom.doc.body;
-  await app._postRender({}, {});
-  assert.equal(dom.doc.activeElement, second, "the select the change was made in");
-  dom.doc.activeElement = dom.doc.body;
-  await app._postRender({}, {});
-  assert.equal(dom.doc.activeElement, second, "a second render of the same write");
-  dom.doc.activeElement = first;
-  await app._postRender({}, {});
-  dom.doc.activeElement = dom.doc.body;
-  await app._postRender({}, {});
-  assert.equal(dom.doc.activeElement, dom.doc.body, "a render that finds focus held ends the memory");
-  items.delete("Actor.a.Item.2");
-});
-
 /* --- the figures and names the window draws ----------------------------------- */
 /** An ability item as the audit reads it: flags under the module's scope, a page in its cookbook flag when imported. */
 function skillItem(name, { rolls = [], effects = [], provides = [], rollTarget, cite = "", id = "", flags = {}, isOwner = true } = {}) {
@@ -340,7 +316,7 @@ await ok("the member's level reads through its lang string", async () => {
 await ok("each Used-for select is named for its item and keeps the attributes focus restore finds it by", async () => {
   const { context, html } = await drawn();
   for (const it of context.members[0].items) {
-    const tag = html.match(new RegExp(`<select data-item-uuid="${it.uuid.replaceAll(".", "\\.")}" data-field="checkKey"\\s+aria-label="([^"]*)"\\s*>`));
+    const tag = html.match(new RegExp(`<select name="[^"]+" data-item-uuid="${it.uuid.replaceAll(".", "\\.")}" data-field="checkKey"\\s+aria-label="([^"]*)"\\s*>`));
     assert.ok(tag, `a named select for ${it.name}`);
     assert.equal(tag[1], format("ACKS-FORMATION.audit.usedForLabel", { name: it.name }));
   }
@@ -348,7 +324,7 @@ await ok("each Used-for select is named for its item and keeps the attributes fo
   assert.deepEqual(opts.map((o) => o.value), ["", "listen", "search", "bash", "trapbreak", "track", "mapping"]);
   assert.ok(opts.every((o) => o.label !== o.value && o.label.length), "names, not flag ids");
   assert.equal(opts.find((o) => o.active).value, "search");
-  assert.ok(context.members[0].items.every((row) => row.editable === true && !/disabled/.test(html.match(new RegExp(`<select data-item-uuid="${row.uuid.replaceAll(".", "\\.")}"[^>]*>`))[0])), "an owner's selects are live");
+  assert.ok(context.members[0].items.every((row) => row.editable === true && !/disabled/.test(html.match(new RegExp(`<select name="[^"]+" data-item-uuid="${row.uuid.replaceAll(".", "\\.")}"[^>]*>`))[0])), "an owner's selects are live");
 });
 
 await ok("a select is live for the ability's owner alone: the other seat's is disabled and bound to nothing, whatever the seat's role", async () => {
@@ -360,7 +336,7 @@ await ok("a select is live for the ability's owner alone: the other seat's is di
   const { context, html } = await drawn("fU");
   const rows = Object.fromEntries(context.members[0].items.map((row) => [row.name, row]));
   assert.deepEqual([rows.Mine.editable, rows.Theirs.editable], [true, false]);
-  const selectOf = (uuid) => html.match(new RegExp(`<select data-item-uuid="${uuid.replaceAll(".", "\\.")}"[^>]*>`))[0];
+  const selectOf = (uuid) => html.match(new RegExp(`<select name="[^"]+" data-item-uuid="${uuid.replaceAll(".", "\\.")}"[^>]*>`))[0];
   assert.doesNotMatch(selectOf(mine.uuid), /disabled/, "the owner's select is live");
   assert.match(selectOf(theirs.uuid), /disabled/, "the other seat's select is disabled");
 
@@ -413,9 +389,9 @@ await ok("the Skill tab names its options as the audit does, names its controls,
   assert.deepEqual(options.map(([value, label]) => ({ value, label })), audit.map(({ value, label }) => ({ value, label })), "one list for both surfaces");
   assert.deepEqual(options.filter(([, , selected]) => selected).map(([value]) => value), ["search"]);
   assert.doesNotMatch(html, />(listen|search|bash|trapbreak|track)<\/option>/, "no flag id as an option's text");
-  assert.match(html, /<select data-field="checkKey" aria-label="Used for: Searching" >/);
+  assert.match(html, /<select name="flags\.acks-extras\.checkKey" aria-label="Used for: Searching" >/);
   assert.match(html, /<label data-tooltip="ACKS-FORMATION\.audit\.throwBonusHint">/);
-  assert.match(html, /<input type="number"[^>]*data-field="targetMod" aria-label="Throw bonus \(±\)" data-tooltip="ACKS-FORMATION\.audit\.throwBonusHint"/);
+  assert.match(html, /<input type="number"[^>]*name="flags\.acks-extras\.targetMod" aria-label="Throw bonus \(±\)" data-tooltip="ACKS-FORMATION\.audit\.throwBonusHint"/);
   assert.doesNotMatch(html, /\stitle\s*=/);
   assert.match(html, /<li data-tooltip-text="Target 12\+: Searching \[\+1\] \(XX p\.7\); \+2 Alertness \(XX p\.1\), \+1 Throw bonus\."><strong>[^<]*<\/strong>: 12\+ <em>\(Searching \[\+1\]; \+2 Alertness, \+1 Throw bonus\)<\/em><\/li>/);
 });
@@ -429,7 +405,7 @@ await ok("the Skill tab escapes an item's name into its select's attribute", asy
 });
 
 await ok("the Skill tab's fields are live where the sheet is editable and disabled where it is not", async () => {
-  const fields = (html) => [...html.matchAll(/<(select|input)[^>]*data-field="(\w+)"([^>]*)>/g)].map((m) => ({ field: m[2], disabled: /disabled/.test(m[0]) }));
+  const fields = (html) => [...html.matchAll(/<(select|input)[^>]*name="flags\.acks-extras\.(\w+)"([^>]*)>/g)].map((m) => ({ field: m[2], disabled: /disabled/.test(m[0]) }));
   const live = fields(buildSkillTabHTML(searching, true));
   assert.deepEqual(live.map((f) => f.field), ["checkKey", "targetMod"], "both fields are drawn");
   assert.ok(live.every((f) => !f.disabled), "live for an editable sheet");

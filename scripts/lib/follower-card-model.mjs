@@ -6,6 +6,7 @@
  */
 import { signed, SAVE_KEYS } from "./frame-model.mjs";
 import { toNum as num } from "./util.mjs";
+import { htmlText } from "./secrets.mjs";
 
 /** Hit Dice as the printed card writes them: an integer, or the fraction glyph. */
 export function hdText(hd) {
@@ -74,21 +75,11 @@ export function appearingSides(appearing) {
 }
 
 /**
- * Prose shortened to one line: tags and entities gone, whitespace folded,
- * cut at the first sentence end past the floor or at the ceiling with an
+ * Prose shortened to one line (`htmlText`), cut at the first sentence end past the floor or at the ceiling with an
  * ellipsis.
  */
 export function oneLine(text, { max = 72, min = 24 } = {}) {
-  const plain = String(text ?? "")
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"')
-    .replace(/&#39;|&apos;/g, "'")
-    .replace(/\s+/g, " ")
-    .trim();
+  const plain = htmlText(text);
   if (plain.length <= max) return plain;
   const stop = plain.slice(0, max).search(/[.;!?](?=\s)/);
   const cut = stop >= min ? plain.slice(0, stop + 1) : plain.slice(0, max).replace(/\s+\S*$/, "");

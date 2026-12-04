@@ -595,7 +595,7 @@ export async function applyControlEnd(summoner, { castId, outcome } = {}) {
  * @returns {Promise<{ok: boolean, reason?: string, castId?: string, tokenUuids?: string[], joined?: string[], party?: {id: string, name: string}, deleted?: number, refused?: number}>}  `joined` and `party` answer a `join`: the new members' ids and the party they joined
  */
 export async function summonRelay({ op, requestUserId = null, ...rest } = {}) {
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = (await transport()).requesterOf(requestUserId);
   if (!user) return refused("noUser");
   if (op === "place") return placeOp({ ...rest, user });
   if (op === "join") return joinOp({ ...rest, user });

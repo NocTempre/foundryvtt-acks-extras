@@ -1,4 +1,4 @@
-/* global game, canvas, ui, foundry, CONST */
+/* global game, canvas, ui, foundry, CONST, document */
 /**
  * Layers over a wall: the module's way of meaning something by a line the
  * Judge drew.
@@ -17,6 +17,7 @@
  * distances, the graph. This half needs a world.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { elementOf, escape as esc } from "./util.mjs";
 import { chainWalls, pointSegmentDistance } from "./wall-geometry.mjs";
 
 /**
@@ -43,6 +44,34 @@ export const hasWallLayer = (wall, key) => !!wallLayer(wall, key);
 export async function setWallLayer(wall, key, patch) {
   const merged = { ...(wallLayer(wall, key) ?? {}), ...patch };
   return wall.setFlag(MODULE_ID, key, foundry.data.operators.ForcedReplacement.create(merged));
+}
+
+/**
+ * Put a layer on each of these walls, and count what that did.
+ *
+ * A wall's own properties are never altered. `blocking` counts the walls that
+ * still restrict movement, so a caller can warn of a line the party cannot
+ * cross; `added` and `updated` split the walls by whether they already carried
+ * the layer.
+ *
+ * @param {object[]} walls wall documents
+ * @param {string} key the layer's flag
+ * @param {(wall: object) => object} patchOf the patch to write on one wall,
+ *   read before that wall is written
+ * @returns {Promise<{added: number, updated: number, blocking: number}>}
+ */
+export async function layerWalls(walls, key, patchOf) {
+  let added = 0;
+  let updated = 0;
+  let blocking = 0;
+  for (const wall of walls) {
+    const had = hasWallLayer(wall, key);
+    await setWallLayer(wall, key, patchOf(wall));
+    if (had) updated++;
+    else added++;
+    if (blocksMovement(wall)) blocking++;
+  }
+  return { added, updated, blocking };
 }
 
 /** Take a layer off a wall, leaving the wall itself exactly as it was. */
@@ -133,6 +162,110 @@ export function wallSheetFields(root) {
     ?? root.querySelector(".window-content")
     ?? root;
 }
+
+const optionTag = (value, label, selected) =>
+  `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
+
+/** One control of a layer row, as markup. Dependent controls start disabled off a layer. */
+function layerFieldMarkup(field, layer, dependent) {
+  const off = dependent && !layer ? " disabled" : "";
+  const value = layer?.[field.key];
+  if (field.type === "checkbox") {
+    return `<label class="checkbox">
+        <input type="checkbox" class="${field.cls}"${value ? " checked" : ""}${off}>
+        ${esc(field.label)}
+      </label>`;
+  }
+  if (field.type === "text") {
+    return `<input type="text" class="${field.cls}" value="${esc(value)}"${off}
+             aria-label="${esc(field.label)}" placeholder="${esc(field.label)}">`;
+  }
+  const blank = field.blank == null ? "" : optionTag("", field.blank, !value);
+  const options = field.options.map(([v, label]) => optionTag(v, label, value === v)).join("");
+  return `<select class="${field.cls}" aria-label="${esc(field.label)}"${off}>
+        ${blank}
+        ${options}
+      </select>`;
+}
+
+/**
+ * A layer's row on a wall's configuration sheet: the sheet-injection pattern
+ * hung on the generic render hook (`Hooks.on("renderApplicationV2", ...)`),
+ * since a wall's sheet is only recognisable by what it is editing.
+ *
+ * Built only for a GM, and only on a wall on a SCENE: an id tells it from the
+ * palette's unsaved preview document, where a flag write throws and the picker
+ * springs back on the next re-render. The row is not appended twice, since the
+ * sheet re-renders on every field the Judge touches. Fields write at once on
+ * change, because the sheet's own submit handler knows nothing about a flag the
+ * module added.
+ *
+ * The first field is a select whose blank value means "not this layer": picking
+ * it takes the layer off, and until something else is picked the other fields
+ * are disabled, at once, not on the re-render, since the write would drop them.
+ * Every control is assembled as escaped markup, so a name holding a quote
+ * character cannot close an attribute early.
+ *
+ * @param {object} app the application being rendered
+ * @param {HTMLElement|object} element its render root
+ * @param {object} o
+ * @param {string} o.flag the layer's key
+ * @param {string} o.rowClass the row's marker class, also the duplicate guard
+ * @param {(wall: object) => object|null} o.resolve the wall's layer, resolved
+ * @param {(layer: object|null) => {label: string, hint: string, blockingHint: string,
+ *   fields: object[]}} o.spec the row's words and controls, asked only when a row
+ *   is built. `blockingHint` replaces `hint` for a layer on a wall that still
+ *   restricts movement. A field is `{key, cls, type, label}`, where `key` names
+ *   the layer's field it shows and writes; `type` is `select` (with `options`,
+ *   `[value, label]` pairs, and `blank`, the blank option's label), `checkbox`
+ *   or `text`.
+ */
+export function installWallLayerRow(app, element, { flag, rowClass, resolve, spec }) {
+  if (!game.user?.isGM) return;
+  const wall = app?.document;
+  if (wall?.documentName !== "Wall" || !wall.id) return;
+  const root = elementOf(element);
+  if (!root) return;
+  if (root.querySelector(`.${rowClass}`)) return;
+
+  const layer = resolve(wall);
+  const { label, hint, blockingHint, fields } = spec(layer);
+  const row = document.createElement("div");
+  row.className = `form-group ${rowClass}`;
+  row.innerHTML = `<label>${esc(label)}</label>
+    <div class="form-fields">
+      ${fields.map((field, i) => layerFieldMarkup(field, layer, i > 0)).join("\n      ")}
+    </div>
+    <p class="hint">${esc(layer && blocksMovement(wall) ? blockingHint : hint)}</p>`;
+
+  const [lead, ...dependents] = fields;
+  const control = (field) => row.querySelector(`.${field.cls}`);
+  const readField = (field) => {
+    const el = control(field);
+    if (field.type === "checkbox") return el.checked;
+    return field.type === "select" ? el.value || null : el.value;
+  };
+  const patch = async () => {
+    if (!control(lead).value) {
+      await clearWallLayer(wall, flag);
+    } else {
+      await setWallLayer(wall, flag, Object.fromEntries(fields.map((f) => [f.key, readField(f)])));
+    }
+    app.render(false);
+  };
+  for (const field of fields) {
+    control(field).addEventListener("change", () => {
+      patch().catch((err) => console.error(`${MODULE_ID} | ${flag} row failed`, err));
+    });
+  }
+  const leadSelect = control(lead);
+  leadSelect.addEventListener("change", () => {
+    for (const field of dependents) control(field).disabled = !leadSelect.value;
+  });
+
+  wallSheetFields(root).append(row);
+}
+
 /**
  * The data core's wall tool is currently set to draw, or null, so a tool can
  * modify the armed preset rather than replace it.

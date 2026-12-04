@@ -1,4 +1,4 @@
-/* global game, canvas, ui, Hooks, PIXI */
+/* global game, canvas, ui, Hooks, PIXI, foundry */
 /**
  * Seeing the streets and the water you drew: a GM-only, presentation-only
  * overlay drawing the road network over the map — tinted by surface, dashed
@@ -46,22 +46,22 @@ function roadLayer() {
   return layer;
 }
 
+let dashShader = null;
+
 /**
- * A dashed line, drawn as a run of short segments.
+ * Draw one segment, dashed or solid, in `g`'s current style.
  *
- * PIXI has no dash, and an alley wants one: a tint alone is a colour difference
- * a Judge has to remember, where a dashed line reads as "narrow" at a glance.
+ * Core's own dash shader cuts the line into dashes by how far along it a pixel
+ * is, so a dashed segment is one `lineTo`. An alley wants a dash: a tint alone
+ * is a colour difference a Judge has to remember, where a dashed line reads as
+ * "narrow" at a glance.
  */
-function dashed(g, from, to, dash = 12, gap = 8) {
-  const total = Math.hypot(to.x - from.x, to.y - from.y);
-  if (!total) return;
-  const ux = (to.x - from.x) / total;
-  const uy = (to.y - from.y) / total;
-  for (let at = 0; at < total; at += dash + gap) {
-    const end = Math.min(at + dash, total);
-    g.moveTo(from.x + ux * at, from.y + uy * at);
-    g.lineTo(from.x + ux * end, from.y + uy * end);
-  }
+function segment(g, [x1, y1, x2, y2], { width, tint, dash }) {
+  const style = { width, color: tint, alpha: 0.85 };
+  if (dash) style.shader = dashShader ??= new foundry.canvas.rendering.shaders.DashLineShader({ dash: 12, gap: 8 });
+  g.lineStyle(style);
+  g.moveTo(x1, y1);
+  g.lineTo(x2, y2);
 }
 
 /** Redraw the overlay from the scene's road walls. */
@@ -75,24 +75,12 @@ export function refreshRoadMarkers() {
   const g = container.addChild(new PIXI.Graphics());
   for (const wall of roadWallsOf(scene)) {
     const road = wallRoad(wall);
-    const [x1, y1, x2, y2] = wall.c;
-    const tint = ROAD_TINT[road.surface] ?? ROAD_TINT.earth;
-    g.lineStyle(road.street === "alley" ? 4 : 7, tint, 0.85);
-    if (road.street === "alley") dashed(g, { x: x1, y: y1 }, { x: x2, y: y2 });
-    else {
-      g.moveTo(x1, y1);
-      g.lineTo(x2, y2);
-    }
+    const alley = road.street === "alley";
+    segment(g, wall.c, { width: alley ? 4 : 7, tint: ROAD_TINT[road.surface] ?? ROAD_TINT.earth, dash: alley });
   }
   for (const wall of waterWallsOf(scene)) {
     const water = wallWater(wall);
-    const [x1, y1, x2, y2] = wall.c;
-    g.lineStyle(6, WATER_TINT[water.kind] ?? WATER_TINT.river, 0.85);
-    if (!water.navigable) dashed(g, { x: x1, y: y1 }, { x: x2, y: y2 });
-    else {
-      g.moveTo(x1, y1);
-      g.lineTo(x2, y2);
-    }
+    segment(g, wall.c, { width: 6, tint: WATER_TINT[water.kind] ?? WATER_TINT.river, dash: !water.navigable });
   }
 }
 

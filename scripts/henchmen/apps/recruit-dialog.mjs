@@ -18,7 +18,8 @@ import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
 import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-group.mjs";
 import * as adapter from "../acks-adapter.mjs";
-import { executeAsGM, registerHandler, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { executeAsGM, registerHandler, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
+import { actorAt } from "../../lib/util.mjs";
 import { openHiringViaInfluence, slanderSubjectsOf } from "../integrations/influence.mjs";
 import { now } from "../time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
@@ -231,8 +232,7 @@ export async function openRecruitSpecial(location, specialHireId, preferredEmplo
     ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.recruit.noEmployer"));
     return;
   }
-  const doc = await fromUuid(entry.actorUuid).catch(() => null);
-  const target = doc?.actor ?? doc;
+  const target = await actorAt(entry.actorUuid);
   // The hire keeps the actor's own category, and a monster serves as a
   // henchman (`hireExistingActor`); the offer is priced the same way.
   const henchman = target?.type === ACTOR_TYPE.monster || (target?.system?.retainer?.category ?? "henchman") === "henchman";
@@ -299,9 +299,7 @@ export async function rollGroupHire(location, employer, picks) {
  * and relays to the market's writer where a GM holds it. The answer of the hire is shown on this seat.
  */
 async function deliverPress(payload) {
-  const [locationDoc, employerDoc] = await Promise.all([fromUuid(payload.locationUuid).catch(() => null), fromUuid(payload.employerUuid).catch(() => null)]);
-  const location = locationDoc?.actor ?? locationDoc;
-  const employer = employerDoc?.actor ?? employerDoc;
+  const [location, employer] = await Promise.all([actorAt(payload.locationUuid), actorAt(payload.employerUuid)]);
   if (!location || !employer) return null;
   const { press } = payload;
   const settled = await settleForRoll(location, employer, press.picks);
@@ -344,19 +342,15 @@ const inFlightOutcomes = new Set();
 export async function handleHiringOutcomePayload(payload) {
   const key = `${payload.locationUuid}:${payload.candidateId ?? payload.specialHireId ?? ""}`;
   await holdOnce(inFlightOutcomes, key, undefined, async () => {
-    const location = await fromUuid(payload.locationUuid);
-    const employer = await fromUuid(payload.employerUuid);
+    const [location, employer] = await Promise.all([actorAt(payload.locationUuid), actorAt(payload.employerUuid)]);
     if (!location || !employer) return;
-    if (payload.requestUserId) {
-      const user = game.users.get(payload.requestUserId);
-      if (!user || !(employer.actor ?? employer).testUserPermission(user, "OWNER")) return;
-    }
-    if (!(await claimResolution(location.actor ?? location, payload))) return;
+    if (!senderOwns(payload.requestUserId, employer)) return;
+    if (!(await claimResolution(location, payload))) return;
     await handleOutcome({
       location,
       candidateId: payload.candidateId,
       specialHireId: payload.specialHireId,
-      employer: employer.actor ?? employer,
+      employer,
       result: payload.result,
       signingGp: payload.signingGp,
       answers: Array.isArray(payload.answers) ? payload.answers : null,
@@ -374,16 +368,15 @@ export async function handleHiringOutcomePayload(payload) {
  */
 export async function deliverHiringOutcome(payload) {
   if (payload.press) return deliverPress(payload);
-  const doc = await fromUuid(payload.locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(payload.locationUuid);
   // An offer to a bulk row: the further heads answer here, on the seat whose
   // roll answered for the first.
   if (payload.candidateId && Number(payload.heads) >= 1 && !payload.answers) {
     const row = (location?.system?.candidates ?? []).find((c) => c.id === payload.candidateId);
-    const employerDoc = await fromUuid(payload.employerUuid).catch(() => null);
+    const employer = await actorAt(payload.employerUuid);
     if (row && (Number(row.quantity) || 1) > 1) {
       const heads = headsOffered(payload.heads, row.quantity);
-      payload.answers = await rollFurtherHeads({ employer: employerDoc?.actor ?? employerDoc, heads, name: row.name, result: payload.result });
+      payload.answers = await rollFurtherHeads({ employer, heads, name: row.name, result: payload.result });
     }
   }
   // With a GM connected on another client, the outcome applies there: every list it writes is that client's chain's.
@@ -403,8 +396,7 @@ export async function materializePendingHires(location) {
   if (!pending.length) return;
   const settled = new Set();
   for (const entry of pending) {
-    const employerDoc = await fromUuid(entry.employerUuid).catch(() => null);
-    const employer = employerDoc?.actor ?? employerDoc;
+    const employer = await actorAt(entry.employerUuid);
     if (!employer) {
       settled.add(entry.id); // employer gone — drop the queue entry
       continue;

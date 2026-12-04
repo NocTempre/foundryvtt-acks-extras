@@ -18,7 +18,7 @@ import { LOCATION_TYPE } from "../location/constants.mjs";
 import { placesAround } from "../location/places-around.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { countKey, docOf, elementOf, escape as esc } from "../lib/util.mjs";
-import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
+import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
 import { THING_KINDS, kindOfDrop } from "../lib/place-things-logic.mjs";
 import { addThingTo, thingsOf } from "../lib/place-things.mjs";
 import { countsOf, descriptorOf, dropAuthority, placeRowOf, refusalOfDrop, thingOfDrop, thingsShownTo } from "./region-place-logic.mjs";
@@ -371,7 +371,7 @@ const refused = (code) => ({ ok: false, refused: code });
  */
 export async function placeDropRelay(payload, { scenes = globalThis.acksExtras?.location?.scenes, around = placesAround } = {}) {
   const { itemUuid, regionUuid, sceneId, x, y, requestUserId = null } = payload ?? {};
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   const byRegion = typeof regionUuid === "string";
   const none = byRegion ? "noPlace" : "none";
   if (!user || typeof itemUuid !== "string" || !scenes) return refused("none");

@@ -1,5 +1,5 @@
 /* global foundry, game, ChatMessage, CONST, Roll, fromUuid, ui, Hooks */
-import { getSocket } from "../lib/sockets.mjs";
+import { getSocket, senderOwns } from "../lib/sockets.mjs";
 import { postToJudges, postSecretThrow } from "../lib/roll-audience.mjs";
 import {
   INFLUENCE_ATTITUDE_LABELS,
@@ -793,10 +793,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   static async resolveExternal(payload = {}) {
     const actor = payload.actorUuid ? await fromUuid(payload.actorUuid) : null;
     if (!actor) return;
-    if (payload.requestUserId) {
-      const user = game.users.get(payload.requestUserId);
-      if (!user || !actor.testUserPermission(user, "OWNER")) return;
-    }
+    if (!senderOwns(payload.requestUserId, actor)) return;
     const target = payload.targetUuid ? await fromUuid(payload.targetUuid) : null;
     // The race a class names is read while the app is built, so its classes load first.
     await racesReady();

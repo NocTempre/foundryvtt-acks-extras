@@ -44,7 +44,7 @@ import { hirelingsOf } from "../../lib/actor-read.mjs";
 import { rankLevelOf } from "./troop-capability.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
-import { executeAsGM, registerHandler, writerElsewhere } from "../../lib/sockets.mjs";
+import { executeAsGM, registerHandler, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
@@ -298,8 +298,7 @@ export async function hireExistingActorHere(location, specialHireId, employer, o
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return { error: "no-candidate" };
   if (entry.status !== "available") return { error: "not-available" };
-  const actor = await fromUuid(entry.actorUuid);
-  const target = actor?.actor ?? actor;
+  const target = await actorAt(entry.actorUuid);
   if (!target) return { error: "no-candidate" };
 
   // A monster always serves as a henchman (`hireMonster`). A character's own
@@ -971,7 +970,7 @@ export function writePlaceList(location, op, args = {}) {
 }
 
 async function runPlaceListWrite(location, op, args, requestUserId = null) {
-  if (requestUserId && !location.testUserPermission?.(game.users.get(requestUserId), "OWNER")) return { error: "not-yours" };
+  if (!senderOwns(requestUserId, location)) return { error: "not-yours" };
   // A relayed edit that arrives after the market was removed would re-create it.
   if (!location.system?.market) return { error: "no-market" };
   if (op === "patchSpecial") {
@@ -981,13 +980,6 @@ async function runPlaceListWrite(location, op, args, requestUserId = null) {
     await serializeMarketWrite(location, () => LIST_OPS[op](location, args));
   } else return { error: "no-op" };
   return {};
-}
-
-/** Does the user who sent a relayed call own every one of these documents? A call from a GM's seat carries no sender and passes. */
-export function senderOwns(requestUserId, ...documents) {
-  if (!requestUserId) return true;
-  const user = game.users.get(requestUserId);
-  return !!user && documents.every((doc) => doc?.testUserPermission?.(user, "OWNER"));
 }
 
 registerHandler("placeListWrite", async ({ locationUuid, op, args, requestUserId }) => {

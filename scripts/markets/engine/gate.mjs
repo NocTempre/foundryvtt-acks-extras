@@ -28,7 +28,7 @@ import { coinReach } from "../../lib/money.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { isMagical, stackCountOf, weightStoneOf } from "../../lib/item-model.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { judgeDeclares } from "../../lib/sockets.mjs";
+import { judgeDeclares, requesterOf } from "../../lib/sockets.mjs";
 import { costSeenBy } from "../../equipment/properties.mjs";
 import { holdOf } from "../../vehicles/hold.mjs";
 import { merchandiseFor } from "./merchandise.mjs";
@@ -338,7 +338,7 @@ export function entryQuote(location, trader, { vehicles = [], otherSt = 0, forSa
   const capacitySt = Math.round(Math.round(Math.max(0, Number(otherSt) || 0)) + vehicles.reduce((n, v) => n + Math.max(0, holdOf(v)?.capacity ?? 0), 0));
   const ch = characteristicsFor(location.system.marketClass);
   if (!ch) return { error: "noCharacteristics" };
-  const { members, owners } = gateHolders(location, trader, { separately, user: requestUserId ? game.users.get(requestUserId) : game.user });
+  const { members, owners } = gateHolders(location, trader, { separately, user: requesterOf(requestUserId) });
   const sneaked = !!sneak;
   const sorted = enteringLoads({ members, owners, vehicles, forSale, smuggled, sneak: sneaked, gm: judgeDeclares(requestUserId) });
   const stay = stayOf(vehicles, { at: stayAt, animals, stabled });

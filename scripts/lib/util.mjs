@@ -242,6 +242,12 @@ export async function actorAt(uuid) {
   return doc?.actor ?? doc ?? null;
 }
 
+/** `actorAt` without awaiting, for render paths and sync handlers: a uuid's document (`docOf`), as its actor where it is a token's. */
+export function actorOfUuid(uuid) {
+  const doc = docOf(uuid);
+  return doc?.actor ?? doc ?? null;
+}
+
 /**
  * A `{uuid, name, missing}` reference for a stored uuid, or null for none. A
  * pointer at a document that is gone keeps its uuid as the name and reads as

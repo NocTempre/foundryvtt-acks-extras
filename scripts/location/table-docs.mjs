@@ -22,6 +22,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { findLibraryPack, loadLibrary } from "../lib/library.mjs";
 import { ensureLibraryPack } from "../lib/library-target.mjs";
 import { slug } from "../lib/vocab.mjs";
+import { decodeEntities, htmlText } from "../lib/secrets.mjs";
 import { whenPublished as classesPublished, publicationIncomplete as classesIncomplete } from "../classes/registry.mjs";
 
 const FOLDER_NAME = "ACKS Imported Tables";
@@ -35,29 +36,12 @@ const FLAG_KEY = "tableKey";
 
 const lib = () => globalThis.acksExtras?.lib;
 
-/** The HTML entities `plainText` decodes. */
-const ENTITIES = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", "#39": "'", nbsp: " ", "#160": " " };
-
-/**
- * Result text as the reader means it, with HTML entities decoded. A result's
- * description is an HTML field whose storage normalizes a bare `&` to `&amp;`
- * (RR p. 374, JJ p. 202); decoding is for reading and comparing only, and what
- * is STORED is unchanged.
- * See docs/location/DECISIONS.md, "Stored table text is HTML-normalized, and comparing it raw was wrong".
- */
-const plainText = (s) => String(s ?? "").replace(/&(amp|lt|gt|quot|apos|#39|nbsp|#160);/g, (_, e) => ENTITIES[e]);
-
 /**
  * A dropped result's text as its sheet shows it: the description reduced to
  * its words, else — for a result that links a document — that document's
- * name. Foundry's result editor saves edits as paragraphs (`<p>…</p>`). Tags go
- * before entities are decoded, so an escaped `<` in the words stays a
- * character.
+ * name. Foundry's result editor saves edits as paragraphs (`<p>…</p>`).
  */
-const resultText = (r) =>
-  plainText(String(r.description ?? "").replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, " ").replace(/<[^>]*>/g, ""))
-    .replace(/\s+/g, " ")
-    .trim() || String(r.name ?? "").trim();
+const resultText = (r) => htmlText(r.description) || String(r.name ?? "").trim();
 
 /** "classPercentages" → "Class Percentages"; digits keep their place. */
 const humanize = (s) =>
@@ -666,12 +650,7 @@ function jsonPageContent(data) {
 /** The JSON a journal page's `<code>` block holds, parsed (entities and tags stripped). */
 export function parseJsonContent(html) {
   const m = String(html).match(/<code[^>]*>([\s\S]*?)<\/code>/);
-  const raw = (m ? m[1] : String(html))
-    .replace(/<[^>]+>/g, "")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&amp;/g, "&")
-    .replace(/&nbsp;/g, " ");
+  const raw = decodeEntities((m ? m[1] : String(html)).replace(/<[^>]+>/g, ""));
   return JSON.parse(raw.trim());
 }
 
@@ -833,13 +812,15 @@ const findTable = (key, pack) => tableDocs(pack).find((t) => t.getFlag(MODULE_ID
 /**
  * Does this table already hold exactly these results? Compared as a MULTISET,
  * never by position (an embedded collection reads back in some other order),
- * with text decoded (see `plainText`).
+ * with entities decoded: a result's description is an HTML field whose storage
+ * normalizes a bare `&` to `&amp;` (RR p. 374, JJ p. 202), and decoding is for
+ * comparing only, since what is STORED is unchanged.
  * See docs/location/DECISIONS.md, "Result sets compare as a multiset, because storage reorders them".
  */
 function resultsMatch(table, results) {
   const current = [...table.results];
   if (current.length !== results.length) return false;
-  const norm = (r) => `${r.range?.[0]}|${r.range?.[1]}|${r.weight ?? 1}|${plainText(r.description)}`;
+  const norm = (r) => `${r.range?.[0]}|${r.range?.[1]}|${r.weight ?? 1}|${decodeEntities(r.description)}`;
   const stored = current.map(norm).sort();
   const wanted = results.map(norm).sort();
   return stored.every((row, i) => row === wanted[i]);

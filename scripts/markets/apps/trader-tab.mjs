@@ -16,7 +16,7 @@
  */
 import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
-import { docOf, makeLoc } from "../../lib/util.mjs";
+import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { pickOne } from "../../lib/ask.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
@@ -50,8 +50,7 @@ const goodName = (category) => merchandiseFor(category)?.label ?? category;
 
 /** A market's goods record, read without awaiting; null when the market no longer resolves. */
 function marketGoodsSync(marketUuid) {
-  const doc = docOf(marketUuid);
-  return (doc?.actor ?? doc)?.system?.market?.goods ?? null;
+  return actorOfUuid(marketUuid)?.system?.market?.goods ?? null;
 }
 
 /**

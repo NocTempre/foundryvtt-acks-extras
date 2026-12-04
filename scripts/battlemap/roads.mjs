@@ -1,4 +1,4 @@
-/* global game, canvas, ui, document, foundry, CONST, Hooks */
+/* global game, canvas, ui, foundry, CONST, Hooks */
 /**
  * Roads: a street the Judge DREW, on any grid — a Wall that restricts
  * nothing, flagged as a road. Drawn with core's own wall tool (its own
@@ -12,7 +12,7 @@
  * See docs/battlemap/DECISIONS.md, "A road is a wall, on every grid."
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { elementOf, escape as esc, makeLoc, locOr } from "../lib/util.mjs";
+import { makeLoc, locOr } from "../lib/util.mjs";
 import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
 import { joinSegments, pathLengthAlong } from "../lib/wall-geometry.mjs";
 import {
@@ -21,11 +21,11 @@ import {
   controlledWalls,
   currentWallPreset,
   hasWallLayer,
+  installWallLayerRow,
+  layerWalls,
   openWallData,
-  setWallLayer,
   wallLayer,
   wallNear,
-  wallSheetFields,
   wallsFlagged,
 } from "../lib/wall-layers.mjs";
 import { ROAD_KINDS, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
@@ -320,16 +320,7 @@ export async function roadFromSelection({ surface = ROAD_SURFACES[0], street = u
   }
   const scene = canvas?.scene;
   const chosen = street === undefined ? defaultStreet(scene) : street;
-  let added = 0;
-  let updated = 0;
-  let blocking = 0;
-  for (const wall of walls) {
-    const had = isRoadWall(wall);
-    await setWallLayer(wall, ROAD_FLAG, { surface, street: chosen });
-    if (had) updated++;
-    else added++;
-    if (blocksMovement(wall)) blocking++;
-  }
+  const { added, updated, blocking } = await layerWalls(walls, ROAD_FLAG, () => ({ surface, street: chosen }));
   ui.notifications?.info(loc("routes.marked", { added, updated }));
   if (blocking) ui.notifications?.warn(loc("routes.blocking", { count: blocking }));
   return { added, updated, blocking, armed: false };
@@ -362,68 +353,31 @@ export function registerRoadHooks() {
  * the sheet's own submit handler knows nothing about a flag this module added.
  */
 function installRoadRow(app, element) {
-  if (!game.user?.isGM) return;
-  const wall = app?.document;
-  // An id makes it a wall on the SCENE, not the palette's unsaved preview
-  // document (id null) — writing a flag there throws and the picker springs
-  // back on the next re-render.
-  if (wall?.documentName !== "Wall" || !wall.id) return;
-  const root = elementOf(element);
-  if (!root) return;
-  // Re-rendering appends a second copy otherwise, and the sheet re-renders on
-  // every field the Judge touches.
-  if (root.querySelector(".acks-extras-road-row")) return;
-
-  const road = wallRoad(wall);
-  // Assembled as markup, so everything interpolated is escaped — a name
-  // holding a quote character must not close the attribute early. Imported
-  // surface keys and their labels are no more trusted than a typed name.
-  const option = (value, label, selected) =>
-    `<option value="${esc(value)}"${selected ? " selected" : ""}>${esc(label)}</option>`;
-  const row = document.createElement("div");
-  row.className = "form-group acks-extras-road-row";
-  row.innerHTML = `<label>${esc(loc("routes.wallLabel"))}</label>
-    <div class="form-fields">
-      <select class="acks-extras-road-surface" aria-label="${esc(loc("routes.wallLabel"))}">
-        ${option("", loc("routes.notARoad"), !road)}
-        ${roadSurfaceKeys().map((k) => option(k, roadSurfaceLabel(k), road?.surface === k)).join("")}
-      </select>
-      <select class="acks-extras-road-street" aria-label="${esc(loc("routes.streetLabel"))}"${road ? "" : " disabled"}>
-        ${option("", loc("routes.streetNone"), !road?.street)}
-        ${ROAD_STREETS.map((k) =>
-    option(k, loc(`routes.street.${k}`), road?.street === k)).join("")}
-      </select>
-      <input type="text" class="acks-extras-road-name" value="${esc(road?.name)}"${road ? "" : " disabled"}
-             aria-label="${esc(loc("routes.namePlaceholder"))}" placeholder="${esc(loc("routes.namePlaceholder"))}">
-    </div>
-    <p class="hint">${esc(loc(road && blocksMovement(wall) ? "routes.wallBlocks" : "routes.wallHint"))}</p>`;
-
-  const patch = async () => {
-    const surface = row.querySelector(".acks-extras-road-surface").value;
-    if (!surface) {
-      await wall.unsetFlag(MODULE_ID, ROAD_FLAG);
-    } else {
-      await setWallLayer(wall, ROAD_FLAG, {
-        surface,
-        street: row.querySelector(".acks-extras-road-street").value || null,
-        name: row.querySelector(".acks-extras-road-name").value,
-      });
-    }
-    app.render(false);
-  };
-  for (const sel of [".acks-extras-road-surface", ".acks-extras-road-street", ".acks-extras-road-name"]) {
-    row.querySelector(sel).addEventListener("change", () => {
-      patch().catch((err) => console.error(`${MODULE_ID} | road row failed`, err));
-    });
-  }
-  // A street and a name mean nothing off a road, and the write drops them, so
-  // they are disabled until a surface is picked — at once, not on the re-render.
-  const surfaceSelect = row.querySelector(".acks-extras-road-surface");
-  surfaceSelect.addEventListener("change", () => {
-    for (const sel of [".acks-extras-road-street", ".acks-extras-road-name"]) row.querySelector(sel).disabled = !surfaceSelect.value;
+  installWallLayerRow(app, element, {
+    flag: ROAD_FLAG,
+    rowClass: "acks-extras-road-row",
+    resolve: wallRoad,
+    // Imported surface keys and their labels are no more trusted than a typed
+    // name; the lib row escapes every one.
+    spec: () => ({
+      label: loc("routes.wallLabel"),
+      hint: loc("routes.wallHint"),
+      blockingHint: loc("routes.wallBlocks"),
+      fields: [
+        {
+          key: "surface", cls: "acks-extras-road-surface", type: "select", label: loc("routes.wallLabel"),
+          blank: loc("routes.notARoad"),
+          options: roadSurfaceKeys().map((k) => [k, roadSurfaceLabel(k)]),
+        },
+        {
+          key: "street", cls: "acks-extras-road-street", type: "select", label: loc("routes.streetLabel"),
+          blank: loc("routes.streetNone"),
+          options: ROAD_STREETS.map((k) => [k, loc(`routes.street.${k}`)]),
+        },
+        { key: "name", cls: "acks-extras-road-name", type: "text", label: loc("routes.namePlaceholder") },
+      ],
+    }),
   });
-
-  wallSheetFields(root).append(row);
 }
 
 /* -------------------------------------------- */

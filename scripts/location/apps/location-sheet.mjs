@@ -20,7 +20,7 @@ import * as places from "../../lib/place.mjs";
 import { droppedGoods } from "../../lib/bundles.mjs";
 import { variationDataOf, withVariations } from "../../equipment/variation-items.mjs";
 import { countView } from "../../lib/stack-count.mjs";
-import { enrichFor } from "../../lib/secrets.mjs";
+import { enrichFor, htmlText } from "../../lib/secrets.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { askOne } from "../../lib/ask.mjs";
 import { lairState, rollLair } from "../../lib/lair.mjs";
@@ -51,7 +51,7 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/apps/trade-tab.mjs";
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
-import { KEYING_ACTIONS, bindKeyingTab, prepareKeyingTab, takeThingDrop } from "../../scene-search/keying.mjs";
+import { KEYING_ACTIONS, KEYING_TEMPLATES, bindKeyingTab, prepareKeyingTab, takeThingDrop } from "../../scene-search/keying.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
@@ -180,7 +180,11 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   };
 
   static PARTS = {
-    body: { template: `modules/${MODULE_ID}/templates/location/location-sheet.hbs`, scrollable: [""] },
+    body: {
+      template: `modules/${MODULE_ID}/templates/location/location-sheet.hbs`,
+      templates: ["templates/generic/tab-navigation.hbs", ...KEYING_TEMPLATES],
+      scrollable: [""],
+    },
   };
 
   /** Sheet tabs. */
@@ -790,16 +794,19 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     bindResearchTab(this);
     bindKeyingTab(this);
 
-    // One filter per candidate tab, scoped to its own tables.
-    root.querySelectorAll("[data-candidate-filter]").forEach((filterInput) => {
-      const scope = filterInput.closest(".tab") ?? root;
-      filterInput.addEventListener("input", () => {
-        const needle = filterInput.value.trim().toLowerCase();
-        scope.querySelectorAll(".candidates-table tbody tr").forEach((tr) => {
-          tr.style.display = !needle || tr.textContent.toLowerCase().includes(needle) ? "" : "none";
-        });
-      });
-    });
+    // One core filter per candidate tab, scoped to its own tables. It holds the typed text and applies it again after a draw.
+    for (const tab of root.querySelectorAll(".tab:has([data-candidate-filter])")) {
+      const id = tab.dataset.tab;
+      if (!this.#candidateFilters.has(id)) {
+        const callback = (_event, _query, rgx, content) => {
+          for (const tr of content.querySelectorAll(".candidates-table tbody tr")) {
+            tr.style.display = rgx.test(foundry.applications.ux.SearchFilter.cleanQuery(tr.textContent)) ? "" : "none";
+          }
+        };
+        this.#candidateFilters.set(id, new foundry.applications.ux.SearchFilter({ inputSelector: "[data-candidate-filter]", contentSelector: ".tab", callback }));
+      }
+      this.#candidateFilters.get(id).bind(tab);
+    }
 
     root.querySelectorAll(".candidates-table th[data-sortable]").forEach((th) => {
       th.addEventListener("click", () => {
@@ -1126,7 +1133,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const demographics = [];
     const unknown = [];
     for (const r of table.results) {
-      const text = String(r.description ?? "").trim();
+      const text = htmlText(r.description);
       const key = text.toLowerCase();
       const culture = cultures[key] ? key : byLabel[key];
       const [min, max] = r.range ?? [];
@@ -1329,6 +1336,9 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
   /** Whether the map tag's take-out is under way: the tag is drawn disabled meanwhile. */
   #takingOut = false;
+
+  /** Each candidate tab's text filter, by tab id; it outlives a draw, so the typed text does too. */
+  #candidateFilters = new Map();
 
   /** Take this place's map out of its book's Adventure into the world, open it, and draw the sheet again. */
   static async #onTakeOutMap() {

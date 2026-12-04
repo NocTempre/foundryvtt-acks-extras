@@ -17,7 +17,8 @@ import { magicBasisOf, capVerdict } from "../rules/goods.mjs";
 import { importPlan, dueImports, hubClass, HUBS } from "../rules/imports.mjs";
 import { hubWait, marketRules, printedError } from "./printed.mjs";
 import { commissionPlan } from "../rules/commissions.mjs";
-import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { registerHandler, executeAsGM, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
+import { actorAt } from "../../lib/util.mjs";
 import { serializeMarketWrite } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { postCard } from "./receipt.mjs";
@@ -74,14 +75,10 @@ async function writeImportOrder(location, payload) {
   const hub = Object.hasOwn(HUBS, rawHub) ? rawHub : "local";
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
 
-  const buyerDoc = await fromUuid(buyerUuid).catch(() => null);
-  const buyer = buyerDoc?.actor ?? buyerDoc;
+  const buyer = await actorAt(buyerUuid);
   if (!buyer) return err("noBuyer");
   if (!location?.system?.market?.goods) return err("noMarket");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !buyer.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, buyer)) return err("notYours");
   const away = awayFromMarket(buyer, location, requestUserId);
   if (away) return away;
 
@@ -232,8 +229,7 @@ async function sweepMarketNow(location) {
   const orders = (goods.imports ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   const due = dueImports(orders, t);
   for (const order of due) {
-    const buyerDoc = await fromUuid(order.buyerUuid).catch(() => null);
-    const buyer = buyerDoc?.actor ?? buyerDoc;
+    const buyer = await actorAt(order.buyerUuid);
     if (order.lost) {
       order.status = "lostRevealed";
       log.push({ time: t, type: "importLost", note: `${order.qty}× ${order.itemName}: lost in transit (${order.rollDetail})`, actorUuid: order.buyerUuid ?? "", gp: 0 });
@@ -264,8 +260,7 @@ async function sweepMarketNow(location) {
   const commissions = (goods.commissions ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   const built = commissions.filter((o) => o.status === "building" && Number(o.completionTime) <= t);
   for (const order of built) {
-    const buyerDoc = await fromUuid(order.buyerUuid).catch(() => null);
-    const buyer = buyerDoc?.actor ?? buyerDoc;
+    const buyer = await actorAt(order.buyerUuid);
     const entry = await orderedSource(order);
     order.status = "delivered";
     resolved += 1;
@@ -329,15 +324,11 @@ export function placeCommission(location, payload) {
 async function writeCommission(location, payload) {
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, worker, requestUserId = null, resolutionId = "" } = payload;
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
-  const buyerDoc = await fromUuid(buyerUuid).catch(() => null);
-  const buyer = buyerDoc?.actor ?? buyerDoc;
+  const buyer = await actorAt(buyerUuid);
   if (!buyer) return err("noBuyer");
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !buyer.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, buyer)) return err("notYours");
   const away = awayFromMarket(buyer, location, requestUserId);
   if (away) return away;
   const existing = (goods.commissions ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
@@ -413,15 +404,11 @@ export function createItemSearch(location, payload) {
 async function writeItemSearch(location, payload) {
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, requestUserId = null, resolutionId = "" } = payload;
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
-  const buyerDoc = await fromUuid(buyerUuid).catch(() => null);
-  const buyer = buyerDoc?.actor ?? buyerDoc;
+  const buyer = await actorAt(buyerUuid);
   if (!buyer) return err("noBuyer");
   const goods = location?.system?.market?.goods;
   if (!goods) return err("noMarket");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !buyer.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, buyer)) return err("notYours");
   const away = awayFromMarket(buyer, location, requestUserId);
   if (away) return away;
   const existing = (goods.searches ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
@@ -468,12 +455,7 @@ async function writeSearchCancel(location, { searchId, requestUserId = null }) {
   const searches = (goods.searches ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   const search = searches.find((o) => o.id === searchId);
   if (!search) return err("noSearch");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    const buyerDoc = await fromUuid(search.buyerUuid).catch(() => null);
-    const buyer = buyerDoc?.actor ?? buyerDoc;
-    if (!user?.isGM && !(buyer && buyer.testUserPermission(user, "OWNER"))) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, await actorAt(search.buyerUuid))) return err("notYours");
   search.status = "cancelled";
   await location.update({ "system.market.goods.searches": searches });
   return { ok: true };
@@ -493,8 +475,7 @@ async function processSearches(location, goodsWrites, log, t) {
     if (search.status !== "active" || Number(search.lastRolledMonth) >= monthStart) continue;
     search.lastRolledMonth = monthStart;
     changed = true;
-    const buyerDoc = await fromUuid(search.buyerUuid).catch(() => null);
-    const buyer = buyerDoc?.actor ?? buyerDoc;
+    const buyer = await actorAt(search.buyerUuid);
     const entry = buyer ? await orderedSource(search) : null;
     if (!entry) continue;
     // A sweep acts for the searching party, so the band is the one a player reads.
@@ -538,38 +519,33 @@ export function registerImportWatcher() {
 /* ------------------------- socket relays ------------------------- */
 
 registerHandler("marketsImportOrder", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return placeImportOrder(location, payload);
 });
 
 registerHandler("marketsCommission", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return placeCommission(location, payload);
 });
 
 registerHandler("marketsSearch", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return createItemSearch(location, payload);
 });
 
 registerHandler("marketsSearchCancel", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return cancelItemSearch(location, payload);
 });
 
 registerHandler("marketsProcessImports", async ({ locationUuid, requestUserId = null }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
-  if (requestUserId && !location.testUserPermission(game.users.get(requestUserId), "OWNER")) return err("notYours");
+  if (!senderOwns(requestUserId, location)) return err("notYours");
   return sweepMarket(location);
 });
 

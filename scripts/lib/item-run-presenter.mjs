@@ -57,10 +57,10 @@ import { saveSpec } from "./saves.mjs";
 import { fightOf } from "./actor-read.mjs";
 import { namesDefense, stepLine } from "./attack-apply.mjs";
 import { tokenEdgeGapFeet } from "./distance-units.mjs";
-import { judgeDeclares, registerHandler, relayToGM } from "./sockets.mjs";
+import { judgeDeclares, registerHandler, relayToGM, requesterOf } from "./sockets.mjs";
 import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
-import { isPrimaryGM, makeLoc, unset } from "./util.mjs";
+import { actorOfUuid, isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { signed } from "./frame-model.mjs";
 
@@ -376,13 +376,12 @@ async function postConsume(result) {
  */
 async function postOutcome(result) {
   const bearer = { uuid: result.actorUuid ?? "", name: result.actorName ?? "" };
-  const doc = bearer.uuid ? fromUuidSync(bearer.uuid) : null;
   const card = {
     ...newCard({ itemUuid: result.itemUuid ?? "", rowKey: result.rowKey, activationId: result.activationId, kind: result.kind, bearer, cardId: foundry.utils.randomID() }),
     title: result.itemName ?? "", subtitle: result.subtitle || bearer.name, ...(result.facts ?? {}), saveName: result.saveName ?? "", saveMod: result.saveMod ?? null, actorUuid: bearer.uuid,
     subjects: Object.fromEntries((result.subjects ?? []).map((s) => [safeKey(s.key), { uuid: s.key, name: s.name, state: "in", latest: "" }])), entries: {},
   };
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ actor: doc?.actor ?? doc }), content: storedContent(card.title, card.subtitle), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker?.({ actor: actorOfUuid(bearer.uuid) }), content: storedContent(card.title, card.subtitle), flags: { [MODULE_ID]: { [FLAG_ITEM_RUN_CARD]: card } } });
 }
 
 /** The words of a Judge's declared verdict on a card that names no save: its two presses, their warning and the mark on the result line. */
@@ -510,7 +509,7 @@ function burstBody(message, card) {
     ids: { itemUuid: card.itemUuid, rowKey: card.rowKey ?? "", activationId: card.activationId }, messageId: message.id,
     seat: {
       judge: judgeDeclares(), ownsSubject: (key) => owns(fromUuidSync(key)),
-      ownsVehicle: (uuid) => { const doc = fromUuidSync(uuid); return owns(doc?.actor ?? doc); },
+      ownsVehicle: (uuid) => owns(actorOfUuid(uuid)),
       mayUndo: (entry, key) => mayUndoEntry(entry, game.user.id, ownerIdsOf(fromUuidSync(key))),
     },
   }));
@@ -546,8 +545,7 @@ function swigUnknownBody(message, card) {
   const dice = card.healDice || null;
   if (card.resolved === "heal") return renderRollCard(resultCardModel({ title, subtitle: card.bearer?.name, head: w.swig, rows: [healedRow({ amount: card.amount, dice, rolled: card.rolled, cite })] }));
   if (card.resolved === "judge") return renderRollCard(resultCardModel({ title, subtitle: card.bearer?.name, head: w.swig, rows: [{ text: whyText(card.why), tip: blankTip({ cite }), emphasis: "muted" }] }));
-  const doc = card.drinkerActorUuid ? fromUuidSync(card.drinkerActorUuid) : null;
-  const canPress = ownsDoc(doc?.actor ?? doc);
+  const canPress = ownsDoc(actorOfUuid(card.drinkerActorUuid));
   const kind = card.saveKind || null;
   return renderRollCard(swigUnknownModel({
     title, subtitle: card.bearer?.name, words: w, note: `${loc(canPress ? "itemRun.card.unknownNote" : "itemRun.card.unknownNoteOther")} (${cite})`, messageId: message.id, canPress,
@@ -670,8 +668,7 @@ async function recheckHere({ messageId, requestUserId = null }) {
   const { message, card } = cardOf(messageId);
   const bearerToken = card?.bearer?.uuid ? fromUuidSync(card.bearer.uuid) : null;
   if (!message || !card || !bearerToken || card.lowered) return { ok: false, reason: "gone" };
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
-  if (!bearerToken.testUserPermission?.(user, "OWNER")) return { ok: false, reason: "notOwner" };
+  if (!bearerToken.testUserPermission?.(requesterOf(requestUserId), "OWNER")) return { ok: false, reason: "notOwner" };
   const item = fromUuidSync(card.itemUuid);
   const reach = readReach(itemRunRowsOf(item).find((r) => r?.key === card.rowKey)?.reach);
   const region = card.regionUuid ? fromUuidSync(card.regionUuid) : null;

@@ -269,7 +269,7 @@ await section("a waived cap is told by the asking seat", async () => {
 // With no GM connected, an owning seat writes here, through the chain.
 await section("no GM connected", async () => {
   game.user = PLAYER;
-  game.users = { get: () => null, filter: () => [], activeGM: null };
+  game.users = { get: (id) => (id === PLAYER.id ? PLAYER : null), filter: () => [], activeGM: null };
   const owned = Object.assign(place(), { documentName: "Actor", type: "acks-extras.location" });
   const result = await imports.performItemSearch(owned, { buyerUuid: buyer.uuid, itemName: "Rope", sourceUuid: "Item.rope", qty: 1, resolutionId: "L0000001" });
   assert.strictEqual(result?.ok, true, "the owner writes here");

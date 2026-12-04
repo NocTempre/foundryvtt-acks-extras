@@ -35,7 +35,7 @@ import { bodySheetExists, openBodySheet } from "../treasure/search.mjs";
 import { askScenePress, assignSceneCheck, readSceneSearch, sceneAssignments, sceneOptions, showSceneSearch, unassignSceneCheck } from "./api.mjs";
 import { resolveSceneRound } from "./round.mjs";
 import { CHECK } from "./constants.mjs";
-import { KEYING_RAIL_ACTIONS, bindKeyingRail, loadKeyingTemplates, railFor } from "./keying.mjs";
+import { KEYING_RAIL_ACTIONS, KEYING_TEMPLATES, bindKeyingRail, railFor } from "./keying.mjs";
 import { placeOfSession, plateNamesOf, readSession, refImageOf } from "./session.mjs";
 import { ROOT, buildScreen, firstOpenLayer, memberDragData, memberDropOf } from "./screen-logic.mjs";
 import { ROLL_FLAG, sceneReasonText } from "./words.mjs";
@@ -115,6 +115,7 @@ export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsA
   static PARTS = {
     body: {
       template: `modules/${MODULE_ID}/templates/scene-search/screen.hbs`,
+      templates: KEYING_TEMPLATES,
       scrollable: [".acks-extras-ss-entries", ".acks-extras-ss-aside", ".acks-extras-keying-aside"],
     },
   };
@@ -192,7 +193,6 @@ export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsA
     });
     // The Judge's seat alone has the rail; an entry gone from the scene closes it.
     const isGM = game.user.isGM;
-    if (isGM) await loadKeyingTemplates();
     if (!entries.some((e) => e.key === this.#selected)) this.#selected = null;
     const cards = isGM ? (model.cards ?? []).map((card) => ({ ...card, selected: card.key === this.#selected })) : model.cards;
     // The grime reads through the art seam: with nothing imported there is none, and a card is a plain slab.

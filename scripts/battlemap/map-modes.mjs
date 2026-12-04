@@ -380,15 +380,7 @@ function showStrokeLayer(layer) {
  * climate); follow the brush. Call once, at init.
  */
 export function installMapModes() {
-  let pending = false;
-  const later = () => {
-    if (pending) return;
-    pending = true;
-    setTimeout(() => {
-      pending = false;
-      refreshMapView();
-    }, 50);
-  };
+  const later = foundry.utils.debounce(() => refreshMapView(), 50);
   Hooks.on("canvasReady", () => refreshMapView());
   for (const hook of ["createRegion", "updateRegion", "deleteRegion"]) {
     Hooks.on(hook, (region) => {

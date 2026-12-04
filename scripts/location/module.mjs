@@ -55,15 +55,6 @@ import { registerGround, setDown } from "./ground.mjs";
 /** The icon a place is made with when its maker names none: core's own house. */
 const PLACE_IMG = "icons/svg/house.svg";
 
-const TEMPLATES = [
-  `modules/${MODULE_ID}/templates/location/location-sheet.hbs`,
-  `modules/${MODULE_ID}/templates/location/storage-tab.hbs`,
-  `modules/${MODULE_ID}/templates/location/storage-manager.hbs`,
-  `modules/${MODULE_ID}/templates/location/occupants.hbs`,
-  `modules/${MODULE_ID}/templates/location/occupants-footer.hbs`,
-  "templates/generic/tab-navigation.hbs",
-];
-
 Hooks.once("init", () => {
   registerStoreSetting();
   registerLocationRepairChecks();
@@ -136,10 +127,6 @@ Hooks.once("init", () => {
 
   // The Judge's handler and the three hooks of a ground pile (ground.mjs).
   registerGround();
-
-  foundry.applications.handlebars
-    .loadTemplates(TEMPLATES)
-    .catch((err) => console.warn(`${MODULE_ID} | template preload skipped`, err));
 
   /**
    * Gives a new location default ownership for the table and a map-marker

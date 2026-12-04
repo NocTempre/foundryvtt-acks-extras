@@ -1,4 +1,4 @@
-/* global game, Hooks, ui, foundry, fromUuid, console */
+/* global game, Hooks, ui, foundry, console */
 /**
  * The assessment day's roll, hosted by the influence feature: the Trade tab
  * opens the `marketAssessment` page against the market (see
@@ -11,6 +11,7 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { performVentureAction } from "./ventures.mjs";
 import { refusalText } from "./refusal.mjs";
+import { actorAt } from "../../lib/util.mjs";
 
 /**
  * The hit dice a bribe to a market's merchants is priced against on the
@@ -31,8 +32,7 @@ async function postAssessmentDay(payload) {
   if (seen.has(sig)) return;
   seen.set(sig, nowMs);
 
-  const doc = await fromUuid(context.locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(context.locationUuid);
   if (!location) return;
   const result = await performVentureAction(location, {
     kind: "assess",

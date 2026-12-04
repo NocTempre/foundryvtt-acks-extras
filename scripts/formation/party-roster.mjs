@@ -31,7 +31,7 @@
  * optional.
  */
 import * as services from "../lib/services.mjs";
-import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
+import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
 import { hpChangeOf, planHpChange } from "../lib/hp-logic.mjs";
 import { summonOfData } from "../lib/summons-logic.mjs";
 import { ATTACH_ROLES, attachmentOf, rootCarrierOf } from "../lib/attachment.mjs";
@@ -147,7 +147,7 @@ const HP_HANDLER = "partyStashedHp";
  *   `why` is `notOwner` besides `writeStashedHp`'s
  */
 async function handleStashedHp({ partyId, actorId, change, requestUserId } = {}) {
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   const plan = hpChangeOf(change);
   if (!user || !plan) return { ok: false, why: "failed" };
   const member = realMembers(getFormation(partyId)).find((m) => m.actorId === actorId);

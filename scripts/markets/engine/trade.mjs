@@ -22,7 +22,8 @@ import {
 import { quote, magicQuote, magicBandValueGp, bargainWinner, merchantFigures, toGp } from "../rules/pricing.mjs";
 import { demandFor } from "./merchandise.mjs";
 import { marketsFlagOf, isMasterwork, isTemplateCopy, magicBasisOf, capVerdict } from "../rules/goods.mjs";
-import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { registerHandler, executeAsGM, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
+import { actorAt } from "../../lib/util.mjs";
 import { serializeMarketWrite } from "./market-writes.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { apparentValueOf } from "../../lib/item-model.mjs";
@@ -412,16 +413,12 @@ async function writePurchase(location, payload) {
   const { merchantRanks, merchantCha } = merchantFigures(payload, judgeDeclares(requestUserId));
 
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
-  const buyerDoc = await fromUuid(buyerUuid).catch(() => null);
-  const buyer = buyerDoc?.actor ?? buyerDoc;
+  const buyer = await actorAt(buyerUuid);
   if (!buyer) return err("noBuyer");
   if (!location?.system?.market?.goods) return err("noMarket");
 
   // A relayed request acts for its user: they must own the buyer.
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !buyer.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, buyer)) return err("notYours");
   const away = awayFromMarket(buyer, location, requestUserId);
   if (away) return away;
 
@@ -791,14 +788,10 @@ async function writeSale(location, payload) {
   } = payload;
   const { merchantRanks, merchantCha } = merchantFigures(payload, judgeDeclares(requestUserId));
 
-  const sellerDoc = await fromUuid(sellerUuid).catch(() => null);
-  const seller = sellerDoc?.actor ?? sellerDoc;
+  const seller = await actorAt(sellerUuid);
   if (!seller) return err("noBuyer");
   if (!location?.system?.market?.goods) return err("noMarket");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !seller.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, seller)) return err("notYours");
   const away = awayFromMarket(seller, location, requestUserId);
   if (away) return away;
   const item = seller.items.get(itemId);
@@ -916,13 +909,9 @@ export function postSearchDay(location, request) {
 async function writeSearchDay(location, { actorUuid, requestUserId = null, resolutionId = "" }) {
   if (!getSetting("marketsExtendedSearch")) return err("searchDisabled");
   if (!location?.system?.market?.goods) return err("noMarket");
-  const traderDoc = await fromUuid(actorUuid).catch(() => null);
-  const trader = traderDoc?.actor ?? traderDoc;
+  const trader = await actorAt(actorUuid);
   if (!trader) return err("noBuyer");
-  if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (!user?.isGM && !trader.testUserPermission(user, "OWNER")) return err("notYours");
-  }
+  if (!senderOwns(requestUserId, trader)) return err("notYours");
   const goods = location.system.market.goods;
   const actions = (goods.actions ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
   if (resolutionId && actions.some((a) => a.id === resolutionId)) return err("duplicate");
@@ -974,8 +963,7 @@ export async function resolveSearchDayActions(location, t = now()) {
     partyMonth.searchDays += 1;
     goods.existenceRolls = goods.existenceRolls.filter((r) => r.partyId !== action.partyId || r.exists);
     log.push({ time: t, type: "extraSearch", note: game.i18n.format(`${LANG}.trade.searchDayLog`, { party: action.partyId, days: partyMonth.searchDays }) });
-    const traderDoc = await fromUuid(action.actorUuid).catch(() => null);
-    const trader = traderDoc?.actor ?? traderDoc;
+    const trader = await actorAt(action.actorUuid);
     if (trader) {
       await postCard(trader, `<strong>${game.i18n.format(`${LANG}.trade.searchDayDone`, { name: trader.name, days: partyMonth.searchDays })}</strong>`);
     }
@@ -992,22 +980,19 @@ export async function resolveSearchDayActions(location, t = now()) {
 /* ------------------------- socket relays ------------------------- */
 
 registerHandler("marketsPurchase", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return purchase(location, payload);
 });
 
 registerHandler("marketsSale", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return sell(location, payload);
 });
 
 registerHandler("marketsSearchDay", async ({ locationUuid, ...payload }) => {
-  const doc = await fromUuid(locationUuid).catch(() => null);
-  const location = doc?.actor ?? doc;
+  const location = await actorAt(locationUuid);
   if (!location) return err("noMarket");
   return postSearchDay(location, payload);
 });

@@ -1,4 +1,4 @@
-/* global game, canvas, ui, Hooks, foundry, document, fromUuid */
+/* global game, canvas, ui, Hooks, document */
 /**
  * The battlemap feature — map alignment and token scaling: a GM assistant that best-fits the scene grid to a battlemap image
  * from canvas samples, converts the confirmed scale into grid.distance, and
@@ -74,13 +74,6 @@ import { installMapModes, mapModes, mapView, openMapModes, registerMapMode, regi
 import { derivedRoutesOf, nodePoint, routesOf, stepBetweenHexes } from "./hex-routes.mjs";
 import { elementOf, escape as esc } from "../lib/util.mjs";
 
-const TEMPLATES = [
-  `modules/${MODULE_ID}/templates/battlemap/assistant-body.hbs`,
-  `modules/${MODULE_ID}/templates/battlemap/assistant-foot.hbs`,
-  `modules/${MODULE_ID}/templates/battlemap/terrain-palette.hbs`,
-  `modules/${MODULE_ID}/templates/battlemap/map-modes.hbs`,
-];
-
 Hooks.once("init", () => {
   installSceneControls();
   installSceneConfigRow();
@@ -103,10 +96,6 @@ Hooks.once("init", () => {
     sessionFollowsScene(session, scene, changes);
     session.onSceneUpdated(scene);
   });
-
-  foundry.applications.handlebars
-    .loadTemplates(TEMPLATES)
-    .catch((err) => console.warn(`${MODULE_ID} | template preload skipped`, err));
 });
 
 Hooks.once("ready", () => {
@@ -441,12 +430,12 @@ function installSceneConfigRow() {
           <i class="fa-solid fa-ruler-combined"></i> ${game.i18n.localize(`${LANG_PREFIX}.sceneConfig.open`)}
         </button>
         <label class="acks-extras-battlemap-auto">
-          <input type="checkbox" class="acks-extras-battlemap-autoscale" ${flag.autoScale ? "checked" : ""}>
+          <input type="checkbox" name="${setupField("autoScale")}" ${flag.autoScale ? "checked" : ""}>
           ${game.i18n.localize(`${LANG_PREFIX}.sceneConfig.autoScale`)}
         </label>
         ${city ? `<label class="acks-extras-battlemap-block">
           ${game.i18n.localize(`${LANG_PREFIX}.sceneConfig.blockFeet`)}
-          <input type="number" min="0" step="1" class="acks-extras-battlemap-blockfeet"
+          <input type="number" min="0" step="1" name="${setupField("blockFeet")}"
                  value="${flag.blockFeet > 0 ? Number(flag.blockFeet) : ""}"
                  placeholder="${scene.grid?.units ?? ""}">
         </label>` : ""}
@@ -455,26 +444,18 @@ function installSceneConfigRow() {
     anchor.after(group);
 
     group.querySelector(".acks-extras-battlemap-open").addEventListener("click", () => openAssistant(scene));
-    // Written immediately rather than on form submit: the gate is a flag, and
-    // the scene-config submit handler knows nothing about it.
-    group.querySelector(".acks-extras-battlemap-autoscale").addEventListener("change", async (ev) => {
-      await writeSceneSetup(scene, { autoScale: ev.currentTarget.checked });
-    });
-    // Blank or zero clears the declaration — silence is what the city
-    // tracker reads as "use walking speed".
-    group.querySelector(".acks-extras-battlemap-blockfeet")?.addEventListener("change", async (ev) => {
-      const feet = Number(ev.currentTarget.value);
-      await writeSceneSetup(scene, { blockFeet: Number.isFinite(feet) && feet > 0 ? feet : null });
-    });
     if (city) group.after(incidentsRow(scene));
   });
 }
 
+/** The form name a battlemap flag field is submitted under, the path core's own Save writes it to. */
+const setupField = (key) => `flags.${MODULE_ID}.${FLAG_BATTLEMAP}.${key}`;
+
 /**
  * The city's own incident list, on a city map: the table, what it adds
- * after dark, and the band it hands to the district the party is in. Each
- * control writes on change; the table field takes a UUID or a drop, and one
- * that is not a readable RollTable is refused and put back.
+ * after dark, and the band it hands to the district the party is in. Every
+ * control is named for its flag, so the scene config's own Save writes them;
+ * a blank figure submits null, which `sceneIncidents` reads as silent.
  */
 function incidentsRow(scene) {
   const say = (key) => game.i18n.localize(`${LANG_PREFIX}.sceneConfig.${key}`);
@@ -485,49 +466,20 @@ function incidentsRow(scene) {
   row.innerHTML = `
     <label>${say("incidents")}</label>
     <div class="form-fields">
-      <input type="text" class="acks-extras-battlemap-incident-table" aria-label="${esc(say("incidentTable"))}"
-             value="${esc(held.tableUuid ?? "")}" placeholder="${esc(say("incidentTablePlaceholder"))}">
+      <document-tags name="${setupField("incidents.tableUuid")}" type="RollTable" single
+                     placeholder="${esc(say("incidentTablePlaceholder"))}"
+                     value="${esc(held.tableUuid ?? "")}"></document-tags>
       <label class="acks-extras-battlemap-figure">
         ${say("incidentAfterDark")}
-        <input type="number" step="1" class="acks-extras-battlemap-incident-dark" value="${figure(held.afterDark)}">
+        <input type="number" step="1" name="${setupField("incidents.afterDark")}" value="${figure(held.afterDark)}">
       </label>
       <label class="acks-extras-battlemap-figure">
         ${say("incidentBand")}
-        <input type="number" min="1" step="1" class="acks-extras-battlemap-incident-from" value="${figure(held.bandFrom)}">
+        <input type="number" min="1" step="1" name="${setupField("incidents.bandFrom")}" value="${figure(held.bandFrom)}">
       </label>
-      <input type="number" min="1" step="1" class="acks-extras-battlemap-incident-to"
+      <input type="number" min="1" step="1" name="${setupField("incidents.bandTo")}"
              aria-label="${esc(say("incidentBandTo"))}" value="${figure(held.bandTo)}">
     </div>
     <p class="hint">${say("incidentsHint")}</p>`;
-
-  const tableInput = row.querySelector(".acks-extras-battlemap-incident-table");
-  const setTable = async (uuid) => {
-    const text = String(uuid ?? "").trim();
-    if (text) {
-      const doc = await fromUuid(text).catch(() => null);
-      if (doc?.documentName !== "RollTable") {
-        ui.notifications?.warn(say("incidentTableUnknown"));
-        tableInput.value = sceneIncidents(scene)?.tableUuid ?? "";
-        return;
-      }
-    }
-    tableInput.value = text;
-    await writeSceneIncidents(scene, { tableUuid: text || null });
-  };
-  tableInput.addEventListener("change", (ev) => setTable(ev.currentTarget.value));
-  tableInput.addEventListener("drop", (ev) => {
-    const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(ev);
-    if (data?.type !== "RollTable" || !data.uuid) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    setTable(data.uuid);
-  });
-  for (const [selector, key] of [
-    [".acks-extras-battlemap-incident-dark", "afterDark"],
-    [".acks-extras-battlemap-incident-from", "bandFrom"],
-    [".acks-extras-battlemap-incident-to", "bandTo"],
-  ]) {
-    row.querySelector(selector).addEventListener("change", (ev) => writeSceneIncidents(scene, { [key]: ev.currentTarget.value }));
-  }
   return row;
 }

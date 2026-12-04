@@ -47,12 +47,12 @@ import { optTable } from "../../lib/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
 import * as adapter from "../acks-adapter.mjs";
-import { executeAsGM, registerHandler, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
+import { executeAsGM, registerHandler, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { now, marketAnchored } from "../time.mjs";
 import { monthKey, monthStart as monthStartAt, secondsPerWeek } from "../../lib/world-time.mjs";
 import { postSlaveMarketCard } from "./slavery-market.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
-import { judgesAndOwners } from "../../lib/util.mjs";
+import { actorAt, judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
@@ -654,16 +654,12 @@ async function createPostingHere(
   // search names its target; ownership of the employer is the only seat
   // check, and it holds for every kind. Enforced here so socket relays cannot
   // bypass the dialog.
+  if (!senderOwns(requestUserId, employer?.actor ?? employer)) return { error: "not-yours" };
   if (requestUserId) {
-    const user = game.users.get(requestUserId);
-    if (user) {
-      const employerActor = employer?.actor ?? employer;
-      if (!employerActor || !employerActor.testUserPermission(user, "OWNER")) return { error: "not-yours" };
-      // A directed search must name what it seeks: a missing field, not a seat.
-      if ((spec.kind === "henchmanByClass" || spec.kind === "henchmanByClassProficiency") && !spec.classKey) return { error: "criteria-required" };
-      if ((spec.kind === "henchmanByProficiency" || spec.kind === "henchmanByClassProficiency") && !String(spec.proficiencyName ?? "").trim())
-        return { error: "criteria-required" };
-    }
+    // A directed search must name what it seeks: a missing field, not a seat.
+    if ((spec.kind === "henchmanByClass" || spec.kind === "henchmanByClassProficiency") && !spec.classKey) return { error: "criteria-required" };
+    if ((spec.kind === "henchmanByProficiency" || spec.kind === "henchmanByClassProficiency") && !String(spec.proficiencyName ?? "").trim())
+      return { error: "criteria-required" };
   }
 
   // A generic posting buys access to the shared pool's arrivals; with no
@@ -955,8 +951,7 @@ async function processLocationNow(location, currentTime) {
     }
     if (posting.network) {
       try {
-        const employerDoc = posting.employerUuid ? await fromUuid(posting.employerUuid).catch(() => null) : null;
-        const employer = employerDoc?.actor ?? employerDoc;
+        const employer = await actorAt(posting.employerUuid);
         const before = networkRolls.length;
         candidates.push(...(await rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime: currentTime })));
         if (networkRolls.length !== before) changed = true;
@@ -1012,8 +1007,7 @@ async function processLocationNow(location, currentTime) {
   for (const posting of postings) {
     if (posting.status !== "active") continue;
     try {
-      const employerDoc = posting.employerUuid ? await fromUuid(posting.employerUuid).catch(() => null) : null;
-      const employer = employerDoc?.actor ?? employerDoc;
+      const employer = await actorAt(posting.employerUuid);
       const weeksElapsed = Math.floor((currentTime - posting.createdTime) / secondsPerWeek()) + 1;
       const feesPaid = posting.feesPaid.length;
       const feeClass = feeMarketClass(location, employer, posting);
@@ -1055,8 +1049,7 @@ async function processLocationNow(location, currentTime) {
   );
   for (const posting of duePrivates) {
     try {
-      const employerDoc = posting.employerUuid ? await fromUuid(posting.employerUuid).catch(() => null) : null;
-      const employer = employerDoc?.actor ?? employerDoc;
+      const employer = await actorAt(posting.employerUuid);
       // With no class known the posting keeps its results.
       const mc = effectiveMarketClass(location, employer, { network: !!posting.network });
       if (mc == null) continue;
@@ -1178,12 +1171,7 @@ function changePosting(location, postingId, requestUserId, change) {
     const postings = (location.system.postings ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
     const posting = postings.find((p) => p.id === postingId);
     if (!posting) return { error: "no-posting" };
-    if (requestUserId) {
-      const user = game.users.get(requestUserId);
-      const employer = posting.employerUuid ? await fromUuid(posting.employerUuid).catch(() => null) : null;
-      const employerActor = employer?.actor ?? employer;
-      if (!employerActor?.testUserPermission(user, "OWNER") && !location.testUserPermission?.(user, "OWNER")) return { error: "not-yours" };
-    }
+    if (requestUserId && !senderOwns(requestUserId, location) && !senderOwns(requestUserId, await actorAt(posting.employerUuid))) return { error: "not-yours" };
     change(posting);
     await location.update({ "system.market.postings": postings });
     return { posting };
@@ -1191,13 +1179,13 @@ function changePosting(location, postingId, requestUserId, change) {
 }
 
 registerHandler("closePosting", async ({ locationUuid, postingId, requestUserId }) => {
-  const location = await fromUuid(locationUuid);
-  if (location) await closePosting(location.actor ?? location, postingId, { requestUserId });
+  const location = await actorAt(locationUuid);
+  if (location) await closePosting(location, postingId, { requestUserId });
 });
 
 registerHandler("setPostingDetails", async ({ locationUuid, postingId, value, requestUserId }) => {
-  const location = await fromUuid(locationUuid);
-  if (location) await setPostingDetails(location.actor ?? location, postingId, value, { requestUserId });
+  const location = await actorAt(locationUuid);
+  if (location) await setPostingDetails(location, postingId, value, { requestUserId });
 });
 
 /**
@@ -1221,11 +1209,9 @@ export function candidateMasked({ isGM, segment, maskedSegments, coveredSegments
  *  refusal as `error`, or what its notices read (`gmPlaced`, `placedName`, `replaced`, the
  *  posting's `totalAvailable` and the fee's `gp`). */
 registerHandler("createPosting", async ({ locationUuid, spec, employerUuid, dedicatedSearcherUuid, playersSeeDetails, requestUserId, network }) => {
-  const locationDoc = await fromUuid(locationUuid);
-  const location = locationDoc?.actor ?? locationDoc;
-  const employerDoc = employerUuid ? await fromUuid(employerUuid).catch(() => null) : null;
+  const [location, employer] = await Promise.all([actorAt(locationUuid), actorAt(employerUuid)]);
   if (!location) return { error: "no-market" };
-  const result = await createPostingHere(location, spec, employerDoc?.actor ?? employerDoc, { dedicatedSearcherUuid, playersSeeDetails, requestUserId, network: !!network });
+  const result = await createPostingHere(location, spec, employer, { dedicatedSearcherUuid, playersSeeDetails, requestUserId, network: !!network });
   if (result?.error) return { error: result.error };
   return {
     error: null,

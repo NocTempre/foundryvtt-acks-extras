@@ -28,6 +28,7 @@ import * as services from "../lib/services.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { htmlText } from "../lib/secrets.mjs";
 import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
 import { TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { uniform } from "../lib/dice-random.mjs";
@@ -285,9 +286,6 @@ function zoneThrowView(zone, zones) {
   };
 }
 
-/** Tags out of a result's description, which is HTML; the card shows its text. */
-const plainText = (html) => String(html ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
-
 /**
  * The composed zone table drawn without a post of its own: `{table, total,
  * rows}`, each row `{text, link}` (a link where the row is a document or names a
@@ -305,7 +303,7 @@ async function drawZoneTable(zones) {
   if (typeof table?.draw !== "function") return { missing: true, zone };
   const drawn = await drawQuietly(table);
   const rows = (drawn?.results ?? []).map((r) => {
-    const named = String(r.name ?? "").trim() || plainText(r.description);
+    const named = String(r.name ?? "").trim() || htmlText(r.description);
     const text = named || loc("travel.enc.zoneRowBlank");
     // A row that names a creature the world or library holds links it inside the printed sentence.
     const link = r.documentUuid ? `@UUID[${r.documentUuid}]{${text}}` : (named ? linkCreatureNames(text) : null);
