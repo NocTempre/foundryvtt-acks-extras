@@ -30,7 +30,7 @@ import { GROUP_LANG_PREFIX, GROUP_TYPE, MODULE_ID, TEMPLATE_TYPE } from "../cons
 import { GROUP_CATEGORY, GROUP_STATE } from "../data/group-data.mjs";
 import * as groups from "../group.mjs";
 import { stackBaseUuids, treeTotals } from "../group-logic.mjs";
-import { blankLoyaltyCite } from "../score-bounds.mjs";
+import { blankLoyaltyCite, schemaBounds } from "../score-bounds.mjs";
 import { citeOf, countTip, defaultRollContext, groupNoun, judgeCaption, rollEncounter, rollRefusal, stackSource } from "../group-encounter.mjs";
 import {
   BY_LAIR_CHANCE,
@@ -178,7 +178,9 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     const gold = (rows) => gpText(coinTotalGC(rows));
     context.isMonsterBand = sys.unit?.category === "monster";
     // A blank unit loyalty carries the page that prints the figures, nothing else.
-    context.unitLoyaltyTip = sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
+    // The three unit score inputs hold the ranges this group's own fields do.
+    context.unitBounds = Object.fromEntries(["morale", "officerMoraleBonus", "loyalty"].map((k) => [k, schemaBounds(this.actor.type, `unit.${k}`)]));
+    context.unitLoyaltyTip =sys.unit?.loyalty == null ? blankLoyaltyCite() : "";
     // The officer's two figures say where they came from: the stored figures and what the officer reads as now, or the pages alone where the unit has no officer to read.
     context.officerFiguresTip = officerFiguresTipOf(this.actor, docOf(sys.unit?.officerUuid)) || game.i18n.localize("ACKS-LIB.org.officer.figuresCite");
     // What the feature that hires units says of who leads this one's bodies; blank where the unit is hired by nobody or no feature answers.

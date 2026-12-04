@@ -1405,6 +1405,9 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
       Object.setPrototypeOf(HenchmanRecord, working);
       Object.setPrototypeOf(HenchmanRecord.prototype, working.prototype);
       group.update = async (u) => { officerWrites.push(u); };
+      const heldConfig = globalThis.CONFIG;
+      // The system's character model holds a morale score to the range the figures below are read against.
+      globalThis.CONFIG = { Actor: { dataModels: { character: { schema: { getField: () => ({ min: -4, max: 4 }) } } } } };
       try {
         for (const [read, stored] of [[-2, -2], [3, 3], [-9, -4], [9, 4], [undefined, null]]) {
           wagesTables = { ...mercWages, officerMorale: { modifier: 3 }, mercenaryOfficers: { rows: [{ title: "captain", moraleModifier: read }] } };
@@ -1420,6 +1423,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
         assert.strictEqual(refusedMarshal.error, "not-an-officer", "a marshal commands no troops of his own and is refused as an officer");
         assert.deepStrictEqual(officerWrites, [], "and nothing is written for him");
       } finally {
+        globalThis.CONFIG = heldConfig;
         group.update = async () => {};
         wagesTables = mercWages;
         Object.setPrototypeOf(HenchmanRecord, bareClass);
@@ -1546,7 +1550,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
     assert.strictEqual(generateAge(zero, 2, "marsh warden"), 30, "a level between rows holds the row below it");
     assert.strictEqual(generateAge(zero, 40, "marsh warden"), 35, "a level past the last imported row holds that row, with no ceiling of its own");
     assert.strictEqual(generateAge(zero, 40, "lamplighter"), 25);
-    assert.strictEqual(generateAge(() => 0.99, 1, "lamplighter"), 26, "the variance rides on the imported minimum");
+    assert.strictEqual(generateAge(() => 0.99, 1, "lamplighter"), 20, "a levelled candidate is the imported minimum, with no spread of the module's own");
     assert.strictEqual(generateAge(zero, 1, "thief"), null, "a class whose column has no imported figure has no age, not a default");
     assert.strictEqual(generateAge(zero, 0, "lamplighter"), null, "a level below the table's first row has no age");
     ns.lib.tables.getTable = (doc, id) => (id === "cultures" ? { list: cultures } : null);

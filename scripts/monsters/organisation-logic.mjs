@@ -31,7 +31,7 @@
  *     as eligible-not and is never rolled onto.
  *  7. Speakers of Common, from the imported speech figures.
  */
-import { OFFICER_MORALE_RANGE } from "../lib/group-logic.mjs";
+import { clampOfficerMoraleBonus } from "../lib/group-logic.mjs";
 import { rollDie } from "../lib/template-logic.mjs";
 import { bandDie } from "../lib/tables.mjs";
 import { numOrNull as whole } from "../lib/util.mjs";
@@ -292,7 +292,7 @@ export function planOrganisationRoll({
       const leaderTroop = troop || troopAbove(en);
       for (let i = 0; i < Math.max(0, l.count); i++) {
         const bonus = l.moraleWhileAlive;
-        const inRange = Number.isInteger(bonus) && bonus >= OFFICER_MORALE_RANGE.min && bonus <= OFFICER_MORALE_RANGE.max;
+        const inRange = Number.isInteger(bonus) && clampOfficerMoraleBonus(bonus) === bonus;
         if (bonus != null && !inRange) findings.push({ what: "morale", part: l.part, figure: bonus });
         node.officers.push({
           proto: protoOf(cellProto(cell, leaderTroop, { grade: leaderSource === "table" ? "table" : "", partKey: l.part })),

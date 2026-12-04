@@ -48,6 +48,7 @@ import { getSetting } from "../settings.mjs";
 import { now, daysUntil, onTimeAdvanced } from "../time.mjs";
 import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
+import { schemaBounds } from "../../lib/score-bounds.mjs";
 import { serialLane } from "../../lib/lanes.mjs";
 
 /* ------------------------- effective scores ------------------------- */
@@ -572,11 +573,22 @@ export function wageBill(employer, currentTime = now(), reads = undefined) {
   return { due: due.reduce((s, d) => s + d.amount, 0), count: due.length, monthly, nextDue: nextDueOf(employer, currentTime, reads) };
 }
 
-/** Missed wages sour a unit (RR 166): drop the morale of its card and of every card of its billed tree by one, each clamped to the unit morale range. A started chart's platoons hold a morale of their own, copied when the chart started, so each is written. */
-async function adjustGroupMorale(group, delta) {
+/**
+ * A month without pay is a calamity for a unit (RR 166, 429-430): the imported
+ * calamity change is added to the loyalty of its card and of every card of its
+ * billed tree, each held to the range the `unit.loyalty` field takes. A started
+ * chart's platoons hold a loyalty of their own, so each is written. A card with
+ * no loyalty stays blank, and a calamity change that is not imported writes
+ * nothing. `unit.morale` is not touched, and no roll is made: the loyalty roll
+ * is the Judge's.
+ */
+async function applyUnitCalamity(group) {
+  const change = loyaltyChange("calamity");
+  if (change === null) return;
   for (const card of billedGroups(group)) {
-    const cur = Number(card.system?.unit?.morale ?? 0);
-    await card.update({ "system.unit.morale": Math.max(-6, Math.min(4, cur + delta)) });
+    const cur = card.system?.unit?.loyalty;
+    if (cur == null) continue;
+    await card.update({ "system.unit.loyalty": clampScore(cur + change, schemaBounds(card.type, "unit.loyalty")) });
   }
 }
 
@@ -641,7 +653,7 @@ export function allEmployers() {
  * missed-wages note) COMPENSATED so they stop scoring — the entries stay in
  * the ledger, visible and reversible from the roster, rather than being
  * deleted — decrement the calamity counter by those forgiven, and re-derive
- * effective loyalty. Groups get their arrears zeroed (their morale drop is
+ * effective loyalty. Groups get their arrears zeroed (their loyalty change is
  * left to the GM — it may have been earned since). Other calamities (wounds,
  * deaths) are untouched, and re-running the repair is a no-op.
  */
@@ -682,7 +694,7 @@ export async function forgiveWageDebts(employer) {
   return summary;
 }
 
-/** The documents a payday writes besides the employer: each managed hireling and each paid unit with the cards of its billed tree, whose morale a missed month lowers. */
+/** The documents a payday writes besides the employer: each managed hireling and each paid unit with the cards of its billed tree, whose loyalty a missed month changes. */
 const payrollOf = (employer) => [...rosterOf(employer).filter((a) => adapter.isInService(a)), ...hiredUnitsOf(employer).flatMap(billedGroups)];
 
 /**
@@ -772,7 +784,7 @@ export function installWagePayment() {
  * One employer's payday, run at a seat that may write every document it
  * touches: gold LEAVES the employer and LANDS on each hireling, as coin where
  * they keep it. Paid GROUPS are billed the same way (the unit's coin sits on
- * the group actor), and unpaid ones accrue arrears and lose morale. Nothing
+ * the group actor), and unpaid ones accrue arrears and take the calamity change on their loyalty. Nothing
  * is said here: the caller's seat tells its user from the result.
  * @returns {Promise<{status: "nothingDue"|"insufficient"|"refused"|"missed"|"paid",
  *   total?: number, count?: number, paid?: number, arrears?: number,
@@ -811,7 +823,7 @@ async function runPayday(employer, { markMissed = false } = {}) {
           lastPaidTime: d.paidThrough,
           arrearsGp: (pay.arrearsGp ?? 0) + d.amount,
         });
-        await adjustGroupMorale(d.group, -1);
+        await applyUnitCalamity(d.group);
       } else {
         const r = await transferCoin({ from: employer, to: d.group, gp: d.amount, upTo: true, reason: game.i18n.format("ACKS-HENCHMEN.wage.reason", { count: 1 }) });
         if (!r.ok) {

@@ -10,7 +10,7 @@
         {{!-- Loyalty and the wage live here alone: the frame's band carries no
               retainer fields, so this is the one editor the form submits. --}}
         <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.loyalty"}}</label>
-          <div class="form-fields"><input type="number" name="system.retainer.loyalty" value="{{system.retainer.loyalty}}" min="-4" max="4"/></div></div>
+          <div class="form-fields"><input type="number" name="system.retainer.loyalty" value="{{system.retainer.loyalty}}" min="{{loyaltyBounds.min}}" max="{{loyaltyBounds.max}}"/></div></div>
         <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.wage"}}</label>
           <div class="form-fields"><input type="text" name="system.retainer.wage" value="{{system.retainer.wage}}" placeholder="gp"/></div></div>
         <div class="form-group"><label>{{localize "ACKS-MONSTERS.field.quantity"}}</label>

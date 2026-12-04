@@ -1431,6 +1431,9 @@ export function declareWearSlotTables() {
  * is a Font Awesome class the sheet layers consume, and `label` is the English
  * fallback `choicesOf` feeds to DataModel `choices`. The displayed label is
  * localised from the key (`ACKS-EQUIPMENT.wear.<key>`, via `wearLabel`).
+ *
+ * One magic item per form of slot: Treasure Tome p. 305 (Appendices,
+ * Miscellaneous Magic Items).
  */
 export const WEAR_SLOTS = {
   head: { label: "Head", capacity: 1, icon: "fa-hat-wizard" }, // helmet, hat, crown

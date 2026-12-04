@@ -203,8 +203,8 @@ function ageColumnFor(classKey) {
 }
 
 /**
- * Plausible age for a candidate of a level/class: the imported JJ minimum for
- * the class group plus a small variance of the module's own. A column with an
+ * Age of a candidate of a level/class: the imported JJ minimum for the class
+ * group, with no spread of the module's own. A column with an
  * open-ended top bracket holds its cap value for higher levels. Null, no age,
  * where the age table is not imported or holds no figure for the class's
  * column at or below the level.
@@ -219,8 +219,10 @@ export function generateAge(rand, level, classKey) {
   const held = rows.filter((r) => Number.isInteger(r.level) && r.level <= L && r[column] != null).sort((a, b) => b.level - a.level)[0];
   const base = held?.[column];
   if (!Number.isFinite(base)) return null;
-  const variance = Math.floor(rand() * 7); // +0..6 years past the minimum
-  return base + variance;
+  // Every candidate is the imported minimum: no spread of the module's own,
+  // a 0th-level one included until its starting-age procedure (JJ 258) is
+  // imported. `rand` stays in the signature for that procedure's roll.
+  return base;
 }
 
 /**

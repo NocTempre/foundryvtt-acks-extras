@@ -11,7 +11,9 @@
 import { MODULE_ID } from "./constants.mjs";
 import { appearingFormula, sideFormula } from "./encounter-line.mjs";
 import { OCCUPANT_KIND, ancestorUuids, descendantUuids, indexPlaces, wouldCycle } from "./place-logic.mjs";
+import { clampScore, moraleBounds } from "./score-bounds.mjs";
 import { docOf } from "./util.mjs";
+import { ACTOR_TYPE } from "./vocab.mjs";
 
 /** The registered actor sub-type a stack is stored as. */
 export const GROUP_ACTOR_TYPE = `${MODULE_ID}.group`;
@@ -28,29 +30,23 @@ export function isGroupActor(actor) {
 }
 
 /**
- * The range a group's officer morale bonus (`unit.officerMoraleBonus`) takes, signed:
- * a warband modifier may lower morale as well as raise it. It mirrors the field's own
- * maximum, as the signed range `unit.loyalty` takes, and is the one range the data
- * model's field, the beastman organisation roll's check and a hire's write all read.
- */
-export const OFFICER_MORALE_RANGE = Object.freeze({ min: -4, max: 4 });
-
-/**
- * An officer morale figure held to `OFFICER_MORALE_RANGE`, or null where there is no
- * figure to hold (an unread one stays unread and is never made a zero).
+ * An officer morale figure (`unit.officerMoraleBonus`, signed: a warband modifier may
+ * lower morale) held to the morale range the system gives a character
+ * (`moraleBounds`), or null where there is no figure to hold (an unread one stays
+ * unread and is never made a zero).
  * @param {number|null|undefined} value
  * @returns {number|null}
  */
 export function clampOfficerMoraleBonus(value) {
   if (!Number.isFinite(value)) return null;
-  return Math.min(OFFICER_MORALE_RANGE.max, Math.max(OFFICER_MORALE_RANGE.min, Math.trunc(value)));
+  return clampScore(Math.trunc(value), moraleBounds(ACTOR_TYPE.character));
 }
 
 /**
  * The `unit` fields a group stores for its officer's figures, as the update paths they are
  * written to. The one writer for every route that sets an officer (a chart's drop, a hire),
  * so a hired officer and a player's character write the same two fields. The morale figure
- * is held to `OFFICER_MORALE_RANGE` or left null (unread is never zero); the level is the
+ * is held to `clampOfficerMoraleBonus`'s range or left null (unread is never zero); the level is the
  * command's own where it has one, else `fallbackLevel` (the level of whoever leads the unit
  * with no officer: its employer), else zero.
  * @param {{level?: number|null, moraleBonus?: number|null}|null|undefined} command a capability's `command`

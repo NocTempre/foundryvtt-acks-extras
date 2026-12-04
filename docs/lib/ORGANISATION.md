@@ -219,7 +219,7 @@ draws them through the same two partials, never a second tree or a second card:
 A unit's leader is one actor, named by its group's `unit.officerUuid`
 (GROUPS.md). A village's chieftain is also the faction's `leaderUuid`. The
 officer's morale part is the group's `unit.officerMoraleBonus`, a signed whole number
-(`OFFICER_MORALE_RANGE`, lib's `group-logic.mjs`), which `commandMorale` adds while the
+held to the system's character morale range (`clampOfficerMoraleBonus`, lib's `group-logic.mjs`), which `commandMorale` adds while the
 officer is up. A negative part, a warband modifier that lowers morale, subtracts while
 its officer is up and adds nothing while down.
 

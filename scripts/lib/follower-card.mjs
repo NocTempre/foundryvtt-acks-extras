@@ -30,7 +30,7 @@ import { ITEM_TYPE, scoreLabel } from "./vocab.mjs";
 import { ANIMAL_TRAINING } from "./data/animal-data.mjs";
 import { attackBonusOf, attackTypeOfRow } from "./patches/attack-throw.mjs";
 import { signed } from "./frame-model.mjs";
-import { blankLoyaltyCite } from "./score-bounds.mjs";
+import { blankLoyaltyCite, loyaltyBounds, moraleBounds } from "./score-bounds.mjs";
 import { enrichFor, stripSecrets } from "./secrets.mjs";
 import { stoneLabel } from "./figure-text.mjs";
 import { shownDamageBonus, hdText, withMod, throwFigure, rankLine, saveTargets, savesLine, appearingSides, oneLine, casterSlots } from "./follower-card-model.mjs";
@@ -267,6 +267,9 @@ export async function followerCardContext(actor, { editable = false, interactive
     acOverridden: overrides.ac != null,
     hp: { value: num(sys.hp?.value), max: num(sys.hp?.max) },
     morale: num(sys.details?.morale),
+    // The ranges the system's model for this actor's kind holds the two scores to.
+    moraleBounds: moraleBounds(actor?.type),
+    loyaltyBounds: loyaltyBounds(actor?.type),
     moraleSigned: signed(num(sys.details?.morale)),
     // An empty Loyalty field stays empty and names the page that prints the
     // figure; a blank read as zero would be written back on the next save.

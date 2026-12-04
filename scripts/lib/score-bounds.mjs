@@ -22,6 +22,18 @@ export function schemaBounds(type, path) {
   return { min: bound(field?.min), max: bound(field?.max) };
 }
 
+/**
+ * A number field's `min`/`max` options for `bounds`: only the sides that are
+ * named, since a field reads `min: null` as a floor of zero. Spread it into a
+ * `NumberField`'s options when the field's range is the system's.
+ * @param {{min?: number|null, max?: number|null}} [bounds]
+ * @returns {{min?: number, max?: number}}
+ */
+export function boundOptions(bounds) {
+  const { min, max } = bounds ?? {};
+  return { ...(Number.isFinite(min) ? { min } : {}), ...(Number.isFinite(max) ? { max } : {}) };
+}
+
 /** The range the system holds a hireling's loyalty score to, for an actor `type`. */
 export const loyaltyBounds = (type) => schemaBounds(type, "retainer.loyalty");
 

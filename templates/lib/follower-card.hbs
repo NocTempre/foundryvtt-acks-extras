@@ -72,11 +72,11 @@
       {{/if}}
       <label class="acks-extras-frame__fact"{{#if moraleTip}} data-tooltip-text="{{moraleTip}}"{{else}} data-tooltip="{{localize 'ACKS.details.morale'}}"{{/if}}>
         <span class="acks-extras-frame__fact-label">{{localize "ACKS.details.morale"}}</span>
-        <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.details.morale" value="{{morale}}" data-dtype="Number" min="-6" max="4">
+        <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.details.morale" value="{{morale}}" data-dtype="Number" min="{{moraleBounds.min}}" max="{{moraleBounds.max}}">
       </label>
       <label class="acks-extras-frame__fact">
         <span class="acks-extras-frame__fact-label">{{localize "ACKS.Loyalty"}}</span>
-        <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.retainer.loyalty" value="{{loyalty}}"{{#if loyaltyTip}} data-tooltip-text="{{loyaltyTip}}"{{/if}} data-dtype="Number" min="-4" max="4">
+        <input class="acks-input acks-extras-frame__fact-input acks-nums" type="number" name="system.retainer.loyalty" value="{{loyalty}}"{{#if loyaltyTip}} data-tooltip-text="{{loyaltyTip}}"{{/if}} data-dtype="Number" min="{{loyaltyBounds.min}}" max="{{loyaltyBounds.max}}">
       </label>
 
       {{#if appearing}}

@@ -16,6 +16,8 @@
  */
 import { creatureAttackModifiers, savingThrowFields } from "../actor-compat.mjs";
 import { attackThrowModifiersFor, damageModifiersFor } from "../patches/attack-throw.mjs";
+import { boundOptions, loyaltyBounds, moraleBounds } from "../score-bounds.mjs";
+import { ACTOR_TYPE } from "../vocab.mjs";
 
 /** How an animal was trained (RR Animal Training). Display strings are i18n keys. */
 export const ANIMAL_TRAINING = Object.freeze({
@@ -91,7 +93,7 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
       // string needs no validator here.
       retainer: new SchemaField({
         enabled: new BooleanField({ initial: false }),
-        loyalty: new NumberField({ integer: true, min: -4, max: 4, initial: 0 }),
+        loyalty: new NumberField({ integer: true, initial: 0, ...boundOptions(loyaltyBounds(ACTOR_TYPE.monster)) }),
         wage: new StringField({ blank: true, initial: "" }),
         managerid: new StringField({ blank: true, initial: "" }),
         category: new StringField({ blank: true, initial: "henchman" }),
@@ -103,9 +105,9 @@ export default class AnimalData extends foundry.abstract.TypeDataModel {
         biography: new StringField({ blank: true, initial: "" }),
         alignment: new StringField({ blank: true, initial: "Neutral" }),
         xp: new NumberField({ initial: 0 }),
-        // Same range and meaning as a monster's (MM 12), so a morale check
-        // written for monsters works unchanged.
-        morale: new NumberField({ integer: true, min: -6, max: 4, initial: 0 }),
+        // Read off the system's monster model, so a morale check written for
+        // monsters works unchanged.
+        morale: new NumberField({ integer: true, initial: 0, ...boundOptions(moraleBounds(ACTOR_TYPE.monster)) }),
         // A war dog is worth taking loot from, and the system's monster sheet
         // reads these unguarded — see the note below.
         treasure: new SchemaField({

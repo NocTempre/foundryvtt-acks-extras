@@ -41,6 +41,7 @@ import { openHpTool } from "../lib/apps/hp-app.mjs";
 import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { itemCite } from "../lib/library.mjs";
+import { loyaltyBounds } from "../lib/score-bounds.mjs";
 import { useWithBusy } from "../lib/busy-mark.mjs";
 import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { buildServicePanel } from "../henchmen/service-view.mjs";
@@ -331,6 +332,8 @@ export function createFullMonsterSheet(Base) {
       context.carriedRuns = Object.fromEntries(runRows.map((i) => [i._id, itemRunRowFor(i)]).filter(([, row]) => row));
       context.encumbrance = computeEncumbrance(actor, extras);
       context.choices = choices();
+      // The Henchman tab's loyalty input holds the range this actor's own field does.
+      context.loyaltyBounds = loyaltyBounds(actor.type);
       // The Deal button beside the Treasure type field: drawn to a seat that may create Cards (the pot it opens), and idle while the sheet states no letter.
       context.canDealTreasure = !!game.user?.can?.("CARDS_CREATE");
       context.dealTreasureOff = !letterOf(actor.system?.details?.treasure?.type);

@@ -34,6 +34,19 @@ globalThis.foundry = {
   },
 };
 
+/** The system's models as `score-bounds` reads them: a schema answering `getField` with invented bounds, per type and path. */
+const SYSTEM_BOUNDS = {
+  character: { "details.morale": { min: -8, max: 8 }, "retainer.loyalty": { min: -2, max: 6 } },
+  monster: { "details.morale": { min: -7, max: 2 }, "retainer.loyalty": { min: -1, max: 1 } },
+};
+globalThis.CONFIG = {
+  Actor: {
+    dataModels: Object.fromEntries(
+      Object.entries(SYSTEM_BOUNDS).map(([type, paths]) => [type, { schema: { getField: (path) => paths[path] } }]),
+    ),
+  },
+};
+
 const { default: GroupData } = await import("../scripts/lib/data/group-data.mjs");
 const groupLogic = await import("../scripts/lib/group-logic.mjs");
 const org = await import("../scripts/lib/org-host.mjs");
@@ -223,20 +236,21 @@ t("the officer part of one unit is the one read the own term and the ancestor re
   assert.equal(org.officerMoraleOf(held({ officerUuid: "Actor.champion", officerMoraleBonus: -3 })), -3);
 });
 
-t("the officer bonus field takes the full signed range", () => {
-  const { OFFICER_MORALE_RANGE } = groupLogic;
-  assert.deepEqual({ ...OFFICER_MORALE_RANGE }, { min: -4, max: 4 });
-  const field = GroupData.defineSchema().unit.fields.officerMoraleBonus.options;
-  assert.equal(field.min, OFFICER_MORALE_RANGE.min, "the schema takes a negative bonus");
-  assert.equal(field.max, OFFICER_MORALE_RANGE.max);
-  assert.equal(field.integer, true);
+t("the unit's score fields take the ranges the system's models give", () => {
+  const unit = GroupData.defineSchema().unit.fields;
+  const { character, monster } = SYSTEM_BOUNDS;
+  const rangeOf = (f) => ({ min: f.options.min, max: f.options.max });
+  assert.deepEqual(rangeOf(unit.officerMoraleBonus), character["details.morale"], "the officer bonus takes the character's morale range, a negative bonus included");
+  assert.deepEqual(rangeOf(unit.loyalty), character["retainer.loyalty"]);
+  assert.deepEqual(rangeOf(unit.morale), monster["details.morale"]);
+  assert.equal(unit.officerMoraleBonus.options.integer, true);
 });
 
 t("clampOfficerMoraleBonus holds a figure to the range and leaves an unread one null", () => {
   const { clampOfficerMoraleBonus } = groupLogic;
   assert.equal(clampOfficerMoraleBonus(-2), -2);
-  assert.equal(clampOfficerMoraleBonus(-9), -4);
-  assert.equal(clampOfficerMoraleBonus(9), 4);
+  assert.equal(clampOfficerMoraleBonus(-9), -8);
+  assert.equal(clampOfficerMoraleBonus(9), 8);
   assert.equal(clampOfficerMoraleBonus(0), 0, "zero is a figure");
   assert.equal(clampOfficerMoraleBonus(null), null);
   assert.equal(clampOfficerMoraleBonus(undefined), null);
