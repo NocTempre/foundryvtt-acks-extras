@@ -361,7 +361,7 @@ function viewOf(entry, kind) {
 /** The name of a token as the viewer may see it, or null. */
 const nameOfToken = (token) =>
   shownTokenName(
-    { name: token.name, displayName: token.displayName, isOwner: token.testUserPermission?.(game.user, "OWNER") === true, isSecret: token.isSecret === true },
+    { name: token.name, displayName: token.displayName, isOwner: token.isOwner === true, isSecret: token.isSecret === true },
     globalThis.CONST?.TOKEN_DISPLAY_MODES ?? {},
   );
 

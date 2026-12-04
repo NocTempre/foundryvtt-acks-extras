@@ -611,7 +611,7 @@ export function planView(formation) {
   const ctx = { formation, plan, user: game.user, doorMemo: new Map() };
   const rows = realMembers(formation).map((member) => {
     const actor = getMemberActor(member);
-    const owned = actor?.testUserPermission?.(game.user, "OWNER") ?? false;
+    const owned = actor?.isOwner ?? false;
     const { state } = memberState(formation, member.actorId);
     const blockId = memberBlock(state);
     const entry = plan[member.actorId] ?? null;

@@ -21,6 +21,7 @@
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { damageFormulaOf } from "./properties.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { setPath } from "../lib/dotted-path.mjs";
 import { newSecretId, secretBlock, secretInner, blankHTML } from "../lib/secrets.mjs";
 
 /** An apparent field was given: neither absent nor blank. */
@@ -156,17 +157,6 @@ export function revealPatch(type, disguise, description) {
   return update;
 }
 
-/** Write `value` at a dotted `path`, creating the objects on the way. */
-function setAt(obj, path, value) {
-  const keys = path.split(".");
-  let at = obj;
-  for (const key of keys.slice(0, -1)) {
-    if (at[key] == null || typeof at[key] !== "object") at[key] = {};
-    at = at[key];
-  }
-  at[keys.at(-1)] = value;
-}
-
 /**
  * A copy of an item's source data wearing an apparent identity: the masked
  * fields overwritten from `apparent`, and the truth stored at
@@ -184,9 +174,9 @@ export function disguiseData(data, apparent = {}, makeId = newSecretId) {
   const existing = out.flags?.[MODULE_ID]?.[ITEM_FLAGS.DISGUISE];
   const truth = existing?.true ?? trueIdentityOf(data);
   const { description: text, ...stored } = apparent;
-  for (const [path, value] of Object.entries(disguisePatch(out.type, stored, truth))) setAt(out, path, value);
+  for (const [path, value] of Object.entries(disguisePatch(out.type, stored, truth))) setPath(out, path, value);
   const { description, secret } = maskDescription(data.system?.description ?? "", text, existing, makeId);
-  if (description !== undefined) setAt(out, "system.description", description);
-  setAt(out, `flags.${MODULE_ID}.${ITEM_FLAGS.DISGUISE}`, { true: truth, apparent: stored, secret });
+  if (description !== undefined) setPath(out, "system.description", description);
+  setPath(out, `flags.${MODULE_ID}.${ITEM_FLAGS.DISGUISE}`, { true: truth, apparent: stored, secret });
   return out;
 }

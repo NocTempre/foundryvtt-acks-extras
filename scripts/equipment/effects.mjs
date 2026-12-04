@@ -20,7 +20,7 @@ import { STYLE } from "./config.mjs";
 import { shieldACCorrection, specApplies } from "./overlays/shield-variants.mjs";
 import { HELM_TABLE, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
-import { PRIORITY, citeOf, getLayer, optTable } from "../lib/tables.mjs";
+import { citeOf, isOverridden, optTable } from "../lib/tables.mjs";
 import { bridgeContributions } from "./abilities-bridge.mjs";
 import { appliedEffects, makeEffectMeta, activeNumericChanges, csvFlagSet, csvFlagValue, csvTokens, orderedChanges, changeType, CHANGE, sumModifiers } from "../lib/effect-scan.mjs";
 import { creatureKinds } from "../lib/actor-read.mjs";
@@ -197,7 +197,7 @@ export function dualStyleFigure() {
  */
 export function partSource(part) {
   if (!part?.table) return null;
-  if (getLayer(RULEDATA_DOC, PRIORITY.OVERRIDE)?.tables?.[part.table] != null) return { judge: true };
+  if (isOverridden(RULEDATA_DOC, part.table)) return { judge: true };
   const cite = citeOf(RULEDATA_DOC, part.table);
   return cite ? { cite } : null;
 }

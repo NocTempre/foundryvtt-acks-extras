@@ -65,7 +65,7 @@ export function changesOnlyFeed(changes) {
   const mine = flags[MODULE_ID];
   if (Object.keys(flags).length !== 1 || !mine || typeof mine !== "object") return false;
   const named = Object.keys(mine);
-  return named.length === 1 && (named[0] === SIGHTINGS_FLAG || named[0] === `-=${SIGHTINGS_FLAG}`);
+  return named.length === 1 && named[0] === SIGHTINGS_FLAG;
 }
 
 /** A stamp later than every one the feed holds, so two entries in one tick keep their order. */

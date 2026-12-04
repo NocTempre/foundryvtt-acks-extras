@@ -1,4 +1,4 @@
-/* global game, ui, foundry, Hooks, Roll, ChatMessage, fromUuidSync */
+/* global game, ui, foundry, Hooks, Roll, ChatMessage */
 /**
  * A hex's stock, read and written: the half of the hex stock that touches the
  * map, the dice and the Judge. The procedure is [hex-stock.mjs](./hex-stock.mjs);
@@ -17,7 +17,7 @@
  * player is shown only what the party believes.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { makeLoc, gmIds, elementOf, escape as esc, unset } from "../lib/util.mjs";
+import { makeLoc, gmIds, docOf, elementOf, escape as esc, unset } from "../lib/util.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
@@ -297,7 +297,7 @@ export async function placeFromPoint(formation, pointId) {
     ui.notifications?.warn(loc("hexStock.noScene"));
     return null;
   }
-  if (point.placeUuid && fromUuidSync(point.placeUuid)) {
+  if (docOf(point.placeUuid)) {
     ui.notifications?.warn(loc("hexStock.alreadyPlaced"));
     return null;
   }
@@ -566,7 +566,7 @@ export function foundPointsView(formation) {
     .map((p) => {
       const kind = loc(`hexStock.kinds.${p.kind}`);
       const day = dayOfWorldTime(p.found[formation.id]);
-      const place = p.placeUuid ? fromUuidSync(p.placeUuid) : null;
+      const place = docOf(p.placeUuid);
       return {
         id: p.id,
         name: p.name || kind,

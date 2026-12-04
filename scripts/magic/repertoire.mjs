@@ -19,6 +19,8 @@
  */
 import { MODULE_ID, FLAG_SPELL } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { docOf } from "../lib/util.mjs";
+import { stripForCopy } from "../lib/doc-copy.mjs";
 import { libraryHeld, openPacks } from "../lib/library.mjs";
 import { classByPrintedName } from "../classes/registry.mjs";
 import { choosableSpells } from "../classes/grants.mjs";
@@ -157,12 +159,7 @@ export function repertoireFor(source, slots, { level = null, random } = {}) {
 
 /** The embedded copy of a spell document a creature carries: everything but the identity that belongs to the source. */
 export function spellPayload(doc) {
-  const data = doc.toObject();
-  delete data._id;
-  delete data.folder;
-  delete data.sort;
-  delete data.ownership;
-  return data;
+  return stripForCopy(doc.toObject());
 }
 
 /**
@@ -267,7 +264,7 @@ export function makeRepertoireReady({ classForAsync = null } = {}) {
       twins,
       ...[...sources].map(async (source) => {
         try {
-          if (globalThis.fromUuidSync?.(source)?.documentName) return null;
+          if (docOf(source)?.documentName) return null;
           return await globalThis.fromUuid?.(source);
         } catch {
           return null;

@@ -655,6 +655,20 @@ export function realMembers(formation) {
 }
 
 /**
+ * The carriers under a party's members, each once by uuid, in the order the roster meets them:
+ * the mounts, the wagons, the horse in a wagon's traces. Carriers are never members.
+ */
+export function partyCarriers(formation) {
+  const seen = new Map();
+  for (const member of realMembers(formation)) {
+    const actor = getMemberActor(member);
+    if (!actor) continue;
+    for (const carrier of carrierChain(actor)) if (!seen.has(carrier.uuid)) seen.set(carrier.uuid, carrier);
+  }
+  return [...seen.values()];
+}
+
+/**
  * Is this cell held by a STACK — one `group` actor standing for the
  * bodies it counts, rather than for itself?
  *

@@ -9,6 +9,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { RECIPE_BODIES } from "./config.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { registryBands } from "../lib/template-bands.mjs";
+import { axesOf, variantOptionOf } from "../lib/template-logic.mjs";
 import { splitShares } from "./organisation-logic.mjs";
 import { importedOrganisation } from "./organisation.mjs";
 import { troopOptions } from "./org-chart-logic.mjs";
@@ -20,9 +21,7 @@ const loc = makeLoc("ACKS-MONSTERS");
 
 /** The family's `variant` axis option for a key, with the encounter line it carries (or null). */
 function encounterOf(family, variant) {
-  const axes = family?.system?.toObject?.().axes ?? family?.system?.axes ?? [];
-  const option = (axes.find((a) => a.key === "variant")?.options ?? []).find((o) => o.key === variant);
-  return option?.flags?.[MODULE_ID]?.extras?.encounter ?? null;
+  return variantOptionOf(family, variant)?.flags?.[MODULE_ID]?.extras?.encounter ?? null;
 }
 
 /** The optional rule each organisation axis stands for: a rule is offered, and applies, only where the family carries its axis. */
@@ -35,7 +34,7 @@ const RULE_AXES = Object.freeze({ troops: TROOP_AXIS, traits: TRAIT_AXIS, gear: 
  * @returns {{troops: boolean, traits: boolean, gear: boolean}}
  */
 export function rulesCarried(family) {
-  const keys = new Set((family?.system?.toObject?.().axes ?? family?.system?.axes ?? []).map((a) => a.key));
+  const keys = new Set(axesOf(family).map((a) => a.key));
   return Object.fromEntries(Object.entries(RULE_AXES).map(([rule, axis]) => [rule, keys.has(axis)]));
 }
 

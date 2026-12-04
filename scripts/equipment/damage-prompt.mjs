@@ -15,7 +15,8 @@
  * since a blank formula is a blank whether or not rolls are automated.
  */
 import { LANG } from "./constants.mjs";
-import { makeLoc, escape as esc } from "../lib/util.mjs";
+import { makeLoc } from "../lib/util.mjs";
+import { askOne } from "../lib/ask.mjs";
 import { addAttackContributor, isSpellCarrier } from "../lib/patches/attack-throw.mjs";
 import { isUnarmedStrike } from "./actions.mjs";
 import { prepareUnarmedStrike } from "./unarmed-prompt.mjs";
@@ -23,7 +24,6 @@ import { registerUnarmedOffer } from "./unarmed-offer.mjs";
 import { needsDamageFormula, damageAnswer, DAMAGE_FIELD } from "./damage-blank.mjs";
 
 const loc = makeLoc(LANG);
-const CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 
 /**
  * Ask for the weapon's damage formula until the answer parses or the prompt
@@ -31,11 +31,12 @@ const CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
  */
 async function askFormula(item) {
   for (;;) {
-    const typed = await foundry.applications.api.DialogV2.prompt({
-      classes: CLASSES,
-      window: { title: loc("damagePrompt.title", { name: item.name ?? "" }) },
-      content: `<div class="form-group"><label>${esc(loc("damagePrompt.label"))}<input type="text" name="formula" autofocus></label><p class="hint">${esc(loc("damagePrompt.hint"))}</p></div>`,
-      ok: { label: loc("damagePrompt.save"), callback: (_e, button) => button.form.elements.formula.value },
+    const typed = await askOne({
+      title: loc("damagePrompt.title", { name: item.name ?? "" }),
+      label: loc("damagePrompt.label"),
+      name: "formula",
+      hint: loc("damagePrompt.hint"),
+      okLabel: loc("damagePrompt.save"),
     });
     if (typed === null || typed === undefined) return null;
     const formula = damageAnswer(typed, (f) => Roll.validate(f));

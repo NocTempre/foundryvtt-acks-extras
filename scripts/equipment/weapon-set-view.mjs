@@ -18,21 +18,12 @@ import { SET_KEYS, GESTURES, DROPPED, weaponSets, activeSet, slotChoices, planSw
 import { switchCost, switchCostSource } from "./switch-costs.mjs";
 import { isThrownAway } from "./ammo.mjs";
 import { conditionLabel } from "../lib/conditions.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { countKey, makeLoc } from "../lib/util.mjs";
 
 /** The localizer every function here takes by default: keys under `ACKS-EQUIPMENT`. */
 export const say = makeLoc(LANG);
 
 const w = (key) => `weaponSwitch.${key}`;
-
-/** The plural category of a count in the active language, `"other"` where the runtime has none. */
-function pluralOf(n, lang = globalThis.game?.i18n?.lang ?? "en") {
-  try {
-    return new Intl.PluralRules(lang).select(n) === "one" ? "one" : "other";
-  } catch {
-    return "other";
-  }
-}
 
 /**
  * A plan's total as a figure: "1 action" or "N actions" through the lang plural,
@@ -45,7 +36,7 @@ function pluralOf(n, lang = globalThis.game?.i18n?.lang ?? "en") {
 export function totalText(total, t = say, lang) {
   if (total === "free") return t("access.free");
   if (!Number.isFinite(total)) return "";
-  return t(w(`total.${pluralOf(total, lang)}`), { n: total });
+  return t(countKey(w("total"), total, lang), { n: total });
 }
 
 /** The label an `ACCESS_COSTS` id already has (`action`, `free`), empty for any other. */
@@ -283,7 +274,7 @@ function cardOf(result, { name, t, cite }) {
   const set = t(w(`set.${plan.key}`));
   const total = plan.total;
   const n = Number.isFinite(total) ? total : null;
-  const strip = total === "free" ? { figure: t(w("card.free")), formula: cite ?? "" } : n !== null ? { figure: String(n), formula: [t(w(`unit.${pluralOf(n)}`)), cite].filter(Boolean).join(" · ") } : null;
+  const strip = total === "free" ? { figure: t(w("card.free")), formula: cite ?? "" } : n !== null ? { figure: String(n), formula: [t(countKey(w("unit"), n)), cite].filter(Boolean).join(" · ") } : null;
   return {
     gesture: t(w(`gesture.${plan.gesture}`)),
     actor: name,

@@ -22,7 +22,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { citeOf, getDoc, getLayer, hasDoc, PRIORITY } from "../lib/tables.mjs";
+import { citeOf, getDoc, hasDoc, isOverridden } from "../lib/tables.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 
 /**
@@ -57,7 +57,7 @@ function figure({ table, key, min }) {
 export function spellbookFigureSource(which) {
   const spec = SPELLBOOK_TABLES[which];
   if (!spec || figure(spec) === null) return { state: "none", cite: null };
-  if (getLayer(RULEDATA_DOC, PRIORITY.OVERRIDE)?.tables?.[spec.table] != null) return { state: "judge", cite: null };
+  if (isOverridden(RULEDATA_DOC, spec.table)) return { state: "judge", cite: null };
   return { state: "page", cite: citeOf(RULEDATA_DOC, spec.table) };
 }
 

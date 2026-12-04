@@ -44,7 +44,7 @@ function chooseRow(rows, kind) {
 }
 
 /** Whether the seat owns a token, by Foundry's own test. */
-const owns = (uuid) => fromUuidSync(uuid)?.testUserPermission?.(game.user, "OWNER") === true;
+const owns = (uuid) => fromUuidSync(uuid)?.isOwner === true;
 
 /** How many bodies the raised card lists in reach for this seat: the rows of the tokens the seat owns, as the card itself shows them. Null where the card is gone. */
 function inRangeOn(activationId) {

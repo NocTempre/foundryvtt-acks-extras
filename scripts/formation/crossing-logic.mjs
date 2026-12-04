@@ -36,6 +36,7 @@ import { canClear, fallFigures, landingFailure, landingSave } from "./jumping.mj
 import { pitDamage } from "./trap-rules.mjs";
 import { carriedBody } from "./constants.mjs";
 import { roundsPerTurn } from "../lib/time-unit.mjs";
+import { positiveFigure as positiveFeet } from "../lib/util.mjs";
 import { PACES, PACE_SPEEDS, pacePrices, paceOfPick, paceRates } from "./climb-pace.mjs";
 import {
   breathRounds, drowning, rescueStone, sinkFeetPerStone, swimSpeed as paceOf, swimSpeedShare, swimmingThrow, waterPenaltyAllowed,
@@ -1256,12 +1257,6 @@ export const WIGGLE_SAVE = "paralysis";
  * @returns {number|null}
  */
 export const monsterStone = (load, share = 0) => (load === null || !Number.isFinite(Number(load)) ? null : Number(load) + (Number(share) || 0));
-
-/** A positive number, else null. */
-const positiveFeet = (value) => {
-  const n = value === null || value === undefined || value === "" ? NaN : Number(value);
-  return Number.isFinite(n) && n > 0 ? n : null;
-};
 
 /**
  * One squeezer's row for the round: the throw that carries them on, how far

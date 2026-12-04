@@ -1741,7 +1741,7 @@ assert.ok(packs && typeof packs === "object", "packs manifest exported");
   const run = async (docs, level, cite, isGM = true, stronghold = isGM ? null : "Keep") => {
     Object.assign(seen, { warn: [], info: [], chat: [], prompt: 0, rolled: [] });
     globalThis.acksExtras = { lib: lib(docs, cite) };
-    globalThis.game = { i18n: { format: (k, d) => `${k}|${JSON.stringify(d)}`, localize: (k) => k }, modules: new Map(), user: { isGM }, users: [{ id: "gm", isGM: true }] };
+    globalThis.game = { i18n: { format: (k, d) => (d === undefined ? k : `${k}|${JSON.stringify(d)}`), localize: (k) => k }, modules: new Map(), user: { isGM }, users: [{ id: "gm", isGM: true }] };
     globalThis.ui = { notifications: { warn: (m) => seen.warn.push(m), info: (m) => seen.info.push(m) } };
     // The ok callback is run against a form holding the answer, so what it returns is what the seat picked.
     globalThis.foundry = {

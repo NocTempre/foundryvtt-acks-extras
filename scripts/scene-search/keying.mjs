@@ -63,7 +63,7 @@ export const KEYING_TAB = "things";
 const opened = new WeakMap();
 
 /** A word, formatted where it carries data. */
-const say = (key, data) => (data && Object.keys(data).length ? game.i18n.format(key, data) : game.i18n.localize(key));
+const say = (key, data = {}) => game.i18n.format(key, data);
 
 /** A document's name by uuid, or empty where it does not resolve. */
 function nameOfRef(uuid) {

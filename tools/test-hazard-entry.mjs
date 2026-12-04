@@ -273,7 +273,7 @@ function stand() {
   const party = flagged({ id: "party" });
   const formation = { id: "f1", name: "Party", actorId: "party", sceneId: "s1", tokenId: "t1", travel: {} };
   globalThis.game.actors = { get: (id) => (id === "party" ? party : null) };
-  globalThis.game.scenes = { get: () => ({ tokens: { get: () => token, *[Symbol.iterator]() {} } }) };
+  globalThis.game.scenes = { get: () => ({ tokens: { get: () => token, *[Symbol.iterator]() {} } }), *[Symbol.iterator]() {} };
   globalThis.game.users = [{ id: "gm1", isGM: true }];
   globalThis.acksExtras = { location: { scenes: { locationOfRegion: (region) => ({ rA: placeA, rB: placeB })[region.name] ?? null } } };
   globalThis.fromUuid = async (ref) => ({ type: "acks-extras.hazard", system: { key: ref.split(".").pop() } });

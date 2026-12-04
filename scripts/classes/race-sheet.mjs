@@ -2,10 +2,10 @@
 import { MODULE_ID } from "./constants.mjs";
 import { refName } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
-import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
+import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
-import { bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
+import { bindDropHighlight, rejectDrop, rowActions } from "./sheet-helpers.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -24,9 +24,7 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
     actions: {
-      rowAdd: RaceSheet.#onRowAdd,
-      rowDelete: RaceSheet.#onRowDelete,
-      refOpen: RaceSheet.#onRefOpen,
+      ...rowActions(() => RaceSheet.#ROW_DEFAULTS),
     },
   };
 
@@ -93,32 +91,6 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     traits: () => ({}),
     "values.N.powers": () => "",
   };
-
-  /* A row control submits the form first: it writes a whole list from the
-   * stored document, so an edit still in flight would be written over. */
-  static async #onRowAdd(event, target) {
-    const path = target.dataset.array;
-    if (!path) return;
-    await this.submit();
-    const sys = this.item.system;
-    const make = RaceSheet.#ROW_DEFAULTS[path] ?? RaceSheet.#ROW_DEFAULTS[path.replace(/\.\d+\./g, ".N.")];
-    const update = rowListUpdate(sys.toObject(), path, (list) => list.push(make ? make(sys) : {}));
-    if (update) await this.item.update(update);
-  }
-
-  static async #onRowDelete(event, target) {
-    const path = target.dataset.array;
-    const index = Number(target.dataset.index);
-    if (!path || !Number.isInteger(index)) return;
-    if (!(await confirmRowDelete(target))) return;
-    await this.submit();
-    const update = rowListUpdate(this.item.system.toObject(), path, (list) => list.splice(index, 1));
-    if (update) await this.item.update(update);
-  }
-
-  static async #onRefOpen(event, target) {
-    await openRef(target.dataset.ref ?? "");
-  }
 
   /** @override — rung power lists and traits accept ability drops. */
   _onRender(context, options) {

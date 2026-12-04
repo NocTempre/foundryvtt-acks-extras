@@ -13,6 +13,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { creatureKinds, racesReady } from "../lib/actor-read.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
+import { effectActor } from "../lib/effect-scan.mjs";
 import { escape, gmIds, isPrimaryGM, makeLoc } from "../lib/util.mjs";
 import { BEASTMAN_KIND } from "./organisation.mjs";
 
@@ -40,13 +41,6 @@ export function carriesDownStatus(effect) {
   if (!statuses?.has) return false;
   const defeated = globalThis.CONFIG?.specialStatusEffects?.DEFEATED;
   return statuses.has(STATUS_DEAD) || (defeated != null && statuses.has(defeated));
-}
-
-/** The actor an effect sits on: its parent, or the token's actor where the parent is a token's delta; null for an effect on an item. */
-function effectActor(effect) {
-  const parent = effect?.parent;
-  if (parent?.documentName === "ActorDelta") return parent.parent?.actor ?? null;
-  return parent?.documentName === "Actor" ? parent : null;
 }
 
 /** Actor ids whose break is in flight, so a create and an update landing together delete and post once. */

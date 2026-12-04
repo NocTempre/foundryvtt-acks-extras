@@ -31,10 +31,11 @@ import { dateLabel } from "../../lib/world-time.mjs";
 import { spanSeconds } from "../../lib/world-time.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { splitPlan } from "../../lib/group-logic.mjs";
-import { countKey, docOf, locOr } from "../../lib/util.mjs";
+import { countKey, docOf, locOr, makeLoc } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.train.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.train.${key}`));
+const LANG_PREFIX = "ACKS-HENCHMEN.train";
+const loc = makeLoc(LANG_PREFIX);
 const countText = (key, n) => loc(countKey(key, n), { n });
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const acksGroups = () => globalThis.acksExtras?.lib?.groups ?? null;

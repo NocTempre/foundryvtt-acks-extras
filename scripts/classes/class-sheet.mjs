@@ -24,14 +24,14 @@ import { setClassTraining } from "./training.mjs";
 import { classTrainingEffect, trainingOf, trainingTokens } from "./training-logic.mjs";
 import { grantWords } from "../equipment/training-view.mjs";
 import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
-import { armourOptionsFor, bindDropHighlight, confirmRowDelete, openRef, rejectDrop } from "./sheet-helpers.mjs";
+import { armourOptionsFor, bindDropHighlight, rejectDrop, rowActions } from "./sheet-helpers.mjs";
 import { refOf } from "./grants.mjs";
 import { levelCap } from "./level-cap.mjs";
 import { dieSpan, templateDie } from "./chargen-values.mjs";
 import { builderTables, raceItems, raceDocuments, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
 import { canBuildTemplates, materializeTemplates, detachTemplatePackages, unbindTemplateRow, stripRepresented, warmTemplateBundles, warmBundleRows } from "./template-packages.mjs";
 import { CHOICE_SOURCES, CHOICE_FILTERS } from "../lib/choice-spec.mjs";
-import { keepUnrenderedFields, rowListUpdate } from "../lib/sheet-rows.mjs";
+import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { serialLane } from "../lib/lanes.mjs";
@@ -87,14 +87,12 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       // NEVER "tab": ApplicationV2 reserves that action for its own tab
       // machinery, which throws without a data-group and swallows the click.
       classTab: ClassSheet.#onTab,
-      rowAdd: ClassSheet.#onRowAdd,
-      rowDelete: ClassSheet.#onRowDelete,
+      ...rowActions(() => ClassSheet.#ROW_DEFAULTS),
       builderDerive: ClassSheet.#onBuilderDerive,
       templatesBuild: ClassSheet.#onTemplatesBuild,
       templatesDetach: ClassSheet.#onTemplatesDetach,
       templateOpen: ClassSheet.#onTemplateOpen,
       templateUnbind: ClassSheet.#onTemplateUnbind,
-      refOpen: ClassSheet.#onRefOpen,
     },
   };
 
@@ -529,32 +527,6 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     "builder.powers": () => ({}),
     "builder.thievery.skills": () => "",
   };
-
-  /* A row control submits the form first: it writes a whole list from the
-   * stored document, so an edit still in flight would be written over. */
-  static async #onRowAdd(event, target) {
-    const path = target.dataset.array;
-    if (!path) return;
-    await this.submit();
-    const sys = this.item.system;
-    const make = ClassSheet.#ROW_DEFAULTS[path] ?? ClassSheet.#ROW_DEFAULTS[path.replace(/\.\d+\./g, ".N.")];
-    const update = rowListUpdate(sys.toObject(), path, (list) => list.push(make ? make(sys) : {}));
-    if (update) await this.item.update(update);
-  }
-
-  static async #onRowDelete(event, target) {
-    const path = target.dataset.array;
-    const index = Number(target.dataset.index);
-    if (!path || !Number.isInteger(index)) return;
-    if (!(await confirmRowDelete(target))) return;
-    await this.submit();
-    const update = rowListUpdate(this.item.system.toObject(), path, (list) => list.splice(index, 1));
-    if (update) await this.item.update(update);
-  }
-
-  static async #onRefOpen(event, target) {
-    await openRef(target.dataset.ref ?? "");
-  }
 
   /** @override — the inventory ACCEPTS ability items; nothing is offered. */
   _onRender(context, options) {

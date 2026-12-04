@@ -22,10 +22,10 @@
 import { MODULE_ID } from "./constants.mjs";
 import { GROUP_ACTOR_TYPE, officerUnitFields } from "./group-logic.mjs";
 import { addLabelledStack, addStack, patchStack, setParentGroup, setStackPrototype } from "./group.mjs";
-import { addOccupant } from "./place.mjs";
+import { addOccupant, removeOccupant } from "./place.mjs";
 
 /** The ops this executor carries out. */
-const OPS = new Set(["prototype", "createGroup", "parent", "addStack", "addLabelledStack", "makeActor", "setOfficer", "setStack", "update", "addOccupant"]);
+const OPS = new Set(["prototype", "createGroup", "parent", "addStack", "addLabelledStack", "makeActor", "setOfficer", "setStack", "update", "addOccupant", "removeOccupant"]);
 
 const isRef = (v) => typeof v === "string" && v.startsWith("new:");
 
@@ -64,7 +64,8 @@ export async function runPlan(plan, { mint = null, makeLeader = null } = {}) {
 
   // Every document a plan writes that already exists must be there, and writable, before the first write.
   for (const op of plan.ops) {
-    const target = op.op === "update" ? op.uuid : op.op === "addOccupant" ? op.place : op.op === "setStack" || op.op === "setOfficer" ? op.group : null;
+    const target = op.op === "update" || op.op === "parent" ? op.uuid : op.op === "addOccupant" || op.op === "removeOccupant" ? op.place : op.op === "setStack" || op.op === "setOfficer" ? op.group : null;
+    if (op.actor && !isRef(op.actor) && !(await docOfUuid(op.actor))) return refused("missing");
     if (!target || isRef(target)) continue;
     const doc = await docOfUuid(target);
     if (!doc) return refused("missing");
@@ -172,6 +173,8 @@ export async function runPlan(plan, { mint = null, makeLeader = null } = {}) {
         const actor = await docOfRef(op.actor);
         await addOccupant(place, actor);
         if (!(place.system.roster ?? []).some((r) => r.uuid === actor.uuid)) return result({ ok: false, reason: "failed", error: "addOccupant" });
+      } else if (op.op === "removeOccupant") {
+        await removeOccupant(await docOfUuid(op.place), uuidOf(op.actor));
       }
       done++;
     }

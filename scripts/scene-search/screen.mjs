@@ -1,4 +1,4 @@
-/* global game, foundry, fromUuidSync, ui */
+/* global game, foundry, ui */
 /**
  * The scene screen: one window per party that shows a scene search, drawn from
  * `screen-logic.mjs`'s model for the seat that opened it. A Judge sees every
@@ -25,7 +25,7 @@ import { PicksMixin } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { getSocket, registerHandler } from "../lib/sockets.mjs";
-import { atTypeScale } from "../lib/util.mjs";
+import { atTypeScale, docOf } from "../lib/util.mjs";
 import { SETTING_FORMATIONS, getFormation, getMemberActor, getPartyActor, realMembers } from "../formation/formation-model.mjs";
 import { resolvePlanTurn } from "../formation/turn-plan.mjs";
 import { THING_KINDS } from "../lib/place-things-logic.mjs";
@@ -52,7 +52,7 @@ const WINDOW_ROOT = "acks-extras-scene-search";
 export const screenWindowId = (partyId) => `${WINDOW_ROOT}-${partyId}`;
 
 /** A word from the screen's lang file, formatted where it carries data. */
-const say = (key, data) => (data && Object.keys(data).length ? game.i18n.format(key, data) : game.i18n.localize(key));
+const say = (key, data = {}) => game.i18n.format(key, data);
 
 /** The figures a Judge's whispered card carries for one throw, or null where the card is gone or holds none. */
 function throwOf(cardId) {
@@ -62,12 +62,8 @@ function throwOf(cardId) {
 
 /** A pot's view by its uuid, or null where the uuid names no pot. */
 function potViewOf(uuid) {
-  try {
-    const pile = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-    return isPot(pile) ? viewOf(pile) : null;
-  } catch {
-    return null;
-  }
+  const pile = docOf(uuid);
+  return isPot(pile) ? viewOf(pile) : null;
 }
 
 /**
@@ -334,8 +330,7 @@ export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsA
   /** Open the pot's own window. */
   static #onOpenPot() {
     const uuid = readSceneSearch(this.#partyId)?.session.potUuid;
-    const pile = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-    if (pile) pile.sheet.render(true);
+    docOf(uuid)?.sheet.render(true);
   }
 
   /**

@@ -20,6 +20,7 @@ import { sameValue } from "../importer/held-edits.mjs";
 import { partKind, readEcologyRecipeWithSentences, sentencesOf, unitsIn } from "../importer/ecology-recipe.mjs";
 import { CITE_CLASS, readableText, stampedBlocks } from "../importer/prose.mjs";
 import { REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
+import { axesOf } from "../lib/template-logic.mjs";
 
 /** The lang keys this module returns, each present in `lang/en.json`. */
 export const RECIPE_TEXT = Object.freeze({
@@ -465,9 +466,6 @@ export const linkChanges = (entry) => ({ source: { uuid: entry.uuid, name: entry
 /* -------------------------------------------- */
 /*  Which document an entry point writes         */
 /* -------------------------------------------- */
-
-/** The axes of a template's `system`, as plain data. */
-const axesOf = (doc) => doc?.system?.toObject?.().axes ?? doc?.system?.axes ?? [];
 
 /** A value at a dotted path, or undefined. */
 const getIn = (obj, path) => path.split(".").reduce((o, k) => (o && typeof o === "object" ? o[k] : undefined), obj);

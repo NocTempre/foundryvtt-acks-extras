@@ -18,7 +18,7 @@
  * The importer keeps no label on a performance-grid row, so the invocation
  * level of a row is the number in its key (`r3` is level 3).
  */
-import { PRIORITY, bandDie, bracketRow, citeOf, getLayer, getTable, isMissingRow } from "../lib/tables.mjs";
+import { bandDie, bracketRow, citeOf, getTable, isMissingRow, isOverridden } from "../lib/tables.mjs";
 
 /**
  * The table set of each tradition kind that has a reader: the registered
@@ -391,7 +391,7 @@ const REGISTRY_LOOKUP = Object.freeze({
     }
   },
   citeOf,
-  isOverridden: (docId, tableId) => getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null,
+  isOverridden,
 });
 
 /**

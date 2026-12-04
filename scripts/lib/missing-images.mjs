@@ -5,6 +5,7 @@
  * update that puts a default image where a file is gone. `repair-checks.mjs`
  * wires it to `game`, `CONFIG` and `fetch`.
  */
+import { getPath } from "./dotted-path.mjs";
 
 /**
  * The image fields of each document kind the check walks, as paths into the
@@ -49,15 +50,6 @@ export function checkablePath(value) {
   return path;
 }
 
-/** The value at a dotted path in a plain object, or undefined. */
-function read(source, field) {
-  let at = source;
-  for (const part of field.split(".")) {
-    if (at == null || typeof at !== "object") return undefined;
-    at = at[part];
-  }
-  return at;
-}
 
 /**
  * Every checkable image a document's source holds, as `{field, path}`.
@@ -67,7 +59,7 @@ function read(source, field) {
 export function imagesOf(kind, source) {
   const out = [];
   for (const field of IMAGE_FIELDS[kind] ?? []) {
-    const path = checkablePath(read(source, field));
+    const path = checkablePath(getPath(source, field));
     if (path) out.push({ field, path });
   }
   return out;

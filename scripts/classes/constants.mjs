@@ -4,6 +4,7 @@
  * document ids the registry publishes are each named once, here.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { PROGRESSION_CLASSES } from "../lib/vocab.mjs";
 export { MODULE_ID };
 /** The root of this feature's lang keys. */
 export const LANG_PREFIX = "ACKS-CLASSES";
@@ -67,11 +68,11 @@ export const ACKS1_SETTING = "acks1Classes";
 export const ACKS1_EDITIONS = Object.freeze({ community: "arb", official: "acks1" });
 
 /**
- * The four chassis whose printed attack/save progressions other classes
- * borrow. Keys mirror `PROGRESSION_CLASSES` in lib/vocab.mjs — the roll
- * editor's `as` picker and this registry must speak the same tokens.
+ * The chassis whose printed attack/save progressions other classes borrow:
+ * the keys of `PROGRESSION_CLASSES` in lib/vocab.mjs, so the roll editor's `as`
+ * picker and this registry speak the same tokens.
  */
-export const CHASSIS_KEYS = ["fighter", "crusader", "mage", "thief"];
+export const CHASSIS_KEYS = Object.freeze(Object.keys(PROGRESSION_CLASSES));
 
 /**
  * How a casting tradition's capacity is modeled; `vancian` is the RR slot

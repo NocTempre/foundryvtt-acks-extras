@@ -499,8 +499,12 @@ const conditionContributor = {
   },
 };
 
-/** Hold `delta` on `cell[key]` while `run` reads it, then put the field back. */
-function withShift(cell, key, delta, run) {
+/**
+ * Hold `delta` on `cell[key]` while `run` reads it, then put the field back. Core's `rollSave` takes no
+ * modifier and reads the figure it rolls against before it awaits anything, so a held shift reaches
+ * its own roll and card.
+ */
+export function withShift(cell, key, delta, run) {
   const was = cell?.[key];
   if (!delta || numOrNull(was) == null) return run();
   cell[key] = Number(was) + delta;

@@ -12,10 +12,11 @@ import { billedRootOf } from "../engine/hire-group.mjs";
 import { beginTraining, inspectUnit, inspectable, trainersOf, trainingPlan } from "../engine/training.mjs";
 import { inspectionFigures } from "../rules/training.mjs";
 import { troopCite } from "../rules/troops.mjs";
-import { countKey, elementOf, docOf, escape as esc, locOr } from "../../lib/util.mjs";
+import { countKey, elementOf, docOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.train.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.train.${key}`));
+const LANG_PREFIX = "ACKS-HENCHMEN.train";
+const loc = makeLoc(LANG_PREFIX);
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const option = (value, text, on) => `<option value="${esc(value)}"${on ? " selected" : ""}>${esc(text)}</option>`;
 const countText = (key, n) => loc(countKey(key, n), { n });

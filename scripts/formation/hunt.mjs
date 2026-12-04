@@ -1,9 +1,9 @@
-/* global fromUuidSync */
 /**
  * The hunt: a faction that wants the party marks the settlement board
  * hunted in the quarters it controls. Asked once per quarter, not once
  * per turn.
  */
+import { docOf } from "../lib/util.mjs";
 import { findDistrict } from "./district-find.mjs";
 import { applyHunt } from "./settlement.mjs";
 import { huntersOf, subjectsOfFormation } from "../factions/standing.mjs";
@@ -34,5 +34,5 @@ export function withHunt(board, formation) {
 /** The name of the faction a board says is hunting the party, or "". */
 export function hunterName(board) {
   const uuid = board?.huntedBy;
-  return uuid ? (fromUuidSync(uuid)?.name ?? "") : "";
+  return docOf(uuid)?.name ?? "";
 }

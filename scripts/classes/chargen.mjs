@@ -31,6 +31,7 @@ import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShor
 import { isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
 import { libraryRows } from "../lib/library.mjs";
+import { stripForCopy } from "../lib/doc-copy.mjs";
 
 // The base-resolution and skinning layer lives in template-packages.mjs (the
 // materializer resolves once, at import; this file resolves at grant time only
@@ -223,11 +224,7 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
 async function grantBundleRows(actor, rows, report) {
   let paidCoin = false;
   for (const r of rows) {
-    const data = r.doc.toObject();
-    delete data._id;
-    delete data.folder;
-    delete data.sort;
-    delete data.ownership;
+    const data = stripForCopy(r.doc.toObject());
     const quantity = Math.max(1, r.quantity || 1);
     if (r.type === ITEM_TYPE.ability) {
       const mine = data.flags?.[MODULE_ID] ?? {};

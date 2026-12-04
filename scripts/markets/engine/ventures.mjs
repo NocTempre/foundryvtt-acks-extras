@@ -1,4 +1,4 @@
-/* global game, ui, foundry, Hooks, ChatMessage, Roll, fromUuid, fromUuidSync */
+/* global game, ui, foundry, Hooks, Roll, fromUuid, fromUuidSync */
 /**
  * Arbitrage ventures (RR §VIII.6), time-queued: entering the market,
  * assessing supply and demand, and soliciting buyers or sellers are each a
@@ -38,7 +38,8 @@ import { GATE_TOLLS } from "../rules/gate-toll.mjs";
 import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
 import { serializeMarketWrite } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { judgesAndOwners, isPrimaryGM } from "../../lib/util.mjs";
+import { isPrimaryGM } from "../../lib/util.mjs";
+import { postCard } from "./receipt.mjs";
 import { coinReach } from "../../lib/money.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { dayOfWorldTime, nextMonthStart, secondsPerDay } from "../../lib/world-time.mjs";
@@ -61,16 +62,6 @@ import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 const err = (error, data = {}) => ({ error, ...data });
 
 const clone = (rows) => (rows ?? []).map((r) => r.toObject?.() ?? foundry.utils.deepClone(r));
-
-/** Whispered card to the GM and an actor's owners. */
-async function postCard(actor, html) {
-  const whisper = judgesAndOwners(actor);
-  await ChatMessage.create({
-    content: `<div class="acks-extras-markets-receipt">${html}</div>`,
-    whisper,
-    speaker: ChatMessage.getSpeaker({ actor }),
-  });
-}
 
 /**
  * The imported table a dedicated day's kind cannot resolve without, when it is
@@ -1107,7 +1098,7 @@ async function dispatch(handler, fn, location, payload) {
   const owns = (doc) => doc == null || !!doc.testUserPermission?.(game.user, "OWNER");
   const canLocal = game.user.isGM || (location.testUserPermission(game.user, "OWNER") && owns(target) && owns(hold));
   if (canLocal) return fn(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
-  return executeAsGM(handler, { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });
+  return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
 }
 
 /** Local-first dispatch for posting a venture action. */

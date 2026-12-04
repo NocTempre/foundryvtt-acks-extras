@@ -10,10 +10,11 @@
  */
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { cookbookId, libraryDocsWhere } from "../lib/library.mjs";
+import { variantAxisOf } from "../lib/template-logic.mjs";
 import { MODULE_ID } from "./constants.mjs";
 
 /** The `variant` axis's options of a template, whole or as stored. */
-const variantOptions = (template) => (template?.system?.toObject?.().axes ?? template?.system?.axes ?? []).find((a) => a.key === "variant")?.options ?? [];
+const variantOptions = (template) => variantAxisOf(template)?.options ?? [];
 
 /**
  * The template whose variant option stands for the creature with this cookbook id, and that

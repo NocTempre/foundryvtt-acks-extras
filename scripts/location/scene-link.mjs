@@ -280,8 +280,8 @@ export function registerSceneLinkSync() {
   Hooks.on("updateScene", async (scene, changes, _options, userId) => {
     if (userId !== game.userId || !game.user.isGM || isScenePart(scene)) return;
     const flag = foundry.utils.getProperty(changes, `flags.${MODULE_ID}.${SCENE_LINK_FLAG}`);
-    // Cleared as core's unsetFlag writes it, or as the `-=` deletion key spells it.
-    const cleared = isUnset(flag) || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.-=${SCENE_LINK_FLAG}`);
+    // Cleared as core's unsetFlag writes it: a forced-deletion operator under the plain key.
+    const cleared = isUnset(flag);
     if (flag === undefined && !cleared) return;
     for (const actor of game.actors.filter((a) => a.type === LOCATION_TYPE)) {
       const shouldPoint = flag && actor.uuid === flag;

@@ -35,8 +35,9 @@ import { AURA_BEHAVIOR_TYPE, BEARER_DOWN_HOOK, MODULE_ID, LANG_PREFIX, TURN_BEGA
 import { carriesItem, checkRaise, engagedActivationId, engagementHolds, isEngagedActivation, figureNumber, groupByKind, groupVerdict, holdMoment, pruneMoments, readAuraConfig, readReach, reachAdmits, releaseMoment, snapshotRegionData, turnStamp } from "./aura-reach-logic.mjs";
 import { alwaysOn, itemRunRowsOf, kindKeyOf } from "./item-run-logic.mjs";
 import { attachedToken, behaviorsUnder } from "./regions.mjs";
-import { executeAsGM, registerHandler } from "./sockets.mjs";
+import { executeAsGM, registerHandler, relayToGM } from "./sockets.mjs";
 import { bodyDown } from "./hp-logic.mjs";
+import { effectActor } from "./effect-scan.mjs";
 import { STATUS_DEAD } from "./status-effects.mjs";
 import { isPrimaryGM, makeLoc } from "./util.mjs";
 import { isMarkerActor } from "./place.mjs";
@@ -371,8 +372,7 @@ async function raiseHere({ tokenUuid, sourceUuid, rowKey, activationId, requestU
  * @returns {Promise<{ok: boolean, reason?: string, regionId?: string}>}
  */
 export async function raiseReach(p) {
-  if (game.user.isGM) return raiseHere(p);
-  return (await executeAsGM(HANDLER.raise, p)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.raise, p, raiseHere);
 }
 
 /** The Regions attached to a token that hold an aura behavior, optionally of one activation. */
@@ -454,9 +454,6 @@ export async function lowerForBearer(actor) {
   }
   return out;
 }
-
-/** The actor an Active Effect sits on: its parent, or the token's actor where the parent is a token's delta. */
-const effectActor = (effect) => (effect?.parent?.documentName === "ActorDelta" ? (effect.parent.parent?.actor ?? null) : (effect?.parent ?? null));
 
 /** Whether an effect holds the defeated status and is enabled. */
 const defeating = (effect) => !effect?.disabled && carriesDefeated(effect);

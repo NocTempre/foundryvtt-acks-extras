@@ -44,7 +44,7 @@ import { getRecordReactionMods, keptRecordRows, liveRecordIds, moraleWorkingLine
 import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
 import { attitudeFigure, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
-import { optOrigin } from "../lib/tables.mjs";
+import { bracketRow, optOrigin } from "../lib/tables.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
 import { abilityMod, actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
@@ -1550,10 +1550,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   #outcomeFor(total, diceResult) {
     const bands = this.#modeBands();
     if (!bands.length) return null;
-    let idx = Math.max(
-      0,
-      bands.findIndex((b) => (b.min === undefined || total >= b.min) && (b.max === undefined || total <= b.max))
-    );
+    let idx = Math.max(0, bands.indexOf(bracketRow(bands, total)));
     const clamps = this.#mode.naturalClamps;
     if (clamps) {
       if (diceResult === 2 && clamps.natural2) {
@@ -1678,7 +1675,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     // its count of attitudes. Whichever the import has not supplied leaves the
     // roll with no result named and the attitude where it was.
     const bands = this.#toneBands(tone);
-    const resultAt = (bands ?? []).findIndex((b) => (b.min === undefined || total >= b.min) && (b.max === undefined || total <= b.max));
+    const resultAt = bands ? bands.indexOf(bracketRow(bands, total)) : -1;
     const found = resultAt >= 0 ? bands[resultAt] : null;
     const band = found && (!isContinuing || found.shift !== null) ? found : null;
     const rung = band ? INFLUENCE_RESULTS[resultAt] : null;

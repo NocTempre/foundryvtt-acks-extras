@@ -22,10 +22,11 @@ import { genChipsFor } from "./gen-chips.mjs";
 import * as services from "./services.mjs";
 import { bodyCount, groupNodes, isGroupActor, worldGroups } from "./group-logic.mjs";
 import * as org from "./org.mjs";
-import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, formDraftsOf, familyOfRows, hostLeaderState, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerFiguresTip, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, placeNamesOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
+import { CONFIRM_REMOVE_SETTING, asksBeforeRemoving, branchKeys, byHandOf, chartCards, countDieOf, dieChangeOf, dieFloorOf, formDraftsOf, familyOfRows, isPartRow, officerCreatureTypes, leaderRoleOf, liftedBy, mayDeleteActor, nextLevelKind, officerActorData, officerChangeOf, officerControls, officerDropVerdict, officerFiguresTip, officerLineRole, officerLineShown, officerSourceOf, officerStateOf, rankOf, readAfterIndex, removalRows, restorableDrafts, roleOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal, subtreeView, templateOf, thrownOf, unlistedView, withRecall, windowNames } from "./org-chart-ui-logic.mjs";
 import { DELETE_LINKED_SETTING, WARN_DELETE_SETTING, deleteOffered, linkedToDelete, makeUndoMemory, undoOffered, undoView, warningModel } from "./org-delete-logic.mjs";
 import { startChartOffered } from "./org-write-logic.mjs";
-import { isLocation, packIdOf } from "./place.mjs";
+import { isLocation } from "./place.mjs";
+import { packIdOfUuid } from "./summons-logic.mjs";
 import { outputActorType } from "./template-generate.mjs";
 import { docOf, escape, makeLoc } from "./util.mjs";
 import { confirmDelete } from "./confirm-delete.mjs";
@@ -138,7 +139,7 @@ function roleView(card, { part = false } = {}) {
 async function readActor(uuid) {
   if (!uuid) return null;
   try {
-    return (await readAfterIndex(uuid, { pack: game.packs?.get(packIdOf(uuid)), read: fromUuidSync })) ?? null;
+    return (await readAfterIndex(uuid, { pack: game.packs?.get(packIdOfUuid(uuid)), read: fromUuidSync })) ?? null;
   } catch {
     return null;
   }
@@ -259,6 +260,24 @@ async function leaderHtml(card) {
 }
 
 /**
+ * The places each chart row's holder stands on, by holder uuid: the names of the places whose
+ * roster (a row a non-Judge's seat may not see left out) holds it, each place once.
+ * @param {{holderUuid?: string}[]} rows
+ * @param {boolean} isGM
+ * @returns {Object<string, string[]>}
+ */
+function placeNamesAt(rows, isGM) {
+  const outAt = {};
+  const placesOfHolder = org.rostersByHolder({ isGM });
+  for (const r of rows) {
+    if (!r.holderUuid) continue;
+    const names = (placesOfHolder.get(r.holderUuid) ?? []).map((u) => docOf(u)?.name).filter(Boolean);
+    if (names.length) outAt[r.holderUuid] = names;
+  }
+  return outAt;
+}
+
+/**
  * What the Organisation partial draws for a sheet, or null where the sheet has no chart
  * to show (a group with no rows that no faction lists draws none, and its sheet offers Start chart instead).
  * @param {Actor} actor the faction or group whose sheet it is
@@ -274,13 +293,7 @@ export async function chartContext(actor, app, { isGM }) {
   if (empty && isGroupActor(actor)) return null;
   let view = org.orgChart(host, { isGM });
   if (rootKey) view = subtreeView(view, rootKey);
-  const outAt = {};
-  const placesOfHolder = org.rostersByHolder({ isGM });
-  for (const r of view.rows) {
-    if (!r.holderUuid) continue;
-    const names = (placesOfHolder.get(r.holderUuid) ?? []).map((u) => docOf(u)?.name).filter(Boolean);
-    if (names.length) outAt[r.holderUuid] = names;
-  }
+  const outAt = placeNamesAt(view.rows, isGM);
   const monsters = generator();
   // A row that names no family still Rolls where the window can open on it: the Roll opens the Group generator on that card.
   const opensWindow = editable && !!game.user?.can?.("ACTOR_CREATE") && !!services.get("group-generator");
@@ -314,7 +327,7 @@ export async function chartContext(actor, app, { isGM }) {
     };
   }));
   const top = templateOf(rows, view.rows[0]?.key ?? "", hostGen).template;
-  const plate = top ? ((await readAfterIndex(top, { pack: game.packs?.get(packIdOf(top)), read: fromUuidSync }))?.flags?.[MODULE_ID]?.plate ?? "") : "";
+  const plate = top ? ((await readAfterIndex(top, { pack: game.packs?.get(packIdOfUuid(top)), read: fromUuidSync }))?.flags?.[MODULE_ID]?.plate ?? "") : "";
   return {
     hostUuid: host.uuid,
     rootKey,
@@ -361,7 +374,7 @@ export async function serviceChartContext(employer, nodes, app, { isGM }) {
   const groups = groupNodes();
   const view = org.orgChartView(nodes, (uuid) => org.readHolder(uuid, groups), [], { isGM });
   serviceViews.set(app, view);
-  const outAt = placeNamesOf(org.placesOf({ isGM }));
+  const outAt = placeNamesAt(view.rows, isGM);
   delete outAt[rootKey];
   const cards = chartCards(view.roots, { collapsed: foldOf(app), outAt, canRoll: () => false, canEdit: false });
   const summary = serviceSummary(view.rows.find((r) => r.key === rootKey)?.children, (uuid) => isGroupActor(docOf(uuid)));
@@ -939,13 +952,13 @@ export function bindOfficerDrops(app, root = app?.element) {
  * actors, and the faction's record (`org.hostGenOf`) names the leader's role and the chart a template.
  * Each is Foundry's own test or the generating feature's, and a control that fails one is absent.
  * @param {Actor} faction the faction whose sheet it is
- * @param {{linked: boolean, gone: boolean}} leader the leader line as the sheet reads it: whether the field holds a uuid, and whether that actor is deleted
+ * @param {{leaderUuid: string, gone: boolean}} leader the leader line as the sheet reads it: the uuid the field holds, and whether that actor is deleted
  * @returns {{canMake: boolean, makeLabel: string, makeTip: string}}
  */
-export function hostLeaderLine(faction, { linked, gone }) {
+export function hostLeaderLine(faction, { leaderUuid, gone }) {
   const word = loc("role.chief").toLocaleLowerCase();
   const { make: canMake } = officerControls({
-    state: hostLeaderState({ linked, gone }), owns: !!faction?.isOwner, canCreate: !!game.user?.can?.("ACTOR_CREATE"),
+    state: officerStateOf({ officerUuid: leaderUuid, resolves: !gone }), owns: !!faction?.isOwner, canCreate: !!game.user?.can?.("ACTOR_CREATE"),
     canMake: !!services.get("org-chart")?.canMakeLeader?.([], "", org.hostGenOf(faction)),
   });
   return { canMake, makeLabel: loc("officer.make", { word }), makeTip: loc("officer.makeHostTip", { word }) };

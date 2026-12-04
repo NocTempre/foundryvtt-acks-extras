@@ -25,7 +25,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { feetToUnits } from "./distance-units.mjs";
 import { appliedEffects, CHANGE } from "./effect-scan.mjs";
 import { canWear, containedIn, findCarried, isEquippable, isPhysical, isWorn, siblingsOf } from "./item-model.mjs";
-import { isStackable, quantityOf } from "./storage-logic.mjs";
+import { isStackable, takeFromCount } from "./storage-logic.mjs";
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
 import { tokenCentre } from "./token-centre.mjs";
 import { locOr, positiveFigure } from "./util.mjs";
@@ -282,15 +282,8 @@ export async function prepareToLight(actor, type, { override = false } = {}) {
 
   // Only a stack of what core cannot equip decrements: a torch carried as a
   // WEAPON is drawn and burns out on its own timer, and its count is the number
-  // of torches in the row, not fuel. See docs/lib/DECISIONS.md, "Fuel burn-down
-  // reuses the ammunition tracker (2026-09-22)" for why the decrement itself is
-  // shared with equipment.
-  if (fuel && isStackable(fuel) && !isEquippable(fuel)) {
-    const consume = globalThis.acksExtras?.equipment?.consumeItem;
-    const held = quantityOf(fuel);
-    if (typeof consume === "function") await consume(fuel, 1);
-    else await fuel.update({ [held.path]: Math.max(0, held.value - 1) });
-  }
+  // of torches in the row, not fuel.
+  if (fuel && isStackable(fuel) && !isEquippable(fuel)) await takeFromCount(fuel);
   return true;
 }
 

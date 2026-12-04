@@ -22,9 +22,6 @@ const SETTLE_MS = 150;
 /** The window id one party's Rewards window takes; core keeps one element per id. */
 export const rewardsWindowId = (formationId) => `acks-formation-rewards-${formationId}`;
 
-/** The open windows, by party. */
-const OPEN = new Map();
-
 /** Where each Divide-disabled code reads its reason from. */
 const WHY_KEY = Object.freeze({
   notAuthorized: "ACKS-TREASURE.refuse.notAuthorized",
@@ -46,11 +43,7 @@ const freshDraft = () => ({ total: "", potId: undefined, shares: {}, worths: {},
  * @returns {RewardsApp}
  */
 export function openRewards(formation) {
-  let app = OPEN.get(formation.id);
-  if (!app?.rendered) {
-    app = new RewardsApp({ formationId: formation.id });
-    OPEN.set(formation.id, app);
-  }
+  const app = foundry.applications.instances.get(rewardsWindowId(formation.id)) ?? new RewardsApp({ formationId: formation.id });
   app.render({ force: true });
   return app;
 }
@@ -153,7 +146,6 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
   /** @override */
   async _onClose(options) {
     clearTimeout(this.#timer);
-    if (OPEN.get(this.#formationId) === this) OPEN.delete(this.#formationId);
     await super._onClose(options);
   }
 

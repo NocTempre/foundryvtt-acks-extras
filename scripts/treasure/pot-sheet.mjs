@@ -849,16 +849,18 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
    * places offered are the ones this seat owns; a Judge owns every one.
    */
   static async #onClose() {
-    const esc = foundry.utils.escapeHTML;
-    const places = providers().filter((p) => p.isOwner).map((p) => `<option value="${esc(p.uuid)}">${esc(p.name)}</option>`).join("");
-    const got = await DialogV2.prompt({
-      classes: DIALOG_CLASSES,
-      window: { title: loc("close.title"), icon: "fa-solid fa-box-archive" },
-      content: `<p>${esc(loc("close.body"))}</p>
-        <label>${esc(loc("close.place"))} <select name="place"><option value="">${esc(loc("close.noPlace"))}</option>${places}</select></label>`,
-      ok: { label: loc("close.confirm"), callback: (_event, button) => ({ place: button.form.elements.place.value }) },
+    const places = providers().filter((p) => p.isOwner).map((p) => ({ value: p.uuid, label: p.name }));
+    const place = await pickOne({
+      title: loc("close.title"),
+      icon: "fa-solid fa-box-archive",
+      lead: loc("close.body"),
+      label: loc("close.place"),
+      name: "place",
+      okLabel: loc("close.confirm"),
+      classes: ["acks", "acks-extras-scroll", "acks-extras-treasure-dialog"],
+      options: [{ value: "", label: loc("close.noPlace") }, ...places],
     });
-    if (!got) return;
-    report(await closePot(this.document, { placeUuid: got.place || null }));
+    if (place === null) return;
+    report(await closePot(this.document, { placeUuid: place || null }));
   }
 }

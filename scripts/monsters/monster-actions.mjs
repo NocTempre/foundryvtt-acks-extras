@@ -10,6 +10,7 @@
 import { MODULE_ID, FLAG_EXTRAS } from "./constants.mjs";
 import MonsterExtras from "./monster-extras.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { pickOne } from "../lib/ask.mjs";
 import { monsterSaveRow } from "./save-progressions.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { HOOKS } from "../henchmen/constants.mjs";
@@ -104,20 +105,16 @@ async function serveAsHenchman() {
     return;
   }
   const current = this.actor.system?.retainer?.managerid ?? "";
-  const optionsHtml = managers
-    .map((m) => `<option value="${m.id}" ${m.id === current ? "selected" : ""}>${foundry.utils.escapeHTML(m.name)}</option>`)
-    .join("");
   let managerId = null;
   try {
-    managerId = await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: game.i18n.localize("ACKS-MONSTERS.henchman.serveTitle") },
-      content: `<p>${game.i18n.localize("ACKS-MONSTERS.henchman.servePrompt")}</p>
-        <select name="managerId" style="width:100%">${optionsHtml}</select>`,
-      ok: {
-        label: game.i18n.localize("ACKS-MONSTERS.henchman.serve"),
-        callback: (_event, button) => button.form.elements.managerId.value,
-      },
+    managerId = await pickOne({
+      title: game.i18n.localize("ACKS-MONSTERS.henchman.serveTitle"),
+      lead: game.i18n.localize("ACKS-MONSTERS.henchman.servePrompt"),
+      name: "managerId",
+      okLabel: game.i18n.localize("ACKS-MONSTERS.henchman.serve"),
+      selected: current,
+      selectAttrs: { style: "width:100%" },
+      options: managers.map((m) => ({ value: m.id, label: m.name })),
     });
   } catch {
     return; // dialog dismissed

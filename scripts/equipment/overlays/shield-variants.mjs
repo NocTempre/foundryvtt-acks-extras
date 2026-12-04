@@ -39,7 +39,7 @@ import { MODULE_ID, SETTINGS, ITEM_FLAGS, LANG } from "../constants.mjs";
 import { STYLE } from "../config.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { coreWeight6Of, stackCountOf } from "../../lib/item-model.mjs";
-import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../../lib/tables.mjs";
+import { citeOf, getDoc, hasDoc, isOverridden } from "../../lib/tables.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { RULEDATA_DOC } from "./scavenged.mjs";
 
@@ -74,7 +74,7 @@ export const shieldVariantKeys = () => Object.keys(shieldVariants() ?? {});
  * @returns {{judge: true}|{cite: string}}
  */
 export function shieldVariantsSource() {
-  if (getLayer(RULEDATA_DOC, PRIORITY.OVERRIDE)?.tables?.[VARIANTS_TABLE] != null) return { judge: true };
+  if (isOverridden(RULEDATA_DOC, VARIANTS_TABLE)) return { judge: true };
   return { cite: citeOf(RULEDATA_DOC, VARIANTS_TABLE) ?? loc("variant.cite") };
 }
 

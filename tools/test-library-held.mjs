@@ -38,7 +38,6 @@ const lib = await import("../scripts/lib/library.mjs");
 const { declareLibraryIndexFields, LIBRARY_INDEX_FIELDS, cookbookId } = lib;
 const { shelfMock: shelf, sourceDoc: source } = await import("./lib-shelf-mock.mjs");
 const { creatureByStamp, creatureView, resolveCreature } = await import("../scripts/lib/summon-list.mjs");
-const { summonRefName } = await import("../scripts/lib/summons-logic.mjs");
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 const stampOf = (id) => (row) => cookbookId(row) === id;
@@ -578,13 +577,12 @@ await ok("a summon creature's name resolves from an index row with no load, and 
     fromUuidSync: () => null,
     byCookbookId: creatureByStamp((type, id) => lib.cookbookRow(type, id, { redraw: sheet }), (id) => game.actors.find((a) => a.id === id) ?? null),
   };
-  assert.equal(summonRefName("m.x", lookups), null, "a cold shelf answers nothing at first");
-  assert.equal(resolveCreature("m.x", lookups), null);
+  assert.equal(resolveCreature("m.x", lookups), null, "a cold shelf answers nothing at first");
   await tick();
   await tick();
   assert.equal(renders, 1, "one redraw however many names asked");
-  assert.equal(summonRefName("m.x", lookups), "Shelf Creature");
   const found = resolveCreature("m.x", lookups);
+  assert.equal(found.name, "Shelf Creature");
   assert.equal(found.uuid, pack.getUuid("a1"));
   assert.equal(pack.calls.getDocuments.length, 0, "no document was loaded");
   assert.equal(pack.calls.getIndex.length, 1);

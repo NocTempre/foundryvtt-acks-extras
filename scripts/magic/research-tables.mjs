@@ -21,7 +21,7 @@
  * are named are read from the page (`readLadder`), and a rate that needs one
  * that is unread is null. The footnote is its own table.
  */
-import { PRIORITY, citeOf, getLayer, getTable } from "../lib/tables.mjs";
+import { citeOf, getTable, isOverridden } from "../lib/tables.mjs";
 
 /** The registry document every table here is read from. */
 export const RESEARCH_DOC_ID = "magicResearch";
@@ -62,7 +62,7 @@ const REGISTRY_LOOKUP = Object.freeze({
     }
   },
   citeOf,
-  isOverridden: (docId, tableId) => getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null,
+  isOverridden,
 });
 
 /** A table as `{raw, cite, byHand}`: the stored object, its page and whether a hand set it. Null raw when nothing is registered. */

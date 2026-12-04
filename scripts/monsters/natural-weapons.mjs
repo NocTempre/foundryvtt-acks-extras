@@ -8,12 +8,13 @@
 import { expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { DAMAGE_TYPES } from "../lib/vocab.mjs";
 import { foldName } from "../lib/name-match.mjs";
+import { SIZES } from "./config.mjs";
 
 /** The registry document the figures sit on. */
 export const NATURAL_DOC = "monsters";
 
 /** The monster size categories, smallest first. */
-export const SIZE_ORDER = Object.freeze(["small", "man", "large", "huge", "gigantic", "colossal"]);
+export const SIZE_ORDER = Object.freeze(Object.keys(SIZES));
 
 // Literals, because the producers gate reads this call from source.
 expectTables(NATURAL_DOC, ["naturalWeaponDamage", "extraordinaryRule"]);

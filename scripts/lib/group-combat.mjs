@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ChatMessage */
+/* global game, foundry, Hooks */
 /**
  * A group's token in a fight. Adding it to a combat sends out every body its stacks
  * hold, as a row dragged onto the map does, gives each body its own combatant, drops
@@ -17,7 +17,8 @@
  */
 import { GROUP_LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { MEMBER_FLAG, deployedTree, gangPartition, groupTree, isGroupActor } from "./group-logic.mjs";
-import { gmIds, isPrimaryGM, makeLoc, unset } from "./util.mjs";
+import { postToJudges } from "./roll-audience.mjs";
+import { isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { noticeOnce, tokenlessNames } from "./patches/tokenless-combat.mjs";
 import { serialLane } from "./lanes.mjs";
 
@@ -51,10 +52,9 @@ function belongsToParty(token, group) {
 
 /** One whispered line to the GMs, spoken by the group. */
 export async function whisperJudges(group, text) {
-  await ChatMessage.create({
+  await postToJudges({
     content: `<p><em>${foundry.utils.escapeHTML(text)}</em></p>`,
     speaker: { alias: group.name },
-    whisper: gmIds(),
   });
 }
 

@@ -54,7 +54,7 @@ import { adjustHp, resolveTargets } from "./hp.mjs";
 import { HP_MODE, HP_REASON, hpEligibility } from "./hp-logic.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "./defenses.mjs";
 import { tokenCentre } from "./token-centre.mjs";
-import { quantityOf } from "./storage-logic.mjs";
+import { quantityOf, takeFromCount } from "./storage-logic.mjs";
 import { admittedWithCount, freshKey, patchCountIn, patchEngagedClose, patchEngagedReopen, patchOut, ownsEveryBearer, safeKey, standingCardAct } from "./item-run-card-logic.mjs";
 import { addItemUseClaimant } from "./patches/item-use.mjs";
 import { managedDelete } from "./managed-effects.mjs";
@@ -63,7 +63,7 @@ import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
-import { executeAsGM, judgeDeclares, registerHandler } from "./sockets.mjs";
+import { executeAsGM, judgeDeclares, registerHandler, relayToGM } from "./sockets.mjs";
 import { attackDie, rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } from "./util.mjs";
@@ -669,7 +669,7 @@ async function undoHere({ messageId, entryKey, requestUserId = null }) {
   const { message, card } = cardOf(messageId);
   const entry = card?.entries?.[entryKey];
   if (!entry) return { ok: false, reason: "gone" };
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   if (!mayUndoEntry(entry, user?.id, ownerIdsOf(subjectOf(entry.subject)))) return { ok: false, reason: "notOwner" };
   if (entry.state === "closed") return reopenEngaged({ message, card, entryKey, entry });
   if (entry.state !== "applied") return { ok: false, reason: "applied" };
@@ -753,8 +753,7 @@ async function applyAllHere({ messageId, requestUserId = null }) {
  */
 export async function applyEntry(p) {
   const payload = { messageId: p.messageId, entryKey: p.entryKey };
-  if (game.user.isGM) return applyHere(payload);
-  return (await executeAsGM(HANDLER.apply, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.apply, payload, applyHere);
 }
 
 /**
@@ -766,8 +765,7 @@ export async function applyEntry(p) {
  */
 export async function applyAllEntries(p) {
   const payload = { messageId: p.messageId };
-  if (game.user.isGM) return applyAllHere(payload);
-  return (await executeAsGM(HANDLER.applyAll, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.applyAll, payload, applyAllHere);
 }
 
 /**
@@ -798,7 +796,7 @@ export async function notEngagedHere({ messageId, entryKey, requestUserId = null
   const { message, card } = cardOf(messageId);
   const entry = card?.kind === "engaged" ? (card.entries?.[entryKey] ?? null) : null;
   if (!message || !entry) return { ok: false, reason: "struck" };
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   if (!user || !ownsEveryBearer(entry, (uuid) => fromUuidSync(uuid)?.testUserPermission?.(user, "OWNER") === true)) return { ok: false, reason: "notBearer" };
   const claim = `${messageId}|${entryKey}`;
   if (writing.has(claim)) return { ok: false, reason: "applied" };
@@ -827,7 +825,7 @@ export async function notEngagedHere({ messageId, entryKey, requestUserId = null
  * @param {{messageId: string, entryKey: string}} p
  */
 export async function notEngaged(p) {
-  return (await executeAsGM(HANDLER.notEngaged, { messageId: p.messageId, entryKey: p.entryKey })) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.notEngaged, { messageId: p.messageId, entryKey: p.entryKey });
 }
 
 /**
@@ -839,7 +837,7 @@ export async function notEngaged(p) {
  * @returns {Promise<{ok: boolean, removed?: string[], reason?: string}>}
  */
 export async function undoCardEntry(p) {
-  return (await executeAsGM(HANDLER.undo, { messageId: p.messageId, entryKey: p.entryKey })) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.undo, { messageId: p.messageId, entryKey: p.entryKey });
 }
 
 /**
@@ -857,7 +855,7 @@ export async function undoCardEntry(p) {
  */
 async function countBearerIn({ itemUuid, rowKey, messageId, requestUserId = null }) {
   const item = fromUuidSync(itemUuid);
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   if (!item) return { ok: false, reason: "gone" };
   if (!item.testUserPermission?.(user, "OWNER")) return { ok: false, reason: "notOwner" };
   const update = selfCountUpdate(item, rowKey);
@@ -899,7 +897,7 @@ async function countBearerIn({ itemUuid, rowKey, messageId, requestUserId = null
  */
 async function countBearerOut({ itemUuid, rowKey, messageId, requestUserId = null }) {
   const item = fromUuidSync(itemUuid);
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   if (!item) return { ok: false, reason: "gone" };
   if (!item.testUserPermission?.(user, "OWNER")) return { ok: false, reason: "notOwner" };
   const update = selfCountUpdate(item, rowKey, false);
@@ -980,7 +978,7 @@ async function countSubjectIn({ messageId, subject, requestUserId = null }) {
   const { message, card } = cardOf(messageId);
   if (!message || !["once", "toggle"].includes(card?.kind)) return { ok: false, reason: "noCard" };
   const item = fromUuidSync(card.itemUuid);
-  const user = requestUserId ? game.users.get(requestUserId) : game.user;
+  const user = requesterOf(requestUserId);
   if (!item) return { ok: false, reason: "gone" };
   if (!item.testUserPermission?.(user, "OWNER")) return { ok: false, reason: "notOwner" };
   if (card.kind === "toggle") return countSubjectInRaised({ messageId, message, card, item, subject });
@@ -1011,8 +1009,7 @@ async function countSubjectIn({ messageId, subject, requestUserId = null }) {
  * @param {{messageId: string, subject: string}} p
  */
 export async function tickSubject(p) {
-  if (game.user.isGM) return countSubjectIn(p);
-  return (await executeAsGM(HANDLER.tickSubject, { messageId: p.messageId, subject: p.subject })) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.tickSubject, { messageId: p.messageId, subject: p.subject }, countSubjectIn);
 }
 
 /**
@@ -1021,8 +1018,7 @@ export async function tickSubject(p) {
  * @param {{itemUuid: string, rowKey: string, messageId: string}} p
  */
 export async function untickBearer(p) {
-  if (game.user.isGM) return countBearerOut(p);
-  return (await executeAsGM(HANDLER.untick, p)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.untick, p, countBearerOut);
 }
 
 /**
@@ -1031,8 +1027,7 @@ export async function untickBearer(p) {
  * @param {{itemUuid: string, rowKey: string, messageId: string}} p
  */
 export async function tickBearer(p) {
-  if (game.user.isGM) return countBearerIn(p);
-  return (await executeAsGM(HANDLER.tick, p)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.tick, p, countBearerIn);
 }
 
 /* -------------------------------------------- */
@@ -1536,7 +1531,7 @@ async function consumeOne(item, { keep = false } = {}) {
     if (!keep) await item.delete();
     return;
   }
-  if (held.value > 1 || keep) await item.update({ [held.path]: Math.max(0, held.value - 1) });
+  if (held.value > 1 || keep) await takeFromCount(item);
   else await item.delete();
 }
 
@@ -1722,8 +1717,7 @@ async function postCardHere({ kind, itemUuid = "", title = "", subtitle = "", su
  */
 export async function postOutcomeCard(p) {
   const payload = { kind: p.kind, itemUuid: p.itemUuid ?? "", title: p.title ?? "", subtitle: p.subtitle ?? "", subjects: p.subjects ?? [], saveName: p.saveName ?? "", saveMod: p.saveMod ?? null, facts: p.facts ?? {}, speakerActorUuid: p.speakerActorUuid ?? "" };
-  if (game.user.isGM) return postCardHere(payload);
-  return (await executeAsGM(HANDLER.postCard, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.postCard, payload, postCardHere);
 }
 
 /* -------------------------------------------- */
@@ -1939,8 +1933,7 @@ async function swigAskSaveHere(p) {
  */
 export async function swigHeal(p) {
   const payload = { messageId: p.messageId };
-  if (game.user.isGM) return swigHealHere(payload);
-  return (await executeAsGM(HANDLER.swigHeal, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.swigHeal, payload, swigHealHere);
 }
 
 /**
@@ -1953,8 +1946,7 @@ export async function swigHeal(p) {
  */
 export async function swigAskSave(p) {
   const payload = { messageId: p.messageId };
-  if (game.user.isGM) return swigAskSaveHere(payload);
-  return (await executeAsGM(HANDLER.swigAskSave, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.swigAskSave, payload, swigAskSaveHere);
 }
 
 /**
@@ -2051,8 +2043,7 @@ async function setOffHere({ activationId, requestUserId = null }) {
  */
 export async function moveFuseSpot(p) {
   const payload = { activationId: p.activationId, spot: p.spot };
-  if (game.user.isGM) return moveSpotHere(payload);
-  return (await executeAsGM(HANDLER.moveSpot, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.moveSpot, payload, moveSpotHere);
 }
 
 /**
@@ -2063,8 +2054,7 @@ export async function moveFuseSpot(p) {
  */
 export async function setFuseOffNow(p) {
   const payload = { activationId: p.activationId };
-  if (game.user.isGM) return setOffHere(payload);
-  return (await executeAsGM(HANDLER.setOff, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.setOff, payload, setOffHere);
 }
 
 /**
@@ -2141,8 +2131,7 @@ async function handOnHere({ messageId, vehicleUuid, requestUserId = null }) {
  */
 export async function handOn(p) {
   const payload = { messageId: p.messageId, vehicleUuid: p.vehicleUuid };
-  if (game.user.isGM) return handOnHere(payload);
-  return (await executeAsGM(HANDLER.handOn, payload)) ?? { ok: false, reason: "relay" };
+  return relayToGM(HANDLER.handOn, payload, handOnHere);
 }
 
 /* -------------------------------------------- */

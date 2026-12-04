@@ -9,6 +9,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { emptyKeys, isPartRow, slotPosition, templateOf } from "../lib/org-chart-ui-logic.mjs";
+import { variantAxisOf } from "../lib/template-logic.mjs";
 
 /** The states a roll is made in, the window opens on the first. */
 export const GENERATOR_STATES = Object.freeze(["wandering", "lair", "chance"]);
@@ -21,9 +22,6 @@ export const GENERATOR_RULES = Object.freeze(["troops", "traits", "gear"]);
 
 /** How much of the chart a press makes: every unit (`all`, a Roll below) or the top unit alone (`top`, a Roll of one). */
 export const GENERATOR_SCOPES = Object.freeze({ all: "below", top: "one" });
-
-/** The family's `variant` axis, or null where it has none. */
-const variantAxisOf = (family) => (family?.system?.toObject?.().axes ?? family?.system?.axes ?? []).find((a) => a.key === "variant") ?? null;
 
 /**
  * The variants a family offers, each with whether its option carries an encounter line. A variant

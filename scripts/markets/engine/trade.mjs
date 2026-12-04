@@ -29,7 +29,8 @@ import { apparentValueOf } from "../../lib/item-model.mjs";
 import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
-import { judgesAndOwners, gmIds } from "../../lib/util.mjs";
+import { gmIds } from "../../lib/util.mjs";
+import { postCard } from "./receipt.mjs";
 import { ownerOf } from "../../lib/storage.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
@@ -171,16 +172,6 @@ async function opposedBargain({ trader, partyRanks, merchantRanks, merchantCha, 
   const theirs = (await new Roll("2d6").evaluate()).total + Number(merchantCha ?? 0) + rankBonus * merchantRanks;
   const winner = mine > theirs ? "party" : theirs > mine ? "merchant" : null;
   return { winner, detail: `opposed Bargaining ${mine} vs ${theirs}` };
-}
-
-/** Whispered trade receipt to the GM and the trader's owners. */
-async function postReceipt({ location, trader, html }) {
-  const whisper = judgesAndOwners(trader);
-  await ChatMessage.create({
-    content: `<div class="acks-extras-markets-receipt">${html}</div>`,
-    whisper,
-    speaker: ChatMessage.getSpeaker({ actor: trader }),
-  });
 }
 
 /**
@@ -532,7 +523,7 @@ async function writePurchase(location, payload) {
     opposed ? opposed.detail : null,
     `<strong>${game.i18n.format(`${LANG}.trade.totalLine`, { total: totalGp })}</strong>`,
   ].filter(Boolean);
-  await postReceipt({ location, trader: buyer, html: lines.join("<br>") });
+  await postCard(buyer, lines.join("<br>"));
   const gridFallback = !!monthState?.gridFallback;
   const gmLines = gmDetailLines({ existRow: monthState?.existRow });
   if (gmLines.length) await postGmNote({ trader: buyer, html: gmLines.join("<br>") });
@@ -903,7 +894,7 @@ async function writeSale(location, payload) {
     opposed ? opposed.detail : null,
     `<strong>${game.i18n.format(`${LANG}.trade.earnedLine`, { total: totalGp })}</strong>`,
   ].filter(Boolean);
-  await postReceipt({ location, trader: seller, html: lines.join("<br>") });
+  await postCard(seller, lines.join("<br>"));
   const gmLines = gmDetailLines({ existRow });
   if (gmLines.length) await postGmNote({ trader: seller, html: gmLines.join("<br>") });
 
@@ -987,7 +978,7 @@ export async function resolveSearchDayActions(location, t = now()) {
     const traderDoc = await fromUuid(action.actorUuid).catch(() => null);
     const trader = traderDoc?.actor ?? traderDoc;
     if (trader) {
-      await postReceipt({ location, trader, html: `<strong>${game.i18n.format(`${LANG}.trade.searchDayDone`, { name: trader.name, days: partyMonth.searchDays })}</strong>` });
+      await postCard(trader, `<strong>${game.i18n.format(`${LANG}.trade.searchDayDone`, { name: trader.name, days: partyMonth.searchDays })}</strong>`);
     }
   }
   await location.update({
@@ -1046,7 +1037,7 @@ export async function performPurchase(location, payload) {
     (location.testUserPermission(game.user, "OWNER") &&
       (await fromUuid(payload.buyerUuid).catch(() => null))?.testUserPermission?.(game.user, "OWNER"));
   if (canLocal) return noteCapWaived(await purchase(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
-  return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id }));
+  return noteCapWaived(await executeAsGM("marketsPurchase", { locationUuid: location.uuid, ...payload }));
 }
 
 /** Sell, routed as `performPurchase` is, by the seller's ownership. */
@@ -1057,7 +1048,7 @@ export async function performSell(location, payload) {
     (location.testUserPermission(game.user, "OWNER") &&
       (await fromUuid(payload.sellerUuid).catch(() => null))?.testUserPermission?.(game.user, "OWNER"));
   if (canLocal) return noteCapWaived(await sell(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id }));
-  return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id }));
+  return noteCapWaived(await executeAsGM("marketsSale", { locationUuid: location.uuid, ...payload }));
 }
 
 /** Post an extended-search day: relayed to the connected GM's client, else written here by a seat that owns the location. */
@@ -1065,5 +1056,5 @@ export async function performSearchDay(location, payload) {
   if (writerElsewhere()) return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload });
   const canLocal = game.user.isGM || location.testUserPermission(game.user, "OWNER");
   if (canLocal) return postSearchDay(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
-  return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });
+  return executeAsGM("marketsSearchDay", { locationUuid: location.uuid, ...payload });
 }

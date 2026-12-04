@@ -18,9 +18,10 @@ import { kindOptions, lineLimit, serviceFigures, serviceOfKind, veteranCeiling, 
 import { wageTroopType } from "../rules/wages.mjs";
 import { pickEmployer, rollGroupHire } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
-import { elementOf, escape as esc, locOr } from "../../lib/util.mjs";
+import { elementOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.group.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.group.${key}`));
+const LANG_PREFIX = "ACKS-HENCHMEN.group";
+const loc = makeLoc(LANG_PREFIX);
 const isTroop = (c) => c.kind === "mercenary" || !!c.troopType;
 
 /** Localised troop-type name, falling back to the raw key. */

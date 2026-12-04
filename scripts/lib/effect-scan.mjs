@@ -70,6 +70,21 @@ export function makeEffectMeta(moduleId, { legacyLabel = false } = {}) {
   };
 }
 
+/**
+ * The actor an Active Effect sits on: its parent, or the token's actor where the parent is a token's
+ * ActorDelta; with `viaItem` also the owning actor of an effect that sits on an item. Null where none
+ * resolves.
+ * @param {ActiveEffect|null} effect
+ * @param {{viaItem?: boolean}} [options]
+ */
+export function effectActor(effect, { viaItem = false } = {}) {
+  const parent = effect?.parent;
+  if (parent?.documentName === "ActorDelta") return parent.parent?.actor ?? null;
+  if (parent?.documentName === "Actor") return parent;
+  if (viaItem && parent?.documentName === "Item" && parent.parent?.documentName === "Actor") return parent.parent;
+  return null;
+}
+
 /** A change's type; one that names none is an `add`, the field's own initial. */
 export const changeType = (change) => (typeof change?.type === "string" && change.type ? change.type : CHANGE.ADD);
 

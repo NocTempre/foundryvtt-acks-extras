@@ -17,6 +17,7 @@
 import { MODULE_ID, LANG, ITEM_FLAG, TRADER_FLAG } from "../constants.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { docOf, makeLoc } from "../../lib/util.mjs";
+import { pickOne } from "../../lib/ask.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { hasEffectFlag } from "../../henchmen/effects.mjs";
@@ -52,9 +53,6 @@ function marketGoodsSync(marketUuid) {
   const doc = docOf(marketUuid);
   return (doc?.actor ?? doc)?.system?.market?.goods ?? null;
 }
-
-/** Dialog classes every prompt this tab opens carries (the scroll contract). */
-const DIALOG_CLASSES = ["acks-ui", "acks-extras", "acks-extras-scroll"];
 
 /**
  * Is this character a trader? Any of: a Bargaining ability, a merchant
@@ -244,12 +242,13 @@ export const TRADER_TAB_ACTIONS = {
       ui.notifications.warn(loc("trader.noTargets"));
       return;
     }
-    const options = targets.map((t) => `<option value="${t.uuid}">${foundry.utils.escapeHTML(t.name)}</option>`).join("");
-    const chosen = await foundry.applications.api.DialogV2.prompt({
-      classes: DIALOG_CLASSES,
-      window: { title: loc("trader.giveTitle") },
-      content: `<label class="form-group"><span>${loc("trader.giveTo")}</span><select name="to">${options}</select></label>`,
-      ok: { label: loc("trader.give"), callback: (_ev, button) => button.form.elements.to.value },
+    const chosen = await pickOne({
+      title: loc("trader.giveTitle"),
+      label: loc("trader.giveTo"),
+      labelClass: "form-group",
+      name: "to",
+      okLabel: loc("trader.give"),
+      options: targets.map((t) => ({ value: t.uuid, label: t.name })),
     });
     const recipient = chosen ? targets.find((t) => t.uuid === chosen) : null;
     if (!recipient) return;

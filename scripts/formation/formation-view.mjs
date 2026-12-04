@@ -29,6 +29,7 @@ import {
   isSummonMember,
   mapperMembers,
   mouthsOf,
+  partyCarriers,
   partyHeadcount,
   realMembers,
   getPartyScene,
@@ -58,7 +59,6 @@ import { subgroupOf } from "./subgroups.mjs";
 import { buildTrainColumns } from "./train-view.mjs";
 import { senseProfile } from "../lib/senses.mjs";
 import { mountOf } from "../lib/mount.mjs";
-import { carrierChain } from "../lib/attachment.mjs";
 import { carrierSpeedFor } from "./formation-model.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { occupantsOf, draftPullOf } from "../vehicles/occupants.mjs";
@@ -507,7 +507,7 @@ export function buildFormationView(formation) {
   const burnCite = lightCite() ?? game.i18n.localize("ACKS-FORMATION.app.lightJudgeTable");
   view.lights = formation.lights.map((light) => {
     const bearerActor = game.actors.get(light.bearerId);
-    const owned = bearerActor?.testUserPermission?.(game.user, "OWNER") ?? false;
+    const owned = bearerActor?.isOwner ?? false;
     // The burn time is imported (RR p. 265): a light with none never burns down.
     const { turns } = lightFigures(light.type);
     const counted = turns != null && Number.isFinite(light.remaining);
@@ -631,7 +631,7 @@ function buildMapsView(formation) {
     else if (!map.explored) anchorReason = "ACKS-FORMATION.map.reasonEmpty";
     else if (map.sceneId !== formation.sceneId) anchorReason = "ACKS-FORMATION.map.reasonScene";
     else if (!viewing) anchorReason = "ACKS-FORMATION.map.reasonViewing";
-    const owned = holder?.testUserPermission?.(game.user, "OWNER") ?? false;
+    const owned = holder?.isOwner ?? false;
     if (!anchorReason && !gm && !owned) anchorReason = "ACKS-FORMATION.map.reasonNotYours";
     const row = {
       uuid: item.uuid,
@@ -833,16 +833,7 @@ export function buildWarnings(formation, speed) {
  * marked.
  */
 function buildTrain(formation, partyPace) {
-  const seen = new Map();
-  for (const member of formation.members) {
-    if (member?.blank || !member?.actorId) continue;
-    const actor = getMemberActor(member);
-    if (!actor) continue;
-    for (const carrier of carrierChain(actor)) {
-      if (!seen.has(carrier.uuid)) seen.set(carrier.uuid, carrier);
-    }
-  }
-  return [...seen.values()].map((carrier) => {
+  return partyCarriers(formation).map((carrier) => {
     const pace = carrierSpeedFor(carrier, formation);
     const isVehicle = carrier.type === VEHICLE_TYPE;
     let summary = null;
@@ -2366,22 +2357,15 @@ function buildWeatherView(t, opt, climate = null) {
  * knowledge — a stuck wagon is not a secret.
  */
 function wheelRefusals(formation, t) {
-  const seen = new Set();
   const out = [];
-  for (const member of formation.members) {
-    if (member?.blank || !member?.actorId) continue;
-    const actor = getMemberActor(member);
-    if (!actor) continue;
-    for (const carrier of carrierChain(actor)) {
-      if (carrier.type !== VEHICLE_TYPE || seen.has(carrier.uuid)) continue;
-      seen.add(carrier.uuid);
-      const verdict = wheelsEnter(carrier, t);
-      if (!verdict.ok) {
-        out.push({
-          name: carrier.name,
-          reason: game.i18n.localize(`ACKS-FORMATION.travel.weather.wheels.${verdict.reason}`),
-        });
-      }
+  for (const carrier of partyCarriers(formation)) {
+    if (carrier.type !== VEHICLE_TYPE) continue;
+    const verdict = wheelsEnter(carrier, t);
+    if (!verdict.ok) {
+      out.push({
+        name: carrier.name,
+        reason: game.i18n.localize(`ACKS-FORMATION.travel.weather.wheels.${verdict.reason}`),
+      });
     }
   }
   return out;

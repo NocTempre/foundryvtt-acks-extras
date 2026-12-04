@@ -16,6 +16,7 @@ import { toNum as num } from "./util.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 import { coinCount, coinKind, coinTotalGC } from "./money-logic.mjs";
 import { setPath } from "./dotted-path.mjs";
+import { closureFrom } from "./place-logic.mjs";
 import { VARIATION_TYPE } from "./constants.mjs";
 
 // Coin's worth is money-logic's to compute; it is offered through here as
@@ -69,6 +70,21 @@ export function quantityOf(plain) {
     return { value: Number(sys.quantity.value), path: "system.quantity.value" }; // quantity-shape-ok: the path of that saved shape, handed to the caller as is
   }
   return null;
+}
+
+/**
+ * Take `n` off an item's count and write it, floored at none: the one decrement of a
+ * stack's quantity field. An item that carries no count is left as it is.
+ * @param {{update: Function}} item a document
+ * @param {number} [n]
+ * @returns {Promise<number|null>} the count left, null where the item carries none
+ */
+export async function takeFromCount(item, n = 1) {
+  const held = quantityOf(item);
+  if (!held) return null;
+  const left = Math.max(0, held.value - n);
+  await item.update({ [held.path]: left });
+  return left;
 }
 
 /**
@@ -151,7 +167,6 @@ export function splitSpec(plain, requested = null) {
  * guard, so a corrupt containedIn loop terminates instead of hanging.
  */
 export function expandContainerClosure(plainItems, wholeIds) {
-  const included = new Set(wholeIds ?? []);
   const contents = new Map();
   for (const it of plainItems ?? []) {
     const parent = containedInOf(it);
@@ -159,15 +174,7 @@ export function expandContainerClosure(plainItems, wholeIds) {
     if (!contents.has(parent)) contents.set(parent, []);
     contents.get(parent).push(it._id);
   }
-  const queue = [...included];
-  while (queue.length) {
-    for (const childId of contents.get(queue.shift()) ?? []) {
-      if (included.has(childId)) continue; // also the cycle guard
-      included.add(childId);
-      queue.push(childId);
-    }
-  }
-  return included;
+  return closureFrom(wholeIds ?? [], (id) => contents.get(id));
 }
 
 /* -------------------------------------------- */

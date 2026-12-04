@@ -7,6 +7,8 @@
  * passes them in.
  */
 import { requireNumber } from "./required.mjs";
+import { bracketRow } from "../../lib/tables.mjs";
+import { roundHalfEven } from "../../lib/hp-logic.mjs";
 import { parseMoneyCp } from "./commissions.mjs";
 
 /** The extremes of a 2d6 roll: the naturals that outrank any modifier. */
@@ -116,14 +118,6 @@ export function tariffOn(loads, rates) {
   return { totalCp: sum > 0 ? Math.ceil(sum - 1e-9) : 0, lines };
 }
 
-/** The nearest whole number, a half going to the even one: 0.5 → 0, 1.5 → 2, 2.5 → 2. */
-export function roundHalfEven(x) {
-  const f = Math.floor(x);
-  const frac = x - f;
-  if (Math.abs(frac - 0.5) < 1e-9) return f % 2 === 0 ? f : f + 1;
-  return Math.round(x);
-}
-
 /**
  * Market impact (RR §VIII.6 step 2): cargo capacity over the baseline,
  * rounded half-to-even; capped at the printed maximum (the one class whose
@@ -172,7 +166,7 @@ export function marketImpact({ cargoSt, baselineCargoSt, marketClass, urbanFamil
  */
 function rungOf(total, bands) {
   if (!Array.isArray(bands) || bands.length !== 5) throw new TypeError("markets rules: a result column needs its five printed bands");
-  const at = bands.findIndex((b) => (b.min == null || total >= b.min) && (b.max == null || total <= b.max));
+  const at = bands.indexOf(bracketRow(bands, total));
   if (at >= 0) return at;
   return bands[0].min != null && total < bands[0].min ? 0 : bands.length - 1;
 }

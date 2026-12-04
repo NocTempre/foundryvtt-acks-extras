@@ -165,7 +165,7 @@ function makeActor(id, type, system, { owners = [] } = {}) {
     },
     async unsetFlag(scope, key) {
       delete doc.flags[scope][key];
-      Hooks.callAll("updateActor", doc, { flags: { [scope]: { [`-=${key}`]: null } } });
+      Hooks.callAll("updateActor", doc, { flags: { [scope]: { [key]: null } } });
       return doc;
     },
     async update() { return doc; },

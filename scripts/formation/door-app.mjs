@@ -15,7 +15,7 @@
  */
 import { MODULE_ID, FORMATION_DOC, formationValue } from "./constants.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { atTypeScale } from "../lib/util.mjs";
+import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from "./formation-model.mjs";
 import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
@@ -74,7 +74,7 @@ export function partnerActors(wall, basher) {
 /** The door glyph's path where the icon module is active, else null: no glyph is shown without it. */
 const doorGlyph = () => (game.modules?.get?.(ICON_MODULE)?.active ? DOOR_GLYPH : null);
 
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.${key}`));
+const loc = makeLoc(LANG_PREFIX);
 
 /** The page a registered door figure was read from, else the page the module cites for it. */
 const pageOf = (tableId, fallbackKey) => citeOf(FORMATION_DOC, tableId) ?? loc(fallbackKey);
@@ -350,11 +350,7 @@ export function openDoorApp(wall = null) {
   const target = wall ?? selectedDoor();
   if (!target) return null;
   const open = foundry.applications.instances?.get(doorWindowId(target));
-  if (open) {
-    const shown = open.render({ force: true });
-    open.bringToFront?.();
-    return shown;
-  }
+  if (open) return open.render({ force: true });
   return new DoorApp(target).render(true);
 }
 

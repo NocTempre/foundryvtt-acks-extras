@@ -346,7 +346,7 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     if (super.isEditable) return true;
     const formation = this.formation;
     if (!formation) return false;
-    const owns = (actor) => actor?.testUserPermission(game.user, "OWNER") ?? false;
+    const owns = (actor) => actor?.isOwner ?? false;
     return formation.members.some((m) => owns(m?.actorId ? getMemberActor(m) : null))
       || leftOutOf(formation).some((entry) => owns(game.actors.get(entry.actorId)));
   }
@@ -390,7 +390,7 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     // The Judge tab's ruler select and the Kit tab's chip read the party scene's measurement override, set or taken off from any Judge seat.
     const onMeasure = (scene, changes) => {
       const mine = changes?.flags?.[MODULE_ID];
-      return onPartyScene(scene?.id) && !!mine && (MEASURE_OVERRIDE_FLAG in mine || `-=${MEASURE_OVERRIDE_FLAG}` in mine);
+      return onPartyScene(scene?.id) && !!mine && MEASURE_OVERRIDE_FLAG in mine;
     };
     const onPlacedLight = (light) => onPartyScene(light?.parent?.id);
     const onLightToken = (token, changes) => onPartyScene(token?.parent?.id) && tokenStirsLight(token, changes, this.formation?.tokenId);

@@ -81,7 +81,6 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
       openWindows.set(actor.uuid, window);
     }
     await window.render({ force: true });
-    window.bringToFront?.();
     return window;
   }
 

@@ -14,7 +14,7 @@
  * Every number is read from the registered `cityTravel` document, and every
  * reader returns null with a stated reason when the table is absent.
  */
-import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { bracketRow, getDoc, hasDoc } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { isNightOf } from "../lib/world-time.mjs";
@@ -750,7 +750,7 @@ export function readIncident(roll, { night = false, afterDark = 0, rows = null, 
   if (!Number.isFinite(base)) return null;
   const after = night ? (numOrNull(afterDark) ?? 0) : 0;
   const total = base + after;
-  const row = rows.find((r) => total >= Number(r.min) && total <= Number(r.max));
+  const row = bracketRow(rows, total);
   const special = !!band && total >= band.from && total <= band.to;
   return { roll: base, afterDark: after, total, entry: row?.text ?? null, matched: !!row, special };
 }

@@ -1,4 +1,4 @@
-/* global game, foundry, ui, fromUuidSync, Roll */
+/* global game, foundry, ui, Roll */
 import { openRewards } from "./rewards-app.mjs";
 import { participantsOf } from "./xp-shares.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
@@ -75,7 +75,7 @@ import { applyPartyForm } from "./party-form.mjs";
 import { openCountryBrush, PAINT_LAYERS } from "../battlemap/terrain-paint.mjs";
 import { COUNTRY_KEYS } from "../battlemap/country.mjs";
 import { forcedMarchBar, confirmBarOverride } from "./march-bar.mjs";
-import { escape as esc, makeLoc } from "../lib/util.mjs";
+import { docOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import SkillAuditApp, { auditWindowId } from "./skill-audit.mjs";
 import { openTrapbreakApp } from "./trapbreak-app.mjs";
 import {
@@ -194,10 +194,15 @@ async function crossingJumpPress(sheet, event, target, step) {
     if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId, step);
     return;
   }
-  const result = await jumpFor(formation, actorId, { step, event });
-  const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-  if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.localize(key));
+  warnRefusal(await jumpFor(formation, actorId, { step, event }), actorId);
   sheet.render?.();
+}
+
+/** Warns the refusal a crossing press answered, in the words the relayed press uses; says nothing for a result that was not refused. */
+function warnRefusal(result, actorId) {
+  if (result.ok) return;
+  const said = relayRefusalWords(result.refused, game.actors?.get?.(actorId));
+  if (said) ui.notifications.warn(said);
 }
 
 /** The Judge-facing action handlers shared by the formation windows, run with the window as `this`. */
@@ -295,7 +300,7 @@ export const SHARED_ACTIONS = {
 
   /** A station chip (mount, train carrier) opens the document it names. */
   async stationChipOpen(event, target) {
-    fromUuidSync(target.dataset.uuid)?.sheet?.render(true);
+    docOf(target.dataset.uuid)?.sheet?.render(true);
   },
 
   /**
@@ -303,7 +308,7 @@ export const SHARED_ACTIONS = {
    * and rolls on. Its owner's call, as it is on the vehicle's own sheet.
    */
   async trainDeploy(event, target) {
-    const vehicle = fromUuidSync(target.dataset.uuid);
+    const vehicle = docOf(target.dataset.uuid);
     if (!vehicle?.isOwner) return;
     if (deploymentOf(vehicle)) await strikeVehicle(vehicle);
     else await deployVehicle(vehicle);
@@ -510,7 +515,7 @@ export const SHARED_ACTIONS = {
   openPlace(_event, target) {
     const uuid = target?.dataset?.uuid ?? "";
     if (!uuid) return;
-    fromUuidSync(uuid)?.sheet?.render(true);
+    docOf(uuid)?.sheet?.render(true);
   },
 
   /**
@@ -775,7 +780,7 @@ export const SHARED_ACTIONS = {
     const formation = this.formation;
     if (!formation || !seatOwnsMember(formation)) return;
     const open = foundry.applications.instances.get(auditWindowId(formation.id));
-    if (open) open.render({ force: true }).then(() => open.bringToFront());
+    if (open) open.render({ force: true });
     else new SkillAuditApp({ formationId: formation.id }).render(true);
   },
 
@@ -803,8 +808,7 @@ export const SHARED_ACTIONS = {
   /** Open a Map item's sheet from the maps list. */
   async openMapItem(event, target) {
     const uuid = target.closest("[data-item-uuid]")?.dataset.itemUuid;
-    const item = uuid ? fromUuidSync(uuid) : null;
-    item?.sheet?.render(true);
+    docOf(uuid)?.sheet?.render(true);
   },
 
   /** I-formation from roles and sheet data: full front & back lines, utility centered. */
@@ -1285,9 +1289,7 @@ export const SHARED_ACTIONS = {
       if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId);
       return;
     }
-    const result = await throwFor(formation, actorId);
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.localize(key));
+    warnRefusal(await throwFor(formation, actorId), actorId);
     this.render?.();
   },
 
@@ -1305,9 +1307,7 @@ export const SHARED_ACTIONS = {
       if (ownsActor(actorId)) await requestCrossingThrow(formation, actorId, step);
       return;
     }
-    const result = await throwFor(formation, actorId, { step, event });
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    warnRefusal(await throwFor(formation, actorId, { step, event }), actorId);
     this.render?.();
   },
 
@@ -1337,9 +1337,7 @@ export const SHARED_ACTIONS = {
       await requestCrossingLanding(formation, actorId, "land");
       return;
     }
-    const result = await landFor(formation, actorId, { event });
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.localize(key));
+    warnRefusal(await landFor(formation, actorId, { event }), actorId);
     this.render?.();
   },
 
@@ -1358,9 +1356,7 @@ export const SHARED_ACTIONS = {
       await requestCrossingLanding(formation, actorId, "footing", { footing });
       return;
     }
-    const result = await reportLanding(formation, actorId, footing);
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.localize(key));
+    warnRefusal(await reportLanding(formation, actorId, footing), actorId);
     this.render?.();
   },
 
@@ -1377,9 +1373,7 @@ export const SHARED_ACTIONS = {
       await requestCrossingBalance(formation, actorId);
       return;
     }
-    const result = await balanceFor(formation, actorId, { event });
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    warnRefusal(await balanceFor(formation, actorId, { event }), actorId);
     this.render?.();
   },
 
@@ -1397,9 +1391,7 @@ export const SHARED_ACTIONS = {
       this.render?.();
       return;
     }
-    const result = await throwHook(formation, actorId);
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    warnRefusal(await throwHook(formation, actorId), actorId);
     this.render?.();
   },
 
@@ -1418,9 +1410,7 @@ export const SHARED_ACTIONS = {
       this.render?.();
       return;
     }
-    const result = step === "hook" ? await throwHook(formation, actorId) : await rigPress(formation, actorId, { step });
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    warnRefusal(step === "hook" ? await throwHook(formation, actorId) : await rigPress(formation, actorId, { step }), actorId);
     this.render?.();
   },
 
@@ -1429,9 +1419,7 @@ export const SHARED_ACTIONS = {
     const formation = this.formation;
     const actorId = target.dataset.actorId;
     if (!formation || !actorId || !game.user.isGM) return;
-    const result = await markFell(formation, actorId);
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    warnRefusal(await markFell(formation, actorId), actorId);
     this.render?.();
   },
 
@@ -1440,9 +1428,7 @@ export const SHARED_ACTIONS = {
     const formation = this.formation;
     const actorId = target.dataset.actorId;
     if (!formation || !actorId || !game.user.isGM) return;
-    const result = await markBalanceDue(formation, actorId);
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+    warnRefusal(await markBalanceDue(formation, actorId), actorId);
     this.render?.();
   },
 
@@ -1459,9 +1445,7 @@ export const SHARED_ACTIONS = {
       await requestCrossingLanding(formation, actorId, "haul");
       return;
     }
-    const result = await haulToSurface(formation, actorId);
-    const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-    if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.localize(key));
+    warnRefusal(await haulToSurface(formation, actorId), actorId);
     this.render?.();
   },
 
@@ -1569,8 +1553,8 @@ export const SHARED_ACTIONS = {
       this.render();
       return;
     }
-    const holder = fromUuidSync(itemUuid)?.parent;
-    if (!holder?.testUserPermission?.(game.user, "OWNER")) return;
+    const holder = docOf(itemUuid)?.parent;
+    if (!holder?.isOwner) return;
     await requestPartyAction(formation.id, "anchorMap", { itemUuid });
   },
 

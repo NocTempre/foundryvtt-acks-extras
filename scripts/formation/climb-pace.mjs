@@ -14,6 +14,7 @@
  * free text); the base pace costs nothing and needs no table.
  */
 import { formationValue } from "./constants.mjs";
+import { positiveFigure } from "../lib/util.mjs";
 
 /** The paces a pick may name, the pace nearer the base one first: the order of an imported pair. */
 export const PACES = Object.freeze(["faster", "fastest"]);
@@ -45,12 +46,7 @@ export function pacePrices(kind) {
   const table = paceTableOf(kind);
   if (!table) return null;
   const pair = formationValue(table);
-  const size = (i) => {
-    const raw = Array.isArray(pair) ? pair[i] : null;
-    const n = raw == null || raw === "" ? NaN : Number(raw);
-    return Number.isFinite(n) && n > 0 ? n : null;
-  };
-  return Object.fromEntries(PACES.map((pace, i) => [pace, size(i)]));
+  return Object.fromEntries(PACES.map((pace, i) => [pace, positiveFigure(Array.isArray(pair) ? pair[i] : null)]));
 }
 
 /** A stored pick as a pace: a member of `PACES`, else null (the base pace). */

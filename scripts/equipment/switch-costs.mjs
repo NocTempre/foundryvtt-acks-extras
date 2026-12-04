@@ -21,7 +21,7 @@
  * shown at the unwaived cost.
  */
 import { ACCESS_COSTS } from "../lib/vocab.mjs";
-import { PRIORITY, citeOf, getDoc, getLayer, hasDoc } from "../lib/tables.mjs";
+import { citeOf, getDoc, hasDoc, isOverridden } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { cookbookId, itemCite } from "../lib/library.mjs";
@@ -58,7 +58,7 @@ export function switchCost(step) {
  * @returns {{judge: true}|{cite: string}}
  */
 export function switchCostSource() {
-  if (getLayer(RULEDATA_DOC, PRIORITY.OVERRIDE)?.tables?.[SWITCH_TABLE] != null) return { judge: true };
+  if (isOverridden(RULEDATA_DOC, SWITCH_TABLE)) return { judge: true };
   return { cite: citeOf(RULEDATA_DOC, SWITCH_TABLE) ?? loc("weaponSwitch.cite") };
 }
 

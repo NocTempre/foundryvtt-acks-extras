@@ -1,4 +1,4 @@
-/* global game, canvas, ui, fromUuid, fromUuidSync, Hooks, CONST */
+/* global game, canvas, ui, fromUuid, Hooks, CONST */
 import { MODULE_ID, TRAP_ITEM_TYPE } from "./constants.mjs";
 import { STATES } from "./trap-rules.mjs";
 import { chainWalls, pointSegmentDistance, segmentCrossing, segmentDistance } from "../lib/wall-geometry.mjs";
@@ -14,7 +14,7 @@ import {
   wallSheetFields,
 } from "../lib/wall-layers.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
-import { elementOf, escape as esc } from "../lib/util.mjs";
+import { docOf, elementOf, escape as esc } from "../lib/util.mjs";
 import { dropOnMapPlace } from "./region-place-row.mjs";
 
 /**
@@ -318,7 +318,7 @@ export function installTrapDrop() {
     const state = trap ? say(`state.${trap.state}`) : "";
     // The item behind the row, read without a fetch. A seat that cannot see the
     // item is told the state alone, so the row never names a trap it hides.
-    const item = trap?.trapUuid ? fromUuidSync(trap.trapUuid, { strict: false }) : null;
+    const item = docOf(trap?.trapUuid);
     const mayName = !!item && (game.user.isGM || !!item.testUserPermission?.(game.user, "LIMITED"));
     // Markup, every interpolated piece escaped: a trap's name is the Judge's text.
     let target = esc(say("wallTrapNone"));

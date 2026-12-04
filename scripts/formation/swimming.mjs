@@ -17,6 +17,7 @@
 
 import { holdsAbility } from "../lib/capabilities.mjs";
 import { getMonsterExtras } from "../lib/senses.mjs";
+import { positiveFigure } from "../lib/util.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 import { carriedBody, formationValue } from "./constants.mjs";
 
@@ -119,10 +120,9 @@ export function waterPenaltyAllowed(penalty) {
 export function ownSwimSpeed(actor) {
   const rows = getMonsterExtras(actor)?.speeds;
   if (!Array.isArray(rows)) return null;
-  const positive = (n) => (Number.isFinite(Number(n)) && Number(n) > 0 ? Number(n) : null);
   for (const row of rows) {
     if (row?.type !== "swim") continue;
-    const speed = { combat: positive(row.combat), run: positive(row.run) };
+    const speed = { combat: positiveFigure(row.combat), run: positiveFigure(row.run) };
     if (speed.combat !== null || speed.run !== null) return speed;
   }
   return null;

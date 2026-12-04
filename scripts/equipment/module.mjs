@@ -9,6 +9,7 @@
  *         loadout sync, equip-enforcement hooks.
  */
 import { isPrimaryGM } from "../lib/util.mjs";
+import { effectActor } from "../lib/effect-scan.mjs";
 import { automationSettled } from "../lib/automation-client.mjs";
 import { assertAcksSystem } from "../namespace.mjs";
 import { MODULE_ID, SETTINGS, LOADOUT_EFFECT_FLAG, VARIATION_ITEM_TYPE } from "./constants.mjs";
@@ -346,16 +347,10 @@ async function advanceNamedOnLevelUp(actor, levels) {
 
 /* Toggling/editing a proficiency's Active Effect changes the loadout too.
  * Skip our OWN managed loadout effect to avoid a rebuild loop. */
-function effectActor(effect) {
-  const p = effect?.parent;
-  if (p?.documentName === "Actor") return p;
-  if (p?.documentName === "Item" && p.parent?.documentName === "Actor") return p.parent;
-  return null;
-}
 for (const hook of ["createActiveEffect", "updateActiveEffect", "deleteActiveEffect"]) {
   Hooks.on(hook, (effect) => {
     if (effect?.getFlag?.(MODULE_ID, LOADOUT_EFFECT_FLAG)) return; // our managed effect
-    const actor = effectActor(effect);
+    const actor = effectActor(effect, { viaItem: true });
     if (actor && primaryResponder(actor)) {
       refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | effect loadout sync failed`, err));
     }

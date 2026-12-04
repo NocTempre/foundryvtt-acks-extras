@@ -23,6 +23,7 @@
  */
 import { REFUSAL, SETTLED, seatRefusals, settle } from "./crossing-logic.mjs";
 import { STONE } from "../lib/item-model.mjs";
+import { positiveFigure as positive } from "../lib/util.mjs";
 import { attackHits } from "../lib/throws.mjs";
 
 /** The obstacle whose hook secures the climb's rope, and may slip. */
@@ -36,12 +37,6 @@ export const RIG_KINDS = Object.freeze(["rappel", "crawl"]);
 
 /** The states a Judge may set a hook to by hand; the empty one is a hook not thrown. */
 export const HOOK_KEYS = Object.freeze(["", "fast", "loose", "slipped"]);
-
-/** A positive number from a field, or null. */
-const positive = (value) => {
-  const n = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
-  return Number.isFinite(n) && n > 0 ? n : null;
-};
 
 /**
  * The throw's penalty at a distance: 0 short of the first band, the band's

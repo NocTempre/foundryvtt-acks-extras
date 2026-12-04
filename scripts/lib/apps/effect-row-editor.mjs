@@ -80,7 +80,7 @@
 import { MODULE_ID, LANG_PREFIX, TEMPLATE_TYPE } from "../constants.mjs";
 import * as V from "../vocab.mjs";
 import { vocabChoices } from "../magic-vocab.mjs";
-import { SUMMON_SOURCE_TYPES, creatureOpens, packIdOfUuid, summonRefName } from "../summons-logic.mjs";
+import { SUMMON_SOURCE_TYPES, creatureOpens, packIdOfUuid } from "../summons-logic.mjs";
 import { addSummonCreature, amountFromBox, amountTip, creatureByStamp, creatureView, removeSummonCreature, resolveCreature, summonListOf } from "../summon-list.mjs";
 import { writeOnChange } from "../press-safe-change.mjs";
 import { cookbookRow } from "../library.mjs";
@@ -693,7 +693,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       if (name === "ref" && row.type === "summon") {
         field.drop = true;
-        const named = field.value ? summonRefName(field.value, this.#creatureLookups()) : null;
+        const named = field.value ? resolveCreature(field.value, this.#creatureLookups())?.name : null;
         field.refLine = !field.value ? "" : named ? loc("refNames", { name: named }) : loc("refUnknown");
       }
       return field;

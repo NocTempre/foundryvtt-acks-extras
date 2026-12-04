@@ -15,6 +15,7 @@ import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE } from "../constants.mjs";
 import { vaultFor } from "../vault-sweep.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
+import { pickOne } from "../../lib/ask.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { openSingleton, openWindowOf, raiseOpenSibling } from "../../lib/open-window.mjs";
 
@@ -266,13 +267,13 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     const owners = game.actors.filter(seesCharacter);
     if (!place || !owners.length) return;
 
-    const options = owners.map((a) => `<option value="${a.uuid}">${foundry.utils.escapeHTML(a.name)}</option>`).join("");
-    const uuid = await DialogV2.prompt({
-      window: { title: loc("manager.reassign") },
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      content: `<p>${loc("manager.reassignPrompt", { count: spec.length })}</p>
-        <select name="owner" style="width:100%">${options}</select>`,
-      ok: { label: loc("manager.reassign"), callback: (_e, button) => button.form.elements.owner.value },
+    const uuid = await pickOne({
+      title: loc("manager.reassign"),
+      lead: loc("manager.reassignPrompt", { count: spec.length }),
+      name: "owner",
+      okLabel: loc("manager.reassign"),
+      selectAttrs: { style: "width:100%" },
+      options: owners.map((a) => ({ value: a.uuid, label: a.name })),
     });
     if (!uuid) return;
 
@@ -334,14 +335,13 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       return;
     }
     const typeLabel = (a) => game.i18n.localize(CONFIG.Actor.typeLabels?.[a.type] ?? a.type);
-    const options = candidates
-      .map((a) => `<option value="${a.uuid}">${foundry.utils.escapeHTML(a.name)} (${foundry.utils.escapeHTML(typeLabel(a))})</option>`)
-      .join("");
-    const uuid = await DialogV2.prompt({
-      window: { title: loc("manager.enable") },
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      content: `<p>${loc("manager.enablePrompt")}</p><select name="actor" style="width:100%">${options}</select>`,
-      ok: { label: loc("manager.enable"), callback: (_e, button) => button.form.elements.actor.value },
+    const uuid = await pickOne({
+      title: loc("manager.enable"),
+      lead: loc("manager.enablePrompt"),
+      name: "actor",
+      okLabel: loc("manager.enable"),
+      selectAttrs: { style: "width:100%" },
+      options: candidates.map((a) => ({ value: a.uuid, label: `${a.name} (${typeLabel(a)})` })),
     });
     if (!uuid) return;
     const actor = api.resolveActorSync(uuid);
@@ -395,14 +395,13 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       ui.notifications.warn(loc("manager.everyoneHasVault"));
       return;
     }
-    const options = candidates
-      .map((a) => `<option value="${a.uuid}">${foundry.utils.escapeHTML(a.name)}</option>`)
-      .join("");
-    const uuid = await DialogV2.prompt({
-      window: { title: loc("manager.createVault") },
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      content: `<p>${loc("manager.createVaultPrompt")}</p><select name="actor" style="width:100%">${options}</select>`,
-      ok: { label: loc("manager.createVault"), callback: (_e, button) => button.form.elements.actor.value },
+    const uuid = await pickOne({
+      title: loc("manager.createVault"),
+      lead: loc("manager.createVaultPrompt"),
+      name: "actor",
+      okLabel: loc("manager.createVault"),
+      selectAttrs: { style: "width:100%" },
+      options: candidates.map((a) => ({ value: a.uuid, label: a.name })),
     });
     if (!uuid) return;
     const character = api.resolveActorSync(uuid);

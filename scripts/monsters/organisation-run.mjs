@@ -10,6 +10,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { generateFromTemplate } from "../lib/template-generate.mjs";
+import { axesOf, variantOptionOf } from "../lib/template-logic.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
@@ -36,9 +37,6 @@ export const LEADER_FLAG = "leaderRoll";
 const refused = (reason, extra = {}) => ({ ok: false, reason, created: [], ...extra });
 
 /** The template's variant option for a breed: where the encounter lines and the recipe live. */
-const variantOptionOf = (template, variant) =>
-  (template.system?.toObject?.().axes ?? template.system?.axes ?? []).find((a) => a.key === "variant")?.options?.find((o) => o.key === variant) ?? null;
-
 /** The Role cell `variant|role` of a template, or null. */
 const cellOf = (template, variant, role) => (template.system?.cells ?? []).find((c) => c.key === `${variant}|${role}`) ?? null;
 
@@ -50,7 +48,7 @@ const cellOf = (template, variant, role) => (template.system?.cells ?? []).find(
  * it does not. Null where the axis has a default, or is absent.
  */
 function bodyRoleOf(family) {
-  const axis = (family?.system?.toObject?.().axes ?? family?.system?.axes ?? []).find((a) => a.key === ROLE_AXIS);
+  const axis = axesOf(family).find((a) => a.key === ROLE_AXIS);
   return !axis || axis.default ? null : STANDARD_ROLE;
 }
 

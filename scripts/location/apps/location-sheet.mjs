@@ -22,6 +22,7 @@ import { variationDataOf, withVariations } from "../../equipment/variation-items
 import { countView } from "../../lib/stack-count.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
+import { askOne } from "../../lib/ask.mjs";
 import { lairState, rollLair } from "../../lib/lair.mjs";
 import { emptyMarket } from "../data/location-data.mjs";
 import { GATE_ROLE, gateMarketOf } from "../gate.mjs";
@@ -333,7 +334,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // dragged out of the library keeps a pointer naming the library's copy).
     // A pack whose index has not been read yet answers its startup rows, which
     // hold no parent pointer; its place family is asked again once that read lands.
-    const where = { pack: actor.pack ?? places.packIdOf(actor.system.parentUuid) };
+    const where = { pack: places.placePackOf(actor) };
     let nodes = places.allPlaces(where);
     if (nodes.pending) {
       await nodes.pending;
@@ -916,7 +917,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       await executeAsGM("closePosting", {
         locationUuid: this.actor.uuid,
         postingId: posting.id,
-        requestUserId: game.user.id,
       });
     }
   }
@@ -935,7 +935,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         locationUuid: this.actor.uuid,
         postingId: posting.id,
         value,
-        requestUserId: game.user.id,
       });
     }
   }
@@ -1050,11 +1049,12 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onSetSpecialLimit(_event, target) {
     const entry = this.#specialHire(target);
     if (!entry) return;
-    const days = await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: game.i18n.format("ACKS-HENCHMEN.special.limitTitle", { name: entry.name }) },
-      content: `<input type="number" name="days" min="0" step="1" placeholder="${game.i18n.localize("ACKS-HENCHMEN.special.limitPlaceholder")}" />`,
-      ok: { callback: (_e, button) => button.form.elements.days.value },
+    const days = await askOne({
+      title: game.i18n.format("ACKS-HENCHMEN.special.limitTitle", { name: entry.name }),
+      name: "days",
+      type: "number",
+      value: "",
+      attrs: { min: 0, step: 1, placeholder: game.i18n.localize("ACKS-HENCHMEN.special.limitPlaceholder") },
     });
     if (days === null) return;
     const n = Math.max(0, Number(days) || 0);
@@ -1125,7 +1125,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const demographics = [];
     const unknown = [];
     for (const r of table.results) {
-      const text = String(r.description ?? r.text ?? "").trim();
+      const text = String(r.description ?? "").trim();
       const key = text.toLowerCase();
       const culture = cultures[key] ? key : byLabel[key];
       const [min, max] = r.range ?? [];
@@ -1216,12 +1216,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   /** Make a new place inside this one — the ordinary way to build a hierarchy. */
   static async #onAddChildPlace() {
     if (!this.isEditable || !Actor.canUserCreate(game.user)) return;
-    const name = await foundry.applications.api.DialogV2.prompt({
-      classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-      window: { title: loc("place.newChildTitle") },
-      content: `<input type="text" name="name" value="${game.i18n.localize(`${LANG_PREFIX}.place.newChildDefault`)}" />`,
-      ok: { callback: (_e, button) => button.form.elements.name.value },
-    });
+    const name = await askOne({ title: loc("place.newChildTitle"), name: "name", value: loc("place.newChildDefault") });
     if (!name) return;
     const child = await Actor.create({
       name,

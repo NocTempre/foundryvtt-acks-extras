@@ -380,6 +380,5 @@ export async function openRecipeEditor(subject, { optionKey = "", axisKey = "var
     OPEN.set(key, app);
   }
   await app.render({ force: true });
-  app.bringToFront?.();
   return app;
 }

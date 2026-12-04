@@ -134,12 +134,11 @@ export function writeSceneIncidents(scene, patch) {
 }
 
 /**
- * Merge a patch into the setup record. Read-modify-write over the whole flag,
- * because Foundry replaces a flag object rather than merging into it and the
- * apply and the scene-config row each write only their own half.
+ * Merge a patch into the setup record: Foundry merges a flag object into the
+ * stored one, so the apply and the scene-config row each write only their own half.
  */
 export function writeSceneSetup(scene, patch) {
-  return scene.setFlag(MODULE_ID, FLAG_BATTLEMAP, { ...(scene.getFlag(MODULE_ID, FLAG_BATTLEMAP) ?? {}), ...patch });
+  return scene.setFlag(MODULE_ID, FLAG_BATTLEMAP, patch);
 }
 
 /**

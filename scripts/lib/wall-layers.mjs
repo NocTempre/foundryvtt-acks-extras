@@ -17,7 +17,7 @@
  * distances, the graph. This half needs a world.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { chainWalls } from "./wall-geometry.mjs";
+import { chainWalls, pointSegmentDistance } from "./wall-geometry.mjs";
 
 /**
  * A wall's layer under `key`, raw, or null when it carries none.
@@ -77,16 +77,6 @@ export function controlledWalls() {
   return (canvas?.walls?.controlled ?? []).map((w) => w.document).filter(Boolean);
 }
 
-/** Perpendicular distance from a point to a wall segment. */
-const distanceToWall = (wall, x, y) => {
-  const [x1, y1, x2, y2] = wall.c;
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const len2 = dx * dx + dy * dy || 1;
-  const t = Math.max(0, Math.min(1, ((x - x1) * dx + (y - y1) * dy) / len2));
-  return Math.hypot(x - (x1 + t * dx), y - (y1 + t * dy));
-};
-
 /**
  * The wall nearest a canvas point, within `reach` pixels.
  *
@@ -96,7 +86,7 @@ export function wallNear(scene, x, y, reach, key = null) {
   let best = null;
   for (const wall of scene?.walls ?? []) {
     if (key && !hasWallLayer(wall, key)) continue;
-    const dist = distanceToWall(wall, x, y);
+    const dist = pointSegmentDistance(x, y, wall.c);
     if (dist <= reach && (!best || dist < best.dist)) best = { wall, dist };
   }
   return best?.wall ?? null;

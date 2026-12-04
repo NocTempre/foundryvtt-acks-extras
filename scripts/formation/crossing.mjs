@@ -97,11 +97,12 @@ import { skipDialogKey } from "../lib/roll-dialog.mjs";
 import { saveSpec } from "../lib/saves.mjs";
 import { autoVerdict, naturalOf, rollThrow } from "../lib/throws.mjs";
 import { HELD_CONDITION_FLAG, heldEffects, holdCondition, releaseCondition } from "../lib/held-condition.mjs";
-import { conditionNameKey } from "../lib/status-effects.mjs";
+import { conditionNameKey, withShift } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { makeLoc, unset } from "../lib/util.mjs";
+import { makeLoc, positiveFigure as positive, unset } from "../lib/util.mjs";
+import { actorsHolding } from "../lib/record-holders.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 
@@ -162,15 +163,6 @@ function bodiesOfRecord(formation, ids) {
   return [...bodies];
 }
 
-/** Every actor that can carry a held condition for these formations: the world's, and the unlinked tokens on the scenes they stand on. */
-function carrierPool(formations) {
-  const pool = [...(game.actors ?? [])];
-  for (const sceneId of new Set(formations.map((f) => f.sceneId).filter(Boolean))) {
-    for (const token of game.scenes?.get?.(sceneId)?.tokens ?? []) if (!token.actorLink && token.actor) pool.push(token.actor);
-  }
-  return pool;
-}
-
 /**
  * Take off every crossing-held condition whose crossing no party has open: what
  * a dropped member, a flag removed by hand or a client that went away mid-throw
@@ -181,7 +173,7 @@ async function releaseStrays() {
   const formations = Object.values(getFormations());
   const open = new Set(formations.map((f) => readCrossing(f)?.id).filter(Boolean));
   let released = 0;
-  for (const actor of carrierPool(formations)) {
+  for (const actor of actorsHolding((effect) => effect?.flags?.[MODULE_ID]?.[HELD_CONDITION_FLAG])) {
     let wrote = false;
     for (const effect of [...(actor.effects ?? [])]) {
       const holder = effect.getFlag?.(MODULE_ID, HELD_CONDITION_FLAG);
@@ -270,12 +262,6 @@ export async function endCrossing(formation, { player = false } = {}) {
   if (stillHeld.length) ui.notifications.warn(stillHeld.join(" "));
   return true;
 }
-
-/** A positive number from a field, or null for anything else. */
-const positive = (value) => {
-  const n = typeof value === "string" && value.trim() === "" ? NaN : Number(value);
-  return Number.isFinite(n) && n > 0 ? n : null;
-};
 
 /** The setup keys a form may carry, each with how its value is read; null means unset. */
 export const SETUP_FIELDS = Object.freeze({
@@ -476,7 +462,7 @@ export function rowFor(formation, crossing, member, options = {}) {
 
 /** One member's row, before it is told who set the Judge's modifier. */
 function rowOf(formation, crossing, { member, actor }, { judge = game.user.isGM, owns = null, load = null } = {}) {
-  owns = owns ?? (judge || (actor.testUserPermission?.(game.user, "OWNER") ?? false));
+  owns = owns ?? (judge || (actor.isOwner ?? false));
   const seat = { judge, owns };
   const standing = standingOf(member, actor);
   const record = crossing.members?.[member.actorId] ?? null;
@@ -2122,7 +2108,7 @@ function swimRescueView(entry, entries) {
   const { row, record } = entry;
   const actorId = entry.member.actorId;
   const judge = game.user.isGM;
-  const owns = (e) => judge || (e.actor.testUserPermission?.(game.user, "OWNER") ?? false);
+  const owns = (e) => judge || (e.actor.isOwner ?? false);
   const current = record?.rescuer ?? null;
   const stone = row.rescue?.stone ?? null;
   const markOf = (e, refusal) => {
@@ -2181,7 +2167,7 @@ function swimRowView(crossing, entry, entries) {
     stateLabel: loc(`crossing.state.${row.state}`),
     stateTip: sinking ? [loc("crossing.swim.tip.drowning", { condition: condition(DROWNING) }), swimmingRef()].join(" · ") : swimmingRef(),
     sinking,
-    yours: !judge && (actor.testUserPermission?.(game.user, "OWNER") ?? false),
+    yours: !judge && (actor.isOwner ?? false),
     holdsLabel: own ? loc("crossing.swim.badge.ownSpeed") : holdsSwimming(actor) ? loc("crossing.swim.badge.swimming") : "",
     badgeTip: [own ? loc("crossing.swim.tip.ownSpeed") : loc("crossing.swim.tip.holds"), swimmingRef()].join(" · "),
     exempt,
@@ -2864,23 +2850,8 @@ function squeezeOutcome({ step, set, feet }) {
   return loc(set.last.success ? "crossing.squeeze.result.progress" : "crossing.squeeze.result.none");
 }
 
-/**
- * Hold the stored saving-throw figure `delta` higher while `run` reads it, then
- * put it back. Core's `rollSave` takes no modifier, and it reads the figure it
- * rolls against before it awaits anything, so the stone and the failed pushes
- * reach core's own roll and card by the figure it already reads.
- */
-function withSaveShift(actor, key, delta, run) {
-  const cell = actor.system?.saves?.[key];
-  const was = cell?.value;
-  if (!delta || !Number.isFinite(was)) return run();
-  cell.value = was + delta;
-  try {
-    return run();
-  } finally {
-    cell.value = was;
-  }
-}
+/** Hold the stored saving-throw figure `delta` higher while `run` rolls the save, so the stone and the failed pushes reach core's own roll and card. */
+const withSaveShift = (actor, key, delta, run) => withShift(actor.system?.saves?.[key], "value", delta, run);
 
 /** The card for one squeeze throw or escape. */
 function squeezeCard({ seen, press, step, roll, natural, set, success, botch, feet, tip }) {
@@ -3032,7 +3003,7 @@ function squeezeRowView(crossing, entry) {
     stateTip,
     stuck,
     through,
-    yours: !judge && (actor.testUserPermission?.(game.user, "OWNER") ?? false),
+    yours: !judge && (actor.isOwner ?? false),
     holdsLabel: entry.holds ? loc("crossing.squeeze.badge.contortionism") : "",
     badgeTip: [loc("crossing.squeeze.tip.holds"), squeezingRef()].join(" · "),
     target: !stuck && !through && target !== null ? `${target}+` : "",

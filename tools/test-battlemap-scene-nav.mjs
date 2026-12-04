@@ -116,7 +116,8 @@ function makeScene(id, battlemap = null) {
     getFlag(scope, key) { return this.flags?.[scope]?.[key]; },
     async setFlag(scope, key, value) {
       this.writes.push({ key, value });
-      (this.flags[scope] ??= {})[key] = value;
+      // Foundry merges a flag object into the stored one.
+      (this.flags[scope] ??= {})[key] = { ...this.flags[scope][key], ...value };
       return this;
     },
   };
@@ -260,16 +261,17 @@ await okAsync("the picker offers the three systems with the declared one marked,
   assert.equal(menu.menuItems[3].visible, true, "a declared map can be cleared");
   assert.ok(menu.menuItems.every((e) => e.icon.startsWith("fa-solid fa-")));
 
-  // Picking a system writes the whole record with the new system, the rest kept.
+  // Picking a system writes the new system, and the stored record keeps the rest.
   await menu.menuItems[2].onClick();
-  assert.deepEqual(declared.writes, [{ key: "battlemap", value: { mapSystem: "settlement", autoScale: true } }]);
+  assert.deepEqual(declared.writes, [{ key: "battlemap", value: { mapSystem: "settlement" } }]);
+  assert.deepEqual(declared.flags[MODULE_ID].battlemap, { mapSystem: "settlement", autoScale: true });
   assert.equal(sceneSetup(declared).mapSystem, "settlement");
   // Picking the one it already declares writes nothing.
   await menu.menuItems[2].onClick();
   assert.equal(declared.writes.length, 1);
   // The clearing entry writes null.
   await menu.menuItems[3].onClick();
-  assert.deepEqual(declared.writes[1], { key: "battlemap", value: { mapSystem: null, autoScale: true } });
+  assert.deepEqual(declared.writes[1], { key: "battlemap", value: { mapSystem: null } });
   assert.equal(sceneSetup(declared).mapSystem, null);
 
   menu.options.onOpen(iconFor(root, "p2"));
@@ -297,8 +299,8 @@ await okAsync("a right click on the icon clears the declaration and keeps the ev
   assert.equal(event.defaultPrevented, true, "the browser's menu is kept off");
   assert.equal(event.propagationStopped, true, "core's scene menu on the card is kept off");
   await new Promise((r) => setImmediate(r));
-  assert.deepEqual(scene.writes, [{ key: "battlemap", value: { mapSystem: null, calibrated: true } }]);
-  assert.equal(sceneSetup(scene).mapSystem, null);
+  assert.deepEqual(scene.writes, [{ key: "battlemap", value: { mapSystem: null } }]);
+  assert.deepEqual(scene.flags[MODULE_ID].battlemap, { mapSystem: null, calibrated: true });
   // A second right click on a map that declares nothing writes nothing.
   icon.dispatch("contextmenu", event);
   await new Promise((r) => setImmediate(r));

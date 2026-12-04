@@ -13,7 +13,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { elementOf, escape as esc, makeLoc, locOr } from "../lib/util.mjs";
-import { sceneFeetPerCell } from "../lib/distance-units.mjs";
+import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
 import { joinSegments, pathLengthAlong } from "../lib/wall-geometry.mjs";
 import {
   armWallPreset,
@@ -216,13 +216,6 @@ export function roadUnder(scene, point, reach = null) {
   return { wall, ...wallRoad(wall) };
 }
 
-/** Feet per pixel on this scene, or 0 when the scene states no scale. */
-function feetPerPixel(scene) {
-  const size = scene?.grid?.size;
-  const feet = sceneFeetPerCell(scene);
-  return size > 0 && feet > 0 ? feet / size : 0;
-}
-
 /**
  * How far it is along the roads from one point to another, in feet. Null
  * when either end is more than a cell off the roads, the two ends are on
@@ -235,7 +228,7 @@ function feetPerPixel(scene) {
  *   street: string|null}|null}
  */
 export function roadDistance(scene, from, to) {
-  const perPixel = feetPerPixel(scene);
+  const perPixel = sceneFeetPerPixel(scene);
   if (!perPixel) return null;
   const graph = roadGraph(scene);
   if (!graph.edges.length) return null;

@@ -27,6 +27,7 @@ import { actingActors } from "../../lib/acting-actors.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { docOf, makeLoc } from "../../lib/util.mjs";
+import { askOne } from "../../lib/ask.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { coinStores } from "../../lib/money.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
@@ -513,15 +514,8 @@ export function bindTradeTab(sheet) {
 
 /** Ask for one whole number; null when the prompt is dismissed. */
 async function promptNumber({ title, label, value, min, max }) {
-  const id = foundry.utils.randomID();
-  const bounds = `${min != null ? ` min="${min}"` : ""}${max != null ? ` max="${max}"` : ""}`;
-  const content = `<div class="form-group"><label for="${id}">${foundry.utils.escapeHTML(label)}</label><input id="${id}" type="number" name="value" value="${value}"${bounds} step="1"></div>`;
-  return foundry.applications.api.DialogV2.prompt({
-    classes: DIALOG_CLASSES,
-    window: { title },
-    content,
-    ok: { callback: (_ev, button) => Number(button.form.elements.value?.value) || 0 },
-  });
+  const raw = await askOne({ title, label, name: "value", type: "number", value, attrs: { min, max, step: 1 } });
+  return raw === null ? null : Number(raw) || 0;
 }
 
 /** A tooltip's text with the page the imported table was read from after it, where there is one. */

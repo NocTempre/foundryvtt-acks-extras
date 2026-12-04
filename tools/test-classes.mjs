@@ -1505,7 +1505,7 @@ test("a package never consumes the imports it points at", () => {
   assert.match(src, /const mine = \(doc\) => \{\s*const part = partOf\(doc\);/, "detach filters by this module's stamp");
   assert.match(src, /libraryItems\(\)\.filter\(mine\)/, "and never by a bare type or name scan");
   // Gear is SKINNED FROM a base by copying it — the base is read, never moved.
-  assert.match(src, /const data = base\.toObject\(\)/, "a base item is copied, not consumed");
+  assert.match(src, /const data = stripForCopy\(base\.toObject\(\)\)/, "a base item is copied, not consumed");
 });
 
 test("a plain entry names its base and nothing else", () => {
@@ -3357,7 +3357,7 @@ await atest("a legacy ledger write re-renders the open sheets of that player's c
     rerenderLegacySheets(alice, changed);
     assert.deepEqual(renders, ["alice's"], "only an open character sheet of that player is redrawn");
     renders.length = 0;
-    rerenderLegacySheets(alice, { flags: { "acks-extras": { "-=legacy": null } } });
+    rerenderLegacySheets(alice, { flags: { "acks-extras": { legacy: null } } });
     assert.deepEqual(renders, ["alice's"], "removing the ledger redraws too");
     renders.length = 0;
     rerenderLegacySheets(alice, { flags: { "acks-extras": { chargenJudgeUnlock: true } } });

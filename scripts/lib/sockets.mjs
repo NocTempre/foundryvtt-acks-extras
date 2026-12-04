@@ -138,6 +138,20 @@ export async function executeAsGM(action, payload) {
 }
 
 /**
+ * `executeAsGM` for a press that answers `{ok, reason}`: a GM seat runs `here(payload)`
+ * on its own window when one is given, and a relay that came back with no answer
+ * (no GM connected, or the active GM's window silent) is the refusal `relay`.
+ * @param {string} action   The registered handler's name.
+ * @param {*} payload
+ * @param {(payload: *) => Promise<*>} [here] The handler's body, for a GM seat to run itself.
+ * @returns {Promise<*>}
+ */
+export async function relayToGM(action, payload, here = null) {
+  if (here && game.user.isGM) return here(payload);
+  return (await executeAsGM(action, payload)) ?? { ok: false, reason: "relay" };
+}
+
+/**
  * Ask one user's client a question and take its answer: a window that has to
  * reach the person a request came from, not the Judge's seat. Runs locally when
  * the user is this client's own. The call reaches the user's own lead window

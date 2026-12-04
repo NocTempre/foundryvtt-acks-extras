@@ -1,4 +1,4 @@
-/* global game, ui, foundry, fromUuidSync, Hooks, Actor, ChatMessage */
+/* global game, ui, foundry, Hooks, Actor, ChatMessage */
 /**
  * Points of interest — the half that needs a scene.
  *
@@ -18,7 +18,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { askOne, pickOne } from "../lib/ask.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { turnSeconds } from "../lib/time-unit.mjs";
-import { elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
+import { docOf, elementOf, escape as esc, makeLoc, gmIds, isPrimaryGM } from "../lib/util.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { tokenCentre, tokenCorner } from "../lib/token-centre.mjs";
 import { getFormation, patchFormation } from "./formation-model.mjs";
@@ -142,7 +142,7 @@ export async function promoteIncident(note, { name = "" } = {}) {
   const levels = [...(note.levels ?? [])];
   const under = districtAt(scene, { x: note.x, y: note.y }, note.elevation ?? 0, levels.length === 1 ? levels[0] : undefined);
   const point = { x: note.x, y: note.y, elevation: note.elevation ?? 0 };
-  const stamped = t.regionUuid ? fromUuidSync(t.regionUuid) : null;
+  const stamped = docOf(t.regionUuid);
   // The stamp answers only while the marker still stands in it: a quarter the
   // marker has left is not where it is, whether or not its new ground has a place.
   const stampHolds = !under && stamped?.parent === scene && stamped.testPoint?.(point);
@@ -222,7 +222,7 @@ export function installIncidentCardActions() {
 }
 
 async function promoteFromCard(button) {
-  const note = fromUuidSync(button.dataset.noteUuid ?? "");
+  const note = docOf(button.dataset.noteUuid);
   const t = transientOf(note);
   if (!t) return void ui.notifications.warn(loc("settlement.poi.markerGone"));
   const name = await askName(noteLabel(t.text));

@@ -106,7 +106,7 @@ export function hookPressRefusal(formation, actorId) {
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   if (!entry) return "member";
   const judge = game.user.isGM;
-  return refusedOf(rowOf(crossing, entry, { judge, owns: judge || (entry.actor.testUserPermission?.(game.user, "OWNER") ?? false) }));
+  return refusedOf(rowOf(crossing, entry, { judge, owns: judge || (entry.actor.isOwner ?? false) }));
 }
 
 /**
@@ -347,7 +347,7 @@ export function hookView(crossing, entries, { canSetup }) {
   }
   const hook = crossing.hook ?? null;
   const seated = entries
-    .map((entry) => ({ entry, seat: { judge, owns: judge || (entry.actor.testUserPermission?.(game.user, "OWNER") ?? false) } }))
+    .map((entry) => ({ entry, seat: { judge, owns: judge || (entry.actor.isOwner ?? false) } }))
     .filter(({ seat }) => seat.owns)
     .map(({ entry, seat }) => ({ entry, row: rowOf(crossing, entry, seat) }));
   const ready = seated.filter(({ row }) => row.can);
@@ -425,7 +425,7 @@ export function rigPressRefusal(formation, actorId, step) {
   const entry = crossingMembers(formation).find((e) => e.member.actorId === actorId);
   if (!entry) return "member";
   const judge = game.user.isGM;
-  return refusedOf(rigRowOf(crossing, entry, { judge, owns: judge || (entry.actor.testUserPermission?.(game.user, "OWNER") ?? false) }, step));
+  return refusedOf(rigRowOf(crossing, entry, { judge, owns: judge || (entry.actor.isOwner ?? false) }, step));
 }
 
 /**
@@ -537,7 +537,7 @@ function rigView(formation, crossing, entries, { canSetup }) {
   const next = rigNext({ kind: crossing.kind, rig: crossing.rig ?? null });
   const rigged = !!crossing.ropeFixed || next === "done";
   const seated = entries
-    .map((entry) => ({ entry, seat: { judge, owns: judge || (entry.actor.testUserPermission?.(game.user, "OWNER") ?? false) } }))
+    .map((entry) => ({ entry, seat: { judge, owns: judge || (entry.actor.isOwner ?? false) } }))
     .filter(({ seat }) => seat.owns)
     .map(({ entry, seat }) => ({
       entry,
@@ -671,7 +671,7 @@ export function belayPressRefusal(formation, climberId, belayerId, rope, seat = 
   const belayer = entries.find((e) => e.member.actorId === belayerId);
   if (!belayer) return "member";
   const judge = seat?.judge ?? game.user.isGM;
-  const owns = seat?.owns ?? (judge || (belayer.actor.testUserPermission?.(game.user, "OWNER") ?? false));
+  const owns = seat?.owns ?? (judge || (belayer.actor.isOwner ?? false));
   return refusedOf(belayRowOf(formation, crossing, climber, belayer, rope, { judge, owns }));
 }
 
@@ -883,7 +883,7 @@ export function belayView(formation, crossing, entries, entry) {
   const record = crossing.members?.[climberId] ?? null;
   const link = record?.belay ?? null;
   const named = link?.by ? entries.find((e) => e.member.actorId === link.by) ?? null : null;
-  const owns = (e) => judge || (e.actor.testUserPermission?.(game.user, "OWNER") ?? false);
+  const owns = (e) => judge || (e.actor.isOwner ?? false);
   const stored = Number(link?.rope) > 0 ? Number(link.rope) : null;
   // A mark names why a belayer is not one yet; a rope not yet typed is not a reason, so the marks read the rope as long enough.
   const reach = stored ?? Number.MAX_SAFE_INTEGER;

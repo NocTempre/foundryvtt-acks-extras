@@ -240,8 +240,5 @@ export function openRuledataBrowser({ focus = null } = {}) {
   const open = foundry.applications.instances?.get(RuledataBrowser.DEFAULT_OPTIONS.id);
   const app = typeof open?.focusOn === "function" ? open : new RuledataBrowser();
   app.focusOn(focus);
-  return app.render({ force: true }).then((rendered) => {
-    rendered.bringToFront?.();
-    return rendered;
-  });
+  return app.render({ force: true });
 }

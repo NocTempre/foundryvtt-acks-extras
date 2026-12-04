@@ -34,6 +34,7 @@ import { scaleMismatch } from "./footprint.mjs";
 import { SIZE_DOC, sizeCite, sizeSquares, sizeSquareFeet } from "../monsters/sizes.mjs";
 import { SIZES } from "../monsters/config.mjs";
 import { onTablesChanged } from "../lib/tables.mjs";
+import { hideReadout, readoutTextOn } from "../lib/token-readout.mjs";
 
 /** The name of the mark's child on a token, which is how a page script finds it. */
 export const SCALE_MARK_NAME = "acks-extras-scale-mark";
@@ -275,39 +276,11 @@ export function readoutLines(found, detailed) {
 /** Put the readout under the token's nameplate, building its text on first use. */
 function showReadout(mark, token, found) {
   const ui = canvas.dimensions?.uiScale ?? 1;
-  let text = mark.readout;
-  if (!text || text.destroyed) {
-    // Rasterized at a fixed size and doubled resolution, then scaled by the
-    // canvas's uiScale, as core draws a nameplate: text rasterized at the
-    // scaled size is a few pixels tall on a small grid and smears when zoomed.
-    const Text = globalThis.foundry?.canvas?.containers?.PreciseText ?? PIXI.Text;
-    text = mark.addChild(
-      new Text("", {
-        fontFamily: "Signika, sans-serif",
-        fontSize: 14,
-        fill: 0xffffff,
-        stroke: 0x000000,
-        strokeThickness: 4,
-        align: "center",
-        wordWrap: true,
-        wordWrapWidth: Math.max((token.w * 3) / ui, 240),
-      }),
-    );
-    text.scale?.set(ui, ui);
-    text.anchor.set(0.5, 0);
-    text.eventMode = "none";
-    mark.readout = text;
-  }
+  const text = readoutTextOn(mark, token, 0);
   text.text = readoutLines(found, !!game.user?.isGM || !!found.doc.isOwner).join("\n");
   const plate = token.nameplate;
   const top = plate?.visible ? plate.y + plate.height : token.h;
   text.position.set(token.w / 2, top + 2 * ui);
-}
-
-/** Take the readout away. */
-function hideReadout(mark) {
-  if (mark.readout && !mark.readout.destroyed) mark.readout.destroy();
-  mark.readout = null;
 }
 
 /** A token hovered or left: the readout follows the pointer. */

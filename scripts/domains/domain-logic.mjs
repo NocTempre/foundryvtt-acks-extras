@@ -8,13 +8,11 @@
 import { ancestorUuids, indexPlaces } from "../lib/place-logic.mjs";
 import { ALIGNMENTS } from "../lib/vocab.mjs";
 import { hashedColor, lighten } from "../lib/color.mjs";
-import { numOrNull } from "../lib/util.mjs";
+import { escape, numOrNull } from "../lib/util.mjs";
+import { isIndex, isRecord } from "../lib/sheet-rows.mjs";
 import { CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, LINE_FIELDS, REVENUE_LINES } from "./constants.mjs";
 
 const ALIGNMENT_KEYS = Object.freeze(Object.keys(ALIGNMENTS));
-
-const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const isIndex = (key) => /^\d+$/.test(key);
 
 /** A finite number, or null for a blank, a non-number or nothing at all: lib's `numOrNull`. */
 export const figure = numOrNull;
@@ -318,8 +316,6 @@ export function normalizeDomain(raw, { makeId = defaultId } = {}) {
 /** The record of a domain with nothing in it — every field at its starting value. */
 export const blankDomain = () => normalizeDomain({}, { makeId: () => "" });
 
-const escapeText = (s) => text(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 /**
  * The domain record a vassal row becomes when it is promoted to a domain of
  * its own under `liegeUuid`. Each figure lands where the record keeps it: the
@@ -345,7 +341,7 @@ export function promoteVassalRow(raw, { liegeUuid = "", label = (k) => k, makeId
     .join(" · ");
   const lines = [];
   const add = (key, value) => {
-    if (value !== null && value !== "" && value !== 0) lines.push(`<p><strong>${escapeText(label(key))}</strong>: ${escapeText(value)}</p>`);
+    if (value !== null && value !== "" && value !== 0) lines.push(`<p><strong>${escape(label(key))}</strong>: ${escape(value)}</p>`);
   };
   add("field.realmFamilies", row.realmFamilies);
   add("field.realmHexes", hexText(row.realmHexes));
@@ -353,7 +349,7 @@ export function promoteVassalRow(raw, { liegeUuid = "", label = (k) => k, makeId
   add("field.revenue", row.revenueGp);
   add("field.extraTax", row.extraTaxGp);
   if (hexes.classes.length > 1) add("field.domainHexes", hexText({ count: null, labels: [], classes: hexes.classes }));
-  if (row.note) lines.push(`<p>${escapeText(row.note)}</p>`);
+  if (row.note) lines.push(`<p>${escape(row.note)}</p>`);
 
   const tract = hexes.count !== null || hexes.labels.length || row.families.peasant !== null;
   const record = {

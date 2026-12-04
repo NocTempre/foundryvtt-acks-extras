@@ -199,6 +199,11 @@ export function getLayer(docId, priority) {
   return _layers.get(docId)?.get(priority) ?? null;
 }
 
+/** Whether a Judge's override layer holds the table: the one test a "where did this figure come from" reader makes before asking `citeOf` for a page. */
+export function isOverridden(docId, tableId) {
+  return getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null;
+}
+
 /** @returns {object} one table of a ruledata document */
 export function getTable(docId, tableId) {
   const doc = getDoc(docId);

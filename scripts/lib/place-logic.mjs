@@ -95,9 +95,27 @@ export function placePath(uuid, index) {
 export const depthOf = (uuid, index) => ancestorUuids(uuid, index).length;
 
 /**
- * Every place under this one, breadth-first, excluding itself. The visited
- * set is also the cycle guard (as in `expandContainerClosure`).
+ * Everything reachable from `roots` through `childrenOf(id)` (an iterable of ids
+ * or nothing), the roots first and then breadth-first. The visited set is also
+ * the cycle guard, so a corrupt parent loop terminates instead of hanging.
+ * @param {Iterable<string>} roots
+ * @param {(id: string) => Iterable<string>|undefined} childrenOf
+ * @returns {Set<string>}
  */
+export function closureFrom(roots, childrenOf) {
+  const seen = new Set(roots);
+  const queue = [...seen];
+  while (queue.length) {
+    for (const child of childrenOf(queue.shift()) ?? []) {
+      if (seen.has(child)) continue;
+      seen.add(child);
+      queue.push(child);
+    }
+  }
+  return seen;
+}
+
+/** Every place under this one, breadth-first, excluding itself. */
 export function descendantUuids(uuid, nodes) {
   const byParent = new Map();
   for (const node of nodes ?? []) {
@@ -105,18 +123,7 @@ export function descendantUuids(uuid, nodes) {
     if (!byParent.has(node.parentUuid)) byParent.set(node.parentUuid, []);
     byParent.get(node.parentUuid).push(node.uuid);
   }
-  const out = [];
-  const seen = new Set([uuid]);
-  const queue = [uuid];
-  while (queue.length) {
-    for (const child of byParent.get(queue.shift()) ?? []) {
-      if (seen.has(child)) continue; // also the cycle guard
-      seen.add(child);
-      out.push(child);
-      queue.push(child);
-    }
-  }
-  return out;
+  return [...closureFrom([uuid], (u) => byParent.get(u))].slice(1);
 }
 
 /**

@@ -5,7 +5,7 @@
  * Judge's own, imported, and arrive as arguments. The dice are read and scaled by
  * Foundry's `Roll` (`lib/dice-bounds.mjs`).
  */
-import { roundHalfEven } from "./arbitrage.mjs";
+import { roundHalfEven } from "../../lib/hp-logic.mjs";
 import { formulaBounds, scaleFormula } from "../../lib/dice-bounds.mjs";
 
 const COPPER_PER_GP = 100;

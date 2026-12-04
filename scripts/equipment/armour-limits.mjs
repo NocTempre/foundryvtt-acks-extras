@@ -23,7 +23,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { armourCeiling } from "./proficiency.mjs";
 import { ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
-import { getLayer, citeOf, optTable, PRIORITY } from "../lib/tables.mjs";
+import { isOverridden, citeOf, optTable } from "../lib/tables.mjs";
 
 /** The raw table of the class-builder document the limits are read into. */
 export const THIEF_LIMITS_TABLE = "thiefLimits";
@@ -119,7 +119,7 @@ export const armourLimitsOf = () => parseArmourLimits(limitsTable());
  * or null where neither is so.
  */
 export function armourLimitSource() {
-  if (getLayer(BUILDER_DOC_ID, PRIORITY.OVERRIDE)?.tables?.[THIEF_LIMITS_TABLE] != null) return { judge: true };
+  if (isOverridden(BUILDER_DOC_ID, THIEF_LIMITS_TABLE)) return { judge: true };
   const cite = citeOf(BUILDER_DOC_ID, THIEF_LIMITS_TABLE);
   return cite ? { cite } : null;
 }

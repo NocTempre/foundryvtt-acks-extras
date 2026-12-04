@@ -17,6 +17,7 @@
  */
 import { MODULE_ID, unattendedOperation } from "../../lib/constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { stripForCopy } from "../../lib/doc-copy.mjs";
 import { ACTOR_TYPE, ALIGNMENTS, ITEM_TYPE, SLOT, slug } from "../../lib/vocab.mjs";
 import { savesUpdateData } from "../../lib/actor-compat.mjs";
 import { wearableSlots } from "../../equipment/profiles.mjs";
@@ -380,10 +381,7 @@ async function landSpells(actor, spells, report) {
       report.checks.push({ label: doc.name, sheet: loc("pdf.check.level", { level }), inForce: loc("pdf.check.level", { level: doc.system?.lvl }) });
     }
     if (ownedNamed(actor, doc.name, [ITEM_TYPE.spell])) continue;
-    const data = doc.toObject();
-    delete data._id;
-    delete data.folder;
-    await actor.createEmbeddedDocuments("Item", [data]);
+    await actor.createEmbeddedDocuments("Item", [stripForCopy(doc.toObject())]);
     report.granted.push(doc.name);
   }
 }

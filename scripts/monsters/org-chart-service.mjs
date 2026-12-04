@@ -10,6 +10,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { ORG_PROTOTYPE_FLAG } from "../lib/org.mjs";
 import { registryBands } from "../lib/template-bands.mjs";
+import { axesOf } from "../lib/template-logic.mjs";
 import { NO_TROOP } from "./organisation.mjs";
 import { badgesOf, leaderSpecOf, respec, troopOptions } from "./org-chart-logic.mjs";
 import { makeLeaderActor, mintPrototype } from "./organisation-run.mjs";
@@ -30,8 +31,7 @@ export const orgChartService = {
   badges({ actor, row }) {
     const generated = actor?.flags?.[MODULE_ID]?.generated;
     const family = generated?.templateUuid ? fromUuidSync(generated.templateUuid) : null;
-    const axes = family?.system?.toObject?.().axes ?? family?.system?.axes ?? [];
-    return badgesOf({ choices: generated?.choices ?? {}, axes, rowGen: row?.gen ?? {} });
+    return badgesOf({ choices: generated?.choices ?? {}, axes: axesOf(family), rowGen: row?.gen ?? {} });
   },
   /** A stack's troop choice and the options it may take, or null where the stack is no generated body. */
   async troopOf(stack) {

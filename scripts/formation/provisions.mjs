@@ -9,6 +9,7 @@
  */
 import { stackCountOf } from "../lib/item-model.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { DAYS_PER_WEEK } from "../lib/world-time.mjs";
 import { MODULE_ID, RATION_PATTERN, WATER_PATTERN } from "./constants.mjs";
 
 /** The kinds of provision an item can be. */
@@ -20,8 +21,8 @@ const FOOD_IDENTITIES = Object.freeze(["def.equip.rationsIron", "def.equip.ratio
 /** Cookbook id of the imported vessel entry (a waterskin, or a wineskin by another name). */
 export const VESSEL_IDENTITY = "def.equip.waterskinWineskin";
 
-/** Days in a week: a calendar concept an item's name may count in, not a printed value. */
-const DAYS_PER_WEEK = 7;
+/** The number words a name may state a duration's count in: the words of the language, not a page's figures. */
+const COUNT_WORDS = Object.freeze({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12 });
 
 /**
  * The width below which two pooled figures are the same: a sum of fractions
@@ -56,15 +57,15 @@ export const sizeFigure = (raw) => {
 };
 
 /**
- * The days a duration in an item's own name states: an optional whole count,
- * then a whole word "week" or "day" ("1 week's iron rations", "Rations (2
- * weeks)", "Day Rations"). A bare "week" is one week. Null when the name
- * states none.
+ * The days a duration in an item's own name states: an optional whole count
+ * (digits, or a number word one to twelve), then a whole word "week" or "day"
+ * ("1 week's iron rations", "Rations (2 weeks)", "Rations (two weeks)", "Day
+ * Rations"). A bare "week" is one week. Null when the name states none.
  */
 function nameDays(name) {
-  const m = /(?:\b(\d+)\s*[- ]?\s*)?\b(weeks?|days?)\b/i.exec(name);
+  const m = /(?:\b(\d+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*[- ]?\s*)?\b(weeks?|days?)\b/i.exec(name);
   if (!m) return null;
-  const count = m[1] ? Number(m[1]) : 1;
+  const count = m[1] ? (/^\d+$/.test(m[1]) ? Number(m[1]) : COUNT_WORDS[m[1].toLowerCase()]) : 1;
   if (!(count > 0)) return null;
   return /^week/i.test(m[2]) ? count * DAYS_PER_WEEK : count;
 }

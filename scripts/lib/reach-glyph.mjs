@@ -38,6 +38,7 @@
 
 import { AURA_BEHAVIOR_TYPE, MODULE_ID } from "./constants.mjs";
 import { reachLineOf, reachRowsOn } from "./item-run-strip.mjs";
+import { hideReadout, readoutTextOn } from "./token-readout.mjs";
 import { GLYPH_ICON, REACH_GLYPH_NAME, changesMembership, glyphKey, glyphSlot, shownReaches } from "./reach-glyph-logic.mjs";
 
 export { REACH_GLYPH_NAME };
@@ -185,38 +186,11 @@ function readoutLines(token) {
 /** Put the readout over the token, building its text on first use. */
 function showReadout(glyph, token) {
   const ui = canvas.dimensions?.uiScale ?? 1;
-  let text = glyph.readout;
-  if (!text || text.destroyed) {
-    // Rasterized at a fixed size and doubled resolution, then scaled by the
-    // canvas's uiScale, as core draws a nameplate.
-    const Text = globalThis.foundry?.canvas?.containers?.PreciseText ?? PIXI.Text;
-    text = glyph.addChild(
-      new Text("", {
-        fontFamily: "Signika, sans-serif",
-        fontSize: 14,
-        fill: 0xffffff,
-        stroke: 0x000000,
-        strokeThickness: 4,
-        align: "center",
-        wordWrap: true,
-        wordWrapWidth: Math.max((token.w * 3) / ui, 240),
-      }),
-    );
-    text.scale?.set(ui, ui);
-    text.anchor.set(0.5, 1);
-    text.eventMode = "none";
-    glyph.readout = text;
-  }
+  const text = readoutTextOn(glyph, token, 1);
   const lines = readoutLines(token);
   if (!lines.length) return hideReadout(glyph);
   text.text = lines.join("\n");
   text.position.set(token.w / 2, -2 * ui);
-}
-
-/** Take the readout away. */
-function hideReadout(glyph) {
-  if (glyph.readout && !glyph.readout.destroyed) glyph.readout.destroy();
-  glyph.readout = null;
 }
 
 /** A token hovered or left: the readout follows the pointer. */

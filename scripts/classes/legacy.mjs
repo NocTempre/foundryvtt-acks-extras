@@ -71,7 +71,7 @@ export const ledgerOf = (user) => foundry.utils.deepClone(user?.getFlag(MODULE_I
  */
 export function rerenderLegacySheets(user, changes) {
   const flags = changes?.flags?.[MODULE_ID];
-  if (!flags || !(FLAG_LEGACY in flags || `-=${FLAG_LEGACY}` in flags)) return;
+  if (!flags || !(FLAG_LEGACY in flags)) return;
   for (const app of foundry.applications.instances.values()) {
     const actor = app.rendered ? app.actor ?? app.document : null;
     if (actor?.documentName !== "Actor" || actor.type !== "character") continue;

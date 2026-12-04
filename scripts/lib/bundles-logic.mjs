@@ -4,6 +4,7 @@
  * and makes the writes.
  */
 import { toNum as num } from "./util.mjs";
+import { stripForCopy } from "./doc-copy.mjs";
 import { ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "./vocab.mjs";
 import { LIB_ID, STORAGE_KEY, UNPACKED_FROM, planStackMerge, quantityOf } from "./storage-logic.mjs";
 
@@ -44,11 +45,7 @@ export function bundleRows(bundle) {
  * ownership of its own, unequipped, loose, and attributed to nobody.
  */
 export function arrivalOf(sourceData) {
-  const copy = structuredClone(sourceData);
-  delete copy._id;
-  delete copy.folder;
-  delete copy.sort;
-  delete copy.ownership;
+  const copy = stripForCopy(structuredClone(sourceData));
   const sys = copy.system;
   if (sys && "equipped" in sys) sys.equipped = false;
   if (sys && "quantitybank" in sys) sys.quantitybank = 0;

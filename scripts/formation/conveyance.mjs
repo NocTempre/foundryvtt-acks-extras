@@ -41,6 +41,7 @@ import {
   isPerson,
   isSummonMember,
   memberPace,
+  partyCarriers,
   patchFormation,
   realMembers,
   syncPartyActorSpeed,
@@ -117,13 +118,7 @@ export function carrierPool() {
 
 /** The uuids of the vehicles already under a member of this party. */
 function vehiclesUnder(formation) {
-  const uuids = new Set();
-  for (const member of realMembers(formation)) {
-    const actor = getMemberActor(member);
-    if (!actor) continue;
-    for (const carrier of carrierChain(actor)) if (carrier.type === VEHICLE_TYPE) uuids.add(carrier.uuid);
-  }
-  return uuids;
+  return new Set(partyCarriers(formation).filter((carrier) => carrier.type === VEHICLE_TYPE).map((carrier) => carrier.uuid));
 }
 
 const kindOf = (carrier) => {

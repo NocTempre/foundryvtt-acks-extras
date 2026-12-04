@@ -17,9 +17,10 @@ import { MODULE_ID } from "./constants.mjs";
 import { stackBodyWage } from "./engine/events.mjs";
 import { TROOP_KINDS, kindOf, serviceFigures, serviceOfKind, troopTypes } from "./rules/troops.mjs";
 import { groupAncestors } from "../lib/group-logic.mjs";
-import { escape as esc, locOr } from "../lib/util.mjs";
+import { escape as esc, locOr, makeLoc } from "../lib/util.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.group.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.group.${key}`));
+const LANG_PREFIX = "ACKS-HENCHMEN.group";
+const loc = makeLoc(LANG_PREFIX);
 const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 
 /** Whether the group, or a group it stands inside, is a mercenary company's card. */

@@ -21,9 +21,10 @@ import {
 import { getStronghold } from "../facts.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { gmIds } from "../acks-adapter.mjs";
-import { elementOf, escape as esc } from "../../lib/util.mjs";
+import { elementOf, escape as esc, makeLoc } from "../../lib/util.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`ACKS-HENCHMEN.followers.${key}`, data) : game.i18n.localize(`ACKS-HENCHMEN.followers.${key}`));
+const LANG_PREFIX = "ACKS-HENCHMEN.followers";
+const loc = makeLoc(LANG_PREFIX);
 
 /** A grant's formula, as the importer wrote it, rolled; the total. */
 async function roll(formula) {

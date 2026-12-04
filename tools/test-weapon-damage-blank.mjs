@@ -101,7 +101,7 @@ ok("an answer is kept only when the roller accepts it", () => {
   const pending = Symbol("pending");
   const settled = async (promise) => Promise.race([promise, tick().then(() => pending)]);
 
-  globalThis.foundry = { applications: { api: { DialogV2: FakeDialog } } };
+  globalThis.foundry = { utils: { escapeHTML: String }, applications: { api: { DialogV2: FakeDialog } } };
   const judge = { id: "judge", name: "Judge", can: (p) => p === "SETTINGS_MODIFY" };
   const owner = { id: "owner", name: "Owner", can: (p) => (p === "SETTINGS_MODIFY" ? mayModify : false) };
   let judgesSeated = true;

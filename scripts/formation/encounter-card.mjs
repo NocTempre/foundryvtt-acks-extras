@@ -305,7 +305,7 @@ async function drawZoneTable(zones) {
   if (typeof table?.draw !== "function") return { missing: true, zone };
   const drawn = await drawQuietly(table);
   const rows = (drawn?.results ?? []).map((r) => {
-    const named = String(r.name ?? r.text ?? "").trim() || plainText(r.description);
+    const named = String(r.name ?? "").trim() || plainText(r.description);
     const text = named || loc("travel.enc.zoneRowBlank");
     // A row that names a creature the world or library holds links it inside the printed sentence.
     const link = r.documentUuid ? `@UUID[${r.documentUuid}]{${text}}` : (named ? linkCreatureNames(text) : null);

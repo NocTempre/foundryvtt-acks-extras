@@ -14,7 +14,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
-import { sceneFeetPerCell } from "../lib/distance-units.mjs";
+import { sceneFeetPerPixel } from "../lib/distance-units.mjs";
 import { thingsOf, updateThingOn } from "../lib/place-things.mjs";
 import { regionDistance } from "../lib/regions.mjs";
 import { docOf, unset } from "../lib/util.mjs";
@@ -155,11 +155,9 @@ export function reachContext(formation, session) {
   const token = getPartyToken(freshOf(formation));
   const scene = token?.parent ?? null;
   const onScene = !!scene && (!session?.sceneId || scene.id === session.sceneId);
-  const feet = scene ? sceneFeetPerCell(scene) : 0;
-  const size = Number(scene?.grid?.size);
   return {
     searchReachFeet: trapFigures().searchFeet,
-    feetPerPixel: feet > 0 && size > 0 ? feet / size : null,
+    feetPerPixel: sceneFeetPerPixel(scene) || null,
     partyPoint: onScene ? tokenCentre(token, scene, token._source ?? token) : null,
   };
 }

@@ -19,7 +19,7 @@ import { availableRollMods } from "../lib/spell-sources.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { hasCapability, rankOf } from "../lib/capabilities.mjs";
 import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
-import { escape as esc } from "../lib/util.mjs";
+import { countKey, escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
@@ -659,8 +659,7 @@ export function durationOf(roll) {
 
 /** A duration as the words the card prints: the amount with its unit in the plural form the locale picks. */
 export function durationText({ amount, unit }) {
-  const form = new Intl.PluralRules(game.i18n.lang).select(amount) === "one" ? "one" : "other";
-  return game.i18n.format(`ACKS-ABILITIES.roll.time.${unit}.${form}`, { amount });
+  return game.i18n.format(countKey(`ACKS-ABILITIES.roll.time.${unit}`, amount), { amount });
 }
 
 /**

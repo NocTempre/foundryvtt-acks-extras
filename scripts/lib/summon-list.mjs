@@ -157,7 +157,7 @@ export function resolveCreature(ref, { fromUuidSync, byCookbookId }) {
 }
 
 /**
- * The stamp lookup a summon surface hands `resolveCreature` and `summonRefName`,
+ * The stamp lookup a summon surface hands `resolveCreature`,
  * answering from the index: `rowOf(type, id)` is the creature's index row, which
  * carries the name, the uuid and the shelf it is in, and no document is loaded.
  * A row that names no shelf is a world actor, which is in memory, so it is

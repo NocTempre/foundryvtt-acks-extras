@@ -13,6 +13,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { actorsHolding } from "../lib/record-holders.mjs";
 import { isExpeditionScale } from "../lib/distance-units.mjs";
 import { announce } from "./announce.mjs";
 import { arrangeAtDawn } from "./conveyance.mjs";
@@ -184,17 +185,7 @@ export async function wakeAll(formationId) {
  * @returns {Promise<number>} the effects deleted
  */
 export async function sweepStrayCampSleep(formations) {
-  const actors = [...(game.actors ?? [])];
-  for (const scene of game.scenes ?? []) {
-    // An unlinked token keeps its own effects in its delta's source; a token
-    // whose delta holds none marked for a camp has no sleep of its own to sweep,
-    // and building its synthetic actor is the cost this check avoids.
-    for (const token of scene.tokens ?? []) {
-      if (token.actorLink) continue;
-      const sourced = token._source?.delta?.effects;
-      if (Array.isArray(sourced) && sourced.some((e) => e?.flags?.[MODULE_ID]?.[CAMP_SLEEP_FLAG]) && token.actor) actors.push(token.actor);
-    }
-  }
+  const actors = actorsHolding((effect) => effect?.flags?.[MODULE_ID]?.[CAMP_SLEEP_FLAG]);
   // The bodies each standing camp holds, by uuid: what a camper's sleep is on is
   // the camp's own read (`campActors`), never an id the actor shares with others.
   const held = new Set();

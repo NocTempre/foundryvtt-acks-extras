@@ -36,6 +36,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, SUMMONS_PLACED_HOOK, SUMMONS_DISMISSED_HOOK, TEMPLATE_TYPE } from "./constants.mjs";
 import { docOf, makeLoc } from "./util.mjs";
+import { libraryCopyOf } from "./doc-copy.mjs";
 import { centreOfToken, pointGapFeet } from "./distance-units.mjs";
 import * as services from "./services.mjs";
 import { confirmDelete } from "./confirm-delete.mjs";
@@ -211,12 +212,7 @@ async function summonFolder() {
  * never takes it, and the pack's folder, which names nothing in the world.
  */
 async function createCopy(source) {
-  const data = source.toObject();
-  for (const key of ["_id", "folder", "sort", "_stats", "ownership"]) delete data[key];
-  if (data.flags?.[MODULE_ID]) {
-    delete data.flags[MODULE_ID].cookbook;
-    delete data.flags[MODULE_ID].templatePart;
-  }
+  const data = libraryCopyOf(source.toObject());
   const folder = await summonFolder();
   return Actor.create(
     foundry.utils.mergeObject(

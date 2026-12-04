@@ -10,7 +10,7 @@
  */
 import assert from "node:assert/strict";
 import { locationsView, orgChartView } from "../scripts/lib/org-tree-logic.mjs";
-import { branchKeys, chartCards, placeNamesOf, rankOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal } from "../scripts/lib/org-chart-ui-logic.mjs";
+import { branchKeys, chartCards, rankOf, serviceFlags, serviceKindKey, serviceRowFlags, serviceRows, serviceSummary, serviceTotal } from "../scripts/lib/org-chart-ui-logic.mjs";
 import { readFileSync } from "node:fs";
 
 /** A service node, as `serviceNodes` hands it over: the key is the holder's uuid. */
@@ -108,18 +108,6 @@ t("a follower standing on no place is unplaced, standing with its employer, and 
   assert.deepEqual(out.places.find((p) => p.uuid === "P.keep").groups, [], "a place of nobody's of ours holds none of our rows");
 });
 
-t("a follower's places are read from the places a seat may see, so a roster row the reader was not shown names none", () => {
-  const places = [
-    { uuid: "P.hall", name: "Hall", roster: [{ uuid: "U1" }, { uuid: "H2" }] },
-    { uuid: "P.keep", name: "Keep", roster: [{ uuid: "H2" }, { uuid: "" }] },
-    { uuid: "P.none", name: "", roster: [{ uuid: "H3" }] },
-  ];
-  assert.deepEqual(placeNamesOf(places), { U1: ["Hall"], H2: ["Hall", "Keep"] }, "a holder on two rosters names both, and a blank uuid or a nameless place names nothing");
-  const seenByPlayer = places.map((p) => ({ ...p, roster: p.roster.filter((r) => r.uuid !== "H2") }));
-  assert.deepEqual(placeNamesOf(seenByPlayer), { U1: ["Hall"] }, "placesOf has already left the hidden row out, so the follower stands on no place for this seat");
-  assert.deepEqual(placeNamesOf(undefined), {});
-  assert.deepEqual(placeNamesOf([{ name: "Hall" }]), {});
-});
 
 t("the rank line names a kind in words: the retainer and the unit categories map, and an unknown or blank one draws none", () => {
   for (const k of ["henchman", "mercenary", "specialist", "monster", "follower"]) assert.equal(serviceKindKey(k), k);

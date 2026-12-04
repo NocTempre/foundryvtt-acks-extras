@@ -430,7 +430,7 @@ function fuseBody(message, card) {
   return renderRollCard(fuseCardModel({
     title: loc(card.outcome === "lit" ? "itemRun.card.fuseTitle" : "itemRun.card.fuseTitleTried", { item: card.title ?? "" }), subtitle: card.bearer?.name,
     words: w, roll, outcome: card.outcome ?? null, blank: card.blank ?? [], steps: fuseSteps(card, cite), targetTip, totalTip, cite,
-    ids: { activationId: card.activationId, itemUuid: card.itemUuid }, seat: { ownsBearer: token?.testUserPermission?.(game.user, "OWNER") === true }, burned: card.burned === true,
+    ids: { activationId: card.activationId, itemUuid: card.itemUuid }, seat: { ownsBearer: ownsDoc(token) }, burned: card.burned === true,
   }));
 }
 
@@ -479,7 +479,7 @@ function burstBody(message, card) {
   const subtitle = card.bearer?.name;
   if (card.blankWhy) return renderRollCard(blankBurstModel({ title, subtitle, words: w, why: card.blankWhy, cite }));
   const damageWords = { rolled: loc("itemRun.card.damageTip.rolled"), takesOff: loc("itemRun.card.damageTip.takesOff"), noShare: loc("itemRun.card.damageTip.noShare"), defenses: loc("itemRun.card.damageTip.defenses") };
-  const owns = (doc) => doc?.testUserPermission?.(game.user, "OWNER") === true;
+  const owns = ownsDoc;
   const rows = Object.values(card.subjects ?? {}).map((sub) => {
     const entryKey = safeKey(sub.uuid);
     const entry = card.entries?.[entryKey] ?? null;
@@ -523,7 +523,7 @@ const OUTCOME_WORD_KEYS = ["saveAria", "swig", "healed", "successHealTip", "cond
 const outcomeWords = () => ({ ...words(), ...readWords(OUTCOME_WORD_KEYS) });
 
 /** Whether this window's user owns a document, by Foundry's own test: a Judge's seat owns every one, and no role is read. */
-const ownsDoc = (doc) => doc?.testUserPermission?.(game.user, "OWNER") === true;
+const ownsDoc = (doc) => doc?.isOwner === true;
 
 
 /** The text and tooltip a drinker's heal reads as: "Healed {amount}", with the dice, what they rolled and the page. */
@@ -774,7 +774,7 @@ function raisedBody(message, card) {
   const row = itemRunRowsOf(item).find((r) => r?.key === card.rowKey);
   const reach = readReach(row?.reach);
   const bearerToken = card.bearer?.uuid ? fromUuidSync(card.bearer.uuid) : null;
-  const owns = (doc) => doc?.testUserPermission?.(game.user, "OWNER") === true;
+  const owns = ownsDoc;
   const seat = { judge: judgeDeclares(), ownsSubject: (key) => owns(fromUuidSync(key)), ownsBearer: owns(bearerToken), ownsItem: owns(item), mayUndo: (entry, key) => entry?.presser === game.user.id || owns(fromUuidSync(key)) };
   const { rowFor, subjects } = rowsOf(card, row, item, bearerToken, reach);
   const bearerSub = card.subjects?.[safeKey(card.bearer?.uuid)];
@@ -803,7 +803,7 @@ const engagedWellOf = (card) => Object.values(card.entries ?? {})
  */
 function engagedBody(message, card) {
   const w = words();
-  const owns = (uuid) => fromUuidSync(uuid)?.testUserPermission?.(game.user, "OWNER") === true;
+  const owns = (uuid) => ownsDoc(fromUuidSync(uuid));
   const seat = { ownsSubject: owns, ownsBearers: (entry) => ownsEveryBearer(entry, owns), mayUndo: (entry, key) => entry?.presser === game.user.id || owns(key) };
   const subjectName = card.subject?.name ?? "";
   const rows = Object.entries(card.entries ?? {}).map(([entryKey, entry]) => {
@@ -836,9 +836,9 @@ function engagedBody(message, card) {
 function onceBody(message, card) {
   const w = words();
   const item = fromUuidSync(card.itemUuid ?? "") ?? null;
-  const ownsItem = item?.testUserPermission?.(game.user, "OWNER") === true;
-  const owns = (key) => fromUuidSync(key)?.testUserPermission?.(game.user, "OWNER") === true;
-  const mayUndo = (entry, key) => entry?.presser === game.user.id || fromUuidSync(key)?.testUserPermission?.(game.user, "OWNER") === true;
+  const ownsItem = ownsDoc(item);
+  const owns = (key) => ownsDoc(fromUuidSync(key));
+  const mayUndo = (entry, key) => entry?.presser === game.user.id || owns(key);
   const subjects = Object.values(card.subjects ?? {}).filter((s) => owns(s.uuid));
   const ids = { itemUuid: card.itemUuid, rowKey: card.rowKey, activationId: card.activationId };
   if (card.direct) {
@@ -864,7 +864,7 @@ function whisperBody(w) {
   const row = itemRunRowsOf(item).find((r) => r?.key === w.rowKey);
   const token = fromUuidSync(w.subject);
   const { target, tip } = saveFigureOf(token?.actor, row, item);
-  const mine = token?.testUserPermission?.(game.user, "OWNER") === true;
+  const mine = ownsDoc(token);
   const names = conditionNames(row).join(", ");
   return renderRollCard(saveCardModel({
     title: loc(w.engaged ? "itemRun.card.engagedTitle" : "itemRun.card.whisperTitle", { item: item?.name ?? "" }), subtitle: token?.name ?? "", words: words(), target, targetTip: tip, ids: { itemUuid: w.itemUuid, rowKey: w.rowKey, activationId: w.activationId },

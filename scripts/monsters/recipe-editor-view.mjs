@@ -13,6 +13,7 @@
 import { RECIPE_BODIES, RECIPE_ROLES } from "./config.mjs";
 import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { axesOf } from "../lib/template-logic.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { LINKED_ROLES, editorRows, handCount, laid, mountBeastLink, parseCount, recipeTarget, validatePart } from "./recipe-editor-logic.mjs";
 
@@ -95,9 +96,6 @@ export const problemsOf = (part, changes) => validatePart(laid(part, changes));
 /* -------------------------------------------- */
 /*  Which document a door opens                  */
 /* -------------------------------------------- */
-
-/** The axes of a template, as plain data. */
-const axesOf = (doc) => doc?.system?.toObject?.().axes ?? doc?.system?.axes ?? [];
 
 /**
  * The document and stored recipe an entry point opens. A monster or animal actor

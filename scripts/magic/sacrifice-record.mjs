@@ -163,25 +163,21 @@ export function checkRecordRequest(req, { caster, fromJudge, owns, resolved = nu
 
 /**
  * Whether an actor update touched the record: a set, a deletion, or the whole `magic` object replaced or deleted.
- * `changes` is the diff an `updateActor` hook receives; a deletion's shape is checked in every spelling Foundry uses.
+ * `changes` is the diff an `updateActor` hook receives, where a deletion or a replacement is an operator under the
+ * plain key, so a `magic` that is not a plain object is a whole-object write.
  */
 export function touchesRecord(changes, key = "sacrifice") {
   const ours = changes?.flags?.[MODULE_ID];
-  if (ours && typeof ours === "object") {
-    // legacy-key-ok: read only; a received diff may carry the legacy spellings, and nothing here writes them
-    for (const spelling of ["magic", "-=magic", "==magic"]) {
-      if (!(spelling in ours)) continue;
-      const magic = ours[spelling];
-      if (spelling !== "magic" || magic === null || typeof magic !== "object") return true;
-      if (key in magic || `-=${key}` in magic || `==${key}` in magic) return true;
-    }
+  if (ours && typeof ours === "object" && "magic" in ours) {
+    const magic = ours.magic;
+    if (magic === null || typeof magic !== "object" || Object.getPrototypeOf(magic) !== Object.prototype) return true;
+    if (key in magic) return true;
   }
   const base = `flags.${MODULE_ID}.`;
   const flat = (k) => {
     if (typeof k !== "string" || !k.startsWith(base)) return false;
     const rest = k.slice(base.length);
-    if (rest === "magic" || rest === "-=magic" || rest === "==magic") return true;
-    return rest.startsWith(`magic.${key}`) || rest.startsWith(`magic.-=${key}`) || rest.startsWith(`magic.==${key}`);
+    return rest === "magic" || rest.startsWith(`magic.${key}`);
   };
   return Object.keys(changes ?? {}).some(flat);
 }

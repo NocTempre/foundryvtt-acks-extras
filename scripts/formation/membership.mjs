@@ -12,7 +12,7 @@
  * Judge's own drop, HUD button and remove control pass through none of this.
  */
 import { MODULE_ID, FLAG_FORMATION_ID, PARTY_TYPE } from "./constants.mjs";
-import { addSummonMembers, addSummonStashes, getFormation, getFormations, getMemberActor, getPartyToken, isPerson, isSummonMember, memberOwnToken } from "./formation-model.mjs";
+import { addSummonMembers, addSummonStashes, getFormation, getFormationForActor, getFormations, getMemberActor, getPartyToken, isPerson, isSummonMember, memberOwnToken } from "./formation-model.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
 import { summonOfData, summonRecordOf } from "../lib/summons-logic.mjs";
@@ -25,8 +25,7 @@ export const canMarch = (actor) => !!actor && actor.type !== PARTY_TYPE && !isMa
 export const canJoin = (tokenDoc) => canMarch(tokenDoc?.actor) && !tokenDoc.getFlag(MODULE_ID, FLAG_FORMATION_ID);
 
 /** The party this actor stands in, or null. */
-export const partyHolding = (actorId) =>
-  Object.values(getFormations()).find((f) => f.members.some((m) => m?.actorId === actorId)) ?? null;
+export const partyHolding = getFormationForActor;
 
 /**
  * Why this user may not bring this actor into this party, or null where they

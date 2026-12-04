@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ChatMessage, Roll, fromUuid */
+/* global game, foundry, Hooks, Roll, fromUuid */
 /**
  * Merchant importing (RR 124): order goods from a local or a regional hub,
  * paid up front, after the wait the imported market rules give that hub; on
@@ -20,7 +20,7 @@ import { commissionPlan } from "../rules/commissions.mjs";
 import { registerHandler, executeAsGM, judgeDeclares, writerElsewhere } from "../../lib/sockets.mjs";
 import { serializeMarketWrite } from "./market-writes.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { judgesAndOwners } from "../../lib/util.mjs";
+import { postCard } from "./receipt.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
 import { findRow, optTable } from "../../lib/tables.mjs";
@@ -52,16 +52,6 @@ import { costSeenFrom } from "../../equipment/item-sheet/price-ledger.mjs";
 const err = (error, data = {}) => ({ error, ...data });
 
 const d100 = async () => (await new Roll("1d100").evaluate()).total;
-
-/** Whispered card to the GM and the buyer's owners. */
-async function postCard(buyer, html) {
-  const whisper = judgesAndOwners(buyer);
-  await ChatMessage.create({
-    content: `<div class="acks-extras-markets-receipt">${html}</div>`,
-    whisper,
-    speaker: ChatMessage.getSpeaker({ actor: buyer }),
-  });
-}
 
 /**
  * Place an import order: pay now, arrival (or hidden loss) already decided.
@@ -596,7 +586,7 @@ async function dispatch(handler, fn, location, payload, buyerUuidField = "buyerU
     game.user.isGM ||
     (location.testUserPermission(game.user, "OWNER") && (target == null || target.testUserPermission?.(game.user, "OWNER")));
   if (canLocal) return fn(location, { ...payload, requestUserId: game.user.isGM ? null : game.user.id });
-  return executeAsGM(handler, { locationUuid: location.uuid, ...payload, requestUserId: game.user.id });
+  return executeAsGM(handler, { locationUuid: location.uuid, ...payload });
 }
 
 /** Place an import order, routed by `dispatch`; the seat tells its user of a waived cap. */

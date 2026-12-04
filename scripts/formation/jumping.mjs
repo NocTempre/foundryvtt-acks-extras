@@ -25,7 +25,7 @@
  */
 import { diceFormula, formationValue } from "./constants.mjs";
 import { attributeModifier } from "../lib/actor-read.mjs";
-import { numOrNull } from "../lib/util.mjs";
+import { numOrNull, positiveFigure } from "../lib/util.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm } from "../lib/typed-modifiers.mjs";
 
 /**
@@ -40,10 +40,7 @@ export const NO_ACROBATICS = Object.freeze({ dexCap: null, saveBonus: null });
 const figure = (key) => numOrNull(formationValue("jumping")?.[key]);
 
 /** A figure that must be above zero to mean anything, else null. */
-const positive = (key) => {
-  const n = figure(key);
-  return n !== null && n > 0 ? n : null;
-};
+const positive = (key) => positiveFigure(figure(key));
 
 /** The figure the leap's height adds to the Dexterity bonus, or null until imported. */
 export const leapPlus = () => figure("leapPlus");

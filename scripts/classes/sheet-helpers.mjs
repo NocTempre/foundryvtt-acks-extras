@@ -2,12 +2,13 @@
 /**
  * What the class and race sheets share at the DOM edge: the confirm a
  * compound row's delete asks, the highlight a drop zone shows under a drag,
- * opening the document a reference names, the notice a refused drop raises,
- * and the armour select's options.
+ * opening the document a reference names, the row-list actions, the notice a
+ * refused drop raises, and the armour select's options.
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { ARMOR_LADDER } from "../equipment/config.mjs";
 import { findByRefAsync } from "./registry.mjs";
+import { rowListUpdate } from "../lib/sheet-rows.mjs";
 
 /** Set on the drop zone under the cursor while a drag is over it. */
 export const DROPPING_CLASS = "acks-extras-classes-dropping";
@@ -73,6 +74,41 @@ export async function openRef(ref) {
   const doc = await findByRefAsync(ref);
   if (doc?.sheet) doc.sheet.render(true);
   else ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.sheet.unresolvedRef`));
+}
+
+/**
+ * The `rowAdd`, `rowDelete` and `refOpen` actions of a list-editing sheet.
+ * A row control submits the form first: it writes a whole list from the
+ * stored document, so an edit still in flight would be written over.
+ * @param {() => Record<string, (system: object) => object>} defaultsOf the sheet's fresh-row makers, by list path
+ *   (an index inside a nested path reads as `N`, as `"casting.N.slots"`); read at the press, so a static
+ *   field declared after the sheet's `DEFAULT_OPTIONS` is reachable
+ */
+export function rowActions(defaultsOf) {
+  return {
+    async rowAdd(event, target) {
+      const path = target.dataset.array;
+      if (!path) return;
+      await this.submit();
+      const sys = this.item.system;
+      const defaults = defaultsOf();
+      const make = defaults[path] ?? defaults[path.replace(/\.\d+\./g, ".N.")];
+      const update = rowListUpdate(sys.toObject(), path, (list) => list.push(make ? make(sys) : {}));
+      if (update) await this.item.update(update);
+    },
+    async rowDelete(event, target) {
+      const path = target.dataset.array;
+      const index = Number(target.dataset.index);
+      if (!path || !Number.isInteger(index)) return;
+      if (!(await confirmRowDelete(target))) return;
+      await this.submit();
+      const update = rowListUpdate(this.item.system.toObject(), path, (list) => list.splice(index, 1));
+      if (update) await this.item.update(update);
+    },
+    async refOpen(event, target) {
+      await openRef(target.dataset.ref ?? "");
+    },
+  };
 }
 
 /** The notice a drop this list does not take raises; `whatKey` names what it does take (`sheet.what.<key>`). */

@@ -187,7 +187,7 @@ export function attachedTo(carrier, role = null) {
 export function registerAttachmentIndex() {
   const touchesFlag = (changed) => {
     const f = changed?.flags?.[MODULE_ID];
-    return !!f && (ATTACH_FLAG in f || `-=${ATTACH_FLAG}` in f);
+    return !!f && ATTACH_FLAG in f;
   };
   Hooks.on("createActor", invalidateIndex);
   Hooks.on("updateActor", (_actor, changed) => {

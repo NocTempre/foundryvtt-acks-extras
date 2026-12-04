@@ -1,4 +1,4 @@
-/* global game, foundry, Actor, fromUuid */
+/* global game, foundry, Actor */
 /**
  * The organisation chart's writes and the views over it (docs/lib/ORGANISATION.md):
  * add a row, fill one, send a row's group out to a place and recall it, join a
@@ -27,7 +27,7 @@ import {
 import { planUndo } from "./org-delete-logic.mjs";
 import { runPlan } from "./org-run.mjs";
 import { ORG_PROTOTYPE_FLAG, planDelete, planEdit, planStartChart, planUndoStart, planUnlist, startChildData } from "./org-write-logic.mjs";
-import { addOccupant, isLocation, removeOccupant } from "./place.mjs";
+import { isLocation, removeOccupant } from "./place.mjs";
 import { docOf } from "./util.mjs";
 import { classLevel } from "./actor-read.mjs";
 
@@ -56,59 +56,17 @@ const hasRoster = (doc) => !!doc && Array.isArray(doc.system?.roster);
 /* -------------------------------------------- */
 
 /**
- * The documents a plan writes, each resolved once, or the reason it cannot be
- * carried out. A document the seat cannot write refuses the whole plan before any
- * write is made.
- */
-async function resolveOps(ops) {
-  const docs = new Map();
-  const need = async (uuid) => {
-    if (!docs.has(uuid)) docs.set(uuid, (await fromUuid(uuid).catch(() => null)) ?? null);
-    return docs.get(uuid);
-  };
-  for (const op of ops) {
-    const writes = op.op === "update" ? op.uuid : op.op === "parent" ? op.uuid : op.place;
-    const target = await need(writes);
-    if (!target) return { reason: "missing" };
-    if (!target.isOwner) return { reason: "notOwner", name: target.name ?? "" };
-    if (op.actor && !(await need(op.actor))) return { reason: "missing" };
-  }
-  return { docs };
-}
-
-/**
- * Carry a plan's ops out one at a time, in order, each read against what the one
- * before it wrote. A write that fails stops the run, and what already landed
+ * Carry a plan's ops out one at a time through the organisation executor
+ * (`runPlan`): a document the seat cannot write refuses the whole plan before
+ * any write is made, a write that fails stops the run, and what already landed
  * stands: the plans order their writes so that is a row on two hosts or a group
  * in two places, never one that is nowhere.
  * @returns {Promise<{ok: boolean, reason?: string, name?: string, done?: number}>}
  */
 async function carryOut(plan) {
-  if (!plan.ok) return plan;
-  const { docs, reason, name } = await resolveOps(plan.ops);
-  if (reason) return { ok: false, reason, ...(name ? { name } : {}) };
-  let done = 0;
-  for (const op of plan.ops) {
-    try {
-      if (op.op === "update") {
-        await docs.get(op.uuid).update(op.update);
-      } else if (op.op === "addOccupant") {
-        const place = docs.get(op.place);
-        await addOccupant(place, docs.get(op.actor));
-        if (!(place.system.roster ?? []).some((r) => r.uuid === op.actor)) return { ok: false, reason: "failed", done };
-      } else if (op.op === "removeOccupant") {
-        await removeOccupant(docs.get(op.place), op.actor);
-      } else if (op.op === "parent") {
-        const result = await setParentGroup(docs.get(op.uuid), op.parentUuid);
-        if (!result.ok && result.reason !== "same") return { ok: false, reason: result.reason, done };
-      }
-    } catch (err) {
-      console.warn(`${MODULE_ID} | an organisation write failed`, err);
-      return { ok: false, reason: "failed", done };
-    }
-    done++;
-  }
-  return { ok: true, done };
+  const run = await runPlan(plan);
+  if (run.ok) return { ok: true, done: run.done };
+  return { ok: false, reason: run.reason, ...(run.name ? { name: run.name } : {}), done: run.done };
 }
 
 /* -------------------------------------------- */
@@ -383,8 +341,8 @@ export async function editRow(host, key, { fields = {}, stacks = [], officer = n
     onMap: !!group && isGroupActor(group) && onMap(group), currentOfficer: isGroupActor(group) ? group.system?.unit?.officerUuid ?? "" : "", employerLevel: officer ? employerLevelOf(group) : 0,
   });
   if (!plan.ok) return refused(plan.reason);
-  const run = await runPlan(plan);
-  if (!run.ok) return { ok: false, reason: run.reason, ...(run.name ? { name: run.name } : {}), done: run.done };
+  const run = await carryOut(plan);
+  if (!run.ok) return run;
   for (const warning of plan.warnings ?? []) {
     if (warning === "onMap" && group) await whisperJudges(group, game.i18n.format(`${LANG_PREFIX}.org.edit.onMap`, { name: group.name }));
   }

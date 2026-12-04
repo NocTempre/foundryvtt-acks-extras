@@ -1610,8 +1610,7 @@ imported directly. The Foundry-free
 checks (`summonOfData(tokenData)`, `{summonedBy, summon}` read off a token's
 plain data, `checkPlaceRequest`, `checkDismissRequest`, `groupByCast`,
 `groupBySpell`, `bareSummonAllowed`, `summonOwnership`, `stashAfterControlEnd`
-(a stash's token data after its control ends, a copy), and `summonRefName`,
-the name of the creature a row's ref names, or null) are in
+(a stash's token data after its control ends, a copy)) are in
 `scripts/lib/summons-logic.mjs`, imported directly.
 
 ## `spellUse` — the cast seam (apiVersion 36)

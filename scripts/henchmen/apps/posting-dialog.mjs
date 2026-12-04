@@ -230,7 +230,6 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
         spec,
         employerUuid: employer?.uuid ?? "",
         playersSeeDetails: data.playersSeeDetails !== false,
-        requestUserId: game.user.id,
         network: data.network === true,
       });
       // The GM's refusal comes back on the socketlib path; the native fallback

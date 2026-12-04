@@ -52,7 +52,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-29 — [An i18n key is a leaf or a parent, never both](DECISIONS-through-v11.14.5.md#2026-08-29--an-i18n-key-is-a-leaf-or-a-parent-never-both)
 - 2026-09-04 — [The world chooses its defaults; the ladder fills what the choice lacks](DECISIONS-through-v11.14.5.md#2026-09-04--the-world-chooses-its-defaults-the-ladder-fills-what-the-choice-lacks)
 - 2026-09-10 — [Every writer of the library opens its shelf through one door](DECISIONS-through-v11.14.5.md#2026-09-10--every-writer-of-the-library-opens-its-shelf-through-one-door)
-- 2026-09-11 — [A deletion is the operator, spelled once](DECISIONS-through-v11.14.5.md#2026-09-11--a-deletion-is-the-operator-spelled-once)
+- 2026-09-11 — [A deletion is the operator, spelled once](DECISIONS-through-v11.14.5.md#2026-09-11--a-deletion-is-the-operator-spelled-once) — superseded in part by "2026-12-03 — A received diff is read at the plain key" (below)
 - 2026-09-16 — [The setting is the same word as the prompt](DECISIONS-through-v11.14.5.md#2026-09-16--the-setting-is-the-same-word-as-the-prompt) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-10-22 — A hireling opens on its type's sheet; the card is picked"; "2026-10-28 — The merge residue check removes what it lists"; "2026-10-21 — The non-proficient package's figures are imported" (docs/equipment/DECISIONS.md)
 - 2026-10-20 — [The attack seam rides the system's labelled modifiers](DECISIONS-through-v11.14.5.md#the-attack-seam-rides-the-systems-labelled-modifiers-2026-10-20) — qualified by "2026-11-24 — A multiple of a weapon's dice rides the formula seam" (below): a multiple of the dice is applied, not told
 - 2026-10-21 — [The flank and the subjacent target are the system dialog's choices](DECISIONS-through-v11.14.5.md#2026-10-21--the-flank-and-the-subjacent-target-are-the-system-dialogs-choices) — superseded in part by "2026-11-13 — Only what the module and the current system write is served" (docs/DECISIONS.md); "2026-11-24 — The system migrates a stamped record, so the module reads none" (its nested "A stamped record's old combat fields are read at load (2026-10-28)"), qualified 2026-11-28: [the attack dialog reads the side from the map](#2026-11-28--the-attack-dialog-reads-the-side-from-the-map-t-0288--superseded-2026-11-30-in-part), and 2026-11-30: [a flank or rear is picked only where the target's facing is held](#2026-11-30--a-flank-or-rear-is-picked-only-where-the-targets-facing-is-held-and-a-user-may-opt-out-t-1060)
@@ -4485,3 +4485,13 @@ Supersedes "2026-11-15 — A scope can be relative to its source…" in part: it
 **Rejected.** *Keeping the module's own tokens at the boundary:* nothing outside the two call sites held them.
 
 **Cost.** A `subtract`, `multiply` or `override` reaction effect now counts on the influence page by the shift it makes; every type was read as an add of its value before, and a `custom` change now counts for nothing. A change that moves nothing is no row, as a zero value already was.
+
+## 2026-12-03 — A received diff is read at the plain key (T-1145)
+
+Supersedes "2026-09-11 — A deletion is the operator, spelled once" in part: its line that a reader waiting on a deletion asks `isUnset(value)` beside the legacy key. The ruling is 83 days old; the new evidence is core 14's own cleaning (`common/data/fields.mjs`, `#cleanKeys` and `#reconstructOperators`), which turns a `-=key` or `==key` into the operator under the plain key before any hook sees the diff, so no received diff carries a legacy spelling.
+
+**Ruled.** A reader of a received diff (`updateActor`, `updateUser`, `updateScene`, a render's `renderData`) tests the plain key, or `isUnset` of its value, and never the `-=` or `==` spelling. `touchesRecord` reads a `magic` that is not a plain object as a whole-object write.
+
+**Rejected.** *Keeping the legacy spelling beside the plain key:* it can never match, and a reader that carries it invites a test that feeds a shape core no longer delivers.
+
+**Cost.** The offline mocks that fire a hook for an unset flag send the plain key.

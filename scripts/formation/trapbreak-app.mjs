@@ -395,10 +395,6 @@ export function openTrapbreakApp(formationId, actorId = "", choice = null) {
   const seat = seatActors(formation);
   const pick = seat.find((a) => a.id === actorId) ?? seat[0] ?? null;
   const open = foundry.applications.instances?.get(trapbreakWindowId(formationId, pick?.id));
-  if (open) {
-    const shown = open.render({ force: true });
-    open.bringToFront?.();
-    return shown;
-  }
+  if (open) return open.render({ force: true });
   return new TrapbreakApp({ formationId, actorId: pick?.id ?? "", choice }).render(true);
 }

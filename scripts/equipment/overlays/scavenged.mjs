@@ -19,7 +19,7 @@
 import { overlayGate } from "../settings.mjs";
 import { SETTINGS } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { bracketRow, citeOf, getDoc, getLayer, getTable, hasDoc, isMissingRow, PRIORITY } from "../../lib/tables.mjs";
+import { bracketRow, citeOf, getDoc, getTable, hasDoc, isMissingRow, isOverridden } from "../../lib/tables.mjs";
 
 /* -------------------------------------------------------------------------- */
 /*  The IMPORTED tables (importer extraction → lib ruledata registry)  */
@@ -64,7 +64,7 @@ export function importedTable(tableKey) {
 export function scavengedSource(tableKey) {
   const id = RULEDATA_TABLES[tableKey];
   if (!id || !importedTable(tableKey)) return { state: "none", cite: null };
-  if (getLayer(RULEDATA_DOC, PRIORITY.OVERRIDE)?.tables?.[id] != null) return { state: "judge", cite: null };
+  if (isOverridden(RULEDATA_DOC, id)) return { state: "judge", cite: null };
   return { state: "page", cite: citeOf(RULEDATA_DOC, id) };
 }
 

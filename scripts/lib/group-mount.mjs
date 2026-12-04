@@ -1,4 +1,4 @@
-/* global game, foundry, ui, Roll, fromUuid */
+/* global game, foundry, ui, fromUuid */
 /**
  * A stack's mounts, the Foundry half (`group-mount-logic.mjs` decides). When a
  * row whose generation recorded a mount deploys, each rider body made gets the
@@ -16,6 +16,7 @@ import { findMountAwaited } from "./gen-chips.mjs";
 import { cleanDelta, MEMBER_FLAG } from "./group-logic.mjs";
 import { MOUNT_COPY_FLAG, MOUNT_FLAG, dropTokenLink, mountFlagFor, mountGoes, mountStandAt, riderKeyOfMount } from "./group-mount-logic.mjs";
 import { makeLoc } from "./util.mjs";
+import { libraryCopyOf } from "./doc-copy.mjs";
 
 const loc = makeLoc(GROUP_LANG_PREFIX);
 
@@ -65,12 +66,7 @@ async function mountActor(group, mount, resolveBase) {
   if (!doc.pack) return doc;
   const held = (game.actors ?? []).find((a) => a.getFlag(MODULE_ID, MOUNT_COPY_FLAG) === doc.uuid || a._stats?.compendiumSource === doc.uuid);
   if (held) return held;
-  const snapshot = doc.toObject();
-  for (const key of ["_id", "folder", "sort", "_stats", "ownership"]) delete snapshot[key];
-  if (snapshot.flags?.[MODULE_ID]) {
-    delete snapshot.flags[MODULE_ID].cookbook;
-    delete snapshot.flags[MODULE_ID].templatePart;
-  }
+  const snapshot = libraryCopyOf(doc.toObject());
   foundry.utils.setProperty(snapshot, `flags.${MODULE_ID}.${MOUNT_COPY_FLAG}`, doc.uuid);
   const { actor } = await resolveBase(group, { label: doc.name, snapshot });
   return actor ?? null;
@@ -81,7 +77,7 @@ async function freshHit(actor) {
   const hd = actor.system?.hp?.hd;
   if (!hd) return null;
   try {
-    return (await new Roll(String(hd)).evaluate()).total;
+    return (await actor.rollHP(false)).total;
   } catch {
     return null;
   }

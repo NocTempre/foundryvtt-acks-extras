@@ -7,6 +7,7 @@
  * creature, unit or rank: every word on a card is the row's own.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { stripForCopy } from "./doc-copy.mjs";
 import { clampOfficerMoraleBonus } from "./group-logic.mjs";
 import { nodesOf, rowAncestors } from "./org-tree-logic.mjs";
 import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
@@ -273,24 +274,6 @@ export function serviceRowFlags(row, owns) {
   return { ...row, service: true, canSend: !!owns, canRecall: !!owns && !row?.inside };
 }
 
-/**
- * The places each follower stands on, by holder uuid, from the places a reader may see
- * (`org.placesOf`, which has already left out a roster row marked hidden from a seat that
- * is not the Judge's). A row names its holder by `uuid`.
- * @param {{name: string, roster: {uuid: string}[]}[]} places
- * @returns {Object<string, string[]>} a holder uuid → the names of the places whose roster holds it
- */
-export function placeNamesOf(places) {
-  const at = {};
-  for (const place of places ?? []) {
-    for (const row of place?.roster ?? []) {
-      if (!row?.uuid || !place.name) continue;
-      (at[row.uuid] ??= []).push(place.name);
-    }
-  }
-  return at;
-}
-
 /** The categories a service node's `kind` can carry: a hireling's retainer category and a hired unit's group category. */
 const SERVICE_KINDS = Object.freeze(["henchman", "mercenary", "specialist", "monster", "follower"]);
 
@@ -503,8 +486,7 @@ export const officerSourceOf = (stacks) => (stacks ?? []).map((s) => s?.template
  */
 export function officerActorData({ source = null, label = "", type = "monster" } = {}) {
   if (!source) return { name: label, type };
-  const data = JSON.parse(JSON.stringify(source));
-  for (const k of ["_id", "folder", "sort", "ownership", "_stats"]) delete data[k];
+  const data = stripForCopy(JSON.parse(JSON.stringify(source)), { stats: true });
   if (data.flags) {
     delete data.flags.core;
     if (data.flags[MODULE_ID]) delete data.flags[MODULE_ID][ORG_PROTOTYPE_FLAG];
@@ -576,18 +558,6 @@ export function officerDropVerdict({ isActor = false, type = "", creatureTypes =
   if (!isActor || !creatureTypes.includes(type)) return "ignore";
   if (!owns) return "refuse";
   return uuid && uuid === current ? "same" : "accept";
-}
-
-/**
- * The state of a faction's leader line, in the words `officerControls` takes: "empty" where the
- * field holds no actor (blank, a Clear's result included), "deleted" where it names one the world
- * no longer holds, "live" otherwise.
- * @param {{linked: boolean, gone: boolean}} args `linked` the field holds a uuid; `gone` that uuid is a deleted actor
- * @returns {"empty"|"live"|"deleted"}
- */
-export function hostLeaderState({ linked, gone }) {
-  if (!linked) return "empty";
-  return gone ? "deleted" : "live";
 }
 
 /**

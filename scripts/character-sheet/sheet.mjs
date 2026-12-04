@@ -1,4 +1,4 @@
-/* global foundry, game, ui, canvas, ChatMessage, fromUuidSync */
+/* global foundry, game, ui, canvas, ChatMessage */
 /**
  * The ACKS character sheet — this module's own window for a character. Its
  * shape is fixed: the title band is the window header, the art row carries
@@ -20,7 +20,7 @@
  * system's own sheet stays registered and Sheet Config switches back.
  */
 import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
-import { askCoreHook, makeLoc, libStorage, toNum as num } from "../lib/util.mjs";
+import { askCoreHook, docOf, makeLoc, libStorage, toNum as num } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
@@ -1612,7 +1612,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const id = target?.closest?.("[data-actor-id]")?.dataset.actorId;
     if (id) return game.actors.get(id) ?? null;
     const uuid = target?.closest?.("[data-uuid]")?.dataset.uuid;
-    return uuid ? fromUuidSync(uuid) ?? null : null;
+    return docOf(uuid);
   }
 
   /** Switch the Followers tab between its Cards, Org chart and Locations views; the choice is kept for this window. */

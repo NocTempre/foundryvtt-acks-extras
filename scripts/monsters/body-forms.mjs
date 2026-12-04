@@ -5,7 +5,7 @@
  * imported the select has no options and renders disabled, so a submit leaves a
  * stored key untouched (`monster-sheet.mjs` `_prepareSubmitData`). Foundry-free.
  */
-import { citeOf, expectTables, getDoc, getLayer, hasDoc, isMissingRow, PRIORITY } from "../lib/tables.mjs";
+import { citeOf, expectTables, getDoc, hasDoc, isMissingRow, isOverridden } from "../lib/tables.mjs";
 
 /** The registry document the body-form rows are read from. */
 export const BODY_FORM_DOC = "monsters";
@@ -38,7 +38,7 @@ export function bodyFormRows() {
  */
 export function bodyFormOrigin() {
   if (!bodyFormRows().length) return { state: "missing", cite: null };
-  if (getLayer(BODY_FORM_DOC, PRIORITY.OVERRIDE)?.tables?.[BODY_FORM_TABLE] != null) return { state: "override", cite: null };
+  if (isOverridden(BODY_FORM_DOC, BODY_FORM_TABLE)) return { state: "override", cite: null };
   return { state: "imported", cite: citeOf(BODY_FORM_DOC, BODY_FORM_TABLE) };
 }
 

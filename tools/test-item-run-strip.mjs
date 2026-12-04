@@ -114,11 +114,11 @@ await t("a timed record's window reads in rounds in a fight that is live, by the
   const { lastsRecordId } = await import("../scripts/lib/item-run-logic.mjs");
   const item = { uuid: "I.1", name: "Gear", type: "item", flags: { "acks-extras": { itemRun: { rows: [{ key: "t", reach: { pulse: "turnStart+moveIn", radius: { value: "30" }, filter: {} } }] } } } };
   const scene = { id: "sc", regions: [], tokens: { get: (id) => (id === "bear" ? bearer : null) } };
-  const bearer = { id: "bear", uuid: "S.bear", name: "Bearer", displayName: 50, parent: scene, regions: new Set(), testUserPermission: () => true };
+  const bearer = { id: "bear", uuid: "S.bear", name: "Bearer", displayName: 50, parent: scene, regions: new Set(), isOwner: true };
   const records = [];
   records.get = (id) => records.find((e) => e._id === id);
-  const actor = { testUserPermission: () => true, effects: records };
-  const subject = { id: "a", uuid: "S.a", name: "Alpha", parent: scene, actor, testUserPermission: () => true };
+  const actor = { isOwner: true, effects: records };
+  const subject = { id: "a", uuid: "S.a", name: "Alpha", parent: scene, actor, isOwner: true };
   actor.getActiveTokens = () => [subject];
   const regionFor = (activationId) => ({ hidden: false, parent: scene, attachment: { token: bearer }, behaviors: [{ type: AURA_BEHAVIOR_TYPE, disabled: false, system: { sourceUuid: "I.1", bearerUuid: "A.bear", activationId, rowKey: "t" } }] });
   const place = (activationId) => {

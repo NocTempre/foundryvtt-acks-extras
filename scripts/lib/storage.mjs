@@ -1,4 +1,4 @@
-/* global game, foundry, Hooks, ui, ChatMessage */
+/* global game, foundry, Hooks, ui */
 /**
  * Storage at a place — goods that belong to a character but are not on them.
  *
@@ -40,7 +40,8 @@ import {
   storageFlagOf,
 } from "./storage-logic.mjs";
 import { isContainer, isGoods, isShutAway } from "./item-model.mjs";
-import { gmIds, isPrimaryGM } from "./util.mjs";
+import { postToJudges } from "./roll-audience.mjs";
+import { isPrimaryGM } from "./util.mjs";
 import { isLeadClient } from "./automation-client.mjs";
 import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
@@ -588,29 +589,14 @@ export async function returnGoodsTo(owner, plainGoods, { containerName = "Storag
     containerId = made?.id ?? null;
   }
 
-  // Fresh ids up front: goods nested in a stashed container point at its old
-  // item id, which dies with the place, so the chain is remapped as a transfer
-  // does. Goods whose container did not come back go into the returned one.
-  const idMap = new Map(goods.map((g) => [g._id, foundry.utils.randomID()]));
-  const arrivals = goods.map((g) => {
-    const copy = foundry.utils.deepClone(g);
-    copy._id = idMap.get(g._id);
-    if (copy.system && "equipped" in copy.system) copy.system.equipped = false;
-    copy.flags = { ...copy.flags };
-    if (copy.flags[LIB_ID]) {
-      copy.flags[LIB_ID] = { ...copy.flags[LIB_ID] };
-      delete copy.flags[LIB_ID][STORAGE_KEY];
-    }
-    const parent = containedInOf(copy);
-    // Its original container if that came back too, else the one made here.
-    const nest = idMap.get(parent) ?? containerId;
-    if (nest) copy.flags["acks-extras"] = { ...copy.flags["acks-extras"], containedIn: nest };
-    else if (copy.flags["acks-extras"]) {
-      copy.flags["acks-extras"] = { ...copy.flags["acks-extras"] };
-      delete copy.flags["acks-extras"].containedIn;
-    }
-    return copy;
-  });
+  // The goods move whole as a transfer does: fresh ids, the nesting chain
+  // remapped through them, nothing equipped, the stamp stripped. Goods whose
+  // container did not come back go into the returned one.
+  const { creates: arrivals } = buildTransferPayload(goods, goods.map((g) => g._id), { newId: foundry.utils.randomID });
+  for (const copy of arrivals) {
+    if (!containerId || containedInOf(copy)) continue;
+    copy.flags["acks-extras"] = { ...copy.flags["acks-extras"], containedIn: containerId };
+  }
   if (arrivals.length) await owner.createEmbeddedDocuments("Item", arrivals, { keepId: true });
 
   // Coin lands on the character's row of the same kind and on their person
@@ -648,9 +634,8 @@ export function registerStorageCleanup() {
         lines.push(`<li><b>${who}</b>: ${bucket.items.map((i) => i.name).join(", ")}</li>`);
       }
       const returning = policy === "return";
-      await ChatMessage.create({
+      await postToJudges({
         content: `<p><b>${loc(returning ? "storage.returnedTitle" : "storage.lostTitle", { place: doc.name })}</b></p><ul>${lines.join("")}</ul>`,
-        whisper: gmIds(),
       });
 
       for (const bucket of buckets.values()) {

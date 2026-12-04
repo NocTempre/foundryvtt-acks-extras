@@ -76,13 +76,13 @@ export async function actorFolder(name) {
 }
 
 /** Prefix-bound i18n formatter: `makeLoc("ACKS-FORMATION")` → `loc(key, data)`. */
-export const makeLoc = (prefix) => (key, data = {}) => game.i18n.format(`${prefix}.${key}`, data);
+export const makeLoc = (prefix) => (key, data) => game.i18n.format(`${prefix}.${key}`, data);
 
-/** A count's lang key in its plural form: `key.one` for one, `key.other` for the rest, by the active language's rule. */
-export function countKey(key, n) {
+/** A count's lang key in its plural form: `key.one` for one, `key.other` for the rest, by the rule of `lang` (the active language, else English). */
+export function countKey(key, n, lang = globalThis.game?.i18n?.lang ?? "en") {
   let form = "other";
   try {
-    if (new Intl.PluralRules(game.i18n.lang).select(n) === "one") form = "one";
+    if (new Intl.PluralRules(lang).select(n) === "one") form = "one";
   } catch {
     // A runtime with no plural rules keeps "other".
   }

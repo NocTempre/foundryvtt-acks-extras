@@ -1,4 +1,5 @@
 /* global game, foundry, ui */
+import { askOne } from "../lib/ask.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { getFormation, getFrontage, getMemberActor, getPartyToken, missingRoleGear, updateFormation } from "./formation-model.mjs";
 import { isMemberDeployed, recallMembers } from "./deployment.mjs";
@@ -342,20 +343,14 @@ export async function formUp(formation, template) {
  * @returns {Promise<string|null>} the name, or null if dismissed
  */
 export async function promptForOrderName(formation) {
-  const suggestion = foundry.utils.escapeHTML(formation?.name ?? "");
-  const content = `<div class="form-group">
-      <label>${game.i18n.localize("ACKS-FORMATION.marching.nameLabel")}</label>
-      <div class="form-fields"><input type="text" name="name" value="${suggestion}" autofocus /></div>
-      <p class="hint">${game.i18n.localize("ACKS-FORMATION.marching.nameHint")}</p>
-    </div>`;
-  return foundry.applications.api.DialogV2.prompt({
-    classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
-    window: { title: game.i18n.localize("ACKS-FORMATION.marching.save"), icon: "fa-solid fa-floppy-disk" },
-    content,
-    ok: {
-      label: game.i18n.localize("ACKS-FORMATION.marching.save"),
-      callback: (_event, button) => button.form.elements.name?.value ?? "",
-    },
+  return askOne({
+    title: game.i18n.localize("ACKS-FORMATION.marching.save"),
+    icon: "fa-solid fa-floppy-disk",
+    label: game.i18n.localize("ACKS-FORMATION.marching.nameLabel"),
+    name: "name",
+    value: formation?.name ?? "",
+    hint: game.i18n.localize("ACKS-FORMATION.marching.nameHint"),
+    okLabel: game.i18n.localize("ACKS-FORMATION.marching.save"),
   });
 }
 

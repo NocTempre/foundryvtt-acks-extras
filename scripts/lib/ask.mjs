@@ -77,6 +77,7 @@ export async function askOne({ title, label = "", name = "value", value = "", ty
  * @param {object} opts
  * @param {string} opts.title        the window title
  * @param {{value: string, label: string, disabled?: boolean}[]} opts.options  the choices, in order
+ * @param {string} [opts.lead]       a paragraph above the field
  * @param {string} [opts.label]      the select's caption; the bare control when omitted
  * @param {string} [opts.name]       the control's name
  * @param {string} [opts.selected]   the value the select opens on
@@ -89,8 +90,9 @@ export async function askOne({ title, label = "", name = "value", value = "", ty
  * @param {boolean} [opts.modal]     block the windows behind the dialog
  * @returns {Promise<string|null>} the chosen value, or null when dismissed
  */
-export async function pickOne({ title, options, label = "", name = "choice", selected, selectAttrs = {}, labelClass = "", hint = "", okLabel, icon, classes, modal = false } = {}) {
+export async function pickOne({ title, options, lead = "", label = "", name = "choice", selected, selectAttrs = {}, labelClass = "", hint = "", okLabel, icon, classes, modal = false } = {}) {
   const choices = (options ?? []).map((o) => `<option value="${esc(o.value)}"${o.disabled ? " disabled" : ""}${selected !== undefined && o.value === selected ? " selected" : ""}>${esc(o.label)}</option>`).join("");
   const control = `<select name="${esc(name)}"${attrsOf(selectAttrs)}>${choices}</select>`;
-  return ask({ title, icon, name, okLabel, classes, modal, content: fieldMarkup({ label, labelClass, control, hint }) });
+  const intro = lead ? `<p>${esc(lead)}</p>` : "";
+  return ask({ title, icon, name, okLabel, classes, modal, content: `${intro}${fieldMarkup({ label, labelClass, control, hint })}` });
 }

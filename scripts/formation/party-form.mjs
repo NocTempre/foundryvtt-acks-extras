@@ -1,4 +1,4 @@
-/* global game */
+/* global foundry, game */
 import { getFrontage, getPartyActor, getPartyScene, maxFrontage, updateFormation } from "./formation-model.mjs";
 import { PARTY_TOKEN_SHAPES } from "./constants.mjs";
 import { applyTravelForm, setJourneyMode, travelOf, TRAVEL_MODES } from "./travel.mjs";
@@ -64,24 +64,11 @@ function isFieldValue(value) {
  * @returns {object}
  */
 export function pickPartyForm(data) {
-  const out = {};
-  const put = (path, value) => {
-    const parts = path.split(".");
-    const last = parts.pop();
-    let at = out;
-    for (const part of parts) at = Object.hasOwn(at, part) ? at[part] : (at[part] = {});
-    at[last] = value;
-  };
-  const walk = (node, path) => {
-    if (!node || typeof node !== "object" || Array.isArray(node)) return;
-    for (const [key, value] of Object.entries(node)) {
-      const at = path ? `${path}.${key}` : key;
-      if (value && typeof value === "object") walk(value, at);
-      else if (isPartyFormPath(at) && isFieldValue(value)) put(at, value);
-    }
-  };
-  walk(data, "");
-  return out;
+  const picked = {};
+  for (const [path, value] of Object.entries(foundry.utils.flattenObject(data ?? {}))) {
+    if (isPartyFormPath(path) && isFieldValue(value)) picked[path] = value;
+  }
+  return foundry.utils.expandObject(picked);
 }
 
 /**

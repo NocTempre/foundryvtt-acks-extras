@@ -18,6 +18,7 @@ import { BAND_COUNT, BUCKET, CARD_FLAG, MODE, MODULE_ID, PHASE, POOL, POOL_BACK_
 import { worthSeenFrom } from "../equipment/item-sheet/price-ledger.mjs";
 import { planReplace } from "./replace-logic.mjs";
 import { toNum as num } from "../lib/util.mjs";
+import { cookbookId } from "../lib/library.mjs";
 import { letterOf } from "./search-logic.mjs";
 
 const refuse = (reason) => ({ ok: false, reason });
@@ -476,12 +477,6 @@ export function flipUpdate(cardId, truth) {
   return { _id: cardId, faces: [{ name: apparentName(truth), text: "", img: apparentImg(truth) }], face: 0 };
 }
 
-/** The cookbook id the item's snapshot carries (the key book art is looked up by), or null. */
-const cookbookIdOf = (truth) => {
-  const id = truth.source?.data?.flags?.[MODULE_ID]?.cookbook?.id;
-  return typeof id === "string" && id ? id : null;
-};
-
 /**
  * What one seat is shown of one card. A player's view carries no name, weight
  * or worth until the card is turned, never says `magic` of a card whose magic
@@ -515,7 +510,7 @@ export function cardView(card, { isGM = false } = {}) {
     name: !shows ? "" : isGM ? truth.label : apparentName(truth),
     maskName: isGM && truth.mask?.name ? truth.mask.name : "",
     img: shows ? (isGM ? truth.source?.data?.img || apparentImg(truth) : apparentImg(truth)) : "",
-    kind: shows && (isGM || !(truth.mask?.name || (truth.magical && !truth.detected))) ? cookbookIdOf(truth) : null,
+    kind: shows && (isGM || !(truth.mask?.name || (truth.magical && !truth.detected))) ? (cookbookId(truth.source?.data) || null) : null,
     artSrc: shows ? (isGM ? truth.source?.data?.img || "" : truth.mask?.img || (truth.mask?.name ? "" : truth.source?.data?.img) || "") : "",
     worthGp: shows ? worthOf(truth) : null,
     weight6: shows ? truth.weight6 : null,

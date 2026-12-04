@@ -40,6 +40,7 @@ import { importedThrowLadder } from "../importer/leader-roles.mjs";
 import { libraryDocsWhere, libraryHeld } from "../lib/library.mjs";
 import { addGenerateReady } from "../lib/template-generate.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
+import { variantOptionOf } from "../lib/template-logic.mjs";
 import { setProficiencyReader } from "../lib/item-run.mjs";
 import { readBearerProficiency } from "./fuse-proficiency.mjs";
 import { installGrogBreakage } from "./grog-breakage.mjs";
@@ -165,8 +166,7 @@ Hooks.once("init", () => {
   Hooks.on(TEMPLATE_HOOKS.RESOLVED, ({ resolved, template, choices }) => {
     try {
       const org = importedOrganisation();
-      const axes = template?.system?.toObject?.().axes ?? template?.system?.axes ?? [];
-      const variantOption = axes.find((a) => a.key === "variant")?.options?.find((o) => o.key === choices?.variant) ?? null;
+      const variantOption = variantOptionOf(template, choices?.variant);
       const ladder = importedThrowLadder();
       applyGeneratedLeaderGrade(resolved, { variantOption, org, ladder: ladder.rows, ladderCite: ladder.cite });
     } catch (err) {

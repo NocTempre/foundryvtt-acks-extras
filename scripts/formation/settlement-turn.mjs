@@ -316,7 +316,7 @@ export async function findCityIncidentTable() {
 export function incidentRowsOf(table) {
   if (!table) return null;
   return [...table.results]
-    .map((r) => ({ min: r.range?.[0], max: r.range?.[1], text: r.text ?? r.description ?? "" }))
+    .map((r) => ({ min: r.range?.[0], max: r.range?.[1], text: (r.type === "text" ? r.description : r.name) ?? "" }))
     .filter((r) => Number.isFinite(r.min) && Number.isFinite(r.max));
 }
 
@@ -341,7 +341,7 @@ async function incidentTableAt(uuid) {
 async function drawIncident(table, source) {
   const drawn = await table.roll();
   const text = (drawn.results ?? [])
-    .map((r) => r.text ?? r.description ?? "")
+    .map((r) => (r.type === "text" ? r.description : r.name) ?? "")
     .filter(Boolean)
     .join("; ");
   const total = drawn.roll?.total ?? null;

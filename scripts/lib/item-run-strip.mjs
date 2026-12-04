@@ -108,7 +108,7 @@ function readReachOn({ behavior, region }, token, actor) {
   if (admitted !== true) return null;
   const kindKey = kindKeyOf(item, row);
   const shown = shownTokenName(
-    { name: bearerToken.name, displayName: bearerToken.displayName, isOwner: bearerToken.testUserPermission?.(game.user, "OWNER") === true, isSecret: bearerToken.isSecret === true },
+    { name: bearerToken.name, displayName: bearerToken.displayName, isOwner: bearerToken.isOwner === true, isSecret: bearerToken.isSecret === true },
     CONST.TOKEN_DISPLAY_MODES,
   );
   const source = shown ?? loc("itemRun.strip.unseen");
@@ -128,7 +128,7 @@ function readReachOn({ behavior, region }, token, actor) {
       const { itemUuid, rowKey, activationId } = { itemUuid: item.uuid, rowKey: row.key, activationId: config.activationId, ...asked.entry };
       const askedItem = fromUuidSync(itemUuid) ?? item;
       const figure = saveFigureOf(actor, itemRunRowsOf(askedItem).find((r) => r?.key === rowKey) ?? row, askedItem);
-      const owns = token.testUserPermission?.(game.user, "OWNER") === true;
+      const owns = token.isOwner === true;
       return {
         ...out, tag: "owed", target: figure.target, targetTip: figure.tip ?? "",
         press: owns ? { itemUuid, rowKey, activationId, subject: token.uuid, messageId: asked.messageId, entryKey: asked.entryKey } : null,
@@ -150,7 +150,7 @@ function readReachOn({ behavior, region }, token, actor) {
   if (state === "applied" && entry?.saved === false) return { ...out, tag: "failed" };
   if (state !== "open") return out;
   const figure = saveFigureOf(actor, row, item);
-  const owns = token.testUserPermission?.(game.user, "OWNER") === true;
+  const owns = token.isOwner === true;
   return {
     ...out, tag: "owed", target: figure.target, targetTip: figure.tip ?? "",
     press: owns ? { itemUuid: item.uuid, rowKey: row.key, activationId: config.activationId, subject: token.uuid, messageId, entryKey } : null,
@@ -236,7 +236,7 @@ export function reachLineOf(row, { withTag = false } = {}) {
  * @returns {{title: string, hint: string, count: number, rows: object[]}|null}
  */
 export function reachStripFor(actor) {
-  if (!actor?.testUserPermission?.(game.user, "OWNER")) return null;
+  if (!actor?.isOwner) return null;
   const token = viewedTokenOf(actor);
   if (!token) return null;
   const strip = stripModel(reachRowsOn(token, actor));
@@ -259,7 +259,7 @@ export function reachStripFor(actor) {
 export async function pressStripSave(button) {
   const d = button?.dataset ?? {};
   const token = fromUuidSync(d.subject ?? "");
-  if (token?.testUserPermission?.(game.user, "OWNER") !== true) return refusal("notOwner");
+  if (token?.isOwner !== true) return refusal("notOwner");
   const out = await pressRoll({ itemUuid: d.itemUuid, rowKey: d.rowKey, activationId: d.activationId, subject: d.subject, messageId: d.messageId, entryKey: d.entryKey ?? "" });
   return out?.ok === false ? refusal(out.reason) : out;
 }

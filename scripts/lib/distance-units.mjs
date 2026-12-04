@@ -83,6 +83,16 @@ export function sceneFeetPerCell(scene) {
 }
 
 /**
+ * What one canvas pixel of this scene is worth in FEET: a cell's feet over the grid size.
+ * @returns {number} 0 when the scene has no usable distance or grid size.
+ */
+export function sceneFeetPerPixel(scene) {
+  const size = scene?.grid?.size;
+  const feet = sceneFeetPerCell(scene);
+  return size > 0 && feet > 0 ? feet / size : 0;
+}
+
+/**
  * What one grid cell of this scene is worth in MILES.
  * @returns {number} 0 when the scene has no usable distance.
  */

@@ -15,7 +15,7 @@
  */
 
 // Pure modules only, so this file stays Node-importable.
-import { citeOf, expectTables, getDoc, getLayer, hasDoc, PRIORITY } from "./tables.mjs";
+import { citeOf, expectTables, getDoc, hasDoc, isOverridden } from "./tables.mjs";
 import { cookbookId } from "./library.mjs";
 import { foldName } from "./name-match.mjs";
 import { CONDITIONS, conditionLabel } from "./conditions.mjs";
@@ -1495,7 +1495,7 @@ export function slotCapacitySource(key) {
   const spec = WEAR_SLOTS[key]?.imported;
   if (!spec) return null;
   if (importedCapacity(spec) === null) return { state: "none", cite: null };
-  if (getLayer(WEAR_SLOTS_DOC, PRIORITY.OVERRIDE)?.tables?.[spec.table] != null) return { state: "judge", cite: null };
+  if (isOverridden(WEAR_SLOTS_DOC, spec.table)) return { state: "judge", cite: null };
   return { state: "page", cite: citeOf(WEAR_SLOTS_DOC, spec.table) };
 }
 
@@ -1541,7 +1541,7 @@ export function retrievalAccess(name) {
  */
 export function retrievalAccessSource() {
   if (!retrievalWords("free").length && !retrievalWords("action").length) return { state: "none", cite: null };
-  if (getLayer(GEAR_ACCESS_DOC, PRIORITY.OVERRIDE)?.tables?.[RETRIEVAL_TABLE] != null) return { state: "judge", cite: null };
+  if (isOverridden(GEAR_ACCESS_DOC, RETRIEVAL_TABLE)) return { state: "judge", cite: null };
   return { state: "page", cite: citeOf(GEAR_ACCESS_DOC, RETRIEVAL_TABLE) };
 }
 

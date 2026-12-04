@@ -29,7 +29,8 @@ import { ANIMAL_TYPE, isUnattended } from "../lib/constants.mjs";
 import { monsterHitDice } from "../lib/actor-read.mjs";
 import { libraryDocsWhere } from "../lib/library.mjs";
 import { executeAsGM, registerHandler } from "../lib/sockets.mjs";
-import { docOf, escape as esc, ownerGrant } from "../lib/util.mjs";
+import { docOf, escape as esc, makeLoc, ownerGrant } from "../lib/util.mjs";
+import { libraryCopyOf } from "../lib/doc-copy.mjs";
 
 /** Flag on a companion actor and its folder: which character's slot it fills. */
 export const FLAG_COMPANION = "companion";
@@ -86,8 +87,8 @@ export async function companionCandidates() {
   return { eligible, other: animals.filter((a) => !eligible.includes(a)) };
 }
 
-const L = (key, data) =>
-  data ? game.i18n.format(`${LANG_PREFIX}.companion.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.companion.${key}`);
+const COMPANION_PREFIX = `${LANG_PREFIX}.companion`;
+const L = makeLoc(COMPANION_PREFIX);
 
 /**
  * Offer the choice for one slot, and bind what is chosen.
@@ -187,12 +188,7 @@ async function createCompanionActor({ ownerUuid, abilityId, index, uuid = "", na
     const readable = source?.compendium ?? source;
     if (readable && !readable.testUserPermission(user, "OBSERVER")) return null;
   }
-  const data = source ? source.toObject() : { name, type: ACTOR_TYPE.monster };
-  for (const key of ["_id", "folder", "sort", "_stats", "ownership"]) delete data[key];
-  if (data.flags?.[MODULE_ID]) {
-    delete data.flags[MODULE_ID].cookbook;
-    delete data.flags[MODULE_ID].templatePart;
-  }
+  const data = libraryCopyOf(source ? source.toObject() : { name, type: ACTOR_TYPE.monster });
   const folder = await companionFolder();
   const created = await Actor.create(
     foundry.utils.mergeObject(

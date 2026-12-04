@@ -150,7 +150,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     const leader = refOf(readableLeaderUuid(sys, isGM));
     context.leader = leader && { ...leader, gone: leader.missing && !(await actorExists(leader.uuid)) };
     // "+ Make the chieftain" stands beside a deleted leader and in a blank leader line, where a village's Roll recorded the leader's role on this faction.
-    context.leaderMake = hostLeaderLine(actor, { linked: !!sys.leaderUuid, gone: !!context.leader?.gone });
+    context.leaderMake = hostLeaderLine(actor, { leaderUuid: sys.leaderUuid, gone: !!context.leader?.gone });
     context.parent = refOf(sys.parentUuid);
     // The parent picker offers every other faction that would not close a
     // loop. It is a named form field, so it always carries the stored value

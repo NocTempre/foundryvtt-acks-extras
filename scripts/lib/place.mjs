@@ -35,6 +35,7 @@ import {
   wouldCycle,
 } from "./place-logic.mjs";
 import { inService, isMonsterChassis } from "./actor-read.mjs";
+import { packIdOfUuid } from "./summons-logic.mjs";
 import { docOf } from "./util.mjs";
 
 // Re-export the Foundry-free half so consumers reach it all through
@@ -224,15 +225,8 @@ function packNodeOf(row, uuid) {
   };
 }
 
-/** The pack a compendium uuid names, or null for a world uuid. */
-export function packIdOf(uuid) {
-  if (typeof uuid !== "string" || !uuid.startsWith("Compendium.")) return null;
-  const [, scope, name] = uuid.split(".");
-  return scope && name ? `${scope}.${name}` : null;
-}
-
 /** The compendium a place's family is read from: the pack it lives in, else the one its parent pointer names. */
-export const placePackOf = (doc) => doc?.pack ?? packIdOf(doc?.system?.parentUuid);
+export const placePackOf = (doc) => doc?.pack ?? packIdOfUuid(doc?.system?.parentUuid);
 
 /**
  * Resolves once the index of the compendium `place` (a document or a uuid)

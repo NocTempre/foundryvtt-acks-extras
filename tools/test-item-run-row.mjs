@@ -247,8 +247,8 @@ await t("a reach with no figure imported reads blank and the tooltip is the item
 });
 
 await t("a raised toggle counts the bodies its card lists in reach for this seat, by Foundry's ownership of each token", () => {
-  const mine = { testUserPermission: () => true };
-  const theirs = { testUserPermission: () => false };
+  const mine = { isOwner: true };
+  const theirs = { isOwner: false };
   items.set("T.mine", mine);
   items.set("T.theirs", theirs);
   messages.length = 0;

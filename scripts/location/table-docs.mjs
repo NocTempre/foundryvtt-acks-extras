@@ -55,7 +55,7 @@ const plainText = (s) => String(s ?? "").replace(/&(amp|lt|gt|quot|apos|#39|nbsp
  * character.
  */
 const resultText = (r) =>
-  plainText(String(r.description ?? r.text ?? "").replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, " ").replace(/<[^>]*>/g, ""))
+  plainText(String(r.description ?? "").replace(/<br\s*\/?>|<\/(p|div|li|h\d)>/gi, " ").replace(/<[^>]*>/g, ""))
     .replace(/\s+/g, " ")
     .trim() || String(r.name ?? "").trim();
 

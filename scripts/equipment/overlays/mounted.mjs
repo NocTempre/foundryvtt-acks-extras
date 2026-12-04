@@ -25,7 +25,7 @@ import { POST_ATTACK_HOOK } from "../../lib/patches/attack-throw.mjs";
 import { mountOf, riderOf } from "../../lib/mount.mjs";
 import { abilityRank } from "../../lib/capabilities.mjs";
 import { onHpFall } from "../../lib/status-effects.mjs";
-import { gmIds, isPrimaryGM } from "../../lib/util.mjs";
+import { isPrimaryGM, judgesAndOwners } from "../../lib/util.mjs";
 
 /** Whether the `overlayMounted` world setting is on. */
 export const overlayEnabled = overlayGate(SETTINGS.OVERLAY_MOUNTED);
@@ -110,10 +110,9 @@ export function looksWarTrained(mount) {
 /* -------------------------------------------------------------------- */
 
 async function whisperSave(rider, mount, reasonKey) {
-  const ownerIds = game.users.filter((u) => rider.testUserPermission?.(u, "OWNER")).map((u) => u.id);
   await ChatMessage.create({
     speaker: { alias: L("speaker") },
-    whisper: [...new Set([...gmIds(), ...ownerIds])],
+    whisper: judgesAndOwners(rider),
     content: `<p><b>${L("saveTitle", { rider: rider.name })}</b></p><p>${L(reasonKey, { rider: rider.name, mount: mount?.name ?? "?" })}</p><p class="hint">${L("saveHint")}</p>`,
   });
 }

@@ -10,8 +10,11 @@
  * `rowListUpdate` answers the second for its add and delete controls.
  */
 
-const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
-const isIndex = (key) => /^\d+$/.test(key);
+/** A plain object: not null, not an array. */
+export const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/** Whether a form key is an array slot: digits only. */
+export const isIndex = (key) => /^\d+$/.test(key);
 
 /**
  * Fill each array element in `submitted` (a sheet's expanded form data) with

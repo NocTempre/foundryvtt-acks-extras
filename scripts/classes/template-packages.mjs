@@ -39,14 +39,15 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_TEMPLATE_PART, FLAG_TEMPLATE_ROLES } from "./constants.mjs";
 import { findByRef, refName, refsReady, templatePartOf as partOf } from "./registry.mjs";
-import { refOf } from "./grants.mjs";
-import { ITEM_TYPE, selectionVocabFor, nameWithSelections, nameVariants, singularsOf } from "../lib/vocab.mjs";
+import { rankedCopies, refOf } from "./grants.mjs";
+import { ITEM_TYPE, nameVariants, singularsOf } from "../lib/vocab.mjs";
 import { libraryItems, libraryDocs, libraryPacks, loadLibrary, loadIds, cookbookId, isLibraryPack, lineOfPack, openPacks } from "../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../lib/library-target.mjs";
 import { equipmentClass, isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { isOffer } from "./pending-choices.mjs";
 import { templateDie } from "./chargen-values.mjs";
 import { foldName } from "../lib/name-match.mjs";
+import { stripForCopy } from "../lib/doc-copy.mjs";
 
 const fold = foldName;
 
@@ -422,11 +423,7 @@ export async function buildGearData(entry, { base: given } = {}) {
   const skinName = templateItemName(entry);
   const base = given !== undefined ? given : await resolveBaseDoc(entry);
   if (base) {
-    const data = base.toObject();
-    delete data._id;
-    delete data.folder;
-    delete data.sort;
-    delete data.ownership;
+    const data = stripForCopy(base.toObject());
     // `toObject` carries the importer stamp, which would make the skin answer
     // ref lookups meant for the base. Only the importer's keys under
     // `flags[MODULE_ID]` (`cookbook`, `minted`) are stripped.
@@ -493,12 +490,7 @@ export async function buildGearData(entry, { base: given } = {}) {
 
 /** A copy of a source document, stripped of what belongs to the original. */
 function copyOf(source) {
-  const data = source.toObject();
-  delete data._id;
-  delete data.folder;
-  delete data.sort;
-  delete data.ownership;
-  return data;
+  return stripForCopy(source.toObject());
 }
 
 /**
@@ -513,19 +505,8 @@ export function buildProfData(entry, sourceDoc = null) {
   if (!entry.selection) return null;
   const source = sourceDoc ?? (entry.ref ? findByRef(entry.ref) : null);
   if (!source) return null;
-  const data = copyOf(source);
-  const mine = data.flags?.[MODULE_ID] ?? {};
-  data.flags = {
-    ...(data.flags ?? {}),
-    [MODULE_ID]: {
-      ...mine,
-      grantedFrom: entry.ref || refOf(source),
-      extras: { ...(mine.extras ?? {}), selections: [entry.selection] },
-    },
-  };
-  const vocab = selectionVocabFor(source, mine.extras?.category);
-  data.name = vocab ? nameWithSelections(data.name, [entry.selection], vocab) : `${data.name} (${entry.selection})`;
-  return data;
+  const [data] = rankedCopies(source, { selection: entry.selection, ref: entry.ref || refOf(source) });
+  return stripForCopy(data);
 }
 
 /* ------------------------------------------------------------------ */

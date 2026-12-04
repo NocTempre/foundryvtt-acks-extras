@@ -11,7 +11,7 @@
  * builders under `tabs/`.
  */
 import { MODULE_ID, CONDITION_SAVES, RAIL_CONDITIONS, SAVE_KEYS, CLOCK_MARKS } from "./constants.mjs";
-import { summonerOf, summonRecordOf } from "../lib/summons-logic.mjs";
+import { summonRecordOf } from "../lib/summons-logic.mjs";
 import { sheetFlag } from "../lib/frame-model.mjs";
 import { hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { netNumericChange } from "../lib/effect-scan.mjs";
@@ -20,7 +20,7 @@ import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { getFormation, realMembers } from "../formation/formation-model.mjs";
 import { deployedTokens } from "../formation/deployment.mjs";
-import { heldSummonsOf } from "../lib/summons.mjs";
+import { heldSummonsOf, summonsOf } from "../lib/summons.mjs";
 import { getLoadout, shieldACInForce } from "../equipment/loadout.mjs";
 import { bearerLights, LIGHT_SOURCES, lightCite, lightFigures, lightLevelOf, skyIsDaylight } from "../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../lib/senses.mjs";
@@ -367,8 +367,7 @@ export const currentScene = () => canvas?.scene ?? game.scenes?.active ?? null;
  * @returns {{tokenId: string|null, held: {partyId: string, actorId: string}|null, party: {id: string, name: string}|null, name: string, img: string|null, record: object|null}[]}
  */
 export function summonsOnScene(actor, scene = currentScene()) {
-  const out = [...(scene?.tokens ?? [])]
-    .filter((t) => summonerOf(t.actor) === actor.uuid)
+  const out = summonsOf(actor, { scene })
     .map((t) => ({ tokenId: t.id, held: null, party: null, name: t.name, img: t.texture?.src ?? t.actor?.img ?? null, record: summonRecordOf(t.actor) }));
   if (!scene) return out;
   for (const h of heldSummonsOf(actor)) {

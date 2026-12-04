@@ -11,11 +11,11 @@
 import { MODULE_ID } from "./constants.mjs";
 import { blankRow } from "../lib/org-tree-logic.mjs";
 import { GROUP_ACTOR_TYPE } from "../lib/group-logic.mjs";
+import { variantAxisOf } from "../lib/template-logic.mjs";
 
 /** Does this template's variant axis carry an encounter line on any option? */
 export function carriesRecipe(template) {
-  const axes = template?.system?.toObject?.().axes ?? template?.system?.axes ?? [];
-  const variants = axes.find((a) => a.key === "variant")?.options ?? [];
+  const variants = variantAxisOf(template)?.options ?? [];
   return variants.some((o) => o.flags?.[MODULE_ID]?.extras?.encounter);
 }
 

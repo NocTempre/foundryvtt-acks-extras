@@ -22,7 +22,7 @@ import {
 } from "./item-model.mjs";
 import { riderOf } from "./mount.mjs";
 import { bodyCount } from "./group-logic.mjs";
-import { citeOf, expectTables, getDoc, getLayer, hasDoc, PRIORITY } from "./tables.mjs";
+import { citeOf, expectTables, getDoc, hasDoc, isOverridden } from "./tables.mjs";
 import { loadRule } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
 import { positiveFigure } from "./util.mjs";
@@ -51,7 +51,7 @@ export function riderBody6() {
  */
 export function riderBodySource() {
   if (riderBody6() === null) return { state: "none", cite: null };
-  if (getLayer(CAPACITY_DOC, PRIORITY.OVERRIDE)?.tables?.[RIDER_BODY_TABLE] != null) return { state: "judge", cite: null };
+  if (isOverridden(CAPACITY_DOC, RIDER_BODY_TABLE)) return { state: "judge", cite: null };
   return { state: "page", cite: citeOf(CAPACITY_DOC, RIDER_BODY_TABLE) };
 }
 

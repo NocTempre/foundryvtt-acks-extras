@@ -458,16 +458,13 @@ function installSceneConfigRow() {
     // Written immediately rather than on form submit: the gate is a flag, and
     // the scene-config submit handler knows nothing about it.
     group.querySelector(".acks-extras-battlemap-autoscale").addEventListener("change", async (ev) => {
-      await scene.setFlag(MODULE_ID, FLAG_BATTLEMAP, { ...flag, autoScale: ev.currentTarget.checked });
+      await writeSceneSetup(scene, { autoScale: ev.currentTarget.checked });
     });
     // Blank or zero clears the declaration — silence is what the city
     // tracker reads as "use walking speed".
     group.querySelector(".acks-extras-battlemap-blockfeet")?.addEventListener("change", async (ev) => {
       const feet = Number(ev.currentTarget.value);
-      await scene.setFlag(MODULE_ID, FLAG_BATTLEMAP, {
-        ...scene.getFlag(MODULE_ID, FLAG_BATTLEMAP) ?? {},
-        blockFeet: Number.isFinite(feet) && feet > 0 ? feet : null,
-      });
+      await writeSceneSetup(scene, { blockFeet: Number.isFinite(feet) && feet > 0 ? feet : null });
     });
     if (city) group.after(incidentsRow(scene));
   });

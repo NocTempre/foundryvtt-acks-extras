@@ -113,7 +113,7 @@ function makeActor({ id, name = id, type = "character", items = [] }) {
   actor.unsetFlag = async (scope, key) => {
     const { [key]: _gone, ...rest } = actor.flags?.[scope] ?? {};
     actor.flags = { ...actor.flags, [scope]: rest };
-    fire("updateActor", actor, { flags: { [scope]: { [`-=${key}`]: null } } });
+    fire("updateActor", actor, { flags: { [scope]: { [key]: null } } });
     return actor;
   };
   for (const data of items) add(data);
@@ -345,7 +345,7 @@ function placeToken(base, { id, scene = "s1", bound = null }) {
     unsetFlag: async (scope, key) => {
       const { [key]: _gone, ...rest } = delta.flags[scope] ?? {};
       delta.flags = { ...delta.flags, [scope]: rest };
-      fire("updateActor", actor, { flags: { [scope]: { [`-=${key}`]: null } } });
+      fire("updateActor", actor, { flags: { [scope]: { [key]: null } } });
       return actor;
     },
   };

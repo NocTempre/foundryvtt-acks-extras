@@ -9,7 +9,7 @@
  * with nothing imported answers `not-imported` instead of a figure.
  */
 import * as services from "../lib/services.mjs";
-import { getDoc, getLayer, hasDoc, citeOf, PRIORITY } from "../lib/tables.mjs";
+import { getDoc, hasDoc, citeOf, isOverridden } from "../lib/tables.mjs";
 import { COOKBOOK_ITEMS_CONTRACT, MAGIC_ITEM_DOC } from "./constants.mjs";
 import { armsTypeOf, listAt, walkChain } from "./chain-logic.mjs";
 
@@ -46,7 +46,7 @@ export function startOf({ from, style, rarity, category } = {}) {
  */
 export function describeList(id, tables = readTables()) {
   const table = String(id ?? "").split(".")[0];
-  const overridden = getLayer(MAGIC_ITEM_DOC, PRIORITY.OVERRIDE)?.tables?.[table] != null;
+  const overridden = isOverridden(MAGIC_ITEM_DOC, table);
   const cite = overridden ? null : tables?.listCites?.[id] ?? citeOf(MAGIC_ITEM_DOC, table);
   return { caption: tables?.captions?.[id] ?? null, cite, overridden };
 }

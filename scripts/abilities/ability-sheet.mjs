@@ -133,12 +133,6 @@ function isDenseLadder(bp) {
   return bp.every((b, i) => i === 0 || b.atLevel === bp[i - 1].atLevel + 1);
 }
 
-const ordinal = (n) => {
-  const s = ["th", "st", "nd", "rd"];
-  const v = Math.abs(n) % 100;
-  return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
-};
-
 /** A class key as a name: the world's document for it, then the chassis vocabulary, then the key itself. */
 function className(key, redraw = undefined) {
   if (!key) return "";
@@ -191,7 +185,7 @@ export function describeEffect(e, V, redraw = null) {
       if (isDenseLadder(v.breakpoints)) {
         const first = v.breakpoints[0];
         const last = v.breakpoints[v.breakpoints.length - 1];
-        return `${first.value}+ at ${ordinal(first.atLevel)} to ${last.value}+ at ${ordinal(last.atLevel)}`;
+        return `${first.value}+ at ${Number(first.atLevel).ordinalString()} to ${last.value}+ at ${Number(last.atLevel).ordinalString()}`;
       }
       return v.breakpoints.map((b) => `${b.value} @${b.atLevel}`).join(", ");
     }

@@ -552,6 +552,15 @@ export function resolveActor(system, choices, { baseName = "", templateName = ""
   return { name, system: merged, items, htmlParts, art, tint, flags, token, rollHp };
 }
 
+/** The axes of a template or family document's `system`, as plain stored data. */
+export const axesOf = (doc) => doc?.system?.toObject?.().axes ?? doc?.system?.axes ?? [];
+
+/** The `variant` axis of a template or family document, or null where it has none. */
+export const variantAxisOf = (doc) => axesOf(doc).find((a) => a.key === "variant") ?? null;
+
+/** The option of a template or family's `variant` axis that `variant` names, or null. */
+export const variantOptionOf = (doc, variant) => variantAxisOf(doc)?.options?.find((o) => o.key === variant) ?? null;
+
 /**
  * A copy of `axes` with one axis's `default` set to `optionKey`. An empty key,
  * or one that names none of the axis's options, clears the default, so a dead
