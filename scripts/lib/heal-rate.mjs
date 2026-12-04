@@ -41,14 +41,20 @@ export function restDie() {
   return flat != null && flat > 0 ? String(flat) : null;
 }
 
-/** The hand-typed rate on an actor: a dice expression or a positive whole number, else null. */
-function typedDie(actor) {
-  const raw = actor?.getFlag?.(MODULE_ID, HEAL_RATE_FLAG);
+/**
+ * A hand-typed rate as the Roll formula it rolls: a dice expression or a
+ * positive whole number, else null. The test a control writing the flag
+ * applies before it stores a value, so what is stored is what is read.
+ */
+export function typedRate(raw) {
   const die = dieOf(raw);
   if (die) return die;
   const flat = numOrNull(raw);
   return Number.isInteger(flat) && flat > 0 ? String(flat) : null;
 }
+
+/** The hand-typed rate on an actor, or null. */
+const typedDie = (actor) => typedRate(actor?.getFlag?.(MODULE_ID, HEAL_RATE_FLAG));
 
 /**
  * The healing rate this actor rolls, with where it came from.

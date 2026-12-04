@@ -194,7 +194,10 @@
         {{/each}}
         <div class="acks-extras-frame__fact">
           <span class="acks-extras-frame__fact-label">{{localize "ACKS.HealingRate"}}</span>
-          <input class="acks-input acks-extras-frame__fact-input is-wide" type="text" name="system.hp.bhr" value="{{st.throws.healingRate}}" {{disabled (not @root.editable)}}>
+          <input class="acks-input acks-extras-frame__fact-input is-wide{{#if st.throws.healing.typed}} is-overridden{{/if}}" type="text" data-heal-rate value="{{st.throws.healing.value}}" data-tooltip-text="{{st.throws.healing.tip}}" aria-label="{{localize "ACKS.HealingRate"}}" {{disabled (not @root.editable)}}>
+          {{#if st.throws.healing.typed}}{{#if @root.editable}}
+          <button type="button" class="acks-extras-frame__fact-icon" data-action="resetHealRate" data-tooltip-text="{{st.throws.healing.resetTip}}" aria-label="{{st.throws.healing.resetTip}}"><i class="fa-solid fa-rotate-left" inert></i></button>
+          {{/if}}{{/if}}
         </div>
         {{#if st.throws.morale}}
         <div class="acks-extras-frame__fact">

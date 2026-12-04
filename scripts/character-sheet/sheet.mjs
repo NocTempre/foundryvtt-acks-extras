@@ -22,6 +22,7 @@
 import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
 import { askCoreHook, docOf, makeLoc, libStorage, toNum as num } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
+import { HEAL_RATE_FLAG, typedRate } from "../lib/heal-rate.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
@@ -159,6 +160,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       itemRunCard: (_event, target) => openItemRunCard(target),
       pinRoll: AcksCharacterSheet.#onPinRoll,
       clearUnarmedDie: AcksCharacterSheet.#onClearUnarmedDie,
+      resetHealRate: AcksCharacterSheet.#onResetHealRate,
       pinItem: AcksCharacterSheet.#onPinItem,
       influence: AcksCharacterSheet.#onInfluence,
       mortalWounds: AcksCharacterSheet.#onMortalWounds,
@@ -684,6 +686,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ["itemInputs", () => this.#bindItemInputs()],
       ["paths", () => this.#bindPathSelects()],
       ["weaponSets", () => this.#bindWeaponSetSelects()],
+      ["healRate", () => this.#bindHealRate()],
       ["overrides", () => this.#markOverriddenInputs()],
       ["runRows", () => bindItemRunRows(this.element)],
     ]);
@@ -781,6 +784,40 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
           .catch((err) => console.error(`${MODULE_ID} | weapon set choice failed`, err));
       });
     }
+  }
+
+  /**
+   * The Healing Rate input writes the typed-rate flag, not the system's field
+   * (core derives that one and would revert a typed value). A dice expression
+   * or a whole number above zero is stored; an empty value clears the flag;
+   * anything else is refused with a notice and the field redraws to the figure
+   * in force.
+   */
+  #bindHealRate() {
+    for (const input of this.element.querySelectorAll("input[data-heal-rate]")) {
+      if (input.dataset.wired) continue;
+      input.dataset.wired = "1";
+      input.addEventListener("change", (ev) => {
+        ev.stopImmediatePropagation();
+        this.#writeHealRate(input.value.trim()).catch((err) => console.error(`${MODULE_ID} | healing rate write failed`, err));
+      });
+    }
+  }
+
+  /** Store a typed healing rate (`""` clears it); a value `typedRate` refuses warns and redraws. */
+  async #writeHealRate(raw) {
+    if (!this.isEditable) return;
+    if (!raw) await this.actor.unsetFlag(MODULE_ID, HEAL_RATE_FLAG);
+    else {
+      const die = typedRate(raw);
+      if (die) await this.actor.setFlag(MODULE_ID, HEAL_RATE_FLAG, die);
+      else ui.notifications.warn(loc("stats.healInvalid"));
+    }
+    this.render();
+  }
+
+  static async #onResetHealRate() {
+    await this.#writeHealRate("");
   }
 
   #itemOf(target) {

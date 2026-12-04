@@ -23,6 +23,7 @@ import { standingModifiers } from "../../lib/typed-modifiers.mjs";
 import { SHORTCUT_LISTS, TRAINING_VIEWS, arrangeUnits, coverageOf, coveredUnits, shortcuts } from "../../equipment/training-view.mjs";
 import { WEAPON_LISTS_DOC, categoryOptions, optionFindings, weaponOptions } from "../../lib/weapons.mjs";
 import { citeOf } from "../../lib/tables.mjs";
+import { healRate, restDieCite } from "../../lib/heal-rate.mjs";
 import { trainingSourceName, trainingProvenance, editedSlots, editedWeaponTokens, classTraining, hasTraining } from "../../classes/training.mjs";
 import { hitPointAuditText } from "../../classes/hitpoints.mjs";
 import { LIGHT_SOURCES, lightFigures, lightCite } from "../../lib/light.mjs";
@@ -418,6 +419,31 @@ export function acTips(actor, sys, stored, typed, armour = summedArmour(actor)) 
 }
 
 /**
+ * The Healing Rate field: the figure `healRate` answers (typed, else imported,
+ * else the system's, else blank) with its source in the tooltip. A typed rate
+ * is marked and names what lies under it, which is what clearing it returns
+ * to: the imported rest die with its page (RR ch. 6, Healing), the system's
+ * figure, or none.
+ * @param {Actor} actor
+ * @returns {{value: string, typed: boolean, tip: string, resetTip: string}}
+ */
+function healingRow(actor) {
+  const cite = restDieCite();
+  const imported = (die) => (cite ? loc("stats.healImported", { die, cite }) : loc("stats.healImportedJudge", { die }));
+  const sourceTip = (rate) => (rate.source === "imported" ? imported(rate.die) : loc("stats.healSystem", { die: rate.die }));
+  const rate = healRate(actor);
+  if (!rate) return { value: "", typed: false, tip: loc("stats.healNone"), resetTip: "" };
+  if (rate.source !== "typed") return { value: rate.die, typed: false, tip: sourceTip(rate), resetTip: "" };
+  const under = healRate({ type: actor.type, system: actor.system, getFlag: () => null });
+  return {
+    value: rate.die,
+    typed: true,
+    tip: loc("stats.healTyped", { under: under ? sourceTip(under) : loc("stats.healUnderNone") }),
+    resetTip: loc("stats.healReset"),
+  };
+}
+
+/**
  * The Stats tab's throw group: the targets (attack throw, saves, adventuring)
  * and the four modifiers. Every input renders the STORED value; each modifier
  * that Rolls also shows carries the signed figure in force beside it and a
@@ -485,7 +511,7 @@ export function buildThrows(actor, { loadout, typed: held } = {}) {
     surpriseOthersNow,
     avoidSurprise,
     avoidSurpriseNow: { ...avoidSurpriseNow, tip: withLines(avoidSurpriseNow.tip, typedLines(actor, ["system.surprise.avoidsurprise"], "surprise", typed)) },
-    healingRate: String(stored.hp?.bhr ?? ""),
+    healing: healingRow(actor),
     morale: carriesMorale(actor) ? { value: num(stored.details?.morale) } : null,
   };
 }

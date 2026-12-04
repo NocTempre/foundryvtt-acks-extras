@@ -20,6 +20,7 @@ import { makeLoc } from "../../lib/util.mjs";
 import { stripForCopy } from "../../lib/doc-copy.mjs";
 import { ACTOR_TYPE, ALIGNMENTS, ITEM_TYPE, SLOT, slug } from "../../lib/vocab.mjs";
 import { savesUpdateData } from "../../lib/actor-compat.mjs";
+import { healRate } from "../../lib/heal-rate.mjs";
 import { wearableSlots } from "../../equipment/profiles.mjs";
 import { damageShownOf } from "../../equipment/properties.mjs";
 import { goodsForRow } from "../../lib/bundles-logic.mjs";
@@ -492,7 +493,7 @@ function verify(actor, plan, report) {
       report.checks.push({ label: loc("pdf.field.weaponAttack", { name: item.name }), sheet: row.attackText, inForce: `${inForce}+` });
     }
   }
-  const bhr = sys.hp?.bhr ?? sys.fight?.healingrate;
+  const bhr = healRate(actor)?.die ?? sys.fight?.healingrate;
   if (plan.healingRate && bhr && !same(diceText(bhr) ?? bhr, plan.healingRate)) {
     report.checks.push({ label: fieldLabel("healingRate"), sheet: plan.healingRate, inForce: String(bhr) });
   }
