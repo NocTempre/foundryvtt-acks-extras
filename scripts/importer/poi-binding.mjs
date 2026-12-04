@@ -28,6 +28,7 @@ import { LOCATION_TYPE, isPlaceRole } from "../location/constants.mjs";
 import { creatureKeys } from "../lib/vocab.mjs";
 import { LAIR_KEY, lairData } from "../lib/lair-logic.mjs";
 import { hash36 } from "./printed-name.mjs";
+import { marketEntryId } from "./market-profile-binding.mjs";
 
 /** The group suffixes a settlement book prints per quarter, and what each holds. */
 const POI_GROUPS = Object.freeze({ "Points of Interest": "poi", "Notable Residents": "residents", Overview: "overview" });
@@ -154,6 +155,50 @@ export function adventurePlaceData({ book, bookLabel, folderId = null }) {
       },
     },
   };
+}
+
+/**
+ * Where a region's keyed site lands, as the cookbook id of the place it is
+ * claimed under: the market record's place when its row names a market
+ * (`meta.market`), the book's own settlement when it says `place: "adventure"`
+ * or names a market whose record does, else a place of its own under its own
+ * id. One answer for the place step and the map step, so a site's token stands
+ * on the document its text was written to.
+ *
+ * @param {string} bookId
+ * @param {object} entry the site's cookbook entry
+ * @param {string} id the site's cookbook id
+ * @param {Record<string, object>} [entries] the book's entries, to read a named market's record
+ * @returns {{claimId: string, onto: "market"|"adventure"|"site"}}
+ */
+export function regionSiteClaim(bookId, entry, id, entries = {}) {
+  const market = entry?.meta?.market;
+  if (market) {
+    const claimId = marketEntryId(bookId, market);
+    return entries[claimId]?.meta?.place === "adventure" ? { claimId: adventurePlaceId(bookId), onto: "adventure" } : { claimId, onto: "market" };
+  }
+  if (entry?.meta?.place === "adventure") return { claimId: adventurePlaceId(bookId), onto: "adventure" };
+  return { claimId: id, onto: "site" };
+}
+
+/**
+ * The cookbook id of the place a market stands on: the place a grid column
+ * names (`meta.markets`), else the one its record names (`meta.place`), where
+ * "adventure" is the book's own settlement (`adventurePlaceId`); a market
+ * that names none stands on a place of its own (`marketEntryId`). The market
+ * step, the domain step and a column's pair (`placePairs`) name the same
+ * place by it.
+ * @param {string} bookId
+ * @param {string} market the market's ordinal key (`mkt<n>`)
+ * @param {Record<string, object>} entries the book's cookbook entries
+ * @returns {string}
+ */
+export function marketPlaceId(bookId, market, entries) {
+  const all = Object.values(entries ?? {});
+  const column = all.find((e) => e.kind === "kind.marketGrid" && e.meta?.markets?.[market]?.place)?.meta.markets[market].place;
+  const record = all.find((e) => e.kind === "kind.marketRecord" && e.meta?.market === market && e.meta?.place)?.meta.place;
+  const at = column ?? record ?? null;
+  return at === "adventure" ? adventurePlaceId(bookId) : at ?? marketEntryId(bookId, market);
 }
 
 /**

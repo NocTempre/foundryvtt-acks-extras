@@ -11,9 +11,10 @@
  *
  * It also holds the join helpers a place another book prints too is written
  * through (`pairedPlace`, `joinPaired`, `claimMarketPlace`) and the shared
- * answers about where a site lands (`regionSiteClaim`, `siteBindPatch`,
- * `marketPlaceId`), which the keyed-place step in `adventure-places.mjs` uses and
- * the domain step reaches through that file's re-export.
+ * answers about where a site lands (`siteBindPatch`, and `regionSiteClaim` and
+ * `marketPlaceId`, which `poi-binding.mjs` holds and this file re-exports), which
+ * the keyed-place step in `adventure-places.mjs` uses and the domain step
+ * reaches through that file's re-export.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { keepParagraphs, sumsUpdate } from "../prose.mjs";
@@ -28,7 +29,7 @@ import {
 import { merchandiseCatalog, primeMerchandiseCatalog } from "../../markets/engine/merchandise.mjs";
 import {
   isPoiEntry, isRegionSite, regionPlaceId, regionPlaceData, keyedParentId, isKeyedPlace, poiLocationData, adventurePlaceData,
-  adventurePlaceId,
+  adventurePlaceId, regionSiteClaim, marketPlaceId,
 } from "../poi-binding.mjs";
 import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
 import { isPlaceRole } from "../../location/constants.mjs";
@@ -38,6 +39,8 @@ import { lineOf, bookOfCookbookId, data, bookLabel, claimedId } from "./state.mj
 import {
   blockTarget, writeRowBlock, isRewriting, claimActorImport, importedActor, ensureFolderPath, createDoc,
 } from "./target.mjs";
+
+export { regionSiteClaim, marketPlaceId };
 
 /**
  * An Actor folder's id, asked for by name and made on the first call. A path
@@ -49,30 +52,6 @@ export const lazyActorFolder = (path, line) => {
   let pending;
   return () => (pending ??= ensureFolderPath("Actor", path, line).then((folder) => folder?.id ?? null));
 };
-
-/**
- * Where a region's keyed site lands, as the cookbook id of the place it is
- * claimed under: the market record's place when its row names a market
- * (`meta.market`), the book's own settlement when it says `place: "adventure"`
- * or names a market whose record does, else a place of its own under its own
- * id. One answer for the place step and the map step, so a site's token stands
- * on the document its text was written to.
- *
- * @param {string} bookId
- * @param {object} entry the site's cookbook entry
- * @param {string} id the site's cookbook id
- * @param {Record<string, object>} [entries] the book's entries, to read a named market's record
- * @returns {{claimId: string, onto: "market"|"adventure"|"site"}}
- */
-export function regionSiteClaim(bookId, entry, id, entries = {}) {
-  const market = entry?.meta?.market;
-  if (market) {
-    const claimId = marketEntryId(bookId, market);
-    return entries[claimId]?.meta?.place === "adventure" ? { claimId: adventurePlaceId(bookId), onto: "adventure" } : { claimId, onto: "market" };
-  }
-  if (entry?.meta?.place === "adventure") return { claimId: adventurePlaceId(bookId), onto: "adventure" };
-  return { claimId: id, onto: "site" };
-}
 
 /**
  * The update that binds a site onto a place another row already owns: its
@@ -389,25 +368,6 @@ export async function writeKeyedRegionPlace(bookId, id, run) {
     run.created.places.push(place.uuid);
   }
   return place;
-}
-
-/**
- * The cookbook id of the place a market stands on: the place a grid column
- * names (`meta.markets`), else the one its record names (`meta.place`), where
- * "adventure" is the book's own settlement (`adventurePlaceId`); a market
- * that names none stands on a place of its own (`marketEntryId`). The market
- * step and the domain step name the same place by it.
- * @param {string} bookId
- * @param {string} market the market's ordinal key (`mkt<n>`)
- * @param {Record<string, object>} entries the book's cookbook entries
- * @returns {string}
- */
-export function marketPlaceId(bookId, market, entries) {
-  const all = Object.values(entries ?? {});
-  const column = all.find((e) => e.kind === "kind.marketGrid" && e.meta?.markets?.[market]?.place)?.meta.markets[market].place;
-  const record = all.find((e) => e.kind === "kind.marketRecord" && e.meta?.market === market && e.meta?.place)?.meta.place;
-  const at = column ?? record ?? null;
-  return at === "adventure" ? adventurePlaceId(bookId) : at ?? marketEntryId(bookId, market);
 }
 
 /**

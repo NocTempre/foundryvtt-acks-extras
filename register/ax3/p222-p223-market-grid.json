@@ -10,6 +10,49 @@
     "pages": [
       224
     ],
+    "meta": {
+      "markets": {
+        "mkt1": {
+          "sameAs": "jj.settlement17"
+        },
+        "mkt2": {
+          "sameAs": "jj.settlement15"
+        },
+        "mkt3": {
+          "sameAs": "jj.settlement12"
+        },
+        "mkt4": {
+          "sameAs": "jj.settlement11"
+        },
+        "mkt5": {
+          "sameAs": "jj.settlement10"
+        },
+        "mkt6": {
+          "sameAs": "jj.settlement9"
+        },
+        "mkt7": {
+          "sameAs": "jj.settlement8"
+        },
+        "mkt8": {
+          "sameAs": "jj.settlement6"
+        },
+        "mkt9": {
+          "sameAs": "jj.settlement5"
+        },
+        "mkt10": {
+          "sameAs": "jj.settlement4"
+        },
+        "mkt11": {
+          "sameAs": "jj.settlement3"
+        },
+        "mkt12": {
+          "sameAs": "jj.settlement2"
+        },
+        "mkt13": {
+          "sameAs": "jj.settlement1"
+        }
+      }
+    },
     "assists": {
       "anchor": "Market Class",
       "headingMinH": 7,
@@ -305,6 +348,42 @@
     ],
     "meta": {
       "markets": {
+        "mkt14": {
+          "sameAs": "jj.settlement18"
+        },
+        "mkt15": {
+          "sameAs": "jj.settlement19"
+        },
+        "mkt16": {
+          "sameAs": "jj.settlement20"
+        },
+        "mkt17": {
+          "sameAs": "jj.settlement22"
+        },
+        "mkt18": {
+          "sameAs": "jj.settlement23"
+        },
+        "mkt19": {
+          "sameAs": "jj.settlement26"
+        },
+        "mkt20": {
+          "sameAs": "jj.settlement28"
+        },
+        "mkt21": {
+          "sameAs": "jj.settlement34"
+        },
+        "mkt22": {
+          "sameAs": "jj.settlement36"
+        },
+        "mkt23": {
+          "sameAs": "jj.settlement42"
+        },
+        "mkt24": {
+          "sameAs": "jj.settlement43"
+        },
+        "mkt25": {
+          "sameAs": "jj.settlement44"
+        },
         "mkt26": {
           "place": "ax3.site29"
         }

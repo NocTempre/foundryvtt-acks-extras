@@ -7,14 +7,19 @@
  * over (`takeoverPatch`), the earlier one binds onto it (`bindPatch`). Both
  * orders end in the same place: the later book's id, book and read name, its
  * text block followed by the earlier book's unique paragraphs, and the earlier
- * id among those the place answers for. The rulings are docs/importer/DECISIONS.md,
- * "Later books supersede, by the year their printing carries" and "The
- * earlier printing's unique paragraphs follow the later one's".
+ * id among those the place answers for. A place three books print is a group of
+ * pairs (`placePairs`): each member is the place its row stands on, so a book
+ * between the others need not be held for the other two to be one place. The
+ * rulings are docs/importer/DECISIONS.md, "Later books supersede, by the year
+ * their printing carries" and "The earlier printing's unique paragraphs follow
+ * the later one's".
  */
 import { MODULE_ID } from "./constants.mjs";
 import { isPlaceRole } from "../location/constants.mjs";
 import { blockDigest, blockSums, bookTextBlock, insertBookTextAfter, keepParagraphs, sumKey, swapBookText } from "./prose.mjs";
-import { heldErratumNotes, marketEntryId } from "./market-profile-binding.mjs";
+import { heldErratumNotes } from "./market-profile-binding.mjs";
+import { marketPlaceId, regionSiteClaim } from "./poi-binding.mjs";
+import { laterBook } from "./books.mjs";
 import { decides, heldEdit } from "./held-edits.mjs";
 import { handWrittenProse } from "./refresh.mjs";
 
@@ -27,29 +32,65 @@ export const claimIds = (flag) => [flag?.id, ...(flag?.merged ?? [])].filter(Boo
 /** Whether a stamped document answers for `id`, as its own or a merged one. */
 export const answersFor = (flag, id) => !!id && claimIds(flag).includes(id);
 
+/** The book id a cookbook id opens with, or "" when it has no stop. */
+const bookOfId = (id) => id.slice(0, Math.max(0, id.indexOf(".")));
+
 /**
- * The place pairs the cookbooks declare, reachable from either row's id. A
- * pair is declared on the earlier book's row, so the later row's cookbook need
- * not be loaded for its own side to be found. A market grid declares its
- * columns' pairs in `meta.markets`; the earlier side is the market id the
- * column is claimed under (`marketEntryId`), and it prints no paragraphs.
+ * The place pairs the cookbooks declare, reachable from the id of either side,
+ * and the group each belongs to. A pair is declared on the earlier book's row,
+ * so the later row's cookbook need not be loaded for its own side to be found.
+ *
+ * A side is the place a row stands on, the id its place is claimed under: a
+ * site's own claim (`regionSiteClaim`), and for a market grid's column
+ * (`meta.markets`, which prints no paragraphs) the place the market stands on
+ * (`marketPlaceId`), so a market that stands on the book's own settlement or on
+ * a site pairs as that place. A later side names the id its own book's step
+ * claims it under.
+ *
+ * A place that is the later side of one pair and the earlier side of another
+ * answers with the pair it declares. A group is the closure of every pair
+ * (`group`: the claim ids of its members, earliest printing first, by
+ * `laterBook`), so any member's pair names every member, and a member another
+ * book's row names is found even where the book between them is not held.
  * @param {Iterable<[string, {entries?: object}]>} books each book's compiled cookbook, by book id
- * @returns {Map<string, {earlier: string, later: string, unique: number[]}>}
+ * @returns {Map<string, {earlier: string, later: string, unique: number[], group: string[]}>}
  */
 export function placePairs(books) {
-  const out = new Map();
-  const add = (earlier, later, unique = []) => {
-    const pair = Object.freeze({ earlier, later, unique: Object.freeze([...unique]) });
-    out.set(earlier, pair);
-    out.set(later, pair);
-  };
+  const edges = [];
   for (const [bookId, cb] of books) {
-    for (const [id, e] of Object.entries(cb?.entries ?? {})) {
-      if (e?.meta?.sameAs) add(id, e.meta.sameAs, e.meta.unique ?? []);
+    const entries = cb?.entries ?? {};
+    for (const [id, e] of Object.entries(entries)) {
+      if (e?.meta?.sameAs) edges.push({ earlier: regionSiteClaim(bookId, e, id, entries).claimId, later: e.meta.sameAs, unique: e.meta.unique ?? [] });
       for (const [market, col] of Object.entries(e?.meta?.markets ?? {})) {
-        if (col?.sameAs) add(marketEntryId(bookId, market), col.sameAs);
+        if (col?.sameAs) edges.push({ earlier: marketPlaceId(bookId, market, entries), later: col.sameAs, unique: [] });
       }
     }
+  }
+  const near = new Map(); // claim id -> the claim ids a pair joins it to
+  const link = (a, b) => (near.get(a) ?? near.set(a, new Set()).get(a)).add(b);
+  for (const { earlier, later } of edges) {
+    link(earlier, later);
+    link(later, earlier);
+  }
+  const byRank = (a, b) => {
+    const later = laterBook(bookOfId(a), bookOfId(b));
+    return later === null ? 0 : later === bookOfId(a) ? 1 : -1;
+  };
+  const groups = new Map(); // claim id -> its group, shared by every member
+  for (const start of near.keys()) {
+    if (groups.has(start)) continue;
+    const seen = new Set([start]);
+    const queue = [start];
+    for (const id of queue) for (const next of near.get(id)) if (!seen.has(next)) seen.add(next), queue.push(next);
+    const group = Object.freeze([...seen].sort(byRank));
+    for (const id of seen) groups.set(id, group);
+  }
+  const out = new Map();
+  const declared = new Set(edges.map((e) => e.earlier));
+  for (const { earlier, later, unique } of edges) {
+    const pair = Object.freeze({ earlier, later, unique: Object.freeze([...unique]), group: groups.get(earlier) });
+    out.set(earlier, pair);
+    if (!declared.has(later)) out.set(later, pair);
   }
   return out;
 }

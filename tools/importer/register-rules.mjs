@@ -222,9 +222,30 @@ export function pairProblems(rows) {
 }
 
 /**
+ * The row id a place row is paired with, or undefined: its own `meta.sameAs`,
+ * else, for a site bound onto a market (`meta.market`), the `sameAs` of the
+ * column of its book's grid that market is, since that column declares the
+ * pair a bound site cannot.
+ * @param {Map<string, object>} rows every register row, by id
+ * @param {object|undefined} row
+ * @returns {string|undefined}
+ */
+export function placeTwinOf(rows, row) {
+  if (typeof row?.meta?.sameAs === "string") return row.meta.sameAs;
+  const market = row?.meta?.market;
+  if (typeof market !== "string") return undefined;
+  for (const g of rows.values()) {
+    const twin = g.kind === "kind.marketGrid" && g.book === row.book ? g.meta?.markets?.[market]?.sameAs : undefined;
+    if (typeof twin === "string") return twin;
+  }
+  return undefined;
+}
+
+/**
  * A market grid's columns that say which place they are (`meta.markets`), over
- * every row at once. Each key is one of the grid's own column keys and names
- * exactly one of `sameAs` or `place`. `sameAs` pairs the column's market with
+ * every row at once. Each key is one of the grid's own column keys, or a market
+ * a row of the book claims that no band prints, and names exactly one of
+ * `sameAs` or `place`. `sameAs` pairs the column's market with
  * a place a later book's (`laterBook`) own steps claim (`pairTargetProblem`);
  * the pair is declared on the earlier book's grid for the reason a place pair
  * is, and a later place pairs with one row of a book, the location rows that
@@ -247,6 +268,8 @@ export function marketColumnProblems(rows) {
       continue;
     }
     const cols = marketKeysOf(r);
+    // A market no band prints is still the grid's when a row of the book claims it: its place is made from that row.
+    for (const o of rows.values()) if (o.book === r.book && typeof o.meta?.market === "string") cols.add(o.meta.market);
     for (const [col, named] of Object.entries(meta.markets)) {
       const at = `${id}: meta.markets.${col}`;
       if (!cols.has(col)) out.push(`${at} is no market of the grid`);
@@ -794,7 +817,7 @@ function outputMembers(scenes, output, rasters) {
  * lies within half a cell of the `frame`, and the `frame` exceeds the union of
  * the placed crops by no more than half a cell a side. A picture of a book
  * outside the ACKS adventure line states no `country` or `routes`. Where a place
- * on one picture is the same place (`meta.sameAs`) as a place on another of the
+ * on one picture is the same place (`placeTwinOf`) as a place on another of the
  * output, both points stand in one cell of the output's lattice.
  * A picture or output whose own shape is wrong is reported by `inputProblems`
  * and `outputProblems` and its geometry skipped here.
@@ -876,7 +899,7 @@ export function regionInputProblems(rows, rasters = {}, registry = REGISTRY) {
     for (const a of members.values()) {
       if (a.raster || !placed.has(a.id)) continue;
       for (const pl of Array.isArray(a.scene.places) ? a.scene.places : []) {
-        const twin = rows.get(pl?.id)?.meta?.sameAs;
+        const twin = placeTwinOf(rows, rows.get(pl?.id));
         if (typeof twin !== "string" || !isPoint(pl.at)) continue;
         for (const b of members.values()) {
           if (b === a || b.raster || !placed.has(b.id)) continue;

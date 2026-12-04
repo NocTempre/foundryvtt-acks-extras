@@ -18,9 +18,9 @@
  *   end's `scene` when it names one of the output's inputs. A book stating
  *   terrain or routes is refused (`base-fact`): those come from the base alone.
  * - **Each contribution is read alone.** What a book's rows come to never
- *   depends on which other books are held. The one meeting is a `sameAs` pair
- *   when both twins are held: the pair is one place, standing at the point of
- *   the later printing (`laterBook`).
+ *   depends on which other books are held. The one meeting is a place two or
+ *   more held books print (a `sameAs` pair, or members of one `group`): they are
+ *   one place, standing at the point of the latest printing (`laterBook`).
  * - **A held scene is repaired, never remade.** With a `prior` the result lists
  *   what is missing and never names a different picture.
  *
@@ -44,8 +44,8 @@ const BASE_FACTS = Object.freeze(["country", "routes"]);
 /** Blocks of a row that are read for a base fact besides its top level. */
 const ROW_BLOCKS = Object.freeze(["scene", "zone", "link"]);
 
-/** Keys the foreign-row walk does not read: a note is prose, `sameAs` is the one exempt pair. */
-const NOT_WALKED = Object.freeze(["note", "sameAs"]);
+/** Keys the foreign-row walk does not read: a note is prose, `sameAs` is the one exempt pair, `group` names the printings of a pair's place. */
+const NOT_WALKED = Object.freeze(["note", "sameAs", "group"]);
 
 const isNum = (n) => typeof n === "number" && Number.isFinite(n);
 const isPoint = (v) => Array.isArray(v) && v.length === 2 && v.every(isNum);
@@ -164,6 +164,7 @@ function carry(kind, row, book, ctx) {
       row: {
         id, book, at, cell: { q: cell.q, r: cell.r }, off: round3(cell.off), from: { picture: row.picture, at: [...row.at] },
         ids: [id], merged: [], ...(typeof row.sameAs === "string" && row.sameAs ? { sameAs: row.sameAs } : {}),
+        ...(Array.isArray(row.group) && row.group.every((g) => typeof g === "string") ? { group: [...row.group] } : {}),
       },
     };
   }
@@ -200,12 +201,16 @@ function carry(kind, row, book, ctx) {
 }
 
 /**
- * Folds `sameAs` pairs among the places that were carried. A pair is joined
- * where one place names the other's id in `sameAs` and both stand in the list;
- * a group of joined places becomes the one place of the later printing
- * (`laterBook`), at that place's point, its `ids` listing every member and its
- * `merged` the others as they stood. A group whose books `laterBook` cannot
- * order is left as it stands and refused as `pair-unranked`.
+ * Folds `sameAs` pairs and groups among the places that were carried. A pair is
+ * joined where one place names the other's id in `sameAs` and both stand in the
+ * list; places that carry one `group` (the claim ids of every printing of a
+ * place) are joined whichever of its members are carried, so a printing is
+ * joined to another through a third that is not held. A set of joined places
+ * becomes the one place of the later printing (`laterBook`), at that place's
+ * point, its `ids` listing every member and its `merged` the others as they
+ * stood. A set whose books `laterBook` cannot order is left as it stands and
+ * refused as `pair-unranked`. No place is joined by where it stands. The
+ * result's places do not carry `group`.
  * @returns {{places: object[], merged: object[], refused: object[]}}
  */
 function foldPairs(places) {
@@ -218,6 +223,14 @@ function foldPairs(places) {
     for (const id of all) group.set(id, all);
   };
   for (const p of places) if (p.sameAs && byId.has(p.sameAs) && byId.get(p.sameAs).book !== p.book) join(p.id, p.sameAs);
+  const standing = new Map(); // a group's key -> the first carried place in it
+  for (const p of places) {
+    if (!Array.isArray(p.group)) continue;
+    const key = p.group.join(" ");
+    const first = standing.get(key);
+    if (!first) standing.set(key, p);
+    else if (first.book !== p.book) join(first.id, p.id);
+  }
 
   const out = [];
   const merged = [];
@@ -252,7 +265,8 @@ function foldPairs(places) {
     });
     for (const x of losers) merged.push({ id: x.id, book: x.book, into: winner.id });
   }
-  return { places: out, merged, refused };
+  const bare = (p) => (Array.isArray(p.group) ? Object.fromEntries(Object.entries(p).filter(([k]) => k !== "group")) : p);
+  return { places: out.map(bare), merged, refused };
 }
 
 /**
@@ -286,9 +300,9 @@ function repairOf(prior, result) {
  * Merges a region's held inputs into the facts of its one output scene.
  *
  * `contributions` holds one entry per held carrier book, each that book's own
- * rows: `places` as `{id, picture, at, sameAs?}` (a point on the input picture
- * `picture`, in that picture's page points; `sameAs` is the place row's
- * `meta.sameAs`), `zones` as zone rows (`{id, zone: {scene, outline, …}}`) and
+ * rows: `places` as `{id, picture, at, sameAs?, group?}` (a point on the input
+ * picture `picture`, in that picture's page points; `sameAs` is the place row's
+ * `meta.sameAs` and `group` the claim ids of every printing of the place), `zones` as zone rows (`{id, zone: {scene, outline, …}}`) and
  * `links` as link rows (`{id, link: {ends: [{scene, box, …}]}}`). A row that
  * fails is refused alone and its book's other rows stand. A contribution that
  * is not an object, or that itself states `country` or `routes`, is refused

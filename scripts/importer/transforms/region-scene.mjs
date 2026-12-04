@@ -26,6 +26,8 @@ import {
   zoneRegionData, ringToScene, coversCrop, offsetsInside, isRegionInput, isZoneRow, isLinkRow, inputPlacement, outputExtraction,
 } from "../scene-binding.mjs";
 import { assembleRegion } from "./hex-assembly.mjs";
+import { placePairs } from "../place-pair.mjs";
+import { regionSiteClaim } from "../poi-binding.mjs";
 
 /**
  * The cookbook ids of a region's rows this transform names: the output, the
@@ -225,7 +227,11 @@ export function regionInputs(books, outputId) {
  * Each loaded book's own rows on an output, as `assembleRegion` takes them.
  * A book's places and zones count only while it is open; a link is ids and
  * boxes, so a book's link rows count open or not. A place carries the point it
- * is drawn at on its own picture and its `meta.sameAs`.
+ * is drawn at on its own picture, its `meta.sameAs`, and the group of places it
+ * stands in (`group`: the claim ids of every printing of the place, from the
+ * pairs every loaded cookbook declares, `placePairs`) where it has one. The
+ * group is read from every loaded cookbook, not the open ones, so it names the
+ * same members whichever books are held.
  * @param {object} o
  * @param {Iterable<[string, {scenes?: object, entries?: object}]>} o.books
  * @param {string} o.outputId
@@ -234,12 +240,17 @@ export function regionInputs(books, outputId) {
  */
 export function regionContributions({ books, outputId, open }) {
   const inputs = regionInputs(books, outputId);
+  const pairs = placePairs(books);
+  const groupOf = (book, cb, id) => pairs.get(regionSiteClaim(book, cb.entries?.[id], id, cb.entries).claimId)?.group;
   const out = [];
   for (const [book, cb] of books) {
     const rows = Object.entries(cb?.scenes ?? {});
     const mine = open(book);
     const places = !mine ? [] : rows.flatMap(([id, row]) => (inputs[id] && inputs[id] === row.scene
-      ? (row.scene.places ?? []).map((p) => ({ id: p.id, picture: id, at: p.at, sameAs: cb.entries?.[p.id]?.meta?.sameAs }))
+      ? (row.scene.places ?? []).map((p) => {
+        const group = groupOf(book, cb, p.id);
+        return { id: p.id, picture: id, at: p.at, sameAs: cb.entries?.[p.id]?.meta?.sameAs, ...(group ? { group } : {}) };
+      })
       : []));
     const zones = !mine ? [] : rows.filter(([, row]) => isZoneRow(row) && inputs[row.zone.scene]).map(([id, row]) => ({ ...row, id }));
     const links = rows.filter(([, row]) => isLinkRow(row) && row.link.ends.some((e) => inputs[e.scene])).map(([id, row]) => ({ ...row, id }));

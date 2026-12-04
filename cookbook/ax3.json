@@ -1108,7 +1108,11 @@
         21
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair7",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -1435,7 +1439,11 @@
         21
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair13",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -1487,7 +1495,11 @@
         22
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair14",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -1643,7 +1655,11 @@
         22
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair16",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -1951,7 +1967,11 @@
         23
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair21",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2125,7 +2145,11 @@
         23
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair24",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2182,7 +2206,11 @@
         23
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair25",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2292,7 +2320,11 @@
         23
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair27",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2408,7 +2440,11 @@
         24
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.settlement29",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2463,7 +2499,11 @@
         24
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair30",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2514,7 +2554,11 @@
         24
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair31",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2566,7 +2610,11 @@
         24
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair32",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2624,7 +2672,11 @@
         24
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair33",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2743,7 +2795,11 @@
         25
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair35",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2869,7 +2925,11 @@
         25
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair37",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2928,7 +2988,11 @@
         25
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair38",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -2981,7 +3045,11 @@
         25
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair39",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3030,7 +3098,11 @@
         25
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair40",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3088,7 +3160,11 @@
         25
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair41",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3312,7 +3388,11 @@
         26
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair45",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3367,7 +3447,11 @@
         26
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair46",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3420,7 +3504,11 @@
         26
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair47",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3480,7 +3568,11 @@
         26
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair48",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3544,7 +3636,12 @@
         27
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair49",
+        "unique": [
+          1,
+          2
+        ]
       },
       "fields": {
         "name": {
@@ -3652,7 +3749,11 @@
         27
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair50",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3706,7 +3807,11 @@
         27
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair51",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3777,7 +3882,11 @@
         27
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair52",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -3839,7 +3948,11 @@
         28
       ],
       "meta": {
-        "group": "Region — Sites"
+        "group": "Region — Sites",
+        "sameAs": "jj.lair53",
+        "unique": [
+          1
+        ]
       },
       "fields": {
         "name": {
@@ -35781,6 +35894,49 @@
       "pages": [
         224
       ],
+      "meta": {
+        "markets": {
+          "mkt1": {
+            "sameAs": "jj.settlement17"
+          },
+          "mkt2": {
+            "sameAs": "jj.settlement15"
+          },
+          "mkt3": {
+            "sameAs": "jj.settlement12"
+          },
+          "mkt4": {
+            "sameAs": "jj.settlement11"
+          },
+          "mkt5": {
+            "sameAs": "jj.settlement10"
+          },
+          "mkt6": {
+            "sameAs": "jj.settlement9"
+          },
+          "mkt7": {
+            "sameAs": "jj.settlement8"
+          },
+          "mkt8": {
+            "sameAs": "jj.settlement6"
+          },
+          "mkt9": {
+            "sameAs": "jj.settlement5"
+          },
+          "mkt10": {
+            "sameAs": "jj.settlement4"
+          },
+          "mkt11": {
+            "sameAs": "jj.settlement3"
+          },
+          "mkt12": {
+            "sameAs": "jj.settlement2"
+          },
+          "mkt13": {
+            "sameAs": "jj.settlement1"
+          }
+        }
+      },
       "fields": {
         "name": {
           "op": "expect",
@@ -36082,6 +36238,42 @@
       ],
       "meta": {
         "markets": {
+          "mkt14": {
+            "sameAs": "jj.settlement18"
+          },
+          "mkt15": {
+            "sameAs": "jj.settlement19"
+          },
+          "mkt16": {
+            "sameAs": "jj.settlement20"
+          },
+          "mkt17": {
+            "sameAs": "jj.settlement22"
+          },
+          "mkt18": {
+            "sameAs": "jj.settlement23"
+          },
+          "mkt19": {
+            "sameAs": "jj.settlement26"
+          },
+          "mkt20": {
+            "sameAs": "jj.settlement28"
+          },
+          "mkt21": {
+            "sameAs": "jj.settlement34"
+          },
+          "mkt22": {
+            "sameAs": "jj.settlement36"
+          },
+          "mkt23": {
+            "sameAs": "jj.settlement42"
+          },
+          "mkt24": {
+            "sameAs": "jj.settlement43"
+          },
+          "mkt25": {
+            "sameAs": "jj.settlement44"
+          },
           "mkt26": {
             "place": "ax3.site29"
           }
