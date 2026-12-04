@@ -12,7 +12,7 @@
  * course.
  *
  * What it guards:
- * - **A line is stated, never traced.** A river item has one `line`; a road item
+ * - **A line is stated, never traced.** A river or coast item has one `line`; a road item
  *   has `lines`, one per course, and a picture's road network is one item. Points
  *   are the output's page points, shipped as anonymous courses. The decode carries
  *   them unresolved and unsnapped (`keyFrom` the hint rows, as a keyed terrain
@@ -29,10 +29,11 @@
 /** The kind of a route's hint row. */
 export const ROUTE_KEY_KIND = "kind.routeKey";
 
-/** The route kinds an item may state, each with how its lines are read: both as stated lines. */
+/** The route kinds an item may state, each with how its lines are read: all as stated lines. A coast is water kept as its own kind, so its wall is not navigable (`water.mjs`). */
 export const ROUTE_KINDS = Object.freeze({
   road: Object.freeze({ reads: "stated" }),
   river: Object.freeze({ reads: "stated" }),
+  coast: Object.freeze({ reads: "stated" }),
 });
 
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
@@ -44,6 +45,7 @@ const isLine = (v) => Array.isArray(v) && v.length >= 2 && v.every(isPoint);
 const ITEM_KEYS = Object.freeze({
   road: Object.freeze(["serves", "kind", "reads", "ref", "lines", "keyFrom", "note"]),
   river: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "note"]),
+  coast: Object.freeze(["serves", "kind", "reads", "ref", "line", "keyFrom", "note"]),
 });
 
 /**
@@ -51,7 +53,7 @@ const ITEM_KEYS = Object.freeze({
  * holds together. An item `serves` pictures of the output's `decode` (when
  * given), a picture served by at most one road item (a network is one item); a
  * `kind` of `ROUTE_KINDS` with the `reads` that kind has, and a page `ref`. A road
- * item has `lines`, at least one line of at least two `[x, y]` points; a river item
+ * item has `lines`, at least one line of at least two `[x, y]` points; a river or coast item
  * has one `line` of at least two. Each has a `keyFrom` of hint row ids, each,
  * where `known` is given, one it answers to.
  * @param {*} routes the output's `scene.routes`
@@ -84,7 +86,7 @@ export function routesProblems(routes, decode = null, known = null) {
     }
     if (kind === "road") {
       if (!Array.isArray(item.lines) || !item.lines.length || !item.lines.every(isLine)) out.push(`${at}.lines must list at least one line of at least two [x, y] points`);
-    } else if (kind === "river") {
+    } else if (kind === "river" || kind === "coast") {
       if (!isLine(item.line)) out.push(`${at}.line must list at least two [x, y] points`);
     }
     if (!kind) return;

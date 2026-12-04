@@ -67,5 +67,28 @@
       ],
       "name": "ho38a6"
     }
+  },
+  {
+    "id": "ax3.routeKey4",
+    "kind": "kind.routeKey",
+    "book": "ax3",
+    "name": "Route key 4",
+    "pages": [
+      9
+    ],
+    "routeKey": {
+      "box": {
+        "x0": 55,
+        "x1": 300,
+        "y0": 553,
+        "y1": 574
+      },
+      "hash": "d1bv6j",
+      "at": [
+        71,
+        76
+      ],
+      "name": "w0dxyo"
+    }
   }
 ]

@@ -39,9 +39,9 @@ export const REGION_ENTRIES = Object.freeze([
   "jj.terrainKey1", "jj.terrainKey2", "jj.terrainKey3", "jj.terrainKey4", "jj.terrainKey5", "jj.terrainKey6", "jj.terrainKey7",
   "rr.terrainKey1", "rr.terrainKey2", "rr.terrainKey3",
   "ax3.terrainKey1", "ax3.terrainKey2", "ax3.terrainKey3", "ax3.terrainKey4", "ax3.terrainKey5", "ax3.terrainKey6",
-  "jj.routeKey1", "jj.routeKey2", "jj.routeKey3",
+  "jj.routeKey1", "jj.routeKey2", "jj.routeKey3", "jj.routeKey4",
   "ax1.routeKey1", "ax1.routeKey2", "ax1.routeKey3",
-  "ax3.routeKey1", "ax3.routeKey2", "ax3.routeKey3",
+  "ax3.routeKey1", "ax3.routeKey2", "ax3.routeKey3", "ax3.routeKey4",
   "ax6.routeKey1",
 ]);
 

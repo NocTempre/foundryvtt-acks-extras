@@ -175,7 +175,7 @@ export async function outputTerrain({ outputId, frame, made, press = PRESS }) {
 
   const walls = [];
   for (const route of routes) {
-    const wall = route.kind === "road" ? roadWallData() : waterWallData({ kind: "river", name: routeNames[route.item] ?? "" });
+    const wall = route.kind === "road" ? roadWallData() : waterWallData({ kind: route.kind, name: routeNames[route.item] ?? "" });
     for (const c of segments(route.line, (x, y) => frame.toScene(x, y))) walls.push({ ...structuredClone(wall), c });
   }
   return { regions, routes: walls };
