@@ -27,6 +27,7 @@
 import { LANG, SAVE_KEYS, ADVENTURING_KEYS } from "./constants.mjs";
 import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
 import { inService } from "../lib/actor-read.mjs";
+import { healRate } from "../lib/heal-rate.mjs";
 import { FRAME_LANG_PREFIX } from "../lib/frame.mjs";
 import { carriesMorale, signed } from "./view-model.mjs";
 import { rollGroups as itemRollGroups, rollById as itemRollById } from "../equipment/item-sheet/rolls.mjs";
@@ -201,7 +202,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
   groups.push({
     key: "recovery",
     name: loc("rolls.group.recovery"),
-    rows: [row("bhr", game.i18n.localize("ACKS.HealingRate"), String(sys.hp?.bhr ?? sys.fight?.healingrate ?? ""))],
+    rows: [row("bhr", game.i18n.localize("ACKS.HealingRate"), healRate(actor)?.die ?? "")],
   });
 
   // Each row is the better of the stored figure and the held skill's throw
@@ -330,9 +331,12 @@ export async function rollById(actor, id, { event } = {}) {
       await actor.rollAdventuring(a, { event, ...(found.target != null && found.target !== stored ? { target: found.target } : {}) });
       return true;
     }
-    case "bhr":
-      await actor.rollBHR({ event });
+    case "bhr": {
+      const rate = healRate(actor);
+      if (rate?.source === "system") await actor.rollBHR({ event });
+      else if (rate) await plainRoll(actor, rate.die, actor.getRollData?.() ?? sys, game.i18n.localize("ACKS.roll.bhr"));
       return true;
+    }
     case "morale":
       await actor.rollMorale({ event });
       return true;

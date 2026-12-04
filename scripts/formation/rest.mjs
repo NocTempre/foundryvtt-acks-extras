@@ -15,7 +15,8 @@
 import { MODULE_ID } from "./constants.mjs";
 import { getMemberActor, hasEndurance, memberOwnToken, realMembers } from "./formation-model.mjs";
 import { holdsCastings, restCastings } from "../classes/casting.mjs";
-import { healRestDay, restDieCite, stashReader } from "./rest-healing.mjs";
+import { healRestDay, stashReader } from "./rest-healing.mjs";
+import { restDieCite } from "../lib/heal-rate.mjs";
 import { sheltered } from "./provision-day.mjs";
 import { headOf } from "./camp-head.mjs";
 import { addSighting } from "./sightings.mjs";
@@ -51,14 +52,15 @@ const fatigueReason = (key) => loc(`rest.fatigue.${key}`);
 
 /**
  * What a day of rest did for one body's hit points, as the card's words: the
- * die rolled and where it came from: the page it was read from (a Judge's own
- * die names none), or the system's base-healing-rate option.
+ * die rolled and where it came from: a rate typed on the character, the page the
+ * imported die was read from (a Judge's own die names none), or the system's own
+ * base healing rate.
  */
 function healingNote(healing) {
   if (healing.status === "barred") return loc("rest.healing.barred", { why: loc(`rest.healing.why.${healing.why}`) });
   if (healing.status !== "healed") return loc(`rest.healing.${healing.status}`);
-  const cite = healing.source === "bhr" ? null : restDieCite();
-  const key = healing.source === "bhr" ? "healedBhr" : cite ? "healed" : "healedSet";
+  const cite = healing.source === "imported" ? restDieCite() : null;
+  const key = healing.source === "typed" ? "healedTyped" : healing.source === "system" ? "healedSystem" : cite ? "healed" : "healedSet";
   return loc(`rest.healing.${key}`, {
     roll: healing.roll, die: healing.die, before: healing.before, after: healing.after, cite,
   });

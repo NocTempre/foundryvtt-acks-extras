@@ -32,6 +32,7 @@ import { saveSystemKey } from "../snapshot.mjs";
 import { hirelingRoster } from "../../lib/actor-read.mjs";
 import { finite, numText, signedText } from "./parse.mjs";
 import { docOf } from "../../lib/util.mjs";
+import { healRate } from "../../lib/heal-rate.mjs";
 import { ADVENTURING_KEYS, COIN_KEYS, GEAR_PLACES, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, SHEET_ROWS, buildPlan } from "./plan.mjs";
 import { coinsHeld, nameSlug } from "./match.mjs";
 import { FORM_KEYS, fillForm, readForm } from "./form.mjs";
@@ -284,7 +285,7 @@ export function sheetValues(actor) {
   if (finite(sys.surprise?.surpriseothers)) set("surprise", signedText(sys.surprise.surpriseothers));
   if (finite(sys.surprise?.avoidsurprise)) set("avoidSurprise", signedText(sys.surprise.avoidsurprise));
   if (finite(sys.encumbrance?.value6)) set("encumbrance", String(Math.floor(Number(sys.encumbrance.value6) / 6)));
-  set("healingRate", String(sys.hp?.bhr ?? sys.fight?.healingrate ?? ""));
+  set("healingRate", healRate(actor)?.die ?? "");
   set("mortalWounds", numText(sys.fight?.mortalwounds));
   set("cleaves", numText(sys.fight?.cleaves));
   for (const a of ADVENTURING_KEYS) set(`adventuring.${a}`, throwOf(sys.adventuring?.[a]));

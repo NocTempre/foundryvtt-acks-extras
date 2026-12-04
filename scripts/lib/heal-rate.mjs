@@ -1,0 +1,70 @@
+/**
+ * A character's healing rate, read from one place in one order (RR ch. 6,
+ * Healing). A figure with more than one source answers hand-set first, then
+ * imported, then the system's, and is null when none holds one:
+ *
+ * 1. `typed`: the actor flag `acks-extras` / `healRate`, a Judge's or player's
+ *    own entry (a dice expression or a positive whole number). A control that
+ *    writes it belongs to the character sheet; the reader honours it wherever
+ *    it was written.
+ * 2. `imported`: the `survival` document's `healing.restDay`, as registered or
+ *    as a Judge's override of it.
+ * 3. `system`: core's `system.hp.bhr`, which only a character is read for.
+ *    Whether the system's base-healing-rate option is on decides only whether
+ *    core derived the figure from maximum hit points or kept the one stored,
+ *    so the setting never picks the rule here.
+ *
+ * Every reader of a healing die (the day of rest, the character sheet's
+ * recovery row and its roll, the PDF export) goes through `healRate`.
+ * Foundry-free: an actor is read through `getFlag` and `system` only.
+ */
+import { MODULE_ID } from "./constants.mjs";
+import { SURVIVAL_DOC, isDiceExpression, survivalTable } from "./survival.mjs";
+import { citeOf } from "./tables.mjs";
+import { numOrNull } from "./util.mjs";
+
+/** The actor flag holding a hand-typed healing rate. */
+export const HEAL_RATE_FLAG = "healRate";
+
+/** A dice expression as the Roll formula it rolls, or null. */
+const dieOf = (raw) => (isDiceExpression(raw) ? String(raw).replace(/\s+/g, "") : null);
+
+/**
+ * The die a day of rest recovers, as the Roll formula it rolls: a die as
+ * registered, or a flat figure above zero. Null with nothing registered.
+ */
+export function restDie() {
+  const raw = survivalTable("healing")?.restDay;
+  const die = dieOf(raw);
+  if (die) return die;
+  const flat = numOrNull(raw);
+  return flat != null && flat > 0 ? String(flat) : null;
+}
+
+/** The hand-typed rate on an actor: a dice expression or a positive whole number, else null. */
+function typedDie(actor) {
+  const raw = actor?.getFlag?.(MODULE_ID, HEAL_RATE_FLAG);
+  const die = dieOf(raw);
+  if (die) return die;
+  const flat = numOrNull(raw);
+  return Number.isInteger(flat) && flat > 0 ? String(flat) : null;
+}
+
+/**
+ * The healing rate this actor rolls, with where it came from.
+ *
+ * @param {Actor} actor
+ * @returns {{die: string, source: "typed"|"imported"|"system"}|null}
+ *   the Roll formula and its source, or null when none of the three holds one
+ */
+export function healRate(actor) {
+  const typed = typedDie(actor);
+  if (typed) return { die: typed, source: "typed" };
+  const imported = restDie();
+  if (imported) return { die: imported, source: "imported" };
+  const system = actor?.type === "character" ? dieOf(actor.system?.hp?.bhr) : null;
+  return system ? { die: system, source: "system" } : null;
+}
+
+/** The page the imported rest die was read from, or null when a Judge set it by hand or nothing is registered. */
+export const restDieCite = () => citeOf(SURVIVAL_DOC, "healing");
