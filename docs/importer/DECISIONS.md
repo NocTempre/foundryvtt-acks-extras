@@ -4301,3 +4301,9 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 - *Shape.* A `river` or `coast` item on `scene.routes` may say `navigable`, true or false. Its walls take that value, and without it the kind's default stands: a river is navigable, a coast is not. The value is read from the item when the walls are written, not from the decode, so a saved decode needs no rebuild. The lake's shore items say `true`, and the sea's shore says nothing.
 - *Also in this work* (phase decisions, not the owner's). The lake's shore and both its islands are `coast` items, one per line, keyed from the sentence that names the lake (JJ, AX3 or AX1). Where the river line runs within about 0.3 cell of the shore, the river stands for it. The hexes of the river's channel through the lake's west arm take the land around them, like any river hex.
 - *Cost.* Every lake shore wall is open to boats, including the islands' shores. A Judge who wants the lake closed unmarks the walls.
+
+## 2026-12-04 — JJ's blank map sheets are not imported
+
+**Ruled.** The owner, on the planned import of the Judge's Journal's blank map sheets (pp. 467–469): "Drop H6", then "blank sheets don't need imported at all". Example: a Judge who wants an empty hex sheet as a scene's picture uploads one by hand; no register row reads those pages and no scene is made from them.
+- *Rejected.* The sheets as scene pictures on the region frame: they print no fact a feature reads.
+- *Cost.* None in play; the sheets stay in the book.

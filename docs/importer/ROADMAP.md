@@ -983,5 +983,17 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 
 ## JJ's region places: what the places do not yet carry
 
-- **JJ's paragraphs about places (p190–p194).** The number paragraphs on p190–p191 and the sentences on p194 are read by no row; a JJ place carries its name and its citation, and an AX book's text beneath. Each paragraph needs a row whose position and hash prove it against the Judge's copy, and the `meta.unique` of the AX3 rows that pair with it recounted.
+- **JJ's paragraphs about places (p190–p194).** The number paragraphs on p190–p191 and the sentences on p194 are read by no row; a JJ place carries its name and its citation, and an AX book's text beneath. Each paragraph needs a row read at its position, proven against the reference copy at compile, and the `meta.unique` of the AX3 rows that pair with it recounted.
 - **A lair's monster from p193.** The lair table names a monster for each row; a JJ lair is a place with no lair link until a row reads that cell into the lair flag (`meta.of`, `lib/lair.mjs`).
+
+## Region 1 Map: what is not built
+
+- **Features from the map, read by position.** The owner, 2026-12-04: "the goal is not to interpret the map at runtime, the goal is to understand the map now to give the runtime simple instructions of how to create the correct features from the map plus non leaking instructions"; "OCR is encouraged to fill knowledge gaps"; "Draw roads based on what's available."; "no hashes, position only is fine, modified inputs are up to user, not supported or blocked". Left:
+  - the region's hint and place names read at their positions, with no box hash (`terrain-keys.mjs` `readHint`, `text-spans.mjs` `readNameSpan`), each named hint row carrying its name's position in place of a key;
+  - rivers, coasts and roads drawn on every base that decodes, with the books' sentences only naming them;
+  - areas no held book keys painted from the map's own marks, so a world with the Judge's Journal alone keeps the north-centre forest and the southern hills;
+  - label rows read from the map's picture for the names no held text prints: three rivers and a lake.
+- **The Judge's Journal's realm and territory maps (pp. 208–211).** The owner, shown the stage maps: "Seems like all layers hold information that needs compiled"; and on one worked example standing as the territory: "The prose suggests this is the canon of the territory". Every stage is compiled, including stages no module layer shows yet.
+- **Overlays on the region (optional).** As hidden tiles on Region 1 Map: AX1 p76 for every seat, and AX1 p33 and the Judge's map file for the Judge. Waits on the wall kit's cover row, which writes the first Tile.
+- **AX1 p6's river and roads.** Read through the region's stated lines, with covers from the wall kit's cover row once it exists.
+- **Not walked live:** a map file placed by hand (no file was held); the flood fill and a map-file base; a river keyed by AX6 or AX1 alone.
