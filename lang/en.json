@@ -12126,6 +12126,7 @@
   "ACKS-IMPORTER.rasters.unaligned.nogrid": "no hex grid was found in it, so it is placed by its size",
   "ACKS-IMPORTER.rasters.unaligned.disagrees": "a hex grid was found, but not where it would be for a picture this size (cropped, padded or another map), so it is placed at a guess",
   "ACKS-IMPORTER.rasters.unaligned.skewed": "its hex grid is turned or skewed, so it is placed at a guess",
+  "ACKS-IMPORTER.rasters.unaligned.notheld": "the file is not held in this world, so it is placed by its size",
   "ACKS-IMPORTER.rasters.terrainWaitsTip": "Terrain is not read from it until a placement is set.",
   "ACKS-IMPORTER.rasters.result.heldAligned": "{copy} held and aligned.",
   "ACKS-IMPORTER.rasters.result.heldUnaligned": "{copy} held, not aligned: {why}.",

@@ -3,11 +3,13 @@
  * The region map's picture switch: a Token Controls button, Region map picture,
  * and the window it opens. The window lists the pictures this seat can offer for
  * the viewed region scene (the pictures already made on the server, those this
- * seat can make now from an open book, and the held map files), in the order the
+ * seat can cut now from an open book whose PDF it can reach, the held map files,
+ * and the made pictures of map files the world does not hold), in the order the
  * region map ranks them, each with the tags a Judge needs to choose by: whose copy
  * it is, whether it is made on first showing, whether it lies by its size alone,
- * and which one the scene shows now. Show writes the initial level's
- * `background.src` and `textures` (`levelSwitch`) and nothing else.
+ * and which one the scene shows now. Only the shown picture is selected when the
+ * window opens. Show writes the initial level's `background.src` and `textures`
+ * (`levelSwitch`) and nothing else.
  *
  * The button is drawn for the scene whose stamp names a region output and for a
  * seat Foundry lets update that scene; no role is read. A Judge's copy carries a
@@ -22,7 +24,7 @@ import { data, bookOfCookbookId } from "../importing/state.mjs";
 import { isRegionOutput, outputExtraction, pictureOrder, sceneFrame } from "../scene-binding.mjs";
 import { levelSwitch, pictureQueue, regionInputs, regionRoute, switchChoices, texturePlacement } from "../transforms/region-scene.mjs";
 import { isPixelMiss } from "../executor.mjs";
-import { artDirectoryListing, openRegionBook, pressOutputItem, pressedRegionPicture, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
+import { artDirectoryListing, madeRegionRaster, pressOutputItem, pressedRegionPicture, regionBookCuts, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
 import { worldRasterShelf } from "../raster-shelf.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 
@@ -43,23 +45,27 @@ const sentence = (clause) => `${clause.charAt(0).toUpperCase()}${clause.slice(1)
 
 /**
  * What the seat can do for a region scene's pictures, read from the live world:
- * whether a book is open, whether it may upload files, which map files are held,
- * where each one's picture is, where each lies on the map and which page pictures
- * are already on the server.
- * @returns {{bookOpen: (bookId: string) => boolean, canMake: boolean, rasterHeld: (source: string, file: string) => boolean,
+ * whether it can cut a picture from a book, whether it may upload files, which map
+ * files are held, where each held one's picture is and where it lies on the map,
+ * which page pictures are already on the server, and the made picture and
+ * placement of a map file the world does not hold.
+ * @returns {{canCut: (bookId: string) => Promise<boolean>, canMake: boolean, rasterHeld: (source: string, file: string) => boolean,
  *   rasterPath: (source: string, file: string) => ?string, placementOf: (source: string, file: string, entry: object) => ?object,
- *   madePath: (id: string, input: object) => Promise<?string>}}
+ *   madePath: (id: string, input: object) => Promise<?string>,
+ *   madeRaster: (source: string, file: string, entry: object, shown: ?string) => Promise<?{path: string, placement: ?object}>}}
  */
 export function liveSeat() {
   // One listing of the art directory serves every picture this seat's window checks, and is not asked for until one is.
   let listing;
+  const names = () => (listing ??= artDirectoryListing());
   return {
-    bookOpen: openRegionBook,
+    canCut: regionBookCuts,
     canMake: !!game.user?.can("FILES_UPLOAD"),
     rasterHeld: regionRasterHeld,
     rasterPath: (source, file) => worldRasterShelf().entry(source, file)?.picture ?? null,
     placementOf: (source, file, entry) => (regionRasterHeld(source, file) ? regionRasterPlacement(source, file, entry) : null),
-    madePath: (id, input) => pressedRegionPicture(id, input, (listing ??= artDirectoryListing())),
+    madePath: (id, input) => pressedRegionPicture(id, input, names()),
+    madeRaster: (source, file, entry, shown) => madeRegionRaster({ source, file, entry, shown, listing: names() }),
   };
 }
 
@@ -100,8 +106,9 @@ export function mayShowPicture(scene, user) {
  * are the pictures in the region map's `show` order, each `{id, label, judge,
  * shown, firstShowing, tags}` where a tag is `{text, tip, chip}`; `choices` are
  * the same pictures as `switchChoices` gives them, for the write. `selected` is
- * the shown row, else the first; `empty` is true when there is nothing to show.
- * A scene whose size is no longer the imported frame's has `resized` set.
+ * the shown row's id, null where no row is shown; `empty` is true when there is
+ * nothing to show. A scene whose size is no longer the imported frame's has
+ * `resized` set.
  *
  * @param {object} o
  * @param {object} o.scene the viewed region scene
@@ -113,24 +120,42 @@ export async function pictureWindowContext({ scene, output, books = data.books, 
   const block = output.row.scene;
   const inputs = regionInputs(books, output.id);
   const fileOf = (id) => (block.rasters ?? []).find((r) => r.key === id) ?? null;
+  const shownSrc = scene.initialLevel?.background?.src ?? null;
   const paths = {};
+  // By `source.file`: the placement of each made picture whose map file the world does not hold.
+  const unheld = new Map();
+  // The pages with no made picture this seat can cut one for; each book is asked once.
+  const cuttable = new Set();
+  const asked = new Map();
   await Promise.all((block.show ?? []).map(async (id) => {
     const file = fileOf(id);
-    if (file) paths[id] = seat.rasterHeld(file.source, file.file) ? seat.rasterPath(file.source, file.file) : null;
-    else paths[id] = inputs[id] ? await seat.madePath(id, inputs[id]) : null;
+    if (file) {
+      if (seat.rasterHeld(file.source, file.file)) paths[id] = seat.rasterPath(file.source, file.file);
+      else {
+        const made = await seat.madeRaster(file.source, file.file, file, shownSrc);
+        if (made) unheld.set(`${file.source}.${file.file}`, made.placement);
+        paths[id] = made?.path ?? null;
+      }
+      return;
+    }
+    paths[id] = inputs[id] ? await seat.madePath(id, inputs[id]) : null;
+    if (!inputs[id] || paths[id] || !seat.canMake) return;
+    const book = bookOfCookbookId(id);
+    if (!asked.has(book)) asked.set(book, seat.canCut(book));
+    if (await asked.get(book)) cuttable.add(id);
   }));
   const held = (id) => {
     const file = fileOf(id);
-    if (file) return seat.rasterHeld(file.source, file.file);
-    return !!inputs[id] && (!!paths[id] || (seat.bookOpen(bookOfCookbookId(id)) && seat.canMake));
+    if (file) return seat.rasterHeld(file.source, file.file) || !!paths[id];
+    return !!inputs[id] && (!!paths[id] || cuttable.has(id));
   };
   const placed = new Map();
   const placementOf = (source, file, entry) => {
-    const answer = seat.placementOf(source, file, entry);
-    placed.set(`${source}.${file}`, answer);
+    const key = `${source}.${file}`;
+    const answer = unheld.has(key) ? unheld.get(key) : seat.placementOf(source, file, entry);
+    placed.set(key, answer);
     return answer;
   };
-  const shownSrc = scene.initialLevel?.background?.src ?? null;
   const choices = switchChoices(pictureQueue(block, inputs, pictureOrder(block, held).listed, placementOf), { paths, shown: shownSrc });
   const rows = choices.map((choice) => {
     const { item } = choice;
@@ -145,7 +170,8 @@ export async function pictureWindowContext({ scene, output, books = data.books, 
     const firstShowing = !item.raster && !choice.made;
     if (firstShowing) tags.push({ text: loc("regionPicture.firstShowing"), tip: loc("regionPicture.firstShowingTip"), chip: CHIP.ghost });
     const where = item.raster ? placed.get(`${item.raster.source}.${item.raster.file}`) : null;
-    if (where?.state === "unaligned") tags.push({ text: loc("rasters.place.unaligned"), tip: sentence(loc(`rasters.unaligned.${where.why}`)), chip: CHIP.warn });
+    // The shown picture of an unheld file lies by the level's own textures, not by its size.
+    if (where?.state === "unaligned" && !(where.why === "notheld" && choice.shown)) tags.push({ text: loc("rasters.place.unaligned"), tip: sentence(loc(`rasters.unaligned.${where.why}`)), chip: CHIP.warn });
     if (choice.shown) tags.push({ text: loc("regionPicture.shown"), tip: "", chip: CHIP.solid });
     return { id: choice.id, label, judge: choice.judge, shown: choice.shown, firstShowing, tags };
   });
@@ -158,7 +184,7 @@ export async function pictureWindowContext({ scene, output, books = data.books, 
     empty: rows.length ? "" : loc("regionPicture.empty"),
     rows,
     choices,
-    selected: (rows.find((r) => r.shown) ?? rows[0])?.id ?? null,
+    selected: rows.find((r) => r.shown)?.id ?? null,
   };
 }
 
@@ -191,30 +217,35 @@ export function windowHtml(context) {
 /**
  * Show one picture: make it where it is not on the server, then write the
  * initial level's background and the seven fields that lay it in the scene
- * rectangle, exactly `levelSwitch`'s update. A picture already made is laid
- * without opening its book; a map file's picture is the shelf's. A picture that
- * cannot be made says so in a notification and writes nothing.
+ * rectangle, exactly `levelSwitch`'s update. A page picture already made is laid
+ * without opening its book; a held map file's picture is the shelf's. The made
+ * picture of a map file the world does not hold is laid from its path, and where
+ * the level already shows it nothing is written, so the level keeps its own
+ * textures. A picture that cannot be made says so in a notification and writes
+ * nothing.
  *
  * @param {object} o
  * @param {object} o.scene the viewed region scene
  * @param {{id: string, row: object, pixelsPerPoint: number}} o.output
  * @param {{item: object, id: string, path: ?string}} o.choice a row of `switchChoices`
  * @param {string} o.label the row's label, for the notice
- * @param {{bookOpen: (bookId: string) => boolean}} [o.seat]
- * @returns {Promise<boolean>} whether the level was written
+ * @param {{canCut: (bookId: string) => Promise<boolean>, rasterHeld: (source: string, file: string) => boolean}} [o.seat]
+ * @returns {Promise<boolean>} whether the level shows the picture
  */
 export async function showPicture({ scene, output, choice, label, seat = liveSeat() }) {
   const block = output.row.scene;
   const { item } = choice;
   const frame = sceneFrame(outputExtraction(block), { pixelsPerPoint: output.pixelsPerPoint });
+  // A map file the world does not hold has only its made picture: there is nothing to press it from.
+  const unheld = !!item.raster && !seat.rasterHeld(item.raster.source, item.raster.file);
   let path;
   let textures;
   try {
-    if (!item.raster && choice.path) {
+    if ((!item.raster || unheld) && choice.path) {
       path = choice.path;
       textures = texturePlacement({ input: item.input, crop: item.crop, output: block, frame });
     } else {
-      if (!item.raster && !seat.bookOpen(bookOfCookbookId(choice.id))) {
+      if (!item.raster && !(await seat.canCut(bookOfCookbookId(choice.id)))) {
         fail("regionPicture.openBook", { label });
         return false;
       }
@@ -229,6 +260,7 @@ export async function showPicture({ scene, output, choice, label, seat = liveSea
     return false;
   }
   const level = scene.initialLevel;
+  if (unheld && level.background?.src === path) return true;
   await level.update(levelSwitch(level.id, path, textures));
   return true;
 }
@@ -257,13 +289,14 @@ export async function openRegionPicture(scene = canvas.scene) {
     render: (_event, dialog) => {
       const root = dialog.element ?? dialog;
       const show = root.querySelector('[data-action="show"]');
-      if (show) show.disabled = !context.rows.length;
       const sync = () => {
         const id = root.querySelector('input[name="picture"]:checked')?.value;
+        if (show) show.disabled = !id;
         for (const row of root.querySelectorAll("[data-picture-row]")) row.classList.toggle("is-selected", row.dataset.pictureRow === id);
         for (const warn of root.querySelectorAll("[data-picture-warn]")) warn.hidden = warn.dataset.pictureWarn !== id;
       };
       for (const input of root.querySelectorAll('input[name="picture"]')) input.addEventListener("change", sync);
+      sync();
     },
     rejectClose: false,
   });

@@ -1,4 +1,4 @@
-/* global game */
+/* global game, createImageBitmap */
 /**
  * The region press: the source adapter for a region's maps, the zones laid
  * over them, its places' headings and text, and its markets' grids and
@@ -17,8 +17,10 @@
  * `regionRasterPlacement` and `regionRasterDecodes` say where it lies on the
  * region map and whether its terrain may be read. `pressOutputItem` presses one
  * picture of a region's output and, with `pictureOf` and `texturePlacement` from
- * that transform, hands back its path and where it lies in the scene rectangle;
- * `pressedRegionPicture` only finds a page picture already on the server.
+ * that transform, hands back its path and where it lies in the scene rectangle.
+ * `pressedRegionPicture` and `madeRegionRaster` only find a picture already on
+ * the server, a page's and that of a picture file the world does not hold, and
+ * `regionBookCuts` says whether this seat can cut a page picture from a book.
  * `pressRegionKey` reads a hint row's printed lines the same way a zone's figures
  * are read, and `regionDecode` reads the output's base picture into terrain with
  * the recipe that serves it: a decode saved under the inputs it was read from is
@@ -32,7 +34,9 @@ import { pageArtPlacements, extractPageMap, pageObject } from "./extract.mjs";
 import { liveDoc } from "./book-handle.mjs";
 import { hash36 } from "./printed-name.mjs";
 import { placementMatches, sceneFrame, turnMatrix, pictureKey, regionRasterEntry, inputPlacement } from "./scene-binding.mjs";
-import { worldRasterShelf } from "./raster-shelf.mjs";
+import { isMadePictureName, worldRasterShelf } from "./raster-shelf.mjs";
+import { registration } from "./raster-align.mjs";
+import { RASTERS } from "./books.mjs";
 import { pictureOf, texturePlacement, outputFacts, servingRecipe } from "./transforms/region-scene.mjs";
 import { HEX_DECODE_VERSION, cutGray, decodeHexMap, grayOf, hexFrame, regionDecodeInputs } from "./transforms/hex-decode.mjs";
 
@@ -45,11 +49,28 @@ const MIN_PICTURE_BYTES = 1024;
 const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
 
 /**
- * Whether a book is open on this seat: the press can read it.
+ * Whether a book is open on this seat: the press can read it. A picture also
+ * needs its PDF (`regionBookCuts`).
  * @param {string} bookId
  * @returns {boolean}
  */
 export const openRegionBook = (bookId) => ctx.sessionDocs.has(bookId);
+
+/**
+ * Whether this seat can cut a picture from a book: it is open and its PDF can be
+ * had. A document the seat holds, or a path to fetch one from, answers without
+ * opening anything. A handle with neither reads from the world's saved text, and
+ * only a file the seat remembers can serve it, so that one is asked for as the
+ * cut would ask for it (`liveDoc`).
+ * @param {string} bookId
+ * @returns {Promise<boolean>}
+ */
+export async function regionBookCuts(bookId) {
+  const doc = ctx.sessionDocs.get(bookId)?.doc;
+  if (!doc) return false;
+  if (!doc.isBookHandle || doc.hasFile) return true;
+  return liveDoc(doc).then(() => true, () => false);
+}
 
 /**
  * Whether this world holds a picture file and has made its picture.
@@ -97,6 +118,12 @@ export function artDirectoryListing() {
   );
 }
 
+/** The head of the file at a path where it is large enough to be a picture, else null. */
+async function pictureHead(path) {
+  const head = await fetch(path, { method: "HEAD" }).catch(() => null);
+  return head?.ok && parseInt(head.headers?.get("content-length") ?? "0", 10) >= MIN_PICTURE_BYTES ? head : null;
+}
+
 /**
  * The path of a usable file of this name in the art directory, or null. A seat
  * with a listing (`artDirectoryListing`) checks the name against it and asks the
@@ -113,8 +140,7 @@ async function heldPicture(name, listing) {
     if (!listing.has(name)) return null;
     path = listing.get(name);
   }
-  const head = await fetch(path, { method: "HEAD" }).catch(() => null);
-  return head?.ok && parseInt(head.headers?.get("content-length") ?? "0", 10) >= MIN_PICTURE_BYTES ? path : null;
+  return (await pictureHead(path)) ? path : null;
 }
 
 /** The name, without its extension, a map's picture is held and uploaded under: its id and the key of the extraction it is cut by. */
@@ -138,6 +164,51 @@ export async function pressedRegionPicture(id, extraction, listing = artDirector
     if (held) return held;
   }
   return null;
+}
+
+/** The pixel size of the picture at a path, or null where it cannot be fetched or decoded. */
+async function pictureSize(path) {
+  try {
+    const resp = await fetch(path);
+    if (!resp.ok) return null;
+    const bitmap = await createImageBitmap(await resp.blob());
+    const size = { width: bitmap.width, height: bitmap.height };
+    bitmap.close();
+    return size;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The made picture on the server of a picture file the world does not hold, and
+ * where it lies by its size alone. The candidates are `shown`, where it is a
+ * picture of this file in the art directory (which needs no listing), and the
+ * listing's pictures of this file. Of the usable ones it takes `shown`, else the
+ * newest by the server's `last-modified` (none counts as oldest), and returns
+ * `shown` spelled as it was given. Null where none is usable. It writes nothing.
+ *
+ * @param {object} o
+ * @param {string} o.source the registered source
+ * @param {string} o.file one of its files
+ * @param {object|null} o.entry the register's raster entry of the file
+ * @param {string|null} [o.shown] the path of the picture a scene shows
+ * @param {Promise<Map<string, string>|null>} [o.listing] the art directory's listing; a fresh one by default
+ * @returns {Promise<{path: string, placement: ?object}|null>} `placement` is `registration`'s with no lattice and `why: "notheld"`; null where the registry has no such file or the picture's size cannot be read
+ */
+export async function madeRegionRaster({ source, file, entry, shown = null, listing = artDirectoryListing() }) {
+  const candidates = new Map([...((await listing) ?? [])].filter(([name]) => isMadePictureName(name, source, file)));
+  const shownName = String(shown ?? "").split("/").pop();
+  if (shown === `${ART_DIR}/${shownName}` && isMadePictureName(shownName, source, file)) candidates.set(shownName, shown);
+  const usable = (await Promise.all([...candidates.values()].map(async (path) => {
+    const head = await pictureHead(path);
+    return head && { path, at: Date.parse(head.headers.get("last-modified") ?? "") || 0 };
+  }))).filter(Boolean);
+  const best = usable.find((found) => found.path === shown) ?? usable.sort((a, b) => b.at - a.at)[0];
+  if (!best) return null;
+  const ref = RASTERS[source]?.files?.[file];
+  const size = ref ? await pictureSize(best.path) : null;
+  return { path: best.path, placement: size ? { ...registration(null, entry, ref, size), why: "notheld" } : null };
 }
 
 /** A map's picture: the file already held, else the page cut at the extraction's frame and uploaded. Null when it cannot be made. */

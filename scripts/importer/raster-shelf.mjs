@@ -57,6 +57,23 @@ const MIN_PICTURE_BYTES = 1024;
 /** The most pixels a held picture may have: about 13 bytes a pixel stay in memory while it is read (a 40 megapixel sheet is half a gigabyte). */
 export const MAX_PIXELS = 40_000_000;
 
+/** The name, without its extension, one hold's picture of a source's file is made under. */
+const pictureStem = (source, file, hold) => `${source}-${file}-${hold}`;
+
+/**
+ * Whether a file name is a made picture of one source's file, of any hold: the
+ * stem the shelf makes it under, a hold token of letters and digits, and an
+ * extension a picture is encoded to.
+ * @param {string} name a file name, no directory
+ * @param {string} source the registered source
+ * @param {string} file one of its files
+ * @returns {boolean}
+ */
+export function isMadePictureName(name, source, file) {
+  const lead = pictureStem(source, file, "");
+  return name.startsWith(lead) && /^[A-Za-z0-9]+\.(webp|png)$/.test(name.slice(lead.length));
+}
+
 /** What each format is staged as: its media type and file extension. */
 const FORMATS = Object.freeze({
   tiff: { mime: "image/tiff", ext: "tiff" },
@@ -435,7 +452,7 @@ export class RasterShelf {
   }
 
   async #makePicture(source, file, { hold, width, height }, raster) {
-    const stem = `${source}-${file}-${hold}`;
+    const stem = pictureStem(source, file, hold);
     const found = await this.#p.findPicture(stem);
     if (found) return { path: found, width, height };
     const pixels = raster ?? (await this.raster(source, file));
