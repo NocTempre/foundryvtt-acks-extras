@@ -96,6 +96,18 @@ export async function consumeItem(item, n = 1) {
   return left;
 }
 
+/**
+ * Raise a stack's count by `n`, through the field `consumeItem` lowers: the
+ * inverse of consuming, for pooling the rounds of one row into another.
+ * @returns {Promise<number>} the count after the raise.
+ */
+export async function addRounds(item, n) {
+  if (!item) return 0;
+  const count = roundsOf(item) + Math.max(0, Number(n) || 0);
+  await setRounds(item, count);
+  return count;
+}
+
 function notify(key, data) {
   const full = `ACKS-EQUIPMENT.ammo.${key}`;
   const msg = game.i18n?.has?.(full) ? game.i18n.format(full, data) : full;

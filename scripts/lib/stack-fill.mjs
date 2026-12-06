@@ -1,0 +1,121 @@
+/**
+ * One reader of how full a stack is, over the stores that already hold it.
+ *
+ * A bundle of arrows, a week's rations and a waterskin each keep "what is left
+ * of a stack" in their own fields and spend it through their own write. This
+ * holds no store of its own: a feature that owns one registers it
+ * (`registerFillSource`, the `registerApparentDerivation` shape), and the
+ * readers below ask the first source that claims the item. Lib imports no
+ * feature, so what a source reads and writes stays with the feature that owns
+ * the field.
+ *
+ * Fill is what is left against what the row's bundles hold, never against an
+ * invented ceiling: every size a source reports comes from the item itself.
+ */
+
+/**
+ * What a source reads off an item, or null where the item holds nothing to
+ * read.
+ * @typedef {object} Fill
+ * @property {number} left what is left, in `unit`
+ * @property {number} of what the row's bundles hold, in `unit`; `left` never exceeds it
+ * @property {"count"|"days"|"charges"} unit what `left` counts
+ * @property {number} per the size of one bundle or unit, in `unit`
+ * @property {number} bundles how many bundles the row holds
+ * @property {string} from where `per` came from as far as the source can tell
+ *   (`name`, `import`, `hand`, `foraged`), for a tooltip naming it
+ */
+
+/**
+ * A registered store of partial stacks.
+ * @typedef {object} FillSource
+ * @property {string} id the source's name; registering it again replaces it
+ * @property {(item: object) => boolean} claims whether this store holds the item's fill
+ * @property {(item: object) => Fill|null} read
+ * @property {(item: object, n: number) => Promise<number>} spend lowers it by `n` through the store's own
+ *   write and returns what is left; the caller has already held `n` to what is left
+ * @property {((item: object, n: number) => Promise<number>)|null} pool raises it by `n`
+ *   through the store's own fields, the inverse of `spend`, and returns what is
+ *   left; null for a store that never consolidates
+ */
+
+/** The registered sources, in the order they were registered. */
+const sources = [];
+
+/**
+ * Register a store of partial stacks, or replace the one registered under the
+ * same id. The first source to claim an item answers for it, so a store whose
+ * claim another's could also meet registers after the narrower one.
+ * @param {FillSource} source
+ */
+export function registerFillSource({ id, claims, read, spend, pool = null }) {
+  if (typeof id !== "string" || !id || typeof claims !== "function" || typeof read !== "function" || typeof spend !== "function") {
+    throw new TypeError("registerFillSource needs an id, claims, read and spend");
+  }
+  const entry = { id, claims, read, spend, pool: typeof pool === "function" ? pool : null };
+  const at = sources.findIndex((s) => s.id === id);
+  if (at >= 0) sources[at] = entry;
+  else sources.push(entry);
+}
+
+/** The first registered source that claims the item, or null. */
+function sourceOf(item) {
+  if (!item) return null;
+  return sources.find((s) => s.claims(item)) ?? null;
+}
+
+/**
+ * How full an item's stack is: the claiming source's reading, with `source`
+ * naming that source. Null where no source claims the item or its reading is
+ * null.
+ * @param {object} item
+ * @returns {(Fill & {source: string})|null}
+ */
+export function fillOf(item) {
+  const source = sourceOf(item);
+  const fill = source?.read(item) ?? null;
+  return fill ? { ...fill, source: source.id } : null;
+}
+
+/**
+ * Does the item's source consolidate, answered without writing anything. False
+ * where no source claims the item.
+ * @param {object} item
+ */
+export function canPool(item) {
+  return !!sourceOf(item)?.pool;
+}
+
+/**
+ * Spend `n` from the item's stack through its source, `n` held to between none
+ * and what is left. Nothing is written for a spend of none.
+ * @param {object} item
+ * @param {number} n
+ * @returns {Promise<{spent: number, left: number}|null>} null where no source claims the item
+ */
+export async function spendFrom(item, n) {
+  const source = sourceOf(item);
+  const fill = source?.read(item) ?? null;
+  if (!fill) return null;
+  const spent = Math.min(Math.max(0, Number(n) || 0), fill.left);
+  if (!(spent > 0)) return { spent: 0, left: fill.left };
+  return { spent, left: await source.spend(item, spent) };
+}
+
+/**
+ * Raise the item's stack by `n` through its source, the inverse of `spendFrom`.
+ * Nothing is written for a raise of none.
+ * @param {object} item
+ * @param {number} n
+ * @returns {Promise<{pooled: number, left: number}|null>} null where no source
+ *   claims the item or its source never consolidates (`canPool` asks first)
+ */
+export async function poolInto(item, n) {
+  const source = sourceOf(item);
+  if (!source?.pool) return null;
+  const fill = source.read(item);
+  if (!fill) return null;
+  const pooled = Math.max(0, Number(n) || 0);
+  if (!(pooled > 0)) return { pooled: 0, left: fill.left };
+  return { pooled, left: await source.pool(item, pooled) };
+}

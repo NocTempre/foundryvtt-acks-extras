@@ -85,6 +85,56 @@ function drawable(actor, kinds, holds) {
 }
 
 /**
+ * How a sized food stack stands holding `left` days: its quantity is the units
+ * still holding any, and the days eaten off the top unit are the difference.
+ * An empty stack holds no units and has eaten none.
+ */
+function foodAt(provision, left) {
+  const units = left <= EPSILON ? 0 : Math.ceil(left / provision.perUnit - EPSILON);
+  return { units, eaten: units === 0 ? 0 : tidy(units * provision.perUnit - left) };
+}
+
+/**
+ * Write a sized food stack down or up to `left` days: the quantity to the
+ * units still holding any and the `uses` flag to the days eaten off the top
+ * unit. Only what differs is written, and an emptied stack stays in the pack.
+ * The one write of a food stack's days, for the spend and for pooling.
+ *
+ * @param {object} item
+ * @param {object} provision the item's `provisionOf` reading, sized
+ * @param {number} left days the stack is to hold
+ * @returns {Promise<{units: number, eaten: number}>} the stack's units and the days eaten of its top unit
+ */
+export async function setFoodDays(item, provision, left) {
+  const { units, eaten } = foodAt(provision, left);
+  const patch = {};
+  if (units !== provision.units) patch[quantityOf(item).path] = units;
+  if (eaten !== (Number(flagOf(item, "uses")) || 0)) patch[`flags.${MODULE_ID}.uses`] = eaten;
+  if (Object.keys(patch).length) await item.update(patch);
+  return { units, eaten };
+}
+
+/**
+ * Spend `days` from one sized food item, held to what it holds: its units, and
+ * the days eaten off the top one, drop as `spendFood` deals them. An unsized
+ * item, or one asked for nothing, is left as it is.
+ *
+ * @param {object} item
+ * @param {number} days
+ * @param {object|null} [provision] the item's `provisionOf` reading, where the caller has it
+ * @returns {Promise<{take: number, left: number, eaten: number}>} the days taken, the days now
+ *   held, and the days of the top unit used (0 where the unit was finished)
+ */
+export async function spendFoodFrom(item, days, provision = provisionOf(item)) {
+  const held = provision?.sized ? provision.days : 0;
+  const take = Math.min(Math.max(0, Number(days) || 0), held);
+  if (!(take > 0)) return { take: 0, left: held, eaten: provision?.sized ? foodAt(provision, held).eaten : 0 };
+  const left = tidy(held - take);
+  const { eaten } = await setFoodDays(item, provision, left);
+  return { take, left, eaten };
+}
+
+/**
  * Spend `days` (fractional where a half portion is dealt) from an actor's sized
  * food, the unit worth the fewest days first, so a day's ration goes before a
  * week's. A multi-day unit keeps what is part-eaten as the days used in its
@@ -105,14 +155,7 @@ export async function spendFood(actor, days, { kinds = FOOD_ONLY } = {}) {
   const from = [];
   for (const { item, provision } of drawable(actor, kinds, (p) => p.days)) {
     if (owed <= EPSILON) break;
-    const take = Math.min(owed, provision.days);
-    const left = tidy(provision.days - take);
-    const units = left <= EPSILON ? 0 : Math.ceil(left / provision.perUnit - EPSILON);
-    const eaten = units === 0 ? 0 : tidy(units * provision.perUnit - left);
-    const patch = {};
-    if (units !== provision.units) patch[quantityOf(item).path] = units;
-    if (eaten !== (Number(flagOf(item, "uses")) || 0)) patch[`flags.${MODULE_ID}.uses`] = eaten;
-    if (Object.keys(patch).length) await item.update(patch);
+    const { take, eaten } = await spendFoodFrom(item, owed, provision);
     owed = tidy(owed - take);
     from.push({ item, name: item.name, days: take, perUnit: provision.perUnit, eaten });
   }
@@ -138,6 +181,33 @@ async function drawFoundWater(item, provision, left) {
 }
 
 /**
+ * Draw `days` from one sized water item, held to what it holds: a vessel's
+ * `provision.left` drops, found water's quantity does (`drawFoundWater`). The
+ * write merges into the item's own `provision` flag, so a declared kind or size
+ * is kept. An unsized item, or one asked for nothing, is left as it is.
+ *
+ * @param {object} item
+ * @param {number} days
+ * @param {object|null} [provision] the item's `provisionOf` reading, where the caller has it
+ * @returns {Promise<{take: number, left: number}>} the days drawn and the days now held
+ */
+export async function drawWaterFrom(item, days, provision = provisionOf(item)) {
+  const held = provision?.sized ? provision.left : 0;
+  const take = Math.min(Math.max(0, Number(days) || 0), held);
+  if (!(take > 0)) return { take: 0, left: held };
+  const declared = flagOf(item, "provision");
+  const left = Math.max(0, tidy(held - take));
+  if (isFoundWater(item, provision)) await drawFoundWater(item, provision, left);
+  else {
+    await item.setFlag(MODULE_ID, "provision", {
+      ...(declared && typeof declared === "object" ? declared : {}),
+      left,
+    });
+  }
+  return { take, left };
+}
+
+/**
  * Spend `days` from an actor's sized water, vessel by vessel in the pack's
  * order. A vessel's `provision.left` drops by what is drawn and never below
  * empty; an emptied vessel stays in the pack with its quantity unchanged. The
@@ -156,16 +226,7 @@ export async function spendWater(actor, days) {
   const from = [];
   for (const { item, provision } of drawable(actor, ["water"], (p) => p.left)) {
     if (owed <= EPSILON) break;
-    const take = Math.min(owed, provision.left);
-    const declared = flagOf(item, "provision");
-    const left = Math.max(0, tidy(provision.left - take));
-    if (isFoundWater(item, provision)) await drawFoundWater(item, provision, left);
-    else {
-      await item.setFlag(MODULE_ID, "provision", {
-        ...(declared && typeof declared === "object" ? declared : {}),
-        left,
-      });
-    }
+    const { take } = await drawWaterFrom(item, owed, provision);
     owed = tidy(owed - take);
     from.push({ item, name: item.name, days: take });
   }

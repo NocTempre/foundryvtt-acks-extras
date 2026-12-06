@@ -20,6 +20,8 @@ import {
 import { onCombatEnd, onCombatRoundChange, onPartyCombatantCreated } from "./combat-bridge.mjs";
 import { HELD_CONDITION_FLAG } from "../lib/held-condition.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
+import { registerFillSource } from "../lib/stack-fill.mjs";
+import { foodFillSource, waterFillSource } from "./provision-fill.mjs";
 import { kitStatusChange, stashOnTurn } from "./mapper-kit.mjs";
 import { STATUS_SURPRISED } from "./mapper-kit-logic.mjs";
 import { SETTING_ABILITY_OVERRIDES, initLadders } from "./ability-bridge.mjs";
@@ -200,6 +202,9 @@ function openPartySheet() {
 Hooks.once("init", () => {
   registerFormationRepairChecks();
   registerPartyRoster();
+  // Lib's stack reader asks the stores that hold a partial stack; formation owns the rations' and the vessels'.
+  registerFillSource(foodFillSource);
+  registerFillSource(waterFillSource);
   // On every client: a player's Turn plan column refuses from the same registrations the Judge's client locks by.
   registerFormationActivities();
   registerThrowActivities();

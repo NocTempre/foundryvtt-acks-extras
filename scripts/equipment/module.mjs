@@ -34,6 +34,8 @@ import { registerMountedOverlay } from "./overlays/mounted.mjs";
 import { isWearable, registerWearInference } from "../lib/item-model.mjs";
 import { registerGearConcealment } from "../lib/gear-concealment.mjs";
 import { registerItemWorthReader } from "../lib/item-worth.mjs";
+import { registerFillSource } from "../lib/stack-fill.mjs";
+import { ammoFillSource } from "./ammo-fill.mjs";
 import { costSeenBy, recomputeItemFields } from "./properties.mjs";
 import { effectsConcealed } from "./item-sheet/snapshot.mjs";
 import { inferGear } from "./profiles.mjs";
@@ -71,6 +73,8 @@ Hooks.once("init", () => {
   registerWearInference({ slots: (item) => inferGear(item).slots, wear: wearItem });
   registerGearConcealment(effectsConcealed);
   registerItemWorthReader(costSeenBy);
+  // Lib's stack reader asks the stores that hold a partial stack; ammunition's is the row's count against its bundle.
+  registerFillSource(ammoFillSource);
   // The non-proficient package's, the dual weapon style's and the heavy
   // helmet's figures are imported; the import names these tables as missing
   // until the Judge's books supply them, and so are the sizes Weapon Finesse
