@@ -1,1 +1,0 @@
-- Equipment: a quiver or bolt case dragged from the system's Adventuring Equipment compendium onto a character sheet's Equipment tab now holds the count its name states, and each shot spends one; wearing a quiver moves the whole quiver to its place instead of one arrow, and a stack of several quivers gives up one quiver at a time.

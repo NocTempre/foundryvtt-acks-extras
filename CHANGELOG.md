@@ -2,6 +2,25 @@
 
 Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.14.5.md).
 
+## 2026.12.6
+
+### Added
+
+- Equipment: on a character sheet's Equipment tab, a gear row whose stack holds bundles (ammunition with a bundle size, sized food and water) shows what is left, as `left/of` (days carry a `d`) in place of `×N`; hovering the figure says where each number came from. A container's Contents list on an item sheet's Details tab reads the same way.
+- Equipment: Use… is the first control on such a row (Character sheet → Equipment tab). It asks how many, or how many days, to use and spends them as a shot or a meal does, in a fight or out of one.
+- Equipment: Consolidate follows Use… on a row whose item stands part-used elsewhere on the character (Character sheet → Equipment tab). It pours twins in the row's own place into it, and tops a worn quiver up to a full bundle from anywhere the character carries the item. In a fight it is greyed for a player and says why; the Judge is warned and it goes ahead.
+- Equipment: a food item's sheet gains Eaten, days beside Days per unit (Item sheet → Details tab → Provision): the days eaten from the opened unit, blank for none.
+- Magic: the character sheet's Magic tab counts a repertoire under each list whose caster chooses one, at each spell level with slots, as *Repertoire* used / places, its tooltip naming the slots, the Intellect bonus and the page; a bookmark on a spell's row (character sheet → Magic tab) keeps the spell in the spell book only, out of the count, and Cast then blocks a Player and warns a Judge.
+
+### Fixed
+
+- Character sheet: the Notes tab shows the notes whole, read and while editing, instead of in a box three lines tall that scrolls on its own (character sheet → Notes tab); empty notes keep a box tall enough to click into.
+- Classes: a class power granted at a later level is granted at that level where your PDF's text runs the power's name into its bracket (on the copy tested, the Assassin's Hideout, the Bladedancer's Major Magical Research and the Shaman's Shapechanging), instead of waiting unplaced on the class; the Priestess no longer lists a Temple award her page does not print. Classes imported before take this on a repair of the Classes shelf (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Rebuild tab → Classes → Go). A character already past such a level collects the power by applying its own class again at its level (character sheet → Class tab → Choose class → Apply); the level-up wizard grants only the level it climbs to.
+- Character sheet: the Notes tab shows its Relationships section once; the second block the Influence feature added above the notes is gone from this module's sheet and stays on the system's own sheet.
+- Classes: a class package applied from the character sheet's Class tab → Choose class now gives a quiver with the arrows its name states, not a quiver holding one arrow; any packaged row with a bundle size arrives counted in its units, and the grant's card still names one quiver.
+- Equipment: a quiver or bolt case dragged from the system's Adventuring Equipment compendium onto a character sheet's Equipment tab now holds the count its name states, and each shot spends one; wearing a quiver moves the whole quiver to its place instead of one arrow, and a stack of several quivers gives up one quiver at a time.
+- Online sources: a class-variant post copied with Ctrl+A from Firefox's JSON tab is held, as one copied from its Raw Data tab is (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Books tab → Online sources, GM seat).
+
 ## 2026.12.4
 
 ### Upgrading
