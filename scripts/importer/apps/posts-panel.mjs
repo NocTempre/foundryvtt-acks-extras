@@ -84,16 +84,15 @@ export async function loadPostFiles(files, { mapOf = () => [] } = {}) {
   const posts = new Map();
   for (const file of files) {
     const post = file.size <= MAX_POST_BYTES ? readPost(await file.text()) : null;
-    if (post?.body) posts.set(post.slug, post);
+    if (post) posts.set(post.slug, post);
     else ui.notifications.warn(say(loc("noticeBadFile", { name: file.name })));
   }
   return posts.size ? holdPosts([...posts.values()], mapOf) : null;
 }
 
 /**
- * Hold a post from its data as pasted text. Text that is not a post's data, or
- * holds the post with its body cut short, is said in one notice and writes
- * nothing.
+ * Hold a post from its data as pasted text. Text that is not a post's data is
+ * said in one notice and writes nothing.
  *
  * @param {string} text
  * @param {object} [o]
@@ -102,7 +101,7 @@ export async function loadPostFiles(files, { mapOf = () => [] } = {}) {
  */
 export async function holdPastedPost(text, { mapOf = () => [] } = {}) {
   const post = readPost(text);
-  if (post?.body) return holdPosts([post], mapOf);
-  ui.notifications.warn(say(loc(post?.shortened ? "noticeShortPaste" : "noticeBadPaste")));
+  if (post) return holdPosts([post], mapOf);
+  ui.notifications.warn(say(loc("noticeBadPaste")));
   return null;
 }

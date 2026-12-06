@@ -18,7 +18,7 @@ export const MAX_POST_BYTES = 8_000_000;
  * cut short: about half of this from each end, joined by an ellipsis unless a
  * link meets the cut, so the whole string is not on the page and cannot be
  * copied from it. A shown body no longer than this and the ellipsis is taken
- * as cut whatever it holds: no post's body is that short.
+ * as cut whatever it holds, and refused: no post's body is that short.
  */
 const VIEWER_CROP = 250;
 
@@ -71,7 +71,7 @@ function unquote(shown) {
  * One post from a copy of Firefox's JSON tab. A row copies as its key, a tab
  * and its value, and a nested row's depth is lost, so the post is the one
  * `slug` row naming a registered post and the one `body_html` row. A body cut
- * short by the viewer is answered as `shortened`, never read.
+ * short by the viewer is never read.
  */
 function viewerPost(text) {
   const slugs = new Set();
@@ -89,8 +89,7 @@ function viewerPost(text) {
   if (slugs.size !== 1 || bodies.length !== 1) return null;
   const [slug] = slugs;
   const [shown] = bodies;
-  if (shown.length <= VIEWER_CROP + 1) return { slug, shortened: true };
-  const body = unquote(shown);
+  const body = shown.length > VIEWER_CROP + 1 ? unquote(shown) : null;
   if (body === null || body.length > MAX_BODY_CHARS) return null;
   return { slug, body };
 }
@@ -101,7 +100,7 @@ function viewerPost(text) {
  * names a registered slug and holds a body string of a bounded size.
  *
  * @param {string} text
- * @returns {{slug: string, body: string}|{slug: string, shortened: true}|null} `shortened` when the copy holds the post with its body cut short; null when the text is not a registered post's data
+ * @returns {{slug: string, body: string}|null} null when the text is not a registered post's data, a body cut short included
  */
 export function readPost(text) {
   if (typeof text !== "string" || text.length > MAX_POST_BYTES) return null;
