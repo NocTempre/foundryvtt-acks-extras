@@ -2,6 +2,12 @@
 
 Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.14.5.md).
 
+## 2026.12.6.1
+
+### Added
+
+- Equipment: a plain item that states its charges (Item sheet → Details tab → Charges: Left, of) shows what is left on its row as `left/of` and takes Use… (Character sheet → Equipment tab), which spends charges and stops at none. A magic item's charges are the Judge's until the item is identified in full: before that a player's row shows no count and Use… asks without one, and a magic item the player is not told is magic offers them no Use… at all. A player sees the Charges fieldset only on an item that states a maximum and hides nothing from them.
+
 ## 2026.12.6
 
 ### Added
