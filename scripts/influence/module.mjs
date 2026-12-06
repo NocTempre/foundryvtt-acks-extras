@@ -32,6 +32,7 @@ import { MORALE_DOC } from "./printed.mjs";
 import { elementOf } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { SHEET_CLASS } from "../character-sheet/constants.mjs";
 
 const ATTITUDE_TYPE = `${MODULE_ID}.attitude`;
 
@@ -260,12 +261,14 @@ function injectSheetButton(app, element) {
 /**
  * Inject a native-looking "Relationships" section (stored attitudes) into the
  * Notes tab — click a row to open the record, drag it to another actor to
- * transfer, or delete it (owner only).
+ * transfer, or delete it (owner only). The module's own character sheet draws
+ * this section in its Notes template, so it is never injected there.
  */
 function injectRelationships(app, element) {
   try {
     const actor = characterOf(app);
     if (!actor) return;
+    if (app.options?.classes?.includes?.(SHEET_CLASS)) return;
     const root = elementOf(element);
     if (!root) return;
     // A sheet with no primary tab strip has no Notes tab to extend; not a
