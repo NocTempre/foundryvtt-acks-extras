@@ -3779,7 +3779,7 @@
         "hint": "The charges the item has left, and the most it holds.",
         "judgeHint": "The charges the item has left, and the most it holds. Players see them once the item is identified (JJ ch. 4).",
         "leftHint": "Charges left. Use… on the Equipment tab spends from it.",
-        "ofHint": "The most charges the item holds. Blank or none leaves its charges uncounted."
+        "ofHint": "The most charges the item holds. At none its charges are not counted."
       },
       "weather": {
         "title": "Weather",

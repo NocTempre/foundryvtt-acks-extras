@@ -1347,7 +1347,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static async #onUseStack(event, target) {
     const item = this.#itemOf(target);
     if (!item || !this.actor.isOwner) return;
-    await promptUse(item, { omitCount: blindTo(fillOf(item)) });
+    const fill = fillOf(item);
+    if (fill?.unseen && !game.user?.isGM) return;
+    await promptUse(item, { omitCount: blindTo(fill) });
   }
 
   /**

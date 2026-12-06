@@ -4,8 +4,8 @@
  * system's plain item carries them (`chargesView` is null on every other type).
  *
  * `chargesView` shapes what the Details tab shows; whether a seat is shown it at
- * all is the view model's (`hideMagic`), the same line that hides an item's other
- * particulars until it is identified. `foldChargesForm` turns the form's
+ * all is the view model's (`concealed`, and for a seat other than the Judge's a
+ * maximum above none). `foldChargesForm` turns the form's
  * controls into whole numbers for the write.
  */
 import { ITEM_TYPE } from "../../lib/vocab.mjs";

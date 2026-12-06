@@ -120,7 +120,8 @@ function fillControls(actor, item, ctx) {
   const out = [];
   if (!actor.isOwner) return out;
   const fill = fillOf(item);
-  if (!fill) return out;
+  // A seat not told the item counts anything at all is offered nothing on it.
+  if (!fill || (fill.unseen && !game.user?.isGM)) return out;
   // A seat not told the count is offered Use… whatever is left: its absence would tell an empty stack.
   if (fill.left > 0 || blindTo(fill)) out.push(ctl("useStack", "fa-solid fa-hand-holding", game.i18n.localize("ACKS-LIB.stack.use")));
   const plan = planConsolidate(actor, item, { identity: ctx.identity });

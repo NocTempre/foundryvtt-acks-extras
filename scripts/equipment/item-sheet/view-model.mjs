@@ -548,8 +548,9 @@ export function buildItemSheetModel(snap, viewer = {}) {
       acceptChips: (snap.acceptKinds ?? []).map((k) => ({ key: k, on: (container?.accepts ?? []).includes(k) })),
       refusal: container?.refusal ?? "",
       provision: snap.provision?.offered ? snap.provision : null,
-      // The charges are the Judge's, and a seat's once the item is identified in full: the line `hideMagic` draws.
-      charges: snap.charges && !hideMagic ? { ...snap.charges, tip: gm && magic.is ? snap.charges.judgeTip : snap.charges.tip } : null,
+      // The Judge sees the charges of every plain item; another seat sees them only on an item that counts some and
+      // hides nothing from it (`concealed`), so the fieldset's absence never tells a magic item from a plain one.
+      charges: snap.charges && (gm || (!concealed && snap.charges.of > 0)) ? { ...snap.charges, tip: gm && magic.is ? snap.charges.judgeTip : snap.charges.tip } : null,
       weather: snap.weather?.offered ? snap.weather : null,
       disguisable: !!dis.enabled,
       identifyOffered: !gm && magic.is && !undetected && know < 3 && editable,

@@ -20,7 +20,18 @@ const figure = (n) => Math.max(0, Number(n) || 0);
  * @returns {boolean}
  */
 export function chargesHidden(item) {
-  return isMagical(item) && magicKnowledge(item).identified !== "full";
+  return isMagical(item) && (chargesUnseen(item) || magicKnowledge(item).identified !== "full");
+}
+
+/**
+ * Whether the players are not told the item counts charges at all: a magical
+ * item they are not told is magic (undetected), whose Use… would say so. A
+ * property of the item, not of the viewer.
+ * @param {object} item an Item document or plain item data
+ * @returns {boolean}
+ */
+export function chargesUnseen(item) {
+  return isMagical(item) && !magicKnowledge(item).detected;
 }
 
 /**
@@ -36,7 +47,7 @@ export const chargesFillSource = Object.freeze({
   read(item) {
     const left = figure(item.system.charges.value);
     const of = Math.max(figure(item.system.charges.max), left);
-    return { left, of, unit: "charges", per: of, bundles: 1, from: "hand", blind: chargesHidden(item) };
+    return { left, of, unit: "charges", per: of, bundles: 1, from: "hand", blind: chargesHidden(item), unseen: chargesUnseen(item) };
   },
   async spend(item, n) {
     const left = Math.max(0, figure(item.system.charges.value) - n);

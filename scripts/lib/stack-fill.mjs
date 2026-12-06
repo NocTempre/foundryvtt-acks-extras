@@ -28,6 +28,8 @@
  *   printed on, in the source's own words; blank or absent where there is none
  * @property {boolean} [blind] a seat other than the Judge's is told neither `left` nor `of`
  *   (a property of the item, not the viewer; `blindTo` answers for a seat)
+ * @property {boolean} [unseen] a seat other than the Judge's is not told the item counts
+ *   anything, so it is offered no control on it either; an unseen fill is also `blind`
  */
 
 /**
