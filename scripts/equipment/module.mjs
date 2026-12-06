@@ -21,6 +21,7 @@ import { onPreUpdateEquip, foldOnUnequip, onUpdateItem, refreshLoadout, primaryR
 import { registerPreparedChanges } from "../lib/patches/prepared-changes.mjs";
 import { findLoadoutEffect } from "./effects.mjs";
 import { clearStrandedHolds } from "./hands-settle.mjs";
+import { declareBundleOnCreate } from "./ammo.mjs";
 import { releaseContents } from "./containers.mjs";
 import { registerEncumbranceWrap, registerRollWrap } from "./roll-wrap.mjs";
 import { registerDamagePrompt } from "./damage-prompt.mjs";
@@ -286,6 +287,15 @@ function onLoadoutItemChange(item) {
     refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | item loadout sync failed`, err));
   }
 }
+/* A quiver or bolt case made from a name that states its count arrives holding
+ * that many (ammo.mjs `declareBundleOnCreate`). */
+Hooks.on("preCreateItem", (item) => {
+  try {
+    declareBundleOnCreate(item);
+  } catch (err) {
+    console.error(`${MODULE_ID} | declaring a bundle at creation failed`, err);
+  }
+});
 Hooks.on("createItem", holdLoadoutFor);
 Hooks.on("deleteItem", holdLoadoutFor);
 Hooks.on("createItem", onLoadoutItemChange);

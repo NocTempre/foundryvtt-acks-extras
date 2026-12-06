@@ -7,13 +7,35 @@
  * roll.
  */
 import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "./constants.mjs";
-import { WEAPON_CATEGORY } from "./config.mjs";
+import { WEAPON_CATEGORY, bundledAmmoCount } from "./config.mjs";
 import { isSilvered } from "./silver.mjs";
 import { slug } from "../lib/vocab.mjs";
 import { unset } from "../lib/util.mjs";
 import { slotFigure } from "../lib/aura-reach-logic.mjs";
-import { stackCountOf, foldIntoRest } from "../lib/item-model.mjs";
+import { FLAG_GEAR } from "../lib/constants.mjs";
+import { stackCountOf, foldIntoRest, gearOf } from "../lib/item-model.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
+
+/**
+ * Fill a device sold with its load at creation: a pending item whose name states
+ * a bundle ("Quiver, N Arrows") and that carries no `gear.per` at a quantity of
+ * one gets `per` and its quantity set to the stated count, written into the
+ * pending source (`preCreateItem`). The module counts the load in units, so a
+ * quiver at one is a quiver holding one arrow. Any source that already carries
+ * `per` is a row this module wrote or divided, and is never touched: a
+ * half-spent quiver must not refill, and a count the source states stands. The
+ * test reads the source as it arrived, before any annotate pass can stamp `per`.
+ * @param {Item} item the pending document
+ * @returns {boolean} whether the source was written
+ */
+export function declareBundleOnCreate(item) {
+  const rounds = bundledAmmoCount(item?.name);
+  if (!(rounds > 1) || gearOf(item).per != null) return false;
+  const q = quantityOf(item);
+  if (!q || q.value !== 1) return false;
+  item.updateSource({ [q.path]: rounds, [`flags.${MODULE_ID}.${FLAG_GEAR}.per`]: rounds });
+  return true;
+}
 
 /**
  * Ammo-name pattern a launcher consumes, or null if it is not a launcher. A bow

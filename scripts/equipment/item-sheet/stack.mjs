@@ -7,10 +7,12 @@
  *
  * - A stack of what core cannot equip (a flask, a torch, a garment) SPLITS on
  *   the EQP cell: one item leaves the bundle as its own document, flagged with
- *   the stack it came from, and is worn in the slot the stack declares.
- *   Clicking again restacks it: when it is still the bundle's own thing, the
- *   split document is deleted and the bundle's count rises by one; one edited
- *   while worn is taken off and stays beside the bundle.
+ *   the stack it came from, and is worn in the slot the stack declares. What
+ *   leaves is one unit, or one stated bundle's units where the row states a
+ *   bundle (a quiver's arrows); a row of one bundle or fewer is worn whole
+ *   instead. Clicking again restacks it: when it is still the bundle's own
+ *   thing, the split document is deleted and the bundle's count rises by what it
+ *   held; one edited while worn is taken off and stays beside the bundle.
  * - A stack of what core equips (a weapon, a suit of armour) is divided at the
  *   equip write itself (`divertsEquip`, `takeOneToEquip`): the row that was
  *   clicked keeps its id and ends up equipped holding one, the rest stay a
@@ -25,7 +27,7 @@
  * (`holdsWrite`, `afterTurn`).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, divideStack, oneAtATime } from "../../lib/item-model.mjs";
+import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, divideStack, oneAtATime, bundleSizeOf } from "../../lib/item-model.mjs";
 import { quantityOf, isStackable, stackSignature } from "../../lib/storage-logic.mjs";
 import { copyIdFor, createCopyBeside } from "../../lib/stack-copy.mjs";
 import { setPath } from "../../lib/dotted-path.mjs";
@@ -45,13 +47,15 @@ function wearSlotFor(item) {
 
 /**
  * Can this stack split one out to be worn? A row `isStackable` accepts that
- * core cannot equip itself, with somewhere to wear it, two or more deep, and no
- * variation stored inside it (`holdsVariation`). What
+ * core cannot equip itself, with somewhere to wear it, holding more than one
+ * bundle (`bundleSizeOf`: one unit unless the row states a bundle, so two or
+ * more units), and no variation stored inside it (`holdsVariation`). A row of
+ * one bundle or fewer is one thing, and the equip cell wears it whole. What
  * core equips is divided at the equip write instead (`divertsEquip`).
  */
 export function canSplit(item) {
   const qty = stackCountOf(item);
-  return isStackable(item) && !isEquippable(item) && Number.isFinite(qty) && qty > 1 && !!wearSlotFor(item) && !!siblingsOf(item) && !holdsVariation(item);
+  return isStackable(item) && !isEquippable(item) && Number.isFinite(qty) && qty > bundleSizeOf(item) && !!wearSlotFor(item) && !!siblingsOf(item) && !holdsVariation(item);
 }
 
 /**
@@ -165,19 +169,21 @@ export function afterTurn(item, changes) {
 }
 
 /**
- * Split one item out of the stack and wear it. The split item's id is derived
- * from the state read (`copyIdFor`), so two seats splitting one stack in the
- * same moment make one: the second create is refused and that seat moves
- * nothing.
+ * Split one bundle out of the stack and wear it: one unit, or the units one
+ * stated bundle covers (`bundleSizeOf`, a quiver's twenty arrows). The split
+ * item's id is derived from the state read (`copyIdFor`), so two seats splitting
+ * one stack in the same moment make one: the second create is refused and that
+ * seat moves nothing.
  * @returns {Promise<Item|null>} the split item, or null when nothing moved
  */
 export async function splitOne(item) {
   if (!canSplit(item)) return null;
   const slot = wearSlotFor(item);
   const q = quantityOf(item);
+  const taken = Math.min(bundleSizeOf(item), q.value);
   const data = item.toObject();
   delete data._id;
-  setPath(data, q.path, 1);
+  setPath(data, q.path, taken);
   data.flags = { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [SPLIT_FROM]: item.id } };
   // The declared slot travels with the copy, so `setWorn` has a slot to accept.
   data.flags[MODULE_ID].gear = { ...(data.flags[MODULE_ID].gear ?? {}), slots: [slot] };
@@ -185,7 +191,7 @@ export async function splitOne(item) {
     ? await createCopyBeside(item, data, copyIdFor(item, q.value))
     : await getDocumentClass("Item").create(data);
   if (!created) return null;
-  await item.update({ [q.path]: q.value - 1 });
+  await item.update({ [q.path]: q.value - taken });
   await setWorn(created, slot);
   return created;
 }

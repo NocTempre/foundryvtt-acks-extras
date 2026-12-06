@@ -334,7 +334,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       // equips (a weapon, armour) takes the equip cell, whose press divides one
       // off at the equip write.
       if (snap.split) {
-        rightCells.push({ key: "restack", m: snap.slotShort ?? "EQP", v: "1", on: true, title: "restackHint" });
+        // A split row holds one unit, or one stated bundle's units (a quiver's arrows).
+        rightCells.push({ key: "restack", m: snap.slotShort ?? "EQP", v: String(snap.qty ?? 1), on: true, title: "restackHint" });
       } else if (isStack && snap.canSplit) {
         rightCells.push({ key: "split", m: "EQP", v: DASH, on: false, title: "splitHint" });
       } else {

@@ -142,8 +142,8 @@ export async function annotateItem(item) {
   // re-running annotate clears a capacity or holds declaration an earlier
   // pass mistakenly stamped, the two keys this pass takes back.
   //
-  // The count is never written here (DECISIONS.md, "Annotate declares the
-  // bundle and never the count (2026-09-05)").
+  // The count is never written here; a new item gets it at creation
+  // (ammo.mjs `declareBundleOnCreate`).
   const rounds = CONFIG_DATA.bundledAmmoCount(item.name ?? "");
   if (rounds != null) {
     if (capacityOf(item) != null || gearOf(item).holds === true) {
