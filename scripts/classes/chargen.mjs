@@ -26,7 +26,7 @@ import { isOffer, mintPendingChoices } from "./pending-choices.mjs";
 import { grantLanguages } from "./languages.mjs";
 import { ACTOR_TYPE, ITEM_TYPE, slug } from "../lib/vocab.mjs";
 import { coinTemplate, creditCoin, ownCoin } from "../lib/money.mjs";
-import { stackCountOf } from "../lib/item-model.mjs";
+import { bundleSizeOf, stackCountOf } from "../lib/item-model.mjs";
 import { resolveBase, templateItemName, buildGearData, expandTemplate, applyShortfall } from "./template-packages.mjs";
 import { isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
@@ -169,7 +169,11 @@ async function grantRowEntries(actor, { abilities = [], items = [], spells = [] 
   for (const entry of items) payloads.push((await buildGearData(entry)).data);
   if (payloads.length) {
     await actor.createEmbeddedDocuments("Item", payloads);
-    report.items.push(...payloads.map((p) => (stackCountOf(p) > 1 ? `${p.name} ×${stackCountOf(p)}` : p.name)));
+    // Named as printed: a quiver of twenty arrows is one quiver on the card.
+    report.items.push(...payloads.map((p) => {
+      const printed = Math.ceil((stackCountOf(p) ?? 1) / bundleSizeOf(p));
+      return printed > 1 ? `${p.name} ×${printed}` : p.name;
+    }));
     // A weapon whose table row nothing could name is granted anyway — it rolls
     // and it weighs — but it carries no proficiency category, so the sheet will
     // call this character non-proficient with the weapon its own template gave
@@ -241,7 +245,9 @@ async function grantBundleRows(actor, rows, report) {
       report.items.push(quantity > 1 ? `${data.name} ×${quantity}` : data.name);
       paidCoin = true;
     } else if (r.type === ITEM_TYPE.item) {
-      foundry.utils.setProperty(data, "system.quantity", quantity);
+      // The bundle lists what it prints (one quiver); a row with a bundle size
+      // is counted in its units (`bundleSizeOf`: the quiver's arrows).
+      foundry.utils.setProperty(data, "system.quantity", quantity * bundleSizeOf(data));
       await actor.createEmbeddedDocuments("Item", [data]);
       report.items.push(quantity > 1 ? `${data.name} ×${quantity}` : data.name);
     } else {

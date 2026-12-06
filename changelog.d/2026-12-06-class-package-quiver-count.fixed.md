@@ -1,0 +1,1 @@
+- Classes: a class package applied from the character sheet's Class tab → Choose class now gives a quiver with the arrows its name states, not a quiver holding one arrow; any packaged row with a bundle size arrives counted in its units, and the grant's card still names one quiver.

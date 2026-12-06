@@ -48,6 +48,7 @@ import { isOffer } from "./pending-choices.mjs";
 import { templateDie } from "./chargen-values.mjs";
 import { foldName } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
+import { bundleSizeOf } from "../lib/item-model.mjs";
 
 const fold = foldName;
 
@@ -440,7 +441,9 @@ export async function buildGearData(entry, { base: given } = {}) {
       delete data.flags[MODULE_ID].minted;
     }
     data.name = skinName;
-    foundry.utils.setProperty(data, "system.quantity", entry.qty || 1);
+    // The cell counts what it prints (one quiver); a row with a bundle size is
+    // counted in its units (`bundleSizeOf`: the quiver's arrows).
+    foundry.utils.setProperty(data, "system.quantity", (entry.qty || 1) * bundleSizeOf(data));
     // A price the template cell prints outranks the base's own. See
     // docs/classes/DECISIONS.md, "a template item carries the price its page printed for it".
     if (entry.cost > 0) foundry.utils.setProperty(data, "system.cost", entry.cost);
