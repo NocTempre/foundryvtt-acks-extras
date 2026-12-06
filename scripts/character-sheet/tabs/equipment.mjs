@@ -111,8 +111,8 @@ const shown = (n) => String(Math.round(Number(n) * 100) / 100);
 /**
  * The stack controls of a row, drawn first and apart from the rest: Use… on a
  * row whose stack has something left to use, and Consolidate where the plan would
- * move something (`planConsolidate`). Its tooltip names what it would draw and
- * where from. A player's Consolidate in a fight is drawn greyed (`is-off`) and
+ * move something (`planConsolidate`). Its tooltip names each place it draws from
+ * with all the drawn rows there hold, not only the part a top-up takes. A player's Consolidate in a fight is drawn greyed (`is-off`) and
  * stays pressable, since the press says why it does nothing; the Judge's looks as
  * usual. Nothing is offered a viewer who does not own the actor.
  */
@@ -127,7 +127,7 @@ function fillControls(actor, item, ctx) {
   const places = new Map();
   for (const draw of plan.draws) {
     const place = draw.container?.name ?? wearLabel(wearLocation(actor, draw.item, ctx.loadout));
-    places.set(place, (places.get(place) ?? 0) + draw.take);
+    places.set(place, (places.get(place) ?? 0) + (fillOf(draw.item)?.left ?? draw.take));
   }
   const list = [...places].map(([place, n]) => game.i18n.format("ACKS-EQUIPMENT.consolidate.line", { n: shown(n), place })).join(" · ");
   const waits = !game.user?.isGM && actorInFight(actor);
