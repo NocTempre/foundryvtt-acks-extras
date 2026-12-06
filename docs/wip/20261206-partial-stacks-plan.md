@@ -8,8 +8,9 @@ overlap with magic item charges code, although I'm not sure what stage of
 development that's at currently."
 
 Tree: `topic/partial-stacks` (`acks-branch open`), landed per slice and walked
-on `main`. Design board (S0): https://claude.ai/artifact/HSt8TmgYsiCA7jdv7LpQfg,
-waiting for the owner. S2 and S3 wait for its approval; S1 draws nothing.
+on `main`. Design board (S0): https://claude.ai/artifact/HSt8TmgYsiCA7jdv7LpQfg.
+The owner, 2026-12-06, on the board: "Approve with charges". Every slice is
+cleared, S3 included.
 
 ## Ruling (session's, after an `architect` pass; the owner may overrule)
 
@@ -55,14 +56,14 @@ existing drop-join stays ungated.
   the member's formation day, up to one day; registration in equipment and
   formation; a docs/lib/DECISIONS.md entry. A scratch check of the reader, the
   spend across unit edges and the pool, run, reported and deleted.
-- **S2 (topic, `implementer`, after the board):**
+- **S2 (topic, `implementer`):**
   `character-sheet/tabs/equipment.mjs` (Use…, Consolidate, the fight state),
   `templates/character-sheet/gear-row.hbs`, `character-sheet/sheet.mjs`,
   `lib/stack-count.mjs` (the fill face and its provenance tooltip),
   `equipment/item-sheet/provision-fields.mjs` (Eaten, days), `lang/en.json`;
   a changelog fragment that says where each control is. Land, then walk on
   `main` with a Playwright scratch spec.
-- **S3 (topic, `implementer`, only if the owner keeps the board's charges):**
+- **S3 (topic, `implementer`):**
   the charges source and the item sheet's Charges fieldset, hidden from a
   player until `magicKnowledge` says identified; delete the equipment
   ROADMAP row "An item's charges are shown nowhere".
