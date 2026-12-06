@@ -5,7 +5,10 @@
     <span class="acks-extras-frame__rule-title">{{localize "ACKS.category.notes"}}</span>
   </div>
   {{#if @root.editable}}
-  <prose-mirror class="acks-extras-frame__editor" name="system.details.notes" value="{{nt.notesSource}}" toggled data-document-uuid="{{actor.uuid}}">{{{nt.notesHTML}}}</prose-mirror>
+  {{!-- `content-sized` returns the editor content to flow, so the notes show whole
+        read and while editing (core lays it out absolutely, contributing no
+        height); the frame editor's `--min-height` keeps empty notes reachable. --}}
+  <prose-mirror class="acks-extras-frame__editor content-sized" name="system.details.notes" value="{{nt.notesSource}}" toggled data-document-uuid="{{actor.uuid}}">{{{nt.notesHTML}}}</prose-mirror>
   {{else}}
   <div class="acks-extras-frame__description acks-prose">{{{nt.notesHTML}}}</div>
   {{/if}}
