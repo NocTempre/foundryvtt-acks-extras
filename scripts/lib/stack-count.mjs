@@ -11,7 +11,7 @@
  */
 import { isCurrency, stackCountOf } from "./item-model.mjs";
 import { countKey } from "./util.mjs";
-import { fillOf, unsizedOf } from "./stack-fill.mjs";
+import { blindTo, fillOf, unsizedOf } from "./stack-fill.mjs";
 
 /** A figure as a row prints it: at most two decimals, no trailing zeros. */
 const shown = (n) => String(Math.round(Number(n) * 100) / 100);
@@ -40,6 +40,8 @@ function fillTip(fill) {
       : game.i18n.localize(`ACKS-LIB.stack.from.${from}`);
     parts.push(`${holds}, ${named}`);
   }
+  // Only the Judge's seat is drawn a blind fill (`countView`), so the tip says what the players are not told.
+  if (fill.blind) parts.push(game.i18n.localize("ACKS-LIB.stack.blindTip"));
   const short = Math.round((of - left) * 1e9) / 1e9;
   if (short > 0 && unit === "count") {
     parts.push(bundles > 1
@@ -54,7 +56,8 @@ function fillTip(fill) {
 /**
  * The count view of one row, plain item data or a document.
  * @param {object} item
- * @param {{fill?: boolean}} [opts] `fill` for a surface that draws what is left of a counted stack and says why a provision with no size is not counted
+ * @param {{fill?: boolean, isGM?: boolean}} [opts] `fill` for a surface that draws what is left of a counted stack and says why a provision with no size is not counted;
+ *   `isGM` is the viewing seat, the current user's by default: a fill hidden from a seat that is not the Judge's (`blindTo`) draws as if no source counted the item
  * @returns {{qty: number|null, stack: boolean, countTip: string, face: string}} `qty` is the
  *   item's own Quantity (null where it carries none), `stack` whether a count
  *   is drawn, `face` the text drawn for it and `countTip` its provenance, both
@@ -63,9 +66,10 @@ function fillTip(fill) {
  *   each figure's source; a provision with no size keeps the `×N` face and its
  *   tip says why its days are not counted.
  */
-export function countView(item, { fill: wantsFill = false } = {}) {
+export function countView(item, { fill: wantsFill = false, isGM = !!game.user?.isGM } = {}) {
   const qty = stackCountOf(item);
-  const fill = wantsFill ? fillOf(item) : null;
+  const read = wantsFill ? fillOf(item) : null;
+  const fill = blindTo(read, { isGM }) ? null : read;
   if (fill) return { qty, stack: true, countTip: fillTip(fill), face: fillFace(fill) };
   const stack = isCurrency(item) || (qty ?? 1) > 1;
   if (!stack) return { qty, stack, countTip: "", face: "" };

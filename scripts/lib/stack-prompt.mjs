@@ -49,7 +49,8 @@ export async function promptDivide(item) {
  * store (`spendFrom`), the same spend automation makes. The label is chosen by
  * the fill's unit (a count, days or charges); `omitCount` leaves what is left
  * out of the label, the field's bound and the refusal, for a viewer who may not
- * be told it. A prompt dismissed writes nothing and says nothing; an amount
+ * be told it, and a stack at none is asked all the same and refuses what is
+ * typed. A prompt dismissed writes nothing and says nothing; an amount
  * that is not above none, is above what is left, or is a fraction of a count is
  * refused with a warning. Counts and charges are whole numbers, days may be
  * fractions.
@@ -59,7 +60,8 @@ export async function promptDivide(item) {
  */
 export async function promptUse(item, { omitCount = false } = {}) {
   const fill = fillOf(item);
-  if (!fill || !(fill.left > 0)) return null;
+  // An empty stack still asks of a viewer not told its count, so that being asked says nothing of it.
+  if (!fill || (!omitCount && !(fill.left > 0))) return null;
   const whole = fill.unit !== "days";
   const left = shown(fill.left);
   const answer = await askOne({

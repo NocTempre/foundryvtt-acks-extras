@@ -26,6 +26,8 @@
  *   (`name`, `import`, `hand`, `foraged`), for a tooltip naming it
  * @property {string} [cite] the page reference a size read from the import is
  *   printed on, in the source's own words; blank or absent where there is none
+ * @property {boolean} [blind] a seat other than the Judge's is told neither `left` nor `of`
+ *   (a property of the item, not the viewer; `blindTo` answers for a seat)
  */
 
 /**
@@ -82,6 +84,17 @@ export function fillOf(item) {
   const source = sourceOf(item);
   const fill = source?.read(item) ?? null;
   return fill ? { ...fill, source: source.id } : null;
+}
+
+/**
+ * Whether a fill is hidden from a seat: it is `blind` and the seat is not the
+ * Judge's. A surface that draws or asks with such a fill draws and asks as if
+ * no source counted the item.
+ * @param {Fill|null} fill
+ * @param {{isGM?: boolean}} [seat] the viewing seat, the current user's by default
+ */
+export function blindTo(fill, { isGM = !!globalThis.game?.user?.isGM } = {}) {
+  return !!fill?.blind && !isGM;
 }
 
 /**

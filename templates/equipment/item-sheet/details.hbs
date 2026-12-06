@@ -150,6 +150,22 @@
   <div class="acks-row"><span class="acks-extras-item-sheet__rule-note">{{details.provision.readsAs}}</span></div>
   {{/if}}
 
+  {{#if details.charges}}
+  <div class="acks-extras-item-sheet__rule" data-tooltip-text="{{details.charges.tip}}">
+    <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.charges.title'}}</span>
+  </div>
+  <div class="acks-row acks-row--wrap">
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.charges.leftHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.charges.left'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="system.charges.value" value="{{details.charges.left}}" min="0" step="1" {{disabled (not editing)}}>
+    </label>
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip="{{localize 'ACKS-EQUIPMENT.itemSheet.charges.ofHint'}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.charges.of'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="system.charges.max" value="{{details.charges.of}}" min="0" step="1" {{disabled (not editing)}}>
+    </label>
+  </div>
+  {{/if}}
+
   {{#if details.weather}}
   <div class="acks-extras-item-sheet__rule">
     <span class="acks-extras-item-sheet__rule-title acks-extras-frame__rule-title">{{localize 'ACKS-EQUIPMENT.itemSheet.weather.title'}}</span>

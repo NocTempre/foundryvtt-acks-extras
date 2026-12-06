@@ -115,11 +115,6 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   `sheet.mjs` moves core's inventory rows into wear-location buckets. If the
   system gains a list the module can extend, the regrouping is deleted in
   favour of it.
-- **An item's charges are shown nowhere.** The system stores a plain item's
-  `charges` (value and max) and marks the field as not yet used by its own
-  sheet; the item sheet's Durability tab read only the dropped quantity
-  maximum and that row is removed. Once the system shows or uses charges, the
-  item sheet may show them beside it; nothing is built for it before then.
 
 - **A magic slot over its capacity does not suppress a worn item's effects.**
   `slotOverfilled` (`lib/item-model.mjs`) is not read by the wear gate

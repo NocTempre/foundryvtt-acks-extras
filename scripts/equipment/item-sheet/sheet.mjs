@@ -39,6 +39,7 @@ import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { quantityOf } from "../../lib/storage-logic.mjs";
 import { snapshotItem, SHEET_FLAGS, PER_STONE_PATH } from "./snapshot.mjs";
 import { foldProvisionForm } from "./provision-fields.mjs";
+import { foldChargesForm } from "./charges-fields.mjs";
 import { foldWeatherForm } from "./weather-fields.mjs";
 import { buildItemSheetModel, togglePin, KNOW_STEPS, VALUE_MODES } from "./view-model.mjs";
 import { rollById, rollIds } from "./rolls.mjs";
@@ -281,6 +282,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     }
     // The Provision fields: a blank control clears its key, the last one clears the flag.
     foldProvisionForm(data, this.item.getFlag(MODULE_ID, "provision"));
+    // The Charges fields: whole numbers, and a blank control writes nothing.
+    foldChargesForm(data);
     // The Weather select: "As it reads" clears the flag, Yes and No write a boolean.
     foldWeatherForm(data, this.item.getFlag(MODULE_ID, "shelter"));
     // The listed price is the PRISTINE cost: with layers applied it lives in

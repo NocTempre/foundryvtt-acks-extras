@@ -35,7 +35,7 @@ import { stoneLabel, gpLabel } from "../../lib/figure-text.mjs";
 import { isEquippable, isWorn, weight6Of, isGoods, isClothing, isCurrency, stackCountOf, slotUse, STONE } from "../../lib/item-model.mjs";
 import { offersCount } from "../../lib/storage-logic.mjs";
 import { countView } from "../../lib/stack-count.mjs";
-import { fillOf } from "../../lib/stack-fill.mjs";
+import { blindTo, fillOf } from "../../lib/stack-fill.mjs";
 import { actorInFight } from "../../lib/actor-read.mjs";
 import { planConsolidate, identityIndex } from "../../equipment/consolidate.mjs";
 import { wearableSlots } from "../../equipment/profiles.mjs";
@@ -121,7 +121,8 @@ function fillControls(actor, item, ctx) {
   if (!actor.isOwner) return out;
   const fill = fillOf(item);
   if (!fill) return out;
-  if (fill.left > 0) out.push(ctl("useStack", "fa-solid fa-hand-holding", game.i18n.localize("ACKS-LIB.stack.use")));
+  // A seat not told the count is offered Use… whatever is left: its absence would tell an empty stack.
+  if (fill.left > 0 || blindTo(fill)) out.push(ctl("useStack", "fa-solid fa-hand-holding", game.i18n.localize("ACKS-LIB.stack.use")));
   const plan = planConsolidate(actor, item, { identity: ctx.identity });
   if (!plan.draws.length) return out;
   const places = new Map();
@@ -257,6 +258,7 @@ function rowOf(actor, item, ctx, depth = 0) {
   // A weapon's die is the one its row rolls: the grip it is held in.
   const held = item.type === ITEM_TYPE.weapon ? heldGrip(actor, item) : null;
   const { qty, stack, countTip, face } = countView(item, { fill: true });
+  const fill = fillOf(item);
   const run = itemRunRowFor(item);
   // A weapon dropped or thrown is away: it carries its tag and its Pick up.
   const away = item.type === ITEM_TYPE.weapon ? awayView(item) : null;
@@ -276,7 +278,7 @@ function rowOf(actor, item, ctx, depth = 0) {
     stack,
     countTip,
     face,
-    filled: !!fillOf(item),
+    filled: !!fill && !blindTo(fill),
     wielded: wieldedIds.has(item.id),
     run,
     controls: { ...rowControls(actor, item, loadout, lights, run), fill: fillControls(actor, item, ctx) },

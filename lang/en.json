@@ -1523,6 +1523,7 @@
   "ACKS-LIB.stack.useLabelBlind.days": "Days",
   "ACKS-LIB.stack.useLabelBlind.charges": "Charges",
   "ACKS-LIB.stack.useRefused": "Nothing used: {name} has {left} left.",
+  "ACKS-LIB.stack.blindTip": "players see no count until it is identified (JJ ch. 4)",
   "ACKS-LIB.stack.useRefusedBlind": "Nothing used: that is more than {name} holds.",
   "ACKS-LIB.money.gpName": "Gold",
   "ACKS-LIB.money.spName": "Silver",
@@ -3770,6 +3771,15 @@
           "food": "RR p.129",
           "water": "RR p.146"
         }
+      },
+      "charges": {
+        "title": "Charges",
+        "left": "Left",
+        "of": "of",
+        "hint": "The charges the item has left, and the most it holds.",
+        "judgeHint": "The charges the item has left, and the most it holds. Players see them once the item is identified (JJ ch. 4).",
+        "leftHint": "Charges left. Use… on the Equipment tab spends from it.",
+        "ofHint": "The most charges the item holds. Blank or none leaves its charges uncounted."
       },
       "weather": {
         "title": "Weather",

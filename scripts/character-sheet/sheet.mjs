@@ -62,6 +62,7 @@ import { annotateItem } from "../equipment/api.mjs";
 import { splitOne } from "../equipment/item-sheet/stack.mjs";
 import { isEquippable, isGoods, isCurrency, isLocked, joinInTurn } from "../lib/item-model.mjs";
 import { promptDivide, promptUse } from "../lib/stack-prompt.mjs";
+import { blindTo, fillOf } from "../lib/stack-fill.mjs";
 import { consolidate, planConsolidate } from "../equipment/consolidate.mjs";
 import { dropBundle, landCoin } from "../lib/bundles.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
@@ -1345,7 +1346,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** Use… on a row: ask how much and spend it through the stack's own store, in a fight or out of one. */
   static async #onUseStack(event, target) {
     const item = this.#itemOf(target);
-    if (item && this.actor.isOwner) await promptUse(item);
+    if (!item || !this.actor.isOwner) return;
+    await promptUse(item, { omitCount: blindTo(fillOf(item)) });
   }
 
   /**

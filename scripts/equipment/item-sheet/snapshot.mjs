@@ -49,6 +49,7 @@ import { splitFromOf, canSplit } from "./stack.mjs";
 import { ACCEPT_KINDS, kindsOf, cleanAccepts } from "./accept-kinds.mjs";
 import { priceViews } from "./price-ledger.mjs";
 import { provisionView } from "./provision-fields.mjs";
+import { chargesView } from "./charges-fields.mjs";
 import { weatherView } from "./weather-fields.mjs";
 import { implementSnapshot } from "./implement-set.mjs";
 import { signed } from "./format.mjs";
@@ -665,6 +666,7 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentD
       && (item.type === ITEM_TYPE.weapon || item.type === ITEM_TYPE.armor),
     container,
     provision: provisionView(item, loc),
+    charges: chargesView(item, loc),
     weather: weatherView(item, loc),
     spellbook: spellbookSnapshot(item),
     chart: chartSnapshot(item),

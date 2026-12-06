@@ -548,6 +548,8 @@ export function buildItemSheetModel(snap, viewer = {}) {
       acceptChips: (snap.acceptKinds ?? []).map((k) => ({ key: k, on: (container?.accepts ?? []).includes(k) })),
       refusal: container?.refusal ?? "",
       provision: snap.provision?.offered ? snap.provision : null,
+      // The charges are the Judge's, and a seat's once the item is identified in full: the line `hideMagic` draws.
+      charges: snap.charges && !hideMagic ? { ...snap.charges, tip: gm && magic.is ? snap.charges.judgeTip : snap.charges.tip } : null,
       weather: snap.weather?.offered ? snap.weather : null,
       disguisable: !!dis.enabled,
       identifyOffered: !gm && magic.is && !undetected && know < 3 && editable,
