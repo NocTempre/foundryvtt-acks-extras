@@ -7,7 +7,7 @@
  * roll.
  */
 import { MODULE_ID, SETTINGS, ITEM_FLAGS } from "./constants.mjs";
-import { WEAPON_CATEGORY, bundledAmmoCount } from "./config.mjs";
+import { WEAPON_CATEGORY, bundledAmmoCount, gearProfileFor } from "./config.mjs";
 import { isSilvered } from "./silver.mjs";
 import { slug } from "../lib/vocab.mjs";
 import { unset } from "../lib/util.mjs";
@@ -17,23 +17,26 @@ import { stackCountOf, foldIntoRest, gearOf } from "../lib/item-model.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 
 /**
- * Fill a device sold with its load at creation: a pending item whose name states
- * a bundle ("Quiver, N Arrows") and that carries no `gear.per` at a quantity of
- * one gets `per` and its quantity set to the stated count, written into the
- * pending source (`preCreateItem`). The module counts the load in units, so a
- * quiver at one is a quiver holding one arrow. Any source that already carries
- * `per` is a row this module wrote or divided, and is never touched: a
- * half-spent quiver must not refill, and a count the source states stands. The
- * test reads the source as it arrived, before any annotate pass can stamp `per`.
+ * Declare a stated bundle at creation (`preCreateItem`). A pending item whose
+ * name states a bundle ("Quiver, N Arrows", "N Sling Stones") and that carries
+ * no `gear.per` gets `per` set to the stated count, so the row and every row
+ * divided from it carry it. Only a carrying device (a gear profile names it)
+ * at a quantity of one also has its quantity set to the count: the module
+ * counts the load in units, so such a quiver is one sold full. A bare stack at
+ * one is one stone handed over or divided off, and keeps its count. Any source
+ * that already carries `per` is a row this module wrote or divided, and is
+ * never touched: a half-spent quiver must not refill. The test reads the
+ * source as it arrived, before any annotate pass can stamp `per`.
  * @param {Item} item the pending document
  * @returns {boolean} whether the source was written
  */
 export function declareBundleOnCreate(item) {
   const rounds = bundledAmmoCount(item?.name);
   if (!(rounds > 1) || gearOf(item).per != null) return false;
+  const update = { [`flags.${MODULE_ID}.${FLAG_GEAR}.per`]: rounds };
   const q = quantityOf(item);
-  if (!q || q.value !== 1) return false;
-  item.updateSource({ [q.path]: rounds, [`flags.${MODULE_ID}.${FLAG_GEAR}.per`]: rounds });
+  if (q?.value === 1 && gearProfileFor(item.name)) update[q.path] = rounds;
+  item.updateSource(update);
   return true;
 }
 

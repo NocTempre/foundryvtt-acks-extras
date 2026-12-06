@@ -45,14 +45,16 @@ existing drop-join stays ungated.
 - **W0 (main, `live-tester`):** walk the core-quiver count fix: drag
   "Quiver, 20 Arrows" from the system compendium to a character (reads 20),
   fire once (19), wear it (the whole row goes to the place); a class kit
-  granting a quiver reads 20.
+  granting a quiver reads 20; Divide 1 off a quiver and off core's
+  "30 Sling Stones", and hand the last one to another character: each copy
+  reads 1.
 - **S1 (topic, `implementer`, nothing visible):** `scripts/lib/stack-fill.mjs`
   and its README row; lift `spendFoodFrom` out of
   `formation/provision-spend.mjs` `spendFood` (behaviour unchanged) and
   `drawWaterFrom` out of `spendWater`; a hand-eaten day calls `markFed` for
   the member's formation day, up to one day; registration in equipment and
-  formation; a docs/lib/DECISIONS.md entry. Unit suites for the reader, the
-  spend across unit edges and the pool.
+  formation; a docs/lib/DECISIONS.md entry. A scratch check of the reader, the
+  spend across unit edges and the pool, run, reported and deleted.
 - **S2 (topic, `implementer`, after the board):**
   `character-sheet/tabs/equipment.mjs` (Use…, Consolidate, the fight state),
   `templates/character-sheet/gear-row.hbs`, `character-sheet/sheet.mjs`,
