@@ -183,7 +183,7 @@
         {
           "ref": "def.power.delverRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
@@ -412,45 +412,45 @@
         {
           "ref": "def.power.earthforgerSigil",
           "from": {
-            "pattern": "Greater Sigil Feature \\((\\d+)"
+            "pattern": "Greater\\s*Sigil\\s*Feature\\s*\\((\\d+)"
           },
           "note": "The chosen sigil deepens."
         },
         {
           "ref": "def.power.earthforgerSigil",
           "from": {
-            "pattern": "Master Sigil Feature \\((\\d+)"
+            "pattern": "Master\\s*Sigil\\s*Feature\\s*\\((\\d+)"
           },
           "note": "The chosen sigil deepens again."
         },
         {
           "ref": "def.power.greaterGnosis",
           "from": {
-            "pattern": "Greater Gnosis \\((\\d+)"
+            "pattern": "Greater\\s*Gnosis\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.masterGnosis",
           "from": {
-            "pattern": "Master Gnosis \\((\\d+)"
+            "pattern": "Master\\s*Gnosis\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.minorMagicalResearch",
           "from": {
-            "pattern": "Minor Magical Research \\((\\d+)"
+            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.majorMagicalResearch",
           "from": {
-            "pattern": "Major Magical Research \\((\\d+)"
+            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.earthforgerRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
@@ -641,19 +641,19 @@
         {
           "ref": "def.skill.dowsing",
           "from": {
-            "pattern": "Dowsing \\((\\d+)"
+            "pattern": "Dowsing\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.mineManagement",
           "from": {
-            "pattern": "Mine Management \\((\\d+)"
+            "pattern": "Mine\\s*Management\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.prof.engineering",
           "from": {
-            "pattern": "Engineering \\((\\d+)"
+            "pattern": "Engineering\\s*\\((\\d+)"
           },
           "copies": {
             "pattern": "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Engineering\\s*proficiency[^)]{0,6}\\)",
@@ -670,7 +670,7 @@
         {
           "ref": "def.power.excavatorRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
@@ -873,25 +873,25 @@
         {
           "ref": "def.power.fieryAura",
           "from": {
-            "pattern": "Fiery Aura \\((\\d+)"
+            "pattern": "Fiery\\s*Aura\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.fieryBlessing",
           "from": {
-            "pattern": "Fiery Blessing \\((\\d+)"
+            "pattern": "Fiery\\s*Blessing\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.majorMagicalResearch",
           "from": {
-            "pattern": "Major Magical Research \\((\\d+)"
+            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.furnacewifeRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
@@ -1076,7 +1076,7 @@
         {
           "ref": "def.power.superiorFleshRunes",
           "from": {
-            "pattern": "Superior Flesh-Runes \\((\\d+)"
+            "pattern": "Superior\\s*Flesh-Runes\\s*\\((\\d+)"
           }
         },
         {
@@ -1291,7 +1291,7 @@
         {
           "ref": "def.power.machinistRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
@@ -1486,37 +1486,37 @@
         {
           "ref": "def.power.legwork",
           "from": {
-            "pattern": "Legwork \\((\\d+)"
+            "pattern": "Legwork\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.oldManBones",
           "from": {
-            "pattern": "Old Man Bones \\((\\d+)"
+            "pattern": "Old\\s*Man\\s*Bones\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.eyeOfTheTiger",
           "from": {
-            "pattern": "Eye of the Tiger \\((\\d+)"
+            "pattern": "Eye\\s*of\\s*the\\s*Tiger\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.pugilistRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.secondWind",
           "from": {
-            "pattern": "Second Wind \\((\\d+)"
+            "pattern": "Second\\s*Wind\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.unyieldingSpirit",
           "from": {
-            "pattern": "Unyielding Spirit \\((\\d+)"
+            "pattern": "Unyielding\\s*Spirit\\s*\\((\\d+)"
           }
         },
         {
@@ -1706,32 +1706,32 @@
         {
           "ref": "def.power.rhetoricalTraining",
           "from": {
-            "pattern": "Rhetorical Training \\((\\d+)"
+            "pattern": "Rhetorical\\s*Training\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.tireless",
           "from": {
-            "pattern": "Tireless \\((\\d+)"
+            "pattern": "Tireless\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.rhetoricalTraining",
           "from": {
-            "pattern": "Rhetorical Training II \\((\\d+)"
+            "pattern": "Rhetorical\\s*Training\\s*II\\s*\\((\\d+)"
           },
           "note": "II — the training repeats at the higher level."
         },
         {
           "ref": "def.power.rhetorRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.ruleOfLaw",
           "from": {
-            "pattern": "Rule of Law \\((\\d+)"
+            "pattern": "Rule\\s*of\\s*Law\\s*\\((\\d+)"
           }
         },
         {
@@ -1930,37 +1930,37 @@
         {
           "ref": "def.power.bloomingSpores",
           "from": {
-            "pattern": "Blooming Spores \\((\\d+)"
+            "pattern": "Blooming\\s*Spores\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.fungalHumors",
           "from": {
-            "pattern": "Fungal Humors \\((\\d+)"
+            "pattern": "Fungal\\s*Humors\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.blossomingSpores",
           "from": {
-            "pattern": "Blossoming Spores \\((\\d+)"
+            "pattern": "Blossoming\\s*Spores\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.mushroomManagement",
           "from": {
-            "pattern": "Mushroom Management \\((\\d+)"
+            "pattern": "Mushroom\\s*Management\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.billowingSpores",
           "from": {
-            "pattern": "Billowing Spores \\((\\d+)"
+            "pattern": "Billowing\\s*Spores\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.sporeServitude",
           "from": {
-            "pattern": "Spore Servitude \\((\\d+)"
+            "pattern": "Spore\\s*Servitude\\s*\\((\\d+)"
           }
         },
         {
@@ -1972,13 +1972,13 @@
         {
           "ref": "def.power.fungalSpawn",
           "from": {
-            "pattern": "Fungal Spawn \\((\\d+)"
+            "pattern": "Fungal\\s*Spawn\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.sporecasterRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
@@ -2150,37 +2150,37 @@
         {
           "ref": "def.power.auraOfProtection",
           "from": {
-            "pattern": "Aura of Protection \\((\\d+)"
+            "pattern": "Aura\\s*of\\s*Protection\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.battlefieldProwess",
           "from": {
-            "pattern": "Battlefield Prowess \\((\\d+)"
+            "pattern": "Battlefield\\s*Prowess\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.stalwartSoul",
           "from": {
-            "pattern": "Stalwart Soul \\((\\d+)"
+            "pattern": "Stalwart\\s*Soul\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.riteOfDiscovery",
           "from": {
-            "pattern": "Rite of Discovery \\((\\d+)"
+            "pattern": "Rite\\s*of\\s*Discovery\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.greaterRiteOfSealing",
           "from": {
-            "pattern": "Greater Rite of Sealing \\((\\d+)"
+            "pattern": "Greater\\s*Rite\\s*of\\s*Sealing\\s*\\((\\d+)"
           }
         },
         {
           "ref": "def.power.tombsealerRenown",
           "from": {
-            "pattern": "Renown \\((\\d+)"
+            "pattern": "Renown\\s*\\((\\d+)"
           }
         },
         {
