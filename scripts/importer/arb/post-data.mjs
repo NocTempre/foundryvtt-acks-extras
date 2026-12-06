@@ -15,8 +15,10 @@ export const MAX_POST_BYTES = 8_000_000;
 
 /**
  * The length past which Firefox's JSON tab shows a string it has not opened
- * cut short: about half of this from each end around an ellipsis, so the
- * whole string is not on the page and cannot be copied from it.
+ * cut short: about half of this from each end, joined by an ellipsis unless a
+ * link meets the cut, so the whole string is not on the page and cannot be
+ * copied from it. A shown body no longer than this and the ellipsis is taken
+ * as cut whatever it holds: no post's body is that short.
  */
 const VIEWER_CROP = 250;
 
@@ -87,7 +89,7 @@ function viewerPost(text) {
   if (slugs.size !== 1 || bodies.length !== 1) return null;
   const [slug] = slugs;
   const [shown] = bodies;
-  if (shown.length <= VIEWER_CROP + 1 && shown[Math.ceil((VIEWER_CROP - 1) / 2)] === "…") return { slug, shortened: true };
+  if (shown.length <= VIEWER_CROP + 1) return { slug, shortened: true };
   const body = unquote(shown);
   if (body === null || body.length > MAX_BODY_CHARS) return null;
   return { slug, body };
