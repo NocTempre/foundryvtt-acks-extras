@@ -37,7 +37,9 @@ questions, ruled"): 2 and 4a before 1b.
   potion fields; value, rarity, identification state and aura stay in the
   markets flag); a fieldset on core's item sheets and a tab on the extras
   item sheet with the shared effect-row editor; the use flow, which casts a
-  power with the item as its source, spends a charge or consumes a one-use
+  power with the item as its source, spends a charge (through `lib/stack-fill.mjs`
+  `spendFrom`; a weapon's or armour's charges register a fill source beside the
+  plain item's `equipment/charges-fill.mjs`) or consumes a one-use
   item, and puts a cursed reveal and a user restriction to the Judge; JJ
   traits; the markets bridge (identification, value, availability and
   commissioning); and definition nodes for the `magicProperty` tokens, which
