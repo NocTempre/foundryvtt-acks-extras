@@ -48,6 +48,12 @@ Hit Dice cap and floor, what it affects, and the note.*
 
 ## Casting
 
+**Slots.** The **Magic** tab (character sheet) shows, under each list the
+class casts from, that list's slots at each spell level: the count the class's
+imported progression gives at the character's level (RR §V.1, Castings per
+Day), named in the count's tooltip. The tab does not count how many spells a
+repertoire may hold (RR §V.3, Spell Repertoires).
+
 **Cast** on a spell's row (character sheet → **Magic** tab) opens the cast
 window. Its head names the spell, the caster and the caster level, which says
 where it came from (the class, a ladder, the creature, or typed by hand); a
