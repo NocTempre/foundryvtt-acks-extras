@@ -46,7 +46,8 @@ function appearancesOf(stands) {
  * object does not say, so `isGM` stands for it); each spell it carries with a
  * light effect row of its own form that it can cast now is offered once for
  * each list it stands under. Where the spell is on none of the lists the class
- * casts from, or the list has no slot left at its level, `refusal` is the
+ * casts from, is kept in the spell book outside the list's repertoire, or the
+ * list has no slot left at its level, `refusal` is the
  * Magic tab's gate sentence: `blocked` is true for a seat that is not a GM (the
  * cast stays off) and false for a GM (warned, casting anyway). Sorted by
  * caster name, spell name, then list label.
