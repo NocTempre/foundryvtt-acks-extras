@@ -240,6 +240,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       containerPath: `flags.${MODULE_ID}.${ITEM_FLAGS.CONTAINER}`,
       capacityPath: `flags.${MODULE_ID}.gear.capacity`,
       provisionPath: `flags.${MODULE_ID}.provision`,
+      usesPath: `flags.${MODULE_ID}.uses`,
       shelterPath: `flags.${MODULE_ID}.shelter`,
       spellbookText: isSpellbook(item) ? formatSpellList(spellbookSpells(item)) : null,
       canSplit: canSplit(item),

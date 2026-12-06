@@ -442,16 +442,19 @@ export function conditionOf(item, container) {
 
 /**
  * One row of a container's Contents list, its count drawn by the list rule
- * (`countView`): `stack` says whether `×qty` shows, `qtyTip` names its source.
+ * (`countView`): `stack` says whether the count shows, `face` is what it
+ * reads (`×qty`, or `left/of` for a row a fill source counts) and `qtyTip`
+ * names its source.
  */
 export function contentRowOf(c) {
-  const { qty, stack, countTip } = countView(c);
+  const { qty, stack, countTip, face } = countView(c, { fill: true });
   return {
     id: c.id,
     name: c.name,
     img: c.img,
     qty,
     stack,
+    face,
     qtyTip: countTip,
     weight6: weight6Of(c),
   };

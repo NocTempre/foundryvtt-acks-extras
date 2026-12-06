@@ -134,6 +134,12 @@
       <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.perUnit'}}</span>
       <input class="acks-input acks-input--line acks-nums" type="number" name="{{provisionPath}}.perUnit" value="{{details.provision.perUnit}}" placeholder="{{details.provision.placeholder}}" min="0" step="any" {{disabled (not editing)}}>
     </label>
+    {{#if details.provision.showEaten}}
+    <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{details.provision.eatenTip}}">
+      <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.eaten'}}</span>
+      <input class="acks-input acks-input--line acks-nums" type="number" name="{{usesPath}}" value="{{details.provision.eaten}}" min="0" step="any" {{disabled (not editing)}}>
+    </label>
+    {{/if}}
     {{#if details.provision.showLeft}}
     <label class="acks-extras-item-sheet__field is-sm" data-tooltip-text="{{details.provision.leftTip}}">
       <span class="acks-extras-item-sheet__field-label">{{localize 'ACKS-EQUIPMENT.itemSheet.provision.left'}}</span>

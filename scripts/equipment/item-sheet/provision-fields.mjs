@@ -1,12 +1,15 @@
 /**
  * The item sheet's Provision fields: what the item provides, the days one unit
- * lasts, and for water the days left in what is carried.
+ * lasts, for food the days eaten from the opened unit, and for water the days
+ * left in what is carried.
  *
  * `provisionView` shapes what the Details tab shows from the ONE supply reader
  * (`provisionOf`), so the sheet and the camp read an item the same way;
- * `foldProvisionForm` turns the form's three controls into the flag write. The
+ * `foldProvisionForm` turns the form's controls into the flag write. The
  * flag is `flags["acks-extras"].provision = {kind, perUnit, left}`; a blank
- * control leaves its key out, and a blank form leaves no flag at all.
+ * control leaves its key out, and a blank form leaves no flag at all. The days
+ * eaten are their own flag, `flags["acks-extras"].uses`, which the camp's day and
+ * Use… write, and a blank field leaves it unset.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -39,7 +42,8 @@ const storedOf = (item) => item?.getFlag?.(MODULE_ID, "provision") ?? item?.flag
  * @param {(key: string, data?: object) => string} t
  * @returns {{offered: boolean, options: {value: string, label: string, on: boolean}[],
  *   perUnit: number|"", placeholder: string, tip: string, showLeft: boolean,
- *   left: number|"", leftPlaceholder: string, leftTip: string, readsAs: string}}
+ *   left: number|"", leftPlaceholder: string, leftTip: string, showEaten: boolean,
+ *   eaten: number|"", eatenTip: string, readsAs: string}}
  */
 export function provisionView(item, t) {
   const stored = storedOf(item) ?? {};
@@ -82,6 +86,10 @@ export function provisionView(item, t) {
   // Found water counts its days in its quantity, so Left is drawn on it only while a part-day stands, to be cleared by hand.
   const showLeft = reading?.kind === "water" && (handLeft !== null || !isFoundWater(item, reading));
 
+  // The days eaten off the opened unit are food's (and game's): water keeps what is left instead.
+  const showEaten = !!reading && reading.kind !== "water";
+  const eaten = figureOf(item?.getFlag?.(MODULE_ID, "uses") ?? item?.flags?.[MODULE_ID]?.uses);
+
   return {
     offered: item?.type === ITEM_TYPE.item || declaredKind !== "" || handSize !== null || handLeft !== null,
     options,
@@ -93,6 +101,9 @@ export function provisionView(item, t) {
     left: handLeft ?? "",
     leftPlaceholder: showLeft && reading.sized ? shown(reading.units * reading.perUnit) : "",
     leftTip: showLeft ? t("itemSheet.provision.leftHint") : "",
+    showEaten,
+    eaten: eaten !== null && eaten > 0 ? eaten : "",
+    eatenTip: showEaten ? t("itemSheet.provision.eatenHint") : "",
     readsAs,
   };
 }
@@ -101,7 +112,7 @@ export function provisionView(item, t) {
  * Fold the Provision form's values into the flag write, in place on the form's
  * expanded `data`.
  *
- * A control absent from the form (Left is drawn for water only) is not a clear:
+ * A control absent from the form (Left is drawn for water only, Eaten for food) is not a clear:
  * its stored figure carries. A control left blank clears its key; where every
  * key ends up cleared the flag is removed whole, and where nothing is stored
  * and nothing is typed nothing is written at all.
@@ -112,6 +123,11 @@ export function provisionView(item, t) {
  */
 export function foldProvisionForm(data, stored) {
   const flags = data?.flags?.[MODULE_ID];
+  // Days eaten: a blank or none clears the flag, so it stands before the provision flag's own early returns.
+  if (flags && "uses" in flags) {
+    const eaten = figureOf(flags.uses);
+    flags.uses = eaten !== null && eaten > 0 ? eaten : unset();
+  }
   const typed = flags?.provision;
   if (!typed || typeof typed !== "object") return data;
   const held = stored && typeof stored === "object" ? stored : {};

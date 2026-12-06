@@ -402,6 +402,17 @@ export function fightOf(token) {
 }
 
 /**
+ * Is the actor in a started fight? True when `fightsOf` finds one for any token
+ * of the actor on any scene: a synthetic actor's own token, a world actor's
+ * linked ones (an unlinked copy is another body).
+ * @param {Actor|null} actor
+ */
+export function actorInFight(actor) {
+  const tokens = actor?.getDependentTokens?.({ linked: true, concreteOnly: true }) ?? [];
+  return tokens.some((token) => fightsOf(token).length > 0);
+}
+
+/**
  * True where `actor` is in an employer's service: the system marks them a
  * retainer and names an employer. This is the one answer to "is this actor a
  * hireling": core's dismissal clears the employer and leaves the mark on, so a

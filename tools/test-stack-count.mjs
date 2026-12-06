@@ -62,12 +62,12 @@ const hasCount = (li) => /acks-location-row-qty/.test(li);
 const hasTake = (li) => /acks-location-row-take/.test(li);
 
 ok(() => {
-  assert.deepEqual(countView(rest3), { qty: 3, stack: true, countTip: "ACKS-LIB.stack.countTip:3" });
-  assert.deepEqual(countView(drawn1), { qty: 1, stack: false, countTip: "" }, "one reads no count");
-  assert.deepEqual(countView(gear1), { qty: 1, stack: false, countTip: "" }, "one of gear reads none either");
+  assert.deepEqual(countView(rest3), { qty: 3, stack: true, countTip: "ACKS-LIB.stack.countTip:3", face: "×3" });
+  assert.deepEqual(countView(drawn1), { qty: 1, stack: false, countTip: "", face: "" }, "one reads no count");
+  assert.deepEqual(countView(gear1), { qty: 1, stack: false, countTip: "", face: "" }, "one of gear reads none either");
   assert.equal(countView(drawn3).stack, true, "a count is shown on a row in use that holds more than one");
-  assert.deepEqual(countView(purse0), { qty: 0, stack: true, countTip: "ACKS-LIB.stack.countTip:0" }, "coin always shows, an empty purse as empty");
-  assert.deepEqual(countView({ type: "weapon", system: {} }), { qty: null, stack: false, countTip: "" }, "no quantity, no count");
+  assert.deepEqual(countView(purse0), { qty: 0, stack: true, countTip: "ACKS-LIB.stack.countTip:0", face: "×0" }, "coin always shows, an empty purse as empty");
+  assert.deepEqual(countView({ type: "weapon", system: {} }), { qty: null, stack: false, countTip: "", face: "" }, "no quantity, no count");
 }, "countView draws a count above one and for coin, and names the Quantity as its source");
 
 ok(() => {

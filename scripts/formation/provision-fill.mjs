@@ -1,3 +1,4 @@
+/* global game */
 /**
  * Food's and water's stores of partial stacks, registered with
  * [lib/stack-fill.mjs](../lib/stack-fill.mjs). Both read what an item holds
@@ -22,6 +23,9 @@ const sizedOf = (item, kinds) => {
   return provision?.sized && kinds.includes(provision.kind) ? provision : null;
 };
 
+/** The page reference a ration's or a vessel's size is printed on, as the item sheet words it. */
+const citeOf = (kind) => game.i18n.localize(`ACKS-EQUIPMENT.itemSheet.provision.cite.${kind === "water" ? "water" : "food"}`);
+
 /**
  * What a provision stack holds in days: `left` against its units' worth. An
  * empty stack reads one unit wide, as an empty bundle of ammunition does.
@@ -35,8 +39,15 @@ function readDays(provision, left) {
     per: provision.perUnit,
     bundles,
     from: SIZE_FROM[provision.sizeSource] ?? "hand",
+    cite: citeOf(provision.kind),
   };
 }
+
+/** The unsized reading of an item when it is one of `kinds`: a provision this store would count if it stated a size. */
+const unsizedIn = (item, kinds) => {
+  const provision = provisionOf(item);
+  return provision && !provision.sized && kinds.includes(provision.kind) ? { cite: citeOf(provision.kind) } : null;
+};
 
 /**
  * A day eaten by hand is the member's meal for the formation's day, up to one:
@@ -56,7 +67,8 @@ async function countAsMeal(actor, days) {
  * The food source. It claims a sized ration, game included: End day counts both
  * as a meal, so a day eaten by hand of either is one. `left` is the days the
  * stack still holds (`provision.days`), `of` its units' worth. It pools: days
- * poured in raise the units and take the part-eaten mark off the top one.
+ * poured in raise the units and take the part-eaten mark off the top one. Days
+ * moved to another row (`moved`) are no meal.
  * @type {import("../lib/stack-fill.mjs").FillSource}
  */
 export const foodFillSource = Object.freeze({
@@ -66,9 +78,10 @@ export const foodFillSource = Object.freeze({
     const provision = sizedOf(item, EATEN);
     return provision ? readDays(provision, provision.days) : null;
   },
-  async spend(item, days) {
+  unsized: (item) => unsizedIn(item, EATEN),
+  async spend(item, days, { moved = false } = {}) {
     const { take, left } = await spendFoodFrom(item, days);
-    await countAsMeal(item.actor, take);
+    if (!moved) await countAsMeal(item.actor, take);
     return left;
   },
   async pool(item, days) {
@@ -93,6 +106,7 @@ export const waterFillSource = Object.freeze({
     const provision = sizedOf(item, ["water"]);
     return provision ? readDays(provision, provision.left) : null;
   },
+  unsized: (item) => unsizedIn(item, ["water"]),
   async spend(item, days) {
     return (await drawWaterFrom(item, days)).left;
   },

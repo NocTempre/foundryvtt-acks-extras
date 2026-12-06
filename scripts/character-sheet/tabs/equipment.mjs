@@ -35,6 +35,9 @@ import { stoneLabel, gpLabel } from "../../lib/figure-text.mjs";
 import { isEquippable, isWorn, weight6Of, isGoods, isClothing, isCurrency, stackCountOf, slotUse, STONE } from "../../lib/item-model.mjs";
 import { offersCount } from "../../lib/storage-logic.mjs";
 import { countView } from "../../lib/stack-count.mjs";
+import { fillOf } from "../../lib/stack-fill.mjs";
+import { actorInFight } from "../../lib/actor-read.mjs";
+import { planConsolidate, identityIndex } from "../../equipment/consolidate.mjs";
 import { wearableSlots } from "../../equipment/profiles.mjs";
 import { coinTotalGC } from "../../lib/money-logic.mjs";
 import { coinOrderView } from "../../lib/coin-order.mjs";
@@ -101,6 +104,37 @@ function equipTitle(item, plain, one) {
 
 /** The mode of a weapon's attack row, `melee` or `missile`: the part of its roll id (`atk:<mode>`) after the colon. */
 const attackKeyOf = (item) => (item.system?.melee || !item.system?.missile ? "melee" : "missile");
+
+/** A figure as a tooltip prints it: at most two decimals, no trailing zeros. */
+const shown = (n) => String(Math.round(Number(n) * 100) / 100);
+
+/**
+ * The stack controls of a row, drawn first and apart from the rest: Use… on a
+ * row whose stack has something left to use, and Consolidate where the plan would
+ * move something (`planConsolidate`). Its tooltip names what it would draw and
+ * where from. A player's Consolidate in a fight is drawn greyed (`is-off`) and
+ * stays pressable, since the press says why it does nothing; the Judge's looks as
+ * usual. Nothing is offered a viewer who does not own the actor.
+ */
+function fillControls(actor, item, ctx) {
+  const out = [];
+  if (!actor.isOwner) return out;
+  const fill = fillOf(item);
+  if (!fill) return out;
+  if (fill.left > 0) out.push(ctl("useStack", "fa-solid fa-hand-holding", game.i18n.localize("ACKS-LIB.stack.use")));
+  const plan = planConsolidate(actor, item, { identity: ctx.identity });
+  if (!plan.draws.length) return out;
+  const places = new Map();
+  for (const draw of plan.draws) {
+    const place = draw.container?.name ?? wearLabel(wearLocation(actor, draw.item, ctx.loadout));
+    places.set(place, (places.get(place) ?? 0) + draw.take);
+  }
+  const list = [...places].map(([place, n]) => game.i18n.format("ACKS-EQUIPMENT.consolidate.line", { n: shown(n), place })).join(" · ");
+  const waits = !game.user?.isGM && actorInFight(actor);
+  const press = ctl("consolidateStack", "fa-solid fa-layer-group", game.i18n.format("ACKS-EQUIPMENT.consolidate.tip", { list }), {}, waits ? "is-off" : "");
+  out.push(waits ? { ...press, attrs: `${press.attrs} aria-disabled="true"` } : press);
+  return out;
+}
 
 /**
  * The controls a row offers its owner, in three groups: the roll, the state
@@ -222,7 +256,7 @@ function rowOf(actor, item, ctx, depth = 0) {
   const kit = loadout.mappingKit.some((k) => k.id === item.id);
   // A weapon's die is the one its row rolls: the grip it is held in.
   const held = item.type === ITEM_TYPE.weapon ? heldGrip(actor, item) : null;
-  const { qty, stack, countTip } = countView(item);
+  const { qty, stack, countTip, face } = countView(item, { fill: true });
   const run = itemRunRowFor(item);
   // A weapon dropped or thrown is away: it carries its tag and its Pick up.
   const away = item.type === ITEM_TYPE.weapon ? awayView(item) : null;
@@ -241,9 +275,11 @@ function rowOf(actor, item, ctx, depth = 0) {
     qty,
     stack,
     countTip,
+    face,
+    filled: !!fillOf(item),
     wielded: wieldedIds.has(item.id),
     run,
-    controls: rowControls(actor, item, loadout, lights, run),
+    controls: { ...rowControls(actor, item, loadout, lights, run), fill: fillControls(actor, item, ctx) },
     isMoney: isCurrency(item),
     container: null,
   };
@@ -525,7 +561,7 @@ export function buildEquipmentTab(actor, { openPiles = new Set(), loadout: readL
   const lights = bearerLights(actor);
   const reports = new Map(containerReport(actor).map((r) => [r.item.id, r]));
   const wieldedIds = new Set(loadout.weapons.map((w) => w.item.id));
-  const ctx = { loadout, lights, reports, wieldedIds };
+  const ctx = { loadout, lights, reports, wieldedIds, identity: identityIndex() };
 
   // Where everything sits, decided once by the feature's own resolver.
   const where = new Map();

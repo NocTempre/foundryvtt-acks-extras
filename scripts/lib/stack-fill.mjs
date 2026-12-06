@@ -24,6 +24,8 @@
  * @property {number} bundles how many bundles the row holds
  * @property {string} from where `per` came from as far as the source can tell
  *   (`name`, `import`, `hand`, `foraged`), for a tooltip naming it
+ * @property {string} [cite] the page reference a size read from the import is
+ *   printed on, in the source's own words; blank or absent where there is none
  */
 
 /**
@@ -32,11 +34,16 @@
  * @property {string} id the source's name; registering it again replaces it
  * @property {(item: object) => boolean} claims whether this store holds the item's fill
  * @property {(item: object) => Fill|null} read
- * @property {(item: object, n: number) => Promise<number>} spend lowers it by `n` through the store's own
- *   write and returns what is left; the caller has already held `n` to what is left
+ * @property {(item: object, n: number, opts: {moved: boolean}) => Promise<number>} spend lowers it by
+ *   `n` through the store's own write and returns what is left; the caller has already held `n` to
+ *   what is left. `moved` says the amount goes to another row and is not used, so a store that
+ *   counts use (a hand-eaten day) does not count it
  * @property {((item: object, n: number) => Promise<number>)|null} pool raises it by `n`
  *   through the store's own fields, the inverse of `spend`, and returns what is
  *   left; null for a store that never consolidates
+ * @property {((item: object) => {cite: string}|null)|null} unsized answers for an item this store
+ *   would count if it stated a size, with the page reference that size is printed on, and null for
+ *   any other item; `fillOf` answers null for such an item, so this is how a list row says why
  */
 
 /** The registered sources, in the order they were registered. */
@@ -48,11 +55,11 @@ const sources = [];
  * claim another's could also meet registers after the narrower one.
  * @param {FillSource} source
  */
-export function registerFillSource({ id, claims, read, spend, pool = null }) {
+export function registerFillSource({ id, claims, read, spend, pool = null, unsized = null }) {
   if (typeof id !== "string" || !id || typeof claims !== "function" || typeof read !== "function" || typeof spend !== "function") {
     throw new TypeError("registerFillSource needs an id, claims, read and spend");
   }
-  const entry = { id, claims, read, spend, pool: typeof pool === "function" ? pool : null };
+  const entry = { id, claims, read, spend, pool: typeof pool === "function" ? pool : null, unsized: typeof unsized === "function" ? unsized : null };
   const at = sources.findIndex((s) => s.id === id);
   if (at >= 0) sources[at] = entry;
   else sources.push(entry);
@@ -78,6 +85,22 @@ export function fillOf(item) {
 }
 
 /**
+ * Whether a source would count the item if it stated a size, and the page
+ * reference that size is printed on. Null for an item a source counts
+ * (`fillOf` answers) and for one no source knows.
+ * @param {object} item
+ * @returns {{source: string, cite: string}|null}
+ */
+export function unsizedOf(item) {
+  if (!item || sourceOf(item)) return null;
+  for (const source of sources) {
+    const unsized = source.unsized?.(item);
+    if (unsized) return { source: source.id, cite: unsized.cite ?? "" };
+  }
+  return null;
+}
+
+/**
  * Does the item's source consolidate, answered without writing anything. False
  * where no source claims the item.
  * @param {object} item
@@ -91,15 +114,17 @@ export function canPool(item) {
  * and what is left. Nothing is written for a spend of none.
  * @param {object} item
  * @param {number} n
+ * @param {{moved?: boolean}} [opts] `moved` where the amount goes to another row
+ *   and is not used (consolidation), so a store that counts use does not
  * @returns {Promise<{spent: number, left: number}|null>} null where no source claims the item
  */
-export async function spendFrom(item, n) {
+export async function spendFrom(item, n, { moved = false } = {}) {
   const source = sourceOf(item);
   const fill = source?.read(item) ?? null;
   if (!fill) return null;
   const spent = Math.min(Math.max(0, Number(n) || 0), fill.left);
   if (!(spent > 0)) return { spent: 0, left: fill.left };
-  return { spent, left: await source.spend(item, spent) };
+  return { spent, left: await source.spend(item, spent, { moved }) };
 }
 
 /**

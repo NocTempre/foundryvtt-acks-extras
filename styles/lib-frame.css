@@ -1366,6 +1366,13 @@ a.acks-extras-frame__gear-name:hover {
   cursor: pointer;
 }
 
+/* What is left of a stack's bundles, drawn after the name in place of `×N`. */
+.acks-extras-frame__gear-fill {
+  color: var(--acks-spot);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+}
+
 .acks-extras-frame__gear.is-wielded .acks-extras-frame__gear-name {
   font-weight: var(--acks-weight-medium);
 }

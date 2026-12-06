@@ -59,7 +59,8 @@ import { pickLock, bashOpen, passLock } from "../equipment/locks.mjs";
 import { annotateItem } from "../equipment/api.mjs";
 import { splitOne } from "../equipment/item-sheet/stack.mjs";
 import { isEquippable, isGoods, isCurrency, isLocked, joinInTurn } from "../lib/item-model.mjs";
-import { promptDivide } from "../lib/stack-prompt.mjs";
+import { promptDivide, promptUse } from "../lib/stack-prompt.mjs";
+import { consolidate, planConsolidate } from "../equipment/consolidate.mjs";
 import { dropBundle, landCoin } from "../lib/bundles.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { useWithBusy } from "../lib/busy-mark.mjs";
@@ -84,7 +85,7 @@ import { buildServicePanel, wageLineKey } from "../henchmen/service-view.mjs";
 import { serviceNodes, serviceReads } from "../henchmen/engine/service-tree.mjs";
 import { ORG_ACTIONS, serviceChartContext, serviceLocationsContext } from "../lib/org-chart-ui.mjs";
 import { getManager } from "../henchmen/acks-adapter.mjs";
-import { hirelingRoster, inService } from "../lib/actor-read.mjs";
+import { actorInFight, hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { spellSourcesReady } from "../lib/spell-sources.mjs";
 import { openStashDialog } from "../location/apps/stash-dialog.mjs";
 import { setPinnedPlace, pinnedPlaces } from "../location/reach.mjs";
@@ -195,6 +196,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       takeOut: AcksCharacterSheet.#onTakeOut,
       splitStack: AcksCharacterSheet.#onSplitStack,
       divideStack: AcksCharacterSheet.#onDivideStack,
+      useStack: AcksCharacterSheet.#onUseStack,
+      consolidateStack: AcksCharacterSheet.#onConsolidateStack,
       containerToggle: AcksCharacterSheet.#onContainerToggle,
       containerLock: AcksCharacterSheet.#onContainerLock,
       containerPick: AcksCharacterSheet.#onContainerPick,
@@ -1334,6 +1337,31 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
 
   static async #onDivideStack(event, target) {
     await promptDivide(this.#itemOf(target));
+  }
+
+  /** Use… on a row: ask how much and spend it through the stack's own store, in a fight or out of one. */
+  static async #onUseStack(event, target) {
+    const item = this.#itemOf(target);
+    if (item && this.actor.isOwner) await promptUse(item);
+  }
+
+  /**
+   * Consolidate on a row. In a fight a player is told it waits and nothing is
+   * written; the Judge is warned and it goes ahead, as does a draw from a locked
+   * container the seat holds no key to (`passLock`).
+   */
+  static async #onConsolidateStack(event, target) {
+    const item = this.#itemOf(target);
+    if (!item || !this.actor.isOwner) return;
+    const plan = planConsolidate(this.actor, item);
+    if (!plan.draws.length) return;
+    if (actorInFight(this.actor)) {
+      const judge = !!game.user?.isGM;
+      ui.notifications.warn(game.i18n.format(judge ? "ACKS-EQUIPMENT.consolidate.inFightJudge" : "ACKS-EQUIPMENT.consolidate.inFightPlayer", { name: this.actor.name }));
+      if (!judge) return;
+    }
+    for (const box of plan.bypassed) await passLock(this.actor, box, "consolidate");
+    await consolidate(this.actor, item);
   }
 
   static async #onContainerToggle(event, target) {
