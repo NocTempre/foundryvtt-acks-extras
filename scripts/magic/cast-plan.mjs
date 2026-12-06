@@ -16,6 +16,7 @@ import { invocationFindings } from "./cast-level.mjs";
 export const VERDICT = Object.freeze({
   noSlot: "noSlot",
   offList: "offList",
+  bookOnly: "bookOnly",
   severalTargets: "severalTargets",
   forbidden: "forbidden",
   oneBearer: "oneBearer",
@@ -47,6 +48,7 @@ export const VERDICT = Object.freeze({
  * @param {object} from
  * @param {{verdict: string}} from.capacity  `castCapacity`'s answer
  * @param {boolean} [from.offList]  the spell is on no list the class casts from (`isOffList`); it is its own verdict, and no slot is judged where it stands
+ * @param {boolean} [from.bookOnly]  the spell is kept in the spell book, outside the repertoire of the list it is cast through (`spellCapacity`'s `bookOnly`); its own verdict, listed before a slot's
  * @param {object[]} from.targets  the seat's targeted tokens
  * @param {Array<{row: object}>} from.rows  the rows the cast keeps
  * @param {Iterable<string>} [from.statuses]  the caster's status ids
@@ -63,7 +65,7 @@ export const VERDICT = Object.freeze({
  * @param {{count: number|null, ceiling: number|null, refused?: {reason: string, notice: string}|null}|null} [from.summon]  a summoning's answer: the count asked and its ceiling at the caster level (`summonCeilingFor`), where a count above a stated ceiling is `summonCount`; `refused` is a refusal lib's request check gave before any click, which lib gives again at the placement to every seat, so it blocks a Judge too and carries lib's own words
  * @returns {Array<{key: string, severity: "block"|"warn", conditions?: string[], out?: object[], limit?: number, parts?: object[], max?: number, over?: number, notice?: string, warn?: string, tip?: string}>}
  */
-export function castVerdicts({ capacity, offList = false, targets = [], rows = [], statuses = [], isGM = false, bearers = targets.length, held = false, moment = MOMENT.free, declaration = null, range = null, count = null, instances = null, invocation = null, procedure = [], summon = null } = {}) {
+export function castVerdicts({ capacity, offList = false, bookOnly = false, targets = [], rows = [], statuses = [], isGM = false, bearers = targets.length, held = false, moment = MOMENT.free, declaration = null, range = null, count = null, instances = null, invocation = null, procedure = [], summon = null } = {}) {
   const severity = isGM ? "warn" : "block";
   const out = [];
   const resolving = moment === MOMENT.resolve && Boolean(declaration?.valid);
@@ -73,7 +75,10 @@ export function castVerdicts({ capacity, offList = false, targets = [], rows = [
   }
   if (moment === MOMENT.declare && (declaration?.valid || declaration?.other)) out.push({ key: VERDICT.declared, severity });
   if (!resolving && offList === true) out.push({ key: VERDICT.offList, severity });
-  else if (!resolving && capacity?.verdict === CAPACITY.none) out.push({ key: VERDICT.noSlot, severity });
+  else if (!resolving) {
+    if (bookOnly === true) out.push({ key: VERDICT.bookOnly, severity });
+    if (capacity?.verdict === CAPACITY.none) out.push({ key: VERDICT.noSlot, severity });
+  }
   // One throw is aimed at one target; a count above one is split among targets, so only a count of one or a blank one is left with several.
   const thrown = rows.filter(({ row }) => rowNeedsThrow(row));
   if (targets.length > 1 && thrown.some(({ key }) => !(Number(instances?.counts?.[key]) > 1))) out.push({ key: VERDICT.severalTargets, severity });
@@ -106,19 +111,22 @@ export const blocked = (verdicts) => (verdicts ?? []).some((v) => v.severity ===
 
 /**
  * The verdict a list raises against a cast before anything else is asked, or
- * null: the spell is on none of the lists the class casts from, or the list's
- * own slots at the spell's level are all used. A capacity read from the
- * system's slot count, where no list's slot row answers, raises none here: on a
- * class that casts from lists that count is one grid for every list. The Magic
- * tab's row and the gate claimant (`cast-gate.mjs`) both judge with this.
+ * null: the spell is on none of the lists the class casts from, it is kept in
+ * the spell book outside the list's repertoire, or the list's own slots at the
+ * spell's level are all used, the first of these that holds. A capacity read
+ * from the system's slot count, where no list's slot row answers, raises no
+ * slot verdict here: on a class that casts from lists that count is one grid
+ * for every list. The Magic tab's row and the gate claimant (`cast-gate.mjs`)
+ * both judge with this.
  * @param {object} from
  * @param {ReturnType<import("./cast-capacity.mjs").castCapacity>} [from.capacity]
  * @param {boolean} [from.offList]  `isOffList`
+ * @param {boolean} [from.bookOnly]  `spellCapacity`'s `bookOnly`
  * @param {boolean} [from.isGM]  a GM is warned where another seat is blocked
  * @returns {{key: string, severity: "block"|"warn"}|null}
  */
-export function listGate({ capacity, offList = false, isGM = false } = {}) {
-  const found = castVerdicts({ capacity, offList, isGM }).find((v) => v.key === VERDICT.offList || v.key === VERDICT.noSlot);
+export function listGate({ capacity, offList = false, bookOnly = false, isGM = false } = {}) {
+  const found = castVerdicts({ capacity, offList, bookOnly, isGM }).find((v) => v.key === VERDICT.offList || v.key === VERDICT.bookOnly || v.key === VERDICT.noSlot);
   if (!found) return null;
   if (found.key === VERDICT.noSlot && capacity?.source !== "tradition") return null;
   return found;

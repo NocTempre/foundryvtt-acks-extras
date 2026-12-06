@@ -4,8 +4,10 @@
       and delete). A row's `gate` (`buildMagicTab`) is the reason the cast would be
       stopped or warned: a blocked one turns Cast off, and either shows its sentence
       on a line of its own under the row. A row under a list's heading carries that
-      list's key as `data-tradition`, which Cast sends. --}}
-<div class="acks-extras-frame__row is-spell draggable" data-item-id="{{spell.id}}"{{#if spell.tradition}} data-tradition="{{spell.tradition}}"{{/if}}>
+      list's key as `data-tradition`, which Cast sends. Under a list whose caster
+      chooses its repertoire, `repertoire` is the toggle that keeps the spell in
+      the spell book only, and `book` the tag such a spell carries. --}}
+<div class="acks-extras-frame__row is-spell draggable{{#if spell.book}} is-book{{/if}}" data-item-id="{{spell.id}}"{{#if spell.tradition}} data-tradition="{{spell.tradition}}"{{/if}}>
   <img class="acks-extras-frame__gear-img" src="{{spell.img}}" alt="" inert>
   <span class="acks-extras-frame__row-text">
     <a class="acks-extras-frame__row-name" data-action="itemEdit">{{spell.name}}</a>
@@ -14,6 +16,7 @@
     {{#if spell.declared}}<span class="acks-extras-frame__row-line">{{spell.declared.line}}</span>{{/if}}
   </span>
   {{#if spell.declared}}<span class="acks-tag acks-tag--solid" data-tooltip-text="{{spell.declared.tip}}">{{spell.declared.tag}}</span>{{/if}}
+  {{#if spell.book}}<span class="acks-tag" data-spell-book data-tooltip-text="{{spell.book.tip}}">{{spell.book.tag}}</span>{{/if}}
   <span class="acks-extras-frame__fact-label">{{localize "ACKS.spells.Cast"}}</span>
   <input class="acks-input acks-extras-frame__fact-input is-xs acks-nums" type="number" data-item-field="system.cast" value="{{spell.cast}}" aria-label="{{spell.countTip}}" data-tooltip-text="{{spell.countTip}}" {{disabled (not sheetEditable)}}>
   {{#if spell.summon}}
@@ -22,6 +25,9 @@
   {{/if}}
   <span class="acks-extras-frame__ctls">
     <span class="acks-extras-frame__grp">
+      {{#if sheetEditable}}{{#if spell.repertoire}}
+      <button type="button" class="acks-extras-frame__mini" data-action="spellRepertoire" aria-pressed="{{spell.repertoire.pressed}}" aria-label="{{spell.repertoire.label}}" data-tooltip=""><i class="fa-{{#if spell.repertoire.pressed}}solid{{else}}regular{{/if}} fa-bookmark" inert></i></button>
+      {{/if}}{{/if}}
       <button type="button" class="acks-extras-frame__mini" data-action="spellCast" aria-label="{{localize 'ACKS-CHARACTER.magic.cast'}}" data-tooltip="{{localize 'ACKS-CHARACTER.magic.cast'}}"{{#if spell.gate.blocked}} disabled{{/if}}><i class="fa-solid fa-wand-magic-sparkles" inert></i></button>
       {{#if owns}}{{#if spell.summon.standing}}
       <button type="button" class="acks-extras-frame__mini" data-action="spellDismiss" aria-label="{{localize 'ACKS-CHARACTER.magic.dismiss'}}" data-tooltip=""><i class="fa-solid fa-ghost" inert></i></button>

@@ -20,7 +20,9 @@
  * system's own sheet stays registered and Sheet Config switches back.
  */
 import { MODULE_ID, LANG, SHEET_CLASS, SHEET_FLAG, TRAINING_VIEW_FLAG, MOVE_MODES, TAB_ORDER } from "./constants.mjs";
-import { askCoreHook, docOf, makeLoc, libStorage, toNum as num } from "../lib/util.mjs";
+import { askCoreHook, docOf, makeLoc, libStorage, toNum as num, unset } from "../lib/util.mjs";
+import { FLAG_BOOK_ONLY } from "../magic/constants.mjs";
+import { isBookOnly } from "../magic/cast-capacity.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { HEAL_RATE_FLAG, typedRate } from "../lib/heal-rate.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
@@ -231,6 +233,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       pickLanguage: AcksCharacterSheet.#onPickLanguage,
       spellCast: AcksCharacterSheet.#onSpellCast,
       spellDismiss: AcksCharacterSheet.#onSpellDismiss,
+      spellRepertoire: AcksCharacterSheet.#onSpellRepertoire,
       spellReset: AcksCharacterSheet.#onSpellReset,
       rest: AcksCharacterSheet.#onRest,
       poolSlot: AcksCharacterSheet.#onPoolSlot,
@@ -1603,6 +1606,14 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const scene = currentScene();
     const entries = standingBySpell(summonsOnScene(this.actor, scene)).get(item.id) ?? [];
     await promptDismiss(this.actor, { entries, scene });
+  }
+
+  /** A spell row's repertoire toggle: a spell in the repertoire is kept in the spell book only, and one kept there goes back, the flag cleared rather than written false. */
+  static async #onSpellRepertoire(event, target) {
+    const item = this.#itemOf(target);
+    if (!item) return;
+    const path = `flags.${MODULE_ID}.${FLAG_BOOK_ONLY}`;
+    await item.update({ [path]: isBookOnly(item) ? unset() : true });
   }
 
   static async #onSpellReset() {

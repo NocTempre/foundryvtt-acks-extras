@@ -4,7 +4,10 @@
  * stand under a heading per list with that list's slot row per level
  * (`spellStanding`), and the rest under "Other spells"; otherwise the system's
  * spell repertoire by level with the slot pair core stores
- * (`system.spells.<n>`). One row builder serves both. The pools are the
+ * (`system.spells.<n>`). One row builder serves both. Under a list whose caster
+ * chooses its repertoire, each level with a slot also counts the spells in the
+ * repertoire against its places, and each row carries the toggle that keeps the
+ * spell in the spell book only (`FLAG_BOOK_ONLY`). The pools are the
  * classes feature's, derived from the class document; the rest control and the
  * power section stay on the strip it mounts. Present only for a caster. A summoning spell's row also carries how
  * many of its creatures stand on the scene the party cell counts on, and how
@@ -19,7 +22,7 @@ import { slotsOfClass } from "../../magic/repertoire.mjs";
 import { classForActor } from "../../classes/registry.mjs";
 import { LANG_PREFIX as CLASSES_LANG } from "../../classes/constants.mjs";
 import { MODULE_ID, FLAG_SPELL, LANG_PREFIX as MAGIC_LANG } from "../../magic/constants.mjs";
-import { spellStanding, spellCapacity } from "../../magic/cast-capacity.mjs";
+import { spellStanding, spellCapacity, isBookOnly } from "../../magic/cast-capacity.mjs";
 import { cookbookId } from "../../lib/library.mjs";
 import { listGate } from "../../magic/cast-plan.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -158,30 +161,33 @@ export function magicStanding(actor, { isGM = false } = {}) {
       cast: spell.system?.cast,
       extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {},
       cookbook: cookbookId(spell),
+      bookOnly: isBookOnly(spell),
     })),
     coreSpells: stored.spells,
+    intMod: sys.scores?.int?.mod,
   });
   const casting = classItem?.system?.casting ?? [];
   const castsAt = (level) => spells.filter((s) => Number(s.system?.lvl) === level).reduce((sum, s) => sum + (Number(s.system?.cast) || 0), 0);
   /**
    * What a list raises against this row's cast before the press: the spell is
-   * on no list the class casts from, or the list the row stands under has no
-   * slot left at the row's level. The reading is the cast's own
+   * on no list the class casts from, it is kept in the spell book outside the
+   * repertoire, or the list the row stands under has no slot left at the row's
+   * level. The reading is the cast's own
    * (`spellCapacity`) and the verdict is `listGate`'s, which the gate claimant
    * judges with too. A seat that is not a GM is blocked and a GM warned. Null
    * where nothing stands in the way, and where no list's slot row answers.
    */
   const gateOf = (entry, tradition) => {
     const spell = entry.ref;
-    const { offList, capacity } = spellCapacity({
+    const { offList, bookOnly, capacity } = spellCapacity({
       casting,
       pools,
       coreSpells: sys.spells,
       castsAt,
-      spell: { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell) },
+      spell: { extras: spell.flags?.[MODULE_ID]?.[FLAG_SPELL] ?? {}, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell), bookOnly: isBookOnly(spell) },
       prefer: tradition,
     });
-    const found = listGate({ capacity, offList, isGM });
+    const found = listGate({ capacity, offList, bookOnly, isGM });
     if (!found) return null;
     const blocked = found.severity === "block";
     return { key: found.key, blocked, text: game.i18n.format(`${MAGIC_LANG}.cast.notice.${blocked ? "blocked" : "verdict"}.${found.key}`, {}) };
@@ -258,8 +264,14 @@ export function buildMagicTab(actor) {
     if (!isSummonSpell(spell)) return null;
     return summonRowOf(standing.get(spell.id) ?? [], { scene });
   };
-  /** One spell row, for either mode: `entry` is what `spellStanding` gave for its appearance and `tradition` the key of the list it stands under (none under "Other spells" and in levels mode). */
-  const rowOf = (entry, tradition = null) => {
+  /**
+   * One spell row, for either mode: `entry` is what `spellStanding` gave for its
+   * appearance, `tradition` the key of the list it stands under (none under
+   * "Other spells" and in levels mode) and `chooses` whether that list's caster
+   * chooses its repertoire, where the row carries the repertoire toggle and, for
+   * a spell kept in the spell book, its tag.
+   */
+  const rowOf = (entry, tradition = null, chooses = false) => {
     const spell = entry.ref;
     const lists = entry.lists ? listsLineOf(entry, spell.flags?.[MODULE_ID]?.[FLAG_SPELL]?.cite ?? "") : null;
     const declared = declaredOf(spell);
@@ -278,7 +290,26 @@ export function buildMagicTab(actor) {
       offList: entry.offList === true,
       tradition: tradition ?? "",
       gate: gateFor(entry, tradition, declared),
+      book: chooses && entry.bookOnly ? { tag: loc("magic.bookTag"), tip: loc("magic.bookTagTip", { spell: spell.name }) } : null,
+      repertoire: chooses ? { pressed: !entry.bookOnly, label: loc(entry.bookOnly ? "magic.repertoireOut" : "magic.repertoireIn", { spell: spell.name }) } : null,
       countTip: loc("magic.castTip", { spell: spell.name }),
+    };
+  };
+  /**
+   * A chosen repertoire's figure at one level: the spells in it against its
+   * places, the excess named where the spells outnumber them (nothing refuses
+   * it), and a tooltip naming the parts and the page. Null where the list's
+   * caster does not choose or the level has no slot.
+   */
+  const repertoireOf = (r) => {
+    if (!r) return null;
+    const over = Math.max(0, r.used - r.max);
+    return {
+      used: r.used,
+      max: r.max,
+      over,
+      text: loc(over ? "magic.repertoireOver" : "magic.repertoire", { used: r.used, max: r.max, over }),
+      tip: loc("magic.repertoireTip", { used: r.used, max: r.max, slots: r.slots, intellect: r.intellect, class: className, level: classLevel }),
     };
   };
   return {
@@ -310,7 +341,8 @@ export function buildMagicTab(actor) {
         : null,
       levels: g.levels.map((l) => ({
         n: l.level,
-        rows: l.spells.map((entry) => rowOf(entry, g.key)),
+        rows: l.spells.map((entry) => rowOf(entry, g.key, g.chooses)),
+        repertoire: repertoireOf(l.repertoire),
         slot: l.slot
           ? {
               used: l.slot.used,

@@ -11,8 +11,8 @@ questions, ruled"): 2 and 4a before 1b.
 - **2 — Casting and tracking.** Not built: area templates, line of sight, and what a creature that enters
   an area later gains (nothing today); an expiry card for a non-summoning
   spell's record; combat rounds that age a cast record by the clock (combat does
-  not move it); preparing and unpreparing a repertoire, signature spells and a
-  prayerful caster's first-level repertoire; the spellbook migration to
+  not move it); signature spells and a prayerful caster's first-level
+  repertoire; the spellbook migration to
   references ([equipment ROADMAP](../equipment/ROADMAP.md), "Spell book
   contents as documents"); the Magic tab's corruption and stigma meters,
   concentration indicator, signature text and effects grouped by cast; a

@@ -2705,3 +2705,17 @@ New evidence: the CD-11 / CR-5 sweep found the module holding four month lengths
 **Rejected.** Adding the power to `PROFICIENCY_QUERIES`, which the travel throws iterate. Changing `throwPlan`, which the Research tab and the sacrifice window read synchronously: the band is applied at the throw, not shown beforehand.
 
 **Cost.** Existing worlds get nothing until they re-import the JJ powers or add an Outcome row by hand in the ability's effect editor.
+
+## 2026-12-06 — A chosen repertoire is counted on the Magic tab, and a spell kept in the spell book is a cast verdict
+
+The brief: track the repertoire of studious and prayerful casters on the Magic tab, the figure against its cap with a tooltip naming its parts and page, a control moving a spell between the repertoire and the spell book, and a cast of a spell outside the repertoire blocking a Player and warning a Judge, as `listGate` does. The board was approved as drawn.
+
+**Decided.**
+- Membership is a flag on the character's spell item, `flags.acks-extras.bookOnly` (`FLAG_BOOK_ONLY`): true keeps the spell in the spell book, outside the repertoire. Absent reads as in the repertoire, so every spell a character already carries casts as it did and nothing migrates. The toggle clears the flag rather than writing false. It sits beside the spell primitive, not inside it, because a key under the primitive marks the item as carrying rows (`repertoire.mjs` `flaggedSpells`).
+- The places are counted only for a list whose casting row's `repertoire` is `studious` or `arcaneInt` (`choosesRepertoire`), and only at a level with a slot: the level's slots plus the character's Intellect modifier where it is a bonus (RR ch. 5, p. 181), floored at zero as `chargen.mjs` `intBonusPicks` floors it. An `order` list is the class's whole list and a blank kind reads as neither: neither shows a figure or a toggle, and the flag on such a spell is ignored.
+- More spells than places is shown, in the warning ink with the excess named, and never refused: the count is a control, not a gate.
+- A spell kept in the spell book is its own verdict, `bookOnly`, judged in `castVerdicts` beside `offList` and before `noSlot`, from one reading (`spellCapacity`'s `bookOnly`). The tab's row, the gate claimant, the cast window and the light offers all read it, and a declaration being resolved is exempt as it is from a slot. The castable-spell source (`makeRepertoireSource`) leaves such a spell out.
+
+**Rejected.** Core's `memorized` and `cast`: both are daily counters zeroed by Reset slots and a rest, so neither can hold membership. A flag defaulting to outside, which would refuse every spell a character carries until marked. Refusing a toggle past the cap, which would stop a Judge entering a character whose spell book is already over.
+
+**Cost.** The figure counts spells by the level they stand at under the list; a spell under two choosing lists counts under both. The spell book itself stays core's spell items (equipment ROADMAP, "Spell book contents as documents").

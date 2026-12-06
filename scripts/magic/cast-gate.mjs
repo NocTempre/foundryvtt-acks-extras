@@ -10,7 +10,8 @@
  *
  * The gate reads the cast's standing as the cast window does (`castReading`) and
  * judges it as the Magic tab's row does (`listGate`): the spell is on none of the
- * class's lists, or the list's own slots at its level are all used. A spell that
+ * class's lists, it is kept in the spell book outside the list's repertoire, or
+ * the list's own slots at its level are all used. A spell that
  * names no list is read against no list and is never refused here. A Player is blocked, with a notification, before core's cast
  * runs: nothing is spent and nothing is written. A Judge is warned and the cast
  * goes on. The cast itself stays core's (`spend()`: the count and the card); where
@@ -52,8 +53,9 @@ export function castGateClaims(item, classFor) {
 
 /**
  * Gate and spend one cast of a spell the cast window did not take. Reads the
- * cast's standing, refuses a Player a spell off the class's lists or with no slot
- * left (`spend` is never called and nothing is written), warns a Judge and goes
+ * cast's standing, refuses a Player a spell off the class's lists, kept in the
+ * spell book only, or with no slot left (`spend` is never called and nothing is
+ * written), warns a Judge and goes
  * on, calls `spend()` and raises the list's used count where the cast spends from
  * a list's slots.
  *
@@ -67,8 +69,8 @@ export async function castGateRun(item, options, spend, deps = liveDeps()) {
   const actor = item.parent;
   const classItem = deps.classFor(actor);
   const pools = await deps.pools(actor);
-  const { offList, capacity } = castReading(actor, item, { classItem, pools, tradition: typeof options?.tradition === "string" ? options.tradition : null });
-  const found = listGate({ capacity, offList, isGM: deps.isGM() === true });
+  const { offList, bookOnly, capacity } = castReading(actor, item, { classItem, pools, tradition: typeof options?.tradition === "string" ? options.tradition : null });
+  const found = listGate({ capacity, offList, bookOnly, isGM: deps.isGM() === true });
   if (found?.severity === "block") {
     deps.notify("warn", `blocked.${found.key}`);
     return { ok: false, reason: found.key };

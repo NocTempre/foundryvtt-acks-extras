@@ -280,7 +280,8 @@ export function makeRepertoireReady({ classForAsync = null } = {}) {
  * spell item is core's own monster attack, and no spell) that the actor can cast
  * now, with the capacity and caster level the cast itself would read
  * (`castReading`). A spell the actor carries but has no tradition or core slot
- * count for is left out.
+ * count for is left out, and so is one kept in the spell book outside its list's
+ * repertoire (`castReading`'s `bookOnly`).
  *
  * Reads no seat. The world readers are passed in so this file stays free of the
  * cast: `castReading` is `cast-spell.mjs`'s, `classFor` and `poolsOf` the
@@ -305,7 +306,7 @@ export function makeRepertoireSource({ castReading, classFor, poolsOf, lookups =
     const out = [];
     for (const spell of spells) {
       const reading = castReading(actor, spell, { classItem, pools, capAt });
-      if (!canCastNow(reading, coreOn)) continue;
+      if (reading.bookOnly || !canCastNow(reading, coreOn)) continue;
       const level = casterLevel(reading.level);
       // The register rebuilds each entry before it asks the reach, so the cap rides the call's scratch, by the spell (`cast-reach.mjs`).
       (call.caps ??= new Map()).set(spell, reading.cap ?? null);

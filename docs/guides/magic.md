@@ -51,8 +51,17 @@ Hit Dice cap and floor, what it affects, and the note.*
 **Slots.** The **Magic** tab (character sheet) shows, under each list the
 class casts from, that list's slots at each spell level: the count the class's
 imported progression gives at the character's level (RR §V.1, Castings per
-Day), named in the count's tooltip. The tab does not count how many spells a
-repertoire may hold (RR §V.3, Spell Repertoires).
+Day), named in the count's tooltip.
+
+**Repertoire.** Under a list whose caster chooses a repertoire, each spell
+level with slots also reads *Repertoire* with the spells in it against its
+places; the tooltip names the slots and the Intellect bonus the places come
+from (RR §V.3, Spell Repertoires). More spells than places shows the excess in
+the warning colour, and nothing refuses it. The bookmark on a spell's row
+(character sheet → **Magic** tab) keeps the spell in the spell book only: the
+row reads *Spell book*, the spell leaves the count, and Cast blocks a Player
+and warns a Judge. Press it again to put the spell back. A prayerful list
+shows no figure and no bookmark.
 
 **Cast** on a spell's row (character sheet → **Magic** tab) opens the cast
 window. Its head names the spell, the caster and the caster level, which says
@@ -62,7 +71,8 @@ save modifier* is added to every target's save for this cast. *Targets* lists
 the tokens you have targeted, with a count against what the spell takes, each
 with its distance and a mark where it stands beyond the spell's range; drop an
 actor or token on it, or press *Add my token*, to change the list. Where the
-spell has no slot left, is on no list the caster casts from, has an attack
+spell has no slot left, is on no list the caster casts from, is kept in the
+spell book only, has an attack
 throw and several targets, or the caster's conditions stop casting, a Player is
 blocked and told why, and a Judge is warned and may cast anyway.
 

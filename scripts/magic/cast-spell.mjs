@@ -48,7 +48,7 @@ import { rowsOf, rowsForMode, rowNeedsThrow, hasReversedRows, spellSaves, saveGo
 import { casterLevel, levelNeeded, invocationLevel, invocationFigure, invocationOffered } from "./cast-level.mjs";
 import { castAbilityLevel } from "./cast-abilities.mjs";
 import { castAbilitiesOf, castSaveParts, abilityDamageContributor } from "./cast-ability-use.mjs";
-import { spellCapacity, spendsFromPool } from "./cast-capacity.mjs";
+import { spellCapacity, spendsFromPool, isBookOnly } from "./cast-capacity.mjs";
 import { castVerdicts, blocked } from "./cast-plan.mjs";
 import { castDuration, heldByConjuration } from "./cast-duration.mjs";
 import { roundsCount, roundsFormulaOf } from "./cast-life.mjs";
@@ -332,12 +332,13 @@ export function castReach({ figures, level, invocation = null, tokens, gaps = {}
  * @param {Actor} actor  the caster
  * @param {Item} spell
  * @param {{classItem?: object|null, pools?: object[], capAt?: ((classItem: object|null, tradition: object|null, level: number) => number|null)|null, tradition?: string|null}} [from]  `classForActor(actor)` and `poolState(actor)`, and the classes feature's `traditionCapAt` where it has one; with none the tradition has no cap. `tradition` is the key of the class's tradition the cast goes through: where the spell stands on it the reading is taken under it, else under the first the spell stands on
- * @returns {{found: {tradition: object, spellLevel: number|null}|null, spellLevel: number|null, offList: boolean, capacity: ReturnType<typeof spellCapacity>["capacity"], cap: number|null, level: {matched: boolean, classLevel: number, ladder: object|null, monsterLevel: number}}}
+ * @returns {{found: {tradition: object, spellLevel: number|null}|null, spellLevel: number|null, offList: boolean, bookOnly: boolean, capacity: ReturnType<typeof spellCapacity>["capacity"], cap: number|null, level: {matched: boolean, classLevel: number, ladder: object|null, monsterLevel: number}}}
+ *   `bookOnly`: the spell is kept in the spell book, outside the repertoire of the list it is cast through (`spellCapacity`)
  */
 export function castReading(actor, spell, { classItem = null, pools = [], capAt = null, ladderOf = null, tradition = null } = {}) {
   const extras = flagOf(spell);
   const castsAt = (level) => actor.items.filter((i) => i.type === SPELL_TYPE && Number(i.system?.lvl) === level).reduce((sum, i) => sum + (Number(i.system?.cast) || 0), 0);
-  const { found, spellLevel, offList, capacity } = spellCapacity({ casting: classItem?.system?.casting, pools, coreSpells: actor.system?.spells, castsAt, spell: { extras, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell) }, prefer: tradition });
+  const { found, spellLevel, offList, bookOnly, capacity } = spellCapacity({ casting: classItem?.system?.casting, pools, coreSpells: actor.system?.spells, castsAt, spell: { extras, lvl: spell.system?.lvl, class: spell.system?.class, cookbook: cookbookId(spell), bookOnly: isBookOnly(spell) }, prefer: tradition });
   const ladderKey = found?.tradition?.casterLevel;
   const ladder = ladderKey ? ((classItem?.system?.ladders ?? []).find((l) => l.key === ladderKey) ?? { values: [] }) : null;
   // The tradition's invocation-level cap at the class level, where the classes feature reads one.
@@ -346,6 +347,7 @@ export function castReading(actor, spell, { classItem = null, pools = [], capAt 
     found,
     spellLevel,
     offList,
+    bookOnly,
     capacity,
     cap,
     // The ladder the tradition's cap is read from, `{key, label, top}`, which bounds the invocation-level menu; null where it names none.
@@ -369,7 +371,7 @@ async function readWorld(spell, options = {}) {
   // A namespace, so the cap reads where the classes feature has one and is null where it has not.
   const casting = await import("../classes/casting.mjs");
   const classItem = classForActor(actor);
-  const { found, offList, capacity, level, cap, ladder } = castReading(actor, spell, { classItem, pools: casting.poolState(actor), capAt: casting.traditionCapAt, ladderOf: casting.traditionCapLadder, tradition: typeof options?.tradition === "string" ? options.tradition : null });
+  const { found, offList, bookOnly, capacity, level, cap, ladder } = castReading(actor, spell, { classItem, pools: casting.poolState(actor), capAt: casting.traditionCapAt, ladderOf: casting.traditionCapLadder, tradition: typeof options?.tradition === "string" ? options.tradition : null });
   const records = [...(actor.effects ?? [])].map((e) => spellEffectOf(e)).filter(Boolean);
   const fight = castFight(actor);
   const casterToken = actorToken(actor);
@@ -385,6 +387,8 @@ async function readWorld(spell, options = {}) {
     capacity,
     // Is the spell on no list the class casts from (`isOffList`)? Such a cast has no tradition and spends no slot.
     offList,
+    // Is the spell kept in the spell book, outside the repertoire of the list it is cast through?
+    bookOnly,
     cap,
     ladder,
     level,
@@ -763,7 +767,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // The tradition the seat pressed the cast under, where it named one (`options.tradition`).
   const read = await deps.read(spell, options);
   // A cast from a project was the project: no slot, no turn, no declaration and no tradition procedure (its throw and its spends) stand behind it, so none is read.
-  let world = fromProject ? { ...read, capacity: null, offList: false, cap: null, tradition: null, combat: null, combatant: null, declarations: [], prepareSpell: false } : read;
+  let world = fromProject ? { ...read, capacity: null, offList: false, bookOnly: false, cap: null, tradition: null, combat: null, combatant: null, declarations: [], prepareSpell: false } : read;
   // The seat's targets are read apart from the world: the dialog is a bucket the seat fills and empties, and the cast reads them again once it is answered.
   const readSeat = () => deps.targets?.(world) ?? { tokens: world.tokens ?? [], gaps: world.gaps ?? {} };
   let seat = readSeat();
@@ -853,6 +857,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     return castVerdicts({
       capacity: world.capacity,
       offList: world.offList === true,
+      bookOnly: world.bookOnly === true,
       targets: seat.tokens,
       rows: rowsForMode(all, mode, picks, atFor(mode, inv)),
       statuses: world.statuses,

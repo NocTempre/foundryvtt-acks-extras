@@ -1,7 +1,8 @@
 {{!-- Magic: the casting strip (mounted from the classes feature: rest and the
       power line), then the repertoire. A class that casts from a list groups
       its spells under a heading per list, each with its slot row per level and
-      its hand pips, and the rest under "Other spells"; any other character
+      its hand pips (and, where its caster chooses a repertoire, the spells in
+      it against its places), and the rest under "Other spells"; any other character
       keeps the repertoire by level with the slot pair core stores. --}}
 {{#with panels.magic as |mg|}}
 <div class="acks-extras-frame__stack">
@@ -60,6 +61,7 @@
         </span>
         {{/if}}
         <span class="acks-extras-frame__subhead-note acks-nums" data-list-slots data-tooltip-text="{{lvl.slot.tip}}">{{localize "ACKS.spells.Slots"}} {{lvl.slot.used}} / {{lvl.slot.max}}</span>
+        {{#if lvl.repertoire}}<span class="acks-extras-frame__subhead-note acks-nums{{#if lvl.repertoire.over}} is-warn{{/if}}" data-list-repertoire data-tooltip-text="{{lvl.repertoire.tip}}">{{lvl.repertoire.text}}</span>{{/if}}
       </span>
       {{/if}}
     </div>

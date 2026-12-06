@@ -8,6 +8,13 @@ export const LANG_PREFIX = "ACKS-MAGIC";
 export const SPELL_TYPE = "spell";
 /** Flag key under flags["acks-extras"] holding the spell primitive. */
 export const FLAG_SPELL = "spell";
+/**
+ * Flag key under flags["acks-extras"] on a character's spell item: true where the
+ * spell is kept in the spell book and stands outside the repertoire. Absent
+ * reads as in the repertoire, so a spell nobody marked casts as it always has
+ * (`cast-capacity.mjs` `isBookOnly`). A rest and Reset slots never touch it.
+ */
+export const FLAG_BOOK_ONLY = "bookOnly";
 /** Flag key under flags["acks-extras"] on a spell copy holding the damage dice kept for its rows that state none, by row key (`spell-die.mjs`). */
 export const FLAG_SPELL_DIE = "spellDie";
 /** The chat-message flag a spell damage die offer card carries (`spell-die-prompt.mjs`). */

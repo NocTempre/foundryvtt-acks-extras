@@ -1193,6 +1193,15 @@ button.acks-extras-classes-handpip:focus-visible,
   line-height: 1;
   cursor: pointer;
 }
+/* A chosen repertoire holding more spells than its places reads in the warning ink; nothing refuses the excess. */
+.acks-extras-classes-slotrow > .is-warn {
+  color: var(--acks-warning-ink);
+}
+/* A spell kept in the spell book only reads softer than one in the repertoire. */
+.acks-extras-frame__row.is-spell.is-book .acks-extras-frame__row-name {
+  color: var(--acks-ink-soft);
+  font-style: italic;
+}
 /* A spell row wraps its name, count and controls under each other rather than forcing the sheet wider. */
 .acks-extras-frame__row.is-spell {
   flex-wrap: wrap;
