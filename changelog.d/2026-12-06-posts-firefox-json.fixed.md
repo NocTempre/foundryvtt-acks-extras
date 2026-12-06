@@ -1,0 +1,1 @@
+- Online sources: a class-variant post copied with Ctrl+A from Firefox's JSON tab is held, as one copied from its Raw Data tab is; a copy whose post text Firefox cut short is refused with a notice naming Expand All and Raw Data (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Books tab → Online sources, GM seat).
