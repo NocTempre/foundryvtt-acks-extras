@@ -66,6 +66,7 @@
         <p class="notes" data-posts-thanks>{{posts.thanks}} <a href="{{posts.blogUrl}}" target="_blank" rel="noopener noreferrer">{{localize "ACKS-IMPORTER.posts.blog"}}</a> · <a href="{{posts.subscribeUrl}}" target="_blank" rel="noopener noreferrer">{{localize "ACKS-IMPORTER.posts.subscribe"}}</a></p>
         {{#if posts.canFetch}}
         {{!-- One post at a time: Get opens its raw data, the Judge copies or saves it, and the box, the file picker or a drop on the band takes it. --}}
+        <p class="notes" data-posts-firefox>{{localize "ACKS-IMPORTER.posts.firefox"}}</p>
         <ol class="acks-extras-importer-posts-steps">
           <li>{{localize "ACKS-IMPORTER.posts.step.get"}}</li>
           <li>{{localize "ACKS-IMPORTER.posts.step.copy"}}</li>
