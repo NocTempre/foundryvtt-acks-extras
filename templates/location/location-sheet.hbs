@@ -355,42 +355,78 @@
   <section class="tab location-tab {{tabs.recruitment.cssClass}}" data-group="primary" data-tab="recruitment">
     <details class="section" open>
       <summary>{{localize "ACKS-HENCHMEN.location.postings"}} ({{postings.length}})</summary>
-      <div class="section-actions">
-        <button type="button" class="inline-add" data-action="createPosting"><i class="fas fa-plus"></i> {{localize "ACKS-HENCHMEN.posting.create"}}</button>
-      </div>
-      {{#if postings.length}}
-      <table class="postings-table acks-table acks-table--compact acks-table--interactive">
-        <thead>
-          <tr>
-            <th>{{localize "ACKS-HENCHMEN.posting.spec"}}</th>
-            <th>{{localize "ACKS-HENCHMEN.posting.employer"}}</th>
-            <th>{{localize "ACKS-HENCHMEN.posting.fees"}}</th>
-            <th>{{localize "ACKS-HENCHMEN.posting.statusHeader"}}</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {{#each postings}}
-          <tr data-posting-id="{{id}}" class="{{#unless isActive}}inactive{{/unless}}{{#if advertVeteran}} advert-veteran{{/if}}">
-            <td data-tooltip="{{rollDetail}}">{{specLabel}}{{#if advertVeteran}} <i class="fas fa-bullhorn" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.advertVeteranHint'}}"></i>{{/if}}{{#if isPrivate}} <i class="fas fa-user-lock" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.privateHint'}}"></i>{{/if}}{{#if commissioned}} <i class="fas fa-scroll" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.commissioned'}}"></i>{{/if}}{{#if network}} <i class="fas fa-network-wired" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.networkUsed'}}"></i>{{/if}}{{#if liedLevel}} <i class="fas fa-mask" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.liedLevel'}} {{liedLevel}}"></i>{{/if}}</td>
-            <td>{{employerName}}</td>
-            <td>{{feesTotal}} gp</td>
-            <td>{{statusLabel}}</td>
-            <td class="row-actions">
-              {{#if isMine}}
-              <a data-action="togglePlayerDetails" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.toggleDetails'}}"><i class="fas {{#if playersSeeDetails}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></a>
-              {{/if}}
-              {{#if isActive}}{{#if isMine}}
-              <a data-action="closePosting" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.close'}}"><i class="fas fa-xmark"></i></a>
-              {{/if}}{{/if}}
-            </td>
-          </tr>
+      <div class="acks-extras-post-board" data-post-board>
+        <div class="acks-extras-post-board__bar">
+          <label class="acks-extras-post-board__as">
+            <span>{{localize "ACKS-HENCHMEN.posting.board.postingAs"}}</span>
+            <select data-board-employer {{#unless postingBoard.hasEmployer}}disabled{{/unless}}>
+              {{#each postingBoard.employers}}
+              <option value="{{id}}" {{#if selected}}selected{{/if}}>{{label}}</option>
+              {{/each}}
+            </select>
+          </label>
+          {{#if postingBoard.hasEmployer}}
+          <span class="acks-tag acks-extras-post-board__on" data-tooltip-text="{{localize 'ACKS-HENCHMEN.posting.board.onHint' name=postingBoard.employerName}}">{{localize "ACKS-HENCHMEN.posting.board.on" n=postingBoard.activeCount}}</span>
+          {{/if}}
+          <button type="button" class="inline-add" data-action="createPosting" data-tooltip="ACKS-HENCHMEN.posting.board.directedHint"><i class="fas fa-plus"></i> {{localize "ACKS-HENCHMEN.posting.board.directed"}}</button>
+        </div>
+        {{#unless postingBoard.hasEmployer}}
+        <p class="hint">{{localize "ACKS-HENCHMEN.posting.board.noEmployer"}}</p>
+        {{/unless}}
+        {{#each postingBoard.groups}}
+        <h4 class="bucket-header">{{label}}</h4>
+        <div class="acks-extras-post-board__grid" role="group" aria-label="{{label}}">
+          {{#each tiles}}
+          <div class="acks-extras-post-tile{{#if on}} is-on{{/if}}"{{#if postingId}} data-posting-id="{{postingId}}"{{/if}}>
+            <button type="button" class="acks-extras-post-tile__button" data-action="pressPostTile" data-tile-key="{{key}}" aria-pressed="{{#if on}}true{{else}}false{{/if}}" data-tooltip-text="{{tip}}"{{#if disabled}} aria-disabled="true"{{/if}}>
+              <span class="acks-extras-post-tile__name">{{label}}</span>
+              <span class="acks-extras-post-tile__state">{{state}}</span>
+            </button>
+            {{#if on}}{{#if isMine}}
+            <button type="button" class="acks-extras-post-tile__eye" data-action="togglePlayerDetails" aria-label="{{localize 'ACKS-HENCHMEN.posting.toggleDetails'}}" data-tooltip="ACKS-HENCHMEN.posting.toggleDetails"><i class="fas {{#if playersSee}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></button>
+            {{/if}}{{/if}}
+          </div>
           {{/each}}
-        </tbody>
-      </table>
-      {{else}}
-      <p class="hint">{{localize "ACKS-HENCHMEN.posting.none"}}</p>
+        </div>
+        {{/each}}
+      </div>
+      {{#if postingRows.length}}
+      <details class="acks-extras-post-board__history"{{#if postingRowsOpen}} open{{/if}}>
+        <summary>{{localize "ACKS-HENCHMEN.posting.board.history"}} ({{postingRows.length}})</summary>
+        <table class="postings-table acks-table acks-table--compact acks-table--interactive">
+          <thead>
+            <tr>
+              <th>{{localize "ACKS-HENCHMEN.posting.spec"}}</th>
+              <th>{{localize "ACKS-HENCHMEN.posting.employer"}}</th>
+              <th>{{localize "ACKS-HENCHMEN.posting.fees"}}</th>
+              <th>{{localize "ACKS-HENCHMEN.posting.statusHeader"}}</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {{#each postingRows}}
+            <tr data-posting-id="{{id}}" class="{{#unless isActive}}inactive{{/unless}}{{#if advertVeteran}} advert-veteran{{/if}}">
+              <td data-tooltip="{{rollDetail}}">{{specLabel}}{{#if advertVeteran}} <i class="fas fa-bullhorn" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.advertVeteranHint'}}"></i>{{/if}}{{#if isPrivate}} <i class="fas fa-user-lock" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.privateHint'}}"></i>{{/if}}{{#if commissioned}} <i class="fas fa-scroll" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.commissioned'}}"></i>{{/if}}{{#if network}} <i class="fas fa-network-wired" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.networkUsed'}}"></i>{{/if}}{{#if liedLevel}} <i class="fas fa-mask" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.liedLevel'}} {{liedLevel}}"></i>{{/if}}</td>
+              <td>{{employerName}}</td>
+              <td>{{feesTotal}} gp</td>
+              <td>{{statusLabel}}</td>
+              <td class="row-actions">
+                {{#if isMine}}
+                <a data-action="togglePlayerDetails" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.toggleDetails'}}"><i class="fas {{#if playersSeeDetails}}fa-eye{{else}}fa-eye-slash{{/if}}"></i></a>
+                {{/if}}
+                {{#if isActive}}{{#if isMine}}
+                <a data-action="closePosting" data-tooltip="{{localize 'ACKS-HENCHMEN.posting.close'}}"><i class="fas fa-xmark"></i></a>
+                {{/if}}{{/if}}
+              </td>
+            </tr>
+            {{/each}}
+          </tbody>
+        </table>
+      </details>
       {{/if}}
+      {{#unless postings.length}}
+      <p class="hint">{{localize "ACKS-HENCHMEN.posting.none"}}</p>
+      {{/unless}}
     </details>
 
     <details class="section" open>

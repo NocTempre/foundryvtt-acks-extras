@@ -739,3 +739,94 @@ button.acks-extras-place-scene:disabled {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
+/* The posting board on the Recruitment tab: a tile per post the market takes,
+   in three reflowing grids. A tile is a button with two lines (its name and
+   whether it is posted); an eye button for the post's player visibility sits
+   beside it, never inside it. */
+.acks-extras-location-sheet .acks-extras-post-board__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4em 0.75em;
+  margin-block: 0.25em;
+}
+.acks-extras-location-sheet .acks-extras-post-board__as {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-location-sheet .acks-extras-post-board__as select {
+  min-width: 10em;
+}
+.acks-extras-location-sheet .acks-extras-post-board__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9em, 1fr));
+  gap: 0.35em;
+  margin-bottom: 0.5em;
+}
+.acks-extras-location-sheet .acks-extras-post-tile {
+  position: relative;
+  display: flex;
+}
+.acks-extras-location-sheet .acks-extras-post-tile__button {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 2.75em;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.1em;
+  /* An eye button sits over the top-right corner, so the name stays clear of it. */
+  padding: 0.3em 2em 0.3em 0.6em;
+  text-align: left;
+  line-height: 1.25;
+  border: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+  border-radius: var(--acks-radius);
+  cursor: pointer;
+}
+.acks-extras-location-sheet .acks-extras-post-tile__name {
+  font-size: var(--acks-fs-body);
+  overflow-wrap: anywhere;
+}
+.acks-extras-location-sheet .acks-extras-post-tile__state {
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-location-sheet .acks-extras-post-tile.is-on .acks-extras-post-tile__button {
+  border-color: var(--acks-spot);
+  background: var(--acks-tint);
+  box-shadow: inset 0.25em 0 0 var(--acks-spot);
+}
+.acks-extras-location-sheet .acks-extras-post-tile__button[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.acks-extras-location-sheet .acks-extras-post-tile__button:focus-visible,
+.acks-extras-location-sheet .acks-extras-post-tile__eye:focus-visible {
+  outline: var(--acks-rule-hair) solid var(--acks-gold-deep);
+  outline-offset: 1px;
+}
+.acks-extras-location-sheet .acks-extras-post-tile__eye {
+  position: absolute;
+  top: 0.15em;
+  right: 0.15em;
+  width: 1.75em;
+  height: 1.75em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.acks-extras-location-sheet .acks-extras-post-board__history > summary {
+  cursor: pointer;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}

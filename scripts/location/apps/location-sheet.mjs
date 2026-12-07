@@ -39,10 +39,10 @@ import { coinParts } from "../pay-house-logic.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
-import { processLocation, closePosting, setPostingDetails, candidateMasked, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
+import { processLocation, setPostingDetails, candidateMasked, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
 import { executeAsGM, writerElsewhere } from "../../lib/sockets.mjs";
 import { addSpecialHire, writePlaceList, marketRows, changedMarketRows } from "../../henchmen/engine/hire.mjs";
-import { openPostingDialog } from "../../henchmen/apps/posting-dialog.mjs";
+import { POSTING_BOARD_ACTIONS, bindPostingBoard, closePostingFromSeat, preparePostingBoard } from "../../henchmen/apps/posting-board.mjs";
 import { openRecruitDialog, openRecruitSpecial, pickEmployer } from "../../henchmen/apps/recruit-dialog.mjs";
 import { openInfluenceFor } from "../../henchmen/integrations/influence.mjs";
 import { openHireGroupDialog } from "../../henchmen/apps/hire-group-dialog.mjs";
@@ -119,7 +119,8 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     window: { resizable: true },
     form: { submitOnChange: true },
     actions: {
-      createPosting: LocationSheet.#onCreatePosting,
+      // --- recruitment tab: the posting board (handlers live in the henchmen feature) ---
+      ...POSTING_BOARD_ACTIONS,
       processNow: LocationSheet.#onProcessNow,
       reloadMarket: LocationSheet.#onReloadMarket,
       advanceWeek: LocationSheet.#onAdvanceWeek,
@@ -625,6 +626,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
         liedLevel: game.user.isGM && lied ? p.presentedLevel : null,
       };
     });
+    preparePostingBoard(this, context);
 
     // --- Candidates: visibility per paid-search coverage ---
     const visibility = game.settings.get(MODULE_ID, "playerMarketVisibility");
@@ -793,6 +795,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     bindTradeTab(this);
     bindResearchTab(this);
     bindKeyingTab(this);
+    bindPostingBoard(this);
 
     // One core filter per candidate tab, scoped to its own tables. It holds the typed text and applies it again after a draw.
     for (const tab of root.querySelectorAll(".tab:has([data-candidate-filter])")) {
@@ -874,10 +877,6 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     return (this.actor.system.candidates ?? []).find((c) => c.id === id);
   }
 
-  static async #onCreatePosting() {
-    openPostingDialog(this.actor);
-  }
-
   static async #onProcessNow() {
     const { arrived } = await processLocation(this.actor);
     ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.location.processed", { arrived }));
@@ -914,19 +913,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onClosePosting(_event, target) {
     const posting = this.#posting(target);
     if (!posting) return;
-    // Local-first: location owners (players on an OWNER-default bulletin
-    // board) close directly; only permission-less seats relay.
-    // With a GM connected on another client the write runs there, on that client's chain.
-    if (writerElsewhere()) {
-      await executeAsGM("closePosting", { locationUuid: this.actor.uuid, postingId: posting.id });
-    } else if (this.actor.isOwner) {
-      await closePosting(this.actor, posting.id, { requestUserId: game.user.isGM ? null : game.user.id });
-    } else {
-      await executeAsGM("closePosting", {
-        locationUuid: this.actor.uuid,
-        postingId: posting.id,
-      });
-    }
+    await closePostingFromSeat(this.actor, posting.id);
   }
 
   /** Show or hide a posting's candidate details from players. Like closing, a seat without the location write relays through the GM, who re-reads the sender's ownership of the employer. */

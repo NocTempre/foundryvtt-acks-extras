@@ -3,7 +3,8 @@
  * PostingDialog — create a recruitment posting on a location: pick the
  * specification (henchman by level / by class rarity / by proficiency /
  * mercenary / specialist), the hiring employer, and options. Validates the
- * employer level cap (RR 168) before rolling the month's pool.
+ * employer level cap (RR 168) before rolling the month's pool. The posting
+ * itself is `submitPosting`, which the location sheet's posting board shares.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { getTable } from "../rules/tables.mjs";
@@ -11,6 +12,7 @@ import { optTable } from "../../lib/tables.mjs";
 import { createPosting, PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
 import { henchmanLevels, classBlocked, searchSteps } from "../rules/availability.mjs";
+import { POST_OPTIONS_FLAG, tileKey } from "../rules/posting-board.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
@@ -27,11 +29,35 @@ function refusal(code) {
   ui.notifications.error(game.i18n.localize(`ACKS-HENCHMEN.posting.error.${code}`));
 }
 
-/** The form window that creates a recruitment posting on a location. */
+/**
+ * Whether an employer can search at a location with a mercantile network:
+ * `network` is "" (no such power), "counted" (this market is known to them)
+ * or "notCounted"; `networkNote` says which, and names a power with no value.
+ * @param {Actor} location
+ * @param {Actor} actor  the employer
+ * @returns {{network: string, networkNote: string}}
+ */
+export function networkState(location, actor) {
+  if (!hasEffectFlag(actor, "marketClass")) return { network: "", networkNote: "" };
+  const known = !!globalThis.acksExtras?.markets?.marketKnownTo?.(location, actor);
+  const note = [game.i18n.format(`ACKS-HENCHMEN.posting.network${known ? "Counted" : "NotCounted"}`, { name: actor.name })];
+  for (const power of unvaluedPowers(actor, "marketClass")) note.push(game.i18n.format("ACKS-HENCHMEN.posting.networkMissing", { power }));
+  return { network: known ? "counted" : "notCounted", networkNote: note.join(" ") };
+}
+
+/**
+ * The form window that creates a recruitment posting on a location. An
+ * `initial` option ({kind, level, troopType, specialistType, employerId}; `kind`
+ * is a value of the form's kind select) fills the form when it first renders.
+ */
 export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
-  constructor({ location, ...options } = {}) {
+  #initial;
+  #initialApplied = false;
+
+  constructor({ location, initial = null, ...options } = {}) {
     super(options);
     this.location = location;
+    this.#initial = initial;
   }
 
   static DEFAULT_OPTIONS = {
@@ -62,7 +88,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
       id: a.id,
       name: a.name,
       level: adapter.getLevel(a),
-      ...this.#networkState(a),
+      ...networkState(this.location, a),
     }));
     context.levels = henchmanLevels().map((l) => ({ level: l }));
     // The steps a directed search applies are the imported ones, named where
@@ -96,22 +122,26 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     return context;
   }
 
-  /**
-   * Whether an employer can search here with a mercantile network:
-   * `network` is "" (no such power), "counted" (this market is known to them)
-   * or "notCounted"; `networkNote` says which, and names a power with no value.
-   */
-  #networkState(actor) {
-    if (!hasEffectFlag(actor, "marketClass")) return { network: "", networkNote: "" };
-    const known = !!globalThis.acksExtras?.markets?.marketKnownTo?.(this.location, actor);
-    const note = [game.i18n.format(`ACKS-HENCHMEN.posting.network${known ? "Counted" : "NotCounted"}`, { name: actor.name })];
-    for (const power of unvaluedPowers(actor, "marketClass")) note.push(game.i18n.format("ACKS-HENCHMEN.posting.networkMissing", { power }));
-    return { network: known ? "counted" : "notCounted", networkNote: note.join(" ") };
+  /** Fills the form from `initial`, once: a select takes a value only when it has that option. */
+  #applyInitial() {
+    if (this.#initialApplied || !this.#initial) return;
+    this.#initialApplied = true;
+    const { kind, level, troopType, specialistType, employerId } = this.#initial;
+    const set = (name, value) => {
+      const select = this.element.querySelector(`select[name="${name}"]`);
+      if (select && value != null && [...select.options].some((o) => o.value === String(value))) select.value = String(value);
+    };
+    set("kind", kind);
+    set("level", level);
+    set("troopType", troopType);
+    set("specialistType", specialistType);
+    set("employerId", employerId);
   }
 
   /** Show only the fields relevant to the selected posting kind and employer. */
   _onRender(context, options) {
     super._onRender(context, options);
+    this.#applyInitial();
     const sync = () => {
       const kind = this.element.querySelector("[data-posting-kind]")?.value;
       this.element.querySelectorAll("[data-kind-field]").forEach((el) => {
@@ -141,147 +171,193 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onSubmit(_event, _form, formData) {
     const data = foundry.utils.expandObject(formData.object);
-    const employer = game.actors.get(data.employerId) ?? null;
-    let kind = data.kind;
-    const spec = {};
-
-    if (kind === "henchmanGeneral") {
-      // the player-facing option: one post covers the whole henchman market
-      kind = "henchman";
-      spec.general = true;
-    } else if (kind === "henchman") {
-      // The level sets the price, so the select's blank ("any level", which
-      // only the by-class search offers) is refused here rather than read as 0.
-      if (data.level === "" || data.level == null) {
-        ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.level-required"));
-        return;
-      }
-      spec.level = Number(data.level) || 0;
-    }
-    spec.kind = kind;
-    if (kind === "henchmanByClass") {
-      spec.classKey = data.classKey ?? "";
-      // level blank = "by class" (any level); set = "by class and level"
-      const level = data.level === "" || data.level == null ? null : Number(data.level);
-      if (level != null && level >= 1) spec.level = level;
-      spec.commissioned = !!data.commissioned;
-    }
-    if (kind === "henchmanByClassProficiency") {
-      spec.classKey = data.classKey ?? "";
-      spec.proficiencyName = data.proficiencyName ?? "";
-      spec.proficiencyRanks = Number(data.proficiencyRanks) || 1;
-      spec.commissioned = !!data.commissioned;
-    }
-    if (kind === "henchmanByProficiency") {
-      spec.proficiencyName = data.proficiencyName ?? "";
-      spec.proficiencyRanks = Number(data.proficiencyRanks) || 1;
-      spec.commissioned = !!data.commissioned;
-    }
-    if (kind === "mercenary") spec.troopType = data.troopType;
-    if (kind === "specialist") spec.specialistType = data.specialistType;
-
-    // A player's post names what they want (the paid menu): general
-    // henchmen, one level of them, a mercenary/specialist type, or a directed
-    // target. The role read is the act (a Judge's directed submit places a
-    // named NPC, so it needs no criteria), not a permission.
-    if (!game.user.isGM) {
-      if ((kind === "henchmanByClass" || kind === "henchmanByClassProficiency") && !spec.classKey) {
-        ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
-        return;
-      }
-      if ((kind === "henchmanByProficiency" || kind === "henchmanByClassProficiency") && !spec.proficiencyName.trim()) {
-        ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
-        return;
-      }
-    }
-
-    // RR 168: candidates judge the employer by the PRESENTED level (a lie,
-    // if it differs), not the true one; a later discovery costs loyalty.
-    const presented = data.presentedLevel !== "" && data.presentedLevel != null ? Number(data.presentedLevel) : null;
-    if (presented != null) spec.presentedLevel = presented;
-
-    // Employer level cap (RR 168) for leveled henchman searches — judged
-    // against the level the candidates BELIEVE the employer to be. A cap the
-    // world has not imported refuses nothing.
-    if (employer && (kind === "henchman" || kind === "henchmanByClass") && (spec.level ?? 0) > 0) {
-      const believedLevel = presented ?? adapter.getLevel(employer);
-      const cap = maxHenchmanLevel(believedLevel, !!data.domainRuler);
-      if (cap !== null && spec.level > cap) {
-        ui.notifications.error(
-          game.i18n.format("ACKS-HENCHMEN.posting.levelCapError", {
-            employer: employer.name,
-            level: spec.level,
-            cap,
-          })
-        );
-        return;
-      }
-    }
-
-    // LOCAL-FIRST: a seat that can write the location posts directly, so no GM
-    // client is required. Seats without write fall back to the GM socket relay.
-    // The level-only kind is the module's own search, not a listed type: any
-    // seat's post of it goes through and says so once, relayed or local.
-    const levelOnly = kind === "henchman" && !spec.general && spec.level != null;
-    const canLocal = this.location.isOwner;
-    if (!canLocal) {
-      const relayed = await executeAsGM("createPosting", {
-        locationUuid: this.location.uuid,
-        spec,
-        employerUuid: employer?.uuid ?? "",
-        playersSeeDetails: data.playersSeeDetails !== false,
-        network: data.network === true,
-      });
-      // No answer means no GM took the request, and the relay has said why where
-      // it could: the post is not reported as submitted.
-      if (!relayed) return;
-      if (relayed.error) {
-        refusal(relayed.error);
-        return;
-      }
-      if (levelOnly) ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyNotice"));
-      ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.submitted"));
-      return;
-    }
-
-    // A GM seat sends no requestUserId: a Judge's directed submit is a
-    // placement (`gmAdd`), which skips the fee and the search.
-    const result = await createPosting(this.location, spec, employer, {
+    const spec = await submitPosting(this.location, { ...data, employer: game.actors.get(data.employerId) ?? null });
+    const key = tileKey(spec);
+    if (!key) return;
+    // A kind the board has a tile for remembers its options, so a press of that
+    // tile posts as this one did.
+    const remembered = {
       playersSeeDetails: data.playersSeeDetails !== false,
-      requestUserId: game.user.isGM ? null : game.user.id,
       network: data.network === true,
-    });
-    if (result.error) {
-      refusal(result.error);
-      return;
-    }
-    if (levelOnly) {
-      ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyNotice"));
-    }
-    if (result.gmPlaced) {
-      ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.posting.gmPlaced", { name: result.placedName ?? "?" }));
-      return;
-    }
-    if (result.replaced != null && PRIVATE_KINDS.includes(spec.kind)) {
-      // Directed search: say what the replacement actually did — a success
-      // with no valid targets left silently "finding no one" reads as broken.
-      ui.notifications.info(
-        result.replaced > 0
-          ? game.i18n.format("ACKS-HENCHMEN.posting.replaced", { n: result.replaced, total: result.posting.totalAvailable, fee: result.fee.gp })
-          : game.i18n.format("ACKS-HENCHMEN.posting.replacedNone", { total: result.posting.totalAvailable, fee: result.fee.gp })
-      );
-      return;
-    }
-    ui.notifications.info(
-      game.i18n.format("ACKS-HENCHMEN.posting.created", {
-        total: result.posting.totalAvailable,
-        fee: result.fee.gp,
-      })
-    );
+      presentedLevel: data.presentedLevel === "" || data.presentedLevel == null ? null : Number(data.presentedLevel),
+      domainRuler: !!data.domainRuler,
+    };
+    await game.user.setFlag(MODULE_ID, POST_OPTIONS_FLAG, { [key]: remembered });
   }
 }
 
-/** Opens a `PostingDialog` for `location`. */
-export function openPostingDialog(location) {
-  new PostingDialog({ location }).render(true);
+/**
+ * Posts a recruitment notice on `location` for `employer`: builds the
+ * specification from the dialog's kind and fields, refuses a missing level or
+ * criterion and an employer over the level cap (RR 168), then creates the
+ * posting here when this seat can write the location and through the GM relay
+ * otherwise, and says what happened. The dialog's submit and the posting
+ * board's tiles both take this path.
+ * @param {Actor} location
+ * @param {object} form
+ * @param {string} form.kind  the dialog's kind value; `henchmanGeneral` is the whole henchman market
+ * @param {number|string|null} [form.level]
+ * @param {string} [form.classKey]
+ * @param {string} [form.proficiencyName]
+ * @param {number|string} [form.proficiencyRanks]
+ * @param {boolean} [form.commissioned]
+ * @param {string} [form.troopType]
+ * @param {string} [form.specialistType]
+ * @param {Actor|null} [form.employer]
+ * @param {boolean} [form.playersSeeDetails]  false only when explicitly false
+ * @param {boolean} [form.network]  true only when explicitly true
+ * @param {number|string|null} [form.presentedLevel]
+ * @param {boolean} [form.domainRuler]
+ * @returns {Promise<object|null>} the posted specification, or null when nothing was posted
+ */
+export async function submitPosting(
+  location,
+  { kind: formKind, level, classKey, proficiencyName, proficiencyRanks, commissioned, troopType, specialistType, employer = null, playersSeeDetails, network, presentedLevel, domainRuler }
+) {
+  let kind = formKind;
+  const spec = {};
+
+  if (kind === "henchmanGeneral") {
+    // the player-facing option: one post covers the whole henchman market
+    kind = "henchman";
+    spec.general = true;
+  } else if (kind === "henchman") {
+    // The level sets the price, so the select's blank ("any level", which
+    // only the by-class search offers) is refused here rather than read as 0.
+    if (level === "" || level == null) {
+      ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.level-required"));
+      return null;
+    }
+    spec.level = Number(level) || 0;
+  }
+  spec.kind = kind;
+  if (kind === "henchmanByClass") {
+    spec.classKey = classKey ?? "";
+    // level blank = "by class" (any level); set = "by class and level"
+    const byLevel = level === "" || level == null ? null : Number(level);
+    if (byLevel != null && byLevel >= 1) spec.level = byLevel;
+    spec.commissioned = !!commissioned;
+  }
+  if (kind === "henchmanByClassProficiency") {
+    spec.classKey = classKey ?? "";
+    spec.proficiencyName = proficiencyName ?? "";
+    spec.proficiencyRanks = Number(proficiencyRanks) || 1;
+    spec.commissioned = !!commissioned;
+  }
+  if (kind === "henchmanByProficiency") {
+    spec.proficiencyName = proficiencyName ?? "";
+    spec.proficiencyRanks = Number(proficiencyRanks) || 1;
+    spec.commissioned = !!commissioned;
+  }
+  if (kind === "mercenary") spec.troopType = troopType;
+  if (kind === "specialist") spec.specialistType = specialistType;
+
+  // A player's post names what they want (the paid menu): general
+  // henchmen, one level of them, a mercenary/specialist type, or a directed
+  // target. The role read is the act (a Judge's directed submit places a
+  // named NPC, so it needs no criteria), not a permission.
+  if (!game.user.isGM) {
+    if ((kind === "henchmanByClass" || kind === "henchmanByClassProficiency") && !spec.classKey) {
+      ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
+      return null;
+    }
+    if ((kind === "henchmanByProficiency" || kind === "henchmanByClassProficiency") && !spec.proficiencyName.trim()) {
+      ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
+      return null;
+    }
+  }
+
+  // RR 168: candidates judge the employer by the PRESENTED level (a lie,
+  // if it differs), not the true one; a later discovery costs loyalty.
+  const presented = presentedLevel !== "" && presentedLevel != null ? Number(presentedLevel) : null;
+  if (presented != null) spec.presentedLevel = presented;
+
+  // Employer level cap (RR 168) for leveled henchman searches — judged
+  // against the level the candidates BELIEVE the employer to be. A cap the
+  // world has not imported refuses nothing.
+  if (employer && (kind === "henchman" || kind === "henchmanByClass") && (spec.level ?? 0) > 0) {
+    const believedLevel = presented ?? adapter.getLevel(employer);
+    const cap = maxHenchmanLevel(believedLevel, !!domainRuler);
+    if (cap !== null && spec.level > cap) {
+      ui.notifications.error(
+        game.i18n.format("ACKS-HENCHMEN.posting.levelCapError", {
+          employer: employer.name,
+          level: spec.level,
+          cap,
+        })
+      );
+      return null;
+    }
+  }
+
+  // LOCAL-FIRST: a seat that can write the location posts directly, so no GM
+  // client is required. Seats without write fall back to the GM socket relay.
+  // The level-only kind is the module's own search, not a listed type: any
+  // seat's post of it goes through and says so once, relayed or local.
+  const levelOnly = kind === "henchman" && !spec.general && spec.level != null;
+  const canLocal = location.isOwner;
+  if (!canLocal) {
+    const relayed = await executeAsGM("createPosting", {
+      locationUuid: location.uuid,
+      spec,
+      employerUuid: employer?.uuid ?? "",
+      playersSeeDetails: playersSeeDetails !== false,
+      network: network === true,
+    });
+    // No answer means no GM took the request, and the relay has said why where
+    // it could: the post is not reported as submitted.
+    if (!relayed) return null;
+    if (relayed.error) {
+      refusal(relayed.error);
+      return null;
+    }
+    if (levelOnly) ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyNotice"));
+    ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.submitted"));
+    return spec;
+  }
+
+  // A GM seat sends no requestUserId: a Judge's directed submit is a
+  // placement (`gmAdd`), which skips the fee and the search.
+  const result = await createPosting(location, spec, employer, {
+    playersSeeDetails: playersSeeDetails !== false,
+    requestUserId: game.user.isGM ? null : game.user.id,
+    network: network === true,
+  });
+  if (result.error) {
+    refusal(result.error);
+    return null;
+  }
+  if (levelOnly) {
+    ui.notifications.info(game.i18n.localize("ACKS-HENCHMEN.posting.levelOnlyNotice"));
+  }
+  if (result.gmPlaced) {
+    ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.posting.gmPlaced", { name: result.placedName ?? "?" }));
+    return spec;
+  }
+  if (result.replaced != null && PRIVATE_KINDS.includes(spec.kind)) {
+    // Directed search: say what the replacement actually did — a success
+    // with no valid targets left silently "finding no one" reads as broken.
+    ui.notifications.info(
+      result.replaced > 0
+        ? game.i18n.format("ACKS-HENCHMEN.posting.replaced", { n: result.replaced, total: result.posting.totalAvailable, fee: result.fee.gp })
+        : game.i18n.format("ACKS-HENCHMEN.posting.replacedNone", { total: result.posting.totalAvailable, fee: result.fee.gp })
+    );
+    return spec;
+  }
+  ui.notifications.info(
+    game.i18n.format("ACKS-HENCHMEN.posting.created", {
+      total: result.posting.totalAvailable,
+      fee: result.fee.gp,
+    })
+  );
+  return spec;
+}
+
+/**
+ * Opens a `PostingDialog` for `location`, filled from `initial` when given.
+ * @param {Actor} location
+ * @param {object} [initial]  see `PostingDialog`
+ */
+export function openPostingDialog(location, initial = null) {
+  new PostingDialog({ location, initial }).render(true);
 }
