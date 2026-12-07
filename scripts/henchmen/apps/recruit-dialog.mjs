@@ -27,7 +27,8 @@ import { actingActors } from "../../lib/acting-actors.mjs";
 import { stackBaseUuids } from "../../lib/group-logic.mjs";
 import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
-import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
+import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, isHired, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
+import { renderRollCard } from "../../lib/roll-card.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 
@@ -148,30 +149,147 @@ async function askHeads(candidate) {
   return value == null ? null : headsOffered(value, max);
 }
 
+/** A section of the heads card folds to a row per answer past this many heads. */
+const HEADS_FOLD_AT = 12;
+
+/** A modifier as it reads in a tooltip: "+1", "−2". */
+const signedFigure = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+
+/**
+ * The heads card, on the shared roll card: a section per run of heads
+ * (`sections`, each a `count` of consecutive heads under an optional `title`),
+ * a row per head numbered across the card, head 1 being the offer's own roll,
+ * the answers tallied under each section and the accepted heads counted at the
+ * foot. A section of more than `HEADS_FOLD_AT` heads prints a row per answer
+ * instead, with every total in that row's tooltip.
+ * @param {object} card
+ * @param {Actor} card.employer
+ * @param {string} card.name what was offered: the press, or the market row
+ * @param {string} card.formula the hiring dice
+ * @param {{natural: number, total: number, outcome: string}[]} card.answers one per head, the first the offer's
+ * @param {(Roll|null)[]} card.rolls one per head, null for the first
+ * @param {number[]} card.offsets one per head: the shift its own row's earlier refusals add
+ * @param {{title?: string, count: number}[]} card.sections
+ * @returns {string}
+ */
+function headsCardHtml({ employer, name, formula, answers, rolls, offsets, sections }) {
+  const outcomeName = (o) => game.i18n.localize(`ACKS-HENCHMEN.outcome.${o}`);
+  const emphasis = (o) => (isHired(o) ? "success" : o === "refuse" || o === "refuseSlander" ? "failure" : undefined);
+  const modifier = (Number(answers[0].total) || 0) - (Number(answers[0].natural) || 0);
+  const totalTip = (i) => {
+    const faces = (rolls[i]?.dice ?? []).flatMap((d) => d.results.filter((r) => r.active !== false).map((r) => r.result));
+    const parts = [`${formula}${faces.length ? ` ${faces.join(" + ")}` : ""} = ${answers[i].natural}`];
+    if (modifier) parts.push(game.i18n.format("ACKS-HENCHMEN.recruit.headsModifierTip", { n: signedFigure(modifier) }));
+    if (offsets[i]) parts.push(game.i18n.format("ACKS-HENCHMEN.recruit.headsRefusalTip", { n: signedFigure(offsets[i]) }));
+    return parts.join(", ");
+  };
+  const best = [...HIRING_OUTCOMES].reverse();
+  let from = 0;
+  let folded = false;
+  const cardSections = sections.map(({ title, count }) => {
+    const at = Array.from({ length: count }, (_, k) => from + k).filter((i) => i < answers.length);
+    from += count;
+    const tally = tallyOutcomes(at.map((i) => answers[i]));
+    let rows;
+    if (at.length > HEADS_FOLD_AT) {
+      folded = true;
+      rows = best.filter((o) => tally[o]).map((o) => {
+        const totals = at.filter((i) => answers[i].outcome === o).map((i) => answers[i].total).sort((a, b) => b - a);
+        return {
+          name: game.i18n.format("ACKS-HENCHMEN.recruit.headsFold", { n: totals.length }),
+          total: `${totals.slice(0, 3).join(", ")}${totals.length > 3 ? "…" : ""}`,
+          tooltipText: totals.join(", "),
+          outcome: outcomeName(o),
+          emphasis: emphasis(o),
+        };
+      });
+    } else {
+      rows = at.map((i) => ({
+        name: String(i + 1),
+        detail: i === 0 ? game.i18n.localize("ACKS-HENCHMEN.recruit.headsFirst") : undefined,
+        total: answers[i].total,
+        tooltipText: totalTip(i),
+        outcome: outcomeName(answers[i].outcome),
+        emphasis: emphasis(answers[i].outcome),
+      }));
+    }
+    const hired = best.filter((o) => isHired(o) && tally[o]);
+    const chips = [];
+    if (hired.length) {
+      chips.push({
+        label: game.i18n.format("ACKS-HENCHMEN.recruit.headsHired", { n: hired.reduce((n, o) => n + tally[o], 0) }),
+        tooltipText: hired.map((o) => `${tally[o]} ${outcomeName(o)}`).join(", "),
+      });
+    }
+    for (const o of best.filter((o) => !isHired(o) && tally[o])) chips.push({ label: `${tally[o]} ${outcomeName(o)}` });
+    return { title, rows, chips };
+  });
+  const hired = answers.filter((a) => isHired(a.outcome)).length;
+  return renderRollCard({
+    title: game.i18n.localize("ACKS-HENCHMEN.throw.reactionToHiring"),
+    subtitle: employer.name,
+    note: game.i18n.format("ACKS-HENCHMEN.recruit.headsNote", { name, n: answers.length }),
+    sections: cardSections,
+    footnote: game.i18n.format("ACKS-HENCHMEN.recruit.headsFoot", { hired, n: answers.length }),
+    labels: folded
+      ? { name: game.i18n.localize("ACKS-HENCHMEN.recruit.headsColHeads"), total: game.i18n.localize("ACKS-HENCHMEN.recruit.headsColTotals") }
+      : { name: game.i18n.localize("ACKS-HENCHMEN.recruit.headsColHead") },
+  });
+}
+
 /**
  * The answers of every head an offer reached, rolled where the first head's
  * roll was made: each further head throws the hiring dice with the same
- * modifiers, and one card shows those dice and how the heads answered. A press
- * reaches several market rows, so a further head's modifier moves by what its
- * own row's earlier refusals add (`offsets`, one per further head).
+ * modifiers, and one card shows every head's total and answer
+ * (`headsCardHtml`), with the further heads' dice attached. A press reaches
+ * several market rows, so a further head's modifier moves by what its own
+ * row's earlier refusals add (`offsets`, one per further head).
+ * @param {object} offer
+ * @param {Actor} offer.employer
+ * @param {string} offer.name what was offered: the press, or the market row
+ * @param {object} offer.result the first head's resolved roll
+ * @param {{title?: string, count: number}[]} offer.sections the heads in order, a run per card section
+ * @param {number[]} [offer.offsets]
  */
-async function rollFurtherHeads({ employer, heads, name, result, offsets = [] }) {
+async function rollFurtherHeads({ employer, name, result, sections, offsets = [] }) {
+  const heads = sections.reduce((n, s) => n + s.count, 0);
   const table = hiringOffer().outcomes;
   const formula = getThrowDef("throws", "reactionToHiring")?.formula ?? "2d6";
   const rolls = [];
   for (let i = 1; i < heads; i++) rolls.push(await new Roll(formula).evaluate());
   const answers = headAnswers(result, rolls.map((r) => r.total), table, offsets);
   if (!rolls.length) return answers;
-  const tally = tallyOutcomes(answers);
-  const line = HIRING_OUTCOMES.filter((o) => tally[o])
-    .map((o) => `${tally[o]} ${game.i18n.localize(`ACKS-HENCHMEN.outcome.${o}`)}`)
-    .join(" · ");
+  // Content with markup of its own keeps core from drawing the dice under it; the rolls stay attached.
   await ChatMessage.create({
     speaker: ChatMessage.getSpeaker({ actor: employer }),
-    flavor: game.i18n.format("ACKS-HENCHMEN.recruit.headsCard", { employer: employer.name, n: heads, name, tally: line }),
+    content: headsCardHtml({ employer, name, formula, answers, rolls: [null, ...rolls], offsets: [0, ...offsets], sections }),
     rolls,
   });
   return answers;
+}
+
+/**
+ * The heads card's sections for a press: a run of heads per troop line, titled
+ * by its troop type and kind, then the market officer's head.
+ * @param {{line: number}[]} heads as `pressHeads` lists them
+ * @param {object[]} plan the settled press's troop lines
+ * @returns {{title: string, count: number}[]}
+ */
+function pressSections(heads, plan) {
+  const title = (line) => {
+    if (line < 0) return game.i18n.localize("ACKS-HENCHMEN.recruit.headsOfficer");
+    const { candidate, kind } = plan[line] ?? {};
+    const key = `ACKS-HENCHMEN.troop.${candidate?.troopType}`;
+    const troop = candidate?.troopType && game.i18n.has(key) ? game.i18n.localize(key) : (candidate?.name ?? "");
+    return `${troop} · ${game.i18n.localize(`ACKS-HENCHMEN.group.kind.${kind ?? "regular"}`)}`;
+  };
+  const sections = [];
+  for (const head of heads) {
+    const last = sections.at(-1);
+    if (last && last.line === head.line) last.count++;
+    else sections.push({ line: head.line, count: 1, title: title(head.line) });
+  }
+  return sections;
 }
 
 /** Recruit a rolled market candidate. */
@@ -307,7 +425,7 @@ async function deliverPress(payload) {
   if (!heads.length) return announceGroupHire(location, { error: settled.error ?? "empty", stacks: [] });
   const earlier = Object.fromEntries((location.system.candidates ?? []).map((c) => [c.id, (c.refusals ?? []).length]));
   const offsets = pressOffsets(heads, earlier, hiringOffer().refusalPenalty);
-  const answers = await rollFurtherHeads({ employer, heads: heads.length, name: press.name, result: payload.result, offsets: offsets.slice(1) });
+  const answers = await rollFurtherHeads({ employer, name: press.name, result: payload.result, sections: pressSections(heads, settled.plan), offsets: offsets.slice(1) });
   const split = answersByLine(heads, answers, settled.plan.length);
   const picks = {
     ...settled.picks,
@@ -376,7 +494,7 @@ export async function deliverHiringOutcome(payload) {
     const employer = await actorAt(payload.employerUuid);
     if (row && (Number(row.quantity) || 1) > 1) {
       const heads = headsOffered(payload.heads, row.quantity);
-      payload.answers = await rollFurtherHeads({ employer, heads, name: row.name, result: payload.result });
+      payload.answers = await rollFurtherHeads({ employer, name: row.name, result: payload.result, sections: [{ count: heads }] });
     }
   }
   // With a GM connected on another client, the outcome applies there: every list it writes is that client's chain's.
