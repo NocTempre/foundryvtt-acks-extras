@@ -318,7 +318,7 @@ export async function settleForRoll(location, employer, raw) {
 }
 
 /** The reason a refused hire is shown under, in the lang file's words where it has them. */
-export const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, code);
+export const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, locOr(`ACKS-HENCHMEN.hire.error.${code}`, code));
 
 /**
  * Tell the seat that asked what a group hire came to: the refusal, the officer

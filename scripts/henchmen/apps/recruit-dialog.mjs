@@ -29,6 +29,7 @@ import { getThrowDef } from "../rules/tables.mjs";
 import { hiringOffer, hiringOfferComplete } from "../rules/hiring-offer.mjs";
 import { HIRING_OUTCOMES, answersByLine, headAnswers, headsOffered, isHired, pressHeads, pressOffsets, tallyOutcomes } from "../rules/bulk-offer.mjs";
 import { renderRollCard } from "../../lib/roll-card.mjs";
+import { signed } from "../../lib/frame-model.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
 
@@ -152,9 +153,6 @@ async function askHeads(candidate) {
 /** A section of the heads card folds to a row per answer past this many heads. */
 const HEADS_FOLD_AT = 12;
 
-/** A modifier as it reads in a tooltip: "+1", "−2". */
-const signedFigure = (n) => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
-
 /**
  * The heads card, on the shared roll card: a section per run of heads
  * (`sections`, each a `count` of consecutive heads under an optional `title`),
@@ -179,8 +177,8 @@ function headsCardHtml({ employer, name, formula, answers, rolls, offsets, secti
   const totalTip = (i) => {
     const faces = (rolls[i]?.dice ?? []).flatMap((d) => d.results.filter((r) => r.active !== false).map((r) => r.result));
     const parts = [`${formula}${faces.length ? ` ${faces.join(" + ")}` : ""} = ${answers[i].natural}`];
-    if (modifier) parts.push(game.i18n.format("ACKS-HENCHMEN.recruit.headsModifierTip", { n: signedFigure(modifier) }));
-    if (offsets[i]) parts.push(game.i18n.format("ACKS-HENCHMEN.recruit.headsRefusalTip", { n: signedFigure(offsets[i]) }));
+    if (modifier) parts.push(game.i18n.format("ACKS-HENCHMEN.recruit.headsModifierTip", { n: signed(modifier) }));
+    if (offsets[i]) parts.push(game.i18n.format("ACKS-HENCHMEN.recruit.headsRefusalTip", { n: signed(offsets[i]) }));
     return parts.join(", ");
   };
   const best = [...HIRING_OUTCOMES].reverse();
@@ -437,7 +435,14 @@ async function deliverPress(payload) {
     signingBonus: Number(payload.signingBonus) || 0,
     resolutionId: payload.resolutionId ?? null,
   };
-  const result = await hireAsGroup(location, employer, picks);
+  // A write that throws part-way is told on this seat: the hook that runs this logs and swallows what it is handed.
+  let result;
+  try {
+    result = await hireAsGroup(location, employer, picks);
+  } catch (err) {
+    console.error(`${MODULE_ID} | group hire`, err);
+    result = { error: "stopped", stacks: [] };
+  }
   announceGroupHire(location, result);
   return result;
 }

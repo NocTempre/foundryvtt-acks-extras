@@ -154,10 +154,14 @@ async function rollHireHitPoints(actor) {
 
 /**
  * Ownership grant so the hireling is VISIBLE to whoever hired it: every
- * player who owns the employer actor becomes owner of the hireling.
+ * player who owns the employer actor becomes owner of the hireling, and an
+ * employer owned through its default level passes that default on, since no
+ * user key names the players who own it.
  */
 export function employerOwnership(employer) {
-  return ownerGrant(employer?.ownership);
+  const OWNER = CONST.DOCUMENT_OWNERSHIP_LEVELS?.OWNER ?? 3;
+  const grant = ownerGrant(employer?.ownership);
+  return (employer?.ownership?.default ?? 0) >= OWNER ? { default: OWNER, ...grant } : grant;
 }
 
 /**
@@ -180,6 +184,8 @@ export function transferOwnership(current, from, to) {
   const granted = employerOwnership(to);
   const dropped = new Set(Object.keys(employerOwnership(from)).filter((id) => !(id in granted) && (current?.[id] ?? 0) >= OWNER));
   const kept = Object.fromEntries(Object.entries(current ?? {}).filter(([id]) => !dropped.has(id)));
+  // A default the old employer passed on falls back to none: the map is a replacement, and a missing key is not a level.
+  if (dropped.has("default")) kept.default = CONST.DOCUMENT_OWNERSHIP_LEVELS?.NONE ?? 0;
   return { ...kept, ...granted };
 }
 
