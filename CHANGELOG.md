@@ -2,6 +2,20 @@
 
 Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.14.5.md).
 
+## 2026.12.6.2
+
+### Added
+
+- Henchmen: a posting board on a place's sheet (Location sheet → Recruitment tab → Recruitment postings). Every post the market takes is a tile, grouped as henchmen (any henchman, each level), mercenaries and specialists. Pick who is posting in "Posting as", press a tile to post it for them with the options last used for that kind, and press it again to close that post; a posted tile reads "Posted · week N". A right-click, or Shift+F10 on a focused tile, opens the full posting form for that tile. "Directed search…" opens the form for a search by class or proficiency (it replaces the New Posting button), and closed posts, directed searches and posts by anyone not listed in "Posting as" sit in the fold under the board.
+
+### Changed
+
+- Henchmen: when a hiring offer reaches several heads (Location sheet → Mercenaries tab → Hire as Group, or Recruit on a market row of more than one), the Chat tab shows each head's total and answer on the card every group roll uses, a section per troop line with its answers tallied under it and how many were hired at the foot. A line of more than 12 heads prints a row per answer, its totals in the row's tooltip. A total's tooltip shows the dice, the offer's modifiers and what that row's earlier refusals add.
+
+### Fixed
+
+- Henchmen: a character every player owns through its default level (the actor's Configure Ownership → All Players: Owner) now passes that ownership to what it hires, so its players see the new hireling or company. Hire as Group (Location sheet → Mercenaries tab) then lists that company in its Company choice, and a second troop type joins it in place of a new company made at each press. A group hire that stops part-way now says so on the seat that asked, and a refusal that showed a code (no employer, groups not loaded, the company could not be created, an officer's hire limit) shows in words.
+
 ## 2026.12.6.1
 
 ### Added
