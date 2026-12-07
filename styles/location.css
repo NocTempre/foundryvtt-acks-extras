@@ -773,7 +773,10 @@ button.acks-extras-place-scene:disabled {
 .acks-extras-location-sheet .acks-extras-post-tile__button {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 2.75em;
+  min-height: 3.2em;
+  /* Core's button rule can pin a height and a nowrap line; the two lines need both free. */
+  height: auto;
+  white-space: normal;
   display: flex;
   flex-direction: column;
   align-items: flex-start;

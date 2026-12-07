@@ -11,9 +11,12 @@ found.
 ## Post a search
 
 Open a location's sheet (Actors sidebar → the place) → **Recruitment** tab →
-**New Posting**. The tab is there once the place has a market
-([Add a market](location.md#add-a-market)). The posting window opens, titled
-with the place's name; **Post & Roll Availability** sends it.
+**Recruitment postings**. The tab is there once the place has a market
+([Add a market](location.md#add-a-market)). Choose who posts under **Posting as**
+and press a tile to post that kind; press it again to close the post. A
+right-click on a tile (or Shift+F10 on a focused one) and **Directed search…**
+open the posting window, titled with the place's name; **Post & Roll
+Availability** sends it.
 
 Choose what you are looking for under **Searching for**:
 

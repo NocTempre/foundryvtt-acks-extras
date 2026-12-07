@@ -1,4 +1,4 @@
-/* global game */
+/* global game, performance */
 /**
  * The posting board on a location sheet's Recruitment tab: a tile for each
  * post the market takes (general henchmen, each henchman level, each
@@ -97,6 +97,8 @@ export function preparePostingBoard(sheet, context) {
       const alsoNames = [...new Set(others.map((p) => p.employerName || "?"))];
       const state = [
         own ? game.i18n.format("ACKS-HENCHMEN.posting.board.posted", { week: postingWeek(own) }) : game.i18n.localize("ACKS-HENCHMEN.posting.board.notPosted"),
+        // The refusal's reason stands on the tile, since a tooltip opens on hover only.
+        ...(!own && employer && overCap ? [game.i18n.format("ACKS-HENCHMEN.posting.board.overCap", { cap })] : []),
         ...alsoNames.map((name) => game.i18n.format("ACKS-HENCHMEN.posting.board.also", { name })),
       ].join(" · ");
       let tip;
@@ -124,7 +126,9 @@ export function preparePostingBoard(sheet, context) {
     employerName: employer?.name ?? "",
     groups: view.filter((group) => group.tiles.length),
   };
-  context.postingRows = postings.filter((p) => !p.isActive || !shown.has(tileKey(p.spec)));
+  // A tile closes only the chosen employer's post, so an active post whose employer the picker does not list keeps its row, and its controls.
+  const listed = new Set(employersOf().map((a) => a.uuid));
+  context.postingRows = postings.filter((p) => !p.isActive || !shown.has(tileKey(p.spec)) || !listed.has(p.employerUuid));
   context.postingRowsOpen = context.postingRows.some((p) => p.isActive);
 }
 
@@ -148,18 +152,26 @@ export function bindPostingBoard(sheet) {
     chosen.set(sheet, event.target.value);
     sheet.render();
   });
+  // The ContextMenu key and Shift+F10 may raise the browser's own `contextmenu` event on the focused tile as well as
+  // the keydown, so the second of the two within a moment is ignored and one dialog opens.
+  let lastOpen = 0;
+  const open = (tile) => {
+    if (performance.now() - lastOpen < 600) return;
+    lastOpen = performance.now();
+    openOptions(sheet, tile);
+  };
   board.addEventListener("contextmenu", (event) => {
     const tile = event.target.closest?.("[data-tile-key]");
     if (!tile) return;
     event.preventDefault();
-    openOptions(sheet, tile);
+    open(tile);
   });
   board.addEventListener("keydown", (event) => {
     if (event.key !== "ContextMenu" && !(event.key === "F10" && event.shiftKey)) return;
     const tile = event.target.closest?.("[data-tile-key]");
     if (!tile) return;
     event.preventDefault();
-    openOptions(sheet, tile);
+    open(tile);
   });
 }
 
