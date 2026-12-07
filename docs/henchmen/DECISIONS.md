@@ -966,3 +966,21 @@ Supersedes in part "The hiring throw reads the Judge's table, and the hosted pag
 - **Stays.** A peaceful monster offer still opens the `reactionToHiring` throw dialog: it has no market row or special hire for `deliverHiringOutcome` to settle, so it has no hosted page yet. `ThrowDialog`, `postThrowCard` and the `reactionToHiring` definition stay with it, and so do `openThrowDialog` and `ThrowDialog` on the module api.
 - **Cost.** A Judge whose influence page fails to open has no second route to the roll until the fault is fixed. The qualification to the influence feature's "Opening the roller stays synchronous" entry: the synchronous throw still reaches the caller, and nothing catches it.
 
+## 2026-12-06 — Recruitment postings are a board of toggle tiles
+
+The owner: "Need a toggle board for hiring posts." Two readings were drawn on a design board: A, a tile for every post the market takes, and B, an On/Off switch on each row of the postings table that pauses a post. The owner chose A: "Yes, build A".
+
+- **Ruled.** A place's Recruitment tab shows a tile for the whole henchman market, for each henchman level, and for each mercenary and specialist type the imported availability tables list. A press posts that kind for the employer named in "Posting as", and a second press closes that employer's post. Example: with Ann chosen, pressing Level 2 posts a level-2 henchman search for Ann and the tile reads "Posted · week 1"; pressing it again closes Ann's post.
+- **A press posts with the options last used for that tile**, kept per user in a flag (`postOptions`). A right-click or Shift+F10 opens the full posting form filled for the tile. A network option is honoured only where the employer's network counts at that place.
+- **Rejected: B.** A paused post is a state postings do not have; the market's weekly step would have to read it, and posting several kinds would still take one form per kind.
+- **What the board does not show** stays in a fold under it, with its own Close and eye controls: closed and exhausted posts, directed searches by class or proficiency, and active posts by an employer the picker does not list.
+- **Not an owner ruling:** the fold's label, a disabled tile drawn with `aria-disabled` so its tooltip stays reachable, and the over-cap reason printed on the tile. These were the building session's calls.
+
+## 2026-12-06 — A hiring offer to several heads posts on the shared roll card
+
+The owner: "the multi-hiring roll should use the group roll UI", and the drawn card was approved with board A ("Yes, build A", answering "Should I build A and the per-head card as drawn?").
+
+- **Ruled.** The further heads' answers post on `lib/roll-card.mjs`, as party rolls do. There is a section per troop line (a bulk row's offer is one untitled section, and a market officer has a section of its own), and a row per head numbered across the card, head 1 being the offer's own roll. Each section's answers are tallied under it, and the card's foot says how many heads were hired. The audience and the attached dice are as before: a public message, spoken by the employer.
+- **A line of more than 12 heads** prints a row per answer, with every total in that row's tooltip.
+- **Differs from the drawing:** refusals take the shared card's failure ink, which the drawing showed as soft, because the shared card's vocabulary governs. Once any section folds, the card's column headings read "Heads" and "Totals" in every section, because the shared card names columns per card, not per section.
+
