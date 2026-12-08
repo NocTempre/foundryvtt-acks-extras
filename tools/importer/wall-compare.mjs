@@ -250,7 +250,7 @@ function matchDoors(keyDoors, traceDoors, tol) {
   return { matched, unmatchedKey: keyDoors.filter((_, i) => !usedK.has(i)), unmatchedTrace: traceDoors.filter((_, j) => !usedT.has(j)) };
 }
 
-/** The trace samples inside the polygon, by kind: `{total, covered}` in cells of `s.w`. */
+/** The length of the trace samples inside the polygon, and how much of it the key backs: `{total, covered}` in page points. */
 function tallyIn(samples, poly) {
   const t = { total: 0, covered: 0 };
   for (const s of samples) if (inPoly(s.x, s.y, poly)) { t.total += s.w; if (s.ok) t.covered += s.w; }
