@@ -37,9 +37,13 @@ export const DETECTION_MODES = Object.freeze({
   TREMOR: "feelTremor",
 });
 
-/** Sight without light, as a capability token; Hiding, for who can beat it. */
+/**
+ * Sight without light, as a capability token; Hiding, for who can beat it. The
+ * name test is anchored at the start, so a power named for a creature's hide
+ * ("Scaly Hide") is never read as the skill.
+ */
 const CAP_HIDING = "kw:hiding";
-const HIDING_PATTERN = /hid(e|ing)\b|hide\s*in\s*shadows/i;
+const HIDING_PATTERN = /^hid(e|ing)\b/i;
 
 /** Is this actor's Hiding good enough to beat lightless vision (RULES §4: proficient only)? */
 function hidesFromLightless(actor) {

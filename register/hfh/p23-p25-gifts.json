@@ -13,7 +13,14 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.henchmen.recruitKinds",
+        "note": "Read by recruiting."
+      }
+    ]
   },
   {
     "id": "def.power.inspiring",

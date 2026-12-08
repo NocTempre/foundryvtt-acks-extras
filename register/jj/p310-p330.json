@@ -1039,6 +1039,13 @@
     "pages": [
       314
     ],
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.henchmen.recruitKinds",
+        "note": "Read by recruiting."
+      }
+    ],
     "meta": {
       "category": "classPower"
     }
@@ -2279,7 +2286,14 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.henchmen.recruitKinds",
+        "note": "Read by recruiting."
+      }
+    ]
   },
   {
     "id": "def.power.fungalAwareness",
@@ -2327,7 +2341,14 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.henchmen.recruitKinds",
+        "note": "Read by recruiting."
+      }
+    ]
   },
   {
     "id": "def.power.fungalImmunity",
@@ -2837,7 +2858,14 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.lib.senses",
+        "note": "Read by token vision."
+      }
+    ]
   },
   {
     "id": "def.power.inhumanity",
@@ -3264,7 +3292,14 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.lib.senses",
+        "note": "Read by token vision."
+      }
+    ]
   },
   {
     "id": "def.power.lionHeartedLeader",

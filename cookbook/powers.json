@@ -5654,6 +5654,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.henchmen.recruitKinds",
+              "note": "Read by recruiting."
+            }
+          ]
         }
       }
     },
@@ -7093,6 +7103,21 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.navigation",
+              "note": "Read by travel and city way-finding."
+            },
+            {
+              "type": "capability",
+              "key": "reads.vehicles.crew",
+              "note": "Read by a vehicle's crew checks."
             }
           ]
         }
@@ -9432,6 +9457,16 @@
                   3
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.henchmen.recruitKinds",
+              "note": "Read by recruiting."
             }
           ]
         }
@@ -13820,6 +13855,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.henchmen.recruitKinds",
+              "note": "Read by recruiting."
+            }
+          ]
         }
       }
     },
@@ -13980,6 +14025,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.henchmen.recruitKinds",
+              "note": "Read by recruiting."
             }
           ]
         }
@@ -14952,6 +15007,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.weatherToll",
+              "note": "Read by the day's weather toll."
+            }
+          ]
         }
       },
       "aliasOf": "def.power.savageResilience"
@@ -15593,6 +15658,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.lib.senses",
+              "note": "Read by token vision."
             }
           ]
         }
@@ -17076,6 +17151,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.lib.senses",
+              "note": "Read by token vision."
             }
           ]
         }
@@ -22732,6 +22817,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.weatherToll",
+              "note": "Read by the day's weather toll."
+            }
+          ]
         }
       },
       "aliasOf": "def.power.savageResilience"
@@ -25379,6 +25474,21 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.navigation",
+              "note": "Read by travel and city way-finding."
+            },
+            {
+              "type": "capability",
+              "key": "reads.vehicles.crew",
+              "note": "Read by a vehicle's crew checks."
+            }
+          ]
         }
       }
     },
@@ -26331,6 +26441,21 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
+            },
+            {
+              "type": "capability",
+              "key": "reads.henchmen.bribery",
+              "note": "Read by the hiring window's bribe."
             }
           ]
         }
@@ -27497,6 +27622,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.weatherToll",
+              "note": "Read by the day's weather toll."
+            }
+          ]
         }
       }
     },
@@ -27777,6 +27912,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.identify",
+              "note": "Read by item identification."
+            }
+          ]
         }
       }
     },
@@ -27896,6 +28041,16 @@
                   0
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.identify",
+              "note": "Read by item identification."
             }
           ]
         }

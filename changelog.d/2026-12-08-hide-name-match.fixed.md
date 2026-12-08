@@ -1,0 +1,1 @@
+- Token vision: a creature power named for a creature's hide (such as Scaly Hide) no longer counts as the Hiding skill when deciding which creatures sight without light fails to see.

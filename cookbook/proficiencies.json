@@ -1155,6 +1155,16 @@
             }
           ]
         },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.identify",
+              "note": "Read by item identification."
+            }
+          ]
+        },
         "rolls": {
           "op": "rolls",
           "specs": [
@@ -1547,6 +1557,16 @@
             }
           ]
         },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
+            }
+          ]
+        },
         "rolls": {
           "op": "rolls",
           "specs": [
@@ -1766,6 +1786,16 @@
                   3
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.identify",
+              "note": "Read by item identification."
             }
           ]
         },
@@ -2063,6 +2093,26 @@
             }
           ]
         },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
+            },
+            {
+              "type": "capability",
+              "key": "reads.equipment.craftExamine",
+              "note": "Read by item examination."
+            },
+            {
+              "type": "capability",
+              "key": "reads.markets.ventures",
+              "note": "Read by ventures."
+            }
+          ]
+        },
         "rolls": {
           "op": "rolls",
           "specs": [
@@ -2154,6 +2204,11 @@
                 "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+his\\s+reaction\\s+roll\\s+when\\s+negotiating"
               },
               "note": "Per selection; the proficiency is repeatable."
+            },
+            {
+              "type": "capability",
+              "key": "reads.markets.bargaining",
+              "note": "Read by trades and ventures."
             }
           ]
         }
@@ -2286,6 +2341,16 @@
                 "pattern": "([+-]?\\d+)\\s+to\\s+all\\s+reaction\\s+rolls\\s+when\\s+encountering\\s+normal\\s+animals"
               },
               "note": "vsKinds holds the scope."
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
+            },
+            {
+              "type": "capability",
+              "key": "reads.henchmen.recruitKinds",
+              "note": "Read by recruiting."
             }
           ]
         },
@@ -2649,6 +2714,16 @@
                 "pattern": "a\\s+([+-]?\\d+)\\s+bonus\\s+for\\s+a\\s+month"
               },
               "note": "One of the three rows applies at a time, as its condition says."
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
+            },
+            {
+              "type": "capability",
+              "key": "reads.henchmen.bribery",
+              "note": "Read by the hiring window's bribe."
             }
           ]
         }
@@ -3544,6 +3619,11 @@
                 "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+all\\s+reaction\\s+rolls\\s+when\\s+he\\s+attempts"
               },
               "note": "tones holds the scope and notStacksWith the stacking."
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
             }
           ]
         }
@@ -3835,6 +3915,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.vehicles.crew",
+              "note": "Read by a vehicle's crew checks."
+            }
+          ]
         }
       }
     },
@@ -3886,6 +3976,16 @@
                   2
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.equipment.doors",
+              "note": "Read by a door's Bash control."
             }
           ]
         }
@@ -4235,6 +4335,11 @@
               "from": {
                 "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*Paralysis\\s*saving\\s*throws\\s*to\\s*avoid"
               }
+            },
+            {
+              "type": "capability",
+              "key": "reads.formation.endurance",
+              "note": "Read by rest and the night's allowance."
             }
           ]
         }
@@ -4795,6 +4900,11 @@
                 "pattern": "([+-]?\\d+)\\s+bonus\\s+to\\s+reaction\\s+rolls\\s+with\\s+0th\\s+level"
               },
               "note": "Which settlements the character knows is not tracked; the Judge confirms it applies."
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
             }
           ]
         }
@@ -5227,6 +5337,11 @@
                 "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+all\\s+reaction\\s+rolls\\s+when\\s+implicitly"
               },
               "note": "When the condition holds is the Judge's call, not automated."
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
             }
           ]
         }
@@ -5454,6 +5569,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.labor",
+              "note": "Read by the night's allowance."
+            }
+          ]
         }
       }
     },
@@ -5513,6 +5638,16 @@
                   15
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.landSurveying",
+              "note": "Read by the hex survey."
             }
           ]
         }
@@ -5940,6 +6075,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.identify",
+              "note": "Read by item identification."
+            }
+          ]
         }
       }
     },
@@ -5998,6 +6143,16 @@
                   11
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.identify",
+              "note": "Read by item identification."
             }
           ]
         },
@@ -6342,6 +6497,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.henchmen.troopTraining",
+              "note": "Read by troop training."
+            }
+          ]
         }
       }
     },
@@ -6394,6 +6559,16 @@
                   5
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.mapping",
+              "note": "Read by the party's map."
             }
           ]
         },
@@ -6979,6 +7154,21 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.henchmen.troopTraining",
+              "note": "Read by troop training."
+            },
+            {
+              "type": "capability",
+              "key": "reads.equipment.mounted",
+              "note": "Read by the mounted-combat overlay."
+            }
+          ]
         }
       }
     },
@@ -7079,6 +7269,11 @@
                 }
               ],
               "note": "Its stacking with the tone proficiencies is held on their rows."
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
             }
           ]
         }
@@ -7248,6 +7443,21 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.navigation",
+              "note": "Read by travel and city way-finding."
+            },
+            {
+              "type": "capability",
+              "key": "reads.vehicles.crew",
+              "note": "Read by a vehicle's crew checks."
+            }
+          ]
         }
       }
     },
@@ -7370,6 +7580,16 @@
                   6
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
             }
           ]
         }
@@ -7635,6 +7855,16 @@
                   27
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.markets.ventures",
+              "note": "Read by ventures."
             }
           ]
         }
@@ -8034,6 +8264,21 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.henchmen.troopTraining",
+              "note": "Read by troop training."
+            },
+            {
+              "type": "capability",
+              "key": "reads.equipment.mounted",
+              "note": "Read by the mounted-combat overlay."
+            }
+          ]
         }
       }
     },
@@ -8185,6 +8430,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.vehicles.crew",
+              "note": "Read by a vehicle's crew checks."
+            }
+          ]
         }
       }
     },
@@ -8258,6 +8513,11 @@
               "from": {
                 "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+reaction\\s+rolls\\s+when\\s+interacting"
               }
+            },
+            {
+              "type": "capability",
+              "key": "reads.influence.reaction",
+              "note": "Read by the reaction window."
             }
           ]
         }
@@ -8435,6 +8695,16 @@
                   7
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.sceneSearch.sensingPower",
+              "note": "Read by a scene's lore layer."
             }
           ]
         }
@@ -8916,6 +9186,16 @@
               }
             }
           ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.survival",
+              "note": "Read by foraging."
+            }
+          ]
         }
       }
     },
@@ -9342,6 +9622,16 @@
                   3
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "capability",
+              "key": "reads.formation.tracking",
+              "note": "Read by the search turn."
             }
           ]
         },

@@ -236,7 +236,14 @@
       }
     ],
     "icon": "systems/acks/assets/icons/alchemy.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/cauldron.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/cauldron.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.markets.identify",
+        "note": "Read by item identification."
+      }
+    ]
   },
   {
     "id": "def.prof.alertness",
@@ -420,7 +427,14 @@
       }
     ],
     "icon": "systems/acks/assets/icons/animal-husbandry.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/cow.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/cow.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
+      }
+    ]
   },
   {
     "id": "def.prof.animalTraining",
@@ -473,7 +487,14 @@
       }
     ],
     "icon": "systems/acks/assets/icons/arcane-dabbling.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/spell-book.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/spell-book.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.markets.identify",
+        "note": "Read by item identification."
+      }
+    ]
   },
   {
     "id": "def.prof.armorTraining",
@@ -553,7 +574,24 @@
       }
     ],
     "icon": "systems/acks/assets/icons/paint-brush.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/anvil.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/anvil.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
+      },
+      {
+        "type": "capability",
+        "key": "reads.equipment.craftExamine",
+        "note": "Read by item examination."
+      },
+      {
+        "type": "capability",
+        "key": "reads.markets.ventures",
+        "note": "Read by ventures."
+      }
+    ]
   },
   {
     "id": "def.prof.bargaining",
@@ -586,6 +624,11 @@
           "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+his\\s+reaction\\s+roll\\s+when\\s+negotiating"
         },
         "note": "Per selection; the proficiency is repeatable."
+      },
+      {
+        "type": "capability",
+        "key": "reads.markets.bargaining",
+        "note": "Read by trades and ventures."
       }
     ],
     "audited": "2026-07-19"
@@ -662,6 +705,16 @@
           "pattern": "([+-]?\\d+)\\s+to\\s+all\\s+reaction\\s+rolls\\s+when\\s+encountering\\s+normal\\s+animals"
         },
         "note": "vsKinds holds the scope."
+      },
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
+      },
+      {
+        "type": "capability",
+        "key": "reads.henchmen.recruitKinds",
+        "note": "Read by recruiting."
       }
     ],
     "audited": "2026-07-19"
@@ -833,6 +886,16 @@
           "pattern": "a\\s+([+-]?\\d+)\\s+bonus\\s+for\\s+a\\s+month"
         },
         "note": "One of the three rows applies at a time, as its condition says."
+      },
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
+      },
+      {
+        "type": "capability",
+        "key": "reads.henchmen.bribery",
+        "note": "Read by the hiring window's bribe."
       }
     ],
     "icon": "systems/acks/assets/icons/bribery.webp",
@@ -1246,6 +1309,11 @@
           "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+all\\s+reaction\\s+rolls\\s+when\\s+he\\s+attempts"
         },
         "note": "tones holds the scope and notStacksWith the stacking."
+      },
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
       }
     ]
   },
@@ -1332,7 +1400,14 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/cart.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/old-wagon.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/old-wagon.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.vehicles.crew",
+        "note": "Read by a vehicle's crew checks."
+      }
+    ]
   },
   {
     "id": "def.prof.dungeonbashingExpertise",
@@ -1353,7 +1428,14 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/dungeon-bashing.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/hammer-break.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/hammer-break.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.equipment.doors",
+        "note": "Read by a door's Bash control."
+      }
+    ]
   },
   {
     "id": "def.prof.dwarvenBrewing",
@@ -1499,6 +1581,11 @@
         "from": {
           "pattern": "\\+\\s*(\\d+)\\s*bonus\\s*to\\s*Paralysis\\s*saving\\s*throws\\s*to\\s*avoid"
         }
+      },
+      {
+        "type": "capability",
+        "key": "reads.formation.endurance",
+        "note": "Read by rest and the night's allowance."
       }
     ],
     "icon": "systems/acks/assets/icons/endurance.webp",
@@ -1750,6 +1837,11 @@
           "pattern": "([+-]?\\d+)\\s+bonus\\s+to\\s+reaction\\s+rolls\\s+with\\s+0th\\s+level"
         },
         "note": "Which settlements the character knows is not tracked; the Judge confirms it applies."
+      },
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
       }
     ],
     "audited": "2026-07-19"
@@ -1885,6 +1977,11 @@
           "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+all\\s+reaction\\s+rolls\\s+when\\s+implicitly"
         },
         "note": "When the condition holds is the Judge's call, not automated."
+      },
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
       }
     ]
   },
@@ -1958,7 +2055,14 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/laborer.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/wood-axe.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/wood-axe.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.labor",
+        "note": "Read by the night's allowance."
+      }
+    ]
   },
   {
     "id": "def.prof.landSurveying",
@@ -1976,7 +2080,14 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/land-surveying.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/compass.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/compass.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.landSurveying",
+        "note": "Read by the hex survey."
+      }
+    ]
   },
   {
     "id": "def.prof.language",
@@ -2145,7 +2256,14 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/loremastery.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/book-aura.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/book-aura.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.markets.identify",
+        "note": "Read by item identification."
+      }
+    ]
   },
   {
     "id": "def.prof.magicalEngineering",
@@ -2196,7 +2314,14 @@
       }
     ],
     "icon": "systems/acks/assets/icons/orbital.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/gears.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/gears.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.markets.identify",
+        "note": "Read by item identification."
+      }
+    ]
   },
   {
     "id": "def.prof.magicalMusic",
@@ -2233,7 +2358,14 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/manual-of-arms.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/swords-power.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/swords-power.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.henchmen.troopTraining",
+        "note": "Read by troop training."
+      }
+    ]
   },
   {
     "id": "def.prof.mapping",
@@ -2269,7 +2401,14 @@
       }
     ],
     "icon": "systems/acks/assets/icons/mapping.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/treasure-map.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/treasure-map.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.mapping",
+        "note": "Read by the party's map."
+      }
+    ]
   },
   {
     "id": "def.prof.martialTraining",
@@ -2536,7 +2675,19 @@
     "audited": "2026-07-18",
     "auditor": "first-pass",
     "icon": "systems/acks/assets/icons/mounted-knight.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/horse-head.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/horse-head.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.henchmen.troopTraining",
+        "note": "Read by troop training."
+      },
+      {
+        "type": "capability",
+        "key": "reads.equipment.mounted",
+        "note": "Read by the mounted-combat overlay."
+      }
+    ]
   },
   {
     "id": "def.prof.mysticAura",
@@ -2570,6 +2721,11 @@
           }
         ],
         "note": "Its stacking with the tone proficiencies is held on their rows."
+      },
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
       }
     ],
     "audited": "2026-07-19"
@@ -2640,7 +2796,19 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/navigation.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/compass.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/compass.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.navigation",
+        "note": "Read by travel and city way-finding."
+      },
+      {
+        "type": "capability",
+        "key": "reads.vehicles.crew",
+        "note": "Read by a vehicle's crew checks."
+      }
+    ]
   },
   {
     "id": "def.prof.passingWithoutTrace",
@@ -2676,7 +2844,14 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/drama-masks.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/harp.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/harp.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
+      }
+    ]
   },
   {
     "id": "def.prof.poisoning",
@@ -2770,7 +2945,14 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/merchant.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/teacher.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/teacher.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.markets.ventures",
+        "note": "Read by ventures."
+      }
+    ]
   },
   {
     "id": "def.prof.prophecy",
@@ -2891,7 +3073,19 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/riding.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/horse-head.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/horse-head.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.henchmen.troopTraining",
+        "note": "Read by troop training."
+      },
+      {
+        "type": "capability",
+        "key": "reads.equipment.mounted",
+        "note": "Read by the mounted-combat overlay."
+      }
+    ]
   },
   {
     "id": "def.prof.righteousRebuke",
@@ -2947,7 +3141,14 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/seafaring.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/sail.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/sail.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.vehicles.crew",
+        "note": "Read by a vehicle's crew checks."
+      }
+    ]
   },
   {
     "id": "def.prof.seduction",
@@ -2987,6 +3188,11 @@
         "from": {
           "pattern": "([+-]?\\d+)\\s+bonus\\s+on\\s+reaction\\s+rolls\\s+when\\s+interacting"
         }
+      },
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
       }
     ]
   },
@@ -3042,7 +3248,14 @@
       "general": false
     },
     "icon": "systems/acks/assets/icons/sensing-power.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/beams-aura.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/beams-aura.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.sceneSearch.sensingPower",
+        "note": "Read by a scene's lore layer."
+      }
+    ]
   },
   {
     "id": "def.prof.siegeEngineering",
@@ -3202,7 +3415,14 @@
       "general": true
     },
     "icon": "systems/acks/assets/icons/survival.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/campfire.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/campfire.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.survival",
+        "note": "Read by foraging."
+      }
+    ]
   },
   {
     "id": "def.prof.swashbuckling",
@@ -3369,7 +3589,14 @@
       }
     ],
     "icon": "systems/acks/assets/icons/tracking.webp",
-    "iconNiche": "modules/game-icons-net/blacktransparent/deer-track.svg"
+    "iconNiche": "modules/game-icons-net/blacktransparent/deer-track.svg",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.tracking",
+        "note": "Read by the search turn."
+      }
+    ]
   },
   {
     "id": "def.prof.transmogrification",

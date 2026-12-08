@@ -152,6 +152,11 @@
         "from": {
           "pattern": "attack\\s*him\\s*in\\s*melee\\s*at\\s*a\\s*(-\\s*\\d+)\\s*penalty"
         }
+      },
+      {
+        "type": "capability",
+        "key": "reads.lib.perception",
+        "note": "Read by token vision, against sight without light."
       }
     ],
     "rolls": [
@@ -540,6 +545,11 @@
         "restrictionFrom": {
           "pattern": "(because\\s*it\\s*counts\\s*as\\s*dim\\s*light[^.]*)"
         }
+      },
+      {
+        "type": "capability",
+        "key": "reads.lib.senses",
+        "note": "Read by token vision."
       }
     ],
     "audited": "2026-08-01",

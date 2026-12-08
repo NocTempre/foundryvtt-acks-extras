@@ -4516,3 +4516,13 @@ The owner, 2026-12-06: "For items that have charges (bundles of arrows, rations)
 **Rejected.** *A single new `fill` flag on every item* (the strongest counter-argument; strength: medium). It would give one field to read and one to write, and no registry. It lost because it is a fifth store beside four that every existing writer keeps current (the attack spend, End day, the Supplies press, the research outcome), so each would have to write both, and a row imported or divided before the flag existed would read full whatever it held.
 
 **Cost.** A source's `claims` must not overlap another's, since the first registered answers; ammunition claims by `gear.per` and food by `provisionOf`, which do not meet on any item the module makes.
+
+## 2026-12-08 — A feature that acts on holding an ability declares it on the ability
+
+The owner, 2026-12-08, on a coverage count that missed abilities the code finds by name: "this needs fixed, even if it's a little redundant, effect flags should be separate for good hygine".
+
+**Ruled.** Every held-only reader gets its own row on each register entry it reads: `{type: "capability", key: "reads.<feature>.<what>", note}`. A held-only reader acts on the fact or the rank of holding (`lib/capabilities.mjs`), not on a row of the ability's own. Twenty-two readers are declared in fifty-two rows on forty-three entries in five register files, and three aliases take their target's rows at compile (`docs/lib/API.md`, "Capabilities — the gate pattern"). Feature code is unchanged: it still matches by capability and by name, and the row repeats that in the data, which is the redundancy the owner accepted. One name test found on the way read powers named for a hide as the Hiding skill and is anchored now (`lib/perception.mjs`). A reader that already reads the ability's own rows (Mountaineering, Cat Burglary, Contortionism, Swimming, Flawless Precision, the party checks' skill throws) gets no row, since those rows are the declaration.
+
+**Rejected.** *A new `procedure` effect type* (the strongest counter-argument; strength: medium). It would tell a reader's row from a bare `capability` marker by type, with no key convention. It lost because a new type adds a choice to the ability sheet's effect picker, a user-visible control that needs its own design pass, while a keyed `capability` row renders through the sheet's existing line.
+
+**Cost.** The rows reach a world only when its abilities are imported again. Nothing yet holds the rows and the code's readers in step: a new reader written without its row is missed by a count, as before.

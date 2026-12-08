@@ -308,7 +308,19 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.navigation",
+        "note": "Read by travel and city way-finding."
+      },
+      {
+        "type": "capability",
+        "key": "reads.vehicles.crew",
+        "note": "Read by a vehicle's crew checks."
+      }
+    ]
   },
   {
     "id": "def.power.naturalStealth",
@@ -370,7 +382,19 @@
     "meta": {
       "category": "classPower"
     },
-    "icon": "systems/acks/assets/icons/bribery.webp"
+    "icon": "systems/acks/assets/icons/bribery.webp",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.influence.reaction",
+        "note": "Read by the reaction window."
+      },
+      {
+        "type": "capability",
+        "key": "reads.henchmen.bribery",
+        "note": "Read by the hiring window's bribe."
+      }
+    ]
   },
   {
     "id": "def.power.expertBargaining",
@@ -504,7 +528,14 @@
     ],
     "meta": {
       "category": "classPower"
-    }
+    },
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.formation.weatherToll",
+        "note": "Read by the day's weather toll."
+      }
+    ]
   },
   {
     "id": "def.power.animalMagnetism",
@@ -557,7 +588,14 @@
     "meta": {
       "category": "classPower"
     },
-    "icon": "systems/acks/assets/icons/arcane-dabbling.webp"
+    "icon": "systems/acks/assets/icons/arcane-dabbling.webp",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.markets.identify",
+        "note": "Read by item identification."
+      }
+    ]
   },
   {
     "id": "def.power.inspireCourage",
@@ -589,7 +627,14 @@
     "meta": {
       "category": "classPower"
     },
-    "icon": "systems/acks/assets/icons/loremastery.webp"
+    "icon": "systems/acks/assets/icons/loremastery.webp",
+    "effects": [
+      {
+        "type": "capability",
+        "key": "reads.markets.identify",
+        "note": "Read by item identification."
+      }
+    ]
   },
   {
     "id": "def.power.chroniclesOfBattle",

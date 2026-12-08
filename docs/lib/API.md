@@ -857,6 +857,19 @@ It also collapses aliases and non-stacking into one mechanism: two abilities
 providing the same capability *are* that capability twice, so they do not stack.
 That falls out of the data instead of being asserted per pair.
 
+**A reader is declared on the ability it reads.** A feature that acts on an
+actor *holding* an ability (`holdsAbility`, `heldAbility`, `abilityRank`,
+`answersTo`), and not on a row of that ability's own, has a row in the
+ability's register entry naming it: `{type: "capability", key:
+"reads.<feature>.<what>", note: "Read by <surface>."}`, one row per reader.
+The code still finds the ability by capability and by name; the row is what
+makes the automation visible in the data, so a count of automated abilities
+reads it and a Judge sees it under the ability's imported mechanics. A
+`capability` row with no `key` stays the bare marker it was. The note names
+the module's surface, never what the rule does. The entries of a key are those
+answering the reader's tokens (id tail, `meta.provides`) or its name test; an
+alias takes its target's rows at compile.
+
 ### Conversion status
 
 `CONVERSION_STATUS[status]` → `{ label, severity, icon, tip }`, and
