@@ -579,9 +579,11 @@ export const actorMapsProficiently = (actor) => holdsAbility(actor, "kw:mapping"
  * Whether this member owes no rest: the winded marker skips them, and so does
  * the turn plan's rest, and the night's allowance reads it. An Endurance
  * ability, by its capability (an imported one, or any carrying it by
- * `provides`) or by its name (core's own).
+ * `provides`) or by its name (core's own). The name test is anchored at the
+ * start, so a power that only ends in the word ("Profane Endurance") is never
+ * read as the proficiency.
  */
-export const hasEndurance = (actor) => holdsAbility(actor, "kw:endurance", /\bendurance\b/i);
+export const hasEndurance = (actor) => holdsAbility(actor, "kw:endurance", /^endurance\b/i);
 
 /**
  * Can this member work the mapper's kit now? Not when the actor is gone, the
