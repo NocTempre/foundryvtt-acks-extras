@@ -67,6 +67,9 @@ where the feature is found. Rows are in build order.
   edits". On the calendar: "The calendar is definitely in RR or JJ or both,
   try again. Check where it is currently imported from." Then: "World
   Calendar as set, setting calendar import from axiom 11".
+- Board D-W, 2026-12-09: "Pick 1 record bare: A: written bare, tier on
+  the row · Pick 2 apply later: A: Apply the book's row press · Pick 3
+  where: A: Effects tab section".
 
 ## Not built: ROADMAP rows at landing
 
