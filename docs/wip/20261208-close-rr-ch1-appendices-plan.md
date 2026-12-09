@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| A1 | aging | `ageAdjustments`, `agingRule` (RR 19); `lib/aging.mjs`; influence's `ageCategoryIndex` delegates | — |
 | A2 | aging | starting age (RR 19) bound to `ClassData.startingAge` at import; class sheet is the hand path | — |
 | A3 | aging | chargen's age roll, class-sheet field, age tag with category; the Race field of Edit Tags writing `vitals.race`, moved here from D-V (the owner on D-V: "Approve, all A") | D-A |
 | A4 | aging | *probe: effect on `system.scores.*.value` and its clamp.* Managed age effect; PDF apply subtracts it | D-A |
@@ -66,6 +65,9 @@ where the feature is found. Rows are in build order.
 - Wounds: "Also import every cell" (W4–W6): every Mortal Wounds and Tampering
   cell's mechanics come from the Judge's copy, so a recorded wound applies
   itself.
+- Board D-A, 2026-12-09: "3 it owes a save PER YEAR past the threshold /
+  Make sure birthday is listed in world calendar (should be imported setting
+  for acks but not hardcoded) / The rest A".
 
 ## Not built: ROADMAP rows at landing
 
