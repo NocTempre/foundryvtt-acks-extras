@@ -30,7 +30,16 @@ const PEOPLE_DOC = "people";
 const CULTURES_TABLE = "cultures";
 const HOMELAND_LANGUAGES_TABLE = "homelandLanguages";
 
-const text = (value) => (typeof value === "string" ? value.trim() : "");
+/**
+ * What `tools/validate-producers.mjs` reads as the writer of the Judge's table:
+ * the Homeland languages form (`character-sheet/homeland-languages.mjs`) sets it
+ * at override priority, and no import produces it. It is declared beside its
+ * reader because the form's module needs Foundry to load. Its rows are keyed by
+ * the world's culture ids, so no static list can name them.
+ */
+export const PRODUCES = Object.freeze({ [PEOPLE_DOC]: { [HOMELAND_LANGUAGES_TABLE]: null } });
+
+const text =(value) => (typeof value === "string" ? value.trim() : "");
 
 /**
  * An actor's stored vitals, cleaned: `{homeland: {culture, place}, size, stone,
