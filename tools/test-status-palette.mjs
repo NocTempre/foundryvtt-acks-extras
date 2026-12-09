@@ -13,7 +13,7 @@ import {
   CUSTOM_EFFECT_FIELDS, PALETTE_SOURCES, isArranged, isDefaultPalette, normalizeCustom, normalizePalette,
   paletteSetting, resolvePalette, slugStatusId, statusIdError,
 } from "../scripts/lib/status-palette.mjs";
-import { CONDITION_IDS, CONDITIONS, conditionNameKey } from "../scripts/lib/conditions.mjs";
+import { CONDITION_IDS, CONDITIONS, conditionNameKey, conditionSet } from "../scripts/lib/conditions.mjs";
 import { LANG_PREFIX } from "../scripts/lib/constants.mjs";
 import { BROUGHT, CONDITION_ORDER, IMPLYING_IDS, actorOf, conditionChanges, coreConditions, effectOf, implyingEffect } from "./core-conditions-fixture.mjs";
 
@@ -329,7 +329,24 @@ const PINNED_IDS = {
   retreating: "398ND2NgK48N4MSl",
   starving: "C8KaxEtSpHQuGU0L",
   underfed: "2vi1eW1piPFCKnzh",
+  cowering: "PiZFYBNLjLaOkCZw",
+  drowning: "G7CXB9pmKNmaMJhw",
+  grabbed: "RhU8i0HIFH02yFKl",
+  helpless: "t0tfcfBOWeBan1qG",
+  mesmerized: "PbPjymAWBzhJfZ8v",
+  paralyzed: "2hiDZOqi86kIC7Kg",
+  petrified: "NjYC1OcqM8Jc8LWU",
+  prone: "durTu2d71qAZB5A1",
+  restrained: "83gTk6sW0ZvIAAYm",
+  slumbering: "j7Ly7eMEU4Uhh4pG",
+  stuck: "GJS3pb53fJkIzJlV",
+  surprised: "1w6HeNl28GYgHcDd",
+  unconscious: "5BZwyoP7rimg5ueH",
+  webbed: "dv3OQHikQcce91E7",
+  wrestled: "1Vfp1npv4oG68jeV",
 };
+/** Every catalogue id that implies another: each registers its closure and a static id. */
+const IMPLYING_CATALOGUE = Object.entries(CONDITIONS).filter(([, c]) => c.implies?.length).map(([id]) => id);
 /** The change rows a state's entry should carry: its own, then each brought condition's, read from the mock list. */
 const mergedChanges = (id) => [
   ...(CORE_CONDITIONS.find((entry) => entry.id === id)?.system?.changes ?? []),
@@ -346,9 +363,14 @@ ok("the static id is a pure function of the status id: 16 letters and digits, pi
   for (const id of ["a", "a-b-c", "x".repeat(40)]) assert.match(fx.conditionEffectId(id), /^[a-zA-Z0-9]{16}$/, id);
 });
 
-ok("the states that bring a condition are derived from the catalogue and the system's list, and carry the brought statuses, a static id and the merged changes in order", () => {
+ok("every catalogue id that implies another registers its closure and a static id; those bringing a changed condition also carry the merged changes in order", () => {
   const bringing = fx.knownStatuses().filter((entry) => entry.data?._id).map((entry) => entry.id);
-  assert.deepEqual(bringing.sort(), [...IMPLYING_IDS].sort());
+  assert.deepEqual(bringing.sort(), Object.keys(PINNED_IDS).sort());
+  assert.deepEqual([...IMPLYING_CATALOGUE].sort(), Object.keys(PINNED_IDS).sort());
+  for (const id of IMPLYING_CATALOGUE) {
+    assert.deepEqual(config(id).statuses, [...conditionSet([id])].filter((status) => status !== id), `${id}: its closure`);
+    assert.equal(config(id)._id, PINNED_IDS[id], id);
+  }
   for (const id of IMPLYING_IDS) {
     assert.deepEqual(config(id).statuses, [BROUGHT[id]], id);
     assert.equal(config(id)._id, PINNED_IDS[id], id);
@@ -373,13 +395,14 @@ ok("registering a state copies the system's rows: changing the registered entry 
   assert.deepEqual(config("charging").system.changes, mergedChanges("charging"));
 });
 
-ok("a state whose closure takes away acting, and one that brings only conditions with no change, get no static id", () => {
-  // Slumbering brings Blinded, which carries changes in the list, and Helpless, which forbids acting.
+ok("a state whose closure takes away acting, and one that brings only conditions with no change, carry the closure and a static id and merge no changes", () => {
+  // Slumbering brings Blinded, which carries changes in the list, and Helpless, which forbids acting: the statuses ride, no Blinded change does.
   assert.ok(CONDITIONS.slumbering.implies.includes("blinded"));
-  assert.deepEqual([config("slumbering")._id, config("slumbering").statuses, config("slumbering").system], [undefined, undefined, undefined]);
+  assert.deepEqual(config("slumbering").statuses, ["blinded", "deafened", "helpless", "mute", "vulnerable"]);
+  assert.deepEqual([config("slumbering")._id, config("slumbering").system], [PINNED_IDS.slumbering, undefined]);
   // Prone carries changes of its own and brings a condition that has none.
   assert.ok(CONDITIONS.prone.implies.length);
-  assert.deepEqual([config("prone")._id, config("prone").statuses], [undefined, undefined]);
+  assert.deepEqual([config("prone")._id, config("prone").statuses], [PINNED_IDS.prone, ["vulnerable"]]);
   assert.deepEqual(config("prone").system.changes, conditionChanges("prone"));
   // The folded Defend has no palette entry of its own.
   const folded = ["defending", "Shield"].join("");
@@ -387,15 +410,21 @@ ok("a state whose closure takes away acting, and one that brings only conditions
   assert.equal(config(folded), undefined);
 });
 
-ok("the set follows the system's list at registration: with the brought condition's changes gone, the state brings nothing", () => {
+ok("the changes follow the system's list at registration: with the brought condition's changes gone, the state keeps its id and statuses and merges no change", () => {
   const was = CONFIG.ACKS.conditions;
   CONFIG.ACKS.conditions = was.map((entry) => (entry.id === "hungry" ? { id: entry.id, name: entry.name, img: entry.img } : entry));
   try {
-    assert.deepEqual(fx.knownStatuses().filter((entry) => entry.data?._id).map((entry) => entry.id).sort(), ["charging", "countercharging", "retreating"]);
+    assert.equal(fx.knownStatuses().filter((entry) => entry.data?._id).length, IMPLYING_CATALOGUE.length);
+    const now = (id) => fx.knownStatuses().find((entry) => entry.id === id).data;
+    for (const id of ["starving", "underfed"]) {
+      const own = CORE_CONDITIONS.find((entry) => entry.id === id)?.system?.changes;
+      assert.deepEqual([now(id)._id, now(id).statuses, now(id).system?.changes], [PINNED_IDS[id], ["hungry"], own], `${id}: its own changes, no Hungry change`);
+    }
+    assert.deepEqual(now("charging").system.changes, mergedChanges("charging"));
   } finally {
     CONFIG.ACKS.conditions = was;
   }
-  assert.equal(fx.knownStatuses().filter((entry) => entry.data?._id).length, IMPLYING_IDS.length);
+  assert.equal(fx.knownStatuses().filter((entry) => entry.data?._id).length, IMPLYING_CATALOGUE.length);
 });
 
 ok("Foundry's shouldApplyChange is wrapped once: its refusal stands, a repeat of one condition's change is refused, and a throw leaves its answer", () => {

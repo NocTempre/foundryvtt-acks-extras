@@ -19,6 +19,7 @@ import { isModRow } from "./cast-mods.mjs";
 import { ITEM_FLAGS } from "../equipment/constants.mjs";
 import { isManagedEffect } from "../lib/managed-effects.mjs";
 import { HELD_CONDITION_FLAG } from "../lib/held-condition.mjs";
+import { ownStatuses } from "../lib/conditions.mjs";
 
 /** The `lasts` values whose row keeps a clock, which is what a recipient's record needs to stand on. */
 const RECORDED_LASTS = Object.freeze(["duration", "rounds", "nextTurn", "followingTurn"]);
@@ -97,7 +98,9 @@ export function liftPlan(effects, ids, impliedOf = () => []) {
     if (!carrying.length) continue;
     const brought = new Set([status, ...Array.from(impliedOf(status) ?? [])]);
     const alone = (e) => [...(e.statuses ?? [status])].every((id) => brought.has(id));
-    const reasonOf = (e) => (e.getFlag?.(MODULE_ID, HELD_CONDITION_FLAG) ? "held" : isManagedEffect(e) ? "managed" : !alone(e) ? "twoStatus" : null);
+    // An effect carrying the status only beside one implying it is never ended by `lift`, so it is listed and blocks nothing.
+    const ownRight = (e) => ownStatuses(e.statuses ?? [status]).includes(status);
+    const reasonOf = (e) => (!ownRight(e) ? "twoStatus" : e.getFlag?.(MODULE_ID, HELD_CONDITION_FLAG) ? "held" : isManagedEffect(e) ? "managed" : !alone(e) ? "twoStatus" : null);
     const blocked = carrying.filter((e) => reasonOf(e) === "held" || reasonOf(e) === "managed");
     for (const e of carrying.filter((x) => reasonOf(x) === "twoStatus")) out.listed.push({ status, name: String(e.name ?? ""), reason: "twoStatus" });
     for (const e of blocked) out.listed.push({ status, name: String(e.name ?? ""), reason: reasonOf(e) });

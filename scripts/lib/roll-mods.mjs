@@ -39,7 +39,7 @@ import { ACTOR_TYPE, ROLL_MODS_ON, capabilityForId, hasScope, satisfies, scopeAp
 import { vocabLabel } from "./magic-vocab.mjs";
 import { saveSpec } from "./saves.mjs";
 import { saveKindOf } from "./actor-compat.mjs";
-import { acMath, acWaivedSet, conditionNameKey, subjectOf } from "./conditions.mjs";
+import { acMath, acWaivedSet, attributableStatuses, conditionNameKey, ownStatuses, subjectOf } from "./conditions.mjs";
 import { hasCapability } from "./capabilities.mjs";
 import { actorAlignment, areEnemies, creatureKinds } from "./actor-read.mjs";
 import { activeNumericChanges, appliedEffects, CHANGE } from "./effect-scan.mjs";
@@ -143,11 +143,12 @@ function entryCarries(id, key) {
 
 /**
  * The status of an effect that a change on `key` belongs to: the one status
- * whose system entry carries a change on that key. Null when none does, or when
- * more than one does, since the change then cannot be attributed.
+ * the change can belong to (`attributableStatuses`) whose system entry carries
+ * a change on that key. Null when none does, or when more than one does, since
+ * the change then cannot be attributed.
  */
 function statusOfChange(effect, key) {
-  const owners = [...(effect?.statuses ?? [])].filter((id) => entryCarries(id, key));
+  const owners = attributableStatuses(effect?.statuses).filter((id) => entryCarries(id, key));
   return owners.length === 1 ? owners[0] : null;
 }
 
@@ -156,7 +157,8 @@ function statusOfChange(effect, key) {
  * field applies once however many effects carry it. The change belongs to the
  * status of its effect whose system entry carries its key (`statusOfChange`);
  * it counts unless an EARLIER active effect of the same actor, in
- * `allApplicableEffects()` order, carries that status and a change on that key.
+ * `allApplicableEffects()` order, carries that status as one its changes can
+ * belong to (`attributableStatuses`) and a change on that key.
  * A change that cannot be attributed, and an effect with no actor, count. It reads the actor's effects and never
  * `actor.statuses`, which Foundry fills in the same loop that asks. This is
  * the one rule behind Foundry's `shouldApplyChange` (`status-effects.mjs`) and
@@ -175,7 +177,7 @@ export function countsOnce(effect, change) {
   for (const other of effects) {
     if (other === effect) return true;
     if (other?.disabled || other?.active === false) continue;
-    if (other?.statuses?.has?.(status) && changesOf(other).some((c) => c?.key === key)) return false;
+    if (attributableStatuses(other?.statuses).includes(status) && changesOf(other).some((c) => c?.key === key)) return false;
   }
   return true;
 }
@@ -196,8 +198,8 @@ export function countsOnce(effect, change) {
  * the Armor Class step on a charging effect is Disordered's. On
  * `system.ac.mod` a step whose own condition sits in the Armor Class waiver's
  * decision (`acWaivedSet`) is not suffered, and moves to `waived`. A change
- * the rule cannot attribute is waived only when every status of its effect is
- * decided: no waiver on a guess.
+ * the rule cannot attribute is waived only when every status its effect holds
+ * in its own right is decided: no waiver on a guess.
  *
  * @param {object} actor
  * @param {string} key  a field a condition effect changes (`CONDITION_STEP_KEYS`)
@@ -205,8 +207,9 @@ export function countsOnce(effect, change) {
  *   waived: Array<{condition: string, type: string, value: number, effect: object}>}}
  *   Values are the step as the field takes it, a bonus positive; `type` is the
  *   change's type, `add` where it names none. `condition` is
- *   the status the change belongs to, else the first status of the effect that
- *   carries changes. `waived` is empty off `system.ac.mod`.
+ *   the status the change belongs to, else the first status the effect that
+ *   carries changes holds in its own right (`ownStatuses`). `waived` is empty
+ *   off `system.ac.mod`.
  */
 export function conditionSteps(actor, key) {
   const out = { steps: [], waived: [] };
@@ -216,9 +219,9 @@ export function conditionSteps(actor, key) {
   for (const step of activeNumericChanges(actor, key, { base: storedFigure(actor, key), admit: countsOnce })) {
     const statuses = [...(step.effect?.statuses ?? [])];
     const owner = statusOfChange(step.effect, key);
-    const condition = owner ?? statuses.find((id) => ids.has(id));
+    const condition = owner ?? ownStatuses(statuses).find((id) => ids.has(id));
     if (!condition) continue;
-    const waived = owner ? decided.has(owner) : decided.size > 0 && statuses.every((id) => decided.has(id));
+    const waived = owner ? decided.has(owner) : decided.size > 0 && ownStatuses(statuses).every((id) => decided.has(id));
     if (waived) out.waived.push({ condition, type: step.type, value: step.value, effect: step.effect });
     else out.steps.push({ ...step, condition });
   }
@@ -385,8 +388,8 @@ export function stepLabel(effect, condition, type) {
  * documents at the call.
  *
  * `condition` is the condition the effect's change belongs to
- * (`statusOfChange`, else the first status of the effect that carries
- * changes), and is present only where its name differs from the effect's
+ * (`statusOfChange`, else the first status the effect that carries changes
+ * holds in its own right), and is present only where its name differs from the effect's
  * (`stepName`).
  *
  * @param {object} actor
@@ -413,7 +416,7 @@ export function effectLines(actor, key, { base = 0, phase } = {}) {
       if (namesKind(step.type) && !line.kinds.includes(step.type)) line.kinds.push(step.type);
       continue;
     }
-    const condition = statusOfChange(step.effect, key) ?? [...(step.effect?.statuses ?? [])].find((id) => ids.has(id)) ?? null;
+    const condition = statusOfChange(step.effect, key) ?? ownStatuses(step.effect?.statuses).find((id) => ids.has(id)) ?? null;
     const kinds = namesKind(step.type) ? [step.type] : [];
     lines.set(step.effect, { ...stepName(step.effect, condition), value: step.value, kinds, effect: step.effect });
   }

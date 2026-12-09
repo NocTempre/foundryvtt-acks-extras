@@ -12,12 +12,13 @@
  * condition effect applies rides on that effect: the palette registers the
  * system's entry for the id, `system.changes` included, and the roll that
  * reaches a creature the system's effect does not (a monster's Armor Class and
- * saving throw) reads the effect's step (`conditionSteps`). A state that
- * brings a condition (a charge's disorder) is registered as one entry naming
- * the statuses it brings, with a static id and its own changes followed by the
- * brought condition's, so Foundry builds the one effect that carries both; a
- * wrap of Foundry's `shouldApplyChange` (`countsOnce`) keeps one condition's
- * change from applying twice. Every other figure
+ * saving throw) reads the effect's step (`conditionSteps`). A status that
+ * implies others (a charge's disorder, a slumber's blindness) is registered as
+ * one entry naming every status it brings, with a static id, so Foundry builds
+ * the one effect that carries them all and reads them off `actor.statuses`; one
+ * that brings a condition carrying changes also has its own changes followed by
+ * the brought condition's. A wrap of Foundry's `shouldApplyChange`
+ * (`countsOnce`) keeps one condition's change from applying twice. Every other figure
  * is stored on no effect. Each roll reads the roller's statuses — and the
  * target's, for an attack — at the moment it is made, so a condition applies
  * its math whoever created the effect that carries it, and a figure imported
@@ -45,7 +46,7 @@ import { impliedStatuses } from "./held-condition.mjs";
 import {
   CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
   conditionNameKey, systemEntryOf,
-  attackMath, conditionSet, forbiddenBy, rollMath, speedMath, subjectOf, endingAt, endingAtTurn, giverOf, lostTo,
+  attackMath, conditionSet, forbiddenBy, ownStatuses, rollMath, speedMath, subjectOf, endingAt, endingAtTurn, giverOf, lostTo,
 } from "./conditions.mjs";
 import { isArranged, normalizePalette, resolvePalette } from "./status-palette.mjs";
 import { sideOfPool, sumOfParts, surpriseAgainst } from "./surprise-parts.mjs";
@@ -169,10 +170,13 @@ function broughtWithChanges(id, entries) {
  * offered is not offered a second time, so the catalogue's entry stands where
  * the system names the same condition: an effect made from the palette holds
  * the system's `changes`, which is where those figures are applied. A
- * catalogue status that brings a condition carrying changes (`broughtWithChanges`) also names the brought
- * statuses, takes a static `_id` (`conditionEffectId`) and carries its own
- * changes followed by each brought entry's, so one toggle makes the one effect
- * holding both; the set is derived from the catalogue and the system's list.
+ * catalogue status that implies others names every status it brings (its
+ * closure, which Foundry reads off `actor.statuses` for blindness and
+ * detection) and takes a static `_id` (`conditionEffectId`), so one toggle
+ * makes the one effect holding all of them. One that brings a condition
+ * carrying changes (`broughtWithChanges`) also carries its own changes
+ * followed by each brought entry's; the set is derived from the catalogue and
+ * the system's list.
  *
  * @param {object} [setting]  the arrangement whose Judge-made statuses to include
  * @returns {import("./status-palette.mjs").KnownStatus[]}
@@ -201,12 +205,14 @@ export function knownStatuses(setting = storedPalette()) {
     const { hud: _hud, ...core } = shipped ?? {};
     const brought = broughtWithChanges(id, ofCondition);
     let data = shipped ? core : null;
-    if (brought.length) {
+    if (c.implies?.length) {
       data = {
         ...core,
-        statuses: brought,
+        statuses: [...conditionSet([id])].filter((status) => status !== id),
         _id: conditionEffectId(id),
-        system: { ...core.system, changes: [...entryChanges(core), ...brought.flatMap((other) => entryChanges(ofCondition.get(other)))] },
+        ...(brought.length
+          ? { system: { ...core.system, changes: [...entryChanges(core), ...brought.flatMap((other) => entryChanges(ofCondition.get(other)))] } }
+          : {}),
       };
     }
     const source = ofCombat.has(id) ? "system" : c.state ? "state" : "condition";
@@ -321,8 +327,12 @@ export function registerStatusEffects() {
 /*  Stacks of one condition                      */
 /* -------------------------------------------- */
 
-/** The actor's effect that carries status `id`, or null. Spread first: an embedded collection is not an array. */
-const effectCarrying = (actor, id) => [...(actor?.effects ?? [])].find((e) => e?.statuses?.has?.(id)) ?? null;
+/**
+ * The actor's effect that carries status `id` in its own right (`ownStatuses`), or null, so a
+ * stacks write never lands on an effect that carries it only beside a status implying it.
+ * Spread first: an embedded collection is not an array.
+ */
+const effectCarrying = (actor, id) => [...(actor?.effects ?? [])].find((e) => e?.statuses && ownStatuses(e.statuses).includes(id)) ?? null;
 
 /**
  * How many causes the actor's effect for condition `id` stands for: 0 when no

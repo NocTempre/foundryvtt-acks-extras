@@ -29,6 +29,7 @@ import { MODULE_ID, LANG } from "./constants.mjs";
 import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { changesLine } from "../lib/changes-line.mjs";
+import { ownStatuses } from "../lib/conditions.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { citeOf } from "../lib/tables.mjs";
@@ -350,10 +351,12 @@ export async function setWoundTier(effect, tier) {
 
 /**
  * The statuses of an effect as a comma line of their names, each from
- * `CONFIG.statusEffects` and the id itself where core has no entry.
+ * `CONFIG.statusEffects` and the id itself where core has no entry. Only the
+ * statuses it carries in its own right (`ownStatuses`) are named, not the ones
+ * they imply.
  */
 function statusLine(effect) {
-  return [...(effect.statuses ?? [])]
+  return ownStatuses(effect.statuses)
     .map((id) => {
       const config = CONFIG.statusEffects?.find?.((s) => s.id === id);
       return config?.name ? game.i18n.localize(config.name) : id;

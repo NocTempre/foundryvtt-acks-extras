@@ -19,7 +19,7 @@
  * Foundry-free: every read goes through the objects the context holds.
  */
 import { registerGate, gateVerdict } from "./typed-modifiers.mjs";
-import { CONDITIONS, conditionSet } from "./conditions.mjs";
+import { CONDITIONS, conditionSet, subjectOf } from "./conditions.mjs";
 import { areEnemies } from "./actor-read.mjs";
 import { tokenGapFeet } from "./distance-units.mjs";
 import { bodyCount } from "./group-logic.mjs";
@@ -59,7 +59,8 @@ export function targetConditionHolds(gate, ctx) {
   const wanted = wordsOf(gate?.condition).filter((id) => CONDITIONS[id]);
   const statuses = ctx?.targetActor?.statuses;
   if (!wanted.length || !statuses) return null;
-  const carried = conditionSet(statuses);
+  // The subject's statuses leave out those only an implying status carries, so a shut-out condition takes them with it.
+  const carried = conditionSet(subjectOf(ctx.targetActor)?.statuses ?? statuses);
   return wanted.some((id) => carried.has(id));
 }
 

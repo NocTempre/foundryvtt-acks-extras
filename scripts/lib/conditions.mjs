@@ -492,6 +492,40 @@ function closure(seeds) {
   return new Set(CONDITION_IDS.filter((key) => found.has(key)));
 }
 
+/**
+ * The statuses one effect carries in its own right: `statuses` less each that
+ * another of them implies, by closure, in the order given. An effect for a
+ * status that implies others carries the whole closure (`knownStatuses`), so
+ * what it was made for is what is left. Ids that name no condition are kept.
+ *
+ * @param {Iterable<string>} statuses  the status ids of one effect
+ * @returns {string[]}
+ */
+export function ownStatuses(statuses) {
+  const all = [...(statuses ?? [])];
+  const implied = new Set(all.flatMap((id) => (CONDITIONS[id] ? [...closure([id])].filter((other) => other !== id) : [])));
+  return all.filter((id) => !implied.has(id));
+}
+
+/**
+ * The statuses of one effect a change it holds can belong to: those it carries
+ * in its own right (`ownStatuses`), and the ones each of those implies directly
+ * while its closure leaves acting, which are the brought conditions whose
+ * changes the palette writes onto the same effect (`knownStatuses`). A status
+ * carried only to be read off `actor.statuses` (a slumber's blindness) holds no
+ * change of the effect's, so the wound or hand change beside it is never put
+ * to its name.
+ *
+ * @param {Iterable<string>} statuses  the status ids of one effect
+ * @returns {string[]}
+ */
+export function attributableStatuses(statuses) {
+  const all = [...(statuses ?? [])];
+  const own = ownStatuses(all);
+  const merged = new Set(own.flatMap((id) => (forbiddenBy(conditionSet([id]), "act").length ? [] : CONDITIONS[id]?.implies ?? [])));
+  return all.filter((id) => own.includes(id) || merged.has(id));
+}
+
 /** The registered modifier rows, or an empty object when nothing is imported. */
 export function conditionValues() {
   if (!hasDoc(CONDITIONS_DOC)) return {};
@@ -505,7 +539,7 @@ export const conditionsReady = () => Object.keys(conditionValues()).length > 0;
  * A subject as the readers below take it.
  *
  * @typedef {object} ConditionSubject
- * @property {Iterable<string>} statuses  status ids on the creature
+ * @property {Iterable<string>} statuses  status ids on the creature; from `subjectOf`, a Set that leaves out those carried only beside a status implying them (`implied`)
  * @property {Record<string, number>} [counts]  causes per condition, where more than one
  * @property {Record<string, string[]>} [sources]  the origin uuid of each effect imposing a condition
  * @property {Record<string, {statuses: Iterable<string>, shield?: boolean|null}>} [gifts]  for a state another combatant gave, that giver's statuses and `shieldOf`
@@ -646,7 +680,11 @@ export function giverOf(effect, actor) {
  * An actor as a subject: its statuses, how many enabled effects carry each
  * condition, where those effects came from, who gave it the states another
  * can give, and which conditions only an effect that also carries a status
- * implying them carries (`implied`). Null for no actor.
+ * implying them carries (`implied`). Its `statuses` are a Set of
+ * `actor.statuses` less `implied`: an effect for a status that implies others
+ * carries them (`knownStatuses`), and a condition shut out takes what it
+ * implied with it, which the carried copy would otherwise keep standing. Null
+ * for no actor.
  *
  * @returns {ConditionSubject|null}
  */
@@ -677,7 +715,8 @@ export function subjectOf(actor) {
     }
   }
   const implied = [...held].filter((status) => !ownRight.has(status));
-  return { statuses: actor.statuses ?? [], counts, sources, gifts, id: actor.uuid ?? null, acWaived: waivedBy(actor), implied, shield: shieldOf(actor) };
+  const statuses = new Set([...(actor.statuses ?? [])].filter((status) => !implied.includes(status)));
+  return { statuses, counts, sources, gifts, id: actor.uuid ?? null, acWaived: waivedBy(actor), implied, shield: shieldOf(actor) };
 }
 
 const emptyMath = () => ({ total: 0, parts: [], pending: [], unpriced: [], waived: [] });
@@ -950,7 +989,7 @@ export function speedMath(subject, values = conditionValues()) {
 /**
  * Which of a combatant's conditions the tracker lifts at this moment.
  *
- * @param {Iterable<string>} statuses  the ids actually on the creature, not the closure
+ * @param {Iterable<string>} statuses  the ids on the creature's effects (`actor.statuses`), not closed under `implies` by `conditionSet`
  * @param {"turn"|"combat"} moment
  */
 export function endingAt(statuses, moment) {

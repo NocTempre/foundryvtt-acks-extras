@@ -59,10 +59,10 @@ export const conditionChanges = (id) => (CONDITION_KEYS[id] ?? []).map((key) => 
  */
 export const PLAIN_CORE_IDS = Object.freeze(["restrained", "cowering", "mute", "starving", "underfed", "slumbering"]);
 
-/** The states the mock list makes qualify as ones that bring a condition: each implies one of the eleven and may act. */
+/** The states the mock list makes qualify as ones that carry a brought condition's changes: each implies one of the eleven and may act. */
 export const IMPLYING_IDS = Object.freeze(["charging", "countercharging", "retreating", "starving", "underfed"]);
 
-/** The condition each id of `IMPLYING_IDS` brings. */
+/** The condition whose changes each id of `IMPLYING_IDS` carries. */
 export const BROUGHT = Object.freeze({
   charging: "disordered", countercharging: "disordered", retreating: "disordered", starving: "hungry", underfed: "hungry",
 });

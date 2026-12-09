@@ -1458,7 +1458,7 @@ render: an old card would change with the target's effects.
 **Cost.** One module line on the system's card, and a render hook on it: a
 change to the card's footer markup in a later system version can displace it.
 
-## 2026-11-24 — A condition a state brings rides on that state's own effect — SUPERSEDED IN PART 2026-11-28
+## 2026-11-24 — A condition a state brings rides on that state's own effect — SUPERSEDED IN PART 2026-11-28, 2026-12-09
 
 Shown the boards for the provenance tooltips and for a condition a state brings
 held by a new module holder (its Token HUD click refused with a notice), the
@@ -4735,3 +4735,26 @@ Slice 5b.2 of the person disguise. The owner: "The disguise for people should pr
 - *`postSecretThrow`:* it posts a public notice, and this throw is the Judge's secret.
 
 **Cost.** When the next check falls due is not tracked (the lib ROADMAP row). Who is familiar enough with the wearer to test is the Judge's call. A failure's dice are shown to the Judges only, so a player seat sees neither the roll nor that one was made.
+
+## 2026-12-09 — Every status a condition implies rides on its effect, where Foundry reads it
+
+The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", quoting "statuses a condition implies aren't put on the token;". Example: a Slumbering creature's effect carries `blinded`, so `token.document.hasStatusEffect(CONFIG.specialStatusEffects.BLIND)` is true and Foundry's detection modes treat the token as blind.
+
+This supersedes in part "A condition a state brings rides on that state's own effect" (2026-11-24), which rejected "Registering every `implies` as Foundry statuses" ("no figure gained") and limited `statuses` to brought conditions that carry changes. The new evidence: the owner's words above, and that Foundry's vision and detection key on the status itself (`TokenDocument#hasStatusEffect`, every detection mode's blind test, `Token#_getVisionBlindedStates`, `Actor#prepareData`'s `_onApplyStatusEffect(BLIND)`, the system pointing `CONFIG.specialStatusEffects.BLIND` at `blinded`). "No figure gained" was true of figures and false of Foundry's blindness.
+
+**Ruled.**
+- `knownStatuses` gives every catalogue id with a non-empty `implies` `statuses` (its closure, catalogue order) and a static `_id` (`conditionEffectId`): 20 ids, the earlier five (charging, countercharging, retreating, starving, underfed) and fifteen more (cowering, drowning, grabbed, helpless, mesmerized, paralyzed, petrified, prone, restrained, slumbering, stuck, surprised, unconscious, webbed, wrestled). The changes rule is unchanged: `system.changes` merge only where a brought condition carries changes and the state may act, so slumbering carries the statuses and no Blinded change. Every effect built through `statusEffectData` (holds, wounds, the webs' Grabbed, camp sleep, item-run, casts) inherits them.
+- `ownStatuses(statuses)` (`conditions.mjs`) answers "carried in its own right": an effect's statuses less those another of them implies, by closure. `effectCarrying`, the step labels (`conditionSteps`, `effectLines`) and the wound's status line read it.
+- A change is put to a status only where the effect can hold that status's change (`attributableStatuses`): its own statuses, and the ones each implies directly while its closure leaves acting, which are the brought conditions whose changes the palette merges. `statusOfChange` and the earlier-effect test of `countsOnce` read it, so a wound for Unconscious, now carrying `blinded`, neither names its own attack change Blinded nor refuses a hand Blinded effect's change.
+- `subjectOf` returns `statuses` as a Set of `actor.statuses` less its `implied` list, so a shut-out condition takes its implied statuses with it: `conditionSet(["berserk","cowering","vulnerable"])` keeps vulnerable, and without this a berserk creature's shut-out cowering would leave it standing.
+- The Token HUD follows Foundry: the implying tile is lit, an implied tile stays dark, and a click on it adds the status in its own right, which survives the implying condition's removal.
+
+**Rejected.**
+- *Only `blinded`* (strength: low): arbitrary, and against the owner's words.
+- *Direct `implies` only* (strength: low): paralyzed's and slumbering's vulnerable come through helpless.
+- *Wrapping `TokenDocument#hasStatusEffect`* (strength: medium): `Actor#prepareData` reads `statuses` directly, so `_onApplyStatusEffect(BLIND)` would never fire, and it is one more core wrap where Foundry ships a mechanism.
+- *Lighting implied tiles active* (strength: low): the click would send `active: false`, and Foundry's lookup for an entry with no id finds no single-status effect, so the tile could not be turned off.
+
+**Cost.** Fifteen new static ids, never changed. Effects stored before keep no implied statuses until toggled off and on (no migration, alpha data). An unmanaged Slumbering or Unconscious token draws core's blindness, and the sheet's light cell reads blind. Foundry's effect window lists the implied statuses as selected.
+
+**Strongest counter, MEDIUM.** Twenty static ids and a changed `actor.statuses` for every reader buy only Foundry's own blind reading, since every figure was already applied. Not HIGH: the owner asked for exactly this and Foundry's readers consult nothing else.

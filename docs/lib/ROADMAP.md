@@ -254,9 +254,6 @@ The catalogue lists every condition of RR 507-515 and the states of a round (RR 
 - **A Blinded token's kept senses on the Stats tab.** The Vision block names no kept echolocation or mechanoreception reach while blinded, so it can show touch where the token's view (`senses.mjs`) reaches further.
 - **Reclaiming a blinded token's sight.** `migrateWorldVision({reclaim: true})` (`token-sync.mjs`) drops the release markers; a token blinded at that moment may keep light perception off, and that case is not checked.
 - **Manage Vision turned off during a blindness.** A token blinded while the setting is on keeps the vision stamp's `blind` mark once it is turned off, and nothing hands back its light perception.
-- **Implied statuses are not on the token.** A slumbering creature is blinded
-  for the math, and for the senses' deafness check and the token's sight
-  (the touch view), but Foundry's own blindness mode keys to the status itself.
 - **The Armor Class readout.** `acMath` exists for a sheet to show a
   conditioned AC; no sheet calls it.
 - **A waiver on a character who holds the condition directly is not applied.**

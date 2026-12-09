@@ -1,4 +1,4 @@
-# lib API (apiVersion 114)
+# lib API (apiVersion 116)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 114,
+  apiVersion: 116,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -96,6 +96,8 @@ acksExtras.lib = {
   // 112: itemModel.physicalFields and itemModel.equippableFields are removed
   // 113: worldTime reads the calendar's day, week and month (below, "`worldTime`")
   // 114: worldTime.{isNightOf, isNightNow} (below, "`worldTime`"); light.{sceneIsDark, skyIsDaylight} exported, and the sky is read by the scene's darkness below half where the scene states one (above zero, or locked), else follows the world's day and night
+  // 115: wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises (actor-disguise.mjs)
+  // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`")
 }
 ```
 
@@ -1308,9 +1310,10 @@ acksExtras.lib.conditions = {
   CONDITIONS_DOC, CONDITIONS_TABLE, CONDITION_SLOTS,  // where the figures are read, and which each condition wants
   ACTS, ATTACK_KINDS, SAVE_KINDS, LOSSES, STACKS_FLAG, AC_WAIVER_TARGET,
   conditionSet(statuses),       // → Set of ids, closed under `implies`, in catalogue order
+  ownStatuses(statuses), attributableStatuses(statuses),  // → an effect's statuses less those another implies; those a change it holds can belong to (116)
   conditionValues(),            // → the registered rows, {} when none
   conditionsReady(),            // → whether any row is registered
-  subjectOf(actor),             // → {statuses, counts, sources, gifts, id, acWaived, implied, shield} | null
+  subjectOf(actor),             // → {statuses, counts, sources, gifts, id, acWaived, implied, shield} | null; `statuses` a Set of actor.statuses less `implied` (116)
   shieldOf(actor),              // → true | false | null: an equipped shield item the Defend action reads (not slung on the back, not denied by its variant); none reads false for a character, null for any other type
   acWaivedSet(subject),         // → Set of ids: the conditions whose Armor Class figure the subject does not suffer
   giverOf(effect, actor),       // → the combatant that gave `actor` the effect's state, or null for its own (apiVersion 82: null as well when `actor` has no combatant in the fight the effect was stamped with)
@@ -1374,18 +1377,17 @@ actor type: a caller that puts a step on a roll asks for a non-character, since
 a character's prepared field already holds it.
 
 **A condition counted once** (apiVersion 71). A status entry of the palette whose
-catalogue `implies` names a condition that carries `system.changes` in
-`CONFIG.ACKS.conditions`, and whose own closure does not forbid acting, is
-registered with `statuses` (the brought condition ids that carry changes), a
-static `_id` (`conditionEffectId(statusId)` of `status-effects.mjs`: 16 letters
-and digits, a pure function of the id) and `system.changes` (its own, then each
-brought entry's), so Foundry builds one effect carrying the state and the
-condition it brings. Which ids qualify is read at registration and is not
-listed in source. `rollMods.countsOnce(effect, change)` answers whether a
-change counts: it belongs to the status of its effect whose system entry
-carries its key (none, or more than one, and it counts), and it counts unless
-an earlier active effect of the actor, in `allApplicableEffects()` order,
-carries that status and a change on that key. It reads effects and never
+catalogue `implies` is non-empty is registered with `statuses` (its closure) and
+a static `_id` (`conditionEffectId(statusId)` of `status-effects.mjs`: 16 letters
+and digits, a pure function of the id), so Foundry builds one effect carrying
+the state and every status it brings. One that implies a condition carrying
+`system.changes` in `CONFIG.ACKS.conditions`, and whose own closure does not
+forbid acting, also takes `system.changes` (its own, then each brought
+entry's). `ownStatuses(statuses)` of `conditions.mjs` names what an effect
+carries in its own right, and `attributableStatuses(statuses)` the ones a
+change of the effect can be put to. Which ids carry changes is read at registration and
+is not listed in source. `rollMods.countsOnce(effect, change)` answers whether a
+change counts: it belongs to the status of its effect (`attributableStatuses`) whose system entry carries its key (none, or more than one, and it counts), and it counts unless an earlier active effect of the actor, in `allApplicableEffects()` order, carries that status as attributable and a change on that key. It reads effects and never
 `actor.statuses`. `status-effects.mjs` installs it, at `init` with the palette,
 as a wrap of the Active Effect class's `shouldApplyChange` (the wrapped answer
 first, a refusal stands, a throw is logged and the wrapped answer returned),

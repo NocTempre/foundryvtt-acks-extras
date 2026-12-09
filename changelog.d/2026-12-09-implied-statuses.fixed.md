@@ -1,0 +1,1 @@
+- Conditions: a condition that implies others, such as Slumbering or Unconscious, now carries the statuses it implies on its effect, whether set from a token (right-click the token → Assign Status Effects) or by a spell, a wound, a hold or camp sleep, so Foundry's own blindness and detection treat a slumbering creature as blind.
