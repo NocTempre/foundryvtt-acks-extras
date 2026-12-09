@@ -42,8 +42,13 @@
  * prefix (`--book` names another). `--key` holds `{walls: [{c: [x0, y0, x1, y1],
  * door: 0|1|2}]}`; the key's frame is key = s * page + t per axis. `--key-doors`
  * holds `[{at: [x, y]}]`, extra door points in the row's page points.
- * `--out` must lie outside this repo. The row, key, render and reach code is
- * `wall-key-lib.mjs`, shared with `wall-seeds.mjs`.
+ * `--out` must lie outside this repo. `--book-pdf <file>` names the page's book
+ * where the library path is not the one to read; `--traces a.json,b.json` loads
+ * the owner's hand traces, which only score. The row, key, render and reach code
+ * is `wall-key-lib.mjs`, shared with `wall-fit.mjs`. Without `--sweep` the report
+ * adds the shut-crop reach of the trace and of the key, the key's cover with the
+ * stretches the page does not draw set aside, the wall that stands inside one
+ * space, the recipe's forms, and the share of the map its shift regions cover.
  *
  * IP posture, as its siblings: a diagnostic for the authoring agent, never
  * shipped. Its console output is page-point geometry. The PNG draws the
@@ -56,7 +61,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { wallsProblems, wallsWarnings } from "../../scripts/importer/wall-trace.mjs";
 import {
-  KINDS, REACH_STEP, compare, expand, openRow, parseArgs, pct, perimeter, reachOf, sum, weightOf,
+  KINDS, REACH_STEP, compare, expand, formCounts, judgeRecipe, loadTraces, openRow, parseArgs, pct, perimeter, reachOf, regionShare, sum, weightOf,
 } from "./wall-key-lib.mjs";
 
 /* ------------------------------------------------------------------ drawing */
@@ -165,9 +170,11 @@ function draw(createCanvas, image, extraction, result, zoom, reach, tint = true)
 /* --------------------------------------------------------------------- main */
 
 const o = parseArgs(process.argv.slice(2));
+const ctx = await openRow(o);
 const {
   row, rowId, baseExt, lattice, px, crop, images, keyFile, keyWalls, keyDoorPoints, keyPoly, traceAt, budget, cap,
-} = await openRow(o);
+} = ctx;
+if (o.traces) ctx.traces = loadTraces(o.traces.split(","));
 const tol = Number(o.tol ?? 0.25), minLen = Number(o["min-len"] ?? 0.3), list = Number(o.list ?? 15), zoom = Number(o.zoom ?? 1);
 const outside = (o.outside ?? "").split(";").filter(Boolean).map((p) => p.split(",").map(Number));
 
@@ -186,14 +193,19 @@ out(`key: ${keyWalls.length} walls selected by position of ${(keyFile.walls ?? [
 if (o.sweep) out("mode     thr   key%    trace%  keyOnly(n/cells)  traceOnly(n/cells)  walls doors matched");
 
 for (const [mode, thr] of settings) {
-  let traced;
+  let traced, r, judged = null;
   try {
-    traced = traceAt(mode, thr);
+    if (o.sweep) {
+      traced = traceAt(mode, thr);
+      r = compare({ trace: traced.walls, key: keyWalls, keyDoorPoints, px, tol, minLen, poly: keyPoly });
+    } else {
+      judged = judgeRecipe(ctx, ctx.wallsAt(mode, thr));
+      ({ traced, r } = judged);
+    }
   } catch (err) {
     out(`${mode} ${thr}: ${err.message}`);
     continue;
   }
-  const r = compare({ trace: traced.walls, key: keyWalls, keyDoorPoints, px, tol, minLen, poly: keyPoly });
   const kOnly = r.stretches.filter((s) => s.side === "key-only"), tOnly = r.stretches.filter((s) => s.side === "trace-only");
   const cells = (a) => a.reduce((n, s) => n + s.len, 0).toFixed(1);
   if (o.sweep) {
@@ -206,6 +218,15 @@ for (const [mode, thr] of settings) {
     }
     if (r.tIn) out(`trace backed by key, inside the polygon: ${(r.tIn.covered / px).toFixed(1)} of ${(r.tIn.total / px).toFixed(1)} cells ${pct(r.tIn.covered, r.tIn.total)}`);
     out(`doors: key ${r.doors.key}, trace ${r.doors.trace}, matched ${r.doors.matched.length} (kind agrees ${r.doors.kindAgree}); key doors unmatched ${r.doors.unmatchedKey.map((d) => `[${d.mid.map((v) => v.toFixed(1))}]`).join(" ") || "none"}; trace doors unmatched ${r.doors.unmatchedTrace.map((d) => `[${d.mid.map((v) => v.toFixed(1))}]`).join(" ") || "none"}`);
+    const names = (groups) => groups.map((g) => g.map((id) => id.replace(/^.*\./, "")).join("+")).join(" | ");
+    out(`closed reach (crop shut): trace ${names(judged.closed)}`);
+    out(`closed reach of the key:   ${names(ctx.keyClosed)}  (${judged.score.closed} place pairs differ)`);
+    const b = judged.bins;
+    out(`on-page key (ink within 0.15 cell): ${judged.coverPct.toFixed(1)}% of ${judged.onPage.toFixed(1)} cells; key off the page ${b.all.blank.toFixed(1)} cells; lacking by ink under it: dark ${b.lacking.dark.toFixed(1)}, mid ${b.lacking.mid.toFixed(1)}, faint ${b.lacking.faint.toFixed(1)}`);
+    out(`wall inside one space: ${judged.interior.toFixed(1)} cells (${judged.penalty.toFixed(1)}% of the on-page key)`);
+    if (judged.per) out(`hand traces (recall/precision at 0.12 cell): ${Object.entries(judged.per).map(([id, v]) => `${id} ${(100 * v.recall).toFixed(0)}/${(100 * v.precision).toFixed(0)}`).join(" ")}`);
+    const shift = regionShare(baseExt.walls?.regions, crop, keyPoly);
+    out(`recipe: ${JSON.stringify(formCounts(baseExt.walls?.corrections))}; ${(baseExt.walls?.regions ?? []).length} shift region(s) cover ${(100 * shift.share).toFixed(1)}% of ${shift.of} (${shift.shifted} of ${shift.map} pt2); paper ${baseExt.walls?.paper ?? "-"}`);
     out(`offset of trace from key where near (n ${r.offset.n}): dx ${r.offset.dx?.toFixed(3)} cell, dy ${r.offset.dy?.toFixed(3)} cell, median gap ${r.offset.medianD?.toFixed(3)} cell`);
     out(`stretches >= ${minLen} cell: ${r.stretches.length} (key-only ${r.stretches.filter((s) => s.side === "key-only").length}, trace-only ${r.stretches.filter((s) => s.side === "trace-only").length}); ${r.small} shorter ones not listed`);
     for (const s of r.stretches.slice(0, list)) out(`  #${s.n} ${s.side} ${s.kind} ${s.len.toFixed(2)} cells${s.inside === false ? " (outside polygon)" : ""}  box ${s.box.map((v) => v.toFixed(0)).join(",")}`);
