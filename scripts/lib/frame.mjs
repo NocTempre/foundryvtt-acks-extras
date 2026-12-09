@@ -108,6 +108,8 @@ export function openFrameMenu(anchor, items, onPick, { placement = "rail", host 
     menu.style.top = `${anchor.offsetTop}px`;
     rail.append(menu);
   }
+  // The anchor's own tooltip, shown or still pending, would lie over the menu it opened; it comes back on the next hover.
+  game.tooltip?.deactivate?.();
   let closed = false;
   const close = () => {
     if (closed) return;
