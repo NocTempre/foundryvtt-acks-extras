@@ -259,3 +259,26 @@ export async function revealAllDisguises() {
   }
   return lifted;
 }
+
+/**
+ * Keep the combat tracker on the face. A combatant takes its name and image
+ * from its token once, when the document is initialised, and a token update
+ * never initialises it again. On every seat, a token update that writes the
+ * mask flag resets the combatants of that token, so a row made before the mask
+ * shows the face while it is worn and the truth once it is off.
+ */
+export function installDisguiseTracker() {
+  Hooks.on("updateToken", (token, changes) => {
+    const touched = changes?.flags?.[MODULE_ID];
+    if (!touched || !Object.keys(touched).some((key) => key.endsWith(FLAG_DISGUISE))) return;
+    let reset = false;
+    for (const combat of game.combats ?? []) {
+      for (const combatant of combat.combatants) {
+        if (combatant.tokenId !== token.id || combatant.sceneId !== token.parent?.id) continue;
+        combatant.reset();
+        reset = true;
+      }
+    }
+    if (reset) ui.combat?.render();
+  });
+}

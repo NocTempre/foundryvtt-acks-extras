@@ -181,7 +181,7 @@ import {
 import { installWorldCalendar } from "./world-calendar.mjs";
 import * as movementModes from "./movement-modes.mjs";
 import * as survival from "./survival.mjs";
-import { wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises } from "./actor-disguise.mjs";
+import { wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises, installDisguiseTracker } from "./actor-disguise.mjs";
 import { danglingRefCheck, fixEach, fixRepairs, registerRepairCheck, repairChecks, scanRepairs } from "./repair.mjs";
 import { registerLibRepairChecks } from "./repair-checks.mjs";
 import { RepairMenu, openRepairTool } from "./apps/repair-app.mjs";
@@ -809,6 +809,9 @@ Hooks.once("init", () => {
   // basic.
   registerPerceptionModes();
   installBlindHold();
+
+  // A person's mask reaches the combat tracker rows made before it.
+  installDisguiseTracker();
 
   // The token palette: the conditions, in the order and with the additions the
   // Judge arranged. The arrangement is registered first because the palette is

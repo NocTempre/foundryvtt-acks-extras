@@ -4633,7 +4633,7 @@ New evidence: the walk on a test node found the Blinded token drawn in core's bl
 
 **Cost.** One more core method wrapped. The entry above's "a Blinded status set by hand on a hand-set token changes nothing there" now reads: that token draws core's blindness.
 
-## 2026-12-09 — A person's disguise shares the item mask's core (board D-PD1)
+## 2026-12-09 — A person's disguise shares the item mask's core (board D-PD1) — SUPERSEDED IN PART 2026-12-09
 
 The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication". Board D-PD1 was approved with every pick A, then widened: "Incorporate UI for RAW checks to convince/reveal as well. Approved" (the checks are a later slice). Standing: Foundry's own permissions gate who acts, so a person's mask is written by whoever may update the actor, its owners and Judges.
 
@@ -4646,3 +4646,13 @@ The owner: "The disguise for people should probably share architecture for disgu
 **Rejected.** *One mask object for items and people* (the strongest counter-argument; strength: medium). The two hide from opposite audiences by opposite writers: an item's mask is a Judge's, hiding the truth from the players, and a person's is its owner's (or a Judge's), hiding it from the seats that meet the person. Only the field mechanics are the same, so only they are shared; the flag's writer, reader and reveal stay each its own.
 
 **Cost.** The mask reaches the documents it writes and nothing else: a chat message already posted, the players list and what an Observer reads in the sheet keep the true name. A token placed unlinked from a masked actor keeps the mask after the take-off, since the actor's write does not reach it. A combatant derives its name and image when its combat is prepared and core's token update does not re-prepare it (`client/documents/token.mjs`), so the tracker may show the old name until the combat next changes; no write reaches it, and the live walk decides whether one is needed.
+
+## 2026-12-09 — A mask write resets the combatants of the token it renames
+
+**New evidence.** The slice's walk on a test node, and a probe after it. A combatant made before the mask kept the true name and image on every seat while the token, the directory and a new chat speaker showed the face. The probe showed that the combatant stores no name of its own (`_source.name` is absent). It takes the token's name once, when the document is initialised. Neither the token's rename nor a `prepareData()` refreshes it; `combatant.reset()` does. The entry above left this to the walk, and the walk says a refresh is needed.
+
+**Ruled.** `lib/actor-disguise.mjs` `installDisguiseTracker`, installed at init, runs on every seat. A token update that writes the mask flag resets that token's combatants and redraws the tracker. No write reaches the combatant, so the take-off needs no truth of its own there: the reset reads the token again.
+
+**Rejected.** *Writing the face into the combatant's own name and image* (the strongest counter-argument; strength: medium). It reaches a seat that holds no combat yet. But it is a second stored copy of the mask, which the take-off must undo on documents the wearer may not own: a player owns the actor, not the Judge's combat. *Resetting on every token rename* (strength: weak): it would fix core's staleness for every rename. But it is a behaviour core does not have, owned by a feature that needs only its own case.
+
+**Cost.** One more hook on `updateToken`. A row redraws only where the update carries the mask flag, so a rename by another hand still leaves its row stale until the combat changes, as core does.
