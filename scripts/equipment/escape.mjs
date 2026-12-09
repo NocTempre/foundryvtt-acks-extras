@@ -22,8 +22,8 @@
  * (`attack.throw`, the model's and the weapon's throw modifiers), against a
  * fixed Armor Class, because core's attack entry reads the user's target only.
  * A web alight holds one delayed-damage record per round it burns, each
- * flagged with the web's effect id (`ESCAPE_FLAG` `fireOf`); the last also ends
- * the web, and a web that goes by any other way (deleted, disabled or stripped of
+ * flagged with the web's effect id (`ESCAPE_FLAG` `fireOf`); the web burns out
+ * at the end of the round the last lands in (`burnsOut`), and a web that goes by any other way (deleted, disabled or stripped of
  * its status) takes its pending fire with it.
  * Webs at the count add one Grabbed (`ESCAPE_FLAG` `fromWebs`), kept in step by
  * the client that changed the webs (`installEscape`).
@@ -383,7 +383,7 @@ async function ignite(actor, effect, { damage, rounds }) {
   const records = clocks.map((clock, i) => {
     const data = delayedDamageEffectData({ formula: damage, source: loc("fire.source"), cite, ...clock });
     if (!data) return null;
-    data.flags[MODULE_ID][ESCAPE_FLAG] = { fireOf: effect.id, ...(i === clocks.length - 1 ? { last: true } : {}) };
+    data.flags[MODULE_ID][ESCAPE_FLAG] = { fireOf: effect.id, ...(i === clocks.length - 1 ? { last: true, ...(found ? { combatId: found.combat.id } : {}) } : {}) };
     return data;
   });
   if (records.some((r) => !r)) return false;
@@ -734,6 +734,32 @@ export function installEscape() {
     const fire = effect.flags?.[MODULE_ID]?.[ESCAPE_FLAG];
     if (!fire?.last || !fire.fireOf || !isPrimaryGM()) return;
     const web = actor.effects.get(fire.fireOf);
-    if (web && isWeb(web) && !web.disabled) void endCause(web, "webbed").catch((err) => console.error(`${MODULE_ID} | a burnt-out web could not be removed from ${actor.name}`, err));
+    if (!web || !isWeb(web) || web.disabled) return;
+    // In a fight the web burns out at the end of the round its last fire lands
+    // in, not at that landing: it is marked with the round and ended when the
+    // round moves on or the fight ends. On the world clock the last fire lands
+    // at the end of the last round, so the web ends with it.
+    const fight = fire.combatId ? game.combats?.get(fire.combatId) : null;
+    if (fight?.started) void web.update({ [flagPath("burnsOut")]: { combatId: fight.id, round: fight.round } }).catch((err) => console.error(`${MODULE_ID} | a burning web on ${actor.name} could not be marked`, err));
+    else void burnOut(actor, web);
   });
+  Hooks.on("updateCombat", (combat, changes) => {
+    if ("round" in changes && isPrimaryGM()) burnOutWebs(combat, (round) => combat.round > round);
+  });
+  Hooks.on("deleteCombat", (combat) => {
+    if (isPrimaryGM()) burnOutWebs(combat, () => true);
+  });
+}
+
+/** End a web its fire has burnt out. */
+const burnOut = (actor, web) => endCause(web, "webbed").catch((err) => console.error(`${MODULE_ID} | a burnt-out web could not be removed from ${actor.name}`, err));
+
+/** End every web on the fight's combatants marked to burn out in it, where `due` passes the round it was marked with. */
+function burnOutWebs(combat, due) {
+  for (const actor of new Set(combat.combatants.map((c) => c.actor).filter(Boolean))) {
+    for (const web of [...actor.effects]) {
+      const mark = web.flags?.[MODULE_ID]?.[ESCAPE_FLAG]?.burnsOut;
+      if (mark?.combatId === combat.id && isWeb(web) && due(mark.round)) void burnOut(actor, web);
+    }
+  }
 }
