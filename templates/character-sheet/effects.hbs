@@ -90,7 +90,8 @@
         {{#if w.open}}
         <div class="acks-extras-wounds__detail">
           {{#if w.description}}<span class="acks-extras-frame__row-line">{{w.description}}</span>{{/if}}
-          {{#if w.source}}<span class="acks-extras-frame__row-line acks-nums">{{w.source}}</span>{{/if}}
+          {{#if w.matched}}<span class="acks-extras-frame__row-line acks-nums">{{w.matched}}</span>{{else if w.source}}<span class="acks-extras-frame__row-line acks-nums">{{w.source}}</span>{{/if}}
+          {{#if (and w.canApply @root.editable)}}<div><button type="button" class="acks-extras-frame__chip" data-action="woundApply" data-effect-id="{{w.id}}" data-tooltip="{{localize 'ACKS-CHARACTER.wounds.applyTip'}}">{{localize "ACKS-CHARACTER.wounds.apply"}}</button></div>{{/if}}
         </div>
         {{/if}}
         {{/each}}

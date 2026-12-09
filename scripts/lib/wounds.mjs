@@ -18,11 +18,16 @@
  *
  * A recorded wound's own cell (RR pp. 518-528) is read from the same document's
  * eleven wound tables: `woundJoin` finds the book's band and face a core result
- * names, and `woundCell` reads the mechanics that cell states by position
- * (`importer/transforms/wound-cells.mjs`), with nothing applied here. The
- * ruling is `docs/lib/DECISIONS.md`, "Wound cells are imported whole".
+ * names, `woundCell` reads the mechanics that cell states by position
+ * (`importer/transforms/wound-cells.mjs`), and `woundMechanics` turns them into
+ * what a recorded wound's effect carries. The ruling is `docs/lib/DECISIONS.md`,
+ * "Wound cells are imported whole".
  */
 import { woundBand, woundCellProblems, woundParts } from "../importer/transforms/wound-cells.mjs";
+import { byPrintKey } from "../importer/text-spans.mjs";
+import { printKey } from "../importer/printed-name.mjs";
+import { circumstanceOf } from "./conditions.mjs";
+import { matchProficiency } from "./name-match.mjs";
 import { citeOf, expectTables, optTable } from "./tables.mjs";
 
 /** The document the scarring figures arrive in. */
@@ -242,4 +247,141 @@ export function woundCell(join) {
     death: false,
     problems: [],
   };
+}
+
+/** The score fields a wound's score part may change, as the system stores them. */
+const SCORE_KEYS = Object.freeze(["str", "int", "wis", "dex", "con", "cha"]);
+
+/** The system's five adventuring throws, which are stored as targets (`system.adventuring.<key>`). */
+const ADVENTURING_THROWS = Object.freeze(["dungeonbashing", "climb", "listening", "searching", "trapbreaking"].map((name) => ({ name })));
+
+/** The words a throw's printed cause may use for a circumstance of the conditions catalogue, by `printKey`. */
+const THROW_CIRCUMSTANCES = byPrintKey({ speech: "voice" });
+
+/** The actor fields a figure that is not a roll part is added to. */
+const FIELDS = Object.freeze({ movement: "system.movement.mod", surprise: "system.surprise.avoidsurprise", initiative: "system.initiative.mod", xp: "system.details.xp.bonus" });
+
+/** A finite, nonzero number, else null. */
+const some = (v) => (typeof v === "number" && Number.isFinite(v) && v !== 0 ? v : null);
+
+/** The scope fields a roll part takes from a modifier: one alignment, or a disjunction, and `anyOf: [{}]` where the modifier is situational so the reader cannot settle it. Null where a scope and a situational mark cannot both be written. */
+function scopeFields(p) {
+  const scope = Array.isArray(p.scope) ? p.scope : [];
+  if (!scope.length) return p.situational ? { anyOf: [{}] } : {};
+  if (scope.length === 1) return { vsAlignment: scope[0], ...(p.situational ? { anyOf: [{}] } : {}) };
+  return p.situational ? null : { anyOf: scope.map((vsAlignment) => ({ vsAlignment })) };
+}
+
+/**
+ * What a recorded wound's effect carries for a cell `woundCell` read, every
+ * destination and every figure from the cell's own parts:
+ *
+ * - `statusIds`: each `condition` part's status id.
+ * - `changes`: `{key, type, value}` for the fields a change writes: a score's
+ *   add or override, base movement, surprise, initiative, the experience bonus
+ *   and an adventuring throw. An adventuring throw is a target, so its change
+ *   is the modifier negated; that is the one place a sign turns. A score that
+ *   names a clamp is cut at record time against `scores`; a `roll` score is
+ *   rolled once, by `roll(formula)`, and written as an add.
+ * - `rollMods`: plain `rollMods` parts (`roll-mods.mjs`) for attack, reaction,
+ *   saving and speech throws. A part carries no `ref` or `provides`, so wounds
+ *   add and none yields to another. A situational modifier carries `anyOf: [{}]`
+ *   (scope readers tell it, never add it); a saving throw or throw named to a
+ *   cause carries `when`, which no roll names, so it is reported pending. A modifier
+ *   those readers cannot narrow (an attack kind or band, a scope on a throw) is
+ *   never written wider than its cell: it is a label.
+ * - `labels`: `{key, ...}` for what is stated and not written, and for each roll
+ *   part written; the sheet renders them.
+ * - `scar`: the cell's `{tier, count}`.
+ *
+ * With nothing to read (`null`, or a cell that did not apply) it returns nothing.
+ *
+ * @param {ReturnType<typeof woundCell>} cell
+ * @param {{scores?: Record<string, number>, primeKeys?: string[], roll?: (formula: string) => number|null}} [options] `scores` are the stored scores, `primeKeys` the character's prime requisites (a `prime` part is written for exactly one), `roll` evaluates a dice formula
+ * @returns {{statusIds: string[], changes: {key: string, type: string, value: number}[], rollMods: object[], labels: object[], scar: {tier: string, count: number}|null}}
+ */
+export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null } = {}) {
+  const out = { statusIds: [], changes: [], rollMods: [], labels: [], scar: null };
+  if (!cell || cell.applied === "none") return out;
+  if (cell.scar) out.scar = { tier: cell.scar.tier, count: cell.scar.count };
+  const label = (l) => {
+    if (!out.labels.some((o) => JSON.stringify(o) === JSON.stringify(l))) out.labels.push(l);
+  };
+  const change = (key, type, value) => void out.changes.push({ key, type, value });
+  if (cell.death) {
+    label({ key: "deathBand" });
+    return out;
+  }
+  const scoreLabel = (p, extra = {}) => label({ key: "score", attr: p.attr, op: p.op, figure: p.figure, ac: p.purpose === "ac", ...extra });
+  for (const p of cell.parts) {
+    switch (p.kind) {
+      case "condition":
+        if (typeof p.id === "string" && !out.statusIds.includes(p.id)) out.statusIds.push(p.id);
+        break;
+      case "score": {
+        const attr = p.attr === "prime" ? (primeKeys.length === 1 ? primeKeys[0] : null) : p.attr;
+        if (!SCORE_KEYS.includes(attr) || p.purpose === "ac") { scoreLabel(p); break; }
+        const path = `system.scores.${attr}.value`;
+        if (p.op === "set" && some(p.figure) !== null) change(path, "override", p.figure);
+        else if (p.op === "add" && some(p.figure) !== null) {
+          const stored = scores[attr];
+          const bound = Number.isFinite(p.clamp) ? p.clamp : null;
+          if (bound === null) change(path, "add", p.figure);
+          else if (Number.isFinite(stored)) {
+            const after = p.figure < 0 ? Math.max(stored + p.figure, bound) : Math.min(stored + p.figure, bound);
+            if (after !== stored) change(path, "add", after - stored);
+          } else scoreLabel(p, { attr });
+        } else if (p.op === "roll" && typeof p.figure === "string") {
+          const negative = p.figure.startsWith("-");
+          const formula = negative ? p.figure.slice(1) : p.figure;
+          const rolled = typeof roll === "function" ? roll(formula) : null;
+          if (Number.isFinite(rolled) && rolled !== 0) {
+            change(path, "add", negative ? -rolled : rolled);
+            label({ key: "rolled", attr, formula: p.figure, result: negative ? -rolled : rolled });
+          } else scoreLabel(p, { attr });
+        } else scoreLabel(p, { attr });
+        break;
+      }
+      case "movement":
+        if (p.op === "add" && p.of === "base" && some(p.figure) !== null) change(FIELDS.movement, "add", p.figure);
+        else label({ key: "movement", op: p.op, of: p.of, figure: p.figure });
+        break;
+      case "modifier": {
+        const figure = some(p.figure);
+        const detail = [p.on, ...(p.scope ?? []), ...(p.attackKinds ?? []), ...(p.rangeBands ?? [])].filter(Boolean).join(", ");
+        const shown = { key: "roll", roll: p.roll, figure: p.figure, ...(p.unit ? { unit: p.unit } : {}), ...(detail ? { detail } : {}), ...(p.situational ? { situational: true } : {}) };
+        const hand = () => label({ ...shown, hand: true });
+        const part = (extra) => {
+          out.rollMods.push({ on: p.roll, key: `${p.roll}${out.rollMods.length}`, value: figure, ...extra });
+          label({ ...shown, hand: false });
+        };
+        const scope = scopeFields(p);
+        const narrowed = p.attackKinds || p.rangeBands || p.unit;
+        if (figure === null || scope === null) { hand(); break; }
+        if (p.roll === "attack" && !narrowed) part(scope);
+        else if (p.roll === "reaction" && !narrowed) part(scope);
+        else if (p.roll === "save" && !p.attackKinds && !p.rangeBands && !p.unit) part({ ...(p.on ? { when: circumstanceOf(p.on) ?? p.on } : {}), ...scope });
+        else if (p.roll === "throw" && !narrowed && !p.scope?.length) {
+          const adventuring = p.on ? matchProficiency(p.on, ADVENTURING_THROWS)?.name : null;
+          const when = p.on ? circumstanceOf(THROW_CIRCUMSTANCES.get(printKey(p.on))) : null;
+          if (adventuring && !p.situational) { change(`system.adventuring.${adventuring}`, "add", -figure); label({ ...shown, hand: false }); }
+          else if (when) part({ mode: "add", when, ...scope });
+          else hand();
+        } else if ((p.roll === "surprise" || p.roll === "initiative") && !narrowed && !p.situational && !p.scope?.length) change(FIELDS[p.roll], "add", figure);
+        else if (p.roll === "xp" && p.unit === "pct" && !p.situational && !p.scope?.length) {
+          change(FIELDS.xp, "add", figure);
+          if (p.until) label({ key: "until", until: p.until });
+        } else hand();
+        break;
+      }
+      case "load": label({ key: "load", sixths: p.sixths }); break;
+      case "bar": label({ key: "bar", activity: p.activity }); break;
+      case "aid": label({ key: "aid", item: p.item, count: p.count }); break;
+      case "rest": label({ key: "rest", turns: p.turns, every: p.every }); break;
+      case "death": label({ key: "death", every: p.every }); break;
+      case "other": label({ key: "other" }); break;
+      default: break;
+    }
+  }
+  return out;
 }

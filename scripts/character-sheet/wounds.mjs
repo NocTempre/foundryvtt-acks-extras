@@ -1,4 +1,4 @@
-/* global game, Hooks, foundry, ChatMessage, CONFIG, console, document, DOMParser */
+/* global game, Hooks, foundry, ChatMessage, CONFIG, console, document, DOMParser, Roll */
 /**
  * A character's recorded wounds: the permanent effects a core Mortal Wounds or
  * Tampering with Mortality result becomes, and the rows the Effects tab lists
@@ -7,12 +7,16 @@
  * Core rolls both tables and posts the result as a chat card flagged
  * `flags.acks.mortalWounds`, speaking for the character. This file adds one
  * press to that card's foot, which writes ONE Active Effect on the speaking
- * character: no duration, no changes, no statuses, core's result text as its
- * description, and the record below under `flags["acks-extras"].wound`. A wound
- * recorded with nothing imported is bare and its scar tier is picked by hand on
- * its row (`WOUND_TIERS`); core's prose is display only and is never read for a
- * tier or a mechanic. The card's table, d20 band and d6 are stored as the key
- * that joins the wound to the book's row.
+ * character: no duration, core's result text as its description, and the record
+ * below under `flags["acks-extras"].wound`. The card's table, d20 band and d6
+ * are stored as the key that joins the wound to the book's row
+ * (`lib/wounds.mjs`). Where that row is imported, the effect carries what the
+ * row states: its statuses and changes, its roll parts at lib's `rollMods` flag,
+ * the labels of what is stated and not written, and its scar tier. A wound
+ * recorded with nothing imported is bare, with no statuses or changes, and its
+ * scar tier is picked by hand on its row (`WOUND_TIERS`). Core's prose is
+ * display only and is never read for a tier or a mechanic. Nothing rewrites a
+ * recorded wound but the press on its row (`applyRow`), so a hand edit stands.
  *
  * The card is never written: a seat cannot update another seat's message, so
  * "recorded" is found by searching the character's effects for the wound whose
@@ -22,10 +26,14 @@
  * ownership. Where the decisions were made is `docs/character-sheet/DECISIONS.md`.
  */
 import { MODULE_ID, LANG } from "./constants.mjs";
+import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { changesLine } from "../lib/changes-line.mjs";
+import { statusEffectData } from "../lib/held-condition.mjs";
+import { signed } from "../lib/frame-model.mjs";
+import { citeOf } from "../lib/tables.mjs";
 import { makeLoc, elementOf } from "../lib/util.mjs";
-import { scarringRule, scarringStanding, SCAR_TIERS } from "../lib/wounds.mjs";
+import { WOUNDS_DOC, scarringRule, scarringStanding, SCAR_TIERS, woundCell, woundJoin, woundMechanics } from "../lib/wounds.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -49,8 +57,11 @@ const FOOT = "acks-extras-wound-foot";
  * wound added by hand), `table` the core table's key within its `category`
  * (null where core's table file could not be read), `band` the d20 band
  * `[min, max]` and `d6` the die that picked the cell. `message` is the uuid of
- * the card it was recorded from.
- * @typedef {{kind: string|null, category: string|null, table: string|null, tableName: string|null, d20: number|null, band: number[]|null, d6: number|null, tier: string, message: string|null}} WoundRecord
+ * the card it was recorded from. `applied` is `"whole"` or `"part"` where the
+ * row's mechanics were written (`"part"` where it states a clause the module
+ * only reports) and null where none were; `scarCount` is the row's count of the
+ * tier and `labels` what the row states and no field holds (`woundMechanics`).
+ * @typedef {{kind: string|null, category: string|null, table: string|null, tableName: string|null, d20: number|null, band: number[]|null, d6: number|null, tier: string, message: string|null, scarCount: number|null, labels: object[], applied: "whole"|"part"|null}} WoundRecord
  */
 
 /** A whole number, else null. */
@@ -85,6 +96,9 @@ export function woundOf(effect) {
     d6: whole(raw.d6),
     tier: WOUND_TIERS.includes(raw.tier) ? raw.tier : "none",
     message: text(raw.message),
+    scarCount: Number.isInteger(raw.scarCount) && raw.scarCount >= 1 ? raw.scarCount : null,
+    labels: Array.isArray(raw.labels) ? raw.labels.filter((l) => l && typeof l === "object" && typeof l.key === "string") : [],
+    applied: raw.applied === "whole" || raw.applied === "part" ? raw.applied : null,
   };
 }
 
@@ -99,7 +113,7 @@ export function isWoundEffect(effect) {
  * @returns {WoundRecord}
  */
 export function bareWound(fields = {}) {
-  return { kind: null, category: null, table: null, tableName: null, d20: null, band: null, d6: null, message: null, ...fields, tier: "none" };
+  return { kind: null, category: null, table: null, tableName: null, d20: null, band: null, d6: null, message: null, scarCount: null, labels: [], applied: null, ...fields, tier: "none" };
 }
 
 /** The wounds recorded on an actor: its own effects that carry the record. */
@@ -192,9 +206,65 @@ export function woundName(record) {
   return loc(record.kind === "tampering" ? "wounds.nameTampering" : "wounds.nameMortal", { table: record.tableName });
 }
 
+/** The six scores a wound's score change may name, as the system stores them. */
+const SCORES = ["str", "int", "wis", "dex", "con", "cha"];
+
+/** A formula's total, rolled once now, or null where it cannot be rolled. */
+function rollDice(formula) {
+  try {
+    const total = new Roll(formula).evaluateSync().total;
+    return Number.isFinite(total) ? total : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * What a wound's imported row gives its effect, or null where the row is not
+ * imported or did not apply (the wound is then bare). `statuses` are the
+ * conditions' own (`statusEffectData`) and `changes` the conditions' brought
+ * changes followed by the row's; `brought` says the conditions brought some,
+ * which then ride at `system.changes` with the rest, as a status effect's do.
+ * `rollMods` is lib's flag, or null with no part. A `roll` score is rolled
+ * here, once per call.
+ * @param {Actor} actor
+ * @param {WoundRecord} record the wound's join key
+ * @returns {Promise<{statuses: string[], changes: object[], brought: boolean, rollMods: object|null, tier: string, scarCount: number|null, labels: object[], applied: "whole"|"part"}|null>}
+ */
+async function rowFor(actor, record) {
+  const join = woundJoin(record);
+  const cell = join ? woundCell(join) : null;
+  if (!join || !cell || cell.applied === "none") return null;
+  const scores = Object.fromEntries(SCORES.map((k) => [k, Number(actor?._source?.system?.scores?.[k]?.value)]));
+  // No class model names a prime requisite, so a part that names one is a label.
+  const mech = woundMechanics(cell, { scores, primeKeys: [], roll: rollDice });
+  const statuses = new Set();
+  const brought = [];
+  for (const id of mech.statusIds) {
+    const base = await statusEffectData(id);
+    for (const status of base.statuses ?? [id]) statuses.add(status);
+    brought.push(...Array.from(base.system?.changes ?? []).map((c) => ({ ...c })));
+  }
+  const parts = mech.rollMods;
+  return {
+    statuses: [...statuses],
+    changes: [...brought, ...mech.changes],
+    brought: brought.length > 0,
+    rollMods: parts.length ? { id: null, label: "", cite: citeOf(WOUNDS_DOC, join.tableId) ?? "", sourceAlignment: null, parts } : null,
+    tier: mech.scar?.tier ?? "none",
+    scarCount: mech.scar?.count ?? null,
+    labels: mech.labels,
+    applied: cell.applied === "part" ? "part" : "whole",
+  };
+}
+
+/** The `changes` an effect's data carries for a row: at `system.changes` where conditions brought theirs (one list, never two), else `changes`. */
+const changeFields = (row) => (row.brought ? { system: { changes: row.changes } } : { changes: row.changes });
+
 /**
  * Write one wound on an actor from a core card and return it. Nothing is
- * written to the card.
+ * written to the card. Where the card's row is imported the effect carries its
+ * mechanics (`rowFor`); otherwise it is bare.
  * @param {Actor} actor
  * @param {ChatMessage} message a card flagged `flags.acks.mortalWounds`
  * @returns {Promise<ActiveEffect|null>}
@@ -205,16 +275,57 @@ export async function recordWound(actor, message) {
   const result = message.flags?.acks?.rollResult ?? {};
   const record = recordFromRoll(result, message.uuid, await coreTables());
   const body = text(result.selectedEffect);
+  const name = woundName(record);
+  const row = await rowFor(actor, record);
+  if (row) Object.assign(record, { tier: row.tier, scarCount: row.scarCount, labels: row.labels, applied: row.applied });
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [
     {
-      name: woundName(record),
+      name,
       img: WOUND_ICON,
       disabled: false,
       ...(body ? { description: `<p>${foundry.utils.escapeHTML(body)}</p>` } : {}),
-      flags: { [MODULE_ID]: { [WOUND_FLAG]: record } },
+      ...(row?.statuses.length ? { statuses: row.statuses } : {}),
+      ...(row?.changes.length ? changeFields(row) : {}),
+      flags: { [MODULE_ID]: { [WOUND_FLAG]: record, ...(row?.rollMods ? { [FLAG_ROLL_MODS]: { ...row.rollMods, label: name } } : {}) } },
     },
   ]);
   return effect ?? null;
+}
+
+/** Whether a wound's book row is imported and applies, so the press on its row has something to write. */
+export function hasRow(effect) {
+  const record = woundOf(effect);
+  const join = record ? woundJoin(record) : null;
+  const cell = join ? woundCell(join) : null;
+  return !!cell && cell.applied !== "none";
+}
+
+/** Whether a wound already carries statuses or changes, which the press would overwrite. */
+export const holdsMechanics = (effect) => (effect?.statuses?.size ?? 0) > 0 || (effect?.changes?.length ?? 0) > 0;
+
+/**
+ * Rewrite a recorded wound's statuses, changes, roll parts, labels and scar tier
+ * from its imported row, and nothing else (its name, description, switch and the
+ * rest of its record stay). A `roll` score is rolled again. Returns whether it
+ * wrote: false where the row is not imported.
+ * @param {ActiveEffect} effect a wound on a character
+ * @returns {Promise<boolean>}
+ */
+export async function applyRow(effect) {
+  const record = isWoundEffect(effect) ? woundOf(effect) : null;
+  const row = record && effect.parent ? await rowFor(effect.parent, record) : null;
+  if (!row) return false;
+  const base = `flags.${MODULE_ID}`;
+  await effect.update({
+    statuses: row.statuses,
+    ...(row.brought ? { "system.changes": row.changes } : { changes: row.changes }),
+    [`${base}.${WOUND_FLAG}.tier`]: row.tier,
+    [`${base}.${WOUND_FLAG}.scarCount`]: row.scarCount,
+    [`${base}.${WOUND_FLAG}.labels`]: row.labels,
+    [`${base}.${WOUND_FLAG}.applied`]: row.applied,
+    ...(row.rollMods ? { [`${base}.${FLAG_ROLL_MODS}`]: { ...row.rollMods, label: effect.name } } : { [`${base}.${FLAG_ROLL_MODS}`]: new foundry.data.operators.ForcedDeletion() }),
+  });
+  return true;
 }
 
 /** Write a bare wound by hand and return its effect: tier none, no join key, no changes. */
@@ -244,10 +355,53 @@ function statusLine(effect) {
     .join(", ");
 }
 
-/** The line a wound's row shows: its statuses and its changes, or the line that says none was imported. */
+/** A score's name in a label: its key in capitals, or the word for the class's prime requisite. */
+const SCORE_NAME = (attr) => (attr === "prime" ? loc("wounds.label.prime") : String(attr ?? "").toUpperCase());
+
+/** A figure as the label shows it: signed, `×` for a scale, `=` for a set, with its unit. */
+function figureText(figure, op = "add", unit = null) {
+  if (typeof figure !== "number") return String(figure ?? "");
+  const text = op === "scale" ? `×${figure < 0 ? -figure : figure}` : op === "set" ? `=${figure}` : signed(figure);
+  return unit === "pct" ? `${text}%` : text;
+}
+
+/**
+ * One label of a wound's record (`woundMechanics`) as the row shows it. A roll
+ * part the module wrote reads as its figure, and a modifier it only states
+ * carries "by hand".
+ */
+export function labelText(label) {
+  const one = (key, data) => loc(`wounds.label.${key}`, data);
+  switch (label.key) {
+    case "roll": {
+      const note = [label.detail, label.situational ? one("situational") : "", label.hand ? one("byHand") : ""].filter(Boolean).join(", ");
+      return `${one(`roll.${label.roll}`, { figure: figureText(label.figure, "add", label.unit) })}${note ? ` (${note})` : ""}`;
+    }
+    case "score": return `${one(label.ac ? "scoreAc" : "score", { attr: SCORE_NAME(label.attr), change: figureText(label.figure, label.op) })}`;
+    case "rolled": return one("rolled", { attr: SCORE_NAME(label.attr), formula: String(label.formula).replace(/^-/, ""), result: signed(label.result) });
+    case "movement": return one(label.of === "expedition" ? "expedition" : "movement", { change: figureText(label.figure, label.op) });
+    case "load": return one("load", { stone: Math.round((Number(label.sixths) / 6) * 100) / 100 });
+    case "bar": return one("bar", { activity: label.activity });
+    case "aid": return one("aid", { count: label.count, item: label.item });
+    case "rest": return one("rest", { turns: label.turns, every: label.every });
+    case "death": return one("death", { every: label.every });
+    case "until": return one("until");
+    case "other": return one("other");
+    case "deathBand": return one("deathBand");
+    default: return "";
+  }
+}
+
+/**
+ * The line a wound's row shows: its statuses, its changes and its labels, or
+ * the line that says nothing applied (a row was read and states nothing to
+ * apply), or the line that says no row was imported.
+ */
 export function woundLine(effect) {
-  const parts = [statusLine(effect), changesLine(effect)].filter(Boolean);
-  return parts.length ? parts.join(" · ") : loc("wounds.noRow");
+  const record = woundOf(effect);
+  const parts = [statusLine(effect), changesLine(effect), ...(record?.labels ?? []).map(labelText)].filter(Boolean);
+  if (parts.length) return parts.join(" · ");
+  return record?.applied ? loc("wounds.nothing") : loc("wounds.noRow");
 }
 
 /** The table, band and d6 a wound was recorded from, as one line; empty for a wound added by hand. */
@@ -255,6 +409,14 @@ export function woundSource(record) {
   if (!record.tableName && !record.band && record.d6 === null) return "";
   const band = record.band ? (record.band[0] === record.band[1] ? `${record.band[0]}` : `${record.band[0]}–${record.band[1]}`) : null;
   return [record.tableName, band, record.d6 !== null ? `d6 ${record.d6}` : null].filter(Boolean).join(" · ");
+}
+
+/** "Matched to <table> · <band> · d6 <n> (<page>)" for a wound whose row is imported, else empty. */
+function matchedLine(record) {
+  const join = woundJoin(record);
+  if (!join) return "";
+  const cite = citeOf(WOUNDS_DOC, join.tableId);
+  return `${loc("wounds.matched", { source: woundSource(record) })}${cite ? ` (${cite})` : ""}`;
 }
 
 /**
@@ -268,11 +430,17 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
   const effects = woundEffects(actor);
   const rule = scarringRule();
   // A suppressed wound is listed with its tier but adds nothing to the standing.
-  const standing = scarringStanding(effects.filter((e) => !e.disabled).map((e) => woundOf(e).tier), rule);
+  // A wound counts its tier as often as its row states (`scarCount`).
+  const tiers = effects.filter((e) => !e.disabled).flatMap((e) => {
+    const { tier, scarCount } = woundOf(e);
+    return tier === "none" ? [tier] : Array(scarCount ?? 1).fill(tier);
+  });
+  const standing = scarringStanding(tiers, rule);
   const tierLabel = (tier) => loc(`wounds.tier.${tier}`);
   const rows = effects.map((effect) => {
     const record = woundOf(effect);
     const key = `wound:${effect.id}`;
+    const imported = hasRow(effect);
     return {
       id: effect.id,
       bucket: key,
@@ -285,6 +453,8 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
       open: openBuckets.has(key),
       description: plainText(effect.description),
       source: woundSource(record),
+      canApply: imported,
+      matched: imported ? matchedLine(record) : "",
     };
   });
   return {

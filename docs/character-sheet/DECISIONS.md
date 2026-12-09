@@ -516,3 +516,39 @@ in a sentence, not data, and a changed wording or language would write a wrong f
 
 *Cost:* a wound's tier and changes are hand-set until the book is imported; a card recorded before its character's
 effects are deleted shows the press again; each wound card rendered reads the character's effects once.
+
+## 2026-12-09 — A recorded wound applies its imported row
+
+**Ruled by the owner.** 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds
+go, the owner chose "Also import every cell", so a recorded wound applies itself from the Judge's copy. Board D-W,
+2026-12-09: "Pick 1 record bare: A: written bare, tier on the row · Pick 2 apply later: A: Apply the book's row press ·
+Pick 3 where: A: Effects tab section".
+
+**Ruled by the orchestrator.** The wound joins the book's row by the card's table, d20 band and d6 (`woundJoin`); the row
+supplies the mechanics and the tier, core's text stays the description, and core's prose is never parsed. With nothing
+imported the wound is bare and its tier is picked by hand.
+
+**Chosen by the implementer, within those words.** `woundMechanics` (`lib/wounds.mjs`) is pure and writes each kind where
+the field is a number the system stores: a status id merged through `statusEffectData`; a score's add or override; base
+movement; surprise, initiative and the experience bonus; an adventuring throw as a target, so its change is the modifier
+negated (the one place a sign turns). A modifier a reader can decide becomes a plain `rollMods` part with no `ref` or
+`provides`, so wounds add and none yields; a situational one carries `anyOf: [{}]`, and a saving throw or speech throw named
+to a cause carries `when`, which no roll names, so it is reported pending and never added. What a reader cannot narrow is a
+label ("by hand", "applies in part"): an attack kind or range band (the attacker's seam passes no attack type to a roll
+gate, so a gate would never hold), a scope on a throw, a prime requisite (no class names one), a score ×, an armor-class-only
+score, an expedition or scaled movement, load, bars, aids, rests, death saves, loyalty and a clause only reported. A clamped
+score is cut against the stored score at record time; a dice score is rolled once, at record and again at each press. The
+record gains `scarCount`, `labels` and `applied`; the standing counts a wound's tier `scarCount` times. The press, on an open
+row beside "Matched to ...", rewrites statuses, changes, roll parts, labels and tier and nothing else, after asking where the
+wound already holds some; nothing else rewrites a recorded wound, so a hand edit stands until it is pressed. Statuses and
+their brought changes ride at `system.changes` with the row's own in one list; with none brought, at `changes`.
+
+**Rejected.** (1) Writing every modifier as a part and letting a gate hold the kind. Strongest counter-argument: it states
+the cell whole (strong against: a part that never applies reads as applied). (2) Deriving the prime requisite from the
+class's requirements. Strongest counter-argument: it covers the cells (strong against: a requirement is a minimum score, not
+a prime). (3) Rolling a dice score again only on a first record. Strongest counter-argument: a press then keeps a lost point
+(medium: the row no longer matches the import, and the label names the roll).
+
+*Cost:* a wound's reaction part also reaches a creature's morale roll, since `moraleShift` reads a part naming no roll (a lib
+finding, reported); a status's toggle off the token HUD may remove the wound's effect; and a prime or kind-narrowed cell is a
+label until the seams carry it.

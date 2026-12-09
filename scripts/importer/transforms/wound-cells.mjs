@@ -234,7 +234,7 @@ export function woundParts(text, parts) {
     const got = {};
     for (const [name, span] of Object.entries(spans)) if (name !== "cover") got[name] = READ[KINDS[kind].fields[name]](slice(tokens, span));
     const sign = flags.sign === -1 ? -1 : 1;
-    const signed = (n) => (typeof n === "number" ? n * sign : n);
+    const signed = (n) => (typeof n === "number" ? n * sign : sign < 0 && typeof n === "string" ? (n.startsWith("-") ? n.slice(1) : `-${n}`) : n);
     switch (kind) {
       case "condition": return { kind, id: got.id };
       case "score": return { kind, attr: flags.prime ? "prime" : got.attr, op: flags.op ?? "add", figure: signed(got.fig), purpose: flags.ac ? "ac" : null, ...(got.clamp != null ? { clamp: got.clamp } : {}) };
