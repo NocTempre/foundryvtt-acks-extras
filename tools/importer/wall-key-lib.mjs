@@ -510,11 +510,20 @@ export function reachOf(walls, crop, px, places, outside, { leaks = true, fence 
   };
 }
 
-/** The shares the owner's soft limit counts: line corrections over the walls traced, and the line length by kind. */
+/**
+ * The shares the owner's soft limit counts: line corrections over the walls traced, and the line length
+ * by kind. A rock paint counts as a wall line of its polyline's length, under the kind `paint`; a floor
+ * paint draws no wall and counts for nothing.
+ */
 export function perimeter(row, traced, poly) {
-  const lines = (row.scene?.walls?.corrections ?? []).filter((k) => k?.line);
-  const len = (k) => Math.hypot(k.line[2] - k.line[0], k.line[3] - k.line[1]);
-  const kind = (k) => k.is ?? "wall";
+  const lines = (row.scene?.walls?.corrections ?? []).filter((k) => k?.line || (k?.paint && k.as === "rock"));
+  const len = (k) => {
+    if (k.line) return Math.hypot(k.line[2] - k.line[0], k.line[3] - k.line[1]);
+    let n = 0;
+    for (let i = 0; i + 3 < k.paint.length; i += 2) n += Math.hypot(k.paint[i + 2] - k.paint[i], k.paint[i + 3] - k.paint[i + 1]);
+    return n;
+  };
+  const kind = (k) => (k.paint ? "paint" : k.is ?? "wall");
   const byKind = {};
   for (const k of lines) byKind[kind(k)] = (byKind[kind(k)] ?? 0) + len(k);
   const total = lengthOf(traced);

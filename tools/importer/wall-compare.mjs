@@ -29,7 +29,7 @@
  * reaches the crop's border, and which `--outside` probe points (page points on
  * the paper outside the map, `x,y;x,y`) it reaches. A place that reaches the
  * border leaves the map through a gap, and the border contacts name where. The
- * perimeter share is the length of the row's `line` corrections over the length
+ * perimeter share is the length of the row's `line` corrections and rock `paint`s over the length
  * of every wall traced, which is the share the owner's soft limit counts.
  *
  * Usage:
@@ -215,7 +215,7 @@ for (const [mode, thr] of settings) {
     reach = reachOf(traced.walls, crop, px, baseExt.places ?? [], outside);
     const per = perimeter(row, traced.walls, keyPoly);
     const cellsOf = (v) => (v / px).toFixed(1);
-    out(`perimeter share: ${per.lines} line corrections, ${cellsOf(per.line)} cells (${Object.entries(per.byKind).map(([kd, v]) => `${kd} ${cellsOf(v)}`).join(", ")}) of ${cellsOf(per.total)} cells of wall traced = ${pct(per.line, per.total)}${per.totalIn === null ? "" : `; of ${cellsOf(per.totalIn)} cells inside the polygon = ${pct(per.line, per.totalIn)}`}`);
+    out(`perimeter share: ${per.lines} line and rock-paint corrections, ${cellsOf(per.line)} cells (${Object.entries(per.byKind).map(([kd, v]) => `${kd} ${cellsOf(v)}`).join(", ")}) of ${cellsOf(per.total)} cells of wall traced = ${pct(per.line, per.total)}${per.totalIn === null ? "" : `; of ${cellsOf(per.totalIn)} cells inside the polygon = ${pct(per.line, per.totalIn)}`}`);
     out(`reach (flood at ${REACH_STEP} cell): ${reach.comps.length} separate free space(s) among ${reach.seeds.length} places${outside.length ? `, ${outside.length} outside probes (${reach.outsideOff} off the crop)` : ""}`);
     for (const q of reach.comps) {
       out(`  space ${q.cells} cells: ${q.places.join(" ") || "-"}; border ${q.border ? `REACHED at ${q.contacts.slice(0, 12).map((t) => `(${t.x.toFixed(0)},${t.y.toFixed(0)})x${t.n}`).join(" ")}${q.contacts.length > 12 ? ` +${q.contacts.length - 12} more` : ""}` : "closed"}; outside probes reached: ${q.probes.map((p) => `(${p})`).join(" ") || "none"}`);

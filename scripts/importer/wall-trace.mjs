@@ -8,8 +8,8 @@
  * pixels to the drawn cell and hands it here. What comes back is wall
  * segments in page points, which the scene carries through the same frame as
  * its picture. No traced geometry ships: a correction is an assertion about
- * one cell, one cell edge, one island, one drawn door, one box of terrain or
- * one drawn line, and the cap keeps them a small share of the plan.
+ * one cell, one cell edge, one island, one drawn door, one box of terrain, one
+ * drawn line or one painted cut, and the cap keeps them a small share of the plan.
  *
  * Four modes, for four ways a plan is drawn:
  * - `grid`: dark rock and light floor on the drawn squares. Each cell is
@@ -168,6 +168,13 @@ const AT_DROPS = Object.freeze({
   stroke: ["island", "door", "window"],
 });
 
+/**
+ * The modes that take a `paint`: those that trace a mask of rock or ink, where a
+ * line drawn into the mask is read like any other pixel. A grid trace reads each
+ * cell's floor share, which a line a few pixels wide does not move.
+ */
+const PAINT_MODES = Object.freeze(["contour", "hatch", "stroke"]);
+
 /** Core's `WALL_DOOR_TYPES`, spelled out because this file loads without Foundry. */
 const DOOR = Object.freeze({ none: 0, door: 1, secret: 2 });
 
@@ -236,7 +243,7 @@ function rectCorners([x0, y0, x1, y1, turn = 0]) {
 
 /** One correction's identity, so a cell, an edge, an island, a box or a line is asserted once. */
 const correctionKey = (k) => (k.cell ? `cell:${k.cell.join(",")}` : k.edge ? `edge:${k.edge.join(",")}` : k.box ? `box:${k.box.join(",")}`
-  : k.rect ? `rect:${k.rect.join(",")}` : k.line ? `line:${k.line.join(",")}` : `at:${(k.at ?? []).join(",")}`);
+  : k.rect ? `rect:${k.rect.join(",")}` : k.line ? `line:${k.line.join(",")}` : k.paint ? `paint:${k.paint.join(",")}` : `at:${(k.at ?? []).join(",")}`);
 
 /** The crop of each storey above an extraction's first, bottom up: `crop` moved to each corner `levels` lists. */
 export function storeyCrops(extraction) {
@@ -250,7 +257,7 @@ const inCrop = ([x, y], c) => x >= c.x && y >= c.y && x <= c.x + c.w && y <= c.y
 const latticeText = (lattice, storeys) => `${storeys > 1 ? `${storeys} storeys of ` : ""}${lattice.cols}x${lattice.rows} cells`;
 
 /** The page points a correction stands on: an `at`'s point, a line's two ends, a rect's corners; none for a lattice form. */
-const correctionPoints = (k) => (k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k.line.slice(2, 4)] : k.rect ? rectCorners(k.rect) : []);
+const correctionPoints = (k) => (k.paint ? Array.from({ length: k.paint.length >> 1 }, (_, i) => [k.paint[2 * i], k.paint[2 * i + 1]]) : k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k.line.slice(2, 4)] : k.rect ? rectCorners(k.rect) : []);
 
 /**
  * Everything wrong with an extraction's `walls` block, as sentences prefixed
@@ -312,9 +319,9 @@ export function wallsProblems(walls, extraction) {
   list.forEach((k, i) => {
     const where = `walls.corrections[${i}]`;
     if (!k || typeof k !== "object" || Array.isArray(k)) return void out.push(`${where} must be an object`);
-    const forms = ["cell", "edge", "at", "box", "rect", "line"].filter((f) => k[f] !== undefined);
-    if (forms.length !== 1) return void out.push(`${where} names exactly one of cell, edge, at, box, rect or line`);
-    const allowed = forms[0] === "at" ? ["at", "drop"] : [forms[0], "is"];
+    const forms = ["cell", "edge", "at", "box", "rect", "line", "paint"].filter((f) => k[f] !== undefined);
+    if (forms.length !== 1) return void out.push(`${where} names exactly one of cell, edge, at, box, rect, line or paint`);
+    const allowed = forms[0] === "at" ? ["at", "drop"] : forms[0] === "paint" ? ["paint", "as"] : [forms[0], "is"];
     for (const key of Object.keys(k)) if (!allowed.includes(key)) out.push(`${where} has an unknown key "${key}"`);
     if (storeyed && ["cell", "edge", "box"].includes(forms[0])) {
       return void out.push(`${where}.${forms[0]} names no storey; a plan of storeys is corrected by page points (at, rect, line)`);
@@ -347,6 +354,11 @@ export function wallsProblems(walls, extraction) {
       if (!(k.rect[2] > k.rect[0] && k.rect[3] > k.rect[1])) out.push(`${where}.rect must run from its top-left corner to its bottom-right`);
       if (!placed(k)) out.push(storeyed ? `${where}.rect lies inside no one storey's crop` : `${where}.rect has a corner outside the crop`);
       if (!RECT_STATES.includes(k.is)) out.push(`${where}.is must be ${RECT_STATES.join(", ")} for a rect`);
+    } else if (k.paint !== undefined) {
+      if (!Array.isArray(k.paint) || k.paint.length < 4 || k.paint.length % 2 || !k.paint.every(isNum)) return void out.push(`${where}.paint must be [x, y, x, y, ...]`);
+      if (!placed(k)) out.push(storeyed ? `${where}.paint lies inside no one storey's crop` : `${where}.paint has a point outside the crop`);
+      if (k.as !== "floor" && k.as !== "rock") out.push(`${where}.as must be "floor" or "rock" for a paint`);
+      if (!PAINT_MODES.includes(walls.mode)) out.push(`${where}.paint applies in ${PAINT_MODES.join(", ")} mode only`);
     } else if (k.line !== undefined) {
       if (!Array.isArray(k.line) || k.line.length !== 4 || !k.line.every(isNum)) return void out.push(`${where}.line must be [x, y, x, y]`);
       const [x0, y0, x1, y1] = k.line;
@@ -417,6 +429,30 @@ function components(mask, w, h, value) {
   return { lab, comps };
 }
 
+/** The width of a painted line, as a share of the drawn cell. */
+const PAINT_WIDTH = 0.02;
+
+/**
+ * A polyline of render-pixel points stroked into the mask as `value`, one
+ * 8-connected pixel line widened to `PAINT_WIDTH` of a cell: a line of that
+ * kind cuts 4-connected components apart, which is all a cut asks of it.
+ * A `paint` correction is replayed this way and read by nothing else: as
+ * `floor` it clears rock (stroke mode: ink) after the small marks are
+ * dropped and before the islands are, so what it cuts loose can be dropped by
+ * a point; as `rock` it sets rock (ink) before the outline (the paths) is
+ * traced, so the tracer draws that edge itself.
+ */
+function paintStroke(mask, w, h, pts, value, pitch) {
+  const r = Math.max(0, Math.floor((Math.max(1, Math.round(PAINT_WIDTH * pitch)) - 1) / 2));
+  const dot = (x, y) => {
+    for (let yy = y - r; yy <= y + r; yy++) for (let xx = x - r; xx <= x + r; xx++) if (xx >= 0 && yy >= 0 && xx < w && yy < h) mask[yy * w + xx] = value;
+  };
+  for (let i = 0; i + 1 < pts.length; i++) {
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(pts[i + 1][0] - pts[i][0]), Math.abs(pts[i + 1][1] - pts[i][1]))));
+    for (let t = 0; t <= n; t++) dot(Math.round(pts[i][0] + ((pts[i + 1][0] - pts[i][0]) * t) / n), Math.round(pts[i][1] + ((pts[i + 1][1] - pts[i][1]) * t) / n));
+  }
+}
+
 /** Flip the whole component holding pixel `(x, y)`; returns whether one was there. */
 function flipComponentAt(mask, w, h, x, y) {
   x = Math.round(x);
@@ -470,13 +506,13 @@ function rockMask(gray, w, h, threshold, pitch) {
  * The rock mask cleaned to rooms: a rock blob under `0.3` of a cell (a
  * label's ring, a symbol, rubble) becomes floor, and a floor island under one
  * cell (speckle, lettering) becomes rock. Outside the crop is rock, so a room
- * the crop cuts through is still a room. Then each `drop: "island"`
- * correction flips the component at its point, never the largest component
- * of its value: that is the plan's floor or the rock framing it, and flipping
- * either inverts the plan. Returns how many points dropped an island and how
+ * the crop cuts through is still a room. Each `floorCuts` polyline is then
+ * painted floor, and then each `drop: "island"` correction flips the
+ * component at its point, never the largest component of its value: that is
+ * the plan's floor or the rock framing it, and flipping either inverts the plan. Returns how many points dropped an island and how
  * many were refused.
  */
-function cleanRock(rock, w, h, pitch, islands) {
+function cleanRock(rock, w, h, pitch, islands, floorCuts = []) {
   const sq = pitch * pitch;
   {
     const { lab, comps } = components(rock, w, h, 1);
@@ -490,6 +526,7 @@ function cleanRock(rock, w, h, pitch, islands) {
     for (const c of comps) if (c.area < sq) kill[c.id] = 1;
     for (let i = 0; i < rock.length; i++) if (!rock[i] && kill[lab[i]]) rock[i] = 1;
   }
+  for (const pts of floorCuts) paintStroke(rock, w, h, pts, 0, pitch);
   let dropped = 0, refused = 0;
   for (const [px, py] of islands) {
     const x = Math.round(px), y = Math.round(py);
@@ -542,8 +579,9 @@ function renderLattice(lattice, crop, scale) {
 
 /**
  * The corrections sorted by what they assert, `at` points carried into render
- * pixels, each line made the wall segment it asserts, and each rect made four
- * terrain lines.
+ * pixels, each line made the wall segment it asserts, each rect made four
+ * terrain lines, and each paint a polyline of render pixels kept apart by what
+ * it paints.
  */
 function readCorrections(list, crop, scale) {
   const cells = new Map();
@@ -553,9 +591,15 @@ function readCorrections(list, crop, scale) {
   const windowDrops = [];
   const boxes = [];
   const lines = [];
+  const floorCuts = [];
+  const rockPaints = [];
   const px = (x, y) => [(x - crop.x) * scale, (y - crop.y) * scale];
   for (const k of list ?? []) {
-    if (k.cell) cells.set(`${k.cell[0]},${k.cell[1]}`, k.is);
+    if (k.paint) {
+      const pts = [];
+      for (let i = 0; i + 1 < k.paint.length; i += 2) pts.push(px(k.paint[i], k.paint[i + 1]));
+      (k.as === "rock" ? rockPaints : floorCuts).push(pts);
+    } else if (k.cell) cells.set(`${k.cell[0]},${k.cell[1]}`, k.is);
     else if (k.edge) edges.set(`${k.edge[0]},${k.edge[1]},${k.edge[2]}`, k.is);
     else if (k.box) boxes.push(k.box);
     else if (k.rect) {
@@ -566,7 +610,7 @@ function readCorrections(list, crop, scale) {
       lines.push(k.is === "terrain" ? { c, door: DOOR.none, terrain: true } : k.is === "invisible" ? { c, door: DOOR.none, invisible: true } : { c, door: doorOf(k.is) });
     } else if (k.at) (k.drop === "door" ? doorDrops : k.drop === "window" ? windowDrops : islands).push(px(k.at[0], k.at[1]));
   }
-  return { cells, edges, islands, doorDrops, windowDrops, boxes, lines };
+  return { cells, edges, islands, doorDrops, windowDrops, boxes, lines, floorCuts, rockPaints };
 }
 
 /** The four sides of each terrain box, on the lattice lines it names. */
@@ -1379,7 +1423,7 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     for (let i = 0; i < rock.length; i++) if (rock[i] && kill[lab[i]]) rock[i] = 0;
   }
   if (close) closeRock(rock, w, h, Math.max(1, Math.round(close * L.pitch)));
-  const isl = cleanRock(rock, w, h, L.pitch, corr.islands);
+  const isl = cleanRock(rock, w, h, L.pitch, corr.islands, corr.floorCuts);
   let cellFixes = 0;
   for (const [key, state] of corr.cells) {
     if (state !== "floor" && state !== "solid") continue;
@@ -1390,6 +1434,7 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     }
     cellFixes++;
   }
+  for (const pts of corr.rockPaints) paintStroke(rock, w, h, pts, 1, L.pitch);
   const eps = Math.max(1.5, 0.045 * L.pitch);
   const segs = [];
   let loops = 0;
@@ -1987,6 +2032,8 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
     for (const c of comps) if (Math.max(c.maxx - c.minx, c.maxy - c.miny) < 0.9 * pitch) kill[c.id] = 1;
     for (let i = 0; i < thick.length; i++) if (thick[i] && kill[lab[i]]) thick[i] = 0;
   }
+  // A painted cut clears ink, so a mark it frees is dropped by a point below.
+  for (const pts of corr.floorCuts) paintStroke(thick, w, h, pts, 0, pitch);
   // A dropped mark is never the largest stroke network, which is the plan
   // itself. Dropping a mark only erases it, so one labelling serves every point.
   let dropped = 0, refused = 0;
@@ -1998,6 +2045,7 @@ function traceStroke(gray, w, h, threshold, L, corr, { opening = STROKE_OPENING 
     if (strokes.lab[y * w + x] === largest.id) refused++;
     else if (flipComponentAt(thick, w, h, x, y)) dropped++;
   }
+  for (const pts of corr.rockPaints) paintStroke(thick, w, h, pts, 1, pitch);
   const doorBoxes = drawnBoxes(gray, thick, w, h, threshold, L);
   const depth = strokeDepth(thick, w, h);
   const skel = thin(thick, w, h);
