@@ -213,3 +213,11 @@
 .acks-extras-vitals-warn {
   color: var(--acks-warning-ink);
 }
+
+/* --- The die beside the Edit Tags Age box --- */
+
+.acks-ui.acks-extras .form-fields > button.acks-extras-age-roll {
+  flex: none;
+  width: auto;
+  padding: var(--acks-sp-1) var(--acks-sp-2);
+}

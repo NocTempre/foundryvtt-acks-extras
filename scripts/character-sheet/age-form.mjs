@@ -34,6 +34,9 @@ export const AGING_RACES = Object.freeze(["human", "dwarf", "elf", "beastman", "
  */
 const OPEN_END = 999;
 
+/** The class on the age tag, the handle a later press on it is attached to. */
+const AGE_TAG = "acks-extras-age-tag";
+
 /** The Character Aging table is imported when it has a row to read. */
 const tableImported = () => agingRow("human") !== null;
 
@@ -80,11 +83,11 @@ function spanText([first, last]) {
  * read from, and the page. Otherwise it is the plain `Age n` tag with the page
  * reference alone as its tooltip; a blank or zero age counts as unstated.
  * @param {object} actor
- * @returns {{label: string, tip: string}}
+ * @returns {{label: string, tip: string, cls: string}}
  */
 export function ageTag(actor) {
   const stated = num(actor.system?.details?.age);
-  const plain = { label: loc("art.age", { n: stated }), tip: agingPage() };
+  const plain = { label: loc("art.age", { n: stated }), tip: agingPage(), cls: AGE_TAG };
   if (!(stated > 0)) return plain;
   const { race, source } = raceRead(actor);
   const band = agingRow(race);
@@ -94,6 +97,7 @@ export function ageTag(actor) {
   const category = loc(`aging.category.${key}`);
   return {
     label: loc("art.ageCategory", { n: stated, category }),
+    cls: AGE_TAG,
     tip: [
       loc("aging.tip.category", { category, span: spanText(band[key]) }),
       loc("aging.tip.race", { race: raceLabel(race), from: loc(`aging.from.${source}`) }),
@@ -118,11 +122,10 @@ const offeredRaces = () => (tableImported() ? AGING_RACES : []);
 export function ageFields(actor, seed, { cls, formula }) {
   const id = (name) => `acks-extras-age-${seed}-${name}`;
   const age = actor.system?.details?.age;
-  const tip = formula ? loc("aging.roll.tip", { formula }) : "";
-  const note = formula
-    ? ""
-    : `<p class="hint acks-extras-age-none">${esc(cls ? loc("aging.roll.none", { class: cls.name }) : loc("aging.roll.noClass"))}</p>`;
-  const roll = `<button type="button" class="acks-extras-age-roll" data-age-roll data-formula="${esc(formula)}"${formula ? ` data-tooltip-text="${esc(tip)}" aria-label="${esc(tip)}"` : " disabled"}>`
+  const why = cls ? loc("aging.roll.none", { class: cls.name }) : loc("aging.roll.noClass");
+  const tip = formula ? loc("aging.roll.tip", { formula }) : why;
+  const note = formula ? "" : `<p class="hint acks-extras-age-none">${esc(why)}</p>`;
+  const roll = `<button type="button" class="acks-extras-age-roll" data-age-roll data-formula="${esc(formula)}" aria-label="${esc(tip)}"${formula ? ` data-tooltip-text="${esc(tip)}"` : " disabled"}>`
     + `<i class="fa-solid fa-dice" inert></i></button>`;
   const ageRow = `<div class="form-group"><label for="${id("age")}">${esc(game.i18n.localize("ACKS.details.age"))}</label>`
     + `<div class="form-fields"><input class="acks-input" id="${id("age")}" type="number" name="age" value="${esc(String(age ?? ""))}">${roll}</div>${note}</div>`;

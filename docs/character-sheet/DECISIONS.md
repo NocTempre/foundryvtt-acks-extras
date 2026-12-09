@@ -352,17 +352,19 @@ nothing imported keep today's tag with the page as its tooltip. Edit Tags' Age r
 select writes `vitals.race` (blank: the class's race, else human). Chargen's class box says the formula, and `applyChargen`
 rolls it and writes `system.details.age`. The class sheet's Overview has the formula field for a class the import missed.
 
-**Chosen by the orchestrator and implementer, not the owner.** The five category names are the module's own words
-(`ACKS-CHARACTER.aging.category.*`), generic as the monsters' lifespan labels are, and not read from the table. The two
-peoples the book names are labelled by the imported race document that carries the key, else "People 1" / "People 2". A
-stored race the select does not offer (the table not imported, or a key outside the six) is kept while the select is blank,
-as a stored homeland is, so an age edit never wipes it. A band printed open-ended reads "N years and over". A chargen run
-that keeps what the character holds (`wipe: false`) still rolls the age again.
+**Chosen by the implementer, not the owner.** The five category names are the module's own words
+(`ACKS-CHARACTER.aging.category.*`), generic as the monsters' lifespan labels are. The two peoples the book names are
+labelled by the imported race document that carries the key, else "People 1" / "People 2". A band printed open-ended reads
+"N years and over". A chargen run that keeps what the character holds (`wipe: false`) still rolls the age again. The Age
+group sits under the Age row and above the fate points. The age tag is an object with a class of its own, so A4 can turn
+it into a button without reshaping it.
 
-**Rejected.** Making the age tag a button now: the strongest counter-argument is one markup change later (medium; A4 makes
-its press write the age effect, and a button that does nothing misleads, which outweighs it). Rolling the age in the class
-picker for a character that already exists: a re-class is not a birth (medium; a Judge who wants a roll has the die in
-Edit Tags).
+**Rejected.** (1) Deleting a stored race the select does not offer when a save reads it blank. Strongest counter-argument:
+a blank select is the user's word, and keeping the race makes the field impossible to clear while nothing is imported
+(medium: the field only misleads where the table is absent, and an age edit that silently wipes a stated race loses more).
+The race is kept as a stored homeland is. (2) Reading the category names from the imported table. Strongest
+counter-argument: the table prints them, so the module states no word of its own (weak: the table's row labels are not
+stored, only its keys, and the five names are generic words, not a printed proper name).
 
 *Cost:* `classRaceOf` is exported from `lib/actor-read.mjs` for the tooltip's "from the class"; the tag's tooltip reads two
 registries (the aging table and the race documents) on each render.
