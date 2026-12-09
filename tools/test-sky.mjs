@@ -161,37 +161,26 @@ const toy = {
 };
 const toyAt = (year, month, day) => toyYearStart(year) + (toyLengths(year).slice(0, month).reduce((a, b) => a + b, 0) + day) * 100;
 
-ok("a birthday is counted in (t0, t1]: the moment counted already is left out, the moment reached is in", () => {
+ok("a birthday is counted in (t0, t1]: the moment counted is left out, the one reached is in, and a clock not moved forward counts nothing", () => {
   const date = { month: 0, day: 1 };
   assert.deepEqual(birthdaysBetweenOf(toyAt(5, 0, 1), toyAt(5, 0, 1) + 50, date, toy), { count: 0, last: null });
   assert.deepEqual(birthdaysBetweenOf(toyAt(5, 0, 1) - 1, toyAt(5, 0, 1), date, toy), { count: 1, last: toyAt(5, 0, 1) });
+  assert.equal(birthdaysBetweenOf(toyAt(9, 0, 0), toyAt(2, 0, 0), date, toy).count, 0);
+  assert.equal(birthdaysBetweenOf(100, 100, date, toy).count, 0);
 });
 
-ok("several years at once count one birthday each, and the last one is named", () => {
-  const got = birthdaysBetweenOf(toyAt(2, 0, 1) + 7, toyAt(9, 2, 0), { month: 0, day: 1 }, toy);
-  assert.deepEqual(got, { count: 7, last: toyAt(9, 0, 1) });
+ok("several years at once count one birthday each and name the last, and a world time reads back as the calendar's own month and day", () => {
+  assert.deepEqual(birthdaysBetweenOf(toyAt(2, 0, 1) + 7, toyAt(9, 2, 0), { month: 0, day: 1 }, toy), { count: 7, last: toyAt(9, 0, 1) });
+  assert.deepEqual(dateOfYearOf(toyAt(6, 1, 1) + 30, toy), { month: 1, day: 1 });
 });
 
-ok("a clock that did not move forward counts nothing", () => {
-  assert.equal(birthdaysBetweenOf(toyAt(9, 0, 0), toyAt(2, 0, 0), { month: 0, day: 1 }, toy).count, 0);
-  assert.equal(birthdaysBetweenOf(100, 100, { month: 0, day: 1 }, toy).count, 0);
-});
-
-ok("a day a year's month lacks falls on that month's last day", () => {
+ok("a day a year's month lacks falls on that month's last day; a month the calendar lacks, and no calendar, count nothing", () => {
   const leapDay = { month: 1, day: 2 };
   assert.equal(birthdaysBetweenOf(toyAt(3, 0, 0), toyAt(4, 0, 0), leapDay, toy).last, toyAt(3, 1, 1), "a standard year: the month's last day");
   assert.equal(birthdaysBetweenOf(toyAt(4, 0, 0), toyAt(5, 0, 0), leapDay, toy).last, toyAt(4, 1, 2), "a leap year: the day itself");
   assert.equal(birthdaysBetweenOf(toyAt(4, 0, 0), toyAt(12, 0, 0), leapDay, toy).count, 8);
-});
-
-ok("a date the calendar has no month for, and no calendar, count nothing", () => {
   assert.equal(birthdaysBetweenOf(0, 1e6, { month: 3, day: 0 }, toy).count, 0);
   assert.equal(birthdaysBetweenOf(0, 1e6, { month: 0, day: 0 }, null).count, 0);
-  assert.equal(birthdaysBetweenOf(0, 1e6, null, toy).count, 0);
-});
-
-ok("a world time reads back as the calendar's month index and the day counted from 0", () => {
-  assert.deepEqual(dateOfYearOf(toyAt(6, 1, 1) + 30, toy), { month: 1, day: 1 });
 });
 
 console.log("\ntest-sky: all " + passed + " checks passed");

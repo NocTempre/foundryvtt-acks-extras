@@ -215,7 +215,7 @@ function birthdayRow(actor, id) {
     .join("");
   const max = shown ? longest[shown.month] : Math.max(...longest);
   const control = `<select id="${id}" name="${BIRTHDAY_MONTH}" aria-label="${esc(loc("aging.birthday.month"))}">${options}</select>`
-    + `<input class="acks-input acks-extras-birthday-day" type="number" name="${BIRTHDAY_DAY}" min="1" max="${max}" step="1" value="${shown ? shown.day + 1 : ""}" aria-label="${esc(loc("aging.birthday.day"))}">`;
+    + `<input class="acks-input acks-extras-birthday-day" type="number" name="${BIRTHDAY_DAY}" min="1" max="${max}" step="1" value="${shown ? Math.min(shown.day + 1, max) : ""}" aria-label="${esc(loc("aging.birthday.day"))}">`;
   return row(id, label, control, loc("aging.birthday.hint"));
 }
 
@@ -301,8 +301,9 @@ function raceChange(elements, actor) {
  * most days. A blank month removes the birthday, which is a character that does
  * not age by the clock. Nothing is written where the row offered no field, for
  * a date the form still shows unchanged (so an age-only save leaves the
- * watermark where it is), and for a stored date the calendar no longer has a
- * month for. A new date is counted from now.
+ * watermark where it is; a stored day past its month's length shows as the
+ * month's last day and is unchanged by it), and for a stored date the calendar
+ * no longer has a month for. A new date is counted from now.
  */
 function birthdayChange(elements, actor) {
   const cal = monthCalendar();
@@ -315,7 +316,7 @@ function birthdayChange(elements, actor) {
   if (!Number.isInteger(month) || !(most > 0)) return {};
   const typed = Math.floor(Number(elements[BIRTHDAY_DAY]?.value));
   const day = Math.min(Math.max(Number.isFinite(typed) ? typed : 1, 1), most) - 1;
-  if (stored && stored.month === month && stored.day === day) return {};
+  if (stored && stored.month === month && Math.min(stored.day, most - 1) === day) return {};
   return birthdayUpdate({ month, day }, game.time.worldTime);
 }
 

@@ -457,7 +457,7 @@ edited by hand, and the lead Judge's client raises the age on each anniversary; 
 by the clock. Example: a character rolled on the 5th of the calendar's third month who stands four years on is 4 older once
 the clock passes that date four times, however the clock was dragged to get there.
 
-**Chosen.** The birthday is `flags["acks-extras"].birthday = {month, day, counted}`: the calendar's own month index and day of
+**Chosen by the implementer, within the owner's words.** The birthday is `flags["acks-extras"].birthday = {month, day, counted}`: the calendar's own month index and day of
 the month counted from 0, as `timeToComponents` gives them, so no month name or length is held anywhere. `counted` is the
 world time birthdays are counted up to; the clock counts only past it, writes it with the age in one update, and never moves
 it back, so a dragged clock, a second Judge or a second window counts nothing twice and a clock moved back changes nothing.
@@ -467,9 +467,11 @@ Edit Tags) sets `counted` to now. The raise is an ordinary age update, so the ag
 their own hooks. A character with no stated age or a Dead one is skipped, but the mark still moves when a birthday passes, so
 an age given or a revival later owes no past years. A month with no day typed reads as its first.
 
-**Rejected.** (1) Counting by comparing the age with the years since the roll. Strongest counter-argument: no watermark to
-keep (strong against: a typed age and a dragged clock both break it). (2) Raising the age on the updating client. Strongest
-counter-argument: no election (medium: two Judge windows would raise it twice). (3) A birthday day number that clamps at
+**Rejected.** (1) Leaving a skipped character's mark where it was. Strongest counter-argument: nothing is written for a
+character the clock does not age (medium: the first advance after an age is given or a revival would then count every
+year since, which is the surprise "a typed age owes what birthdays would" was made to avoid). (2) Counting by comparing the age with the years since the roll. Strongest counter-argument: no watermark to
+keep (strong against: a typed age and a dragged clock both break it). (3) Raising the age on the updating client. Strongest
+counter-argument: no election (medium: two Judge windows would raise it twice). (4) A birthday day number that clamps at
 the calendar's shortest month. Strongest counter-argument: the date always exists (weak: it moves a 31st to the 28th every
 year for a character born in a long month).
 
