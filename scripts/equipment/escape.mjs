@@ -31,9 +31,10 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { PARTY_CHECKS, citedSource, conditionBonus, resolveCheck } from "../formation/party-rolls.mjs";
 import { holdsContortionism } from "../formation/squeezing.mjs";
-import { LANG } from "./constants.mjs";
+/** The lang keys of the escape presses and their card. */
+const ESCAPE_PREFIX = "ACKS-EQUIPMENT.escape";
 
-const loc = makeLoc(`${LANG}.escape`);
+const loc = makeLoc(ESCAPE_PREFIX);
 
 /** The system's key for the Paralysis save, the one a slip free is thrown on. */
 const SAVE = "paralysis";
