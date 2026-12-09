@@ -6,7 +6,7 @@
  * as hardcoded name lists. The effect collector in effects.mjs reads them.
  */
 
-import { MODULE_ID, FLAG_DRINK } from "../lib/constants.mjs";
+import { MODULE_ID, FLAG_DRINK, FLAG_DISGUISE } from "../lib/constants.mjs";
 export { MODULE_ID };
 
 /** The feature's lang root — every `ACKS-EQUIPMENT.*` key hangs off it. */
@@ -145,7 +145,7 @@ export const ITEM_FLAGS = Object.freeze({
   WORN_HAND: "hand", // set by paper-doll normalization: "main" | "off" | "mainOff"
   GRIP: "grip", // player's chosen grip for a versatile weapon: "auto" | "1h" | "2h"
   SPELLBOOK: "spellbook", // {spells:[{name,lvl}]} — a book recording spell formulae
-  DISGUISE: "disguise", // {true:{name,img,cost,damage,ac}, apparent:{name,img,cost,damage,ac}, secret} — GM apparent-identity mask; `secret` is the id of the description's Secret block
+  DISGUISE: FLAG_DISGUISE, // {true:{name,img,cost,damage,ac}, apparent:{name,img,cost,damage,ac}, secret} — GM apparent-identity mask; `secret` is the id of the description's Secret block
 });
 
 /** The flags the item sheet owns on the item (the rest belong to their features). */

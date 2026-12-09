@@ -137,4 +137,3 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   weapons offered are its own. A press on the freer's sheet against a targeted
   webbed creature would build the same attack from the freer's data and write
   the outcome to the held creature.
-- **A person's disguise.** The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication". A character or monster would wear an apparent identity other seats see, on the field rules `disguise-logic.mjs` keeps for an item's mask, and a worn mask would set the default of a Disguise throw's Impersonating box (`docs/character-sheet/DECISIONS.md`, 2026-12-09).

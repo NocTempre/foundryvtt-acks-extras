@@ -181,6 +181,7 @@ import {
 import { installWorldCalendar } from "./world-calendar.mjs";
 import * as movementModes from "./movement-modes.mjs";
 import * as survival from "./survival.mjs";
+import { wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises } from "./actor-disguise.mjs";
 import { danglingRefCheck, fixEach, fixRepairs, registerRepairCheck, repairChecks, scanRepairs } from "./repair.mjs";
 import { registerLibRepairChecks } from "./repair-checks.mjs";
 import { RepairMenu, openRepairTool } from "./apps/repair-app.mjs";
@@ -202,7 +203,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 114,
+  apiVersion: 115,
   vocab,
   fields,
   /**
@@ -240,6 +241,19 @@ const localImpl = Object.freeze({
   movementModes,
   /** Hunger and thirst, a day at a time. Formation automates it for a group. */
   survival,
+  /**
+   * A person's apparent identity (actor-disguise.mjs): `wearDisguise(actor,
+   * {kind, name, img, of})` puts a name and face on an actor, its prototype
+   * token and its linked tokens (an unlinked token's synthetic actor takes it
+   * on that token alone), keeping the truth in a flag; `takeOffDisguise(actor)`
+   * puts the truth back; `disguiseOf(actor)` reads the mask or null;
+   * `revealAllDisguises()` lifts every mask in the world, as an uninstall must.
+   * Foundry's own permissions gate who may write.
+   */
+  wearDisguise,
+  takeOffDisguise,
+  disguiseOf,
+  revealAllDisguises,
   /**
    * The standing repair tool (repair.mjs, repair-logic.mjs): `register` a
    * check, `checks` lists them, `scan` and `fix` run them as the window does

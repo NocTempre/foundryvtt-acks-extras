@@ -35,7 +35,7 @@ import { managedDelete, registerManagedEffect } from "../lib/managed-effects.mjs
 import { signed } from "../lib/frame-model.mjs";
 import { scarringModifiers, scarringRule } from "../lib/wounds.mjs";
 import { makeLoc } from "../lib/util.mjs";
-import { ACTOR_TYPE, INFLUENCE_TONES } from "../lib/vocab.mjs";
+import { ACTOR_TYPE, CIRCUMSTANCE, INFLUENCE_TONES } from "../lib/vocab.mjs";
 import { WOUND_FLAG, isWoundEffect, woundStanding } from "./wounds.mjs";
 
 const loc = makeLoc(LANG);
@@ -50,7 +50,7 @@ const ICON = "icons/svg/skull.svg";
 const DISGUISE_REF = "kw:disguise";
 
 /** The circumstance a throw part waits on; a throw that does not name it tells the part and never adds it. */
-const IMPERSONATION = "impersonation";
+const IMPERSONATION = CIRCUMSTANCE.impersonation;
 
 /** The tone a gruesome standing's intimidation figure is read on. */
 const INTIMIDATION = "intimidation";

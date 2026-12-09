@@ -1020,6 +1020,16 @@ export const ROLL_SECRECY = {
   secret: { label: "The Judges" },
 };
 
+/**
+ * The circumstance words a throw can be made under: what a record part's
+ * `when` waits on, and what the roll window offers as an unticked box. Key
+ * equals value; the lang key `ACKS-ABILITIES.roll.circumstance.<word>` labels
+ * each.
+ */
+export const CIRCUMSTANCE = Object.freeze({
+  impersonation: "impersonation",
+});
+
 /* ---------------------------------------------------------------- */
 /*  Capabilities — the gate pattern                                  */
 /* ---------------------------------------------------------------- */

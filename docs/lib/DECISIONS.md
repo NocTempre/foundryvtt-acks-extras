@@ -4632,3 +4632,17 @@ New evidence: the walk on a test node found the Blinded token drawn in core's bl
 **Rejected.** *Letting core's blindness draw* (the strongest counter-argument; strength: medium): no wrapper, but it reverses pick 3 and draws no kept sense.
 
 **Cost.** One more core method wrapped. The entry above's "a Blinded status set by hand on a hand-set token changes nothing there" now reads: that token draws core's blindness.
+
+## 2026-12-09 — A person's disguise shares the item mask's core (board D-PD1)
+
+The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication". Board D-PD1 was approved with every pick A, then widened: "Incorporate UI for RAW checks to convince/reveal as well. Approved" (the checks are a later slice). Standing: Foundry's own permissions gate who acts, so a person's mask is written by whoever may update the actor, its owners and Judges.
+
+**Built.**
+- `lib/apparent-identity.mjs` holds the field mechanics once: a list of field specs, `truthOf`, `wearPatch` / `takeOffPatch` (the take-off guard is the wear guard tested against the stored `apparent`), the Secret-block prose half, and `dressSource`. `equipment/disguise-logic.mjs` is the item field list and one-line wrappers; its exports and their output are unchanged.
+- `lib/actor-disguise.mjs` is the person writer, `{true, apparent, secret, kind, of}` on the actor and on each placed token (token names differ, so a token's truth is its own). `kind: "individual"` makes `wornCircumstances` answer the impersonation word, now `vocab.CIRCUMSTANCE`.
+- An unlinked token's synthetic actor wears the mask on that token and its delta alone, and reads only its own delta's flag, never the base actor's.
+- `equipment`'s `stripModuleData` calls `revealAllDisguises` first, as it reveals items first.
+
+**Rejected.** *One mask object for items and people* (the strongest counter-argument; strength: medium). The two hide from opposite audiences by opposite writers: an item's mask is a Judge's, hiding the truth from the players, and a person's is its owner's (or a Judge's), hiding it from the seats that meet the person. Only the field mechanics are the same, so only they are shared; the flag's writer, reader and reveal stay each its own.
+
+**Cost.** The mask reaches the documents it writes and nothing else: a chat message already posted, the players list and what an Observer reads in the sheet keep the true name. A token placed unlinked from a masked actor keeps the mask after the take-off, since the actor's write does not reach it. A combatant derives its name and image when its combat is prepared and core's token update does not re-prepare it (`client/documents/token.mjs`), so the tracker may show the old name until the combat next changes; no write reaches it, and the live walk decides whether one is needed.

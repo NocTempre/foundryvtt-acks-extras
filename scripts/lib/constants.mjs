@@ -243,5 +243,13 @@ export const MORALE_ROLL_KEY = "morale";
  */
 export const FLAG_FUSE = "fuse";
 
+/**
+ * Flag key under `flags["acks-extras"]` of an apparent-identity mask: `{true,
+ * apparent, secret}`, and on a person's mask (an actor or a placed token) also
+ * `kind` and `of` (`actor-disguise.mjs`). An item carries the same key with the
+ * same three members (`equipment/disguise-logic.mjs`).
+ */
+export const FLAG_DISGUISE = "disguise";
+
 /** Item flag key under `flags["acks-extras"]` of a consumable's drink figures: `{healDice, saveKind, condition, successHealDice, swigDice, ownKind}`, each figure a reference or a stated value (`swig-logic.mjs` `readDrink`). */
 export const FLAG_DRINK = "drink";

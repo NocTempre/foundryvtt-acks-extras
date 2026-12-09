@@ -9,6 +9,9 @@
  *   • Disguised items (the GM apparent-value mask) — ALWAYS revealed, since the
  *     mask writes fake name/cost/damage/AC into core fields with the truth kept
  *     only in our flag; the reveal also drops the mask flag.
+ *   • Disguised people (an actor's apparent name and face, `lib/actor-disguise.mjs`)
+ *     — ALWAYS revealed first, for the same reason: the mask writes the fake
+ *     into core's own name and art fields.
  *   • Masterwork / scavenged / item-loss stat layers — OPTIONALLY reverted to
  *     the pristine snapshot (`revertLayers`, off by default). Named-item rungs
  *     already unlocked stay in core fields either way: the revert recomputes
@@ -54,6 +57,7 @@ import { BASE_TYPE_FLAG } from "./base-types.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { unset } from "../lib/util.mjs";
 import { worldActors } from "../lib/record-holders.mjs";
+import { revealAllDisguises } from "../lib/actor-disguise.mjs";
 
 /** The item flag keys only the equipment feature reads or writes; a strip unsets each. */
 const OWN_ITEM_FLAGS = Object.freeze([
@@ -163,6 +167,7 @@ export async function stripModuleData({ revertLayers = false } = {}) {
     return null;
   }
   const counts = { actors: 0, items: 0, effects: 0, revealed: 0, reverted: 0 };
+  counts.revealed += await revealAllDisguises();
   for (const actor of worldActors()) {
     const loadouts = actor.effects
       .filter((e) => e.getFlag?.(MODULE_ID, LOADOUT_EFFECT_FLAG) === true)
