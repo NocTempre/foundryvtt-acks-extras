@@ -31,10 +31,8 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| W4 | wounds | `architect`: a vocabulary of wound mechanics; how each §C.1/§C.2 cell reads into it; the join to core's card | — |
-| W5 | wounds | the cells imported into the lib `wounds` doc as structured rows; VERIFY entries | — |
 | W6 | wounds | a recorded wound's effect carries its imported changes, statuses and tier, still editable by hand | D-W |
-| W3 | wounds | *probe: reaction narrowed to intimidation.* Managed scarring effect: reaction and Disguise parts | D-W |
+| W3 | wounds | Managed scarring effect: reaction and Disguise parts | D-W |
 
 ## Rulings for this plan (the orchestrator's, not the owner's)
 
