@@ -925,3 +925,11 @@ The owner: "Also close the apendecies. The rule for escaping Grabbed, Restrained
 The owner, 2026-12-09, choosing from a question's options: "Keep: from next turn". The option read: lighting the web does nothing at once; the creature takes fire at the start of each of its turns until the web burns away at the end of its last round. That is how the 2026-12-08 entry above builds it, so nothing changes in code. The fire timing in that entry's *Cost* paragraph is now the owner's ruling, not the orchestrator's reading.
 
 **Rejected.** *A first landing when the web is lit*, the other option put to the owner.
+
+## 2026-12-09 — A held creature's Follower Card carries an Escape chip
+
+The owner, 2026-12-09, choosing from a question's options: "Add a card control". Board D-C then put where it sits, and the owner chose "A: chip in the band". While a creature is held by a cause of Grabbed, Restrained, Webbed or Wrestled, its Follower Card window shows one gold Escape chip in the band, on a seat that can edit the creature. The chip's menu is the full sheet's list of every way out of every cause, and a pick runs the same press, window and chat card. The compact card an employer's sheet shows does not carry it. The chip reaches the card through the card's context hook, which lets a feature add band chips: lib knows nothing of escape.
+
+**Rejected.** *A "Held" line in the card's body, one Escape button per cause* (board D-C, option B): it costs a card kept short one line per cause.
+
+**Cost.** The frame menu's builder moved out of the frame mixin so that the card, which is not a frame sheet, opens the same menu. On the card it hangs from the window rather than from the band, since the window header clips what overflows it.

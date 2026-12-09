@@ -1,0 +1,1 @@
+- A monster's Follower Card shows an Escape chip while the monster is Grabbed, Restrained, Webbed or Wrestled. Its menu holds the same ways out as the full sheet's "Held: ways out", and a pick rolls the same press. It is in Actors sidebar → a monster's Follower Card → the band's Escape chip, for a seat that can edit the monster.
