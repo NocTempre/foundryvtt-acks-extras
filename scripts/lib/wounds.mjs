@@ -328,19 +328,27 @@ function attackFields(p) {
  *   modifier narrowed to attack kinds or range bands is written with `attackKinds`
  *   and a `rangeBand` gate, which the attack seam reads. A modifier those
  *   readers cannot narrow (a kind or band on another roll, a `unit`, a scope on a
- *   throw) is never written wider than its cell: it is a label.
+ *   throw, a situational throw, since the throw reader never reads `anyOf`) is
+ *   never written wider than its cell: it is a label.
  * - `labels`: `{key, ...}` for what is stated and not written, and for each roll
- *   part written; the sheet renders them.
+ *   part written; the sheet renders them. A label of a part that targets the
+ *   prime requisite carries `prime: true`.
  * - `scar`: the cell's `{tier, count}`.
+ * - `prime`: `{held, key, changes}`, whether the cell has a part that targets the
+ *   prime requisite, the score it resolved to (null while unpicked) and the
+ *   `changes` those parts wrote, a subset of `changes` kept apart so a later
+ *   pick removes exactly them. A prime part resolves to the class's one key
+ *   attribute, else to the `primeRequisite` the row picked among them (any
+ *   score where `primeKeys` is empty), else stays a label.
  *
  * With nothing to read (`null`, or a cell that did not apply) it returns nothing.
  *
  * @param {ReturnType<typeof woundCell>} cell
- * @param {{scores?: Record<string, number>, primeKeys?: string[], roll?: (formula: string) => number|null, modifierOf?: (score: number) => number|null}} [options] `scores` are the stored scores, `primeKeys` the character's prime requisites (a `prime` part is written for exactly one), `roll` evaluates a dice formula, `modifierOf` the system's modifier for a score (null where it answers none), passed in to keep this file Foundry-free; without it an armor-class score is a label
- * @returns {{statusIds: string[], changes: {key: string, type: string, value: number}[], rollMods: object[], labels: object[], scar: {tier: string, count: number}|null}}
+ * @param {{scores?: Record<string, number>, primeKeys?: string[], primeRequisite?: string|null, roll?: (formula: string) => number|null, modifierOf?: (score: number) => number|null}} [options] `scores` are the stored scores, `primeKeys` the class's key attributes (a `prime` part is written at once for exactly one), `primeRequisite` the score the row picked, `roll` evaluates a dice formula, `modifierOf` the system's modifier for a score (null where it answers none), passed in to keep this file Foundry-free; without it an armor-class score is a label
+ * @returns {{statusIds: string[], changes: {key: string, type: string, value: number}[], rollMods: object[], labels: object[], scar: {tier: string, count: number}|null, prime: {held: boolean, key: string|null, changes: {key: string, type: string, value: number}[]}}}
  */
-export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null, modifierOf = null } = {}) {
-  const out = { statusIds: [], changes: [], rollMods: [], labels: [], scar: null };
+export function woundMechanics(cell, { scores = {}, primeKeys = [], primeRequisite = null, roll = null, modifierOf = null } = {}) {
+  const out = { statusIds: [], changes: [], rollMods: [], labels: [], scar: null, prime: { held: false, key: null, changes: [] } };
   if (!cell || cell.applied === "none") return out;
   if (cell.scar) out.scar = { tier: cell.scar.tier, count: cell.scar.count };
   const label = (l) => {
@@ -351,14 +359,18 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null,
     label({ key: "deathBand" });
     return out;
   }
-  const scoreLabel = (p, extra = {}) => label({ key: "score", attr: p.attr, op: p.op, figure: p.figure, ac: p.purpose === "ac", ...extra });
+  const scoreLabel = (p, extra = {}) => label({ key: "score", attr: p.attr, op: p.op, figure: p.figure, ac: p.purpose === "ac", ...(p.attr === "prime" ? { prime: true } : {}), ...extra });
+  const keys = primeKeys.filter((k) => SCORE_KEYS.includes(k));
+  const primeKey = keys.length === 1 ? keys[0] : SCORE_KEYS.includes(primeRequisite) && (!keys.length || keys.includes(primeRequisite)) ? primeRequisite : null;
   for (const p of cell.parts) {
+    const changesBefore = out.changes.length;
     switch (p.kind) {
       case "condition":
         if (typeof p.id === "string" && !out.statusIds.includes(p.id)) out.statusIds.push(p.id);
         break;
       case "score": {
-        const attr = p.attr === "prime" ? (primeKeys.length === 1 ? primeKeys[0] : null) : p.attr;
+        const attr = p.attr === "prime" ? primeKey : p.attr;
+        if (p.attr === "prime") { out.prime.held = true; out.prime.key = primeKey; }
         if (!SCORE_KEYS.includes(attr)) { scoreLabel(p); break; }
         const path = `system.scores.${attr}.value`;
         const stored = scores[attr];
@@ -386,7 +398,7 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null,
           const rolled = typeof roll === "function" ? roll(formula) : null;
           if (Number.isFinite(rolled) && rolled !== 0) {
             change(path, "add", negative ? -rolled : rolled);
-            label({ key: "rolled", attr, formula: p.figure, result: negative ? -rolled : rolled });
+            label({ key: "rolled", attr, formula: p.figure, result: negative ? -rolled : rolled, ...(p.attr === "prime" ? { prime: true } : {}) });
           } else scoreLabel(p, { attr });
         } else scoreLabel(p, { attr });
         break;
@@ -415,7 +427,7 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null,
           const adventuring = p.on ? matchProficiency(p.on, ADVENTURING_THROWS)?.name : null;
           const when = p.on ? circumstanceOf(THROW_CIRCUMSTANCES.get(printKey(p.on))) : null;
           if (adventuring && !p.situational) { change(`system.adventuring.${adventuring}`, "add", -figure); label({ ...shown, hand: false }); }
-          else if (when) part({ mode: "add", when, ...scope });
+          else if (when && !p.situational) part({ mode: "add", when, ...scope });
           else hand();
         } else if ((p.roll === "surprise" || p.roll === "initiative") && !narrowed && !p.situational && !p.scope?.length) change(FIELDS[p.roll], "add", figure);
         else if (p.roll === "xp" && p.unit === "pct" && !p.situational && !p.scope?.length) {
@@ -435,6 +447,7 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null,
       case "other": label({ key: "other" }); break;
       default: break;
     }
+    if (p.kind === "score" && p.attr === "prime") out.prime.changes.push(...out.changes.slice(changesBefore));
   }
   return out;
 }

@@ -30,6 +30,7 @@ import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { changesLine } from "../lib/changes-line.mjs";
 import { attributeModifier } from "../lib/actor-read.mjs";
+import { classForActorAsync } from "../classes/registry.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -63,7 +64,12 @@ const FOOT = "acks-extras-wound-foot";
  * row's mechanics were written (`"part"` where it states a clause the module
  * only reports) and null where none were; `scarCount` is the row's count of the
  * tier and `labels` what the row states and no field holds (`woundMechanics`).
- * @typedef {{kind: string|null, category: string|null, table: string|null, tableName: string|null, d20: number|null, band: number[]|null, d6: number|null, tier: string, message: string|null, scarCount: number|null, labels: object[], applied: "whole"|"part"|null}} WoundRecord
+ * `prime` is set where the cell has a part that targets the prime requisite:
+ * `options` the scores it may name (the class's key attributes, or all six where
+ * the class names none), `key` the one it resolved to or the player
+ * picked (null while unpicked), `changes` exactly what that part wrote, so a
+ * re-pick removes those and nothing else.
+ * @typedef {{kind: string|null, category: string|null, table: string|null, tableName: string|null, d20: number|null, band: number[]|null, d6: number|null, tier: string, message: string|null, scarCount: number|null, labels: object[], applied: "whole"|"part"|null, prime: {key: string|null, options: string[], changes: object[]}|null}} WoundRecord
  */
 
 /** A whole number, else null. */
@@ -101,6 +107,18 @@ export function woundOf(effect) {
     scarCount: Number.isInteger(raw.scarCount) && raw.scarCount >= 1 ? raw.scarCount : null,
     labels: Array.isArray(raw.labels) ? raw.labels.filter((l) => l && typeof l === "object" && typeof l.key === "string") : [],
     applied: raw.applied === "whole" || raw.applied === "part" ? raw.applied : null,
+    prime: primeOf(raw.prime),
+  };
+}
+
+/** A stored prime-requisite record read as unknown: scores only, null where it holds none. */
+function primeOf(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const options = Array.isArray(raw.options) ? raw.options.filter((k) => SCORES.includes(k)) : [];
+  return {
+    key: SCORES.includes(raw.key) ? raw.key : null,
+    options,
+    changes: Array.isArray(raw.changes) ? raw.changes.filter((c) => c && typeof c === "object" && typeof c.key === "string") : [],
   };
 }
 
@@ -121,7 +139,7 @@ export function isWoundEffect(effect) {
  * @returns {WoundRecord}
  */
 export function bareWound(fields = {}) {
-  return { kind: null, category: null, table: null, tableName: null, d20: null, band: null, d6: null, message: null, scarCount: null, labels: [], applied: null, ...fields, tier: "none" };
+  return { kind: null, category: null, table: null, tableName: null, d20: null, band: null, d6: null, message: null, scarCount: null, labels: [], applied: null, prime: null, ...fields, tier: "none" };
 }
 
 /** The wounds recorded on an actor: its own effects that carry the record. */
@@ -234,18 +252,19 @@ function rollDice(formula) {
  * changes followed by the row's; `brought` says the conditions brought some,
  * which then ride at `system.changes` with the rest, as a status effect's do.
  * `rollMods` is lib's flag, or null with no part. A `roll` score is rolled
- * here, once per call.
+ * here, once per call. A part that targets the prime requisite resolves through
+ * the class's key attributes (`keyAttributesOf`) and the pick the record holds.
  * @param {Actor} actor
  * @param {WoundRecord} record the wound's join key
- * @returns {Promise<{statuses: string[], changes: object[], brought: boolean, rollMods: object|null, tier: string, scarCount: number|null, labels: object[], applied: "whole"|"part"}|null>}
+ * @returns {Promise<{statuses: string[], changes: object[], brought: boolean, rollMods: object|null, tier: string, scarCount: number|null, labels: object[], applied: "whole"|"part", prime: WoundRecord["prime"]}|null>}
  */
 async function rowFor(actor, record) {
   const join = woundJoin(record);
   const cell = join ? woundCell(join) : null;
   if (!join || !cell || cell.applied === "none") return null;
   const scores = Object.fromEntries(SCORES.map((k) => [k, Number(actor?._source?.system?.scores?.[k]?.value)]));
-  // No class model names a prime requisite, so a part that names one is a label.
-  const mech = woundMechanics(cell, { scores, primeKeys: [], roll: rollDice, modifierOf: attributeModifier });
+  const keys = await keyAttributesOf(actor);
+  const mech = woundMechanics(cell, { scores, primeKeys: keys, primeRequisite: record.prime?.key ?? null, roll: rollDice, modifierOf: attributeModifier });
   const statuses = new Set();
   const brought = [];
   for (const id of mech.statusIds) {
@@ -263,8 +282,22 @@ async function rowFor(actor, record) {
     scarCount: mech.scar?.count ?? null,
     labels: mech.labels,
     applied: cell.applied === "part" ? "part" : "whole",
+    prime: mech.prime.held ? { key: mech.prime.key, options: primeOptions(keys), changes: mech.prime.changes } : null,
   };
 }
+
+/**
+ * The key attributes of the class bound to an actor (`system.keyAttributes`, the
+ * set the class sheet's checkboxes write), as score keys; empty where no class is
+ * bound or it names none. Lib has no reader of its own.
+ */
+async function keyAttributesOf(actor) {
+  const cls = await classForActorAsync(actor);
+  return [...(cls?.system?.keyAttributes ?? [])].filter((k) => SCORES.includes(k));
+}
+
+/** The scores a prime-requisite part may be picked among: the class's key attributes, else every score. One alone is written at once and offers no pick. */
+const primeOptions = (keys) => (keys.length ? keys : SCORES);
 
 /** The `changes` an effect's data carries for a row: at `system.changes` where conditions brought theirs (one list, never two), else `changes`. */
 const changeFields = (row) => (row.brought ? { system: { changes: row.changes } } : { changes: row.changes });
@@ -285,7 +318,7 @@ export async function recordWound(actor, message) {
   const body = text(result.selectedEffect);
   const name = woundName(record);
   const row = await rowFor(actor, record);
-  if (row) Object.assign(record, { tier: row.tier, scarCount: row.scarCount, labels: row.labels, applied: row.applied });
+  if (row) Object.assign(record, { tier: row.tier, scarCount: row.scarCount, labels: row.labels, applied: row.applied, prime: row.prime });
   const [effect] = await actor.createEmbeddedDocuments("ActiveEffect", [
     {
       name,
@@ -331,7 +364,44 @@ export async function applyRow(effect) {
     [`${base}.${WOUND_FLAG}.scarCount`]: row.scarCount,
     [`${base}.${WOUND_FLAG}.labels`]: row.labels,
     [`${base}.${WOUND_FLAG}.applied`]: row.applied,
+    [`${base}.${WOUND_FLAG}.prime`]: row.prime ?? new foundry.data.operators.ForcedDeletion(),
     ...(row.rollMods ? { [`${base}.${FLAG_ROLL_MODS}`]: { ...row.rollMods, label: effect.name } } : { [`${base}.${FLAG_ROLL_MODS}`]: new foundry.data.operators.ForcedDeletion() }),
+  });
+  return true;
+}
+
+/**
+ * Pick the score a wound's prime-requisite part changes. Writes only that part:
+ * the changes the previous pick wrote (`prime.changes`) are removed from the list
+ * the effect holds its changes in, the new pick's are added, and the labels of
+ * the prime parts are replaced; a rolled score of another part, the scar tier and
+ * every hand edit stay. A `roll` figure on the prime part is rolled again. Returns
+ * whether it wrote: false for a wound with no prime part, a score the part may
+ * not name, or no imported row.
+ * @param {ActiveEffect} effect a wound on a character
+ * @param {string} key the score picked
+ * @returns {Promise<boolean>}
+ */
+export async function pickPrime(effect, key) {
+  const record = isWoundEffect(effect) ? woundOf(effect) : null;
+  const join = record ? woundJoin(record) : null;
+  const cell = join ? woundCell(join) : null;
+  if (!record?.prime || !cell || cell.applied === "none" || !effect.parent || !record.prime.options.includes(key) || record.prime.options.length < 2) return false;
+  const scores = Object.fromEntries(SCORES.map((k) => [k, Number(effect.parent._source?.system?.scores?.[k]?.value)]));
+  const only = { ...cell, parts: cell.parts.filter((p) => p.kind === "score" && p.attr === "prime") };
+  const mech = woundMechanics(only, { scores, primeKeys: record.prime.options, primeRequisite: key, roll: rollDice, modifierOf: attributeModifier });
+  const inSystem = Array.from(effect._source?.system?.changes ?? []).length > 0;
+  const held = foundry.utils.deepClone(Array.from((inSystem ? effect._source.system.changes : effect._source.changes) ?? []));
+  for (const gone of record.prime.changes) {
+    const at = held.findIndex((c) => c.key === gone.key && c.type === gone.type && String(c.value) === String(gone.value));
+    if (at >= 0) held.splice(at, 1);
+  }
+  held.push(...mech.prime.changes.map((c) => ({ ...c })));
+  const base = `flags.${MODULE_ID}.${WOUND_FLAG}`;
+  await effect.update({
+    [inSystem ? "system.changes" : "changes"]: held,
+    [`${base}.prime`]: { key: mech.prime.key, options: record.prime.options, changes: mech.prime.changes },
+    [`${base}.labels`]: [...record.labels.filter((l) => !l.prime), ...mech.labels],
   });
   return true;
 }
@@ -429,6 +499,31 @@ function matchedLine(record) {
   return `${loc("wounds.matched", { source: woundSource(record) })}${cite ? ` (${cite})` : ""}`;
 }
 
+/** The page a wound's table was read from, "" where its row is not imported. */
+function citeOfRecord(record) {
+  const join = woundJoin(record);
+  return (join && citeOf(WOUNDS_DOC, join.tableId)) || "";
+}
+
+/**
+ * The prime-requisite pick a wound's row offers, or null where there is none to
+ * make: the cell has no prime part, or the class names one key attribute, which
+ * was written at once.
+ */
+function primeCell(record) {
+  const prime = record.prime;
+  if (!prime || prime.options.length < 2) return null;
+  const names = prime.options.map((k) => k.toUpperCase());
+  const unbound = prime.options.length === SCORES.length;
+  const cite = citeOfRecord(record);
+  return {
+    label: loc("wounds.label.prime"),
+    of: unbound ? loc("wounds.prime.ofAny") : loc("wounds.prime.of", { keys: names.join(", ") }),
+    options: [{ key: "", label: loc("wounds.prime.none"), selected: !prime.key }, ...prime.options.map((k, i) => ({ key: k, label: names[i], selected: k === prime.key }))],
+    tip: [loc(unbound ? "wounds.prime.tipAny" : "wounds.prime.tip"), cite].filter(Boolean).join(" · "),
+  };
+}
+
 /**
  * The scarring standing an actor's recorded wounds add up to. A suppressed wound
  * is listed with its tier but adds nothing, and a wound counts its tier as often
@@ -478,6 +573,7 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
       source: woundSource(record),
       canApply: imported,
       matched: imported ? matchedLine(record) : "",
+      prime: primeCell(record),
     };
   });
   return {

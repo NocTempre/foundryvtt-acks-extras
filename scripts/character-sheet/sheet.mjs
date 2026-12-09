@@ -50,7 +50,7 @@ import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { homelandLanguageNote, readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
 import { writeAgeEffect } from "./age-effect.mjs";
-import { addBareWound, applyRow, holdsMechanics, isWoundEffect, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
+import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { settleHomelandLanguage } from "../classes/languages.mjs";
@@ -724,6 +724,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ["itemInputs", () => this.#bindItemInputs()],
       ["paths", () => this.#bindPathSelects()],
       ["woundTiers", () => this.#bindWoundTiers()],
+      ["woundPrimes", () => this.#bindWoundPrimes()],
       ["weaponSets", () => this.#bindWeaponSetSelects()],
       ["healRate", () => this.#bindHealRate()],
       ["overrides", () => this.#markOverriddenInputs()],
@@ -815,6 +816,20 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         const effect = this.#effectOf(select);
         if (!effect || !this.isEditable) return;
         setWoundTier(effect, select.value).catch((err) => console.error(`${MODULE_ID} | wound tier write failed`, err));
+      });
+    }
+  }
+
+  /** A wound row's prime-requisite select writes the part's change on the wound (`pickPrime`), not the form; a blank choice writes nothing. */
+  #bindWoundPrimes() {
+    for (const select of this.element.querySelectorAll("select[data-wound-prime]")) {
+      if (select.dataset.wired) continue;
+      select.dataset.wired = "1";
+      select.addEventListener("change", (ev) => {
+        ev.stopImmediatePropagation();
+        const effect = this.#effectOf(select);
+        if (!effect || !this.isEditable || !select.value) return;
+        pickPrime(effect, select.value).catch((err) => console.error(`${MODULE_ID} | wound prime requisite write failed`, err));
       });
     }
   }

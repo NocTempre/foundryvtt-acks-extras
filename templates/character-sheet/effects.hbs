@@ -87,6 +87,15 @@
             <button type="button" class="acks-extras-frame__ctl" data-action="toggleBucket" data-bucket="{{w.bucket}}" aria-expanded="{{#if w.open}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS.Show'}}" data-tooltip="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-chevron-{{#if w.open}}down{{else}}right{{/if}}" inert></i></button>
           </span></span>
         </div>
+        {{#if w.prime}}
+        <div class="acks-extras-wounds__detail">
+          <label class="acks-extras-wounds__cell" data-tooltip-text="{{w.prime.tip}}"><span class="acks-extras-frame__row-line">{{w.prime.label}}</span>
+            <select class="acks-input acks-extras-wounds__tier" data-wound-prime aria-label="{{localize 'ACKS-CHARACTER.wounds.prime.aria'}}" {{disabled (not @root.editable)}}>
+              {{#each w.prime.options as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+            </select>
+            <span class="acks-extras-frame__row-line">{{w.prime.of}}</span></label>
+        </div>
+        {{/if}}
         {{#if w.open}}
         <div class="acks-extras-wounds__detail">
           {{#if w.description}}<span class="acks-extras-frame__row-line">{{w.description}}</span>{{/if}}

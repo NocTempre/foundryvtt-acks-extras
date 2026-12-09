@@ -269,6 +269,13 @@
   border-inline-start: calc(2px * var(--acks-extras-k)) solid var(--acks-tint-2);
 }
 
+/* One control of a wound's row in line with the words around it. */
+.acks-extras-wounds__cell {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+}
+
 .acks-extras-wound-foot {
   display: flex;
   align-items: center;
