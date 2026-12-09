@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| A4 | aging | *probe: effect on `system.scores.*.value` and its clamp.* Managed age effect; PDF apply subtracts it | D-A |
 | A5 | aging | old-age schedule, Death-save card, Judge's Mark dead | D-A |
 | A6 | aging | birthday stamp and field; anniversary raise on world-time advance, with a watermark | D-A |
 | W1 | wounds | `scarring` (RR 517) → lib `wounds` doc; standing math | — |
