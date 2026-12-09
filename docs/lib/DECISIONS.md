@@ -4617,8 +4617,8 @@ The owner, 2026-12-09: "Blinded should include a new sight type, similar to shad
 - The module draws the touch mode itself, with no mapping onto core's `blind` status, which the system's `blinded` never matches.
 - Blinded shuts beholding (closing one's eyes avoids it); touch is not hearing, so it works while deafened.
 
-**Built beyond the picks, unruled.** The view is touch too where the longest kept sense is shorter than a touch or has no imported radius: a zero sight radius with light perception off makes core force its own blindness mode, which pick 3 refused.
+**Built beyond the picks, ruled by the phase orchestrator** (pick 3 forces it). The view is touch too where the longest kept sense is shorter than a touch or has no imported radius: a zero sight radius with light perception off makes core force its own blindness mode, which pick 3 refused.
 
 **Rejected.** *Core's own blindness mode* (the strongest counter-argument; strength: medium): no module drawing, but it shows nothing and gives no touch reach. *A touch figure as an import*: the reach is the adjacent square, stated in source.
 
-**Cost.** Light perception becomes the module's on a token while it is blinded (the vision stamp's `blind` marks it); a party token ignores a blinded member's sight; a Blinded status set by hand on a hand-set token changes nothing there.
+**Cost.** Light perception becomes the module's on a token while it is blinded (the vision stamp's `blind` marks it); a party token ignores a blinded member's sight; a Blinded status set by hand on a hand-set token changes nothing there; the Stats tab's Vision block names no kept echolocation or mechanoreception reach while blinded, so it can show touch where the token sees further.
