@@ -126,7 +126,8 @@ export function parseModule(source) {
     locations: true,
     allowHashBang: true,
     allowAwaitOutsideFunction: true,
-    onToken: (t) => tokens.push({ start: t.start, end: t.end }),
+    // The end-of-file token is empty and sits at the source's length, inside the range of a symbol that ends the file, so it is not kept.
+    onToken: (t) => t.type.label !== "eof" && tokens.push({ start: t.start, end: t.end }),
     onComment: (block, text, start, end, from, to) =>
       comments.push({
         text: block ? text.replace(/^[ \t]*\*+ ?/gm, "") : text,

@@ -33,20 +33,31 @@
  *          in the change, reads no source, and names the id. An entry id is
  *          named by a literal equal to it or headed by it; a book id by a
  *          string where the row format puts a book (an object key, a `book`
- *          property's value, a `BOOK` constant), never by a string elsewhere.
- *          The transform is the one the tip's row names; the base row's stands
- *          in only for a row deleted in the change. A symbol gone from the tip
- *          is renamed where the file gained one of its kind that holds half its
- *          words in order, and what it became is that symbol; with none it was
- *          deleted. A change that only removes code passes: the new token stream is the
- *          old one with tokens taken out and nothing added, so the symbol
- *          reads no more than it did.
+ *          property's value, a `BOOK` constant) or by one naming an entry of
+ *          that book the row served, never by a bare string elsewhere.
+ *          The transform is the one the tip's row names. A row deleted in the
+ *          change names none, and an emptied row cannot stay to name one
+ *          (`stale`), so its base row's transform or any module of the change
+ *          that holds no row may carry its sources. A symbol gone from its place
+ *          is followed into every module the change touches: what it became is
+ *          each symbol of its kind a module gained that holds half its words in
+ *          order, or that took over a use of its name (a symbol that used the
+ *          old name uses the new one instead). A new name alone is no change.
+ *          With none it was deleted. A change that only removes code passes:
+ *          the new token stream is the old one with tokens taken out and nothing
+ *          added, so the symbol reads no more than it did. A row leaves only
+ *          with its code: a row deleted while its code stands, in place or
+ *          followed, is refused unless a transform names each source it served,
+ *          and code moved into a module holding no row is judged as a transform
+ *          of its own. A row may go with its code, renamed or moved, under its
+ *          id.
  *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
  *          entry new in `cookbook/*.json` whose kind a row's `kinds` holds,
  *          whichever book it is in (a book no row lists yet goes through the
  *          reader just the same), with no such transform in the change naming
  *          it. A row whose `kinds` is empty is generic: this rule does not
- *          consult it.
+ *          consult it. A row that went with its code (above) is held to the
+ *          base row of its id.
  *
  * Each problem is one line that opens with its rule, `read:`, `stale:`,
  * `touch:`, `grow:` or `parse:`. `--skip <rule,...>` leaves out the diff
@@ -302,8 +313,15 @@ export function diffProblems({ changes, from, to, entries }) {
   const F = { ...from, name: "from" };
   const T = { ...to, name: "to" };
 
+  const universe = (book, kinds) => [...entries("from")].filter(([, e]) => e.book === book && (!kinds.length || kinds.includes(e.kind))).map(([id]) => id);
+  const allBooks = () => [...new Set([...entries("from").values()].map((e) => e.book))];
   /* A transform in the change: scripts, not an adapter, no read; the literals of it and of what it imports, and the book ids standing where a row puts one. */
+  const cleanSeen = new Map();
   const cleanTransform = (rel) => {
+    if (!cleanSeen.has(rel)) cleanSeen.set(rel, readTransform(rel));
+    return cleanSeen.get(rel);
+  };
+  const readTransform = (rel) => {
     if (!rel || !rel.startsWith("scripts/") || !rel.endsWith(".mjs") || isAdapter(rel) || !T.has(rel) || !changed.has(rel)) return null;
     const s = scan(T, rel);
     if (!s || s.reads.length) return null;
@@ -328,16 +346,96 @@ export function diffProblems({ changes, from, to, entries }) {
     }
     return { lits, books };
   };
-  /* An entry id is named by a literal of the transform; a book id by a literal standing where the row format puts a book. */
-  const evidenced = (transform, gone) => {
+  /* An entry id is named by a literal of the transform; a book id by a literal standing where the row format puts a book, or by one naming an entry of that book the row served. */
+  const servedSeen = new Map();
+  const evidenced = (transform, gone, kinds) => {
     const t = cleanTransform(transform);
     if (!t) return false;
-    return gone.book ? t.books.has(gone.id) : t.lits.some((l) => names(l, gone.id));
+    if (!gone.book) return t.lits.some((l) => names(l, gone.id));
+    if (t.books.has(gone.id)) return true;
+    const k = `${gone.id}\u0000${kinds.join(",")}`;
+    if (!servedSeen.has(k)) servedSeen.set(k, new Set(universe(gone.id, kinds)));
+    const served = servedSeen.get(k);
+    return t.lits.some((l) => [...l.matchAll(/[./]/g)].map((m) => l.slice(0, m.index)).concat(l).some((head) => served.has(head)));
+  };
+
+  /* Where each base row's code stands in the tip. */
+  const pick = (s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
+  /** The word a symbol is used by: a method's key, else its name. */
+  const wordOf = (name) => name.slice(name.lastIndexOf("#") + 1);
+  const words = new Map();
+  const wordSet = (side, rel, sym) => {
+    const k = `${side.name}:${rel}:${sym.name}`;
+    if (!words.has(k)) words.set(k, new Set(wordsOf(streamOf(scan(side, rel).parsed, sym))));
+    return words.get(k);
+  };
+  const changedModules = [...changed.keys()].filter((rel) => rel.endsWith(".mjs"));
+  const baseScan = (rel) => (F.has(baseOf(rel)) ? scan(F, baseOf(rel)) : null);
+  /* The symbols a changed module of the tip gained: absent, by name, from what the module was. */
+  const gained = changedModules.flatMap((rel) => {
+    const after = scan(T, rel);
+    const was = baseScan(rel);
+    return (after?.symbols ?? []).filter((x) => x.name !== "<module>" && !was?.symbols.some((y) => y.name === x.name)).map((sym) => ({ rel, sym, scan: after }));
+  });
+  /* The words a changed module's symbols took up in place of `name`'s: each symbol that used it before the change and does not after gives the words it gained. */
+  const tookOver = (name) => {
+    const word = wordOf(name);
+    const out = new Set();
+    for (const rel of changedModules) {
+      const after = scan(T, rel);
+      const was = baseScan(rel);
+      if (!after || !was) continue;
+      for (const y of was.symbols) {
+        if (y.name === name || !wordSet(F, baseOf(rel), y).has(word)) continue;
+        const z = after.symbols.find((x) => x.name === y.name);
+        if (!z) continue;
+        const now = wordSet(T, rel, z);
+        if (now.has(word)) continue;
+        const old = wordSet(F, baseOf(rel), y);
+        for (const w of now) if (!old.has(w)) out.add(w);
+      }
+    }
+    return out;
+  };
+  /**
+   * A base row's code in the tip: its symbol where it stands, else the
+   * symbols of its kind a changed module gained that hold half its words in
+   * order or took over a use of its name (renamed, moved, or split), each part
+   * `{rel, sym, scan}`. Null where the change deleted it; undefined where it is
+   * not judged.
+   */
+  const follow = (base) => {
+    const before = scan(F, base.path);
+    if (!before) return undefined;
+    const b = pick(before, base.symbol);
+    if (b === undefined) return undefined;
+    const tipPath = tipOf(base.path);
+    const after = deleted.has(base.path) ? null : scan(T, tipPath);
+    const t = after ? pick(after, base.symbol) : undefined;
+    if (t !== undefined) return { b, before, parts: [{ rel: tipPath, sym: t, scan: after }] };
+    if (b === null) return null;
+    const was = streamOf(before.parsed, b);
+    const took = tookOver(base.symbol);
+    const parts = gained.filter((g) => g.sym.what === b.what && (took.has(wordOf(g.sym.name)) || kept(was, streamOf(g.scan.parsed, g.sym)) >= CARRIED));
+    return parts.length ? { b, before, parts } : null;
+  };
+  const followed = new Map();
+  for (const base of from.rows) {
+    const tipPath = tipOf(base.path);
+    if (changed.has(tipPath) || deleted.has(base.path) || !toIdx.get(tipPath)?.has(base.symbol)) followed.set(base.id, follow(base));
+  }
+  /* A row that went with its code: the base row of its id, whose symbol left its place for exactly the one this row names. */
+  const travelled = (row) => {
+    const base = from.rows.find((r) => r.id === row.id);
+    const at = base && followed.get(base.id);
+    if (!at || at.parts.length !== 1) return null;
+    const [{ rel, sym }] = at.parts;
+    return rel === row.path && sym?.name === row.symbol && (rel !== tipOf(base.path) || sym.name !== base.symbol) ? base : null;
   };
 
   /* grow: rows */
   for (const row of toRows) {
-    const base = fromIdx.get(baseOf(row.path))?.get(row.symbol);
+    const base = fromIdx.get(baseOf(row.path))?.get(row.symbol) ?? travelled(row);
     if (!base) {
       problems.push(`grow: ${row.id} ${row.path} ${row.symbol} is a new row; the ratchet only shrinks. New work is built on a staging-record transform, with no row`);
       continue;
@@ -384,37 +482,33 @@ export function diffProblems({ changes, from, to, entries }) {
     }
     return next.length < old.length;
   };
-  const universe = (book, kinds) => [...entries("from")].filter(([, e]) => e.book === book && (!kinds.length || kinds.includes(e.kind))).map(([id]) => id);
-  const allBooks = () => [...new Set([...entries("from").values()].map((e) => e.book))];
+  /** Whether a module holds no row on either side: a reader's own module is never its transform. */
+  const rowless = (rel) => !toIdx.has(rel) && !fromIdx.has(baseOf(rel));
+  const skipOf = (s, rows, selves) => (rows ?? []).filter((r) => !selves.includes(r.symbol) && r.symbol !== "*").flatMap((r) => s.symbols.filter((x) => x.name === r.symbol).flatMap((x) => x.ranges));
+  const within = (ranges, inner) => (ranges === null ? true : inner.every(([x, y]) => ranges.some(([a, z]) => x >= a && y <= z)));
   for (const base of from.rows) {
+    const at = followed.get(base.id);
+    if (!at) continue;
+    const { b, before, parts } = at;
     const tipPath = tipOf(base.path);
-    if (deleted.has(base.path) || !changed.has(tipPath)) continue;
-    const before = scan(F, base.path);
-    const after = scan(T, tipPath);
-    if (!before || !after) continue;
-    const pick = (s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
-    const b = pick(before, base.symbol);
-    let t = pick(after, base.symbol);
-    if (b === undefined) continue;
-    if (t === undefined) {
-      // A symbol gone from the tip was renamed where the file gained a symbol of its kind that carries its body; with none it was deleted, which only removes code.
-      const was = streamOf(before.parsed, b);
-      const carried = after.symbols.filter((x) => x.name !== "<module>" && x.what === b.what && !before.symbols.some((y) => y.name === x.name) && kept(was, streamOf(after.parsed, x)) >= CARRIED);
-      if (!carried.length) continue;
-      t = { name: carried.map((x) => x.name).join(", "), what: b.what, ranges: carried.flatMap((x) => x.ranges) };
-    }
-    const skipOf = (s, rows, self) => (rows ?? []).filter((r) => r.symbol !== self && r.symbol !== "*").flatMap((r) => s.symbols.filter((x) => x.name === r.symbol).flatMap((x) => x.ranges));
-    const within = (ranges, inner) => (ranges === null ? true : inner.every(([x, y]) => ranges.some(([a, z]) => x >= a && y <= z)));
-    const baseSkip = skipOf(before, [...(fromIdx.get(base.path)?.values() ?? [])], base.symbol).filter((r) => within(b ? b.ranges : null, [r]));
-    const tipSkip = skipOf(after, [...(toIdx.get(tipPath)?.values() ?? [])], base.symbol).filter((r) => within(t ? t.ranges : null, [r]));
-    const wasStream = streamOf(before.parsed, b, baseSkip);
-    const nowStream = streamOf(after.parsed, t, tipSkip);
-    if (wasStream === nowStream || onlyRemoves(wasStream, nowStream)) continue;
-    const row = toIdx.get(tipPath)?.get(base.symbol) ?? null;
+    const single = parts.length === 1 ? parts[0] : null;
+    const moved = parts.some((p) => p.rel !== tipPath || (p.sym !== null && p.sym.name !== base.symbol));
+    const goneTo = moved ? ` as ${parts.map((p) => `${p.rel} ${p.sym.name}`).join(", ")}` : "";
+    const travelling = single && toIdx.get(single.rel)?.get(single.sym?.name);
+    const row = toIdx.get(tipPath)?.get(base.symbol) ?? (travelling?.id === base.id ? travelling : null);
+    const baseSkip = skipOf(before, [...(fromIdx.get(base.path)?.values() ?? [])], [base.symbol]).filter((r) => within(b ? b.ranges : null, [r]));
+    let wasStream = streamOf(before.parsed, b, baseSkip);
+    const nowStream = parts.map((p) => streamOf(p.scan.parsed, p.sym, skipOf(p.scan, [...(toIdx.get(p.rel)?.values() ?? [])], [base.symbol, p.sym?.name]).filter((r) => within(p.sym ? p.sym.ranges : null, [r])))).join("\u0000");
+    // A new name alone changes nothing: the old one's uses read as the new one's.
+    if (single?.sym && single.sym.name !== base.symbol) wasStream = wasStream.split("\u0000").map((w) => (w === wordOf(base.symbol) ? wordOf(single.sym.name) : w)).join("\u0000");
+    const same = wasStream === nowStream || onlyRemoves(wasStream, nowStream);
+    if (row !== null && same) continue;
     const label = `${base.id} ${tipPath} ${base.symbol}`;
     const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
     // A row still in the tip is judged on the transform it names; the base's names one only for a row deleted in this change.
     const transform = (row === null ? base.transform : row.transform) ?? null;
+    // Code moved into a module that holds no row is judged as that module's: a clean transform naming the sources is the migration itself.
+    const homes = [...new Set(parts.map((p) => p.rel))].filter((rel) => rel !== tipPath && rowless(rel));
     const was = base.sources === null ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(base.sources);
     const now = row === null ? new Map() : normalise(row.sources);
     const removed = [];
@@ -431,12 +525,19 @@ export function diffProblems({ changes, from, to, entries }) {
         }
       }
     }
-    const readsDown = row !== null ? sum(row.sourceReads) < sum(base.sourceReads) : sum(base.sourceReads) > 0;
-    const loose = removed.filter((gone) => !evidenced(transform, gone)).map((gone) => gone.id);
+    // A deleted row names no transform of its own, and an emptied one cannot stay to name it (`stale`), so any rowless transform in the change may carry its sources.
+    const pool = row === null ? [transform, ...homes, ...changedModules.filter(rowless)] : [transform, ...homes];
+    const loose = removed.filter((gone) => !pool.some((rel) => evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
+    if (row === null) {
+      // A row leaves only with its code, or with its sources taken over: its code standing anywhere in the tip keeps them listed.
+      if (loose.length) problems.push(`touch: ${label} left the ratchet while its code stands${goneTo}, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}). Keep the row, moving it with its code under its id, or take them off through a transform the row names. ${held}`);
+      continue;
+    }
+    const readsDown = sum(row.sourceReads) < sum(base.sourceReads);
     if (loose.length) {
-      problems.push(`touch: ${label} changed and ${loose.length} source(s) left its row without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
+      problems.push(`touch: ${label} changed${goneTo} and ${loose.length} source(s) left its row without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
     } else if (!readsDown && !removed.length) {
-      problems.push(`touch: ${label} changed and its row did not shrink. Move the book or entries you are changing to a staging-record transform and take them off the row, or leave the symbol alone. ${held}`);
+      problems.push(`touch: ${label} changed${goneTo} and its row did not shrink. Move the book or entries you are changing to a staging-record transform and take them off the row, or leave the symbol alone. ${held}`);
     }
   }
 
