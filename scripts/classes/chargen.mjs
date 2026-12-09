@@ -32,6 +32,7 @@ import { isUnidentifiedWeapon } from "../equipment/profiles.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
 import { libraryRows } from "../lib/library.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
+import { rollStartingAge, startingAgeOf } from "./starting-age.mjs";
 
 // The base-resolution and skinning layer lives in template-packages.mjs (the
 // materializer resolves once, at import; this file resolves at grant time only
@@ -356,7 +357,9 @@ export const legalTemplates = (templates, roll) =>
  * Order matters: the class lands first so the template's grants sit on a
  * character who already has their level-1 row, and the class's own first-level
  * awards land last so `grantAbility`'s dedupe can see what the template
- * already gave.
+ * already gave. A class whose `startingAge` holds a formula also rolls it, sets
+ * `system.details.age` to the result and posts the roll to chat, whatever
+ * `wipe` says.
  *
  * @param {object} [options]
  * @param {boolean} [options.wipe] clear what the character already holds
@@ -411,6 +414,14 @@ export async function applyChargen(
     .map(({ key }) => key);
   const applied = await applyClass(actor, cls, { level: 1, confirm: false, rebuildVitals: true, answered, election: ready.election });
   if (!applied?.applied) return null;
+
+  // A class that prints a starting age sets the character's age with its own
+  // roll, posted to chat. A refused apply above rolls nothing.
+  const startingAge = startingAgeOf(cls);
+  if (startingAge) {
+    const age = await rollStartingAge(actor, startingAge);
+    if (age !== null) await actor.update({ "system.details.age": age });
+  }
 
   // No template is a build made the Judges Journal's way (JJ Ch. 16,
   // Generating Characters without Templates): no package, so no equipment and

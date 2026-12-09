@@ -1,0 +1,176 @@
+/**
+ * A character's age on the sheet (RR p. 19): the age tag under the portrait
+ * with its category, and the Age row and Age group the Edit Tags dialog draws
+ * between the title and the fate points. The row's die rolls the class's
+ * `startingAge` into the box (`classes/starting-age.mjs`); the group's Race
+ * select writes `flags["acks-extras"].vitals.race`, the race whose row of the
+ * imported Character Aging table the character reads (`lib/aging.mjs`).
+ * Nothing printed is held here: the category's years are the imported row's,
+ * and with nothing imported the tag keeps its plain text with the page
+ * reference as its tooltip and the race select offers only its blank option.
+ *
+ * Builds strings and plain objects only, so the lang lookups resolve at call
+ * time and nothing here needs a Foundry global beyond `game.i18n`. A tag is a
+ * `{label, tip}` object that `templates/lib/frame/rails.hbs` draws.
+ */
+import { LANG, MODULE_ID } from "./constants.mjs";
+import { raceItems } from "../classes/builder.mjs";
+import { rollStartingAge } from "../classes/starting-age.mjs";
+import { classRaceOf } from "../lib/actor-read.mjs";
+import { AGE_CATEGORIES, AGING_DOC, ageCategoryOf, agingRow } from "../lib/aging.mjs";
+import { citeOf, optTable } from "../lib/tables.mjs";
+import { elementOf, escape as esc, makeLoc, toNum as num, unset } from "../lib/util.mjs";
+import { VITALS_FLAG, vitalsOf } from "../lib/vitals.mjs";
+import { row } from "./vitals-form.mjs";
+
+const loc = makeLoc(LANG);
+
+/** The race keys the Character Aging table has rows for, in the order the Race select lists them. */
+export const AGING_RACES = Object.freeze(["human", "dwarf", "elf", "beastman", "people1", "people2"]);
+
+/**
+ * The `ageBand` extraction's mark for a category with no last year (a
+ * band printed as "N+"): a last year at or past it reads as open-ended.
+ */
+const OPEN_END = 999;
+
+/** The Character Aging table is imported when it has a row to read. */
+const tableImported = () => agingRow("human") !== null;
+
+/** The page the aging tables were read from, else the page the module ships as the citation. */
+const agingPage = () => citeOf(AGING_DOC, "characterAging") ?? loc("aging.page");
+
+/**
+ * A race key's name: the name of the imported race document that carries the
+ * key where one is held (the two peoples the book names itself), else the
+ * module's own word for the key; an unknown key is shown as it is.
+ */
+export function raceLabel(key) {
+  const held = raceItems().find((item) => String(item.system?.key ?? "").toLowerCase() === key)?.name;
+  if (held && (key === "people1" || key === "people2")) return String(held);
+  return AGING_RACES.includes(key) ? loc(`aging.raceName.${key}`) : String(key);
+}
+
+/** One race's row is usable when the table holds it as an object of categories. */
+const hasRow = (table, race) => !!table?.[race] && typeof table[race] === "object" && !Array.isArray(table[race]);
+
+/**
+ * The race a character's age is read against and where it came from:
+ * `{race, source}`, the source `stated` (the vitals' own), `class` (the race
+ * its class implies) or `human` (nothing stated, or the table has no row for
+ * the race, which reads as the human row).
+ */
+function raceRead(actor) {
+  const stated = vitalsOf(actor).race;
+  const implied = classRaceOf(actor);
+  const race = stated || implied;
+  if (!race || !hasRow(optTable(AGING_DOC, "characterAging"), race)) return { race: "human", source: "human" };
+  return { race, source: stated ? "stated" : "class" };
+}
+
+/** A category's years as words: its first to its last year, or its first and over where the band is open. */
+function spanText([first, last]) {
+  return Number(last) >= OPEN_END ? loc("aging.span.from", { first }) : loc("aging.span.between", { first, last });
+}
+
+/**
+ * The age tag. With the Character Aging table imported and an age above zero
+ * stated it reads `Age 41 · Middle Aged` and its tooltip names the category's
+ * first and last year for the character's race, the race and where it was
+ * read from, and the page. Otherwise it is the plain `Age n` tag with the page
+ * reference alone as its tooltip; a blank or zero age counts as unstated.
+ * @param {object} actor
+ * @returns {{label: string, tip: string}}
+ */
+export function ageTag(actor) {
+  const stated = num(actor.system?.details?.age);
+  const plain = { label: loc("art.age", { n: stated }), tip: agingPage() };
+  if (!(stated > 0)) return plain;
+  const { race, source } = raceRead(actor);
+  const band = agingRow(race);
+  const index = ageCategoryOf(band, stated);
+  const key = AGE_CATEGORIES[index];
+  if (index === null || !Array.isArray(band[key])) return plain;
+  const category = loc(`aging.category.${key}`);
+  return {
+    label: loc("art.ageCategory", { n: stated, category }),
+    tip: [
+      loc("aging.tip.category", { category, span: spanText(band[key]) }),
+      loc("aging.tip.race", { race: raceLabel(race), from: loc(`aging.from.${source}`) }),
+      agingPage(),
+    ].join(" · "),
+  };
+}
+
+/** The race keys the select offers: all six where the table is imported, none where it is not. */
+const offeredRaces = () => (tableImported() ? AGING_RACES : []);
+
+/**
+ * The Age row and the Age group of the Edit Tags dialog, as markup. The row is
+ * the Age number with a die that rolls the class's starting age, disabled with
+ * a line saying why where `cls` carries no formula; the group holds Race, whose
+ * blank option names the race the class gives. `seed` makes the ids unique to
+ * the window.
+ * @param {object} actor
+ * @param {string} seed
+ * @param {{cls: object|null, formula: string}} starting the actor's class and its starting age formula, "" where none
+ */
+export function ageFields(actor, seed, { cls, formula }) {
+  const id = (name) => `acks-extras-age-${seed}-${name}`;
+  const age = actor.system?.details?.age;
+  const tip = formula ? loc("aging.roll.tip", { formula }) : "";
+  const note = formula
+    ? ""
+    : `<p class="hint acks-extras-age-none">${esc(cls ? loc("aging.roll.none", { class: cls.name }) : loc("aging.roll.noClass"))}</p>`;
+  const roll = `<button type="button" class="acks-extras-age-roll" data-age-roll data-formula="${esc(formula)}"${formula ? ` data-tooltip-text="${esc(tip)}" aria-label="${esc(tip)}"` : " disabled"}>`
+    + `<i class="fa-solid fa-dice" inert></i></button>`;
+  const ageRow = `<div class="form-group"><label for="${id("age")}">${esc(game.i18n.localize("ACKS.details.age"))}</label>`
+    + `<div class="form-fields"><input class="acks-input" id="${id("age")}" type="number" name="age" value="${esc(String(age ?? ""))}">${roll}</div>${note}</div>`;
+
+  const stated = vitalsOf(actor).race;
+  const offered = offeredRaces();
+  const options = [`<option value=""${offered.includes(stated) ? "" : " selected"}>${esc(loc("aging.race.fromClass", { race: raceLabel(classRaceOf(actor) || "human") }))}</option>`]
+    .concat(offered.map((key) => `<option value="${key}"${key === stated ? " selected" : ""}>${esc(raceLabel(key))}</option>`))
+    .join("");
+  const raceRow = row(id("race"), loc("aging.field.race"), `<select id="${id("race")}" name="race">${options}</select>`, loc("aging.race.hint", { cite: agingPage() }));
+  return `${ageRow}<fieldset class="acks-extras-vitals-group"><legend>${esc(loc("aging.group"))}</legend>${raceRow}</fieldset>`;
+}
+
+/**
+ * Wires the die `ageFields` drew: a press rolls the starting age it carries,
+ * posts the roll to chat and puts the result in the Age box, which the dialog's
+ * Save writes. The button stays disabled while the roll is out.
+ */
+export function wireAge(element, actor) {
+  const root = elementOf(element);
+  const button = root?.querySelector("[data-age-roll]");
+  const box = root?.querySelector('[name="age"]');
+  const formula = button?.dataset.formula;
+  if (!button || !box || !formula) return;
+  button.addEventListener("click", async () => {
+    button.disabled = true;
+    try {
+      const age = await rollStartingAge(actor, formula);
+      if (age !== null) box.value = String(age);
+    } finally {
+      button.disabled = false;
+    }
+  });
+}
+
+/**
+ * The update data for the Race select: the race set under
+ * `flags["acks-extras"].vitals`, or removed where the select is blank. A stored
+ * race the select does not offer (the table is not imported, or the key is
+ * outside the six) is kept while the select reads blank, and an unchanged race
+ * writes nothing.
+ * @param {object} elements the form's `elements`
+ */
+export function readAge(elements, actor) {
+  const stated = vitalsOf(actor).race;
+  const picked = elements.race?.value ?? "";
+  const key = `flags.${MODULE_ID}.${VITALS_FLAG}.race`;
+  if (picked === stated) return {};
+  if (picked) return { [key]: picked };
+  return offeredRaces().includes(stated) ? { [key]: unset() } : {};
+}

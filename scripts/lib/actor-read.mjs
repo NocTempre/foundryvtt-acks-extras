@@ -303,8 +303,11 @@ export async function racesReady() {
   }
 }
 
-/** A character's race key from its class name through the registered reader, lowercase, or "". */
-function classRaceOf(actor) {
+/**
+ * A character's race key from its class name through the registered reader,
+ * lowercase, or "": the race its class implies, whatever the vitals state.
+ */
+export function classRaceOf(actor) {
   const name = String(actor?.system?.details?.class ?? "").trim();
   if (!name || !characterRace) return "";
   try {

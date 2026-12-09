@@ -47,6 +47,9 @@ import { FOLLOWERS_VIEWS, buildFollowersTab } from "./tabs/followers.mjs";
 import { buildNotesTab } from "./tabs/notes.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
+import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
+import { startingAgeOf } from "../classes/starting-age.mjs";
+import { raceDocuments } from "../classes/builder.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
@@ -449,7 +452,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       tags: [
         actor.system?.details?.alignment ? String(actor.system.details.alignment) : null,
         loc("art.level", { n: snap.cls.level }),
-        loc("art.age", { n: num(actor.system?.details?.age) }),
+        ageTag(actor),
         heroicFateOn() ? loc("art.fate", { n: num(actor.system?.details?.fatepoints) }) : null,
         ...vitalsTags(actor),
       ].filter(Boolean),
@@ -1186,26 +1189,36 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   /**
-   * The tags: alignment, age, fate points and the level title, then the
-   * homeland and the size, weight and height (`vitals-form.mjs`), in one prompt.
+   * The tags: alignment, title and age (with the die that rolls the class's
+   * starting age and the Race the age table is read for, `age-form.mjs`), fate
+   * points, then the homeland and the size, weight and height
+   * (`vitals-form.mjs`), in one prompt.
    */
   static async #onEditTags() {
     const d = this.actor.system?.details ?? {};
     const Dialog = foundry.applications.api.DialogV2;
+    // The class and the race documents are read before the window opens, so a
+    // pack still loading does not read as a class with no starting age.
+    const [cls] = await Promise.all([classForActorAsync(this.actor), raceDocuments().catch(() => [])]);
+    const starting = { cls, formula: startingAgeOf(cls) };
     const field = (name, label, value, type = "text") =>
       `<div class="form-group"><label>${label}</label><div class="form-fields"><input class="acks-input" type="${type}" name="${name}" value="${foundry.utils.escapeHTML(String(value ?? ""))}"></div></div>`;
+    const seed = foundry.utils.randomID(6);
     const content = [
       field("alignment", game.i18n.localize("ACKS.details.alignment"), d.alignment),
       field("title", game.i18n.localize("ACKS.details.title"), d.title),
-      field("age", game.i18n.localize("ACKS.details.age"), d.age, "number"),
+      ageFields(this.actor, seed, starting),
       heroicFateOn() ? field("fatepoints", game.i18n.localize("ACKS.details.fate"), d.fatepoints, "number") : "",
-      vitalsFields(this.actor, foundry.utils.randomID(6)),
+      vitalsFields(this.actor, seed),
     ].join("");
     const result = await Dialog.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("tags.title") },
       content,
-      render: (_ev, dialog) => wireVitals(dialog?.element),
+      render: (_ev, dialog) => {
+        wireVitals(dialog?.element);
+        wireAge(dialog?.element, this.actor);
+      },
       ok: {
         label: loc("tags.save"),
         callback: (_ev, button) => {
@@ -1215,7 +1228,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
             title: f.title.value,
             age: f.age.valueAsNumber,
             fatepoints: f.fatepoints?.valueAsNumber ?? NaN,
-            vitals: readVitals(f, this.actor),
+            vitals: { ...readVitals(f, this.actor), ...readAge(f, this.actor) },
           };
         },
       },

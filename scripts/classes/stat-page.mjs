@@ -27,6 +27,7 @@ import { classItems, classDocuments, byBookOrder, refsReady, withoutAlternates }
 import { legalTemplates, netBonusPicks, templateShortfall, applyChargen } from "./chargen.mjs";
 import { choiceLists, choosableGenerals, refOf } from "./grants.mjs";
 import { classPanelHtml, picksPanelHtml, templatePanelHtml } from "./panels.mjs";
+import { startingAgeOf } from "./starting-age.mjs";
 import { answeredByTemplate, isGranted, rungLabel, rungOptions } from "./picks.mjs";
 import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs";
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
@@ -329,6 +330,8 @@ function refresh(root, state) {
       offered,
       selectedUuid: state.classUuid,
       unmet,
+      // The age the apply will roll, said before it is applied.
+      hint: startingAgeOf(cls) ? loc("chargen.startingAge", { formula: startingAgeOf(cls) }) : "",
       controls: isGM
         ? `<div class="form-group">
              <label class="checkbox" data-tooltip="${esc(loc("chargen.judgeUnlockHint"))}"><input type="checkbox" name="acks-judge"${

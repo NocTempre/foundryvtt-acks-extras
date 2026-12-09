@@ -159,7 +159,7 @@ export function vitalsTags(actor) {
 }
 
 /** One form row: a label, its control and the hint under it. `extra` is hint markup that follows the hint. */
-const row = (id, label, control, hint, extra = "") =>
+export const row = (id, label, control, hint, extra = "") =>
   `<div class="form-group"><label for="${id}">${esc(label)}</label><div class="form-fields">${control}</div>`
   + `<p class="hint">${esc(hint)}</p>${extra}</div>`;
 
@@ -233,7 +233,8 @@ export function wireVitals(element) {
 
 /**
  * The update data for the dialog's fields: dotted keys under
- * `flags["acks-extras"].vitals`, so the stored `race` is never touched. A blank
+ * `flags["acks-extras"].vitals`, so the stored `race` is never touched (the
+ * Age group's `readAge` writes it). A blank
  * text stores blank and a blank or non-positive weight stores null. Two things
  * stay as they were: a stored people the world no longer offers is kept while
  * the select is still blank, and a size left on the man-sized default stays

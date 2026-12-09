@@ -335,3 +335,34 @@ kept out of the record's `unmatched` list, which an export reads back by name. A
 write the man-sized default into the box). Each falls back to the last import's text where the vitals hold none.
 
 *Cost:* `buildPlan` is on `acksExtras.characterSheet.pdf`; its `unmodelled` no longer carries `birthplace` or `size`.
+
+
+## 2026-12-09 — A character's age is rolled from its class, shown with its category, and read against a stated race (slice A3 of aging)
+
+**Ruled.** The owner, on board D-A: "3 it owes a save PER YEAR past the threshold / Make sure birthday is listed in world
+calendar (should be imported setting for acks but not hardcoded) / The rest A", after "Next up, close chapter 1:" and, on
+board D-V, "Approve, all A" (the Race field moved onto the aging board). Pick 3 and the birthday are later slices; A3 is
+the rest as drawn. *Example:* a Fighter whose class holds a starting-age formula applies chargen and gets an age from that
+roll, posted to chat; the art panel then reads "Age 41 · Middle Aged", its tooltip giving that category's first and last
+year for the race, where the race came from, and RR p. 19.
+
+**Built.** The age tag carries the category's name with the imported row's years; a blank or zero age and a world with
+nothing imported keep today's tag with the page as its tooltip. Edit Tags' Age row has a die that rolls the class's
+`startingAge` into the box (Save writes it); a class with none disables it and the row says so. The Age group's Race
+select writes `vitals.race` (blank: the class's race, else human). Chargen's class box says the formula, and `applyChargen`
+rolls it and writes `system.details.age`. The class sheet's Overview has the formula field for a class the import missed.
+
+**Chosen by the orchestrator and implementer, not the owner.** The five category names are the module's own words
+(`ACKS-CHARACTER.aging.category.*`), generic as the monsters' lifespan labels are, and not read from the table. The two
+peoples the book names are labelled by the imported race document that carries the key, else "People 1" / "People 2". A
+stored race the select does not offer (the table not imported, or a key outside the six) is kept while the select is blank,
+as a stored homeland is, so an age edit never wipes it. A band printed open-ended reads "N years and over". A chargen run
+that keeps what the character holds (`wipe: false`) still rolls the age again.
+
+**Rejected.** Making the age tag a button now: the strongest counter-argument is one markup change later (medium; A4 makes
+its press write the age effect, and a button that does nothing misleads, which outweighs it). Rolling the age in the class
+picker for a character that already exists: a re-class is not a birth (medium; a Judge who wants a roll has the die in
+Edit Tags).
+
+*Cost:* `classRaceOf` is exported from `lib/actor-read.mjs` for the tooltip's "from the class"; the tag's tooltip reads two
+registries (the aging table and the race documents) on each render.

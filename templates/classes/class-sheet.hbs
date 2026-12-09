@@ -41,6 +41,9 @@
       <input name="system.maximumLevel" type="number" value="{{system.maximumLevel}}" min="1" step="1" placeholder="{{localize "ACKS-CLASSES.sheet.capNone"}}"{{#if capTip}} data-tooltip-text="{{capTip}}"{{/if}} />
       <label>{{localize "ACKS-CLASSES.sheet.hitDie"}}</label>
       <input name="system.hitDie" type="text" value="{{system.hitDie}}" placeholder="1d8" />
+      <label>{{localize "ACKS-CLASSES.sheet.startingAge"}}</label>
+      <input name="system.startingAge" type="text" value="{{system.startingAge}}" />
+      <p class="hint">{{localize "ACKS-CLASSES.sheet.startingAgeHint"}}</p>
     </div>
     <div class="form-group">
       {{!-- A caption over a group, not a label: each box below carries its own,
