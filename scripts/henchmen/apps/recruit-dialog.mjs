@@ -511,18 +511,17 @@ export async function deliverHiringOutcome(payload) {
   return executeAsGM("hiringOutcome", payload);
 }
 
-/** The refusals of a queued press that keep it queued for the next GM connect: groups not loaded, the company refused by a create hook, a write that threw. */
-const PRESS_RETRIES = new Set(["no-lib-groups", "group-create-denied", "stopped"]);
-
 /**
  * Materialize hires accepted while no seat could create actors (queued on
  * the location): a single hire's row or special hire, or a Hire as Group press
  * (`press`, hired by `hireQueuedPress`). Runs on GM clients: at ready and after
  * due processing. A single hire the hire refuses stays queued and is tried
- * again. A press refused for a cause a later connect may clear
- * (`PRESS_RETRIES`) stays queued; one refused for any other cause, or whose
- * employer is gone, leaves the queue and puts the rows it reserved back on
- * offer, and the refusal is whispered to the Judges.
+ * again. A press stays queued only while groups are not loaded, which is
+ * refused before its claim is written. Refused for any other cause, a write
+ * that threw included, or with its employer gone, it leaves the queue, the
+ * rows it still holds reserved go back on offer, and the refusal is whispered
+ * to the Judges: once its claim is written a later sweep finds it `resolved`,
+ * so a retry would hire nothing and hold its heads off the market for good.
  */
 export async function materializePendingHires(location) {
   if (!game.user.isGM) return;
@@ -549,7 +548,7 @@ export async function materializePendingHires(location) {
         hired = { error: "stopped" };
       }
       if (!hired.error || hired.error === "resolved") settled.add(entry.id);
-      else if (PRESS_RETRIES.has(hired.error)) console.warn(`${MODULE_ID} | queued group hire failed (${hired.error}) — keeping in queue`, entry);
+      else if (hired.error === "no-lib-groups") console.warn(`${MODULE_ID} | queued group hire failed (${hired.error}) — keeping in queue`, entry);
       else {
         drop(entry);
         postToJudges({
