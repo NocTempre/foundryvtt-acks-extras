@@ -233,7 +233,10 @@ export async function ensureLanguage(actor, entry, { stamp = "" } = {}) {
   delete data.folder;
   data.name = name;
   data.type = LANGUAGE_TYPE;
-  if (stamp) data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [HOMELAND_FLAG]: stamp } };
+  // A copy of a stamped item is the player's pick, not the homeland's; only a
+  // call that passes a stamp makes a homeland item.
+  const { [HOMELAND_FLAG]: _copied, ...ours } = data.flags?.[MODULE_ID] ?? {};
+  data.flags = { ...data.flags, [MODULE_ID]: stamp ? { ...ours, [HOMELAND_FLAG]: stamp } : ours };
 
   const [made] = await actor.createEmbeddedDocuments("Item", [data]);
   return { item: made ?? null, created: !!made };
@@ -370,10 +373,9 @@ export async function resolveHomelandLanguage(ref) {
  */
 export async function owesHomelandLanguage(actor, classItem) {
   if (!(Number(classItem?.system?.languages?.count) >= 1)) return false;
-  const { raceForClass, raceDocuments } = await import("./builder.mjs");
+  const { raceKeyOfClassItem, raceDocuments } = await import("./builder.mjs");
   await raceDocuments().catch(() => null);
-  const race = vitalsOf(actor).race
-    || String(raceForClass(classItem)?.system?.key || classItem?.flags?.[MODULE_ID]?.tongues?.race || "").toLowerCase();
+  const race = String(vitalsOf(actor).race || raceKeyOfClassItem(classItem) || "").toLowerCase();
   return !race || race === "human";
 }
 
@@ -394,7 +396,10 @@ async function dropHomeland(actor, item) {
  * names the right language is left alone. One that does not is replaced only
  * with `replace` (the people changed), which also drops it when the new people
  * resolves to nothing; without `replace` it is kept. A pick the player made by
- * hand carries no stamp and is never touched.
+ * hand carries no stamp and is never touched. Only a stamped item the carrier's
+ * `filled` lists counts as the homeland's, so a stamp that came in by a sheet
+ * drop is a hand pick. With `replace`, a character no longer owed the language
+ * loses its stamped item and the slot frees.
  *
  * @param {Actor} actor
  * @param {object} opts
@@ -404,16 +409,19 @@ async function dropHomeland(actor, item) {
  */
 export async function settleHomelandLanguage(actor, { classItem, replace = false } = {}) {
   if (!actor?.items) return { ok: false, reason: "noActor" };
-  if (!(await owesHomelandLanguage(actor, classItem))) return { ok: false, reason: "notOwed" };
+  const carrier = actor.items.find((i) => i.type === "ability" && isLanguageSlots(i));
+  const stamped = (carrier ? filledLanguages(carrier) : []).filter((i) => i.flags?.[MODULE_ID]?.[HOMELAND_FLAG]);
+  if (!(await owesHomelandLanguage(actor, classItem))) {
+    if (replace) for (const old of stamped) await dropHomeland(actor, old);
+    return { ok: false, reason: "notOwed" };
+  }
 
   const doc = await resolveHomelandLanguage(homelandLanguageRef(actor));
-  const stamped = actor.items.filter((i) => i.type === LANGUAGE_TYPE && i.flags?.[MODULE_ID]?.[HOMELAND_FLAG]);
   const same = (i) => !!doc && i.name.toLowerCase() === doc.name.toLowerCase();
   if (stamped.some(same) || (stamped.length && !replace)) return { ok: false, reason: "kept" };
   for (const old of stamped) await dropHomeland(actor, old);
   if (!doc) return { ok: false, reason: "unresolved" };
 
-  const carrier = actor.items.find((i) => i.type === "ability" && isLanguageSlots(i));
   if (!carrier) return { ok: false, reason: "noSlot" };
   const spent = await fillSlot(carrier, { uuid: doc.uuid, stamp: homelandOf(actor).culture });
   return spent.ok ? { ok: true, name: doc.name } : spent;

@@ -54,7 +54,7 @@ import { addBareWound, applyRow, holdsMechanics, isWoundEffect, setWoundTier, wo
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { settleHomelandLanguage } from "../classes/languages.mjs";
-import { homelandOf } from "../lib/vitals.mjs";
+import { homelandOf, vitalsOf } from "../lib/vitals.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
@@ -1276,6 +1276,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     });
     if (!result) return;
     const was = homelandOf(this.actor).culture;
+    const wasRace = vitalsOf(this.actor).race;
     await this.actor.update({
       ...result.vitals,
       "system.details.alignment": result.alignment,
@@ -1283,9 +1284,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ...(Number.isFinite(result.age) ? { "system.details.age": result.age } : {}),
       ...(Number.isFinite(result.fatepoints) ? { "system.details.fatepoints": result.fatepoints } : {}),
     });
-    // A changed people carries its own tongue: the stamped item is swapped and
-    // the player's hand picks stay. A failure here never undoes the save.
-    if (cls && homelandOf(this.actor).culture !== was) {
+    // A changed people or stated race carries its own tongue: the stamped item is
+    // swapped or dropped and the player's hand picks stay. A failure here never
+    // undoes the save.
+    if (cls && (homelandOf(this.actor).culture !== was || vitalsOf(this.actor).race !== wasRace)) {
       try {
         await settleHomelandLanguage(this.actor, { classItem: cls, replace: true });
       } catch (err) {

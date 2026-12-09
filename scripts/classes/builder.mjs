@@ -64,8 +64,22 @@ export function raceForClass(classItem) {
  */
 export function raceKeyOfClass(nameOrKey) {
   const cls = classByPrintedName(nameOrKey);
-  if (!cls) return null;
-  const key = raceForClass(cls)?.system?.key || cls.flags?.[MODULE_ID]?.tongues?.race || "";
+  return cls ? raceKeyOfClassItem(cls) : null;
+}
+
+/**
+ * The race key a class document is bound to, or null: the key of the race
+ * document it names, else the race its import read off its spread, else a
+ * `system.race` written as a bare key (no cookbook id, no `uuid:`) where no
+ * race document could be loaded to answer it. `raceKeyOfClass` reads a class by
+ * name through this.
+ * @param {Item|null} cls a class document
+ * @returns {string|null}
+ */
+export function raceKeyOfClassItem(cls) {
+  const ref = String(cls?.system?.race ?? "").trim();
+  const bare = ref && !ref.startsWith("uuid:") && !ref.includes(".") ? ref : "";
+  const key = raceForClass(cls)?.system?.key || cls?.flags?.[MODULE_ID]?.tongues?.race || bare;
   return key ? String(key).toLowerCase() : null;
 }
 
