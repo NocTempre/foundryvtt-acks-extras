@@ -197,10 +197,11 @@ const monthName = (month, index) => (month?.name ? game.i18n.localize(month.name
 
 /**
  * The Birthday row: a month select listing the world calendar's months by
- * their own names after a blank option, and a day box. The stored date shows
- * where the calendar still holds its month; each option carries the month's
- * most days, which bound the day box (`wireAge`). With no usable calendar the
- * row says so in one line and offers no field.
+ * their own names after a blank option, and a day box. The stored date shows,
+ * a month past the calendar's last as its last month and a day past the
+ * month's most as its last day, the flag itself untouched; each option carries
+ * the month's most days, which bound the day box (`wireAge`). With no usable
+ * calendar the row says so in one line and offers no field.
  */
 function birthdayRow(actor, id) {
   const cal = monthCalendar();
@@ -209,7 +210,7 @@ function birthdayRow(actor, id) {
   const months = cal.months.values;
   const longest = monthMaxDaysOf(cal);
   const stored = birthdayOf(actor);
-  const shown = stored && stored.month < months.length ? stored : null;
+  const shown = stored ? { ...stored, month: Math.min(stored.month, months.length - 1) } : null;
   const options = [`<option value=""${shown ? "" : " selected"}>${esc(loc("aging.birthday.none"))}</option>`]
     .concat(months.map((m, i) => `<option value="${i}" data-days="${longest[i]}"${shown?.month === i ? " selected" : ""}>${esc(monthName(m, i))}</option>`))
     .join("");
@@ -302,21 +303,22 @@ function raceChange(elements, actor) {
  * not age by the clock. Nothing is written where the row offered no field, for
  * a date the form still shows unchanged (so an age-only save leaves the
  * watermark where it is; a stored day past its month's length shows as the
- * month's last day and is unchanged by it), and for a stored date the calendar
- * no longer has a month for. A new date is counted from now.
+ * month's last day and a stored month past the calendar's last as its last
+ * month, and neither is changed by it). A new date is counted from now.
  */
 function birthdayChange(elements, actor) {
   const cal = monthCalendar();
   if (!elements[BIRTHDAY_MONTH] || !cal) return {};
   const stored = birthdayOf(actor);
   const picked = elements[BIRTHDAY_MONTH].value;
-  if (picked === "") return stored && stored.month < cal.months.values.length ? { [BIRTHDAY_PATH]: unset() } : {};
+  if (picked === "") return stored ? { [BIRTHDAY_PATH]: unset() } : {};
   const month = Number(picked);
   const most = monthMaxDaysOf(cal)[month];
   if (!Number.isInteger(month) || !(most > 0)) return {};
   const typed = Math.floor(Number(elements[BIRTHDAY_DAY]?.value));
   const day = Math.min(Math.max(Number.isFinite(typed) ? typed : 1, 1), most) - 1;
-  if (stored && stored.month === month && Math.min(stored.day, most - 1) === day) return {};
+  const storedMonth = stored ? Math.min(stored.month, cal.months.values.length - 1) : null;
+  if (stored && storedMonth === month && Math.min(stored.day, most - 1) === day) return {};
   return birthdayUpdate({ month, day }, game.time.worldTime);
 }
 

@@ -218,6 +218,23 @@
       <button type="button" data-action="tokenArtRestore" {{disabled busy}} data-tooltip="ACKS-IMPORTER.manager.tokenArt.restoreTip">{{localize "ACKS-IMPORTER.manager.tokenArt.restore"}}</button>
     </div>
     {{/if}}
+    {{#if calendar}}
+    {{!-- The World calendar band (calendarBand): the status, the imported calendar's size and page with today's date where it is in force, and the one press that switches it for every seat. --}}
+    <section class="acks-extras-importer-band" data-calendar-band>
+      <h4>{{localize "ACKS-IMPORTER.manager.calendar.head"}}</h4>
+      <p role="status"><strong>{{calendar.status}}</strong></p>
+      {{#if calendar.detail}}<p class="notes">{{calendar.detail}}</p>{{/if}}
+      {{#if calendar.apply}}
+      <div class="acks-extras-importer-manager-tools">
+        <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="calendarApply" {{disabled busy}} data-tooltip="ACKS-IMPORTER.manager.calendar.applyTip">{{localize "ACKS-IMPORTER.manager.calendar.apply"}}</button>
+      </div>
+      {{else if calendar.restore}}
+      <div class="acks-extras-importer-manager-tools">
+        <button type="button" class="acks-btn acks-btn--quiet acks-btn--sm" data-action="calendarRestore" {{disabled busy}} data-tooltip="ACKS-IMPORTER.manager.calendar.restoreTip">{{localize "ACKS-IMPORTER.manager.calendar.restore"}}</button>
+      </div>
+      {{/if}}
+    </section>
+    {{/if}}
     <div class="acks-extras-importer-manager-bar">
       <button type="button" data-action="refresh" {{disabled busy}}><i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i> {{localize "ACKS-IMPORTER.manager.refresh"}}</button>
     </div>

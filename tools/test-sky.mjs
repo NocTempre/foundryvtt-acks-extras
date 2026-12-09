@@ -174,12 +174,14 @@ ok("several years at once count one birthday each and name the last, and a world
   assert.deepEqual(dateOfYearOf(toyAt(6, 1, 1) + 30, toy), { month: 1, day: 1 });
 });
 
-ok("a day a year's month lacks falls on that month's last day; a month the calendar lacks, and no calendar, count nothing", () => {
+ok("a day a year's month lacks falls on that month's last day, a month past the calendar's last falls in its last month, and no calendar counts nothing", () => {
   const leapDay = { month: 1, day: 2 };
   assert.equal(birthdaysBetweenOf(toyAt(3, 0, 0), toyAt(4, 0, 0), leapDay, toy).last, toyAt(3, 1, 1), "a standard year: the month's last day");
   assert.equal(birthdaysBetweenOf(toyAt(4, 0, 0), toyAt(5, 0, 0), leapDay, toy).last, toyAt(4, 1, 2), "a leap year: the day itself");
   assert.equal(birthdaysBetweenOf(toyAt(4, 0, 0), toyAt(12, 0, 0), leapDay, toy).count, 8);
-  assert.equal(birthdaysBetweenOf(0, 1e6, { month: 3, day: 0 }, toy).count, 0);
+  const lastMonth = birthdaysBetweenOf(0, 1e6, { month: 2, day: 0 }, toy);
+  assert.ok(lastMonth.count > 0);
+  assert.deepEqual(birthdaysBetweenOf(0, 1e6, { month: 3, day: 0 }, toy), lastMonth);
   assert.equal(birthdaysBetweenOf(0, 1e6, { month: 0, day: 0 }, null).count, 0);
 });
 

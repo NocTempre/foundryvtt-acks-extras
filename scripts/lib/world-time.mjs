@@ -561,10 +561,12 @@ function dateTimeInYear(cal, year, { month, day }) {
  * `(t0, t1]` on a calendar, and when the last did. A date falls once a year at
  * the first second of its day, so whole years between the two readings count
  * without being walked; a day a year's month lacks falls on that month's last
- * day (`dateTimeInYear`). A month some years have no days in (a leap-only month)
- * is walked year by year, the most recent `BIRTHDAY_YEARS_LIMIT` of them. Zero
- * for a calendar that is not usable, a date outside it, a reading that is not a
- * number, and a `t1` not after `t0`. Pure: no Foundry global is read.
+ * day (`dateTimeInYear`), and a month past the calendar's last (a date kept from
+ * a calendar of more months) falls in its last month. A month some years have
+ * no days in (a leap-only month) is walked year by year, the most recent
+ * `BIRTHDAY_YEARS_LIMIT` of them. Zero for a calendar that is not usable, a
+ * date that is not one, a reading that is not a number, and a `t1` not after
+ * `t0`. Pure: no Foundry global is read.
  * @param {number} t0 the world time already counted up to (excluded)
  * @param {number} t1 the world time counted to (included)
  * @param {{month: number, day: number}} date
@@ -579,16 +581,16 @@ export function birthdaysBetweenOf(t0, t1, date, cal) {
   const month = Number(date?.month);
   const day = Number(date?.day);
   if (!calendar || t0 == null || t1 == null || !Number.isFinite(a) || !Number.isFinite(b) || !(b > a)) return none;
-  if (!Number.isInteger(month) || !Number.isInteger(day) || month < 0 || day < 0 || month >= calendar.months.values.length) return none;
+  if (!Number.isInteger(month) || !Number.isInteger(day) || month < 0 || day < 0) return none;
   try {
     const y0 = calendar.timeToComponents(a).year;
     const y1 = calendar.timeToComponents(b).year;
-    const target = { month, day };
+    const target = { month: Math.min(month, calendar.months.values.length - 1), day };
     const within = (year) => {
       const at = dateTimeInYear(calendar, year, target);
       return at !== null && at > a && at <= b ? at : null;
     };
-    const m = calendar.months.values[month];
+    const m = calendar.months.values[target.month];
     const everyYear = Number(m.days) > 0 && Number(m.leapDays ?? m.days) > 0;
     if (everyYear) {
       const first = within(y0);

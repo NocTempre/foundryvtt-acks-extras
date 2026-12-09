@@ -11,8 +11,9 @@
  * with what the library holds of its Adventure, to repair or write, and each
  * map of it in the world or on the shelf, to take out. Tools — the entry
  * picker, the audit, the repair window, overhead token art from an installed
- * compendium (Apply per source, Restore), Clear unused (its own window) and
- * Remove All Imports. The window
+ * compendium (Apply per source, Restore), the world calendar an import
+ * offers (`lib/world-calendar.mjs`: use it, or the world's own), Clear unused
+ * (its own window) and Remove All Imports. The window
  * holds nothing of its own: every tab reads the importer's api at render, and
  * every press hands off to a run that already exists and asks its own
  * questions. One window per seat, however it was opened.
@@ -28,6 +29,8 @@ import { rastersContext, holdRasterFiles, stageRasters, removeRasters, openPlace
 import { ARB_SOURCE } from "../arb/posts.mjs";
 import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
 import { regionOutputs } from "../scene-binding.mjs";
+import { TABLE_EXTRACTIONS } from "../table-extractions.mjs";
+import { CALENDAR_DOC, useImportedCalendar, worldCalendarState } from "../../lib/world-calendar.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -42,6 +45,32 @@ const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.${key}`, dat
 
 /** A notice's text, led by the module id the way every importer notice is. */
 const notice = (key) => `${MODULE_ID} | ${loc(key)}`;
+
+/**
+ * The World calendar band of the Tools tab: a status line, a detail line (the
+ * imported calendar's size and page, and today's date where it is in force)
+ * and the one press that switches it. The book named is the one the calendar's
+ * extractions read.
+ * @returns {{status: string, detail: string, apply: boolean, restore: boolean}}
+ */
+function calendarBand() {
+  const state = worldCalendarState();
+  const bookId = Object.values(TABLE_EXTRACTIONS[CALENDAR_DOC]?.tables ?? {})[0]?.book;
+  const book = host?.api?.BOOKS?.[bookId]?.label ?? String(bookId ?? "");
+  if (!state.imported) return { status: loc("manager.calendar.none", { book }), detail: "", apply: false, restore: state.on };
+  const n = state.counts;
+  const counts = loc("manager.calendar.counts", { months: n.months, week: n.week, days: n.days, seasons: n.seasons });
+  const cite = state.cite ?? "";
+  if (!state.on) return { status: loc("manager.calendar.own"), detail: loc("manager.calendar.importedFrom", { book, cite, counts }), apply: true, restore: false };
+  if (!state.applied) return { status: loc("manager.calendar.refused"), detail: loc("manager.calendar.importedFrom", { book, cite, counts }), apply: false, restore: true };
+  const cal = game.time?.calendar;
+  const at = game.time?.components;
+  const name = (row) => (row?.name ? game.i18n.localize(row.name) : "");
+  const today = cal && at
+    ? ` ${loc("manager.calendar.today", { weekday: name(cal.days.values[at.dayOfWeek]), day: at.dayOfMonth + 1, month: name(cal.months.values[at.month]), year: at.year })}`
+    : "";
+  return { status: loc("manager.calendar.applied", { book }), detail: `${loc("manager.calendar.size", { cite, counts })}${today}`, apply: false, restore: true };
+}
 
 /**
  * Give the window what it runs. `api` is the importer's api;
@@ -90,6 +119,8 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       removeRasters: ImportManagerApp.#onRemoveRasters,
       tokenArtApply: ImportManagerApp.#onTokenArt,
       tokenArtRestore: ImportManagerApp.#onTokenArt,
+      calendarApply: ImportManagerApp.#onCalendar,
+      calendarRestore: ImportManagerApp.#onCalendar,
     },
   };
 
@@ -164,6 +195,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     return {
       tokenArt: found.map((s) => ({ id: s.id, label: loc("manager.tokenArt.applyButton",{ title: s.title }) })),
       tokenArtRestore: ready && isGM && !!(await host.tokenArt?.hasFlag()),
+      calendar: ready && isGM ? calendarBand() : null,
       tabs,
       ready,
       isGM,
@@ -442,6 +474,12 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     if (target.dataset.action === "tokenArtRestore") return this.#run(target.textContent.trim(), () => host.tokenArt.restore());
     const source = this.#tokenSources.get(target.dataset.source);
     if (source) await this.#run(target.textContent.trim(), () => host.tokenArt.apply(source));
+  }
+
+  static async #onCalendar(_event, target) {
+    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    const on = target.dataset.action === "calendarApply";
+    return this.#run(target.textContent.trim(), () => useImportedCalendar(on));
   }
 
   /** Open the Clear Unused window, which lists before it removes anything. */

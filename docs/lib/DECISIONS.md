@@ -4584,6 +4584,11 @@ The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should b
 - Core's calendar has no holiday, so holidays are not imported as such; the holiday table is read only for the month each season opens in and the season's name.
 - Rows are claimed by their place on the page, and locate phrases are the tables' generic headings, so no printed name is written in the extraction.
 
+**Ruled** by the orchestrator on the design board, 2026-12-09, not the owner (who said on 2026-11-25 that short of a major call they will try a result and give feedback).
+- A month and a weekday are named by the classical column, the one the book's own dates are written in; the plain name printed beside it is not kept.
+- The switch is the World calendar band of the import manager's Tools tab, under the overhead-token pair (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Tools), shown to a Judge only.
+- A birthday is read against the calendar in force without its flag being rewritten: a day past its month's length reads as the month's last day, and a month past the calendar's last as its last month (`birthdaysBetweenOf`, the Edit Tags Birthday row). Its watermark and an old-age save's due time are world seconds, so a swap moves neither.
+
 **Rejected.** *The import sets the calendar directly* (the strongest counter-argument; strength: medium). "World Calendar as set" can be read as asking for exactly that, and a switch is one more step. It lost because Import Everything imports every connected book's tables at once: a world running another calendar module would lose it to an import the Judge ran for other tables, and nothing in core would show why its months changed.
 
-**Cost.** A date of the year is kept by its place, not translated: a birthday stored as the third month's fifth day is the new calendar's third month's fifth day, and every stamped time reads in whichever calendar stands. The switch has no surface until the Manage imports band is built; until then it is set with `game.settings.set`.
+**Cost.** A date of the year is kept by its place, not translated: a birthday stored as the third month's fifth day is the new calendar's third month's fifth day, and every stamped time reads in whichever calendar stands. A birthday kept from a calendar of more months than the one in force counts in its last month for as long as that calendar stands.

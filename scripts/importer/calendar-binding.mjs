@@ -44,13 +44,14 @@ const nameOf = (v) => {
 /**
  * The index of the weekday the first day of the year falls on: the column of
  * the lunar table's first week row whose cell opens with day 1, matched to the
- * week by the column's key. Null when the row or the match is not there.
+ * week by the column's key, which the table heads with either of a weekday's
+ * two printed names. Null when the row or the match is not there.
  */
 export function firstWeekdayOf(weekRow, weekdays) {
   if (!weekRow || typeof weekRow !== "object" || isMissingRow(weekRow)) return null;
   const key = Object.entries(weekRow).find(([, cell]) => /^1(?!\d)/.test(String(cell ?? "").trim()))?.[0];
   if (!key) return null;
-  const index = weekdays.findIndex((d) => slugLabel(d.name) === key || (d.common && slugLabel(d.common) === key));
+  const index = weekdays.findIndex((d) => [d.name, d.label].some((n) => n && slugLabel(n) === key));
   return index >= 0 ? index : null;
 }
 
@@ -67,7 +68,7 @@ export function seasonsOf(rows, months) {
   for (const row of rows) {
     const month = nameOf(String(row.date ?? "").replace(/\s*\d.*$/, ""));
     const word = /\p{L}+/u.exec(String(row.significance ?? ""))?.[0];
-    const at = month ? months.findIndex((m) => fold(m.name) === fold(month) || fold(m.common) === fold(month)) : -1;
+    const at = month ? months.findIndex((m) => fold(m.name) === fold(month)) : -1;
     if (at < 0 || !word) return [];
     read.push({ name: word, monthStart: at + 1 });
   }
@@ -81,21 +82,22 @@ export function seasonsOf(rows, months) {
 
 /**
  * The engine table from the raw ones: `calendarConfig` as `{months: [{name,
- * common, days}], weekdays: [{name, common}], firstWeekday, daysPerYear,
- * seasons: [{name, monthStart, monthEnd}]}`, `name` the classical name the
- * book's own dates are written in and `common` the plain one beside it. Empty
+ * days}], weekdays: [{name}], firstWeekday, daysPerYear, seasons: [{name,
+ * monthStart, monthEnd}]}`, each `name` the classical one the book's own dates
+ * are written in; the plain name printed beside it is not kept. Empty
  * when the months, the week or the year's first weekday did not read, or any
  * month or weekday read in part, since such a calendar cannot count a day.
  * Pure.
  */
 export function assembleCalendarTables(raw = {}) {
-  const months = rowsOf(raw.monthsRaw).map((r) => ({ name: nameOf(r.name), common: nameOf(r.label), days: r.days }));
-  const weekdays = rowsOf(raw.weekdaysRaw).map((r) => ({ name: nameOf(r.name), common: nameOf(r.label) }));
+  const months = rowsOf(raw.monthsRaw).map((r) => ({ name: nameOf(r.name), days: r.days }));
+  const read = rowsOf(raw.weekdaysRaw).map((r) => ({ name: nameOf(r.name), label: nameOf(r.label) }));
   // A row read in part refuses the whole calendar: without it the year is
   // short, every later month sits one place early and the week's count is off.
   if (!months.length || months.some((m) => !m.name || !Number.isInteger(m.days) || m.days <= 0)) return {};
-  if (!weekdays.length || weekdays.some((d) => !d.name)) return {};
-  const firstWeekday = firstWeekdayOf(raw.weekStartRaw?.week1, weekdays);
+  if (!read.length || read.some((d) => !d.name)) return {};
+  const firstWeekday = firstWeekdayOf(raw.weekStartRaw?.week1, read);
+  const weekdays = read.map(({ name }) => ({ name }));
   if (firstWeekday === null) return {};
   const daysPerYear = months.reduce((n, m) => n + m.days, 0);
   const seasons = seasonsOf(rowsOf(raw.seasonsRaw), months);

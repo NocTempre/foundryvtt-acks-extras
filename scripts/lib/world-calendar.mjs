@@ -35,9 +35,6 @@ export const CALENDAR_TABLE = "calendarConfig";
 /** World setting: whether the imported calendar stands in for the world's own. */
 export const SETTING_APPLY_IMPORTED_CALENDAR = "applyImportedCalendar";
 
-/** Which of a month's or weekday's two names the calendar shows: the one its dates are written in, or the plain one beside it. */
-export const CALENDAR_NAMES = Object.freeze({ name: "name", common: "common" });
-
 /** A positive integer, else null. */
 const count = (n) => (Number.isInteger(n) && n > 0 ? n : null);
 
@@ -51,13 +48,11 @@ const count = (n) => (Number.isInteger(n) && n > 0 ? n : null);
  * @param {object} [o]
  * @param {string} [o.name] the calendar's name, as core shows it
  * @param {string|null} [o.description] its description; the page reference
- * @param {"name"|"common"} [o.names] which of each month's and weekday's names to show
  * @returns {object|null}
  */
-export function calendarConfigOf(own, table, { name = "ACKS-LIB.calendar.importedName", description = null, names = CALENDAR_NAMES.name } = {}) {
-  const pick = (row) => (names === CALENDAR_NAMES.common && row?.common ? row.common : row?.name);
-  const months = (Array.isArray(table?.months) ? table.months : []).map((m, i) => ({ name: pick(m), ordinal: i + 1, days: count(m?.days) }));
-  const days = (Array.isArray(table?.weekdays) ? table.weekdays : []).map((d, i) => ({ name: pick(d), ordinal: i + 1 }));
+export function calendarConfigOf(own, table, { name = "ACKS-LIB.calendar.importedName", description = null } = {}) {
+  const months = (Array.isArray(table?.months) ? table.months : []).map((m, i) => ({ name: m?.name, ordinal: i + 1, days: count(m?.days) }));
+  const days = (Array.isArray(table?.weekdays) ? table.weekdays : []).map((d, i) => ({ name: d?.name, ordinal: i + 1 }));
   if (!months.length || !days.length) return null;
   if (months.some((m) => typeof m.name !== "string" || !m.name || !m.days)) return null;
   if (days.some((d) => typeof d.name !== "string" || !d.name)) return null;
@@ -145,14 +140,24 @@ export function applyWorldCalendar() {
  * whether a calendar is imported, whether the switch is on, whether the
  * imported calendar is the one in force, and why not where it was asked to be
  * (`missing`: nothing imported; `unusable`: the table makes no calendar;
- * `refused`: core refused the one it makes).
- * @returns {{imported: boolean, on: boolean, applied: boolean, refused: string|null, cite: string|null}}
+ * `refused`: core refused the one it makes). `counts` sizes the imported
+ * calendar (months, weekdays, days in the year, seasons), null with none.
+ * @returns {{imported: boolean, on: boolean, applied: boolean, refused: string|null, cite: string|null,
+ *   counts: {months: number, week: number, days: number, seasons: number}|null}}
  */
 export function worldCalendarState() {
-  const imported = !!optTable(CALENDAR_DOC, CALENDAR_TABLE);
+  const table = optTable(CALENDAR_DOC, CALENDAR_TABLE);
+  const imported = !!table;
   const on = switchedOn();
-  return { imported, on, applied: on && !_refused && imported, refused: on ? _refused : null, cite: citeOf(CALENDAR_DOC, CALENDAR_TABLE) };
+  const length = (list) => (Array.isArray(list) ? list.length : 0);
+  const counts = table
+    ? { months: length(table.months), week: length(table.weekdays), days: Number(table.daysPerYear) || 0, seasons: length(table.seasons) }
+    : null;
+  return { imported, on, applied: on && !_refused && imported, refused: on ? _refused : null, cite: citeOf(CALENDAR_DOC, CALENDAR_TABLE), counts };
 }
+
+/** Turn the imported calendar on or off for the world; every client rebuilds its clock from the setting's change. Needs the permission to modify world settings. */
+export const useImportedCalendar = (on) => game.settings.set(MODULE_ID, SETTING_APPLY_IMPORTED_CALENDAR, !!on);
 
 /**
  * Register the switch, declare the table read, and set the calendar at
