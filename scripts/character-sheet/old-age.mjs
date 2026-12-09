@@ -42,7 +42,7 @@ import { actorOfUuid, isPrimaryGM, makeLoc, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { dateLabel, onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { clampedChanges } from "./age-effect.mjs";
-import { OLD_AGE_FLAG, SAVE_STATE, dueSaves, nextOldAge, owedSave, planOldAge, readState, saveId, stateUpdate, undatedSaves } from "./old-age-schedule.mjs";
+import { OLD_AGE_FLAG, SAVE_STATE, dueOf, dueSaves, nextOldAge, owedSave, planOldAge, readState, saveId, stateUpdate, undatedSaves } from "./old-age-schedule.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -121,8 +121,8 @@ function afterText(row, state, save) {
 function cardPost(actor, row, state, save) {
   const category = save.key === "last" ? "" : loc(`aging.category.${save.key}`);
   const reached = save.key === "last"
-    ? loc("oldAge.reachedLast", { age: save.age, date: dateLabel(save.dueAt) })
-    : loc("oldAge.reached", { age: save.age, category, first: row[save.key]?.[0], con: state.stamps[save.key], date: dateLabel(save.dueAt) });
+    ? loc("oldAge.reachedLast", { age: save.age, date: dateLabel(dueOf(save)) })
+    : loc("oldAge.reached", { age: save.age, category, first: row[save.key]?.[0], con: state.stamps[save.key], date: dateLabel(dueOf(save)) });
   return {
     kind: OLD_AGE_KIND,
     itemUuid: "",
@@ -251,9 +251,36 @@ async function oldAgeOutcome({ phase, card, saved, actor }) {
     const prev = oldAgeStateOf(actor);
     const entry = prev.saves[id];
     if (!entry) return;
-    await writeState(actor, prev, { ...prev, saves: { ...prev.saves, [id]: { ...entry, state: SAVE_STATE.pressed, saved: saved === true } } });
+    // The Judge's date for the save, if one was set, ends with the save.
+    const resolved = { ...entry, state: SAVE_STATE.pressed, saved: saved === true };
+    delete resolved.dueSet;
+    await writeState(actor, prev, { ...prev, saves: { ...prev.saves, [id]: resolved } });
   });
   return none;
+}
+
+/**
+ * The Judge's own date for an owed save of old age whose card is not yet
+ * posted: it replaces the date derived from the window until the save resolves
+ * (a Save press or Mark dead clears it). `at` null removes it. Only a Judge's
+ * seat sets it. Returns whether the schedule changed.
+ * @param {object} actor
+ * @param {string} id the save's id (`saveId`)
+ * @param {number|null} at a world time, or null to go back to the derived date
+ * @returns {Promise<boolean>}
+ */
+export async function setOldAgeDue(actor, id, at) {
+  if (!game.user?.isGM) return false;
+  return lanes(actor.id, async () => {
+    const prev = oldAgeStateOf(actor);
+    const entry = prev.saves[id];
+    if (!entry || entry.state !== SAVE_STATE.owed || entry.activationId) return false;
+    const set = { ...entry };
+    delete set.dueSet;
+    if (at !== null && Number.isFinite(Number(at))) set.dueSet = { at: Math.floor(Number(at)), was: Number.isFinite(Number(entry.dueAt)) ? entry.dueAt : null };
+    await writeState(actor, prev, { ...prev, saves: { ...prev.saves, [id]: set } });
+    return JSON.stringify(set.dueSet ?? null) !== JSON.stringify(entry.dueSet ?? null);
+  });
 }
 
 /** The id of core's Dead status. */
@@ -275,7 +302,10 @@ async function markDead(message) {
   if (!actor || card.markedDead) return null;
   const at = Math.floor(game.time?.worldTime ?? 0);
   if (card.woundId) await woundCards?.died?.({ card, actor });
-  else await actor.update({ [`${FLAG_PATH}.dead`]: { at, key: card.saveKey, age: card.saveAge } });
+  else {
+    const id = saveId(card.saveKey, card.saveAge);
+    await actor.update({ [`${FLAG_PATH}.dead`]: { at, key: card.saveKey, age: card.saveAge }, ...(oldAgeStateOf(actor).saves[id]?.dueSet ? { [`${FLAG_PATH}.saves.${id}.dueSet`]: unset() } : {}) });
+  }
   if (!actor.statuses?.has?.(deadStatus())) await actor.toggleStatusEffect(deadStatus(), { active: true, overlay: true });
   await serialized(message.id, () => patchCard(message, { markedDead: { at, by: game.user.id } }));
   return null;

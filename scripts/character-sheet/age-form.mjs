@@ -26,6 +26,7 @@ import { AGE_CATEGORIES, AGING_DOC, OPEN_END, ageCategoryOf, agingRow } from "..
 import { dateLabel, monthCalendar, monthMaxDaysOf } from "../lib/world-time.mjs";
 import { BIRTHDAY_PATH, birthdayOf, birthdayUpdate } from "./birthday.mjs";
 import { agingPage, oldAgeTagOf } from "./old-age.mjs";
+import { dueOf } from "./old-age-schedule.mjs";
 import { AGE_EFFECT_FLAG, ageEffectState } from "./age-effect.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { elementOf, escape as esc, makeLoc, toNum as num, unset } from "../lib/util.mjs";
@@ -94,7 +95,9 @@ function oldAgeLines(tag) {
   const owed = tag.owed;
   if (owed) {
     const rolled = { months: owed.months, age: owed.age };
-    lines.push(Number.isFinite(owed.dueAt) ? loc("oldAge.tip.owed", { date: dateLabel(owed.dueAt), ...rolled, cite: agingPage() }) : loc("oldAge.tip.owedUndated", { ...rolled, cite: agingPage() }));
+    const due = dueOf(owed);
+    if (owed.dueSet) lines.push(loc("oldAge.tip.owedSet", { date: dateLabel(due), was: Number.isFinite(owed.dueAt) ? dateLabel(owed.dueAt) : "—", ...rolled, cite: agingPage() }));
+    else lines.push(due !== null ? loc("oldAge.tip.owed", { date: dateLabel(due), ...rolled, cite: agingPage() }) : loc("oldAge.tip.owedUndated", { ...rolled, cite: agingPage() }));
   }
   const next = tag.next;
   if (next?.key === "last") lines.push(loc("oldAge.tip.nextLast", { age: next.age }));

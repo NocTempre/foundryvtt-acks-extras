@@ -248,7 +248,6 @@ The catalogue lists every condition of RR 507-515 and the states of a round (RR 
 
 - **Spell failure and barred attacks.** A condition that forbids casting, or forbids the attack made (Blinded's missile attack, RR 507-515), only warns, a player as a Judge (`reportAttackBars` in `status-effects.mjs`); a player's would be refused.
 - **A wound's loyalty press does not preselect the kind.** The row (`character-sheet/wounds.mjs` `loyaltyCell`) offers the kinds its category can be and opens on the first with a figure, not on the one the wound's severity names.
-- **A recorded wound's cell, in part.** A death save, a prime requisite's score and a loyalty figure (a henchman's wound could offer the roster's penalty, `henchmen/rules/loyalty.mjs` `PENALTY_KINDS`, RR 166) are read and labelled, and applied by nothing yet.
 - **Monster speed.** The speed share reaches a character's derived speeds through `_calculateMovement`; a monster's speed is a stored field and is left alone.
 - **Core's cards.** A save, an adventuring throw, a morale roll and a surprise roll carry the figure in the target or the modifier and name it only in a notification.
 - **A Blinded token's kept senses on the Stats tab.** The Vision block names no kept echolocation or mechanoreception reach while blinded, so it can show touch where the token's view (`senses.mjs`) reaches further.

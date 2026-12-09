@@ -11,8 +11,10 @@
  * - `stamps` is the CON stamped on entering the Old and the Ancient category,
  *   the figure each category's save is dated by (`lib/aging.mjs`);
  * - `saves` holds one entry per owed save, by `<key>-<age>`: `{key, age,
- *   months, rolledAt, dueAt, state, activationId}`, `state` `owed` (scheduled),
- *   `posted` (its card is in chat) or `pressed` (its Save was rolled);
+ *   months, rolledAt, dueAt, state, activationId, dueSet}`, `state` `owed`
+ *   (scheduled), `posted` (its card is in chat) or `pressed` (its Save was
+ *   rolled); `dueSet` is the Judge's own date for the save, `{at, was}`, which
+ *   replaces `dueAt` (`dueOf`) until the save resolves and is then dropped;
  * - `dead` is the Judge's mark, `{at, key, age}`, after which nothing is owed.
  *
  * Every year, band and CON here is the Judge's import passed in; nothing
@@ -26,6 +28,11 @@ export const OLD_AGE_FLAG = "oldAge";
 
 /** The states of a scheduled save. */
 export const SAVE_STATE = Object.freeze({ owed: "owed", posted: "posted", pressed: "pressed" });
+
+/** The world time a save falls due: the Judge's own date where one is set (`dueSet`), else the one derived from its window (`dueAt`); null where it has neither. */
+export function dueOf(save) {
+  return finite(save?.dueSet?.at) ?? finite(save?.dueAt);
+}
 
 /** The categories whose first year plus a stamped CON dates a save. */
 const STAMPED = Object.freeze(["old", "ancient"]);
@@ -118,7 +125,7 @@ export function planOldAge({ row, state, age, conFor }) {
  */
 export function dueSaves(state, now) {
   return Object.entries(state.saves)
-    .filter(([, s]) => s.state === SAVE_STATE.owed && !s.activationId && finite(s.dueAt) !== null && s.dueAt <= now)
+    .filter(([, s]) => s.state === SAVE_STATE.owed && !s.activationId && dueOf(s) !== null && dueOf(s) <= now)
     .map(([id, s]) => ({ ...s, id }))
     .sort((a, b) => a.age - b.age);
 }
@@ -195,6 +202,8 @@ export function stateUpdate(base, prev, next, gone = null) {
   for (const id of Object.keys(prev.saves)) if (!next.saves[id]) out[`${base}.saves.${id}`] = gone;
   for (const [id, save] of Object.entries(next.saves)) {
     if (JSON.stringify(save) !== JSON.stringify(prev.saves[id])) out[`${base}.saves.${id}`] = save;
+    // An update merges objects, so a date the save no longer carries is deleted by its own path.
+    if (prev.saves[id]?.dueSet && !save.dueSet) out[`${base}.saves.${id}.dueSet`] = gone;
   }
   if (JSON.stringify(next.dead) !== JSON.stringify(prev.dead) && next.dead) out[`${base}.dead`] = next.dead;
   return out;

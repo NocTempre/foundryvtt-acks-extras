@@ -12772,6 +12772,7 @@
   "ACKS-CHARACTER.oldAge.markDead.aria": "Mark {name} dead of old age",
   "ACKS-CHARACTER.oldAge.markDead.refused": "Only a Judge marks a character dead.",
   "ACKS-CHARACTER.oldAge.tip.owed": "Death save owed, due {date} (rolled {months} months after reaching {age}) · {cite}",
+  "ACKS-CHARACTER.oldAge.tip.owedSet": "Death save owed, due {date}, set by the Judge in place of {was} (rolled {months} months after reaching {age}) · {cite}",
   "ACKS-CHARACTER.oldAge.tip.owedUndated": "Death save owed (rolled {months} months after reaching {age}) · {cite}",
   "ACKS-CHARACTER.oldAge.tip.next": "next old-age save at age {age}: {category} from {first} + CON {con}",
   "ACKS-CHARACTER.oldAge.tip.nextOpen": "next old-age save: {category} from {first} + the CON on entering it",
