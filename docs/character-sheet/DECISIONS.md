@@ -415,7 +415,7 @@ hand edit) and then writes the age effect, so the scores in force are the sheet'
 new character and one from before install included; a box below its class's requirement or the imported floor is the
 one case the clamp then lifts.
 
-## 2026-12-09 — Old age owes each threshold once and a save a year from the last listed age, posted when its date comes (slice A5 of aging)
+## 2026-12-09 — Old age owes each threshold once and a save a year from the last listed age, posted when its date comes (slice A5 of aging) — SUPERSEDED IN PART 2026-12-09
 
 The owner: "Next up, close chapter 1:", quoting the finding that §I.11 Age has no death from old age. Board D-A:
 "3 it owes a save PER YEAR past the threshold / Make sure birthday is listed in world calendar (should be imported
@@ -592,3 +592,22 @@ not at the next step (weak: the clock cannot move again without a Judge's step, 
 
 *Cost:* a birthday flag written with no watermark, which only a hand-written flag can be, takes one at the first step after
 it, so that step's own birthday is not counted for it.
+
+## 2026-12-09 — An age no Judge saw is settled at the clock's next step, and old age runs nothing at load
+
+The phase orchestrator, putting board D-A, which the owner approved, against the A5 entry: "Hold the archive: build option
+B first. The old-age catch moves to the clock step and the load pass goes. Board D-A, which the owner approved, says nothing
+scans the world." This supersedes in part the A5 entry's "Only the lead Judge's client acts: on an age update, creation,
+`ready` and each clock advance" and its cost "a pass over every character at `ready`". New evidence: a walk on a test node
+found the one case the load pass caught, an age a Player types with no Judge seated, whose update reaches no Judge's client;
+the clock's step settled only characters already owing a save, so with the pass removed that character stayed unscheduled
+through a Judge's load and a step. The step now also settles every character not marked dead whose stated age differs from
+its schedule's watermark, and the load pass is removed. The step already reads every character for birthdays, so no scan is
+added.
+
+**Rejected.** Keeping the pass at load (option A). Strongest counter-argument: the save is dated from the moment a Judge
+loads, the earliest a Judge's client can see it (weak: the clock cannot move before a Judge's step, so a save dated from
+that step falls due by the same clock).
+
+*Cost:* a save owed by an age typed with no Judge seated is rolled and dated at the clock's next step, not at a Judge's
+load; a character holding an age from before the schedule existed takes its watermark at the first step.

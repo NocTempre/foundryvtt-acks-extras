@@ -14,9 +14,10 @@
  * (`birthday-clock.mjs`) is an ordinary age update and reaches the same entry
  * through the hook. Only the lead Judge's client acts, so a Judge
  * with the world open twice rolls once: an age typed by a Player is settled when
- * the update reaches that client, and a pass at `ready` and on each advance of
- * the world clock settles what no Judge saw. Each character's passes run one at
- * a time and change nothing the schedule already holds.
+ * the update reaches that client, and one typed with no Judge seated at the next
+ * step of the world clock, which settles every character owing a save or holding
+ * an age its schedule has not seen. Nothing runs at load. Each character's passes
+ * run one at a time and change nothing the schedule already holds.
  *
  * The CON a category is stamped with is derived from the stored CON and the
  * clamped running total for the category entered (the age effect is written by
@@ -36,7 +37,7 @@ import { keyedLanes } from "../lib/lanes.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { actorOfUuid, isPrimaryGM, makeLoc, primaryGMSettled, unset } from "../lib/util.mjs";
+import { actorOfUuid, isPrimaryGM, makeLoc, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { dateLabel, onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { clampedChanges } from "./age-effect.mjs";
@@ -186,7 +187,7 @@ async function settle(actor) {
 
 /**
  * Settle a character's old-age schedule at the age it holds now (see the file
- * header): the one entry a change of age, the clock and `ready` go through, and
+ * header): the one entry a change of age and the clock go through, and
  * the one a birthday's raise reaches through that hook. Acts only on the lead Judge's client, only
  * for a character, and never for one already marked dead; resolves where it
  * does nothing. An error is logged and never thrown.
@@ -285,20 +286,31 @@ export async function installOldAge() {
 const touchesAge = (changes) => foundry.utils.getProperty(changes, "system.details.age") !== undefined;
 
 /**
+ * Whether a step of the clock settles a character: one not marked dead that owes
+ * a save not yet posted, or holds an age its schedule has not seen (typed where
+ * no Judge's client was there to settle it).
+ */
+const settlesOnStep = (actor) => {
+  const state = oldAgeStateOf(actor);
+  if (state.dead) return false;
+  const age = Number(actor.system?.details?.age);
+  return Object.values(state.saves).some((s) => s.state === SAVE_STATE.owed) || (age > 0 && age !== state.seen);
+};
+
+/**
  * Wire what settles the schedule: a character made or its age changed (by any
- * seat; the lead Judge's client acts), `ready`, and each advance of the world
- * clock for the characters that hold a save not yet posted. Called once at init.
+ * seat; the lead Judge's client acts), and each advance of the world clock for
+ * the characters `settlesOnStep` names. Called once at init.
  */
 export function registerOldAge() {
   Hooks.on("updateActor", (actor, changes) => {
     if (touchesAge(changes)) settleOldAge(actor);
   });
   Hooks.on("createActor", (actor) => settleOldAge(actor));
-  onWorldTimeAdvanced(() => settleAll((actor) => Object.values(oldAgeStateOf(actor).saves).some((s) => s.state === SAVE_STATE.owed)));
+  onWorldTimeAdvanced(() => settleAll(settlesOnStep));
   Hooks.once("ready", async () => {
     try {
       await installOldAge();
-      if (await primaryGMSettled()) await settleAll();
     } catch (err) {
       console.error(`${MODULE_ID} | old age could not be set up`, err);
     }
