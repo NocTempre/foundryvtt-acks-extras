@@ -1,6 +1,8 @@
 /**
- * The apparent-identity mask, as plain data: which fields a disguise
+ * The item's apparent-identity mask, as plain data: which fields a disguise
  * overwrites, which it captures as the truth, and which a reveal puts back.
+ * The mechanics are `lib/apparent-identity.mjs`'s, shared with a person's
+ * mask; this file is the item's field list and the item-named entry points.
  * No Foundry in reach, so an item's source data (`item.toObject()`) can be
  * dressed before the document exists, and one set of field rules serves the
  * writers (`actions.mjs` `disguiseItem` / `revealItem`) and the callers that
@@ -21,11 +23,27 @@
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { damageFormulaOf } from "./properties.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { setPath } from "../lib/dotted-path.mjs";
-import { newSecretId, secretBlock, secretInner, blankHTML } from "../lib/secrets.mjs";
+import { newSecretId } from "../lib/secrets.mjs";
+import {
+  truthOf, wearPatch, takeOffPatch, trueProseOf, maskProse, revealedProse, dressSource,
+} from "../lib/apparent-identity.mjs";
 
-/** An apparent field was given: neither absent nor blank. */
-const given = (v) => v != null && v !== "";
+/**
+ * The fields an item's mask writes, in the order the truth is stored: the name
+ * (always), the art (masked by truthiness), the gold cost, a weapon's damage
+ * formula and armour's AC (each only where the apparent identity gives one).
+ * The weight is never masked, so the item stays carryable.
+ */
+export const ITEM_FIELDS = Object.freeze([
+  { key: "name", path: "name", always: true },
+  { key: "img", path: "img", given: Boolean },
+  { key: "cost", path: "system.cost", read: (d) => Number(d.system?.cost ?? 0), coerce: Number },
+  { key: "damage", path: "system.damage.base.formula", read: damageFormulaOf, has: (t) => t === ITEM_TYPE.weapon },
+  { key: "ac", path: "system.ac.value", read: (d) => Number(d.system?.ac?.value ?? 0), has: (t) => t === ITEM_TYPE.armor, coerce: Number },
+]);
+
+const FLAG_PATH = `flags.${MODULE_ID}.${ITEM_FLAGS.DISGUISE}`;
+const PROSE_PATH = "system.description";
 
 /**
  * What a typed apparent field stores. A blank box, or a number box holding no
@@ -55,13 +73,7 @@ export function typedApparent(key, raw) {
  * @returns {{name:string, img:string, cost:number, damage:string, ac:number}}
  */
 export function trueIdentityOf(item) {
-  return {
-    name: item.name,
-    img: item.img,
-    cost: Number(item.system?.cost ?? 0),
-    damage: damageFormulaOf(item),
-    ac: Number(item.system?.ac?.value ?? 0),
-  };
+  return truthOf(ITEM_FIELDS, item);
 }
 
 /**
@@ -76,12 +88,7 @@ export function trueIdentityOf(item) {
  * @returns {Object<string, *>}
  */
 export function disguisePatch(type, apparent, truth) {
-  const update = { name: apparent.name ?? truth.name };
-  if (apparent.img) update.img = apparent.img;
-  if (given(apparent.cost)) update["system.cost"] = Number(apparent.cost);
-  if (type === ITEM_TYPE.weapon && given(apparent.damage)) update["system.damage.base.formula"] = apparent.damage;
-  if (type === ITEM_TYPE.armor && given(apparent.ac)) update["system.ac.value"] = Number(apparent.ac);
-  return update;
+  return wearPatch(ITEM_FIELDS, type, apparent, truth);
 }
 
 /**
@@ -93,8 +100,7 @@ export function disguisePatch(type, apparent, truth) {
  * @returns {string}
  */
 export function trueDescriptionOf(current, disguise) {
-  const secret = disguise?.secret;
-  return secret == null ? (current ?? "") : (secretInner(current, secret) ?? "");
+  return trueProseOf(current, disguise);
 }
 
 /**
@@ -111,10 +117,8 @@ export function trueDescriptionOf(current, disguise) {
  * @returns {{description: string|undefined, secret: string|null}} `description` is undefined where the field is left alone
  */
 export function maskDescription(current, text, existing, makeId = newSecretId) {
-  if (text == null) return { description: undefined, secret: existing?.secret ?? null };
-  const truth = trueDescriptionOf(current, existing);
-  const id = existing?.secret || makeId();
-  return { description: text + secretBlock(id, blankHTML(truth) ? "<p></p>" : truth), secret: id };
+  const { prose, secret } = maskProse(current, text, existing, makeId);
+  return { description: prose, secret };
 }
 
 /**
@@ -126,10 +130,7 @@ export function maskDescription(current, text, existing, makeId = newSecretId) {
  * @returns {string|undefined}
  */
 export function revealedDescription(current, disguise) {
-  const secret = disguise?.secret;
-  const inner = secret == null ? null : secretInner(current, secret);
-  if (inner == null) return undefined;
-  return blankHTML(inner) ? "" : inner;
+  return revealedProse(current, disguise);
 }
 
 /**
@@ -145,15 +146,9 @@ export function revealedDescription(current, disguise) {
  * @returns {Object<string, *>}
  */
 export function revealPatch(type, disguise, description) {
-  const t = disguise.true;
-  const ap = disguise.apparent ?? {};
-  const update = { name: t.name };
-  if (ap.img) update.img = t.img;
-  if (given(ap.cost)) update["system.cost"] = t.cost;
-  if (type === ITEM_TYPE.weapon && given(ap.damage)) update["system.damage.base.formula"] = t.damage;
-  if (type === ITEM_TYPE.armor && given(ap.ac)) update["system.ac.value"] = t.ac;
+  const update = takeOffPatch(ITEM_FIELDS, type, disguise);
   const back = description === undefined ? undefined : revealedDescription(description, disguise);
-  if (back !== undefined) update["system.description"] = back;
+  if (back !== undefined) update[PROSE_PATH] = back;
   return update;
 }
 
@@ -170,13 +165,5 @@ export function revealPatch(type, disguise, description) {
  * @returns {object}
  */
 export function disguiseData(data, apparent = {}, makeId = newSecretId) {
-  const out = structuredClone(data);
-  const existing = out.flags?.[MODULE_ID]?.[ITEM_FLAGS.DISGUISE];
-  const truth = existing?.true ?? trueIdentityOf(data);
-  const { description: text, ...stored } = apparent;
-  for (const [path, value] of Object.entries(disguisePatch(out.type, stored, truth))) setPath(out, path, value);
-  const { description, secret } = maskDescription(data.system?.description ?? "", text, existing, makeId);
-  if (description !== undefined) setPath(out, "system.description", description);
-  setPath(out, `flags.${MODULE_ID}.${ITEM_FLAGS.DISGUISE}`, { true: truth, apparent: stored, secret });
-  return out;
+  return dressSource(ITEM_FIELDS, data, apparent, { flagPath: FLAG_PATH, prosePath: PROSE_PATH, makeId });
 }
