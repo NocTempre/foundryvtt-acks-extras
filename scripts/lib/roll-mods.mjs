@@ -977,7 +977,7 @@ function defenderSide(ctx, rows, told, kind) {
  * dialog's preview asks again on every keystroke.
  *
  * @param {object} ctx  the attack's context (`attackContext`)
- * @param {string} attackType  the kind the question is asked for; a cache key only
+ * @param {string} attackType  the attack's kind (`melee`, `missile` or `thrown`): a part's `attackKinds` is narrowed by it, a roll gate reads it as `type`, and it keys the cache
  * @param {"attack"|"damage"} question
  * @returns {{rows: {label: string, value: number}[], told: {key: string, level: string, lang: string, data: object}[]}}
  */

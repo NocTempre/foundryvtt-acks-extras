@@ -187,7 +187,7 @@ const FIELD_SPECS = {
   ownSave: { kind: "boolean" },
   // A modifier whose creature kind the caster picks at the cast, from the row's `vsKinds`.
   pickKind: { kind: "boolean" },
-  // The kinds of attack made against the bearer that a row narrows to; blank is every kind.
+  // The kinds of attack a row narrows to, as the bearer defends against it or makes it; blank is every kind.
   attackKinds: { kind: "set", choices: () => Object.fromEntries(ATTACK_KINDS.map((kind) => [kind, loc(`attackKind.${kind}`)])) },
   // What ends the record a row writes: the bearer's hurt or the bearer's own attack.
   endsOn: { kind: "set", choices: () => Object.fromEntries(ENDS_ON_CAUSES.map((cause) => [cause, loc(`endsOn.${cause}`)])) },

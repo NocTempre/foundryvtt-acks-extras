@@ -469,7 +469,8 @@ export function effectField() {
     // exempt (`exemptSizeFrom` is at or above); the importer locates it too.
     exemptSizeOver: str(),
     // `attackKinds` narrows a row to the kinds of attack made against the
-    // bearer (`conditions.mjs` `ATTACK_KINDS`); blank is every kind.
+    // bearer, or by the bearer on an attack part (`conditions.mjs`
+    // `ATTACK_KINDS`); blank is every kind.
     attackKinds: choiceSet(Object.fromEntries(ATTACK_KINDS.map((kind) => [kind, kind]))),
     // `ownSave` marks a modifier on the saving throw made against the spell
     // itself, tested per saver at that throw (`roll-mods.mjs` `ownSaveParts`).
