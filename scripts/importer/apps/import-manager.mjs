@@ -195,7 +195,6 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     return {
       tokenArt: found.map((s) => ({ id: s.id, label: loc("manager.tokenArt.applyButton",{ title: s.title }) })),
       tokenArtRestore: ready && isGM && !!(await host.tokenArt?.hasFlag()),
-      calendar: ready && isGM ? calendarBand() : null,
       tabs,
       ready,
       isGM,
@@ -212,9 +211,11 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   async _preparePartContext(partId, context, options) {
     const part = await super._preparePartContext(partId, context, options);
     // The map files band and the posts band sit in the Books tab, after the books' own panel: the first draws from the picture-file shelf, the second from the staging store.
+    // The World calendar band sits in the Tools tab, for a GM seat only.
     if (partId === "body") {
       part.rasters = part.ready ? rastersContext() : null;
       part.posts = part.ready ? postsContext({ mapOf }) : null;
+      part.calendar = part.ready && part.isGM ? calendarBand() : null;
     }
     return part;
   }
