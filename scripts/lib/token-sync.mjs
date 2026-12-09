@@ -40,7 +40,13 @@ const FLAG_LIGHT = "managedLight";
  * detection; `{released: true}` once a hand edit has taken the light back.
  */
 const FLAG_LIGHT_STAMP = "managedLightStamp";
-/** `{range, visionMode}` — the last sight WE wrote, for override detection. */
+/**
+ * `{range, visionMode, blind?}` — the last sight WE wrote, for override
+ * detection. `blind` is true while the module holds the token's light
+ * perception off for a blinded creature: the only thing that lets the write
+ * give it back, since a stored `{enabled: false, range: 0}` is otherwise a
+ * Judge's.
+ */
 const FLAG_VISION = "managedVision";
 
 /** World setting gating the whole pass. */
@@ -114,6 +120,11 @@ function inSceneUnits(tokenDoc, feet, step) {
  * is never managed again.
  * The profile's ranges are feet; the delta, the stamp and the comparison all
  * carry them in the scene's units, which is what the token stores.
+ *
+ * A blinded profile also writes light perception off, and only that case
+ * brings it under management: a token that was never blinded keeps whatever
+ * light perception it stores. The stamp's `blind` marks the write, and
+ * ending the blindness unsets what the marker covers.
  * @returns {{update: object, claim: boolean}|null} `claim` marks a delta that
  *   only stamps ownership: nothing about the token's vision actually changes.
  */
@@ -145,10 +156,17 @@ function visionDelta(tokenDoc, profile) {
   // `basicSight` is switched off wherever a real sense replaces it.
   if (Object.keys(detection).length) desiredDetection.basicSight = { enabled: false, range: 0 };
 
+  // Light perception is ours only while it is held off for blindness.
+  const blinded = profile.blinded === true;
+  const holdsPerception = blinded || stamp?.blind === true;
+  if (blinded) desiredDetection.lightPerception = { enabled: false, range: 0 };
+  const stampBody = { range: sightRange, visionMode, ...(blinded ? { blind: true } : stamp?.blind ? { blind: unset() } : {}) };
+
   // Compare against STORED data: core injects basicSight and lightPerception in preparation.
   const stored = tokenDoc.toObject().detectionModes ?? {};
   const detectionDelta = {};
-  for (const id of new Set([...OWNED_DETECTION_MODES, "basicSight", ...Object.keys(detection)])) {
+  const managed = [...OWNED_DETECTION_MODES, "basicSight", ...(holdsPerception ? ["lightPerception"] : []), ...Object.keys(detection)];
+  for (const id of new Set(managed)) {
     const want = desiredDetection[id] ?? null;
     const have = stored[id] ?? null;
     if (!want && have) detectionDelta[id] = unset();
@@ -159,15 +177,15 @@ function visionDelta(tokenDoc, profile) {
   if (!detectionDirty && current.range === sightRange && current.visionMode === visionMode) {
     // Already correct, but claimed anyway: an ordinary character derives Foundry's own
     // default, and an unstamped token's later hand edit would read as stock and be overwritten.
-    if (stamp) return null;
-    return { update: { [`flags.${MODULE_ID}.${FLAG_VISION}`]: { range: sightRange, visionMode } }, claim: true };
+    if (stamp && !!stamp.blind === blinded) return null;
+    return { update: { [`flags.${MODULE_ID}.${FLAG_VISION}`]: stampBody }, claim: true };
   }
 
   return {
     update: {
       sight: { range: sightRange, visionMode },
       detectionModes: detectionDelta,
-      [`flags.${MODULE_ID}.${FLAG_VISION}`]: { range: sightRange, visionMode },
+      [`flags.${MODULE_ID}.${FLAG_VISION}`]: stampBody,
     },
     claim: false,
   };

@@ -8,6 +8,7 @@
 import { hasCapability, holdsAbility } from "./capabilities.mjs";
 import { DETECTION_MODES, STATUS_RUNNING, VISION_MODES } from "./perception.mjs";
 import { conditionSet } from "./conditions.mjs";
+import { engagementFeet } from "./distance-units.mjs";
 import { citeOf, expectTables, getDoc, hasDoc } from "./tables.mjs";
 
 /** Re-exported so callers name a mode from the file that produced the profile. */
@@ -149,6 +150,12 @@ export function canSeeInDark(actor) {
  */
 const SHADOWY_SUPPRESSOR = "deafened";
 
+/** The condition that takes a creature's sight away (RR 507-515). */
+const BLINDING_CONDITION = "blinded";
+
+/** The senses that are sight, which blindness switches off; the rest do not depend on the eyes. */
+const SIGHT_SENSES = new Set(["lightless"]);
+
 /** Status ids currently on an actor, as a Set (empty for a plain object). */
 function statusesOf(actor) {
   const statuses = actor?.statuses;
@@ -235,8 +242,16 @@ export function hasNightVision(actor) {
 
 /**
  * How this actor's token should perceive:
- * `{ seesInDark, sightRange, rangeSource, visionMode, detection, suppressed }`.
+ * `{ seesInDark, sightRange, rangeSource, visionMode, detection, suppressed, blinded }`.
  * `rangeSource` is null where the creature sees by no dark sense.
+ *
+ * While the creature holds Blinded (a condition that implies it counts) its
+ * sight senses are gone, lightless vision and Night Vision, and `blinded` is
+ * true: basic sight and light perception are off. The senses that are not
+ * sight keep working under their own suppressors, touch is added to
+ * `detection` at the engagement reach, and the view is the longest kept
+ * sense's, or touch's own at that reach where none is kept or the longest is
+ * shorter than a touch.
  *
  * A creature with several senses looks through its longest, and detects with
  * all of them at their own ranges.
@@ -252,13 +267,29 @@ export function hasNightVision(actor) {
  */
 export function senseProfile(actor, { litBy = 0 } = {}) {
   const statuses = statusesOf(actor);
-  const senses = sensesOf(actor);
+  const blinded = conditionSet(statuses).has(BLINDING_CONDITION);
+  const senses = sensesOf(actor).filter((s) => !(blinded && SIGHT_SENSES.has(s.key)));
   const live = senses.filter((s) => !suppressed(s.key, statuses));
 
   const detection = {};
   for (const { key, range } of live) {
     const mode = SENSE_MODES[key]?.detect;
     if (mode && range != null) detection[mode] = Math.max(detection[mode] ?? 0, range);
+  }
+
+  if (blinded) {
+    const touch = engagementFeet();
+    detection[DETECTION_MODES.TOUCH] = touch;
+    const view = live[0]?.range >= touch ? live[0] : null;
+    return {
+      seesInDark: live.length > 0,
+      sightRange: view ? view.range : touch,
+      rangeSource: view ? view.rangeSource : null,
+      visionMode: view ? SENSE_MODES[view.key]?.vision ?? VISION_MODES.LIGHTLESS : VISION_MODES.BLINDED,
+      detection,
+      suppressed: senses.length > 0 && !live.length,
+      blinded: true,
+    };
   }
 
   if (!live.length) {
@@ -273,6 +304,7 @@ export function senseProfile(actor, { litBy = 0 } = {}) {
       visionMode: night ? VISION_MODES.NIGHT : VISION_MODES.BASIC,
       detection,
       suppressed: senses.length > 0,
+      blinded: false,
     };
   }
 
@@ -284,5 +316,6 @@ export function senseProfile(actor, { litBy = 0 } = {}) {
     visionMode: SENSE_MODES[best.key]?.vision ?? VISION_MODES.LIGHTLESS,
     detection,
     suppressed: false,
+    blinded: false,
   };
 }

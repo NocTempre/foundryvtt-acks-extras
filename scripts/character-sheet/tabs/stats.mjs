@@ -28,6 +28,7 @@ import { trainingSourceName, trainingProvenance, editedSlots, editedWeaponTokens
 import { hitPointAuditText } from "../../classes/hitpoints.mjs";
 import { LIGHT_SOURCES, lightFigures, lightCite } from "../../lib/light.mjs";
 import { senseCite, senseProfile, VISION_MODES } from "../../lib/senses.mjs";
+import { engagementFeet } from "../../lib/distance-units.mjs";
 import { itemCite } from "../../lib/item-run-logic.mjs";
 import { ATTRIBUTES, slug } from "../../lib/vocab.mjs";
 import { carriesMorale, signed, storedSystem } from "../view-model.mjs";
@@ -532,6 +533,25 @@ export function lightRow(key) {
 }
 
 /**
+ * The Vision block of a blinded character: every sight row reads 0′ and
+ * Daylight says why, the shadowy senses keep their reach where they are the
+ * view, touch has its own row at the engagement reach, and beholding is
+ * immune. The tooltips name the field and cite Appendix B, nothing more.
+ */
+export function blindedVisionRows(profile, reach) {
+  const shadowy = profile.visionMode === VISION_MODES.SHADOWY;
+  return [
+    { icon: LIGHT_ICONS.blind, label: loc("vision.daylight"), value: "0′", note: loc("vision.blindedNote") },
+    { icon: LIGHT_ICONS.dark, label: loc("vision.dark"), value: "0′" },
+    ...Object.keys(LIGHT_SOURCES).map((key) => ({ icon: LIGHT_ICONS[key] ?? LIGHT_ICONS.torch, label: loc(`vision.${key}`), value: "0′" })),
+    { icon: LIGHT_ICONS.shadowy, label: loc("vision.shadowy"), ...(shadowy ? reach : { value: "0′" }) },
+    { icon: LIGHT_ICONS.lightless, label: loc("vision.lightless"), value: "0′" },
+    { icon: LIGHT_ICONS.touch, label: loc("vision.touch"), value: `${engagementFeet()}′`, tip: loc("vision.touchTip") },
+    { icon: LIGHT_ICONS.beholding, label: loc("vision.beholding"), value: loc("vision.beholdingValue"), tip: loc("vision.beholdingTip") },
+  ];
+}
+
+/**
  * The reach cell of the dark sense a character sees by: its radius with the
  * page the shadowy senses' radius was read from as the value's tooltip, or,
  * with no radius imported, a blank value and the kind's page reference alone as
@@ -711,7 +731,7 @@ export function buildStatsTab(actor, { openBuckets = new Set(), editing = false,
   const profile = senseProfile(actor);
   const senseKind = profile.seesInDark ? (profile.visionMode === VISION_MODES.SHADOWY ? "shadowy" : "lightless") : null;
   const reach = senseReach(profile, senseKind, itemCite(actor));
-  const vision = [
+  const vision = profile.blinded ? blindedVisionRows(profile, reach) : [
     { icon: LIGHT_ICONS.day, label: loc("vision.daylight"), value: "∞" },
     { icon: LIGHT_ICONS.dark, label: loc("vision.dark"), ...(profile.seesInDark ? reach : { value: "0′", note: loc("vision.darkNote") }) },
     ...Object.keys(LIGHT_SOURCES).map((key) => lightRow(key)),

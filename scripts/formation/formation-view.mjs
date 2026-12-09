@@ -57,7 +57,7 @@ import { bringableActors } from "./membership.mjs";
 import { buildGroupsView, memberGroupCell } from "./subgroups-view.mjs";
 import { subgroupOf } from "./subgroups.mjs";
 import { buildTrainColumns } from "./train-view.mjs";
-import { senseProfile } from "../lib/senses.mjs";
+import { senseProfile, VISION_MODES } from "../lib/senses.mjs";
 import { mountOf } from "../lib/mount.mjs";
 import { carrierSpeedFor } from "./formation-model.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
@@ -393,6 +393,8 @@ export function buildFormationView(formation) {
     const memberSpeed = halts ? 0 : (actor && memberPace(formation, member, actor, load)) ?? explorationSpeedOf(actor);
     const owned = ownsMember(member, game.user);
     const sight = senseProfile(actor);
+    // A blinded creature's touch reach is no dark sight.
+    const touchOnly = sight.blinded && sight.visionMode === VISION_MODES.BLINDED;
     const encFigure = encFigureOf(actor, loadedCarrier(load, member, actor), load);
     const detachKey = detachRefusal(formation, member, actor, { override: game.user.isGM });
     return {
@@ -438,9 +440,9 @@ export function buildFormationView(formation) {
       // explains why the scout can go where the rest of the party cannot. A
       // dark sense whose radius is not imported has no figure to show, and the
       // chip says so instead.
-      darkSight: sight.sightRange > 0 ? sight.sightRange : null,
+      darkSight: sight.sightRange > 0 && !touchOnly ? sight.sightRange : null,
       darkSightUnread: sight.seesInDark && sight.sightRange == null,
-      darkSightTip: sight.seesInDark || sight.sightRange > 0 ? darkSightTip(sight) : "",
+      darkSightTip: !touchOnly && (sight.seesInDark || sight.sightRange > 0) ? darkSightTip(sight) : "",
       down: isDown(actor, member),
       // A summoned member whose control has ended says so on its name line (RR ch. 5).
       summonLost: isSummonMember(member)

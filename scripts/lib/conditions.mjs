@@ -142,6 +142,7 @@ export const CONDITIONS = Object.freeze({
     mods: [row("morale", "all"), row("save", "all", { when: "fear" })],
   },
   blinded: {
+    shuts: ["beholding"],
     forbids: ["missile"],
     mods: [
       row("surprise", "surprise"), row("throw", "proficiency", { when: "sight" }), row("speedFactor", "speedFactor"),

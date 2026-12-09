@@ -266,8 +266,8 @@ rest of each entry is not automated:
   roll carry the figure in the target or the modifier and name it only in a
   notification.
 - **Implied statuses are not on the token.** A slumbering creature is blinded
-  for the math, and for the senses' deafness check, but Foundry's own vision
-  is blinded only by the Blinded status itself.
+  for the math, and for the senses' deafness check and the token's sight
+  (the touch view), but Foundry's own blindness mode keys to the status itself.
 - **The Armor Class readout.** `acMath` exists for a sheet to show a
   conditioned AC; no sheet calls it.
 - **A waiver on a character who holds the condition directly is not applied.**

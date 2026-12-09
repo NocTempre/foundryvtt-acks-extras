@@ -4606,3 +4606,17 @@ The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the charac
 **Rejected.** *Reading the mechanics from core's prose* (the strongest counter-argument; strength: medium). It needs no map, and 524 of 528 cells open with the book's own words. It lost because prose has no grammar to read by, and a misread figure lands on a character; a stated span fails to none.
 
 **Cost.** About two thirds of the 288 non-death cells carry mechanics, authored cell by cell as spans, and a span fix reaches a world only on re-import. Condition and recovery, the death save, load and `scale` are read and applied by nothing yet (`docs/lib/ROADMAP.md`).
+
+## 2026-12-09 — A blinded creature perceives by touch alone, at the engagement reach
+
+The owner, 2026-12-09: "Blinded should include a new sight type, similar to shadow sense with no range (but also some minor immunities)", then "*less range, does raw provide a clue?" RR Appendix B (RR 507-515) gives a blinded creature its claim on a target by touch only, which the engagement reach (2026-11-25, `engagementFeet`) already states. Example: a Blinded fighter's token sees one square around it, drawn in the touch tone, and a target two squares off is not seen even in a lit room.
+
+**Ruled**, on the board's picks (D-B1, "approve, all A"):
+- The sight senses (lightless vision, Night Vision) are dropped while Blinded; the shadowy senses, echolocation and mechanoreception keep working under their own suppressors, and the view is the longest kept, touch where none is kept or the longest is shorter than a touch.
+- A hand-set sight is left alone (a released token is never written).
+- The module draws the touch mode itself, with no mapping onto core's `blind` status, which the system's `blinded` never matches.
+- Blinded shuts beholding (closing one's eyes avoids it); touch is not hearing, so it works while deafened.
+
+**Rejected.** *Core's own blindness mode* (the strongest counter-argument; strength: medium): no module drawing, but it shows nothing and gives no touch reach. *A touch figure as an import*: the reach is the adjacent square, stated in source.
+
+**Cost.** Light perception becomes the module's on a token while it is blinded (the vision stamp's `blind` marks it); a party token ignores a blinded member's sight; a Blinded status set by hand on a hand-set token changes nothing there.

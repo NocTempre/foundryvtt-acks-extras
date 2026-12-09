@@ -25,6 +25,7 @@ export const VISION_MODES = Object.freeze({
   SHADOWY: `${MODULE_ID}Shadowy`,
   ECHOLOCATION: `${MODULE_ID}Echolocation`,
   NIGHT: `${MODULE_ID}Night`,
+  BLINDED: `${MODULE_ID}Blinded`,
 });
 
 /** Detection-mode ids. Terrestrial mechanoreception reuses core's own tremor. */
@@ -33,6 +34,8 @@ export const DETECTION_MODES = Object.freeze({
   SHADOWY: `${MODULE_ID}ShadowySenses`,
   ECHOLOCATION: `${MODULE_ID}Echolocation`,
   MECHANORECEPTION: `${MODULE_ID}Mechanoreception`,
+  /** A blinded creature's claim on a target: by touch, at the engagement reach. */
+  TOUCH: `${MODULE_ID}Touch`,
   /** Core's own: ground-borne vibration, through walls, moving targets only. */
   TREMOR: "feelTremor",
 });
@@ -93,6 +96,8 @@ function buildVisionModes() {
     [VISION_MODES.SHADOWY]: dimSense(VISION_MODES.SHADOWY, "ACKS-LIB.vision.shadowy", [0.72, 0.8, 1.0]),
     // A returned pulse: colourless and slightly harder-edged.
     [VISION_MODES.ECHOLOCATION]: dimSense(VISION_MODES.ECHOLOCATION, "ACKS-LIB.vision.echolocation", [0.85, 0.9, 0.85]),
+    // Touch alone, for a blinded creature with no other sense: the dimmest, flattest picture.
+    [VISION_MODES.BLINDED]: dimSense(VISION_MODES.BLINDED, "ACKS-LIB.vision.blinded", [0.6, 0.6, 0.66], -1),
     // The one light-based sense: promotes dim to bright like core's
     // lightAmplification, without its green cast.
     [VISION_MODES.NIGHT]: new VisionMode({
@@ -184,6 +189,14 @@ function buildDetectionModes() {
     }
   }
 
+  /**
+   * Touch: the one claim a blinded creature has on a target, by contact. Stopped
+   * only by burrowing, on either side; darkness, deafness and invisibility are
+   * irrelevant. Deliberately never calls the base check, which bails on
+   * darkness for any wall-respecting mode.
+   */
+  class TouchDetection extends MechanoreceptionDetection {}
+
   return {
     [DETECTION_MODES.LIGHTLESS]: new LightlessVisionDetection({
       id: DETECTION_MODES.LIGHTLESS,
@@ -209,6 +222,12 @@ function buildDetectionModes() {
       id: DETECTION_MODES.MECHANORECEPTION,
       label: "ACKS-LIB.detection.mechanoreception",
       type: TYPES.MOVE,
+      walls: true,
+    }),
+    [DETECTION_MODES.TOUCH]: new TouchDetection({
+      id: DETECTION_MODES.TOUCH,
+      label: "ACKS-LIB.detection.touch",
+      type: TYPES.OTHER,
       walls: true,
     }),
   };

@@ -75,6 +75,8 @@ export const LIGHT_ICONS = Object.freeze({
   candle: "fa-solid fa-fire-flame-simple",
   shadowy: "fa-solid fa-eye-low-vision",
   lightless: "fa-solid fa-eye",
+  touch: "fa-solid fa-hand",
+  beholding: "fa-solid fa-shield-halved",
 });
 
 /** The far-right rail: tools that act on the sheet, never on the character. */

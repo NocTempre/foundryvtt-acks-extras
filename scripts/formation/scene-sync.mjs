@@ -206,7 +206,7 @@ async function syncPartyTokenLight(formation) {
 /**
  * The party token sees as well as its best-sighted member: a party with a
  * lightless-vision member is not blind merely because it rides in one token.
- * Members who have left the token do not lend it their eyes.
+ * A blinded member lends nothing and takes nothing from the rest. Members who have left the token do not lend it their eyes.
  */
 async function syncPartyTokenVision(formation) {
   const token = getPartyToken(formation);
@@ -229,6 +229,8 @@ async function syncPartyTokenVision(formation) {
     const actor = getMemberActor(member);
     if (!actor) continue;
     const profile = senseProfile(actor);
+    // A blinded member lends no eyes, and its touch must not outrank a sighted member's.
+    if (profile.blinded) continue;
     if (profile.sightRange > best.sightRange) best = profile;
   }
   await applyTokenVision(token, best);

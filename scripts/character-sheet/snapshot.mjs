@@ -236,6 +236,8 @@ function litSource(actor) {
 function darkSense(actor) {
   const profile = senseProfile(actor);
   if (!profile.seesInDark) return null;
+  // A blinded creature viewing by touch alone has no dark sense to show.
+  if (profile.blinded && profile.visionMode === VISION_MODES.BLINDED) return null;
   if (profile.sightRange != null && !(profile.sightRange > 0)) return null;
   const kind = profile.visionMode === VISION_MODES.SHADOWY ? "shadowy" : "lightless";
   if (kind === "lightless" && profile.rangeSource === "stat") return { kind, range: profile.sightRange, cite: null, stat: true, statCite: itemCite(actor) };
