@@ -22,6 +22,7 @@
         "scripts/importer/importing/builder-values.mjs",
         "scripts/importer/importing/rebuild.mjs",
         "scripts/importer/importing/edition-updates.mjs",
+        "scripts/importer/importing/starting-age.mjs",
         "scripts/importer/builder-binding.mjs"
       ],
       "hand": {

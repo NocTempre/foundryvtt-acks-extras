@@ -43,11 +43,40 @@ const TEMPLATE_DIE = Object.freeze({
   values: [{ key: "die", findRe: "and roll (\\d+d\\d+) on the table", group: 1, take: "dice" }],
 });
 
+/**
+ * The Character Starting Age table (RR 19): three side-by-side bands of a
+ * class label and the starting-age formula beside it. A row is claimed by its
+ * place under the header, never by a label, so the extraction names no class:
+ * each row stores `label1`/`formula1` to `label3`/`formula3`, every cell raw as
+ * printed. The label zone is moved left of the page's text, so every row reads
+ * as unlabelled; `smallCaps` and `joinGap` rejoin a label the print sets in
+ * small capitals one run per word part. `transforms/starting-age.mjs` reads the
+ * stored rows into formulas by class.
+ */
+const STARTING_AGE = Object.freeze({
+  shape: "gridRows",
+  printedPage: 19,
+  locate: "Character Starting Age",
+  column: { xMin: 60, xMax: 600, yMin: 449, yMax: 535 },
+  labelMaxX: 70,
+  joinGap: 1,
+  smallCaps: 1,
+  cellColumns: [
+    { key: "label1", x: 72, w: 100, row: true, pattern: "raw" },
+    { key: "formula1", x: 172, w: 64, row: true, pattern: "raw" },
+    { key: "label2", x: 240, w: 96, row: true, pattern: "raw" },
+    { key: "formula2", x: 338, w: 64, row: true, pattern: "raw" },
+    { key: "label3", x: 404, w: 96, row: true, pattern: "raw" },
+    { key: "formula3", x: 502, w: 70, row: true, pattern: "raw" },
+  ],
+  rows: Array.from({ length: 7 }, (_, i) => ({ key: `row${i + 1}`, unlabelled: true })),
+});
+
 /** The Revised Rulebook's contribution for `chargen` and `hitPoints`, `{docId: {pages?, tables}}`. */
 export const generationExtractions = {
   chargen: {
-    pages: "RR 13-14",
-    tables: { standard: STANDARD_METHOD, templateDie: TEMPLATE_DIE },
+    pages: "RR 13-14, 19",
+    tables: { standard: STANDARD_METHOD, templateDie: TEMPLATE_DIE, startingAge: STARTING_AGE },
   },
   hitPoints: {
     tables: {

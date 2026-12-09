@@ -54,7 +54,7 @@ const TABLES = {
     "researchLadder", "researchLadderNote", "arcaneLifetime", "researchProse", "assistantProse", "libraryProse",
     "sampleProse", "workshopProse", "ritualCostProse", "ritualWorkshopProse", "sacrificeTraits", "divineLifetime", "powerOfSacrifice",
   ],
-  availability: ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse"],
+  availability: ["equipmentAvailability", "marketRulesProse", "bargainingProse", "arrivalProse"], chargen: ["startingAge"],
   magicItems: ["transactionsByMarketClass", "priceProse", "identifyProse"],
   mercantile: [
     "marketCharacteristics", "merchandiseTypes", "impactProse",
@@ -488,7 +488,7 @@ VERIFY["influence.characterAging"] = (out, extraction, fail) => {
     if (row[categories[0]] == null) fail(`${key}: no first category`);
   }
 };
-VERIFY["influence.ageAdjustments"] = (({ ageDeltas }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (!Object.keys(ageDeltas(out?.[key]?.progressive) ?? {}).length) fail(`${key}: the stored cell does not read as score deltas`); })(await import("../../scripts/importer/transforms/age-adjustments.mjs"));
+VERIFY["influence.ageAdjustments"] = (({ ageDeltas }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (!Object.keys(ageDeltas(out?.[key]?.progressive) ?? {}).length) fail(`${key}: the stored cell does not read as score deltas`); })(await import("../../scripts/importer/transforms/age-adjustments.mjs")); VERIFY["chargen.startingAge"] = (({ startingAgeEntries }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (startingAgeEntries({ [key]: out?.[key] }).length !== 3) fail(`${key}: the row does not read as three label and formula bands`); })(await import("../../scripts/importer/transforms/starting-age.mjs"));
 // The level-gain morale bonuses: whole levels, the rung the first names (one
 // above the level left) below the one the second reaches, and each bonus a
 // positive whole number, so the reader keeps both rungs.

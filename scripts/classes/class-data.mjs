@@ -250,6 +250,10 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
       // through level-cap.mjs, which never supplies one).
       maximumLevel: num({ integer: true, min: 1 }),
       hitDie: str(), // "1d8"
+      // The roll that sets a new character's age, a dice formula with a flat
+      // base ("base + NdM" shape), RR p. 19. Blank = none set. Filled by an
+      // import (`importer/importing/starting-age.mjs`) or typed by hand.
+      startingAge: str(),
       // How much Intellect bonus this class's printed TEMPLATES already spend.
       //
       // Most classes' templates assume no bonus, so a character's whole

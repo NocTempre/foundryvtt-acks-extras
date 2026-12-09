@@ -17,7 +17,7 @@ export const CHARGEN_DOC = "chargen";
 
 /** Declare what is read, so import UX can name the gap. */
 export function registerChargenExpectations() {
-  expectTables(CHARGEN_DOC, ["standard", "variants", "templateDie"]);
+  expectTables(CHARGEN_DOC, ["standard", "variants", "templateDie", "startingAge"]);
 }
 
 /** The key of the printed method, always offered; it is this module's word for core's own rolls. */

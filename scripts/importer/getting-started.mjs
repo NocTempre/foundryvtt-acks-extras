@@ -13,6 +13,7 @@ import { progressBar } from "./progress.mjs";
 import { holdingLive } from "./book-handle.mjs";
 import { importCommunityClasses } from "./importing/post-classes-run.mjs";
 import { importEditionUpdates } from "./importing/edition-updates-run.mjs";
+import { importStartingAge } from "./importing/starting-age.mjs";
 
 /** The client setting key holding whether this seat dismissed the first-run band. */
 export const SETTING_DISMISSED = "gettingStartedDismissed";
@@ -118,6 +119,8 @@ export const GM_STEPS = [
   ["stepCommunityClasses", (_api, o) => importCommunityClasses({ quiet: !!o?.quiet })],
   // The official ACKS I updates add an award to the stored ACKS I classes the classes step made, after every step that writes beside them.
   ["stepEditionUpdates", (_api, o) => importEditionUpdates({ quiet: !!o?.quiet })],
+  // The starting ages (RR 19) land on the stored classes, which the steps above have all written; the table they read was applied after the classes.
+  ["stepStartingAge", (_api, o) => importStartingAge({ quiet: !!o?.quiet })],
   // Inside the chain the Judge's click on Import Everything is the consent; run alone, the step asks.
   ["stepMonsters", (api, o) => api.cookbookImportMonsters({ confirmed: !!o?.run })],
   ["stepCompanions", (api) => api.cookbookFillCompanions()],

@@ -11660,6 +11660,7 @@
   "ACKS-IMPORTER.gs.stepTemplatePackages": "Building class template packages…",
   "ACKS-IMPORTER.gs.stepCommunityClasses": "Importing community classes…",
   "ACKS-IMPORTER.gs.stepEditionUpdates": "Adding the official ACKS I class updates…",
+  "ACKS-IMPORTER.gs.stepStartingAge": "Setting the classes’ starting ages…",
   "ACKS-IMPORTER.gs.stepMonsters": "Importing monsters & NPCs…",
   "ACKS-IMPORTER.gs.stepCompanions": "Linking companion creatures…",
   "ACKS-IMPORTER.gs.stepJournals": "Importing journals…",
