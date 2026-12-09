@@ -29,8 +29,8 @@ import { rastersContext, holdRasterFiles, stageRasters, removeRasters, openPlace
 import { ARB_SOURCE } from "../arb/posts.mjs";
 import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
 import { regionOutputs } from "../scene-binding.mjs";
-import { TABLE_EXTRACTIONS } from "../table-extractions.mjs";
-import { CALENDAR_DOC, useImportedCalendar, worldCalendarState } from "../../lib/world-calendar.mjs";
+import { parseCite } from "../books.mjs";
+import { useImportedCalendar, worldCalendarState } from "../../lib/world-calendar.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -49,27 +49,28 @@ const notice = (key) => `${MODULE_ID} | ${loc(key)}`;
 /**
  * The World calendar band of the Tools tab: a status line, a detail line (the
  * imported calendar's size and page, and today's date where it is in force)
- * and the one press that switches it. The book named is the one the calendar's
- * extractions read.
+ * and the one press that switches it. The book named is the one the imported
+ * calendar's page reference names; a Judge's own edit of it cites none.
  * @returns {{status: string, detail: string, apply: boolean, restore: boolean}}
  */
 function calendarBand() {
   const state = worldCalendarState();
-  const bookId = Object.values(TABLE_EXTRACTIONS[CALENDAR_DOC]?.tables ?? {})[0]?.book;
-  const book = host?.api?.BOOKS?.[bookId]?.label ?? String(bookId ?? "");
-  if (!state.imported) return { status: loc("manager.calendar.none", { book }), detail: "", apply: false, restore: state.on };
+  if (!state.imported) return { status: loc("manager.calendar.none"), detail: "", apply: false, restore: state.on };
+  const bookId = parseCite(state.cite)?.book;
+  const label = host?.api?.BOOKS?.[bookId]?.label;
+  const origin = state.cite ? loc("manager.calendar.from", { source: label ? `${label} (${state.cite})` : state.cite }) : loc("manager.calendar.edited");
   const n = state.counts;
   const counts = loc("manager.calendar.counts", { months: n.months, week: n.week, days: n.days, seasons: n.seasons });
-  const cite = state.cite ?? "";
-  if (!state.on) return { status: loc("manager.calendar.own"), detail: loc("manager.calendar.importedFrom", { book, cite, counts }), apply: true, restore: false };
-  if (!state.applied) return { status: loc("manager.calendar.refused"), detail: loc("manager.calendar.importedFrom", { book, cite, counts }), apply: false, restore: true };
+  const size = loc("manager.calendar.size", { origin, counts });
+  if (!state.on) return { status: loc("manager.calendar.own"), detail: size, apply: true, restore: false };
+  if (!state.applied) return { status: loc("manager.calendar.refused"), detail: size, apply: false, restore: true };
   const cal = game.time?.calendar;
   const at = game.time?.components;
   const name = (row) => (row?.name ? game.i18n.localize(row.name) : "");
   const today = cal && at
     ? ` ${loc("manager.calendar.today", { weekday: name(cal.days.values[at.dayOfWeek]), day: at.dayOfMonth + 1, month: name(cal.months.values[at.month]), year: at.year })}`
     : "";
-  return { status: loc("manager.calendar.applied", { book }), detail: `${loc("manager.calendar.size", { cite, counts })}${today}`, apply: false, restore: true };
+  return { status: loc("manager.calendar.applied"), detail: `${size}${today}`, apply: false, restore: true };
 }
 
 /**
