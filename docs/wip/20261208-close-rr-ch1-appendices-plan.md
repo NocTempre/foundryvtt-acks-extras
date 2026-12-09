@@ -31,8 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| V3 | character-vitals | official PDF: birthplace and size land on vitals | — |
-| E2 | escape | `equipment/escape.mjs`: slip and break per cause, result card, Effects/Rolls/monster-sheet presses; `CONDITION_SAVES` += grabbed, wrestled | D-E |
 | E3 | escape | *probe: fixed-AC attack seam.* Cut and burn; restrained cut-free; webs at the count add Grabbed | D-E |
 | A1 | aging | `ageAdjustments`, `agingRule` (RR 19); `lib/aging.mjs`; influence's `ageCategoryIndex` delegates | — |
 | A2 | aging | starting age (RR 19) bound to `ClassData.startingAge` at import; class sheet is the hand path | — |
