@@ -1070,6 +1070,122 @@ a.acks-extras-frame__gear-name:hover {
   color: var(--acks-danger-ink);
 }
 
+/* A chip that stands for a state, lit while the state holds (the disguise chip). */
+.acks-extras-frame__chip[aria-pressed="true"] {
+  background: var(--acks-tint-2);
+}
+
+/* The person's disguise section atop a sheet's tab (`templates/lib/disguise-section.hbs`). */
+.acks-extras-disguise {
+  display: grid;
+  gap: var(--acks-sp-4);
+  margin-block-end: var(--acks-sp-5);
+}
+
+.acks-extras-disguise__card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-4);
+  padding: var(--acks-sp-4);
+}
+
+.acks-extras-disguise__face {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-3);
+  min-width: 12ch;
+}
+
+.acks-extras-disguise__face-name {
+  font-family: var(--acks-font-display);
+  font-weight: var(--acks-weight-bold);
+  font-size: calc(16px * var(--acks-extras-k));
+}
+
+.acks-extras-disguise__form {
+  display: grid;
+  gap: var(--acks-sp-4);
+}
+
+.acks-extras-disguise__who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--acks-sp-2) var(--acks-sp-5);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.acks-extras-disguise__label {
+  font-family: var(--acks-caps-font, var(--acks-font-display));
+  font-size: calc(10px * var(--acks-extras-k));
+  font-weight: var(--acks-caps-weight, var(--acks-weight-bold));
+  letter-spacing: var(--acks-caps-tracking, 0.08em);
+  text-transform: var(--acks-caps);
+  color: var(--acks-ink-soft);
+  padding: 0;
+}
+
+.acks-extras-disguise__typed {
+  align-items: flex-end;
+  gap: var(--acks-sp-3) var(--acks-sp-5);
+}
+
+.acks-extras-disguise__field {
+  display: grid;
+  flex: 1;
+  gap: var(--acks-sp-1);
+  min-width: 12ch;
+}
+
+.acks-extras-disguise__tile {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: calc(22px * var(--acks-extras-k));
+  height: calc(22px * var(--acks-extras-k));
+  border: var(--acks-rule-hair) solid var(--acks-spot);
+  background: var(--acks-tint);
+  object-fit: cover;
+}
+
+.acks-extras-disguise__tile.is-lg {
+  width: calc(52px * var(--acks-extras-k));
+  height: calc(52px * var(--acks-extras-k));
+}
+
+.acks-extras-disguise__tile.is-blank {
+  color: var(--acks-ink-faint);
+}
+
+.acks-extras-disguise__tile-btn {
+  flex: none;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+span.acks-extras-disguise__tile-btn {
+  cursor: default;
+}
+
+.acks-extras-disguise__drop {
+  padding: var(--acks-sp-4);
+  transition: border-color var(--acks-duration) var(--acks-ease), background-color var(--acks-duration) var(--acks-ease);
+}
+
+.acks-extras-disguise__drop.is-over {
+  border-color: var(--acks-spot);
+  background: var(--acks-tint);
+}
+
 /* The red dot after a chip's label: a throw owed on the chip's subject. */
 .acks-extras-frame__dot {
   display: inline-block;

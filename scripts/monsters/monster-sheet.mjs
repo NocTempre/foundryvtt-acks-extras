@@ -32,6 +32,7 @@ import { lairChanceOf } from "../lib/group-encounter-logic.mjs";
 import { makeEncounter } from "../lib/group-encounter.mjs";
 import { ANIMAL_TRAINING } from "../lib/data/animal-data.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
+import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { SecretsMixin, seesSecrets } from "../lib/secrets.mjs";
 import { SAVE_KEYS, saveCells, hpCell, sheetFlag } from "../lib/frame-model.mjs";
 import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyFormIcon, moveReading, sensesReading, feet, derivationTips } from "./statblock.mjs";
@@ -213,6 +214,7 @@ export function createFullMonsterSheet(Base) {
       window: { resizable: true, contentClasses: [`${FRAME_CLASS}__content`] },
       actions: {
         ...ACTIONS,
+        ...DISGUISE_ACTIONS,
         roll: FullMonsterSheet.#onRoll,
         itemUse: FullMonsterSheet.#onItemUse,
         reachStripSave: (_event, target) => pressStripSave(target),
@@ -238,7 +240,7 @@ export function createFullMonsterSheet(Base) {
     };
 
     /** Actions a read-only seat keeps: the frame's, the rolls and the menus, and what only opens or shows. */
-    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
+    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
 
     /** The folded card is narrower than a character's: the rails and the portrait alone. */
     static FRAME_WIDTHS = Object.freeze({ open: 900, folded: 348 });
@@ -255,7 +257,10 @@ export function createFullMonsterSheet(Base) {
     /** The frame's pass first, then the wiring of each inventory row's "Swigs left" box. */
     async _onRender(context, options) {
       await super._onRender(context, options);
-      this._renderSteps([["runRows", () => bindItemRunRows(this.element)]]);
+      this._renderSteps([
+        ["runRows", () => bindItemRunRows(this.element)],
+        ["disguise", () => bindDisguiseSection(this)],
+      ]);
     }
 
     /** Sheet-local state that survives the re-render every form change causes. */
@@ -445,6 +450,7 @@ export function createFullMonsterSheet(Base) {
         folded,
         frame: { tabs, folded },
         cells: this.#railCells(snap),
+        disguise: disguiseSection(this),
         band: {
           glyph: {
             icon: bodyFormIcon(bodyForm.label ? extras.bodyForm : ""),
@@ -454,19 +460,21 @@ export function createFullMonsterSheet(Base) {
           },
           rank: snap.hdText ? loc("frame.hd", { hd: snap.hdText }) : "",
           rankTitle: loc("frame.hdTitle"),
-          name: actor.name,
-          editable,
+          ...bandIdentity(actor, editable),
           folded,
-          chips: employer
-            ? [{
-                action: "goTab",
-                attrs: attr({ tab: "henchman" }),
-                icon: "fa-solid fa-handshake",
-                label: employer.name,
-                title: loc(pendingCalamity ? "frame.inServicePending" : "frame.inServiceTitle"),
-                dot: pendingCalamity,
-              }]
-            : [],
+          chips: [
+            ...(employer
+              ? [{
+                  action: "goTab",
+                  attrs: attr({ tab: "henchman" }),
+                  icon: "fa-solid fa-handshake",
+                  label: employer.name,
+                  title: loc(pendingCalamity ? "frame.inServicePending" : "frame.inServiceTitle"),
+                  dot: pendingCalamity,
+                }]
+              : []),
+            disguiseChip(actor, "description"),
+          ].filter(Boolean),
           bar: null,
           reading: { label: loc("frame.xpAward", { xp: num(actor.system?.details?.xp) }), title: loc("frame.xpTitle") },
         },

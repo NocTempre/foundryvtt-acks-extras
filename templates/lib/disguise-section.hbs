@@ -1,0 +1,55 @@
+{{!-- A person's disguise, atop the character sheet's Notes tab and the monster
+      sheet's Description tab. Context: `@root.disguise` (`actor-disguise-sheet.mjs`
+      `disguiseSection`), null for a seat that may not update the actor.
+      The fields carry no `name`, so the sheet's form never submits them. --}}
+{{#with @root.disguise as |d|}}
+<div class="acks-extras-disguise" data-disguise>
+  <div class="acks-extras-frame__rule">
+    <span class="acks-extras-frame__rule-title">{{localize 'ACKS-LIB.disguise.title'}}</span>
+    <span class="acks-extras-frame__rule-note">{{localize 'ACKS-LIB.disguise.cite'}}</span>
+  </div>
+  {{#if d.worn}}
+  <div class="acks-frame acks-extras-disguise__card">
+    <img class="acks-extras-disguise__tile is-lg" src="{{d.face.img}}" alt="" inert>
+    <div class="acks-extras-disguise__face">
+      <span class="acks-extras-disguise__face-name">{{d.face.name}}</span>
+      {{#if d.face.impersonating}}<span class="acks-tag acks-tag--solid" data-tooltip="{{localize 'ACKS-LIB.disguise.impersonatingHint'}}">{{localize 'ACKS-LIB.disguise.impersonating'}}</span>{{/if}}
+    </div>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="disguiseTakeOff" data-tooltip="{{localize 'ACKS-LIB.disguise.takeOffHint'}}">{{localize 'ACKS-LIB.disguise.takeOff'}}</button>
+  </div>
+  {{else}}
+  <div class="acks-extras-disguise__form">
+    <fieldset class="acks-extras-disguise__who" data-tooltip="{{localize 'ACKS-LIB.disguise.whoHint'}}">
+      <legend class="acks-extras-disguise__label">{{localize 'ACKS-LIB.disguise.who.label'}}</legend>
+      {{#each d.kinds}}
+      <label class="acks-check">
+        <input type="radio" form="" name="{{@root.partId}}-disguise-who" value="{{value}}" data-disguise-kind {{checked checked}}>
+        <span>{{label}}</span>
+      </label>
+      {{/each}}
+    </fieldset>
+    <div class="acks-row acks-row--wrap acks-extras-disguise__typed">
+      {{#if d.canBrowse}}
+      <button type="button" class="acks-extras-disguise__tile-btn" data-action="disguiseArt" aria-label="{{localize 'ACKS-LIB.disguise.art'}}" data-tooltip="{{localize 'ACKS-LIB.disguise.artHint'}}">
+        {{#if d.img}}<img class="acks-extras-disguise__tile is-lg" src="{{d.img}}" alt="" inert>{{else}}<span class="acks-extras-disguise__tile is-lg is-blank"><i class="fa-solid fa-image" inert></i></span>{{/if}}
+      </button>
+      {{else}}
+      <span class="acks-extras-disguise__tile-btn" data-tooltip="{{localize 'ACKS-LIB.disguise.artNoPickerHint'}}">
+        {{#if d.img}}<img class="acks-extras-disguise__tile is-lg" src="{{d.img}}" alt="{{localize 'ACKS-LIB.disguise.art'}}">{{else}}<span class="acks-extras-disguise__tile is-lg is-blank"><i class="fa-solid fa-image" inert></i></span>{{/if}}
+      </span>
+      {{/if}}
+      <label class="acks-extras-disguise__field" data-tooltip="{{localize 'ACKS-LIB.disguise.nameHint'}}">
+        <span class="acks-extras-disguise__label">{{localize 'ACKS-LIB.disguise.name'}}</span>
+        <input class="acks-input acks-input--line" type="text" data-disguise-name value="{{d.name}}" placeholder="{{localize 'ACKS-LIB.disguise.namePlaceholder'}}" autocomplete="off">
+      </label>
+    </div>
+    <div class="acks-empty acks-extras-disguise__drop" data-disguise-drop data-tooltip="{{localize 'ACKS-LIB.disguise.dropHint'}}">
+      <span class="acks-empty-title">{{#if d.ofName}}{{localize 'ACKS-LIB.disguise.dropped' name=d.ofName}}{{else}}{{localize 'ACKS-LIB.disguise.drop'}}{{/if}}</span>
+    </div>
+    <div class="acks-row">
+      <button type="button" class="acks-btn acks-btn--sm" data-action="disguisePut" data-tooltip="{{localize 'ACKS-LIB.disguise.putOnHint'}}"><i class="fa-solid fa-mask" inert></i>{{localize 'ACKS-LIB.disguise.putOn'}}</button>
+    </div>
+  </div>
+  {{/if}}
+</div>
+{{/with}}

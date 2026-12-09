@@ -1,0 +1,220 @@
+/* global foundry, game, ui */
+/**
+ * The sheet surface of a person's disguise (`actor-disguise.mjs` is the
+ * writer): one section atop a sheet's tab, a chip in its title band, and the
+ * band's name while a mask is worn. The character sheet (Notes) and the Full
+ * Monster sheet (Description) both call this file and hold no disguise logic
+ * of their own.
+ *
+ * - `disguiseSection(sheet)` is the sheet's context entry (`disguise`), null
+ *   for a seat that may not update the actor; `templates/lib/disguise-section.hbs`
+ *   draws it from `@root.disguise`.
+ * - `disguiseChip(actor, tab)` is the band chip, `bandIdentity(actor, editable)`
+ *   the band's name and whether its input is live.
+ * - `DISGUISE_ACTIONS` are the section's and the chip's `data-action` handlers,
+ *   bound with `this` as the sheet; `DISGUISE_VIEW_ACTIONS` is the one that
+ *   only navigates, which stays live on a sheet that cannot be edited.
+ * - `bindDisguiseSection(sheet)` wires what actions cannot: the name field,
+ *   the Who choice and the actor drop.
+ *
+ * The section's fields carry no `name`, so the sheet's form never submits
+ * them; their changes stop at the section. What the user has typed is a draft
+ * kept per sheet window and survives a re-render. Who may act is Foundry's own
+ * rule (`actor.isOwner`); the art picker follows core's `FILES_BROWSE`.
+ */
+import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
+import { makeLoc } from "./util.mjs";
+import { DISGUISE_KIND, disguiseOf, takeOffDisguise, wearDisguise } from "./actor-disguise.mjs";
+
+const loc = makeLoc(LANG_PREFIX);
+
+/** What a section holds before anything is typed. */
+const blankDraft = () => ({ kind: DISGUISE_KIND.persona, name: "", img: "", of: null, ofName: "" });
+
+/** One draft per sheet window, so two open copies never share what was typed. */
+const drafts = new WeakMap();
+
+/** The sheet's draft, made on first use. */
+function draftOf(sheet) {
+  if (!drafts.has(sheet)) drafts.set(sheet, blankDraft());
+  return drafts.get(sheet);
+}
+
+/** Whether this seat's file picker is allowed: the art tile opens it only then. */
+const canBrowse = () => !!game.user?.can?.("FILES_BROWSE");
+
+/**
+ * The section's context: the worn face card, or the draft being typed. Null for
+ * a seat that may not update the actor, so the template draws nothing.
+ * @param {ApplicationV2} sheet the actor sheet asking
+ * @returns {object|null}
+ */
+export function disguiseSection(sheet) {
+  const actor = sheet?.actor;
+  if (!actor?.isOwner) return null;
+  const mask = disguiseOf(actor);
+  if (mask) {
+    return { worn: true, face: { img: actor.img, name: actor.name, impersonating: mask.kind === DISGUISE_KIND.individual } };
+  }
+  const draft = draftOf(sheet);
+  return {
+    worn: false,
+    name: draft.name,
+    img: draft.img,
+    ofName: draft.ofName,
+    canBrowse: canBrowse(),
+    kinds: Object.values(DISGUISE_KIND).map((value) => ({ value, label: loc(`disguise.who.${value}`), checked: draft.kind === value })),
+  };
+}
+
+/**
+ * The band's chip for an owner seat: unlit it opens the section, lit (a mask
+ * is worn) it names the apparent identity. `aria-pressed` rides in the chip's
+ * raw attributes.
+ * @param {Actor} actor
+ * @param {string} tab the tab that holds the section
+ * @returns {object|null} a band chip, or null for a seat that may not update the actor
+ */
+export function disguiseChip(actor, tab) {
+  if (!actor?.isOwner) return null;
+  const mask = disguiseOf(actor);
+  const name = mask ? mask.apparent?.name || actor.name : "";
+  return {
+    action: "disguiseGo",
+    attrs: `data-tab="${foundry.utils.escapeHTML(tab)}" aria-pressed="${mask ? "true" : "false"}"`,
+    icon: "fa-solid fa-mask",
+    label: mask ? loc("disguise.chip.on", { name }) : loc("disguise.chip.off"),
+    title: loc(mask ? "disguise.chip.onTitle" : "disguise.chip.offTitle"),
+  };
+}
+
+/**
+ * The band's name and whether its input takes writes. While a mask is worn an
+ * owner seat reads the TRUE name and the input is disabled (a disabled input is
+ * never submitted), so the sheet's form can write neither the true name over
+ * the mask nor the mask over the truth. Every other seat keeps core's reading.
+ * @param {Actor} actor
+ * @param {boolean} editable whether the sheet is editable
+ * @returns {{name: string, editable: boolean}}
+ */
+export function bandIdentity(actor, editable) {
+  const mask = actor?.isOwner ? disguiseOf(actor) : null;
+  return mask ? { name: mask.true?.name ?? actor.name, editable: false } : { name: actor.name, editable };
+}
+
+/**
+ * Put the mask on from the draft. A blank name with no art writes nothing, and
+ * raises no error. The draft is cleared before the write so the render it
+ * causes shows no stale text, and restored if the write fails.
+ */
+async function putOn() {
+  const actor = this.actor;
+  if (!actor?.isOwner) return;
+  const draft = draftOf(this);
+  const name = draft.name.trim();
+  if (!name && !draft.img) return;
+  drafts.delete(this);
+  try {
+    await wearDisguise(actor, { kind: draft.kind, name, img: draft.img, of: draft.of });
+  } catch (err) {
+    drafts.set(this, draft);
+    console.error(`${MODULE_ID} | disguise put on failed`, err);
+    ui.notifications.error(loc("disguise.failed"));
+  }
+}
+
+/** Lift the mask. */
+async function takeOff() {
+  if (!this.actor?.isOwner) return;
+  try {
+    await takeOffDisguise(this.actor);
+  } catch (err) {
+    console.error(`${MODULE_ID} | disguise take off failed`, err);
+    ui.notifications.error(loc("disguise.failed"));
+  }
+}
+
+/** The art tile: core's file picker for an image, for a seat that may browse files. */
+function pickArt() {
+  if (!this.actor?.isOwner || !canBrowse()) return;
+  const draft = draftOf(this);
+  const FilePicker = foundry.applications.apps.FilePicker.implementation;
+  new FilePicker({
+    type: "image",
+    current: draft.img,
+    callback: (path) => {
+      draft.img = path || "";
+      this.render();
+    },
+  }).browse();
+}
+
+/** The chip: change to the tab that holds the section, then bring the section into view. */
+function goToSection(event, target) {
+  const tab = target.dataset.tab;
+  if (this.folded || !tab) return;
+  this.changeTab(tab, "primary");
+  this.element.querySelector("[data-disguise]")?.scrollIntoView({ block: "nearest" });
+}
+
+/** The handlers the section's and the chip's `data-action`s name, bound with `this` as the sheet. */
+export const DISGUISE_ACTIONS = Object.freeze({ disguiseGo: goToSection, disguisePut: putOn, disguiseTakeOff: takeOff, disguiseArt: pickArt });
+
+/** The action that only navigates, for a sheet's `VIEW_ACTIONS`. */
+export const DISGUISE_VIEW_ACTIONS = Object.freeze(["disguiseGo"]);
+
+/**
+ * A dropped actor sets the draft to that real person: kind individual, its
+ * name and portrait, its uuid remembered as `of`. Anything else dropped on the
+ * zone is ignored; the drop never reaches the sheet's own (which would hire it).
+ */
+async function takeDrop(sheet, event) {
+  let data = null;
+  try {
+    data = JSON.parse(event.dataTransfer.getData("text/plain"));
+  } catch {
+    return;
+  }
+  if (data?.type !== "Actor") return;
+  const dropped = await foundry.utils.getDocumentClass("Actor").fromDropData(data);
+  if (!dropped || dropped.uuid === sheet.actor.uuid) return;
+  Object.assign(draftOf(sheet), { kind: DISGUISE_KIND.individual, name: dropped.name, img: dropped.img ?? "", of: dropped.uuid, ofName: dropped.name });
+  sheet.render();
+}
+
+/**
+ * Wire the section after a render: its changes stop here, the name and the Who
+ * choice write the draft, and the drop zone takes an actor. A re-render
+ * replaces the elements, so each is wired once.
+ * @param {ApplicationV2} sheet
+ */
+export function bindDisguiseSection(sheet) {
+  const section = sheet.element?.querySelector("[data-disguise]");
+  if (!section || section.dataset.wired) return;
+  section.dataset.wired = "1";
+  const draft = () => draftOf(sheet);
+  section.addEventListener("change", (event) => event.stopPropagation());
+  section.querySelector("[data-disguise-name]")?.addEventListener("input", (event) => {
+    draft().name = event.target.value;
+  });
+  for (const radio of section.querySelectorAll("[data-disguise-kind]")) {
+    radio.addEventListener("change", () => {
+      if (radio.checked) draft().kind = radio.value;
+    });
+  }
+  const zone = section.querySelector("[data-disguise-drop]");
+  if (!zone) return;
+  const over = (on) => zone.classList.toggle("is-over", on);
+  zone.addEventListener("dragenter", (event) => {
+    event.preventDefault();
+    over(true);
+  });
+  zone.addEventListener("dragover", (event) => event.preventDefault());
+  zone.addEventListener("dragleave", () => over(false));
+  zone.addEventListener("drop", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    over(false);
+    takeDrop(sheet, event).catch((err) => console.error(`${MODULE_ID} | disguise drop failed`, err));
+  });
+}

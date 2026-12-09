@@ -27,6 +27,7 @@ import { confirmDelete } from "../lib/confirm-delete.mjs";
 import { HEAL_RATE_FLAG, typedRate } from "../lib/heal-rate.mjs";
 import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "../lib/frame.mjs";
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
+import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSection, disguiseChip, disguiseSection } from "../lib/actor-disguise-sheet.mjs";
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
 import { castSummon } from "../magic/cast-summon.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
@@ -165,6 +166,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true, contentClasses: [`${FRAME_CLASS}__content`] },
     actions: {
+      ...DISGUISE_ACTIONS,
       roll: AcksCharacterSheet.#onRoll,
       reachStripSave: (_event, target) => pressStripSave(target),
       itemRunPress: (_event, target) => pressItemRun(target),
@@ -281,7 +283,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    * tab change, and so stay live on a sheet the viewer cannot edit.
    */
   static VIEW_ACTIONS = new Set([
-    ...FRAME_VIEW_ACTIONS,
+    ...FRAME_VIEW_ACTIONS, ...DISGUISE_VIEW_ACTIONS,
     "roll", "moveMenu", "escapeMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "formation", "partyMenu", "influence",
     "placeOpen", "placeFold", "companionOpen", "mountOpen", "itemEdit", "hirelingShow", "relationshipOpen", "classOpen", "effectEdit", "source",
     "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS,
@@ -471,14 +473,14 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       folded,
       frame,
       cells: this.#railCells(frame),
+      disguise: disguiseSection(this),
       band: {
         glyph: { img: snap.cls.img, icon: "fa-solid fa-graduation-cap", action: "goTab", attrs: attr({ tab: "class" }), title: snap.cls.name },
         rank: snap.cls.title,
         rankTitle: loc("band.rankTitle"),
-        name: actor.name,
-        editable,
+        ...bandIdentity(actor, editable),
         folded,
-        chips: this.#serviceChips(snap),
+        chips: [...this.#serviceChips(snap), disguiseChip(actor, "notes")].filter(Boolean),
         bar: {
           pct: frame.xp.pct,
           full: frame.xp.full,
@@ -713,6 +715,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ["healRate", () => this.#bindHealRate()],
       ["overrides", () => this.#markOverriddenInputs()],
       ["runRows", () => bindItemRunRows(this.element)],
+      ["disguise", () => bindDisguiseSection(this)],
     ]);
   }
 

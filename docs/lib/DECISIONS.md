@@ -4656,3 +4656,19 @@ The owner: "The disguise for people should probably share architecture for disgu
 **Rejected.** *Writing the face into the combatant's own name and image* (the strongest counter-argument; strength: medium). It reaches a seat that holds no combat yet. But it is a second stored copy of the mask, which the take-off must undo on documents the wearer may not own: a player owns the actor, not the Judge's combat. *Resetting on every token rename* (strength: weak): it would fix core's staleness for every rename. But it is a behaviour core does not have, owned by a feature that needs only its own case.
 
 **Cost.** One more hook on `updateToken`. A row redraws only where the update carries the mask flag, so a rename by another hand still leaves its row stale until the combat changes, as core does.
+
+## 2026-12-09 — A person's disguise is put on from a section atop Notes and Description, opened by a band chip (board D-PD3)
+
+Slice 3 of the person disguise, the sheet surface, built from board D-PD3 (look and picks) under D-PD1's pick 4 A (a title-band control only, no token HUD button) and pick 5 A (putting it on and rolling are separate presses). The picks of D-PD3, all A, are approved by the phase orchestrator under the owner's standing word ("Unless it's a major judgement call, I'll just try it and give feedback after testing"), not by the owner.
+
+**Built.**
+- `lib/actor-disguise-sheet.mjs` and `templates/lib/disguise-section.hbs`: one section atop the character sheet's Notes tab and the Full Monster sheet's Description tab, drawn only for a seat that may update the actor (`actor.isOwner`: its owners and Judges). Not worn it holds a Who choice (a persona, or a real person), a name, an art tile and a drop zone for an actor, and a Put on press; worn it holds the face card, an Impersonating tag for a real person's mask, and a Take off press. It calls `wearDisguise` and `takeOffDisguise` and writes nothing itself. A blank name with no art and no dropped actor puts nothing on.
+- A band chip on both sheets, after any other chip, for the same seats: "Disguise" unlit, "As <apparent name>" lit (`aria-pressed`). It opens the tab and scrolls to the section.
+- While a mask is worn, the band's name input of an owner or Judge seat reads the true name from the mask's captured truth and is disabled, so the sheet's form can write neither the true name over the mask nor the mask over the truth. Any other seat keeps core's reading.
+- The art tile opens core's file picker only for a seat with `FILES_BROWSE`; the section's fields carry no `name`, so the sheet's form never submits them, and a drop of an actor on the zone is stopped there before the sheet's own drop (which would hire it).
+
+**Picks.** The form is a section in the tab, not a window. The true name stays read-only in the band while a mask is worn. The convince card's audience stays D-PD1's (slice 5).
+
+**Rejected.** *A window of its own for the form* (the strongest counter-argument; strength: weak: one more window to manage for a two-field form).
+
+**Cost.** A seat that cannot browse files sets the art only by dropping an actor. The rail's change-art control on both sheets still writes the actor's portrait while a mask is worn; the take-off restores the captured truth over it.
