@@ -120,6 +120,7 @@ import { installDelayedDamage } from "./delayed-damage.mjs";
 import { declareDefenseTables } from "./defenses.mjs";
 import { declareThrowTables } from "./throws.mjs";
 import { declareEscapeTables } from "./escape.mjs";
+import { declareWoundTables } from "./wounds.mjs";
 import { installInitiativeCardPatch, SETTING_INITIATIVE_CARD } from "./patches/initiative-card.mjs";
 import { installCombatRoundPatch } from "./patches/combat-round.mjs";
 import { installCombatStartPatch } from "./patches/combat-start.mjs";
@@ -744,6 +745,7 @@ Hooks.once("init", () => {
   declareDefenseTables();
   declareThrowTables();
   declareEscapeTables();
+  declareWoundTables();
   declareHarvestTables();
   movementScales.declareMovementTables();
   vocab.declareWearSlotTables();

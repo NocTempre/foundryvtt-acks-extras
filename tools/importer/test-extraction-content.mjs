@@ -74,6 +74,8 @@ const TABLES = {
   throws: ["throwProse", "sizeStep"],
   // The figures lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature.
   conditions: ["escape"],
+  // The scarring passage lib/wounds.mjs reads: the two counts and the three figures its standings carry.
+  wounds: ["scarring"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
   travel: ["expeditionRows", "expeditionProse"],
   // The influence roller's two morale pages: a result column and a modifier
@@ -729,6 +731,13 @@ VERIFY["throws.sizeStep"] = (out, extraction, fail) => {
   if (isNum(out?.smaller) && !(out.smaller < 0)) fail("smaller: not a penalty");
   if (isNum(out?.larger) && !(out.larger > 0)) fail("larger: not a bonus");
   if (isNum(out?.smaller) && isNum(out?.larger) && out.larger !== -out.smaller) fail("larger: not the size of smaller's penalty");
+};
+// The scarring passage: each count is a whole number above one and each figure a
+// whole number. Shape only; no figure is named.
+VERIFY["wounds.scarring"] = (out, extraction, fail) => {
+  proseKeys(out, extraction, fail);
+  for (const key of ["minorsPerNotable", "notablesPerGruesome"]) if (isNum(out?.[key]) && !(Number.isInteger(out[key]) && out[key] > 1)) fail(`${key}: not a whole number above one`);
+  for (const key of ["notableImpersonation", "gruesomeIntimidation", "gruesomeOtherReactions"]) if (isNum(out?.[key]) && !Number.isInteger(out[key])) fail(`${key}: not a whole number`);
 };
 // The escape figures lib/escape.mjs reads, each block on its own page: the proficiency bonus a
 // positive whole number, and the web's penalties negative, its bonuses positive and rising with

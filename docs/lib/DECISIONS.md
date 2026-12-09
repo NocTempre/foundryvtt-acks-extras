@@ -4557,3 +4557,18 @@ The owner, 2026-12-08: "Next up, close chapter 1:", quoting the finding that §I
 **Rejected.** *Importing the cumulative column too* (the strongest counter-argument; strength: low-medium). It would let a reader skip the sum. It lost because it is a second copy of the first column, and a Judge's override of one row would leave the other stale.
 
 **Cost.** Both tables reach a world only when Import Everything runs again with the Revised Rulebook connected. The old-age thresholds take the CON in force on entering each category from the caller; nothing here stamps it.
+
+## 2026-12-09 — Scarring's standing lives in lib
+
+The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds go, the owner chose "Also import every cell": every Mortal Wounds and Tampering cell's mechanics come from the Judge's copy, so a recorded wound applies itself. Example: a character with a recorded wound whose scar is minor, recorded as many times as the imported minors-per-notable count, stands notably scarred, and carries the imported impersonation modifier; this slice builds only the standing and what it carries, and writes nothing to a character.
+
+**Ruled** by the phase's orchestrator, not the owner, whose words above set the scope only.
+- The scarring passage (RR 517) is the `wounds` document's `scarring` table, five cells in the Revised Rulebook's folder (`books/rr/table-extractions-wounds.mjs`): the count of minor scars that makes a notable standing, the count of notable scars that makes a gruesome one, the notable standing's impersonation modifier, the gruesome standing's intimidation bonus and its penalty to all other reaction rolls. The passage runs from the foot of the left column to the head of the right, which one prose table reads as one text.
+- The standing is `lib/wounds.mjs` `scarringStanding`, Foundry-free. It is the highest of: a wound recorded at gruesome; the effective notable count reaching the gruesome count; one effective notable; any minor. The effective notable count is the recorded notables plus one for every full minors-per-notable of recorded minors. That cascade is the orchestrator's reading of the page, not the owner's: the notable standing a run of minors earns is itself a notable scar toward the gruesome count.
+- That minor scarring has no game effect, and that a gruesome standing makes impersonation impossible, are procedure and ship in code (`scarringModifiers`), not as imported values.
+- Gruesome carries no impersonation modifier. A barred throw has none to modify, so the notable figure cannot matter there, and a caller asks `impersonationBarred` first.
+- With the table not imported the counts are unknown: a recorded gruesome, notable or minor wound still reads as its own tier, and nothing cascades. The standing says so (`cascades: false`). A figure not imported reads as null, never a default.
+
+**Rejected.** *No cascade: only recorded notables count toward gruesome* (the strongest counter-argument; strength: medium). It is the plainer reading and a record that lists its recorded notables is easier to check by eye. It lost because the order the scars arrive in would then change the outcome: a character whose minors have already made a notable standing in play would count short of one whose notable was recorded directly.
+
+**Cost.** The table reaches a world only when Import Everything runs with the Revised Rulebook connected, and nothing on a sheet reads it yet. The cascade is a reading a Judge may disagree with; the standing's counts are returned beside the tier so a later surface can show how it was reached.

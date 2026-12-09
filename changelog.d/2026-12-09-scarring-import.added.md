@@ -1,0 +1,1 @@
+- Import Everything now reads the Revised Rulebook's scarring passage (RR 517), the counts of minor and notable scars that make a character notably or gruesomely scarred and the modifiers each standing carries: Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab → Import Everything, with the Revised Rulebook connected. Nothing on a sheet changes yet.
