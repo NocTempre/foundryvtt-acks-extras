@@ -72,5 +72,4 @@ where the feature is found. Rows are in build order.
 
 ## Not built: ROADMAP rows at landing
 
-Wounds → henchman loyalty. The world calendar imported from AXIOMS 11
-(the Vol. 2 compendium's Solar Calendar, a book not yet registered).
+Wounds → henchman loyalty.
