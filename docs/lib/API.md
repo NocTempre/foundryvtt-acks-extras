@@ -868,7 +868,10 @@ reads it and a Judge sees it under the ability's imported mechanics. A
 `capability` row with no `key` stays the bare marker it was. The note names
 the module's surface, never what the rule does. The entries of a key are those
 answering the reader's tokens (id tail, `meta.provides`) or its name test; an
-alias takes its target's rows at compile.
+alias takes its target's rows at compile. A reader row reads nothing: an entry
+whose only rows are readers keeps its page scan, its readers follow the scanned
+rows, its origin is "scan", and it is listed in
+`scripts/importer/transforms/ability-effects.mjs`.
 
 ### Conversion status
 

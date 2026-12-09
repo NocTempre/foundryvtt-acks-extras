@@ -14,6 +14,8 @@ import { progressBar } from "../progress.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { unreadRecord, unreadOfStatline } from "../unread-figures.mjs";
 import { monsterSaveRow } from "../../monsters/save-progressions.mjs";
+import { pressAbility } from "../ability-press.mjs";
+import { ENTRIES, abilityDocument } from "../transforms/ability-effects.mjs";
 import { weaponsOf } from "../transforms/ax3-weapons.mjs";
 import { equipmentOf } from "../transforms/person-equipment.mjs";
 import { personFactsOf } from "../transforms/person-facts.mjs";
@@ -532,11 +534,15 @@ export async function abilityData(id, { folderId = null, pageCache = null } = {}
   const found = cookbookEntry(id);
   if (!found) return { data: null, reason: "no-entry" };
   const bookId = bookOf(found);
-  const { node, reason } = await readForImport(id, pageCache ? { pageCache: pageCache(bookId) } : {});
-  if (!node) return { data: null, reason };
+  // An ability whose effect specs are all declarations is pressed and built by its transform.
+  const pressed = ENTRIES.has(id);
+  const readOpts = pageCache ? { pageCache: pageCache(bookId) } : {};
+  const { node, records, reason } = pressed ? { node: null, ...(await pressAbility(id, readOpts)) } : { records: null, ...(await readForImport(id, readOpts)) };
+  if (pressed ? reason : !node) return { data: null, reason };
   const folder = folderId ?? (await ensureItemFolder(id))?.id ?? null;
   const ladders = await laddersForEntry(found.entry, { pageCache });
-  const doc = bindAbility(found.entry, node, id, ladders ? { ladders } : {});
+  const bound = ladders ? { ladders } : {};
+  const doc = pressed ? abilityDocument(found.entry, records, id, bound) : bindAbility(found.entry, node, id, bound);
   const extras = doc.flags[MODULE_ID].extras;
   extras.effects = await resolveCompanions(extras.effects);
   return { data: { ...doc, folder }, reason: null };

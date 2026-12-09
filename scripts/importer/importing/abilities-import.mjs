@@ -11,6 +11,8 @@ import { progressBar } from "../progress.mjs";
 import { elementOf, escape as esc, unset } from "../../lib/util.mjs";
 import { ctx, cookbookEntry, bookOf, abilityEntries, cookbookAbilityIds } from "./state.mjs";
 import { passedOver, runPageCache, readForImport } from "./read.mjs";
+import { pressAbility } from "../ability-press.mjs";
+import { ENTRIES, abilityDocument } from "../transforms/ability-effects.mjs";
 import {
   packLabel, WRITE_CHUNK, createDocs, importedIndex, importedDocs, deleteImported, importedItem, prepareItemShelves,
 } from "./target.mjs";
@@ -388,7 +390,9 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
       const found = cookbookEntry(id);
       // Re-extract once per definition, not once per copy of it.
       if (!nodeCache.has(id)) {
-        const read = await readForImport(id, { pageCache: pageCache(bookOf(found)) }).catch(() => ({ node: null }));
+        const readOpts = { pageCache: pageCache(bookOf(found)) };
+        // An ability whose effect specs are all declarations is pressed: what is cached for it is its records.
+        const read = await (ENTRIES.has(id) ? pressAbility(id, readOpts).then(({ records, reason }) => ({ node: reason ? null : records })) : readForImport(id, readOpts)).catch(() => ({ node: null }));
         nodeCache.set(id, read.node);
       }
       const node = nodeCache.get(id);
@@ -400,7 +404,7 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
         continue;
       }
       if (!ladderCache.has(id)) ladderCache.set(id, await laddersForEntry(found.entry));
-      const built = bindAbility(found.entry, node, id, {
+      const built = (ENTRIES.has(id) ? abilityDocument : bindAbility)(found.entry, node, id, {
         // A copy that recorded its conversion status keeps it.
         ...(extras.conversionStatus ? { conversionStatus: extras.conversionStatus } : {}),
         ...(extras.conversionFrom ? { conversionFrom: extras.conversionFrom } : {}),

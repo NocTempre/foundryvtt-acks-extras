@@ -13,6 +13,8 @@ import { fileURLToPath } from "node:url";
 
 import { RASTERS, REGISTRY, citeFor } from "../../scripts/importer/books.mjs";
 import { materializeEffects } from "../../scripts/importer/executor.mjs";
+import { declaresOnly } from "../../scripts/importer/effects-origin.mjs";
+import { ENTRIES } from "../../scripts/importer/transforms/ability-effects.mjs";
 import { kindOf } from "../../scripts/influence/racial.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
 import { inCropOf, isLinkRow, isRegionInput, isRegionOutput, isSceneExtraction, isZoneRow, linkBoxOnFirstStorey, outputProblems } from "../../scripts/importer/scene-binding.mjs";
@@ -335,6 +337,15 @@ for (const e of pairs) {
     JSON.stringify(ladder?.value?.breakpoints) === JSON.stringify([{ atLevel: 1, value: 4 }, { atLevel: 5, value: 6 }, { atLevel: 9, value: 8 }]),
   );
   check("and keeps its scope", ladder.vsKinds.length === goblin.vsKinds.length && ladder.target === "attackThrow");
+}
+
+/* An ability whose effect specs are all declarations keeps its page scan only through the ability press, which `ENTRIES` lists. */
+{
+  const declaring = [...entries.values()].filter((e) => declaresOnly(e)).map((e) => e.id);
+  const unlisted = declaring.filter((id) => !ENTRIES.has(id));
+  check(`an entry whose effect specs are all declarations is listed in transforms/ability-effects.mjs${unlisted.length ? ` — ${unlisted.join(", ")} is not` : ""}`, unlisted.length === 0);
+  const stray = [...ENTRIES].filter((id) => !declaresOnly(entries.get(id)));
+  check(`every id listed in transforms/ability-effects.mjs is a cookbook entry that declares only${stray.length ? ` — ${stray.join(", ")} is not` : ""}`, stray.length === 0);
 }
 
 console.log(`\ntest-cookbook-coherence: all ${pass} checks passed`);
