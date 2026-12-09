@@ -9,20 +9,46 @@ import { MODULE_ID, LANG } from "../constants.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { abilityBucket, racialRefsOf, ABILITY_BUCKETS } from "../../classes/sheet-tabs.mjs";
 import { FLAG_PENDING_CHOICE } from "../../classes/constants.mjs";
-import { isLanguageSlots, freeSlots, filledLanguages } from "../../classes/languages.mjs";
+import { isLanguageSlots, freeSlots, filledLanguages, HOMELAND_FLAG } from "../../classes/languages.mjs";
 import { FLAG_ERODES } from "../../classes/zero-level.mjs";
 import { rollsOf, keyOf, throwText, throwProvenance, labelOf } from "../../abilities/ability-rolls.mjs";
 import { isProfileAbility } from "../../lib/proficiency-strip.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
+import { homelandLanguageRef } from "../../lib/vitals.mjs";
+import { languageSourceText, peopleRows } from "../vitals-form.mjs";
 
 const loc = makeLoc(LANG);
 
 const bucketLabel = (cat) => game.i18n.localize(`ACKS-CLASSES.cattabs.${cat}`);
 
+/**
+ * The line and tooltip of a language row the homeland filled: the people it was
+ * filled for (the stamp's id) and where its pairing was matched. A people the
+ * world no longer lists leaves the bare word and no tooltip.
+ * @param {Actor} actor
+ * @param {string} stamp the id of the people the item was filled for
+ * @returns {{line: string, lineTip: string}}
+ */
+function homelandLine(actor, stamp) {
+  const people = peopleRows().find((row) => row.id === stamp)?.label ?? "";
+  if (!people) return { line: loc("abilities.homelandBare"), lineTip: "" };
+  const ref = homelandLanguageRef(actor);
+  const tip = [loc("abilities.homelandTip", { people, cite: loc("vitals.page.homeland") }), ref?.culture === stamp ? languageSourceText(ref.from) : ""];
+  return { line: loc("abilities.homeland", { people }), lineTip: tip.filter(Boolean).join(" · ") };
+}
+
 /** Build the tab's data. `filter` is the bucket the viewer picked, or "all". */
 export function buildAbilitiesTab(actor, { filter = "all" } = {}) {
   const racial = racialRefsOf(actor);
   const abilities = actor.items.filter((i) => i.type === ITEM_TYPE.ability || i.type === ITEM_TYPE.language);
+  // A language the homeland filled: stamped, and listed by the carrier it spent a slot of.
+  const homeland = new Map();
+  for (const carrier of actor.items.filter(isLanguageSlots)) {
+    for (const lang of filledLanguages(carrier)) {
+      const stamp = lang.flags?.[MODULE_ID]?.[HOMELAND_FLAG];
+      if (stamp) homeland.set(lang.id, String(stamp));
+    }
+  }
 
   const pending = [];
   const byBucket = new Map(ABILITY_BUCKETS.map((k) => [k, []]));
@@ -39,7 +65,7 @@ export function buildAbilitiesTab(actor, { filter = "all" } = {}) {
       name: item.name,
       img: item.img,
       cat,
-      line: item.type === ITEM_TYPE.language ? "" : String(item.system?.requirements ?? ""),
+      ...(homeland.has(item.id) ? homelandLine(actor, homeland.get(item.id)) : { line: item.type === ITEM_TYPE.language ? "" : String(item.system?.requirements ?? "") }),
       throws: rolls.map((r, i) => ({ id: `abl:${item.id}:${keyOf(r, i)}`, label: rolls.length > 1 ? r.label || labelOf(r) || "" : "", value: throwText(r, actor, item), tip: throwProvenance(r, actor, item) })),
       favorite: !!item.system?.favorite,
       profile: isProfileAbility(item),

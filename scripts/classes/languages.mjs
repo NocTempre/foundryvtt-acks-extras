@@ -130,6 +130,23 @@ export async function worldLanguages() {
 }
 
 /**
+ * The languages a Judge may pair a people with, `[{uuid, name}]`, one per name,
+ * sorted by name: the library's (`worldLanguages`), then core's own language
+ * pack for each name the library does not hold, the same two shelves
+ * `resolveHomelandLanguage` answers from.
+ */
+export async function offeredLanguages() {
+  const seen = new Map((await worldLanguages()).map((row) => [row.name.toLowerCase(), { uuid: row.uuid, name: row.name }]));
+  const pack = game.packs?.get(SYSTEM_PACK);
+  const index = pack ? await pack.getIndex().catch(() => null) : null;
+  for (const e of index ?? []) {
+    const key = String(e.name ?? "").toLowerCase();
+    if (key && !seen.has(key)) seen.set(key, { uuid: e.uuid ?? `Compendium.${pack.collection}.Item.${e._id}`, name: e.name });
+  }
+  return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
  * The document a granted entry names, or null.
  *
  * An entry is a plain name or a ref (`uuid:…`, or an importer cookbook id).

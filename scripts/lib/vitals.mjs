@@ -80,11 +80,35 @@ export function homelandOf(actor) {
 export function homelandLanguageRef(actor) {
   const { culture } = homelandOf(actor);
   if (!culture) return null;
-  const judged = optTable(PEOPLE_DOC, HOMELAND_LANGUAGES_TABLE);
-  if (judged && typeof judged === "object" && Object.hasOwn(judged, culture) && typeof judged[culture] === "string") {
+  const judged = judgedHomelandLanguages();
+  if (Object.hasOwn(judged, culture)) {
     const entry = judged[culture].trim();
     return entry ? { culture, entry, key: "", from: "judge" } : null;
   }
-  const key = text(optTable(PEOPLE_DOC, CULTURES_TABLE)?.list?.[culture]?.languageKey);
+  const key = importedLanguageKey(culture);
   return key ? { culture, entry: "", key, from: "import" } : null;
+}
+
+/**
+ * The Judge's own entries of the `people.homelandLanguages` table, `{cultureId:
+ * "uuid:…" | ""}`, with every entry that is not text left out. An empty object
+ * where the Judge has set none.
+ * @returns {Object<string, string>}
+ */
+export function judgedHomelandLanguages() {
+  const table = optTable(PEOPLE_DOC, HOMELAND_LANGUAGES_TABLE);
+  if (!table || typeof table !== "object") return {};
+  return Object.fromEntries(Object.entries(table).filter(([, entry]) => typeof entry === "string"));
+}
+
+/**
+ * The key of the language-tree row the import pairs a people with: the
+ * `languageKey` of that culture row of `people.cultures`, or the empty string
+ * where the people is unpaired or nothing is imported. Read apart from the
+ * Judge's entries, so a form can show what the import says under an override.
+ * @param {string} culture a culture row's id
+ * @returns {string}
+ */
+export function importedLanguageKey(culture) {
+  return text(optTable(PEOPLE_DOC, CULTURES_TABLE)?.list?.[culture]?.languageKey);
 }

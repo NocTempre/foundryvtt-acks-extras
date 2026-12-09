@@ -102,9 +102,3 @@ the code, not missing from it; the rulings behind the built half are
   as imported figures through `placeSummons`' `preConfirm`, which a spell
   entry does not yet reach. The prompt's spell choice records the cast and
   constrains nothing.
-- **A homeland's language.** The people picked under Edit Tags → Homeland
-  (`vitals.homeland.culture`, `lib/vitals.mjs`) fills no language slot. The
-  homeland's appendix lists its languages by family (RR §A.6), with no table
-  pairing a people with a language, so the pairing would be a Judge's row,
-  registered per people and read where a new character's open language slot
-  is chosen.

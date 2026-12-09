@@ -1,0 +1,8 @@
+{{!-- The form's one write, a part of its own so it stays pinned below the
+      scrolling body. Hidden while no people is imported. --}}
+<footer class="form-footer acks-extras-homeland-footer"{{#if empty}} hidden{{/if}}>
+  <button type="button" data-action="save" {{disabled clean}}>
+    <i class="fa-solid fa-floppy-disk" aria-hidden="true"></i>
+    {{localize "ACKS-CHARACTER.homeland.save"}}
+  </button>
+</footer>

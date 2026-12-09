@@ -208,7 +208,7 @@ defined HERE, never by module ids.
 
 Provider: the location-domain binding target (the location feature). Consumers:
 content import flows (the importer subsystem, `scripts/importer/`), and
-equipment's unarmed-strike prompt for `setOverride`. Shape:
+equipment's unarmed-strike prompt and the character sheet's Homeland languages form for `setOverride`. Shape:
 
 ```
 {

@@ -24,6 +24,7 @@ import { registerWounds } from "./wounds.mjs";
 import { registerScarringEffect } from "./scarring-effect.mjs";
 import { traderMenuControl } from "../markets/apps/trader-tab.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { registerHomelandLanguagesMenu } from "./homeland-languages.mjs";
 
 Hooks.once("init", () => {
   try {
@@ -46,6 +47,8 @@ Hooks.once("init", () => {
     pdf: sheetPdfApi,
   };
   installSheetPdf();
+  // The Judge's form pairing each people with a language item, under Game Settings.
+  registerHomelandLanguagesMenu();
   // The age effect is the module's to keep: a hand cannot delete it, and an age or race update rewrites it.
   registerAgeEffect();
   // The old-age schedule is settled by the lead Judge's client when the age changes, at ready and as the world clock moves.

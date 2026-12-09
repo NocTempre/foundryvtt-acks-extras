@@ -2,7 +2,9 @@
  * A character's homeland, size, weight and height on the sheet (RR ch. 1,
  * Homeland p. 18 and Size & Weight p. 20): the tags under the portrait and the
  * two groups the Edit Tags dialog adds below its four fields. Reads and writes
- * `flags["acks-extras"].vitals` through `lib/vitals.mjs`; the size bands come
+ * `flags["acks-extras"].vitals` through `lib/vitals.mjs`; the homeland tag's
+ * tooltip names the language the people is paired with, resolved by
+ * `classes/languages.mjs`; the size bands come
  * from `monsters/sizes.mjs`, the man-sized body weight from `lib/capacity.mjs`
  * and the peoples from the imported `people.cultures` table. Nothing printed is
  * held here: with nothing imported a figure's slot shows its page reference
@@ -24,7 +26,8 @@ import { riderBody6, riderBodyTip } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
 import { citeOf, optOrigin, optTable } from "../lib/tables.mjs";
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
-import { VITALS_FLAG, homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { VITALS_FLAG, homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { resolveHomelandLanguage } from "../classes/languages.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -107,12 +110,34 @@ function bodyStone() {
   return body6 === null ? null : body6 / STONE;
 }
 
-/** The tooltip on a homeland tag: the people with where its name was read, then the place as written. */
-function homelandTip(label, place) {
+/** Where a homeland language was matched, in words: the import's key or the Judge's entry. */
+export const languageSourceText = (from) => loc(from === "judge" ? "vitals.tip.languageJudge" : "vitals.tip.languageImport");
+
+/**
+ * The language a character's homeland people is paired with, `{name, from}`
+ * (`from` is `"judge"` or `"import"`), or null where none is stated or the
+ * pairing names no language the world holds. Never throws.
+ */
+export async function homelandLanguageNote(actor) {
+  const ref = homelandLanguageRef(actor);
+  if (!ref) return null;
+  try {
+    const doc = await resolveHomelandLanguage(ref);
+    return doc?.name ? { name: doc.name, from: ref.from } : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The tooltip on a homeland tag: the people with where its name was read, the language it is paired with and where that was matched, then the place as written. */
+function homelandTip(label, place, language) {
   if (!label) return loc("vitals.tip.placeOnly");
   const { state, cite } = optOrigin(PEOPLE_DOC, CULTURES_TABLE);
   const from = state === "override" ? loc("vitals.tip.judge") : loc("vitals.tip.read", { cite: cite ?? loc("vitals.page.people") });
-  return [loc("vitals.tip.people", { people: label, from }), place ? loc("vitals.tip.place") : ""].filter(Boolean).join(" · ");
+  const tongue = language
+    ? loc("vitals.tip.language", { language: language.name, cite: loc("vitals.page.homeland"), from: languageSourceText(language.from) })
+    : "";
+  return [loc("vitals.tip.people", { people: label, from }), tongue, place ? loc("vitals.tip.place") : ""].filter(Boolean).join(" · ");
 }
 
 /**
@@ -120,16 +145,18 @@ function homelandTip(label, place) {
  * (no tag with both parts blank), the size (always: man-sized when unstated),
  * the weight (dashed with the imported body weight when unstated, no tag while
  * that is not imported either, a warning mark outside the band) and the height
- * (no tag when blank).
+ * (no tag when blank). `language` is the homeland's language
+ * (`homelandLanguageNote`), which the homeland tag's tooltip names with where
+ * it was matched.
  */
-export function vitalsTags(actor) {
+export function vitalsTags(actor, { language = null } = {}) {
   const v = vitalsOf(actor);
   const tags = [];
 
   const { culture, place } = homelandOf(actor);
   const people = culture ? peopleRows().find((row) => row.id === culture)?.label ?? "" : "";
   const where = [people, place].filter(Boolean).join(" · ");
-  if (where) tags.push({ label: where, tip: homelandTip(people, place) });
+  if (where) tags.push({ label: where, tip: homelandTip(people, place, language) });
 
   const sizeKey = sizeKeyOf(actor);
   if (sizeKey && Object.hasOwn(SIZES, sizeKey)) {

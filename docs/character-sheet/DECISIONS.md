@@ -290,7 +290,7 @@ character's size and weight there would reach each of them.
 *Cost:* `battlemap/token-scale.mjs` reads `extras.size` directly for a token's footprint, so a character's stated size does
 not resize its token.
 
-## 2026-12-08 — Homeland, size and weight are shown and set on the sheet's tags (slice V2 of character-vitals)
+## 2026-12-08 — Homeland, size and weight are shown and set on the sheet's tags (slice V2 of character-vitals) — SUPERSEDED IN PART 2026-12-09
 
 **Ruled.** The owner: "Next up, close chapter 1:" (RR ch. 1, Homeland and Size and Weight), and on board D-V: "Approve, all A".
 Height stays, as free text read by nothing yet; no Race field is built here (it belongs to the aging board), so `vitals.race`
@@ -631,3 +631,15 @@ Supersedes in part "A Disguise throw's window asks whether it is an impersonatio
 **Rejected.** A free box on a player's seat, ticked by the mask but open to untick. Strongest counter-argument against the locked box: it hides the throw's state from a player who took the mask off a moment ago (medium: the box is the mask's state read the moment the window opens, and a fresh window after the take-off opens it free; the free box would let a player dodge the block, which the owner's "players get blocks" rules out).
 
 *Cost:* a throw routed through `evaluateThrow` (a party audit or a turn throw of a Disguise ability) reads the worn mask's bonus and has no window and no bar refusal. A mask-read throw that is automatic posts with no window, so a Judge cannot untick it.
+
+## 2026-12-09 — A homeland's language is set on a Judge's form and named on the sheet (slice S3 of homeland-language)
+
+Supersedes in part the 2026-12-08 V2 entry's "Not built" line. The owner, 2026-12-09: "Add the homeland language". The new evidence is that ask, and what the key check of the people rows found: each of eleven human culture keys matches exactly one leaf row of the RR p. 505 tree (docs/importer/DECISIONS.md, 2026-12-09), so the page's own spelling pairs a people with a language where V2 saw no printed table, and the importer's "Reference (`sameAs`)" (docs/importer/PIPELINE.md) says a row ships a reference to another record and not its content, which is what `languageKey` is: the key of a language row, never its name. Slices S1 and S2 built the pairing and the fill (docs/classes/DECISIONS.md, 2026-12-09). The picks and the board below were ruled by the phase orchestrator under the owner's standing approval of boards, not by the owner, who may overrule.
+
+Board D-HL1, every pick A. (1) The Judge's form is a restricted settings menu, Settings tab → Game Settings → ACKS II — Extras → Homeland languages (`character-sheet/homeland-languages.mjs`): one row per imported people with a select of the world's language items and core's own language pack, and a State cell reading imported, not paired, not found or override, with an arrow that sets an override row back to the import. Save writes only the rows that differ from the import into `people.homelandLanguages` at override priority through the `ruledata-import` provider's `setOverride`, which replaces the whole table, so the table written carries every other entry as it stood. (2) None is the select's first option and is stored as `""`. (3) A language row the homeland filled carries "Homeland · <people>" as its second line on the Abilities tab, and the homeland tag's tooltip adds the language and where it was matched, citing RR p. 18 for the homeland and no page for the pairing, which none prints.
+
+*Example:* a Judge opens Homeland languages, sets the people of `culture3` to a language the import did not pair, and presses Save; a human Fighter of that people then gains that language on Edit Tags, and its Abilities row reads "Homeland · " followed by that people's label.
+
+**Rejected.** A chip after the select on the Judge's rows only, strongest counter-argument: twelve imported words down a column are noise and narrow the select (medium). It lost because the chip cannot tell an unpaired row from a paired one, and the soft ink keeps the column quiet. Also rejected: a None checkbox beside each select (a second control on every row for one value), and a ghost tag for the Abilities mark (a tooltip never opens for a keyboard or touch seat, and the people fits only on the line).
+
+*Cost:* a row compares to the import by the language's name, so two documents of one name are one language; the form offers one per name. A Judge's entry whose language has left the world is kept by Save and shows as "Language not found".

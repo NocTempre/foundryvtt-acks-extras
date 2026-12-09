@@ -47,7 +47,7 @@ import { buildTraderTab, bindTraderTab, traderTabShown, TRADER_TAB_ACTIONS } fro
 import { FOLLOWERS_VIEWS, buildFollowersTab } from "./tabs/followers.mjs";
 import { buildNotesTab } from "./tabs/notes.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
-import { readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
+import { homelandLanguageNote, readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
 import { writeAgeEffect } from "./age-effect.mjs";
 import { addBareWound, applyRow, holdsMechanics, isWoundEffect, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
@@ -464,7 +464,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         loc("art.level", { n: snap.cls.level }),
         ageTag(actor),
         heroicFateOn() ? loc("art.fate", { n: num(actor.system?.details?.fatepoints) }) : null,
-        ...vitalsTags(actor),
+        ...vitalsTags(actor, { language: await homelandLanguageNote(actor) }),
       ].filter(Boolean),
     };
 
@@ -1292,7 +1292,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         await settleHomelandLanguage(this.actor, { classItem: cls, replace: true });
       } catch (err) {
         console.warn(`${MODULE_ID} | the homeland language was not settled`, err);
-        ui.notifications.warn(`${game.i18n.localize("ACKS-CLASSES.languages.knownName")}: ${err?.message ?? err}`);
+        ui.notifications.warn(loc("tags.languageFailed"));
       }
     }
   }

@@ -37,3 +37,8 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   employer holds. It wants a setting that gates a read of the imported wage
   ladder in the loyalty roll, and a tooltip on the roll naming which level
   answered.
+- **A hire gets no languages.** `henchmen/engine/hire.mjs` grants no language and
+  nothing calls `grantLanguages` on a hire, so a hireling carries no tongue, the
+  homeland's included (`classes/languages.mjs`, `settleHomelandLanguage`). The
+  hire would take its class's and race's tongues and, for a human, the people it
+  rolled (`lib/vitals.mjs`, `homelandOf`).

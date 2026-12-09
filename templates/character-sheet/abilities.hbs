@@ -40,7 +40,7 @@
         <img class="acks-extras-frame__gear-img" src="{{row.img}}" alt="" inert>
         <span class="acks-extras-frame__row-text">
           <a class="acks-extras-frame__row-name" data-action="itemEdit">{{row.name}}</a>
-          {{#if row.line}}<span class="acks-extras-frame__row-line">{{row.line}}</span>{{/if}}
+          {{#if row.line}}<span class="acks-extras-frame__row-line"{{#if row.lineTip}} data-tooltip-text="{{row.lineTip}}"{{/if}}>{{row.line}}</span>{{/if}}
         </span>
         {{#if row.profile}}<span class="acks-tag acks-tag--ghost">{{localize "ACKS-CHARACTER.abilities.training"}}</span>{{/if}}
         {{#if row.erodes}}<span class="acks-tag acks-tag--ghost" data-tooltip="{{localize 'ACKS-CLASSES.zero.erodesHint'}}">{{localize "ACKS-CLASSES.zero.erodes"}}</span>{{/if}}

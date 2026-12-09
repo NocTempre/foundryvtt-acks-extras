@@ -1,0 +1,36 @@
+{{!-- The Judge's Homeland languages form: one row per imported people, a select
+      of language items, and a State cell. The part root is the scroller. The
+      people's and the language's names are the world's own, so a tooltip that
+      carries one is `data-tooltip-text`. --}}
+<div class="acks-extras-homeland-body">
+  {{#if empty}}
+  <p class="acks-extras-homeland-hint">{{emptyLine}}</p>
+  {{else}}
+  <p class="acks-extras-homeland-hint">{{intro}}</p>
+  <fieldset class="acks-extras-homeland-set">
+    <legend>{{localize "ACKS-CHARACTER.homeland.legend"}}</legend>
+    <div class="acks-extras-homeland-head" aria-hidden="true">
+      <span>{{localize "ACKS-CHARACTER.homeland.colPeople"}}</span>
+      <span>{{localize "ACKS-CHARACTER.homeland.colLanguage"}}</span>
+      <span>{{localize "ACKS-CHARACTER.homeland.colState"}}</span>
+      <span></span>
+    </div>
+    {{#each rows as |row|}}
+    <div class="acks-extras-homeland-row{{#if row.override}} is-override{{/if}}" data-people="{{row.id}}">
+      <label class="acks-extras-homeland-people" for="{{@root.partId}}-{{row.id}}">{{row.label}}</label>
+      <select class="acks-input" id="{{@root.partId}}-{{row.id}}" data-people="{{row.id}}">
+        {{#each row.choices as |choice|}}
+        <option value="{{choice.value}}"{{#if choice.selected}} selected{{/if}}>{{choice.name}}</option>
+        {{/each}}
+      </select>
+      <span class="acks-extras-homeland-state{{#if row.override}} is-override{{/if}}" data-tooltip-text="{{row.tip}}">{{row.stateText}}</span>
+      <span class="acks-extras-homeland-acts">
+        {{#if row.override}}
+        <button type="button" class="acks-extras-homeland-revert" data-action="revert" data-tooltip-text="{{row.revertLabel}}" aria-label="{{row.revertLabel}}"><i class="fa-solid fa-rotate-left" inert></i></button>
+        {{/if}}
+      </span>
+    </div>
+    {{/each}}
+  </fieldset>
+  {{/if}}
+</div>
