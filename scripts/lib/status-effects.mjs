@@ -1313,8 +1313,13 @@ export function installConditionRolls() {
   Hooks.on("deleteCombat", (combat) => {
     unrolled.delete(combat.id);
     if (!isPrimaryGM()) return;
+    // A state that ends with a turn has no turn left once its fight is gone,
+    // unless the creature still fights in another encounter.
     for (const combatant of combat.combatants) {
-      if (combatant.actor) void lift(combatant.actor, endingAt(combatant.actor.statuses, "combat"));
+      const actor = combatant.actor;
+      if (!actor) continue;
+      const elsewhere = game.combats?.some((c) => c.id !== combat.id && c.combatants.some((x) => x.actor === actor));
+      void lift(actor, [...endingAt(actor.statuses, "combat"), ...(elsewhere ? [] : endingAt(actor.statuses, "turn"))]);
     }
   });
   registerLosses();
