@@ -919,3 +919,9 @@ The owner: "Also close the apendecies. The rule for escaping Grabbed, Restrained
 **Rejected.** *Refusing a weapon the data does not confirm* (the strongest counter-argument; strength: medium), above. *Naming another creature as the cutter:* every press writes only the held creature, so a Judge presses for it and picks that creature's weapon.
 
 **Cost.** A burning web's fire out of a fight runs on world time, which only moves when the Judge moves it. Fire is dealt at the start of each of the creature's turns, from its next one, and not at ignition: the page (RR p. 514) deals it at the start of each initiative, read here as the fire's first landing (the orchestrator's reading).
+
+## 2026-12-09 — A burning web's fire lands from the creature's next turn: the owner's ruling
+
+The owner, 2026-12-09, choosing from a question's options: "Keep: from next turn". The option read: lighting the web does nothing at once; the creature takes fire at the start of each of its turns until the web burns away at the end of its last round. That is how the 2026-12-08 entry above builds it, so nothing changes in code. The fire timing in that entry's *Cost* paragraph is now the owner's ruling, not the orchestrator's reading.
+
+**Rejected.** *A first landing when the web is lit*, the other option put to the owner.
