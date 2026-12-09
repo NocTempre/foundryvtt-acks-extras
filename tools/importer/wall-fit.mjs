@@ -11,7 +11,8 @@
  * actually draws the trace covers (a key stretch with no ink within 0.15 cell is set aside and
  * reported), less the wall that stands inside one space, then, where the owner's hand traces are
  * loaded, how closely the walls follow them. It sweeps mode, threshold and paper and keeps the
- * best; adds one fill point for each floor the places hold when that drops wall outside the
+ * best of the settings whose cover, less the wall inside one space, is at least half the best's
+ * (a trace of next to nothing agrees with a key that joins every place); adds one fill point for each floor the places hold when that drops wall outside the
  * fence and loses nothing; proposes a shift region around each stretch of the key the trace lacks
  * and around each narrowest point where a place's floor leaks out of the fence (the setting
  * tried there is the paper off, the ink at the key line's own tone, the close cut or widened, a
@@ -99,22 +100,30 @@ if (o.start === "row") {
   const tried = [];
   const consider = (w) => {
     const j = evalWalls(w);
-    if (!j) return;
-    tried.push({ w, score: j.score });
-    if (!cur || rank(j, cur, { clues: true }) > 0) cur = j;
+    if (j) tried.push({ w, score: j.score, cover: j.coverPct - j.penalty });
+  };
+  // A trace of next to nothing agrees with a key that joins every place, and a trace of hatching agrees
+  // with one that parts them, so a setting whose cover (less its wall inside one space) is under half the
+  // best setting's is no base for a recipe, whatever its reach says.
+  const pick = () => {
+    const most = Math.max(...tried.map((t) => t.cover));
+    return tried.filter((t) => t.cover >= 0.5 * most).sort((a, c) => rank({ score: c.score }, { score: a.score }, { clues: true }))[0];
   };
   for (const mode of modes) for (const threshold of thrs) for (const paper of FILL_MODES.includes(mode) ? papers : [undefined]) consider(bare(mode, threshold, paper));
-  log(`sweep ${tried.length} settings (${lap()}): best ${cur.walls.mode} ${cur.walls.threshold} paper ${cur.walls.paper ?? "-"}: ${scoreText(cur)}`);
-  const b = cur.walls;
+  let base = pick();
+  log(`sweep ${tried.length} settings (${lap()}): best ${base.w.mode} ${base.w.threshold} paper ${base.w.paper ?? "-"}`);
+  const b = base.w;
   for (const dt of [-10, -5, 5, 10]) for (const paper of FILL_MODES.includes(b.mode) ? [undefined, 240, 244, 248, 252, 254] : [undefined]) if (b.threshold + dt > 0) consider(bare(b.mode, b.threshold + dt, paper));
+  base = pick();
+  cur = evalWalls(base.w);
   log(`refined (${lap()}): ${cur.walls.mode} ${cur.walls.threshold} paper ${cur.walls.paper ?? "-"}: ${scoreText(cur)}`);
-  const sweepTable = tried.sort((a, c) => rank({ score: c.score }, { score: a.score })).slice(0, 12).map((t) => `${t.w.mode} ${t.w.threshold} paper ${t.w.paper ?? "-"}: closed ${t.score.closed} doors ${t.score.doors} cover ${t.score.cover}`);
+  const sweepTable = tried.sort((a, c) => rank({ score: c.score }, { score: a.score })).slice(0, 12).map((t) => `${t.w.mode} ${t.w.threshold} paper ${t.w.paper ?? "-"}: closed ${t.score.closed} doors ${t.score.doors} cover ${t.score.cover} (net cover ${t.cover.toFixed(0)}%)`);
   log(`top of the sweep:\n  ${sweepTable.join("\n  ")}`);
 
   /* -------------------------------------------------------------- proposals */
   if (FILL_MODES.includes(cur.walls.mode)) {
-    // One fill point for each floor a place stands on: the first place of each group of the shut crop.
-    const groups = closedReach(cur.traced.walls, crop, px, baseExt.places);
+    // One fill point for each floor a place stands on: the first place of each space the walls part with every door shut.
+    const groups = closedReach(cur.traced.walls.map((w) => ({ ...w, door: 0 })), crop, px, baseExt.places);
     const at = groups.map((g) => places.find((p) => p.id === g[0])?.at).filter(Boolean).map((p) => [Math.round(p[0] * 10) / 10, Math.round(p[1] * 10) / 10]);
     const filled = { ...clean(cur.walls), corrections: [...(cur.walls.corrections ?? []), ...at.map((p) => ({ at: p, fill: "floor" }))] };
     const j = evalWalls(filled);
