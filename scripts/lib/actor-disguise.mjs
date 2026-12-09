@@ -141,7 +141,9 @@ function planOf(actor, spec) {
   const flag = wearing
     ? { true: truth, apparent, secret: null, kind: spec.kind, of: spec.of }
     : null;
-  actorUpdate[FLAG_PATH] = wearing ? flag : unset();
+  // A token's delta keeps a key that a deletion names, so a synthetic actor's
+  // mask comes off as null, which ownFlag reads as no mask.
+  actorUpdate[FLAG_PATH] = wearing ? flag : mode === MODE.synthetic ? null : unset();
 
   const tokens = mode === MODE.world ? actorTokens(actor, { linked: true }) : actor.token ? [actor.token] : [];
   const plans = tokens.map((token) => {
