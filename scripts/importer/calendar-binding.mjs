@@ -84,17 +84,17 @@ export function seasonsOf(rows, months) {
  * common, days}], weekdays: [{name, common}], firstWeekday, daysPerYear,
  * seasons: [{name, monthStart, monthEnd}]}`, `name` the classical name the
  * book's own dates are written in and `common` the plain one beside it. Empty
- * when the months, the week or the year's first weekday did not read, since a
- * calendar missing any of them cannot count a day. Pure.
+ * when the months, the week or the year's first weekday did not read, or any
+ * month or weekday read in part, since such a calendar cannot count a day.
+ * Pure.
  */
 export function assembleCalendarTables(raw = {}) {
-  const months = rowsOf(raw.monthsRaw)
-    .map((r) => ({ name: nameOf(r.name), common: nameOf(r.label), days: r.days }))
-    .filter((m) => m.name && Number.isInteger(m.days) && m.days > 0);
-  const weekdays = rowsOf(raw.weekdaysRaw)
-    .map((r) => ({ name: nameOf(r.name), common: nameOf(r.label) }))
-    .filter((d) => d.name);
-  if (!months.length || !weekdays.length) return {};
+  const months = rowsOf(raw.monthsRaw).map((r) => ({ name: nameOf(r.name), common: nameOf(r.label), days: r.days }));
+  const weekdays = rowsOf(raw.weekdaysRaw).map((r) => ({ name: nameOf(r.name), common: nameOf(r.label) }));
+  // A row read in part refuses the whole calendar: without it the year is
+  // short, every later month sits one place early and the week's count is off.
+  if (!months.length || months.some((m) => !m.name || !Number.isInteger(m.days) || m.days <= 0)) return {};
+  if (!weekdays.length || weekdays.some((d) => !d.name)) return {};
   const firstWeekday = firstWeekdayOf(raw.weekStartRaw?.week1, weekdays);
   if (firstWeekday === null) return {};
   const daysPerYear = months.reduce((n, m) => n + m.days, 0);
