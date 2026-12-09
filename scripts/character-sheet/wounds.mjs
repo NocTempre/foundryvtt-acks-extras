@@ -16,7 +16,8 @@
  * recorded with nothing imported is bare, with no statuses or changes, and its
  * scar tier is picked by hand on its row (`WOUND_TIERS`). Core's prose is
  * display only and is never read for a tier or a mechanic. Nothing rewrites a
- * recorded wound but the press on its row (`applyRow`), so a hand edit stands.
+ * recorded wound but the presses on its row (`applyRow`, and `pickPrime` for
+ * the prime-requisite part alone), so a hand edit stands.
  *
  * The card is never written: a seat cannot update another seat's message, so
  * "recorded" is found by searching the character's effects for the wound whose
