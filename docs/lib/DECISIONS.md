@@ -4531,7 +4531,7 @@ The owner, 2026-12-08, on a coverage count that missed abilities the code finds 
 
 The owner, 2026-12-08: "Also close the apendecies. The rule for escaping Grabbed, Restrained, Webbed or Wrestled is not built." Example: a man-sized creature held by a huge one slips free on a Paralysis save made two size categories short of the holder; the same creature breaking free throws Dungeonbashing with no size term.
 
-**Ruled.**
+**Ruled** by the phase's orchestrator, not the owner, whose words above set the scope only.
 - The slip save is size-adjusted and the break throw is not. The combat chapter (RR p. 307) calls the slip save size-adjusted where Appendix B (RR p. 507) says a plain Paralysis save, and the chapter's own definition (RR p. 303, "Size-Adjusted Saving Throws") is the more specific: it is applied to the slip save and to nothing else. A break is a proficiency throw, and a size term belongs to saves.
 - The size step is the `throws` document's `sizeStep` table (RR p. 303), beside the natural-die figures it shares a document with, and `throws.mjs` `sizeStep()` reads the one magnitude the page prints twice, null where only a contradiction is stored. Any other size-adjusted save reads the same table.
 - The escape figures are the `conditions` document's `escape` table (RR pp. 507, 514), stored by block (`free`, `web`) and read by `lib/escape.mjs` `escapeFigures()`. A web's attack penalty per extra cause is the assembled `webbedPerCause` row, read there and not twice. The extractions sit in the Revised Rulebook's folder (`books/rr/`), not the shared file.
