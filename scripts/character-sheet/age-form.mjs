@@ -19,9 +19,11 @@ import { LANG, MODULE_ID } from "./constants.mjs";
 import { raceItems } from "../classes/builder.mjs";
 import { rollStartingAge } from "../classes/starting-age.mjs";
 import { classRaceOf } from "../lib/actor-read.mjs";
-import { AGE_CATEGORIES, AGING_DOC, ageCategoryOf, agingRow } from "../lib/aging.mjs";
+import { AGE_CATEGORIES, AGING_DOC, OPEN_END, ageCategoryOf, agingRow } from "../lib/aging.mjs";
+import { dateLabel } from "../lib/world-time.mjs";
+import { agingPage, oldAgeTagOf } from "./old-age.mjs";
 import { AGE_EFFECT_FLAG, ageEffectState } from "./age-effect.mjs";
-import { citeOf, optTable } from "../lib/tables.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { elementOf, escape as esc, makeLoc, toNum as num, unset } from "../lib/util.mjs";
 import { VITALS_FLAG, vitalsOf } from "../lib/vitals.mjs";
 import { row } from "./vitals-form.mjs";
@@ -30,12 +32,6 @@ const loc = makeLoc(LANG);
 
 /** The race keys the Character Aging table has rows for, in the order the Race select lists them. */
 export const AGING_RACES = Object.freeze(["human", "dwarf", "elf", "beastman", "people1", "people2"]);
-
-/**
- * The `ageBand` extraction's mark for a category with no last year (a
- * band printed as "N+"): a last year at or past it reads as open-ended.
- */
-const OPEN_END = 999;
 
 /** The class on the age tag. */
 const AGE_TAG = "acks-extras-age-tag";
@@ -48,9 +44,6 @@ const WRITE_AGE_ACTION = "writeAge";
 
 /** The Character Aging table is imported when it has a row to read. */
 const tableImported = () => agingRow("human") !== null;
-
-/** The page the aging tables were read from, else the page the module ships as the citation. */
-const agingPage = () => citeOf(AGING_DOC, "characterAging") ?? loc("aging.page");
 
 /**
  * A race key's name: the name of the imported race document that carries the
@@ -85,6 +78,29 @@ function spanText([first, last]) {
   return Number(last) >= OPEN_END ? loc("aging.span.from", { first }) : loc("aging.span.between", { first, last });
 }
 
+/** The icon the age tag wears while an old-age Death save is owed. */
+const OWED_ICON = "fa-solid fa-hourglass-half";
+
+/**
+ * The lines the age tag's tooltip adds for the old-age schedule: the save owed
+ * with its date and the window it was rolled by, and the save ahead.
+ */
+function oldAgeLines(tag) {
+  const lines = [];
+  const owed = tag.owed;
+  if (owed) {
+    const rolled = { months: owed.months, age: owed.age };
+    lines.push(Number.isFinite(owed.dueAt) ? loc("oldAge.tip.owed", { date: dateLabel(owed.dueAt), ...rolled, cite: agingPage() }) : loc("oldAge.tip.owedUndated", { ...rolled, cite: agingPage() }));
+  }
+  const next = tag.next;
+  if (next?.key === "last") lines.push(loc("oldAge.tip.nextLast", { age: next.age }));
+  else if (next) {
+    const category = loc(`aging.category.${next.key}`);
+    lines.push(next.con === null ? loc("oldAge.tip.nextOpen", { category, first: next.first }) : loc("oldAge.tip.next", { age: next.age, category, first: next.first, con: next.con }));
+  }
+  return lines;
+}
+
 /**
  * The age tag. With the Character Aging table imported and an age above zero
  * stated it reads `Age 41 · Middle Aged` and its tooltip names the category's
@@ -92,7 +108,11 @@ function spanText([first, last]) {
  * read from, and the page. Where the seat owns the character and the age
  * adjustments are imported it is also a button that writes the age effect now
  * (`writeAge`), its tooltip saying so; it is dashed while the effect is missing
- * or does not carry what the age and the tables give. Otherwise it is the plain `Age n` tag with the page
+ * or does not carry what the age and the tables give. It wears an hourglass
+ * while an old-age Death save is owed, its tooltip then naming the save, its
+ * date and the save ahead (`old-age.mjs`), and once the Judge has marked the
+ * character dead of old age it reads `Age 91 · Died of old age`, no longer a
+ * button. Otherwise it is the plain `Age n` tag with the page
  * reference alone as its tooltip; a blank or zero age counts as unstated.
  * @param {object} actor
  * @returns {{label: string, tip: string, cls: string, action?: string}}
@@ -100,6 +120,8 @@ function spanText([first, last]) {
 export function ageTag(actor) {
   const stated = num(actor.system?.details?.age);
   const plain = { label: loc("art.age", { n: stated }), tip: agingPage(), cls: AGE_TAG };
+  const died = oldAgeTagOf(actor, null, stated).dead;
+  if (died) return { label: loc("art.ageDied", { n: stated }), tip: loc(died.failed ? "oldAge.tip.dead" : "oldAge.tip.deadUnrolled", { date: dateLabel(died.at), cite: agingPage() }), cls: AGE_TAG };
   if (!(stated > 0)) return plain;
   const { race, source } = raceRead(actor);
   const band = agingRow(race);
@@ -109,15 +131,18 @@ export function ageTag(actor) {
   const category = loc(`aging.category.${key}`);
   const state = ageEffectState(actor);
   const press = !!actor.isOwner && state !== null;
+  const old = oldAgeTagOf(actor, band, stated);
   return {
     label: loc("art.ageCategory", { n: stated, category }),
     cls: state?.stale ? `${AGE_TAG} ${AGE_TAG_UNWRITTEN}` : AGE_TAG,
+    ...(old.owed ? { icon: OWED_ICON } : {}),
     ...(press ? { action: WRITE_AGE_ACTION } : {}),
     tip: [
       loc("aging.tip.category", { category, span: spanText(band[key]) }),
       loc("aging.tip.race", { race: raceLabel(race), from: loc(`aging.from.${source}`) }),
       agingPage(),
       ...(press ? [loc("aging.tip.press")] : []),
+      ...oldAgeLines(old),
     ].join(" · "),
   };
 }

@@ -647,13 +647,17 @@ function outcomeRowOf(r, { words, ids, seat, messageId, canSave }) {
   switch (r.state) {
     case "applied": {
       const undo = seat.mayUndo?.(entry, r.key) === true && (entry.recordIds?.length || entry.hp?.length) ? [{ action: "itemRun.undo", label: words.undo, icon: "fa-solid fa-rotate-left", data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.undoOutcomeTip, ariaLabel: words.undoOutcomeAria.replace("{name}", r.name) }] : [];
-      return { ...verdict, ...decidedRow(entry), emphasis: entry.saved ? "success" : "failure", ...(undo.length ? { actions: undo } : {}) };
+      const actions = [...undo, ...(r.extraActions ?? [])];
+      return { ...verdict, ...decidedRow(entry), emphasis: entry.saved ? "success" : "failure", ...(actions.length ? { actions } : {}) };
     }
     case "judge": return { ...verdict, emphasis: "muted" };
     case "undone": return { ...base, total: "", ...figure, outcome: words.undone, emphasis: "muted" };
     default: return {
       ...base, total: "", ...figure,
-      actions: seat.ownsSubject?.(r.key) === true && canSave ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.saveTip, ariaLabel: words.saveAria.replace("{name}", r.name) }] : declareActionsOf(r, { words, ids, seat, messageId, canSave }),
+      actions: [
+        ...(seat.ownsSubject?.(r.key) === true && canSave ? [{ action: "itemRun.roll", label: words.save, icon: "fa-solid fa-shield-halved", data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.saveTip, ariaLabel: words.saveAria.replace("{name}", r.name) }] : declareActionsOf(r, { words, ids, seat, messageId, canSave })),
+        ...(r.extraActions ?? []),
+      ],
     };
   }
 }

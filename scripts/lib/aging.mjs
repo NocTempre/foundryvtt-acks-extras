@@ -129,11 +129,26 @@ export function clampAdjustments(scores, adjustment, { requirements = null, floo
   return out;
 }
 
-/** The last year of a race's last band that has one, or null. */
-function lastListedYear(row) {
+/**
+ * The `ageBand` extraction's mark for a category with no last year (a band
+ * printed as "N+"): a last year at or past it reads as open-ended.
+ */
+export const OPEN_END = 999;
+
+/**
+ * The last listed year of a race's row: the last year of its last band that
+ * has one, null for a row with none. An open band (`OPEN_END`) lists no last
+ * year, so its first year stands for it and 999 is never taken as an age.
+ * @param {Record<string, [number, number]|null>|null} row one race's `characterAging` row
+ * @returns {number|null}
+ */
+export function lastListedYear(row) {
   for (const key of [...AGE_CATEGORIES].reverse()) {
     const band = row?.[key];
-    if (Array.isArray(band) && Number.isFinite(Number(band[1]))) return Number(band[1]);
+    if (!Array.isArray(band)) continue;
+    const last = Number(band[1]);
+    if (Number.isFinite(last) && last < OPEN_END) return last;
+    if (Number.isFinite(last) && Number.isFinite(Number(band[0]))) return Number(band[0]);
   }
   return null;
 }
@@ -162,6 +177,36 @@ export function oldAgeThresholds(row, con) {
   const last = lastListedYear(row);
   if (last !== null) out.push({ key: "last", age: last, yearly: true });
   return out;
+}
+
+/**
+ * The old-age Death saves a raise from age `from` to age `to` owes: exactly
+ * what a birthday for each year in `(from, to]` would owe. Each of the Old and
+ * Ancient thresholds (the band's first year plus the CON stamped for it) that
+ * falls in `(from, to]` is owed once, and one more is owed for every year in
+ * `(from, to]` at or past the row's last listed year. The one place that
+ * counts them, so a change to what a jump owes is a change here. A category
+ * the row lacks, or whose stamp is not a finite number, owes none. Ordered by
+ * age; a lowered or unchanged age owes none.
+ * @param {Record<string, [number, number]|null>|null} row one race's `characterAging` row
+ * @param {{old?: number|null, ancient?: number|null}|null} stamps the CON stamped on entering each category
+ * @param {number} from the age before the raise
+ * @param {number} to the age after it
+ * @returns {{key: "old"|"ancient"|"last", age: number}[]}
+ */
+export function oldAgeSavesOwed(row, stamps, from, to) {
+  const out = [];
+  const start = Math.floor(Number(from));
+  const end = Math.floor(Number(to));
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return out;
+  for (const { key, age } of oldAgeThresholds(row, stamps ?? {})) {
+    if (key !== "last" && age !== null && age > start && age <= end) out.push({ key, age });
+  }
+  const last = lastListedYear(row);
+  if (last !== null) {
+    for (let year = Math.max(last, start + 1); year <= end; year += 1) out.push({ key: "last", age: year });
+  }
+  return out.sort((a, b) => a.age - b.age);
 }
 
 /* -------------------------------------------- */

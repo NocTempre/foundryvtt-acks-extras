@@ -52,7 +52,7 @@ import { HP_REASON } from "./hp-logic.mjs";
 import { actorDefenses, defenseFigures, defenseStage } from "./defenses.mjs";
 import { pickPoint } from "./point-pick.mjs";
 import { admittedWithCount, blankBurstModel, blankTip, burstCardModel, burstDamageOf, countSubjectAction, damageTip, defenseStepsOf, fuseCardModel, healTip, importTip, outcomeCardModel, resultCardModel, swigUnknownModel, throwTip, engagedCardKey, engagedCardModel, engagedEntry, isCountedIn, newEngagedCard, openEngagedOf, ownsEveryBearer, patchEngagedPrompt, patchForget, patchOut, patchPrompt, patchSubject, patchUncount, patchUndetermined, reachCardModel, rowStateOf, safeKey, saveCardModel, saveTip, newCard, standingPartTip, unsettledRows } from "./item-run-card-logic.mjs";
-import { applyAllEntries, applyEntry, cardOf, cardSaveOptions, handOn, kindKeyOf, moveFuseSpot, notEngaged, onActivationLifted, ownerIdsOf, patchCard, pressRoll, saveNameOf, serialized, setFuseOffNow, setPressListener, setUsePresenter, swigAskSave, swigHeal, tickBearer, tickSubject, undoCardEntry, untickBearer } from "./item-run.mjs";
+import { applyAllEntries, applyEntry, cardOf, cardSaveOptions, handOn, kindKeyOf, moveFuseSpot, notEngaged, onActivationLifted, ownerIdsOf, patchCard, pressRoll, saveNameOf, serialized, setFuseOffNow, subjectActor, setPressListener, setUsePresenter, swigAskSave, swigHeal, tickBearer, tickSubject, undoCardEntry, untickBearer } from "./item-run.mjs";
 import { saveSpec } from "./saves.mjs";
 import { fightOf } from "./actor-read.mjs";
 import { namesDefense, stepLine } from "./attack-apply.mjs";
@@ -570,6 +570,26 @@ function outcomeResult(card, entry, cite, w) {
   return names ? { text: `${w.failed} · ${names}, ${lifeWord(entry.life)}`, tip: rowTip({ label: w.conditionTip, figure: names, cite }) } : { text: w.failed, tip: blankTip({ cite }) };
 }
 
+/** What a feature's outcome kinds add to their cards, by card kind (`registerOutcomeView`). */
+const outcomeViews = new Map();
+
+/**
+ * Register what a card kind draws beyond the common save card, so a feature's
+ * words and presses stay in the feature (lib imports none). `view` holds any of:
+ * - `lines(card)`: small print under the table, as strings;
+ * - `result(card, entry, {cite, words})`: the result line of a verdict entry, `{text, tip?}`, or null for the common one;
+ * - `closed(card)`: `{text, tip?}` where the card is settled for good (every row then reads it and offers no press), else null;
+ * - `extras(card, {state, entry})`: more presses for a row, as card actions whose `action` is `itemRun.kind` and whose `data.press` names the press;
+ * - `press(message, name)`: runs the press an `itemRun.kind` button names, from this seat.
+ * A non-object clears the kind.
+ * @param {string} kind
+ * @param {{lines?: Function, result?: Function, closed?: Function, extras?: Function, press?: Function}|null} view
+ */
+export function registerOutcomeView(kind, view) {
+  if (view && typeof view === "object") outcomeViews.set(kind, view);
+  else outcomeViews.delete(kind);
+}
+
 /**
  * Build the body of a save card of an outcome kind (`swig`, `onHit`, and any a
  * feature registers) for a seat:
@@ -588,21 +608,26 @@ function outcomeBody(message, card) {
   const mod = card.saveMod === null || card.saveMod === undefined || card.saveMod === "" || !Number.isFinite(Number(card.saveMod)) ? null : Number(card.saveMod);
   // A swig's one subject is the drinker the card is about; any other kind's subjects are bodies struck, shown to the seats that own them as the burst card and the once-only card show theirs.
   const shown = Object.values(card.subjects ?? {}).filter((sub) => swig || ownsDoc(fromUuidSync(sub.uuid)));
+  const ids = { itemUuid: card.itemUuid, rowKey: card.rowKey ?? "", activationId: card.activationId };
+  const view = outcomeViews.get(card.kind) ?? null;
+  const closed = view?.closed?.(card) ?? null;
   const rows = shown.map((sub) => {
     const entryKey = safeKey(sub.uuid);
     const entry = card.entries?.[entryKey] ?? null;
-    const state = ["applied", "judge", "undone"].includes(entry?.state) ? entry.state : "open";
-    const figure = burstSaveFigure(fromUuidSync(sub.uuid)?.actor ?? null, saveName, cite, cardSaveOptions(card));
+    const state = closed ? "judge" : (["applied", "judge", "undone"].includes(entry?.state) ? entry.state : "open");
+    const figure = burstSaveFigure(subjectActor(fromUuidSync(sub.uuid)), saveName, cite, cardSaveOptions(card));
     const row = { key: sub.uuid, name: sub.name, state, entryKey, entry, target: figure.target, targetTip: figure.tip };
     if (saveName) row.detail = mod === null ? saveName : `${saveName} ${signed(mod)}`;
     if (saveName && mod !== null) row.nameTooltip = rowTip({ label: card.saveLabel || loc("itemRun.card.saveModTip", { source: card.source ?? card.title ?? "" }), figure: signed(mod), cite });
-    if (state === "applied" || state === "judge") row.result = outcomeResult(card, entry, cite, w);
+    if (state === "applied" || state === "judge") row.result = (closed ?? view?.result?.(card, entry, { cite, words: w })) ?? outcomeResult(card, entry, cite, w);
+    const extras = closed ? [] : (view?.extras?.(card, { state, entry }) ?? []);
+    if (extras.length) row.extraActions = extras.map((a) => ({ ...a, data: { ...a.data, ...ids, messageId: message.id } }));
     if (state === "applied" && entry.declared === true) row.result = { ...row.result, text: `${row.result.text} (${w.declared})` };
     return row;
   });
   return renderRollCard(outcomeCardModel({
     title: swig ? loc("itemRun.card.swigTitle", { item: card.title ?? "" }) : (card.title ?? ""), subtitle: card.subtitle || card.bearer?.name, words: w, rows,
-    ids: { itemUuid: card.itemUuid, rowKey: card.rowKey ?? "", activationId: card.activationId }, messageId: message.id, canSave: !!saveName, lines: saveName ? [] : [w.noSaveLine],
+    ids, messageId: message.id, canSave: !!saveName, lines: [...(saveName ? [] : [w.noSaveLine]), ...(view?.lines?.(card) ?? [])],
     seat: { judge: judgeDeclares(), ownsSubject: (key) => ownsDoc(fromUuidSync(key)), mayUndo: (entry, key) => mayUndoEntry(entry, game.user.id, ownerIdsOf(fromUuidSync(key))) },
   }));
 }
@@ -909,6 +934,7 @@ async function press(message, button) {
     case "itemRun.lower": return lowerReach({ tokenUuid: cardOf(messageId).card?.bearer?.uuid, activationId: ids.activationId });
     case "itemRun.recheck": return fail(await recheck({ messageId }));
     case "itemRun.notEngaged": return fail(await notEngaged({ messageId, entryKey: d.entryKey ?? "" }));
+    case "itemRun.kind": return outcomeViews.get(cardOf(messageId).card?.kind)?.press?.(message, d.press);
     case "itemRun.apply": return fail(await applyEntry({ messageId, entryKey: d.entryKey ?? "" }));
     case "itemRun.applyAll": return applyAll(messageId);
     case "itemRun.handOn": return fail(await handOn({ messageId, vehicleUuid: d.vehicleUuid }));

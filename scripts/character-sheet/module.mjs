@@ -18,6 +18,7 @@ import { snapshotFrame } from "./snapshot.mjs";
 import { buildFrameModel } from "./view-model.mjs";
 import { installSheetPdf, sheetPdfApi } from "./pdf/entry.mjs";
 import { registerAgeEffect } from "./age-effect.mjs";
+import { registerOldAge } from "./old-age.mjs";
 import { traderMenuControl } from "../markets/apps/trader-tab.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
@@ -44,6 +45,8 @@ Hooks.once("init", () => {
   installSheetPdf();
   // The age effect is the module's to keep: a hand cannot delete it, and an age or race update rewrites it.
   registerAgeEffect();
+  // The old-age schedule is settled by the lead Judge's client when the age changes, at ready and as the world clock moves.
+  registerOldAge();
 
   // The header menu's Trader switch: the way to the Trade tab for a character that is not yet a trader.
   Hooks.on("getHeaderControlsActorSheetV2", (app, controls) => {

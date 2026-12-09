@@ -350,6 +350,13 @@ export const saveNameOf = (row) => reachFigures(row)?.save ?? String(row?.target
 /** The subject's token document, from the id a card button names. */
 const subjectOf = (uuid) => fromUuidSync(uuid);
 
+/**
+ * The actor a subject stands for: a token's own, or the actor itself where the
+ * subject's uuid names a world actor (an outcome card for a character that
+ * stands on no scene).
+ */
+export const subjectActor = (doc) => (doc?.documentName === "Actor" ? doc : (doc?.actor ?? null));
+
 /** The raised or prompt card a press names: its chat message and the state it holds (`FLAG_ITEM_RUN_CARD`), or nulls. */
 export function cardOf(messageId) {
   const message = messageId ? (game.messages?.get?.(messageId) ?? null) : null;
@@ -426,7 +433,7 @@ async function pressHere(payload) {
     const item = fromUuidSync(itemUuid) ?? (outcome ? { uuid: itemUuid, name: card.title ?? "" } : null);
     const row = itemRunRowsOf(item).find((r) => r?.key === rowKey) ?? (outcome ? { key: rowKey } : null);
     const subjectToken = subjectOf(subjectUuid);
-    const actor = subjectToken?.actor ?? null;
+    const actor = subjectActor(subjectToken);
     const spec = actor && row ? (outcome ? (card.saveName ? saveSpec(actor, card.saveName, cardSaveOptions(card)) : null) : saveSpecOf(actor, row)) : null;
     const key = asked || (waiting ? freshKey(card.entries, safeKey(momentKey({ ...fightNow(), subjectUuid, kindKey: kindKeyOf(item, row) }) ?? subKey)) : subKey);
     const figures = row ? reachFigures(row) : null;
@@ -578,7 +585,7 @@ function fightNow() {
 export async function pressRoll(p) {
   const item = fromUuidSync(p.itemUuid);
   const row = itemRunRowsOf(item).find((r) => r?.key === p.rowKey);
-  const actor = subjectOf(p.subject)?.actor;
+  const actor = subjectActor(subjectOf(p.subject));
   const stored = outcomes.has(cardOf(p.messageId).card?.kind) ? cardOf(p.messageId).card : null;
   if (typeof p.declared === "boolean") {
     if (!judgeDeclares()) return { ok: false, reason: "judgeOnly" };
@@ -700,7 +707,7 @@ async function applyHere({ messageId, entryKey, requestUserId = null }) {
   return holdOnce(writing, claim, { ok: false, reason: "applied" }, async () => {
     const fresh = cardOf(messageId).card?.entries?.[entryKey];
     if (fresh?.state !== "rolled") return { ok: false, reason: "applied" };
-    const actor = subjectToken?.actor ?? null;
+    const actor = subjectActor(subjectToken);
     const done = actor ? await outcome({ phase: "apply", card, entry: fresh, key: entryKey, saved: fresh.saved === true, subjectToken, actor, userId: requestUserId }) : { judge: true, why: "gone" };
     const made = !done?.judge && done?.records?.length ? await actor.createEmbeddedDocuments("ActiveEffect", done.records) : [];
     const patch = done?.judge
