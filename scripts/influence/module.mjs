@@ -159,7 +159,7 @@ Hooks.once("init", () => {
   // supplied them.
   expectTables(MORALE_DOC, ["monsterMorale", "hirelingObedience", "hirelingObedienceText"]);
   expectTables(INFLUENCE_DOC, [
-    "hiringOffer", "apparentLevel", "hirelingLoyalty", "irrefusableOffer", "bribeTiers", "mysticAura", "characterAging",
+    "hiringOffer", "apparentLevel", "hirelingLoyalty", "irrefusableOffer", "bribeTiers", "mysticAura", "characterAging", "ageAdjustments", "agingRule",
     "loyaltyChanges", "bribeCrime", "attemptTime", "bribeCost",
     "diplomacyModifiers", "intimidationModifiers", "seductionModifiers",
     "diplomacyReaction", "intimidationReaction", "seductionReaction",

@@ -1,7 +1,8 @@
 /**
  * The Revised Rulebook's table extraction map for the `influence` and `morale`
  * documents that the shared extractions do not hold: the attempt ladder's time
- * column (RR p. 286), the Cost of Bribes grid (RR p. 287) and the words the
+ * column (RR p. 286), the Cost of Bribes grid (RR p. 287), the aging passage's
+ * adjustments and figures (RR p. 19) and the words the
  * Hiring Offer, Hireling Loyalty and Hireling Obedience results are printed
  * with (RR p. 162, 166, 167). Anchors and columns only: an extraction holds the
  * grid's heading, its column positions and a label pattern per row, never a
@@ -63,6 +64,42 @@ export const influenceExtractions = {
         rows: [
           { key: "proficient", labelRe: "^proficient" },
           { key: "nonProficient", labelRe: "^non" },
+        ],
+      },
+      // Attribute Adjustments by Age (RR 19), beside the shared `characterAging`
+      // grid: a row per age category, each the progressive column's adjustments
+      // as `{progressive: {str?, int?, wis?, dex?, con?, cha?}}` (the
+      // `attributeDeltas` cell pattern: a signed figure per score key the cell
+      // names). The cumulative column is the running sum of these rows and is
+      // derived in `lib/aging.mjs`, never read.
+      ageAdjustments: {
+        shape: "gridRows",
+        printedPage: 19,
+        locate: "Attribute Adjustments by Age",
+        column: { xMin: 60, xMax: 360, yMin: 650, yMax: 760 },
+        labelMaxX: 150,
+        minCells: 2,
+        cellColumns: [{ key: "progressive", x: 160, w: 200, pattern: "attributeDeltas", row: true }],
+        rows: [
+          { key: "youth", labelRe: "^youth$" },
+          { key: "adult", labelRe: "^adult$" },
+          { key: "middleAged", labelRe: "^middle\\s*aged$" },
+          { key: "old", labelRe: "^old$" },
+          { key: "ancient", labelRe: "^ancient$" },
+        ],
+      },
+      // The aging passage's two figures (RR 19), stated in prose: `floor`, the
+      // score no aging adjustment takes an attribute below whatever the class
+      // asks, and `window`, the dice of the months an old-age Death save falls
+      // due within.
+      agingRule: {
+        shape: "proseValues",
+        printedPage: 19,
+        locate: "Death From Old Age",
+        column: { xMin: 320, xMax: 600 },
+        values: [
+          { key: "floor", findRe: "in\\s*no\\s*case\\s*lower\\s*than", take: "int", span: 8 },
+          { key: "window", findRe: "months\\s*of\\s*reaching", before: true, take: "dice", span: 14 },
         ],
       },
       hiringOfferText: {

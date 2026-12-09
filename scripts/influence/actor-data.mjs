@@ -3,10 +3,11 @@
  * Reads auto-populatable values from the influencing actor and the targeted
  * token's actor, using only public ACKS data paths (no system internals).
  */
-import { AGING_PAGE, BEWITCH_PAGE, BRIBE_CRIME_PAGE, CHANGE_KEY_FAMILY, henchmanMonthlyWage, INFLUENCE_DOC, INFLUENCE_MODIFIERS, MODULE_ID, TONE_PAGES } from "./constants.mjs";
-import { ageRow, printedFigure, printedQuantity } from "./printed.mjs";
+import { BEWITCH_PAGE, BRIBE_CRIME_PAGE, CHANGE_KEY_FAMILY, henchmanMonthlyWage, INFLUENCE_DOC, INFLUENCE_MODIFIERS, MODULE_ID, TONE_PAGES } from "./constants.mjs";
+import { printedFigure, printedQuantity } from "./printed.mjs";
 import { meetsQuantity } from "../lib/tables.mjs";
-import { inferRace, optionalRuleEnabled, parseKindList } from "./racial.mjs";
+import { AGE_CATEGORIES, actorAgeCategory } from "../lib/aging.mjs";
+import { optionalRuleEnabled, parseKindList } from "./racial.mjs";
 // Ability mod and level-or-HD read once from the lib subsystem (the
 // henchmen feature reads the same schema).
 import { abilityMod, actorAlignment, hitDiceOrLevel, inService } from "../lib/actor-read.mjs";
@@ -262,32 +263,15 @@ function levelGapDirection(diff, thresholdQuantity) {
 /*  Age (Character Aging table, RR)             */
 /* -------------------------------------------- */
 
-// The five age categories in the order the table prints them. The years each
-// race's categories span are the page's (`ageRow`), never this file's.
-const AGE_CATEGORIES = Object.freeze(["youth", "adult", "middleAged", "old", "ancient"]);
-
-/** The category an unstated age is taken to be in: Adult. */
-const UNSTATED_AGE_CATEGORY = 1;
-
 /**
  * The age-category index (0 = Youth … 4 = Ancient) for an actor, read off the
- * imported Character Aging table: the last category whose first year the
- * actor has reached. A race the table has no row for counts as human. Null
- * when the table is not imported.
+ * imported Character Aging table (`lib/aging.mjs`): the last category whose
+ * first year the actor has reached. The race is the character's own
+ * (`raceOfCharacter`), and a race the table has no row for counts as human.
+ * Null when the table is not imported.
  */
 export function ageCategoryIndex(actor) {
-  const race = inferRace(actor);
-  const row = ageRow(AGING_PAGE.table, race, INFLUENCE_DOC) ?? ageRow(AGING_PAGE.table, "human", INFLUENCE_DOC);
-  if (!row) return null;
-  const age = Number(actor?.system?.details?.age);
-  if (!Number.isFinite(age)) return UNSTATED_AGE_CATEGORY;
-  const firsts = AGE_CATEGORIES.map((key) => (Array.isArray(row[key]) ? Number(row[key][0]) : NaN));
-  if (!firsts.some(Number.isFinite)) return null;
-  let idx = 0;
-  firsts.forEach((first, i) => {
-    if (Number.isFinite(first) && age >= first) idx = i;
-  });
-  return idx;
+  return actorAgeCategory(actor);
 }
 
 /**

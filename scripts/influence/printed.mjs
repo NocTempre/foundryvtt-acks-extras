@@ -249,17 +249,3 @@ export function toneBands(tableId, keys, docId) {
 export function attitudeFigure(tableId, index, docId) {
   return printedFigure(tableId, `attitude${index}`, docId);
 }
-
-/**
- * One race's age categories as printed: category key to its `[min, max]`
- * years, null for a category the race has none of. Null when the table is not
- * imported or holds no row for the race.
- * @param {string} tableId the Character Aging table
- * @param {string} race the race's key in that table
- * @param {string} docId the ruledata document holding it
- * @returns {Record<string, [number, number]|null>|null}
- */
-export function ageRow(tableId, race, docId) {
-  const row = tableOf(tableId, docId)?.[race];
-  return row && typeof row === "object" && !Array.isArray(row) ? row : null;
-}

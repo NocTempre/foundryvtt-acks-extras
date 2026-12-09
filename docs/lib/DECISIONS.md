@@ -4542,3 +4542,18 @@ The owner, 2026-12-08: "Also close the apendecies. The rule for escaping Grabbed
 **Rejected.** *Size adjusting the break throw too* (the strongest counter-argument; strength: medium). RR p. 507 states the break's penalty for a large or imposing holder, which reads like a size term. It lost because the page leaves that penalty to the Judge's call and prints no step for it, so the Judge's modifier carries it. *The escape table in the shared extractions file.* It lost to the silo rule: a book's tables live in its folder.
 
 **Cost.** Neither table reaches a world until Import Everything runs again with the Revised Rulebook connected. A restrained creature's cut-free damage is the holder's own printed figure on its monster entry and is not read here.
+
+## 2026-12-09 — Aging's procedure lives in lib
+
+The owner, 2026-12-08: "Next up, close chapter 1:", quoting the finding that §I.11 Age is a plain number with no starting-age roll, no attribute change by age and no death from old age. Example: a character whose age reaches the Middle Aged category owes the sum of the Youth, Adult and Middle Aged adjustment rows, and later owes an old-age Death save; none of it is written today.
+
+**Ruled** by the phase's orchestrator (`docs/wip/20261208-close-rr-ch1-appendices-plan.md`), not the owner, whose words above set the scope only.
+- The procedure is `lib/aging.mjs`, Foundry-free: the category of an age in a race's `characterAging` row, the cumulative adjustment, the floor and the clamp, and the old-age thresholds. Influence's `ageCategoryIndex` delegates to it, since the Seduction age modifier and the age effect must agree on a category. The two figures the page prints beside the grid are imported, `ageAdjustments` (the progressive column only, read by the `attributeDeltas` cell pattern and keyed by the system's score keys, the printed WIL becoming `wis`) and `agingRule` (the absolute floor and the save window's dice, in months). Both sit in the `influence` document beside `characterAging`; their extractions are in `books/rr/` since the silo gate counts any `book:` value left in the shared file.
+- The cumulative column is not imported. It is the running sum of the progressive rows from the first category through the one reached (`cumulativeAdjustment`), so the two printed columns cannot disagree in a world.
+- The floor is the larger of the class requirement for the score and the imported absolute floor; there is no race minimum, since §I.11 names none. A reduction is shrunk so the stored score plus it stays at or above the floor, a score already at or below it takes 0, and an increase is never touched.
+- The race for aging is `raceOfCharacter(actor) || "human"`: the vitals' race where set, else lib's registered reader, else human. Influence's `ageCategoryIndex` read `inferRace`'s class-name regex before; it now reads the same race everything else does, so a class whose name carried a race word but whose race is neither stated nor registered reads as human until its class is imported.
+- No repair check and no migration: nothing rewrites an existing character.
+
+**Rejected.** *Importing the cumulative column too* (the strongest counter-argument; strength: low-medium). It would let a reader skip the sum. It lost because it is a second copy of the first column, and a Judge's override of one row would leave the other stale.
+
+**Cost.** Both tables reach a world only when Import Everything runs again with the Revised Rulebook connected. The old-age thresholds take the CON in force on entering each category from the caller; nothing here stamps it.

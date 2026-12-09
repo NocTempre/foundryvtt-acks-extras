@@ -346,9 +346,6 @@ export const TONE_PAGES = Object.freeze({
   [INFLUENCE_TONE.SEDUCTION]: { table: "seductionModifiers", reaction: "seductionReaction", attitude: "seductionAttitude", text: "seductionResultText", cite: "JJ 87" },
 });
 
-/** The Character Aging table of the `influence` document, and the page it is read from. */
-export const AGING_PAGE = Object.freeze({ table: "characterAging", cite: "RR 19" });
-
 /**
  * The Mystic Aura rider's table: `at` is the roll total that bewitches the
  * subject (RR 115).

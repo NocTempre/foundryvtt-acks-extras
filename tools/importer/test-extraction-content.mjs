@@ -90,7 +90,7 @@ const TABLES = {
     "hiringOffer", "apparentLevel", "diplomacyModifiers", "intimidationModifiers", "seductionModifiers",
     "diplomacyReaction", "intimidationReaction", "seductionReaction",
     "diplomacyAttitude", "intimidationAttitude", "seductionAttitude",
-    "hirelingLoyalty", "irrefusableOffer", "bribeTiers", "mysticAura", "characterAging",
+    "hirelingLoyalty", "irrefusableOffer", "bribeTiers", "mysticAura", "characterAging", "ageAdjustments", "agingRule",
     "loyaltyChanges", "bribeCrime",
   ],
   // The henchman limit's base: one figure the roster counts every hire against.
@@ -487,6 +487,29 @@ VERIFY["influence.characterAging"] = (out, extraction, fail) => {
     }
     if (row[categories[0]] == null) fail(`${key}: no first category`);
   }
+};
+// Attribute Adjustments by Age: a row per declared category, each a progressive
+// cell that is a non-empty set of whole-number deltas keyed only by the six
+// score keys.
+VERIFY["influence.ageAdjustments"] = (out, extraction, fail) => {
+  const scores = new Set(["str", "int", "wis", "dex", "con", "cha"]);
+  for (const { key } of extraction.rows) {
+    const cell = out?.[key]?.progressive;
+    if (!cell || typeof cell !== "object" || Array.isArray(cell)) { fail(`${key}: no progressive set`); continue; }
+    const entries = Object.entries(cell);
+    if (!entries.length) fail(`${key}: empty set`);
+    for (const [score, delta] of entries) {
+      if (!scores.has(score)) fail(`${key}.${score}: not a score key`);
+      if (!Number.isInteger(delta)) fail(`${key}.${score}: not a whole number`);
+    }
+  }
+};
+// The aging passage's figures: a whole-number floor above zero and a dice
+// formula of the form NdM.
+VERIFY["influence.agingRule"] = (out, extraction, fail) => {
+  proseKeys(out, extraction, fail);
+  if (isNum(out?.floor) && !(Number.isInteger(out.floor) && out.floor > 0)) fail("floor: not a positive whole number");
+  if (out?.window !== undefined && !/^\d+d\d+$/.test(String(out.window))) fail("window: not a dice formula");
 };
 // The level-gain morale bonuses: whole levels, the rung the first names (one
 // above the level left) below the one the second reaches, and each bonus a

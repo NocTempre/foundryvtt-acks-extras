@@ -1,0 +1,1 @@
+- Import Everything now reads the Revised Rulebook's Attribute Adjustments by Age table and the aging passage's score floor and old-age save window (RR 19), which the age-based features read: Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab → Import Everything, with the Revised Rulebook connected. Nothing on a sheet changes yet.
