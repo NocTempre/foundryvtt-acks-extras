@@ -22,6 +22,8 @@ function ledgerEntry() {
     reason: str(),
     note: str(),
     compensated: new fields.BooleanField({ initial: false }),
+    // The id of what caused the entry where one thing did (a recorded wound's effect), so it counts once; blank for the rest.
+    source: str(),
   });
 }
 

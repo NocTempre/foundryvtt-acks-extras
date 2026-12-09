@@ -31,6 +31,10 @@ import { bindCardButton } from "../lib/card-buttons.mjs";
 import { changesLine } from "../lib/changes-line.mjs";
 import { attributeModifier } from "../lib/actor-read.mjs";
 import { classForActorAsync } from "../classes/registry.mjs";
+import { getManager, getRetainer } from "../henchmen/acks-adapter.mjs";
+import { compensateWoundPenalty, mayRecordPenalty, originText, recordWoundPenalty, woundPenaltyEntry } from "../henchmen/engine/events.mjs";
+import { LOYALTY_CHANGES, blankLoyaltyCite, penaltyDelta, penaltyKindsOf } from "../henchmen/rules/loyalty.mjs";
+import { keepsLoyalty } from "../henchmen/rules/service.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -525,6 +529,50 @@ function primeCell(record) {
 }
 
 /**
+ * The loyalty penalty a wound's row offers a henchman, or null where it offers
+ * none: the character is no henchman with an employer, the wound's category is
+ * unknown (a wound made by hand), or this seat may not record a penalty and
+ * none is recorded. A wound whose penalty is recorded shows the entry instead of
+ * the press. A kind with no imported figure is disabled.
+ * @param {Actor} actor
+ * @param {ActiveEffect} effect
+ * @param {WoundRecord} record
+ */
+function loyaltyCell(actor, effect, record) {
+  const kinds = penaltyKindsOf(record.kind);
+  if (!kinds.length || !getManager(actor) || !keepsLoyalty(getRetainer(actor).category)) return null;
+  const done = woundPenaltyEntry(actor, effect.id);
+  if (done) return { recorded: loc(done.entry.compensated ? "wounds.loyalty.recordedLifted" : "wounds.loyalty.recorded", { figure: signed(done.entry.delta), kind: done.entry.note ?? "" }) };
+  if (!mayRecordPenalty(actor)) return null;
+  const options = kinds.map((key) => {
+    const delta = penaltyDelta(key);
+    return { key, label: game.i18n.localize(`ACKS-HENCHMEN.penalty.${key}`), figure: delta === null ? "" : signed(delta), disabled: delta === null };
+  });
+  const first = options.find((o) => !o.disabled) ?? null;
+  for (const o of options) o.selected = o === (first ?? options[0]);
+  return {
+    options,
+    figure: first?.figure ?? "",
+    none: !first,
+    tip: first ? originText(LOYALTY_CHANGES) : loc("wounds.loyalty.noFigure", { cite: blankLoyaltyCite() }),
+  };
+}
+
+/**
+ * Record the loyalty penalty a wound costs its henchman (`recordWoundPenalty`),
+ * once per wound, and say so. Returns whether an entry was written.
+ * @param {ActiveEffect} effect a wound on a hireling
+ * @param {string} kind a key of the penalty kinds the wound's category offers
+ */
+export async function recordWoundLoyalty(effect, kind) {
+  const record = isWoundEffect(effect) ? woundOf(effect) : null;
+  if (!record || !effect.parent) return false;
+  const done = await recordWoundPenalty(effect.parent, { effectId: effect.id, woundKind: record.kind, kind });
+  if (done.ok) ui.notifications?.info(loc("wounds.loyalty.notify", { figure: signed(done.delta), kind: game.i18n.localize(`ACKS-HENCHMEN.penalty.${kind}`) }));
+  return done.ok;
+}
+
+/**
  * The scarring standing an actor's recorded wounds add up to. A suppressed wound
  * is listed with its tier but adds nothing, and a wound counts its tier as often
  * as its row states (`scarCount`).
@@ -574,6 +622,7 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
       canApply: imported,
       matched: imported ? matchedLine(record) : "",
       prime: primeCell(record),
+      loyalty: loyaltyCell(actor, effect, record),
     };
   });
   return {
@@ -654,4 +703,9 @@ export function registerWounds() {
     if (root) paintFoot(message, root);
   });
   for (const hook of ["createActiveEffect", "deleteActiveEffect"]) Hooks.on(hook, repaintCards);
+  // The seat that deleted a mortal wound marks its loyalty entry compensated; a tampering side effect's stays for a Judge to lift.
+  Hooks.on("deleteActiveEffect", (effect, _options, userId) => {
+    if (userId !== game.user?.id || !isWoundEffect(effect) || !effect.parent) return;
+    compensateWoundPenalty(effect.parent, effect.id).catch((err) => console.error(`${MODULE_ID} | a deleted wound's loyalty entry could not be compensated`, err));
+  });
 }

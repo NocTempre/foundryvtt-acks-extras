@@ -175,6 +175,18 @@ export function outcomeLeavesService(outcome) {
  */
 export const PENALTY_KINDS = Object.freeze(["critical", "grievous", "mortal", "tamperingModerate", "tamperingMajor"]);
 
+/**
+ * The penalty kinds a recorded wound can be, by its category (RR 166): a mortal
+ * wound the three permanent wounds, a tampering side effect the two side effects.
+ * A wound of no known category (one made by hand) is none of them.
+ * @param {"mortal"|"tampering"|null} woundKind
+ * @returns {string[]} keys of `PENALTY_KINDS`
+ */
+export function penaltyKindsOf(woundKind) {
+  const kinds = woundKind === "mortal" ? ["critical", "grievous", "mortal"] : woundKind === "tampering" ? ["tamperingModerate", "tamperingMajor"] : [];
+  return kinds.filter((k) => PENALTY_KINDS.includes(k));
+}
+
 /** The signed permanent change a penalty kind records, or null where the kind is unknown or its size is not imported. */
 export function penaltyDelta(kind) {
   return PENALTY_KINDS.includes(kind) ? loyaltyChange(kind) : null;

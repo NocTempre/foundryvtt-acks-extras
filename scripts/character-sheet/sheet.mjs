@@ -50,7 +50,7 @@ import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { homelandLanguageNote, readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
 import { writeAgeEffect } from "./age-effect.mjs";
-import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
+import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recordWoundLoyalty, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { settleHomelandLanguage } from "../classes/languages.mjs";
@@ -273,6 +273,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       woundAdd: AcksCharacterSheet.#onWoundAdd,
       woundDelete: AcksCharacterSheet.#onWoundDelete,
       woundApply: AcksCharacterSheet.#onWoundApply,
+      woundLoyalty: AcksCharacterSheet.#onWoundLoyalty,
       fateAdjust: AcksCharacterSheet.#onFateAdjust,
       ...TRADER_TAB_ACTIONS,
       ...FOLLOWERS_ORG_ACTIONS,
@@ -725,6 +726,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ["paths", () => this.#bindPathSelects()],
       ["woundTiers", () => this.#bindWoundTiers()],
       ["woundPrimes", () => this.#bindWoundPrimes()],
+      ["woundLoyalty", () => this.#bindWoundLoyalty()],
       ["weaponSets", () => this.#bindWeaponSetSelects()],
       ["healRate", () => this.#bindHealRate()],
       ["overrides", () => this.#markOverriddenInputs()],
@@ -830,6 +832,19 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         const effect = this.#effectOf(select);
         if (!effect || !this.isEditable || !select.value) return;
         pickPrime(effect, select.value).catch((err) => console.error(`${MODULE_ID} | wound prime requisite write failed`, err));
+      });
+    }
+  }
+
+  /** A wound row's loyalty kind select shows the figure of the kind it names; nothing is written until Record is pressed. */
+  #bindWoundLoyalty() {
+    for (const select of this.element.querySelectorAll("select[data-wound-loyalty-kind]")) {
+      if (select.dataset.wired) continue;
+      select.dataset.wired = "1";
+      select.addEventListener("change", (ev) => {
+        ev.stopImmediatePropagation();
+        const figure = select.closest(".acks-extras-wounds__cell")?.querySelector("[data-wound-loyalty-figure]");
+        if (figure) figure.textContent = select.selectedOptions[0]?.dataset.figure ?? "";
       });
     }
   }
@@ -1886,6 +1901,14 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (effect?.parent !== this.actor || !isWoundEffect(effect)) return;
     if (!(await confirmDelete({ text: loc("wounds.deleteAsk", { name: effect.name }) }))) return;
     await effect.delete(woundDeleteOptions());
+  }
+
+  /** Record the loyalty penalty a wound costs its henchman, once, for the kind the row's select names. */
+  static async #onWoundLoyalty(event, target) {
+    const effect = this.#effectOf(target);
+    if (effect?.parent !== this.actor || !isWoundEffect(effect)) return;
+    const kind = target.closest(".acks-extras-wounds__cell")?.querySelector("select[data-wound-loyalty-kind]")?.value;
+    if (kind) await recordWoundLoyalty(effect, kind);
   }
 
   /** Rewrite a wound's mechanics from its imported row, asking first where it already holds some. */

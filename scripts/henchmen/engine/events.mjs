@@ -23,7 +23,7 @@ import { isPrimaryGM, locOr } from "../../lib/util.mjs";
 import HenchmanRecord from "../data/henchman-record.mjs";
 import {
   effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, insistPenalty, insistPenaltyIsJudges,
-  loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry,
+  loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry, penaltyDelta, penaltyKindsOf, penaltyReason,
 } from "../rules/loyalty.mjs";
 import { optCite, optResultText } from "../rules/tables.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
@@ -49,7 +49,7 @@ import { now, daysUntil, onTimeAdvanced } from "../time.mjs";
 import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.mjs";
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { schemaBounds } from "../../lib/score-bounds.mjs";
-import { serialLane } from "../../lib/lanes.mjs";
+import { keyedLanes, serialLane } from "../../lib/lanes.mjs";
 
 /* ------------------------- effective scores ------------------------- */
 
@@ -140,12 +140,13 @@ export function elanFigure(name, elan) {
 /**
  * Append a permanent loyalty ledger entry and resync. A sheet figure standing
  * in for a missing start is adopted first, so the entry adds to it rather than
- * to the figure it was typed as.
+ * to the figure it was typed as. `source` names what caused the entry where one
+ * thing did (a recorded wound's effect id) and is written only when given.
  */
-export async function addLoyaltyPermanent(actor, delta, reason, note = "") {
+export async function addLoyaltyPermanent(actor, delta, reason, note = "", source = "") {
   await adoptSheetLoyalty(actor);
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
-  const permanents = [...(record.loyalty?.permanents ?? []), { time: now(), delta, reason, note, compensated: false }];
+  const permanents = [...(record.loyalty?.permanents ?? []), { time: now(), delta, reason, note, compensated: false, ...(source ? { source } : {}) }];
   await actor.setFlag(MODULE_ID, FLAG_RECORD, {
     ...record,
     loyalty: { ...(record.loyalty ?? { start: null }), permanents },
@@ -224,6 +225,62 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
   });
   Hooks.callAll(HOOKS.LOYALTY_EVENT, { actor, delta: entry.delta, reason: entry.reason, compensated: !!compensated });
   return true;
+}
+
+/* ------------------------- a recorded wound's penalty ------------------------- */
+
+/**
+ * Whether this seat may record a loyalty penalty on a hireling, the roster's own
+ * test (`RosterApp` `canAct`): the hireling has an employer, the seat is a Judge
+ * or owns that employer, and owns the hireling.
+ */
+export function mayRecordPenalty(actor) {
+  const employer = adapter.getManager(actor);
+  return !!actor?.isOwner && !!employer && (!!game.user?.isGM || !!employer.isOwner);
+}
+
+/** The ledger entry a recorded wound's effect caused, or null, with its index in the loyalty ledger. */
+export function woundPenaltyEntry(actor, effectId) {
+  const permanents = actor?.getFlag?.(MODULE_ID, FLAG_RECORD)?.loyalty?.permanents ?? [];
+  const index = effectId ? permanents.findIndex((e) => e?.source === effectId) : -1;
+  return index < 0 ? null : { index, entry: permanents[index] };
+}
+
+const penaltyLanes = keyedLanes();
+
+/**
+ * Record the loyalty penalty a recorded wound costs its hireling: the roster's
+ * ledger entry (`addLoyaltyPermanent`) sized by the imported figure of `kind`,
+ * with the wound's effect id as its `source`, once per wound. Refused where the
+ * seat may not record a penalty (`mayRecordPenalty`), the hireling keeps no
+ * loyalty, `kind` is not one the wound's category can be, the figure is not
+ * imported, or the wound already has its entry.
+ * @param {Actor} actor the hireling
+ * @param {{effectId: string, woundKind: "mortal"|"tampering"|null, kind: string}} o
+ * @returns {Promise<{ok: true, delta: number}|{ok: false, why: "refused"|"kind"|"figure"|"recorded"}>}
+ */
+export async function recordWoundPenalty(actor, { effectId, woundKind, kind }) {
+  if (!effectId || !mayRecordPenalty(actor) || !keepsLoyalty(adapter.getRetainer(actor).category)) return { ok: false, why: "refused" };
+  if (!penaltyKindsOf(woundKind).includes(kind)) return { ok: false, why: "kind" };
+  const delta = penaltyDelta(kind);
+  if (delta === null) return { ok: false, why: "figure" };
+  return penaltyLanes(actor.id, async () => {
+    if (woundPenaltyEntry(actor, effectId)) return { ok: false, why: "recorded" };
+    await addLoyaltyPermanent(actor, delta, penaltyReason(kind), game.i18n.localize(`ACKS-HENCHMEN.penalty.${kind}`), effectId);
+    return { ok: true, delta };
+  });
+}
+
+/**
+ * Mark compensated the entry a deleted mortal wound caused (RR 166: a permanent
+ * wound counts only while uncompensated). A tampering side effect's entry is
+ * left alone, so it stays under the Judge-only lift (`setPermanentCompensated`).
+ * @returns {Promise<boolean>} whether an entry was marked
+ */
+export async function compensateWoundPenalty(actor, effectId) {
+  const found = woundPenaltyEntry(actor, effectId);
+  if (!found || found.entry.compensated || isTamperingEntry("loyalty", found.entry)) return false;
+  return setPermanentCompensated(actor, { track: "loyalty", index: found.index, compensated: true });
 }
 
 /* ------------------------- loyalty / obedience rolls ------------------------- */
