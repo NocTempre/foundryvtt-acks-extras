@@ -89,7 +89,7 @@ const spoken = (p) => ({ label: p.spell, cite: p.cite ?? "", value: p.value });
  * What a verdict tells of its records, or null where no record touched the
  * throw: the part that made it automatic, the target a part set, the parts that
  * were added, those that yielded (each naming what it yielded to) and those that
- * could not be told.
+ * could not be told (each with its figure, null where it has none).
  */
 function recordNote(record, { set = record.set, added = record.add, yielded = [] } = {}) {
   const note = {
@@ -97,7 +97,7 @@ function recordNote(record, { set = record.set, added = record.add, yielded = []
     set: set ? spoken(set) : null,
     added: added.map(spoken),
     dropped: [...record.dropped.map((p) => ({ ...spoken(p), set: p.mode === "set", yieldsTo: p.yieldsTo })), ...yielded],
-    pending: record.pending.map((p) => ({ label: p.label })),
+    pending: record.pending.map((p) => ({ label: p.label, value: p.value ?? null })),
   };
   return note.auto || note.set || note.added.length || note.dropped.length || note.pending.length ? note : null;
 }
@@ -1108,12 +1108,18 @@ function provenance(roll, verdict) {
     const name = `${cited(p)} ${p.set ? (p.value == null ? "" : `${p.value}${suffixOf(roll)}`) : signed(p.value)}`.trim();
     bits.push(game.i18n.format("ACKS-LIB.rollMods.yields", { name, to: p.yieldsTo }));
   }
+  // A part the throw cannot tell applies is named and never added, so the Judge sees it beside the figure.
+  for (const p of note.pending) {
+    const name = `${p.label} ${Number.isFinite(p.value) ? signed(p.value) : ""}`.trim();
+    bits.push(game.i18n.format("ACKS-ABILITIES.roll.pendingShort", { name }));
+  }
   return bits.join(" · ");
 }
 
 /**
  * Where a throw's figure came from, for `data-tooltip-text`: the parts a spell
- * record added or set, each with its page, and what yielded. The empty string
+ * record added or set, each with its page, what yielded, and what could not be
+ * told to apply, left to the Judge. The empty string
  * where no record touched the throw, so the surface keeps the tooltip it had.
  */
 export function throwProvenance(roll, actor, item) {

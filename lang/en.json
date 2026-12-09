@@ -2553,6 +2553,7 @@
   "ACKS-ABILITIES.roll.noTarget": "No target on a shared item — open the copy on a character",
   "ACKS-ABILITIES.roll.noRung": "No target at this level — the throw’s table has no rung this character has reached yet.",
   "ACKS-ABILITIES.roll.autoShort": "auto",
+  "ACKS-ABILITIES.roll.pendingShort": "{name}, left to the Judge",
   "ACKS-ABILITIES.roll.autoDetail": "Automatic — the table reads “{cell}” here, so no throw is made.",
   "ACKS-ABILITIES.roll.noneDetail": "Not available — the table reads “{cell}” at this rung.",
   "ACKS-ABILITIES.roll.borrowedScale": "{cls} Level",
