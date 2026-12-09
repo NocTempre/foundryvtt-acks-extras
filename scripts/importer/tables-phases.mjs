@@ -48,6 +48,7 @@ import { applyWeaponListsImport, WEAPON_PROSE_DOC_ID } from "./weapon-binding.mj
 import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-binding.mjs";
 import { applyFollowersImport, FOLLOWERS_DOC_ID } from "./followers-binding.mjs";
 import { applyHarvestImport, HARVEST_DOC_ID } from "./harvest-binding.mjs";
+import { applyCalendarImport, CALENDAR_DOC_ID } from "./calendar-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
 import { mintHumanKits } from "./importing/human-kit-bundles.mjs";
 import { getDoc } from "../lib/tables.mjs";
@@ -75,6 +76,7 @@ export const SIMPLE_BINDINGS = Object.freeze([
   { id: FLIGHT_DOC_ID, apply: applyFlightImport },
   { id: FORMATION_DOC_ID, apply: applyFormationImport },
   { id: EXPERIENCE_DOC_ID, apply: applyExperienceImport },
+  { id: CALENDAR_DOC_ID, apply: applyCalendarImport },
   { id: LIGHT_DOC_ID, apply: applyLightImport },
   { id: DELVE_ENCOUNTER_DOC_ID, apply: applyDelveEncounterImport },
   // Answers for the raw prose document; the lists it assembles are the

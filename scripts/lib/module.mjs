@@ -177,6 +177,7 @@ import {
   averageMonthDays, monthsToDays, spanSeconds, spanDays, perMonth, ofMonth, monthKey,
   monthStart, nextMonthStart, monthsBetween, weekOfMonth, daysUntil,
 } from "./world-time.mjs";
+import { installWorldCalendar } from "./world-calendar.mjs";
 import * as movementModes from "./movement-modes.mjs";
 import * as survival from "./survival.mjs";
 import { danglingRefCheck, fixEach, fixRepairs, registerRepairCheck, repairChecks, scanRepairs } from "./repair.mjs";
@@ -929,6 +930,11 @@ Hooks.once("init", () => {
     type: new foundry.data.fields.NumberField({ required: false, nullable: true, integer: true, min: 0, initial: null }),
     default: null,
   });
+
+  // The world calendar an import sets, and the switch that applies it
+  // (world-calendar.mjs); it is put in place at i18nInit, before core builds
+  // its clock.
+  installWorldCalendar();
 
   // Polyglot reads what a character speaks off the system's own language items
   // and needs nothing from us; this only tells it about the tongues a world

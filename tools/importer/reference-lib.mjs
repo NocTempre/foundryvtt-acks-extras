@@ -40,6 +40,7 @@ export const FILES = {
   le: `${LIB_ACKSI}\\AUT_1013_Lairs_and_Encounters_-_Bookmarked.pdf`,
   scg: `${LIB}\\ACKSII_System_Compatibility_Guide_FINAL_r4_2nd_Printing.pdf`,
   axc: `${LIB_AXIOMS}\\AXIOMS_1-8_ACKS_AxiomsCompendium_Bookmarked.pdf`,
+  axc2: `${LIB_AXIOMS}\\ACKS_AxiomsCompendium_Vol2_Jan2023_digital.pdf`,
   pc: `${LIB_ACKSI}\\AUT_1002_ACKS_Players_Companion.pdf`,
   hfh: `${LIB_ACKSI}\\AUT_1014_Heroic_Fantasy_Handbook_-_Bookmarked.pdf`,
 };

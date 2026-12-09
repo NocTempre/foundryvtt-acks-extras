@@ -4572,3 +4572,18 @@ The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the charac
 **Rejected.** *No cascade: only recorded notables count toward gruesome* (the strongest counter-argument; strength: medium). It is the plainer reading and a record that lists its recorded notables is easier to check by eye. It lost because the order the scars arrive in would then change the outcome: a character whose minors have already made a notable standing in play would count short of one whose notable was recorded directly.
 
 **Cost.** The table reaches a world only when Import Everything runs with the Revised Rulebook connected, and nothing on a sheet reads it yet. The cascade is a reading a Judge may disagree with; the standing's counts are returned beside the tier so a later surface can show how it was reached.
+
+## 2026-12-09 — The world calendar is imported, and a Judge's switch applies it
+
+The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should be imported setting for acks but not hardcoded)", then "World Calendar as set, setting calendar import from axiom 11". Example: a world whose Judge connects the AXIOMS Compendium Vol. 2 and imports gets the book's months, week and seasons as a `calendar` document; once the switch is on, a character's birthday and a due date read in that calendar's months.
+
+**Ruled** by this session under the task its orchestrator set, not by the owner, whose words above set the scope only.
+- Core keeps no stored world calendar: `CONFIG.time.worldCalendarConfig` is read when `game.time` is built and again on `initializeCalendar()`, and nothing persists it. The import is stored where every import is, as the `calendarConfig` table of the `calendar` document (`importer/calendar-binding.mjs`, AXC2 49-50), and `lib/world-calendar.mjs` sets `CONFIG` from it at `i18nInit`, after every module's `init` and before core builds its clock.
+- Importing is not applying. The world setting `applyImportedCalendar`, off by default, says whether the imported calendar stands in for the world's own; off, with nothing imported, or with a table core refuses in strict construction, the calendar the world had after every `init` stands (core's, the system's or another module's). A Judge's override of the table is read like the import, and a calendar set by hand (another module, or `CONFIG` in a world script) is what the switch leaves standing.
+- The months with their days, the week, the weekday the year opens on and the seasons are the page's. The year is as long as its months. The hour, minute and second and the year numbering are kept from the world's calendar, since the page states none, and no leap rule is written.
+- Core's calendar has no holiday, so holidays are not imported as such; the holiday table is read only for the month each season opens in and the season's name.
+- Rows are claimed by their place on the page, and locate phrases are the tables' generic headings, so no printed name is written in the extraction.
+
+**Rejected.** *The import sets the calendar directly* (the strongest counter-argument; strength: medium). "World Calendar as set" can be read as asking for exactly that, and a switch is one more step. It lost because Import Everything imports every connected book's tables at once: a world running another calendar module would lose it to an import the Judge ran for other tables, and nothing in core would show why its months changed.
+
+**Cost.** A date of the year is kept by its place, not translated: a birthday stored as the third month's fifth day is the new calendar's third month's fifth day, and every stamped time reads in whichever calendar stands. The switch has no surface until the Manage imports band is built; until then it is set with `game.settings.set`.

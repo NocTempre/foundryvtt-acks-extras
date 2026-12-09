@@ -27,6 +27,7 @@
  */
 import * as ax2 from "./ax2/index.mjs";
 import * as ax5 from "./ax5/index.mjs";
+import * as axc2 from "./axc2/index.mjs";
 import * as bta from "./bta/index.mjs";
 import * as hfh from "./hfh/index.mjs";
 import * as jj from "./jj/index.mjs";
@@ -39,4 +40,4 @@ import * as tt from "./tt/index.mjs";
  * Each book's contribution by book id, in merge order:
  * `{<id>: {tableExtractions?, magicItemLists?, axBands?, bookArt?, classUpdates?, powerIndex?}}`.
  */
-export const BOOK_CODE = Object.freeze({ jj, mm, rr, tt, bta, ax2, ax5, hfh, pc });
+export const BOOK_CODE = Object.freeze({ jj, mm, rr, tt, bta, ax2, ax5, hfh, pc, axc2 });

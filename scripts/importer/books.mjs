@@ -250,13 +250,26 @@ export const REGISTRY = {
   // fingerprint, one folio offset. The printing carries no metadata title, so
   // the count alone names it; the regex matches the stock filename. It unlocks
   // the beastman leader tables (`monsters` registry document). One copyright
-  // year cannot order its issues against each other.
+  // year cannot order its issues against each other. The pattern refuses the
+  // second volume's title and filename, which `axc2` answers for.
   axc: {
     label: "AXIOMS Compendium, Issues 1-8",
     short: "AXC",
     published: 2018,
     pages: 266,
-    titleRe: /Axioms\s*Compendium/i,
+    titleRe: /Axioms\s*Compendium(?!\s*Vol(?:ume|\.)?\s*2)/i,
+    printedOffset: 2,
+  },
+  // The AXIOMS compendium of issues 9-16, registered as one book the same way.
+  // Its printing carries a metadata title naming the volume, and the regex
+  // matches it and the stock filename. It unlocks the world calendar
+  // (`calendar` registry document).
+  axc2: {
+    label: "AXIOMS Compendium, Issues 9-16",
+    short: "AXC2",
+    published: 2023,
+    pages: 162,
+    titleRe: /Axioms\s*Compendium\s*Vol(?:ume|\.)?\s*2/i,
     printedOffset: 2,
   },
   // Two ACKS I supplements read for the classes they print. Neither printing
