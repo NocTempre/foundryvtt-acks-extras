@@ -238,12 +238,26 @@ export function disguiseOf(actor) {
 
 /**
  * The circumstance words a throw by this person is made under: impersonation
- * while the mask names a real person, none for an invented identity or no mask.
+ * while the mask names a real person, persona while it is an invented identity,
+ * none with no mask.
  * @param {Actor} actor
  * @returns {string[]}
  */
 export function wornCircumstances(actor) {
-  return disguiseOf(actor)?.kind === DISGUISE_KIND.individual ? [CIRCUMSTANCE.impersonation] : [];
+  const worn = disguiseOf(actor);
+  if (!worn) return [];
+  return worn.kind === DISGUISE_KIND.individual ? [CIRCUMSTANCE.impersonation] : [CIRCUMSTANCE.persona];
+}
+
+/**
+ * The circumstance words the worn mask rules out: persona while the mask names a
+ * real person, whose face is not an invented one. A player's box for such a word
+ * is locked unticked and a Judge's is free (the card warns when it is ticked).
+ * @param {Actor} actor
+ * @returns {string[]}
+ */
+export function ruledOutCircumstances(actor) {
+  return disguiseOf(actor)?.kind === DISGUISE_KIND.individual ? [CIRCUMSTANCE.persona] : [];
 }
 
 /**

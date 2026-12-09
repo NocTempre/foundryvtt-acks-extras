@@ -3751,6 +3751,21 @@
               }
             }
           ]
+        },
+        "rolls": {
+          "op": "rolls",
+          "specs": [
+            {
+              "key": "disguise",
+              "scale": "rank",
+              "target": {
+                "as": "perLevel",
+                "perGroup": 2,
+                "perSign": -1,
+                "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,1500}?multiple\\s*times[\\s\\S]{0,120}?gains\\s*a\\s*\\+?(\\d+)\\s*bonus"
+              }
+            }
+          ]
         }
       }
     },

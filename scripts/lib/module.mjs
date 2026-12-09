@@ -121,6 +121,7 @@ import { declareDefenseTables } from "./defenses.mjs";
 import { declareThrowTables } from "./throws.mjs";
 import { declareEscapeTables } from "./escape.mjs";
 import { declareWoundTables } from "./wounds.mjs";
+import { declareDisguiseTables } from "./disguise-rule.mjs";
 import { installInitiativeCardPatch, SETTING_INITIATIVE_CARD } from "./patches/initiative-card.mjs";
 import { installCombatRoundPatch } from "./patches/combat-round.mjs";
 import { installCombatStartPatch } from "./patches/combat-start.mjs";
@@ -763,6 +764,7 @@ Hooks.once("init", () => {
   declareThrowTables();
   declareEscapeTables();
   declareWoundTables();
+  declareDisguiseTables();
   declareHarvestTables();
   movementScales.declareMovementTables();
   vocab.declareWearSlotTables();

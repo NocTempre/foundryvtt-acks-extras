@@ -994,6 +994,12 @@ const INVOCATION_BOUNDS = Object.freeze(["invocationFrom", "invocationTo"]);
  * capture groups become the ladder's steps in order, so three targets with
  * on:"rank" are ranks 1/2/3. `steps` overrides the step numbers when the
  * book's ladder does not start at 1.
+ *
+ * `target.as: "perLevel"` makes the target a base and a step: the locator's
+ * `group` (the first) is the first-rank figure and `perGroup` the capture that
+ * holds the step, signed by `perSign` (-1 where the page says the target falls
+ * with each rank). The roll's `scale` is the spec's own, never inferred, and a
+ * miss in either capture drops the roll.
  */
 export function materializeRolls(specs, paras, ctx = {}) {
   const text = (paras ?? []).map((p) => (typeof p === "string" ? p : p.text)).join(" ");
@@ -1077,7 +1083,15 @@ export function materializeRolls(specs, paras, ctx = {}) {
 
     const tm = run(target);
     if (!tm) continue; // no target materialized — drop the roll, never guess
-    if (target.on) {
+    if (target.as === "perLevel") {
+      // A target that moves a printed step per rank or level: the base and the
+      // rate are read as an effect's `perLevel` value is (`locateField`), and a
+      // figure the page does not yield drops the roll. The spec's own `scale`
+      // names what the step counts.
+      const got = locateField(target, "levelValue", tm);
+      if (got === MISS) continue;
+      roll.target = got;
+    } else if (target.on) {
       const breakpoints = ladderFrom(tm, { pairs: target.pairs, steps: target.steps });
       if (!breakpoints.length) continue;
       roll.scale = target.on;

@@ -15,13 +15,14 @@ import { postSecretThrow } from "../lib/roll-audience.mjs";
 import { cookbookId, byCookbookId, byCookbookIdAsync, itemCite, redrawOpen } from "../lib/library.mjs";
 import { resolveStacking } from "../lib/typed-modifiers.mjs";
 import { throwResolution, recordParts, rollModsOf } from "../lib/roll-mods.mjs";
+import { disguiseThrowEntries } from "../lib/disguise-rule.mjs";
 import { availableRollMods } from "../lib/spell-sources.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { hasCapability, rankOf } from "../lib/capabilities.mjs";
 import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { countKey, escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
-import { wornCircumstances } from "../lib/actor-disguise.mjs";
+import { ruledOutCircumstances, wornCircumstances } from "../lib/actor-disguise.mjs";
 import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
 // The classes registry, not lib: lib cannot see the world's class documents,
@@ -78,10 +79,12 @@ const noRecord = () => ({ outcome: "throw", add: [], total: 0, set: null, auto: 
  * the moment its record ends. A `set` figure is read as the throw's own type
  * orients it (`below` makes the higher target the better). `circumstances` are
  * the words the throw is made under, which release the parts that wait on one.
+ * The Disguise figures a Judge imported (`disguiseThrowEntries`) join the actor's
+ * records; a part that names `kw:disguise` reaches no other ability's throw.
  */
 function recordThrow(actor, item, roll, { circumstances = null } = {}) {
   if (!actor || !item) return noRecord();
-  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above", circumstances });
+  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above", circumstances, entries: [...rollModsOf(actor), ...disguiseThrowEntries()] });
 }
 
 /** A record's part as the `{label, cite, value}` a surface prints: the spell's name, its page and its figure. */
@@ -985,10 +988,11 @@ function circumstanceField(word, entries, { worn = false, locked = false } = {})
 /**
  * The card's lines for the circumstances a throw was made under: each ticked
  * word with the parts it added, a warning for each word the worn mask names that
- * a Judge left unticked (`unworn`), and a warning where a part bars the throw (a
- * Judge's, which posts).
+ * a Judge left unticked (`unworn`), a warning for each word the worn mask rules
+ * out that a Judge ticked (`against`), and a warning where a part bars the throw
+ * (a Judge's, which posts).
  */
-function circumstanceLines(ticked, waiting, verdict, barring, unworn = []) {
+function circumstanceLines(ticked, waiting, verdict, barring, unworn = [], against = []) {
   const lines = [];
   for (const word of ticked) {
     const parts = (verdict.record?.added ?? []).filter((p) => p.when === word);
@@ -997,6 +1001,7 @@ function circumstanceLines(ticked, waiting, verdict, barring, unworn = []) {
     }
   }
   for (const word of unworn) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.unticked", { word: circumstanceLabel(word, waiting.get(word)) }));
+  for (const word of against) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.against", { word: circumstanceLabel(word, waiting.get(word)) }));
   if (barring) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.warned", { name: barring }));
   return lines;
 }
@@ -1048,7 +1053,10 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   const open = throwOutcome(roll, actor, item, { circumstances: [] });
   const waiting = line ? new Map() : waitingOn(open);
   const worn = wornCircumstances(actor).filter((word) => waiting.has(word));
+  const ruledOut = ruledOutCircumstances(actor).filter((word) => waiting.has(word));
   const mine = (word) => worn.includes(word) && !game.user.isGM;
+  // A word the worn mask rules out is locked unticked on a player's seat.
+  const barredFor = (word) => ruledOut.includes(word) && !game.user.isGM;
   // With no window the throw is made under the worn words alone.
   let ticked = worn;
   if (!skipDialogFor(event, skipDialog)) {
@@ -1059,16 +1067,18 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
       lockMode: secret,
       bonus: extra,
       hint: type === "below" ? game.i18n.localize("ACKS-ABILITIES.roll.belowHint") : "",
-      fields: [...waiting].map(([word, entries]) => circumstanceField(word, entries, { worn: worn.includes(word), locked: mine(word) })),
+      fields: [...waiting].map(([word, entries]) => circumstanceField(word, entries, { worn: worn.includes(word), locked: mine(word) || barredFor(word) })),
     });
     if (!asked) return null;
     extra = asked.bonus;
     mode = asked.messageMode;
     // A locked box is the mask's to say, never the form's.
-    ticked = [...waiting.keys()].filter((word) => mine(word) || asked.fields[circumstanceField(word, waiting.get(word)).name]);
+    ticked = [...waiting.keys()].filter((word) => mine(word) || (!barredFor(word) && asked.fields[circumstanceField(word, waiting.get(word)).name]));
   }
   // A Judge may leave a worn word unticked, and the card says so.
   const unworn = worn.filter((word) => !ticked.includes(word));
+  // A Judge may tick a word the mask rules out, and the card says so.
+  const against = ruledOut.filter((word) => ticked.includes(word));
   // The final words are read afresh (`line` keeps the grant's own figure, which has no box to change).
   if (!line) verdict = throwOutcome(roll, actor, item, { circumstances: ticked });
   // A bar the final words bring stops a player's throw and warns a Judge's.
@@ -1082,7 +1092,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     await postAutomatic(item, actor, roll, verdict, mode, secret);
     return { total: null, target: null, success: true, outcome: "auto", ...told };
   }
-  const lines = line ? [] : circumstanceLines(ticked, waiting, verdict, barring, unworn);
+  const lines = line ? [] : circumstanceLines(ticked, waiting, verdict, barring, unworn, against);
   const target = verdict.target;
   const { evaluated, total, success } = await castThrow({ base, extra, type, target, proficient: actor != null });
 

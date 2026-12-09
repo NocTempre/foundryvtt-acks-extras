@@ -1028,6 +1028,10 @@ export const ROLL_SECRECY = {
  */
 export const CIRCUMSTANCE = Object.freeze({
   impersonation: "impersonation",
+  persona: "persona",
+  otherSex: "otherSex",
+  otherRace: "otherRace",
+  otherAge: "otherAge",
 });
 
 /* ---------------------------------------------------------------- */
