@@ -343,7 +343,7 @@ write the man-sized default into the box). Each falls back to the last import's 
 calendar (should be imported setting for acks but not hardcoded) / The rest A", after "Next up, close chapter 1:" and, on
 board D-V, "Approve, all A" (the Race field moved onto the aging board). Pick 3 and the birthday are later slices; A3 is
 the rest as drawn. *Example:* a Fighter whose class holds a starting-age formula applies chargen and gets an age from that
-roll, posted to chat; the art panel then reads "Age 41 · Middle Aged", its tooltip giving that category's first and last
+roll, posted to chat; the art panel then reads "Age <n> · <category>", its tooltip giving that category's first and last
 year for the race, where the race came from, and RR p. 19.
 
 **Built.** The age tag carries the category's name with the imported row's years; a blank or zero age and a world with
@@ -429,8 +429,8 @@ listed age to three years past it owes the last-listed-age save and one for each
 **Pick 3, read by the phase orchestrator and confirmed by the owner.** A raise from age `a` to `b` owes what a birthday
 for each year in `(a, b]` would: each Old or Ancient threshold (band's first year plus the CON stamped on entering it)
 crossed in `(a, b]` once, and one save for every year in `(a, b]` at or past the last listed age. The page prints a
-yearly save only from there, and no house rule ships. Asked whether a human typed from 60 to 98 owes six saves "as
-birthdays would" or one a year past every threshold, the owner chose "As birthdays would". The count is
+yearly save only from there, and no house rule ships. Asked whether a typed age owes its saves "as birthdays would"
+or one a year past every threshold, the owner chose "As birthdays would". The count is
 `oldAgeSavesOwed` in `lib/aging.mjs`.
 
 **Implementer's choices.** The schedule is `flags["acks-extras"].oldAge`: a watermark age, the CON stamped per category
