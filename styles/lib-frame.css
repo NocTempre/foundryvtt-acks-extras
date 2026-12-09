@@ -1181,6 +1181,12 @@ span.acks-extras-disguise__tile-btn {
   background: var(--acks-tint);
 }
 
+/* The Judge row's observer zone shares the row with its label and button. */
+.acks-extras-disguise__observer {
+  flex: 1;
+  min-width: 12ch;
+}
+
 /* The red dot after a chip's label: a throw owed on the chip's subject. */
 .acks-extras-frame__dot {
   display: inline-block;

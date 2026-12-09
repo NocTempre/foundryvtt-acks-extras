@@ -4716,3 +4716,22 @@ Slice 5b.1 of the person disguise. The owner: "The disguise for people should pr
 - *Posting the ability's own card with a whisper:* its speaker is the apparent name, and it has no place for the true one.
 
 **Cost.** A Make rolled from the sheet's tabs records nothing. The time a Make takes is not tracked. A secret Make goes to the Judges only.
+
+## 2026-12-09 — An observer's see-through throw is the Judge's press, rolled out of the players' sight (board D-PD1 section 5, D-PD3)
+
+Slice 5b.2 of the person disguise. The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication", and, on board D-PD1, "Incorporate UI for RAW checks to convince/reveal as well. Approved". Board D-PD3's picks were approved by the phase orchestrator, not the owner.
+
+**Built.**
+- Test an observer (`lib/disguise-checks.mjs`, `testObserver`) runs only on a Judge's seat, on a worn mask, and never on the wearer. The Disguise section's worn view gains a Judge row (a drop zone, "Observer: the controlled token, or drop an actor", and the button). The observer is the actor dropped there (kept per sheet window), else the one controlled token whose actor is not the wearer; none, several or only the wearer gives a warning and no roll.
+- The throw is a d20 with the observer's Will modifier and the wearer's further ranks in Disguise as labelled terms, against the imported see-through target (`disguiseRule`). The verdict is the natural die's general rule where it decides, else the total against the target. With no target, or with no per-rank figure while the wearer has further ranks, nothing is judged unless the natural die decides: the card is titled "See-through throw", carries the import line and no "is fooled" sentence, goes to the Judges alone, and the mask stays (the phase orchestrator's call, not the owner's).
+- A success lifts the mask first (`takeOffDisguise`), then posts "Seen through" to the Judges and the observer's and the wearer's owners; if the write fails the card goes to the Judges alone without its "off" sentence. A failure posts "Not seen through" to the Judges alone. A mask whose Make failed (`made === false`) is seen through with no throw. A mask not yet made is thrown against with a warning line on the card.
+- A secret Make (the phase orchestrator's ruling, not the owner's, on 5b.1's open question): its card goes to the Judges alone, so it also records `madeSecret` beside `made` (`recordDisguiseMade(actor, made, {secret})`, cleared by every put on as `made` is). A seat that is not a Judge's reads the status tag as a neutral "Made" with a hint that the Judge holds the result, so the tag never shows what the card kept from it; a Judge's seat reads Convinces or Unconvincing. Test an observer still reads `made === false`.
+
+**Ruled.**
+- The observer's throw is made as one not proficient in the task (`OBSERVER_PROFICIENT`, false), so no natural result succeeds automatically and only the failing edge applies (RR p. 10 gives the automatic success to a thrower proficient in the task). Counter-argument (strength: moderate): the page calls it a proficiency throw (RR p. 109). The constant sits in one place with both references, so ruling it the other way is one edit.
+
+**Rejected.**
+- *Testing every controlled token at once* (strength: low): the board names one observer, and a Judge tests each in turn.
+- *`postSecretThrow`:* it posts a public notice, and this throw is the Judge's secret.
+
+**Cost.** When the next check falls due is not tracked (the lib ROADMAP row). Who is familiar enough with the wearer to test is the Judge's call. A failure's dice are shown to the Judges only, so a player seat sees neither the roll nor that one was made.

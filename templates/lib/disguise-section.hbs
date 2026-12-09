@@ -21,6 +21,15 @@
     <button type="button" class="acks-btn acks-btn--sm" data-action="disguiseMake" data-tooltip="{{localize 'ACKS-LIB.disguise.makeHint'}}"><i class="fa-solid fa-mask" inert></i>{{localize 'ACKS-LIB.disguise.make'}}</button>
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="disguiseTakeOff" data-tooltip="{{localize 'ACKS-LIB.disguise.takeOffHint'}}">{{localize 'ACKS-LIB.disguise.takeOff'}}</button>
   </div>
+  {{#if d.judge}}
+  <div class="acks-row acks-row--wrap acks-extras-disguise__typed">
+    <span class="acks-extras-disguise__label" data-tooltip="{{localize 'ACKS-LIB.disguise.observer.rowHint'}}">{{localize 'ACKS-LIB.disguise.observer.row'}}</span>
+    <div class="acks-empty acks-extras-disguise__drop acks-extras-disguise__observer" data-disguise-observer data-tooltip="{{localize 'ACKS-LIB.disguise.observer.dropHint'}}">
+      <span class="acks-empty-title">{{#if d.judge.observerName}}{{localize 'ACKS-LIB.disguise.observer.named' name=d.judge.observerName}}{{else}}{{localize 'ACKS-LIB.disguise.observer.drop'}}{{/if}}</span>
+    </div>
+    <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="disguiseTest" data-tooltip="{{localize 'ACKS-LIB.disguise.testHint'}}">{{localize 'ACKS-LIB.disguise.test'}}</button>
+  </div>
+  {{/if}}
   {{else}}
   <div class="acks-extras-disguise__form">
     <fieldset class="acks-extras-disguise__who" data-tooltip="{{localize 'ACKS-LIB.disguise.whoHint'}}">
