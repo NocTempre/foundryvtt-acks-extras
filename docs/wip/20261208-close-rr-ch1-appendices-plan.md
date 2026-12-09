@@ -60,16 +60,25 @@ where the feature is found.
   single target, else pending. Tier is preselected only from core's
   "(<tier> scarring)", and stays editable.
 
-## Owner questions (phase 2; A is built unless the owner says otherwise)
+## Owner rulings for phase 2 (2026-12-08, chosen from a question's options)
 
-- Q1: does age follow the world clock? A: age stays the field; the module acts
-  on a change and dates owed saves. B: A, plus a birthday raising age each
-  anniversary.
-- Q2: how far does tracking go? A: record, scarring automatic, other mechanics
-  by hand on the effect. B: also import every wound table's mechanics.
+- Age clock: "Birthday raises age". Slice A6 builds it: a birthday is stamped
+  at the starting-age roll and can be edited by hand, and the lead Judge's
+  client raises age on each anniversary as world time advances. A character
+  with no birthday does not age by the clock.
+- Wounds: "Also import every cell". W4–W6 build it: every Mortal Wounds and
+  Tampering cell's mechanics are imported from the Judge's copy, so a recorded
+  wound applies itself.
+
+| # | Topic | What | Board |
+|---|---|---|---|
+| A6 | aging | birthday stamp and field; anniversary raise on world-time advance, with a watermark | D-A |
+| W4 | wounds | `architect`: a vocabulary of wound mechanics, and how each §C.1/§C.2 cell is read into it | — |
+| W5 | wounds | the cells imported into the lib `wounds` doc as structured rows; VERIFY entries | — |
+| W6 | wounds | a recorded wound's effect carries its imported changes and statuses, still editable by hand | D-W |
 
 ## Not built: ROADMAP rows at landing
 
 Homeland → language slot; the RR 303 step in maneuver saves (the shipped
 Wrestle card); monster-import escape rows (holder part, cut-free damage);
-wounds → henchman loyalty; Q1 B and Q2 B unless chosen.
+wounds → henchman loyalty.
