@@ -1835,7 +1835,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     (await addBareWound(this.actor))?.sheet?.render(true);
   }
 
-  /** Delete a recorded wound after asking; the question names that a miracle or wish is what removes a permanent wound. */
+  /** Delete a recorded wound after asking; the question cites the page that says what removes one. */
   static async #onWoundDelete(event, target) {
     const effect = this.#effectOf(target);
     if (effect?.parent !== this.actor || !isWoundEffect(effect)) return;
