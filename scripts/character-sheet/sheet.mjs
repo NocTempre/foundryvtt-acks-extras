@@ -50,6 +50,7 @@ import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { homelandLanguageNote, readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
 import { writeAgeEffect } from "./age-effect.mjs";
+import { setWoundDue } from "./wound-death.mjs";
 import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recordWoundLoyalty, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
@@ -727,6 +728,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ["woundTiers", () => this.#bindWoundTiers()],
       ["woundPrimes", () => this.#bindWoundPrimes()],
       ["woundLoyalty", () => this.#bindWoundLoyalty()],
+      ["woundDue", () => this.#bindWoundDue()],
       ["weaponSets", () => this.#bindWeaponSetSelects()],
       ["healRate", () => this.#bindHealRate()],
       ["overrides", () => this.#markOverriddenInputs()],
@@ -832,6 +834,24 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         const effect = this.#effectOf(select);
         if (!effect || !this.isEditable || !select.value) return;
         pickPrime(effect, select.value).catch((err) => console.error(`${MODULE_ID} | wound prime requisite write failed`, err));
+      });
+    }
+  }
+
+  /** A wound row's date box (a Judge's seat alone has one) sets the date of its next death save (`setWoundDue`), not the form; a date it cannot read puts the row's own back. */
+  #bindWoundDue() {
+    for (const input of this.element.querySelectorAll("input[data-wound-due]")) {
+      if (input.dataset.wired) continue;
+      input.dataset.wired = "1";
+      input.addEventListener("change", async (ev) => {
+        ev.stopImmediatePropagation();
+        const effect = this.#effectOf(input);
+        if (!effect || !this.isEditable) return;
+        try {
+          if (!(await setWoundDue(effect, input.value))) this.render();
+        } catch (err) {
+          console.error(`${MODULE_ID} | wound death-save date write failed`, err);
+        }
       });
     }
   }

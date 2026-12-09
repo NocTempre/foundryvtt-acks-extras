@@ -87,8 +87,8 @@
             <button type="button" class="acks-extras-frame__ctl" data-action="toggleBucket" data-bucket="{{w.bucket}}" aria-expanded="{{#if w.open}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS.Show'}}" data-tooltip="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-chevron-{{#if w.open}}down{{else}}right{{/if}}" inert></i></button>
           </span></span>
         </div>
-        {{#if (or w.prime w.loyalty)}}
-        {{!-- What a wound's cell asks of the player: the prime requisite to pick, and a henchman's loyalty penalty to record. --}}
+        {{#if (or w.prime w.loyalty w.death)}}
+        {{!-- What a wound's cell asks of the player: the prime requisite to pick, the next death save, and a henchman's loyalty penalty to record. --}}
         <div class="acks-extras-wounds__detail" data-effect-id="{{w.id}}">
           {{#if w.prime}}
           <label class="acks-extras-wounds__cell" data-tooltip-text="{{w.prime.tip}}"><span class="acks-extras-frame__row-line">{{w.prime.label}}</span>
@@ -96,6 +96,12 @@
               {{#each w.prime.options as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
             </select>
             <span class="acks-extras-frame__row-line">{{w.prime.of}}</span></label>
+          {{/if}}
+          {{#if w.death}}
+          <div class="acks-extras-wounds__cell">
+            <span class="acks-extras-frame__row-line">{{w.death.line}}</span>
+            {{#if w.death.editable}}<input class="acks-input acks-extras-wounds__tier" type="text" size="12" data-wound-due value="{{w.death.date}}" aria-label="{{localize 'ACKS-CHARACTER.wounds.death.aria'}}" data-tooltip-text="{{w.death.tip}}">{{else}}<span class="acks-extras-frame__row-line acks-nums" data-tooltip-text="{{w.death.tip}}">{{w.death.date}}</span>{{/if}}
+          </div>
           {{/if}}
           {{#if w.loyalty}}
           {{#if w.loyalty.recorded}}

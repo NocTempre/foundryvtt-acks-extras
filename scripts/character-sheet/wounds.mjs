@@ -33,6 +33,9 @@ import { attributeModifier } from "../lib/actor-read.mjs";
 import { classForActorAsync } from "../classes/registry.mjs";
 import { getManager, getRetainer } from "../henchmen/acks-adapter.mjs";
 import { compensateWoundPenalty, mayRecordPenalty, originText, recordWoundPenalty, woundPenaltyEntry } from "../henchmen/engine/events.mjs";
+import { dateLabel, spanSeconds } from "../lib/world-time.mjs";
+import { deadStatus } from "./old-age.mjs";
+import { WOUND_DEATH_FLAG, nextDue, periodOf, readClock } from "./wound-death-schedule.mjs";
 import { LOYALTY_CHANGES, blankLoyaltyCite, penaltyDelta, penaltyKindsOf } from "../henchmen/rules/loyalty.mjs";
 import { keepsLoyalty } from "../henchmen/rules/service.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";
@@ -481,10 +484,12 @@ export function labelText(label) {
  * the line that says nothing applied (a row was read and states nothing to
  * apply), or the line that says no row was imported.
  */
-export function woundLine(effect) {
+export function woundLine(effect, { skipDeath = false } = {}) {
   const record = woundOf(effect);
-  const parts = [statusLine(effect), changesLine(effect), ...(record?.labels ?? []).map(labelText)].filter(Boolean);
+  const labels = (record?.labels ?? []).filter((l) => !(skipDeath && l.key === "death"));
+  const parts = [statusLine(effect), changesLine(effect), ...labels.map(labelText)].filter(Boolean);
   if (parts.length) return parts.join(" · ");
+  if (labels.length < (record?.labels.length ?? 0)) return "";
   return record?.applied ? loc("wounds.nothing") : loc("wounds.noRow");
 }
 
@@ -504,7 +509,7 @@ function matchedLine(record) {
 }
 
 /** The page a wound's table was read from, "" where its row is not imported. */
-function citeOfRecord(record) {
+export function citeOfRecord(record) {
   const join = woundJoin(record);
   return (join && citeOf(WOUNDS_DOC, join.tableId)) || "";
 }
@@ -525,6 +530,54 @@ function primeCell(record) {
     of: unbound ? loc("wounds.prime.ofAny") : loc("wounds.prime.of", { keys: names.join(", ") }),
     options: [{ key: "", label: loc("wounds.prime.none"), selected: !prime.key }, ...prime.options.map((k, i) => ({ key: k, label: names[i], selected: k === prime.key }))],
     tip: [loc(unbound ? "wounds.prime.tipAny" : "wounds.prime.tip"), cite].filter(Boolean).join(" · "),
+  };
+}
+
+/**
+ * The inputs of a wound's death-save clock: the printed period as the stored
+ * cell states it (`every`, null where the cell states no death save) and read as
+ * a count and a calendar unit (`period`, null where it is none), the world time
+ * the wound was recorded at (`base`, the start time core stamps on an effect an
+ * actor holds; null where there is none, and then the wound has no date) and the
+ * clock's stored state. The one reader both the row and `wound-death.mjs` use.
+ * @param {ActiveEffect} effect a wound
+ * @param {WoundRecord} [record]
+ */
+export function woundClock(effect, record = woundOf(effect)) {
+  const label = record?.labels.find((l) => l.key === "death");
+  const start = effect?.start?.time;
+  return {
+    every: label?.every ?? null,
+    period: label ? periodOf(label.every) : null,
+    base: start !== null && start !== undefined && Number.isFinite(Number(start)) ? Number(start) : null,
+    state: readClock(effect?.flags?.[MODULE_ID]?.[WOUND_DEATH_FLAG]),
+  };
+}
+
+/** Whether a wound owes its death saves now: it is not suppressed and the character is not dead. */
+export const woundOwesSaves = (effect) => !effect.disabled && !effect.parent?.statuses?.has?.(deadStatus());
+
+/**
+ * The death-save line a wound's row shows beside its next date, or null where the
+ * row stays a label: the cell states no death save, its period is not one the
+ * calendar has a unit for, the clock keeps no calendar or the wound has no
+ * recording date (`nextDue` answers null), the wound is suppressed or the
+ * character is dead. `editable` is the Judge's seat: the date is an input there
+ * and text on a player's.
+ */
+function deathCell(effect, record) {
+  const clock = woundClock(effect, record);
+  const due = clock.every && woundOwesSaves(effect) ? nextDue({ ...clock, span: spanSeconds }) : null;
+  if (!due) return null;
+  const cite = citeOfRecord(record);
+  return {
+    line: loc("wounds.death.line", { every: clock.every }),
+    date: dateLabel(due.at),
+    set: due.set,
+    editable: !!game.user?.isGM,
+    tip: due.set
+      ? loc("wounds.death.tipSet", { was: dateLabel(due.derived) })
+      : [loc("wounds.death.tip", { n: due.n, recorded: dateLabel(clock.base) }), cite].filter(Boolean).join(" · "),
   };
 }
 
@@ -607,12 +660,13 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
     const record = woundOf(effect);
     const key = `wound:${effect.id}`;
     const imported = hasRow(effect);
+    const death = deathCell(effect, record);
     return {
       id: effect.id,
       bucket: key,
       name: effect.name,
       img: effect.img,
-      line: woundLine(effect),
+      line: woundLine(effect, { skipDeath: !!death }),
       tier: record.tier,
       tierOptions: WOUND_TIERS.map((t) => ({ key: t, label: tierLabel(t), selected: t === record.tier })),
       disabled: !!effect.disabled,
@@ -623,6 +677,7 @@ export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
       matched: imported ? matchedLine(record) : "",
       prime: primeCell(record),
       loyalty: loyaltyCell(actor, effect, record),
+      death,
     };
   });
   return {

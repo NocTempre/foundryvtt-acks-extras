@@ -21,6 +21,7 @@ import { registerAgeEffect } from "./age-effect.mjs";
 import { registerOldAge } from "./old-age.mjs";
 import { registerBirthdays } from "./birthday-clock.mjs";
 import { registerWounds } from "./wounds.mjs";
+import { registerWoundDeath } from "./wound-death.mjs";
 import { registerScarringEffect } from "./scarring-effect.mjs";
 import { traderMenuControl } from "../markets/apps/trader-tab.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -57,6 +58,8 @@ Hooks.once("init", () => {
   registerBirthdays();
   // A core Mortal Wounds or Tampering with Mortality card offers to record its result as a wound on the character.
   registerWounds();
+  // A wound whose cell states a death save owes one each period of the world clock, posted as old age's card.
+  registerWoundDeath();
   // The scarring standing is the module's to keep as one effect: a hand cannot delete it, and a change to a wound rewrites it.
   registerScarringEffect();
 

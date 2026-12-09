@@ -557,6 +557,64 @@ function dateTimeInYear(cal, year, { month, day }) {
 }
 
 /**
+ * A date as `dateLabel` prints it on the calendar's months ("<month name> <day>"),
+ * read back as `dateOfYearOf`'s `{month, day}`. The month is matched by its
+ * localized name, ignoring case and accents. Null with no usable calendar, for a
+ * text that is not a month's name and a day, and for a day the month never has.
+ * Pure but for `localize`, which defaults to the game's.
+ * @param {string} text
+ * @param {object} cal
+ * @param {(key: string) => string} [localize]
+ * @returns {{month: number, day: number}|null}
+ */
+export function parseDateOf(text, cal, localize = (key) => globalThis.game?.i18n?.localize?.(key) ?? key) {
+  const calendar = usableCalendarOf(cal);
+  const m = String(text ?? "").trim().match(/^(.*\S)\s+(\d+)$/);
+  if (!calendar || !m) return null;
+  const fold = (s) => String(s).normalize("NFKD").replace(/\p{M}/gu, "").replace(/\s+/g, " ").trim().toLowerCase();
+  const name = fold(m[1]);
+  const month = calendar.months.values.findIndex((mo) => mo?.name && fold(localize(mo.name)) === name);
+  const day = Number(m[2]);
+  return month >= 0 && day >= 1 && day <= monthMaxDaysOf(calendar)[month] ? { month, day: day - 1 } : null;
+}
+/** `parseDateOf` the live calendar. */
+export const parseDate = (text) => parseDateOf(text, currentCalendar());
+
+/**
+ * The first second of the first day with this date of the year (`dateOfYearOf`'s
+ * `{month, day}`) that is not before the day holding `t`: the date in the year
+ * of `t` if it has not passed, else in the next year that has it (a day a
+ * year's month lacks falls on its last day, as `birthdaysBetweenOf` counts it).
+ * Null with no usable calendar, a reading or date that is not one, and a date
+ * none of the next three years has.
+ * @param {number} t a world time
+ * @param {{month: number, day: number}} date
+ * @param {object} cal
+ * @returns {number|null}
+ */
+export function dateOnOrAfterOf(t, date, cal) {
+  const calendar = usableCalendarOf(cal);
+  const time = Number(t);
+  const month = Number(date?.month);
+  const day = Number(date?.day);
+  if (!calendar || t == null || !Number.isFinite(time) || !Number.isInteger(month) || !Number.isInteger(day) || month < 0 || day < 0) return null;
+  try {
+    const c = calendar.timeToComponents(time);
+    const today = calendar.componentsToTime({ year: c.year, day: c.day });
+    const target = { month: Math.min(month, calendar.months.values.length - 1), day };
+    for (let year = c.year; year <= c.year + 3; year++) {
+      const at = dateTimeInYear(calendar, year, target);
+      if (at !== null && at >= today) return at;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+/** `dateOnOrAfterOf` the live calendar. */
+export const dateOnOrAfter = (t, date) => dateOnOrAfterOf(t, date, currentCalendar());
+
+/**
  * How many times a date of the year (`dateOfYearOf`'s `{month, day}`) fell in
  * `(t0, t1]` on a calendar, and when the last did. A date falls once a year at
  * the first second of its day, so whole years between the two readings count

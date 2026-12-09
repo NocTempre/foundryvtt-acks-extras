@@ -26,7 +26,8 @@
  * press records the verdict on the card and clears the schedule's mark and
  * nothing else; Mark dead is the Judge's press, which puts core's Dead status on
  * the character and records the cause and the date. With the aging tables or
- * the window not imported there is no schedule and no card.
+ * the window not imported there is no schedule and no card. A recorded wound's
+ * death save is posted as the same card (`postSaveCard`, `wound-death.mjs`).
  */
 import { LANG, MODULE_ID } from "./constants.mjs";
 import { classForActorAsync } from "../classes/registry.mjs";
@@ -136,30 +137,53 @@ function cardPost(actor, row, state, save) {
 }
 
 /**
- * Post the card of a due save and answer its activation id, or null where the
- * card was not posted (no presenter yet, or the post was refused): the card is
- * found in chat before the schedule says it is there. A card already in chat for
- * the same save (a post whose schedule write did not land) is adopted, never
- * posted twice.
+ * Post a death-save card (`post`, as `postOutcomeCard` takes it, its `facts`
+ * naming the save by `saveKey` and `saveAge`) and answer its activation id, or
+ * null where the card was not posted (no presenter yet, or the post was
+ * refused): the card is found in chat before the clock says it is there. A card
+ * already in chat for the same save of the same character (a post whose clock
+ * write did not land) is adopted, never posted twice. Old age's card and a
+ * wound's death-save card (`wound-death.mjs`) are posted through here.
+ * @param {object} actor
+ * @param {{facts: {saveKey: string, saveAge: number}}} post
+ * @returns {Promise<string|null>}
  */
-async function postCard(actor, row, state, save) {
+export async function postSaveCard(actor, post) {
   const { itemRunCards } = await import("../lib/item-run-card-index.mjs");
   const { FLAG_ITEM_RUN_CARD } = await import("../lib/constants.mjs");
   for (const message of itemRunCards()) {
     const card = message?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD];
-    if (card?.kind === OLD_AGE_KIND && card.actorUuid === actor.uuid && card.saveKey === save.key && card.saveAge === save.age) return card.activationId;
+    if (card?.kind === OLD_AGE_KIND && card.actorUuid === actor.uuid && card.saveKey === post.facts.saveKey && card.saveAge === post.facts.saveAge) return card.activationId;
   }
   const { postOutcomeCard } = await import("../lib/item-run.mjs");
-  const result = await postOutcomeCard(cardPost(actor, row, state, save));
+  const result = await postOutcomeCard(post);
   if (!result?.ok) return null;
   const { cardOfActivation } = await import("../lib/item-run.mjs");
   return cardOfActivation(result.activationId).message ? result.activationId : null;
 }
 
+/** The card of a due old-age save, posted. */
+const postCard = (actor, row, state, save) => postSaveCard(actor, cardPost(actor, row, state, save));
+
+/**
+ * What a wound's death-save card does where old age's card does something of
+ * its own: `pressed({card, actor})` on a Save press and `died({card, actor})` on
+ * Mark dead. Set by `wound-death.mjs`, so old age imports nothing of the wound clock.
+ */
+let woundCards = null;
+
+/** Register the wound clock's answers to its card's presses (see `woundCards`). */
+export function registerWoundCards(handlers) {
+  woundCards = handlers;
+}
+
+/** Whether a character carries core's Dead status. */
+const isDead = (actor) => !!actor?.statuses?.has?.(deadStatus());
+
 /** The body of `settleOldAge`, run in its character's turn. */
 async function settle(actor) {
   const prev = oldAgeStateOf(actor);
-  if (prev.dead) return;
+  if (prev.dead || isDead(actor)) return;
   const dice = agingWindowDice();
   const row = agingRow(agingRaceOf(actor));
   const age = Number(actor.system?.details?.age);
@@ -218,6 +242,10 @@ async function settleAll(only = () => true) {
 async function oldAgeOutcome({ phase, card, saved, actor }) {
   const none = { records: [], names: [], life: "raised" };
   if (phase !== "verdict" || !actor) return none;
+  if (card.woundId) {
+    await woundCards?.pressed?.({ card, actor });
+    return none;
+  }
   const id = saveId(card.saveKey, card.saveAge);
   await lanes(actor.id, async () => {
     const prev = oldAgeStateOf(actor);
@@ -246,7 +274,8 @@ async function markDead(message) {
   const actor = actorOfUuid(card?.actorUuid);
   if (!actor || card.markedDead) return null;
   const at = Math.floor(game.time?.worldTime ?? 0);
-  await actor.update({ [`${FLAG_PATH}.dead`]: { at, key: card.saveKey, age: card.saveAge } });
+  if (card.woundId) await woundCards?.died?.({ card, actor });
+  else await actor.update({ [`${FLAG_PATH}.dead`]: { at, key: card.saveKey, age: card.saveAge } });
   if (!actor.statuses?.has?.(deadStatus())) await actor.toggleStatusEffect(deadStatus(), { active: true, overlay: true });
   await serialized(message.id, () => patchCard(message, { markedDead: { at, by: game.user.id } }));
   return null;
@@ -259,9 +288,9 @@ const VIEW = Object.freeze({
     const text = loc("oldAge.card.verdict", { total: entry.total, target: entry.target, result: loc(entry.saved ? "oldAge.card.passed" : "oldAge.card.failed") });
     return { text: entry.saved && card.nextLine ? `${text} ${card.nextLine}` : text };
   },
-  closed: (card) => (card.markedDead ? { text: loc("oldAge.card.dead", { date: dateLabel(card.markedDead.at) }), tip: card.cite } : null),
+  closed: (card) => (card.markedDead ? { text: card.woundId ? loc("wounds.death.card.dead", { name: card.woundName ?? "", date: dateLabel(card.markedDead.at) }) : loc("oldAge.card.dead", { date: dateLabel(card.markedDead.at) }), tip: card.cite } : null),
   extras: (card, { state, entry }) => (state === "open" || (state === "applied" && entry?.saved === false)
-    ? [{ action: "itemRun.kind", label: loc("oldAge.markDead.label"), icon: "fa-solid fa-skull", data: { press: "markDead" }, tooltip: loc("oldAge.markDead.tip"), ariaLabel: loc("oldAge.markDead.aria", { name: card.subtitle ?? "" }) }]
+    ? [{ action: "itemRun.kind", label: loc("oldAge.markDead.label"), icon: "fa-solid fa-skull", data: { press: "markDead" }, tooltip: loc(card.woundId ? "wounds.death.markDead.tip" : "oldAge.markDead.tip"), ariaLabel: loc(card.woundId ? "wounds.death.markDead.aria" : "oldAge.markDead.aria", { name: card.subtitle ?? "" }) }]
     : []),
   press: (message, name) => (name === "markDead" ? markDead(message) : null),
 });
@@ -292,7 +321,7 @@ const touchesAge = (changes) => foundry.utils.getProperty(changes, "system.detai
  */
 const settlesOnStep = (actor) => {
   const state = oldAgeStateOf(actor);
-  if (state.dead) return false;
+  if (state.dead || isDead(actor)) return false;
   const age = Number(actor.system?.details?.age);
   return Object.values(state.saves).some((s) => s.state === SAVE_STATE.owed) || (age > 0 && age !== state.seen);
 };
