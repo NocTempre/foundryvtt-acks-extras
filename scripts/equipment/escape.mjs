@@ -23,7 +23,8 @@
  * fixed Armor Class, because core's attack entry reads the user's target only.
  * A web alight holds one delayed-damage record per round it burns, each
  * flagged with the web's effect id (`ESCAPE_FLAG` `fireOf`); the last also ends
- * the web, and a web that goes by any other way takes its pending fire with it.
+ * the web, and a web that goes by any other way (deleted, disabled or stripped of
+ * its status) takes its pending fire with it.
  * Webs at the count add one Grabbed (`ESCAPE_FLAG` `fromWebs`), kept in step by
  * the client that changed the webs (`installEscape`).
  *
@@ -547,7 +548,9 @@ async function throwAttack(actor, entry, plan, event) {
     event,
   });
   if (!asked) return null;
-  const item = actor.items.get(asked.fields.item || "") ?? null;
+  // A skipped window answers no field: a cut then takes the first weapon listed, a burn none.
+  const picked = "item" in asked.fields ? asked.fields.item : burn ? "" : weapons[0]?.id ?? "";
+  const item = actor.items.get(picked || "") ?? null;
   const ac = plan.ac ?? typedInt(asked.fields.ac);
   const damage = burn ? figures.web.burnDamage ?? String(asked.fields.fireDamage ?? "").trim().toLowerCase() : null;
   const rounds = burn ? figures.web.burnRounds ?? typedInt(asked.fields.fireRounds) : null;
@@ -569,7 +572,7 @@ async function throwAttack(actor, entry, plan, event) {
   const target = sheet == null ? null : sheet + ac;
   const { roll, natural, total } = await rollThrow({ formula: made.formula, parts: judge ? [{ value: judge, label: situationalLabel() }] : [], data: actor.getRollData?.() ?? {} });
   const success = target == null ? null : attackHits({ natural, total, target });
-  const bonus = made.modifiers.reduce((sum, m) => sum + (Number(m.value) || 0), 0) + judge;
+  const bonus = made.modifiers.reduce((sum, m) => sum + (Number(m.value) || 0), 0);
   const who = item ? loc("part.attackWith", { weapon: item.name }) : loc("part.attackBare");
   const listed = made.modifiers.map((m) => `${m.label} ${m.value}`).join(" · ");
   plan.parts.unshift({ key: "attack", label: who, cite: listed, pending: false, held: false, valueText: signed(bonus), value: bonus });
@@ -682,14 +685,14 @@ function settle(actor, { gained = false } = {}) {
   return lanes(actor.uuid, async () => {
     try {
       const effects = [...actor.effects];
-      const ids = new Set(effects.map((e) => e.id));
+      const webs = new Set(causesOf(effects, "webbed").map((cause) => cause.id));
       const orphans = effects.filter((e) => {
         const fire = e.flags?.[MODULE_ID]?.[ESCAPE_FLAG]?.fireOf;
-        return fire && !ids.has(fire);
+        return fire && !webs.has(fire);
       });
       if (orphans.length) await actor.deleteEmbeddedDocuments("ActiveEffect", orphans.map((e) => e.id));
       const marked = effects.filter((e) => e.flags?.[MODULE_ID]?.[ESCAPE_FLAG]?.fromWebs && new Set(e.statuses ?? []).has("grabbed"));
-      const move = websMove({ webs: causesOf(effects, "webbed").length, threshold: websForGrabbed(), marked: marked.length, gained });
+      const move = websMove({ webs: webs.size, threshold: websForGrabbed(), marked: marked.length, gained });
       if (move === "add") {
         const data = await statusEffectData("grabbed");
         await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ESCAPE_FLAG]: { fromWebs: true } } } }]);
@@ -731,6 +734,6 @@ export function installEscape() {
     const fire = effect.flags?.[MODULE_ID]?.[ESCAPE_FLAG];
     if (!fire?.last || !fire.fireOf || !isPrimaryGM()) return;
     const web = actor.effects.get(fire.fireOf);
-    if (web) void endCause(web, "webbed").catch((err) => console.error(`${MODULE_ID} | a burnt-out web could not be removed from ${actor.name}`, err));
+    if (web && isWeb(web) && !web.disabled) void endCause(web, "webbed").catch((err) => console.error(`${MODULE_ID} | a burnt-out web could not be removed from ${actor.name}`, err));
   });
 }
