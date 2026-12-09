@@ -519,6 +519,24 @@ export async function attackThrowRowsOf(actor, attackType) {
   return bareRows(actor, attackType, "the parts of an itemless attack could not be read");
 }
 
+/**
+ * The attacker's parts of an attack of one kind made with a weapon, read for a
+ * throw the caller rolls itself: `previewAttack`'s rows (the attacker's own, the
+ * weapon's and every contributor's, in a no-target context) after every
+ * contributor's `ready`, as `attackThrowRowsOf` waits. Null for a non-weapon or
+ * where the question cannot be put.
+ *
+ * @param {Actor} actor  the attacker
+ * @param {Item} item  the weapon
+ * @param {string} attackType  `melee`, `missile` or `thrown`
+ * @returns {Promise<Array<{label: string, value: string}>|null>}
+ */
+export async function weaponThrowRowsOf(actor, item, attackType) {
+  if (!attackType || item?.type !== ITEM_TYPE.weapon) return null;
+  await contributorsReady({ actor, item });
+  return previewAttack(actor, item, { attackType })?.attack ?? null;
+}
+
 /* -------------------------------------------- */
 /*  The attack card a cast owns                  */
 /* -------------------------------------------- */

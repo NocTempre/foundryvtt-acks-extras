@@ -63,7 +63,26 @@ export function situationalTerm(bonus) {
 }
 
 /**
- * Ask for a situational modifier and a visibility mode.
+ * One field a caller adds above the modifier: `kind` is `number`, `text` or
+ * `select` (its `options` are `{value, label}`, one may carry `mark: true`), `hint`
+ * is the line under it.
+ *
+ * @typedef {{name: string, label: string, kind?: "number"|"text"|"select", value?: string|number, options?: Array<{value: string, label: string, mark?: boolean}>, hint?: string}} DialogField
+ */
+
+/** One caller field as a form group. */
+function fieldHtml(field) {
+  const name = esc(field.name);
+  const value = field.value == null ? "" : field.value;
+  const control = field.kind === "select"
+    ? `<select name="${name}">${(field.options ?? []).map((o) => `<option value="${esc(o.value)}"${String(o.value) === String(value) ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`
+    : `<input type="${field.kind === "text" ? "text" : "number"}" name="${name}"${field.kind === "text" ? "" : ' step="1"'} value="${esc(value)}" />`;
+  return `<div class="form-group"><label>${esc(field.label)}</label><div class="form-fields">${control}</div>${field.hint ? `<p class="hint">${esc(field.hint)}</p>` : ""}</div>`;
+}
+
+/**
+ * Ask for a situational modifier and a visibility mode, and any fields the
+ * caller needs answered in the same window.
  *
  * @param {object} opts
  * @param {string} opts.title        the window title
@@ -72,9 +91,12 @@ export function situationalTerm(bonus) {
  * @param {boolean} [opts.lockMode]   the mode is not the roller's to choose: it is stated, not offered
  * @param {number} [opts.bonus]       the modifier the field opens on
  * @param {string} [opts.hint]        replaces the modifier field's hint
- * @returns {Promise<{bonus: number, messageMode: string}|null>} null when the dialog is closed
+ * @param {DialogField[]} [opts.fields] fields shown above the modifier; their answers come back by name, as typed
+ * @param {boolean} [opts.bonusField] false leaves the modifier out (nothing is rolled), and `bonus` comes back 0
+ * @param {string} [opts.okLabel]    replaces the button's word
+ * @returns {Promise<{bonus: number, messageMode: string, fields: Record<string, string>}|null>} null when the dialog is closed
  */
-export async function rollDetailsDialog({ title, formula, messageMode, lockMode = false, bonus = 0, hint = "" } = {}) {
+export async function rollDetailsDialog({ title, formula, messageMode, lockMode = false, bonus = 0, hint = "", fields = [], bonusField = true, okLabel = "" } = {}) {
   const mode = messageMode || game.settings.get("core", "messageMode");
   const modeLabel = (k) => game.i18n.localize(CONFIG.ChatMessage.modes[k]?.label ?? k);
   const start = Math.trunc(Number(bonus)) || 0;
@@ -85,20 +107,22 @@ export async function rollDetailsDialog({ title, formula, messageMode, lockMode 
           (k) => `<option value="${k}"${k === mode ? " selected" : ""}>${esc(modeLabel(k))}</option>`,
         ).join("")}</select></div></div>`;
   const content = `
-    <p class="hint">${esc(formula)}</p>
-    <div class="form-group"><label>${esc(loc("bonus"))}</label>
-      <div class="form-fields"><input type="number" name="bonus" placeholder="0" step="1" value="${start || ""}" autofocus /></div>
-      <p class="hint">${esc(hint || loc("bonusHint"))}</p></div>
+    ${formula ? `<p class="hint">${esc(formula)}</p>` : ""}
+    ${fields.map(fieldHtml).join("")}
+    ${bonusField ? `<div class="form-group"><label>${esc(loc("bonus"))}</label>
+      <div class="form-fields"><input type="number" name="bonus" placeholder="0" step="1" value="${start || ""}" ${fields.length ? "" : "autofocus"} /></div>
+      <p class="hint">${esc(hint || loc("bonusHint"))}</p></div>` : ""}
     ${visibility}`;
   return foundry.applications.api.DialogV2.prompt({
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     window: { title, resizable: true },
     content,
     ok: {
-      label: loc("roll"),
+      label: okLabel || loc("roll"),
       callback: (_ev, button) => ({
-        bonus: Math.trunc(Number(button.form.elements.bonus.value)) || 0,
+        bonus: bonusField ? Math.trunc(Number(button.form.elements.bonus.value)) || 0 : 0,
         messageMode: lockMode ? mode : button.form.elements.messageMode?.value || mode,
+        fields: Object.fromEntries(fields.map((f) => [f.name, String(button.form.elements[f.name]?.value ?? "")])),
       }),
     },
   });

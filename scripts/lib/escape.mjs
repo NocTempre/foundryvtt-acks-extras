@@ -32,6 +32,7 @@
  */
 import { citeOf, expectTables, optTable } from "./tables.mjs";
 import { CONDITIONS_DOC, conditionValues } from "./conditions.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { sizeStep } from "./throws.mjs";
 import { numOrNull } from "./util.mjs";
 
@@ -39,6 +40,19 @@ import { numOrNull } from "./util.mjs";
 export const ESCAPE_DOC = CONDITIONS_DOC;
 /** Its table of the escape figures, stored by block: `free` and `web`. */
 export const ESCAPE_TABLE = "escape";
+
+/**
+ * The flag, under the module's own scope on a cause's effect, that keeps what an
+ * escape has done to that cause: `cutFree` (`{needed, dealt}`, the damage a
+ * restraint takes to cut through and what has been dealt), `ablaze` (a web set
+ * alight), `fromWebs` (a Grabbed the webs added), and, on a record of a burning
+ * web's fire, `fireOf` (the web's effect id) and `last` (the record that ends
+ * the web).
+ */
+export const ESCAPE_FLAG = "escape";
+
+/** The system's own id of the slashing damage type, the one a weapon's stated base damage names. */
+export const SLASHING = "slashing";
 
 /** The conditions a creature escapes, in the order the page lists them. */
 export const ESCAPE_CONDITIONS = Object.freeze(["grabbed", "restrained", "webbed", "wrestled"]);
@@ -141,16 +155,20 @@ export function escapeOptions(condition) {
  * causes are separate, and each is escaped on its own. A disabled effect is no
  * cause.
  *
- * @param {Iterable<{id?: string, name?: string, statuses?: Iterable<string>, origin?: string|null, disabled?: boolean}>} effects
+ * Each cause carries `state`, what the escape flag (`ESCAPE_FLAG`) keeps on its
+ * effect, `{}` for none.
+ *
+ * @param {Iterable<{id?: string, name?: string, statuses?: Iterable<string>, origin?: string|null, disabled?: boolean, flags?: object}>} effects
  * @param {string} condition
- * @returns {Array<{id: string|null, name: string, origin: string|null}>}
+ * @returns {Array<{id: string|null, name: string, origin: string|null, state: object}>}
  */
 export function causesOf(effects, condition) {
   const causes = [];
   for (const effect of effects ?? []) {
     if (!effect || effect.disabled === true) continue;
     if (!new Set(effect.statuses ?? []).has(condition)) continue;
-    causes.push({ id: effect.id ?? null, name: String(effect.name ?? ""), origin: effect.origin || null });
+    const state = effect.flags?.[MODULE_ID]?.[ESCAPE_FLAG];
+    causes.push({ id: effect.id ?? null, name: String(effect.name ?? ""), origin: effect.origin || null, state: state && typeof state === "object" ? state : {} });
   }
   return causes;
 }
@@ -286,4 +304,70 @@ export function escapeOutcome({ condition, option, success } = {}) {
   if (option === "burn") return { ends: false, adds: [], ignites: success };
   if (success) return { ends: true, adds: [], ignites: false };
   return { ends: false, adds: condition === "webbed" && option === "slip" ? [HELPLESS] : [], ignites: false };
+}
+
+/**
+ * Whether a weapon's stated base damage is the kind that cuts a web: extraordinary
+ * and slashing (RR p. 514). The stated data can confirm a weapon qualifies and
+ * can never prove it does not (a weapon that states no types reads the same as
+ * one that does not deal them), so a caller marks a qualifying weapon and warns
+ * about another, never refuses it.
+ *
+ * @param {{types?: Iterable<string>|null, extraordinary?: boolean}|null} [damage] the weapon's `system.damage.base`
+ * @returns {boolean}
+ */
+export function cutsWeb(damage) {
+  return damage?.extraordinary === true && new Set(damage?.types ?? []).has(SLASHING);
+}
+
+/**
+ * What one stroke at a restraint does (cutting free by damage dealt): the
+ * damage adds to what was dealt before, and the cause ends when the count meets
+ * the figure needed. Null where the figure needed is not a whole number of one
+ * or more, or the damage or the count so far is not a whole number of none or more.
+ *
+ * @param {{needed: number, dealt?: number, damage: number}} o
+ * @returns {{needed: number, dealt: number, ends: boolean}|null}
+ */
+export function cutFreeStep({ needed, dealt = 0, damage } = {}) {
+  const [n, before, hit] = [needed, dealt, damage].map((v) => whole(v, (x) => x >= 0));
+  if (n == null || n < 1 || before == null || hit == null) return null;
+  return { needed: n, dealt: before + hit, ends: before + hit >= n };
+}
+
+/**
+ * What a change of a creature's webs does to the Grabbed they add: `"add"` when
+ * a web was gained and the count of webs has reached `threshold` with no such
+ * Grabbed standing, `"drop"` when the count has fallen below it with one
+ * standing, else null. Only a gained web adds, so a Grabbed escaped on its own
+ * stays gone until another web is gained. A null `threshold` (not imported) adds
+ * nothing and drops nothing.
+ *
+ * @param {{webs: number, threshold: number|null, marked: number, gained?: boolean}} o `marked` is how many Grabbed of the webs' stand
+ * @returns {"add"|"drop"|null}
+ */
+export function websMove({ webs, threshold, marked, gained = false } = {}) {
+  if (threshold == null) return null;
+  if (webs >= threshold) return gained && marked === 0 ? "add" : null;
+  return marked > 0 ? "drop" : null;
+}
+
+/**
+ * The clocks of a burning web's fire, one record per round it burns: each lands
+ * at the start of the creature's own turn, counted from the next one (`count`
+ * 1 to `rounds` on the fight's clock, `edge` start), or, with the creature in no
+ * fight, a round of `roundSeconds` apart on the world clock (`dueAt`). Null where
+ * the rounds are not a whole number of one or more, or neither clock can be built.
+ *
+ * @param {{rounds: number, fight?: {combatId: string, combatantId: string}|null, now?: number|null, roundSeconds?: number|null}} o
+ * @returns {Array<{combatId: string, combatantId: string, edge: "start", count: number}|{dueAt: number}>|null}
+ */
+export function fireSchedule({ rounds, fight = null, now = null, roundSeconds = null } = {}) {
+  const n = whole(rounds, (x) => x >= 1);
+  if (n == null) return null;
+  const turn = Array.from({ length: n }, (_, i) => i + 1);
+  if (fight?.combatId && fight?.combatantId) return turn.map((count) => ({ combatId: fight.combatId, combatantId: fight.combatantId, edge: "start", count }));
+  const [at, step] = [now, roundSeconds].map(numOrNull);
+  if (at == null || step == null || step <= 0) return null;
+  return turn.map((count) => ({ dueAt: at + count * step }));
 }

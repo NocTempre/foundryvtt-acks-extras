@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| E3 | escape | *probe: fixed-AC attack seam.* Cut and burn; restrained cut-free; webs at the count add Grabbed | D-E |
 | A1 | aging | `ageAdjustments`, `agingRule` (RR 19); `lib/aging.mjs`; influence's `ageCategoryIndex` delegates | — |
 | A2 | aging | starting age (RR 19) bound to `ClassData.startingAge` at import; class sheet is the hand path | — |
 | A3 | aging | chargen's age roll, class-sheet field, age tag with category; the Race field of Edit Tags writing `vitals.race`, moved here from D-V (the owner on D-V: "Approve, all A") | D-A |

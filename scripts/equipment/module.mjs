@@ -26,6 +26,7 @@ import { releaseContents } from "./containers.mjs";
 import { registerEncumbranceWrap, registerRollWrap } from "./roll-wrap.mjs";
 import { registerDamagePrompt } from "./damage-prompt.mjs";
 import { installOnHit } from "./on-hit.mjs";
+import { installEscape } from "./escape.mjs";
 import { installManeuverSave } from "./maneuver-save.mjs";
 import { registerSheet } from "./sheet.mjs";
 import { registerItemSheet, ITEM_SHEET_TEMPLATES } from "./item-sheet/sheet.mjs";
@@ -191,6 +192,12 @@ Hooks.once("setup", () => {
   installOnHit().catch((err) => console.error(`${MODULE_ID} | failed to register the on-hit outcome`, err));
   // The same for the maneuver save card's, which records a verdict and no more.
   installManeuverSave().catch((err) => console.error(`${MODULE_ID} | failed to register the maneuver save outcome`, err));
+  // The webs' own Grabbed and a burning web's end follow the webs, whatever the roll setting says.
+  try {
+    installEscape();
+  } catch (err) {
+    console.error(`${MODULE_ID} | failed to register the escape hooks`, err);
+  }
   if (!game.settings.get(MODULE_ID, SETTINGS.ROLL_AUTOMATION)) return;
   try {
     registerRollWrap();
