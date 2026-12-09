@@ -17,6 +17,7 @@ import { rollInventory, rollById } from "./rolls.mjs";
 import { snapshotFrame } from "./snapshot.mjs";
 import { buildFrameModel } from "./view-model.mjs";
 import { installSheetPdf, sheetPdfApi } from "./pdf/entry.mjs";
+import { registerAgeEffect } from "./age-effect.mjs";
 import { traderMenuControl } from "../markets/apps/trader-tab.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
@@ -41,6 +42,8 @@ Hooks.once("init", () => {
     pdf: sheetPdfApi,
   };
   installSheetPdf();
+  // The age effect is the module's to keep: a hand cannot delete it, and an age or race update rewrites it.
+  registerAgeEffect();
 
   // The header menu's Trader switch: the way to the Trade tab for a character that is not yet a trader.
   Hooks.on("getHeaderControlsActorSheetV2", (app, controls) => {

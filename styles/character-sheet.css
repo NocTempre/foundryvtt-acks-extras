@@ -221,3 +221,21 @@
   width: auto;
   padding: var(--acks-sp-1) var(--acks-sp-2);
 }
+
+/* --- The age tag under the portrait: a button that writes the age effect --- */
+
+/* The Foundry button box is taken off so it reads as the design system's tag it is. */
+.acks-extras-frame .acks-tag-group button.acks-tag.acks-extras-age-tag {
+  width: auto;
+  height: auto;
+  min-height: 0;
+  margin: 0;
+  line-height: inherit;
+  cursor: pointer;
+}
+
+/* The effect is missing or does not carry the figures read now: dashed and untinted, the tag's own look otherwise. */
+.acks-extras-frame .acks-tag-group .acks-tag.acks-extras-age-tag--unwritten {
+  border-style: dashed;
+  background: transparent;
+}

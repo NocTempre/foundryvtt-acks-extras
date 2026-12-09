@@ -368,3 +368,47 @@ stored, only its keys, and the five names are generic words, not a printed prope
 
 *Cost:* `classRaceOf` is exported from `lib/actor-read.mjs` for the tooltip's "from the class"; the tag's tooltip reads two
 registries (the aging table and the race documents) on each render.
+
+## 2026-12-09 — A character's age is one managed effect on its scores, written when the age changes or its tag is pressed (slice A4 of aging)
+
+**Ruled.** The owner, on board D-A: "3 it owes a save PER YEAR past the threshold / Make sure birthday is listed in world
+calendar (should be imported setting for acks but not hardcoded) / The rest A", after "Next up, close chapter 1:", quoting
+the finding that Age is a plain number with no attribute change by age. A4 is among "the rest A", built as drawn. Asked
+whether characters whose scores were already lowered by hand need an `upgrading` line: "Ages become a series of the same
+effect at different stages that cannot stack. So new age overwrites previous age. Don't fuss over interpreting intent/fixing
+manual edits". So there is ONE effect per character, rewritten whole at each change; no `upgrading` fragment; nothing
+detects, migrates or repairs a hand edit. *Example:* a character whose age passes into the next category and whose class
+requires a score the running total would take below it gets "Age: <category>" with that score's change shortened to stop at
+the class's requirement; its stored score is untouched, and the Effects tab row says which score was held and where.
+
+**Built.** `character-sheet/age-effect.mjs` reads one plan (the category and race read, each score's change after
+`lib/aging.mjs` clamps it against the stored score, and which bound held it) and the writer, the tag's dashed state and
+the Effects row all read that plan. It writes on `updateActor` from the client that made an age or stated-race update
+(Edit Tags, chargen's roll, the system sheet), and from a press on the age tag. With the tables not imported it writes
+nothing and leaves an effect it holds alone; with no stated age or a zero total on every score it deletes the effect.
+The age tag is a button for a seat that owns the character and is dashed while the effect is missing or does not carry
+what the plan gives now. The official sheet's import takes the age effect's change out of a score box before storing it
+(the box is the score in force); the export already writes the score in force.
+
+**Chosen by the implementer within the phase orchestrator's brief, not the owner.** The writing client is the one that made
+the update: an owner can write effects on its own character, so no socket relay is used. A world scan or a ready-time
+repair is not built; a character from before install gets its effect on its next age or race change or a press. A total
+that is non-zero but fully held keeps the effect with no changes, so the tag is not dashed for ever and the Effects row
+can still say what held it. The record of what was read (category, race, held scores) is stored on the effect, so its row
+needs neither the class nor the tables to be loaded. Writes for one character are queued, so a press racing the hook
+cannot make two. A class applied or changed after the age was written does not rewrite the effect; a press does.
+
+**Rejected.** (1) Writing the lowered score into the stored score. Strongest counter-argument: no effect machinery, and
+every sheet and module reads the figure as it is (medium: a change of age or race could not be undone without
+arithmetic, and "new age overwrites previous age" is exactly what an effect rewritten whole does). (2) A scan or migration
+at ready that writes the effect for every character. Strongest counter-argument: a world from before install stays
+unaged until each character is touched (medium: the owner said not to fuss over fixing manual edits, and a scan would
+guess which lowered scores were the age's). (3) One effect per category stacking. Strongest counter-argument: it
+mirrors the table row by row and each stage stays visible (weak: the owner ruled they cannot stack). (4) Relaying the
+write to the active GM. Strongest counter-argument: a player seat cannot be sure it may write (weak: Foundry lets an
+owner write its own effects, and a relay adds a failure that a missing GM turns into silence).
+
+*Cost:* an `updateActor` hook that returns early on every update that touches neither age nor race; the age tag reads
+the aging tables and the class on each sheet render; an official-sheet import that also moves a character into another
+age category subtracts the effect held before the import, so the scores in force differ from the sheet's until the
+sheet's reading is applied again.

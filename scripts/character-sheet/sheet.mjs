@@ -48,6 +48,7 @@ import { buildNotesTab } from "./tabs/notes.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
+import { writeAgeEffect } from "./age-effect.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
@@ -183,6 +184,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       castMenu: AcksCharacterSheet.#onCastMenu,
       changeArt: AcksCharacterSheet.#onChangeArt,
       editTags: AcksCharacterSheet.#onEditTags,
+      writeAge: AcksCharacterSheet.#onWriteAge,
       source: AcksCharacterSheet.#onSource,
       modifiers: AcksCharacterSheet.#onModifiers,
       generateScores: AcksCharacterSheet.#onGenerateScores,
@@ -1186,6 +1188,18 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static #onChangeArt() {
     const FilePicker = foundry.applications.apps.FilePicker.implementation;
     new FilePicker({ type: "image", current: this.actor.img, callback: (path) => this.actor.update({ img: path }) }).browse();
+  }
+
+  /**
+   * A press on the age tag: writes this character's age effect to what its age
+   * and the imported tables give now (`age-effect.mjs`), and says what was done.
+   */
+  static async #onWriteAge() {
+    const done = await writeAgeEffect(this.actor).catch((err) => {
+      console.error(`${MODULE_ID} | the age effect could not be written`, err);
+      return null;
+    });
+    ui.notifications.info(loc(done === "written" ? "aging.effect.written" : done === "deleted" ? "aging.effect.none" : "aging.effect.notWritten"));
   }
 
   /**

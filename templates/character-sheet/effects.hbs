@@ -70,7 +70,7 @@
         {{#each ef.managed as |m|}}
         <div class="acks-extras-frame__row{{#if m.disabled}} is-disabled{{/if}}" data-effect-id="{{m.id}}">
           <img class="acks-extras-frame__gear-img" src="{{m.img}}" alt="" inert>
-          <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{m.name}}</span><span class="acks-extras-frame__row-line">{{m.line}}</span></span>
+          <span class="acks-extras-frame__row-text"{{#if m.tip}} data-tooltip-text="{{m.tip}}"{{/if}}><span class="acks-extras-frame__row-name">{{m.name}}</span><span class="acks-extras-frame__row-line">{{m.line}}</span></span>
           <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
             <span class="acks-extras-frame__ctl is-locked" data-tooltip="{{localize 'ACKS-LIB.managedEffect.locked'}}"><i class="fa-solid fa-lock" inert></i></span>
             {{#if m.training}}

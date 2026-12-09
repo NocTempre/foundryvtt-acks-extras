@@ -15,6 +15,8 @@ import { suppressedByWear, wearIsAsked, isMarkedCarried } from "../../lib/patche
 import { effectsConcealed } from "../../equipment/item-sheet/snapshot.mjs";
 import { poolState } from "../../classes/casting.mjs";
 import { trainingEffects } from "../../classes/training.mjs";
+import { isAgeEffect } from "../age-effect.mjs";
+import { ageEffectLine, ageEffectTip } from "../age-form.mjs";
 import { effectClock, isTimer, saveRiders, sheetFlag, saveLabel } from "../snapshot.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { changesLine } from "../../lib/changes-line.mjs";
@@ -175,11 +177,15 @@ export function buildEffectsTab(actor) {
   });
 
   // A training row's control goes to Stats, the one editor of what it holds;
-  // core's effect config is a text field for the storage format.
+  // core's effect config is a text field for the storage format. The age
+  // effect's row names its scores and carries the words of what it was read from.
   const trainingIds = new Set(trainingEffects(actor).map((e) => e.id));
   const managed = effects
     .filter(isManagedEffect)
-    .map((e) => ({ id: e.id, name: e.name, img: e.img, line: changesLine(e), disabled: !!e.disabled, training: trainingIds.has(e.id) }));
+    .map((e) => {
+      const age = isAgeEffect(e);
+      return { id: e.id, name: e.name, img: e.img, line: age ? ageEffectLine(e) : changesLine(e), tip: age ? ageEffectTip(e) : "", disabled: !!e.disabled, training: trainingIds.has(e.id) };
+    });
 
   const modifiers = effects
     .filter((e) => !isTimer(e) && !isManagedEffect(e))

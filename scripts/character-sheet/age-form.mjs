@@ -11,13 +11,16 @@
  *
  * Builds strings and plain objects only, so the lang lookups resolve at call
  * time and nothing here needs a Foundry global beyond `game.i18n`. A tag is a
- * `{label, tip}` object that `templates/lib/frame/rails.hbs` draws.
+ * `{label, tip, cls, action?}` object that `templates/lib/frame/rails.hbs`
+ * draws. The age tag's file also words the age effect's Effects row
+ * (`age-effect.mjs` writes the effect).
  */
 import { LANG, MODULE_ID } from "./constants.mjs";
 import { raceItems } from "../classes/builder.mjs";
 import { rollStartingAge } from "../classes/starting-age.mjs";
 import { classRaceOf } from "../lib/actor-read.mjs";
 import { AGE_CATEGORIES, AGING_DOC, ageCategoryOf, agingRow } from "../lib/aging.mjs";
+import { AGE_EFFECT_FLAG, ageEffectStale } from "./age-effect.mjs";
 import { citeOf, optTable } from "../lib/tables.mjs";
 import { elementOf, escape as esc, makeLoc, toNum as num, unset } from "../lib/util.mjs";
 import { VITALS_FLAG, vitalsOf } from "../lib/vitals.mjs";
@@ -34,8 +37,14 @@ export const AGING_RACES = Object.freeze(["human", "dwarf", "elf", "beastman", "
  */
 const OPEN_END = 999;
 
-/** The class on the age tag, the handle a later press on it is attached to. */
+/** The class on the age tag. */
 const AGE_TAG = "acks-extras-age-tag";
+
+/** The class the tag wears while the character's age effect is missing or does not carry the figures read now: dashed. */
+const AGE_TAG_UNWRITTEN = "acks-extras-age-tag--unwritten";
+
+/** The sheet action a press on the age tag runs (`sheet.mjs` names it in its `actions`). */
+const WRITE_AGE_ACTION = "writeAge";
 
 /** The Character Aging table is imported when it has a row to read. */
 const tableImported = () => agingRow("human") !== null;
@@ -80,10 +89,13 @@ function spanText([first, last]) {
  * The age tag. With the Character Aging table imported and an age above zero
  * stated it reads `Age 41 · Middle Aged` and its tooltip names the category's
  * first and last year for the character's race, the race and where it was
- * read from, and the page. Otherwise it is the plain `Age n` tag with the page
+ * read from, and the page. Where the seat owns the character it is also a
+ * button that writes the age effect now (`writeAge`), its tooltip saying so,
+ * and it is dashed while the effect is missing or does not carry what the age
+ * and the tables give. Otherwise it is the plain `Age n` tag with the page
  * reference alone as its tooltip; a blank or zero age counts as unstated.
  * @param {object} actor
- * @returns {{label: string, tip: string, cls: string}}
+ * @returns {{label: string, tip: string, cls: string, action?: string}}
  */
 export function ageTag(actor) {
   const stated = num(actor.system?.details?.age);
@@ -95,15 +107,55 @@ export function ageTag(actor) {
   const key = AGE_CATEGORIES[index];
   if (index === null || !Array.isArray(band[key])) return plain;
   const category = loc(`aging.category.${key}`);
+  const press = !!actor.isOwner;
   return {
     label: loc("art.ageCategory", { n: stated, category }),
-    cls: AGE_TAG,
+    cls: ageEffectStale(actor) ? `${AGE_TAG} ${AGE_TAG_UNWRITTEN}` : AGE_TAG,
+    ...(press ? { action: WRITE_AGE_ACTION } : {}),
     tip: [
       loc("aging.tip.category", { category, span: spanText(band[key]) }),
       loc("aging.tip.race", { race: raceLabel(race), from: loc(`aging.from.${source}`) }),
       agingPage(),
+      ...(press ? [loc("aging.tip.press")] : []),
     ].join(" · "),
   };
+}
+
+/** A score's change as the Effects row writes it: `STR −1`, `CON +1`. */
+const changeText = (score, delta) => `${loc(`pdf.score.${score}`)} ${delta < 0 ? "−" : "+"}${Math.abs(delta)}`;
+
+/** The scores an age effect changes, as `STR −1 · DEX −1`; a line saying every score is held where it changes none. */
+export function ageEffectLine(effect) {
+  const parts = (effect.changes ?? [])
+    .map((c) => [String(c.key).match(/^system\.scores\.(\w+)\.value$/)?.[1], Number(c.value)])
+    .filter(([score, delta]) => score && Number.isFinite(delta) && delta !== 0)
+    .map(([score, delta]) => changeText(score, delta));
+  return parts.length ? parts.join(" · ") : loc("aging.effect.allHeld");
+}
+
+/**
+ * The age effect's tooltip on the Effects tab: the category and the race it was
+ * read for, that its changes are the running total of the age adjustments (the
+ * page), each score's change, and for every score a bound held the bound and
+ * where it held it. Read from the effect's own record, so it needs neither the
+ * class nor the tables.
+ * @param {object} effect the age effect
+ * @returns {string}
+ */
+export function ageEffectTip(effect) {
+  const record = effect.getFlag?.(MODULE_ID, AGE_EFFECT_FLAG) ?? {};
+  const category = AGE_CATEGORIES.includes(record.category) ? loc(`aging.category.${record.category}`) : "";
+  const held = (Array.isArray(record.held) ? record.held : []).map((h) =>
+    h.by === "class"
+      ? loc("aging.effect.tip.heldClass", { score: loc(`pdf.score.${h.score}`), at: h.at, class: h.name || loc("aging.effect.tip.classWord") })
+      : loc("aging.effect.tip.heldFloor", { score: loc(`pdf.score.${h.score}`), at: h.at }),
+  );
+  return [
+    loc("aging.effect.tip.category", { category }),
+    loc("aging.effect.tip.race", { race: raceLabel(record.race ?? "human") }),
+    loc("aging.effect.tip.total", { cite: agingPage(), changes: ageEffectLine(effect) }),
+    ...held,
+  ].join(" · ");
 }
 
 /** The race keys the select offers: all six where the table is imported, none where it is not. */

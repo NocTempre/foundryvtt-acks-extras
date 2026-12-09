@@ -56,6 +56,7 @@ import { creatorOwns, familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
 import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
+import { storedScoreFor } from "../age-effect.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -451,6 +452,8 @@ function plainWrites(plan, { bound, size = null }) {
 /**
  * Write the plain values: with a class bound its own values become checks,
  * and any value an Active Effect touches now is reported rather than written.
+ * The exception is a score only the age effect changes: the sheet's box is the
+ * score in force, so the stored score written is the figure less that change.
  */
 async function writePlain(actor, plan, report, { bound, size = null }) {
   const update = {};
@@ -461,12 +464,13 @@ async function writePlain(actor, plan, report, { bound, size = null }) {
       if (!same(now, w.value)) report.checks.push({ label, sheet: w.sheet, inForce: String(now ?? "—"), keep: { path: w.path, value: w.value } });
       continue;
     }
-    if (foundry.utils.getProperty(actor.overrides ?? {}, w.path) !== undefined) {
+    const stored = storedScoreFor(actor, w.path, w.value);
+    if (foundry.utils.getProperty(actor.overrides ?? {}, w.path) !== undefined && !(stored.aged && !stored.other)) {
       if (!same(now, w.value)) report.checks.push({ label, sheet: w.sheet, inForce: String(now ?? "—"), effect: true });
       continue;
     }
-    if (same(foundry.utils.getProperty(actor._source, w.path), w.value)) continue;
-    update[w.path] = w.value;
+    if (same(foundry.utils.getProperty(actor._source, w.path), stored.value)) continue;
+    update[w.path] = stored.value;
     report.written.push({ label, value: w.sheet });
   }
   if (!bound && Object.values(plan.spells.perDay).some((n) => finite(n) && n > 0)) update["system.spells.enabled"] = true;
@@ -575,6 +579,8 @@ function henchmanText(h) {
 async function fillHenchman(hench, h, report, { unattended = false } = {}) {
   const cls = matchClass(h.className);
   const update = henchmanUpdate(h);
+  // A score box is the score in force: a henchman's age effect is taken out of it before it is stored.
+  for (const path of Object.keys(update)) update[path] = storedScoreFor(hench, path, update[path]).value;
   if (cls) {
     delete update["system.details.class"];
     delete update["system.details.level"];
