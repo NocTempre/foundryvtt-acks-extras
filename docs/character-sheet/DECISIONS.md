@@ -409,7 +409,8 @@ write to the active GM. Strongest counter-argument: a player seat cannot be sure
 owner write its own effects, and a relay adds a failure that a missing GM turns into silence).
 
 *Cost:* an `updateActor` hook that returns early on every update that touches neither age nor race; the age tag reads
-the aging tables and the class on each sheet render. An official-sheet import subtracts the effect the character holds
-before the import; a character with none yet (a new one the import creates, or one from before install) has its scores
-stored as the sheet shows them and then lowered by the effect the age write makes, so the scores in force differ from
-the sheet's until the sheet is read in again. No inversion is built.
+the aging tables and the class on each sheet render. An official-sheet import stores each score box less the running
+total for the age the sheet states (the phase orchestrator's fix, since the import is the module's own path and not a
+hand edit) and then writes the age effect, so the scores in force are the sheet's whatever effect was held before, a
+new character and one from before install included; a box below its class's requirement or the imported floor is the
+one case the clamp then lifts.

@@ -56,7 +56,7 @@ import { creatorOwns, familiesOf, ledgerFor, placeFamilies, seenVassalsOf } from
 import { ADVENTURING_KEYS, COIN_KEYS, MOVE_KEYS, SAVE_BOOK_KEYS, SCORE_KEYS, buildPlan } from "./plan.mjs";
 import { COIN_METALS, answerGear, classUnbound, coinsHeld, isCoinOf, matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, matchSpell, ownedCopies, ownedNamed, ownedWeapon } from "./match.mjs";
 import { notesBlock, replaceNotesBlock } from "./notes.mjs";
-import { storedScoreFor } from "../age-effect.mjs";
+import { storedScoreFor, writeAgeEffect } from "../age-effect.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -452,11 +452,14 @@ function plainWrites(plan, { bound, size = null }) {
 /**
  * Write the plain values: with a class bound its own values become checks,
  * and any value an Active Effect touches now is reported rather than written.
- * The exception is a score only the age effect changes: the sheet's box is the
- * score in force, so the stored score written is the figure less that change.
+ * The exception is a score no effect but the age's changes: the sheet's box is
+ * the score in force at the age the sheet states, so the stored score written
+ * is the figure less that age's adjustments, and the age effect is written
+ * after the update (whether or not the age moved) to carry them.
  */
 async function writePlain(actor, plan, report, { bound, size = null }) {
   const update = {};
+  const age = finite(plan.age) ? plan.age : Number(actor._source?.system?.details?.age);
   for (const w of plainWrites(plan, { bound, size })) {
     const label = fieldLabel(w.key);
     const now = foundry.utils.getProperty(actor, w.path);
@@ -464,8 +467,8 @@ async function writePlain(actor, plan, report, { bound, size = null }) {
       if (!same(now, w.value)) report.checks.push({ label, sheet: w.sheet, inForce: String(now ?? "—"), keep: { path: w.path, value: w.value } });
       continue;
     }
-    const stored = storedScoreFor(actor, w.path, w.value);
-    if (foundry.utils.getProperty(actor.overrides ?? {}, w.path) !== undefined && !(stored.aged && !stored.other)) {
+    const stored = storedScoreFor(actor, w.path, w.value, { age });
+    if (foundry.utils.getProperty(actor.overrides ?? {}, w.path) !== undefined && !(stored.score && !stored.other)) {
       if (!same(now, w.value)) report.checks.push({ label, sheet: w.sheet, inForce: String(now ?? "—"), effect: true });
       continue;
     }
@@ -475,6 +478,7 @@ async function writePlain(actor, plan, report, { bound, size = null }) {
   }
   if (!bound && Object.values(plan.spells.perDay).some((n) => finite(n) && n > 0)) update["system.spells.enabled"] = true;
   if (Object.keys(update).length) await actor.update(update);
+  await writeAgeEffect(actor);
 }
 
 /* -------------------------------------------- */
@@ -579,14 +583,17 @@ function henchmanText(h) {
 async function fillHenchman(hench, h, report, { unattended = false } = {}) {
   const cls = matchClass(h.className);
   const update = henchmanUpdate(h);
-  // A score box is the score in force: a henchman's age effect is taken out of it before it is stored.
-  for (const path of Object.keys(update)) update[path] = storedScoreFor(hench, path, update[path]).value;
+  // A score box is the score in force: the henchman's age adjustments are taken
+  // out of it before it is stored, and its age effect is written after the update.
+  const age = Number(hench._source?.system?.details?.age);
+  for (const path of Object.keys(update)) update[path] = storedScoreFor(hench, path, update[path], { age }).value;
   if (cls) {
     delete update["system.details.class"];
     delete update["system.details.level"];
     await bindClass(hench, cls, h.level, { unattended });
   }
   if (Object.keys(update).length) await hench.update(update);
+  await writeAgeEffect(hench);
   const sub = newReport(hench);
   await grantAbilities(hench, h.powers.map((p) => ({ name: p, selection: null, rank: 1, kind: "power", throw: null })), sub, { verifyThrows: false, unattended });
   await landGear(hench, h.equipment.map((g) => ({ ...g, place: "loose" })), sub);

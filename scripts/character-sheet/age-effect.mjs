@@ -25,7 +25,7 @@
 import { MODULE_ID, LANG } from "./constants.mjs";
 import { appliedEffects } from "../lib/effect-scan.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
-import { AGE_CATEGORIES, AGING_DOC, actorAgeCategory, agingFloor, agingRaceOf, agingRow, cumulativeAdjustment, progressiveAdjustments, scoreFloor, clampAdjustments } from "../lib/aging.mjs";
+import { AGE_CATEGORIES, AGING_DOC, actorAgeCategory, ageCategoryOf, agingFloor, agingRaceOf, agingRow, cumulativeAdjustment, progressiveAdjustments, scoreFloor, clampAdjustments } from "../lib/aging.mjs";
 import { managedDelete, registerManagedEffect } from "../lib/managed-effects.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
@@ -129,23 +129,47 @@ export function ageChange(actor, score) {
 }
 
 /**
- * The figure to store so that a score reads `value` in force: `value` less the
- * change the age effect makes to that score, which is what a filled official
- * sheet's score box shows (the score in force). `aged` says whether the age
- * effect changes the score at all, `other` whether another applied effect
- * changes it too (the figure stored is then not the age effect's alone to
- * settle). A path that is not a stored score reads as it is.
+ * What the age effect adds to each score once the character holds `age`: the
+ * running total for that age's category on the character's race row, before
+ * any clamp. `{}` where the tables are imported and `age` is not stated, and
+ * null where the tables are not imported or the row places no category (the
+ * writer then leaves a held effect alone).
+ * @param {object} actor
+ * @param {number} age
+ * @returns {Record<string, number>|null}
+ */
+export function ageTotalFor(actor, age) {
+  const progressive = progressiveAdjustments();
+  if (agingRow("human") === null || !progressive) return null;
+  if (!(Number(age) > 0)) return {};
+  const index = ageCategoryOf(agingRow(agingRaceOf(actor)), Number(age));
+  return Number.isInteger(index) ? cumulativeAdjustment(progressive, index) : null;
+}
+
+/**
+ * The figure to store so that a score reads `value` in force, which is what a
+ * filled official sheet's score box shows. Given the `age` the character holds
+ * once the write lands, it is `value` less the running total for that age
+ * (`ageTotalFor`), so the effect `writeAgeEffect` then writes brings it back to
+ * `value` whatever effect was held before; that is exact for any score at or
+ * above its floor, since the clamp then leaves the total whole. Where the
+ * tables are not imported it is `value` less the change the held effect makes.
+ * `score` says whether the path is a stored score, `other` whether an applied
+ * effect besides the age's changes it (the figure stored is then not the age's
+ * to settle). A path that is not a stored score reads as it is.
  * @param {object} actor
  * @param {string} path an update path, `system.scores.<score>.value` for a score
  * @param {number} value the figure in force
- * @returns {{value: number, aged: boolean, other: boolean}}
+ * @param {{age?: number}} [options] the age the character holds once the write lands
+ * @returns {{value: number, score: boolean, other: boolean}}
  */
-export function storedScoreFor(actor, path, value) {
+export function storedScoreFor(actor, path, value, { age } = {}) {
   const score = /^system\.scores\.(\w+)\.value$/.exec(path)?.[1];
-  const change = score ? ageChange(actor, score) : 0;
-  if (!change || !Number.isFinite(Number(value))) return { value, aged: false, other: false };
+  if (!score || !Number.isFinite(Number(value))) return { value, score: false, other: false };
+  const total = age !== undefined ? ageTotalFor(actor, age) : null;
+  const change = total ? Number(total[score]) || 0 : ageChange(actor, score);
   const other = appliedEffects(actor).some((e) => !isAgeEffect(e) && !e.disabled && (e.changes ?? []).some((c) => c.key === path));
-  return { value: Number(value) - change, aged: true, other };
+  return { value: Number(value) - change, score: true, other };
 }
 
 /** The record an effect is written with: what was read, so the Effects row can say it without the class. */
