@@ -32,12 +32,12 @@
  * Effects tab, the Rolls tab, the rail menu and the monster sheet share the one
  * path (`rollEscapeId`).
  */
-import { actorOfUuid, countKey, isPrimaryGM, makeLoc, numOrNull } from "../lib/util.mjs";
+import { actorOfUuid, actorTokens, countKey, isPrimaryGM, makeLoc, numOrNull } from "../lib/util.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fightOf, sizeKeyOf, sizeRank } from "../lib/actor-read.mjs";
 import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, escapeFigures, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
 import { sizeStep, attackDie, attackHits, autoVerdict, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
-import { actorToken, attackThrowRowsOf, attackTypeOfRow, modifiedFormula, weaponThrowRowsOf } from "../lib/patches/attack-throw.mjs";
+import { attackThrowRowsOf, attackTypeOfRow, modifiedFormula, weaponThrowRowsOf } from "../lib/patches/attack-throw.mjs";
 import { rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { delayedDamageEffectData } from "../lib/delayed-damage.mjs";
 import { roundSeconds } from "../lib/time-unit.mjs";
@@ -375,8 +375,10 @@ const flagPath = (key) => `flags.${MODULE_ID}.${ESCAPE_FLAG}.${key}`;
  * @returns {Promise<boolean>} whether the fire was written
  */
 async function ignite(actor, effect, { damage, rounds }) {
-  const token = actorToken(actor);
-  const found = token ? fightOf(token) : null;
+  // The fight is found from the creature's token documents on any scene, never
+  // from the canvas, which holds only the scene this client is viewing.
+  const tokens = actor.token ? [actor.token] : actorTokens(actor, { linked: true });
+  const found = tokens.map((token) => fightOf(token)).find(Boolean) ?? null;
   const clocks = fireSchedule({ rounds, fight: found ? { combatId: found.combat.id, combatantId: found.combatant.id } : null, now: game.time?.worldTime, roundSeconds: roundSeconds() });
   if (!clocks) return false;
   const cite = escapeFigures().cite || page("web");
