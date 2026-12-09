@@ -12351,7 +12351,7 @@
   "ACKS-CHARACTER.art.fate": "Fate {n}",
   "ACKS-CHARACTER.tools.changeArt": "Change the portrait",
   "ACKS-CHARACTER.tools.editTags": "Edit alignment, title, age, fate points, homeland, size and weight",
-  "ACKS-CHARACTER.tools.editTagsNoFate": "Edit alignment, title and age",
+  "ACKS-CHARACTER.tools.editTagsNoFate": "Edit alignment, title, age, homeland, size and weight",
   "ACKS-CHARACTER.tools.ownership": "Ownership",
   "ACKS-CHARACTER.tools.source": "Where this character came from",
   "ACKS-CHARACTER.rail.influence": "Influence — a reaction, a morale check, a parley",

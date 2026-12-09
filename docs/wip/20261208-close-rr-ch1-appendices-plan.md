@@ -31,15 +31,12 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| V1 | character-vitals | `sizeBands` (RR 20) → `monsters/sizes.mjs`; `flags.acks-extras.vitals` {homeland:{culture,place}, size, stone, height, race}; `sizeKeyOf`, `statedBodyStone`, `homelandOf` read it | — |
-| V2 | character-vitals | Edit Tags dialog and art-panel tags: culture select, place, size, weight (imported body as placeholder), height, race | D-V |
 | V3 | character-vitals | official PDF: birthplace and size land on vitals | — |
-| E1 | escape | RR 303 size step → `throws`; RR 507/514 → `conditions.escape`; `lib/escape.mjs` | — |
 | E2 | escape | `equipment/escape.mjs`: slip and break per cause, result card, Effects/Rolls/monster-sheet presses; `CONDITION_SAVES` += grabbed, wrestled | D-E |
 | E3 | escape | *probe: fixed-AC attack seam.* Cut and burn; restrained cut-free; webs at the count add Grabbed | D-E |
 | A1 | aging | `ageAdjustments`, `agingRule` (RR 19); `lib/aging.mjs`; influence's `ageCategoryIndex` delegates | — |
 | A2 | aging | starting age (RR 19) bound to `ClassData.startingAge` at import; class sheet is the hand path | — |
-| A3 | aging | chargen's age roll, class-sheet field, age tag with category | D-A |
+| A3 | aging | chargen's age roll, class-sheet field, age tag with category; the Race field of Edit Tags writing `vitals.race`, moved here from D-V (the owner on D-V: "Approve, all A") | D-A |
 | A4 | aging | *probe: effect on `system.scores.*.value` and its clamp.* Managed age effect; PDF apply subtracts it | D-A |
 | A5 | aging | old-age schedule, Death-save card, Judge's Mark dead | D-A |
 | A6 | aging | birthday stamp and field; anniversary raise on world-time advance, with a watermark | D-A |
