@@ -61,12 +61,13 @@ export function ageCategoryOf(row, age) {
  * A score whose sum is zero stays in the result as 0. A category with no row
  * adds nothing.
  * @param {Record<string, Record<string, number>|null|undefined>} progressive the `ageAdjustments` rows' progressive sets, by category key
- * @param {number} categoryIndex an index into `AGE_CATEGORIES`
+ * @param {number|null} categoryIndex an index into `AGE_CATEGORIES`; null or any other value gives no adjustment
  * @returns {Record<string, number>}
  */
 export function cumulativeAdjustment(progressive, categoryIndex) {
   const sum = {};
-  for (const key of AGE_CATEGORIES.slice(0, Math.max(0, categoryIndex + 1))) {
+  if (!Number.isInteger(categoryIndex) || categoryIndex < 0) return sum;
+  for (const key of AGE_CATEGORIES.slice(0, categoryIndex + 1)) {
     const set = progressive?.[key];
     if (!set || typeof set !== "object") continue;
     for (const [score, delta] of Object.entries(set)) {
