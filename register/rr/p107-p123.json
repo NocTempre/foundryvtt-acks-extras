@@ -1335,6 +1335,29 @@
     },
     "icon": "systems/acks/assets/icons/disguise.webp",
     "iconNiche": "modules/game-icons-net/blacktransparent/duality-mask.svg",
+    "effects": [
+      {
+        "type": "limitation",
+        "condition": "disguise kit",
+        "restriction": "disguise kit",
+        "restrictionFrom": {
+          "pattern": "(disguise\\s*kit[^.]*)"
+        },
+        "note": "What the maker must have to hand when creating the disguise."
+      },
+      {
+        "type": "limitation",
+        "condition": "by the subject",
+        "conditionFrom": {
+          "pattern": "if\\s*(imitating\\s*a\\s*real\\s*person[^,]*)"
+        },
+        "restriction": "likeness source",
+        "restrictionFrom": {
+          "pattern": "(?:must\\s*also\\s*have\\s*)(either\\s*a\\s*detailed\\s*sketch[^.]*)"
+        },
+        "note": "What imitating a real person or another race also requires."
+      }
+    ],
     "rolls": [
       {
         "key": "disguise",
@@ -1346,7 +1369,8 @@
           "pattern": "proficiency\\s*throw\\s*of\\s*(\\d+)\\+[\\s\\S]{0,1500}?multiple\\s*times[\\s\\S]{0,120}?gains\\s*a\\s*\\+?(\\d+)\\s*bonus"
         }
       }
-    ]
+    ],
+    "audited": "2026-12-09"
   },
   {
     "id": "def.prof.divineBlessing",

@@ -3643,6 +3643,7 @@
         "general": true,
         "repeatable": true
       },
+      "audited": true,
       "icon": "systems/acks/assets/icons/disguise.webp",
       "iconNiche": "modules/game-icons-net/blacktransparent/duality-mask.svg",
       "fields": {
@@ -3749,6 +3750,32 @@
                   1
                 ]
               }
+            }
+          ]
+        },
+        "effects": {
+          "op": "effects",
+          "specs": [
+            {
+              "type": "limitation",
+              "condition": "disguise kit",
+              "restriction": "disguise kit",
+              "restrictionFrom": {
+                "pattern": "(disguise\\s*kit[^.]*)"
+              },
+              "note": "What the maker must have to hand when creating the disguise."
+            },
+            {
+              "type": "limitation",
+              "condition": "by the subject (RR p.109)",
+              "conditionFrom": {
+                "pattern": "if\\s*(imitating\\s*a\\s*real\\s*person[^,]*)"
+              },
+              "restriction": "likeness source",
+              "restrictionFrom": {
+                "pattern": "(?:must\\s*also\\s*have\\s*)(either\\s*a\\s*detailed\\s*sketch[^.]*)"
+              },
+              "note": "What imitating a real person or another race also requires."
             }
           ]
         },
