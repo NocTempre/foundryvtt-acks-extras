@@ -258,7 +258,7 @@ rest of each entry is not automated:
   Judge lifts it from the token's condition palette. The failure throw each
   puts on a cast is built (`cast-fail.mjs`).
 - **Spell failure.** A condition that forbids casting only warns on an attack.
-- **A recorded wound's cell, in part.** Its condition and recovery column (transient state), a death save (waiting on A5's poster), load (core recomputes encumbrance from items) and a score `scale` (a label; no rounding is invented) are read and applied by nothing yet.
+- **A recorded wound's cell, in part.** Its condition and recovery column (transient state), a death save (waiting on A5's poster), load (core recomputes encumbrance from items), a score `scale` (a label; no rounding is invented), a prime requisite's score, a modifier narrowed to an attack kind or range band, a named proficiency's throw, and a loyalty figure (a henchman's wound could offer the roster's penalty, `henchmen/rules/loyalty.mjs` `PENALTY_KINDS`, RR 166) are read and labelled, and applied by nothing yet. A scarring standing's impersonation parts wait on a Disguise throw that names an impersonation (`docs/character-sheet/DECISIONS.md`, 2026-12-09).
 - **Monster speed.** The speed share reaches a character's derived speeds
   through `_calculateMovement`; a monster's speed is a stored field and is
   left alone.
