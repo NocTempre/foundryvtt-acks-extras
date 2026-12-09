@@ -181,6 +181,11 @@ const RARITY_TIER_ROWS = [
 // `proseValues`), or by `findRe` where the sentence carries the culture's noun
 // in the middle. A culture whose sentence no phrase matches has none.
 //
+// `languageKey` is the `printKey` of the language-tree row (RR p. 505) the people's
+// homeland language is, carried onto the culture row beside `race`; a culture
+// with none leaves the pick to the player. The words are the tree's, read at
+// import.
+//
 // `PATRONYM` is the name template the section teaches by example
 // (`takePatronym`), stored as `{male, female}` strings holding `{parent}`. The
 // paragraph can run onto the next page, so the block reads on past its page
@@ -192,19 +197,19 @@ const HAIR = { key: "hair", find: "hair is" };
 const EYES = { key: "eyes", find: "eyes are" };
 const PATRONYM = { key: "patronym", take: "patronym", runOn: true };
 const CULTURES = [
-  { id: "culture1", label: "Culture 1", headingKey: "ivpuv4", headingPage: 495, anchorKey: "1065lmh", anchorPage: 496, values: [HAIR, EYES, PATRONYM], meta: {} },
+  { id: "culture1", label: "Culture 1", headingKey: "ivpuv4", headingPage: 495, anchorKey: "1065lmh", anchorPage: 496, values: [HAIR, EYES, PATRONYM], meta: { languageKey: "ivpuv4" } },
   { id: "dwarven", label: "Dwarven", headingKey: "1m7yn3i", headingPage: 496, anchorBook: "bta", anchorKey: "1reqnkv", anchorPage: 22, values: [HAIR, EYES], meta: { race: "dwarf" } },
   { id: "elven", label: "Elven", headingKey: "8ymv64", headingPage: 496, anchorKey: "n9rd5g", anchorPage: 497, values: [HAIR, EYES, PATRONYM], meta: { race: "elf" } },
-  { id: "culture2", label: "Culture 2", headingKey: "6eji6p", headingPage: 497, anchorKey: "1pz6pit", anchorPage: 497, values: [HAIR, EYES, PATRONYM], meta: {} },
-  { id: "culture3", label: "Culture 3", headingKey: "11xmgrr", headingPage: 497, anchorKey: "1y7yn0x", anchorPage: 498, values: [EYES], meta: {} },
-  { id: "culture4", label: "Culture 4", headingKey: "o18ozw", headingPage: 498, anchorKey: "zrmrmw", anchorPage: 498, values: [HAIR, EYES, PATRONYM], meta: {} },
-  { id: "culture5", label: "Culture 5", headingKey: "d8561", headingPage: 498, anchorKey: "1ql9zpk", anchorPage: 498, values: [HAIR, EYES], meta: {} },
-  { id: "culture6", label: "Culture 6", headingKey: "1lvob1n", headingPage: 499, anchorKey: "1yjk5wk", anchorPage: 499, values: [HAIR, EYES, PATRONYM], meta: {} },
-  { id: "culture7", label: "Culture 7", headingKey: "6ypst4", headingPage: 499, anchorKey: "os7kxc", anchorPage: 499, values: [HAIR, EYES, PATRONYM], meta: {} },
-  { id: "culture8", label: "Culture 8", headingKey: "12ww7vi", headingPage: 500, anchorKey: "1uxocl2", anchorPage: 500, values: [HAIR, EYES, PATRONYM], meta: {} },
-  { id: "culture9", label: "Culture 9", headingKey: "1w2cr94", headingPage: 500, anchorKey: "e0sjjw", anchorPage: 500, values: [HAIR, EYES, PATRONYM], meta: {} },
-  { id: "culture10", label: "Culture 10", headingKey: "1o4ow49", headingPage: 501, anchorKey: "1fobk7k", anchorPage: 501, values: [{ key: "hair", findRe: "hair of the \\S+ is" }], meta: {} },
-  { id: "culture11", label: "Culture 11", headingKey: "m93zbr", headingPage: 501, anchorKey: "ykfzq", anchorPage: 501, values: [HAIR, EYES], meta: {} },
+  { id: "culture2", label: "Culture 2", headingKey: "6eji6p", headingPage: 497, anchorKey: "1pz6pit", anchorPage: 497, values: [HAIR, EYES, PATRONYM], meta: { languageKey: "6eji6p" } },
+  { id: "culture3", label: "Culture 3", headingKey: "11xmgrr", headingPage: 497, anchorKey: "1y7yn0x", anchorPage: 498, values: [EYES], meta: { languageKey: "11xmgrr" } },
+  { id: "culture4", label: "Culture 4", headingKey: "o18ozw", headingPage: 498, anchorKey: "zrmrmw", anchorPage: 498, values: [HAIR, EYES, PATRONYM], meta: { languageKey: "o18ozw" } },
+  { id: "culture5", label: "Culture 5", headingKey: "d8561", headingPage: 498, anchorKey: "1ql9zpk", anchorPage: 498, values: [HAIR, EYES], meta: { languageKey: "pp5611" } },
+  { id: "culture6", label: "Culture 6", headingKey: "1lvob1n", headingPage: 499, anchorKey: "1yjk5wk", anchorPage: 499, values: [HAIR, EYES, PATRONYM], meta: { languageKey: "1lvob1n" } },
+  { id: "culture7", label: "Culture 7", headingKey: "6ypst4", headingPage: 499, anchorKey: "os7kxc", anchorPage: 499, values: [HAIR, EYES, PATRONYM], meta: { languageKey: "6ypst4" } },
+  { id: "culture8", label: "Culture 8", headingKey: "12ww7vi", headingPage: 500, anchorKey: "1uxocl2", anchorPage: 500, values: [HAIR, EYES, PATRONYM], meta: { languageKey: "12ww7vi" } },
+  { id: "culture9", label: "Culture 9", headingKey: "1w2cr94", headingPage: 500, anchorKey: "e0sjjw", anchorPage: 500, values: [HAIR, EYES, PATRONYM], meta: { languageKey: "1w2cr94" } },
+  { id: "culture10", label: "Culture 10", headingKey: "1o4ow49", headingPage: 501, anchorKey: "1fobk7k", anchorPage: 501, values: [{ key: "hair", findRe: "hair of the \\S+ is" }], meta: { languageKey: "1o4ow49" } },
+  { id: "culture11", label: "Culture 11", headingKey: "m93zbr", headingPage: 501, anchorKey: "ykfzq", anchorPage: 501, values: [HAIR, EYES], meta: { languageKey: "m93zbr" } },
   { id: "lizardman", label: "Lizardman", headingKey: "1wm4c0u", headingPage: 502, anchorKey: "wgaiha", anchorPage: 502, values: [], meta: { race: "lizardman" } },
   // The culture the people-1 race draws its names from.
   { id: "culture12", label: "Culture 12", headingKey: "hththt", headingPage: 502, anchorKey: "zco3ru", anchorPage: 502, values: [HAIR, EYES], meta: { alsoRaces: ["people1"] } },

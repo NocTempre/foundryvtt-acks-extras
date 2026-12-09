@@ -4385,3 +4385,13 @@ Ruled by the phase's orchestrator, on the live walk of a recorded wound's row. E
 **Rejected.** *Keeping the attack part and dropping the condition's change on a wound* (strongest counter-argument; strength: medium). The page's words reach every attack throw, and the condition's change may not reach every one. It lost because that gap belongs to the condition wherever it comes from, the token HUD included, and it is closed once, in the catalogue. A wound that carried its own figure would hold a second copy of a value the Judge edits in one place.
 
 **Cost.** A world sees the change only after it re-imports the wounds tables.
+
+## 2026-12-09 — A people's homeland language is paired by key on its culture row
+
+The owner, 2026-12-09: "Add the homeland language". The book prints no pairing of a people to a language, so the pairing is the module's reading of two printed lists: a human culture's heading and a leaf of the language tree (RR p. 505) that spell the same. Eleven culture rows in `CULTURES` carry `languageKey` in their `meta`, which `tables-binding.mjs` spreads onto the `people.cultures` row: the ten whose heading key equals exactly one leaf row's `printKey` reuse that key, and `culture5`'s heading is one trailing letter from one leaf, whose key it takes. The elven, lizardman, dwarven, `people2` and `culture12` rows take none: their only match is a parent row, a row with a child, or nothing, and a non-human people speaks its racial tongue.
+
+Example: a world importing the Revised Rulebook reads `people.cultures.list.culture3.languageKey`, and the class code finds the one language item whose `printKey` is that key.
+
+**Rejected.** Pairing in the Judge's table `people.homelandLanguages` only, strongest counter-argument: the module asserts a pairing the page does not print (strength: medium). It lost because a Judge would then pair every people by hand to get what the page's own spelling already shows, and a Judge's entry still wins over the key. Also rejected: a pairing on an override of the whole `cultures` table (`optOrigin` would call every people the Judge's) and a new extraction table (ratchet U046).
+
+**Cost.** The key is a reading, not print: a later printing that respells a heading breaks its match, and the row then resolves to nothing and leaves the pick open.
