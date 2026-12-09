@@ -317,3 +317,21 @@ default size". The drawn Size select has no blank option, and none was added.
 **Not built:** a homeland filling the open language slot, since no printed table ties a people to a language (board D-V; for
 the ROADMAP). Token size on the map is unchanged (the 2026-12-08 V1 entry's cost).
 
+
+## 2026-12-08 — The official sheet's birthplace and size land on the vitals (slice V3 of character-vitals)
+
+**Ruled.** The owner: "Next up, close chapter 1:" (RR ch. 1, Homeland and Size and Weight). *Example:* a filled sheet whose
+Birthplace box reads a town and whose Size box reads "man sized" imports onto the character as `vitals.homeland.place` = that
+town and `vitals.size` = `man`; a Size box reading a word that is no category writes nothing and is listed under Not found.
+
+**Import.** `buildPlan` carries `birthplace` and `sizeText`; `unmodelled` keeps only gender. `apply.mjs` writes the place and
+the size through `plainWrites`, as any plain value (an unchanged one is skipped, one an Active Effect holds is checked, not
+written). A size box matches a size key or a size label as the sheet shows it, whole, with case, accents and punctuation folded
+(`vitals-form.mjs` `sizeKeyOfText`); text that merely contains a category's word is not a match. An unmatched size is
+`report.unmatched` of kind `size`, so the preview row, the review's Not found table and the notes block all say it, and it is
+kept out of the record's `unmatched` list, which an export reads back by name. A blank box writes nothing.
+
+**Export.** The birthplace is `vitals.homeland.place`, the size the stated `vitals.size`'s label (a size left unstated does not
+write the man-sized default into the box). Each falls back to the last import's text where the vitals hold none.
+
+*Cost:* `buildPlan` is on `acksExtras.characterSheet.pdf`; its `unmodelled` no longer carries `birthplace` or `size`.

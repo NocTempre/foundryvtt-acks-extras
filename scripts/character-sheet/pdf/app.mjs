@@ -23,6 +23,7 @@ import { matchAbility, matchClass, matchHenchman, matchLanguage, matchReady, mat
 import { domainWritable, importSheet, keepSheetValue } from "./apply.mjs";
 import { exportSheet, saveExport, sheetDomain } from "./export.mjs";
 import { clean } from "./parse.mjs";
+import { sizeKeyOfText } from "../vitals-form.mjs";
 import { SHEET_BOOK, blankSheet } from "./blank.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -101,6 +102,7 @@ async function previewOf(values, actor) {
       warn: !cls && !!plan.className,
     },
   ];
+  if (plan.sizeText && !sizeKeyOfText(plan.sizeText)) rows.push({ label: loc("pdf.preview.size"), text: loc("pdf.preview.sizeNotFound", { name: plan.sizeText }), warn: true });
   if (abilities.total) rows.push({ label: loc("pdf.preview.abilities"), ...matched(abilities) });
   if (languages.total) rows.push({ label: loc("pdf.preview.languages"), ...matched(languages) });
   if (spells.total) rows.push({ label: loc("pdf.preview.spells"), ...matched(spells) });

@@ -42,7 +42,9 @@ import { oneAtATime } from "../../lib/item-model.mjs";
 import { rollsOf, targetOf } from "../../abilities/ability-rolls.mjs";
 import { enrollHenchman } from "../../henchmen/engine/hire.mjs";
 import { clampScore, moraleBounds } from "../../lib/score-bounds.mjs";
+import { VITALS_FLAG } from "../../lib/vitals.mjs";
 import { LANG, PDF_RECORD_FLAG as RECORD_FLAG } from "../constants.mjs";
+import { sizeKeyOfText } from "../vitals-form.mjs";
 import { saveLabel } from "../snapshot.mjs";
 import { filledValues } from "./form.mjs";
 import { diceText, finite, numbers } from "./parse.mjs";
@@ -403,8 +405,12 @@ function sharedSaveMod(plan) {
   return finite(mods[0]) && mods.every((m) => m === mods[0]) ? mods[0] : null;
 }
 
-/** Every plain value the sheet sets, as `{key, path, value, sheet}`. */
-function plainWrites(plan, { bound }) {
+/**
+ * Every plain value the sheet sets, as `{key, path, value, sheet}`. `size` is
+ * the size category the sheet's size box names (`sizeKeyOfText`), null where
+ * it names none; the birthplace and that size are the character's vitals.
+ */
+function plainWrites(plan, { bound, size = null }) {
   const out = [];
   const add = (key, path, value, sheet = value) => {
     if (value === null || value === undefined || value === "") return;
@@ -412,6 +418,8 @@ function plainWrites(plan, { bound }) {
   };
   add("alignment", "system.details.alignment", plan.alignment ? alignmentOf(plan.alignment) : null, plan.alignment);
   add("age", "system.details.age", plan.age);
+  add("birthplace", `flags.${MODULE_ID}.${VITALS_FLAG}.homeland.place`, plan.birthplace || null);
+  add("size", `flags.${MODULE_ID}.${VITALS_FLAG}.size`, size, plan.sizeText);
   add("title", "system.details.title", plan.title || null);
   if (!bound) {
     add("class", "system.details.class", plan.className || null);
@@ -444,9 +452,9 @@ function plainWrites(plan, { bound }) {
  * Write the plain values: with a class bound its own values become checks,
  * and any value an Active Effect touches now is reported rather than written.
  */
-async function writePlain(actor, plan, report, { bound }) {
+async function writePlain(actor, plan, report, { bound, size = null }) {
   const update = {};
-  for (const w of plainWrites(plan, { bound })) {
+  for (const w of plainWrites(plan, { bound, size })) {
     const label = fieldLabel(w.key);
     const now = foundry.utils.getProperty(actor, w.path);
     if (bound && isClassPath(w.path)) {
@@ -774,11 +782,14 @@ export async function importSheet({ actor = null, values, createHenchmen = false
   await landWeapons(target, plan.weapons, report);
   await landCoin(target, plan.coins, report);
   await landSpells(target, plan.spells, report);
-  await writePlain(target, plan, report, { bound });
+  // A size box that names no category is not written; the review lists it and the notes keep it.
+  const size = sizeKeyOfText(plan.sizeText);
+  if (plan.sizeText && !size) report.unmatched.push({ kind: "size", name: plan.sizeText });
+  await writePlain(target, plan, report, { bound, size });
   verify(target, plan, report);
   // What the character's own boxes named and the world could not answer; an
   // export writes these back, since the character never received them.
-  const unanswered = report.unmatched.filter((u) => u.kind !== "className").map(({ kind, name, box }) => (box ? { kind, name, box } : { kind, name }));
+  const unanswered = report.unmatched.filter((u) => u.kind !== "className" && u.kind !== "size").map(({ kind, name, box }) => (box ? { kind, name, box } : { kind, name }));
 
   await landHenchmen(target, plan.henchmen, report, { createHenchmen, unattended });
   const held = target.getFlag(MODULE_ID, RECORD_FLAG) ?? {};

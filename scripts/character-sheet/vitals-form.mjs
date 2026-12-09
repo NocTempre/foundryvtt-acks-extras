@@ -36,7 +36,21 @@ const CULTURES_TABLE = "cultures";
 const fig = (n) => String(Math.round(n * 100) / 100);
 
 /** A size key's label, in the module's existing size vocabulary. */
-const sizeLabel = (key) => game.i18n.localize(SIZES[key]?.label ?? key);
+export const sizeLabel = (key) => game.i18n.localize(SIZES[key]?.label ?? key);
+
+/** A word with case, accents and everything but letters and digits folded away. */
+const fold = (word) => String(word ?? "").normalize("NFKD").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+
+/**
+ * The size category a written word names: a size key or a size's label as the
+ * sheet shows it, case and punctuation folded ("man sized" is Man-Sized). Null
+ * for a blank or for text that names no category.
+ */
+export function sizeKeyOfText(text) {
+  const word = fold(text);
+  if (!word) return null;
+  return Object.keys(SIZES).find((key) => fold(key) === word || fold(sizeLabel(key)) === word) ?? null;
+}
 
 /** The page the size bands were read from, else the page the module ships as the citation. */
 const sizePage = () => sizeBandsCite() ?? loc("vitals.page.size");

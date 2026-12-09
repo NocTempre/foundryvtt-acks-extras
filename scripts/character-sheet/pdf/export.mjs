@@ -4,15 +4,19 @@
  *
  * Every box the character has a field for is read off the prepared actor, so
  * the sheet shows what is in force — Active Effects included — and not the
- * stored base. A box the character keeps no field for (the tick grids,
- * birthplace, a weapon's initiative bonus) comes back from the last import's
+ * stored base. A box the character keeps no field for (the tick grids, a
+ * weapon's initiative bonus, gender) comes back from the last import's
  * record, so a sheet that went in comes out holding what it held; so do the
- * names it listed that the world could not answer. The domain page is the
+ * names it listed that the world could not answer, and the birthplace and
+ * size where the character's vitals state none. The domain page is the
  * character's domain where the seat owns one that answers (`sheetDomain`),
  * and the record's otherwise. A table with more rows than
  * the form prints is cut, and the export names what was left off.
  */
 import { MODULE_ID } from "../../lib/constants.mjs";
+import { vitalsOf } from "../../lib/vitals.mjs";
+import { SIZES } from "../../monsters/config.mjs";
+import { sizeLabel } from "../vitals-form.mjs";
 import { ITEM_TYPE, slug } from "../../lib/vocab.mjs";
 import { figure, normalizeDomain } from "../../domains/domain-logic.mjs";
 import { allDomains, domainsRuledBy, familiesOf, isDomain, ledgerFor, rulerNameOf, seenVassalsOf } from "../../domains/domains.mjs";
@@ -258,6 +262,10 @@ export function sheetValues(actor) {
   set("level", numText(details.level));
   set("xp", numText(details.xp?.value));
   set("xpNext", numText(details.xp?.next));
+  // The vitals state the birthplace and the size; a blank one leaves the record's text above.
+  const vitals = vitalsOf(actor);
+  set("birthplace", vitals.homeland.place);
+  if (Object.hasOwn(SIZES, vitals.size)) set("size", sizeLabel(vitals.size));
   set("xpBonus", finite(details.xp?.bonus) && Number(details.xp.bonus) ? `${Number(details.xp.bonus)}%` : "");
   set("hitDie", sys.hp?.hd);
   set("hp.value", numText(sys.hp?.value));
