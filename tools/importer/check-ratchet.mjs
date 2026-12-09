@@ -30,8 +30,15 @@
  *          above excuses it.
  *   touch  a listed symbol's tokens changed, and its row did not shrink: its
  *          read counts fall, or sources leave it, each with a transform that is
- *          in the change, reads no source, and names the id as a literal. A
- *          change that only removes code passes: the new token stream is the
+ *          in the change, reads no source, and names the id. An entry id is
+ *          named by a literal equal to it or headed by it; a book id by a
+ *          string where the row format puts a book (an object key, a `book`
+ *          property's value, a `BOOK` constant), never by a string elsewhere.
+ *          The transform is the one the tip's row names; the base row's stands
+ *          in only for a row deleted in the change. A symbol gone from the tip
+ *          is renamed where the file gained one of its kind that holds half its
+ *          words in order, and what it became is that symbol; with none it was
+ *          deleted. A change that only removes code passes: the new token stream is the
  *          old one with tokens taken out and nothing added, so the symbol
  *          reads no more than it did.
  *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
@@ -59,7 +66,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import {
-  isAdapter, isWatched, mayRead, parseModule, symbolsOf, symbolAt, streamOf, readsOf, regexesOf, excusedLines, literalsOf, importSpecs, resolveSpec,
+  isAdapter, isWatched, mayRead, parseModule, symbolsOf, symbolAt, streamOf, readsOf, regexesOf, excusedLines, literalsOf, bookIdsOf, bookIdsOfJson, importSpecs, resolveSpec,
 } from "./ratchet-symbols.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -134,6 +141,27 @@ function byPath(rows) {
     m.get(r.path).set(r.symbol, r);
   }
   return m;
+}
+
+/** The share of an old symbol's words that a new symbol holds, 0.5 and over reading as the same code renamed. */
+const CARRIED = 0.5;
+const KEYWORDS = /^(return|const|let|var|if|else|for|of|in|function|new|await|async|null|true|false|typeof|export)$/;
+
+/** The words (identifiers, numbers, strings) of a token stream. */
+const wordsOf = (stream) => stream.split("\u0000").filter((t) => /^[\w$"'`]/.test(t) && !KEYWORDS.test(t));
+
+/** The part of `was`'s words that `now` holds in the same order, by the longest common subsequence; 0 where `was` has none. */
+function kept(was, now) {
+  const a = wordsOf(was);
+  const b = wordsOf(now);
+  if (!a.length) return 0;
+  let prev = new Array(b.length + 1).fill(0);
+  for (const x of a) {
+    const cur = [0];
+    for (let j = 0; j < b.length; j++) cur.push(x === b[j] ? prev[j] + 1 : Math.max(prev[j + 1], cur[j]));
+    prev = cur;
+  }
+  return prev[b.length] / a.length;
 }
 
 const sum = (o) => Object.values(o ?? {}).reduce((a, b) => a + b, 0);
@@ -229,7 +257,7 @@ function normalise(sources) {
   return new Map(Object.entries(sources).map(([b, v]) => [b, v === "*" ? "*" : new Set(v)]));
 }
 
-/** Whether a literal names an id: the id, or the id as the head of a dotted or slashed name. */
+/** Whether a literal names an entry id: the id, or the id as the head of a dotted or slashed name. */
 const names = (literal, id) => literal === id || literal.startsWith(`${id}.`) || literal.startsWith(`${id}/`) || literal.includes(`/${id}/`);
 
 /**
@@ -274,29 +302,38 @@ export function diffProblems({ changes, from, to, entries }) {
   const F = { ...from, name: "from" };
   const T = { ...to, name: "to" };
 
-  /* A transform in the change: scripts, not an adapter, no read; the literals of it and of what it imports. */
+  /* A transform in the change: scripts, not an adapter, no read; the literals of it and of what it imports, and the book ids standing where a row puts one. */
   const cleanTransform = (rel) => {
     if (!rel || !rel.startsWith("scripts/") || !rel.endsWith(".mjs") || isAdapter(rel) || !T.has(rel) || !changed.has(rel)) return null;
     const s = scan(T, rel);
     if (!s || s.reads.length) return null;
     const lits = literalsOf(s.parsed);
+    const books = new Set(bookIdsOf(s.parsed));
     for (const spec of importSpecs(s.parsed)) {
       const target = resolveSpec(rel, spec, T.has);
       const text = target && T.has(target) ? T.read(target) : null;
       if (text === null) continue;
       if (target.endsWith(".json")) {
         lits.push(...(text.match(/"(?:[^"\\]|\\.)*"/g) ?? []).map((q) => q.slice(1, -1)));
+        for (const b of bookIdsOfJson(text)) books.add(b);
         continue;
       }
       try {
-        lits.push(...literalsOf(parseModule(text)));
+        const imported = parseModule(text);
+        lits.push(...literalsOf(imported));
+        for (const b of bookIdsOf(imported)) books.add(b);
       } catch {
         /* a data file that does not parse names nothing */
       }
     }
-    return lits;
+    return { lits, books };
   };
-  const evidenced = (transform, id) => cleanTransform(transform)?.some((l) => names(l, id)) ?? false;
+  /* An entry id is named by a literal of the transform; a book id by a literal standing where the row format puts a book. */
+  const evidenced = (transform, gone) => {
+    const t = cleanTransform(transform);
+    if (!t) return false;
+    return gone.book ? t.books.has(gone.id) : t.lits.some((l) => names(l, gone.id));
+  };
 
   /* grow: rows */
   for (const row of toRows) {
@@ -330,7 +367,7 @@ export function diffProblems({ changes, from, to, entries }) {
       if (before.has(id)) continue;
       const serving = toRows.filter((r) => r.kinds.includes(e.kind));
       if (!serving.length) continue;
-      if (![...changed.keys()].some((rel) => cleanTransform(rel)?.some((l) => l === id))) problems.push(`grow: new entry ${id} (${e.kind}, ${e.book}) goes through ${serving.length} listed reader(s) of its kind (${serving.slice(0, 4).map((r) => `${r.id} ${r.symbol}`).join(", ")}${serving.length > 4 ? ", ..." : ""}). Move it to a staging-record transform in this change that reads no source and names the id`);
+      if (![...changed.keys()].some((rel) => cleanTransform(rel)?.lits.some((l) => l === id))) problems.push(`grow: new entry ${id} (${e.kind}, ${e.book}) goes through ${serving.length} listed reader(s) of its kind (${serving.slice(0, 4).map((r) => `${r.id} ${r.symbol}`).join(", ")}${serving.length > 4 ? ", ..." : ""}). Move it to a staging-record transform in this change that reads no source and names the id`);
     }
   }
 
@@ -357,8 +394,15 @@ export function diffProblems({ changes, from, to, entries }) {
     if (!before || !after) continue;
     const pick = (s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
     const b = pick(before, base.symbol);
-    const t = pick(after, base.symbol);
-    if (b === undefined || t === undefined) continue;
+    let t = pick(after, base.symbol);
+    if (b === undefined) continue;
+    if (t === undefined) {
+      // A symbol gone from the tip was renamed where the file gained a symbol of its kind that carries its body; with none it was deleted, which only removes code.
+      const was = streamOf(before.parsed, b);
+      const carried = after.symbols.filter((x) => x.name !== "<module>" && x.what === b.what && !before.symbols.some((y) => y.name === x.name) && kept(was, streamOf(after.parsed, x)) >= CARRIED);
+      if (!carried.length) continue;
+      t = { name: carried.map((x) => x.name).join(", "), what: b.what, ranges: carried.flatMap((x) => x.ranges) };
+    }
     const skipOf = (s, rows, self) => (rows ?? []).filter((r) => r.symbol !== self && r.symbol !== "*").flatMap((r) => s.symbols.filter((x) => x.name === r.symbol).flatMap((x) => x.ranges));
     const within = (ranges, inner) => (ranges === null ? true : inner.every(([x, y]) => ranges.some(([a, z]) => x >= a && y <= z)));
     const baseSkip = skipOf(before, [...(fromIdx.get(base.path)?.values() ?? [])], base.symbol).filter((r) => within(b ? b.ranges : null, [r]));
@@ -369,7 +413,8 @@ export function diffProblems({ changes, from, to, entries }) {
     const row = toIdx.get(tipPath)?.get(base.symbol) ?? null;
     const label = `${base.id} ${tipPath} ${base.symbol}`;
     const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
-    const transform = row?.transform ?? base.transform ?? null;
+    // A row still in the tip is judged on the transform it names; the base's names one only for a row deleted in this change.
+    const transform = (row === null ? base.transform : row.transform) ?? null;
     const was = base.sources === null ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(base.sources);
     const now = row === null ? new Map() : normalise(row.sources);
     const removed = [];
@@ -378,16 +423,16 @@ export function diffProblems({ changes, from, to, entries }) {
         const n = now.get(bk);
         // A scene row shrinks by id only from an explicit list: `universe` reads `doc.entries`, and scene, zone and link rows live in `doc.scenes`, so a `"*"` or `null` base cannot be narrowed by scene id.
         if (n === undefined) {
-          removed.push(bk);
+          removed.push({ id: bk, book: true });
         } else if (v === "*" && n !== "*") {
-          for (const id of universe(bk, base.kinds)) if (!n.has(id)) removed.push(id);
+          for (const id of universe(bk, base.kinds)) if (!n.has(id)) removed.push({ id, book: false });
         } else if (v !== "*" && n !== "*") {
-          for (const id of v) if (!n.has(id)) removed.push(id);
+          for (const id of v) if (!n.has(id)) removed.push({ id, book: false });
         }
       }
     }
     const readsDown = row !== null ? sum(row.sourceReads) < sum(base.sourceReads) : sum(base.sourceReads) > 0;
-    const loose = removed.filter((id) => !evidenced(transform, id));
+    const loose = removed.filter((gone) => !evidenced(transform, gone)).map((gone) => gone.id);
     if (loose.length) {
       problems.push(`touch: ${label} changed and ${loose.length} source(s) left its row without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
     } else if (!readsDown && !removed.length) {

@@ -402,6 +402,55 @@ export function literalsOf(parsed) {
   return out;
 }
 
+/** The key name of an object property, or null where it is computed. */
+const keyName = (p) => (p.computed ? null : p.key.type === "Identifier" ? p.key.name : staticText(p.key));
+
+/**
+ * The strings a module holds where a book id stands in the row format: the key
+ * of an object property (a map of books), the value of a `book` property, and
+ * the initialiser of a `BOOK` declaration. A string anywhere else (a call
+ * argument, a list element) is no book id even where it equals one.
+ *
+ * @param {ReturnType<typeof parseModule>} parsed
+ * @returns {string[]}
+ */
+export function bookIdsOf(parsed) {
+  const out = [];
+  walk(parsed.ast, (node) => {
+    if (node.type === "Property") {
+      const key = keyName(node);
+      if (key !== null) out.push(key);
+      const value = key === "book" ? staticText(node.value) : null;
+      if (value !== null) out.push(value);
+    } else if (node.type === "VariableDeclarator" && node.id.type === "Identifier" && node.id.name === "BOOK") {
+      const value = staticText(node.init);
+      if (value !== null) out.push(value);
+    }
+  });
+  return out;
+}
+
+/** The strings of a JSON text that stand where a book id does: an object key, or the value of a `book` key. */
+export function bookIdsOfJson(text) {
+  const out = [];
+  const visit = (value) => {
+    if (Array.isArray(value)) value.forEach(visit);
+    else if (value && typeof value === "object") {
+      for (const [k, v] of Object.entries(value)) {
+        out.push(k);
+        if (k === "book" && typeof v === "string") out.push(v);
+        visit(v);
+      }
+    }
+  };
+  try {
+    visit(JSON.parse(text));
+  } catch {
+    /* a file that does not parse names nothing */
+  }
+  return out;
+}
+
 /** The relative import specifiers of a module, static and re-export. */
 export function importSpecs(parsed) {
   return parsed.ast.body.filter((n) => (n.type === "ImportDeclaration" || n.type === "ExportAllDeclaration" || (n.type === "ExportNamedDeclaration" && n.source))).map((n) => n.source.value).filter((s) => typeof s === "string" && s.startsWith("."));
