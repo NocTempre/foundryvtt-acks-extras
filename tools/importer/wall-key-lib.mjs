@@ -801,13 +801,13 @@ export const clueCount = (walls) => (walls.regions ?? []).length + (walls.correc
  * `agree` where hand traces are loaded, the mean over them of recall times precision, in per cent;
  * and `clues`, fewer first. `better(a, b)` orders two judgments by these.
  * @param {object} ctx `openRow`'s result, with `traces` when hand traces score the candidate and
- *   `ignoreClosed` when the key's own reach is not to be matched (its score is then always 0)
+ *   `tol` and `minLen` (cells) when not the defaults, and `ignoreClosed` when the key's own reach is not to be matched (its score is then always 0)
  * @param {object} walls the whole `walls` block to trace
  */
 export function judgeRecipe(ctx, walls) {
   const { px, crop, scale, images, keyWalls, keyDoorPoints, keyPoly, baseExt } = ctx;
   const traced = ctx.traceWith(walls);
-  const r = compare({ trace: traced.walls, key: keyWalls, keyDoorPoints, px, tol: 0.25, minLen: 0.3, poly: keyPoly });
+  const r = compare({ trace: traced.walls, key: keyWalls, keyDoorPoints, px, tol: ctx.tol ?? 0.25, minLen: ctx.minLen ?? 0.3, poly: keyPoly });
   ctx.keyClosed ??= closedReach(keyWalls, crop, px, baseExt.places);
   const closed = closedReach(traced.walls, crop, px, baseExt.places);
   const bins = binKeyByInk(r.kSamples, images[0], crop, scale, px);

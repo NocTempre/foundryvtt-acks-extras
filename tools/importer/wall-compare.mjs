@@ -175,6 +175,8 @@ const {
   row, rowId, baseExt, lattice, px, crop, images, keyFile, keyWalls, keyDoorPoints, keyPoly, traceAt, budget, cap,
 } = ctx;
 if (o.traces) ctx.traces = loadTraces(o.traces.split(","));
+ctx.tol = Number(o.tol ?? 0.25);
+ctx.minLen = Number(o["min-len"] ?? 0.3);
 const tol = Number(o.tol ?? 0.25), minLen = Number(o["min-len"] ?? 0.3), list = Number(o.list ?? 15), zoom = Number(o.zoom ?? 1);
 const outside = (o.outside ?? "").split(";").filter(Boolean).map((p) => p.split(",").map(Number));
 

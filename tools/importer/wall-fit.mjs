@@ -19,7 +19,7 @@
  * threshold step), keeping the one that raises the score without wall inside a floor; adds a
  * door or secret `line` across each key door the trace lacks that the page draws; then drops
  * every region, region setting and tag in turn whose loss leaves the score unchanged, until a
- * pass drops nothing. A stretch of the key with no ink under it is reported, never chased. The
+ * pass drops nothing (a drop that leaves more wall outside the fence is kept as a tag the recipe needs). A stretch of the key with no ink under it is reported, never chased. The
  * hand traces only score a candidate: no point of one is read into a recipe.
  *
  * Usage:
@@ -76,7 +76,7 @@ function evalWalls(walls) {
     return null;
   }
 }
-const scoreText = (j) => `closed ${j.score.closed}, doors ${j.score.doors} (${j.doorsMatched} matched, ${j.doorsExtra} extra), cover ${j.coverPct.toFixed(1)}% less ${j.penalty.toFixed(1)}% interior${j.agree === null ? "" : `, hand traces ${j.agree.toFixed(1)}`}, clues ${j.score.clues}`;
+const scoreText = (j) => `closed ${j.score.closed}, doors ${j.score.doors} (${j.doorsMatched} matched, ${j.doorsExtra} extra), cover ${j.coverPct.toFixed(1)}% less ${j.penalty.toFixed(1)}% interior${j.agree === null ? "" : `, hand traces ${j.agree.toFixed(1)}`}, clues ${j.score.clues}, wall outside the fence ${j.outside.toFixed(1)} cells`;
 /** Whether `a` beats `b` on the score and leaves no more wall inside a floor than half a cell beyond `b`'s. */
 const improves = (a, b) => a && rank(a, b) > 0 && a.interior <= b.interior + 0.5;
 
@@ -117,8 +117,9 @@ if (o.start === "row") {
   base = pick();
   cur = evalWalls(base.w);
   log(`refined (${lap()}): ${cur.walls.mode} ${cur.walls.threshold} paper ${cur.walls.paper ?? "-"}: ${scoreText(cur)}`);
-  const sweepTable = tried.sort((a, c) => rank({ score: c.score }, { score: a.score })).slice(0, 12).map((t) => `${t.w.mode} ${t.w.threshold} paper ${t.w.paper ?? "-"}: closed ${t.score.closed} doors ${t.score.doors} cover ${t.score.cover} (net cover ${t.cover.toFixed(0)}%)`);
-  log(`top of the sweep:\n  ${sweepTable.join("\n  ")}`);
+  const most = Math.max(...tried.map((t) => t.cover));
+  const sweepTable = tried.filter((t) => t.cover >= 0.5 * most).sort((a, c) => rank({ score: c.score }, { score: a.score })).slice(0, 12).map((t) => `${t.w.mode} ${t.w.threshold} paper ${t.w.paper ?? "-"}: closed ${t.score.closed} doors ${t.score.doors} cover ${t.score.cover} (net cover ${t.cover.toFixed(0)}%)`);
+  log(`top of the sweep among settings that draw a map:\n  ${sweepTable.join("\n  ")}`);
 
   /* -------------------------------------------------------------- proposals */
   if (FILL_MODES.includes(cur.walls.mode)) {
@@ -203,7 +204,7 @@ function settingsFor(w, tone) {
   const ink = Math.min(255, Math.max(1, Math.round(tone) + 15));
   const t = w.threshold;
   return [
-    { paper: 256 }, { paper: 256, close: 0 }, { close: 0 }, { close: 0.05 }, { close: 0.12 }, { ink }, { paper: 256, ink },
+    { paper: 256 }, { paper: 256, close: 0 }, { close: 0 }, { close: 0.05 }, { close: 0.12 }, { ink }, { paper: 256, ink }, { paper: 256, ink, close: 0 },
     ...[-30, -15, 15, 30].filter((d) => t + d >= 1 && t + d <= 255).map((d) => ({ threshold: t + d })),
   ];
 }
@@ -232,7 +233,7 @@ for (let again = true; again;) {
     const w = d.walls;
     if (w.regions && !w.regions.length) delete w.regions;
     const j = evalWalls(w);
-    if (j && rank(j, cur) >= 0 && j.interior <= cur.interior + 0.5) { dropped.push(d.what); cur = j; again = true; break; }
+    if (j && rank(j, cur) >= 0 && j.interior <= cur.interior + 0.5 && j.outside <= cur.outside + 0.5) { dropped.push(d.what); cur = j; again = true; break; }
   }
 }
 log(`elimination dropped ${dropped.length}: ${dropped.join("; ") || "nothing"} (${lap()})`);
