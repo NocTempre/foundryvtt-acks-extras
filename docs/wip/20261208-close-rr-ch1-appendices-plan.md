@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| A3 | aging | chargen's age roll, class-sheet field, age tag with category; the Race field of Edit Tags writing `vitals.race`, moved here from D-V (the owner on D-V: "Approve, all A") | D-A |
 | A4 | aging | *probe: effect on `system.scores.*.value` and its clamp.* Managed age effect; PDF apply subtracts it | D-A |
 | A5 | aging | old-age schedule, Death-save card, Judge's Mark dead | D-A |
 | A6 | aging | birthday stamp and field; anniversary raise on world-time advance, with a watermark | D-A |
@@ -70,8 +69,10 @@ where the feature is found. Rows are in build order.
   the same effect at different stages that cannot stack. So new age
   overwrites previous age. Don't fuss over interpreting intent/fixing manual
   edits". On the calendar: "The calendar is definitely in RR or JJ or both,
-  try again. Check where it is currently imported from." (open at A6).
+  try again. Check where it is currently imported from." Then: "World
+  Calendar as set, setting calendar import from axiom 11".
 
 ## Not built: ROADMAP rows at landing
 
-Wounds → henchman loyalty.
+Wounds → henchman loyalty. The world calendar imported from AXIOMS 11
+(the Vol. 2 compendium's Solar Calendar, a book not yet registered).
