@@ -2587,6 +2587,7 @@
   "ACKS-ABILITIES.roll.circumstance.line": "{word}: {parts}",
   "ACKS-ABILITIES.roll.circumstance.refused": "{name} bars this throw. Nothing was rolled.",
   "ACKS-ABILITIES.roll.circumstance.warned": "Warning: {name} bars this throw.",
+  "ACKS-ABILITIES.roll.circumstance.unticked": "Warning: the worn disguise names a real person, but {word} was left unticked.",
   "ACKS-ABILITIES.roll.autoDetail": "Automatic — the table reads “{cell}” here, so no throw is made.",
   "ACKS-ABILITIES.roll.noneDetail": "Not available — the table reads “{cell}” at this rung.",
   "ACKS-ABILITIES.roll.borrowedScale": "{cls} Level",

@@ -65,10 +65,12 @@ export function situationalTerm(bonus) {
 /**
  * One field a caller adds above the modifier: `kind` is `number`, `text`,
  * `select` (its `options` are `{value, label}`, one may carry `mark: true`) or
- * `checkbox` (ticked when `value` is true, answered `"1"` ticked and `""` not),
- * `hint` is the line under it.
+ * `checkbox` (ticked when `value` is true, answered `"1"` ticked and `""` not;
+ * `locked` draws it disabled, so the roller cannot change it and the caller
+ * takes its state from its own source, not from the answer), `hint` is the line
+ * under it.
  *
- * @typedef {{name: string, label: string, kind?: "number"|"text"|"select"|"checkbox", value?: string|number|boolean, options?: Array<{value: string, label: string, mark?: boolean}>, hint?: string}} DialogField
+ * @typedef {{name: string, label: string, kind?: "number"|"text"|"select"|"checkbox", value?: string|number|boolean, options?: Array<{value: string, label: string, mark?: boolean}>, hint?: string, locked?: boolean}} DialogField
  */
 
 /** One caller field as a form group. */
@@ -78,7 +80,7 @@ function fieldHtml(field) {
   const control = field.kind === "select"
     ? `<select name="${name}">${(field.options ?? []).map((o) => `<option value="${esc(o.value)}"${String(o.value) === String(value) ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`
     : field.kind === "checkbox"
-      ? `<input type="checkbox" name="${name}" value="1"${field.value === true ? " checked" : ""} />`
+      ? `<input type="checkbox" name="${name}" value="1"${field.value === true ? " checked" : ""}${field.locked ? " disabled" : ""} />`
       : `<input type="${field.kind === "text" ? "text" : "number"}" name="${name}"${field.kind === "text" ? "" : ' step="1"'} value="${esc(value)}" />`;
   return `<div class="form-group"><label>${esc(field.label)}</label><div class="form-fields">${control}</div>${field.hint ? `<p class="hint">${esc(field.hint)}</p>` : ""}</div>`;
 }

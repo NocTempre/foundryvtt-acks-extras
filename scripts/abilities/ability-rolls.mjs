@@ -21,6 +21,7 @@ import { hasCapability, rankOf } from "../lib/capabilities.mjs";
 import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { countKey, escape as esc } from "../lib/util.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
+import { wornCircumstances } from "../lib/actor-disguise.mjs";
 import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
 // The classes registry, not lib: lib cannot see the world's class documents,
@@ -352,7 +353,7 @@ function scoreWritten(term) {
  * @param {boolean} [opts.conditions=true] fold the character's conditions into
  *   the target; false leaves them out, for a caller whose own roll applies them
  * @param {boolean} [opts.records=true] read the character's spell records; false answers the character's own throw, as a printed sheet and its check do
- * @param {string[]|null} [opts.circumstances] the circumstance words the throw is made under (a part of a record that waits on one applies only where it is named); none by default, so such a part is told in `record.pending` and never applied
+ * @param {string[]|null} [opts.circumstances] the circumstance words the throw is made under (a part of a record that waits on one applies only where it is named). Left out, they are the actor's worn mask's (`wornCircumstances`); an array, empty included, or null is used as given, so such a part is told in `record.pending` and never applied
  * @param {number|null} [opts.level] read the target at this level, not the character's (a granted proficiency's `atLevel`)
  * @param {{spell: string, cite: string, value: number|null}|null} [opts.grant] a granted proficiency's set target,
  *   which competes with a record's own `set`; a null `value` is a blank figure and leaves the target unresolved
@@ -364,11 +365,11 @@ function scoreWritten(term) {
  *   `parts` itemizes what moved the target, one entry per ability, spell, score and
  *   conditions source, and is present on a throw. `record` is present only where a spell touched it.
  */
-export function throwOutcome(roll, actor, item, { conditions = true, level = null, grant = null, records = true, circumstances = null } = {}) {
+export function throwOutcome(roll, actor, item, { conditions = true, level = null, grant = null, records = true, circumstances } = {}) {
   const none = (target = null, text = "") => ({ outcome: "throw", target, text });
   // A measure has no target, whatever the target fields still hold.
   if (measures(roll)) return none();
-  const record = records ? recordThrow(actor, item, roll, { circumstances }) : noRecord();
+  const record = records ? recordThrow(actor, item, roll, { circumstances: circumstances === undefined ? wornCircumstances(actor) : circumstances }) : noRecord();
   if (record.auto) return { outcome: "auto", target: null, text: "", record: recordNote(record) };
   const set = betterTarget(roll?.rollType || "above", [grant, record.set]);
   if (set) {
@@ -970,22 +971,24 @@ function circumstanceLabel(word, entries) {
 }
 
 /**
- * One unticked box a throw's roll window offers for a circumstance record parts
- * wait on. Its hint names each part with its figure, or as a bar.
+ * One box a throw's roll window offers for a circumstance record parts wait on,
+ * unticked unless `worn` (the thrower's mask names it) and drawn locked when
+ * `locked`. Its hint names each part with its figure, or as a bar.
  */
-function circumstanceField(word, entries) {
+function circumstanceField(word, entries, { worn = false, locked = false } = {}) {
   const hint = entries
     .map((p) => (p.bar ? game.i18n.format("ACKS-ABILITIES.roll.circumstance.bars", { name: p.label }) : `${p.label} ${Number.isFinite(p.value) ? signed(p.value) : ""}`.trim()))
     .join(" · ");
-  return { name: circumstanceName(word), label: circumstanceLabel(word, entries), kind: "checkbox", value: false, hint };
+  return { name: circumstanceName(word), label: circumstanceLabel(word, entries), kind: "checkbox", value: worn, locked, hint };
 }
 
 /**
  * The card's lines for the circumstances a throw was made under: each ticked
- * word with the parts it added, and a warning where a part bars the throw (a
+ * word with the parts it added, a warning for each word the worn mask names that
+ * a Judge left unticked (`unworn`), and a warning where a part bars the throw (a
  * Judge's, which posts).
  */
-function circumstanceLines(ticked, waiting, verdict, barring) {
+function circumstanceLines(ticked, waiting, verdict, barring, unworn = []) {
   const lines = [];
   for (const word of ticked) {
     const parts = (verdict.record?.added ?? []).filter((p) => p.when === word);
@@ -993,6 +996,7 @@ function circumstanceLines(ticked, waiting, verdict, barring) {
       lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.line", { word: circumstanceLabel(word, waiting.get(word)), parts: parts.map((p) => `${cited(p)} ${signed(p.value)}`).join(" · ") }));
     }
   }
+  for (const word of unworn) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.unticked", { word: circumstanceLabel(word, waiting.get(word)) }));
   if (barring) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.warned", { name: barring }));
   return lines;
 }
@@ -1036,10 +1040,18 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   const type = roll.rollType || "above";
   const base = measuredFormula(roll, item, actor);
   let extra = Math.trunc(Number(bonus)) || 0;
-  let lines = [];
+
+  // The throw read under no circumstance: the boxes are built from what it
+  // leaves waiting, and a bar is judged against it, so a bar the worn mask or a
+  // ticked box brings is told from one the throw already had. A throw a party
+  // card carries (`line`) asks for no circumstance: it rolls the throw as read.
+  const open = throwOutcome(roll, actor, item, { circumstances: [] });
+  const waiting = line ? new Map() : waitingOn(open);
+  const worn = wornCircumstances(actor).filter((word) => waiting.has(word));
+  const mine = (word) => worn.includes(word) && !game.user.isGM;
+  // With no window the throw is made under the worn words alone.
+  let ticked = worn;
   if (!skipDialogFor(event, skipDialog)) {
-    // A throw a party card carries (`line`) asks for no circumstance: it rolls the throw as read.
-    const waiting = line ? new Map() : waitingOn(verdict);
     const asked = await rollDetailsDialog({
       title: label,
       formula: base,
@@ -1047,28 +1059,30 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
       lockMode: secret,
       bonus: extra,
       hint: type === "below" ? game.i18n.localize("ACKS-ABILITIES.roll.belowHint") : "",
-      fields: [...waiting].map(([word, entries]) => circumstanceField(word, entries)),
+      fields: [...waiting].map(([word, entries]) => circumstanceField(word, entries, { worn: worn.includes(word), locked: mine(word) })),
     });
     if (!asked) return null;
     extra = asked.bonus;
     mode = asked.messageMode;
-    const ticked = [...waiting.keys()].filter((word) => asked.fields[circumstanceField(word, waiting.get(word)).name]);
-    if (ticked.length) {
-      verdict = throwOutcome(roll, actor, item, { circumstances: ticked });
-      // A bar a ticked circumstance brings stops a player's throw and warns a Judge's.
-      const bar = verdict.record?.bar;
-      const barring = bar && !picked.verdict.record?.bar ? cited(bar) : "";
-      if (barring && !game.user.isGM) {
-        ui.notifications.warn(game.i18n.format("ACKS-ABILITIES.roll.circumstance.refused", { name: barring }));
-        return { total: null, target: null, success: null, outcome: "none" };
-      }
-      if (verdict.outcome === "auto") {
-        await postAutomatic(item, actor, roll, verdict, mode, secret);
-        return { total: null, target: null, success: true, outcome: "auto", ...told };
-      }
-      lines = circumstanceLines(ticked, waiting, verdict, barring);
-    }
+    // A locked box is the mask's to say, never the form's.
+    ticked = [...waiting.keys()].filter((word) => mine(word) || asked.fields[circumstanceField(word, waiting.get(word)).name]);
   }
+  // A Judge may leave a worn word unticked, and the card says so.
+  const unworn = worn.filter((word) => !ticked.includes(word));
+  // The final words are read afresh (`line` keeps the grant's own figure, which has no box to change).
+  if (!line) verdict = throwOutcome(roll, actor, item, { circumstances: ticked });
+  // A bar the final words bring stops a player's throw and warns a Judge's.
+  const bar = verdict.record?.bar;
+  const barring = bar && !open.record?.bar ? cited(bar) : "";
+  if (barring && !game.user.isGM) {
+    ui.notifications.warn(game.i18n.format("ACKS-ABILITIES.roll.circumstance.refused", { name: barring }));
+    return { total: null, target: null, success: null, outcome: "none" };
+  }
+  if (!line && verdict.outcome === "auto") {
+    await postAutomatic(item, actor, roll, verdict, mode, secret);
+    return { total: null, target: null, success: true, outcome: "auto", ...told };
+  }
+  const lines = line ? [] : circumstanceLines(ticked, waiting, verdict, barring, unworn);
   const target = verdict.target;
   const { evaluated, total, success } = await castThrow({ base, extra, type, target, proficient: actor != null });
 
@@ -1180,8 +1194,8 @@ const cited = (p) => (p.cite ? `${p.label} (${p.cite})` : p.label);
 /**
  * The parts behind a throw a spell record touched, as one line for a tooltip:
  * what made it automatic, the target a part set, every bonus with its source
- * (abilities, spells, the score, conditions) and what yielded to what. Empty
- * where no record touched the throw.
+ * (abilities, spells, the score, conditions), what yielded to what and a part
+ * that bars the throw. Empty where no record touched the throw.
  */
 function provenance(roll, verdict) {
   const note = verdict?.record;
@@ -1202,6 +1216,8 @@ function provenance(roll, verdict) {
     const name = `${p.label} ${Number.isFinite(p.value) ? signed(p.value) : ""}`.trim();
     bits.push(game.i18n.format("ACKS-ABILITIES.roll.pendingShort", { name }));
   }
+  // A part that bars the throw is named, so a tooltip read while a mask is worn says why a player cannot roll it.
+  if (note.bar) bits.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.bars", { name: cited(note.bar) }));
   return bits.join(" · ");
 }
 
