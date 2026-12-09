@@ -4700,3 +4700,19 @@ Slice 5a of the person disguise. Supersedes in part `docs/character-sheet/DECISI
 - *A per-level `throw` effect row lifted by `bindAbility`:* it reads class level, and any change to the binder's tokens trips the ratchet.
 
 **Cost.** An existing world's Disguise copies take the throw at the next Import Everything, which refreshes embedded copies (`cookbookUpdateAbilities`). The row is unaudited until senior review. Core's own Disguise item has no cookbook id and so gets no boxes, as with scarring. Until a window names a word, every imported Disguise throw's tooltip lists the four parts as left to the Judge, as scarring's two already are.
+
+## 2026-12-09 — Making a disguise is a press, and its result is kept on the mask (board D-PD1 section 5, D-PD3)
+
+Slice 5b.1 of the person disguise. The owner: "The disguise for people should probably share architecture for disguise of items (unidentified magic items) for consistency/deduplication", and, on board D-PD1, "Incorporate UI for RAW checks to convince/reveal as well. Approved". Board D-PD3's picks were approved by the phase orchestrator, not the owner, and the same session ruled the failed Make's status word "Unconvincing", since the board's own repeated a clause the page uses for a failed throw (ip-doctrine's prose rule).
+
+**Built.**
+- Make the disguise (`lib/disguise-checks.mjs`) rolls the wearer's Disguise throw through the abilities API with `post: false`: the roll window opens with 5a's boxes, its visibility line states the card's readers, and the roller posts nothing and hands back the evaluated roll, the ticked words and the card lines. The press posts its own card (`renderRollCard`) to the Judges and the wearer's owners; a secret throw goes to the Judges alone, blind.
+- The result is `made` on the mask's flag (`true`, `false`, null for not made), written on the actor alone by `recordDisguiseMade` and cleared by every put on. A synthetic actor's write lands in its token's delta. A throw with no target judges nothing and records nothing; a closed window, a refused bar and an unavailable rung record nothing.
+- The Disguise section's worn card shows a status tag (Convinces, Unconvincing, Not made) beside the Impersonating tag, and Make the disguise and Take off share one button row under it.
+
+**Rejected.**
+- *Recording every Disguise throw rolled while a mask is worn* (strength: medium: a player who rolls Disguise from the sheet expects the mask to take the result). A later "disguising a subject" rolls the same throw for someone else, and the tag says Not made beside the press.
+- *A separate flag or a model field, like the item's identified state* (strength: medium: the item mask keeps its identification outside the mask flag). A Make belongs to one mask and must end with it, and the flag already ends with it.
+- *Posting the ability's own card with a whisper:* its speaker is the apparent name, and it has no place for the true one.
+
+**Cost.** A Make rolled from the sheet's tabs records nothing. The time a Make takes is not tracked. A secret Make goes to the Judges only.

@@ -97,6 +97,7 @@ const answerOf = (field, element) => (field.kind === "checkbox" ? (element?.chec
  * @param {string} opts.formula      shown above the fields
  * @param {string} [opts.messageMode] the mode the select opens on; the chat's own when omitted
  * @param {boolean} [opts.lockMode]   the mode is not the roller's to choose: it is stated, not offered
+ * @param {string} [opts.visibilityText] with `lockMode`, the line that states it, in place of the mode's name (for a card whose readers are not one of core's modes)
  * @param {number} [opts.bonus]       the modifier the field opens on
  * @param {string} [opts.hint]        replaces the modifier field's hint
  * @param {DialogField[]} [opts.fields] fields shown above the modifier; their answers come back by name, as typed
@@ -104,12 +105,12 @@ const answerOf = (field, element) => (field.kind === "checkbox" ? (element?.chec
  * @param {string} [opts.okLabel]    replaces the button's word
  * @returns {Promise<{bonus: number, messageMode: string, fields: Record<string, string>}|null>} null when the dialog is closed
  */
-export async function rollDetailsDialog({ title, formula, messageMode, lockMode = false, bonus = 0, hint = "", fields = [], bonusField = true, okLabel = "" } = {}) {
+export async function rollDetailsDialog({ title, formula, messageMode, lockMode = false, visibilityText = "", bonus = 0, hint = "", fields = [], bonusField = true, okLabel = "" } = {}) {
   const mode = messageMode || game.settings.get("core", "messageMode");
   const modeLabel = (k) => game.i18n.localize(CONFIG.ChatMessage.modes[k]?.label ?? k);
   const start = Math.trunc(Number(bonus)) || 0;
   const visibility = lockMode
-    ? `<p class="hint">${esc(game.i18n.localize("CHAT.RollVisibility"))}: ${esc(modeLabel(mode))}</p>`
+    ? `<p class="hint">${esc(game.i18n.localize("CHAT.RollVisibility"))}: ${esc(visibilityText || modeLabel(mode))}</p>`
     : `<div class="form-group"><label>${esc(game.i18n.localize("CHAT.RollVisibility"))}</label>
         <div class="form-fields"><select name="messageMode">${VISIBILITY_MODES.map(
           (k) => `<option value="${k}"${k === mode ? " selected" : ""}>${esc(modeLabel(k))}</option>`,

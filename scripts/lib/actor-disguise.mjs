@@ -18,9 +18,12 @@
  * leave an image the take-off would not restore.
  *
  * The flag, `flags["acks-extras"][FLAG_DISGUISE]` on the actor and on each
- * token, is `{true, apparent, secret, kind, of}`: `kind` is `"persona"` (an
+ * token, is `{true, apparent, secret, kind, of, made}`: `kind` is `"persona"` (an
  * invented identity) or `"individual"` (a real person's), `of` the impersonated
- * actor's uuid or null, `secret` always null (a person has no prose to hide).
+ * actor's uuid or null, `secret` always null (a person has no prose to hide),
+ * `made` whether the disguise was made convincingly (`true` convinces, `false`
+ * does not, null not made yet), written on the actor alone by
+ * `recordDisguiseMade` and null in every flag a put on writes.
  * Every key of `apparent` is stored, `null` where the field is not masked: a
  * flag update merges, so an omitted key would survive from an earlier mask.
  *
@@ -82,7 +85,7 @@ function stored(truth) {
  * The mask an actor itself carries: a world actor's flag, and for a synthetic
  * actor its own delta's, never the base actor's that the delta shows through.
  * @param {Actor} actor
- * @returns {{true:object, apparent:object, secret:null, kind:string, of:string|null}|null}
+ * @returns {{true:object, apparent:object, secret:null, kind:string, of:string|null, made:boolean|null}|null}
  */
 function ownFlag(actor) {
   const flags = actor?.isToken ? actor.token?.delta?._source?.flags : actor?.flags;
@@ -139,7 +142,7 @@ function planOf(actor, spec) {
     Object.assign(actorUpdate, wearPatch(ACTOR_FIELDS, mode, apparent, truth));
   }
   const flag = wearing
-    ? { true: truth, apparent, secret: null, kind: spec.kind, of: spec.of }
+    ? { true: truth, apparent, secret: null, kind: spec.kind, of: spec.of, made: null }
     : null;
   // A token's delta keeps a key that a deletion names, so a synthetic actor's
   // mask comes off as null, which ownFlag reads as no mask.
@@ -155,7 +158,7 @@ function planOf(actor, spec) {
       const ttruth = before?.true ? stored(before.true) : stored(truthOf(TOKEN_FIELDS, token.toObject()));
       const tapparent = { name: apparent.name, src: face, ring: face && ttruth.ring ? face : null };
       Object.assign(update, wearPatch(TOKEN_FIELDS, "token", tapparent, ttruth));
-      update[FLAG_PATH] = { true: ttruth, apparent: tapparent, secret: null, kind: spec.kind, of: spec.of };
+      update[FLAG_PATH] = { true: ttruth, apparent: tapparent, secret: null, kind: spec.kind, of: spec.of, made: null };
     } else {
       update[FLAG_PATH] = unset();
     }
@@ -227,10 +230,30 @@ export function takeOffDisguise(actor) {
 }
 
 /**
+ * Keep the result of making the disguise on the mask: `true` where it convinces,
+ * `false` where it does not, null for not made. It writes the actor's own flag
+ * key alone (a synthetic actor's lands in its token's delta; the prototype and
+ * the placed tokens keep their copies, which nothing reads for `made`), and
+ * nothing where no mask is worn by the time the write runs. A put on or a
+ * take off ends the result with the mask.
+ * @param {Actor} actor
+ * @param {boolean|null} made
+ * @returns {Promise<boolean>} whether a result was written
+ */
+export function recordDisguiseMade(actor, made) {
+  if (!actor) return Promise.resolve(false);
+  return lanes(actor.uuid, async () => {
+    if (!ownFlag(actor)) return false;
+    await actor.update({ [`${FLAG_PATH}.made`]: made === true || made === false ? made : null });
+    return true;
+  });
+}
+
+/**
  * The mask a person wears, or null where none is worn. A synthetic actor reads
  * its own delta's mask, never the base actor's.
  * @param {Actor} actor
- * @returns {{true:object, apparent:object, secret:null, kind:string, of:string|null}|null}
+ * @returns {{true:object, apparent:object, secret:null, kind:string, of:string|null, made:boolean|null}|null}
  */
 export function disguiseOf(actor) {
   return ownFlag(actor);

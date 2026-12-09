@@ -921,14 +921,19 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
  * @param {boolean} [opts.skipDialog]   true rolls without asking
  * @param {number} [opts.bonus]         the situational modifier, or what the dialog opens on
  * @param {string} [opts.messageMode]   the visibility, or what the dialog opens on; a secret throw overrides it
- * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string, secret?: true}|null>}
+ * @param {boolean} [opts.post=true]     false posts nothing: the caller shows the result on a card of its own, and the answer adds `evaluated`, `ticked` and `lines`
+ * @param {string} [opts.audience]       with `post: false`, who reads the caller's card, already localized: the window states it in place of a visibility choice (a secret throw states its own)
+ * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string, secret?: true, evaluated?: Roll|null, ticked?: string[], lines?: string[]}|null>}
  *   null when the ability has no throw or the dialog was closed; `secret` is
- *   present on a throw posted to the Judges (`secrecyOf`)
+ *   present on a throw posted to the Judges (`secrecyOf`). With `post: false`,
+ *   `evaluated` is the roll (null where nothing was rolled), `ticked` the
+ *   circumstance words the throw was made under and `lines` the card lines
+ *   they and a bar earned.
  */
-export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode } = {}) {
+export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode, post = true, audience = "" } = {}) {
   const picked = pickThrow(item, key);
   if (!picked) return null;
-  return rollPicked(item, picked, { event, skipDialog, bonus, messageMode });
+  return rollPicked(item, picked, { event, skipDialog, bonus, messageMode, post, audience });
 }
 
 /**
@@ -1011,7 +1016,7 @@ function circumstanceLines(ticked, waiting, verdict, barring, unworn = [], again
  * throw is posted. `line` (`{detail, tip}`) posts it as a one-line party card in
  * place of the system's own card.
  */
-async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageMode, line = null } = {}) {
+async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageMode, line = null, post = true, audience = "" } = {}) {
   const { roll, actor } = picked;
   let { verdict } = picked;
 
@@ -1033,8 +1038,12 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   const told = secret ? { secret: true } : {};
   let mode = secret ? "blind" : messageMode;
 
+  // What a caller that posts for itself (`post: false`) is handed besides the verdict.
+  const handed = (evaluated, ticked, lines) => (post ? {} : { evaluated, ticked, lines });
+
   // An automatic rung posts its card with no dice.
   if (verdict.outcome === "auto") {
+    if (!post) return { total: null, target: null, success: true, outcome: "auto", ...told, ...handed(null, [], []) };
     if (line) {
       const data = { speaker: ChatMessage.getSpeaker({ actor }), content: lineCard({ title: label, actor, ...line, success: true, auto: true }) };
       await postThrow({ secret, actor, label, mode, data });
@@ -1064,7 +1073,8 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
       title: label,
       formula: base,
       messageMode: mode,
-      lockMode: secret,
+      lockMode: secret || !post,
+      visibilityText: post || secret ? "" : audience,
       bonus: extra,
       hint: type === "below" ? game.i18n.localize("ACKS-ABILITIES.roll.belowHint") : "",
       fields: [...waiting].map(([word, entries]) => circumstanceField(word, entries, { worn: worn.includes(word), locked: mine(word) || barredFor(word) })),
@@ -1089,12 +1099,13 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     return { total: null, target: null, success: null, outcome: "none" };
   }
   if (!line && verdict.outcome === "auto") {
-    await postAutomatic(item, actor, roll, verdict, mode, secret);
-    return { total: null, target: null, success: true, outcome: "auto", ...told };
+    if (post) await postAutomatic(item, actor, roll, verdict, mode, secret);
+    return { total: null, target: null, success: true, outcome: "auto", ...told, ...handed(null, ticked, []) };
   }
   const lines = line ? [] : circumstanceLines(ticked, waiting, verdict, barring, unworn, against);
   const target = verdict.target;
   const { evaluated, total, success } = await castThrow({ base, extra, type, target, proficient: actor != null });
+  if (!post) return { total, target, success, outcome: "throw", ...told, ...handed(evaluated, ticked, lines) };
 
   const suffix = type === "above" ? "+" : type === "below" ? "-" : "";
 

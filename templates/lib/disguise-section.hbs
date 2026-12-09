@@ -14,7 +14,11 @@
     <div class="acks-extras-disguise__face">
       <span class="acks-extras-disguise__face-name">{{d.face.name}}</span>
       {{#if d.face.impersonating}}<span class="acks-tag acks-tag--solid" data-tooltip="{{localize 'ACKS-LIB.disguise.impersonatingHint'}}">{{localize 'ACKS-LIB.disguise.impersonating'}}</span>{{/if}}
+      <span class="acks-tag" data-tooltip="{{d.status.hint}}">{{d.status.label}}</span>
     </div>
+  </div>
+  <div class="acks-row">
+    <button type="button" class="acks-btn acks-btn--sm" data-action="disguiseMake" data-tooltip="{{localize 'ACKS-LIB.disguise.makeHint'}}"><i class="fa-solid fa-mask" inert></i>{{localize 'ACKS-LIB.disguise.make'}}</button>
     <button type="button" class="acks-btn acks-btn--secondary acks-btn--sm" data-action="disguiseTakeOff" data-tooltip="{{localize 'ACKS-LIB.disguise.takeOffHint'}}">{{localize 'ACKS-LIB.disguise.takeOff'}}</button>
   </div>
   {{else}}

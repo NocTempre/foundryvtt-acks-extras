@@ -7,7 +7,8 @@
  * of their own.
  *
  * - `disguiseSection(sheet)` is the sheet's context entry (`disguise`), null
- *   for a seat that may not update the actor; `templates/lib/disguise-section.hbs`
+ *   for a seat that may not update the actor (a worn mask also carries the
+ *   `status` tag read from the mask's `made`); `templates/lib/disguise-section.hbs`
  *   draws it from `@root.disguise`.
  * - `disguiseChip(actor, tab)` is the band chip, `bandIdentity(actor, editable)`
  *   the band's name and whether its input is live.
@@ -25,6 +26,7 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
 import { DISGUISE_KIND, disguiseOf, takeOffDisguise, wearDisguise } from "./actor-disguise.mjs";
+import { makeDisguise } from "./disguise-checks.mjs";
 import { FOLLOWER_CARD_HOOK } from "./follower-card.mjs";
 import { openFullSheet } from "./apps/follower-card-sheet.mjs";
 
@@ -45,6 +47,12 @@ function draftOf(sheet) {
 /** Whether this seat's file picker is allowed: the art tile opens it only then. */
 const canBrowse = () => !!game.user?.can?.("FILES_BROWSE");
 
+/** The status tag of a worn mask, read from its `made` result: convinces, unconvincing, or not made. */
+function statusOf(mask) {
+  const state = mask.made === true ? "convinces" : mask.made === false ? "unconvincing" : "notMade";
+  return { label: loc(`disguise.status.${state}`), hint: loc(`disguise.status.${state}Hint`) };
+}
+
 /**
  * The section's context: the worn face card, or the draft being typed. Null for
  * a seat that may not update the actor, so the template draws nothing.
@@ -56,7 +64,7 @@ export function disguiseSection(sheet) {
   if (!actor?.isOwner) return null;
   const mask = disguiseOf(actor);
   if (mask) {
-    return { worn: true, face: { img: actor.img, name: actor.name, impersonating: mask.kind === DISGUISE_KIND.individual } };
+    return { worn: true, status: statusOf(mask), face: { img: actor.img, name: actor.name, impersonating: mask.kind === DISGUISE_KIND.individual } };
   }
   const draft = draftOf(sheet);
   return {
@@ -137,6 +145,17 @@ async function takeOff() {
   }
 }
 
+/** Make the disguise: roll the Disguise throw and keep what it came to on the mask. */
+async function make(event) {
+  if (!this.actor?.isOwner) return;
+  try {
+    await makeDisguise(this.actor, { event });
+  } catch (err) {
+    console.error(`${MODULE_ID} | disguise make failed`, err);
+    ui.notifications.error(loc("disguise.failed"));
+  }
+}
+
 /** The art tile: core's file picker for an image, for a seat that may browse files. */
 function pickArt() {
   if (!this.actor?.isOwner || !canBrowse()) return;
@@ -199,7 +218,7 @@ export function installFollowerCardDisguiseChip() {
 }
 
 /** The handlers the section's and the chip's `data-action`s name, bound with `this` as the sheet. */
-export const DISGUISE_ACTIONS = Object.freeze({ disguiseGo: goToSection, disguisePut: putOn, disguiseTakeOff: takeOff, disguiseArt: pickArt });
+export const DISGUISE_ACTIONS = Object.freeze({ disguiseGo: goToSection, disguisePut: putOn, disguiseTakeOff: takeOff, disguiseMake: make, disguiseArt: pickArt });
 
 /** The action that only navigates, for a sheet's `VIEW_ACTIONS`. */
 export const DISGUISE_VIEW_ACTIONS = Object.freeze(["disguiseGo"]);

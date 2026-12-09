@@ -54,7 +54,7 @@ Hooks.once("init", () => {
     // core's singleton folded in when it has not been edited here yet. The only
     // read path: never assemble an ability's rolls from `system.roll`.
     rollsOf,
-    /** Roll one of them by key (omit the key for the ability's default throw). */
+    /** Roll one of them by key (omit the key for the ability's default throw). `post: false` posts nothing and hands back the evaluated roll, the ticked circumstance words and the card lines, for a caller that shows the result on its own card. */
     rollAbility,
     // WHICH throw a bare roll reaches. An ability offering several has one of
     // them chosen — by the sheet's cycle control, or by a consumer here — and
