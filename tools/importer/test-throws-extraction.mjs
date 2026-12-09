@@ -22,9 +22,9 @@ const extraction = TABLE_EXTRACTIONS.throws.tables.throwProse;
 const page = (lines) => lines.map((str, i) => ({ x: 100, y: 100 + i * 12, str }));
 const read = (lines) => extractTable(page(lines), { ...extraction, column: { xMin: 20, xMax: 600 } });
 
-t("the document is a Revised Rulebook one and cites its page", () => {
+t("the document is a Revised Rulebook one and cites its pages", () => {
   assert.equal(extraction.book, "rr");
-  assert.equal(TABLE_EXTRACTIONS.throws.source.pages, "RR 10");
+  assert.equal(TABLE_EXTRACTIONS.throws.source.pages, "RR 10, 303");
 });
 
 t("each figure is read from the clause before it", () => {
