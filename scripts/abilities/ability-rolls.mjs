@@ -69,17 +69,18 @@ function handleOf(item, roll) {
 }
 
 /** What `throwResolution` answers for a bearer with no record on a throw. */
-const noRecord = () => ({ outcome: "throw", add: [], total: 0, set: null, auto: null, dropped: [], pending: [] });
+const noRecord = () => ({ outcome: "throw", add: [], total: 0, set: null, auto: null, bar: null, dropped: [], pending: [] });
 
 /**
  * What a bearer's spell records do to one throw: `throwResolution` over the
  * throw parts that name this ability, read live at the roll, so a part is gone
  * the moment its record ends. A `set` figure is read as the throw's own type
- * orients it (`below` makes the higher target the better).
+ * orients it (`below` makes the higher target the better). `circumstances` are
+ * the words the throw is made under, which release the parts that wait on one.
  */
-function recordThrow(actor, item, roll) {
+function recordThrow(actor, item, roll, { circumstances = null } = {}) {
   if (!actor || !item) return noRecord();
-  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above" });
+  return throwResolution(actor, { subject: refOf(item), rollKey: handleOf(item, roll), rollType: roll?.rollType || "above", circumstances });
 }
 
 /** A record's part as the `{label, cite, value}` a surface prints: the spell's name, its page and its figure. */
@@ -89,17 +90,26 @@ const spoken = (p) => ({ label: p.spell, cite: p.cite ?? "", value: p.value });
  * What a verdict tells of its records, or null where no record touched the
  * throw: the part that made it automatic, the target a part set, the parts that
  * were added, those that yielded (each naming what it yielded to) and those that
- * could not be told (each with its figure, null where it has none).
+ * could not be told (each with its figure, null where it has none, and `when`
+ * where it waits on a circumstance a throw can name, `bar` where it would bar
+ * the throw). An added part that waited on a circumstance carries it as `when`;
+ * a part that bars the throw is `bar`, present only then.
  */
 function recordNote(record, { set = record.set, added = record.add, yielded = [] } = {}) {
   const note = {
     auto: record.auto ? spoken(record.auto) : null,
     set: set ? spoken(set) : null,
-    added: added.map(spoken),
+    added: added.map((p) => ({ ...spoken(p), ...(p.when ? { when: String(p.when) } : {}) })),
     dropped: [...record.dropped.map((p) => ({ ...spoken(p), set: p.mode === "set", yieldsTo: p.yieldsTo })), ...yielded],
-    pending: record.pending.map((p) => ({ label: p.label, value: p.value ?? null })),
+    pending: record.pending.map((p) => ({
+      label: p.label,
+      value: p.value ?? null,
+      ...(p.why === "narrow" && p.part?.when ? { when: String(p.part.when) } : {}),
+      ...(p.part?.mode === "bar" ? { bar: true } : {}),
+    })),
+    ...(record.bar ? { bar: spoken(record.bar) } : {}),
   };
-  return note.auto || note.set || note.added.length || note.dropped.length || note.pending.length ? note : null;
+  return note.auto || note.set || note.bar || note.added.length || note.dropped.length || note.pending.length ? note : null;
 }
 
 /**
@@ -342,22 +352,23 @@ function scoreWritten(term) {
  * @param {boolean} [opts.conditions=true] fold the character's conditions into
  *   the target; false leaves them out, for a caller whose own roll applies them
  * @param {boolean} [opts.records=true] read the character's spell records; false answers the character's own throw, as a printed sheet and its check do
+ * @param {string[]|null} [opts.circumstances] the circumstance words the throw is made under (a part of a record that waits on one applies only where it is named); none by default, so such a part is told in `record.pending` and never applied
  * @param {number|null} [opts.level] read the target at this level, not the character's (a granted proficiency's `atLevel`)
  * @param {{spell: string, cite: string, value: number|null}|null} [opts.grant] a granted proficiency's set target,
  *   which competes with a record's own `set`; a null `value` is a blank figure and leaves the target unresolved
  * @returns {{outcome: string, target: number|null, text: string,
  *   parts?: Array<{kind: string, label: string, value: number, cite: string}>,
- *   record?: {auto: object|null, set: object|null, added: object[], dropped: object[], pending: object[]}}}
+ *   record?: {auto: object|null, set: object|null, added: object[], dropped: object[], pending: object[], bar?: object}}
  *   `outcome` is "throw" (roll against `target`), "auto" (no roll — it happens)
  *   or "none" (not available to this character yet); `text` is the printed cell.
  *   `parts` itemizes what moved the target, one entry per ability, spell, score and
  *   conditions source, and is present on a throw. `record` is present only where a spell touched it.
  */
-export function throwOutcome(roll, actor, item, { conditions = true, level = null, grant = null, records = true } = {}) {
+export function throwOutcome(roll, actor, item, { conditions = true, level = null, grant = null, records = true, circumstances = null } = {}) {
   const none = (target = null, text = "") => ({ outcome: "throw", target, text });
   // A measure has no target, whatever the target fields still hold.
   if (measures(roll)) return none();
-  const record = records ? recordThrow(actor, item, roll) : noRecord();
+  const record = records ? recordThrow(actor, item, roll, { circumstances }) : noRecord();
   if (record.auto) return { outcome: "auto", target: null, text: "", record: recordNote(record) };
   const set = betterTarget(roll?.rollType || "above", [grant, record.set]);
   if (set) {
@@ -751,8 +762,9 @@ function timeLine(roll, item) {
  * core's success row; the details slot carries the natural die behind a total
  * that is more than dice, the throw's condition, its stated time and any
  * unresolved-target reason. A measure is unscored and carries no target line.
+ * `lines` are the sentences a ticked circumstance adds (`circumstanceLines`).
  */
-async function cardData(item, actor, roll, { target, success, suffix, verdict, evaluated }) {
+async function cardData(item, actor, roll, { target, success, suffix, verdict, evaluated, lines = [] }) {
   const term = scoreTerm(roll, actor);
   const outcome = verdict?.outcome ?? "throw";
   const details = [
@@ -765,6 +777,7 @@ async function cardData(item, actor, roll, { target, success, suffix, verdict, e
         : esc(missingTargetText(target, actor)),
     // Names the score term that moved the target.
     term ? esc(scoreText(term, roll)) : "",
+    ...lines.map(esc),
     roll.condition ? `<em>${esc(roll.condition)}</em>` : "",
     timeLine(roll, item),
   ].filter(Boolean).join("<br>");
@@ -929,13 +942,69 @@ function lineCard({ title, actor, detail, tip, audit = "", total, target, suffix
   return renderRollCard({ title, subtitle: actor?.name ?? "", sections: [{ rows: [row] }] });
 }
 
+/** The form name the box of one circumstance word answers by. */
+const circumstanceName = (word) => `circumstance-${word}`;
+
+/**
+ * The record parts a throw told and left unapplied because they wait on a
+ * circumstance a throw can name, grouped by that word, each as the verdict's
+ * pending entry. Empty where the throw has none.
+ *
+ * @param {{record?: {pending: Array<{when?: string}>}}} verdict
+ * @returns {Map<string, object[]>}
+ */
+function waitingOn(verdict) {
+  const waiting = new Map();
+  for (const entry of verdict?.record?.pending ?? []) {
+    if (!entry.when) continue;
+    if (!waiting.has(entry.when)) waiting.set(entry.when, []);
+    waiting.get(entry.when).push(entry);
+  }
+  return waiting;
+}
+
+/** The word's name on a control: the lang key where the module words it, else the label of the first record part that waits on it. */
+function circumstanceLabel(word, entries) {
+  const key = `ACKS-ABILITIES.roll.circumstance.${word}`;
+  return game.i18n.has(key) ? game.i18n.localize(key) : entries[0].label;
+}
+
+/**
+ * One unticked box a throw's roll window offers for a circumstance record parts
+ * wait on. Its hint names each part with its figure, or as a bar.
+ */
+function circumstanceField(word, entries) {
+  const hint = entries
+    .map((p) => (p.bar ? game.i18n.format("ACKS-ABILITIES.roll.circumstance.bars", { name: p.label }) : `${p.label} ${Number.isFinite(p.value) ? signed(p.value) : ""}`.trim()))
+    .join(" · ");
+  return { name: circumstanceName(word), label: circumstanceLabel(word, entries), kind: "checkbox", value: false, hint };
+}
+
+/**
+ * The card's lines for the circumstances a throw was made under: each ticked
+ * word with the parts it added, and a warning where a part bars the throw (a
+ * Judge's, which posts).
+ */
+function circumstanceLines(ticked, waiting, verdict, barring) {
+  const lines = [];
+  for (const word of ticked) {
+    const parts = (verdict.record?.added ?? []).filter((p) => p.when === word);
+    if (parts.length) {
+      lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.line", { word: circumstanceLabel(word, waiting.get(word)), parts: parts.map((p) => `${cited(p)} ${signed(p.value)}`).join(" · ") }));
+    }
+  }
+  if (barring) lines.push(game.i18n.format("ACKS-ABILITIES.roll.circumstance.warned", { name: barring }));
+  return lines;
+}
+
 /**
  * Roll and post a throw `pickThrow` (or a granted one) resolved; the one place a
  * throw is posted. `line` (`{detail, tip}`) posts it as a one-line party card in
  * place of the system's own card.
  */
 async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageMode, line = null } = {}) {
-  const { roll, actor, verdict } = picked;
+  const { roll, actor } = picked;
+  let { verdict } = picked;
 
   // An unavailable rung posts nothing; the clicker is told why.
   if (verdict.outcome === "none") {
@@ -964,11 +1033,13 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     return { total: null, target: null, success: true, outcome: "auto", ...told };
   }
 
-  const target = verdict.target;
   const type = roll.rollType || "above";
   const base = measuredFormula(roll, item, actor);
   let extra = Math.trunc(Number(bonus)) || 0;
+  let lines = [];
   if (!skipDialogFor(event, skipDialog)) {
+    // A throw a party card carries (`line`) asks for no circumstance: it rolls the throw as read.
+    const waiting = line ? new Map() : waitingOn(verdict);
     const asked = await rollDetailsDialog({
       title: label,
       formula: base,
@@ -976,11 +1047,29 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
       lockMode: secret,
       bonus: extra,
       hint: type === "below" ? game.i18n.localize("ACKS-ABILITIES.roll.belowHint") : "",
+      fields: [...waiting].map(([word, entries]) => circumstanceField(word, entries)),
     });
     if (!asked) return null;
     extra = asked.bonus;
     mode = asked.messageMode;
+    const ticked = [...waiting.keys()].filter((word) => asked.fields[circumstanceField(word, waiting.get(word)).name]);
+    if (ticked.length) {
+      verdict = throwOutcome(roll, actor, item, { circumstances: ticked });
+      // A bar a ticked circumstance brings stops a player's throw and warns a Judge's.
+      const bar = verdict.record?.bar;
+      const barring = bar && !picked.verdict.record?.bar ? cited(bar) : "";
+      if (barring && !game.user.isGM) {
+        ui.notifications.warn(game.i18n.format("ACKS-ABILITIES.roll.circumstance.refused", { name: barring }));
+        return { total: null, target: null, success: null, outcome: "none" };
+      }
+      if (verdict.outcome === "auto") {
+        await postAutomatic(item, actor, roll, verdict, mode, secret);
+        return { total: null, target: null, success: true, outcome: "auto", ...told };
+      }
+      lines = circumstanceLines(ticked, waiting, verdict, barring);
+    }
   }
+  const target = verdict.target;
   const { evaluated, total, success } = await castThrow({ base, extra, type, target, proficient: actor != null });
 
   const suffix = type === "above" ? "+" : type === "below" ? "-" : "";
@@ -993,7 +1082,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
     try {
       content = await foundry.applications.handlebars.renderTemplate(
         CARD_TEMPLATE,
-        await cardData(item, actor, roll, { target, success, suffix, verdict, evaluated }),
+        await cardData(item, actor, roll, { target, success, suffix, verdict, evaluated, lines }),
       );
     } catch (err) {
       console.error(`${MODULE_ID} | could not render ${CARD_TEMPLATE}; posting the throw without its card`, err);

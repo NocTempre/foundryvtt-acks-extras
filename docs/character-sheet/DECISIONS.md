@@ -558,7 +558,7 @@ a wound's reaction part stays off a creature's morale.
 *Cost:* a wound is deleted from its row only, never from core's own effect list; and a prime or kind-narrowed cell is a label
 until the seams carry it.
 
-## 2026-12-09 — The scarring standing is a managed effect
+## 2026-12-09 — The scarring standing is a managed effect — SUPERSEDED IN PART 2026-12-09
 
 The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Board D-W, 2026-12-09, pick 3: "Effects tab section". Board section 4: the standing becomes one effect under Effects tab → Managed by the module, rewritten whenever a wound's tier is written or a wound is deleted or suppressed, and held by a character with a notable or gruesome standing only.
 
@@ -611,3 +611,13 @@ that step falls due by the same clock).
 
 *Cost:* a save owed by an age typed with no Judge seated is rolled and dated at the clock's next step, not at a Judge's
 load; a character holding an age from before the schedule existed takes its watermark at the first step.
+
+## 2026-12-09 — A Disguise throw's window asks whether it is an impersonation (board D-W2)
+
+Supersedes in part "The scarring standing is a managed effect", whose option A left the two Disguise parts told and never applied. New evidence: the starter session's close-out direction 1, "build option B ... Give the Disguise throw a control for impersonating ... default off, that adds the scarring impersonation parts when on. The tooltip keeps naming them when off.", and the owner's approval of board D-W2, "Approve, all A.": pick 1 A, "one box per circumstance a record part waits on"; pick 2 A, "a player is refused and a Judge is warned"; pick 3 A, "every throw opens unticked". It carries board D-W as the owner approved it, "a Disguise throw to impersonate takes the notable modifier, and at gruesome says it cannot be made", and the owner's "players get blocks, judges get warnings" (2026-11-14).
+
+**Built.** `rollPicked` (`abilities/ability-rolls.mjs`) reads the throw's pending record parts that wait on a circumstance (`when`) and offers one unticked box per word in the roll window, above the situational modifier (a `checkbox` field kind in `lib/roll-dialog.mjs`). The box is worded by `ACKS-ABILITIES.roll.circumstance.<word>` where the module has one (`impersonation`: "Impersonating") and by the part's record label otherwise; its hint names each part with its figure. A ticked box re-resolves the throw through `throwOutcome(..., {circumstances})`, which reaches `recordParts`' `narrow`, and the card lists the parts it added. A part of mode `bar` (new, `throwResolution`'s `bar`) is the gruesome standing's: a ticked bar refuses a player's throw with a warning naming the record and posts nothing, and a Judge's posts with the same line on its card as a warning. A throw that skips the window, a throw read for a tooltip or a Rolls tab figure, and a granted throw's party card roll unticked, so the tooltip keeps naming the parts as left to the Judge.
+
+**Rejected.** A box only for `impersonation`, with the word wired in the roller. Strongest counter-argument: it is smaller (low: the next record that narrows a throw to a circumstance would need the roller reopened, and the parts already carry the word).
+
+*Cost:* the gruesome bar is only a refusal at the window: a throw rolled by a route that never opens it (shift-click, a macro through `rollAbility` with `skipDialog`) is unticked and so unbarred, and a scarring effect written before `mode: "bar"` bars nothing until its next rewrite.

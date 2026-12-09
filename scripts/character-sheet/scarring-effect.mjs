@@ -15,11 +15,12 @@
  * - intimidation: a `reaction` part narrowed to the intimidation tone;
  * - other reactions: a `reaction` part narrowed to every other tone;
  * - impersonation (notable): a `throw` part on the Disguise proficiency;
- * - impersonation barred (gruesome): a `throw` part with no figure.
+ * - impersonation barred (gruesome): a `throw` part of mode `bar`, with no figure.
  *
- * A throw part names `when: "impersonation"`, a circumstance no throw reader
- * names, so a Disguise throw reads it as pending and never adds it. The lib
- * reader keeps a part's label at the effect, so every part shares the effect's
+ * A throw part names `when: "impersonation"`, a circumstance the Disguise throw's
+ * roll window offers as a box: unticked, the throw reads the part as pending and
+ * never adds it; ticked, the figure is added and the bar stops a player's throw.
+ * The lib reader keeps a part's label at the effect, so every part shares the effect's
  * label and its cite; each part's own `label` is the sheet's wording for it.
  *
  * There is only ever one such effect on a character, rewritten whole where its
@@ -48,7 +49,7 @@ const ICON = "icons/svg/skull.svg";
 /** The proficiency a throw part is read on. */
 const DISGUISE_REF = "kw:disguise";
 
-/** The circumstance a throw part waits on; no throw reader names it, so a part that carries it is told and never added. */
+/** The circumstance a throw part waits on; a throw that does not name it tells the part and never adds it. */
 const IMPERSONATION = "impersonation";
 
 /** The tone a gruesome standing's intimidation figure is read on. */
@@ -84,7 +85,7 @@ export function scarringPlan(actor, { exclude = null } = {}) {
   const parts = [];
   if (mods.intimidation) parts.push(part("intimidation", "reaction", { value: mods.intimidation, tones: [INTIMIDATION] }));
   if (mods.impersonation) parts.push(part("impersonation", "throw", { value: mods.impersonation, ref: DISGUISE_REF, when: IMPERSONATION }));
-  if (mods.impersonationBarred) parts.push(part("barred", "throw", { ref: DISGUISE_REF, when: IMPERSONATION }));
+  if (mods.impersonationBarred) parts.push(part("barred", "throw", { ref: DISGUISE_REF, when: IMPERSONATION, mode: "bar" }));
   if (mods.otherReactions) parts.push(part("otherReactions", "reaction", { value: mods.otherReactions, tones: others }));
   return {
     wanted: parts.length > 0,

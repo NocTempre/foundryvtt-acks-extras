@@ -534,7 +534,7 @@ const localImpl = Object.freeze({
    * the function that unregisters it. `recordParts(actor, on, options)` reads
    * one kind of part (`throw`, `reaction`, `grant`, `save`, `ac`) narrowed,
    * tested and resolved; `throwResolution` is its throw reading (bonuses, a
-   * set target, `auto`); `recordImmunity` reads `immune` parts;
+   * set target, `auto`, `bar`); `recordImmunity` reads `immune` parts;
    * `partHolds` tests one part or row for an actor; `ownSaveParts` tests the
    * rows of a spell's own save for one saver. `countsOnce(effect, change)` is
    * whether a condition's change applies on its effect or an earlier effect of

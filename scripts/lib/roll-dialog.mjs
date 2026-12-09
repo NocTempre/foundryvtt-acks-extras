@@ -63,11 +63,12 @@ export function situationalTerm(bonus) {
 }
 
 /**
- * One field a caller adds above the modifier: `kind` is `number`, `text` or
- * `select` (its `options` are `{value, label}`, one may carry `mark: true`), `hint`
- * is the line under it.
+ * One field a caller adds above the modifier: `kind` is `number`, `text`,
+ * `select` (its `options` are `{value, label}`, one may carry `mark: true`) or
+ * `checkbox` (ticked when `value` is true, answered `"1"` ticked and `""` not),
+ * `hint` is the line under it.
  *
- * @typedef {{name: string, label: string, kind?: "number"|"text"|"select", value?: string|number, options?: Array<{value: string, label: string, mark?: boolean}>, hint?: string}} DialogField
+ * @typedef {{name: string, label: string, kind?: "number"|"text"|"select"|"checkbox", value?: string|number|boolean, options?: Array<{value: string, label: string, mark?: boolean}>, hint?: string}} DialogField
  */
 
 /** One caller field as a form group. */
@@ -76,9 +77,14 @@ function fieldHtml(field) {
   const value = field.value == null ? "" : field.value;
   const control = field.kind === "select"
     ? `<select name="${name}">${(field.options ?? []).map((o) => `<option value="${esc(o.value)}"${String(o.value) === String(value) ? " selected" : ""}>${esc(o.label)}</option>`).join("")}</select>`
-    : `<input type="${field.kind === "text" ? "text" : "number"}" name="${name}"${field.kind === "text" ? "" : ' step="1"'} value="${esc(value)}" />`;
+    : field.kind === "checkbox"
+      ? `<input type="checkbox" name="${name}" value="1"${field.value === true ? " checked" : ""} />`
+      : `<input type="${field.kind === "text" ? "text" : "number"}" name="${name}"${field.kind === "text" ? "" : ' step="1"'} value="${esc(value)}" />`;
   return `<div class="form-group"><label>${esc(field.label)}</label><div class="form-fields">${control}</div>${field.hint ? `<p class="hint">${esc(field.hint)}</p>` : ""}</div>`;
 }
+
+/** What a field's form element answers: a checkbox's `"1"` or `""`, any other field's value as typed. */
+const answerOf = (field, element) => (field.kind === "checkbox" ? (element?.checked ? "1" : "") : String(element?.value ?? ""));
 
 /**
  * Ask for a situational modifier and a visibility mode, and any fields the
@@ -122,7 +128,7 @@ export async function rollDetailsDialog({ title, formula, messageMode, lockMode 
       callback: (_ev, button) => ({
         bonus: bonusField ? Math.trunc(Number(button.form.elements.bonus.value)) || 0 : 0,
         messageMode: lockMode ? mode : button.form.elements.messageMode?.value || mode,
-        fields: Object.fromEntries(fields.map((f) => [f.name, String(button.form.elements[f.name]?.value ?? "")])),
+        fields: Object.fromEntries(fields.map((f) => [f.name, answerOf(f, button.form.elements[f.name])])),
       }),
     },
   });

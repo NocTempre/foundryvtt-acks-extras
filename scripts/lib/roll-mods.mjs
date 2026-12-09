@@ -20,7 +20,8 @@
  * `ref`, `rollKey`, `saves`, `attackKinds`, `when` and `magical` first, tests `partHolds` (a gate,
  * `ifHas`, an `occasion`), then resolves what applies, so a larger part for
  * another roll never takes a smaller one's place. A part may also carry `mode`
- * (`add`, `set` or `auto`) and the narrowing fields above.
+ * (`add`, `set`, `auto`, or `bar`, a throw that cannot be made) and the
+ * narrowing fields above.
  *
  * The attack seam's contributor puts the attacker's parts on its weapon's
  * attack and damage and the target's `ac` parts on the attack against it. A
@@ -663,7 +664,8 @@ function resolveGroup(parts, lowerBetter) {
  *
  * A part that declares a field the caller named nothing to test goes to
  * `pending`, never to the roll. Stacking is per group: a grant's by `ref`, a
- * throw's by mode (`add` among adds, `set` among sets, one `auto`).
+ * throw's by mode (`add` among adds, `set` among sets, one `auto`, one `bar`).
+ * A `when` part is told only until the caller names the circumstance.
  *
  * @param {object} actor  the bearer
  * @param {string} on  a `ROLL_MODS_ON` value
@@ -672,20 +674,21 @@ function resolveGroup(parts, lowerBetter) {
  * @param {string} [options.rollKey]  which of the subject's throws is rolled
  * @param {string} [options.save]  the saving throw rolled, a system save key
  * @param {string} [options.kind]  the attack's kind, one of `ATTACK_KINDS`
+ * @param {Iterable<string>|null} [options.circumstances]  the circumstance words the roll is made under, tested against a part's `when`; none by default, so such a part is `pending`
  * @param {{item?: object, token?: object, occasion?: string}} [options.ctx]  what `partHolds` reads
  * @param {"above"|"below"|string} [options.rollType]  how the throw is read: a `set` figure is a target, lower the better throw unless `below`
  * @param {object[]} [options.entries]  the parts to read, in `rollModsOf`'s entry shape; the actor's own records when omitted. A caller adding the parts a cast would write (`availableRollMods`) passes the recorded ones first and the available after, so a part a record holds wins a tie
  * @returns {{kept: object[], dropped: object[], pending: object[]}}
  *   a part is a `stackingPart` labelled `{spell} ({cite})`, carrying `spell`, `refTo` (its first `ref`), `effect` and every field of the part; `dropped` carry `yieldsTo`; `pending` is `{label, value, why: "narrow"|"gate", effect, part}`
  */
-export function recordParts(actor, on, { subject = null, rollKey, save, kind, ctx = {}, rollType = "above", entries = rollModsOf(actor) } = {}) {
+export function recordParts(actor, on, { subject = null, rollKey, save, kind, circumstances = null, ctx = {}, rollType = "above", entries = rollModsOf(actor) } = {}) {
   const pending = [];
   const groups = new Map();
   const byRef = on !== "grant" && on !== "immune";
   for (const entry of entries) {
     const { part } = entry;
     if (part.on !== on) continue;
-    const fit = narrow(part, { subject, rollKey, save, kind, byRef });
+    const fit = narrow(part, { subject, rollKey, save, kind, byRef, circumstances });
     if (fit === false) continue;
     if (on === "grant" && refsOf(part).some((r) => hasCapability(actor, capabilityForId(r)))) continue;
     const holds = partHolds(actor, part, ctx);
@@ -697,13 +700,13 @@ export function recordParts(actor, on, { subject = null, rollKey, save, kind, ct
     }
     const mode = part.mode ?? "add";
     const bare = figureOf(part) === null;
-    if (bare && on !== "grant" && on !== "immune" && mode !== "auto") continue;
+    if (bare && on !== "grant" && on !== "immune" && mode !== "auto" && mode !== "bar") continue;
     const built = spellStackingPart({ ...entry, label, part: bare ? { ...part, value: 1 } : part });
     if (bare) built.value = null;
     built.spell = entry.label;
     built.refTo = refsOf(part)[0] ?? null;
     const group =
-      on === "grant" ? `grant|${built.refTo}` : on === "throw" ? `throw|${mode === "set" || mode === "auto" ? mode : "add"}` : on === "immune" ? `immune|${groups.size}` : on;
+      on === "grant" ? `grant|${built.refTo}` : on === "throw" ? `throw|${mode === "set" || mode === "auto" || mode === "bar" ? mode : "add"}` : on === "immune" ? `immune|${groups.size}` : on;
     if (!groups.has(group)) groups.set(group, []);
     groups.get(group).push(built);
   }
@@ -721,14 +724,15 @@ export function recordParts(actor, on, { subject = null, rollKey, save, kind, ct
 /**
  * What a bearer's records do to a proficiency's throw, from its `throw` parts
  * (`recordParts`): `add` (the bonuses that apply, resolved among themselves) with
- * their `total`, `set` (the one target a part sets, or null), and `auto` (a part
- * that makes the throw automatic, or null). `outcome` is `auto` where one does,
+ * their `total`, `set` (the one target a part sets, or null), `auto` (a part
+ * that makes the throw automatic, or null) and `bar` (a part that says the throw
+ * cannot be made, or null; it is never in `add`). `outcome` is `auto` where one does,
  * else `throw`: the shape `resolveLevelOutcome` answers, so a roller that reads
  * a rung's outcome reads this the same way. The caller's own bonuses are its
  * own: these join them, and a set target replaces the stored one only when the
  * caller chooses. Takes `recordParts`'s options.
  *
- * @returns {{outcome: "auto"|"throw", add: object[], total: number, set: object|null, auto: object|null, dropped: object[], pending: object[]}}
+ * @returns {{outcome: "auto"|"throw", add: object[], total: number, set: object|null, auto: object|null, bar: object|null, dropped: object[], pending: object[]}}
  */
 export function throwResolution(actor, options = {}) {
   const { kept, dropped, pending } = recordParts(actor, "throw", options);
@@ -740,6 +744,7 @@ export function throwResolution(actor, options = {}) {
     total: add.reduce((sum, p) => sum + p.value, 0),
     set: kept.find((p) => p.mode === "set") ?? null,
     auto,
+    bar: kept.find((p) => p.mode === "bar") ?? null,
     dropped,
     pending,
   };
