@@ -51,8 +51,13 @@
         {{#each ef.riders as |r|}}
         <div class="acks-extras-frame__row" data-effect-id="{{r.id}}">
           <img class="acks-extras-frame__gear-img" src="{{r.img}}" alt="" inert>
-          <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{r.name}}</span><span class="acks-extras-frame__row-line acks-nums">{{r.clock}} · {{r.saveLabel}}</span></span>
+          <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{r.name}}</span><span class="acks-extras-frame__row-line acks-nums">{{#if r.escape}}{{r.saveLabel}} · {{r.holder}}{{else}}{{r.clock}} · {{r.saveLabel}}{{/if}}</span></span>
+          {{#if r.escape}}
+          {{!-- Each press names the throw and its parts in its tooltip; a seat that does not own the creature is given none. --}}
+          {{#each r.presses as |p|}}<button type="button" class="acks-extras-frame__chip" data-action="roll" data-roll="{{p.id}}" aria-label="{{p.name}}" data-tooltip-text="{{p.tip}}">{{p.label}}</button>{{/each}}
+          {{else}}
           <button type="button" class="acks-extras-frame__mini" data-action="roll" data-roll="save:{{r.save}}" data-tooltip="{{r.saveLabel}}"><i class="fa-solid fa-dice-d20" inert></i></button>
+          {{/if}}
         </div>
         {{/each}}
         {{#unless ef.riders.length}}<div class="acks-extras-frame__hint">{{localize "ACKS-CHARACTER.effects.noRiders"}}</div>{{/unless}}

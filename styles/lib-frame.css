@@ -651,6 +651,17 @@
   inset-inline-start: calc(100% + calc(4px * var(--acks-extras-k)));
 }
 
+/* A menu opened from a row's button, not from a rail: it hangs from the button's right edge, over it. */
+.acks-extras-escape-anchor {
+  position: relative;
+  display: inline-block;
+}
+
+.acks-extras-escape-anchor .acks-extras-frame__menu {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
 .acks-extras-frame__menu-item {
   display: flex;
   align-items: center;

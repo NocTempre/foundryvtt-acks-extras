@@ -16,6 +16,8 @@
         <div class="acks-extras-frame__row{{#unless row.latent}} is-roll{{/unless}}{{#if row.eq}} is-eq{{/if}}{{#if row.latent}} is-latent{{/if}}{{#if row.granted}} is-granted{{/if}}"{{#unless row.latent}} data-action="roll"{{/unless}} data-roll="{{row.id}}">
           {{#if row.latent}}
           <button type="button" class="acks-extras-frame__pin is-blank" disabled aria-hidden="true" tabindex="-1"></button>
+          {{else if row.noPin}}
+          <button type="button" class="acks-extras-frame__pin is-blank" disabled aria-hidden="true" tabindex="-1"></button>
           {{else}}
           <button type="button" class="acks-extras-frame__pin{{#if row.pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="{{row.id}}"
                   data-tooltip="{{localize (ifThen row.pinned 'ACKS-LIB.frame.unpin' 'ACKS-LIB.frame.pin')}}" {{disabled (not @root.editable)}}>

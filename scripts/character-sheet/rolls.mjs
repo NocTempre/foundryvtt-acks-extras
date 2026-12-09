@@ -13,7 +13,7 @@
  * the character's modifier and states no threshold (DECISIONS 2026-09-03).
  *
  * Row ids are stable strings because the pinned rolls are stored by id:
- * `save:death`, `adv:climb`, `init`, `surprise:avoid`, `atk:melee`, `bhr`,
+ * `save:death`, `esc:<effectId>:<condition>:<option>` (a way out of a held condition, never pinned), `adv:climb`, `init`, `surprise:avoid`, `atk:melee`, `bhr`,
  * `unarmed`, `morale`, `loyalty`, `wpn:<itemId>:atk:<mode>` (the item sheet's
  * own row id after the item id), `abl:<itemId>:<key>`, `grant:<ref>:<key>` (a
  * throw a spell grants: the proficiency's reference and the throw's key, so a
@@ -47,6 +47,7 @@ import { saveSystemKey, saveLabel } from "./snapshot.mjs";
 import { isAdventuring } from "../classes/grants.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
+import { escapeEntries, escapePresses, rollEscapeId, targetRefs } from "../equipment/escape.mjs";
 
 const UNARMED_PREFIX = "ACKS-EQUIPMENT.unarmedDie";
 
@@ -134,6 +135,11 @@ export function rollInventory(actor, { loadout: held } = {}) {
     name: loc("rolls.group.saves"),
     rows: SAVE_KEYS.map((k) => row(`save:${k}`, saveLabel(k), `${num(sys.saves?.[saveSystemKey(k)]?.value)}+`)),
   });
+
+  // One line per way out of each held condition; a cause's effect id is no id a pin can keep, so its rows take none.
+  const refs = targetRefs();
+  const escapeRows = escapeEntries(actor).flatMap((entry) => escapePresses(actor, entry, refs).map((p) => row(p.id, p.name, p.figure, { tip: p.tip, noPin: true })));
+  if (escapeRows.length) groups.push({ key: "escape", name: loc("rolls.group.escape"), rows: escapeRows });
 
   const surprise = sys.surprise ?? {};
   groups.push({
@@ -282,7 +288,7 @@ export function rollInventory(actor, { loadout: held } = {}) {
   }
 
   // A pale row is no roll, so its id is no id a pin can name.
-  return { groups, ids: groups.flatMap((g) => g.rows.filter((r) => !r.latent).map((r) => r.id)) };
+  return { groups, ids: groups.flatMap((g) => g.rows.filter((r) => !r.latent && !r.noPin).map((r) => r.id)) };
 }
 
 /**
@@ -306,6 +312,8 @@ export async function rollById(actor, id, { event } = {}) {
     case "save":
       await actor.rollSave(saveSystemKey(a), { event });
       return true;
+    case "esc":
+      return rollEscapeId(actor, String(id).split(":").slice(1).join(":"), { event });
     case "adv": {
       // The derived figure is thrown against in place of the stored one
       // wherever it differs; the throw's wrapper applies the conditions to it.

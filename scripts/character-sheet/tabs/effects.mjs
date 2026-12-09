@@ -18,6 +18,7 @@ import { trainingEffects } from "../../classes/training.mjs";
 import { effectClock, isTimer, saveRiders, sheetFlag, saveLabel } from "../snapshot.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { changesLine } from "../../lib/changes-line.mjs";
+import { escapeEntries, escapePresses, holderLine, targetRefs } from "../../equipment/escape.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -157,7 +158,21 @@ export function buildEffectsTab(actor) {
     });
   }
 
-  const riders = saveRiders(actor).map((r) => ({ ...r, saveLabel: saveLabel(r.save) }));
+  // A held condition's cause is a row of its own, with the ways out pressed in place of the bare save die.
+  const refs = targetRefs();
+  const escapes = Map.groupBy(escapeEntries(actor), (entry) => entry.id);
+  const riders = saveRiders(actor).flatMap((r) => {
+    const own = escapes.get(r.id);
+    if (!own) return [{ ...r, saveLabel: saveLabel(r.save) }];
+    return own.map((entry) => ({
+      ...r,
+      name: entry.title,
+      saveLabel: saveLabel(r.save),
+      escape: true,
+      holder: holderLine(actor, entry, refs),
+      presses: escapePresses(actor, entry, refs).map(({ id, label, name, figure, tip }) => ({ id, label, name, figure, tip })),
+    }));
+  });
 
   // A training row's control goes to Stats, the one editor of what it holds;
   // core's effect config is a text field for the storage format.

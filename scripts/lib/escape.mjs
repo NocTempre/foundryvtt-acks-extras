@@ -6,7 +6,7 @@
  * get out is made of, and what a made or missed one does. The procedure ships;
  * every figure is read, and a figure that is not imported reads as unknown.
  *
- * Nothing here rolls, posts or writes a document. A press (equipment's, later)
+ * Nothing here rolls, posts or writes a document. A press (`equipment/escape.mjs`)
  * reads the actor, hands this file the plain values and applies what
  * `escapeOutcome` names.
  *
@@ -124,19 +124,15 @@ export function websForGrabbed(figures = escapeFigures()) {
 
 /**
  * The ways out a condition offers, in page order: `"slip"`, `"break"`,
- * `"cut"` and `"burn"`. A restrained creature slips or breaks free only where
- * the holder allows it (`holderAllows` true; unstated or false offers the cut
- * alone). Any other condition offers none.
+ * `"cut"` and `"burn"`. A restrained creature is offered all three of its ways
+ * every time; what a given holder allows is the Judge's ruling at the table.
+ * Any other condition offers none.
  *
  * @param {string} condition
- * @param {{holderAllows?: boolean|null}} [opts]
  * @returns {string[]}
  */
-export function escapeOptions(condition, { holderAllows = null } = {}) {
-  const offered = OFFERS[condition];
-  if (!offered) return [];
-  if (condition !== "restrained" || holderAllows === true) return [...offered];
-  return offered.filter((option) => option === "cut");
+export function escapeOptions(condition) {
+  return [...(OFFERS[condition] ?? [])];
 }
 
 /**

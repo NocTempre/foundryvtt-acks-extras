@@ -29,9 +29,10 @@ import { FRAME_CLASS, FRAME_LANG_PREFIX, FRAME_VIEW_ACTIONS, FrameMixin } from "
 import { SUMMON_FLAG, summonerOf, bareSummonAllowed } from "../lib/summons-logic.mjs";
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
 import { castSummon } from "../magic/cast-summon.mjs";
-import { snapshotFrame, sheetFlag, saveLabel, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
+import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
 import { buildFrameModel, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
+import { escapeEntries, escapeMenuItems } from "../equipment/escape.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -171,6 +172,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       mortalWounds: AcksCharacterSheet.#onMortalWounds,
       cycleAc: AcksCharacterSheet.#onCycleAc,
       moveMenu: AcksCharacterSheet.#onMoveMenu,
+      escapeMenu: AcksCharacterSheet.#onEscapeMenu,
       gripMenu: AcksCharacterSheet.#onGripMenu,
       lightMenu: AcksCharacterSheet.#onLightMenu,
       formation: AcksCharacterSheet.#onFormation,
@@ -271,7 +273,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
    */
   static VIEW_ACTIONS = new Set([
     ...FRAME_VIEW_ACTIONS,
-    "roll", "moveMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "formation", "partyMenu", "influence",
+    "roll", "moveMenu", "escapeMenu", "cycleAc", "abilityFilter", "toggleBucket", "trainingView", "formation", "partyMenu", "influence",
     "placeOpen", "placeFold", "companionOpen", "mountOpen", "itemEdit", "hirelingShow", "relationshipOpen", "classOpen", "effectEdit", "source",
     "serviceEmployer", "followersView", ...FOLLOWERS_ORG_VIEW_ACTIONS,
   ]);
@@ -514,7 +516,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   #rollColumns(groups) {
     const by = Object.fromEntries(groups.map((g) => [g.key, g]));
     return [
-      [by.saves, by.initiative, by.retainer, by.morale].filter(Boolean),
+      [by.saves, by.escape, by.initiative, by.retainer, by.morale].filter(Boolean),
       [by.attack, by.recovery].filter(Boolean),
       [by.adventuring, by.proficiencies, by.post].filter(Boolean),
     ];
@@ -577,12 +579,15 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   #railCells(frame) {
     const r = frame.rails;
     const HAND = { open: "fa-solid fa-hand", fist: "fa-solid fa-hand-fist", shield: "fa-solid fa-shield-halved" };
+    const held = this.actor.isOwner && escapeEntries(this.actor).length > 0;
     const left = [
       { key: "influence", action: "influence", cls: "is-btn", icon: "fa-solid fa-comments", title: r.influenceTitle },
       ...r.saves.map((c) => ({
         key: `save-${c.key}`,
-        action: "roll",
-        attrs: attr({ roll: `save:${c.key}` }),
+        // The Paralysis cell, while a held condition has a way out to press, opens a menu of them beside its own roll.
+        ...(c.key === "paralysis" && held
+          ? { action: "escapeMenu" }
+          : { action: "roll", attrs: attr({ roll: `save:${c.key}` }) }),
         cls: c.tone ? `is-${c.tone}` : "",
         fill: c.pct,
         title: c.title,
@@ -1006,6 +1011,18 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     this._frameMenu(target, items, (pick) => {
       this.#ui.moveMode = pick.key;
       this.render();
+    });
+  }
+
+  /** The Paralysis cell's own save, then every way out of each held condition (`escapeMenuItems`). */
+  static #onEscapeMenu(event, target) {
+    const key = "paralysis";
+    const items = [
+      { kind: "save", icon: "fa-solid fa-dice-d20", label: loc("rail.save", { name: saveLabel(key), target: num(this.actor.system?.saves?.[saveSystemKey(key)]?.value) }) },
+      ...escapeMenuItems(this.actor),
+    ];
+    this._frameMenu(target, items, async (pick, ev) => {
+      await rollById(this.actor, pick.kind === "save" ? `save:${key}` : pick.id, { event: ev ?? event });
     });
   }
 

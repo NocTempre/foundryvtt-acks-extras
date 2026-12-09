@@ -28,7 +28,7 @@
       {{#if (eq key "henchman")}}{{> "modules/acks-extras/templates/monsters/tab-henchman.hbs" ../this}}{{/if}}
       {{#if (eq key "description")}}{{> "modules/acks-extras/templates/monsters/tab-description.hbs" ../this}}{{/if}}
       {{#if (eq key "spells")}}{{> "systems/acks/templates/actors/v2/spells.hbs" ../this tab=this}}{{/if}}
-      {{#if (eq key "effects")}}{{> "systems/acks/templates/actors/v2/effects.hbs" ../this tab=this}}{{/if}}
+      {{#if (eq key "effects")}}{{> "modules/acks-extras/templates/monsters/escape.hbs" ../this}}{{> "systems/acks/templates/actors/v2/effects.hbs" ../this tab=this}}{{/if}}
     </section>
     {{/each}}
   {{/if}}

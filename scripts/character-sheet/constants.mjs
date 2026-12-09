@@ -44,6 +44,8 @@ export const CONDITION_SAVES = Object.freeze({
   restrained: "paralysis",
   petrified: "paralysis",
   webbed: "paralysis",
+  grabbed: "paralysis",
+  wrestled: "paralysis",
   enervated: "death",
   burning: "blast",
   slumbering: "spell",

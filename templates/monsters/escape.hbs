@@ -1,0 +1,16 @@
+{{!-- The Effects tab's held conditions: one row per cause of Grabbed, Restrained, Webbed or Wrestled
+      the creature's owner can press a way out of. The Escape button opens the same ways out as
+      the character sheet's, each thrown for this creature. --}}
+{{#if escapeRows.length}}
+<div class="acks-extras-frame__group">
+  <div class="acks-extras-frame__rule">
+    <span class="acks-extras-frame__rule-title">{{localize "ACKS-EQUIPMENT.escape.heading"}}</span>
+  </div>
+  {{#each escapeRows as |r|}}
+  <div class="acks-extras-frame__row">
+    <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{r.title}}</span><span class="acks-extras-frame__row-line">{{r.line}}</span></span>
+    <span class="acks-extras-escape-anchor"><button type="button" class="acks-extras-frame__chip" data-action="escapeMenu" data-effect-id="{{r.id}}" data-tooltip-text="{{r.tip}}">{{localize "ACKS-EQUIPMENT.escape.button"}}</button></span>
+  </div>
+  {{/each}}
+</div>
+{{/if}}

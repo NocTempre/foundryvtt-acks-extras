@@ -50,6 +50,7 @@ import { getManager } from "../henchmen/acks-adapter.mjs";
 import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
 import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
+import { escapeEntries, escapeMenuItems, holderLine, rollEscapeId } from "../equipment/escape.mjs";
 import { bindItemRunRows, itemRunRowFor, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
@@ -70,6 +71,7 @@ export const MONSTER_SHEET_TEMPLATES = Object.freeze([
   `${T}/tab-ecology.hbs`,
   `${T}/tab-henchman.hbs`,
   `${T}/tab-description.hbs`,
+  `${T}/escape.hbs`,
   "systems/acks/templates/actors/v2/spells.hbs",
   "systems/acks/templates/actors/v2/effects.hbs",
   "systems/acks/templates/items/v2/common/item-active-effects.hbs",
@@ -219,6 +221,7 @@ export function createFullMonsterSheet(Base) {
         pinRoll: FullMonsterSheet.#onPinRoll,
         hpCell: FullMonsterSheet.#onHpCell,
         moveMenu: FullMonsterSheet.#onMoveMenu,
+        escapeMenu: FullMonsterSheet.#onEscapeMenu,
         senseMenu: FullMonsterSheet.#onSenseMenu,
         groupSelect: FullMonsterSheet.#onGroupSelect,
         employer: FullMonsterSheet.#onEmployer,
@@ -235,7 +238,7 @@ export function createFullMonsterSheet(Base) {
     };
 
     /** Actions a read-only seat keeps: the frame's, the rolls and the menus, and what only opens or shows. */
-    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, "roll", "moveMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
+    static VIEW_ACTIONS = new Set([...FRAME_VIEW_ACTIONS, "roll", "moveMenu", "escapeMenu", "senseMenu", "groupSelect", "employer", "serviceEmployer", "itemShow", "toggleSummary", "dealTreasure", "organisation"]);
 
     /** The folded card is narrower than a character's: the rails and the portrait alone. */
     static FRAME_WIDTHS = Object.freeze({ open: 900, folded: 348 });
@@ -404,6 +407,8 @@ export function createFullMonsterSheet(Base) {
       // The base prepares the effects list only for its own effects PART; the
       // body includes that template, so the list is prepared here.
       if (typeof this._prepareEffectsContext === "function") context = await this._prepareEffectsContext(context);
+      // Each held condition with a way out, above the system's effects list: one Escape button per cause, for its owner.
+      context.escapeRows = actor.isOwner ? escapeEntries(actor).map((entry) => ({ id: entry.id, title: entry.title, line: holderLine(actor, entry), tip: game.i18n.format("ACKS-EQUIPMENT.escape.buttonTip", { condition: entry.title }) })) : [];
 
       // The frame: the snapshot, the Statblock, the band, the rails, the pins.
       const snap = this.#snapshot(extras, context, saveKeys);
@@ -832,6 +837,13 @@ export function createFullMonsterSheet(Base) {
         this.#ui.moveRow = pick.key;
         this.render();
       });
+    }
+
+    /** The ways out of one held condition (`escapeMenuItems`), each pressed for this creature. */
+    static #onEscapeMenu(event, target) {
+      const items = escapeMenuItems(this.actor, { effectId: target.dataset.effectId });
+      if (!items.length) return;
+      this._frameMenu(target, items, (pick) => rollEscapeId(this.actor, pick.id, { event }));
     }
 
     /** Every sense, read only: the vision kinds, then the other senses with their ranges. */
