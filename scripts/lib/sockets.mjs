@@ -213,6 +213,18 @@ export async function relayToGM(action, payload, here = null) {
 }
 
 /**
+ * Is a GM connected to take this seat's write? True for a GM. With none, the
+ * transport's own notice says so and the answer is false, so a press asks before
+ * it spends a throw or a revert whose write could not follow.
+ * @returns {boolean}
+ */
+export function gmReachable() {
+  if (game.user.isGM || game.users.activeGM) return true;
+  ui.notifications?.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
+  return false;
+}
+
+/**
  * `executeAsGM` for a seat that writes what Foundry lets it write and asks the
  * active GM only for the rest: a GM seat never asks, and no GM connected is
  * `none` with no notice, where `executeAsGM` would warn the seat. The caller

@@ -33,7 +33,7 @@ import { castSummon } from "../magic/cast-summon.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
 import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
-import { escapeEntries, escapeMenuItems } from "../equipment/escape.mjs";
+import { escapeEntries, escapeMenuItems, freeChip, freeMenuAction } from "../equipment/escape.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -184,6 +184,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       cycleAc: AcksCharacterSheet.#onCycleAc,
       moveMenu: AcksCharacterSheet.#onMoveMenu,
       escapeMenu: AcksCharacterSheet.#onEscapeMenu,
+      freeMenu: freeMenuAction,
       gripMenu: AcksCharacterSheet.#onGripMenu,
       lightMenu: AcksCharacterSheet.#onLightMenu,
       formation: AcksCharacterSheet.#onFormation,
@@ -485,7 +486,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         rankTitle: loc("band.rankTitle"),
         ...bandIdentity(actor, editable),
         folded,
-        chips: [...this.#serviceChips(snap), disguiseChip(actor, "notes")].filter(Boolean),
+        chips: [...this.#serviceChips(snap), freeChip(actor), disguiseChip(actor, "notes")].filter(Boolean),
         bar: {
           pct: frame.xp.pct,
           full: frame.xp.full,

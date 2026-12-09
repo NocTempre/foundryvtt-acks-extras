@@ -51,7 +51,7 @@ import { getManager } from "../henchmen/acks-adapter.mjs";
 import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
 import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
-import { escapeEntries, escapeMenuItems, holderLine, rollEscapeId } from "../equipment/escape.mjs";
+import { escapeEntries, escapeMenuItems, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
 import { bindItemRunRows, itemRunRowFor, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
@@ -224,6 +224,7 @@ export function createFullMonsterSheet(Base) {
         hpCell: FullMonsterSheet.#onHpCell,
         moveMenu: FullMonsterSheet.#onMoveMenu,
         escapeMenu: FullMonsterSheet.#onEscapeMenu,
+        freeMenu: freeMenuAction,
         senseMenu: FullMonsterSheet.#onSenseMenu,
         groupSelect: FullMonsterSheet.#onGroupSelect,
         employer: FullMonsterSheet.#onEmployer,
@@ -473,6 +474,7 @@ export function createFullMonsterSheet(Base) {
                   dot: pendingCalamity,
                 }]
               : []),
+            freeChip(actor),
             disguiseChip(actor, "description"),
           ].filter(Boolean),
           bar: null,

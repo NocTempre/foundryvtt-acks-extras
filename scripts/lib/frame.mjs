@@ -279,10 +279,12 @@ export function FrameMixin(Base) {
      * @param {HTMLElement} anchor the cell the menu hangs under, with its `data-action`
      * @param {object[]} items as `openFrameMenu`
      * @param {(item: object, event: Event) => any} onPick called with the item picked and the click that picked it
+     * @param {{placement?: "rail"|"under", host?: HTMLElement}} [opts] as `openFrameMenu`: `"under"` with the window root as `host` for a chip in the band, which the header's box clips
      */
-    _frameMenu(anchor, items, onPick) {
+    _frameMenu(anchor, items, onPick, opts = {}) {
       this.#menu?.close();
       const handle = openFrameMenu(anchor, items, onPick, {
+        ...opts,
         onClose: () => {
           if (this.#menu === open) this.#menu = null;
         },

@@ -60,7 +60,7 @@ import { heldRecordData, endCasterHeld } from "./cast-held.mjs";
 import { liveDeclare, answerFromPending, ANSWER_FIELDS } from "./cast-declare.mjs";
 import { spellEffectData, spellEffectOf, newCastId } from "./spell-effect.mjs";
 import { describeSpellEffect } from "./describe.mjs";
-import { requestApply, requestUndo, requestWrite, gmReachable, WRITE_OPS, registerCastRelay, entryId } from "./cast-apply.mjs";
+import { requestApply, requestUndo, requestWrite, WRITE_OPS, registerCastRelay, entryId } from "./cast-apply.mjs";
 import { cardOf, postCastCard, updateEntry, addTargets, newTargetKey, registerCastCardHooks, CARD_ACTIONS, canPressCard, canWriteCard, markReverted } from "./cast-card.mjs";
 import { isModRow, modParts, needsBearer, dryYields, modifierFigure, ownSaveRows, spellSaveParts, saveModifierOf, ROW_ON } from "./cast-mods.mjs";
 import { rangeFeet, rangeVerdicts, targetCount, targetRangeFeet } from "./cast-range.mjs";
@@ -87,6 +87,9 @@ import { isMagical } from "../lib/item-model.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
+
+/** Lib's `gmReachable`, loaded when a press asks: the transport joins its seat's election as it loads, so this file stays loadable without a running game. */
+const gmReachable = async () => (await import("../lib/sockets.mjs")).gmReachable();
 
 /** The claimant's key on the cast seam. */
 export const CAST_SPELL_KEY = `${MODULE_ID}.magic.castSpell`;
@@ -1535,7 +1538,7 @@ async function pressApplyTargets(message) {
       await applyTargetsFrom(message, tokens);
       return;
     }
-    if (!gmReachable()) return;
+    if (!(await gmReachable())) return;
     const answer = await requestWrite(WRITE_OPS.targets, message, { tokenUuids: tokens.map((t) => t.uuid) });
     if (!answer.ok) tellWrite(answer);
   });
@@ -1570,7 +1573,7 @@ async function pressThrow(message, { target, row }) {
   const writes = canWriteCard(message);
   await once(`throw:${message.id}:${target ? entryId(target, row) : row}`, async () => {
     // The throw is spent before its write is asked for, so a seat that cannot write the card asks first whether a GM is there to.
-    if (!writes && !gmReachable()) return;
+    if (!writes && !(await gmReachable())) return;
     const held = target ? card.entries?.[entryId(target, row)] : null;
     // An entry from before instances held one throw waiting; a row with no target yet takes all its throws at the presser's token.
     const instances = Array.isArray(held?.instances) ? held.instances : waitingInstances(held ? 1 : (card.rows[row]?.count?.value ?? 1));
@@ -1619,7 +1622,7 @@ async function pressRevert(message) {
   const writes = canWriteCard(message);
   await once(`revert:${message.id}`, async () => {
     // The revert is spent before its stamp is asked for, so a seat that cannot stamp the card asks first whether a GM is there to.
-    if (!writes && !gmReachable()) return;
+    if (!writes && !(await gmReachable())) return;
     const done = await runRevert(card, {
       actor,
       spell: fromUuidSync(card?.spellUuid),

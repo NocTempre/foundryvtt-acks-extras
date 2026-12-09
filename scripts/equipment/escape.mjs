@@ -1,4 +1,4 @@
-/* global game, ui, ChatMessage, Hooks */
+/* global game, ui, ChatMessage, Hooks, foundry */
 /**
  * Escaping a grabbed, restrained, webbed or wrestled creature: the presses that
  * slip free (core's Paralysis save), break free (a Dungeonbashing throw), cut
@@ -9,10 +9,15 @@
  *
  * One press is one cause of one condition on one creature: two webs are two
  * rows, and a success ends that cause alone. The creature's owner or a Judge
- * presses (Foundry's own ownership test), and a press writes only that
- * creature, so no seat needs another's client. A part whose figure is not
- * imported or not known is shown pending with its page and left out of the
- * figure the throw is made against; nothing is gated on it.
+ * presses (Foundry's own ownership test). A web is also cut or burnt from
+ * outside: the owner of ANOTHER creature (the freer) presses Cut or Burn on a
+ * web of a creature they target, the attack is the freer's own, and the held
+ * creature is what is written. The pressing client writes it where it owns the
+ * held creature; otherwise the Judge's client does, over `relayToGM`, and
+ * re-derives what it can from its own world before writing (`freeWebRelay`). A
+ * part whose figure is not imported or not known is shown pending with its
+ * page and left out of the figure the throw is made against; nothing is gated
+ * on it.
  *
  * A press has a KIND, the word the lang keys, the card and the tooltip share:
  * `slip`, `break`, `cutFree` (a restraint, by damage dealt, tallied on its
@@ -26,17 +31,26 @@
  * at the end of the round the last lands in (`burnsOut`), and a web that goes by any other way (deleted, disabled or stripped of
  * its status) takes its pending fire with it.
  * Webs at the count add one Grabbed (`ESCAPE_FLAG` `fromWebs`), kept in step by
- * the client that changed the webs (`installEscape`).
+ * the client that changed the webs (`installEscape`). A creature a failed slip
+ * left Helpless carries that Helpless (also marked `fromWebs`) until its last
+ * web goes.
  *
  * A press is named by a roll id, `esc:<effectId>:<condition>:<option>`, so the
  * Effects tab, the Rolls tab, the rail menu, the monster sheet and the Follower
- * Card's Escape chip share the one path (`rollEscapeId`).
+ * Card's Escape chip share the one path (`rollEscapeId`). Freeing another
+ * creature is `free:<tokenUuid>:<effectId>:<option>` (`rollFreeId`), built at
+ * the click from the freer's targets (`freeMenuItems`) and opened from the Free
+ * chip (`freeChip`) in the band of the character sheet, the monster sheet and
+ * the Follower Card.
  */
-import { actorOfUuid, actorTokens, countKey, isPrimaryGM, makeLoc, numOrNull } from "../lib/util.mjs";
+import { actorAt, actorOfUuid, actorTokens, countKey, docOf, isPrimaryGM, makeLoc, numOrNull } from "../lib/util.mjs";
+import { gmReachable, registerHandler, relayToGM, senderOwns } from "../lib/sockets.mjs";
+import { holdOnce } from "../lib/hold-once.mjs";
+import { FRAME_CLASS } from "../lib/frame.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fightOf, sizeKeyOf, sizeRank } from "../lib/actor-read.mjs";
 import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, escapeFigures, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
-import { sizeStep, attackDie, attackHits, autoVerdict, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
+import { sizeStep, attackDie, attackHits, autoVerdict, explodesTwenties, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
 import { attackThrowRowsOf, attackTypeOfRow, modifiedFormula, weaponThrowRowsOf } from "../lib/patches/attack-throw.mjs";
 import { rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { delayedDamageEffectData } from "../lib/delayed-damage.mjs";
@@ -398,12 +412,24 @@ async function ignite(actor, effect, { damage, rounds }) {
   return true;
 }
 
-/** What `escapeOutcome` names, and what the throw carried, written to the escaper's own actor. */
+/**
+ * What `escapeOutcome` names, and what the throw carried, written to the held
+ * creature. A status it adds is a web's Helpless (a failed slip from a web),
+ * created marked `fromWebs` so that it ends with the webs (`settle`), and not
+ * added to a creature that already carries it.
+ *
+ * @returns {Promise<{ignited: boolean}>} whether the web was set alight; false for a fire that could not be written (no clock) and for an outcome that lights none
+ */
 async function writeOutcome(actor, effect, condition, outcome, thrown) {
   if (outcome.ends) await endCause(effect, condition);
   else if (thrown.cutFree) await effect.update({ [flagPath("cutFree")]: { needed: thrown.cutFree.needed, dealt: thrown.cutFree.dealt } });
-  for (const status of outcome.adds) await actor.toggleStatusEffect(status, { active: true });
-  if (outcome.ignites && thrown.fire && !(await ignite(actor, effect, thrown.fire))) warn("noClock");
+  for (const status of outcome.adds) {
+    if (actor.statuses?.has(status)) continue;
+    const data = await statusEffectData(status);
+    await actor.createEmbeddedDocuments("ActiveEffect", [{ ...data, flags: { ...(data.flags ?? {}), [MODULE_ID]: { ...(data.flags?.[MODULE_ID] ?? {}), [ESCAPE_FLAG]: { fromWebs: true } } } }]);
+  }
+  const ignited = outcome.ignites && thrown.fire ? await ignite(actor, effect, thrown.fire) : false;
+  return { ignited };
 }
 
 /**
@@ -421,14 +447,21 @@ function verdictLine(entry, plan, outcome, success, thrown) {
   return loc("outcome.still", { condition: conditionName(entry.condition) });
 }
 
-/** Post the result card as the escaper: every part with its page, then the throw and the verdict. */
-async function postCard(actor, entry, plan, { total, target, face, success, outcome, rolled, note, mode, cutFree }) {
+/**
+ * Post the result card: every part with its page, then the throw and the
+ * verdict. The `speaker` is whose throw it is (the held creature, or the freer
+ * who made it from outside), and the subtitle says who frees whom then, by the
+ * held token's own name (`heldName`: a disguise writes the token's name, never
+ * the actor's). `unwritten` is why a write that failed after the roll did not
+ * land, said on the card so the Judge can apply it by hand.
+ */
+async function postCard(entry, plan, { speaker, held, heldName, outsider, unwritten = "", total, target, face, success, outcome, rolled, note, mode, cutFree }) {
   const part = (p) => ({ name: p.label, detail: p.cite, total: p.valueText, ...(p.cite ? { tooltipText: p.cite } : {}), ...(p.pending ? { emphasis: "muted" } : {}) });
   const from = plan.check && !plan.typed && !plan.check.missing && !plan.check.auto ? citedSource(plan.check) : "";
   const baseText = plan.baseText ?? `${plan.base}+`;
   const base = plan.base == null ? [] : [{ name: plan.baseLabel, total: baseText, ...(from ? { tooltipText: from } : {}) }];
   const sources = [plan.base == null ? "" : `${plan.baseLabel} ${baseText}`, from, ...plan.parts.map(partText)].filter(Boolean).join(" · ");
-  const held = plan.holder ? loc("holder.held", { name: plan.holder.name }) : holderLine(actor, entry);
+  const holdLine = plan.holder ? loc("holder.held", { name: plan.holder.name }) : holderLine(held, entry);
   const emphasis = success === null ? {} : plan.kind === "cutFree" && !success ? {} : { emphasis: success ? "success" : "failure" };
   const verdict = plan.kind === "cutFree"
     ? { name: loc("part.dealtRow"), total: `${plan.cutFree.dealt} · ${cutFree.dealt}`, outcome: verdictLine(entry, plan, outcome, success, { cutFree }), ...emphasis }
@@ -441,13 +474,13 @@ async function postCard(actor, entry, plan, { total, target, face, success, outc
       };
   const content = renderRollCard({
     title: loc("card.title", { option: optionName(plan.kind), cause: entry.name }),
-    subtitle: `${actor.name} · ${held}`,
+    subtitle: outsider ? loc("card.freer", { freer: ChatMessage.getSpeaker({ actor: speaker }).alias ?? speaker.name, held: heldName }) : `${speaker.name} · ${holdLine}`,
     sections: [{ rows: [...base, ...plan.parts.map(part), verdict] }],
     ...(plan.pending.length ? { footnote: loc("card.pendingNote") } : {}),
-    ...(note || plan.note ? { lines: [plan.note, note].filter(Boolean) } : {}),
+    ...(note || plan.note || unwritten ? { lines: [plan.note, note, unwritten ? loc("card.notWritten", { why: unwritten }) : ""].filter(Boolean) } : {}),
     labels: { name: loc("card.colPart"), total: loc("card.colFigure"), target: loc("card.colNeeds"), result: loc("card.colResult") },
   });
-  const data = { content, speaker: ChatMessage.getSpeaker({ actor }), ...(rolled ? { rolls: [rolled] } : {}) };
+  const data = { content, speaker: ChatMessage.getSpeaker({ actor: speaker }), ...(rolled ? { rolls: [rolled] } : {}) };
   const applied = mode ? ChatMessage.applyMode?.(data, mode) : null;
   await ChatMessage.create(applied && typeof applied === "object" ? applied : data);
 }
@@ -525,12 +558,14 @@ function weaponsOf(actor) {
  * or none, may be picked, and one that does not state that damage is warned of
  * on the card and never refused. A burn is melee or missile with an optional
  * weapon for its bonus. A figure the world lacks (the Armor Class; the fire's
- * dice and rounds) is typed in the same window.
+ * dice and rounds) is typed in the same window, and handed back as `typed` for
+ * the Judge's client to take where it has none imported. `attacker` is whoever
+ * makes the attack: the held creature, or another creature freeing it.
  */
-async function throwAttack(actor, entry, plan, event) {
+async function throwAttack(attacker, entry, plan, event) {
   const burn = plan.kind === "burn";
   const figures = escapeFigures();
-  const weapons = weaponsOf(actor);
+  const weapons = weaponsOf(attacker);
   const options = [
     ...weapons.map((item) => ({ value: item.id, label: !burn && cutsWeb(item.system?.damage?.base) ? loc("dialog.qualifies", { name: item.name }) : item.name })),
     { value: "", label: loc("dialog.none") },
@@ -556,7 +591,7 @@ async function throwAttack(actor, entry, plan, event) {
   if (!asked) return null;
   // A skipped window answers no field: a cut then takes the first weapon listed, a burn none.
   const picked = "item" in asked.fields ? asked.fields.item : burn ? "" : weapons[0]?.id ?? "";
-  const item = actor.items.get(picked || "") ?? null;
+  const item = attacker.items.get(picked || "") ?? null;
   const ac = plan.ac ?? typedInt(asked.fields.ac);
   const damage = burn ? figures.web.burnDamage ?? String(asked.fields.fireDamage ?? "").trim().toLowerCase() : null;
   const rounds = burn ? figures.web.burnRounds ?? typedInt(asked.fields.fireRounds) : null;
@@ -564,19 +599,23 @@ async function throwAttack(actor, entry, plan, event) {
     warn("figure");
     return null;
   }
+  const typedFigures = {};
   if (plan.ac == null) {
+    typedFigures.ac = ac;
     plan.ac = ac;
     plan.typed = true;
     plan.pending = [];
     plan.parts[0] = { ...plan.parts[0], label: loc("part.acTyped"), pending: false, valueText: String(ac), value: ac };
   }
+  if (burn && figures.web.burnDamage == null) typedFigures.fireDamage = damage;
+  if (burn && figures.web.burnRounds == null) typedFigures.fireRounds = rounds;
   const type = attackTypeOfRow(item, burn && asked.fields.attackKind === "missile" ? "missile" : "melee");
-  const rows = (item ? await weaponThrowRowsOf(actor, item, type) : await attackThrowRowsOf(actor, type)) ?? [];
+  const rows = (item ? await weaponThrowRowsOf(attacker, item, type) : await attackThrowRowsOf(attacker, type)) ?? [];
   const made = modifiedFormula(attackDie(), rows);
   const judge = asked.bonus;
-  const sheet = numOrNull(actor.system?.attack?.throw);
+  const sheet = numOrNull(attacker.system?.attack?.throw);
   const target = sheet == null ? null : sheet + ac;
-  const { roll, natural, total } = await rollThrow({ formula: made.formula, parts: judge ? [{ value: judge, label: situationalLabel() }] : [], data: actor.getRollData?.() ?? {} });
+  const { roll, natural, total } = await rollThrow({ formula: made.formula, parts: judge ? [{ value: judge, label: situationalLabel() }] : [], data: attacker.getRollData?.() ?? {} });
   const success = target == null ? null : attackHits({ natural, total, target });
   const bonus = made.modifiers.reduce((sum, m) => sum + (Number(m.value) || 0), 0);
   const who = item ? loc("part.attackWith", { weapon: item.name }) : loc("part.attackBare");
@@ -589,7 +628,7 @@ async function throwAttack(actor, entry, plan, event) {
     plan.baseLabel = loc("part.sheetAttack");
   }
   if (!burn && !cutsWeb(item?.system?.damage?.base)) plan.note = loc("card.weaponWarn", { weapon: item?.name ?? loc("card.ownAttack"), page: page("web") });
-  return { total, target, face: natural, success, rolled: roll, mode: asked.messageMode, fire: burn ? { damage, rounds } : null };
+  return { total, target, face: natural, success, rolled: roll, mode: asked.messageMode, fire: burn ? { damage, rounds } : null, typed: typedFigures };
 }
 
 /**
@@ -621,41 +660,89 @@ async function throwCutFree(actor, entry, plan, event) {
   return { total: null, target: null, face: null, success: step.ends, rolled: null, cutFree: step, mode: asked.messageMode };
 }
 
+/** The ways out of a web another creature may press: an attack on it. */
+const FREE_OPTIONS = Object.freeze(["cut", "burn"]);
+
+/** The registered name of the Judge-side handler that writes a web another creature cut or burnt. */
+export const FREE_HANDLER = "equipmentEscapeFree";
+
+/** The reasons a relayed write is refused or fails, each a `why.*` lang key. */
+const WHY = Object.freeze(["noGm", "relay", "gone", "notOwner", "barred", "verdict", "inFlight"]);
+
+/**
+ * Ask the Judge's client to write what a freer's throw did to a web it does not
+ * own: only a hit changes anything. A throw in the handler, a Judge who leaves
+ * and a silent window all answer a refusal, never a rejection.
+ *
+ * @returns {Promise<{ok: boolean, reason?: string, ignited?: boolean}>}
+ */
+async function relayFree({ token, freer, effectId, option, thrown }) {
+  const payload = { tokenUuid: token.uuid, freerUuid: freer.uuid, effectId, option, natural: thrown.face, total: thrown.total, success: thrown.success, typed: thrown.typed ?? {} };
+  if (!game.users?.activeGM) return { ok: false, reason: "noGm" };
+  try {
+    const answer = await relayToGM(FREE_HANDLER, payload);
+    if (answer?.ok) return { ok: true, ignited: answer.ignited };
+    return { ok: false, reason: WHY.includes(answer?.reason) ? answer.reason : "relay" };
+  } catch (err) {
+    console.error(`${MODULE_ID} | a web another creature freed could not be written`, err);
+    return { ok: false, reason: "relay" };
+  }
+}
+
 /**
  * Press one way out of one cause: roll it, write what a made throw or a missed
- * one does to the escaper, and post the card. Refused with a notice, and nothing
- * rolled, for a user who does not own the creature and for a cause that is gone.
+ * one does to the held creature, and post the card. Refused with a notice, and
+ * nothing rolled, for a user who does not own the attacker and for a cause that
+ * is gone.
  *
- * @param {Actor} actor the held creature
+ * A `freer` is another creature cutting or burning a web of this one: the throw
+ * is its own, built from its data, and only a web's Cut and Burn are offered.
+ * Where the user owns the held creature the write is made here; otherwise the
+ * Judge's client makes it (`freeWebRelay`), and with no Judge connected nothing
+ * is rolled. A miss from outside writes nothing.
+ *
+ * @param {Actor} held the held creature
  * @param {{effectId: string, condition: string, option: string}} press
- * @param {{event?: Event}} [o]
+ * @param {{event?: Event, freer?: Actor|null, token?: TokenDocument|null}} [o] `token` is the held creature's token, whose own name the card and notices use
  * @returns {Promise<boolean>} whether a throw was made
  */
-export async function pressEscape(actor, { effectId, condition, option }, { event } = {}) {
-  if (!actor?.isOwner) {
-    warn("notOwner", { name: actor?.name ?? "" });
+export async function pressEscape(held, { effectId, condition, option }, { event, freer = null, token = null } = {}) {
+  const outsider = freer && freer.uuid !== held?.uuid ? freer : null;
+  const attacker = outsider ?? held;
+  if (!attacker?.isOwner) {
+    warn("notOwner", { name: attacker?.name ?? "" });
     return false;
   }
-  const entry = escapeEntries(actor).find((e) => e.id === effectId && e.condition === condition);
-  const effect = actor.effects.get(effectId);
+  if (outsider && (!token || condition !== "webbed" || !FREE_OPTIONS.includes(option))) return false;
+  const heldName = token?.name ?? held?.name ?? "";
+  const entry = escapeEntries(held).find((e) => e.id === effectId && e.condition === condition);
+  const effect = held.effects.get(effectId);
   if (!entry || !effect || !entry.options.includes(option)) {
-    warn("gone", { name: actor.name });
+    warn("gone", { name: heldName });
     return false;
   }
+  const relayed = !!outsider && !held.isOwner;
+  if (relayed && !gmReachable()) return false;
   await proficiencyTermsReady();
-  const plan = escapePlan(actor, entry, option);
-  const thrown = plan.kind === "slip" ? await throwSlip(actor, plan, event)
-    : plan.kind === "break" ? await throwBreak(actor, entry, plan, event)
-      : plan.kind === "cutFree" ? await throwCutFree(actor, entry, plan, event)
-        : await throwAttack(actor, entry, plan, event);
+  const plan = escapePlan(held, entry, option);
+  const thrown = plan.kind === "slip" ? await throwSlip(held, plan, event)
+    : plan.kind === "break" ? await throwBreak(held, entry, plan, event)
+      : plan.kind === "cutFree" ? await throwCutFree(held, entry, plan, event)
+        : await throwAttack(attacker, entry, plan, event);
   if (!thrown) return false;
   const outcome = thrown.success === null ? { ends: false, adds: [], ignites: false } : escapeOutcome({ condition, option, success: thrown.success });
-  try {
-    await writeOutcome(actor, effect, condition, outcome, thrown);
-  } catch (err) {
-    console.error("acks-extras | an escape's outcome could not be written", err);
+  let wrote = { ok: true, ignited: null };
+  if (!relayed) {
+    try {
+      wrote = { ok: true, ...(await writeOutcome(held, effect, condition, outcome, thrown)) };
+    } catch (err) {
+      console.error("acks-extras | an escape's outcome could not be written", err);
+    }
+  } else if (outcome.ends || outcome.ignites) {
+    wrote = await relayFree({ token, freer: outsider, effectId, option, thrown });
   }
-  await postCard(actor, entry, plan, { ...thrown, outcome });
+  if (wrote.ok && outcome.ignites && wrote.ignited === false) warn("noClock");
+  await postCard(entry, plan, { ...thrown, outcome, speaker: attacker, held, heldName, outsider, unwritten: wrote.ok ? "" : loc(`why.${wrote.reason}`) });
   return true;
 }
 
@@ -672,6 +759,231 @@ export async function rollEscapeId(actor, rest, { event } = {}) {
 }
 
 /* -------------------------------------------- */
+/*  Freeing another creature's web                */
+/* -------------------------------------------- */
+
+/** The prefix of a free press's roll id. */
+const FREE_ROLL = "free";
+
+/** The webs of a creature a freer may press, each with the ways out the freer is offered: its entry as `escapeEntries` reads it, `options` cut to Cut and Burn. */
+const freeWebs = (held) => escapeEntries(held)
+  .filter((entry) => entry.condition === "webbed")
+  .map((entry) => ({ ...entry, options: entry.options.filter((option) => FREE_OPTIONS.includes(option)) }))
+  .filter((entry) => entry.options.length);
+
+/**
+ * The creatures this user targets that hold a web the freer could cut or burn:
+ * each target's token document, its actor and its webs. The freer's own token is
+ * no target of its own press (compared by actor uuid).
+ *
+ * @param {Actor} freer
+ * @param {Iterable<Token>} [tokens] the user's targets
+ * @returns {Array<{token: TokenDocument, held: Actor, webs: object[]}>}
+ */
+export function freeTargets(freer, tokens = game.user?.targets ?? []) {
+  const found = [];
+  for (const placed of tokens) {
+    const token = placed?.document ?? placed;
+    const held = token?.actor ?? placed?.actor;
+    if (!held || held.uuid === freer?.uuid) continue;
+    const webs = freeWebs(held);
+    if (webs.length) found.push({ token, held, webs });
+  }
+  return found;
+}
+
+/**
+ * The menu items of the Free chip, built from the targets as they stand: one per
+ * web and way out, each naming the targeted token (its own name, which a
+ * disguise writes; never the actor's). The roll id is `free:<tokenUuid>:<effectId>:<option>`.
+ *
+ * @param {Actor} freer
+ */
+export function freeMenuItems(freer) {
+  if (!freer?.isOwner) return [];
+  return freeTargets(freer).flatMap(({ token, held, webs }) => webs.flatMap((entry) => entry.options.map((option) => {
+    const plan = escapePlan(held, entry, option);
+    return {
+      kind: "free",
+      id: `${FREE_ROLL}:${token.uuid}:${entry.id}:${option}`,
+      icon: ESCAPE_ICON,
+      label: loc("free.row", { option: optionName(plan.kind), cause: entry.name, held: token.name }),
+      value: figureText(plan),
+      tip: pressTip(plan),
+    };
+  })));
+}
+
+/**
+ * Press the free a roll id names (`freeMenuItems`): resolve the token and its
+ * creature, and press that web's way out for `freer`. False for an id that
+ * names none, or a token whose creature is gone.
+ *
+ * @param {Actor} freer
+ * @param {string} rest `<tokenUuid>:<effectId>:<option>`, with or without the leading `free:`; a token's uuid holds no colon
+ */
+export async function rollFreeId(freer, rest, { event } = {}) {
+  const [tokenUuid, effectId, option] = String(rest).replace(new RegExp(`^${FREE_ROLL}:`), "").split(":");
+  if (!tokenUuid || !effectId || !FREE_OPTIONS.includes(option)) return false;
+  const token = docOf(tokenUuid);
+  const held = token?.documentName === "Token" ? token.actor : null;
+  if (!held) {
+    warn("gone", { name: "" });
+    return false;
+  }
+  return pressEscape(held, { effectId, condition: "webbed", option }, { event, freer, token });
+}
+
+/**
+ * The Free chip of a band, or null: shown to a seat that owns the freer while a
+ * token it targets holds a web it could cut or burn. One object serves a frame
+ * sheet's band (`action`, opened by `freeMenuAction`) and the Follower Card's
+ * (`id`, `menu`, `onPick`).
+ *
+ * @param {Actor} freer
+ */
+export function freeChip(freer) {
+  if (!freer?.isOwner) return null;
+  const targets = freeTargets(freer);
+  if (!targets.length) return null;
+  return {
+    id: "free",
+    action: "freeMenu",
+    icon: ESCAPE_ICON,
+    label: loc("free.chip"),
+    title: loc("free.chipTip", { names: targets.map(({ token }) => token.name).join(", "), page: page("web") }),
+    tone: "gold",
+    menu: () => {
+      const items = freeMenuItems(freer);
+      if (!items.length) ui.notifications?.info(loc("free.none"));
+      return items;
+    },
+    onPick: (pick, event) => rollFreeId(freer, pick.id, { event }),
+  };
+}
+
+/**
+ * The `freeMenu` action of a frame sheet's band chip, bound with `this` as the
+ * sheet. The menu is built at the click, from the targets as they stand, and
+ * hangs under the chip from the window (the header clips what overflows it). A
+ * render that re-runs the action to keep an open menu passes no event, and
+ * says nothing when no web is left to free.
+ */
+export function freeMenuAction(event, target) {
+  const items = freeMenuItems(this.actor);
+  if (!items.length) {
+    if (event) ui.notifications?.info(loc("free.none"));
+    return;
+  }
+  this._frameMenu(target, items, (pick, ev) => rollFreeId(this.actor, pick.id, { event: ev ?? event }), { placement: "under", host: this.element });
+}
+
+/**
+ * The refusal, or the outcome to write, for a relayed free: pure, on the
+ * request and the Judge's own facts about it (`freeWebRelay` gathers them), as
+ * `checkApplyRequest` is for a cast. The sender's word is only the dice and the
+ * figures a world with no import lacks; everything else is read again here.
+ *
+ * @param {{requestUserId?: string|null, option: string, natural: number, total: number, success: boolean, typed?: {ac?: number, fireDamage?: string, fireRounds?: number}}} req
+ * @param {{ownsFreer: boolean, held: object|null, freer: object|null, offered: boolean, ac: number|null, sheet: number|null, fire: {damage: string|null, rounds: number|null}, exploding?: boolean}} world
+ * @returns {{refused: string}|{outcome: object, fire: {damage: string, rounds: number}|null}}
+ */
+export function checkFreeRequest(req, world) {
+  if (req.requestUserId && !world.ownsFreer) return { refused: "notOwner" };
+  if (!world.held || !world.freer || world.held.uuid === world.freer.uuid || !world.offered || !FREE_OPTIONS.includes(req.option)) return { refused: "gone" };
+  const whole = (n) => typeof n === "number" && Number.isInteger(n);
+  if (!whole(req.natural) || req.natural < 1 || req.natural > 20 || !Number.isFinite(req.total) || typeof req.success !== "boolean") return { refused: "verdict" };
+  const ac = world.ac ?? (whole(req.typed?.ac) ? req.typed.ac : null);
+  if (ac == null || !whole(world.sheet) || attackHits({ natural: req.natural, total: req.total, target: world.sheet + ac, exploding: world.exploding }) !== req.success) return { refused: "verdict" };
+  let fire = null;
+  if (req.option === "burn" && req.success) {
+    const typedDamage = typeof req.typed?.fireDamage === "string" ? req.typed.fireDamage.trim().toLowerCase() : "";
+    const damage = world.fire.damage ?? typedDamage;
+    const rounds = world.fire.rounds ?? (whole(req.typed?.fireRounds) ? req.typed.fireRounds : null);
+    if (!/^\d+d\d+$/.test(damage) || rounds == null || rounds < 1) return { refused: "verdict" };
+    fire = { damage, rounds };
+  }
+  return { outcome: escapeOutcome({ condition: "webbed", option: req.option, success: req.success }), fire };
+}
+
+/** The webs under a relayed write, by token and effect: a second free of one web answers `inFlight`. */
+const freeing = new Set();
+
+/**
+ * The Judge's client's half of a web freed from outside: re-read the held
+ * creature, the freer and the web from this world, check the request
+ * (`checkFreeRequest`: the sender owns the freer, the web is still there and
+ * the way out still offered, the verdict is the one the figures give), then
+ * write the outcome. Answers `{ok, reason?, ignited?}`; two freers of one web
+ * make one write.
+ *
+ * @param {object} payload `{requestUserId, tokenUuid, freerUuid, effectId, option, natural, total, success, typed}`
+ */
+export async function freeWebRelay(payload = {}) {
+  return holdOnce(freeing, `${payload.tokenUuid}:${payload.effectId}`, { ok: false, reason: "inFlight" }, async () => {
+    const token = typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid).catch(() => null) : null;
+    const held = token?.documentName === "Token" ? token.actor : null;
+    const freer = await actorAt(payload.freerUuid);
+    const entry = held ? freeWebs(held).find((e) => e.id === payload.effectId) : null;
+    const figures = escapeFigures();
+    const verdict = checkFreeRequest(payload, {
+      ownsFreer: !!freer && senderOwns(payload.requestUserId, freer),
+      held,
+      freer,
+      offered: !!entry?.options.includes(payload.option),
+      ac: figures.web[payload.option === "burn" ? "burnAc" : "cutAc"],
+      sheet: numOrNull(freer?.system?.attack?.throw),
+      fire: { damage: figures.web.burnDamage, rounds: figures.web.burnRounds },
+      exploding: explodesTwenties(),
+    });
+    if (verdict.refused) return { ok: false, reason: verdict.refused };
+    const wrote = await writeOutcome(held, held.effects.get(payload.effectId), "webbed", verdict.outcome, { fire: verdict.fire });
+    return { ok: true, ignited: wrote.ignited };
+  });
+}
+
+/**
+ * Redraw the band of every open window that carries the Free chip (the
+ * character sheet, the monster sheet and the Follower Card: frame windows on an
+ * actor this user owns) when what the chip depends on changes: the user's
+ * targets, or a web on a creature they target. A key of the targeted creatures
+ * that hold a web is kept, and the bands are drawn again only when it changes.
+ */
+function installFreeChips() {
+  const held = () => (game.user?.targets ?? []);
+  const keyOf = () => [...new Set([...held()].map((t) => t.actor ?? t.document?.actor).filter((a) => a && freeWebs(a).length).map((a) => a.uuid))].sort().join("|");
+  let last = keyOf();
+  let timer = null;
+  const settle = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      timer = null;
+      const key = keyOf();
+      if (key === last) return;
+      last = key;
+      for (const app of [...foundry.applications.instances.values()]) {
+        if (!app?.rendered || !app.options?.classes?.includes(FRAME_CLASS) || !app.actor?.isOwner || !app.constructor?.PARTS?.band) continue;
+        Promise.resolve(app.render({ parts: ["band"] })).catch((err) => console.error(`${MODULE_ID} | the Free chip could not be redrawn`, err));
+      }
+    }, FREE_SETTLE_MS);
+  };
+  Hooks.on("targetToken", (user) => {
+    if (user?.id === game.user?.id) settle();
+  });
+  const onWeb = (effect, changes) => {
+    const actor = effect?.parent?.documentName === "Actor" ? effect.parent : null;
+    if (!actor || !(isWeb(effect) || (changes && ("statuses" in changes || "disabled" in changes)))) return;
+    if ([...held()].some((t) => (t.actor ?? t.document?.actor)?.uuid === actor.uuid)) settle();
+  };
+  Hooks.on("createActiveEffect", (effect) => onWeb(effect));
+  Hooks.on("updateActiveEffect", (effect, changes) => onWeb(effect, changes));
+  Hooks.on("deleteActiveEffect", (effect) => onWeb(effect));
+}
+
+/** How long a change of target or web settles before the bands are drawn again: a click on another token releases the first and sets the second in turn (`lib/attack-retarget.mjs`). */
+const FREE_SETTLE_MS = 80;
+
+/* -------------------------------------------- */
 /*  The webs' own Grabbed and the fire's end      */
 /* -------------------------------------------- */
 
@@ -684,8 +996,9 @@ const isWeb = (effect) => new Set(effect?.statuses ?? []).has("webbed");
  * Bring a creature's webs and what hangs on them into step: the fire records
  * whose web is gone go, a Grabbed of the webs is added when a web gained brings
  * the count to the printed one (`websForGrabbed`) and dropped when the webs fall
- * below it. Written by the client that changed the webs, on that creature only,
- * one change at a time for each creature.
+ * below it, and the Helpless a failed slip left goes with the last web. Written
+ * by the client that changed the webs (the Judge's, for a web a freer cut), on
+ * that creature only, one change at a time for each creature.
  */
 function settle(actor, { gained = false } = {}) {
   return lanes(actor.uuid, async () => {
@@ -697,7 +1010,10 @@ function settle(actor, { gained = false } = {}) {
         return fire && !webs.has(fire);
       });
       if (orphans.length) await actor.deleteEmbeddedDocuments("ActiveEffect", orphans.map((e) => e.id));
-      const marked = effects.filter((e) => e.flags?.[MODULE_ID]?.[ESCAPE_FLAG]?.fromWebs && new Set(e.statuses ?? []).has("grabbed"));
+      const fromWebs = effects.filter((e) => e.flags?.[MODULE_ID]?.[ESCAPE_FLAG]?.fromWebs);
+      const marked = fromWebs.filter((e) => new Set(e.statuses ?? []).has("grabbed"));
+      const helpless = fromWebs.filter((e) => new Set(e.statuses ?? []).has("helpless"));
+      if (!webs.size && helpless.length) await actor.deleteEmbeddedDocuments("ActiveEffect", helpless.map((e) => e.id));
       const move = websMove({ webs: webs.size, threshold: websForGrabbed(), marked: marked.length, gained });
       if (move === "add") {
         const data = await statusEffectData("grabbed");
@@ -723,6 +1039,8 @@ let installed = false;
 export function installEscape() {
   if (installed) return;
   installed = true;
+  registerHandler(FREE_HANDLER, freeWebRelay);
+  installFreeChips();
   const mine = (userId) => userId === game.user?.id;
   const actorOf = (effect) => (effect?.parent?.documentName === "Actor" ? effect.parent : null);
   Hooks.on("createActiveEffect", (effect, _options, userId) => {
@@ -750,9 +1068,12 @@ export function installEscape() {
     else void burnOut(actor, web);
   });
   // The Follower Card window's Escape chip: one for every way out of every cause held, while any is.
-  // The card re-renders with the creature's effects, so the chip comes and goes with the hold.
+  // The card re-renders with the creature's effects, so the chip comes and goes with the hold. The
+  // Free chip beside it comes and goes with the targets (`installFreeChips` redraws the band).
   Hooks.on(FOLLOWER_CARD_HOOK, (actor, ctx) => {
     if (!ctx.interactive || !actor) return;
+    const free = freeChip(actor);
+    if (free) ctx.bandChips.push(free);
     const entries = escapeEntries(actor);
     if (!entries.length || !escapeMenuItems(actor).length) return;
     const held = [...new Set(entries.map((e) => conditionName(e.condition)))].join(", ");

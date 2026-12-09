@@ -1319,17 +1319,6 @@ export async function magicCastWrite(payload = {}) {
 }
 
 /**
- * Is a GM connected to take this seat's card write? True for a GM. With none, the
- * transport's own notice says so and the answer is false, so a press asks before
- * it spends a throw or a revert whose write could not follow.
- */
-export function gmReachable() {
-  if (game.user.isGM || game.users.activeGM) return true;
-  ui.notifications?.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
-  return false;
-}
-
-/**
  * Ask the GM's client for one card write. Answers the handler's `{ok, ...}`, or
  * `{ok: false, reason}` where it refused, nobody answered (`noAnswer`) or none is
  * connected (`noGm`).

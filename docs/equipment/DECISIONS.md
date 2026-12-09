@@ -886,7 +886,7 @@ The owner, 2026-12-06: "For items that have charges (bundles of arrows, rations)
 
 **Cost.** A player's greyed Consolidate is redrawn only when the sheet next renders, not when a fight starts or ends; the press checks the fight again, so the greying is a hint and never the gate. An item with charges left and a maximum of none is not counted until the Judge sets the maximum.
 
-## 2026-12-08 — Escaping a held creature: slip and break are pressed per cause, by the creature's owner, and write only that creature
+## 2026-12-08 — Escaping a held creature: slip and break are pressed per cause, by the creature's owner, and write only that creature — SUPERSEDED IN PART 2026-12-09 ("Who presses": a web is also cut or burnt from outside, and the Judge's client writes it)
 
 The owner, 2026-12-08: "Also close the apendecies. The rule for escaping Grabbed, Restrained, Webbed or Wrestled is not built." On design board D-E: "Approve, all A". Example: a man-sized fighter grabbed by an ogre presses Slip on the Grabbed row of its Effects tab; core's Paralysis save is rolled against the sheet's figure less the size step for the ogre being larger, a success deletes that Grabbed effect, and a second web on the same fighter is untouched.
 
@@ -904,7 +904,7 @@ The owner, 2026-12-08: "Also close the apendecies. The rule for escaping Grabbed
 
 **Cost.** A Break throw has no Judge's-modifier field (a large or imposing holder's penalty reaches a Slip through the save's own dialog and a Break not at all, until the Judge types a target). A Break's Contortionism test is a held-only reader that has no `reads.*` row on the ability yet (the 2026-12-08 capability ruling in `docs/lib/DECISIONS.md`). One effect standing for several webs by a stack count is one cause here.
 
-## 2026-12-08 — Cutting, burning and cutting free: a web falls to an attack on a fixed Armor Class, a restraint to damage dealt, and webs at the count add a Grabbed
+## 2026-12-08 — Cutting, burning and cutting free: a web falls to an attack on a fixed Armor Class, a restraint to damage dealt, and webs at the count add a Grabbed — SUPERSEDED IN PART 2026-12-09 (its Rejected line on naming another creature as the cutter)
 
 The owner: "Also close the apendecies. The rule for escaping Grabbed, Restrained, Webbed or Wrestled is not built." On board D-E: "Approve, all A" (the Grabbed the webs add ends when the webs fall below the count and can be escaped on its own; a success ends the cause, with no Undo). This entry builds what the 2026-12-08 escape entry above left out, and its "Cost" about a Break with no modifier field.
 
@@ -933,3 +933,23 @@ The owner, 2026-12-09, choosing from a question's options: "Add a card control".
 **Rejected.** *A "Held" line in the card's body, one Escape button per cause* (board D-C, option B): it costs a card kept short one line per cause.
 
 **Cost.** The frame menu's builder moved out of the frame mixin so that the card, which is not a frame sheet, opens the same menu. On the card it hangs from the window rather than from the band, since the window header clips what overflows it.
+
+## 2026-12-09 — Another creature cuts or burns a web: the freer's attack, the held creature's web
+
+The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", quoting "another creature can't cut or burn a web from outside." Example: a hireling is webbed; another character's player, who does not own the hireling, targets the hireling's token, presses Free in the band of their own character's sheet and picks "Cut the web · Webbed, web 1 on <token>"; the attack is rolled with that character's sword and figures; on a hit the Judge's client deletes that one web, and a second web stays.
+
+This reverses two 2026-12-08 rulings in part (their headings are marked). New evidence: the owner's words above, and that the page (RR p. 514) names helpless and grabbed creatures, which cannot press their own attack, as the ones others free.
+
+**Ruled.**
+
+- **Surfaces** (board D-FW, picks A, approved by the orchestrator session). One gold Free chip in the title band of the character sheet, the monster sheet and the Follower Card window, shown only while a creature the user targets holds an enabled web and is not the freer. It comes and goes with the targets and the webs (`installFreeChips`: `targetToken`, settled 80 ms as `lib/attack-retarget.mjs` does, and web effects on a targeted creature; the band part is drawn again only when the key of targeted creatures holding a web changes). The menu is built at the click from the targets as they stand, one item per web and way out (Cut; Burn unless the web is alight) for every targeted webbed creature, each naming the token; none gives the notice `free.none`.
+- **Who presses.** The freer's owner, by Foundry's ownership of the freer. The attack is built from the freer's data (`throwAttack` reads only the attacker), the web from the held creature's.
+- **Three write lanes.** A seat that owns the held creature writes it here, as a press always did. Otherwise the Judge's client writes it: `freeWebRelay` (`relayToGM`, handler `equipmentEscapeFree`) re-reads the sender's ownership of the freer, the token, that the web and the way out are still there, the Armor Class (its own imported figure, the typed one only where none is imported), the verdict the dice and the freer's sheet figure give, and the fire's figures, then writes; two freers of one web make one write. With no Judge connected nothing is rolled.
+- **A miss from outside writes nothing.** `escapeOutcome` adds Helpless only for a missed web slip, and an outsider has no slip.
+- **The webs' Helpless** (the architect's reading of the page). The Helpless a failed web slip adds is marked as the webs' and ends with the last web, so cutting one of two webs leaves the creature Helpless.
+- **The bar** on a freer who cannot attack: not built; it waits for lib's helper (`lib/status-effects.mjs`), and the press and the relay each gain one call to it then.
+- **The card.** The freer speaks; the title is unchanged; the subtitle is "{freer} frees {held}", the held creature named by the targeted token's own name (a disguise writes it), also in the notices and the menu. The audience is the dialog's message mode, as on the creature's own press. A write that fails after the roll still posts the card, with the line that the Judge applies it by hand.
+
+**Rejected.** *An Apply press for the Judge or the held creature's owner after the freer's roll* (the strongest counter-argument; strength: moderate, since it is a Judge's veto before the write): the page decides the result and a second click would hold up every cut. *Trusting the sent verdict* (weak): the relay computes it. *Bounding the total* (weak): the Judge's modifier box makes it unbounded. *A gate of exactly one target* (weak): several targets are listed, each named.
+
+**Cost.** The dice are the freer's client's, as Foundry trusts every roll, and the relay checks consistency, not the dice. A figure typed where nothing is imported is the presser's word. There is no reach check. The redraw rides `targetToken`, so a change of target made by another route shows at the next render.
