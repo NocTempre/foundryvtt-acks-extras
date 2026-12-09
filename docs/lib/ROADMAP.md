@@ -235,9 +235,7 @@ A magic light can state a daylight radius (`MAGIC_LIGHT_BANDS`), and the
 
 ## What the conditions do not do yet
 
-The catalogue lists every condition of RR 507-515 and the states of a round
-(RR 291-303), and `status-effects.mjs` applies the rows a roll can see. The
-rest of each entry is not automated:
+The catalogue lists every condition of RR 507-515 and the states of a round (RR 291-303), and `status-effects.mjs` applies the rows a roll can see. The rest of each entry is not automated:
 
 - **Rows that wait on a circumstance.** A save against fear, a throw that
   needs sight or hearing, and a save against the source of a condition are
@@ -259,9 +257,7 @@ rest of each entry is not automated:
   puts on a cast is built (`cast-fail.mjs`).
 - **Spell failure and barred attacks.** A condition that forbids casting, or forbids the attack made (Blinded's missile attack, RR 507-515), only warns, a player as a Judge (`reportAttackBars` in `status-effects.mjs`); a player's would be refused.
 - **A recorded wound's cell, in part.** Its condition and recovery column (transient state), a death save (waiting on A5's poster), load (core recomputes encumbrance from items), a score `scale` (a label; no rounding is invented), a prime requisite's score, a modifier narrowed to an attack kind or range band, a named proficiency's throw, and a loyalty figure (a henchman's wound could offer the roster's penalty, `henchmen/rules/loyalty.mjs` `PENALTY_KINDS`, RR 166) are read and labelled, and applied by nothing yet.
-- **Monster speed.** The speed share reaches a character's derived speeds
-  through `_calculateMovement`; a monster's speed is a stored field and is
-  left alone.
+- **Monster speed.** The speed share reaches a character's derived speeds through `_calculateMovement`; a monster's speed is a stored field and is left alone.
 - **Core's cards.** A save, an adventuring throw, a morale roll and a surprise
   roll carry the figure in the target or the modifier and name it only in a
   notification.
