@@ -352,12 +352,12 @@ nothing imported keep today's tag with the page as its tooltip. Edit Tags' Age r
 select writes `vitals.race` (blank: the class's race, else human). Chargen's class box says the formula, and `applyChargen`
 rolls it and writes `system.details.age`. The class sheet's Overview has the formula field for a class the import missed.
 
-**Chosen by the implementer, not the owner.** The five category names are the module's own words
+**Chosen by the implementer and the phase's orchestrator, not the owner.** The five category names are the module's own words
 (`ACKS-CHARACTER.aging.category.*`), generic as the monsters' lifespan labels are. The two peoples the book names are
 labelled by the imported race document that carries the key, else "People 1" / "People 2". A band printed open-ended reads
-"N years and over". A chargen run that keeps what the character holds (`wipe: false`) still rolls the age again. The Age
-group sits under the Age row and above the fate points. The age tag is an object with a class of its own, so A4 can turn
-it into a button without reshaping it.
+"N years and over". A chargen run that keeps what the character holds (`wipe: false`) keeps a stated age and rolls only
+where none is stated. The Age group sits after the fate points, as the board draws it. The age tag is an object with a
+class of its own, so A4 can turn it into a button without reshaping it.
 
 **Rejected.** (1) Deleting a stored race the select does not offer when a save reads it blank. Strongest counter-argument:
 a blank select is the user's word, and keeping the race makes the field impossible to clear while nothing is imported

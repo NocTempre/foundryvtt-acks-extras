@@ -1189,9 +1189,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   /**
-   * The tags: alignment, title and age (with the die that rolls the class's
-   * starting age and the Race the age table is read for, `age-form.mjs`), fate
-   * points, then the homeland and the size, weight and height
+   * The tags: alignment, title, age (with the die that rolls the class's
+   * starting age, `age-form.mjs`) and fate points, then the Age group (the Race
+   * the age table is read for), the homeland and the size, weight and height
    * (`vitals-form.mjs`), in one prompt.
    */
   static async #onEditTags() {
@@ -1204,11 +1204,13 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const field = (name, label, value, type = "text") =>
       `<div class="form-group"><label>${label}</label><div class="form-fields"><input class="acks-input" type="${type}" name="${name}" value="${foundry.utils.escapeHTML(String(value ?? ""))}"></div></div>`;
     const seed = foundry.utils.randomID(6);
+    const age = ageFields(this.actor, seed, starting);
     const content = [
       field("alignment", game.i18n.localize("ACKS.details.alignment"), d.alignment),
       field("title", game.i18n.localize("ACKS.details.title"), d.title),
-      ageFields(this.actor, seed, starting),
+      age.row,
       heroicFateOn() ? field("fatepoints", game.i18n.localize("ACKS.details.fate"), d.fatepoints, "number") : "",
+      age.group,
       vitalsFields(this.actor, seed),
     ].join("");
     const result = await Dialog.prompt({

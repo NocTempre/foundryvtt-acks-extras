@@ -110,14 +110,15 @@ export function ageTag(actor) {
 const offeredRaces = () => (tableImported() ? AGING_RACES : []);
 
 /**
- * The Age row and the Age group of the Edit Tags dialog, as markup. The row is
- * the Age number with a die that rolls the class's starting age, disabled with
- * a line saying why where `cls` carries no formula; the group holds Race, whose
- * blank option names the race the class gives. `seed` makes the ids unique to
- * the window.
+ * The Age row and the Age group of the Edit Tags dialog, as markup, apart so
+ * the fate points can sit between them. The row is the Age number with a die
+ * that rolls the class's starting age, disabled with a line saying why where
+ * `cls` carries no formula; the group holds Race, whose blank option names the
+ * race the class gives. `seed` makes the ids unique to the window.
  * @param {object} actor
  * @param {string} seed
  * @param {{cls: object|null, formula: string}} starting the actor's class and its starting age formula, "" where none
+ * @returns {{row: string, group: string}}
  */
 export function ageFields(actor, seed, { cls, formula }) {
   const id = (name) => `acks-extras-age-${seed}-${name}`;
@@ -136,7 +137,7 @@ export function ageFields(actor, seed, { cls, formula }) {
     .concat(offered.map((key) => `<option value="${key}"${key === stated ? " selected" : ""}>${esc(raceLabel(key))}</option>`))
     .join("");
   const raceRow = row(id("race"), loc("aging.field.race"), `<select id="${id("race")}" name="race">${options}</select>`, loc("aging.race.hint", { cite: agingPage() }));
-  return `${ageRow}<fieldset class="acks-extras-vitals-group"><legend>${esc(loc("aging.group"))}</legend>${raceRow}</fieldset>`;
+  return { row: ageRow, group: `<fieldset class="acks-extras-vitals-group"><legend>${esc(loc("aging.group"))}</legend>${raceRow}</fieldset>` };
 }
 
 /**

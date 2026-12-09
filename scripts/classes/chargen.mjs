@@ -358,8 +358,9 @@ export const legalTemplates = (templates, roll) =>
  * character who already has their level-1 row, and the class's own first-level
  * awards land last so `grantAbility`'s dedupe can see what the template
  * already gave. A class whose `startingAge` holds a formula also rolls it, sets
- * `system.details.age` to the result and posts the roll to chat, whatever
- * `wipe` says.
+ * `system.details.age` to the result and posts the roll to chat, unless the run
+ * keeps what the character holds (`wipe: false`) and an age above zero is
+ * already stated.
  *
  * @param {object} [options]
  * @param {boolean} [options.wipe] clear what the character already holds
@@ -416,9 +417,10 @@ export async function applyChargen(
   if (!applied?.applied) return null;
 
   // A class that prints a starting age sets the character's age with its own
-  // roll, posted to chat. A refused apply above rolls nothing.
+  // roll, posted to chat. A refused apply above rolls nothing, and a run that
+  // keeps what the character holds keeps a stated age.
   const startingAge = startingAgeOf(cls);
-  if (startingAge) {
+  if (startingAge && (wipe || !(Number(actor.system?.details?.age) > 0))) {
     const age = await rollStartingAge(actor, startingAge);
     if (age !== null) await actor.update({ "system.details.age": age });
   }
