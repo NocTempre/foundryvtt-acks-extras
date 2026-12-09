@@ -252,6 +252,15 @@ try {
     check("record exits 1 and gives both counts", r.status === 1 && /the pattern picks 2 hunk\(s\) and 1 are this change's/.test(r.out), r.out);
   });
 
+  test("a file with no final newline is committed byte for byte", (check) => {
+    const f = fixture("open-end", { files: { "b.txt": { own: "MINE", count: 1 } } });
+    f.land("b.txt", BODY.join("\n"));
+    f.edit("b.txt", { 30: "line 30 MINE\n" });
+    const shipped = f.ship();
+    check("ship exits 0", shipped.status === 0, shipped.out);
+    check("HEAD holds the working bytes, final newline included", f.show("b.txt") === `${BODY.slice(0, 29).join("\n")}\nline 30 MINE\n`, f.show("b.txt"));
+  });
+
   test("ship starts from a record, and holds a whole-listed file to it", (check) => {
     const f = fixture("ship-pin", { files: { "b.txt": { whole: true } } });
     f.edit("b.txt", { 5: "line 5 changed" });
