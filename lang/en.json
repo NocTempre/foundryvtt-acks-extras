@@ -9929,6 +9929,11 @@
         "defences": "Defences",
         "spells": "Spells"
       },
+      "defence": {
+        "immune": "Immune",
+        "resist": "Resistant",
+        "susceptible": "Susceptible"
+      },
       "note": {
         "savesAs": "as {cls} {level}",
         "ecologyPen": "set on Ecology",

@@ -120737,8 +120737,8 @@
           "colors": [
             "#2c2e35",
             "#2c2e35",
-            null,
-            null
+            "#2c2e35",
+            "#2c2e35"
           ],
           "colorTable": "damageColor"
         },
@@ -150804,8 +150804,8 @@
           "colors": [
             "#ff2e17",
             "#ff2e17",
-            null,
-            null
+            "#ff2e17",
+            "#ff2e17"
           ],
           "colorTable": "damageColor"
         },

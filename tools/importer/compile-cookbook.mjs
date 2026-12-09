@@ -1300,7 +1300,21 @@ async function compileMonster(doc, entry, kindRow, glyphChars) {
     // colours to the same enumeration the executor will produce. A chef
     // `assists.attacks` normalizes the routine string for rare formats.
     const attacksParsed = assists.attacks ?? attacksText;
-    const segments = attackModel(attacksParsed, damageRaw).flatDamage;
+    const full = attackModel(attacksParsed, damageRaw);
+    const segments = full.flatDamage;
+    // A mode with no damage group of its own (more attack alternatives than
+    // damage alternatives) is enumerated with the last printed group, so
+    // `segments` can list one printed segment more than once. `printed` is the
+    // damage line alone, the segments as the page holds them; `printedOf[i]`
+    // is the printed segment a flat segment repeats.
+    const printed = attackModel("", damageRaw);
+    const printedAt = [];
+    printed.modes.reduce((at, m) => (printedAt.push(at), at + m.dmgSegs.length), 0);
+    const printedOf = [];
+    full.modes.forEach((m, i) => {
+      const p = Math.min(i, printed.modes.length - 1);
+      for (let j = 0; j < m.dmgSegs.length; j++) printedOf.push(printedAt[p] + j);
+    });
     // Per-segment printed COLOR annotation ("this glyph prints red") — an
     // authoring-time observation the executor merely maps through the color
     // table. The runtime never scrapes colors. Attribution of runs to the
@@ -1329,7 +1343,9 @@ async function compileMonster(doc, entry, kindRow, glyphChars) {
           .map((it, j) => ({ it, j }))
           .filter(({ it }) => inBoxRaw(it, damageInstr.box));
         let k = 0;
-        const segColors = segments.map((seg, i) => (segGlyphs[i] ? (runs[inDamage[k++]?.j]?.fill ?? null) : null));
+        const printedColors = printed.flatDamage.map((seg) =>
+          [...seg].some((ch) => glyphChars.has(ch)) ? (runs[inDamage[k++]?.j]?.fill ?? null) : null);
+        const segColors = segments.map((_, i) => printedColors[printedOf[i]] ?? null);
         if (segColors.some(Boolean)) colors = segColors;
         if (segColors.some((c, i) => segGlyphs[i] && !c)) {
           warn(`${entry.id}: damage-box glyph items short of segments — some quality null (chef assist)`);

@@ -66,6 +66,13 @@ export const BODY_FORM_ICONS = Object.freeze({
 /** The default band glyph: what every form without one wears. */
 export const DEFAULT_GLYPH = "fa-solid fa-paw";
 
+/** The glyph each defence band's pill opens with, so the band reads without its tone's hue. */
+const DEFENCE_ICONS = Object.freeze({
+  immune: "fa-solid fa-shield",
+  resist: "fa-solid fa-shield-halved",
+  susceptible: "fa-solid fa-heart-crack",
+});
+
 /**
  * The glyph for a body form key, the paw where it has none. `icons` is the
  * map the key is looked up in, by its `printKey`.
@@ -579,15 +586,21 @@ export function statblockColumns(snap, loc) {
 
   const d = snap.defenses ?? {};
   const pill = (label, tone, title = "") => ({ label, tone, title });
+  // A defence's band is told by glyph and word as well as by its pill's tone:
+  // the word is the pill's tooltip and is read before the name.
+  const band = (label, tone, kind) => {
+    const word = loc(`statblock.defence.${kind}`);
+    return { ...pill(label, tone, word), icon: DEFENCE_ICONS[kind], word };
+  };
   const defences = {
     key: "defences",
     kind: "pills",
     name: loc("statblock.group.defences"),
     note: loc("statblock.note.defencesPen"),
     pills: [
-      ...(d.immune ?? []).map((l) => pill(l, "on")),
-      ...(d.resist ?? []).map((l) => pill(l, "pos")),
-      ...(d.susceptible ?? []).map((l) => pill(l, "neg")),
+      ...(d.immune ?? []).map((l) => band(l, "on", "immune")),
+      ...(d.resist ?? []).map((l) => band(l, "pos", "resist")),
+      ...(d.susceptible ?? []).map((l) => band(l, "neg", "susceptible")),
     ],
   };
 

@@ -20,7 +20,7 @@
         {{#if (eq group.kind "pills")}}
           {{#if group.pills.length}}
           <div class="acks-extras-frame__pills">
-            {{#each group.pills}}<span class="acks-extras-frame__pill is-{{tone}}"{{#if title}} data-tooltip="{{title}}"{{/if}}>{{label}}</span>{{/each}}
+            {{#each group.pills}}<span class="acks-extras-frame__pill is-{{tone}}"{{#if title}} data-tooltip="{{title}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{#if word}}<span class="acks-sr-only">{{word}} </span>{{/if}}{{label}}</span>{{/each}}
           </div>
           {{else if group.empty}}
           <div class="acks-extras-frame__hint">{{group.empty}}</div>
