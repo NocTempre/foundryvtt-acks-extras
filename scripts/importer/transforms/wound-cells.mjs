@@ -254,19 +254,23 @@ export function woundParts(text, parts) {
 
 /**
  * The d20 range a band's printed label states, `{min, max}` with `null` for an
- * open end: a label that reads "<n> or less" is open below, "<n>+" open above,
- * and "<a> - <b>" a closed range. Null for any other label.
+ * open end: "<n>+" is open above and "<a> - <b>" a closed range. A label that
+ * holds one figure and no other is an open end by the band's place, never by
+ * its words: the table's first band is open below and its last open above.
+ * Null for any other label.
  * @param {string} label the band's stored label
+ * @param {{first?: boolean, last?: boolean}} [place] whether the band is the table's first or last
  * @returns {{min: number|null, max: number|null}|null}
  */
-export function woundBand(label) {
+export function woundBand(label, { first = false, last = false } = {}) {
   const t = String(label ?? "").replace(/[−–—]/g, "-").replace(/\s+/g, " ").trim();
-  let m = t.match(/^(-?\d+) or less$/i);
-  if (m) return { min: null, max: Number(m[1]) };
-  m = t.match(/^(-?\d+)\s*\+$/);
+  let m = t.match(/^(-?\d+)\s*\+$/);
   if (m) return { min: Number(m[1]), max: null };
   m = t.match(/^(-?\d+) ?- ?(-?\d+)$/);
   if (m && Number(m[1]) <= Number(m[2])) return { min: Number(m[1]), max: Number(m[2]) };
+  m = t.match(/^(-?\d+)\D*$/);
+  if (m && first) return { min: null, max: Number(m[1]) };
+  if (m && last) return { min: Number(m[1]), max: null };
   return null;
 }
 
@@ -298,7 +302,7 @@ export function woundTableProblems(table, other = () => undefined) {
   for (let i = 1; i <= 8; i++) {
     const row = table?.[`band${i}`];
     if (!row || row.__missing) { out.push(`band${i}: missing`); continue; }
-    bands.push(woundBand(row.label));
+    bands.push(woundBand(row.label, { first: i === 1, last: i === 8 }));
     if (!bands[i - 1]) out.push(`band${i}: the label does not read as a d20 range`);
     if (typeof row.cells?.cond !== "string" || !row.cells.cond.trim()) out.push(`band${i}: no condition cell`);
     for (const face of WOUND_FACES) {

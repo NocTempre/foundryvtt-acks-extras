@@ -184,7 +184,7 @@ export function woundJoin(record) {
   const [min, max] = Array.isArray(record.band) ? record.band : [];
   const d6 = record.d6;
   for (let i = 1; i <= 8; i++) {
-    const band = woundBand(table[`band${i}`]?.label);
+    const band = woundBand(table[`band${i}`]?.label, { first: i === 1, last: i === 8 });
     if (!band || band.min !== finiteEdge(min) || band.max !== finiteEdge(max)) continue;
     const inside = Number.isInteger(record.d20) && (band.min === null || record.d20 >= band.min) && (band.max === null || record.d20 <= band.max);
     if (inside && Number.isInteger(d6) && d6 >= 1 && d6 <= 6 && table.head?.cells?.[`d${d6}`] === String(d6)) return { kind: record.kind ?? null, tableId, band: i, d6 };
