@@ -44,3 +44,7 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 - **A lone monster's own recipe is not read at a Roll.** The Group generator stands a creature with no family and no
   leader template up as one group sized by its encounter line (`makeLone`); the recipe its sheet's Ecology tab edits
   (**Organisation…**) is a store no Roll reads, so the units, leaders and other parts it names are not made.
+- **Escape figures from a holder's own entry.** A monster entry may print what escaping its grab or restraint costs:
+  a penalty on the escape throw, or the damage that cuts a restrained creature free. The monster import reads
+  neither, so an escape press takes the Judge's modifier and a figure typed at the press (RR p. 507). Read from the
+  entry, each would be a part named with the entry's own page.

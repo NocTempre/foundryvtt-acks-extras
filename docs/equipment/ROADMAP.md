@@ -124,3 +124,10 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   the hand path for the domains an imported item's effect writes (the natural
   and thrown attack and damage domains, the extraordinary marks). A guide
   section listing the keys, and a row picker that writes them, are unbuilt.
+- **The size step in a maneuver's save.** A size-adjusted maneuver's save card
+  (`equipment/maneuver-save.mjs`, `sizeAdjusted`) between creatures of two
+  sizes, or with a mount in it, still lists the size as unread. The step per
+  size category is now imported (`lib/throws.mjs` `sizeStep`, RR p. 303), and
+  the escape slip save reads it against the holder's size. The maneuver card
+  would read it the same way against the attacker's, reversed where the
+  maneuver says so.

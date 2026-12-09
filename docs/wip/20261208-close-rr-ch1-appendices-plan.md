@@ -74,6 +74,4 @@ where the feature is found. Rows are in build order.
 
 ## Not built: ROADMAP rows at landing
 
-Homeland → language slot; the RR 303 step in maneuver saves (the shipped
-Wrestle card); monster-import escape rows (holder part, cut-free damage);
-wounds → henchman loyalty.
+Wounds → henchman loyalty.
