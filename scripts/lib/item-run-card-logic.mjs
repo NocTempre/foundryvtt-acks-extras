@@ -677,7 +677,7 @@ function outcomeRowOf(r, { words, ids, seat, messageId, canSave }) {
  * @param {string} p.title
  * @param {string} [p.subtitle]
  * @param {object} p.words `undo`, `undone`, `save`, `saveTip`, `saveAria`, `undoOutcomeTip`, `undoOutcomeAria`, and the declared presses' `declarePass`, `declareFail`, `declareTip`, `declarePassAria`, `declareFailAria`, localized
- * @param {Array<{key: string, name: string, state: string, entryKey: string, entry?: object, target?: number|null, targetTip?: string|null, detail?: string, nameTooltip?: string, result?: {text: string, tip?: string|null}}>} p.rows
+ * @param {Array<{key: string, name: string, state: string, entryKey: string, entry?: object, target?: number|null, targetTip?: string|null, detail?: string, nameTooltip?: string, result?: {text: string, tip?: string|null}, extraActions?: object[]}>} p.rows `extraActions` are a kind's own presses, drawn after the Save (an open row) or the Undo (a verdict row)
  * @param {{itemUuid: string, rowKey: string, activationId: string}} p.ids
  * @param {string} p.messageId the card's own message
  * @param {boolean} [p.canSave] the card names a save, so a Save press can roll it

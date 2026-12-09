@@ -415,42 +415,33 @@ hand edit) and then writes the age effect, so the scores in force are the sheet'
 new character and one from before install included; a box below its class's requirement or the imported floor is the
 one case the clamp then lifts.
 
-## 2026-12-09 — Old age owes a Death save a year past the threshold, posted when its date comes (slice A5 of aging)
+## 2026-12-09 — Old age owes each threshold once and a save a year from the last listed age, posted when its date comes (slice A5 of aging)
 
 The owner: "Next up, close chapter 1:", quoting the finding that §I.11 Age has no death from old age. Board D-A:
 "3 it owes a save PER YEAR past the threshold / Make sure birthday is listed in world calendar (should be imported
 setting for acks but not hardcoded) / The rest A". On stacking: "Ages become a series of the same effect at different
 stages that cannot stack. So new age overwrites previous age. Don't fuss over interpreting intent/fixing manual
-edits". Each old-age save is scheduled when the age reaches it, rolled by the imported window, dated on the world
-calendar, and put to the Chat sidebar as a card ("Old age · Death save") when the clock reaches the date; a Save
-press records the verdict, and a Judge's Mark dead puts core's Dead status on the character. Example: an age
-typed from just under a character's Old threshold to just past it owes that one save, dated months after the roll;
-an age typed from the year before the last listed age to three years past it owes the last-listed-age save and one
-for each of the three years after.
+edits". Each save is rolled by the imported window when the age reaches it, dated on the world calendar, and put to
+the Chat sidebar as "Old age · Death save" when the clock reaches the date; a Save press records the verdict and a
+Judge's Mark dead puts core's Dead status on the character. Example: an age typed from the year before the last
+listed age to three years past it owes the last-listed-age save and one for each of the three years after.
 
-**The phase orchestrator's reading of pick 3, not the owner's.** A raise from age `a` to `b` owes exactly what a
-birthday for each year in `(a, b]` would owe: each Old or Ancient threshold (the band's first year plus the CON
-stamped on entering it) crossed in `(a, b]` once, plus one save for every year in `(a, b]` at or past the race's last
-listed age. The page prints a yearly save only from the last listed age, and no house rule ships, so a jump past Old
-plus CON does not owe one save per year. The count is one function, `oldAgeSavesOwed` in `lib/aging.mjs`.
+**The phase orchestrator's reading of pick 3, not the owner's.** A raise from age `a` to `b` owes what a birthday for
+each year in `(a, b]` would: each Old or Ancient threshold (band's first year plus the CON stamped on entering it)
+crossed in `(a, b]` once, and one save for every year in `(a, b]` at or past the last listed age. The page prints a
+yearly save only from there, and no house rule ships. The count is `oldAgeSavesOwed` in `lib/aging.mjs`.
 
-**Chosen by the implementer within the brief.** The schedule is `flags["acks-extras"].oldAge` (`old-age-schedule.mjs`):
-a watermark of the last age seen, the CON stamped per category (the stored CON plus the clamped running total for the
-category entered, never the in-force score the age effect makes), and each save as owed, posted or pressed. With no
-watermark an age owes nothing and only sets it; chargen's roll writes the watermark in the same update as the age, so
-it owes none whether or not a Judge is seated. The Save press clears the hourglass by writing that save's state to
-the flag, the only thing it writes besides the verdict on the card; the tag reads the flag, not the card, so a
-deleted message cannot strand it. Only the lead Judge's client schedules, and it runs on an age update, on creation,
-at `ready` and on each advance of the world clock; a card counts as posted only once it is found in chat, and a
-window with no calendar to count months in stays undated and is tried again.
+**Implementer's choices.** The schedule is `flags["acks-extras"].oldAge`: a watermark age, the CON stamped per category
+(stored CON plus the clamped running total, never the in-force score the age effect makes), each save owed, posted or
+pressed. With no watermark an age only sets it; chargen writes it in the age's own update. The Save press clears the
+hourglass in the flag, so a deleted message cannot strand the tag. Only the lead Judge's client acts: on an age update,
+creation, `ready` and each clock advance. A card counts as posted once found in chat; an undatable window is retried.
 
-**Rejected.** (1) One save per year past Old plus CON. Strongest counter-argument: it is the natural reading of "per
-year past the threshold" (medium: the page prints a yearly save from the last listed age only, and a house rule may
-not ship). (2) Reading the in-force CON when a threshold is crossed. Strongest counter-argument: it is the one number
-the sheet shows (strong against it: the age effect is written by whichever client made the update, so the read is
-racy). (3) Scheduling on the update's own client. Strongest counter-argument: no election and no pass at `ready`
-(medium: a Player may type an age while no Judge is seated, and two windows of one Judge would roll twice).
+**Rejected.** (1) One save per year past Old plus CON. Strongest counter-argument: the natural reading of "per year past
+the threshold" (medium: the page prints a yearly save only from the last listed age). (2) The in-force CON at the
+crossing. Strongest counter-argument: it is the figure the sheet shows (strong against: the age effect is written by
+whichever client made the update, so the read is racy). (3) Scheduling on the updating client. Strongest
+counter-argument: no election (medium: a Player may type an age with no Judge seated, and two Judge windows roll twice).
 
-*Cost:* a pass over every character at `ready`, and over those holding a save not yet posted at each clock advance;
-the common save card gained a seam for a feature's own lines and presses; a typed age far past the last listed age
-owes a card for every year.
+*Cost:* a pass over every character at `ready`; the common save card gained a seam for a feature's own lines and
+presses; a typed age far past the last listed age owes a card for every year.

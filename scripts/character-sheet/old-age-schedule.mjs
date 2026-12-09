@@ -178,20 +178,21 @@ export function nextOldAge(row, stamps, { age = null, after = null, at = null } 
 
 /**
  * The update paths that turn a stored schedule into another: each changed
- * leaf written, a dropped save or stamp removed (`-=`), nothing for what is
+ * leaf written, a dropped save or stamp written as `gone`, nothing for what is
  * the same. `base` is the path of the flag.
  * @param {string} base
  * @param {object} prev a stored schedule as `readState` gives it
  * @param {object} next the schedule to store
+ * @param {*} gone the value an update deletes a key with (`unset()`, passed in to keep this file Foundry-free)
  * @returns {Record<string, *>}
  */
-export function stateUpdate(base, prev, next) {
+export function stateUpdate(base, prev, next, gone = null) {
   const out = {};
   if (next.seen !== prev.seen) out[`${base}.seen`] = next.seen;
   for (const key of STAMPED) {
-    if (next.stamps[key] !== prev.stamps[key]) out[next.stamps[key] === undefined ? `${base}.stamps.-=${key}` : `${base}.stamps.${key}`] = next.stamps[key] ?? null;
+    if (next.stamps[key] !== prev.stamps[key]) out[`${base}.stamps.${key}`] = next.stamps[key] === undefined ? gone : next.stamps[key];
   }
-  for (const id of Object.keys(prev.saves)) if (!next.saves[id]) out[`${base}.saves.-=${id}`] = null;
+  for (const id of Object.keys(prev.saves)) if (!next.saves[id]) out[`${base}.saves.${id}`] = gone;
   for (const [id, save] of Object.entries(next.saves)) {
     if (JSON.stringify(save) !== JSON.stringify(prev.saves[id])) out[`${base}.saves.${id}`] = save;
   }

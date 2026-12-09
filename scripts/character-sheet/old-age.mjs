@@ -35,7 +35,7 @@ import { keyedLanes } from "../lib/lanes.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { STATUS_DEAD } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { actorOfUuid, isPrimaryGM, makeLoc, primaryGMSettled } from "../lib/util.mjs";
+import { actorOfUuid, isPrimaryGM, makeLoc, primaryGMSettled, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { dateLabel, onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { clampedChanges } from "./age-effect.mjs";
@@ -60,7 +60,7 @@ const FLAG_PATH = `flags.${MODULE_ID}.${OLD_AGE_FLAG}`;
 
 /** Write the difference between two schedules to the character; nothing where they are the same. */
 async function writeState(actor, prev, next) {
-  const update = stateUpdate(FLAG_PATH, prev, next);
+  const update = stateUpdate(FLAG_PATH, prev, next, unset());
   if (Object.keys(update).length) await actor.update(update);
 }
 
@@ -136,9 +136,17 @@ function cardPost(actor, row, state, save) {
 /**
  * Post the card of a due save and answer its activation id, or null where the
  * card was not posted (no presenter yet, or the post was refused): the card is
- * found in chat before the schedule says it is there.
+ * found in chat before the schedule says it is there. A card already in chat for
+ * the same save (a post whose schedule write did not land) is adopted, never
+ * posted twice.
  */
 async function postCard(actor, row, state, save) {
+  const { itemRunCards } = await import("../lib/item-run-card-index.mjs");
+  const { FLAG_ITEM_RUN_CARD } = await import("../lib/constants.mjs");
+  for (const message of itemRunCards()) {
+    const card = message?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN_CARD];
+    if (card?.kind === OLD_AGE_KIND && card.actorUuid === actor.uuid && card.saveKey === save.key && card.saveAge === save.age) return card.activationId;
+  }
   const { postOutcomeCard } = await import("../lib/item-run.mjs");
   const result = await postOutcomeCard(cardPost(actor, row, state, save));
   if (!result?.ok) return null;
@@ -185,7 +193,7 @@ async function settle(actor) {
  * @returns {Promise<void>}
  */
 export function settleOldAge(actor) {
-  if (!actor?.id || actor.type !== ACTOR_TYPE.character || !isPrimaryGM()) return Promise.resolve();
+  if (!actor?.id || actor.pack || actor.type !== ACTOR_TYPE.character || !isPrimaryGM()) return Promise.resolve();
   return lanes(actor.id, () => settle(actor)).catch((err) => console.error(`${MODULE_ID} | the old-age schedule could not be settled for ${actor.name}`, err));
 }
 
