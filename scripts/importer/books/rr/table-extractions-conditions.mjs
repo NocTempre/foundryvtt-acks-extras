@@ -6,8 +6,10 @@
  * on which the spell fails, anchored on the words that lead into each. Anchors
  * only: both figures are read from the Judge's own copy at import
  * (docs/importer/PIPELINE.md), and `conditions-binding.mjs` assembles them into
- * the `failDie` and `failEdge` slots. A file here never imports another book's
- * folder or `table-extractions.mjs`.
+ * the `failDie` and `failEdge` slots. It also holds `escape`, the figures of
+ * escaping a grabbed, restrained, webbed or wrestled condition (RR pp. 507, 514),
+ * which `lib/escape.mjs` reads as stored. A file here never imports another
+ * book's folder or `table-extractions.mjs`.
  */
 
 /** The Revised Rulebook's contribution for `conditions`, `{docId: {tables}}`. */
@@ -32,6 +34,42 @@ export const conditionsExtractions = {
         values: [
           { key: "forgetfulFailDie", find: "must roll", take: "window", span: 8 },
           { key: "forgetfulFailEdge", find: "the spell fails", before: true, take: "window", span: 14 },
+        ],
+      },
+      // The escape bonus of a proficiency on its throw (RR p. 507) and the
+      // web's own figures (RR p. 514), each block on its own page and stored
+      // under its id. A web's per-cause attack penalty is `webbedPerCause`,
+      // assembled from the shared extractions, and is not read twice here.
+      escape: {
+        shape: "proseValues",
+        valueBlocks: [
+          {
+            id: "free",
+            printedPage: 507,
+            locate: "Contortionism proficiency, it gains",
+            column: { xMin: 40, xMax: 592 },
+            values: [
+              { key: "contortionism", find: "contortionism proficiency, it gains a", take: "signed", span: 10 },
+            ],
+          },
+          {
+            id: "web",
+            printedPage: 514,
+            locate: "Slipping free requires",
+            column: { xMin: 300, xMax: 592 },
+            values: [
+              { key: "breakPenalty", find: "dungeonbashing proficiency throw at", take: "signed", span: 10 },
+              { key: "sizeBonusLarge", find: "large creatures gain a", take: "signed", span: 10 },
+              { key: "sizeBonusHuge", find: "huge creatures gain a", take: "signed", span: 10 },
+              { key: "sizeBonusGigantic", find: "gigantic creatures gain a", take: "signed", span: 10 },
+              { key: "sizeBonusColossal", find: "colossal creatures gain a", take: "signed", span: 10 },
+              { key: "grabbedAt", find: "if the penalty reaches", take: "signed", span: 10 },
+              { key: "cutAc", find: "attack throw vs. ac", take: "int", span: 8 },
+              { key: "burnAc", find: "attack throw against ac", take: "int", span: 8 },
+              { key: "burnDamage", find: "creatures in the webbing immediately take", take: "dice", span: 14 },
+              { key: "burnRounds", find: "burns away at the end of", take: "wordInt", span: 14 },
+            ],
+          },
         ],
       },
     },

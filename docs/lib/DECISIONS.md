@@ -4526,3 +4526,19 @@ The owner, 2026-12-08, on a coverage count that missed abilities the code finds 
 **Rejected.** *A new `procedure` effect type* (the strongest counter-argument; strength: medium). It would tell a reader's row from a bare `capability` marker by type, with no key convention. It lost because a new type adds a choice to the ability sheet's effect picker, a user-visible control that needs its own design pass, while a keyed `capability` row renders through the sheet's existing line.
 
 **Cost.** The rows reach a world only when its abilities are imported again. Nothing yet holds the rows and the code's readers in step: a new reader written without its row is missed by a count, as before.
+
+## 2026-12-08 — Escaping a condition: the slip save is size-adjusted, the break throw is not, and the figures are imported
+
+The owner, 2026-12-08: "Also close the apendecies. The rule for escaping Grabbed, Restrained, Webbed or Wrestled is not built." Example: a man-sized creature held by a huge one slips free on a Paralysis save made two size categories short of the holder; the same creature breaking free throws Dungeonbashing with no size term.
+
+**Ruled.**
+- The slip save is size-adjusted and the break throw is not. The combat chapter (RR p. 307) calls the slip save size-adjusted where Appendix B (RR p. 507) says a plain Paralysis save, and the chapter's own definition (RR p. 303, "Size-Adjusted Saving Throws") is the more specific: it is applied to the slip save and to nothing else. A break is a proficiency throw, and a size term belongs to saves.
+- The size step is the `throws` document's `sizeStep` table (RR p. 303), beside the natural-die figures it shares a document with, and `throws.mjs` `sizeStep()` reads the one magnitude the page prints twice, null where only a contradiction is stored. Any other size-adjusted save reads the same table.
+- The escape figures are the `conditions` document's `escape` table (RR pp. 507, 514), stored by block (`free`, `web`) and read by `lib/escape.mjs` `escapeFigures()`. A web's attack penalty per extra cause is the assembled `webbedPerCause` row, read there and not twice. The extractions sit in the Revised Rulebook's folder (`books/rr/`), not the shared file.
+- The holder of a cause is its effect's origin, else the single target of the escaper's own effect, else it is pending and the slip save's size part is pending with it (`holderOf`). An unknown size or an unimported figure is a pending part and leaves the throw's total null; nothing rolls on a guess.
+- Contortionism on the slip save is the proficiency's own imported row held on core's save (2026-11-28, "A proficiency's term on a crossing is its own imported row, read once" in `docs/formation/DECISIONS.md`); on the break throw it is the `escape` table's figure, since that throw is not a save. The page names the proficiency for Grabbed and Wrestled and for Restrained "as above"; whether it reaches a webbed creature is the caller's input, not a reading here.
+- Several causes are separate and each is escaped on its own (`causesOf`: one per effect carrying the status). Webs add Grabbed at the printed accumulated penalty (`websForGrabbed`).
+
+**Rejected.** *Size adjusting the break throw too* (the strongest counter-argument; strength: medium). RR p. 507 states the break's penalty for a large or imposing holder, which reads like a size term. It lost because the page leaves that penalty to the Judge's call and prints no step for it, so the Judge's modifier carries it. *The escape table in the shared extractions file.* It lost to the silo rule: a book's tables live in its folder.
+
+**Cost.** Neither table reaches a world until Import Everything runs again with the Revised Rulebook connected. A restrained creature's cut-free damage is the holder's own printed figure on its monster entry and is not read here.

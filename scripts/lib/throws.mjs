@@ -29,6 +29,11 @@
  * `autoVerdict(...) ?? total >= target`. A card says so where the natural die
  * and not the total gave the verdict (`naturalDecided`, `naturalDecidedLine`).
  *
+ * A saving throw that a rule calls size-adjusted (RR p. 303) takes a signed
+ * figure for each size category its saver is smaller or larger than the
+ * creature that triggered it. The `throws` document's `sizeStep` table holds
+ * the two printings of it; `sizeStep` reads the one magnitude they state.
+ *
  * The optional Exploding 20s rule (JJ ch. 16, Exploding 20s) is the system's
  * `exploding20s` world setting (`explodesTwenties`). While it is on it reaches
  * every d20 throw rolled high against a target: the throw rolls the exploding
@@ -47,10 +52,12 @@ import { numOrNull } from "./util.mjs";
 export const THROWS_DOC = "throws";
 /** Its table holding the two figures: `{autoFailMax, autoSucceedMin}`. */
 export const THROW_TABLE = "throwProse";
+/** Its table holding the size adjustment of a saving throw (RR p. 303): `{smaller, larger}`, the signed figure per category the saver is smaller and larger. */
+export const SIZE_STEP_TABLE = "sizeStep";
 
 /** Declare the throws table, so an import names it as missing until it lands. */
 export function declareThrowTables() {
-  expectTables(THROWS_DOC, [THROW_TABLE]);
+  expectTables(THROWS_DOC, [THROW_TABLE, SIZE_STEP_TABLE]);
 }
 
 /** One stored figure, or undefined where nothing is imported. */
@@ -89,6 +96,28 @@ export function throwFigures() {
     succeedMin: contradict || explodesTwenties() ? null : succeedMin,
     cite: throwsCite(),
   };
+}
+
+/**
+ * What a size-adjusted saving throw takes for each size category its saver is
+ * smaller or larger than the creature that triggered it (RR p. 303), as one
+ * magnitude: `step`, a positive whole number, null until it is imported. The
+ * page prints it twice, a penalty per category smaller and a bonus per category
+ * larger (`smaller` is read negative, `larger` positive). One printing alone
+ * stands; two that disagree in sign or in size are read as neither. The Judge's
+ * override layer answers first.
+ *
+ * @returns {{step: number|null, cite: string|null}}
+ */
+export function sizeStep() {
+  const table = optTable(THROWS_DOC, SIZE_STEP_TABLE);
+  const penalty = numOrNull(table?.smaller);
+  const bonus = numOrNull(table?.larger);
+  const fromPenalty = penalty != null && penalty < 0 ? whole(-penalty, 1) : null;
+  const fromBonus = bonus != null && bonus > 0 ? whole(bonus, 1) : null;
+  const contradict = (penalty != null && fromPenalty == null) || (bonus != null && fromBonus == null)
+    || (fromPenalty != null && fromBonus != null && fromPenalty !== fromBonus);
+  return { step: contradict ? null : fromPenalty ?? fromBonus, cite: citeOf(THROWS_DOC, SIZE_STEP_TABLE) };
 }
 
 /** The natural result as a whole number, or null for anything else. */

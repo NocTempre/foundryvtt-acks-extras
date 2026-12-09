@@ -69,8 +69,11 @@ const TABLES = {
   senses: ["shadowySensesProse", "nightVisionProse", "lightlessDefaultProse"],
   // The two figures lib/defenses.mjs reads: a resistant combatant's share of the damage and its saving throw modifier.
   defenses: ["resistanceProse"],
-  // The two natural results lib/throws.mjs reads: the one that fails and the one that succeeds for a proficient thrower.
-  throws: ["throwProse"],
+  // The two natural results lib/throws.mjs reads: the one that fails and the one that succeeds for a proficient thrower;
+  // and the size adjustment a size-adjusted saving throw takes per size category.
+  throws: ["throwProse", "sizeStep"],
+  // The figures lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature.
+  conditions: ["escape"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
   travel: ["expeditionRows", "expeditionProse"],
   // The influence roller's two morale pages: a result column and a modifier
@@ -716,6 +719,36 @@ VERIFY["throws.throwProse"] = (out, extraction, fail) => {
   proseKeys(out, extraction, fail);
   for (const key of ["autoFailMax", "autoSucceedMin"]) if (isNum(out?.[key]) && !Number.isInteger(out[key])) fail(`${key}: not a whole number`);
   if (isNum(out?.autoFailMax) && isNum(out?.autoSucceedMin) && !(out.autoSucceedMin > out.autoFailMax)) fail("autoSucceedMin: not above autoFailMax");
+};
+// The size adjustment lib/throws.mjs `sizeStep` reads: a penalty and a bonus, whole numbers of
+// opposite sign and one size. Shape only; no figure is named.
+VERIFY["throws.sizeStep"] = (out, extraction, fail) => {
+  proseKeys(out, extraction, fail);
+  for (const key of ["smaller", "larger"]) if (isNum(out?.[key]) && !Number.isInteger(out[key])) fail(`${key}: not a whole number`);
+  if (isNum(out?.smaller) && !(out.smaller < 0)) fail("smaller: not a penalty");
+  if (isNum(out?.larger) && !(out.larger > 0)) fail("larger: not a bonus");
+  if (isNum(out?.smaller) && isNum(out?.larger) && out.larger !== -out.smaller) fail("larger: not the size of smaller's penalty");
+};
+// The escape figures lib/escape.mjs reads, each block on its own page: the proficiency bonus a
+// positive whole number, and the web's penalties negative, its bonuses positive and rising with
+// size, its two Armor Classes whole numbers (zero is a figure), its fire a die formula and the
+// rounds it lasts a whole number above zero. Shape only; no figure is named.
+VERIFY["conditions.escape"] = (out, extraction, fail) => {
+  for (const block of extraction.valueBlocks) {
+    if (!out?.[block.id]) { fail(`block ${block.id}: not read`); continue; }
+    proseKeys(out[block.id], block, fail);
+  }
+  const whole = (v) => isNum(v) && Number.isInteger(v);
+  const free = out?.free ?? {};
+  const web = out?.web ?? {};
+  if (free.contortionism !== undefined && !(whole(free.contortionism) && free.contortionism > 0)) fail("contortionism: not a positive whole number");
+  for (const key of ["breakPenalty", "grabbedAt"]) if (web[key] !== undefined && !(whole(web[key]) && web[key] < 0)) fail(`${key}: not a negative whole number`);
+  const sizes = ["sizeBonusLarge", "sizeBonusHuge", "sizeBonusGigantic", "sizeBonusColossal"];
+  for (const key of sizes) if (web[key] !== undefined && !(whole(web[key]) && web[key] > 0)) fail(`${key}: not a positive whole number`);
+  for (let i = 1; i < sizes.length; i++) if (isNum(web[sizes[i - 1]]) && isNum(web[sizes[i]]) && !(web[sizes[i]] > web[sizes[i - 1]])) fail(`${sizes[i]}: not above ${sizes[i - 1]}`);
+  for (const key of ["cutAc", "burnAc"]) if (web[key] !== undefined && !whole(web[key])) fail(`${key}: not a whole number`);
+  if (web.burnDamage !== undefined && !/^\d+d\d+$/.test(String(web.burnDamage))) fail("burnDamage: not a formula of the shape NdM");
+  if (web.burnRounds !== undefined && !(whole(web.burnRounds) && web.burnRounds >= 1)) fail("burnRounds: not a positive whole number");
 };
 // The expedition grid: every declared row read, a figure in both cells, and
 // every row holding the same ratio between them (the binding takes that ratio
