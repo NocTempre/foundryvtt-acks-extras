@@ -43,6 +43,11 @@ export const FOLLOWER_CARD_TEMPLATE =`modules/${MODULE_ID}/templates/lib/followe
  * it renders. A feature adds what only it knows: `ctx.pending = {title}` for
  * a throw owed on the follower, `ctx.savesAs` for the class a creature saves
  * as, `ctx.acTip` and `ctx.moraleTip` for the parts behind those figures. The lib reads no feature's flag itself.
+ *
+ * `ctx.bandChips` starts empty: on the card window's own render (`ctx.interactive`)
+ * a handler pushes `{id, icon, label, title, tone, menu, onPick}` for a control
+ * of its own in the title band. `menu()` returns the items of the menu the chip
+ * opens (`openFrameMenu`'s shape); `onPick(item, event)` runs for the one picked.
  */
 export const FOLLOWER_CARD_HOOK = "acksExtrasFollowerCardContext";
 
@@ -491,6 +496,7 @@ export async function followerCardContext(actor, { editable = false, interactive
     overrides.enc != null ||
     Object.keys(advOv).length > 0 ||
     Object.keys(overrides.attacks ?? {}).length > 0;
+  ctx.bandChips = [];
   if (actor) Hooks.callAll?.(FOLLOWER_CARD_HOOK, actor, ctx);
   return ctx;
 }

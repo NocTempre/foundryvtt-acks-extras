@@ -9,7 +9,7 @@
  *
  * `FrameMixin` is the Foundry half: the fold (a user flag, the window resized
  * to the card), the band moved into the header, the view-only actions kept
- * live on a read-only seat, the menu under a rail cell, and the pins on the
+ * live on a read-only seat, the menu under a rail cell (`openFrameMenu`, which the Follower Card also calls), and the pins on the
  * document's sheet flag. A consumer sets `classes`, `position` and
  * `window.contentClasses` whole, lists its own view-only actions in a static
  * `VIEW_ACTIONS`, its two canvas widths in `FRAME_WIDTHS`, and runs its own
@@ -60,6 +60,78 @@ export const FRAME_ACTIONS = Object.freeze({
     if (this.element.querySelector(`.tabs [data-group="${group}"][data-tab="${tab}"]`)) this.changeTab(tab, group);
   },
 });
+
+/**
+ * Open a small menu from an anchor: one row per item, the current one marked;
+ * a click on a row closes the menu and picks, a press anywhere else closes it.
+ * Built by the anchor's own document, so a sheet in a detached window gets a
+ * menu of that window's. The caller keeps the one menu open at a time.
+ *
+ * Placement `"rail"` (the default) hangs the menu from the anchor's rail, level
+ * with the anchor. Placement `"under"` appends it to `host`, an element the
+ * window root clips, and sets it under the anchor from the two bounding rects,
+ * clamped inside the host: for an anchor no rail holds, such as a chip in the
+ * window header, whose own box clips what overflows it.
+ *
+ * @param {HTMLElement} anchor the control the menu opens from
+ * @param {object[]} items [{label, icon?, img?, value?, on?, disabled?, tip?}, ...];
+ *   `tip` is a tooltip assembled at render, written as text; any other key
+ *   rides along for the pick
+ * @param {(item: object, event: Event) => any} onPick called with the item picked and the click that picked it
+ * @param {{placement?: "rail"|"under", host?: HTMLElement, onClose?: () => void}} [opts]
+ *   `host` is required by `"under"`; `onClose` runs once, whichever way the menu closes
+ * @returns {{el: HTMLElement, close: () => void}} the menu's element and its closer
+ */
+export function openFrameMenu(anchor, items, onPick, { placement = "rail", host = null, onClose = null } = {}) {
+  const doc = anchor.ownerDocument;
+  const menu = doc.createElement("div");
+  menu.className = `${FRAME_CLASS}__menu${placement === "under" ? ` ${FRAME_CLASS}__menu--under` : ""}`;
+  menu.innerHTML = items
+    .map(
+      (it, i) =>
+        `<button type="button" class="${FRAME_CLASS}__menu-item${it.on ? " is-on" : ""}" data-menu-index="${i}"${it.disabled ? " disabled" : ""}${it.tip ? ` data-tooltip-text="${foundry.utils.escapeHTML(it.tip)}"` : ""}>` +
+        `${it.icon ? `<i class="${it.icon}" inert></i>` : it.img ? `<img src="${it.img}" alt="" inert>` : ""}<span>${foundry.utils.escapeHTML(it.label)}</span>` +
+        `${it.value != null ? `<b>${foundry.utils.escapeHTML(String(it.value))}</b>` : ""}</button>`,
+    )
+    .join("");
+  if (placement === "under" && host) {
+    host.append(menu);
+    const a = anchor.getBoundingClientRect();
+    const h = host.getBoundingClientRect();
+    const top = a.bottom - h.top - host.clientTop;
+    menu.style.top = `${top}px`;
+    menu.style.maxHeight = `${Math.max(host.clientHeight - top, 0)}px`;
+    menu.style.left = `${Math.max(0, Math.min(a.left - h.left - host.clientLeft, host.clientWidth - menu.offsetWidth))}px`;
+  } else {
+    const rail = anchor.closest(`.${FRAME_CLASS}__rail`) ?? anchor.parentElement;
+    rail.style.position = "relative";
+    menu.style.top = `${anchor.offsetTop}px`;
+    rail.append(menu);
+  }
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    menu.remove();
+    doc.removeEventListener("pointerdown", onOutside, true);
+    onClose?.();
+  };
+  const onOutside = (ev) => {
+    if (!menu.contains(ev.target)) close();
+  };
+  setTimeout(() => {
+    if (!closed) doc.addEventListener("pointerdown", onOutside, true);
+  }, 0);
+  menu.addEventListener("click", (ev) => {
+    const btn = ev.target.closest("[data-menu-index]");
+    if (!btn) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    close();
+    Promise.resolve(onPick(items[Number(btn.dataset.menuIndex)], ev)).catch((err) => console.error(`${MODULE_ID} | menu pick failed`, err));
+  });
+  return { el: menu, close };
+}
 
 /**
  * The frame over a document sheet. `Base` is a HandlebarsApplicationMixin
@@ -199,54 +271,22 @@ export function FrameMixin(Base) {
     }
 
     /**
-     * A small menu under a rail cell: one row per option, the current one
-     * marked; a click picks, a click anywhere else closes. Built by the
-     * anchor's own document, so a sheet in a detached window gets a menu of
-     * that window's. A render runs the cell's action again to keep it open,
-     * so the action's handler reads no event and writes nothing before a pick.
+     * A small menu under a rail cell (`openFrameMenu`), the one open at a time.
+     * A render runs the cell's action again to keep it open, so the action's
+     * handler reads no event and writes nothing before a pick.
      * @param {HTMLElement} anchor the cell the menu hangs under, with its `data-action`
-     * @param {object[]} items [{label, icon?, img?, value?, on?, disabled?, tip?}, …];
-     *   `tip` is a tooltip assembled at render, written as text
+     * @param {object[]} items as `openFrameMenu`
      * @param {(item: object, event: Event) => any} onPick called with the item picked and the click that picked it
      */
     _frameMenu(anchor, items, onPick) {
-      const doc = anchor.ownerDocument;
       this.#menu?.close();
-      const menu = doc.createElement("div");
-      menu.className = `${FRAME_CLASS}__menu`;
-      menu.innerHTML = items
-        .map(
-          (it, i) =>
-            `<button type="button" class="${FRAME_CLASS}__menu-item${it.on ? " is-on" : ""}" data-menu-index="${i}"${it.disabled ? " disabled" : ""}${it.tip ? ` data-tooltip-text="${foundry.utils.escapeHTML(it.tip)}"` : ""}>` +
-            `${it.icon ? `<i class="${it.icon}" inert></i>` : it.img ? `<img src="${it.img}" alt="" inert>` : ""}<span>${foundry.utils.escapeHTML(it.label)}</span>` +
-            `${it.value != null ? `<b>${foundry.utils.escapeHTML(String(it.value))}</b>` : ""}</button>`,
-        )
-        .join("");
-      const rail = anchor.closest(`.${FRAME_CLASS}__rail`) ?? anchor.parentElement;
-      rail.style.position = "relative";
-      menu.style.top = `${anchor.offsetTop}px`;
-      rail.append(menu);
-      const close = () => {
-        menu.remove();
-        doc.removeEventListener("pointerdown", onOutside, true);
-        this.#menu = null;
-      };
-      const onOutside = (ev) => {
-        if (!menu.contains(ev.target)) close();
-      };
-      const open = { el: menu, action: anchor.dataset.action, close, focus: -1 };
-      this.#menu = open;
-      setTimeout(() => {
-        if (this.#menu === open) doc.addEventListener("pointerdown", onOutside, true);
-      }, 0);
-      menu.addEventListener("click", (ev) => {
-        const btn = ev.target.closest("[data-menu-index]");
-        if (!btn) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        close();
-        Promise.resolve(onPick(items[Number(btn.dataset.menuIndex)], ev)).catch((err) => console.error(`${MODULE_ID} | menu pick failed`, err));
+      const handle = openFrameMenu(anchor, items, onPick, {
+        onClose: () => {
+          if (this.#menu === open) this.#menu = null;
+        },
       });
+      const open = { el: handle.el, action: anchor.dataset.action, close: handle.close, focus: -1 };
+      this.#menu = open;
     }
 
     /** Star or unstar one id on the document's sheet flag. */

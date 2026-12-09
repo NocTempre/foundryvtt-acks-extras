@@ -18,7 +18,7 @@
 import { toNum as num, numOrNull, unset } from "../util.mjs";
 import { MODULE_ID } from "../constants.mjs";
 import { actorProvides, followerCardContext, shownAttackBonus, shownDamageBonus, FOLLOWER_CARD_TEMPLATE } from "../follower-card.mjs";
-import { FRAME_CLASS } from "../frame.mjs";
+import { FRAME_CLASS, openFrameMenu } from "../frame.mjs";
 import { moveBandIntoHeader } from "../header-band.mjs";
 import { ITEM_TYPE } from "../vocab.mjs";
 import { isEquippable, isWorn, setWorn, wearableSlotsOf, wearAt } from "../item-model.mjs";
@@ -94,6 +94,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
       fcOpenFull: FollowerCardSheet.#onOpenFull,
       fcShowItem: FollowerCardSheet.#onShowItem,
       fcDivide: FollowerCardSheet.#onDivide,
+      fcBandChip: FollowerCardSheet.#onBandChip,
     },
   };
 
@@ -129,11 +130,43 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     return { ...context, ...card, band: this.#band(card) };
   }
 
+  /** The chips features added through `ctx.bandChips` on the last context, found again by id when one is pressed. */
+  #featureChips = [];
+
+  /** The menu open under a feature chip, or null. */
+  #chipMenu = null;
+
+  /**
+   * Open the menu of the feature chip pressed, under it, over the card: the
+   * header the chip sits in clips what overflows it, so the menu hangs from
+   * the window root. A pick runs the chip's own `onPick`.
+   */
+  static #onBandChip(event, target) {
+    const chip = this.#featureChips.find((c) => c.id === target.dataset.chip);
+    const items = chip?.menu?.() ?? [];
+    this.#closeChipMenu();
+    if (!items.length) return;
+    const open = openFrameMenu(target, items, (pick, ev) => chip.onPick(pick, ev), {
+      placement: "under",
+      host: this.element,
+      onClose: () => {
+        if (this.#chipMenu === open) this.#chipMenu = null;
+      },
+    });
+    this.#chipMenu = open;
+    open.el.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
+  }
+
+  /** Close the feature chip's menu, if one is open. */
+  #closeChipMenu() {
+    this.#chipMenu?.close();
+  }
+
   /**
    * The band: the portrait as the glyph, the rank under the name's line, the
    * name field, and the card's tools as chips — the two ad-hoc additions, the
-   * two override controls (lit while an override stands) and the way out to
-   * the full sheet.
+   * two override controls (lit while an override stands), the chips features
+   * added through `ctx.bandChips` and the way out to the full sheet.
    */
   #band(card) {
     const L = (k) => game.i18n.localize(`ACKS-LIB.followerCard.${k}`);
@@ -145,6 +178,10 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
           { action: "fcResetSheet", icon: "fa-solid fa-rotate-left", label: L("resetShort"), title: L("resetSheet"), attrs: card.hasOverrides ? "" : "disabled" },
         ]
       : [];
+    this.#featureChips = this.isEditable ? (card.bandChips ?? []) : [];
+    for (const c of this.#featureChips) {
+      chips.push({ action: "fcBandChip", attrs: `data-chip="${foundry.utils.escapeHTML(String(c.id))}"`, icon: c.icon, label: c.label, title: c.title, tone: c.tone ?? null });
+    }
     chips.push({ action: "fcOpenFull", icon: "fa-solid fa-up-right-from-square", label: L("fullSheet"), title: L("expand") });
     return {
       glyph: { img: this.actor.img, action: "fcOpenFull", attrs: "", title: L("expand") },
@@ -168,6 +205,8 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
   /** @override — the band into the header, the override inputs and the view-only actions. */
   async _onRender(context, options) {
     await super._onRender(context, options);
+    // The band the menu hung from is replaced by this render.
+    this.#closeChipMenu();
     moveBandIntoHeader(this.element);
     // The card renders the figures in force and submits on change: a field an
     // effect changes shows its stored value, or each save compounds the effect.
@@ -200,6 +239,12 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     } catch {
       /* position not settable yet — harmless */
     }
+  }
+
+  /** @override A closed window keeps no menu open. */
+  _onClose(options) {
+    super._onClose(options);
+    this.#closeChipMenu();
   }
 
   /** @override — the way out to the full sheet, beside Close; its tooltip is the label. */

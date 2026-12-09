@@ -651,6 +651,13 @@
   inset-inline-start: calc(100% + calc(4px * var(--acks-extras-k)));
 }
 
+/* A menu hung from the window root under a control in the header: the script sets its top, left and
+ * max-height from the control's rect, and the root clips whatever lies beyond its box. */
+.acks-extras-frame__menu--under {
+  inset-inline-start: auto;
+  overflow-y: auto;
+}
+
 /* A menu opened from a row's button, not from a rail: it hangs from the button's right edge, over it. */
 .acks-extras-escape-anchor {
   position: relative;

@@ -29,8 +29,8 @@
  * the client that changed the webs (`installEscape`).
  *
  * A press is named by a roll id, `esc:<effectId>:<condition>:<option>`, so the
- * Effects tab, the Rolls tab, the rail menu and the monster sheet share the one
- * path (`rollEscapeId`).
+ * Effects tab, the Rolls tab, the rail menu, the monster sheet and the Follower
+ * Card's Escape chip share the one path (`rollEscapeId`).
  */
 import { actorOfUuid, actorTokens, countKey, isPrimaryGM, makeLoc, numOrNull } from "../lib/util.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
@@ -51,12 +51,16 @@ import { conditionLabel } from "../lib/conditions.mjs";
 import { impliedStatuses } from "../lib/held-condition.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { PARTY_CHECKS, citedSource, conditionBonus, resolveCheck } from "../formation/party-rolls.mjs";
 import { holdsContortionism } from "../formation/squeezing.mjs";
 /** The lang keys of the escape presses and their card. */
 const ESCAPE_PREFIX = "ACKS-EQUIPMENT.escape";
 
 const loc = makeLoc(ESCAPE_PREFIX);
+
+/** The icon of an escape control: the rail menu's rows, and the Follower Card's chip. */
+const ESCAPE_ICON = "fa-solid fa-link-slash";
 
 /** The system's key for the Paralysis save, the one a slip free is thrown on. */
 const SAVE = "paralysis";
@@ -311,7 +315,7 @@ export function escapeMenuItems(actor, { effectId = null } = {}) {
     return {
       kind: "escape",
       id: press.id,
-      icon: "fa-solid fa-link-slash",
+      icon: ESCAPE_ICON,
       label: bare
         ? loc("menu.breakNoFigure", { option: optionName("break") })
         : loc("row", { option: optionName(press.plan.kind), cause: effectId ? loc(`menu.${press.plan.kind}`) : entry.name }),
@@ -744,6 +748,23 @@ export function installEscape() {
     const fight = fire.combatId ? game.combats?.get(fire.combatId) : null;
     if (fight?.started) void web.update({ [flagPath("burnsOut")]: { combatId: fight.id, round: fight.round } }).catch((err) => console.error(`${MODULE_ID} | a burning web on ${actor.name} could not be marked`, err));
     else void burnOut(actor, web);
+  });
+  // The Follower Card window's Escape chip: one for every way out of every cause held, while any is.
+  // The card re-renders with the creature's effects, so the chip comes and goes with the hold.
+  Hooks.on(FOLLOWER_CARD_HOOK, (actor, ctx) => {
+    if (!ctx.interactive || !actor) return;
+    const entries = escapeEntries(actor);
+    if (!entries.length || !escapeMenuItems(actor).length) return;
+    const held = [...new Set(entries.map((e) => conditionName(e.condition)))].join(", ");
+    ctx.bandChips.push({
+      id: "escape",
+      icon: ESCAPE_ICON,
+      label: loc("button"),
+      title: loc("buttonTip", { condition: held }),
+      tone: "gold",
+      menu: () => escapeMenuItems(actor),
+      onPick: (pick, event) => rollEscapeId(actor, pick.id, { event }),
+    });
   });
   Hooks.on("updateCombat", (combat, changes) => {
     if ("round" in changes && isPrimaryGM()) burnOutWebs(combat, (round) => combat.round > round);
