@@ -194,6 +194,9 @@ export async function testObserver(wearer, observer) {
   } else {
     const rule = disguiseRule();
     const item = heldAbility(wearer, "kw:disguise", DISGUISE_NAME);
+    // The page counts the ranks of whoever made the disguise. A person makes
+    // only their own here, so the wearer's ranks are the maker's; a disguise
+    // made for someone else reads its maker's ranks instead.
     const further = item ? rankOf(wearer, item) - 1 : 0;
     const rate = rule?.seePerRank ?? null;
     const target = rule?.seeTarget ?? null;
