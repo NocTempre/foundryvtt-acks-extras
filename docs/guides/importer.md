@@ -751,6 +751,12 @@ Everything* does.
 To build a map again, delete the scene, then take it out (*Taking a map out*,
 above).
 
+A world that took out a book's own region map before a region had one map
+keeps that old scene beside the region's map, which the **Adventures** tab
+lists under each book that adds to it. Links back from the book's other maps
+still lead to the old scene: delete it, then **Repair** the book, and they lead
+to the region's map.
+
 ### Clear unused
 
 On the **Tools** tab, **Clear unused…** opens Clear Unused. It lists what would
