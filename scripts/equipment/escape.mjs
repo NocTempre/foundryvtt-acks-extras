@@ -316,13 +316,15 @@ function verdictLine(entry, outcome, success) {
 
 /** Post the result card as the escaper: every part with its page, then the throw and the verdict. */
 async function postCard(actor, entry, plan, { total, target, face, success, outcome, rolled, note }) {
-  const part = (p) => ({ name: p.label, detail: p.cite, total: p.valueText, ...(p.pending ? { emphasis: "muted" } : {}) });
-  const base = plan.base == null ? [] : [{ name: plan.typed ? loc("part.typed") : plan.baseLabel, total: `${plan.base}+` }];
+  const part = (p) => ({ name: p.label, detail: p.cite, total: p.valueText, ...(p.cite ? { tooltipText: p.cite } : {}), ...(p.pending ? { emphasis: "muted" } : {}) });
+  const from = plan.check && !plan.typed && !plan.check.missing && !plan.check.auto ? citedSource(plan.check) : "";
+  const base = plan.base == null ? [] : [{ name: plan.baseLabel, total: `${plan.base}+`, ...(from ? { tooltipText: from } : {}) }];
+  const sources = [plan.base == null ? "" : `${plan.baseLabel} ${plan.base}+`, from, ...plan.parts.map(partText)].filter(Boolean).join(" · ");
   const held = plan.holder ? loc("holder.held", { name: plan.holder.name }) : holderLineFor(entry);
   const verdict = {
-    name: face == null ? loc("card.auto") : loc("card.roll", { n: face }),
+    name: face != null ? loc("card.roll", { n: face }) : total == null ? loc("card.auto") : loc("card.rolled"),
     total: total ?? "",
-    ...(target == null ? {} : { target }),
+    ...(target == null ? {} : { target, targetTooltip: sources }),
     outcome: verdictLine(entry, outcome, success),
     ...(success === null ? {} : { emphasis: success ? "success" : "failure" }),
   };
@@ -374,6 +376,7 @@ async function throwBreak(actor, entry, plan) {
     figure = typed;
     proficient = false;
     plan.typed = true;
+    plan.baseLabel = loc("part.typed");
     plan.base = typed;
     if (conditions) plan.parts.push({ key: "conditions", label: game.i18n.localize("ACKS-FORMATION.audit.part.conditions"), cite: "", pending: false, held: false, valueText: signed(conditions), value: conditions });
   }

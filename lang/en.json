@@ -3926,6 +3926,7 @@
   "ACKS-EQUIPMENT.escape.card.colResult": "Result",
   "ACKS-EQUIPMENT.escape.card.roll": "1d20 = {n}",
   "ACKS-EQUIPMENT.escape.card.auto": "Automatic, no die",
+  "ACKS-EQUIPMENT.escape.card.rolled": "Rolled",
   "ACKS-EQUIPMENT.escape.card.pendingNote": "A part marked pending is not imported or not known; the throw is made on the figures that are.",
   "ACKS-EQUIPMENT.escape.outcome.ended": "Success · {cause} ended",
   "ACKS-EQUIPMENT.escape.outcome.helpless": "Failure · now Helpless ({page})",
