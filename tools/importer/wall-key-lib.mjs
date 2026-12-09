@@ -800,7 +800,8 @@ export const clueCount = (walls) => (walls.regions ?? []).length + (walls.correc
  * the trace covers, less the interior wall as a share of that key (quantised to half a per cent);
  * `agree` where hand traces are loaded, the mean over them of recall times precision, in per cent;
  * and `clues`, fewer first. `better(a, b)` orders two judgments by these.
- * @param {object} ctx `openRow`'s result, with `traces` when hand traces score the candidate
+ * @param {object} ctx `openRow`'s result, with `traces` when hand traces score the candidate and
+ *   `ignoreClosed` when the key's own reach is not to be matched (its score is then always 0)
  * @param {object} walls the whole `walls` block to trace
  */
 export function judgeRecipe(ctx, walls) {
@@ -825,7 +826,7 @@ export function judgeRecipe(ctx, walls) {
   return {
     traced, r, closed, bins, per, interior, coverPct, penalty,
     score: {
-      closed: partitionDisagree(closed, ctx.keyClosed), doors: doorsMatched - doorsExtra,
+      closed: ctx.ignoreClosed ? 0 : partitionDisagree(closed, ctx.keyClosed), doors: doorsMatched - doorsExtra,
       cover: Math.round((coverPct - penalty) * 2) / 2, agree: agree === null ? 0 : Math.round(agree), clues: clueCount(walls),
     },
     doorsMatched, doorsExtra, onPage, agree,
