@@ -25,7 +25,7 @@ export const WOUND_SPANS = {
       d2: [["ref", {band:3, d6:5, scar:0}, {at:[14, 17]}], ["ref", {band:4, d6:2, scar:0}, {at:[17, 20]}], ["ref", {band:3, d6:6, scar:0}, {at:[20, 24]}], ["scar", {}, {tier:[25, 26]}]],
       d3: [["score", {op:"set", ac:1}, {attr:[5, 6], fig:[8, 9]}], ["aid", {}, {item:[13, 14], count:[12, 13]}], ["movement", {op:"add", of:"base", sign:-1}, {fig:[18, 19]}], ["bar", {}, {act:[20, 22]}]],
       d4: [["bar", {}, {act:[6, 7]}], ["bar", {}, {act:[7, 11]}], ["bar", {}, {act:[11, 13]}], ["bar", {}, {act:[13, 15]}], ["bar", {}, {act:[16, 18]}]],
-      d5: [["condition", {}, {id:[8, 9]}], ["modifier", {roll:"attack"}, {fig:[9, 10]}], ["restates", {}, {at:[12, 14]}], ["restates", {}, {cover:[[17, 18]]}], ["restates", {}, {cover:[[19, 20]]}]],
+      d5: [["condition", {}, {id:[8, 9]}], ["restates", {}, {at:[9, 10]}], ["restates", {}, {at:[12, 14]}], ["restates", {}, {cover:[[17, 18]]}], ["restates", {}, {cover:[[19, 20]]}]],
       d6: [["condition", {}, {id:[13, 14]}], ["restates", {}, {at:[15, 16]}], ["restates", {}, {at:[16, 18]}], ["restates", {}, {at:[19, 24]}], ["modifier", {roll:"reaction"}, {fig:[25, 26]}]],
     },
     band4: {
@@ -129,7 +129,7 @@ export const WOUND_SPANS = {
       d2: [["ref", {band:3, d6:5, scar:0}, {at:[14, 17]}], ["ref", {band:4, d6:2, scar:0}, {at:[17, 20]}], ["ref", {band:3, d6:6, scar:0}, {at:[20, 24]}], ["scar", {}, {tier:[25, 26]}]],
       d3: [["score", {op:"set", ac:1}, {attr:[6, 7], fig:[9, 10]}], ["aid", {}, {item:[14, 15], count:[13, 14]}], ["movement", {op:"add", of:"base", sign:-1}, {fig:[19, 20]}], ["bar", {}, {act:[21, 23]}]],
       d4: [["bar", {}, {act:[7, 8]}], ["bar", {}, {act:[8, 12]}], ["bar", {}, {act:[12, 14]}], ["bar", {}, {act:[14, 16]}], ["bar", {}, {act:[17, 19]}]],
-      d5: [["condition", {}, {id:[9, 10]}], ["modifier", {roll:"attack"}, {fig:[10, 11]}], ["restates", {}, {at:[13, 15]}], ["restates", {}, {cover:[[18, 19]]}], ["restates", {}, {cover:[[20, 21]]}]],
+      d5: [["condition", {}, {id:[9, 10]}], ["restates", {}, {at:[10, 11]}], ["restates", {}, {at:[13, 15]}], ["restates", {}, {cover:[[18, 19]]}], ["restates", {}, {cover:[[20, 21]]}]],
       d6: [["condition", {}, {id:[12, 13]}], ["restates", {}, {at:[14, 15]}], ["restates", {}, {at:[15, 17]}], ["restates", {}, {at:[18, 23]}], ["modifier", {roll:"reaction"}, {fig:[24, 25]}]],
     },
     band4: {
@@ -181,7 +181,7 @@ export const WOUND_SPANS = {
       d2: [["ref", {band:3, d6:5, scar:0}, {at:[14, 17]}], ["ref", {band:4, d6:2, scar:0}, {at:[17, 20]}], ["ref", {band:3, d6:6, scar:0}, {at:[20, 24]}], ["scar", {}, {tier:[25, 26]}]],
       d3: [["score", {op:"set", ac:1}, {attr:[8, 9], fig:[11, 12]}], ["aid", {}, {item:[16, 17], count:[15, 16]}], ["movement", {op:"add", of:"base", sign:-1}, {fig:[21, 22]}], ["bar", {}, {act:[23, 25]}]],
       d4: [["bar", {}, {act:[9, 10]}], ["bar", {}, {act:[10, 14]}], ["bar", {}, {act:[14, 16]}], ["bar", {}, {act:[16, 18]}], ["bar", {}, {act:[19, 21]}]],
-      d5: [["condition", {}, {id:[8, 9]}], ["modifier", {roll:"attack"}, {fig:[9, 10]}], ["restates", {}, {at:[12, 14]}], ["restates", {}, {cover:[[17, 18]]}], ["restates", {}, {cover:[[19, 20]]}]],
+      d5: [["condition", {}, {id:[8, 9]}], ["restates", {}, {at:[9, 10]}], ["restates", {}, {at:[12, 14]}], ["restates", {}, {cover:[[17, 18]]}], ["restates", {}, {cover:[[19, 20]]}]],
       d6: [["condition", {}, {id:[12, 13]}], ["restates", {}, {at:[14, 15]}], ["restates", {}, {at:[15, 17]}], ["restates", {}, {at:[18, 23]}], ["modifier", {roll:"reaction"}, {fig:[24, 25]}]],
     },
     band4: {
@@ -233,7 +233,7 @@ export const WOUND_SPANS = {
       d2: [["ref", {table:"mortalArcane", band:3, d6:3, scar:0}, {at:[10, 12]}], ["bar", {}, {act:[13, 14]}], ["death", {}, {every:[20, 21]}]],
       d3: [["score", {op:"scale", sign:-1}, {attr:[9, 10], fig:[12, 13]}], ["movement", {op:"add", of:"base", sign:-1}, {fig:[17, 18]}], ["death", {}, {every:[23, 24]}]],
       d4: [["score", {op:"scale", sign:-1}, {attr:[11, 12], fig:[14, 15]}], ["modifier", {roll:"save"}, {fig:[15, 16], on:[20, 23]}]],
-      d5: [["condition", {}, {id:[11, 12]}], ["modifier", {roll:"attack"}, {fig:[12, 13]}], ["restates", {}, {at:[15, 17]}], ["restates", {}, {cover:[[20, 21]]}], ["restates", {}, {cover:[[22, 23]]}]],
+      d5: [["condition", {}, {id:[11, 12]}], ["restates", {}, {at:[12, 13]}], ["restates", {}, {at:[15, 17]}], ["restates", {}, {cover:[[20, 21]]}], ["restates", {}, {cover:[[22, 23]]}]],
       d6: [["condition", {}, {id:[14, 15]}], ["restates", {}, {at:[16, 17]}], ["restates", {}, {at:[17, 19]}], ["restates", {}, {at:[20, 25]}], ["modifier", {roll:"reaction"}, {fig:[25, 26]}]],
     },
     band4: {
@@ -285,7 +285,7 @@ export const WOUND_SPANS = {
       d2: [["condition", {}, {id:[13, 14]}], ["restates", {}, {at:[15, 16]}], ["restates", {}, {at:[16, 17]}], ["restates", {}, {at:[17, 19]}], ["restates", {}, {at:[20, 22]}], ["death", {}, {every:[25, 26]}]],
       d3: [["score", {op:"set", ac:1}, {attr:[9, 10], fig:[12, 13]}], ["aid", {}, {item:[17, 18], count:[16, 17]}], ["movement", {op:"add", of:"base", sign:-1}, {fig:[22, 23]}], ["bar", {}, {act:[24, 26]}]],
       d4: [["bar", {}, {act:[11, 12]}], ["bar", {}, {act:[12, 16]}], ["bar", {}, {act:[16, 18]}], ["bar", {}, {act:[18, 20]}], ["bar", {}, {act:[21, 23]}]],
-      d5: [["condition", {}, {id:[5, 6]}], ["modifier", {roll:"attack"}, {fig:[6, 7]}], ["restates", {}, {at:[9, 11]}], ["restates", {}, {cover:[[14, 15]]}], ["restates", {}, {cover:[[16, 17]]}]],
+      d5: [["condition", {}, {id:[5, 6]}], ["restates", {}, {at:[6, 7]}], ["restates", {}, {at:[9, 11]}], ["restates", {}, {cover:[[14, 15]]}], ["restates", {}, {cover:[[16, 17]]}]],
       d6: [["bar", {}, {act:[11, 13]}], ["bar", {}, {act:[13, 15]}], ["bar", {}, {act:[16, 21]}], ["modifier", {roll:"reaction"}, {fig:[21, 22]}]],
     },
     band4: {
@@ -337,7 +337,7 @@ export const WOUND_SPANS = {
       d2: [["ref", {band:3, d6:3, scar:0}, {at:[16, 19]}], ["bar", {}, {act:[20, 21]}], ["death", {}, {every:[27, 28]}]],
       d3: [["score", {op:"set", ac:1}, {attr:[5, 6], fig:[8, 9]}], ["aid", {}, {item:[13, 14], count:[12, 13]}], ["movement", {op:"add", of:"base", sign:-1}, {fig:[18, 19]}], ["bar", {}, {act:[20, 22]}]],
       d4: [["bar", {}, {act:[6, 7]}], ["bar", {}, {act:[7, 11]}], ["bar", {}, {act:[11, 13]}], ["bar", {}, {act:[13, 15]}], ["bar", {}, {act:[16, 18]}]],
-      d5: [["condition", {}, {id:[6, 7]}], ["modifier", {roll:"attack"}, {fig:[7, 8]}], ["restates", {}, {at:[10, 12]}], ["restates", {}, {cover:[[15, 16]]}], ["restates", {}, {cover:[[17, 18]]}]],
+      d5: [["condition", {}, {id:[6, 7]}], ["restates", {}, {at:[7, 8]}], ["restates", {}, {at:[10, 12]}], ["restates", {}, {cover:[[15, 16]]}], ["restates", {}, {cover:[[17, 18]]}]],
       d6: [["condition", {}, {id:[9, 10]}], ["restates", {}, {at:[11, 12]}], ["restates", {}, {at:[12, 14]}], ["restates", {}, {at:[15, 20]}], ["modifier", {roll:"reaction"}, {fig:[21, 22]}]],
     },
     band4: {
@@ -389,7 +389,7 @@ export const WOUND_SPANS = {
       d2: [["ref", {band:3, d6:3, scar:0}, {at:[11, 14]}], ["bar", {}, {act:[15, 16]}], ["modifier", {roll:"reaction"}, {fig:[16, 17]}], ["death", {}, {every:[25, 26]}]],
       d3: [["score", {op:"set", ac:1}, {attr:[5, 6], fig:[8, 9]}], ["aid", {}, {item:[13, 14], count:[12, 13]}], ["movement", {op:"add", of:"base", sign:-1}, {fig:[18, 19]}], ["bar", {}, {act:[20, 22]}]],
       d4: [["bar", {}, {act:[6, 7]}], ["bar", {}, {act:[7, 11]}], ["bar", {}, {act:[11, 13]}], ["bar", {}, {act:[13, 15]}], ["bar", {}, {act:[16, 18]}]],
-      d5: [["condition", {}, {id:[6, 7]}], ["modifier", {roll:"attack"}, {fig:[7, 8]}], ["restates", {}, {at:[10, 12]}], ["restates", {}, {cover:[[15, 16]]}], ["restates", {}, {cover:[[17, 18]]}]],
+      d5: [["condition", {}, {id:[6, 7]}], ["restates", {}, {at:[7, 8]}], ["restates", {}, {at:[10, 12]}], ["restates", {}, {cover:[[15, 16]]}], ["restates", {}, {cover:[[17, 18]]}]],
       d6: [["condition", {}, {id:[6, 7]}], ["restates", {}, {at:[8, 9]}], ["restates", {}, {at:[9, 11]}], ["restates", {}, {at:[12, 17]}], ["modifier", {roll:"reaction"}, {fig:[18, 19]}]],
     },
     band4: {
@@ -490,7 +490,7 @@ export const WOUND_SPANS = {
     band2: DEATH,
     band3: {
       d1: [["other", {}, {cover:[[18, 19]]}]],
-      d2: [["condition", {}, {id:[9, 10]}], ["modifier", {roll:"attack"}, {fig:[10, 11]}], ["restates", {}, {at:[15, 21]}], ["restates", {}, {cover:[[22, 23]]}], ["restates", {}, {cover:[[24, 25]]}], ["other", {}, {cover:[[38, 39]]}]],
+      d2: [["condition", {}, {id:[9, 10]}], ["restates", {}, {at:[10, 11]}], ["restates", {}, {at:[15, 21]}], ["restates", {}, {cover:[[22, 23]]}], ["restates", {}, {cover:[[24, 25]]}], ["other", {}, {cover:[[38, 39]]}]],
       d3: [["other", {}, {cover:[[2, 3], [34, 35], [38, 39]]}], ["other", {}, {at:[9, 12]}], ["other", {}, {at:[17, 20]}]],
       d4: [["other", {}, {cover:[[12, 13], [25, 26]]}]],
       d5: [["score", {op:"add", sign:-1}, {attr:[12, 13], fig:[9, 10]}]],

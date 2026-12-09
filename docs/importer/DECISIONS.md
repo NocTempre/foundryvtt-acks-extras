@@ -4377,3 +4377,11 @@ Mortal Wounds and Tampering with Mortality (RR 518-528) are printed sideways, so
 The frame comes from the page box, never from the extent of the items, so a column is the same number on every page turned the same way. `pageItems` puts the box on its items (`items.box`, not enumerable, so a comparison or a copy ignores it); items from elsewhere cannot be turned and throw.
 
 Cost: each of the eleven extractions states its own `turn` and the header positions of its page, since an even PDF page reads clockwise and an odd one counter-clockwise, and the three Tampering pages set their columns apart from the mortal ones.
+
+## 2026-12-09 — A figure printed beside a condition it restates is a restatement
+
+Ruled by the phase's orchestrator, on the live walk of a recorded wound's row. Eight wound cells name a catalogue condition and print beside it the attack figure that condition already brings. Read as a `modifier`, that figure was written as an attack part on top of the condition's own change, so the wound counted it twice. In `books/rr/table-extractions-wounds-cells.mjs` those figures are now `restates` spans: the cell applies the condition, and the condition brings its own figure.
+
+**Rejected.** *Keeping the attack part and dropping the condition's change on a wound* (strongest counter-argument; strength: medium). The page's words reach every attack throw, and the condition's change may not reach every one. It lost because that gap belongs to the condition wherever it comes from, the token HUD included, and it is closed once, in the catalogue. A wound that carried its own figure would hold a second copy of a value the Judge edits in one place.
+
+**Cost.** A world sees the change only after it re-imports the wounds tables.

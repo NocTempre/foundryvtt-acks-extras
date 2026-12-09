@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| W6 | wounds | a recorded wound's effect carries its imported changes, statuses and tier, still editable by hand | D-W |
 | W3 | wounds | Managed scarring effect: reaction and Disguise parts | D-W |
 
 ## Rulings for this plan (the orchestrator's, not the owner's)
