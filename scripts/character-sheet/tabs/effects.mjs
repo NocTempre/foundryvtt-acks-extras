@@ -2,7 +2,7 @@
 /**
  * The Effects tab's data: what is burning and what is blessing you (timers,
  * each with its bar in the tone of what it is), what is riding on a save,
- * what the module manages and a hand cannot delete, the counts a player
+ * the wounds and scars recorded on the character, what the module manages and a hand cannot delete, the counts a player
  * checks between fights (resources), the modifiers in force, and what the
  * actor's items bring.
  */
@@ -20,6 +20,7 @@ import { ageEffectLine, ageEffectTip } from "../age-form.mjs";
 import { effectClock, isTimer, saveRiders, sheetFlag, saveLabel } from "../snapshot.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { changesLine } from "../../lib/changes-line.mjs";
+import { buildWoundsSection, isWoundEffect } from "../wounds.mjs";
 import { escapeEntries, escapePresses, holderLine, targetRefs } from "../../equipment/escape.mjs";
 
 const loc = makeLoc(LANG);
@@ -110,8 +111,11 @@ function itemEffectRows(actor) {
   return rows;
 }
 
-/** Build the tab's data. */
-export function buildEffectsTab(actor) {
+/**
+ * Build the tab's data. `openBuckets` holds the keys of the wound rows the
+ * sheet shows open.
+ */
+export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
   const pins = new Set(sheetFlag(actor).pins ?? []);
   const effects = [...(actor.effects ?? [])];
   const riderIds = new Set(saveRiders(actor).map((r) => r.id));
@@ -187,9 +191,10 @@ export function buildEffectsTab(actor) {
       return { id: e.id, name: e.name, img: e.img, line: age ? ageEffectLine(e) : changesLine(e), tip: age ? ageEffectTip(e) : "", disabled: !!e.disabled, training: trainingIds.has(e.id) };
     });
 
+  // A wound is listed in its own section; here it appears only for the changes it has in force, read-only.
   const modifiers = effects
-    .filter((e) => !isTimer(e) && !isManagedEffect(e))
-    .map((e) => ({ id: e.id, name: e.name, img: e.img, line: changesLine(e), disabled: !!e.disabled, statuses: [...(e.statuses ?? [])] }));
+    .filter((e) => !isTimer(e) && !isManagedEffect(e) && !(isWoundEffect(e) && (e.disabled || !changesLine(e))))
+    .map((e) => ({ id: e.id, name: e.name, img: e.img, line: changesLine(e), disabled: !!e.disabled, statuses: [...(e.statuses ?? [])], wound: isWoundEffect(e) }));
 
   const stacks = (pattern, exclude = null) =>
     actor.items
@@ -212,5 +217,5 @@ export function buildEffectsTab(actor) {
     }
   }
 
-  return { timers, riders, managed, resources, modifiers, fromItems: itemEffectRows(actor), editable: actor.isOwner, count: timers.length };
+  return { timers, riders, wounds: buildWoundsSection(actor, { openBuckets }), managed, resources, modifiers, fromItems: itemEffectRows(actor), editable: actor.isOwner, count: timers.length };
 }

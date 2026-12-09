@@ -49,6 +49,7 @@ import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
 import { writeAgeEffect } from "./age-effect.mjs";
+import { addBareWound, isWoundEffect, setWoundTier } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
@@ -265,6 +266,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       effectToggle: AcksCharacterSheet.#onEffectToggle,
       effectEdit: AcksCharacterSheet.#onEffectEdit,
       effectDelete: AcksCharacterSheet.#onEffectDelete,
+      woundAdd: AcksCharacterSheet.#onWoundAdd,
+      woundDelete: AcksCharacterSheet.#onWoundDelete,
       fateAdjust: AcksCharacterSheet.#onFateAdjust,
       ...TRADER_TAB_ACTIONS,
       ...FOLLOWERS_ORG_ACTIONS,
@@ -440,7 +443,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     this.#castKey = castTrackerKey(snap.cast.records);
     this.#castShape = castTrackerShape(castTrackers(snap.cast.records));
     panels.notes = await buildNotesTab(actor);
-    panels.effects = buildEffectsTab(actor);
+    panels.effects = buildEffectsTab(actor, { openBuckets: this.#ui.openBuckets });
 
     const bio = String(actor.system?.details?.biography ?? "");
     const art = {
@@ -704,6 +707,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ["drops", () => this.#markDropZones()],
       ["itemInputs", () => this.#bindItemInputs()],
       ["paths", () => this.#bindPathSelects()],
+      ["woundTiers", () => this.#bindWoundTiers()],
       ["weaponSets", () => this.#bindWeaponSetSelects()],
       ["healRate", () => this.#bindHealRate()],
       ["overrides", () => this.#markOverriddenInputs()],
@@ -780,6 +784,20 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       select.addEventListener("change", (ev) => {
         ev.stopImmediatePropagation();
         setActorPath(this.actor, select.dataset.pathGroup, select.value).catch((err) => console.error(`${MODULE_ID} | path choice failed`, err));
+      });
+    }
+  }
+
+  /** A wound row's tier select writes the wound's record, not the form. */
+  #bindWoundTiers() {
+    for (const select of this.element.querySelectorAll("select[data-wound-tier]")) {
+      if (select.dataset.wired) continue;
+      select.dataset.wired = "1";
+      select.addEventListener("change", (ev) => {
+        ev.stopImmediatePropagation();
+        const effect = this.#effectOf(select);
+        if (!effect || !this.isEditable) return;
+        setWoundTier(effect, select.value).catch((err) => console.error(`${MODULE_ID} | wound tier write failed`, err));
       });
     }
   }
@@ -1809,6 +1827,19 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     // An item's effect is the item's: no row of this sheet deletes it.
     const effect = this.#effectOf(target);
     if (effect?.parent !== this.actor || !(await confirmDelete({ name: effect.name }))) return;
+    await effect.delete();
+  }
+
+  /** Add a bare wound, for one that came from anywhere but core's tables, and open its window. */
+  static async #onWoundAdd() {
+    (await addBareWound(this.actor))?.sheet?.render(true);
+  }
+
+  /** Delete a recorded wound after asking; the question names that a miracle or wish is what removes a permanent wound. */
+  static async #onWoundDelete(event, target) {
+    const effect = this.#effectOf(target);
+    if (effect?.parent !== this.actor || !isWoundEffect(effect)) return;
+    if (!(await confirmDelete({ text: loc("wounds.deleteAsk", { name: effect.name }) }))) return;
     await effect.delete();
   }
 

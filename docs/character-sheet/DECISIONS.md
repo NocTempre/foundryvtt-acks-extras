@@ -477,3 +477,42 @@ year for a character born in a long month).
 
 *Cost:* each clock step reads every character's flag; a calendar edited after a birthday was set can leave a month the
 calendar lacks, which the form shows blank and keeps until the Judge sets another.
+
+## 2026-12-09 — Wounds are recorded on the character
+
+The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds go, the owner
+chose "Also import every cell", so a recorded wound applies the book's own row. On design board D-W, 2026-12-09: "Pick 1
+record bare: A: written bare, tier on the row · Pick 2 apply later: A: Apply the book's row press · Pick 3 where: A: Effects
+tab section". Example: a result card for table T, d20 band [a, b], d6 [n] is recorded on its character as one effect named
+for T with core's result line as its description, no changes and tier none; the Judge sets its tier on its row, and what
+the book's row for that table, band and d6 does arrives by the press the import slice adds.
+
+**Ruled by the owner (the board's picks).** A wound with nothing imported is written bare and its tier is picked on
+its row; an import applies later by a press on the row, never by rewriting a recorded wound; wounds are a section of the
+Effects tab ("Wounds and scars", after "Riding on a save"), not a tab of their own.
+The board's section 4 has the scarring row rewritten whenever a wound is suppressed, so the standing line counts only
+enabled wounds: a suppressed wound stays listed with its tier select and adds nothing to the counts. This follows the
+owner-approved board.
+
+**Ruled by the orchestrator.** A recorded wound is joined to the book's row by the
+card's table, d20 band and d6, and core's text stays its description: core's prose is never parsed for a tier or a
+mechanic. Who may press anything is Foundry's own permission, the character's ownership; no role gate is invented.
+
+**Chosen by the implementer, within those words.** The record is `flags["acks-extras"].wound = {kind, category, table,
+tableName, d20, band, d6, tier, message}` (`character-sheet/wounds.mjs`, `woundOf`); `table` is core's table key found by
+the card's table name in core's own `internal_tables.json`, fetched once per client and null where it cannot be read, and
+`message` is the card's uuid. The card is never written (a player cannot update another seat's message): "recorded" is a
+search of the character's effects for the wound with that `message`, and the card's foot is repainted from it on render and
+whenever a wound effect is created or deleted. A wound that has changes still lists under "Modifiers in force", read-only,
+so the changes in force stay in one place; one with none, or suppressed, is listed only under Wounds and scars. A card that
+speaks for no character (core's standalone Tampering window) has no press; "Add wound" writes a bare wound for it.
+
+**Rejected.** (1) A flag on the chat message marking it recorded. Strongest counter-argument: one read, no effect search
+(strong against: a player cannot write another user's message, so the press would fail for the very seats that own the
+character). (2) A dialog asking the tier before writing. Strongest counter-argument: a wound is never untiered (weak: the
+owner chose A on the board, and with nothing imported the question has no figure to offer). (3) Reading the tier or the
+mechanics out of core's result line. Strongest counter-argument: it works without an import (strong against: it is prose
+in a sentence, not data, and a changed wording or language would write a wrong figure silently).
+
+*Cost:* a wound's tier and changes are hand-set until the book is imported; a card recorded before its character's
+effects are deleted shows the press again; each wound card rendered reads the character's effects once.

@@ -20,6 +20,7 @@ import { installSheetPdf, sheetPdfApi } from "./pdf/entry.mjs";
 import { registerAgeEffect } from "./age-effect.mjs";
 import { registerOldAge } from "./old-age.mjs";
 import { registerBirthdays } from "./birthday-clock.mjs";
+import { registerWounds } from "./wounds.mjs";
 import { traderMenuControl } from "../markets/apps/trader-tab.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 
@@ -50,6 +51,8 @@ Hooks.once("init", () => {
   registerOldAge();
   // A birthday passed by the world clock raises the age, on the lead Judge's client.
   registerBirthdays();
+  // A core Mortal Wounds or Tampering with Mortality card offers to record its result as a wound on the character.
+  registerWounds();
 
   // The header menu's Trader switch: the way to the Trade tab for a character that is not yet a trader.
   Hooks.on("getHeaderControlsActorSheetV2", (app, controls) => {

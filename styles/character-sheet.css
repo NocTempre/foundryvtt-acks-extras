@@ -246,3 +246,35 @@
   border-style: dashed;
   background: transparent;
 }
+
+/* --- Wounds and scars (Effects tab) and the foot added to core's wound cards --- */
+
+/* The design system's field rule sets `width: 100%` and its sheet is applied
+   after this one, so the select sits one class heavier than that rule. */
+.acks-extras-frame .acks-input.acks-extras-wounds__tier.acks-extras-wounds__tier {
+  flex: none;
+  width: auto;
+  min-height: 0;
+  height: calc(22px * var(--acks-extras-k));
+  padding: 1px calc(4px * var(--acks-extras-k));
+  font-size: calc(12px * var(--acks-extras-k));
+}
+
+/* A wound's shown text, indented under its row. */
+.acks-extras-wounds__detail {
+  display: grid;
+  gap: calc(2px * var(--acks-extras-k));
+  margin-inline-start: calc(32px * var(--acks-extras-k));
+  padding: calc(4px * var(--acks-extras-k)) var(--acks-sp-3);
+  border-inline-start: calc(2px * var(--acks-extras-k)) solid var(--acks-tint-2);
+}
+
+.acks-extras-wound-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--acks-sp-2);
+  margin-top: var(--acks-sp-2);
+  padding-top: var(--acks-sp-2);
+  border-top: var(--acks-rule-hair) solid var(--acks-rule-color-soft);
+  font-size: var(--acks-fs-label);
+}

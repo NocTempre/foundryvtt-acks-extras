@@ -1,4 +1,4 @@
-{{!-- Effects: timers with their bars, what rides on a save, what the module
+{{!-- Effects: timers with their bars, what rides on a save, the wounds and scars, what the module
       manages, the resources, the modifiers in force, and what items bring. --}}
 {{#with panels.effects as |ef|}}
 <div class="acks-extras-frame__stack">
@@ -64,6 +64,40 @@
       </div>
       <div>
         <div class="acks-extras-frame__rule">
+          <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.wounds.title"}}</span>
+          <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.wounds.note"}}</span>
+        </div>
+        <div class="acks-extras-frame__row is-bare"{{#if ef.wounds.standing.tip}} data-tooltip-text="{{ef.wounds.standing.tip}}"{{/if}}>
+          <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{ef.wounds.standing.label}}</span><span class="acks-extras-frame__row-line">{{ef.wounds.standing.counts}}</span></span>
+        </div>
+        {{#each ef.wounds.rows as |w|}}
+        {{!-- A wound's row: its tier, its suppress switch (core's own disabled), its delete and its show. A suppressed wound adds nothing to the standing above. --}}
+        <div class="acks-extras-frame__row{{#if w.disabled}} is-disabled{{/if}}" data-effect-id="{{w.id}}">
+          <img class="acks-extras-frame__gear-img" src="{{w.img}}" alt="" inert>
+          <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{w.name}}{{#if w.disabled}} <span class="acks-tag acks-tag--ghost">{{localize "ACKS-CHARACTER.wounds.suppressed"}}</span>{{/if}}</span><span class="acks-extras-frame__row-line acks-nums">{{w.line}}</span></span>
+          <select class="acks-input acks-extras-wounds__tier" data-wound-tier aria-label="{{localize 'ACKS-CHARACTER.wounds.tierLabel'}}" {{disabled (not @root.editable)}}>
+            {{#each w.tierOptions as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
+          </select>
+          <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
+            {{#if @root.editable}}
+            <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" aria-pressed="{{#if w.disabled}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.wounds.suppress'}}" data-tooltip="{{localize 'ACKS-CHARACTER.wounds.suppress'}}"><i class="fa-solid fa-toggle-{{#if w.disabled}}off{{else}}on{{/if}}" inert></i></button>
+            <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" aria-label="{{localize 'ACKS.Edit'}}" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
+            <button type="button" class="acks-extras-frame__ctl" data-action="woundDelete" aria-label="{{localize 'ACKS.Delete'}}" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
+            {{/if}}
+            <button type="button" class="acks-extras-frame__ctl" data-action="toggleBucket" data-bucket="{{w.bucket}}" aria-expanded="{{#if w.open}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS.Show'}}" data-tooltip="{{localize 'ACKS.Show'}}"><i class="fa-solid fa-chevron-{{#if w.open}}down{{else}}right{{/if}}" inert></i></button>
+          </span></span>
+        </div>
+        {{#if w.open}}
+        <div class="acks-extras-wounds__detail">
+          {{#if w.description}}<span class="acks-extras-frame__row-line">{{w.description}}</span>{{/if}}
+          {{#if w.source}}<span class="acks-extras-frame__row-line acks-nums">{{w.source}}</span>{{/if}}
+        </div>
+        {{/if}}
+        {{/each}}
+        {{#if @root.editable}}<div><button type="button" class="acks-extras-frame__chip" data-action="woundAdd"><i class="fa-solid fa-plus" inert></i>{{localize "ACKS-CHARACTER.wounds.add"}}</button></div>{{/if}}
+      </div>
+      <div>
+        <div class="acks-extras-frame__rule">
           <span class="acks-extras-frame__rule-title">{{localize "ACKS-CHARACTER.effects.managed"}}</span>
           <span class="acks-extras-frame__rule-note">{{localize "ACKS-CHARACTER.effects.managedNote"}}</span>
         </div>
@@ -119,7 +153,7 @@
         <div class="acks-extras-frame__row draggable{{#if m.disabled}} is-disabled{{/if}}" data-effect-id="{{m.id}}">
           <img class="acks-extras-frame__gear-img" src="{{m.img}}" alt="" inert>
           <span class="acks-extras-frame__row-text"><span class="acks-extras-frame__row-name">{{m.name}}</span><span class="acks-extras-frame__row-line">{{m.line}}</span></span>
-          {{#if @root.editable}}
+          {{#if (and @root.editable (not m.wound))}}
           <span class="acks-extras-frame__ctls"><span class="acks-extras-frame__grp">
             <button type="button" class="acks-extras-frame__ctl" data-action="effectToggle" data-tooltip="{{localize 'ACKS-CHARACTER.effects.toggle'}}"><i class="fa-solid fa-toggle-{{#if m.disabled}}off{{else}}on{{/if}}" inert></i></button>
             <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
