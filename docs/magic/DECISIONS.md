@@ -1813,7 +1813,7 @@ the role test guarded a button and never the data; and a hand entry now names wh
 chip is built and unit-tested (`tools/test-power-ledger.mjs`); until its walk has run on `main`,
 the two seats' views are read from the code and a mock DOM and not from a world.
 
-## 2026-11-25 — A caster's spells stand under the list they are cast from, and a cast is gated by its list (board 1)
+## 2026-11-25 — A caster's spells stand under the list they are cast from, and a cast is gated by its list (board 1) — SUPERSEDED IN PART 2026-12-09
 
 **The evidence.**
 
@@ -2157,7 +2157,7 @@ The damage-typing message is quoted in [lib DECISIONS](../lib/DECISIONS.md), "A 
 - **14. A kind with no arithmetic is a record and a card line.**
 - **15. Casting time is the declaration and what disrupts it.** In a begun fight a spell is declared before initiative and lost to damage or a failed save (RR ch. 6), joined to lib's `casting` condition; outside a fight it resolves at once; a longer casting time is shown and tracked only until rituals. Superseded in part by 23 (the declaration spends at its confirm) and 204. *Rejected:* showing the time and acting on nothing. *Counter (medium):* a table that never uses the casting status gets a new step in every fight.
 - **16. Judge tools ship with the engine** (the row editor's per-kind fields, the Overview's Hit Dice gates, the Mechanics list's `origin` and `unread` marks).
-- **17. Spells per day are checked before the confirm and spent once, at it,** through the seam's `spend()` and the tradition's pool together, so a cancelled dialog spends nothing; a lost declaration spends the spell (RR ch. 5); the reversed form spends as its spell; a spell on two lists spends from the tradition that cast it; a monster's repertoire is counted by core's `system.cast` alone. A Player with none left is blocked and a Judge warned. Qualified by [A caster's spells stand under the list they are cast from](#2026-11-25--a-casters-spells-stand-under-the-list-they-are-cast-from-and-a-cast-is-gated-by-its-list-board-1).
+- **17. Spells per day are checked before the confirm and spent once, at it,** through the seam's `spend()` and the tradition's pool together, so a cancelled dialog spends nothing; a lost declaration spends the spell (RR ch. 5); the reversed form spends as its spell; a spell on two lists spends from the tradition that cast it; a monster's repertoire is counted by core's `system.cast` alone. A Player with none left is blocked and a Judge warned. Qualified by [A caster's spells stand under the list they are cast from](#2026-11-25--a-casters-spells-stand-under-the-list-they-are-cast-from-and-a-cast-is-gated-by-its-list-board-1--superseded-in-part-2026-12-09).
 - **18. A caster's abilities buff certain spells:** at the cast, each ability row matching the spell changes the bucket it names, and each applied one is named in the figure's tooltip; the sizes are printed and arrive by import. Where and how it was built is rulings 102 to 114.
 
 ## 2026-11-15 — The first casting rulings after the owner's answers (rulings 19 to 33) — SUPERSEDED IN PART 2026-11-16, 2026-11-25
@@ -2188,7 +2188,7 @@ The architect's rulings on sharpness, records, rounding, concentration, capacity
 - **44. A caster record is written only for a timed or held cast,** because an instantaneous cast's would never end; the relay's anchor is the cast card. It supersedes in part rulings 10 and 25.
 - **45. The relay is idempotent through the message:** it checks the author, the caster, the spell, the row, the rolled bounds, the recomputed save target and success, and that the entry is neither written nor in flight, then writes through `adjustHp`, builds the record from the row and runs the loss path. With no GM the entry stays pending with Apply. *Counter (medium):* a Player's save total is unchecked beyond the bounds and the target.
 - **46. Records and expiry.** The record's flag carries the duration and start time, core's `duration` stays unset on a record that holds statuses or changes (core counts an unconvertible rounds duration as already run), and the sweep deletes a flag-timed record by id.
-- **47. Capacity, caster level and verdicts are pure over lib's readers;** a cast with no slot, several targets for a throw row or a condition that forbids casting blocks a Player and warns a Judge. Its capacity verdict is replaced by [the list gate](#2026-11-25--a-casters-spells-stand-under-the-list-they-are-cast-from-and-a-cast-is-gated-by-its-list-board-1).
+- **47. Capacity, caster level and verdicts are pure over lib's readers;** a cast with no slot, several targets for a throw row or a condition that forbids casting blocks a Player and warns a Judge. Its capacity verdict is replaced by [the list gate](#2026-11-25--a-casters-spells-stand-under-the-list-they-are-cast-from-and-a-cast-is-gated-by-its-list-board-1--superseded-in-part-2026-12-09).
 
 **Defaults taken without asking the owner:** a condition's damage rows are not asked of; no range band is applied; core's direction modifiers are offered; a mounted rider's save fires on a spell's delivery throw.
 

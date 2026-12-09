@@ -34,8 +34,27 @@ export const TARGET_AC_VISIBILITY = Object.freeze({ shown: "target-ac-shown", hi
 /** The footer of the system's attack card. */
 const FOOTER_CLASS = "attack-throw-card__footer";
 
-/** Marks a footer this file made, so a re-render removes it once it is empty again. */
+/** Marks a footer this module made, so a re-render removes it once it is empty again. */
 const MADE_ATTRIBUTE = "data-acks-extras-footer";
+
+/**
+ * The footer of a rendered attack card, made and marked where the card has none,
+ * after dropping the footers an earlier render made and left empty. The module's
+ * card lines (this file's and `attack-bars.mjs`') are appended to it.
+ *
+ * @param {Element} card  the `.attack-throw-card` element
+ * @returns {Element}
+ */
+export function cardFooter(card) {
+  for (const made of card.querySelectorAll(`[${MADE_ATTRIBUTE}]`)) if (!made.children.length) made.remove();
+  let footer = card.querySelector(`.${FOOTER_CLASS}`);
+  if (!footer) {
+    footer = el("footer", FOOTER_CLASS);
+    footer.setAttribute(MADE_ATTRIBUTE, "");
+    card.append(footer);
+  }
+  return footer;
+}
 
 /** A string of the card line's own lang branch (`targetAc`), with its `{name}` placeholders filled. */
 const TARGET_AC_PREFIX = `${LANG_PREFIX}.conditionRoll.targetAc`;
@@ -167,14 +186,7 @@ function onRender(message, html) {
   const card = root?.querySelector?.(".attack-throw-card");
   if (!line || !card) return;
   for (const old of card.querySelectorAll(`.${TARGET_AC_CLASS}`)) old.remove();
-  for (const made of card.querySelectorAll(`[${MADE_ATTRIBUTE}]`)) if (!made.children.length) made.remove();
-  let footer = card.querySelector(`.${FOOTER_CLASS}`);
-  if (!footer) {
-    footer = el("footer", FOOTER_CLASS);
-    footer.setAttribute(MADE_ATTRIBUTE, "");
-    card.append(footer);
-  }
-  footer.append(span(TARGET_AC_VISIBILITY.shown, line.shown), span(TARGET_AC_VISIBILITY.hidden, line.hidden));
+  cardFooter(card).append(span(TARGET_AC_VISIBILITY.shown, line.shown), span(TARGET_AC_VISIBILITY.hidden, line.hidden));
 }
 
 let hooked = false;

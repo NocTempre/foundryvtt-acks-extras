@@ -6,9 +6,10 @@
  * The refusal itself, and the kinds a Player is not offered, are the
  * conditions' contributor (`status-effects.mjs`). This file only draws.
  *
- * The card: a Judge's attack its attacker's conditions rule out is made, and
- * the card says so in one footer line; a target that rules the kind of attack
- * out (a Hidden one) gets its own line on every seat's card and never blocks.
+ * The card: an attack its attacker's conditions rule out that is made anyway (a
+ * Judge's, or a spell carrier's delivery) says so in one footer line, worded for
+ * the Judge's seat or plainly for a Player's; a target that rules the kind of
+ * attack out (a Hidden one) gets its own line on every seat's card and never blocks.
  * The lines are drawn from the stamp the attack seam leaves on the card
  * (`ATTACK_BARS_FLAG`) and never recomputed, so an old card keeps what its
  * throw told. A Player's refusal posts no card, since no attack is made.
@@ -24,6 +25,7 @@ import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { conditionLabel } from "./conditions.mjs";
 import { ATTACK_BARS_FLAG, attackInFlight } from "./patches/attack-throw.mjs";
 import { barredKindsOf } from "./status-effects.mjs";
+import { cardFooter } from "./attack-card-target-ac.mjs";
 import { el, elementOf, makeLoc } from "./util.mjs";
 
 /** The class on a card line, the mark a re-render removes it by. */
@@ -35,33 +37,33 @@ export const ATTACK_BAR_NOTE_CLASS = "acks-extras-attack-bar-note";
 /** The class core's attack dialog declares, which keys the hook. */
 const DIALOG_CLASS = "attack-throw-dialog";
 
-/** The footer of the system's attack card. */
-const FOOTER_CLASS = "attack-throw-card__footer";
-
-/** Marks a footer this file made, so a re-render removes it once it is empty again. */
-const MADE_ATTRIBUTE = "data-acks-extras-footer";
-
 /** The card lines' and the dialog's own lang branch (`attackBar`). */
 const BAR_PREFIX = `${LANG_PREFIX}.conditionRoll.attackBar`;
 const text = makeLoc(BAR_PREFIX);
 
 const namesOf = (ids) => [...new Set(ids)].map(conditionLabel).join(", ");
 
+/** The label core gives a kind of attack. */
+const kindName = (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`);
+
 /**
  * The lines a card's stamp draws, in the stamp's order: for a `forbidden` bar
- * the conditions that ruled the attack out and that the Judge made it anyway,
+ * the conditions that ruled the attack out, with that a Judge made it anyway
+ * where the bar is stamped `judge: true` and with its kind named where not,
  * for a `shielded` bar the target and the conditions that rule this kind of
  * attack out against it. A row that is not `{key, conditions}` draws nothing.
  *
- * @param {Array<{key: string, conditions: string[], target?: string}>|null} stamp
+ * @param {Array<{key: string, conditions: string[], target?: string, kind?: string, judge?: boolean}>|null} stamp
  * @returns {string[]}
  */
 export function attackBarLines(stamp) {
   const out = [];
   for (const bar of Array.isArray(stamp) ? stamp : []) {
     if (!bar || !Array.isArray(bar.conditions) || !bar.conditions.length) continue;
-    if (bar.key === "forbidden") out.push(text("forbidden", { conditions: namesOf(bar.conditions) }));
-    else if (bar.key === "shielded") out.push(text("shielded", { target: String(bar.target ?? ""), conditions: namesOf(bar.conditions) }));
+    if (bar.key === "forbidden") {
+      if (bar.judge === true) out.push(text("forbidden", { conditions: namesOf(bar.conditions) }));
+      else if (typeof bar.kind === "string" && bar.kind) out.push(text("forbiddenKind", { kind: kindName(bar.kind), conditions: namesOf(bar.conditions) }));
+    } else if (bar.key === "shielded") out.push(text("shielded", { target: String(bar.target ?? ""), conditions: namesOf(bar.conditions) }));
   }
   return out;
 }
@@ -89,13 +91,7 @@ function onRenderMessage(message, html) {
   const card = elementOf(html)?.querySelector?.(".attack-throw-card");
   if (!lines.length || !card) return;
   for (const old of card.querySelectorAll(`.${ATTACK_BAR_CLASS}`)) old.remove();
-  for (const made of card.querySelectorAll(`[${MADE_ATTRIBUTE}]`)) if (!made.children.length) made.remove();
-  let footer = card.querySelector(`.${FOOTER_CLASS}`);
-  if (!footer) {
-    footer = el("footer", FOOTER_CLASS);
-    footer.setAttribute(MADE_ATTRIBUTE, "");
-    card.append(footer);
-  }
+  const footer = cardFooter(card);
   for (const line of lines) footer.append(el("span", ATTACK_BAR_CLASS, line));
 }
 
@@ -108,8 +104,6 @@ function warnOnce(why) {
   console.warn(`${MODULE_ID} | ${why}; the attack dialog shows no note of the kinds its conditions rule out.`);
 }
 
-const kindName = (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`);
-
 /** Write the dialog's note, or disable the radios, for the attack in flight; every options render writes it again. */
 function onRenderDialog(app, element, context) {
   if (!app?.options?.classes?.includes?.(DIALOG_CLASS) || element?.nodeType !== 1) return;
@@ -117,7 +111,7 @@ function onRenderDialog(app, element, context) {
     const ctx = attackInFlight(context?.actor);
     if (!ctx) return;
     for (const old of element.querySelectorAll(`.${ATTACK_BAR_NOTE_CLASS}`)) old.remove();
-    const barred = barredKindsOf(ctx);
+    const barred = barredKindsOf(ctx, { offeredOnly: true });
     if (!barred.size) return;
     const options = element.querySelector(".attack-throw-options");
     if (!options) return warnOnce("the attack dialog has no options section");

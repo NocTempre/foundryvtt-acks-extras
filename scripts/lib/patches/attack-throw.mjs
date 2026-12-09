@@ -49,6 +49,7 @@
  * made; `attack-bars.mjs` draws them.
  */
 import { MODULE_ID } from "../constants.mjs";
+import { ATTACK_KINDS } from "../conditions.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "../vocab.mjs";
 import { silverOf } from "../damage-type.mjs";
 import { gateVerdict } from "../typed-modifiers.mjs";
@@ -102,7 +103,9 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  *   attackTypes(item, types)                → the kinds of attack a weapon offers
  *   attackTypesLast(item, types)            → the same list, asked after every
  *                                              `attackTypes` answer: a contributor that
- *                                              drops a kind does it here, so none adds it back
+ *                                              drops a kind does it here, so none adds it back.
+ *                                              It only removes kinds, never adds one, so two
+ *                                              answers give the same list in either order
  *   damageModes(item, attackType, modes)    → the grips a weapon offers, first is the default
  *   damageFormula(item, mode, formula)      → the die a grip deals
  *   extraordinary(ctx, attackType, current) → whether the weapon's damage is
@@ -126,8 +129,9 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  *                                              `ready` and before the throw is built;
  *                                              resolving `false` cancels the attack,
  *                                              which then rolls nothing
- *   cardBars(ctx, lines)                    → the lines of bars the attack's card carries
- *                                              (`ATTACK_BARS_FLAG`), asked as the card is made
+ *   cardBars(ctx, kind, lines)              → the lines of bars the attack's card carries
+ *                                              (`ATTACK_BARS_FLAG`), asked as the card is made,
+ *                                              for the kind the throw was made with (`cardKindOf`)
  *
  * Each receives the list so far and returns the list to go on with, so a
  * contributor may add rows, drop rows, or reorder. A row is `{label, value}`,
@@ -395,7 +399,6 @@ export async function magicDamageSpec(actor, carrier, { terms = [] } = {}) {
   ctx.targetActor = null;
   ctx.targetName = null;
   ctx.conditionsTold = true;
-  ctx.barsTold = TOLD_ALREADY;
   const prior = inFlight.get(actor) ?? null;
   inFlight.set(actor, ctx);
   let modifiers;
@@ -466,7 +469,6 @@ function readQuietly(actor, ctx, failure, read) {
   ctx.targetActor = null;
   ctx.targetName = null;
   ctx.conditionsTold = true;
-  ctx.barsTold = TOLD_ALREADY;
   ctx.rollModsTold = TOLD_ALREADY;
   const prior = inFlight.get(actor) ?? null;
   inFlight.set(actor, ctx);
@@ -686,9 +688,11 @@ export const TARGET_AC_FLAG = "targetAc";
 
 /**
  * The key under `flags[MODULE_ID]` that holds the bars a card tells: a list of
- * `{key: "forbidden"|"shielded", conditions: string[], target?: string}`, the
- * condition ids that ruled the attack out (the attacker's) or ruled the kind
- * out against the target (the target's), as they stood when it was rolled.
+ * `{key: "forbidden"|"shielded", conditions: string[], target?: string, kind?: string,
+ * judge?: boolean}`, the condition ids that ruled the attack out (the attacker's,
+ * with the kind the throw was made with and whether a Judge's seat made it) or
+ * ruled the kind out against the target (the target's), as they stood when it
+ * was rolled.
  */
 export const ATTACK_BARS_FLAG = "attackBars";
 
@@ -696,16 +700,47 @@ export const ATTACK_BARS_FLAG = "attackBars";
 const barsInFlight = new Map();
 
 /**
- * The bars an attack's card tells, from the contributors' `cardBars`, or null
- * where none. Each line is copied to plain data.
+ * The bars an attack's card tells for the kind its throw was made with, from the
+ * contributors' `cardBars`, or null where none. Each line is copied to plain data.
  * @param {object} ctx  the attack's context
- * @returns {Array<{key: string, conditions: string[], target?: string}>|null}
+ * @param {string|null} kind  the kind the throw was made with, as the contributors' readings are keyed (a carrier's is its delivery)
+ * @returns {Array<{key: string, conditions: string[], target?: string, kind?: string, judge?: boolean}>|null}
  */
-export function cardBarsOf(ctx) {
-  const lines = ask("cardBars", [ctx], [])
+export function cardBarsOf(ctx, kind) {
+  const lines = ask("cardBars", [ctx, kind], [])
     .filter((l) => l && typeof l.key === "string" && Array.isArray(l.conditions) && l.conditions.length)
-    .map((l) => ({ key: l.key, conditions: l.conditions.map(String), ...(typeof l.target === "string" && l.target ? { target: l.target } : {}) }));
+    .map((l) => ({
+      key: l.key,
+      conditions: l.conditions.map(String),
+      ...(typeof l.target === "string" && l.target ? { target: l.target } : {}),
+      ...(typeof l.kind === "string" && l.kind ? { kind: l.kind } : {}),
+      ...(typeof l.judge === "boolean" ? { judge: l.judge } : {}),
+    }));
   return lines.length ? lines : null;
+}
+
+/** The entities Handlebars writes for the characters it escapes, and the characters they stand for. */
+const HTML_ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#x27;": "'", "&#x60;": "`", "&#x3D;": "=" };
+
+/**
+ * The kind of attack a system attack card says its throw was made with. The
+ * system prints it as the first tag of the card's footer (`getChoiceLabels` in
+ * `throw/attack-throw-message.mjs`, from the dialog's submitted choices), and
+ * the card carries no flag of it: the card is the one place the chosen kind
+ * reaches a message, and a sheet's own reads of the attack (which ask for
+ * missile whatever was chosen) say nothing of it. Null where the footer or its
+ * first tag names no kind.
+ *
+ * @param {string} content  the message's content
+ * @param {(kind: string) => string} labelOf  the label the system gives a kind
+ * @returns {"melee"|"missile"|"thrown"|"magic"|null}
+ */
+export function cardKindOf(content, labelOf) {
+  if (typeof content !== "string") return null;
+  const found = /<footer[^>]*attack-throw-card__footer[^>]*>\s*<span[^>]*>([\s\S]*?)<\/span>/.exec(content);
+  if (!found) return null;
+  const face = found[1].replace(/&(?:amp|lt|gt|quot|#x27|#x60|#x3D);/g, (entity) => HTML_ENTITIES[entity]).trim();
+  return [...ATTACK_KINDS, MAGIC_ATTACK_TYPE].find((kind) => labelOf(kind) === face) ?? null;
 }
 
 /** The attacks in flight whose target holds condition steps inside its Armor Class, by the attacker's uuid: `{target, rows}`. */
@@ -828,7 +863,9 @@ function onPreCreateMessage(message) {
     const targetAc = targetAcMatch(data, targetAcInFlight);
     if (targetAc) update[`flags.${MODULE_ID}.${TARGET_AC_FLAG}`] = targetAc;
     const held = typeof data.content === "string" && data.content.includes("attack-throw-card") ? heldUnder(data.actorUuids, barsInFlight) : null;
-    const bars = held ? cardBarsOf(held) : null;
+    const made = held ? cardKindOf(data.content, (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`)) : null;
+    // A carrier's attack is read under its delivery kind, though its card says `magic`.
+    const bars = held ? cardBarsOf(held, made === MAGIC_ATTACK_TYPE ? (carrierOf(held.item)?.delivery ?? null) : made) : null;
     if (bars) update[`flags.${MODULE_ID}.${ATTACK_BARS_FLAG}`] = bars;
     if (Object.keys(update).length) message.updateSource(update);
   } catch (err) {
@@ -916,7 +953,7 @@ export function attackContext(actor, options = {}) {
 export const RETARGET_KEY = "retargetTo";
 
 /** What an attack's context holds that was read from its target; a retarget drops each, so the next question reads the new target. */
-const TARGET_READ = ["conditions", "conditionsTold", "rollMods", "rollModsTold", "directionPick", "directionFigures", "barredKinds", "barsTold"];
+const TARGET_READ = ["conditions", "conditionsTold", "rollMods", "rollModsTold", "directionPick", "directionFigures"];
 
 /**
  * Point an attack's context at another target (a TokenDocument, or null): the

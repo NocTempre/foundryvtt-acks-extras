@@ -97,7 +97,7 @@ acksExtras.lib = {
   // 113: worldTime reads the calendar's day, week and month (below, "`worldTime`")
   // 114: worldTime.{isNightOf, isNightNow} (below, "`worldTime`"); light.{sceneIsDark, skyIsDaylight} exported, and the sky is read by the scene's darkness below half where the scene states one (above zero, or locked), else follows the world's day and night
   // 115: wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises (actor-disguise.mjs)
-  // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`"); 117: conditions.{attackForbiddenBy, attackBars}, attackBarVerdict, attack.ATTACK_BARS_FLAG; an attack contributor's `refuses(ctx)` (sync, once per attack after `ready`, before `prepare`: `true` cancels it, null returned, no part read asks it; a throw counts as not refusing), `attackTypesLast(item, types)` (after every `attackTypes`) and `cardBars(ctx, lines)` (`{key: "forbidden"|"shielded", conditions, target?}` stamped on the card)
+  // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`"); 117: conditions.{attackForbiddenBy, attackBars}, attackBarVerdict, attack.ATTACK_BARS_FLAG; an attack contributor's `refuses(ctx)` (sync, once per attack after `ready`, before `prepare`: `true` cancels it, null returned, no part read asks it; a throw counts as not refusing), `attackTypesLast(item, types)` (after every `attackTypes`; only removes kinds) and `cardBars(ctx, kind, lines)` (`{key: "forbidden"|"shielded", conditions, target?, kind?, judge?}` stamped on the card, for the kind the throw was made with)
 }
 ```
 

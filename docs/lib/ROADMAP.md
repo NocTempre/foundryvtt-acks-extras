@@ -240,17 +240,13 @@ The catalogue lists every condition of RR 507-515 and the states of a round (RR 
 - **Rows that wait on a circumstance.** A save against fear, a throw that needs sight or hearing, and a save against the source of a condition are told to the roller with their figure and not applied. The roll window's circumstance boxes, which an ability throw's record parts already use (`rollPicked` in `abilities/ability-rolls.mjs`), take no condition row yet.
 - **Damage over time and ability drain.** Burning and Vexed deal nothing on their own; Dehydrated, Starving and Hypothermic are driven by `survival.mjs` for a marching order and by nothing for a token marked by hand.
 - **Size.** Enlarged and Shrunk do not change a creature's size category, its extra damage dice, its carrying capacity or its Armor Class. Shrunk's halved damage applies to every attack, not only physical ones.
-- **Concentration.** Attacking, other actions and movement do not end it, and
-  a cast the module does not run ends nothing.
-- **Sneaking ends when the creature attacks.** The entry marks the state and
-  nothing lifts it on an attack.
+- **Concentration.** Attacking, other actions and movement do not end it, and a cast the module does not run ends nothing.
+- **Sneaking ends when the creature attacks.** The entry marks the state and nothing lifts it on an attack.
 - **A prayer or study event ends Disfavored or Forgetful.** The module has no event for the daily prayer or study, so neither condition ends by itself; the Judge lifts it from the token's condition palette. The failure throw each puts on a cast is built (`cast-fail.mjs`).
-- **Spell failure and barred attacks, what is left.** A cast no window takes rolls no `castFail` throw (`castBarGate` judges a bar only); Appendix B's rule for a scroll or a spell-like ability is read by neither window nor gate; an escape's thrown burn reads no kind bar (`attackBarVerdict` is the reader).
+- **Spell failure and barred attacks, what is left.** A cast no window takes rolls no `castFail` throw (`castBarGate` judges a bar only); Appendix B's rule for a scroll or a spell-like ability is read by neither window nor gate; a Blinded caster's missile-delivered row is judged by neither window nor gate before the spend, and its carrier's card names the bar once it throws; an escape's thrown burn and a grappling hook's throw (`attackThrowRowsOf` never asks `refuses`, so a Blinded thrower is neither refused nor warned) read no kind bar (`attackBarVerdict` is the reader).
 - **A recorded wound's cell, in part.** Its condition and recovery column (transient state), a death save (waiting on A5's poster), load (core recomputes encumbrance from items), a score `scale` (a label; no rounding is invented), a prime requisite's score, a modifier narrowed to an attack kind or range band, a named proficiency's throw, and a loyalty figure (a henchman's wound could offer the roster's penalty, `henchmen/rules/loyalty.mjs` `PENALTY_KINDS`, RR 166) are read and labelled, and applied by nothing yet.
 - **Monster speed.** The speed share reaches a character's derived speeds through `_calculateMovement`; a monster's speed is a stored field and is left alone.
-- **Core's cards.** A save, an adventuring throw, a morale roll and a surprise
-  roll carry the figure in the target or the modifier and name it only in a
-  notification.
+- **Core's cards.** A save, an adventuring throw, a morale roll and a surprise roll carry the figure in the target or the modifier and name it only in a notification.
 - **A Blinded token's kept senses on the Stats tab.** The Vision block names no kept echolocation or mechanoreception reach while blinded, so it can show touch where the token's view (`senses.mjs`) reaches further.
 - **Reclaiming a blinded token's sight.** `migrateWorldVision({reclaim: true})` (`token-sync.mjs`) drops the release markers; a token blinded at that moment may keep light perception off, and that case is not checked.
 - **Manage Vision turned off during a blindness.** A token blinded while the setting is on keeps the vision stamp's `blind` mark once it is turned off, and nothing hands back its light perception.

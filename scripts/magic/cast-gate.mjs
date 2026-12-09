@@ -24,6 +24,7 @@ import { MODULE_ID, SPELL_TYPE } from "./constants.mjs";
 import { listTraditions, spendsFromPool } from "./cast-capacity.mjs";
 import { VERDICT, castVerdicts, listGate } from "./cast-plan.mjs";
 import { castReading } from "./cast-spell.mjs";
+import { subjectOf } from "../lib/conditions.mjs";
 import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
 
 /** The claimant's key on the cast seam. */
@@ -73,7 +74,7 @@ export async function castGateRun(item, options, spend, deps = liveDeps()) {
   const { offList, bookOnly, capacity } = castReading(actor, item, { classItem, pools, tradition: typeof options?.tradition === "string" ? options.tradition : null });
   const isGM = deps.isGM() === true;
   // A caster's conditions that rule casting out are judged before the list, for a spell with no rows too.
-  const barred = castVerdicts({ statuses: [...(actor.statuses ?? [])], isGM }).find((v) => v.key === VERDICT.forbidden);
+  const barred = castVerdicts({ statuses: [...(subjectOf(actor)?.statuses ?? [])], isGM }).find((v) => v.key === VERDICT.forbidden);
   const found = [barred, listGate({ capacity, offList, bookOnly, isGM })].filter(Boolean);
   const stop = found.find((v) => v.severity === "block");
   if (stop) {

@@ -38,7 +38,7 @@ import { elementOf, isPrimaryGM, makeLoc, numOrNull, seededId } from "./util.mjs
 import { saveKindOf } from "./actor-compat.mjs";
 import { fightOf, sizeRank } from "./actor-read.mjs";
 import { STATUS_RUNNING } from "./perception.mjs";
-import { addAttackContributor, attackInFlight, isSpellCarrier, MAGIC_ATTACK_TYPE, POST_ATTACK_HOOK } from "./patches/attack-throw.mjs";
+import { addAttackContributor, attackInFlight, isSpellCarrier, POST_ATTACK_HOOK } from "./patches/attack-throw.mjs";
 import { setUnclaimedCastGate } from "./patches/spell-use.mjs";
 import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, countsOnce, kindedLabel, moraleShift, sheetSaveShift, stepLabel, sumSteps, tellRollMods } from "./roll-mods.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
@@ -449,30 +449,26 @@ function reportApplied(name, roll, parts) {
 /*  The attack throw                             */
 /* -------------------------------------------- */
 
-/** The key one bar is told under, once per attack (`ctx.barsTold`): its kind and the conditions behind it. */
-const barKey = (kind, ids) => `${kind}:${[...new Set(ids)].join(",")}`;
-
 /** The label core gives a kind of attack. */
 const kindName = (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`);
 
 /**
  * The kinds of attack this attack's conditions rule out, `kind → condition
- * ids`, as the attack's own dialog and weapon see them: empty for a Judge's
- * attack and for a read that is no attack (`refuses` sets the kinds on offer,
- * and only a Player's attack with conditions has them). Held on the context
- * (`ctx.barredKinds`); a retarget drops it and it is read again.
+ * ids`, among every kind of attack and whatever the weapon offers: empty for a
+ * Judge's attack and for a read that is no attack (`refuses` sets them, and only
+ * a Player's attack with conditions has them). They depend on the attacker alone,
+ * so a retarget keeps them. `offeredOnly` keeps the kinds the weapon's own,
+ * unfiltered offer (`ctx.offeredKinds`) lists, which is what a note says.
  *
  * @param {object} ctx  the attack's context
+ * @param {{offeredOnly?: boolean}} [how]
  * @returns {Map<string, string[]>}
  */
-export function barredKindsOf(ctx) {
-  if (ctx?.barredKinds instanceof Map) return ctx.barredKinds;
-  const held = new Map();
-  if (ctx) ctx.barredKinds = held;
-  if (!ctx?.offeredKinds) return held;
-  const subject = subjectOf(ctx.actor);
-  for (const [kind, ids] of Object.entries(attackBars(subject?.statuses, { offered: ctx.offeredKinds }).barred)) held.set(kind, ids);
-  return held;
+export function barredKindsOf(ctx, { offeredOnly = false } = {}) {
+  const held = ctx?.barredKinds instanceof Map ? ctx.barredKinds : new Map();
+  if (!offeredOnly) return held;
+  const offered = Array.isArray(ctx?.offeredKinds) ? ctx.offeredKinds : [];
+  return new Map([...held].filter(([kind]) => offered.includes(kind)));
 }
 
 /**
@@ -492,20 +488,19 @@ export function attackBarVerdict(actor, { kind = "melee", isGM = false } = {}) {
   return { conditions, severity: conditions.length ? (isGM ? "warn" : "block") : null };
 }
 
-/** The kinds a weapon offers, or every kind of attack where it offers none (as the system's dialog reads it). */
-function offeredKinds(weapon) {
-  const own = weapon?.system?.getAttackTypes?.();
-  return Array.isArray(own) && own.length ? [...own] : [...ATTACK_KINDS];
-}
+/** Set while a weapon's offer is read for `refuses`, so that `attackTypesLast` leaves the offer whole. */
+let readingOffer = false;
 
-/**
- * Note on the attack's context that these bars were read, once per attack:
- * the card draws a bar only from a kind the attack read (`cardBars`).
- */
-function tellBars(ctx, math) {
-  ctx.barsTold ??= new Set();
-  if (math.forbidden.length) ctx.barsTold.add(barKey("forbidden", math.forbidden));
-  if (math.shielded.length) ctx.barsTold.add(barKey("shielded", math.shielded));
+/** The kinds a weapon offers, unfiltered by any attack in flight, or every kind of attack where it offers none (as the system's dialog reads it). */
+function offeredKinds(weapon) {
+  let own;
+  readingOffer = true;
+  try {
+    own = weapon?.system?.getAttackTypes?.();
+  } finally {
+    readingOffer = false;
+  }
+  return Array.isArray(own) && own.length ? [...own] : [...ATTACK_KINDS];
 }
 
 /**
@@ -518,8 +513,6 @@ function tellBars(ctx, math) {
  */
 function conditionsOf(ctx, attackType) {
   ctx.conditions ??= {};
-  // The last kind read is the one the throw was made with: the card tells that kind's bars.
-  ctx.barKind = attackType;
   if (attackType in ctx.conditions) return ctx.conditions[attackType];
   let math = null;
   try {
@@ -528,7 +521,6 @@ function conditionsOf(ctx, attackType) {
     console.error(`${MODULE_ID} | conditions could not read an attack; it rolls without them`, err);
   }
   ctx.conditions[attackType] = math;
-  if (math) tellBars(ctx, math);
   if (math && !ctx.conditionsTold) {
     ctx.conditionsTold = true;
     reportPending(ctx.actor.name, math.pending);
@@ -544,50 +536,56 @@ function conditionsOf(ctx, attackType) {
  * damage roll. A Player's attack its conditions rule out is refused before
  * anything is asked or rolled, and a kind they rule out is not offered; a
  * Judge's is made, with the bar told on the card. A spell's carrier is never
- * refused here: the cast judges its own bars.
+ * refused here (the cast judges its own bars), and its card tells what rules
+ * its delivery out, on any seat.
  */
 const conditionContributor = {
   // A spell's carrier is asked for its attack throw only; its damage is the spell's own.
   carriers: ["attack"],
   refuses(ctx) {
-    if (game.user?.isGM || ctx.type === MAGIC_ATTACK_TYPE || isSpellCarrier(ctx.item)) return false;
-    const subject = subjectOf(ctx.actor);
-    if (!subject?.statuses?.size) return false;
+    if (game.user?.isGM || isSpellCarrier(ctx.item)) return false;
+    const statuses = subjectOf(ctx.actor)?.statuses;
+    if (!statuses?.size) return false;
     const offered = offeredKinds(ctx.weapon);
-    const bars = attackBars(subject.statuses, { offered, requested: ctx.type });
+    const bars = attackBars(statuses, { offered, requested: ctx.type });
     if (bars.refused) {
       const named = bars.kind && bars.barred[bars.kind];
+      const onOffer = Object.keys(bars.barred).filter((kind) => offered.includes(kind));
       ui.notifications?.warn(
         named
           ? loc("notice.attackRefusedKind", { name: ctx.actor.name, kind: kindName(bars.kind), conditions: list(named) })
-          : loc("notice.attackRefused", { name: ctx.actor.name, conditions: list(Object.values(bars.barred).flat()) }),
+          : ctx.weapon
+            ? loc("notice.attackRefusedOffer", { name: ctx.actor.name, kinds: onOffer.map(kindName).join(", "), conditions: list(onOffer.flatMap((kind) => bars.barred[kind])) })
+            : loc("notice.attackRefused", { name: ctx.actor.name, conditions: list(Object.values(bars.barred).flat()) }),
       );
       return true;
     }
     ctx.offeredKinds = offered;
-    ctx.barredKinds = new Map(Object.entries(bars.barred));
+    ctx.barredKinds = new Map(Object.entries(attackBars(statuses, { offered: ATTACK_KINDS }).barred));
     return false;
   },
-  // A kind the attack's conditions rule out is not offered while that weapon's attack is made, and one is always left.
-  // Asked after every `attackTypes` answer, so a contributor that adds a kind (the equipment feature's thrown) cannot bring it back.
+  // A kind the attack's conditions rule out is not offered while that weapon's attack is made (`refuses` has seen to it that one is left).
+  // Removal only, asked after every `attackTypes` answer: a contributor that adds a kind (the equipment feature's thrown) cannot bring one back,
+  // and the two answers give the same list in either order.
   attackTypesLast(item, types) {
+    if (readingOffer) return types;
     const ctx = attackInFlight(item?.parent);
     if (!ctx || ctx.item !== item) return types;
     const barred = barredKindsOf(ctx);
     if (!barred.size) return types;
-    const left = types.filter((kind) => !barred.has(kind));
-    return left.length ? left : types;
+    return types.filter((kind) => !barred.has(kind));
   },
-  // The bars the card tells: the kind the throw was made with, as the attack read it. A kind ruled out is made only by a Judge's seat
-  // (a Player's was refused or not offered, a spell's own bar is the cast's), so only a Judge's card says it was ruled out.
-  cardBars(ctx, lines) {
-    const math = ctx.conditions?.[ctx.barKind];
-    if (!math || !(ctx.barsTold instanceof Set)) return lines;
+  // The bars the card tells, for `kind`, the kind the throw was made with (the seam reads it off the card). A bar on the attacker is
+  // stamped on every seat's card with whether a Judge's seat made it: a Player's attack that carries one is a spell's carrier, which is
+  // never refused, and its card says what rules the delivery out. A spell's own bar on casting is the cast's.
+  cardBars(ctx, kind, lines) {
+    const math = kind ? ctx.conditions?.[kind] : null;
+    if (!math) return lines;
     const mine = [];
-    const forbidden = game.user?.isGM ? [...new Set(math.forbidden)] : [];
+    const forbidden = [...new Set(math.forbidden)];
     const shielded = [...new Set(math.shielded)];
-    if (forbidden.length && ctx.barsTold.has(barKey("forbidden", forbidden))) mine.push({ key: "forbidden", conditions: forbidden });
-    if (shielded.length && ctx.barsTold.has(barKey("shielded", shielded))) mine.push({ key: "shielded", conditions: shielded, target: String(ctx.targetName ?? "") });
+    if (forbidden.length) mine.push({ key: "forbidden", conditions: forbidden, kind, judge: game.user?.isGM === true });
+    if (shielded.length) mine.push({ key: "shielded", conditions: shielded, target: String(ctx.targetName ?? "") });
     return [...lines, ...mine];
   },
   attack(ctx, attackType, modifiers) {
@@ -1395,7 +1393,7 @@ function wrapEffectFilter() {
  */
 function castBarGate(item) {
   const actor = item?.parent;
-  const ids = actor ? forbiddenBy(conditionSet(actor.statuses ?? []), "cast") : [];
+  const ids = actor ? forbiddenBy(conditionSet(subjectOf(actor)?.statuses ?? []), "cast") : [];
   if (!ids.length) return true;
   const judge = game.user?.isGM === true;
   ui.notifications?.warn(loc(judge ? "notice.castWarned" : "notice.castRefused", { name: actor.name, conditions: list(ids) }));
