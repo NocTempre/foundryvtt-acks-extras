@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| A2 | aging | starting age (RR 19) bound to `ClassData.startingAge` at import; class sheet is the hand path | — |
 | A3 | aging | chargen's age roll, class-sheet field, age tag with category; the Race field of Edit Tags writing `vitals.race`, moved here from D-V (the owner on D-V: "Approve, all A") | D-A |
 | A4 | aging | *probe: effect on `system.scores.*.value` and its clamp.* Managed age effect; PDF apply subtracts it | D-A |
 | A5 | aging | old-age schedule, Death-save card, Judge's Mark dead | D-A |
@@ -51,7 +50,6 @@ where the feature is found. Rows are in build order.
   else human, as `ageCategoryIndex` already falls back.
 - No repair check and no migration. The age effect appears on an age change
   seen after install, or from the age tag's own press on one character.
-  Whether A4 owes an `upgrading` line is put to the owner at A4.
 - A recorded wound is joined to the book's row by the card's table, d20 band
   and d6. The book's row supplies mechanics and tier; core's text stays the
   description. With nothing imported the wound records bare and its tier is
@@ -68,6 +66,11 @@ where the feature is found. Rows are in build order.
 - Board D-A, 2026-12-09: "3 it owes a save PER YEAR past the threshold /
   Make sure birthday is listed in world calendar (should be imported setting
   for acks but not hardcoded) / The rest A".
+- A4, 2026-12-09, asked about an `upgrading` line: "Ages become a series of
+  the same effect at different stages that cannot stack. So new age
+  overwrites previous age. Don't fuss over interpreting intent/fixing manual
+  edits". On the calendar: "The calendar is definitely in RR or JJ or both,
+  try again. Check where it is currently imported from." (open at A6).
 
 ## Not built: ROADMAP rows at landing
 
