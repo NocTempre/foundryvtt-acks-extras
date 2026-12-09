@@ -19,7 +19,7 @@
           {{else if row.noPin}}
           <button type="button" class="acks-extras-frame__pin is-blank" disabled aria-hidden="true" tabindex="-1"></button>
           {{else}}
-          <button type="button" class="acks-extras-frame__pin{{#if row.pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="{{row.id}}"
+          <button type="button" class="acks-extras-frame__pin{{#if row.pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="{{row.id}}" aria-pressed="{{#if row.pinned}}true{{else}}false{{/if}}"
                   data-tooltip="{{localize (ifThen row.pinned 'ACKS-LIB.frame.unpin' 'ACKS-LIB.frame.pin')}}" {{disabled (not @root.editable)}}>
             <span class="acks-sr-only">{{localize 'ACKS-LIB.frame.pin'}}</span>
           </button>

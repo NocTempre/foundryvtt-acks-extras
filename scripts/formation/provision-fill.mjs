@@ -7,7 +7,7 @@
  * hand-spent day and the Supplies press move the same fields.
  */
 import { isGroupActor } from "../lib/group-logic.mjs";
-import { getFormationForActor } from "./formation-model.mjs";
+import { mouthsOf, readFormations } from "./formation-model.mjs";
 import { EPSILON, provisionOf, tidy } from "./provisions.mjs";
 import { drawWaterFrom, fedPartOf, markFed, setFoodDays, spendFoodFrom } from "./provision-spend.mjs";
 
@@ -52,15 +52,21 @@ const unsizedIn = (item, kinds) => {
 /**
  * A day eaten by hand is the member's meal for the formation's day, up to one:
  * the mark the Supplies press writes, so End day does not feed them again for
- * a day they ate. A member is found through the formation's own lookup
- * (`getFormationForActor`). A stack of bodies (a group actor) has no one
- * body's day to mark, and an actor in no formation has no day to count.
+ * a day they ate. The mark is each body's share of its day, so a row that eats
+ * for several bodies (summons of one world copy) takes the days eaten divided
+ * among them, as the press writes it. The row is found through the formations'
+ * mouths (`mouthsOf`): a member left behind, a member with no body to feed, a
+ * stack of bodies (a group actor, which has no pack of its own) and an actor in
+ * no formation have no day to count.
  */
 async function countAsMeal(actor, days) {
   if (!actor || isGroupActor(actor) || !(days > EPSILON)) return;
-  const formation = getFormationForActor(actor.id);
-  if (!formation) return;
-  await markFed(actor, formation, Math.min(1, fedPartOf(actor, formation) + days));
+  for (const formation of Object.values(readFormations())) {
+    const row = mouthsOf(formation).rows.find((r) => r.actor?.id === actor.id);
+    if (!row) continue;
+    if (row.bodies > 0) await markFed(actor, formation, Math.min(1, fedPartOf(actor, formation) + days / row.bodies));
+    return;
+  }
 }
 
 /**

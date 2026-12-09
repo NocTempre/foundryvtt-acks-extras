@@ -219,7 +219,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       gm && disguised ? enrich(item.system?.description, item, false) : Promise.resolve(""),
     ]);
     const examine = await examineSnapshot(item);
-    const snap = snapshotItem(item, { gm, descriptionHTML, apparentDescriptionHTML, redraw: this, examine });
+    const snap = snapshotItem(item, { gm, previewAsPlayer: this.#ui.previewAsPlayer, descriptionHTML, apparentDescriptionHTML, redraw: this, examine });
     const model = buildItemSheetModel(snap, {
       isGM: gm,
       editable: this.isEditable,

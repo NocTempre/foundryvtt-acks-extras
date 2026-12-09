@@ -137,11 +137,13 @@
                    data-tooltip="{{localize 'ACKS-INFLUENCE.auto.badge'}}"></i>
               {{/if}}
               {{#if this.isEffect}}
-                <i class="fa-solid fa-hand-sparkles influence-effect-badge"
+                <i class="fa-solid fa-hand-sparkles influence-effect-badge" role="img"
+                   aria-label="{{localize 'ACKS-INFLUENCE.effect.badge'}}"
                    data-tooltip="{{localize 'ACKS-INFLUENCE.effect.badge'}}"></i>
               {{/if}}
               {{#if this.unaudited}}
-                <i class="fa-solid fa-triangle-exclamation influence-unaudited-badge"
+                <i class="fa-solid fa-triangle-exclamation influence-unaudited-badge" role="img"
+                   aria-label="{{localize 'ACKS-INFLUENCE.unaudited.badge'}}"
                    data-tooltip="{{localize 'ACKS-INFLUENCE.unaudited.badge'}}"></i>
               {{/if}}
               {{#if this.isUnvalued}}

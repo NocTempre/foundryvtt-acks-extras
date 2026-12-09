@@ -10,7 +10,7 @@
     </div>
     {{#each rows}}
     <div class="acks-extras-item-sheet__row">
-      <button type="button" class="acks-extras-item-sheet__pin acks-extras-frame__pin{{#if pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="{{id}}"
+      <button type="button" class="acks-extras-item-sheet__pin acks-extras-frame__pin{{#if pinned}} is-on{{/if}}" data-action="pinRoll" data-roll="{{id}}" aria-pressed="{{#if pinned}}true{{else}}false{{/if}}"
               data-tooltip="{{localize (concat 'ACKS-EQUIPMENT.itemSheet.rolls.' (ifThen pinned 'unpin' 'pin'))}}" {{disabled (not @root.editable)}}>
         <span class="acks-sr-only">{{localize 'ACKS-EQUIPMENT.itemSheet.rolls.pin'}}</span>
       </button>

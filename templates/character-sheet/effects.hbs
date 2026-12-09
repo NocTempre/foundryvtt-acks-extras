@@ -29,7 +29,7 @@
                 {{/if}}
               </span>
               <span class="acks-extras-frame__grp">
-                <button type="button" class="acks-extras-frame__ctl{{#if t.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{t.id}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if t.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
+                <button type="button" class="acks-extras-frame__ctl{{#if t.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{t.id}}" aria-pressed="{{#if t.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.pin'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if t.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
                 {{#if t.effectId}}
                 <button type="button" class="acks-extras-frame__ctl" data-action="effectEdit" data-tooltip="{{localize 'ACKS.Edit'}}"><i class="fa-solid fa-pen-to-square" inert></i></button>
                 <button type="button" class="acks-extras-frame__ctl" data-action="effectDelete" data-tooltip="{{localize 'ACKS.Delete'}}"><i class="fa-solid fa-trash" inert></i></button>
@@ -102,7 +102,7 @@
               <button type="button" class="acks-extras-frame__ctl" data-action="fateAdjust" data-delta="1" data-tooltip="{{localize 'ACKS-CHARACTER.effects.award'}}"><i class="fa-solid fa-plus" inert></i></button>
             </span>{{/if}}
             <span class="acks-extras-frame__grp">
-              <button type="button" class="acks-extras-frame__ctl{{#if r.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{r.id}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if r.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
+              <button type="button" class="acks-extras-frame__ctl{{#if r.pinned}} is-on{{/if}}" data-action="pinItem" data-pin="{{r.id}}" aria-pressed="{{#if r.pinned}}true{{else}}false{{/if}}" aria-label="{{localize 'ACKS-CHARACTER.effects.pin'}}" data-tooltip="{{localize 'ACKS-CHARACTER.effects.pin'}}"><i class="{{#if r.pinned}}fa-solid{{else}}fa-regular{{/if}} fa-star" inert></i></button>
             </span>
             {{/if}}
           </span>

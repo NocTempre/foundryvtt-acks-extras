@@ -445,10 +445,14 @@ export function conditionOf(item, container) {
  * One row of a container's Contents list, its count drawn by the list rule
  * (`countView`): `stack` says whether the count shows, `face` is what it
  * reads (`×qty`, or `left/of` for a row a fill source counts) and `qtyTip`
- * names its source.
+ * names its source. `isGM` is the seat the row is drawn for, the current
+ * user's by default: a fill hidden from a player's seat (`blindTo`) is drawn
+ * as `×qty`, so a Judge previewing as a player passes false.
+ * @param {Item|object} c the contained item
+ * @param {{isGM?: boolean}} [seat]
  */
-export function contentRowOf(c) {
-  const { qty, stack, countTip, face } = countView(c, { fill: true });
+export function contentRowOf(c, { isGM = !!game.user?.isGM } = {}) {
+  const { qty, stack, countTip, face } = countView(c, { fill: true, isGM });
   return {
     id: c.id,
     name: c.name,
@@ -461,8 +465,8 @@ export function contentRowOf(c) {
   };
 }
 
-/** The container record as the sheet shows it, or null. */
-function containerSnapshot(item) {
+/** The container record as the sheet shows it, or null; `isGM` is the seat its Contents rows are drawn for. */
+function containerSnapshot(item, { isGM }) {
   const rec = containerOf(item);
   const holds = isContainer(item);
   if (!holds && !rec) return null;
@@ -492,7 +496,7 @@ function containerSnapshot(item) {
     refusal: rec?.refusal ?? "",
     canSee: canSeeInside(item),
     contents: canSeeInside(item)
-      ? contents.map(contentRowOf)
+      ? contents.map((c) => contentRowOf(c, { isGM }))
       : [],
   };
 }
@@ -577,13 +581,14 @@ export function effectsConcealed(item, { gm }) {
 /**
  * Read the item.
  * @param {Item} item
- * @param {{gm:boolean, descriptionHTML?:string, apparentDescriptionHTML?:string, redraw?: object, examine?: {held: boolean, options: object[]}}} opts
+ * @param {{gm:boolean, previewAsPlayer?:boolean, descriptionHTML?:string, apparentDescriptionHTML?:string, redraw?: object, examine?: {held: boolean, options: object[]}}} opts
+ *   `previewAsPlayer` is a Judge looking through a player's eyes: the tags and the Contents rows are drawn for a player's seat
  *   `descriptionHTML` is what this seat reads of the description (a Judge's with its Secret blocks);
  *   `apparentDescriptionHTML` is what a player reads of it, the disguise's mask box
  *   `redraw` is the window re-rendered when what the snapshot reads loads
  *   `examine` is `examineSnapshot`'s answer, which the sheet awaits first (it loads the abilities roller)
  */
-export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentDescriptionHTML = "", redraw = null, examine = null } = {}) {
+export function snapshotItem(item, { gm = false, previewAsPlayer = false, descriptionHTML = "", apparentDescriptionHTML = "", redraw = null, examine = null } = {}) {
   const actor = item.parent ?? null;
   const baseType = itemBaseType(item);
   const gear = inferGear(item);
@@ -592,7 +597,8 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentD
   const slotGuess = gear.slots[0] ?? null;
   const sheathedSlot = sheathedSlotOf(item);
   const slotKey = wornSlot ?? sheathedSlot ?? slotGuess;
-  const container = containerSnapshot(item);
+  const seatGM = gm && !previewAsPlayer;
+  const container = containerSnapshot(item, { isGM: seatGM });
   const markets = item.getFlag(MODULE_ID, MARKETS_FLAG) ?? {};
   const disguise = item.getFlag(MODULE_ID, ITEM_FLAGS.DISGUISE) ?? null;
   const weaponProfile = item.type === ITEM_TYPE.weapon ? classifyWeapon(item) : null;
@@ -609,7 +615,7 @@ export function snapshotItem(item, { gm = false, descriptionHTML = "", apparentD
     baseType,
     description: descriptionHTML,
     descriptionSource: item.system?.description ?? "",
-    tags: tagsOf(item, { gm }),
+    tags: tagsOf(item, { gm: seatGM }),
     qty: Number.isFinite(qty) ? qty : null,
     stackable,
     weight6: Number(item.system?.weight6 ?? 0),
