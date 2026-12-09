@@ -277,8 +277,11 @@ export async function pageItems(doc, pageNo) {
         ? { lig: true }
         : {}),
     }));
+  const placed = typography ? fuseRuns(items, typography) : items;
+  // The page box rides on the items for an extraction's `turn` (table-extract.mjs), out of sight of a comparison or a copy.
+  Object.defineProperty(placed, "box", { value: { width: vp.width, height: vp.height } });
   return {
-    items: typography ? fuseRuns(items, typography) : items,
+    items: placed,
     width: vp.width,
     height: vp.height,
     // The book's declared measures (paragraph gap, leading, body top) ride with the page.

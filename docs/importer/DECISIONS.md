@@ -4369,3 +4369,11 @@ simplest codebase) keeps the reader. Its constants were fit on G alone.
 
 Rejected: a seeded ink flood (leaks through outline gaps; a seal wide enough splits rooms), stroke
 mode for hatched plans, and pasting key lines.
+
+## 2026-12-09 — A table extraction may turn its page
+
+Mortal Wounds and Tampering with Mortality (RR 518-528) are printed sideways, so no shape could claim their rows by y or their columns by x. An extraction states `turn: "cw"` or `"ccw"`, and `extractTable` maps the page's items into the table's reading frame before any shape reads them: one geometry option, every shape served, no reader changed. The orchestrator ruled it, over teaching `gridRows` a transposed mode (the same work in one shape) and over a pre-pass the binding runs (a second reader of every extraction).
+
+The frame comes from the page box, never from the extent of the items, so a column is the same number on every page turned the same way. `pageItems` puts the box on its items (`items.box`, not enumerable, so a comparison or a copy ignores it); items from elsewhere cannot be turned and throw.
+
+Cost: each of the eleven extractions states its own `turn` and the header positions of its page, since an even PDF page reads clockwise and an odd one counter-clockwise, and the three Tampering pages set their columns apart from the mortal ones.

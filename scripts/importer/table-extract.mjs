@@ -1865,14 +1865,39 @@ export function extractIndentTree(items, extraction) {
 const SHAPES = { indentTree: extractIndentTree, gridRows: extractGridRows, pairs: extractPairs, nameList: extractNameList, bandGrid: extractBandGrid, harvestPairs: extractHarvestPairs, bandList: extractBandList, proseValues: extractProseValues };
 
 /**
+ * A page set on its side, as the table's reading frame sees it: `"cw"` for text
+ * that reads downward (the page's top is the table's left), `"ccw"` for text
+ * that reads upward. Each item's start moves to `x` along its reading
+ * direction and `y` down the table's rows; a run's width and height are kept.
+ * The frame comes from the page box the items carry (`pageItems`), never from
+ * where the items fall, so a table's columns are the same numbers on every page
+ * turned the same way.
+ */
+function turnItems(items, turn) {
+  const box = items.box;
+  if (!box) throw new Error("table-extract: a turned extraction needs the page box that pageItems puts on its items");
+  if (turn !== "cw" && turn !== "ccw") throw new Error(`table-extract: unknown turn "${turn}"`);
+  return items.map((it) => (turn === "cw" ? { ...it, x: it.y, y: box.width - it.x } : { ...it, x: box.height - it.y, y: it.x }));
+}
+
+/**
  * Shape the raw keyed extraction into the ruledata table's JSON, per
  * `extraction.emit`: `{container:"rows", keyField}` → `{rows:[{<keyField>, …}]}`
  * (each spec key becomes a row); `{wrap:"byMarketClass"}` → `{byMarketClass:
  * <keyed>}`; absent → the keyed object as-is.
+ *
+ * `extraction.turn` (`"cw"` or `"ccw"`) first maps the items of a page printed
+ * sideways, and of a `span`'s pages, into the table's reading frame
+ * (`turnItems`), so every shape and every x and y the extraction states are in
+ * that frame. It changes no reader.
  */
 export function extractTable(items, extraction) {
   const fn = SHAPES[extraction.shape];
   if (!fn) throw new Error(`table-extract: unknown shape "${extraction.shape}"`);
+  if (extraction.turn) {
+    items = turnItems(items, extraction.turn);
+    if (extraction.span) extraction = { ...extraction, span: extraction.span.map((pg) => turnItems(pg, extraction.turn)) };
+  }
   const raw = fn(items, extraction);
   if (extraction.emit?.container) {
     const kf = extraction.emit.keyField;
