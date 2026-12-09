@@ -119,7 +119,9 @@ function tagsOf(item, { gm }) {
   const out = [];
   for (const [key, on] of Object.entries(item.system?.special ?? {})) if (on) out.push(game.i18n.localize(`ACKS.weapon.label.${key}`));
   for (const t of item.system?.customTags ?? []) if (String(t ?? "").trim()) out.push(String(t).trim());
-  for (const v of variationItemsOf(item)) if (gm || !v.system?.hidden) out.push(v.name);
+  // Every variation's chip: the view-model takes a concealed one out for a seat that is not the Judge's,
+  // one tag per name, so a quality tag of the same name stays. Taking it out here as well would take that tag.
+  for (const v of variationItemsOf(item)) out.push(v.name);
   // A weapon's silver is a system special, tagged by the loop above; a plating is a variation, named by the one before it.
   if (item.type !== ITEM_TYPE.weapon && isSilvered(item) && !platingOf(item)) out.push(game.i18n.localize("ACKS-EQUIPMENT.props.silverYes"));
   if (named.isNamed(item) && gm) out.push(loc("itemSheet.tag.named"));

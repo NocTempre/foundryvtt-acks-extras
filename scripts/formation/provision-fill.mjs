@@ -57,14 +57,16 @@ const unsizedIn = (item, kinds) => {
  * among them, as the press writes it. The row is found through the formations'
  * mouths (`mouthsOf`): a member left behind, a member with no body to feed, a
  * stack of bodies (a group actor, which has no pack of its own) and an actor in
- * no formation have no day to count.
+ * no formation have no day to count. The mark is read and written on the row's
+ * world actor, where the press reads it: an unlinked token's actor shares the
+ * world actor's id, but a flag set on it lands in the token alone.
  */
 async function countAsMeal(actor, days) {
   if (!actor || isGroupActor(actor) || !(days > EPSILON)) return;
   for (const formation of Object.values(readFormations())) {
     const row = mouthsOf(formation).rows.find((r) => r.actor?.id === actor.id);
     if (!row) continue;
-    if (row.bodies > 0) await markFed(actor, formation, Math.min(1, fedPartOf(actor, formation) + days / row.bodies));
+    if (row.bodies > 0) await markFed(row.actor, formation, Math.min(1, fedPartOf(row.actor, formation) + days / row.bodies));
     return;
   }
 }
