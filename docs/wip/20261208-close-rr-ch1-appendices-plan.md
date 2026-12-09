@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| A5 | aging | old-age schedule, Death-save card, Judge's Mark dead | D-A |
 | A6 | aging | birthday stamp and field; anniversary raise on world-time advance, with a watermark | D-A |
 | W1 | wounds | `scarring` (RR 517) → lib `wounds` doc; standing math | — |
 | W4 | wounds | `architect`: a vocabulary of wound mechanics; how each §C.1/§C.2 cell reads into it; the join to core's card | — |
