@@ -18,7 +18,7 @@
  * Shape of the snapshot (see `snapshot.mjs` for the reads behind each field):
  *   xp        {value, next, bonus}
  *   hp        {value, max}
- *   ac        {value, shield, naked}           (the system's ac fields)
+ *   ac        {value, shield, naked, shielded, conditions: {defending}}   (the system's ac fields; `defending` is `defendReading`'s)
  *   move      {modes: {key: number}, pct, breakpoints: {low, mid, high}, slowed}
  *   grip      {weapons: [{name, twoHanded, canTwoHand}], shieldInHand, cleaves}
  *   light     {lit: {type, remaining, turns, reach} | null, ambient: "day"|"dark"|null,

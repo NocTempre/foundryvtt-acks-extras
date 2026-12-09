@@ -107,15 +107,23 @@ export function nextAcMode(mode) {
  * the shield mode collapses onto the armour one. `shielded` says whether a
  * shield item is equipped, which the `shield` figure cannot: an equipped
  * shield whose Armor Class is blank sums to none.
+ *
+ * `conditions.defending` is the Defend rows in force (`defendReading` in the
+ * character sheet's snapshot): `defend` carries them with `count`, the melee
+ * bonus the cell's corner states ("+2"), null where that row's figure is not
+ * imported. `defend` is null while Defending does not apply.
  */
-export function acCell({ value, shield, naked, shielded }, mode = "shield") {
+export function acCell({ value, shield, naked, shielded, conditions }, mode = "shield") {
   const withShield = num(value);
   const shieldPart = num(shield);
   const bare = num(naked);
   const has = !!shielded;
   const m = mode === "shield" && !has ? "armour" : mode;
   const n = m === "none" ? bare : m === "armour" ? withShield - shieldPart : withShield;
-  return { mode: m, n, hasShield: has };
+  const defending = conditions?.defending ?? null;
+  const melee = defending?.kinds.find((k) => k.kind === "melee")?.value;
+  const defend = defending ? { ...defending, count: Number.isFinite(melee) ? signed(melee) : null } : null;
+  return { mode: m, n, hasShield: has, defend };
 }
 
 /** The tone the load puts on the movement cell: amber slowed, red badly so. */

@@ -16,7 +16,7 @@ import { sheetFlag } from "../lib/frame-model.mjs";
 import { hirelingRoster, inService } from "../lib/actor-read.mjs";
 import { netNumericChange } from "../lib/effect-scan.mjs";
 import { countsOnce } from "../lib/roll-mods.mjs";
-import { rollMath, subjectOf } from "../lib/conditions.mjs";
+import { ATTACK_KINDS, acMath, rollMath, subjectOf } from "../lib/conditions.mjs";
 import { FLAG_RECORD } from "../henchmen/constants.mjs";
 import { getFormation, realMembers } from "../formation/formation-model.mjs";
 import { deployedTokens } from "../formation/deployment.mjs";
@@ -174,6 +174,36 @@ export function saveModifiers(actor) {
   );
 }
 
+/** The condition whose Armor Class rows the rail's tower mark reads. */
+const DEFENDING = "defending";
+
+/**
+ * What the Defend action does to this character's Armor Class (RR 294): the
+ * `defending` rows that apply now, read through `acMath` for each attack kind
+ * and through `rollMath` for the Blast save. A row waiting on a shield the
+ * character does not hold is not among them, and another condition's Armor
+ * Class rows are left out. `value` is null where the row's figure is not
+ * imported. Null when no row applies.
+ *
+ * @returns {{kinds: Array<{kind: string, value: number|null}>, save: {value: number|null}|null}|null}
+ */
+export function defendReading(actor) {
+  const subject = subjectOf(actor);
+  if (!subject) return null;
+  const read = ({ parts, unpriced }) => {
+    const mine = parts.filter((p) => p.condition === DEFENDING);
+    if (mine.length) return { value: mine.reduce((n, p) => n + p.value, 0) };
+    return unpriced.includes(DEFENDING) ? { value: null } : null;
+  };
+  const kinds = [];
+  for (const kind of ATTACK_KINDS) {
+    const row = read(acMath(subject, undefined, { kind }));
+    if (row) kinds.push({ kind, ...row });
+  }
+  const save = read(rollMath("save", subject, undefined, { save: "blast" }));
+  return kinds.length || save ? { kinds, save } : null;
+}
+
 /** Statuses on the actor that ride on a right-rail cell instead of a save. */
 export function railConditions(actor) {
   const out = { move: [], hp: [], light: [] };
@@ -283,7 +313,7 @@ export function snapshotFrame(actor, { loadout = getLoadout(actor) } = {}) {
     },
     xp: { value: num(sys.details?.xp?.value), next: threshold ?? num(sys.details?.xp?.next), bonus: num(sys.details?.xp?.bonus) },
     hp: { value: num(sys.hp?.value), max: num(sys.hp?.max) },
-    ac: { value: num(sys.ac?.value), shield: shieldACInForce(actor, loadout), naked: num(sys.ac?.naked), shielded: (loadout.shields?.length ?? 0) > 0 },
+    ac: { value: num(sys.ac?.value), shield: shieldACInForce(actor, loadout), naked: num(sys.ac?.naked), shielded: (loadout.shields?.length ?? 0) > 0, conditions: { defending: defendReading(actor) } },
     acMode: sheetFlag(actor).acMode ?? "shield",
     move: {
       modes: Object.fromEntries(Object.entries(sys.movementacks ?? {}).map(([k, v]) => [k, num(v)])),

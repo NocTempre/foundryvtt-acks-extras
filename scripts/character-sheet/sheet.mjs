@@ -31,7 +31,7 @@ import { DISGUISE_ACTIONS, DISGUISE_VIEW_ACTIONS, bandIdentity, bindDisguiseSect
 import { promptSummon, promptDismiss } from "../lib/summons.mjs";
 import { castSummon } from "../magic/cast-summon.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
-import { buildFrameModel, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
+import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
 import { escapeEntries, escapeMenuItems } from "../equipment/escape.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
@@ -546,6 +546,13 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     }
     r.hp.title = r.hp.zero ? loc("rail.hpZero") : loc("rail.hp", { value: snap.hp.value, max: snap.hp.max });
     r.ac.title = loc(`rail.ac.${r.ac.mode}`, { n: r.ac.n });
+    // The Defend rows in force, one line: a kind waiting on a shield the character lacks is not listed; a blank figure is a dash.
+    if (r.ac.defend) {
+      const figure = (v) => (v == null ? "—" : signed(v));
+      const rows = r.ac.defend.kinds.map((k) => loc("rail.ac.defendKind", { kind: game.i18n.localize(`ACKS-LIB.rollMods.kind.${k.kind}`), figure: figure(k.value) }));
+      if (r.ac.defend.save) rows.push(loc("rail.ac.defendSave", { save: saveLabel("blast"), figure: figure(r.ac.defend.save.value) }));
+      r.ac.title += ` · ${loc("rail.ac.defending", { name: game.i18n.localize("ACKS-LIB.condition.defending"), rows: rows.join(", ") })}`;
+    }
     r.move.label = game.i18n.localize(`ACKS.movement.${r.move.key}`);
     r.move.title = loc("rail.move", { mode: r.move.label, value: moveFigure(r.move.key, r.move.value) }) + (r.move.tone ? ` · ${loc(`rail.moveSlowed.${r.move.tone}`)}` : "");
     r.grip.title = r.grip.held
@@ -620,6 +627,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       {
         key: "ac",
         action: "cycleAc",
+        // While Defending applies the cell is lit and a tower stands in its corner with the melee bonus.
+        cls: r.ac.defend ? "is-on" : "",
+        corner: r.ac.defend ? "fa-solid fa-chess-rook" : null,
+        count: r.ac.defend?.count ?? null,
         title: r.ac.title,
         inside: r.ac.mode === "none" ? { n: r.ac.n, dash: true } : { icon: r.ac.mode === "shield" ? "fa-solid fa-shield-halved" : "fa-solid fa-shirt", n: r.ac.n },
       },
