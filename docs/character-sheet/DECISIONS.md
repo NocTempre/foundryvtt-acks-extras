@@ -426,10 +426,12 @@ the Chat sidebar as "Old age · Death save" when the clock reaches the date; a S
 Judge's Mark dead puts core's Dead status on the character. Example: an age typed from the year before the last
 listed age to three years past it owes the last-listed-age save and one for each of the three years after.
 
-**The phase orchestrator's reading of pick 3, not the owner's.** A raise from age `a` to `b` owes what a birthday for
-each year in `(a, b]` would: each Old or Ancient threshold (band's first year plus the CON stamped on entering it)
+**Pick 3, read by the phase orchestrator and confirmed by the owner.** A raise from age `a` to `b` owes what a birthday
+for each year in `(a, b]` would: each Old or Ancient threshold (band's first year plus the CON stamped on entering it)
 crossed in `(a, b]` once, and one save for every year in `(a, b]` at or past the last listed age. The page prints a
-yearly save only from there, and no house rule ships. The count is `oldAgeSavesOwed` in `lib/aging.mjs`.
+yearly save only from there, and no house rule ships. Asked whether a human typed from 60 to 98 owes six saves "as
+birthdays would" or one a year past every threshold, the owner chose "As birthdays would". The count is
+`oldAgeSavesOwed` in `lib/aging.mjs`.
 
 **Implementer's choices.** The schedule is `flags["acks-extras"].oldAge`: a watermark age, the CON stamped per category
 (stored CON plus the clamped running total, never the in-force score the age effect makes), each save owed, posted or
