@@ -16,7 +16,8 @@ import { holdOnce } from "../../lib/hold-once.mjs";
 import { signingBonusCost, signingBonusBonuses } from "../rules/wages.mjs";
 import { henchmanWage, monthlyWage } from "../rules/wages.mjs";
 import { hireHere, updateCandidate, hireExistingActorHere, updateSpecialHire, marketRows, answerRow, claimResolution, hasBribery, slanderEntry, slanderSubject, tryAgainContent } from "../engine/hire.mjs";
-import { announceGroupHire, hireAsGroup, settleForRoll } from "../engine/hire-group.mjs";
+import { announceGroupHire, hireAsGroup, hireQueuedPress, queuedRows, reasonText, settleForRoll } from "../engine/hire-group.mjs";
+import { postToJudges } from "../../lib/roll-audience.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM, registerHandler, judgeDeclares, senderOwns, writerElsewhere } from "../../lib/sockets.mjs";
 import { actorAt } from "../../lib/util.mjs";
@@ -374,9 +375,10 @@ const headsOfPress = (settled) => pressHeads(settled.plan.map((line) => ({ row: 
  * Hire as Group with the Reaction to Hiring Offer (RR 162) rolled for every
  * head the press reaches, each troop line's heads and a market officer's one
  * (`pressHeads`). Every refusal the hire can meet is settled here first, on this
- * seat, and a seat that could not write the hire is refused before the dice are
- * thrown; the roll then opens as one hosted page for the first head, the rest
- * answering when it resolves (`deliverPress`). A press with nothing on the
+ * seat, and a seat that could neither write the hire nor queue it on a place it
+ * owns is refused before the dice are thrown; the roll then opens as one
+ * hosted page for the first head, the rest answering when it resolves
+ * (`deliverPress`). A press with nothing on the
  * market to answer (a character already hired, alone) hires at once. A hire
  * whose hiring figures are not imported rolls nothing (`hiring-unread`).
  * @param {Actor} location
@@ -509,19 +511,52 @@ export async function deliverHiringOutcome(payload) {
   return executeAsGM("hiringOutcome", payload);
 }
 
+/** The refusals of a queued press that keep it queued for the next GM connect: groups not loaded, the company refused by a create hook, a write that threw. */
+const PRESS_RETRIES = new Set(["no-lib-groups", "group-create-denied", "stopped"]);
+
 /**
  * Materialize hires accepted while no seat could create actors (queued on
- * the location). Runs on GM clients: at ready and after due processing.
+ * the location): a single hire's row or special hire, or a Hire as Group press
+ * (`press`, hired by `hireQueuedPress`). Runs on GM clients: at ready and after
+ * due processing. A single hire the hire refuses stays queued and is tried
+ * again. A press refused for a cause a later connect may clear
+ * (`PRESS_RETRIES`) stays queued; one refused for any other cause, or whose
+ * employer is gone, leaves the queue and puts the rows it reserved back on
+ * offer, and the refusal is whispered to the Judges.
  */
 export async function materializePendingHires(location) {
   if (!game.user.isGM) return;
   const pending = (location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
   if (!pending.length) return;
   const settled = new Set();
+  const released = new Set();
+  const drop = (entry) => {
+    settled.add(entry.id);
+    for (const id of queuedRows(entry.press)) released.add(id);
+  };
   for (const entry of pending) {
     const employer = await actorAt(entry.employerUuid);
     if (!employer) {
-      settled.add(entry.id); // employer gone — drop the queue entry
+      drop(entry); // employer gone — drop the queue entry
+      continue;
+    }
+    if (entry.press?.target) {
+      let hired;
+      try {
+        hired = await hireQueuedPress(location, employer, entry);
+      } catch (err) {
+        console.error(`${MODULE_ID} | queued group hire`, err);
+        hired = { error: "stopped" };
+      }
+      if (!hired.error || hired.error === "resolved") settled.add(entry.id);
+      else if (PRESS_RETRIES.has(hired.error)) console.warn(`${MODULE_ID} | queued group hire failed (${hired.error}) — keeping in queue`, entry);
+      else {
+        drop(entry);
+        postToJudges({
+          content: game.i18n.format("ACKS-HENCHMEN.group.queuedRefused", { employer: employer.name, reason: reasonText(hired.error) }),
+          speaker: ChatMessage.getSpeaker({ actor: employer }),
+        });
+      }
       continue;
     }
     const opts = { elan: entry.result?.outcome === "acceptElan", signingBonusGp: entry.signingGp, origin: "market", fromQueue: true };
@@ -537,7 +572,14 @@ export async function materializePendingHires(location) {
   // The hires above awaited, so the queue is re-read here and only the settled entries leave it: an entry queued meanwhile stays.
   await serializeMarketWrite(location, () => {
     const queue = (location.system.pendingHires ?? []).map((p) => p.toObject?.() ?? foundry.utils.deepClone(p));
-    return location.update({ "system.market.pendingHires": queue.filter((p) => !settled.has(p.id)) });
+    const update = { "system.market.pendingHires": queue.filter((p) => !settled.has(p.id)) };
+    if (released.size) {
+      update["system.market.candidates"] = (location.system.candidates ?? []).map((c) => {
+        const row = c.toObject?.() ?? foundry.utils.deepClone(c);
+        return released.has(row.id) && row.status === "reserved" ? { ...row, status: "available" } : row;
+      });
+    }
+    return location.update(update);
   });
 }
 

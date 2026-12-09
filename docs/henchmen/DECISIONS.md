@@ -780,7 +780,7 @@ ruling of the owner's, and it is put to the owner with the board.
 - Rejected: counting the bodies of the unit's own card alone (a started chart empties it); keeping a repair for old stacks (no tool for previous-version data).
 - *Counter (moderate):* a company hired before this bills nothing for that entry until its stacks are keyed again. *Answer:* the old key never landed, so there is nothing to read back, and a figure guessed at payday would move with a settlement's edited variant.
 
-## 2026-11-30 — A group hire names its card and its officer
+## 2026-11-30 — A group hire names its card and its officer — SUPERSEDED 2026-12-08 IN PART
 
 **Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release", and: "Not clear if covered, certain proficiencies allow PCs to command and train mercs directly, that should be covered with the same hooks as the NPCs that do that job." The orchestrator's pick, overrulable. Example: an employer hires a second company beside the first, then, in a later press, a market officer alone into the first company's platoon; each company is billed apart, and the officer leads the platoon.
 
@@ -809,7 +809,7 @@ ruling of the owner's, and it is put to the owner with the board.
 - **The Judge's Kind press** on the stack's row writes type and kind and rereads the base morale; it leaves the stack's gear to the Kits window.
 - Rejected: a veteran roll at hire (the veteran chances belong to building occupants and vagaries, not to a market hire). *Counter (weak):* a Judge who wants chance picks the count by hand.
 
-## 2026-11-30 — A group hire rolls each head's reaction
+## 2026-11-30 — A group hire rolls each head's reaction — SUPERSEDED 2026-12-08 IN PART
 
 **Ruled.** The owner: "Will mercenary companies work under this same framework (including hiring officers, special units, etc)?", then "C. All of it before this release". The roll per head is the orchestrator's pick (RR 162 per potential hireling; the 2026-10-15 ruling on bulk offers), overrulable.
 
@@ -983,4 +983,14 @@ The owner: "the multi-hiring roll should use the group roll UI", and the drawn c
 - **Ruled.** The further heads' answers post on `lib/roll-card.mjs`, as party rolls do. There is a section per troop line (a bulk row's offer is one untitled section, and a market officer has a section of its own), and a row per head numbered across the card, head 1 being the offer's own roll. Each section's answers are tallied under it, and the card's foot says how many heads were hired. The audience and the attached dice are as before: a public message, spoken by the employer.
 - **A line of more than 12 heads** prints a row per answer, with every total in that row's tooltip.
 - **Differs from the drawing:** refusals take the shared card's failure ink, which the drawing showed as soft, because the shared card's vocabulary governs. Once any section folds, the card's column headings read "Heads" and "Totals" in every section, because the shared card names columns per card, not per section.
+
+## 2026-12-08 — A group hire with no GM connected queues, as a single hire does
+
+Supersedes in part "A group hire names its card and its officer" (2026-11-30: the Ownership bullet's refusal of a seat that may not create actors as `no-writer`) and "A group hire rolls each head's reaction" (2026-11-30: `no-writer` among the refusals settled before the dice). **New evidence:** the owner reported "the player couldn't hire a group with multiple types". The same seat's single Recruit already queued under "Recruiting needs no GM client online" (2026-07-22, In force), so the refusal left Hire as Group the one hire a player could not make on an owned place with no GM connected. The ownership-default cause of that report was fixed on 2026-12-06; this was the asymmetry left. What follows is the orchestrator's pick, overrulable.
+
+- **Ruled.** A seat that cannot create actors, with no GM connected, on a place it owns, rolls the press as any other. The heads that refuse answer on their market rows at once (`answerRow`). The heads that said yes, and a market officer who did, are taken from their rows as reserved, and one `pendingHires` entry names those rows with their answers and the user who queued it, written in the same update. Example: a Player with the GM's page closed hires one light infantry and one bowman, both say yes, both rows read "reserved", and when the GM connects one company is made with both stacks.
+- **Hired as the user who queued it.** The GM's client settles the entry again as that user: ownership of the employer, the card and the officer, `troopRefusal` and `roll-required`. Its claim key is the entry's own id, not the roll's, which the reserved rows already carry, so a second sweep hires nothing. An entry naming no known user is refused: a blank requester is the Judge's seat.
+- **Refused at the connect.** A press refused because groups are not loaded, a create hook refused the company, or the write threw stays queued for the next connect. Refused for any other cause, or with its employer gone, it leaves the queue, its reserved rows go back on offer, and the Judges are whispered the reason. A queued single hire still stays queued on any refusal; the press differs because its company or officer can be gone for good, which would hold its heads off the market at every connect.
+- **Still refused (`no-writer`):** a seat that can neither create actors nor write the place, with no GM connected.
+- *Counter (moderate):* the asking seat writes the reservation, so a modified client could reserve heads it never rolled for. *Answer:* the same holds of a single hire's queue and of a relayed press's answers (the 2026-11-30 entry's last line), and the GM's client checks ownership and the troop refusals again before anything is made or paid.
 

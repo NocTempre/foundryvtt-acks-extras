@@ -202,15 +202,16 @@ export function splitBulkRow(row, tally, { employerUuid, time, newId }) {
 
 /**
  * Take part of a bulk row without an answer to record — a unit assembled from
- * the market. The taken heads become a row of their own, marked hired; the
- * rest stay available under the original id.
+ * the market. The taken heads become a row of their own, marked `status`
+ * (hired, or reserved for a hire queued until a GM connects); the rest stay
+ * available under the original id. Taking every head marks the row itself.
  * @returns {{rows: object[], takenId: string|null}}
  */
-export function takeFromRow(row, count, newId) {
+export function takeFromRow(row, count, newId, status = "hired") {
   const quantity = Math.max(1, Math.floor(Number(row.quantity) || 1));
   const n = Math.min(quantity, Math.max(0, Math.floor(Number(count) || 0)));
   if (!n) return { rows: [row], takenId: null };
-  if (n === quantity) return { rows: [{ ...row, status: "hired" }], takenId: row.id };
-  const taken = { ...row, id: newId(), quantity: n, status: "hired" };
+  if (n === quantity) return { rows: [{ ...row, status }], takenId: row.id };
+  const taken = { ...row, id: newId(), quantity: n, status };
   return { rows: [{ ...row, quantity: quantity - n }, taken], takenId: taken.id };
 }

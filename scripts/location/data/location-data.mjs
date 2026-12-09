@@ -234,7 +234,8 @@ function marketSchema() {
       })
     ),
     // Hires accepted with no GM online and no actor-create permission —
-    // materialized into real actors at the next GM connect.
+    // materialized into real actors at the next GM connect. An entry is one
+    // row or special hire, or a Hire as Group press (`press`).
     pendingHires: new fields.ArrayField(
       new fields.SchemaField({
         id: str(),
@@ -248,6 +249,11 @@ function marketSchema() {
           natural: num({ integer: true }),
           total: num({ integer: true }),
         }),
+        // The user whose seat queued a press, as whom the GM's client hires it.
+        userId: str(),
+        // A queued press: its picks as `hireAsGroup` takes them, naming the
+        // rows it holds reserved; null for a single hire.
+        press: new fields.ObjectField({ required: false, nullable: true, initial: null }),
       })
     ),
     // The location's monthly availability ledger: one entry per generic
