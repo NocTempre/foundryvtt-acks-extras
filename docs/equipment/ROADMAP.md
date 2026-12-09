@@ -131,3 +131,9 @@ What is not built. Rulings are [DECISIONS.md](DECISIONS.md).
   the escape slip save reads it against the holder's size. The maneuver card
   would read it the same way against the attacker's, reversed where the
   maneuver says so.
+- **Freeing a webbed creature from outside.** The page lets another creature
+  cut or burn a web, not only the one it holds (RR p. 514). The Cut and Burn
+  presses (`equipment/escape.mjs`) are the held creature's: the attack and the
+  weapons offered are its own. A press on the freer's sheet against a targeted
+  webbed creature would build the same attack from the freer's data and write
+  the outcome to the held creature.
