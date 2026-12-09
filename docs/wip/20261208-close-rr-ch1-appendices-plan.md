@@ -31,7 +31,6 @@ where the feature is found. Rows are in build order.
 
 | # | Topic | What | Board |
 |---|---|---|---|
-| W1 | wounds | `scarring` (RR 517) → lib `wounds` doc; standing math | — |
 | W4 | wounds | `architect`: a vocabulary of wound mechanics; how each §C.1/§C.2 cell reads into it; the join to core's card | — |
 | W5 | wounds | the cells imported into the lib `wounds` doc as structured rows; VERIFY entries | — |
 | W2 | wounds | *probe: core's table registry.* Record press on core's wound card; Wounds section on the Effects tab | D-W |
