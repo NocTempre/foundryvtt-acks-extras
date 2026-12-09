@@ -12,8 +12,7 @@
  * PDF's pageItems) and in Node (the dev tools under `tools/importer/`).
  */
 import { BOOKS } from "./books.mjs";
-import { findHeading, holdsKey, keyTokenAt, printKey } from "./printed-name.mjs";
-import { ATTRIBUTE_TOKENS } from "./text-spans.mjs";
+import { findHeading, holdsKey, keyTokenAt } from "./printed-name.mjs";
 import { extractProseRows, rowTake } from "./prose-rows.mjs";
 
 /** Cluster a page's text items into rows by y proximity. */
@@ -289,22 +288,6 @@ export function applyCellPattern(text, pattern = "raw") {
       // slash-separated: "+a" -> [a]; "-a/-b/-c" -> [-a, -b, -c].
       const parts = t.replace(/[−–—]/g, "-").split("/").map((s) => s.trim());
       return parts.every((s) => /^[-+]?\d+$/.test(s)) ? parts.map(Number) : null;
-    }
-    case "attributeDeltas": {
-      // A comma list of signed attribute adjustments, a figure then the
-      // printed abbreviation each: "+a ABB, -b ABB" -> {str?, int?, wis?, dex?,
-      // con?, cha?}, keyed by the system's score keys (`ATTRIBUTE_TOKENS`) and
-      // summing a score the list names twice. A cell with any part that is not
-      // a figure and a known abbreviation reads null, whole or not at all.
-      const parts = t.replace(/[−–—]/g, "-").split(",").map((s) => s.trim());
-      const out = {};
-      for (const part of parts) {
-        const m = part.match(/^([-+]?\d+)\s*([A-Za-z][A-Za-z\s]*)$/);
-        const key = m ? ATTRIBUTE_TOKENS.get(printKey(m[2].replace(/\s+/g, ""))) : undefined;
-        if (!key) return null;
-        out[key] = (out[key] ?? 0) + Number(m[1]);
-      }
-      return Object.keys(out).length ? out : null;
     }
     case "leaderStats": {
       // A leader's cell of three lines joined by a space, the armour class and

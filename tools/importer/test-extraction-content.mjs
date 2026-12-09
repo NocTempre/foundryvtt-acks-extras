@@ -488,7 +488,7 @@ VERIFY["influence.characterAging"] = (out, extraction, fail) => {
     if (row[categories[0]] == null) fail(`${key}: no first category`);
   }
 };
-VERIFY["influence.ageAdjustments"] = (out, extraction, fail) => { for (const { key } of extraction.rows) { const set = Object.entries(out?.[key]?.progressive ?? {}); if (!set.length || !set.every(([s, d]) => /^(str|int|wis|dex|con|cha)$/.test(s) && Number.isInteger(d))) fail(`${key}: not a non-empty set of whole-number score deltas`); } };
+VERIFY["influence.ageAdjustments"] = (({ ageDeltas }) => (out, extraction, fail) => { for (const { key } of extraction.rows) if (!Object.keys(ageDeltas(out?.[key]?.progressive) ?? {}).length) fail(`${key}: the stored cell does not read as score deltas`); })(await import("../../scripts/importer/transforms/age-adjustments.mjs"));
 // The level-gain morale bonuses: whole levels, the rung the first names (one
 // above the level left) below the one the second reaches, and each bonus a
 // positive whole number, so the reader keeps both rungs.

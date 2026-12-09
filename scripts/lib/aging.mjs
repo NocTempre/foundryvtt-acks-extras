@@ -17,6 +17,7 @@
 
 import { optTable } from "./tables.mjs";
 import { raceOfCharacter } from "./actor-read.mjs";
+import { ageDeltas } from "../importer/transforms/age-adjustments.mjs";
 
 /** The five age categories in the order the table prints them. */
 export const AGE_CATEGORIES = Object.freeze(["youth", "adult", "middleAged", "old", "ancient"]);
@@ -207,8 +208,10 @@ export function actorAgeCategory(actor) {
 }
 
 /**
- * The imported progressive adjustments by category key (`{str?, ...}` each), or
- * null where the table is not imported or lacks a category.
+ * The imported progressive adjustments by category key (`{str?, ...}` each),
+ * each stored cell read through the importer's `ageDeltas` transform; null
+ * where the table is not imported, lacks a category, or holds a cell that does
+ * not read.
  * @returns {Record<string, Record<string, number>>|null}
  */
 export function progressiveAdjustments() {
@@ -216,8 +219,8 @@ export function progressiveAdjustments() {
   if (!table) return null;
   const out = {};
   for (const key of AGE_CATEGORIES) {
-    const set = table[key]?.progressive;
-    if (!set || typeof set !== "object" || Array.isArray(set)) return null;
+    const set = ageDeltas(table[key]?.progressive);
+    if (!set) return null;
     out[key] = set;
   }
   return out;
