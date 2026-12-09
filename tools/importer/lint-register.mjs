@@ -70,7 +70,7 @@ const GRID_KEYS = new Set(["family", "even", "box", "centre", "distance", "units
 const ZONE_KEYS = new Set(["scene", "table", "place", "outline", "cadence", ...ZONE_FIGURES.map((f) => f.at), "note"]);
 // The strings a `walls` block may hold: the tracer's own vocabulary, its shape
 // held by `wallsProblems`, never a printed word.
-const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop"]);
+const WALL_WORDS = new Set(["scene.walls.mode", "scene.walls.corrections.is", "scene.walls.corrections.edge", "scene.walls.corrections.drop", "scene.walls.corrections.as"]);
 // A light's kind is this module's vocabulary, its shape held by `lightsProblems`.
 const LIGHT_WORDS = new Set(["scene.lights.light", "scene.lights.tone"]);
 // A route item's kind and reads are this module's vocabulary (`routesProblems` holds the values); its `serves` names a raster key of the same row and its `ref` a page reference.

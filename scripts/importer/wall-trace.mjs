@@ -241,7 +241,7 @@ function rectCorners([x0, y0, x1, y1, turn = 0]) {
   return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(([x, y]) => [cx + (x - cx) * cos - (y - cy) * sin, cy + (x - cx) * sin + (y - cy) * cos]);
 }
 
-/** One correction's identity, so a cell, an edge, an island, a box or a line is asserted once. */
+/** One correction's identity, so a cell, an edge, an island, a box, a line or a paint is asserted once. */
 const correctionKey = (k) => (k.cell ? `cell:${k.cell.join(",")}` : k.edge ? `edge:${k.edge.join(",")}` : k.box ? `box:${k.box.join(",")}`
   : k.rect ? `rect:${k.rect.join(",")}` : k.line ? `line:${k.line.join(",")}` : k.paint ? `paint:${k.paint.join(",")}` : `at:${(k.at ?? []).join(",")}`);
 
@@ -256,7 +256,7 @@ const inCrop = ([x, y], c) => x >= c.x && y >= c.y && x <= c.x + c.w && y <= c.y
 /** What a correction's lattice phrase reads in a sentence: the cells it spans on how many storeys. */
 const latticeText = (lattice, storeys) => `${storeys > 1 ? `${storeys} storeys of ` : ""}${lattice.cols}x${lattice.rows} cells`;
 
-/** The page points a correction stands on: an `at`'s point, a line's two ends, a rect's corners; none for a lattice form. */
+/** The page points a correction stands on: an `at`'s point, a line's two ends, a rect's corners, a paint's points; none for a lattice form. */
 const correctionPoints = (k) => (k.paint ? Array.from({ length: k.paint.length >> 1 }, (_, i) => [k.paint[2 * i], k.paint[2 * i + 1]]) : k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k.line.slice(2, 4)] : k.rect ? rectCorners(k.rect) : []);
 
 /**
@@ -324,7 +324,7 @@ export function wallsProblems(walls, extraction) {
     const allowed = forms[0] === "at" ? ["at", "drop"] : forms[0] === "paint" ? ["paint", "as"] : [forms[0], "is"];
     for (const key of Object.keys(k)) if (!allowed.includes(key)) out.push(`${where} has an unknown key "${key}"`);
     if (storeyed && ["cell", "edge", "box"].includes(forms[0])) {
-      return void out.push(`${where}.${forms[0]} names no storey; a plan of storeys is corrected by page points (at, rect, line)`);
+      return void out.push(`${where}.${forms[0]} names no storey; a plan of storeys is corrected by page points (at, rect, line, paint)`);
     }
     if (k.cell !== undefined) {
       const [c, r] = Array.isArray(k.cell) ? k.cell : [];

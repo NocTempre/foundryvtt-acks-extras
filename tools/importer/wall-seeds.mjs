@@ -172,6 +172,12 @@ const touchedCells = (list) => {
     else if (k.line) {
       const n = Math.ceil(lenOf(k.line) / (0.05 * px)) + 1;
       for (let q = 0; q <= n; q++) touch(k.line[0] + ((k.line[2] - k.line[0]) * q) / n, k.line[1] + ((k.line[3] - k.line[1]) * q) / n);
+    } else if (k.paint) {
+      for (let i = 0; i + 3 < k.paint.length; i += 2) {
+        const [x0, y0, x1, y1] = k.paint.slice(i, i + 4);
+        const n = Math.ceil(lenOf([x0, y0, x1, y1]) / (0.05 * px)) + 1;
+        for (let q = 0; q <= n; q++) touch(x0 + ((x1 - x0) * q) / n, y0 + ((y1 - y0) * q) / n);
+      }
     }
   }
   return t.size;
@@ -541,7 +547,7 @@ say("");
 say(`== ${rowId}: ${finalKs.length} corrections (${finalKs.filter((k) => k.at).length} at, ${finalKs.filter((k) => k.line).length} line, ${finalKs.filter((k) => k.is === "wall" && k.line).length} wall) in ${((Date.now() - t0) / 1000).toFixed(0)} s`);
 say(`weight ${weight(list)} of budget ${budget} and cap ${cap}${weight(list) > budget ? " (OVER the budget)" : ""}; wallsProblems: ${problems.join("; ") || "accepted"}`);
 if (ks.cut) say(`NEEDS MORE THAN THE CAP: ${ks.cut} key-wall lines (${ks.cutCells.toFixed(1)} cells) were left out to stay within it, so the wanted list weighs ${weight(list) + ks.cut}; the figures below are for the list emitted`);
-say(`perimeter share: ${cells(per.line).toFixed(1)} cells of line corrections (${byKind}) of ${cells(per.total).toFixed(1)} cells of wall traced = ${(100 * share).toFixed(1)}% (${band(share)}); of ${cells(per.totalIn ?? per.total).toFixed(1)} inside the fence = ${(100 * shareIn).toFixed(1)}% (${band(shareIn)})`);
+say(`perimeter share: ${cells(per.line).toFixed(1)} cells of line and rock-paint corrections (${byKind}) of ${cells(per.total).toFixed(1)} cells of wall traced = ${(100 * share).toFixed(1)}% (${band(share)}); of ${cells(per.totalIn ?? per.total).toFixed(1)} inside the fence = ${(100 * shareIn).toFixed(1)}% (${band(shareIn)})`);
 say(`cells touched: ${touchedCells(list)} of ${lattice.cols * lattice.rows} lattice cells (${(100 * touchedCells(list) / (lattice.cols * lattice.rows)).toFixed(1)}%), by at drops and lines`);
 say(`key covered: ${m.cov.toFixed(1)} of ${m.covTotal.toFixed(1)} cells (raw ${rawM.cov.toFixed(1)}); doors matched ${m.doors} of ${m.doorsKey} (raw ${rawM.doors}); trace-only wall inside the fence ${m.tOnly.toFixed(1)} cells (raw ${rawM.tOnly.toFixed(1)})`);
 say(`inside floors: ${m.lostCells.toFixed(1)} cells of traced wall the key does not back lie in the key's floor (raw ${rawM.lostCells.toFixed(1)}); the floor is the flood of key walls and mouth lines from the places`);

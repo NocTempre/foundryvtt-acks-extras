@@ -4347,4 +4347,4 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 - *A vector erase line.* On section A it cost 117 weight and a 48.8% perimeter share, against a cap of 57.
 - *Reweighting lines.* Making a line weigh less does not help, because the owner limits the share of walls drawn by corrections as well as their weight: "36% is too high. 10% is a soft limit, 15 to 20% is show me the need" (2026-12-01, above). A paint avoids the cost by redrawing nothing: it removes what was never a wall, and a rock paint's length is counted like a line's.
 
-This extends "A correction may be a drawn line" (2026-10-18, In force) with a second drawn form, and leaves "A wall recipe is held to a soft 10% of the area and of the perimeter" (2026-12-01) as it stands.
+This extends "A double door is two leaves meeting at its bar, and a correction may be a drawn line" (2026-10-18, In force) with a second drawn form, and leaves "A wall recipe is held to a soft 10% of the area and of the perimeter" (2026-12-01) as it stands.
