@@ -391,10 +391,15 @@ function refuseRatchet(from, to, { asked, unmoved }) {
 /** The quote keys of a change that the commit message text does not hold, whatever its line breaks. */
 const unheldQuotes = (change, text) => ["asked", "unmoved"].filter((key) => change[key] && !holdsAsk(text, change[key]));
 
-/** The working tree's zero-context hunks against HEAD for one text file. */
+/**
+ * The working tree's zero-context hunks against HEAD for one text file.
+ * `headOpen` and `workOpen` mark the hunk where HEAD's last line, or the
+ * working one, ends with no newline.
+ */
 function hunksOf(file) {
   const text = git(["diff", "-U0", "--no-color", "--no-ext-diff", "HEAD", "--", file]);
   const hunks = [];
+  let side = "";
   for (const raw of text.split("\n")) {
     const line = raw.endsWith("\r") ? raw.slice(0, -1) : raw;
     const m = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/.exec(line);
@@ -404,10 +409,35 @@ function hunksOf(file) {
       const h = hunks[hunks.length - 1];
       if (line.startsWith("-")) h.minus.push(line.slice(1));
       else if (line.startsWith("+")) h.plus.push(line.slice(1));
-      else if (line.startsWith("\\")) refuse(`${file}: a no-newline marker; list this file whole`);
+      else if (line.startsWith("\\")) h[side === "-" ? "headOpen" : "workOpen"] = true;
+      side = line.charAt(0);
     }
   }
-  return hunks;
+  return hunks.flatMap(splitAtNewline);
+}
+
+/**
+ * Git gives a line whose one change is its final newline as removed and added
+ * again. The edit ledger counts no newline, so that pair is dropped and the
+ * hunk read as what stands before it and what stands after it; the half nearer
+ * the end keeps the marks. A hunk that is the pair alone stays as git gives it.
+ */
+function splitAtNewline(h) {
+  let i = h.minus.length - 1;
+  let j = h.headOpen ? h.plus.indexOf(h.minus[i]) : -1;
+  if (j < 0 && h.workOpen) {
+    j = h.plus.length - 1;
+    i = h.minus.indexOf(h.plus[j]);
+  }
+  if (i < 0 || j < 0 || h.minus.length + h.plus.length === 2) return [h];
+  // A side with no line is placed, as git places it, by the line it follows.
+  const half = (minus, plus, oldAt, newAt) => ({ oldStart: minus.length ? oldAt : oldAt - 1, oldCount: minus.length, newStart: plus.length ? newAt : newAt - 1, minus, plus });
+  const halves = [
+    half(h.minus.slice(0, i), h.plus.slice(0, j), h.oldStart, h.newStart),
+    half(h.minus.slice(i + 1), h.plus.slice(j + 1), h.oldStart + i + 1, h.newStart + j + 1),
+  ].filter((x) => x.minus.length || x.plus.length);
+  Object.assign(halves.at(-1), { headOpen: h.headOpen, workOpen: h.workOpen });
+  return halves;
 }
 
 const isBinary = (file) => git(["diff", "--numstat", "HEAD", "--", file]).startsWith("-\t-");
@@ -415,7 +445,9 @@ const isBinary = (file) => git(["diff", "--numstat", "HEAD", "--", file]).starts
 /**
  * Apply the picked hunks to HEAD's lines, bottom-up, every removed line
  * checked. A zero-context insertion is placed by its old-side line, which no
- * skipped hunk above it can shift.
+ * skipped hunk above it can shift. The final newline is HEAD's unless a picked
+ * hunk is marked as changing it: split at LF, a terminated file ends in an
+ * empty element and an open one does not.
  */
 function applyHunks(file, headLines, picked) {
   const out = headLines.slice();
@@ -429,6 +461,11 @@ function applyHunks(file, headLines, picked) {
       if (out[h.oldStart - 1 + i] !== l) refuse(`${file}: HEAD line ${h.oldStart + i} is not what the hunk removes`);
     });
     out.splice(h.oldStart - 1, h.oldCount, ...h.plus);
+  }
+  const end = picked.find((h) => h.headOpen || h.workOpen);
+  if (end && !end.headOpen !== !end.workOpen) {
+    if (end.workOpen) out.pop();
+    else out.push("");
   }
   return out;
 }
@@ -797,7 +834,8 @@ function build({ shared = false } = {}) {
       // stays in the working tree for the session that wrote it.
       const taken = picked.map((h, i) => {
         const keep = rec.hunks[file][i].keep;
-        return keep ? { ...h, plus: keep.map((k) => h.plus[k]) } : h;
+        // A kept line with a left line after it ends with a newline in the working tree.
+        return keep ? { ...h, plus: keep.map((k) => h.plus[k]), workOpen: h.workOpen && keep.includes(h.plus.length - 1) } : h;
       });
       const content = applyHunks(file, git(["show", `HEAD:${file}`]).split("\n"), taken).join("\n");
       linesLeft[file] = picked.reduce((n, h, i) => n + h.plus.length - taken[i].plus.length, 0);
