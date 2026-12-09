@@ -567,4 +567,4 @@ proceeds on:
 
 ## What a person's disguise does not do yet
 
-Disguising a subject (a held creature or an item, not only oneself), the check that falls due when a see-through attempt is next allowed, the disguise kit, and a mark that shows owner seats the truth under a mask.
+Disguising a subject (a held creature or an item, not only oneself), the check that falls due when a see-through attempt is next allowed, and the disguise kit.
