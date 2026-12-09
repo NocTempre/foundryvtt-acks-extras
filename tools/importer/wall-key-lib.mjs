@@ -310,10 +310,11 @@ export const lengthOf = (segs) => segs.reduce((n, s) => n + Math.hypot(s.c[2] - 
  * Flood the free space of `walls` over the crop on a lattice of `step`-point nodes, four ways. A step
  * between two nodes is blocked by a wall (a door passes it, a secret door does not): a wall blocks the
  * lattice edges it crosses, found per node row and column with the half-open rule, so a wall through
- * a shared vertex blocks once. Every node is labelled with its component.
- * @returns {{label: Int32Array, cols: number, rows: number, x0: number, y0: number, step: number, count: number}}
+ * a shared vertex blocks once. Every node is labelled with its component. With a `fence` (a polygon of
+ * page points) a node outside it is solid and flagged in `out`.
+ * @returns {{label: Int32Array, cols: number, rows: number, x0: number, y0: number, step: number, count: number, out: Uint8Array|null}}
  */
-export function floodFree(walls, crop, step, cell) {
+export function floodFree(walls, crop, step, cell, fence = null) {
   const cols = Math.ceil(crop.w / step), rows = Math.ceil(crop.h / step);
   const nx = (i) => crop.x + (i + 0.5) * step, ny = (j) => crop.y + (j + 0.5) * step;
   const blockR = new Uint8Array(cols * rows); // edge from (i, j) to (i + 1, j)
@@ -338,6 +339,10 @@ export function floodFree(walls, crop, step, cell) {
   }
   const f = { cols, rows, x0: crop.x, y0: crop.y, step, blockR, blockD };
   const clear = clearanceOf(walls, f, cell);
+  const out = fence ? new Uint8Array(cols * rows) : null;
+  if (fence) {
+    for (let n = 0; n < out.length; n++) if (!inPoly(nx(n % cols), ny((n / cols) | 0), fence)) { out[n] = 1; clear[n] = 0; }
+  }
   // A node on a wall, or hairs from one, is no place to stand: a sliver between two near-parallel walls is no way through.
   const solid = clear.map((d) => (d < SOLID * cell ? 1 : 0));
   const label = new Int32Array(cols * rows).fill(-1);
@@ -356,7 +361,7 @@ export function floodFree(walls, crop, step, cell) {
     }
     count++;
   }
-  return { label, cols, rows, x0: crop.x, y0: crop.y, step, count, blockR, blockD, clear };
+  return { label, cols, rows, x0: crop.x, y0: crop.y, step, count, blockR, blockD, clear, out };
 }
 
 
@@ -432,9 +437,11 @@ export function leaksFrom(f, clear, start, targets, cell) {
  * border (and where, as contacts grouped within half a cell) and which outside probes it holds.
  * @param {{id: string, at: number[]}[]} places the row's places
  * @param {number[][]} outside probe points in page points
+ * @param {{leaks?: boolean, fence?: number[][]|null}} [opt] `leaks: false` skips the leak search; a `fence` polygon
+ *   makes the space outside it solid and its edge a border, so a space leaving the fenced map is a border contact
  */
-export function reachOf(walls, crop, px, places, outside) {
-  const f = floodFree(walls, crop, REACH_STEP * px, px);
+export function reachOf(walls, crop, px, places, outside, { leaks = true, fence = null } = {}) {
+  const f = floodFree(walls, crop, REACH_STEP * px, px, fence);
   // The free node nearest a point, looking out a cell: a point on a wall stands on the nearest side of it.
   const nodeAt = ([x, y]) => {
     const i0 = Math.min(f.cols - 1, Math.max(0, Math.floor((x - f.x0) / f.step))), j0 = Math.min(f.rows - 1, Math.max(0, Math.floor((y - f.y0) / f.step)));
@@ -458,7 +465,7 @@ export function reachOf(walls, crop, px, places, outside) {
     const c = f.label[n], i = n % f.cols, j = (n / f.cols) | 0;
     if (c < 0) continue;
     area.set(c, (area.get(c) ?? 0) + 1);
-    if (i === 0 || j === 0 || i === f.cols - 1 || j === f.rows - 1) {
+    if (i === 0 || j === 0 || i === f.cols - 1 || j === f.rows - 1 || (f.out && (f.out[n - 1] || f.out[n + 1] || f.out[n - f.cols] || f.out[n + f.cols]))) {
       if (!edge.has(c)) edge.set(c, []);
       edge.get(c).push([f.x0 + (i + 0.5) * f.step, f.y0 + (j + 0.5) * f.step]);
     }
@@ -497,7 +504,7 @@ export function reachOf(walls, crop, px, places, outside) {
     comps: comps.map((c) => ({
       comp: c, places: seeds.filter((s) => s.comp === c).map((s) => s.id), cells: (area.get(c) * REACH_STEP * REACH_STEP) | 0,
       border: edge.has(c), contacts: contacts(c), probes: probes.filter((p) => p.comp === c).map((p) => p.at),
-      leaks: edge.has(c) || probes.some((p) => p.comp === c) ? leaksOf(c) : [],
+      leaks: leaks && (edge.has(c) || probes.some((p) => p.comp === c)) ? leaksOf(c) : [],
     })),
     outsideOff: probes.filter((p) => p.off).length,
   };
