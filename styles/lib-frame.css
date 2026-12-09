@@ -1070,11 +1070,6 @@ a.acks-extras-frame__gear-name:hover {
   color: var(--acks-danger-ink);
 }
 
-/* A chip that stands for a state, lit while the state holds (the disguise chip). */
-.acks-extras-frame__chip[aria-pressed="true"] {
-  background: var(--acks-tint-2);
-}
-
 /* The person's disguise section atop a sheet's tab (`templates/lib/disguise-section.hbs`). */
 .acks-extras-disguise {
   display: grid;

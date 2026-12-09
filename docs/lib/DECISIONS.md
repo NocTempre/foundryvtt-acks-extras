@@ -4671,4 +4671,4 @@ Slice 3 of the person disguise, the sheet surface, built from board D-PD3 (look 
 
 **Rejected.** *A window of its own for the form* (the strongest counter-argument; strength: weak: one more window to manage for a two-field form).
 
-**Cost.** A seat that cannot browse files sets the art only by dropping an actor. The rail's change-art control on both sheets still writes the actor's portrait while a mask is worn; the take-off restores the captured truth over it.
+**Cost.** A seat that cannot browse files sets the art only by dropping an actor. The rail's change-art control on both sheets still writes the actor's portrait while a mask is worn; the take-off puts the captured portrait back only where the mask carried art, so a name-only mask keeps the portrait changed meanwhile.

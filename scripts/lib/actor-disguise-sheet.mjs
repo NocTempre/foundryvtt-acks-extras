@@ -69,8 +69,8 @@ export function disguiseSection(sheet) {
 
 /**
  * The band's chip for an owner seat: unlit it opens the section, lit (a mask
- * is worn) it names the apparent identity. `aria-pressed` rides in the chip's
- * raw attributes.
+ * is worn, tone `on`) it names the apparent identity. `aria-pressed` rides in
+ * the chip's raw attributes.
  * @param {Actor} actor
  * @param {string} tab the tab that holds the section
  * @returns {object|null} a band chip, or null for a seat that may not update the actor
@@ -83,6 +83,7 @@ export function disguiseChip(actor, tab) {
     action: "disguiseGo",
     attrs: `data-tab="${foundry.utils.escapeHTML(tab)}" aria-pressed="${mask ? "true" : "false"}"`,
     icon: "fa-solid fa-mask",
+    tone: mask ? "on" : "",
     label: mask ? loc("disguise.chip.on", { name }) : loc("disguise.chip.off"),
     title: loc(mask ? "disguise.chip.onTitle" : "disguise.chip.offTitle"),
   };
