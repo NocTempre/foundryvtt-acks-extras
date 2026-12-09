@@ -197,11 +197,15 @@ export function buildTraderTab(actor, { compare = null } = {}) {
 /**
  * Wire the controls a click action cannot reach: the two Compare pickers store
  * their choice on the sheet and re-render. The change is kept from the sheet's
- * submit-on-change form, which has nothing to save from it.
+ * submit-on-change form, which has nothing to save from it. A picker is wired
+ * once (`data-wired`), so a band-only render, which keeps the picker, adds no
+ * second listener.
  * @param {Application} sheet  The character sheet, after a render.
  */
 export function bindTraderTab(sheet) {
   for (const picker of sheet.element?.querySelectorAll("[data-trader-compare]") ?? []) {
+    if (picker.dataset.wired) continue;
+    picker.dataset.wired = "1";
     picker.addEventListener("change", (event) => {
       event.stopPropagation();
       sheet._traderCompare = { ...(sheet._traderCompare ?? {}), [picker.dataset.traderCompare]: picker.value };

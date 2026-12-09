@@ -213,15 +213,24 @@ export async function relayToGM(action, payload, here = null) {
 }
 
 /**
- * Is a GM connected to take this seat's write? True for a GM. With none, the
- * transport's own notice says so and the answer is false, so a press asks before
- * it spends a throw or a revert whose write could not follow.
+ * Is a GM connected to take this seat's write, and may this seat ask it? True
+ * for a GM. With none connected, or for a seat without Foundry's Query Users
+ * permission (which `ask` refuses), the transport's own notice says so and the
+ * answer is false, so a press asks before it spends a throw or a revert whose
+ * write could not follow.
  * @returns {boolean}
  */
 export function gmReachable() {
-  if (game.user.isGM || game.users.activeGM) return true;
-  ui.notifications?.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
-  return false;
+  if (game.user.isGM) return true;
+  if (!game.users.activeGM) {
+    ui.notifications?.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
+    return false;
+  }
+  if (!game.user.hasPermission("QUERY_USER")) {
+    ui.notifications?.warn(game.i18n.format("ACKS-LIB.socket.noQuery", { permission: game.i18n.localize("PERMISSION.QueryUser") }));
+    return false;
+  }
+  return true;
 }
 
 /**

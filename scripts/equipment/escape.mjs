@@ -44,7 +44,7 @@
  * the Follower Card.
  */
 import { actorAt, actorOfUuid, actorTokens, countKey, docOf, isPrimaryGM, makeLoc, numOrNull } from "../lib/util.mjs";
-import { gmReachable, registerHandler, relayToGM, senderOwns } from "../lib/sockets.mjs";
+import { gmReachable, registerHandler, relayToGM, requesterOf, senderOwns } from "../lib/sockets.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { FRAME_CLASS } from "../lib/frame.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
@@ -453,7 +453,7 @@ function verdictLine(entry, plan, outcome, success, thrown) {
  * who made it from outside), and the subtitle says who frees whom then, by the
  * held token's own name (`heldName`: a disguise writes the token's name, never
  * the actor's). `unwritten` is why a write that failed after the roll did not
- * land, said on the card so the Judge can apply it by hand.
+ * land, as the line the card says it in (`unwrittenLine`).
  */
 async function postCard(entry, plan, { speaker, held, heldName, outsider, unwritten = "", total, target, face, success, outcome, rolled, note, mode, cutFree }) {
   const part = (p) => ({ name: p.label, detail: p.cite, total: p.valueText, ...(p.cite ? { tooltipText: p.cite } : {}), ...(p.pending ? { emphasis: "muted" } : {}) });
@@ -477,7 +477,7 @@ async function postCard(entry, plan, { speaker, held, heldName, outsider, unwrit
     subtitle: outsider ? loc("card.freer", { freer: ChatMessage.getSpeaker({ actor: speaker }).alias ?? speaker.name, held: heldName }) : `${speaker.name} · ${holdLine}`,
     sections: [{ rows: [...base, ...plan.parts.map(part), verdict] }],
     ...(plan.pending.length ? { footnote: loc("card.pendingNote") } : {}),
-    ...(note || plan.note || unwritten ? { lines: [plan.note, note, unwritten ? loc("card.notWritten", { why: unwritten }) : ""].filter(Boolean) } : {}),
+    ...(note || plan.note || unwritten ? { lines: [plan.note, note, unwritten].filter(Boolean) } : {}),
     labels: { name: loc("card.colPart"), total: loc("card.colFigure"), target: loc("card.colNeeds"), result: loc("card.colResult") },
   });
   const data = { content, speaker: ChatMessage.getSpeaker({ actor: speaker }), ...(rolled ? { rolls: [rolled] } : {}) };
@@ -558,8 +558,10 @@ function weaponsOf(actor) {
  * or none, may be picked, and one that does not state that damage is warned of
  * on the card and never refused. A burn is melee or missile with an optional
  * weapon for its bonus. A figure the world lacks (the Armor Class; the fire's
- * dice and rounds) is typed in the same window, and handed back as `typed` for
- * the Judge's client to take where it has none imported. `attacker` is whoever
+ * dice and rounds) is typed in the same window, and the Armor Class is handed
+ * back as `typed` for the Judge's client to take where it has none imported (the
+ * fire's figures are never sent: a burn from outside needs them imported,
+ * `pressEscape`). `attacker` is whoever
  * makes the attack: the held creature, or another creature freeing it.
  */
 async function throwAttack(attacker, entry, plan, event) {
@@ -666,8 +668,21 @@ const FREE_OPTIONS = Object.freeze(["cut", "burn"]);
 /** The registered name of the Judge-side handler that writes a web another creature cut or burnt. */
 export const FREE_HANDLER = "equipmentEscapeFree";
 
-/** The reasons a relayed write is refused or fails, each a `why.*` lang key. */
-const WHY = Object.freeze(["noGm", "relay", "gone", "notOwner", "barred", "verdict", "inFlight"]);
+/** The reasons a relayed write is refused or fails; the ones the card says in a line of their own are `card.*` keys (`unwrittenLine`), the rest `why.*`. */
+const WHY = Object.freeze(["noGm", "relay", "gone", "notOwner", "barred", "verdict", "fire", "inFlight"]);
+
+/**
+ * The card's line for a write that did not land, or "" for one that did. A web
+ * that was gone or under another press changed nothing and has nothing for the
+ * Judge to apply; a write that failed names why and says the Judge applies it.
+ *
+ * @param {{ok: boolean, reason?: string}} wrote
+ */
+function unwrittenLine(wrote) {
+  if (wrote.ok) return "";
+  if (wrote.reason === "gone" || wrote.reason === "inFlight") return loc(`card.${wrote.reason}`);
+  return loc("card.notWritten", { why: loc(`why.${wrote.reason}`) });
+}
 
 /**
  * Ask the Judge's client to write what a freer's throw did to a web it does not
@@ -677,7 +692,9 @@ const WHY = Object.freeze(["noGm", "relay", "gone", "notOwner", "barred", "verdi
  * @returns {Promise<{ok: boolean, reason?: string, ignited?: boolean}>}
  */
 async function relayFree({ token, freer, effectId, option, thrown }) {
-  const payload = { tokenUuid: token.uuid, freerUuid: freer.uuid, effectId, option, natural: thrown.face, total: thrown.total, success: thrown.success, typed: thrown.typed ?? {} };
+  // Only an Armor Class is typed through the relay: a burn needs the imported fire (`pressEscape`).
+  const typed = thrown.typed?.ac == null ? {} : { ac: thrown.typed.ac };
+  const payload = { tokenUuid: token.uuid, freerUuid: freer.uuid, effectId, option, natural: thrown.face, total: thrown.total, success: thrown.success, typed };
   if (!game.users?.activeGM) return { ok: false, reason: "noGm" };
   try {
     const answer = await relayToGM(FREE_HANDLER, payload);
@@ -699,7 +716,9 @@ async function relayFree({ token, freer, effectId, option, thrown }) {
  * is its own, built from its data, and only a web's Cut and Burn are offered.
  * Where the user owns the held creature the write is made here; otherwise the
  * Judge's client makes it (`freeWebRelay`), and with no Judge connected nothing
- * is rolled. A miss from outside writes nothing.
+ * is rolled. A miss from outside writes nothing. A burn the Judge's client would
+ * write needs the fire's figures imported: it never takes ones the presser typed,
+ * so with none imported the press is refused before the roll.
  *
  * @param {Actor} held the held creature
  * @param {{effectId: string, condition: string, option: string}} press
@@ -723,6 +742,13 @@ export async function pressEscape(held, { effectId, condition, option }, { event
   }
   const relayed = !!outsider && !held.isOwner;
   if (relayed && !gmReachable()) return false;
+  if (relayed && option === "burn") {
+    const fire = escapeFigures().web;
+    if (fire.burnDamage == null || fire.burnRounds == null) {
+      warn("burnRelay", { name: heldName });
+      return false;
+    }
+  }
   await proficiencyTermsReady();
   const plan = escapePlan(held, entry, option);
   const thrown = plan.kind === "slip" ? await throwSlip(held, plan, event)
@@ -737,12 +763,13 @@ export async function pressEscape(held, { effectId, condition, option }, { event
       wrote = { ok: true, ...(await writeOutcome(held, effect, condition, outcome, thrown)) };
     } catch (err) {
       console.error("acks-extras | an escape's outcome could not be written", err);
+      wrote = { ok: false, reason: "write" };
     }
   } else if (outcome.ends || outcome.ignites) {
     wrote = await relayFree({ token, freer: outsider, effectId, option, thrown });
   }
   if (wrote.ok && outcome.ignites && wrote.ignited === false) warn("noClock");
-  await postCard(entry, plan, { ...thrown, outcome, speaker: attacker, held, heldName, outsider, unwritten: wrote.ok ? "" : loc(`why.${wrote.reason}`) });
+  await postCard(entry, plan, { ...thrown, outcome, speaker: attacker, held, heldName, outsider, unwritten: unwrittenLine(wrote) });
   return true;
 }
 
@@ -828,7 +855,9 @@ export async function rollFreeId(freer, rest, { event } = {}) {
   const token = docOf(tokenUuid);
   const held = token?.documentName === "Token" ? token.actor : null;
   if (!held) {
-    warn("gone", { name: "" });
+    const name = token?.name ?? "";
+    if (name) warn("gone", { name });
+    else warn("goneUnnamed");
     return false;
   }
   return pressEscape(held, { effectId, condition: "webbed", option }, { event, freer, token });
@@ -881,48 +910,50 @@ export function freeMenuAction(event, target) {
 /**
  * The refusal, or the outcome to write, for a relayed free: pure, on the
  * request and the Judge's own facts about it (`freeWebRelay` gathers them), as
- * `checkApplyRequest` is for a cast. The sender's word is only the dice and the
- * figures a world with no import lacks; everything else is read again here.
+ * `checkApplyRequest` is for a cast. The sender's word is only the dice and an
+ * Armor Class a world with no import lacks; everything else is read again here,
+ * the fire's figures included: a typed one is never taken, since it would be
+ * written on a creature the sender does not own.
  *
- * @param {{requestUserId?: string|null, option: string, natural: number, total: number, success: boolean, typed?: {ac?: number, fireDamage?: string, fireRounds?: number}}} req
- * @param {{ownsFreer: boolean, held: object|null, freer: object|null, offered: boolean, ac: number|null, sheet: number|null, fire: {damage: string|null, rounds: number|null}, exploding?: boolean}} world
+ * @param {{requestUserId?: string|null, option: string, natural: number, total: number, success: boolean, typed?: {ac?: number}}} req
+ * @param {{ownsFreer: boolean, held: object|null, freer: object|null, offered: boolean, hidden?: boolean, ac: number|null, sheet: number|null, fire: {damage: string|null, rounds: number|null}, exploding?: boolean}} world `hidden` is the held creature's token being hidden from the sender, who is no Judge
  * @returns {{refused: string}|{outcome: object, fire: {damage: string, rounds: number}|null}}
  */
 export function checkFreeRequest(req, world) {
   if (req.requestUserId && !world.ownsFreer) return { refused: "notOwner" };
   if (!world.held || !world.freer || world.held.uuid === world.freer.uuid || !world.offered || !FREE_OPTIONS.includes(req.option)) return { refused: "gone" };
+  if (world.hidden) return { refused: "gone" };
   const whole = (n) => typeof n === "number" && Number.isInteger(n);
   if (!whole(req.natural) || req.natural < 1 || req.natural > 20 || !Number.isFinite(req.total) || typeof req.success !== "boolean") return { refused: "verdict" };
   const ac = world.ac ?? (whole(req.typed?.ac) ? req.typed.ac : null);
   if (ac == null || !whole(world.sheet) || attackHits({ natural: req.natural, total: req.total, target: world.sheet + ac, exploding: world.exploding }) !== req.success) return { refused: "verdict" };
   let fire = null;
   if (req.option === "burn" && req.success) {
-    const typedDamage = typeof req.typed?.fireDamage === "string" ? req.typed.fireDamage.trim().toLowerCase() : "";
-    const damage = world.fire.damage ?? typedDamage;
-    const rounds = world.fire.rounds ?? (whole(req.typed?.fireRounds) ? req.typed.fireRounds : null);
-    if (!/^\d+d\d+$/.test(damage) || rounds == null || rounds < 1) return { refused: "verdict" };
+    const { damage, rounds } = world.fire;
+    if (!/^\d+d\d+$/.test(damage ?? "") || !whole(rounds) || rounds < 1) return { refused: "fire" };
     fire = { damage, rounds };
   }
   return { outcome: escapeOutcome({ condition: "webbed", option: req.option, success: req.success }), fire };
 }
 
-/** The webs under a relayed write, by token and effect: a second free of one web answers `inFlight`. */
+/** The webs under a relayed write, by the web effect's uuid (two tokens of one linked creature share it): a second free of one web answers `inFlight`. */
 const freeing = new Set();
 
 /**
  * The Judge's client's half of a web freed from outside: re-read the held
  * creature, the freer and the web from this world, check the request
  * (`checkFreeRequest`: the sender owns the freer, the web is still there and
- * the way out still offered, the verdict is the one the figures give), then
- * write the outcome. Answers `{ok, reason?, ignited?}`; two freers of one web
- * make one write.
+ * the way out still offered, the token is not hidden from a Player, the verdict
+ * is the one the figures give), then write the outcome. Answers
+ * `{ok, reason?, ignited?}`; two freers of one web make one write.
  *
  * @param {object} payload `{requestUserId, tokenUuid, freerUuid, effectId, option, natural, total, success, typed}`
  */
 export async function freeWebRelay(payload = {}) {
-  return holdOnce(freeing, `${payload.tokenUuid}:${payload.effectId}`, { ok: false, reason: "inFlight" }, async () => {
-    const token = typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid).catch(() => null) : null;
-    const held = token?.documentName === "Token" ? token.actor : null;
+  const token = typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid).catch(() => null) : null;
+  const held = token?.documentName === "Token" ? token.actor : null;
+  const web = held?.effects.get(payload.effectId);
+  return holdOnce(freeing, web?.uuid ?? `${payload.tokenUuid}:${payload.effectId}`, { ok: false, reason: "inFlight" }, async () => {
     const freer = await actorAt(payload.freerUuid);
     const entry = held ? freeWebs(held).find((e) => e.id === payload.effectId) : null;
     const figures = escapeFigures();
@@ -931,6 +962,7 @@ export async function freeWebRelay(payload = {}) {
       held,
       freer,
       offered: !!entry?.options.includes(payload.option),
+      hidden: !!token?.hidden && !requesterOf(payload.requestUserId)?.isGM,
       ac: figures.web[payload.option === "burn" ? "burnAc" : "cutAc"],
       sheet: numOrNull(freer?.system?.attack?.throw),
       fire: { damage: figures.web.burnDamage, rounds: figures.web.burnRounds },
@@ -963,7 +995,7 @@ function installFreeChips() {
       last = key;
       for (const app of [...foundry.applications.instances.values()]) {
         if (!app?.rendered || !app.options?.classes?.includes(FRAME_CLASS) || !app.actor?.isOwner || !app.constructor?.PARTS?.band) continue;
-        // The Follower Card binds its card's inputs on every render, so it is drawn whole; the frame sheets' bindings hold across a band-only render.
+        // The Follower Card binds its card's inputs on every render, so it is drawn whole; the frame sheets wire each element once (`data-wired`), so a band-only render adds no listener.
         const options = app.constructor.PARTS.card ? {} : { parts: ["band"] };
         Promise.resolve(app.render(options)).catch((err) => console.error(`${MODULE_ID} | the Free chip could not be redrawn`, err));
       }
