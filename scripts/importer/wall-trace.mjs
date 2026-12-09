@@ -231,7 +231,7 @@ function zoneProblems(walls, extraction) {
 /**
  * The settings each render pixel is traced with: `at[0]` the block's own, `at[k]` region k's laid
  * over them, and `map` each pixel's index, the last region holding it winning. Null when the block
- * states neither `paper` nor `regions`, so such a block takes the path it always took.
+ * states neither `paper` nor `regions`, so such a block is traced with one setting for the whole crop.
  */
 function readZones(walls, crop, scale, w, h, base) {
   if (walls.paper === undefined && walls.regions === undefined) return null;
@@ -406,7 +406,7 @@ export function wallsProblems(walls, extraction) {
     const allowed = forms[0] === "at" ? ["at", k.fill !== undefined ? "fill" : "drop"] : forms[0] === "paint" ? ["paint", "as"] : [forms[0], "is"];
     for (const key of Object.keys(k)) if (!allowed.includes(key)) out.push(`${where} has an unknown key "${key}"`);
     if (storeyed && ["cell", "edge", "box"].includes(forms[0])) {
-      return void out.push(`${where}.${forms[0]} names no storey; a plan of storeys is corrected by page points (at, rect, line, paint)`);
+      return void out.push(`${where}.${forms[0]} names no storey; a plan of storeys is corrected by page points (at, rect, line, paint, along)`);
     }
     if (k.cell !== undefined) {
       const [c, r] = Array.isArray(k.cell) ? k.cell : [];
@@ -1713,8 +1713,8 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     .filter(({ c }) => Math.hypot(c[2] - c[0], c[3] - c[1]) >= 1);
   const restated = restateAlong(walls, corr.alongs, L.pitch);
   walls = walls.map(({ loop, k, ...rest }) => rest);
-  // A zone that cuts its paper reads its doors before the cut; any other reads them as the shipped
-  // contour mode does.
+  // A zone that cuts its paper reads its doors before the cut, and the doors read off the final mask count
+  // only outside the cut zones; without a zone the final mask is the only read.
   const cut = (x, y) => zone && zone.at[zone.map[Math.min(h - 1, Math.max(0, Math.round(y))) * w + Math.min(w - 1, Math.max(0, Math.round(x)))]].paper <= 255;
   walls.push(...(zone ? [...paperDoorList, ...contourDoors(gray, rock, w, h, L.pitch).filter((d) => !cut((d.c[0] + d.c[2]) / 2, (d.c[1] + d.c[3]) / 2))] : contourDoors(gray, rock, w, h, L.pitch)));
 
