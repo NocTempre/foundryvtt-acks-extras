@@ -14,10 +14,22 @@
  * arrangement being the one read, or a single figure for a body that fills at
  * most one square. A body never occupies less than one token square, so every
  * figure is held to one at the least.
+ *
+ * The same module owns the size table's other half, the weight and the length
+ * or height of each category (RR p. 20, Size & Weight), imported into the
+ * `monsters` document's `sizeBands` table as a weight row (stone) and a height
+ * row (feet), one printed cell per category. A band cell prints a closed range,
+ * a lower or an upper limit with its connective words, or a bound the figure
+ * stays inside or beyond; `parseBand` reads each as `{min, max}` with an open
+ * end null. The weight bands answer which category a body of a given weight
+ * falls in (`sizeOfWeight`) and whether a stated weight sits outside the
+ * category stated beside it (`weightOutsideBand`). With nothing imported, every
+ * answer is null and no figure stands in.
  */
 import { SQUARE_FEET } from "../lib/distance-units.mjs";
 import { citeOf, expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
+import { SIZES } from "./config.mjs";
 
 /** The registry document the frontage cells are read from. */
 export const SIZE_DOC = "monsters";
@@ -37,7 +49,16 @@ export const SQUARE_TABLE = "sizeSquare";
 // Declared where it is read, so the import names the table as outstanding
 // whichever feature loads first. The id is SIZE_TABLE, written as a literal
 // because the producers gate reads this call from source.
-expectTables(SIZE_DOC, ["sizeFrontage"]);
+expectTables(SIZE_DOC, ["sizeFrontage", "sizeBands"]);
+
+/** The table of `SIZE_DOC` holding the weight and the length or height cells. */
+export const BANDS_TABLE = "sizeBands";
+
+/** The row of the bands table holding the weight cells, in stone. */
+export const WEIGHT_ROW = "weight";
+
+/** The row of the bands table holding the length or height cells, in feet. */
+export const HEIGHT_ROW = "height";
 
 const PAIR = /(\d+(?:\.\d+)?)\s*[×xX]\s*(\d+(?:\.\d+)?)/;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;
@@ -94,4 +115,101 @@ export function sizeSquareFeet() {
 /** The page the frontage table was read from, or null where it was not read from one. */
 export function sizeCite() {
   return hasDoc(SIZE_DOC) ? citeOf(SIZE_DOC, SIZE_TABLE) : null;
+}
+
+const BAND_FIGURE = "(\\d+(?:\\.\\d+)?)";
+const BAND_RANGE = new RegExp(`${BAND_FIGURE}[^\\d\\w]*(?:\\bto\\b|[-–—])\\s*${BAND_FIGURE}`, "i");
+const BAND_OR_LESS = new RegExp(`${BAND_FIGURE}[^\\d]*?\\bor\\s+(?:less|fewer)\\b`, "i");
+const BAND_OR_MORE = new RegExp(`${BAND_FIGURE}[^\\d]*?\\bor\\s+more\\b`, "i");
+const BAND_LESS_THAN = new RegExp(`\\b(?:less|fewer)\\s+than\\s+${BAND_FIGURE}`, "i");
+const BAND_MORE_THAN = new RegExp(`\\bmore\\s+than\\s+${BAND_FIGURE}`, "i");
+
+/**
+ * One printed band cell (a weight in stone or a length or height in feet) as
+ * `{min, max, minExclusive, maxExclusive}`, or null for a cell that names no
+ * band. A range gives both ends inclusive. "N or less" and "N or more" give
+ * one inclusive end; "less than N" and "more than N" give one exclusive end;
+ * the end a cell does not state is null, open.
+ */
+export function parseBand(cell) {
+  const text = String(cell ?? "");
+  const band = (min, max, minExclusive = false, maxExclusive = false) => ({ min, max, minExclusive, maxExclusive });
+  let m = BAND_RANGE.exec(text);
+  if (m) return Number(m[1]) <= Number(m[2]) ? band(Number(m[1]), Number(m[2])) : null;
+  if ((m = BAND_OR_LESS.exec(text))) return band(null, Number(m[1]));
+  if ((m = BAND_OR_MORE.exec(text))) return band(Number(m[1]), null);
+  if ((m = BAND_LESS_THAN.exec(text))) return band(null, Number(m[1]), false, true);
+  if ((m = BAND_MORE_THAN.exec(text))) return band(Number(m[1]), null, true, false);
+  return null;
+}
+
+/** One row of the bands table as stored, or null where nothing is imported or the row was not read. */
+function bandsRow(rowKey) {
+  if (!hasDoc(SIZE_DOC)) return null;
+  const row = getDoc(SIZE_DOC)?.tables?.[BANDS_TABLE]?.[rowKey];
+  return row && typeof row === "object" && !isMissingRow(row) ? row : null;
+}
+
+/** A size category's band on one row of the bands table, or null where none is imported or its cell names no band. */
+function bandOf(rowKey, sizeKey) {
+  const row = bandsRow(rowKey);
+  return row && sizeKey && Object.hasOwn(row, sizeKey) ? parseBand(row[sizeKey]) : null;
+}
+
+/** The weight band of a size category in stone, `{min, max, minExclusive, maxExclusive}` (see `parseBand`), or null. Reads the layer a Judge's override sits on. */
+export const sizeWeightBand = (sizeKey) => bandOf(WEIGHT_ROW, sizeKey);
+
+/** The length or height band of a size category in feet, `{min, max, minExclusive, maxExclusive}` (see `parseBand`), or null. Reads the layer a Judge's override sits on. */
+export const sizeHeightBand = (sizeKey) => bandOf(HEIGHT_ROW, sizeKey);
+
+/**
+ * The weight ladder: `[{key, band}]` for every size category from smallest to
+ * largest, or null unless every category's cell names a band, the smallest is
+ * open below and each larger category's lower edge is stated and rises past the
+ * one before it.
+ */
+function weightLadder() {
+  const ladder = [];
+  for (const key of Object.keys(SIZES)) {
+    const band = sizeWeightBand(key);
+    if (!band) return null;
+    ladder.push({ key, band });
+  }
+  const sound = ladder.every(({ band }, i) => (i === 0 ? band.min === null : band.min !== null && band.min > ladder[i - 1].band.min));
+  return sound ? ladder : null;
+}
+
+/**
+ * The size category a body of `stone` weighs in, or null where the weight bands
+ * are not imported, do not form a rising ladder, or `stone` is no weight above
+ * nothing. A weight belongs to the largest category whose lower edge it clears
+ * (at or above an inclusive edge, past an exclusive one), so a weight that
+ * falls between one band's printed upper limit and the next band's lower limit
+ * stays in the lower category and the figure that sits on a stated exclusive
+ * edge stays below it. Upper limits are not read.
+ */
+export function sizeOfWeight(stone) {
+  const weight = Number(stone);
+  if (stone === null || stone === undefined || stone === "" || !Number.isFinite(weight) || weight <= 0) return null;
+  const ladder = weightLadder();
+  if (!ladder) return null;
+  const clears = ({ min, minExclusive }) => min === null || (minExclusive ? weight > min : weight >= min);
+  for (let i = ladder.length - 1; i >= 0; i--) if (clears(ladder[i].band)) return ladder[i].key;
+  return null;
+}
+
+/**
+ * Whether `stone` lies outside the weight band of `sizeKey`: true or false by
+ * `sizeOfWeight`'s edges, or null where nothing is imported, the key is no size
+ * category or the weight is no figure above nothing.
+ */
+export function weightOutsideBand(sizeKey, stone) {
+  if (!Object.hasOwn(SIZES, sizeKey)) return null;
+  const held = sizeOfWeight(stone);
+  return held === null ? null : held !== sizeKey;
+}
+
+/** The page the size bands were read from, or null where they were not read from one. */
+export function sizeBandsCite() {
+  return hasDoc(SIZE_DOC) ? citeOf(SIZE_DOC, BANDS_TABLE) : null;
 }

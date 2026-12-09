@@ -33,7 +33,7 @@ import { feetPerMilePerDay, parseFigure, parseHours } from "../../scripts/import
 import { parseOptions, parseFocus, parseThrowable, parseDealtBy, parseMarkedOptions, parseSelection } from "../../scripts/importer/weapon-binding.mjs";
 import { FAMILY_LISTS, assembleFamily, pickLabel } from "../../scripts/importer/ability-vocab-binding.mjs";
 import { assembleCompanionLevel, assembleFollowersTables, assembleTroopTypeTables, parseGained, parseStronghold } from "../../scripts/importer/followers-binding.mjs";
-import { parseFrontage } from "../../scripts/monsters/sizes.mjs";
+import { parseBand, parseFrontage, sizeOfWeight } from "../../scripts/monsters/sizes.mjs";
 import { SIZES } from "../../scripts/monsters/config.mjs";
 import { SIZE_ORDER } from "../../scripts/monsters/natural-weapons.mjs";
 import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
@@ -132,7 +132,7 @@ const TABLES = {
   // default attribute score; the natural weapons each damage type is listed
   // against, the edges of the extraordinary-damage rule, the body forms, and
   // the beastman organisation grids (village, leaders, special troops, traits).
-  monsters: ["sizeFrontage", "loadRule", "defaultScore", "strengthAttack", "naturalWeaponDamage", "extraordinaryRule", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
+  monsters: ["sizeFrontage", "sizeBands", "loadRule", "defaultScore", "strengthAttack", "naturalWeaponDamage", "extraordinaryRule", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
   // The armour limits on abilities, and the weapon-narrowing penalty's two figures.
   "acks.classBuilder": ["thiefLimits", "tradeoffPenalty"],
   // The jumping, fall and squeezing figures, the Spelunking grids' stretch and targets
@@ -749,6 +749,46 @@ VERIFY["monsters.sizeFrontage"] = (out, extraction, fail) => {
   }
   for (const col of extraction.cellColumns) if (!SIZES[col.key]) fail(`${col.key}: not a size category the monsters feature declares`);
   for (const key of Object.keys(SIZES)) if (!extraction.cellColumns.some((col) => col.key === key)) fail(`${key}: a declared size category the extraction does not read`);
+};
+// The size bands: a weight row and a height row, every category's cell read and
+// holding a band `parseBand` takes, each row a ladder (open below at the smallest
+// category, open above at the largest, a stated lower edge rising at every
+// larger one), and the weight row read by `sizeOfWeight` places each category's
+// own lower edge in that category. Shape only; no figure is named.
+VERIFY["monsters.sizeBands"] = (out, extraction, fail) => {
+  const keys = extraction.cellColumns.map((col) => col.key);
+  for (const key of keys) if (!SIZES[key]) fail(`${key}: not a size category the monsters feature declares`);
+  for (const key of Object.keys(SIZES)) if (!keys.includes(key)) fail(`${key}: a declared size category the extraction does not read`);
+  const bands = {};
+  for (const spec of extraction.rows) {
+    const row = out?.[spec.key];
+    if (!row || isMissingRow(row)) { fail(`${spec.key}: row not read`); continue; }
+    bands[spec.key] = {};
+    for (const key of keys) {
+      if (!isText(row[key])) fail(`${spec.key}.${key}: empty or non-text`);
+      else if (!(bands[spec.key][key] = parseBand(row[key]))) fail(`${spec.key}.${key}: parseBand reads no band`);
+    }
+  }
+  for (const [rowKey, row] of Object.entries(bands)) {
+    keys.forEach((key, i) => {
+      const band = row[key];
+      if (!band) return;
+      if (i === 0 && band.min !== null) fail(`${rowKey}.${key}: the smallest category is not open below`);
+      if (i > 0 && band.min === null) fail(`${rowKey}.${key}: no lower edge`);
+      if (i > 0 && row[keys[i - 1]] && !(band.min > row[keys[i - 1]].min)) fail(`${rowKey}.${key}: lower edge does not rise past the category before`);
+      if (i < keys.length - 1 && band.max === null) fail(`${rowKey}.${key}: no upper edge`);
+      if (i === keys.length - 1 && band.max !== null) fail(`${rowKey}.${key}: the largest category is not open above`);
+    });
+  }
+  if (bands.weight && keys.every((key) => bands.weight[key])) {
+    resetTables();
+    registerTable({ id: "monsters", tables: { sizeBands: out } }, { priority: PRIORITY.WORLD });
+    keys.forEach((key) => {
+      const edge = bands.weight[key].min;
+      if (edge !== null && sizeOfWeight(edge + (bands.weight[key].minExclusive ? 0.01 : 0)) !== key) fail(`weight.${key}: sizeOfWeight does not place its own lower edge in it`);
+    });
+    resetTables();
+  }
 };
 // The load rule: a multiple above one and a share between none and all, each a
 // figure `loadRule` accepts. Shape only; no figure is named.

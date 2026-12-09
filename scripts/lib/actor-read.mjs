@@ -12,6 +12,7 @@
 import { ACTOR_TYPE, alignmentKey } from "./vocab.mjs";
 import { summonerOf } from "./summons-logic.mjs";
 import { ANIMAL_TYPE } from "./constants.mjs";
+import { vitalsOf } from "./vitals.mjs";
 
 /**
  * Is this a creature on the monster chassis: the system's monster, or the
@@ -166,11 +167,16 @@ export function rankOfSize(key) {
 }
 
 /**
- * The size key a creature is: a monster's stat block states one, a character
- * with no stat block is man-sized, and anything else is unknown (null).
+ * The size key a creature is: a character's own vitals state one (a key of the
+ * size ladder; any other word is ignored), a monster's stat block states one,
+ * a character with neither is man-sized, and anything else is unknown (null).
  */
 export function sizeKeyOf(actor) {
   if (!actor) return null;
+  if (actor.type === ACTOR_TYPE.character) {
+    const stated = vitalsOf(actor).size;
+    if (rankOfSize(stated) !== null) return stated;
+  }
   return actor.getFlag?.(MONSTER_EXTRAS.scope, MONSTER_EXTRAS.key)?.size || (actor.type === ACTOR_TYPE.character ? CHARACTER_SIZE : null);
 }
 
@@ -298,7 +304,7 @@ export async function racesReady() {
 }
 
 /** A character's race key from its class name through the registered reader, lowercase, or "". */
-function raceOfCharacter(actor) {
+function classRaceOf(actor) {
   const name = String(actor?.system?.details?.class ?? "").trim();
   if (!name || !characterRace) return "";
   try {
@@ -309,12 +315,22 @@ function raceOfCharacter(actor) {
 }
 
 /**
+ * A character's race key, lowercase: the race its vitals state, else the one
+ * the registered reader answers for its class, else null. No default stands in
+ * (a caller that treats an unknown race as human says so itself), and a
+ * stated race is the character's own word over what its class implies.
+ */
+export function raceOfCharacter(actor) {
+  return vitalsOf(actor).race || classRaceOf(actor) || null;
+}
+
+/**
  * The kind tokens a creature answers to, lowercase, as `scopeApplies` reads
  * them in `ctx.kinds`: a monster's types and then its `subtype` (split on
  * commas, each folded by `kindToken`), `summoned` where a character summoned
  * it, `enchanted` when any of those makes it one (the defined term: a
  * construct, an incarnation, undead, any summoned creature, or a monster typed
- * enchanted), and for a character `character`, the race key its class answers
+ * enchanted), and for a character `character`, its race key (`raceOfCharacter`)
  * and that key's category (`raceCategoryOf`). An untyped monster that nobody
  * summoned gives an empty set, which a scope reads as undetermined. A character
  * whose class names no race carries neither a race nor a category.

@@ -261,3 +261,32 @@ the sheet's overline, and the tooltip still says which class document it is boun
 reads under the class's own name in the head and shows the field blank. **Rejected:** a field disabled while bound (the owner's
 choice was to keep it editable).
 
+## 2026-12-08 — A character's vitals are one flag, and the size table has one owner (slice V1 of character-vitals)
+
+**Ruled.** The orchestrator, under the owner's 2026-12-08 "Next up, close chapter 1:" (Homeland, and Size and Weight, RR 20).
+A character's homeland, size, weight, height and race are one object, `flags["acks-extras"].vitals = {homeland: {culture,
+place}, size, stone, height, race}`, read through `lib/vitals.mjs`: `vitalsOf(actor)` cleans it (blank text is empty, `stone`
+is a number above nothing or null), `homelandOf(actor)` answers `{culture, place}` with the vitals' culture first and a
+hireling's rolled culture (its record's identity) behind it, so no stored data moves. `culture` is the id of a row of the
+imported `people.cultures` table; `place` is free text. `raceOfCharacter` (`lib/actor-read.mjs`) answers the vitals' race,
+else the registered class reader's, else null with no human default (the caller keeps its own fallback); a stated race is the
+character's own word over what the class implies, and `creatureKinds` reads it the same way. `sizeKeyOf` reads a character's
+`vitals.size` where it is a key of the size ladder and is otherwise unchanged; `statedBodyStone` reads a character's
+`vitals.stone` and a monster's `extras.mass.stone` as before, so `bodyWeight6`, `borneBy6` and `riderBodyTip` follow.
+
+**The default weight is not imported twice.** A character with no stated weight weighs what `capacity.riderBody` (RR 161)
+imports for a man-sized body, which is the figure RR 20 tells a player to record. Nothing new is read for it.
+
+**`sizeBands` lives with its one owner, `monsters/sizes.mjs`.** The weight row and the length-or-height row of RR 20's size
+table are imported beside `sizeFrontage` (MM 11), each cell read whole and parsed by `parseBand` into `{min, max}` with an open
+end null (stone and feet). `sizeOfWeight` places a weight in the largest category whose lower edge it clears, so a fractional
+weight between one band's printed top and the next band's printed bottom stays in the lower category, and a weight on the
+exclusive lower edge of the largest band stays below it; `weightOutsideBand` follows it. Upper limits are not read. With
+nothing imported, or a ladder that is not rising, every answer is null and no figure stands in.
+
+**Rejected:** `extras.size` and `extras.mass` on a character. `extras` is the monster stat-block model with many readers, and a
+character's size and weight there would reach each of them.
+
+*Cost:* `battlemap/token-scale.mjs` reads `extras.size` directly for a token's footprint, so a character's stated size does
+not resize its token.
+

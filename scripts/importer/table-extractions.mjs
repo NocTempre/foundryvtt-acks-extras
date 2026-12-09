@@ -5444,6 +5444,35 @@ const SHARED_TABLE_EXTRACTIONS = {
         ],
         rows: [{ key: "squares", labelRe: "\\(\\d+\\W+squares" }],
       },
+      // Size & Weight (RR p. 20): the same six categories across the page, with
+      // the weight in stone and the length or height in feet of each beneath
+      // them. A weight cell wraps over two or three lines, so the wrapped
+      // lines join the row they sit nearest; the category names between the
+      // two lines are the header and are not read. Cells are read whole and
+      // parsed by `monsters/sizes.mjs`, so a Judge's override is the printed
+      // shape. The columns are windows, since the two rows' cells start at
+      // different x.
+      sizeBands: {
+        shape: "gridRows",
+        book: "rr", // silo-ok: an extraction names the book it reads, as every table here does
+        printedPage: 20,
+        locate: "Size Category",
+        column: { xMin: 40, xMax: 570, yMin: 90, yMax: 145 },
+        labelMaxX: 108,
+        wrapRows: {},
+        cellColumns: [
+          { key: "small", x: 114, w: 76, row: true, pattern: "raw" },
+          { key: "man", x: 192, w: 62, row: true, pattern: "raw" },
+          { key: "large", x: 256, w: 64, row: true, pattern: "raw" },
+          { key: "huge", x: 322, w: 70, row: true, pattern: "raw" },
+          { key: "gigantic", x: 394, w: 68, row: true, pattern: "raw" },
+          { key: "colossal", x: 464, w: 106, row: true, pattern: "raw" },
+        ],
+        rows: [
+          { key: "weight", labelRe: "^weight$" },
+          { key: "height", labelRe: "^length\\s*/\\s*height$" },
+        ],
+      },
       // The normal load entry (MM Overview p. 13): the multiple of the normal
       // load a creature can carry at most, and the share of its speed it keeps
       // above the normal load. `lib/load-rule.mjs` `loadRule` reads both.

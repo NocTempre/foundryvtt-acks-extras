@@ -26,6 +26,7 @@ import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
 import { loadRule } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
 import { positiveFigure } from "./util.mjs";
+import { vitalsOf } from "./vitals.mjs";
 
 /** The registered document the weight of a man-sized body arrives in (RR p. 161). */
 export const CAPACITY_DOC = "capacity";
@@ -54,11 +55,13 @@ export function riderBodySource() {
 }
 
 /**
- * The body weight a creature states for itself (`extras.mass.stone`, one body's
- * own mass whatever the stack holds), in stone; null when blank or no weight
+ * The body weight a creature states for itself, in stone: a character's own
+ * vitals (`vitals.stone`), any other creature's stat block (`extras.mass.stone`,
+ * one body's own mass whatever the stack holds). Null when blank or no weight
  * above nothing.
  */
 export function statedBodyStone(actor) {
+  if (actor?.type === ACTOR_TYPE.character) return vitalsOf(actor).stone;
   const stated = actor?.flags?.[MODULE_ID]?.extras?.mass?.stone;
   const body = stated == null || stated === "" ? NaN : Number(stated);
   return Number.isFinite(body) && body > 0 ? body : null;
