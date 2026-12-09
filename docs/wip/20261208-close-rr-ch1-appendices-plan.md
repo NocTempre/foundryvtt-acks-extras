@@ -13,13 +13,13 @@ uncommitted. This plan overrides it where they differ.
 
 ## Shape
 
-Four topics, three phases, each phase one clean session (Opus: it runs boards
-and reviews agent work). Phase 1: `topic/character-vitals`, then
-`topic/escape` (escape reads the character's size). Phase 2: `topic/aging`.
-Phase 3: `topic/wounds`. Vitals and aging both touch `sheet.mjs` tags; escape
-and wounds both touch `tabs/effects.mjs`; each pair runs in sequence.
+Two topics remain, each phase one clean session (Opus: it runs boards and
+reviews agent work). Phase 2: `topic/aging`. Phase 3: `topic/wounds`. Phase 1
+(vitals, escape) is on `main`. Aging's tags join the vitals tags
+(`character-sheet/vitals-form.mjs`, `vitalsTags`); wounds' Effects-tab section
+sits beside the escape rows (`equipment/escape.mjs`, `escapeEntries`).
 
-All four boards are new surfaces and go to the owner. A phase makes its
+Boards D-A and D-W are new surfaces and go to the owner. A phase makes its
 boards first and sends them together, building its data slices meanwhile.
 Each slice is one fresh `implementer` (scoped, design from its board). It is
 landed with `acks-branch land` and walked on `main` by a scratch Playwright
@@ -53,8 +53,6 @@ where the feature is found. Rows are in build order.
 - No repair check and no migration. The age effect appears on an age change
   seen after install, or from the age tag's own press on one character.
   Whether A4 owes an `upgrading` line is put to the owner at A4.
-- Size adjusts the slip save only. The holder is the cause's origin, else the
-  single target, else pending.
 - A recorded wound is joined to the book's row by the card's table, d20 band
   and d6. The book's row supplies mechanics and tier; core's text stays the
   description. With nothing imported the wound records bare and its tier is
