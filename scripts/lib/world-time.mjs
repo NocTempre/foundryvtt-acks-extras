@@ -501,6 +501,120 @@ export function monthsBetweenOf(t0, t1, cal) {
 /** `monthsBetweenOf` the live calendar. */
 export const monthsBetween = (t0, t1) => monthsBetweenOf(t0, t1, currentCalendar());
 
+/** Most years `birthdaysBetweenOf` walks for a month that some years lack, counted back from the last year. */
+const BIRTHDAY_YEARS_LIMIT = 100000;
+
+/**
+ * A date of the year as the calendar's own components give it: the index into
+ * its month list and the day of that month counted from 0, the pair
+ * `timeToComponents` returns as `month` and `dayOfMonth`. Null with no usable
+ * calendar or a reading that is not a number. Pure; `birthdaysBetweenOf` takes
+ * it back.
+ * @param {number} t a world time
+ * @param {object} cal
+ * @returns {{month: number, day: number}|null}
+ */
+export function dateOfYearOf(t, cal) {
+  const calendar = usableCalendarOf(cal);
+  if (!calendar || t == null || !Number.isFinite(Number(t))) return null;
+  try {
+    const { month, dayOfMonth } = calendar.timeToComponents(Number(t));
+    return Number.isInteger(month) && Number.isInteger(dayOfMonth) ? { month, day: dayOfMonth } : null;
+  } catch {
+    return null;
+  }
+}
+/** `dateOfYearOf` the live calendar. */
+export const dateOfYear = (t) => dateOfYearOf(t, currentCalendar());
+
+/**
+ * The most days each month of the calendar's year can hold, in month order: a
+ * month's own length or its leap-year length, whichever is longer. Empty with
+ * no usable calendar. Pure.
+ * @param {object} cal
+ * @returns {number[]}
+ */
+export function monthMaxDaysOf(cal) {
+  const calendar = usableCalendarOf(cal);
+  if (!calendar) return [];
+  return calendar.months.values.map((m) => Math.max(Number(m.days) || 0, Number(m.leapDays) || 0));
+}
+
+/**
+ * The world time a date of the year falls at in one year: the first second of
+ * that day. A day the year's month lacks (a leap day, a shorter month) falls on
+ * the month's last day; null where the month has no days that year. The year's
+ * leap-ness and each month's length are the calendar's own.
+ */
+function dateTimeInYear(cal, year, { month, day }) {
+  const start = cal.componentsToTime({ year });
+  const leap = !!cal.timeToComponents(start).leapYear;
+  const lengths = cal.months.values.map((m) => Number(leap ? (m.leapDays ?? m.days) : m.days));
+  const length = lengths[month];
+  if (!(length > 0)) return null;
+  const before = lengths.slice(0, month).reduce((sum, n) => sum + (Number.isFinite(n) ? n : 0), 0);
+  return cal.componentsToTime({ year, day: before + Math.min(day, length - 1) });
+}
+
+/**
+ * How many times a date of the year (`dateOfYearOf`'s `{month, day}`) fell in
+ * `(t0, t1]` on a calendar, and when the last did. A date falls once a year at
+ * the first second of its day, so whole years between the two readings count
+ * without being walked; a day a year's month lacks falls on that month's last
+ * day (`dateTimeInYear`). A month some years have no days in (a leap-only month)
+ * is walked year by year, the most recent `BIRTHDAY_YEARS_LIMIT` of them. Zero
+ * for a calendar that is not usable, a date outside it, a reading that is not a
+ * number, and a `t1` not after `t0`. Pure: no Foundry global is read.
+ * @param {number} t0 the world time already counted up to (excluded)
+ * @param {number} t1 the world time counted to (included)
+ * @param {{month: number, day: number}} date
+ * @param {object} cal
+ * @returns {{count: number, last: number|null}} `last` the world time of the latest one, null with none
+ */
+export function birthdaysBetweenOf(t0, t1, date, cal) {
+  const none = { count: 0, last: null };
+  const calendar = usableCalendarOf(cal);
+  const a = Number(t0);
+  const b = Number(t1);
+  const month = Number(date?.month);
+  const day = Number(date?.day);
+  if (!calendar || t0 == null || t1 == null || !Number.isFinite(a) || !Number.isFinite(b) || !(b > a)) return none;
+  if (!Number.isInteger(month) || !Number.isInteger(day) || month < 0 || day < 0 || month >= calendar.months.values.length) return none;
+  try {
+    const y0 = calendar.timeToComponents(a).year;
+    const y1 = calendar.timeToComponents(b).year;
+    const target = { month, day };
+    const within = (year) => {
+      const at = dateTimeInYear(calendar, year, target);
+      return at !== null && at > a && at <= b ? at : null;
+    };
+    const m = calendar.months.values[month];
+    const everyYear = Number(m.days) > 0 && Number(m.leapDays ?? m.days) > 0;
+    if (everyYear) {
+      const first = within(y0);
+      const lastYear = y1 > y0 ? within(y1) : null;
+      const between = Math.max(0, y1 - y0 - 1);
+      const count = (first === null ? 0 : 1) + (lastYear === null ? 0 : 1) + between;
+      const last = lastYear ?? (y1 - 1 > y0 ? dateTimeInYear(calendar, y1 - 1, target) : first);
+      return { count, last: count ? last : null };
+    }
+    let count = 0;
+    let last = null;
+    for (let year = Math.max(y0, y1 - BIRTHDAY_YEARS_LIMIT); year <= y1; year++) {
+      const at = within(year);
+      if (at !== null) {
+        count += 1;
+        last = at;
+      }
+    }
+    return { count, last };
+  } catch {
+    return none;
+  }
+}
+/** `birthdaysBetweenOf` the live calendar. */
+export const birthdaysBetween = (t0, t1, date) => birthdaysBetweenOf(t0, t1, date, currentCalendar());
+
 /**
  * The week of a month a world time falls in, 1-based: whole calendar weeks since
  * `start` (the month's first second), at least 1. Null for a time or start that

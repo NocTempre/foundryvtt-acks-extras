@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { skyKey, dayOfKey, pruneSky, skyFrom, priorSky, SKY_CACHE_DAYS } from "../scripts/formation/sky.mjs";
 import { seasonKeyFor } from "../scripts/formation/weather.mjs";
-import { calendarDayOf } from "../scripts/lib/world-time.mjs";
+import { birthdaysBetweenOf, calendarDayOf, dateOfYearOf } from "../scripts/lib/world-time.mjs";
 
 let passed = 0;
 const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
@@ -131,6 +131,67 @@ ok("a calendar of six with no recognised names maps nothing, so the declared sea
   assert.equal(seasonKeyFor(season(0, "Quarter 0", 6)), null);
   assert.equal(seasonKeyFor(season(3, "Quarter 3", 3)), null);
   assert.equal(seasonKeyFor(null), null, "no season at all");
+});
+
+/*
+ * A small invented calendar for the birthday counter: a day of 100 seconds, a
+ * second month of 2 days that holds a third every fourth year, and a 4-day
+ * month. Its year, month and day arithmetic is the plain walk, so the counter
+ * is checked against a model that shares none of its code.
+ */
+const toyLengths = (year) => [3, year % 4 === 0 ? 3 : 2, 4];
+const toyYearStart = (year) => {
+  let days = 0;
+  for (let y = 0; y < year; y++) days += toyLengths(y).reduce((a, b) => a + b, 0);
+  return days * 100;
+};
+const toy = {
+  months: { values: [{ name: "a", days: 3 }, { name: "b", days: 2, leapDays: 3 }, { name: "c", days: 4 }] },
+  days: { hoursPerDay: 1, minutesPerHour: 1, secondsPerMinute: 100 },
+  componentsToTime: ({ year = 0, day = 0 }) => toyYearStart(year) + day * 100,
+  timeToComponents(time) {
+    let year = 0;
+    while (toyYearStart(year + 1) <= time) year++;
+    const day = Math.floor((time - toyYearStart(year)) / 100);
+    let dayOfMonth = day;
+    let month = 0;
+    while (dayOfMonth >= toyLengths(year)[month]) dayOfMonth -= toyLengths(year)[month++];
+    return { year, month, dayOfMonth, day, leapYear: year % 4 === 0 };
+  },
+};
+const toyAt = (year, month, day) => toyYearStart(year) + (toyLengths(year).slice(0, month).reduce((a, b) => a + b, 0) + day) * 100;
+
+ok("a birthday is counted in (t0, t1]: the moment counted already is left out, the moment reached is in", () => {
+  const date = { month: 0, day: 1 };
+  assert.deepEqual(birthdaysBetweenOf(toyAt(5, 0, 1), toyAt(5, 0, 1) + 50, date, toy), { count: 0, last: null });
+  assert.deepEqual(birthdaysBetweenOf(toyAt(5, 0, 1) - 1, toyAt(5, 0, 1), date, toy), { count: 1, last: toyAt(5, 0, 1) });
+});
+
+ok("several years at once count one birthday each, and the last one is named", () => {
+  const got = birthdaysBetweenOf(toyAt(2, 0, 1) + 7, toyAt(9, 2, 0), { month: 0, day: 1 }, toy);
+  assert.deepEqual(got, { count: 7, last: toyAt(9, 0, 1) });
+});
+
+ok("a clock that did not move forward counts nothing", () => {
+  assert.equal(birthdaysBetweenOf(toyAt(9, 0, 0), toyAt(2, 0, 0), { month: 0, day: 1 }, toy).count, 0);
+  assert.equal(birthdaysBetweenOf(100, 100, { month: 0, day: 1 }, toy).count, 0);
+});
+
+ok("a day a year's month lacks falls on that month's last day", () => {
+  const leapDay = { month: 1, day: 2 };
+  assert.equal(birthdaysBetweenOf(toyAt(3, 0, 0), toyAt(4, 0, 0), leapDay, toy).last, toyAt(3, 1, 1), "a standard year: the month's last day");
+  assert.equal(birthdaysBetweenOf(toyAt(4, 0, 0), toyAt(5, 0, 0), leapDay, toy).last, toyAt(4, 1, 2), "a leap year: the day itself");
+  assert.equal(birthdaysBetweenOf(toyAt(4, 0, 0), toyAt(12, 0, 0), leapDay, toy).count, 8);
+});
+
+ok("a date the calendar has no month for, and no calendar, count nothing", () => {
+  assert.equal(birthdaysBetweenOf(0, 1e6, { month: 3, day: 0 }, toy).count, 0);
+  assert.equal(birthdaysBetweenOf(0, 1e6, { month: 0, day: 0 }, null).count, 0);
+  assert.equal(birthdaysBetweenOf(0, 1e6, null, toy).count, 0);
+});
+
+ok("a world time reads back as the calendar's month index and the day counted from 0", () => {
+  assert.deepEqual(dateOfYearOf(toyAt(6, 1, 1) + 30, toy), { month: 1, day: 1 });
 });
 
 console.log("\ntest-sky: all " + passed + " checks passed");

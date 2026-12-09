@@ -34,6 +34,7 @@ import { libraryRows } from "../lib/library.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { rollStartingAge, startingAgeOf } from "./starting-age.mjs";
 import { watermarkUpdate } from "../character-sheet/old-age-schedule.mjs";
+import { stampBirthday } from "../character-sheet/birthday.mjs";
 
 // The base-resolution and skinning layer lives in template-packages.mjs (the
 // materializer resolves once, at import; this file resolves at grant time only
@@ -423,8 +424,9 @@ export async function applyChargen(
   const startingAge = startingAgeOf(cls);
   if (startingAge && (wipe || !(Number(actor.system?.details?.age) > 0))) {
     const age = await rollStartingAge(actor, startingAge);
-    // The roll owes no old-age save: the watermark moves with the age in the one write.
-    if (age !== null) await actor.update({ "system.details.age": age, ...watermarkUpdate(age) });
+    // The roll owes no old-age save: the watermark moves with the age in the one write,
+    // and today's date on the world clock is the birthday (none where there is no calendar).
+    if (age !== null) await actor.update({ "system.details.age": age, ...watermarkUpdate(age), ...stampBirthday() });
   }
 
   // No template is a build made the Judges Journal's way (JJ Ch. 16,

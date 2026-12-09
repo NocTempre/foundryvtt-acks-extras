@@ -11,7 +11,8 @@
  * every save whose date has come, and writes the flag. A raise from one age to
  * another owes what `lib/aging.mjs`'s `oldAgeSavesOwed` says for the years
  * between, measured from the watermark the schedule keeps; a birthday's raise
- * goes through the same entry. Only the lead Judge's client acts, so a Judge
+ * (`birthday-clock.mjs`) is an ordinary age update and reaches the same entry
+ * through the hook. Only the lead Judge's client acts, so a Judge
  * with the world open twice rolls once: an age typed by a Player is settled when
  * the update reaches that client, and a pass at `ready` and on each advance of
  * the world clock settles what no Judge saw. Each character's passes run one at
@@ -186,7 +187,7 @@ async function settle(actor) {
 /**
  * Settle a character's old-age schedule at the age it holds now (see the file
  * header): the one entry a change of age, the clock and `ready` go through, and
- * the one a birthday's raise calls. Acts only on the lead Judge's client, only
+ * the one a birthday's raise reaches through that hook. Acts only on the lead Judge's client, only
  * for a character, and never for one already marked dead; resolves where it
  * does nothing. An error is logged and never thrown.
  * @param {object} actor
@@ -227,7 +228,7 @@ async function oldAgeOutcome({ phase, card, saved, actor }) {
 }
 
 /** The id of core's Dead status. */
-const deadStatus = () => CONFIG.specialStatusEffects?.DEFEATED ?? STATUS_DEAD;
+export const deadStatus = () => CONFIG.specialStatusEffects?.DEFEATED ?? STATUS_DEAD;
 
 /**
  * A Judge's Mark dead on an old-age card: core's Dead status on the character,

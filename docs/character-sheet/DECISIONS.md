@@ -447,3 +447,31 @@ counter-argument: no election (medium: a Player may type an age with no Judge se
 
 *Cost:* a pass over every character at `ready`; the common save card gained a seam for a feature's own lines and
 presses; a typed age far past the last listed age owes a card for every year.
+
+## 2026-12-09 — A birthday is a date in the world's calendar, and the world clock raises the age on it (slice A6 of aging)
+
+The owner, 2026-12-08: "Birthday raises age". Board D-A: "3 it owes a save PER YEAR past the threshold / Make sure birthday
+is listed in world calendar (should be imported setting for acks but not hardcoded) / The rest A". On the calendar:
+"World Calendar as set, setting calendar import from axiom 11". The birthday is stamped at the starting-age roll, can be
+edited by hand, and the lead Judge's client raises the age on each anniversary; a character with no birthday does not age
+by the clock. Example: a character rolled on the 5th of the calendar's third month who stands four years on is 4 older once
+the clock passes that date four times, however the clock was dragged to get there.
+
+**Chosen.** The birthday is `flags["acks-extras"].birthday = {month, day, counted}`: the calendar's own month index and day of
+the month counted from 0, as `timeToComponents` gives them, so no month name or length is held anywhere. `counted` is the
+world time birthdays are counted up to; the clock counts only past it, writes it with the age in one update, and never moves
+it back, so a dragged clock, a second Judge or a second window counts nothing twice and a clock moved back changes nothing.
+The count is `birthdaysBetweenOf` in `lib/world-time.mjs`, one pure function over `(t0, t1]` that reads each year's leap-ness
+and month lengths from the calendar; a day a year's month lacks falls on that month's last day. Setting a birthday (chargen,
+Edit Tags) sets `counted` to now. The raise is an ordinary age update, so the age effect and the old-age schedule follow from
+their own hooks. A character with no stated age or a Dead one is skipped, but the mark still moves when a birthday passes, so
+an age given or a revival later owes no past years. A month with no day typed reads as its first.
+
+**Rejected.** (1) Counting by comparing the age with the years since the roll. Strongest counter-argument: no watermark to
+keep (strong against: a typed age and a dragged clock both break it). (2) Raising the age on the updating client. Strongest
+counter-argument: no election (medium: two Judge windows would raise it twice). (3) A birthday day number that clamps at
+the calendar's shortest month. Strongest counter-argument: the date always exists (weak: it moves a 31st to the 28th every
+year for a character born in a long month).
+
+*Cost:* each clock step reads every character's flag; a calendar edited after a birthday was set can leave a month the
+calendar lacks, which the form shows blank and keeps until the Judge sets another.

@@ -222,6 +222,13 @@
   padding: var(--acks-sp-1) var(--acks-sp-2);
 }
 
+/* --- The Birthday row: the month takes the room, the day box a few characters --- */
+
+.acks-ui.acks-extras .form-fields > select + input.acks-extras-birthday-day {
+  flex: 0 0 5em;
+  min-width: 0;
+}
+
 /* --- The age tag under the portrait: a button that writes the age effect --- */
 
 /* The Foundry button box is taken off so it reads as the design system's tag it is. */

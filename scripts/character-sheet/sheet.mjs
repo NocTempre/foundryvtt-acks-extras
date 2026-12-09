@@ -1205,7 +1205,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /**
    * The tags: alignment, title, age (with the die that rolls the class's
    * starting age, `age-form.mjs`) and fate points, then the Age group (the Race
-   * the age table is read for), the homeland and the size, weight and height
+   * the age table is read for, and the Birthday the world clock raises the age
+   * on), the homeland and the size, weight and height
    * (`vitals-form.mjs`), in one prompt.
    */
   static async #onEditTags() {

@@ -4,13 +4,16 @@
  * between the title and the fate points. The row's die rolls the class's
  * `startingAge` into the box (`classes/starting-age.mjs`); the group's Race
  * select writes `flags["acks-extras"].vitals.race`, the race whose row of the
- * imported Character Aging table the character reads (`lib/aging.mjs`).
+ * imported Character Aging table the character reads (`lib/aging.mjs`), and its
+ * Birthday row (a month of the world's calendar by its own name, and a day) the
+ * date the world clock raises the age on (`birthday.mjs`).
  * Nothing printed is held here: the category's years are the imported row's,
  * and with nothing imported the tag keeps its plain text with the page
  * reference as its tooltip and the race select offers only its blank option.
  *
  * Builds strings and plain objects only, so the lang lookups resolve at call
- * time and nothing here needs a Foundry global beyond `game.i18n`. A tag is a
+ * time and nothing here needs a Foundry global beyond `game` (`i18n`, and the
+ * clock a new birthday is counted from). A tag is a
  * `{label, tip, cls, action?}` object that `templates/lib/frame/rails.hbs`
  * draws. The age tag's file also words the age effect's Effects row
  * (`age-effect.mjs` writes the effect).
@@ -20,7 +23,8 @@ import { raceItems } from "../classes/builder.mjs";
 import { rollStartingAge } from "../classes/starting-age.mjs";
 import { classRaceOf } from "../lib/actor-read.mjs";
 import { AGE_CATEGORIES, AGING_DOC, OPEN_END, ageCategoryOf, agingRow } from "../lib/aging.mjs";
-import { dateLabel } from "../lib/world-time.mjs";
+import { dateLabel, monthCalendar, monthMaxDaysOf } from "../lib/world-time.mjs";
+import { BIRTHDAY_PATH, birthdayOf, birthdayUpdate } from "./birthday.mjs";
 import { agingPage, oldAgeTagOf } from "./old-age.mjs";
 import { AGE_EFFECT_FLAG, ageEffectState } from "./age-effect.mjs";
 import { optTable } from "../lib/tables.mjs";
@@ -184,6 +188,37 @@ export function ageEffectTip(effect) {
   ].join(" · ");
 }
 
+/** The month select's and day box's names in the form; `readAge` reads them. */
+const BIRTHDAY_MONTH = "birthdayMonth";
+const BIRTHDAY_DAY = "birthdayDay";
+
+/** A month of the calendar by its own name, a numbered month where it states none. */
+const monthName = (month, index) => (month?.name ? game.i18n.localize(month.name) : loc("aging.birthday.monthN", { n: index + 1 }));
+
+/**
+ * The Birthday row: a month select listing the world calendar's months by
+ * their own names after a blank option, and a day box. The stored date shows
+ * where the calendar still holds its month; each option carries the month's
+ * most days, which bound the day box (`wireAge`). With no usable calendar the
+ * row says so in one line and offers no field.
+ */
+function birthdayRow(actor, id) {
+  const cal = monthCalendar();
+  const label = loc("aging.field.birthday");
+  if (!cal) return `<div class="form-group"><label>${esc(label)}</label><p class="hint acks-extras-age-none">${esc(loc("aging.birthday.noCalendar"))}</p></div>`;
+  const months = cal.months.values;
+  const longest = monthMaxDaysOf(cal);
+  const stored = birthdayOf(actor);
+  const shown = stored && stored.month < months.length ? stored : null;
+  const options = [`<option value=""${shown ? "" : " selected"}>${esc(loc("aging.birthday.none"))}</option>`]
+    .concat(months.map((m, i) => `<option value="${i}" data-days="${longest[i]}"${shown?.month === i ? " selected" : ""}>${esc(monthName(m, i))}</option>`))
+    .join("");
+  const max = shown ? longest[shown.month] : Math.max(...longest);
+  const control = `<select id="${id}" name="${BIRTHDAY_MONTH}" aria-label="${esc(loc("aging.birthday.month"))}">${options}</select>`
+    + `<input class="acks-input acks-extras-birthday-day" type="number" name="${BIRTHDAY_DAY}" min="1" max="${max}" step="1" value="${shown ? shown.day + 1 : ""}" aria-label="${esc(loc("aging.birthday.day"))}">`;
+  return row(id, label, control, loc("aging.birthday.hint"));
+}
+
 /** The race keys the select offers: all six where the table is imported, none where it is not. */
 const offeredRaces = () => (tableImported() ? AGING_RACES : []);
 
@@ -192,7 +227,7 @@ const offeredRaces = () => (tableImported() ? AGING_RACES : []);
  * the fate points can sit between them. The row is the Age number with a die
  * that rolls the class's starting age, disabled with a line saying why where
  * `cls` carries no formula; the group holds Race, whose blank option names the
- * race the class gives. `seed` makes the ids unique to the window.
+ * race the class gives, and Birthday under it. `seed` makes the ids unique to the window.
  * @param {object} actor
  * @param {string} seed
  * @param {{cls: object|null, formula: string}} starting the actor's class and its starting age formula, "" where none
@@ -215,16 +250,25 @@ export function ageFields(actor, seed, { cls, formula }) {
     .concat(offered.map((key) => `<option value="${key}"${key === stated ? " selected" : ""}>${esc(raceLabel(key))}</option>`))
     .join("");
   const raceRow = row(id("race"), loc("aging.field.race"), `<select id="${id("race")}" name="race">${options}</select>`, loc("aging.race.hint", { cite: agingPage() }));
-  return { row: ageRow, group: `<fieldset class="acks-extras-vitals-group"><legend>${esc(loc("aging.group"))}</legend>${raceRow}</fieldset>` };
+  return { row: ageRow, group: `<fieldset class="acks-extras-vitals-group"><legend>${esc(loc("aging.group"))}</legend>${raceRow}${birthdayRow(actor, id("birthday"))}</fieldset>` };
 }
 
 /**
- * Wires the die `ageFields` drew: a press rolls the starting age it carries,
- * posts the roll to chat and puts the result in the Age box, which the dialog's
- * Save writes. The button stays disabled while the roll is out.
+ * Wires what `ageFields` drew: a press on the die rolls the starting age it
+ * carries, posts the roll to chat and puts the result in the Age box, which the
+ * dialog's Save writes (the button stays disabled while the roll is out); and
+ * the Birthday's month sets the most its day box takes.
  */
 export function wireAge(element, actor) {
   const root = elementOf(element);
+  const month = root?.querySelector(`[name="${BIRTHDAY_MONTH}"]`);
+  const day = root?.querySelector(`[name="${BIRTHDAY_DAY}"]`);
+  if (month && day) {
+    month.addEventListener("change", () => {
+      const days = Number(month.selectedOptions?.[0]?.dataset?.days);
+      if (days > 0) day.max = String(days);
+    });
+  }
   const button = root?.querySelector("[data-age-roll]");
   const box = root?.querySelector('[name="age"]');
   const formula = button?.dataset.formula;
@@ -240,19 +284,49 @@ export function wireAge(element, actor) {
   });
 }
 
-/**
- * The update data for the Race select: the race set under
- * `flags["acks-extras"].vitals`, or removed where the select is blank. A stored
- * race the select does not offer (the table is not imported, or the key is
- * outside the six) is kept while the select reads blank, and an unchanged race
- * writes nothing.
- * @param {object} elements the form's `elements`
- */
-export function readAge(elements, actor) {
+/** The update data for the Race select (`readAge`). */
+function raceChange(elements, actor) {
   const stated = vitalsOf(actor).race;
   const picked = elements.race?.value ?? "";
   const key = `flags.${MODULE_ID}.${VITALS_FLAG}.race`;
   if (picked === stated) return {};
   if (picked) return { [key]: picked };
   return offeredRaces().includes(stated) ? { [key]: unset() } : {};
+}
+
+/**
+ * The update data for the Birthday row (`readAge`). The month's index and the
+ * day, less one, are the calendar's own components (`birthday.mjs`); a month
+ * with no day typed reads as its first and a day is kept inside the month's
+ * most days. A blank month removes the birthday, which is a character that does
+ * not age by the clock. Nothing is written where the row offered no field, for
+ * a date the form still shows unchanged (so an age-only save leaves the
+ * watermark where it is), and for a stored date the calendar no longer has a
+ * month for. A new date is counted from now.
+ */
+function birthdayChange(elements, actor) {
+  const cal = monthCalendar();
+  if (!elements[BIRTHDAY_MONTH] || !cal) return {};
+  const stored = birthdayOf(actor);
+  const picked = elements[BIRTHDAY_MONTH].value;
+  if (picked === "") return stored && stored.month < cal.months.values.length ? { [BIRTHDAY_PATH]: unset() } : {};
+  const month = Number(picked);
+  const most = monthMaxDaysOf(cal)[month];
+  if (!Number.isInteger(month) || !(most > 0)) return {};
+  const typed = Math.floor(Number(elements[BIRTHDAY_DAY]?.value));
+  const day = Math.min(Math.max(Number.isFinite(typed) ? typed : 1, 1), most) - 1;
+  if (stored && stored.month === month && stored.day === day) return {};
+  return birthdayUpdate({ month, day }, game.time.worldTime);
+}
+
+/**
+ * The update data for the Age group: the Race select's, set under
+ * `flags["acks-extras"].vitals` or removed where the select is blank (a stored
+ * race the select does not offer, because the table is not imported or the key
+ * is outside the six, is kept while the select reads blank, and an unchanged
+ * race writes nothing), and the Birthday row's.
+ * @param {object} elements the form's `elements`
+ */
+export function readAge(elements, actor) {
+  return { ...raceChange(elements, actor), ...birthdayChange(elements, actor) };
 }
