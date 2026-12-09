@@ -4672,3 +4672,14 @@ Slice 3 of the person disguise, the sheet surface, built from board D-PD3 (look 
 **Rejected.** *A window of its own for the form* (the strongest counter-argument; strength: weak: one more window to manage for a two-field form).
 
 **Cost.** A seat that cannot browse files sets the art only by dropping an actor. The rail's change-art control on both sheets still writes the actor's portrait while a mask is worn; the take-off puts the captured portrait back only where the mask carried art, so a name-only mask keeps the portrait changed meanwhile.
+
+## 2026-12-09 — The Follower Card carries the Disguise chip through its band-chip hook
+
+Slice 4b of the person disguise. The phase orchestrator (the starter session, not the owner), on board D-PD3's follow-up: "Add the Disguise chip to the Follower Card rather than leaving it open. Phase 1 put a generic band-chip hook on the card for the Escape chip (`FOLLOWER_CARD_HOOK`, commit 0f5a5863b, board D-C), so the Disguise chip registers through the same hook and opens the Disguise section the same way the sheet's chip does. Same pattern, same audience rules: no new board." The owner's standing rule applies: Foundry's permissions gate who acts, so the chip shows only to a seat that may update the actor (`actor.isOwner`).
+
+**Built.**
+- A band chip may carry `onPress(event)` instead of `menu`/`onPick`; the card runs it directly, and a chip's own `attrs` ride on its button (`aria-pressed`). The Escape chip is unchanged.
+- `installFollowerCardDisguiseChip()` (`lib/actor-disguise-sheet.mjs`, called at init) registers the sheet's own chip (`disguiseChip`: same label, title and lit tone) on the card's interactive render. Its press opens, or raises, the actor's full sheet, then takes it to the Notes tab (a character) or the Description tab (a monster) and scrolls the section into view, the same function the sheet's chip runs.
+- `openFullSheet(actor)` (`apps/follower-card-sheet.mjs`) is the one choice of full sheet, shared by the card's Full sheet control and this chip; it waits for the render and returns the sheet.
+
+**Cost.** The card has no section of its own, so the press leaves the card open beside a full sheet. A full sheet that draws no Disguise section (a world that picked another sheet for the type) is opened and left on its tab. The sheet-to-tab map (`character` Notes, `monster` Description) is stated here and in the two sheets' own chip calls.

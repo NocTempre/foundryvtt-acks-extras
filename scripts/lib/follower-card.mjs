@@ -45,9 +45,12 @@ export const FOLLOWER_CARD_TEMPLATE =`modules/${MODULE_ID}/templates/lib/followe
  * as, `ctx.acTip` and `ctx.moraleTip` for the parts behind those figures. The lib reads no feature's flag itself.
  *
  * `ctx.bandChips` starts empty: on the card window's own render (`ctx.interactive`)
- * a handler pushes `{id, icon, label, title, tone, menu, onPick}` for a control
- * of its own in the title band. `menu()` returns the items of the menu the chip
- * opens (`openFrameMenu`'s shape); `onPick(item, event)` runs for the one picked.
+ * a handler pushes `{id, icon, label, title, tone, attrs, menu, onPick, onPress}`
+ * for a control of its own in the title band. `menu()` returns the items of the
+ * menu the chip opens (`openFrameMenu`'s shape); `onPick(item, event)` runs for
+ * the one picked. A chip with `onPress(event)` has no menu: the press runs it
+ * (it may be async; a rejection is logged). `attrs` is raw attribute text for
+ * the chip's button (`aria-pressed`), already escaped by the handler.
  */
 export const FOLLOWER_CARD_HOOK = "acksExtrasFollowerCardContext";
 

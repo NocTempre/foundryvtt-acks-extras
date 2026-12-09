@@ -62,6 +62,41 @@ export function planAttackCommit(attacks, hasItem) {
 /** The actions that only look, kept live on a seat that cannot edit. */
 const VIEW_ACTIONS = new Set(["fcOpenFull", "fcShowItem"]);
 
+/**
+ * Open the full sheet for an actor's type — never the Follower Card. Prefers
+ * the registry's `default` for the type, then this module's own full sheet,
+ * then registration order. Raises an already-open window rather than
+ * rendering a second one. See docs/lib/DECISIONS.md, '2026-09-22 — "Full
+ * sheet" opens the sheet the world chose' and '2026-09-19 — "Full sheet"
+ * raises the window it already opened'.
+ *
+ * @param {Actor} actor
+ * @returns {Promise<ApplicationV2|null>} the sheet once it has rendered, or null when the type has no full sheet
+ */
+export async function openFullSheet(actor) {
+  const entries = Object.entries(CONFIG.Actor?.sheetClasses?.[actor.type] ?? {})
+    .map(([id, e]) => ({ id, ...e }))
+    .filter((e) => e.cls && e.cls !== FollowerCardSheet);
+  const full =
+    entries.find((e) => e.default)?.cls ??
+    entries.find((e) => e.id.startsWith(`${MODULE_ID}.`))?.cls ??
+    entries[0]?.cls ??
+    null;
+  if (!full) {
+    ui.notifications.warn(game.i18n.localize("ACKS-LIB.followerCard.noFullSheet"));
+    return null;
+  }
+  const open = Object.values(actor.apps ?? {}).find((app) => app.constructor === full);
+  if (open) {
+    await open.render(true);
+    open.bringToFront?.();
+    return open;
+  }
+  const sheet = new full({ document: actor });
+  await sheet.render(true);
+  return sheet;
+}
+
 /** The compact Follower Card, as an actor's own sheet. */
 export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplicationMixin(
   foundry.applications.sheets.ActorSheetV2,
@@ -109,8 +144,8 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     this.actor.items.get(target.dataset.itemId)?.showChatCard?.();
   }
 
-  static #onOpenFull() {
-    this.#openFull();
+  static async #onOpenFull() {
+    await openFullSheet(this.actor);
   }
 
   /** Roll number appearing for the side the button names, through the system's own roll. */
@@ -137,14 +172,21 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
   #chipMenu = null;
 
   /**
-   * Open the menu of the feature chip pressed, under it, over the card: the
-   * header the chip sits in clips what overflows it, so the menu hangs from
-   * the window root. A pick runs the chip's own `onPick`.
+   * Run the feature chip pressed. A chip with an `onPress` has no menu and
+   * runs it. Otherwise open its menu under it, over the card: the header the
+   * chip sits in clips what overflows it, so the menu hangs from the window
+   * root. A pick runs the chip's own `onPick`.
    */
   static #onBandChip(event, target) {
     const chip = this.#featureChips.find((c) => c.id === target.dataset.chip);
-    const items = chip?.menu?.() ?? [];
     this.#closeChipMenu();
+    if (chip?.onPress) {
+      Promise.resolve()
+        .then(() => chip.onPress(event))
+        .catch((err) => console.error(`${MODULE_ID} | the ${chip.id} chip failed`, err));
+      return;
+    }
+    const items = chip?.menu?.() ?? [];
     if (!items.length) return;
     const open = openFrameMenu(target, items, (pick, ev) => chip.onPick(pick, ev), {
       placement: "under",
@@ -180,7 +222,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
       : [];
     this.#featureChips = this.isEditable ? (card.bandChips ?? []) : [];
     for (const c of this.#featureChips) {
-      chips.push({ action: "fcBandChip", attrs: `data-chip="${foundry.utils.escapeHTML(String(c.id))}"`, icon: c.icon, label: c.label, title: c.title, tone: c.tone ?? null });
+      chips.push({ action: "fcBandChip", attrs: `data-chip="${foundry.utils.escapeHTML(String(c.id))}"${c.attrs ? ` ${c.attrs}` : ""}`, icon: c.icon, label: c.label, title: c.title, tone: c.tone ?? null });
     }
     chips.push({ action: "fcOpenFull", icon: "fa-solid fa-up-right-from-square", label: L("fullSheet"), title: L("expand") });
     return {
@@ -252,36 +294,6 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
     const buttons = super._getFrameButtons(options);
     buttons.push({ icon: "fa-solid fa-up-right-from-square", label: "ACKS-LIB.followerCard.expand", action: "fcOpenFull" });
     return buttons;
-  }
-
-  /**
-   * Open the full sheet for this actor's type — never this card. Prefers the
-   * registry's `default` for the type, then this module's own full sheet,
-   * then registration order. Raises an already-open window rather than
-   * rendering a second one. See docs/lib/DECISIONS.md, '2026-09-22 — "Full
-   * sheet" opens the sheet the world chose' and '2026-09-19 — "Full sheet"
-   * raises the window it already opened'.
-   */
-  #openFull() {
-    const entries = Object.entries(CONFIG.Actor?.sheetClasses?.[this.actor.type] ?? {})
-      .map(([id, e]) => ({ id, ...e }))
-      .filter((e) => e.cls && e.cls !== FollowerCardSheet);
-    const full =
-      entries.find((e) => e.default)?.cls ??
-      entries.find((e) => e.id.startsWith(`${MODULE_ID}.`))?.cls ??
-      entries[0]?.cls ??
-      null;
-    if (!full) {
-      ui.notifications.warn(game.i18n.localize("ACKS-LIB.followerCard.noFullSheet"));
-      return;
-    }
-    const open = Object.values(this.actor.apps ?? {}).find((app) => app.constructor === full);
-    if (open) {
-      open.render(true);
-      open.bringToFront?.();
-      return;
-    }
-    new full({ document: this.actor }).render(true);
   }
 
   /* -------------------------------------------- */

@@ -1,4 +1,4 @@
-/* global foundry, game, ui */
+/* global foundry, game, ui, Hooks */
 /**
  * The sheet surface of a person's disguise (`actor-disguise.mjs` is the
  * writer): one section atop a sheet's tab, a chip in its title band, and the
@@ -25,6 +25,8 @@
 import { LANG_PREFIX, MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
 import { DISGUISE_KIND, disguiseOf, takeOffDisguise, wearDisguise } from "./actor-disguise.mjs";
+import { FOLLOWER_CARD_HOOK } from "./follower-card.mjs";
+import { openFullSheet } from "./apps/follower-card-sheet.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -150,12 +152,50 @@ function pickArt() {
   }).browse();
 }
 
+/**
+ * Take a rendered sheet to the tab that holds the section and bring the section
+ * into view. A sheet that is folded, or draws no section (a full sheet that is
+ * not ours), is left as it is.
+ */
+function showSection(sheet, tab) {
+  const section = sheet?.element?.querySelector("[data-disguise]");
+  if (!section || sheet.folded || !tab) return;
+  sheet.changeTab(tab, "primary");
+  section.scrollIntoView({ block: "nearest" });
+}
+
 /** The chip: change to the tab that holds the section, then bring the section into view. */
 function goToSection(event, target) {
-  const tab = target.dataset.tab;
-  if (this.folded || !tab) return;
-  this.changeTab(tab, "primary");
-  this.element.querySelector("[data-disguise]")?.scrollIntoView({ block: "nearest" });
+  showSection(this, target.dataset.tab);
+}
+
+/** The tab that holds the section on the full sheet of each actor type that carries one. */
+const SECTION_TAB = Object.freeze({ character: "notes", monster: "description" });
+
+/**
+ * The Disguise chip on the Follower Card's title band, registered through
+ * `FOLLOWER_CARD_HOOK`. It is the sheet's chip (`disguiseChip`: same label,
+ * title, lit tone and `aria-pressed`) for an owner seat on the card's own
+ * render. Pressing it opens, or raises, the actor's full sheet and takes that
+ * sheet to the Disguise section, as the sheet's own chip does.
+ */
+export function installFollowerCardDisguiseChip() {
+  Hooks.on(FOLLOWER_CARD_HOOK, (actor, ctx) => {
+    const tab = SECTION_TAB[actor?.type];
+    const chip = ctx.interactive && tab ? disguiseChip(actor, tab) : null;
+    if (!chip) return;
+    ctx.bandChips.push({
+      ...chip,
+      id: "disguise",
+      onPress: async () => {
+        try {
+          showSection(await openFullSheet(actor), tab);
+        } catch (err) {
+          console.error(`${MODULE_ID} | disguise chip could not open the full sheet`, err);
+        }
+      },
+    });
+  });
 }
 
 /** The handlers the section's and the chip's `data-action`s name, bound with `this` as the sheet. */
