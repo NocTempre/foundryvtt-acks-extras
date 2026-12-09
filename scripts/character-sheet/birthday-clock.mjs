@@ -1,11 +1,13 @@
-/* global game, Hooks, ChatMessage, console */
+/* global game, ChatMessage, console */
 /**
  * The birthday clock: as the world clock moves forward past a character's
  * birthday (`birthday.mjs`), the character's age rises by one for each birthday
  * passed, and the Chat sidebar tells the character's owners and the Judges.
  *
- * Only the lead Judge's client acts (`onWorldTimeAdvanced`, and a pass at
- * `ready`). The count is `birthdaysBetweenOf` on the world's calendar as set,
+ * Only the lead Judge's client acts, on each forward step of the world clock
+ * (`onWorldTimeAdvanced`), and nothing runs at load: a span of time no Judge
+ * counted is counted at the next step, from the watermark. The count is
+ * `birthdaysBetweenOf` on the world's calendar as set,
  * from the character's `counted` watermark to the clock now; the age and the
  * watermark are written in one update, so a second Judge, a second window or a
  * dragged clock cannot count a year twice, and a clock moved back changes
@@ -26,7 +28,7 @@ import { LANG, MODULE_ID } from "./constants.mjs";
 import { ageCategoryOf, agingRaceOf, agingRow, AGE_CATEGORIES } from "../lib/aging.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { escape as esc, judgesAndOwners, makeLoc, primaryGMSettled } from "../lib/util.mjs";
+import { escape as esc, judgesAndOwners, makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { birthdaysBetweenOf, dateLabel, monthCalendar, onWorldTimeAdvanced } from "../lib/world-time.mjs";
 import { ageEffectState } from "./age-effect.mjs";
@@ -111,17 +113,9 @@ async function settleAll(now) {
 }
 
 /**
- * Wire the clock: each forward step of the world clock, and a pass at `ready`
- * for time that moved while no Judge counted it, both on the lead Judge's
+ * Wire the clock: each forward step of the world clock, on the lead Judge's
  * client. Called once at init.
  */
 export function registerBirthdays() {
   onWorldTimeAdvanced((now) => settleAll(now));
-  Hooks.once("ready", async () => {
-    try {
-      if (await primaryGMSettled()) await settleAll(Math.floor(game.time?.worldTime ?? 0));
-    } catch (err) {
-      console.error(`${MODULE_ID} | the birthdays could not be set up`, err);
-    }
-  });
 }

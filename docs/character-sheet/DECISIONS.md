@@ -448,7 +448,7 @@ counter-argument: no election (medium: a Player may type an age with no Judge se
 *Cost:* a pass over every character at `ready`; the common save card gained a seam for a feature's own lines and
 presses; a typed age far past the last listed age owes a card for every year.
 
-## 2026-12-09 — A birthday is a date in the world's calendar, and the world clock raises the age on it (slice A6 of aging)
+## 2026-12-09 — A birthday is a date in the world's calendar, and the world clock raises the age on it (slice A6 of aging) — SUPERSEDED IN PART 2026-12-09
 
 The owner, 2026-12-08: "Birthday raises age". Board D-A: "3 it owes a save PER YEAR past the threshold / Make sure birthday
 is listed in world calendar (should be imported setting for acks but not hardcoded) / The rest A". On the calendar:
@@ -571,3 +571,24 @@ The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the charac
 **Rejected.** Option B, a seam slice first. Strongest counter-argument: it keeps the board whole, a Disguise throw at notable adds its figure and at gruesome says it cannot be made (medium: it reworks the throw reader and the proficiency roller for one effect, with no keyed impersonation throw imported to carry it).
 
 *Cost:* until a roller names an impersonation, the two Disguise parts are told on every Disguise throw's tooltip and never added, and the bar is a word, not a refusal; a rule imported after wounds are recorded leaves the effect as it was until the next change to a wound or a press on a row.
+
+## 2026-12-09 — The birthday clock runs on the clock's step alone
+
+The phase orchestrator, applying board D-A, which the owner approved: "board D-A, which the owner approved, says nothing
+scans the world. Name the case the pass catches that the world-time hook misses [...] If there is none, remove the pass
+and land the removal." Slice A6 built a pass over every character at `ready`, for time that moved while no Judge counted
+it. No case needs it: the world clock moves only by a Judge's step, whose `updateWorldTime` reaches the lead Judge's
+client, and the `counted` watermark makes a step count every birthday since the last one counted, so a span missed for any
+reason (the module inactive, a world that lets a non-Judge set the time) is counted, with its whisper, at the next step.
+The pass is removed.
+
+This entry also supersedes in part the A6 entry's cost line "a calendar edited after a birthday was set can leave a month
+the calendar lacks, which the form shows blank". New evidence: the world calendar import (`docs/lib/DECISIONS.md`,
+2026-12-09, "The world calendar is imported, and a Judge's switch applies it") makes a calendar of fewer months an
+ordinary Judge's choice rather than a hand edit, and it reads such a birthday as its last month.
+
+**Rejected.** Keeping the pass. Strongest counter-argument: an age a missed span raises shows the moment a Judge loads,
+not at the next step (weak: the clock cannot move again without a Judge's step, and that step raises it).
+
+*Cost:* a birthday flag written with no watermark, which only a hand-written flag can be, takes one at the first step after
+it, so that step's own birthday is not counted for it.
