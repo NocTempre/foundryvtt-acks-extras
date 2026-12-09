@@ -110,7 +110,7 @@ export function nextAcMode(mode) {
  *
  * `conditions.defending` is the Defend rows in force (`defendReading` in the
  * character sheet's snapshot): `defend` carries them with `count`, the melee
- * bonus the cell's corner states ("+2"), null where that row's figure is not
+ * bonus the cell's corner states ("+N"), null where that row's figure is not
  * imported. `defend` is null while Defending does not apply.
  */
 export function acCell({ value, shield, naked, shielded, conditions }, mode = "shield") {
