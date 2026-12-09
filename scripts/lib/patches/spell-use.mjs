@@ -26,12 +26,18 @@
  * `spend` already ran. Whatever way the cast ends, a sheet control that is
  * showing its busy mark gets its icon back (`lib/busy-mark.mjs`).
  *
+ * A cast no claimant takes is first offered to one gate (`setUnclaimedCastGate`),
+ * which may stop it before the system's method runs.
+ *
  * The registry, the wrapper and the door are `patches/claimant-seam.mjs`'s.
  * This is the method's one wrapper; a later cast engine registers a claimant.
  * See docs/lib/DECISIONS.md, "One owner of the cast seam: lib".
  */
 import { endBusy } from "../busy-mark.mjs";
 import { createClaimantSeam } from "./claimant-seam.mjs";
+
+/** The one gate on a cast no claimant takes, or null. */
+let unclaimedGate = null;
 
 const seam = createClaimantSeam({
   name: "spell-use",
@@ -41,6 +47,7 @@ const seam = createClaimantSeam({
   verb: "cast",
   door: "spend",
   withReady: true,
+  unclaimed: (item, options) => unclaimedGate?.(item, options),
   settled() {
     endBusy(this.uuid);
   },
@@ -67,6 +74,17 @@ const seam = createClaimantSeam({
  *   that throws is logged and does not hold the cast.
  */
 export const addSpellUseClaimant = seam.add;
+
+/**
+ * Set the gate on a cast no claimant takes: awaited before the system's
+ * `_useSpell` runs, and answering `false` leaves the spell uncast and unspent.
+ * One gate; a later call replaces it, and a non-function removes it. A gate that
+ * throws is logged and the cast goes on.
+ * @param {((item: Item, options: object) => boolean|void|Promise<boolean|void>)|null} gate
+ */
+export function setUnclaimedCastGate(gate) {
+  unclaimedGate = typeof gate === "function" ? gate : null;
+}
 
 /**
  * Remove a registered claimant.

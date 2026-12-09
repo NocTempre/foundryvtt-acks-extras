@@ -38,15 +38,16 @@ import { elementOf, isPrimaryGM, makeLoc, numOrNull, seededId } from "./util.mjs
 import { saveKindOf } from "./actor-compat.mjs";
 import { fightOf, sizeRank } from "./actor-read.mjs";
 import { STATUS_RUNNING } from "./perception.mjs";
-import { addAttackContributor, POST_ATTACK_HOOK } from "./patches/attack-throw.mjs";
+import { addAttackContributor, attackInFlight, isSpellCarrier, MAGIC_ATTACK_TYPE, POST_ATTACK_HOOK } from "./patches/attack-throw.mjs";
+import { setUnclaimedCastGate } from "./patches/spell-use.mjs";
 import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, countsOnce, kindedLabel, moraleShift, sheetSaveShift, stepLabel, sumSteps, tellRollMods } from "./roll-mods.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { settleDirection } from "./attack-side.mjs";
 import { impliedStatuses } from "./held-condition.mjs";
 import {
-  CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
+  ATTACK_KINDS, CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
   conditionNameKey, systemEntryOf,
-  attackMath, conditionSet, forbiddenBy, ownStatuses, rollMath, speedMath, subjectOf, endingAt, endingAtTurn, giverOf, lostTo,
+  attackBars, attackMath, conditionSet, forbiddenBy, ownStatuses, rollMath, speedMath, subjectOf, endingAt, endingAtTurn, giverOf, lostTo,
 } from "./conditions.mjs";
 import { isArranged, normalizePalette, resolvePalette } from "./status-palette.mjs";
 import { sideOfPool, sumOfParts, surpriseAgainst } from "./surprise-parts.mjs";
@@ -400,6 +401,8 @@ function attackConditions(actor, targetActor, item, type) {
   if (!attacker?.statuses?.size && !target?.statuses?.size) return null;
   const kind = attackKind(item, type);
   const math = attackMath({ attacker, target, kind, attackerSize: sizeRank(actor), targetSize: sizeRank(targetActor) });
+  // A spell's own bar on casting is told by the cast, so a carrier's attack does not tell it again.
+  if (isSpellCarrier(item)) math.forbidden = math.forbidden.filter((id) => !forbiddenBy(new Set([id]), "cast").length);
   if (!targetActor || acStepsCounted(targetActor)) return { kind, ...math };
   const read = conditionSteps(targetActor, CONDITION_STEP_KEYS.ac);
   return {
@@ -446,27 +449,77 @@ function reportApplied(name, roll, parts) {
 /*  The attack throw                             */
 /* -------------------------------------------- */
 
-/** Warn of an attack its maker's or its target's conditions rule out. */
-function reportAttackBars(actor, targetName, math) {
-  if (math.forbidden.length) {
-    ui.notifications?.warn(loc("notice.forbidden", { name: actor.name, conditions: list(math.forbidden) }));
-  }
-  if (math.shielded.length) {
-    ui.notifications?.warn(
-      loc("notice.shielded", { name: actor.name, target: targetName ?? "", conditions: list(math.shielded) }),
-    );
-  }
+/** The key one bar is told under, once per attack (`ctx.barsTold`): its kind and the conditions behind it. */
+const barKey = (kind, ids) => `${kind}:${[...new Set(ids)].join(",")}`;
+
+/** The label core gives a kind of attack. */
+const kindName = (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`);
+
+/**
+ * The kinds of attack this attack's conditions rule out, `kind → condition
+ * ids`, as the attack's own dialog and weapon see them: empty for a Judge's
+ * attack and for a read that is no attack (`refuses` sets the kinds on offer,
+ * and only a Player's attack with conditions has them). Held on the context
+ * (`ctx.barredKinds`); a retarget drops it and it is read again.
+ *
+ * @param {object} ctx  the attack's context
+ * @returns {Map<string, string[]>}
+ */
+export function barredKindsOf(ctx) {
+  if (ctx?.barredKinds instanceof Map) return ctx.barredKinds;
+  const held = new Map();
+  if (ctx) ctx.barredKinds = held;
+  if (!ctx?.offeredKinds) return held;
+  const subject = subjectOf(ctx.actor);
+  for (const [kind, ids] of Object.entries(attackBars(subject?.statuses, { offered: ctx.offeredKinds }).barred)) held.set(kind, ids);
+  return held;
+}
+
+/**
+ * What an actor's conditions say of one kind of attack, for the seat that
+ * would make it: the conditions that rule it out and the verdict the seat
+ * gets. A Player is blocked (`block`), a Judge warned (`warn`), and `null`
+ * where nothing rules the kind out. The one reader of that policy, for a
+ * feature that makes an attack of its own.
+ *
+ * @param {Actor} actor  the attacker
+ * @param {{kind?: string, isGM?: boolean}} [how]  the kind of attack (melee by default) and whether the seat is a Judge's
+ * @returns {{conditions: string[], severity: "block"|"warn"|null}}
+ */
+export function attackBarVerdict(actor, { kind = "melee", isGM = false } = {}) {
+  const statuses = subjectOf(actor)?.statuses;
+  const conditions = attackBars(statuses, { offered: [kind], requested: kind }).barred[kind] ?? [];
+  return { conditions, severity: conditions.length ? (isGM ? "warn" : "block") : null };
+}
+
+/** The kinds a weapon offers, or every kind of attack where it offers none (as the system's dialog reads it). */
+function offeredKinds(weapon) {
+  const own = weapon?.system?.getAttackTypes?.();
+  return Array.isArray(own) && own.length ? [...own] : [...ATTACK_KINDS];
+}
+
+/**
+ * Note on the attack's context that these bars were read, once per attack:
+ * the card draws a bar only from a kind the attack read (`cardBars`).
+ */
+function tellBars(ctx, math) {
+  ctx.barsTold ??= new Set();
+  if (math.forbidden.length) ctx.barsTold.add(barKey("forbidden", math.forbidden));
+  if (math.shielded.length) ctx.barsTold.add(barKey("shielded", math.shielded));
 }
 
 /**
  * The conditions' reading of the attack in flight, for one kind of attack.
  * Read once per attack and kind — the dialog's preview asks again on every
- * keystroke — and told to the table the first time: the bars, the rows that
+ * keystroke — and told to the table the first time: the rows that
  * wait on a circumstance, and what the system's throw has no place for (a
- * scaled damage roll, a waived throw), which is applied by hand.
+ * scaled damage roll, a waived throw), which is applied by hand. The bars it
+ * finds are told on the attack's card (`cardBars`), not as a notice.
  */
 function conditionsOf(ctx, attackType) {
   ctx.conditions ??= {};
+  // The last kind read is the one the throw was made with: the card tells that kind's bars.
+  ctx.barKind = attackType;
   if (attackType in ctx.conditions) return ctx.conditions[attackType];
   let math = null;
   try {
@@ -475,9 +528,9 @@ function conditionsOf(ctx, attackType) {
     console.error(`${MODULE_ID} | conditions could not read an attack; it rolls without them`, err);
   }
   ctx.conditions[attackType] = math;
+  if (math) tellBars(ctx, math);
   if (math && !ctx.conditionsTold) {
     ctx.conditionsTold = true;
-    reportAttackBars(ctx.actor, ctx.targetName, math);
     reportPending(ctx.actor.name, math.pending);
     const unplaced = [...math.damageFactorBy, ...(math.autoHit ? [math.autoHit] : [])];
     if (unplaced.length) ui.notifications?.warn(loc("notice.unplaced", { name: ctx.actor.name, conditions: list(unplaced) }));
@@ -488,11 +541,55 @@ function conditionsOf(ctx, attackType) {
 /**
  * The attack seam's contributor: each figure is a labelled modifier on the
  * attacker's throw (the target's rows marked as the target's) or on the
- * damage roll.
+ * damage roll. A Player's attack its conditions rule out is refused before
+ * anything is asked or rolled, and a kind they rule out is not offered; a
+ * Judge's is made, with the bar told on the card. A spell's carrier is never
+ * refused here: the cast judges its own bars.
  */
 const conditionContributor = {
   // A spell's carrier is asked for its attack throw only; its damage is the spell's own.
   carriers: ["attack"],
+  refuses(ctx) {
+    if (game.user?.isGM || ctx.type === MAGIC_ATTACK_TYPE || isSpellCarrier(ctx.item)) return false;
+    const subject = subjectOf(ctx.actor);
+    if (!subject?.statuses?.size) return false;
+    const offered = offeredKinds(ctx.weapon);
+    const bars = attackBars(subject.statuses, { offered, requested: ctx.type });
+    if (bars.refused) {
+      const named = bars.kind && bars.barred[bars.kind];
+      ui.notifications?.warn(
+        named
+          ? loc("notice.attackRefusedKind", { name: ctx.actor.name, kind: kindName(bars.kind), conditions: list(named) })
+          : loc("notice.attackRefused", { name: ctx.actor.name, conditions: list(Object.values(bars.barred).flat()) }),
+      );
+      return true;
+    }
+    ctx.offeredKinds = offered;
+    ctx.barredKinds = new Map(Object.entries(bars.barred));
+    return false;
+  },
+  // A kind the attack's conditions rule out is not offered while that weapon's attack is made, and one is always left.
+  // Asked after every `attackTypes` answer, so a contributor that adds a kind (the equipment feature's thrown) cannot bring it back.
+  attackTypesLast(item, types) {
+    const ctx = attackInFlight(item?.parent);
+    if (!ctx || ctx.item !== item) return types;
+    const barred = barredKindsOf(ctx);
+    if (!barred.size) return types;
+    const left = types.filter((kind) => !barred.has(kind));
+    return left.length ? left : types;
+  },
+  // The bars the card tells: the kind the throw was made with, as the attack read it. A kind ruled out is made only by a Judge's seat
+  // (a Player's was refused or not offered, a spell's own bar is the cast's), so only a Judge's card says it was ruled out.
+  cardBars(ctx, lines) {
+    const math = ctx.conditions?.[ctx.barKind];
+    if (!math || !(ctx.barsTold instanceof Set)) return lines;
+    const mine = [];
+    const forbidden = game.user?.isGM ? [...new Set(math.forbidden)] : [];
+    const shielded = [...new Set(math.shielded)];
+    if (forbidden.length && ctx.barsTold.has(barKey("forbidden", forbidden))) mine.push({ key: "forbidden", conditions: forbidden });
+    if (shielded.length && ctx.barsTold.has(barKey("shielded", shielded))) mine.push({ key: "shielded", conditions: shielded, target: String(ctx.targetName ?? "") });
+    return [...lines, ...mine];
+  },
   attack(ctx, attackType, modifiers) {
     const math = conditionsOf(ctx, attackType);
     if (!math) return modifiers;
@@ -1289,6 +1386,23 @@ function wrapEffectFilter() {
 }
 
 /**
+ * The gate on a cast no window or gate takes (`setUnclaimedCastGate`): a spell
+ * cast by an actor whose conditions rule casting out. A Player is told and the
+ * spell is not spent; a Judge is warned and the cast goes on.
+ *
+ * @param {Item} item  the spell
+ * @returns {boolean} whether the cast goes ahead
+ */
+function castBarGate(item) {
+  const actor = item?.parent;
+  const ids = actor ? forbiddenBy(conditionSet(actor.statuses ?? []), "cast") : [];
+  if (!ids.length) return true;
+  const judge = game.user?.isGM === true;
+  ui.notifications?.warn(loc(judge ? "notice.castWarned" : "notice.castRefused", { name: actor.name, conditions: list(ids) }));
+  return judge;
+}
+
+/**
  * Put the conditions on every roll they reach. At `ready`: the system's actor
  * class is final there. The attack throw is reached through the attack seam
  * (`patches/attack-throw.mjs`), which carries the figures as labelled
@@ -1296,6 +1410,7 @@ function wrapEffectFilter() {
  */
 export function installConditionRolls() {
   addAttackContributor(conditionContributor);
+  setUnclaimedCastGate(castBarGate);
   wrapActorMethod("rollSave", onRollSave);
   wrapActorMethod("_calculateMovement", onCalculateMovement);
   wrapActorMethod("toggleStatusEffect", onToggleStatusEffect, "MIXED");

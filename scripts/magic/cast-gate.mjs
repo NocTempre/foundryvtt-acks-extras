@@ -12,7 +12,8 @@
  * judges it as the Magic tab's row does (`listGate`): the spell is on none of the
  * class's lists, it is kept in the spell book outside the list's repertoire, or
  * the list's own slots at its level are all used. A spell that
- * names no list is read against no list and is never refused here. A Player is blocked, with a notification, before core's cast
+ * names no list is read against no list and is never refused on that count. The caster's conditions are judged first, where the spell has no
+ * rows too: ones that rule casting out (`forbidden`) block a Player and warn a Judge as the list does. A Player is blocked, with a notification, before core's cast
  * runs: nothing is spent and nothing is written. A Judge is warned and the cast
  * goes on. The cast itself stays core's (`spend()`: the count and the card); where
  * it ran and the list has a slot row, the list's used count rises by one, the same
@@ -21,7 +22,7 @@
  */
 import { MODULE_ID, SPELL_TYPE } from "./constants.mjs";
 import { listTraditions, spendsFromPool } from "./cast-capacity.mjs";
-import { listGate } from "./cast-plan.mjs";
+import { VERDICT, castVerdicts, listGate } from "./cast-plan.mjs";
 import { castReading } from "./cast-spell.mjs";
 import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
 
@@ -53,7 +54,7 @@ export function castGateClaims(item, classFor) {
 
 /**
  * Gate and spend one cast of a spell the cast window did not take. Reads the
- * cast's standing, refuses a Player a spell off the class's lists, kept in the
+ * cast's standing, refuses a Player a spell its caster's conditions rule out, off the class's lists, kept in the
  * spell book only, or with no slot left (`spend` is never called and nothing is
  * written), warns a Judge and goes
  * on, calls `spend()` and raises the list's used count where the cast spends from
@@ -70,12 +71,16 @@ export async function castGateRun(item, options, spend, deps = liveDeps()) {
   const classItem = deps.classFor(actor);
   const pools = await deps.pools(actor);
   const { offList, bookOnly, capacity } = castReading(actor, item, { classItem, pools, tradition: typeof options?.tradition === "string" ? options.tradition : null });
-  const found = listGate({ capacity, offList, bookOnly, isGM: deps.isGM() === true });
-  if (found?.severity === "block") {
-    deps.notify("warn", `blocked.${found.key}`);
-    return { ok: false, reason: found.key };
+  const isGM = deps.isGM() === true;
+  // A caster's conditions that rule casting out are judged before the list, for a spell with no rows too.
+  const barred = castVerdicts({ statuses: [...(actor.statuses ?? [])], isGM }).find((v) => v.key === VERDICT.forbidden);
+  const found = [barred, listGate({ capacity, offList, bookOnly, isGM })].filter(Boolean);
+  const stop = found.find((v) => v.severity === "block");
+  if (stop) {
+    deps.notify("warn", `blocked.${stop.key}`);
+    return { ok: false, reason: stop.key };
   }
-  if (found) deps.notify("warn", `verdict.${found.key}`);
+  for (const v of found) deps.notify("warn", `verdict.${v.key}`);
   const spent = await spend();
   if (spent === true && spendsFromPool(capacity)) await deps.adjustPool(actor, capacity.tradition, capacity.slotKey);
   return spent === true ? { ok: true } : { ok: false, reason: "notSpent" };

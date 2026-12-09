@@ -44,7 +44,9 @@
  * its Armor Class also gains a stamp naming them (`TARGET_AC_FLAG`), read at
  * the roll through a reader slot (`setTargetAcReader`) so that this file
  * imports nothing from the conditions' readers; `attack-card-target-ac.mjs`
- * draws the line.
+ * draws the line. A card likewise takes the bars its attack told
+ * (`ATTACK_BARS_FLAG`), asked of the contributors' `cardBars` as the card is
+ * made; `attack-bars.mjs` draws them.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "../vocab.mjs";
@@ -98,6 +100,9 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  *   attack(ctx, attackType, modifiers)      → modifiers for the attack throw
  *   damage(ctx, attackType, modifiers)      → modifiers for the damage roll
  *   attackTypes(item, types)                → the kinds of attack a weapon offers
+ *   attackTypesLast(item, types)            → the same list, asked after every
+ *                                              `attackTypes` answer: a contributor that
+ *                                              drops a kind does it here, so none adds it back
  *   damageModes(item, attackType, modes)    → the grips a weapon offers, first is the default
  *   damageFormula(item, mode, formula)      → the die a grip deals
  *   extraordinary(ctx, attackType, current) → whether the weapon's damage is
@@ -110,10 +115,19 @@ export const attackInFlight = (actor) => (actor ? (inFlight.get(actor) ?? null) 
  *   carriers: ["attack"|"damage"]           → the questions it answers for a spell
  *                                              carrier's attack; absent, it is
  *                                              never asked for one
+ *   refuses(ctx)                            → a synchronous answer asked once per attack,
+ *                                              after `ready` and before `prepare`; `true`
+ *                                              cancels the attack, which then rolls nothing
+ *                                              and posts no card. Part reads
+ *                                              (`previewAttack`, `attackThrowRowsOf`,
+ *                                              `weaponThrowRowsOf`) never ask it; a throw is
+ *                                              logged and counts as not refusing
  *   prepare(ctx)                            → a promise asked once per attack, after
  *                                              `ready` and before the throw is built;
  *                                              resolving `false` cancels the attack,
  *                                              which then rolls nothing
+ *   cardBars(ctx, lines)                    → the lines of bars the attack's card carries
+ *                                              (`ATTACK_BARS_FLAG`), asked as the card is made
  *
  * Each receives the list so far and returns the list to go on with, so a
  * contributor may add rows, drop rows, or reorder. A row is `{label, value}`,
@@ -166,6 +180,24 @@ async function contributorsReady(attack = {}) {
       }
     }),
   );
+}
+
+/**
+ * Asks every contributor that declares `refuses(ctx)`, in registration order,
+ * and stops at the first that answers `true`: the attack is not made. One that
+ * throws is reported and counts as not refusing.
+ * @returns {boolean} whether the attack is refused
+ */
+function contributorsRefuse(ctx) {
+  for (const c of contributors) {
+    if (typeof c.refuses !== "function") continue;
+    try {
+      if (c.refuses(ctx) === true) return true;
+    } catch (err) {
+      console.error(`${MODULE_ID} | an attack contributor failed to judge the attack; it does not refuse it`, err);
+    }
+  }
+  return false;
 }
 
 /**
@@ -363,6 +395,7 @@ export async function magicDamageSpec(actor, carrier, { terms = [] } = {}) {
   ctx.targetActor = null;
   ctx.targetName = null;
   ctx.conditionsTold = true;
+  ctx.barsTold = TOLD_ALREADY;
   const prior = inFlight.get(actor) ?? null;
   inFlight.set(actor, ctx);
   let modifiers;
@@ -433,6 +466,7 @@ function readQuietly(actor, ctx, failure, read) {
   ctx.targetActor = null;
   ctx.targetName = null;
   ctx.conditionsTold = true;
+  ctx.barsTold = TOLD_ALREADY;
   ctx.rollModsTold = TOLD_ALREADY;
   const prior = inFlight.get(actor) ?? null;
   inFlight.set(actor, ctx);
@@ -650,6 +684,30 @@ export function weaponGatesOf(item) {
  */
 export const TARGET_AC_FLAG = "targetAc";
 
+/**
+ * The key under `flags[MODULE_ID]` that holds the bars a card tells: a list of
+ * `{key: "forbidden"|"shielded", conditions: string[], target?: string}`, the
+ * condition ids that ruled the attack out (the attacker's) or ruled the kind
+ * out against the target (the target's), as they stood when it was rolled.
+ */
+export const ATTACK_BARS_FLAG = "attackBars";
+
+/** The attacks in flight, by the attacker's uuid: their contexts, which the bars of a card are read from as it is made. */
+const barsInFlight = new Map();
+
+/**
+ * The bars an attack's card tells, from the contributors' `cardBars`, or null
+ * where none. Each line is copied to plain data.
+ * @param {object} ctx  the attack's context
+ * @returns {Array<{key: string, conditions: string[], target?: string}>|null}
+ */
+export function cardBarsOf(ctx) {
+  const lines = ask("cardBars", [ctx], [])
+    .filter((l) => l && typeof l.key === "string" && Array.isArray(l.conditions) && l.conditions.length)
+    .map((l) => ({ key: l.key, conditions: l.conditions.map(String), ...(typeof l.target === "string" && l.target ? { target: l.target } : {}) }));
+  return lines.length ? lines : null;
+}
+
 /** The attacks in flight whose target holds condition steps inside its Armor Class, by the attacker's uuid: `{target, rows}`. */
 const targetAcInFlight = new Map();
 
@@ -750,7 +808,8 @@ export function attackApplyMatch({ actorUuids = [], content = "", rolls } = {}, 
  * still has an Apply loses it, in the same update that stamps what lib's own
  * Apply (`attack-apply.mjs`) needs, so a card is never stripped without it.
  * Either card, with or without an Apply, also takes the stamp of what its
- * target's Armor Class holds (`TARGET_AC_FLAG`) when the attack held any.
+ * target's Armor Class holds (`TARGET_AC_FLAG`) when the attack held any, and
+ * of the bars the attack told (`ATTACK_BARS_FLAG`).
  */
 function onPreCreateMessage(message) {
   try {
@@ -768,6 +827,9 @@ function onPreCreateMessage(message) {
     }
     const targetAc = targetAcMatch(data, targetAcInFlight);
     if (targetAc) update[`flags.${MODULE_ID}.${TARGET_AC_FLAG}`] = targetAc;
+    const held = typeof data.content === "string" && data.content.includes("attack-throw-card") ? heldUnder(data.actorUuids, barsInFlight) : null;
+    const bars = held ? cardBarsOf(held) : null;
+    if (bars) update[`flags.${MODULE_ID}.${ATTACK_BARS_FLAG}`] = bars;
     if (Object.keys(update).length) message.updateSource(update);
   } catch (err) {
     console.error(`${MODULE_ID} | an attack card could not be marked; it keeps its apply button`, err);
@@ -854,7 +916,7 @@ export function attackContext(actor, options = {}) {
 export const RETARGET_KEY = "retargetTo";
 
 /** What an attack's context holds that was read from its target; a retarget drops each, so the next question reads the new target. */
-const TARGET_READ = ["conditions", "conditionsTold", "rollMods", "rollModsTold", "directionPick", "directionFigures"];
+const TARGET_READ = ["conditions", "conditionsTold", "rollMods", "rollModsTold", "directionPick", "directionFigures", "barredKinds", "barsTold"];
 
 /**
  * Point an attack's context at another target (a TokenDocument, or null): the
@@ -873,8 +935,9 @@ export function retargetContext(ctx, target) {
 /**
  * MIXED wrapper around `AcksActor#makeAttackThrow`: refuses an attacker whose
  * attack throw is no number and rolls nothing; otherwise waits for the
- * contributors, lets each prepare the attack (one that declines cancels it,
- * and nothing is rolled), holds the context and fires the hooks. A dialog closed
+ * contributors, asks each whether it refuses the attack (`refuses`), lets each
+ * prepare it (a refusal or a decline cancels it, and nothing is rolled, asked
+ * or posted), holds the context and fires the hooks. A dialog closed
  * with `RETARGET_KEY` set is opened again at the user's current target, on the
  * same context and with what the old target gave it dropped (`retargetContext`).
  */
@@ -886,6 +949,7 @@ async function onMakeAttackThrow(wrapped, options = {}) {
   }
   await contributorsReady({ actor: this, item: options.item ?? null });
   const ctx = attackContext(this, options);
+  if (contributorsRefuse(ctx)) return null;
   if (!(await contributorsPrepare(ctx))) return null;
   try {
     Hooks.callAll(PRE_ATTACK_HOOK, this, ctx);
@@ -908,6 +972,8 @@ async function onMakeAttackThrow(wrapped, options = {}) {
     if (targetAc) targetAcInFlight.set(this.uuid, targetAc);
     else targetAcInFlight.delete(this.uuid);
   };
+  const priorBars = barsInFlight.get(this.uuid) ?? null;
+  barsInFlight.set(this.uuid, ctx);
   let outcome = null;
   try {
     // The system reads the user's targets as it starts, so a dialog the user retargeted
@@ -937,6 +1003,8 @@ async function onMakeAttackThrow(wrapped, options = {}) {
     }
     if (priorTargetAc) targetAcInFlight.set(this.uuid, priorTargetAc);
     else targetAcInFlight.delete(this.uuid);
+    if (priorBars) barsInFlight.set(this.uuid, priorBars);
+    else barsInFlight.delete(this.uuid);
   }
   if (outcome) {
     try {
@@ -966,7 +1034,7 @@ function onActorDamageModifiers(wrapped, attackType) {
 function onWeaponAttackTypes(wrapped) {
   const own = wrapped() ?? [];
   if (isSpellCarrier(this.parent)) return [MAGIC_ATTACK_TYPE];
-  return ask("attackTypes", [this.parent], [...own]);
+  return ask("attackTypesLast", [this.parent], ask("attackTypes", [this.parent], [...own]));
 }
 
 /** WRAPPER around the weapon model's `getDamageModes`; a carrier keeps the system's answer. */

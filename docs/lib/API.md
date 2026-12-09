@@ -1,4 +1,4 @@
-# lib API (apiVersion 116)
+# lib API (apiVersion 117)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 116,
+  apiVersion: 117,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -97,7 +97,7 @@ acksExtras.lib = {
   // 113: worldTime reads the calendar's day, week and month (below, "`worldTime`")
   // 114: worldTime.{isNightOf, isNightNow} (below, "`worldTime`"); light.{sceneIsDark, skyIsDaylight} exported, and the sky is read by the scene's darkness below half where the scene states one (above zero, or locked), else follows the world's day and night
   // 115: wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises (actor-disguise.mjs)
-  // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`")
+  // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`"); 117: conditions.{attackForbiddenBy, attackBars}, attackBarVerdict, attack.ATTACK_BARS_FLAG; an attack contributor's `refuses(ctx)` (sync, once per attack after `ready`, before `prepare`: `true` cancels it, null returned, no part read asks it; a throw counts as not refusing), `attackTypesLast(item, types)` (after every `attackTypes`) and `cardBars(ctx, lines)` (`{key: "forbidden"|"shielded", conditions, target?}` stamped on the card)
 }
 ```
 
@@ -1318,6 +1318,7 @@ acksExtras.lib.conditions = {
   acWaivedSet(subject),         // → Set of ids: the conditions whose Armor Class figure the subject does not suffer
   giverOf(effect, actor),       // → the combatant that gave `actor` the effect's state, or null for its own (apiVersion 82: null as well when `actor` has no combatant in the fight the effect was stamped with)
   forbiddenBy(set, act),        // → the ids in a closed set that take `act` away
+  attackForbiddenBy(set, kind), attackBars(statuses, {offered?, requested?}),  // 117 → the ids ruling a kind out (melee: `attack`; missile, thrown: plus `missile`); {left, barred: {kind: ids}, refused, kind}
   attackMath({attacker, target?, kind, attackerSize?, targetSize?, values?}),
   rollMath(on, subject, values?, {save}?),   // on: "save" | "throw" | "morale" | "surprise"; save: one of SAVE_KINDS
   acMath(subject, values?, {kind}?),   // → {total, parts, unpriced, waived}; kind: one of ATTACK_KINDS
@@ -1674,7 +1675,7 @@ acksExtras.lib.attack = {
   isSpellCarrier(item) → boolean,          // identity, never a flag
   carrierOf(item) → {castId, rowKey, spellUuid, delivery, row} | null,
   magicDamageSpec(actor, carrier, {terms}) → Promise<{formula, data, modifiers, types, extraordinary} | null>,
-  TARGET_AC_FLAG                           // 70: "targetAc"
+  TARGET_AC_FLAG, ATTACK_BARS_FLAG         // 70: "targetAc"; 117: "attackBars"
 }
 acksExtras.lib.saves = {
   saveSpec(actor, save, {magical = true, conditions = true, situational, parts, values,
@@ -1706,6 +1707,7 @@ acksExtras.lib.loseStates(actor, cause) → Promise<string[]>   // cause: "damag
 acksExtras.lib.lossInFlight(actor) → {cause, ids} | null       // held while loseStates lifts, on that client
 acksExtras.lib.STATES_LOST_HOOK                                // "acksExtras.statesLost", called with (actor, ids, cause)
 acksExtras.lib.lift(actor, ids) → Promise<void>                // statuses off an actor, through the system's toggle
+acksExtras.lib.attackBarVerdict(actor, {kind, isGM}) → {conditions, severity}  // 117: what the actor's conditions say of one kind of attack; severity "block" (a Player), "warn" (a Judge) or null
 acksExtras.lib.loseRecords(actor, cause) → Promise<string[]>   // cause: "damage" | "attack"; the ids deleted
 acksExtras.lib.endsOn = {FLAG: "endsOn", CAUSES, readEndsOn(flag) → string[], endedBy(effects, cause) → string[]}
 ```

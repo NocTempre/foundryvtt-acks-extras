@@ -106,6 +106,7 @@ import {
   PRE_ATTACK_HOOK,
   POST_ATTACK_HOOK,
   TARGET_AC_FLAG,
+  ATTACK_BARS_FLAG,
 } from "./patches/attack-throw.mjs";
 import * as saves from "./saves.mjs";
 import { drawQuietly } from "./roll-audience.mjs";
@@ -113,6 +114,7 @@ import { installGoodsDrag } from "./patches/goods-drag.mjs";
 import { installSurpriseCardPatch, SETTING_SURPRISE_CARD } from "./patches/surprise-card.mjs";
 import { installAnimationBridge } from "./animations.mjs";
 import { installAttackApply } from "./attack-apply.mjs";
+import { installAttackBars } from "./attack-bars.mjs";
 import { installAttackCardTargetAc } from "./attack-card-target-ac.mjs";
 import { installAttackSide, SETTING_ATTACK_SIDE, SETTING_ATTACK_SIDE_PICK } from "./attack-side.mjs";
 import { installAttackRetarget } from "./attack-retarget.mjs";
@@ -156,7 +158,7 @@ import * as perception from "./perception.mjs";
 import { registerPerceptionModes } from "./perception.mjs";
 import * as conditions from "./conditions.mjs";
 import {
-  STATUS_PALETTE_SETTING, installConditionRolls, lift, loseRecords, loseStates, lossInFlight, onStatusPaletteChange, readStatusPalette, registerStatusEffects,
+  STATUS_PALETTE_SETTING, attackBarVerdict, installConditionRolls, lift, loseRecords, loseStates, lossInFlight, onStatusPaletteChange, readStatusPalette, registerStatusEffects,
 } from "./status-effects.mjs";
 import { installRollGates } from "./roll-gates.mjs";
 import { countsOnce, installRollMods, ownSaveParts, partHolds, recordImmunity, recordParts, registerItemBonusSource, rollModsOf, throwResolution } from "./roll-mods.mjs";
@@ -205,7 +207,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 116,
+  apiVersion: 117,
   vocab,
   fields,
   /**
@@ -510,7 +512,7 @@ const localImpl = Object.freeze({
    * begins, `POST_ATTACK_HOOK` with the system's outcome once it has resolved;
    * `addContributor` registers an object answering the throw's questions
    * (`attack`, `damage`, `attackTypes`, `damageModes`, `damageFormula`) with
-   * the attack's context in hand; `inFlight(actor)` is that context, or null
+   * the attack's context in hand, and may refuse the attack outright (`refuses`); `inFlight(actor)` is that context, or null
    * outside an attack. A spell's damage is a fourth kind of attack,
    * `MAGIC_ATTACK_TYPE`, made with a carrier: `spellCarrier(actor, row,
    * cast)` builds one, `isSpellCarrier` and `carrierOf` read it by identity,
@@ -529,6 +531,7 @@ const localImpl = Object.freeze({
     carrierOf,
     magicDamageSpec,
     TARGET_AC_FLAG,
+    ATTACK_BARS_FLAG,
   },
   /**
    * A saving throw as named parts (saves.mjs): `saveSpec` composes the
@@ -606,6 +609,12 @@ const localImpl = Object.freeze({
    * `readEndsOn(flag)` the known causes, `endedBy(effects, cause)` the ids.
    */
   lift,
+  /**
+   * `attackBarVerdict(actor, {kind, isGM})`: what the actor's conditions say of
+   * one kind of attack, `{conditions, severity}`, `severity` `"block"` for a
+   * Player, `"warn"` for a Judge and `null` where nothing rules the kind out.
+   */
+  attackBarVerdict,
   loseRecords,
   endsOn: { FLAG: FLAG_ENDS_ON, CAUSES: ENDS_ON_CAUSES, readEndsOn, endedBy },
   /**
@@ -1297,6 +1306,7 @@ Hooks.once("ready", () => {
   installAttackThrowPatch();
   installAttackApply();
   installAttackCardTargetAc();
+  installAttackBars();
   installDelayedDamage();
   auraReach.installAuraReach();
   itemRun.installItemRun();

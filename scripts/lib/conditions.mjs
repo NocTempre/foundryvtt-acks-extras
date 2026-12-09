@@ -849,6 +849,47 @@ export function forbiddenBy(set, act) {
 }
 
 /**
+ * The conditions in `set` that rule one kind of attack out: melee is the
+ * `attack` act, and a missile or thrown attack is `attack` plus `missile`,
+ * since a thrown attack counts as a missile one (RR ch. 6, Missile Attacks).
+ *
+ * @param {Iterable<string>} set  condition ids, as `conditionSet` gives them
+ * @param {"melee"|"missile"|"thrown"} kind
+ * @returns {string[]}
+ */
+export function attackForbiddenBy(set, kind) {
+  const held = new Set(set);
+  return [...new Set([...forbiddenBy(held, "attack"), ...(kind === "melee" ? [] : forbiddenBy(held, "missile"))])];
+}
+
+/**
+ * Which kinds of attack a creature's conditions leave it, among the kinds on
+ * offer. Pure: `barred` maps each ruled-out kind (offered or requested) to
+ * the conditions that rule it out, `left` is the offered kinds not ruled out,
+ * and `refused` says the attack cannot be made at all: the requested kind is
+ * ruled out, or no offered kind is left.
+ *
+ * @param {Iterable<string>} statuses  the creature's status ids
+ * @param {object} [p]
+ * @param {string[]} [p.offered]  the kinds the attack offers; every kind where none is named
+ * @param {string|null} [p.requested]  the kind already asked for, or null where the dialog still picks
+ * @returns {{left: string[], barred: Record<string, string[]>, refused: boolean, kind: string|null}}
+ */
+export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null } = {}) {
+  const set = conditionSet(statuses);
+  const kind = ATTACK_KINDS.includes(requested) ? requested : null;
+  const asked = [...new Set(offered ?? [])].filter((k) => ATTACK_KINDS.includes(k));
+  const given = asked.length ? asked : [...ATTACK_KINDS];
+  const barred = {};
+  for (const k of new Set([...given, ...(kind ? [kind] : [])])) {
+    const by = attackForbiddenBy(set, k);
+    if (by.length) barred[k] = by;
+  }
+  const left = given.filter((k) => !barred[k]);
+  return { left, barred, refused: (kind !== null && Boolean(barred[kind])) || left.length === 0, kind };
+}
+
+/**
  * What the conditions on both sides do to one attack throw.
  *
  * The defender's own AC figures are returned as terms on the ATTACKER's roll,
@@ -893,8 +934,7 @@ export function attackMath({ attacker, target = null, kind = "melee", attackerSi
   const factor = { parts: [], pending: [], unpriced: [] };
   collect({ set: own, subject: attacker, on: "damageFactor", side: "own", values, out: factor });
 
-  const act = kind === "melee" ? "attack" : "missile";
-  const forbidden = [...new Set([...forbiddenBy(own, "attack"), ...forbiddenBy(own, act)])];
+  const forbidden = attackForbiddenBy(own, kind);
   const shielded = [...theirs].filter((key) => CONDITIONS[key].shields?.includes(kind));
   const sized = numOrNull(attackerSize) != null && numOrNull(targetSize) != null && attackerSize >= targetSize;
   const autoHit = sized ? ([...theirs].find((key) => CONDITIONS[key].autoHit?.includes(kind)) ?? null) : null;

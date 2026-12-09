@@ -14,7 +14,8 @@
  * method, which then runs only through the door. The door is libWrapper's
  * chained call, valid only until the run settles; a later call is a logged
  * no-op that resolves false and never throws. A claimant that throws is
- * contained: `claims` is logged and passed over, the run is logged.
+ * contained: `claims` is logged and passed over, the run is logged. A seam may
+ * also name an `unclaimed` step, asked of a call no claimant takes.
  */
 import { MODULE_ID } from "../constants.mjs";
 
@@ -30,12 +31,15 @@ import { MODULE_ID } from "../constants.mjs";
  * @param {boolean} [spec.withReady] Whether a claimant may declare `ready`: a promise-returning
  *   wait for what its `claims` reads synchronously, awaited for every claimant before any `claims`
  *   runs. A wait that throws is logged and does not hold the call.
+ * @param {(item: Item, options: object) => unknown} [spec.unclaimed] Awaited when no claimant takes a call,
+ *   before the system's method runs; answering `false` stops the call, which then runs nothing. A step that
+ *   throws is logged and the call goes on.
  * @param {(this: Item) => void} [spec.settled] Runs, on the item, once the call ends however it ends.
  * @returns {{add: Function, remove: Function, install: Function}} `add({key, claims, [verb], ready?})`
  *   registers (a key already registered is replaced in place, keeping its position), `remove(key)`
  *   returns whether one was registered, and `install()` wraps the method once per prototype.
  */
-export function createClaimantSeam({ name, addName, method, noun, verb, door, withReady = false, settled = null }) {
+export function createClaimantSeam({ name, addName, method, noun, verb, door, withReady = false, unclaimed = null, settled = null }) {
   const target = `CONFIG.Item.documentClass.prototype.${method}`;
   /** Registered claimants by key; a Map iterates in insertion order. */
   const claimants = new Map();
@@ -86,7 +90,16 @@ export function createClaimantSeam({ name, addName, method, noun, verb, door, wi
   async function dispatch(wrapped, options = {}) {
     if (withReady) await claimantsReady(this, options);
     const claimant = claimantFor(this, options);
-    if (!claimant) return wrapped(options);
+    if (!claimant) {
+      if (unclaimed) {
+        try {
+          if ((await unclaimed(this, options)) === false) return undefined;
+        } catch (err) {
+          console.error(`${MODULE_ID} | ${name} gate for an unclaimed ${noun} threw; the ${noun} goes on`, err);
+        }
+      }
+      return wrapped(options);
+    }
     let ran = null;
     let closed = false;
     const gate = () => {
