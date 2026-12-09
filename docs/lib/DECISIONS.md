@@ -4607,7 +4607,7 @@ The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the charac
 
 **Cost.** About two thirds of the 288 non-death cells carry mechanics, authored cell by cell as spans, and a span fix reaches a world only on re-import. Condition and recovery, the death save, load and `scale` are read and applied by nothing yet (`docs/lib/ROADMAP.md`).
 
-## 2026-12-09 — A blinded creature perceives by touch alone, at the engagement reach
+## 2026-12-09 — A blinded creature perceives by touch alone, at the engagement reach — SUPERSEDED IN PART 2026-12-09
 
 The owner, 2026-12-09: "Blinded should include a new sight type, similar to shadow sense with no range (but also some minor immunities)", then "*less range, does raw provide a clue?" RR Appendix B (RR 507-515) gives a blinded creature its claim on a target by touch only, which the engagement reach (2026-11-25, `engagementFeet`) already states. Example: a Blinded fighter's token views one square around it, drawn in the touch tone.
 
@@ -4622,3 +4622,13 @@ The owner, 2026-12-09: "Blinded should include a new sight type, similar to shad
 **Rejected.** *Core's own blindness mode* (the strongest counter-argument; strength: medium): no module drawing, but it shows nothing and gives no touch reach. *A touch figure as an import*: the reach is the adjacent square, stated in source.
 
 **Cost.** Light perception becomes the module's on a token while it is blinded (the vision stamp's `blind` marks it); a party token ignores a blinded member's sight; a Blinded status set by hand on a hand-set token changes nothing there; the Stats tab's Vision block names no kept echolocation or mechanoreception reach while blinded, so it can show touch where the token sees further.
+
+## 2026-12-09 — The system's Blinded is core's blind status, which the module lifts where it holds the sight
+
+New evidence: the walk on a test node found the Blinded token drawn in core's blindness, with the touch view gone. The system's `init` points `CONFIG.specialStatusEffects.BLIND` at its `blinded` from 14.2.0, the module's minimum (the 2026-11-24 palette entry records that line). The entry above read the system at a 14.1.0 checkout, which lacks it, so its "never matches" clause is withdrawn.
+
+**Ruled.** Pick 3 stands: the module draws the touch and kept-sense view. While the vision stamp's `blind` holds a token's sight, lib reads that token's core `blind` blinding state as false (`installBlindHold` in `token-sync.mjs`, the one wrapper of `Token#_getVisionBlindedStates`); a released, hand-set or unmanaged token keeps core's blindness. Example: a Blinded fighter's token draws its square in the touch tone, and the same status on a token whose sight was set by hand draws core's blindness.
+
+**Rejected.** *Letting core's blindness draw* (the strongest counter-argument; strength: medium): no wrapper, but it reverses pick 3 and draws no kept sense.
+
+**Cost.** One more core method wrapped. The entry above's "a Blinded status set by hand on a hand-set token changes nothing there" now reads: that token draws core's blindness.

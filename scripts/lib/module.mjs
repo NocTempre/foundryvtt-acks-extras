@@ -163,6 +163,7 @@ import { availableRollMods, castableSpells, registerSpellReach, registerSpellSou
 import { StatusPaletteMenu, openStatusPalette, refreshStatusPalette } from "./apps/status-palette-app.mjs";
 import {
   SETTING_MANAGE_VISION,
+  installBlindHold,
   migrateWorldVision,
   syncActorTokens,
   syncNightVisionTokens,
@@ -793,6 +794,7 @@ Hooks.once("init", () => {
   // token drawn against an unregistered vision mode silently falls back to
   // basic.
   registerPerceptionModes();
+  installBlindHold();
 
   // The token palette: the conditions, in the order and with the additions the
   // Judge arranged. The arrangement is registered first because the palette is

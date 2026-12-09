@@ -291,6 +291,41 @@ export function visionClaimed(tokenDoc) {
 }
 
 /**
+ * Core blinds the vision source of a token carrying
+ * `CONFIG.specialStatusEffects.BLIND`, which the system points at its own
+ * Blinded condition, and a blinded source draws core's blindness over the touch
+ * or kept-sense view this pass wrote. Where the pass holds the token's sight
+ * for a blinded creature (the stamp's `blind`), that entry reads false and core
+ * draws the written mode; a released, hand-set or never-managed token keeps
+ * core's blindness. Registered at `init`, before any vision source is built.
+ */
+export function installBlindHold() {
+  const target = "CONFIG.Token.objectClass.prototype._getVisionBlindedStates";
+  const proto = globalThis.CONFIG?.Token?.objectClass?.prototype;
+  if (typeof proto?._getVisionBlindedStates !== "function") {
+    console.warn(`${MODULE_ID} | _getVisionBlindedStates not found on the Token class; a blinded token draws core's blindness.`);
+    return;
+  }
+  const wrapper = function (wrapped, ...args) {
+    const states = wrapped(...args);
+    if (states?.blind && this.document?.getFlag(MODULE_ID, FLAG_VISION)?.blind === true) states.blind = false;
+    return states;
+  };
+  try {
+    if (globalThis.libWrapper?.register) {
+      globalThis.libWrapper.register(MODULE_ID, target, wrapper, "WRAPPER");
+      return;
+    }
+    const core = proto._getVisionBlindedStates;
+    proto._getVisionBlindedStates = function (...args) {
+      return wrapper.call(this, (...inner) => core.apply(this, inner), ...args);
+    };
+  } catch (err) {
+    console.error(`${MODULE_ID} | could not wrap _getVisionBlindedStates; a blinded token draws core's blindness`, err);
+  }
+}
+
+/**
  * Point a token's sight at `{sightRange, visionMode}`. Returns true if the
  * token's vision changed (a bare ownership stamp reads as false: nothing about
  * what the token sees is different).
