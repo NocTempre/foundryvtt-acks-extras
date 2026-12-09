@@ -39,7 +39,7 @@ import { coinParts } from "../pay-house-logic.mjs";
 import { getTable } from "../../henchmen/rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { offerableClasses } from "../../henchmen/rules/availability.mjs";
-import { processLocation, setPostingDetails, candidateMasked, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
+import { processLocation, setPostingDetails, marketView, reloadMarket } from "../../henchmen/engine/recruitment.mjs";
 import { executeAsGM, writerElsewhere } from "../../lib/sockets.mjs";
 import { addSpecialHire, writePlaceList, marketRows, changedMarketRows } from "../../henchmen/engine/hire.mjs";
 import { POSTING_BOARD_ACTIONS, bindPostingBoard, closePostingFromSeat, preparePostingBoard } from "../../henchmen/apps/posting-board.mjs";
@@ -63,32 +63,6 @@ const OUT_PREFIX = `${LANG_PREFIX}.out`;
 
 /** The tabs that exist only where there is a market. */
 const MARKET_TABS = ["recruitment", "henchmen", "mercenaries", "specialists", "trade", "ventures"];
-
-/**
- * Does a directed-search spec match this candidate? A directed CLASS search
- * reveals every available candidate of that class (and, for the class+level
- * tier, that level) to the poster — not only the ones the replacement mechanic
- * converted. A proficiency-only search matches the tag the replacement stamps
- * on `notes` (best-effort — a bare walk-in carries no proficiency record).
- * Shared-segment specs (general henchman, mercenary, specialist) are NOT
- * directed and never match here; they are covered by the segment logic.
- */
-function directedSpecMatches(spec, c) {
-  const kind = spec?.kind ?? "";
-  const wantsClass = kind === "henchmanByClass" || kind === "henchmanByClassProficiency";
-  const wantsProf = kind === "henchmanByProficiency" || kind === "henchmanByClassProficiency";
-  if (!wantsClass && !wantsProf) return false;
-  if (wantsClass) {
-    if (!spec.classKey) return false;
-    if (String(c.classKey ?? "").toLowerCase() !== String(spec.classKey).toLowerCase()) return false;
-    // class+level tier: the level was part of what was sought.
-    if (spec.level != null && (c.level ?? null) !== spec.level) return false;
-    return true;
-  }
-  // proficiency-only search: only a candidate carrying the proficiency tag matches.
-  const name = String(spec.proficiencyName ?? "").toLowerCase();
-  return !!name && String(c.notes ?? "").toLowerCase().includes(name);
-}
 
 /** Controls a non-owner viewer acts through: the Trade and Ventures tabs', the Research tab's own and the X of a bucket row it draws (each authorizes per researcher and relays to a GM), the Storage tab's deposit, pay and take controls (each moves goods or coin through a relay that checks the acting character), and the pure-DOM candidate filters. */
 const VIEWER_CONTROLS = ':is([data-tab="trade"], [data-tab="ventures"]) :is(button, select, input), [data-research-control], [data-tab="research"] [data-bucket] button, [data-tab="storage"] :is([data-action="depositHere"], [data-action="payHouse"], [data-action="retrieveAll"], [data-action="retrieveRow"], input[data-pick]), [data-candidate-filter], [data-action="influenceHere"]';
@@ -629,57 +603,17 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     preparePostingBoard(this, context);
 
     // --- Candidates: visibility per paid-search coverage ---
-    const visibility = game.settings.get(MODULE_ID, "playerMarketVisibility");
-    const ownedUuids = game.user.isGM
-      ? []
-      : game.actors.filter((a) => a.isOwner).map((a) => a.uuid);
-    // A posting covers its shared segment; the GENERAL henchman post
-    // ("henchman:*", the option players buy) covers every henchman level.
-    const coveredSegments = new Set();
-    let coversAllHenchmen = false;
-    for (const p of postings) {
-      if (p.status !== "active") continue;
-      if (!(game.user.isGM || ownedUuids.includes(p.employerUuid))) continue;
-      if (p.segment === "henchman:*") coversAllHenchmen = true;
-      else if (p.segment) coveredSegments.add(p.segment);
-    }
-    const maskedSegments = new Set(
-      postings.filter((p) => p.segment && p.playersSeeDetails === false).map((p) => p.segment)
-    );
-    // A viewer's own active DIRECTED (private, no shared segment) searches
-    // reveal every matching available candidate to them and route it to the
-    // SPECIAL bucket. This only ADDS visibility; it never hides a candidate.
-    const myDirectedSpecs = game.user.isGM
-      ? []
-      : postings
-          .filter((p) => p.status === "active" && !p.segment && ownedUuids.includes(p.employerUuid))
-          .map((p) => p.spec?.toObject?.() ?? p.spec ?? {});
-    const matchesMyDirected = (c) => myDirectedSpecs.some((s) => directedSpecMatches(s, c));
-    const playerVisible = (c) => {
-      if (game.user.isGM) return true;
-      if (c.privateToUuid) return ownedUuids.includes(c.privateToUuid) && ["available", "hired"].includes(c.status);
-      // a network find exists only in its holder's market
-      if (c.networkFor && !ownedUuids.includes(c.networkFor)) return false;
-      if (!["available", "hired"].includes(c.status)) return false;
-      // A replaced candidate is always visible to the recruiter whose
-      // directed search found them (highlighted, month-long).
-      if (c.highlightFor && ownedUuids.includes(c.highlightFor)) return true;
-      // My directed search reveals every available candidate it matches.
-      if (matchesMyDirected(c)) return true;
-      if (visibility === "none") return false;
-      if (visibility === "all") return true;
-      if (String(c.segment ?? "").startsWith("henchman:") && coversAllHenchmen) return true;
-      return coveredSegments.has(c.segment);
-    };
+    // A viewer's directed searches also route what they reveal to the SPECIAL bucket (below).
+    const { shown, masked: maskedFor, ownedUuids, matchesDirected: matchesMyDirected } = marketView(postings);
 
     const cultures = optTable("people", "cultures")?.list ?? {};
     const henchKinds = ["henchman", "henchmanByClass", "henchmanByProficiency"];
     const holderName = (uuid) => docOf(uuid)?.name ?? "?";
     const rows = candidates
-      .filter(playerVisible)
+      .filter(shown)
       .filter((c) => game.user.isGM || c.status !== "withdrawn")
       .map((c) => {
-        const masked = candidateMasked({ isGM: game.user.isGM, segment: c.segment, maskedSegments, coveredSegments, coversAllHenchmen });
+        const masked = maskedFor(c);
         const isHench = henchKinds.includes(c.kind);
         let identityLine = "";
         if (!masked) {

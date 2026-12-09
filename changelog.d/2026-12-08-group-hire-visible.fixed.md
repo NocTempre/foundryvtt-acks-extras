@@ -1,0 +1,1 @@
+- Henchmen: Hire as Group (Location sheet → Mercenaries tab → Hire as Group) now lists a player only the market rows the location sheet shows that player, so a row outside the player's own postings can no longer be hired from it.

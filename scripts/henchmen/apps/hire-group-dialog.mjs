@@ -16,6 +16,7 @@
 import { announceGroupHire, companyRows, hireAsGroup, hiredHumans, newCompanyName, officerChoices, reasonText } from "../engine/hire-group.mjs";
 import { kindOptions, lineLimit, serviceFigures, serviceOfKind, veteranCeiling, TROOP_KINDS } from "../rules/troops.mjs";
 import { wageTroopType } from "../rules/wages.mjs";
+import { marketView } from "../engine/recruitment.mjs";
 import { pickEmployer, rollGroupHire } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
 import { elementOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
@@ -24,14 +25,17 @@ const LANG_PREFIX = "ACKS-HENCHMEN.group";
 const loc = makeLoc(LANG_PREFIX);
 const isTroop = (c) => c.kind === "mercenary" || !!c.troopType;
 
-/** Localised troop-type name, falling back to the raw key. */
+/** Localised troop-type name, falling back to the raw key; a row the seat is shown masked reads as the sheet shows it. */
 function troopLabel(c) {
+  if (c.masked) return game.i18n.localize("ACKS-HENCHMEN.candidate.masked");
   return locOr(`ACKS-HENCHMEN.troop.${c.troopType}`, c.troopType || c.name || "Trooper");
 }
 
 /** Localised officer label, disambiguated by the officer's own name (several
- *  of a type can be on the market — a bare type label repeats in a dropdown). */
+ *  of a type can be on the market — a bare type label repeats in a dropdown);
+ *  a row the seat is shown masked reads as the sheet shows it. */
 function officerLabel(c) {
+  if (c.masked) return game.i18n.localize("ACKS-HENCHMEN.candidate.masked");
   const base = locOr(`ACKS-HENCHMEN.specialist.${c.specialistType}`, c.specialistType || "Officer");
   return c.name && c.name !== c.specialistType ? `${base} — ${c.name}` : base;
 }
@@ -222,10 +226,12 @@ export async function openHireGroupDialog(location) {
   const employer = await pickEmployer(game.user.character);
   if (!employer) return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noEmployer"));
 
-  // another employer's network finds are not in this employer's market
+  // The rows this seat's sheet shows on offer, and of those not another employer's network finds.
+  const view = marketView((location.system.postings ?? []).map((p) => p.toObject?.() ?? p));
   const available = (location.system.candidates ?? [])
     .map((c) => c.toObject?.() ?? c)
-    .filter((c) => c.status === "available" && (!c.networkFor || c.networkFor === employer.uuid));
+    .filter((c) => c.status === "available" && view.shown(c) && (!c.networkFor || c.networkFor === employer.uuid))
+    .map((c) => (view.masked(c) ? { ...c, masked: true } : c));
   const troops = available.filter(isTroop);
   // Only what this seat can use: its own characters, and no one who already leads a card.
   const choices = officerChoices(employer, available);
