@@ -1040,9 +1040,10 @@ the import fills, never from source.
 (`ACKS-LIB.gate.*`; the light level for `light`, the children's phrases joined
 for `allOf`, the kind itself for a kind with no phrase). Two readers ask a gate:
 the throw's contributor in `roll-gates.mjs` (the whole context above) and
-`roll-mods.mjs`' record parts, which hand a gate `{item, token}` only, so a record
-part under `targetCondition` or `rangeBand` answers null and `combatRound` and
-`outnumbering` read the attacker's token. The surprise reader
+`roll-mods.mjs`' record parts, which ask with the whole attack (`token`, `target`,
+`targetActor`, `item`, `type`) once the part's `attackKinds` has narrowed it, so a
+record part under any of the four reads what the contributor reads; a roll gate
+that cannot answer is told, an item gate's null is silent. The surprise reader
 (`surprise-parts.mjs`) and the social-roll reader (`influence/ability-effects.mjs`)
 ask with the context they hold (`{}` and `{token}`), so a gate that needs more
 answers null there.
@@ -1731,8 +1732,8 @@ stacksWith, notStacksWith, provides}` plus the scope fields (`vsKinds`,
 `vsAlignment`, `vsAlignmentOf`, `vsAlignmentMode`, `vsEnemy`, `anyOf`); `on` is
 `attack`, `damage`, `ac`, `save` or `ward`, and a `ward` part carries no figure.
 The attack seam adds the attacker's `attack` and `damage` parts to the weapon the
-roll is made with (its `itemId`, or no item named; its item gate; its scope
-against the target), resolved against what the registered item bonus sources
+roll is made with (its `itemId`, or no item named; its `attackKinds` against the
+attack's kind; its gate; its scope against the target), resolved against what the registered item bonus sources
 report for that weapon: the larger of two that do not stack applies, the
 weapon's figure on a tie, and a weapon figure that yields is taken back by a row
 of its negative. A target's `ac` parts are a term against the attacker. A source's

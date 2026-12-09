@@ -4776,3 +4776,15 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 **Cost.** A Player may not make a bar's attack even where the Judge would allow it: the Judge's seat or the condition's removal is the way. A cast no window takes rolls no failure throw, and an escape's thrown burn reads no kind bar (lib ROADMAP).
 
 **Strongest counter, MEDIUM.** A refusal in the seam is a wrap on every attack, and a missed condition id would refuse a legal attack. Not HIGH: the bars are the catalogue's `forbids` rows, the notice names them, and a Judge's seat always passes.
+
+## 2026-12-09 — A record's attack part is narrowed by its attack kind, and its gate is asked with the whole attack
+
+The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", of "some kinds of mechanic in a wound's cell aren't applied yet, such as henchman loyalty." Example: a wound's attack modifier printed for missile attacks is written as an attack part for missile and thrown, and adds to a bow's throw and not to a sword's.
+
+**Ruled.** The attacker's side of the attack seam (`attackerSide`) narrows a part by `attackKinds` against the attack's kind, as the defender's side does, and asks its gate with `{token, target, targetActor, item, type}`. A roll gate that cannot answer (no target for a `rangeBand`) is told and the part is not added; an item gate's null stays silent. A wound's modifier narrowed to kinds or bands is a roll part with `attackKinds` (a printed missile is missile and thrown, since a thrown item makes a missile attack, RR ch. 6) and a `rangeBand` gate. A `unit`-narrowed attack modifier stays a label: no reader holds it.
+
+This fixes a shipped defect: a spell's attack part carrying `attackKinds` (`magic/cast-mods.mjs`) applied to every attack, so a missile-only spell bonus added to melee. It qualifies the cost line of "Wound cells are imported whole" above: an attack modifier narrowed to a kind or a band is no longer a hand label.
+
+**Rejected.** *Reading the band chosen in the attack dialog* (the strongest counter-argument; strength: medium): it is the band the player means. Core does not expose it: `getAttackThrowModifiers` receives only `attackType`.
+
+**Cost.** The band is the one the token gap and the weapon's reaches measure (`rangeBandOf`), which can differ from the band picked in the dialog; with no target a banded part is told and not added.

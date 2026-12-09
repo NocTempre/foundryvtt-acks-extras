@@ -26,7 +26,8 @@
 import { woundBand, woundCellProblems, woundParts } from "../importer/transforms/wound-cells.mjs";
 import { byPrintKey } from "../importer/text-spans.mjs";
 import { printKey } from "../importer/printed-name.mjs";
-import { circumstanceOf } from "./conditions.mjs";
+import { ATTACK_KINDS, circumstanceOf } from "./conditions.mjs";
+import { RANGE_BANDS } from "./roll-gate-kinds.mjs";
 import { matchProficiency } from "./name-match.mjs";
 import { citeOf, expectTables, optTable } from "./tables.mjs";
 
@@ -272,6 +273,32 @@ function scopeFields(p) {
   return p.situational ? null : { anyOf: scope.map((vsAlignment) => ({ vsAlignment })) };
 }
 
+/** The words of a printed list (one word or an array) that are `allowed`, in print order and once each. */
+const wordsIn = (value, allowed) => [...new Set([].concat(value ?? []).filter((w) => allowed.includes(w)))];
+
+/**
+ * The attack-kind and range-band fields a roll part takes from a modifier that
+ * names either: `attackKinds` (a printed `missile` is `["missile", "thrown"]`,
+ * since a thrown item makes a missile attack) and a `rangeBand` gate. `{}`
+ * where it names neither, and null where a word it names is not one the roll
+ * reader knows, so the modifier is not written wider than its cell.
+ */
+function attackFields(p) {
+  const out = {};
+  if (p.attackKinds) {
+    const printed = [].concat(p.attackKinds);
+    const kinds = wordsIn(printed.flatMap((k) => (k === "missile" ? ["missile", "thrown"] : [k])), ATTACK_KINDS);
+    if (!kinds.length) return null;
+    out.attackKinds = kinds;
+  }
+  if (p.rangeBands) {
+    const band = wordsIn(p.rangeBands, RANGE_BANDS);
+    if (!band.length) return null;
+    out.gate = { kind: "rangeBand", band };
+  }
+  return out;
+}
+
 /**
  * What a recorded wound's effect carries for a cell `woundCell` read, every
  * destination and every figure from the cell's own parts:
@@ -287,9 +314,11 @@ function scopeFields(p) {
  *   saving and speech throws. A part carries no `ref` or `provides`, so wounds
  *   add and none yields to another. A situational modifier carries `anyOf: [{}]`
  *   (scope readers tell it, never add it); a saving throw or throw named to a
- *   cause carries `when`, which no roll names, so it is reported pending. A modifier
- *   those readers cannot narrow (an attack kind or band, a scope on a throw) is
- *   never written wider than its cell: it is a label.
+ *   cause carries `when`, which no roll names, so it is reported pending. An attack
+ *   modifier narrowed to attack kinds or range bands is written with `attackKinds`
+ *   and a `rangeBand` gate, which the attack seam reads. A modifier those
+ *   readers cannot narrow (a kind or band on another roll, a `unit`, a scope on a
+ *   throw) is never written wider than its cell: it is a label.
  * - `labels`: `{key, ...}` for what is stated and not written, and for each roll
  *   part written; the sheet renders them.
  * - `scar`: the cell's `{tier, count}`.
@@ -357,8 +386,9 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null 
         };
         const scope = scopeFields(p);
         const narrowed = p.attackKinds || p.rangeBands || p.unit;
+        const aimed = p.roll === "attack" && !p.unit ? attackFields(p) : null;
         if (figure === null || scope === null) { hand(); break; }
-        if (p.roll === "attack" && !narrowed) part(scope);
+        if (aimed) part({ ...scope, ...aimed });
         else if (p.roll === "reaction" && !narrowed) part(scope);
         else if (p.roll === "save" && !p.attackKinds && !p.rangeBands && !p.unit) part({ ...(p.on ? { when: circumstanceOf(p.on) ?? p.on } : {}), ...scope });
         else if (p.roll === "throw" && !narrowed && !p.scope?.length) {

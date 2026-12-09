@@ -34,7 +34,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, FLAG_ROLL_MODS, MORALE_ROLL_KEY } from "./constants.mjs";
 import { addAttackContributor } from "./patches/attack-throw.mjs";
-import { gateVerdict, registerGate, resolveStacking, stackingPart } from "./typed-modifiers.mjs";
+import { gateVerdict, isRollGate, registerGate, resolveStacking, stackingPart } from "./typed-modifiers.mjs";
 import { ACTOR_TYPE, ROLL_MODS_ON, capabilityForId, hasScope, satisfies, scopeApplies } from "./vocab.mjs";
 import { vocabLabel } from "./magic-vocab.mjs";
 import { saveSpec } from "./saves.mjs";
@@ -553,9 +553,6 @@ function note(entry, lang, level, data, extra = "") {
   return { key: `${lang}|${entry.effect?.id ?? entry.id}|${entry.part.key ?? ""}|${entry.part.on}|${extra ?? ""}`, level, lang, data };
 }
 
-/** Whether an entry's gate, if it names one, answers yes for the actor and this roll. */
-const gateHolds = (actor, part, ctx) => !part.gate?.kind || gateVerdict(actor, part.gate, ctx) === true;
-
 /* -------------------------------------------- */
 /*  Reading parts at a roll                      */
 /* -------------------------------------------- */
@@ -818,22 +815,36 @@ export function ownSaveParts(saver, rows, { save, ctx = {} } = {}) {
 /*  The attack seam                              */
 /* -------------------------------------------- */
 
-/** The attacker's own parts on one field of its weapon's roll. */
-function attackerSide(ctx, on, rows, told) {
+/**
+ * The attacker's own parts on one field of its weapon's roll. A part is
+ * narrowed by the attack's `kind` first (a part that misses it adds nothing),
+ * then its gate is asked with the whole attack (`token`, `target`,
+ * `targetActor`, `item`, and `type`, the kind). A gate that answers no adds
+ * nothing; one that cannot answer is told where it is a roll gate, whose figure
+ * the attack may yet supply, and is silent where it is an item gate, which says
+ * only that this weapon is not the one it reads.
+ */
+function attackerSide(ctx, on, rows, told, kind) {
   const { actor, item, token, target, targetActor } = ctx;
   const own = rollModsOf(actor).filter((e) => e.part.on === on);
   if (!own.length) return;
   const applying = [];
+  const data = { target: actor?.name ?? "", attacker: ctx.targetName ?? "" };
   for (const entry of own) {
     const { part } = entry;
     if (part.itemId && part.itemId !== item?.id) continue;
-    if (!gateHolds(actor, part, { item, token })) continue;
+    const fit = narrow(part, { kind, byRef: false });
+    if (fit === false) continue;
+    const gate = part.gate?.kind ? part.gate : null;
+    const held = gate ? gateVerdict(actor, gate, { token, target, targetActor, item, type: kind }) : true;
+    if (held === false) continue;
     const verdict = settle(entry, targetActor, areEnemies(token, target));
-    if (verdict.undetermined) {
-      told.push(note(entry, "notice.undetermined", "warn", { spell: entry.label, target: actor?.name ?? "", attacker: ctx.targetName ?? "" }, targetActor?.uuid));
+    if (!verdict.undetermined && !verdict.applies) continue;
+    if (verdict.undetermined || fit === null || (held === null && isRollGate(gate.kind))) {
+      told.push(note(entry, "notice.undetermined", "warn", { ...data, spell: entry.label }, targetActor?.uuid));
       continue;
     }
-    if (verdict.applies) applying.push(spellStackingPart(entry, verdict.sign));
+    if (held === true) applying.push(spellStackingPart(entry, verdict.sign));
   }
   if (!applying.length) return;
   const resolved = resolveItemParts(itemBonusParts(item, on), applying);
@@ -976,7 +987,7 @@ export function rollModRows(ctx, attackType, question) {
   if (cache[key]) return cache[key];
   const rows = [];
   const told = [];
-  attackerSide(ctx, question, rows, told);
+  attackerSide(ctx, question, rows, told, attackType);
   if (question === "attack" && ctx.targetActor) defenderSide(ctx, rows, told, attackType);
   return (cache[key] = { rows, told });
 }
