@@ -257,8 +257,8 @@ rest of each entry is not automated:
   event for the daily prayer or study, so neither condition ends by itself; the
   Judge lifts it from the token's condition palette. The failure throw each
   puts on a cast is built (`cast-fail.mjs`).
-- **Escapes and spell failure.** No throw is offered to slip a hold, and a
-  condition that forbids casting only warns on an attack.
+- **Spell failure.** A condition that forbids casting only warns on an attack.
+- **A recorded wound's cell, in part.** Its condition and recovery column (transient state), a death save (waiting on A5's poster), load (core recomputes encumbrance from items) and a score `scale` (a label; no rounding is invented) are read and applied by nothing yet.
 - **Monster speed.** The speed share reaches a character's derived speeds
   through `_calculateMovement`; a monster's speed is a stored field and is
   left alone.
@@ -567,10 +567,3 @@ proceeds on:
 - **The strongest objection, rated strong:** without Q1 and Q2 answered, it
   is still not "as easy as a PM", and slice 1 organizes each bundle but no
   queue of them.
-
-## What a recorded wound's cell does not apply yet
-
-- **The condition and recovery column.** Stored whole, read by no one: it is transient state, not a wound's own.
-- **A wound's death save.** `woundCell` reads its interval; a due save waits on A5's poster.
-- **A wound's load.** Read, never applied: core recomputes encumbrance from items.
-- **A score `scale`.** Read as a label; the Judge sets it by hand, and no rounding is invented.

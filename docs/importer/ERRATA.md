@@ -98,14 +98,8 @@ refuses a declared id this file does not define.
 - **What the importer does:** reads it by the `ref` in the class's extraction
   map (`docs/importer/DECISIONS.md`, 2026-11-30, "A touched reader moves…").
 
-## wounds-scar-tier-word
+## wounds-printing
 
-- **Where:** RR pp. 522-523, Piercing band 6 face 4, band 7 face 3, band 8 face 2 and Poisonous band 7 face 3: the printed tier word is not the table's own. `SCAR_WORDS` (`transforms/wound-cells.mjs`) reads it as the middle tier.
-
-## wounds-copied-wording
-
-- **Where:** RR pp. 520-521, Cold and Necrotic, band 3 faces 1 and 2 and band 4 face 1: each lists the cells a result is "as per" in the wording of another table's. The map resolves each by its role in its own table.
-
-## wounds-cross-table-ref
-
-- **Where:** RR pp. 522-523, Piercing band 3 face 2 and Poisonous band 4 face 1: each cites a result no cell of its own table states. The map points at the one cell of the Arcane table that does.
+- **A tier word:** RR pp. 522-523, Piercing band 6 face 4, band 7 face 3, band 8 face 2 and Poisonous band 7 face 3 print a tier word not the table's own; `SCAR_WORDS` (`transforms/wound-cells.mjs`) reads it as the middle tier.
+- **Copied wording:** RR pp. 520-521, Cold and Necrotic band 3 faces 1 and 2 and band 4 face 1 list the cells a result follows in another table's wording; the map resolves each by its role in its own table.
+- **A cross-table reference:** RR pp. 522-523, Piercing band 3 face 2 and Poisonous band 4 face 1 cite a result no cell of their own table states; the map points at the one Arcane cell that does.

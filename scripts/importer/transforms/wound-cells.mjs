@@ -47,7 +47,7 @@ const isFigure = (token) => /^[+\-−–]?\d/.test(token);
 /** Number words a count is printed as, by `printKey`. */
 const NUMBER_WORDS = byPrintKey({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 });
 
-/** A scar tier's words, by `printKey`. One printing prints its own variant of the middle tier's word (`docs/importer/ERRATA.md`, `wounds-scar-tier-word`). */
+/** A scar tier's words, by `printKey`. One printing prints its own variant of the middle tier's word (`docs/importer/ERRATA.md`, `wounds-printing`). */
 export const SCAR_WORDS = byPrintKey({ minor: "minor", notable: "notable", noticeable: "notable", gruesome: "gruesome" });
 
 /** The kinds of attack a modifier names, by `printKey`. */
