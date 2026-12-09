@@ -29,6 +29,7 @@ import { MODULE_ID, LANG } from "./constants.mjs";
 import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
 import { changesLine } from "../lib/changes-line.mjs";
+import { attributeModifier } from "../lib/actor-read.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -244,7 +245,7 @@ async function rowFor(actor, record) {
   if (!join || !cell || cell.applied === "none") return null;
   const scores = Object.fromEntries(SCORES.map((k) => [k, Number(actor?._source?.system?.scores?.[k]?.value)]));
   // No class model names a prime requisite, so a part that names one is a label.
-  const mech = woundMechanics(cell, { scores, primeKeys: [], roll: rollDice });
+  const mech = woundMechanics(cell, { scores, primeKeys: [], roll: rollDice, modifierOf: attributeModifier });
   const statuses = new Set();
   const brought = [];
   for (const id of mech.statusIds) {

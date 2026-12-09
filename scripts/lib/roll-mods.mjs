@@ -841,7 +841,9 @@ function attackerSide(ctx, on, rows, told, kind) {
     const verdict = settle(entry, targetActor, areEnemies(token, target));
     if (!verdict.undetermined && !verdict.applies) continue;
     if (verdict.undetermined || fit === null || (held === null && isRollGate(gate.kind))) {
-      told.push(note(entry, "notice.undetermined", "warn", { ...data, spell: entry.label }, targetActor?.uuid));
+      // With no target there is no one it could apply against to name.
+      const lang = data.attacker ? "notice.undetermined" : "notice.undeterminedNoTarget";
+      told.push(note(entry, lang, "warn", { ...data, spell: entry.label }, targetActor?.uuid));
       continue;
     }
     if (held === true) applying.push(spellStackingPart(entry, verdict.sign));

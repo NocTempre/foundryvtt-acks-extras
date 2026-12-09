@@ -4788,3 +4788,14 @@ This fixes a shipped defect: a spell's attack part carrying `attackKinds` (`magi
 **Rejected.** *Reading the band chosen in the attack dialog* (the strongest counter-argument; strength: medium): it is the band the player means. Core does not expose it: `getAttackThrowModifiers` receives only `attackType`.
 
 **Cost.** The band is the one the token gap and the weapon's reaches measure (`rangeBandOf`), which can differ from the band picked in the dialog; with no target a banded part is told and not added.
+
+## 2026-12-09 — What a wound's cell states and no reader holds stays a label
+
+The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", of "some kinds of mechanic in a wound's cell aren't applied yet, such as henchman loyalty." Example: a cell's modifier to a magical research throw is listed on the row and adds to no roll.
+
+**Ruled** by the architect, approved by the orchestrator, not by the owner. It qualifies the cost line of "Wound cells are imported whole" above: load and `scale` are applied (`docs/character-sheet/DECISIONS.md`, 2026-12-09), and these stay as they are, not listed in `docs/lib/ROADMAP.md` as unbuilt:
+- The condition-and-recovery column stays a label: stored text no reader holds, a transient state, and core shows it on its card.
+- Three throw parts stay labels: magical research (no roller of it reads a record's parts), proficiency throws as a class (core's ability item holds proficiencies, powers and skills alike, so the part would be written wider than its cell), and a situational throw (`recordParts` reads no scope, so it would add always).
+- A throw printed for speech is written as a part with its circumstance, and is pending until a throw names it.
+
+**Rejected.** Writing each as a part anyway. Strongest counter-argument: the row would state the cell whole (strong against: a part no reader reads, or one read too wide, reads as applied).

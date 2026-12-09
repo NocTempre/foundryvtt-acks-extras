@@ -9,12 +9,14 @@
  * corrected, in `encumbranceDelta6`: the adventurer's harness (RR p. 142),
  * the bowquiver assembly (RR p. 142), JJ shield variants (JJ pp. 407–408,
  * overlay-gated), a weight stated for a bundle, and coin — which core counts
- * in whole stones and the item model weighs to the coin.
+ * in whole stones and the item model weighs to the coin, and the load the
+ * character's own effects add (`effectLoad6`).
  *
  * Capacity is enforced as a warning on the container, not by altering weight.
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
+import { effectLoad6 } from "../lib/capacity.mjs";
 import { shieldEncumbranceDelta6 } from "./overlays/shield-variants.mjs";
 import { isHelmet, isShield } from "./profiles.mjs";
 // The family's item primitives. `weight6Of` is quantity-aware and returns 0 for
@@ -489,6 +491,11 @@ export function encumbranceDelta6(actor) {
   //    kept. Where a row has no rate to weigh by, core's figure stands whole.
   const coins = actor.items.filter(isCurrency);
   if (coins.length && coins.every((c) => perStoneOf(c))) delta += sumWeight6(coins) - coreCoin6(actor);
+
+  // 6. Load the character's own effects add (a recorded wound's). Core rebuilds
+  //    `system.encumbrance` after effects apply, dropping a figure an effect put
+  //    on it, so the net of the changes is added to the rebuilt sum here, once.
+  delta += effectLoad6(actor);
 
   return delta;
 }

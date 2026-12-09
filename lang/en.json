@@ -1856,6 +1856,7 @@
   "ACKS-LIB.rollMods.ownAc": "{target}'s own armour class",
   "ACKS-LIB.rollMods.notice.yielded": "{spell} on {item} yields to {to}.",
   "ACKS-LIB.rollMods.notice.undetermined": "{spell} on {target}: cannot tell whether it applies against {attacker}. Add it as a situational modifier if it does.",
+  "ACKS-LIB.rollMods.notice.undeterminedNoTarget": "{spell} on {target}: cannot tell whether it applies without a target. Add it as a situational modifier if it does.",
   "ACKS-LIB.rollMods.notice.ward": "{target} is under {spell}'s ward, and {attacker} is within its scope.",
   "ACKS-LIB.rollMods.notice.wardSave": "{target} is under {spell}'s ward, and {attacker} is within its scope. {attacker}'s save target ({save}): {number}.",
   "ACKS-LIB.rollMods.notice.saveScoped": "{name}: {spell}'s saving-throw figure depends on what is resisted and is left out.",

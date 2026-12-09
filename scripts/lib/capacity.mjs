@@ -11,7 +11,8 @@
  * a STATE, not a gate: what an overloaded mount means is the caller's to
  * decide.
  */
-import { MODULE_ID } from "./constants.mjs";
+import { LOAD6_KEY, MODULE_ID } from "./constants.mjs";
+import { netNumericChange } from "./effect-scan.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import {
   STONE,
@@ -156,10 +157,23 @@ export function capacity6(doc) {
 }
 
 /**
+ * The load the character's own Active Effects add, in sixths of a stone: the net
+ * of every enabled change on `system.encumbrance.value6` (a recorded wound's
+ * load writes one). Core rebuilds `system.encumbrance` after effects apply and
+ * drops the figure an effect put there, so the encumbrance wrapper
+ * (`encumbranceDelta6`) adds this back onto core's sum, and `load6` adds it to
+ * the kit a seat that holds no derived figure weighs.
+ */
+export function effectLoad6(actor) {
+  return netNumericChange(actor, LOAD6_KEY);
+}
+
+/**
  * What the document is holding, in sixths of a stone; null for a mount whose rider's body weight is unknown.
  * The one reader of a character's load: core derives `encumbrance.value6` for
  * the character's owner and a GM alone, so a seat that holds no figure reads the
- * kit the character bears (`borneWeight6`) and agrees with the others.
+ * kit the character bears (`borneWeight6`) plus the load its effects add
+ * (`effectLoad6`), and agrees with the others.
  * @returns {number|null}
  */
 export function load6(doc) {
@@ -168,13 +182,14 @@ export function load6(doc) {
   }
   if (!isActor(doc)) return 0;
   if (doc.type === ACTOR_TYPE.character) {
+    const bears = () => Math.max(0, borneWeight6(doc) + effectLoad6(doc));
     // A seat core derives nothing for weighs what the character bears; a figure
     // found on the document there is not core's reading for this seat.
-    if (seatLacksDerived(doc)) return borneWeight6(doc);
+    if (seatLacksDerived(doc)) return bears();
     const v6 = Number(doc.system?.encumbrance?.value6);
     if (Number.isFinite(v6)) return v6;
     const v = Number(doc.system?.encumbrance?.value);
-    return Number.isFinite(v) ? v * STONE : borneWeight6(doc);
+    return Number.isFinite(v) ? v * STONE : bears();
   }
   let sum = monsterCarried6(doc);
   // The rider's borne weight, never their encumbrance (see borneWeight6).

@@ -517,7 +517,7 @@ in a sentence, not data, and a changed wording or language would write a wrong f
 *Cost:* a wound's tier and changes are hand-set until the book is imported; a card recorded before its character's
 effects are deleted shows the press again; each wound card rendered reads the character's effects once.
 
-## 2026-12-09 — A recorded wound applies its imported row
+## 2026-12-09 — A recorded wound applies its imported row — SUPERSEDED IN PART 2026-12-09
 
 **Ruled by the owner.** 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds
 go, the owner chose "Also import every cell", so a recorded wound applies itself from the Judge's copy. Board D-W,
@@ -643,3 +643,15 @@ Board D-HL1, every pick A. (1) The Judge's form is a restricted settings menu, S
 **Rejected.** A chip after the select on the Judge's rows only, strongest counter-argument: twelve imported words down a column are noise and narrow the select (medium). It lost because the chip cannot tell an unpaired row from a paired one, and the soft ink keeps the column quiet. Also rejected: a None checkbox beside each select (a second control on every row for one value), and a ghost tag for the Abilities mark (a tooltip never opens for a keyboard or touch seat, and the people fits only on the line).
 
 *Cost:* a row compares to the import by the language's name, so two documents of one name are one language; the form offers one per name. A Judge's entry whose language has left the world is kept by Save and shows as "Language not found".
+
+## 2026-12-09 — A recorded wound writes its load and its scaled scores
+
+The owner, 2026-12-09: "Why are these not done yet? Start a session and get it done", of "some kinds of mechanic in a wound's cell aren't applied yet, such as henchman loyalty." Example: a cell that loads the character with a stone is recorded as an add of 6 at `system.encumbrance.value6`, and the Equipment tab's load rises by it.
+
+**Ruled** by the architect, approved by the orchestrator, not by the owner. This supersedes in part "A recorded wound applies its imported row": its label list loses load, a score `scale` and the armor-class-only score, and "no rounding is invented" no longer holds. New evidence: the `encumbranceDelta6` wrapper exists, so core's rebuild of `system.encumbrance` no longer drops a load an effect states; and RR p. 10, "Rounding", gives a general rounding that lib ships as `roundHalfEven`.
+- A load part is an ordinary add at `LOAD6_KEY`, so the effect's Changes tab is the hand path. `effectLoad6` reads its net into `encumbranceDelta6` (step 6) and into `load6` for a seat core derived nothing for.
+- A `scale` part adds `roundHalfEven(stored * figure)`. A dexterity part for armor class alone (and its "set" form) writes `system.ac.mod` as the modifier of the score it makes less the stored one's, the modifier passed in (`modifierOf`) so lib stays Foundry-free. No figure is invented: an absent or unread figure, a score not stored, or another score for armor class stays a label.
+
+**Rejected.** A module flag for the load. Strongest counter-argument: the schema does not declare the field (medium against: Foundry applies an undeclared key through `ActiveEffect._applyChangeUnguided` and does not throw).
+
+*Cost:* a scaled figure is read at record time, as a clamp is, so a later change to the stored score leaves it stale until the row is pressed again.

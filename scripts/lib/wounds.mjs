@@ -27,6 +27,8 @@ import { woundBand, woundCellProblems, woundParts } from "../importer/transforms
 import { byPrintKey } from "../importer/text-spans.mjs";
 import { printKey } from "../importer/printed-name.mjs";
 import { ATTACK_KINDS, circumstanceOf } from "./conditions.mjs";
+import { LOAD6_KEY } from "./constants.mjs";
+import { roundHalfEven } from "./hp-logic.mjs";
 import { RANGE_BANDS } from "./roll-gate-kinds.mjs";
 import { matchProficiency } from "./name-match.mjs";
 import { citeOf, expectTables, optTable } from "./tables.mjs";
@@ -260,7 +262,7 @@ const ADVENTURING_THROWS = Object.freeze(["dungeonbashing", "climb", "listening"
 const THROW_CIRCUMSTANCES = byPrintKey({ speech: "voice" });
 
 /** The actor fields a figure that is not a roll part is added to. */
-const FIELDS = Object.freeze({ movement: "system.movement.mod", surprise: "system.surprise.avoidsurprise", initiative: "system.initiative.mod", xp: "system.details.xp.bonus" });
+const FIELDS = Object.freeze({ ac: "system.ac.mod", movement: "system.movement.mod", surprise: "system.surprise.avoidsurprise", initiative: "system.initiative.mod", xp: "system.details.xp.bonus" });
 
 /** A finite, nonzero number, else null. */
 const some = (v) => (typeof v === "number" && Number.isFinite(v) && v !== 0 ? v : null);
@@ -305,11 +307,19 @@ function attackFields(p) {
  *
  * - `statusIds`: each `condition` part's status id.
  * - `changes`: `{key, type, value}` for the fields a change writes: a score's
- *   add or override, base movement, surprise, initiative, the experience bonus
- *   and an adventuring throw. An adventuring throw is a target, so its change
- *   is the modifier negated; that is the one place a sign turns. A score that
- *   names a clamp is cut at record time against `scores`; a `roll` score is
- *   rolled once, by `roll(formula)`, and written as an add.
+ *   add, override or scaled share, the armor class a dexterity-for-armor-class
+ *   part moves, base movement, surprise, initiative, the experience bonus, the
+ *   load (an add at `LOAD6_KEY`, which `effectLoad6` reads back) and an
+ *   adventuring throw. An adventuring throw is a target, so its change is the
+ *   modifier negated; that is the one place a sign turns. A score that names a
+ *   clamp is cut at record time against `scores`; a `roll` score is rolled
+ *   once, by `roll(formula)`, and written as an add. A `scale` part adds the
+ *   share `roundHalfEven(stored * figure)` (the rounding of RR p. 10,
+ *   "Rounding"), the stored score read at record time as a clamp is. A part that
+ *   counts for armor class alone, for dexterity, writes `system.ac.mod` as the
+ *   modifier of the score it makes (its stored score plus the share, or the set
+ *   figure) less the modifier of the stored one, the modifiers read by
+ *   `modifierOf`; any other armor-class score is a label.
  * - `rollMods`: plain `rollMods` parts (`roll-mods.mjs`) for attack, reaction,
  *   saving and speech throws. A part carries no `ref` or `provides`, so wounds
  *   add and none yields to another. A situational modifier carries `anyOf: [{}]`
@@ -326,10 +336,10 @@ function attackFields(p) {
  * With nothing to read (`null`, or a cell that did not apply) it returns nothing.
  *
  * @param {ReturnType<typeof woundCell>} cell
- * @param {{scores?: Record<string, number>, primeKeys?: string[], roll?: (formula: string) => number|null}} [options] `scores` are the stored scores, `primeKeys` the character's prime requisites (a `prime` part is written for exactly one), `roll` evaluates a dice formula
+ * @param {{scores?: Record<string, number>, primeKeys?: string[], roll?: (formula: string) => number|null, modifierOf?: (score: number) => number|null}} [options] `scores` are the stored scores, `primeKeys` the character's prime requisites (a `prime` part is written for exactly one), `roll` evaluates a dice formula, `modifierOf` the system's modifier for a score (null where it answers none), passed in to keep this file Foundry-free; without it an armor-class score is a label
  * @returns {{statusIds: string[], changes: {key: string, type: string, value: number}[], rollMods: object[], labels: object[], scar: {tier: string, count: number}|null}}
  */
-export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null } = {}) {
+export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null, modifierOf = null } = {}) {
   const out = { statusIds: [], changes: [], rollMods: [], labels: [], scar: null };
   if (!cell || cell.applied === "none") return out;
   if (cell.scar) out.scar = { tier: cell.scar.tier, count: cell.scar.count };
@@ -349,15 +359,25 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null 
         break;
       case "score": {
         const attr = p.attr === "prime" ? (primeKeys.length === 1 ? primeKeys[0] : null) : p.attr;
-        if (!SCORE_KEYS.includes(attr) || p.purpose === "ac") { scoreLabel(p); break; }
+        if (!SCORE_KEYS.includes(attr)) { scoreLabel(p); break; }
         const path = `system.scores.${attr}.value`;
-        if (p.op === "set" && some(p.figure) !== null) change(path, "override", p.figure);
-        else if (p.op === "add" && some(p.figure) !== null) {
-          const stored = scores[attr];
+        const stored = scores[attr];
+        // What a scale adds: the share of the stored score, rounded half to even (RR p. 10, "Rounding"). Null where the figure or the score is not read.
+        const share = p.op === "scale" && some(p.figure) !== null && Number.isFinite(stored) ? roundHalfEven(stored * p.figure) : null;
+        if (p.purpose === "ac") {
+          // Core's armor class takes the dexterity modifier alone, so the part moves the modifier the score it makes would give.
+          const made = p.op === "set" ? some(p.figure) : share === null ? null : stored + share;
+          const was = attr === "dex" && made !== null && Number.isFinite(stored) && typeof modifierOf === "function" ? modifierOf(stored) : null;
+          const now = was === null ? null : modifierOf(made);
+          if (!Number.isFinite(was) || !Number.isFinite(now)) scoreLabel(p, { attr });
+          else if (now !== was) change(FIELDS.ac, "add", now - was);
+        } else if (p.op === "set" && some(p.figure) !== null) change(path, "override", p.figure);
+        else if ((p.op === "add" && some(p.figure) !== null) || (p.op === "scale" && share !== null)) {
+          const added = p.op === "scale" ? share : p.figure;
           const bound = Number.isFinite(p.clamp) ? p.clamp : null;
-          if (bound === null) change(path, "add", p.figure);
+          if (bound === null) { if (added !== 0) change(path, "add", added); }
           else if (Number.isFinite(stored)) {
-            const after = p.figure < 0 ? Math.max(stored + p.figure, bound) : Math.min(stored + p.figure, bound);
+            const after = added < 0 ? Math.max(stored + added, bound) : Math.min(stored + added, bound);
             if (after !== stored) change(path, "add", after - stored);
           } else scoreLabel(p, { attr });
         } else if (p.op === "roll" && typeof p.figure === "string") {
@@ -404,7 +424,10 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], roll = null 
         } else hand();
         break;
       }
-      case "load": label({ key: "load", sixths: p.sixths }); break;
+      case "load":
+        if (some(p.sixths) !== null) change(LOAD6_KEY, "add", p.sixths);
+        else label({ key: "load", sixths: p.sixths });
+        break;
       case "bar": label({ key: "bar", activity: p.activity }); break;
       case "aid": label({ key: "aid", item: p.item, count: p.count }); break;
       case "rest": label({ key: "rest", turns: p.turns, every: p.every }); break;

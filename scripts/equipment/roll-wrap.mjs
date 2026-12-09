@@ -81,8 +81,8 @@ function onAttackResolved(actor, ctx, outcome) {
  * WRAPPER around AcksActor#computeEncumbrance, which the formation feature
  * reads (`system.encumbrance`, `movementacks`) for party speed. Core's own sum
  * runs untouched and the total is adjusted afterwards by `encumbranceDelta6`
- * (harness, bowquiver, bundles, and the part-stone of a purse core rounds
- * away); where none applies the delta is 0 and this is a pass-through.
+ * (harness, bowquiver, bundles, the part-stone of a purse core rounds
+ * away, and the load the character's effects add); where none applies the delta is 0 and this is a pass-through.
  *
  * Core calls _calculateMovement() at the END of computeEncumbrance, so an
  * adjustment must recompute movement.

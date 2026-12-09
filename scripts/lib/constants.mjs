@@ -27,6 +27,15 @@ export const FLAG_GEAR = "gear";
 export const FLAG_ROLL_MODS = "rollMods";
 
 /**
+ * The field a character's carried load is stored in, in sixths of a stone. Core
+ * rebuilds the whole `system.encumbrance` after effects apply, so a change here
+ * is never read from the field: `effectLoad6` (`capacity.mjs`) reads the
+ * changes and the encumbrance wrapper adds them. Named here because the writer
+ * of such a change (`wounds.mjs`) and its reader both name it.
+ */
+export const LOAD6_KEY = "system.encumbrance.value6";
+
+/**
  * Flag key under `flags["acks-extras"]` on an Active Effect that a wearable
  * item transfers: when set, the effect applies while the item is carried and
  * worn alike (`patches/worn-effects.mjs`).
