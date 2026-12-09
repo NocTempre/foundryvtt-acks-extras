@@ -26,8 +26,8 @@
  *     border contacts falls or the leak's narrowest point is no longer one; an opening wider than that is a
  *     mouth, numbered with the box it touches the border in, for a hand mouth line;
  *  6. ablation (`--ablate off` skips it): each island drop, door correction and key-wall line is left out
- *     in turn and stays out when key coverage, matched doors, reach and the walls the key does not back are
- *     no worse. A reach line is judged by the leak it shut and is not ablated.
+ *     in turn and stays out when key coverage, matched doors, the traced doors the key lacks, reach and the
+ *     walls the key does not back are no worse. A reach line is judged by the leak it shut and is not ablated.
  *
  * The report holds, after each stage, the weight against budget and cap, the perimeter share (the line
  * corrections' length over the walls traced, as `wall-compare.mjs` defines it, over all of them and inside
@@ -156,8 +156,8 @@ function measure(tr) {
   };
 }
 
-/** Whether `a` is no worse than `b` on every count the ablation and the drops guard. */
-const noWorse = (a, b) => a.cov >= b.cov - EPS && a.doors >= b.doors && a.tOnly <= b.tOnly + EPS && a.atBorder <= b.atBorder && a.contacts <= b.contacts;
+/** Whether `a` is no worse than `b` on every count the ablation guards: coverage, doors matched and traced doors the key lacks, wall the key does not back, reach. */
+const noWorse = (a, b) => a.cov >= b.cov - EPS && a.doors >= b.doors && a.doorsUnmatchedTrace.length <= b.doorsUnmatchedTrace.length && a.tOnly <= b.tOnly + EPS && a.atBorder <= b.atBorder && a.contacts <= b.contacts;
 
 const strip = (list) => list.map((c) => c.k);
 const weight = (list) => weightOf(strip(list));
