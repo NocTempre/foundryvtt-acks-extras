@@ -18,6 +18,8 @@
 import { MODULE_ID } from "./constants.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { libraryRows, byCookbookIdAsync } from "../lib/library.mjs";
+import { homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { printKey } from "../importer/printed-name.mjs";
 
 /** The system's item type for a language. */
 export const LANGUAGE_TYPE = "language";
@@ -197,14 +199,26 @@ export function wordPrefixMatch(name, names, pick = (n) => n) {
 const displayName = (entry, doc) => doc?.name ?? String(entry ?? "").trim();
 
 /**
+ * The flag a language item carries when it was filled as the character's
+ * homeland language: the id of the people it was first filled for. A pick the
+ * player made by hand carries none.
+ */
+export const HOMELAND_FLAG = "homeland";
+
+/**
  * The language item on this actor for a named tongue, creating it from the
  * best source available if the actor does not have it yet.
  *
  * Idempotent by name: an already-held tongue is returned, never copied.
  *
+ * @param {Actor} actor
+ * @param {string} entry a name or a ref
+ * @param {object} [opts]
+ * @param {string} [opts.stamp] written to `flags["acks-extras"].homeland` on an
+ *   item this call creates; an item the actor already holds is left as it is
  * @returns {Promise<{item: Item|null, created: boolean}>}
  */
-export async function ensureLanguage(actor, entry) {
+export async function ensureLanguage(actor, entry, { stamp = "" } = {}) {
   const source = await resolveLanguage(entry);
   const name = displayName(entry, source);
   if (!actor || !name) return { item: null, created: false };
@@ -219,6 +233,7 @@ export async function ensureLanguage(actor, entry) {
   delete data.folder;
   data.name = name;
   data.type = LANGUAGE_TYPE;
+  if (stamp) data.flags = { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], [HOMELAND_FLAG]: stamp } };
 
   const [made] = await actor.createEmbeddedDocuments("Item", [data]);
   return { item: made ?? null, created: !!made };
@@ -265,11 +280,12 @@ export function freeSlots(item) {
  * actor, and the carrier remembers that this slot paid for it.
  *
  * A full carrier refuses, and a tongue the character already speaks is not
- * learned twice.
+ * learned twice. A `stamp` marks the item this call creates as the homeland
+ * language (`ensureLanguage`).
  *
  * @returns {Promise<{ok: boolean, reason?: string}>}
  */
-export async function fillSlot(item, { name, uuid = "" } = {}) {
+export async function fillSlot(item, { name, uuid = "", stamp = "" } = {}) {
   const s = slotsOf(item);
   if (!s) return { ok: false, reason: "notACarrier" };
   const actor = item.parent;
@@ -280,7 +296,7 @@ export async function fillSlot(item, { name, uuid = "" } = {}) {
   if (!entry) return { ok: false, reason: "unnamed" };
   if (freeSlots(item) <= 0) return { ok: false, reason: "full" };
 
-  const { item: lang, created } = await ensureLanguage(actor, entry);
+  const { item: lang, created } = await ensureLanguage(actor, entry, { stamp });
   if (!lang) return { ok: false, reason: "unnamed" };
   // Already spoken — from a grant, or from another slot. Nothing is spent.
   if (!created) return { ok: false, reason: "duplicate" };
@@ -300,6 +316,107 @@ export async function clearSlot(item, index) {
   await doc.delete();
   await item.setFlag(MODULE_ID, SLOT_FLAG, { ...s, filled: s.filled.filter((id) => id !== doc.id) });
   return { ok: true };
+}
+
+/* ------------------------------------------------------------------ */
+/*  The homeland's tongue                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * The language document a homeland reference (`homelandLanguageRef`) names, or
+ * null. A Judge's entry resolves as any granted entry does and wins; an
+ * imported key matches the one language, among the library's and then the
+ * system pack's, whose name has that `printKey`. Zero matches or several give
+ * null: nothing is guessed, and no name is ever minted.
+ *
+ * @param {{entry: string, key: string}|null} ref
+ * @returns {Promise<Document|null>}
+ */
+export async function resolveHomelandLanguage(ref) {
+  if (!ref) return null;
+  if (ref.entry) {
+    const doc = await resolveLanguage(ref.entry);
+    return doc?.type === LANGUAGE_TYPE ? doc : null;
+  }
+  if (!ref.key) return null;
+
+  const named = new Map();
+  for (const row of await languageRows()) {
+    if (printKey(row.name) === ref.key) named.set(row.name.toLowerCase(), row);
+  }
+  if (named.size > 1) return null;
+  const [row] = named.values();
+  const found = row?.uuid ? await fromUuid(row.uuid).catch(() => null) : null;
+  if (found) return found;
+
+  const pack = game.packs?.get(SYSTEM_PACK);
+  const index = pack ? await pack.getIndex().catch(() => null) : null;
+  const hits = new Map();
+  for (const e of index ?? []) if (e.name && printKey(e.name) === ref.key) hits.set(e.name.toLowerCase(), e);
+  if (hits.size !== 1) return null;
+  const [hit] = hits.values();
+  return (await pack.getDocument(hit._id).catch(() => null)) ?? null;
+}
+
+/**
+ * Whether this character's class leaves a pick for the homeland's tongue: a
+ * human (no race stated, or the character's own word or its class's race is
+ * human) whose class grants at least one open language. A demi-human takes
+ * its race's tongues outright.
+ *
+ * @param {Actor} actor
+ * @param {Item} classItem
+ * @returns {Promise<boolean>}
+ */
+export async function owesHomelandLanguage(actor, classItem) {
+  if (!(Number(classItem?.system?.languages?.count) >= 1)) return false;
+  const { raceForClass, raceDocuments } = await import("./builder.mjs");
+  await raceDocuments().catch(() => null);
+  const race = vitalsOf(actor).race
+    || String(raceForClass(classItem)?.system?.key || classItem?.flags?.[MODULE_ID]?.tongues?.race || "").toLowerCase();
+  return !race || race === "human";
+}
+
+/** Drop a stamped homeland item, freeing the slot that paid for it. */
+async function dropHomeland(actor, item) {
+  const carrier = actor.items.find((i) => i.type === "ability" && isLanguageSlots(i));
+  const at = carrier ? filledLanguages(carrier).findIndex((i) => i.id === item.id) : -1;
+  if (at >= 0) await clearSlot(carrier, at);
+  else await item.delete();
+}
+
+/**
+ * Put the character's homeland language on the sheet: one language item,
+ * stamped, spending one open slot of the carrier.
+ *
+ * Writes only what resolves to a language document, and only with a free slot;
+ * a tongue the character already speaks spends nothing. A stamped item that
+ * names the right language is left alone. One that does not is replaced only
+ * with `replace` (the people changed), which also drops it when the new people
+ * resolves to nothing; without `replace` it is kept. A pick the player made by
+ * hand carries no stamp and is never touched.
+ *
+ * @param {Actor} actor
+ * @param {object} opts
+ * @param {Item} opts.classItem the character's class
+ * @param {boolean} [opts.replace] a stamped item of another language is swapped out
+ * @returns {Promise<{ok: boolean, name?: string, reason?: string}>}
+ */
+export async function settleHomelandLanguage(actor, { classItem, replace = false } = {}) {
+  if (!actor?.items) return { ok: false, reason: "noActor" };
+  if (!(await owesHomelandLanguage(actor, classItem))) return { ok: false, reason: "notOwed" };
+
+  const doc = await resolveHomelandLanguage(homelandLanguageRef(actor));
+  const stamped = actor.items.filter((i) => i.type === LANGUAGE_TYPE && i.flags?.[MODULE_ID]?.[HOMELAND_FLAG]);
+  const same = (i) => !!doc && i.name.toLowerCase() === doc.name.toLowerCase();
+  if (stamped.some(same) || (stamped.length && !replace)) return { ok: false, reason: "kept" };
+  for (const old of stamped) await dropHomeland(actor, old);
+  if (!doc) return { ok: false, reason: "unresolved" };
+
+  const carrier = actor.items.find((i) => i.type === "ability" && isLanguageSlots(i));
+  if (!carrier) return { ok: false, reason: "noSlot" };
+  const spent = await fillSlot(carrier, { uuid: doc.uuid, stamp: homelandOf(actor).culture });
+  return spent.ok ? { ok: true, name: doc.name } : spent;
 }
 
 /**
@@ -340,6 +457,15 @@ export async function grantLanguages(actor, classItem, log = []) {
   }
 
   await refreshOpenSlots(actor, grant, log);
+
+  // The homeland's tongue spends one of the open slots just made. Nothing in it
+  // may stop a character from being built.
+  try {
+    const settled = await settleHomelandLanguage(actor, { classItem, replace: false });
+    if (settled.ok) log.push({ ref: null, name: settled.name });
+  } catch (err) {
+    console.warn(`${MODULE_ID} | the homeland language was not settled`, err);
+  }
   return grant;
 }
 
