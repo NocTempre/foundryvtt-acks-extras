@@ -20,7 +20,7 @@ import { raceItems } from "../classes/builder.mjs";
 import { rollStartingAge } from "../classes/starting-age.mjs";
 import { classRaceOf } from "../lib/actor-read.mjs";
 import { AGE_CATEGORIES, AGING_DOC, ageCategoryOf, agingRow } from "../lib/aging.mjs";
-import { AGE_EFFECT_FLAG, ageEffectStale } from "./age-effect.mjs";
+import { AGE_EFFECT_FLAG, ageEffectState } from "./age-effect.mjs";
 import { citeOf, optTable } from "../lib/tables.mjs";
 import { elementOf, escape as esc, makeLoc, toNum as num, unset } from "../lib/util.mjs";
 import { VITALS_FLAG, vitalsOf } from "../lib/vitals.mjs";
@@ -89,10 +89,10 @@ function spanText([first, last]) {
  * The age tag. With the Character Aging table imported and an age above zero
  * stated it reads `Age 41 · Middle Aged` and its tooltip names the category's
  * first and last year for the character's race, the race and where it was
- * read from, and the page. Where the seat owns the character it is also a
- * button that writes the age effect now (`writeAge`), its tooltip saying so,
- * and it is dashed while the effect is missing or does not carry what the age
- * and the tables give. Otherwise it is the plain `Age n` tag with the page
+ * read from, and the page. Where the seat owns the character and the age
+ * adjustments are imported it is also a button that writes the age effect now
+ * (`writeAge`), its tooltip saying so; it is dashed while the effect is missing
+ * or does not carry what the age and the tables give. Otherwise it is the plain `Age n` tag with the page
  * reference alone as its tooltip; a blank or zero age counts as unstated.
  * @param {object} actor
  * @returns {{label: string, tip: string, cls: string, action?: string}}
@@ -107,10 +107,11 @@ export function ageTag(actor) {
   const key = AGE_CATEGORIES[index];
   if (index === null || !Array.isArray(band[key])) return plain;
   const category = loc(`aging.category.${key}`);
-  const press = !!actor.isOwner;
+  const state = ageEffectState(actor);
+  const press = !!actor.isOwner && state !== null;
   return {
     label: loc("art.ageCategory", { n: stated, category }),
-    cls: ageEffectStale(actor) ? `${AGE_TAG} ${AGE_TAG_UNWRITTEN}` : AGE_TAG,
+    cls: state?.stale ? `${AGE_TAG} ${AGE_TAG_UNWRITTEN}` : AGE_TAG,
     ...(press ? { action: WRITE_AGE_ACTION } : {}),
     tip: [
       loc("aging.tip.category", { category, span: spanText(band[key]) }),

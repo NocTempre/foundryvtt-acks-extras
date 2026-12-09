@@ -161,17 +161,19 @@ function carries(effect, plan) {
 }
 
 /**
- * Whether the age tag should read as unwritten: the tables are imported, an age
+ * What the age tag needs of the effect: null where the tables the plan reads are
+ * not imported (the tag offers no press then), else `{stale}`, true when an age
  * is stated, the category's total is not zero, and the character's effect is
  * missing or does not carry the figures the plan gives now.
  * @param {object} actor
- * @returns {boolean}
+ * @returns {{stale: boolean}|null}
  */
-export function ageEffectStale(actor) {
+export function ageEffectState(actor) {
   const plan = agePlan(actor, classForActor(actor));
-  if (!plan?.wanted) return false;
+  if (!plan) return null;
+  if (!plan.wanted) return { stale: false };
   const have = ageEffects(actor);
-  return have.length !== 1 || !carries(have[0], plan);
+  return { stale: have.length !== 1 || !carries(have[0], plan) };
 }
 
 /** One write at a time per character, so a press racing the hook cannot create two effects. */
@@ -184,7 +186,8 @@ const queue = new Map();
  * tables are not imported, for a seat that does not own the character, or for
  * anything but a character.
  * @param {object} actor
- * @returns {Promise<"written"|"deleted"|null>} what was done; null where nothing was
+ * @returns {Promise<"written"|"deleted"|"none"|null>} what was done: `none` where
+ *   the plan wants no effect and none was held; null where nothing could be written
  */
 export function writeAgeEffect(actor) {
   if (!actor || actor.type !== ACTOR_TYPE.character || !actor.isOwner) return Promise.resolve(null);
@@ -201,7 +204,7 @@ async function write(actor) {
   if (!plan) return null;
   const [mine, ...strays] = ageEffects(actor);
   if (!plan.wanted) {
-    if (!mine) return null;
+    if (!mine) return "none";
     await actor.deleteEmbeddedDocuments("ActiveEffect", [mine, ...strays].map((e) => e.id), managedDelete());
     return "deleted";
   }

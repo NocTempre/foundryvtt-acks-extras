@@ -1199,7 +1199,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       console.error(`${MODULE_ID} | the age effect could not be written`, err);
       return null;
     });
-    ui.notifications.info(loc(done === "written" ? "aging.effect.written" : done === "deleted" ? "aging.effect.none" : "aging.effect.notWritten"));
+    ui.notifications.info(loc(done === "written" ? "aging.effect.written" : done === "deleted" || done === "none" ? "aging.effect.none" : "aging.effect.notWritten"));
   }
 
   /**

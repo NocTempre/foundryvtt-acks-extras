@@ -12602,7 +12602,7 @@
   "ACKS-CHARACTER.aging.effect.owner": "the character's age",
   "ACKS-CHARACTER.aging.effect.allHeld": "every score held",
   "ACKS-CHARACTER.aging.effect.written": "The age adjustments are written to this character.",
-  "ACKS-CHARACTER.aging.effect.none": "No age adjustment applies to this character now; the age effect is removed.",
+  "ACKS-CHARACTER.aging.effect.none": "No age adjustment applies to this character now, so no age effect is held.",
   "ACKS-CHARACTER.aging.effect.notWritten": "Nothing was written: the age tables are not imported, or this seat does not own the character.",
   "ACKS-CHARACTER.aging.effect.tip.category": "Age category: {category}",
   "ACKS-CHARACTER.aging.effect.tip.race": "Race read: {race}",
