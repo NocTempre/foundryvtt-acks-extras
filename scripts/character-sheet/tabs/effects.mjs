@@ -16,6 +16,7 @@ import { effectsConcealed } from "../../equipment/item-sheet/snapshot.mjs";
 import { poolState } from "../../classes/casting.mjs";
 import { trainingEffects } from "../../classes/training.mjs";
 import { isAgeEffect } from "../age-effect.mjs";
+import { isScarringEffect, scarringEffectLine, scarringEffectTip } from "../scarring-effect.mjs";
 import { ageEffectLine, ageEffectTip } from "../age-form.mjs";
 import { effectClock, isTimer, saveRiders, sheetFlag, saveLabel } from "../snapshot.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
@@ -188,7 +189,9 @@ export function buildEffectsTab(actor, { openBuckets = new Set() } = {}) {
     .filter(isManagedEffect)
     .map((e) => {
       const age = isAgeEffect(e);
-      return { id: e.id, name: e.name, img: e.img, line: age ? ageEffectLine(e) : changesLine(e), tip: age ? ageEffectTip(e) : "", disabled: !!e.disabled, training: trainingIds.has(e.id) };
+      const scar = isScarringEffect(e);
+      const line = age ? ageEffectLine(e) : scar ? scarringEffectLine(e) : changesLine(e);
+      return { id: e.id, name: e.name, img: e.img, line, tip: age ? ageEffectTip(e) : scar ? scarringEffectTip(e) : "", disabled: !!e.disabled, training: trainingIds.has(e.id) };
     });
 
   // A wound is listed in its own section; here it appears only for the changes it has in force, read-only.

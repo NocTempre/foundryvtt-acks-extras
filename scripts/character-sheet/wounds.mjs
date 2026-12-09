@@ -426,6 +426,25 @@ function matchedLine(record) {
 }
 
 /**
+ * The scarring standing an actor's recorded wounds add up to. A suppressed wound
+ * is listed with its tier but adds nothing, and a wound counts its tier as often
+ * as its row states (`scarCount`).
+ * @param {Actor} actor
+ * @param {ReturnType<typeof scarringRule>} [rule] the imported row
+ * @param {{exclude?: string|null}} [options] `exclude` is the id of a wound to leave out, one that is being deleted
+ * @returns {ReturnType<typeof scarringStanding>}
+ */
+export function woundStanding(actor, rule = scarringRule(), { exclude = null } = {}) {
+  const tiers = woundEffects(actor)
+    .filter((e) => !e.disabled && e.id !== exclude)
+    .flatMap((e) => {
+      const { tier, scarCount } = woundOf(e);
+      return tier === "none" ? [tier] : Array(scarCount ?? 1).fill(tier);
+    });
+  return scarringStanding(tiers, rule);
+}
+
+/**
  * The Wounds and scars section's data for an actor: the standing line over
  * the tier of every enabled wound, and one row per wound, suppressed ones
  * included.
@@ -435,13 +454,7 @@ function matchedLine(record) {
 export function buildWoundsSection(actor, { openBuckets = new Set() } = {}) {
   const effects = woundEffects(actor);
   const rule = scarringRule();
-  // A suppressed wound is listed with its tier but adds nothing to the standing.
-  // A wound counts its tier as often as its row states (`scarCount`).
-  const tiers = effects.filter((e) => !e.disabled).flatMap((e) => {
-    const { tier, scarCount } = woundOf(e);
-    return tier === "none" ? [tier] : Array(scarCount ?? 1).fill(tier);
-  });
-  const standing = scarringStanding(tiers, rule);
+  const standing = woundStanding(actor, rule);
   const tierLabel = (tier) => loc(`wounds.tier.${tier}`);
   const rows = effects.map((effect) => {
     const record = woundOf(effect);

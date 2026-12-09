@@ -557,3 +557,17 @@ a wound's reaction part stays off a creature's morale.
 
 *Cost:* a wound is deleted from its row only, never from core's own effect list; and a prime or kind-narrowed cell is a label
 until the seams carry it.
+
+## 2026-12-09 — The scarring standing is a managed effect
+
+The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Board D-W, 2026-12-09, pick 3: "Effects tab section". Board section 4: the standing becomes one effect under Effects tab → Managed by the module, rewritten whenever a wound's tier is written or a wound is deleted or suppressed, and held by a character with a notable or gruesome standing only.
+
+**Built** (`character-sheet/scarring-effect.mjs`). `scarringPlan` reads `woundStanding` (the enabled wounds' tiers, each counted `scarCount` times) and `scarringModifiers`; the effect carries `flags["acks-extras"].rollMods` parts, every figure the Judge's import (`scarringRule`). Intimidation is a `reaction` part narrowed to the intimidation tone; other reactions is one narrowed to every other tone, so an influence page of a tone reads one and a page with no tone offers both unticked. It is written by the client that made the change to a wound (create, delete, switch, record), as the age effect is, in one queue per character; a standing below notable, or a notable standing whose figure is not imported, holds none; with the scarring row not imported nothing is written and a held effect is left alone. A hand cannot delete it (`registerManagedEffect`).
+
+**Ruled by the orchestrator, option A.** The board said a Disguise throw to impersonate "takes" the notable modifier. It is carried and not applied: no seam narrows a proficiency throw to one use. A throw reader passes the ability and its throw key and never a circumstance (`recordParts` in `lib/roll-mods.mjs`), and Disguise holds no imported throw. The notable figure and the bar are `throw` parts on `kw:disguise` that wait on `when: "impersonation"`, a word no roll names, so a Disguise throw reads each as pending and adds nothing; the Judge decides whether the throw is an impersonation and applies the figure. Reading what the parts say is a later slice: `circumstances` through `throwResolution` and a way for the roller to know an impersonation.
+
+**Found while building.** A throw's record note lists its pending parts (`recordNote`), but nothing prints them: `provenance` in `abilities/ability-rolls.mjs` prints the auto, set, added and yielded parts only. Until it prints pending, a Disguise throw says nothing of these two parts, and the standing line and tooltip on the Effects row are where they are read. A part's `label` is lib's at the effect, so every part of the effect shares its name and cite (`Scarring: <standing> (<page>)`); the part's own `label` is the sheet's wording for the row's tooltip.
+
+**Rejected.** Option B, a seam slice first. Strongest counter-argument: it keeps the board whole, a Disguise throw at notable adds its figure and at gruesome says it cannot be made (medium: it reworks the throw reader and the proficiency roller for one effect, with no keyed impersonation throw imported to carry it).
+
+*Cost:* until the pending parts are printed and a roller names an impersonation, the two Disguise parts are inert; a rule imported after wounds are recorded leaves the effect as it was until the next change to a wound or a press on a row.
