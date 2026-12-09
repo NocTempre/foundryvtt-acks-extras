@@ -1,4 +1,4 @@
-/* global game, ui, ChatMessage, Hooks, foundry */
+/* global game, ui, ChatMessage, Hooks, foundry, fromUuid */
 /**
  * Escaping a grabbed, restrained, webbed or wrestled creature: the presses that
  * slip free (core's Paralysis save), break free (a Dungeonbashing throw), cut
@@ -963,7 +963,9 @@ function installFreeChips() {
       last = key;
       for (const app of [...foundry.applications.instances.values()]) {
         if (!app?.rendered || !app.options?.classes?.includes(FRAME_CLASS) || !app.actor?.isOwner || !app.constructor?.PARTS?.band) continue;
-        Promise.resolve(app.render({ parts: ["band"] })).catch((err) => console.error(`${MODULE_ID} | the Free chip could not be redrawn`, err));
+        // The Follower Card binds its card's inputs on every render, so it is drawn whole; the frame sheets' bindings hold across a band-only render.
+        const options = app.constructor.PARTS.card ? {} : { parts: ["band"] };
+        Promise.resolve(app.render(options)).catch((err) => console.error(`${MODULE_ID} | the Free chip could not be redrawn`, err));
       }
     }, FREE_SETTLE_MS);
   };
