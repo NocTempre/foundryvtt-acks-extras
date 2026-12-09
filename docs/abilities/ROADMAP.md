@@ -10,19 +10,9 @@ Work that is designed but absent, deliberately. Why it is shaped that way is [DE
 
 Not built:
 
-- **The scan backlog.** 34 entries still carry a scan-read modifier on a field
-  the sheet writes (43 rows: 13 save, 9 surprise, 8 initiative, 8 AC, 4 attack
-  throw, 1 damage). Each wants a register extraction that
-  says whether the row is standing, gated or situational; until then it
-  applies and reads "unverified". Deferred by the orchestrator's ruling of
-  2026-11-04, since those rows apply and are marked. Recount with the shipping
-  executor over `cookbook/{proficiencies,powers,skills}.json`.
-- **Roll-time scope (S6).** A row narrowed to a kind of opponent, an
-  alignment, a tone or one activity is listed "at the roll" and applied by no
-  roll yet; a quick effect is the Judge's route meanwhile.
-- **An orphaned quick effect.** When Update Abilities changes a row, its quick
-  effect no longer matches any row (it is found by the row's content key), so
-  the row offers Start again and the old effect stays until deleted by hand.
+- **The scan backlog.** 34 entries still carry a scan-read modifier on a field the sheet writes (43 rows: 13 save, 9 surprise, 8 initiative, 8 AC, 4 attack throw, 1 damage). Each wants a register extraction that says whether the row is standing, gated or situational; until then it applies and reads "unverified". Deferred by the orchestrator's ruling of 2026-11-04, since those rows apply and are marked. Recount with the shipping executor over `cookbook/{proficiencies,powers,skills}.json`.
+- **Roll-time scope (S6).** A row narrowed to a kind of opponent, an alignment, a tone or one activity is listed "at the roll" and applied by no roll yet; a quick effect is the Judge's route meanwhile.
+- **An orphaned quick effect.** When Update Abilities changes a row, its quick effect no longer matches any row (it is found by the row's content key), so the row offers Start again and the old effect stays until deleted by hand.
 - **Caps and sets.** A `modifies` row with `mode: "set"` (a cap on another
   ability's contribution while armoured) is listed "not applied".
 - **Exclusions the page states in prose**, such as a bonus that does not hold
@@ -35,6 +25,11 @@ Not built:
 - **Retry limits.** A thief skill's retry limit (Searching, Trapbreaking) and
   a proficiency throw's (Tracking, Animal Husbandry) are shown and not
   enforced: no primitive counts tries.
+- **Circumstance boxes on a granted throw.** A throw a spell or an item grants opens no circumstance box, so a part waiting on a word stays left to the Judge there.
+- **The bar on a party's throws.** `evaluateThrow` (party audit and turn throws) does not refuse a barred throw, and a party card's line has no slot for the Judge's warning.
+- **An automatic throw under a mask.** A throw that succeeds automatically posts without opening the window, so a worn mask's circumstance boxes are not offered for it.
+- **The roll editor's preview under a mask.** `roll-editor.mjs` previews a throw with the worn mask's circumstance words applied.
+- **An unmasked Disguise throw's tooltip.** With no mask worn it lists the Persona and the three difference parts as left to the Judge, as it lists scarring's impersonation parts.
 - **Outcomes the Judge applies.** What some proficiency throws yield (Alchemy,
   Arcane Dabbling, Trapping) is left to the Judge; the roll card does not
   name it.

@@ -237,30 +237,23 @@ A magic light can state a daylight radius (`MAGIC_LIGHT_BANDS`), and the
 
 The catalogue lists every condition of RR 507-515 and the states of a round (RR 291-303), and `status-effects.mjs` applies the rows a roll can see. The rest of each entry is not automated:
 
-- **Rows that wait on a circumstance.** A save against fear, a throw that
-  needs sight or hearing, and a save against the source of a condition are
-  told to the roller with their figure and not applied. The roll dialog could
-  offer each as a tick-box.
-- **Damage over time and ability drain.** Burning and Vexed deal nothing on
-  their own; Dehydrated, Starving and Hypothermic are driven by `survival.mjs`
-  for a marching order and by nothing for a token marked by hand.
-- **Size.** Enlarged and Shrunk do not change a creature's size category, its
-  extra damage dice, its carrying capacity or its Armor Class. Shrunk's
-  halved damage applies to every attack, not only physical ones.
+- **Rows that wait on a circumstance.** A save against fear, a throw that needs sight or hearing, and a save against the source of a condition are told to the roller with their figure and not applied. The roll window's circumstance boxes, which an ability throw's record parts already use (`rollPicked` in `abilities/ability-rolls.mjs`), take no condition row yet.
+- **Damage over time and ability drain.** Burning and Vexed deal nothing on their own; Dehydrated, Starving and Hypothermic are driven by `survival.mjs` for a marching order and by nothing for a token marked by hand.
+- **Size.** Enlarged and Shrunk do not change a creature's size category, its extra damage dice, its carrying capacity or its Armor Class. Shrunk's halved damage applies to every attack, not only physical ones.
 - **Concentration.** Attacking, other actions and movement do not end it, and
   a cast the module does not run ends nothing.
 - **Sneaking ends when the creature attacks.** The entry marks the state and
   nothing lifts it on an attack.
-- **A prayer or study event ends Disfavored or Forgetful.** The module has no
-  event for the daily prayer or study, so neither condition ends by itself; the
-  Judge lifts it from the token's condition palette. The failure throw each
-  puts on a cast is built (`cast-fail.mjs`).
+- **A prayer or study event ends Disfavored or Forgetful.** The module has no event for the daily prayer or study, so neither condition ends by itself; the Judge lifts it from the token's condition palette. The failure throw each puts on a cast is built (`cast-fail.mjs`).
 - **Spell failure and barred attacks.** A condition that forbids casting, or forbids the attack made (Blinded's missile attack, RR 507-515), only warns, a player as a Judge (`reportAttackBars` in `status-effects.mjs`); a player's would be refused.
 - **A recorded wound's cell, in part.** Its condition and recovery column (transient state), a death save (waiting on A5's poster), load (core recomputes encumbrance from items), a score `scale` (a label; no rounding is invented), a prime requisite's score, a modifier narrowed to an attack kind or range band, a named proficiency's throw, and a loyalty figure (a henchman's wound could offer the roster's penalty, `henchmen/rules/loyalty.mjs` `PENALTY_KINDS`, RR 166) are read and labelled, and applied by nothing yet.
 - **Monster speed.** The speed share reaches a character's derived speeds through `_calculateMovement`; a monster's speed is a stored field and is left alone.
 - **Core's cards.** A save, an adventuring throw, a morale roll and a surprise
   roll carry the figure in the target or the modifier and name it only in a
   notification.
+- **A Blinded token's kept senses on the Stats tab.** The Vision block names no kept echolocation or mechanoreception reach while blinded, so it can show touch where the token's view (`senses.mjs`) reaches further.
+- **Reclaiming a blinded token's sight.** `migrateWorldVision({reclaim: true})` (`token-sync.mjs`) drops the release markers; a token blinded at that moment may keep light perception off, and that case is not checked.
+- **Manage Vision turned off during a blindness.** A token blinded while the setting is on keeps the vision stamp's `blind` mark once it is turned off, and nothing hands back its light perception.
 - **Implied statuses are not on the token.** A slumbering creature is blinded
   for the math, and for the senses' deafness check and the token's sight
   (the touch view), but Foundry's own blindness mode keys to the status itself.
@@ -563,6 +556,14 @@ proceeds on:
 - **The strongest objection, rated strong:** without Q1 and Q2 answered, it
   is still not "as easy as a PM", and slice 1 organizes each bundle but no
   queue of them.
+
+## A person's disguise: what the build left open
+
+- **A disguise made for someone else counts its maker's ranks.** `testObserver` (`disguise-checks.mjs`) reads the wearer's ranks for the see-through step, which are the maker's only while a person disguises themself.
+- **An unlinked token placed from a masked actor.** Its token keeps the masked name and image it was placed with, and taking the mask off the actor does not reach it.
+- **New art under a mask.** The character sheet's portrait change (`changeArt` in `character-sheet/sheet.mjs`) writes `actor.img` while a mask is worn; where the mask carried art, the take-off then puts back the portrait captured before it and the new art is lost.
+- **Core's own Disguise item.** It carries no cookbook id, so it does not provide `kw:disguise`, and the persona and difference parts (`disguiseThrowEntries`) reach only the imported Disguise.
+- **The Disguise section's tab, stated twice.** `actor-disguise-sheet.mjs` maps character to Notes and monster to Description for the Follower Card chip, and the two sheets pass the same tabs to `disguiseChip` as literals.
 
 ## What a person's disguise does not do yet
 

@@ -997,3 +997,8 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **Overlays on the region (optional).** As hidden tiles on Region 1 Map: AX1 p76 for every seat, and AX1 p33 and the Judge's map file for the Judge. Waits on the wall kit's cover row, which writes the first Tile.
 - **AX1 p6's river and roads.** Read through the region's stated lines, with covers from the wall kit's cover row once it exists.
 - **Not walked live:** a map file placed by hand (no file was held); the flood fill and a map-file base; a river keyed by AX6 or AX1 alone.
+
+## What auditing a proficiency row still works around
+
+- **`dump-entry.mjs` reads no proficiency id.** It takes the book from the id's prefix, so a `def.prof.*` entry is dumped through `audit-dump.mjs` or `executeEntry` instead.
+- **A ruledata extraction without a section bound.** `table-extractions-disguise.mjs` anchors each cell on a phrase unique on this printing's page; with no `section` bound, a reflowed printing could match another entry's phrase first.
