@@ -4348,3 +4348,24 @@ Example: AX3's and AX1's region maps are two inputs of one output scene. AX1's f
 - *Reweighting lines.* Making a line weigh less does not help, because the owner limits the share of walls drawn by corrections as well as their weight: "36% is too high. 10% is a soft limit, 15 to 20% is show me the need" (2026-12-01, above). A paint avoids the cost by redrawing nothing: it removes what was never a wall, and a rock paint's length is counted like a line's.
 
 This extends "A double door is two leaves meeting at its bar, and a correction may be a drawn line" (2026-10-18, In force) with a second drawn form, and leaves "A wall recipe is held to a soft 10% of the area and of the perimeter" (2026-12-01) as it stands.
+
+## 2026-12-08 — A wall recipe cuts the page's paper and keeps the floors its fill points name
+
+A hatch or contour row may state `paper`, the gray at and above which a pixel is blank page and so
+rock, up to eight `regions` boxes that set threshold, paper, ink or close locally, `fill` points
+(weight 0) that keep only the floor components they land in, and `along` (weight 1), which restates
+the traced outline between two points as `invisible`. Where paper is cut, a drawn door box is read
+before the cut and kept, and a door a line asserts opens the rock under it. A row without the new
+keys traces as before, byte for byte. Extends "A wall correction paints the rock mask before the
+outline is traced" (this day). The owner asked for edges, fills, local setting shifts and a few tags
+in place of pasted lines.
+
+New evidence: on AX2 G, hatch 110 with paper 248 reads every room with single walls, and 13 tags
+(weight 11) and one region reach the key's reach exactly where stroke mode needed 103 corrections
+(weight 77), 40 of them on blank paper past the exit arrows. The door-box reader reads shapes at
+import as `contourDoors` already does; without it G keeps 8 of 25 doors and splits into 8 parts,
+and about 12 more door lines would restore it. The owner's order (best result, least seed clues,
+simplest codebase) keeps the reader. Its constants were fit on G alone.
+
+Rejected: a seeded ink flood (leaks through outline gaps; a seal wide enough splits rooms), stroke
+mode for hatched plans, and pasting key lines.

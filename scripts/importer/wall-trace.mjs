@@ -9,7 +9,8 @@
  * segments in page points, which the scene carries through the same frame as
  * its picture. No traced geometry ships: a correction is an assertion about
  * one cell, one cell edge, one island, one drawn door, one box of terrain, one
- * drawn line or one painted cut, and the cap keeps them a small share of the plan.
+ * drawn line, one painted cut, one floor a point names or one stretch of outline,
+ * and the cap keeps them a small share of the plan.
  *
  * Four modes, for four ways a plan is drawn:
  * - `grid`: dark rock and light floor on the drawn squares. Each cell is
@@ -21,7 +22,10 @@
  * - `contour`: the same rock and floor, with walls on the floor's own
  *   outline. This mode is for caves, which follow no lattice.
  * - `hatch`: rock drawn as hatching, strokes and wedges with paper between
- *   them, read as `contour` once the rock is closed across that paper.
+ *   them, read as `contour` once the rock is closed across that paper. A
+ *   contour or hatch block may also state `paper`, the gray at and above which
+ *   a pixel is blank page and so rock, and `regions`, boxes that set the
+ *   threshold, paper, ink or close within them.
  * - `stroke`: dark wall strokes on a light floor, thinned to their centre
  *   lines, with each door drawn as a box across a wall read as a door and
  *   each window, a gap whose jambs splay, read as a wall that senses pass.
@@ -175,6 +179,83 @@ const AT_DROPS = Object.freeze({
  */
 const PAINT_MODES = Object.freeze(["contour", "hatch", "stroke"]);
 
+/** The modes that take a `fill` point: those whose floor is a mask of components a point can name. */
+const FILL_MODES = Object.freeze(["contour", "hatch"]);
+
+/**
+ * What an `along` may restate a stretch of the traced outline as: a wall that blocks movement and
+ * passes every sense (`invisible`), such as a drop.
+ */
+const ALONG_STATES = Object.freeze(["invisible"]);
+
+/**
+ * What a shift region may set besides its `within` box: the gray `threshold`; the `paper` level at
+ * and above which a pixel is blank page, not floor (256 reads none so); the `ink` level below which
+ * a pixel is rock however light its neighbours (0 reads none so); and the `close`, a share of the cell.
+ */
+const ZONE_KEYS = Object.freeze({ contour: ["threshold", "paper", "ink", "close"], hatch: ["threshold", "paper", "ink", "close"] });
+
+/** The most shift regions a `walls` block may state. */
+const MAX_REGIONS = 8;
+
+/** Everything wrong with a `walls` block's `paper` and `regions`. */
+function zoneProblems(walls, extraction) {
+  const out = [];
+  const keys = ZONE_KEYS[walls.mode];
+  const level = (v) => isInt(v) && v >= 1 && v <= 255;
+  if (walls.paper !== undefined) {
+    if (!keys?.includes("paper")) out.push(`walls.paper applies in contour and hatch mode only`);
+    else if (!level(walls.paper)) out.push("walls.paper must be a whole gray level from 1 to 255");
+  }
+  if (walls.regions === undefined) return out;
+  if (!keys) return [...out, `walls.regions apply in ${Object.keys(ZONE_KEYS).join(", ")} mode only`];
+  if (!Array.isArray(walls.regions) || walls.regions.length > MAX_REGIONS) return [...out, `walls.regions must be a list of at most ${MAX_REGIONS}`];
+  const crop = extraction?.crop;
+  walls.regions.forEach((z, i) => {
+    const where = `walls.regions[${i}]`;
+    if (!z || typeof z !== "object" || Array.isArray(z)) return void out.push(`${where} must be an object`);
+    const b = z.within;
+    if (!Array.isArray(b) || b.length !== 4 || !b.every(isNum) || !(b[2] > b[0] && b[3] > b[1])) out.push(`${where}.within must be [x, y, x, y] from a top-left corner to a bottom-right`);
+    else if (crop && !(inCrop([b[0], b[1]], crop) && inCrop([b[2], b[3]], crop))) out.push(`${where}.within has a corner outside the crop`);
+    const set = Object.keys(z).filter((k) => k !== "within");
+    if (!set.length) out.push(`${where} sets nothing`);
+    for (const k of set) {
+      if (!keys.includes(k)) out.push(`${where} has a key "${k}" that ${walls.mode} mode does not take`);
+      else if (k === "threshold" || k === "paper" || k === "ink") { if (!level(z[k]) && !(k === "paper" && z[k] === 256) && !(k === "ink" && z[k] === 0)) out.push(`${where}.${k} must be a whole gray level from 1 to 255, or 256 for paper read as floor`); }
+      else if (!isNum(z[k]) || z[k] < 0 || z[k] > 0.5) out.push(`${where}.${k} must be a share of the cell from 0 to 0.5`);
+    }
+  });
+  return out;
+}
+
+/**
+ * The settings each render pixel is traced with: `at[0]` the block's own, `at[k]` region k's laid
+ * over them, and `map` each pixel's index, the last region holding it winning. Null when the block
+ * states neither `paper` nor `regions`, so such a block takes the path it always took.
+ */
+function readZones(walls, crop, scale, w, h, base) {
+  if (walls.paper === undefined && walls.regions === undefined) return null;
+  const at = [{ ...base, threshold: walls.threshold, paper: walls.paper ?? 256, ink: 0 }];
+  const map = new Uint8Array(w * h);
+  for (const z of walls.regions ?? []) {
+    const k = at.push({ ...at[0], ...Object.fromEntries(Object.entries(z).filter(([key]) => key !== "within")) }) - 1;
+    const x0 = Math.max(0, Math.round((z.within[0] - crop.x) * scale)), x1 = Math.min(w, Math.round((z.within[2] - crop.x) * scale));
+    const y0 = Math.max(0, Math.round((z.within[1] - crop.y) * scale)), y1 = Math.min(h, Math.round((z.within[3] - crop.y) * scale));
+    for (let y = y0; y < y1; y++) map.fill(k, y * w + x0, y * w + x1);
+  }
+  return { at, map };
+}
+
+/** A mask worked once for each distinct value `pick` takes among the zones, each pixel taken from its own zone's. */
+function perZone(zone, mask, pick, work) {
+  const values = [...new Set(zone.at.map(pick))];
+  if (values.length === 1) return work(mask, values[0]);
+  const done = new Map(values.map((v) => [v, work(Uint8Array.from(mask), v)]));
+  const out = new Uint8Array(mask.length);
+  for (let i = 0; i < out.length; i++) out[i] = done.get(pick(zone.at[zone.map[i]]))[i];
+  return out;
+}
+
 /** Core's `WALL_DOOR_TYPES`, spelled out because this file loads without Foundry. */
 const DOOR = Object.freeze({ none: 0, door: 1, secret: 2 });
 
@@ -243,7 +324,7 @@ function rectCorners([x0, y0, x1, y1, turn = 0]) {
 
 /** One correction's identity, so a cell, an edge, an island, a box, a line or a paint is asserted once. */
 const correctionKey = (k) => (k.cell ? `cell:${k.cell.join(",")}` : k.edge ? `edge:${k.edge.join(",")}` : k.box ? `box:${k.box.join(",")}`
-  : k.rect ? `rect:${k.rect.join(",")}` : k.line ? `line:${k.line.join(",")}` : k.paint ? `paint:${k.paint.join(",")}` : `at:${(k.at ?? []).join(",")}`);
+  : k.rect ? `rect:${k.rect.join(",")}` : k.along ? `along:${k.along.join(",")}` : k.line ? `line:${k.line.join(",")}` : k.paint ? `paint:${k.paint.join(",")}` : `${k.fill ? "fill" : "at"}:${(k.at ?? []).join(",")}`);
 
 /** The crop of each storey above an extraction's first, bottom up: `crop` moved to each corner `levels` lists. */
 export function storeyCrops(extraction) {
@@ -257,7 +338,7 @@ const inCrop = ([x, y], c) => x >= c.x && y >= c.y && x <= c.x + c.w && y <= c.y
 const latticeText = (lattice, storeys) => `${storeys > 1 ? `${storeys} storeys of ` : ""}${lattice.cols}x${lattice.rows} cells`;
 
 /** The page points a correction stands on: an `at`'s point, a line's two ends, a rect's corners, a paint's points; none for a lattice form. */
-const correctionPoints = (k) => (k.paint ? Array.from({ length: k.paint.length >> 1 }, (_, i) => [k.paint[2 * i], k.paint[2 * i + 1]]) : k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k.line.slice(2, 4)] : k.rect ? rectCorners(k.rect) : []);
+const correctionPoints = (k) => (k.along ? [k.along.slice(0, 2), k.along.slice(2, 4)] : k.paint ? Array.from({ length: k.paint.length >> 1 }, (_, i) => [k.paint[2 * i], k.paint[2 * i + 1]]) : k.at ? [k.at] : k.line ? [k.line.slice(0, 2), k.line.slice(2, 4)] : k.rect ? rectCorners(k.rect) : []);
 
 /**
  * Everything wrong with an extraction's `walls` block, as sentences prefixed
@@ -276,7 +357,7 @@ const correctionPoints = (k) => (k.paint ? Array.from({ length: k.paint.length >
 export function wallsProblems(walls, extraction) {
   if (!walls || typeof walls !== "object" || Array.isArray(walls)) return ["walls must be an object"];
   const out = [];
-  for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "partitions", "corrections", "note"].includes(k)) out.push(`walls has an unknown key "${k}"`);
+  for (const k of Object.keys(walls)) if (!["mode", "threshold", "opening", "partitions", "corrections", "note", "paper", "regions"].includes(k)) out.push(`walls has an unknown key "${k}"`);
   if (!WALL_MODES.includes(walls.mode)) out.push(`walls.mode must be ${WALL_MODES.join(", ")}`);
   if (!isInt(walls.threshold) || walls.threshold < 1 || walls.threshold > 254) out.push("walls.threshold must be a whole gray level from 1 to 254");
   if (walls.opening !== undefined) {
@@ -296,6 +377,7 @@ export function wallsProblems(walls, extraction) {
       }
     }
   }
+  out.push(...zoneProblems(walls, extraction));
   const lattice = wallLattice(extraction);
   if (!lattice) return [...out, "walls need a square grid to trace on"];
   if (!lattice.cols || !lattice.rows) return [...out, "walls: the crop spans no whole cell of the grid"];
@@ -319,9 +401,9 @@ export function wallsProblems(walls, extraction) {
   list.forEach((k, i) => {
     const where = `walls.corrections[${i}]`;
     if (!k || typeof k !== "object" || Array.isArray(k)) return void out.push(`${where} must be an object`);
-    const forms = ["cell", "edge", "at", "box", "rect", "line", "paint"].filter((f) => k[f] !== undefined);
-    if (forms.length !== 1) return void out.push(`${where} names exactly one of cell, edge, at, box, rect, line or paint`);
-    const allowed = forms[0] === "at" ? ["at", "drop"] : forms[0] === "paint" ? ["paint", "as"] : [forms[0], "is"];
+    const forms = ["cell", "edge", "at", "box", "rect", "line", "paint", "along"].filter((f) => k[f] !== undefined);
+    if (forms.length !== 1) return void out.push(`${where} names exactly one of cell, edge, at, box, rect, line, paint or along`);
+    const allowed = forms[0] === "at" ? ["at", k.fill !== undefined ? "fill" : "drop"] : forms[0] === "paint" ? ["paint", "as"] : [forms[0], "is"];
     for (const key of Object.keys(k)) if (!allowed.includes(key)) out.push(`${where} has an unknown key "${key}"`);
     if (storeyed && ["cell", "edge", "box"].includes(forms[0])) {
       return void out.push(`${where}.${forms[0]} names no storey; a plan of storeys is corrected by page points (at, rect, line, paint)`);
@@ -359,6 +441,11 @@ export function wallsProblems(walls, extraction) {
       if (!placed(k)) out.push(storeyed ? `${where}.paint lies inside no one storey's crop` : `${where}.paint has a point outside the crop`);
       if (k.as !== "floor" && k.as !== "rock") out.push(`${where}.as must be "floor" or "rock" for a paint`);
       if (!PAINT_MODES.includes(walls.mode)) out.push(`${where}.paint applies in ${PAINT_MODES.join(", ")} mode only`);
+    } else if (k.along !== undefined) {
+      if (!Array.isArray(k.along) || k.along.length !== 4 || !k.along.every(isNum)) return void out.push(`${where}.along must be [x, y, x, y]`);
+      if (!placed(k)) out.push(storeyed ? `${where}.along lies inside no one storey's crop` : `${where}.along has an end outside the crop`);
+      if (!ALONG_STATES.includes(k.is)) out.push(`${where}.is must be ${ALONG_STATES.join(", ")} for an along`);
+      if (!FILL_MODES.includes(walls.mode)) out.push(`${where}.along applies in ${FILL_MODES.join(", ")} mode only`);
     } else if (k.line !== undefined) {
       if (!Array.isArray(k.line) || k.line.length !== 4 || !k.line.every(isNum)) return void out.push(`${where}.line must be [x, y, x, y]`);
       const [x0, y0, x1, y1] = k.line;
@@ -369,7 +456,10 @@ export function wallsProblems(walls, extraction) {
       if (!Array.isArray(k.at) || k.at.length !== 2 || !k.at.every(isNum)) return void out.push(`${where}.at must be [x, y]`);
       if (!placed(k)) out.push(storeyed ? `${where}.at lies inside no storey's crop` : `${where}.at lies outside the crop`);
       const drops = AT_DROPS[walls.mode] ?? ["island"];
-      if (!drops.includes(k.drop)) out.push(`${where}.drop must be ${drops.map((v) => `"${v}"`).join(" or ")} in ${walls.mode} mode`);
+      if (k.fill !== undefined) {
+        if (k.fill !== "floor") out.push(`${where}.fill must be "floor"`);
+        if (!FILL_MODES.includes(walls.mode)) out.push(`${where}.fill applies in ${FILL_MODES.join(", ")} mode only`);
+      } else if (!drops.includes(k.drop)) out.push(`${where}.drop must be ${drops.map((v) => `"${v}"`).join(" or ")} in ${walls.mode} mode`);
     }
     const key = correctionKey(k);
     if (seen.has(key)) out.push(`${where} asserts ${key} a second time`);
@@ -478,8 +568,10 @@ function flipComponentAt(mask, w, h, x, y) {
  * Rock where the gray's box mean, over a window of `0.12` cell around each
  * pixel, is darker than `threshold`. A mean rather than a per-pixel cut,
  * because a plan's rock is drawn as speckle that reads as floor pixel by pixel.
+ * With a `zone` (`readZones`), each pixel is cut at its own zone's `threshold`
+ * and is rock where its own gray is under the zone's `ink`.
  */
-function rockMask(gray, w, h, threshold, pitch) {
+function rockMask(gray, w, h, threshold, pitch, zone = null) {
   const W = w + 1;
   const I = new Uint32Array(W * (h + 1));
   for (let y = 0; y < h; y++) {
@@ -496,7 +588,12 @@ function rockMask(gray, w, h, threshold, pitch) {
     for (let x = 0; x < w; x++) {
       const x0 = Math.max(0, x - r), x1 = Math.min(w, x + r + 1);
       const s = I[y1 * W + x1] - I[y0 * W + x1] - I[y1 * W + x0] + I[y0 * W + x0];
-      rock[y * w + x] = s / ((x1 - x0) * (y1 - y0)) < threshold ? 1 : 0;
+      const m = s / ((x1 - x0) * (y1 - y0));
+      if (zone) {
+        const z = zone.at[zone.map[y * w + x]];
+        const g = gray[y * w + x];
+        rock[y * w + x] = m < z.threshold || g < z.ink ? 1 : 0;
+      } else rock[y * w + x] = m < threshold ? 1 : 0;
     }
   }
   return rock;
@@ -593,13 +690,16 @@ function readCorrections(list, crop, scale) {
   const lines = [];
   const floorCuts = [];
   const rockPaints = [];
+  const fills = [];
+  const alongs = [];
   const px = (x, y) => [(x - crop.x) * scale, (y - crop.y) * scale];
   for (const k of list ?? []) {
     if (k.paint) {
       const pts = [];
       for (let i = 0; i + 1 < k.paint.length; i += 2) pts.push(px(k.paint[i], k.paint[i + 1]));
       (k.as === "rock" ? rockPaints : floorCuts).push(pts);
-    } else if (k.cell) cells.set(`${k.cell[0]},${k.cell[1]}`, k.is);
+    } else if (k.along) alongs.push({ a: px(k.along[0], k.along[1]), b: px(k.along[2], k.along[3]), is: k.is });
+    else if (k.cell) cells.set(`${k.cell[0]},${k.cell[1]}`, k.is);
     else if (k.edge) edges.set(`${k.edge[0]},${k.edge[1]},${k.edge[2]}`, k.is);
     else if (k.box) boxes.push(k.box);
     else if (k.rect) {
@@ -608,9 +708,9 @@ function readCorrections(list, crop, scale) {
     } else if (k.line) {
       const c = [...px(k.line[0], k.line[1]), ...px(k.line[2], k.line[3])];
       lines.push(k.is === "terrain" ? { c, door: DOOR.none, terrain: true } : k.is === "invisible" ? { c, door: DOOR.none, invisible: true } : { c, door: doorOf(k.is) });
-    } else if (k.at) (k.drop === "door" ? doorDrops : k.drop === "window" ? windowDrops : islands).push(px(k.at[0], k.at[1]));
+    } else if (k.at) (k.fill ? fills : k.drop === "door" ? doorDrops : k.drop === "window" ? windowDrops : islands).push(px(k.at[0], k.at[1]));
   }
-  return { cells, edges, islands, doorDrops, windowDrops, boxes, lines, floorCuts, rockPaints };
+  return { cells, edges, islands, doorDrops, windowDrops, boxes, lines, floorCuts, rockPaints, fills, alongs };
 }
 
 /** The four sides of each terrain box, on the lattice lines it names. */
@@ -1296,6 +1396,67 @@ function traceGrid(gray, w, h, threshold, L, corr, opts = {}) {
  * ------------------------------------------------------------------------- */
 
 /**
+ * The floor kept to what the `fill` points name: each point names the floor component it stands
+ * in (or the nearest floor within a tenth of a cell), and every floor component no point names
+ * becomes rock. No point, no change. Returns how many points named a component and how many
+ * stood on no floor.
+ */
+function fillFloor(rock, w, h, fills, pitch) {
+  if (!fills.length) return {};
+  const { lab } = components(rock, w, h, 0);
+  const keep = new Set();
+  let unplaced = 0;
+  const reach = Math.max(1, Math.round(0.1 * pitch));
+  for (const [fx, fy] of fills) {
+    const x = Math.round(fx), y = Math.round(fy);
+    let id = -1;
+    for (let d = 0; d <= reach && id < 0; d++) {
+      for (let dy = -d; dy <= d && id < 0; dy++) {
+        for (let dx = -d; dx <= d && id < 0; dx++) {
+          const X = x + dx, Y = y + dy;
+          if (X >= 0 && Y >= 0 && X < w && Y < h && lab[Y * w + X] >= 0) id = lab[Y * w + X];
+        }
+      }
+    }
+    if (id < 0) unplaced++;
+    else keep.add(id);
+  }
+  for (let i = 0; i < rock.length; i++) if (!rock[i] && !keep.has(lab[i])) rock[i] = 1;
+  return { fills: keep.size, fillsUnplaced: unplaced };
+}
+
+/**
+ * Each `along` restates the stretch of one traced outline between the two outline segments nearest
+ * its ends, each within half a cell, as its kind: the shorter way round the loop, by length. The
+ * stretch is the page's own edge; the points only say where it starts and stops. An end with no
+ * outline that near, or ends on two loops, restates nothing. Returns how many stretches were
+ * restated and how many were not.
+ */
+function restateAlong(walls, alongs, pitch) {
+  if (!alongs.length) return {};
+  let restated = 0, missed = 0;
+  for (const { a, b, is } of alongs) {
+    const near = (p) => {
+      let best = -1, d = 0.5 * pitch;
+      walls.forEach((s, i) => { const e = pointToSegment(p[0], p[1], s.c); if (e <= d) { d = e; best = i; } });
+      return best < 0 ? null : walls[best];
+    };
+    const sa = near(a), sb = near(b);
+    if (!sa || !sb || sa.loop !== sb.loop) { missed++; continue; }
+    const ring = walls.filter((s) => s.loop === sa.loop).sort((p, q) => p.k - q.k);
+    const ia = ring.indexOf(sa), ib = ring.indexOf(sb);
+    const len = (s) => Math.hypot(s.c[2] - s.c[0], s.c[3] - s.c[1]);
+    const fwd = [], back = [];
+    for (let i = ia; ; i = (i + 1) % ring.length) { fwd.push(ring[i]); if (i === ib) break; }
+    for (let i = ia; ; i = (i - 1 + ring.length) % ring.length) { back.push(ring[i]); if (i === ib) break; }
+    const pick = fwd.reduce((n, s) => n + len(s), 0) <= back.reduce((n, s) => n + len(s), 0) ? fwd : back;
+    for (const s of pick) s[is] = true;
+    restated++;
+  }
+  return { alongRestated: restated, alongMissed: missed };
+}
+
+/**
  * The floor's outlines as closed loops of pixel-corner points, floor kept on
  * the left. Each loop walks the cracks between floor and rock pixels, turning
  * left before straight before right, so two rooms touching at a corner stay
@@ -1392,6 +1553,62 @@ function contourDoors(gray, rock, w, h, pitch) {
 }
 
 /**
+ * The doors a plan that cuts its paper draws: a box of paper, a third of a cell to a cell long, with
+ * rock or ink within a quarter cell of both ends and the floor's tint beyond both long sides. Read
+ * before the paper is cut; each door's own paper is marked in `keep`.
+ */
+function paperDoors(gray, rock, w, h, pitch, zone, keep) {
+  const light = new Uint8Array(w * h);
+  for (let i = 0; i < light.length; i++) light[i] = gray[i] >= zone.at[zone.map[i]].paper ? 1 : 0;
+  const { lab, comps } = components(light, w, h, 1);
+  const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && (rock[y * w + x] || gray[y * w + x] < INK);
+  // The floor's tint is a field of it: a box a fifth of a cell wide, almost none of it paper or ink,
+  // where hatching mixes the two.
+  const r = Math.max(1, Math.round(0.1 * pitch));
+  const tint = (x, y) => {
+    let n = 0, off = 0;
+    for (let j = y - r; j <= y + r; j++) for (let i = x - r; i <= x + r; i++) {
+      n++;
+      if (i < 0 || j < 0 || i >= w || j >= h || rock[j * w + i] || light[j * w + i] || gray[j * w + i] < INK) off++;
+    }
+    return off <= 0.15 * n;
+  };
+  const reach = Math.round(0.25 * pitch);
+  const doors = [], kept = new Set();
+  for (const c of comps) {
+    const bw = c.maxx - c.minx + 1, bh = c.maxy - c.miny + 1;
+    const long = Math.max(bw, bh), short = Math.min(bw, bh);
+    if (long < 0.3 * pitch || long > 1.25 * pitch || short < 0.08 * pitch || short > 0.5 * pitch) continue;
+    if (long / short < 1.6 || c.area / (bw * bh) < 0.5) continue;
+    const cx = (c.minx + c.maxx) >> 1, cy = (c.miny + c.maxy) >> 1, horiz = bw >= bh;
+    let endA = false, endB = false;
+    for (let d = 1; d <= reach; d++) {
+      endA ||= horiz ? solid(c.minx - d, cy) : solid(cx, c.miny - d);
+      endB ||= horiz ? solid(c.maxx + d, cy) : solid(cx, c.maxy + d);
+    }
+    const side = Math.round(short / 2 + 0.3 * pitch);
+    const passage = horiz ? tint(cx, cy - side) && tint(cx, cy + side) : tint(cx - side, cy) && tint(cx + side, cy);
+    if (!endA || !endB || !passage) continue;
+    doors.push({ c: horiz ? [c.minx, cy, c.maxx + 1, cy] : [cx, c.miny, cx, c.maxy + 1], door: DOOR.door });
+    kept.add(c.id);
+  }
+  for (let i = 0; i < keep.length; i++) if (light[i] && kept.has(lab[i])) keep[i] = 1;
+  return doors;
+}
+
+/** Clear the rock within `depth` pixels of segment `c` on either side, between its two ends. */
+function openDoorway(rock, w, h, c, depth) {
+  const [x0, y0, x1, y1] = c, dx = x1 - x0, dy = y1 - y0, L = Math.hypot(dx, dy) || 1;
+  const pad = Math.ceil(depth) + 1;
+  for (let y = Math.max(0, Math.floor(Math.min(y0, y1) - pad)); y <= Math.min(h - 1, Math.ceil(Math.max(y0, y1) + pad)); y++) {
+    for (let x = Math.max(0, Math.floor(Math.min(x0, x1) - pad)); x <= Math.min(w - 1, Math.ceil(Math.max(x0, x1) + pad)); x++) {
+      const u = ((x - x0) * dx + (y - y0) * dy) / L, v = ((x - x0) * dy - (y - y0) * dx) / L;
+      if (u >= 0 && u <= L && Math.abs(v) <= depth) rock[y * w + x] = 0;
+    }
+  }
+}
+
+/**
  * Close a rock mask in place by a square of radius `e`: paper narrower than
  * the square between two rocks becomes rock. Outside the crop is rock, as
  * `cleanRock` counts it, so rock running off the crop's edge is not eaten
@@ -1415,14 +1632,36 @@ const traceHatch = (gray, w, h, threshold, L, corr) => traceContour(gray, w, h, 
  * islands are judged on it.
  */
 function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } = {}) {
-  const rock = rockMask(gray, w, h, threshold, L.pitch);
-  if (speck) {
-    const { lab, comps } = components(rock, w, h, 1);
+  const zone = corr.zone ? { ...corr.zone, at: corr.zone.at.map((z) => ({ close, ...z })) } : null;
+  let rock = rockMask(gray, w, h, threshold, L.pitch, zone);
+  const dropSpecks = (mask, share) => {
+    if (!share) return mask;
+    const { lab, comps } = components(mask, w, h, 1);
     const kill = new Uint8Array(comps.length);
-    for (const c of comps) if (c.area < speck * L.pitch * L.pitch) kill[c.id] = 1;
-    for (let i = 0; i < rock.length; i++) if (rock[i] && kill[lab[i]]) rock[i] = 0;
+    for (const c of comps) if (c.area < share * L.pitch * L.pitch) kill[c.id] = 1;
+    for (let i = 0; i < mask.length; i++) if (mask[i] && kill[lab[i]]) mask[i] = 0;
+    return mask;
+  };
+  const shut = (mask, share) => {
+    if (share) closeRock(mask, w, h, Math.max(1, Math.round(share * L.pitch)));
+    return mask;
+  };
+  let paperDoorList = [];
+  if (zone) {
+    dropSpecks(rock, speck);
+    // Blank page is rock: read per pixel, after the specks are dropped, so a patch of paper between
+    // strokes holds the strokes' rock together for the close.
+    // A door is a light box drawn in a passage: found on the mask before the paper is cut, it
+    // keeps its own paper as floor through the cut and the close.
+    const keep = new Uint8Array(rock.length);
+    paperDoorList = paperDoors(gray, rock, w, h, L.pitch, zone, keep);
+    for (let i = 0; i < rock.length; i++) if (!keep[i] && gray[i] >= zone.at[zone.map[i]].paper) rock[i] = 1;
+    rock = perZone(zone, rock, (z) => z.close, shut);
+    for (let i = 0; i < rock.length; i++) if (keep[i]) rock[i] = 0;
+  } else {
+    dropSpecks(rock, speck);
+    shut(rock, close);
   }
-  if (close) closeRock(rock, w, h, Math.max(1, Math.round(close * L.pitch)));
   const isl = cleanRock(rock, w, h, L.pitch, corr.islands, corr.floorCuts);
   let cellFixes = 0;
   for (const [key, state] of corr.cells) {
@@ -1435,6 +1674,10 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     cellFixes++;
   }
   for (const pts of corr.rockPaints) paintStroke(rock, w, h, pts, 1, L.pitch);
+  // Where the paper is cut, a door a line asserts stands in a passage: the rock within a quarter
+  // cell of its line is floor, so the box the cut closed opens to the rooms on both sides.
+  if (zone) for (const l of corr.lines) if (l.door && zone.at[zone.map[Math.min(h - 1, Math.max(0, Math.round((l.c[1] + l.c[3]) / 2))) * w + Math.min(w - 1, Math.max(0, Math.round((l.c[0] + l.c[2]) / 2)))]].paper <= 255) openDoorway(rock, w, h, l.c, 0.25 * L.pitch);
+  const filled = fillFloor(rock, w, h, corr.fills, L.pitch);
   const eps = Math.max(1.5, 0.045 * L.pitch);
   const segs = [];
   let loops = 0;
@@ -1454,7 +1697,7 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     const a = simplify(loop.slice(0, far + 1), eps);
     const b = simplify(loop.slice(far).concat([loop[0]]), eps);
     const poly = a.concat(b.slice(1));
-    for (let i = 0; i + 1 < poly.length; i++) if (!onBorder(poly[i], poly[i + 1])) segs.push([...poly[i], ...poly[i + 1]]);
+    for (let i = 0; i + 1 < poly.length; i++) if (!onBorder(poly[i], poly[i + 1])) segs.push([...poly[i], ...poly[i + 1], loops, i]);
   }
   const tol = 0.12 * L.pitch;
   const snapX = (x) => {
@@ -1466,9 +1709,14 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
     return Math.abs(g - y) <= tol ? g : y;
   };
   let walls = segs
-    .map(([x0, y0, x1, y1]) => ({ c: [snapX(x0), snapY(y0), snapX(x1), snapY(y1)], door: DOOR.none }))
+    .map(([x0, y0, x1, y1, loop, k]) => ({ c: [snapX(x0), snapY(y0), snapX(x1), snapY(y1)], door: DOOR.none, loop, k }))
     .filter(({ c }) => Math.hypot(c[2] - c[0], c[3] - c[1]) >= 1);
-  walls.push(...contourDoors(gray, rock, w, h, L.pitch));
+  const restated = restateAlong(walls, corr.alongs, L.pitch);
+  walls = walls.map(({ loop, k, ...rest }) => rest);
+  // A zone that cuts its paper reads its doors before the cut; any other reads them as the shipped
+  // contour mode does.
+  const cut = (x, y) => zone && zone.at[zone.map[Math.min(h - 1, Math.max(0, Math.round(y))) * w + Math.min(w - 1, Math.max(0, Math.round(x)))]].paper <= 255;
+  walls.push(...(zone ? [...paperDoorList, ...contourDoors(gray, rock, w, h, L.pitch).filter((d) => !cut((d.c[0] + d.c[2]) / 2, (d.c[1] + d.c[3]) / 2))] : contourDoors(gray, rock, w, h, L.pitch)));
 
   // A dropped door is the drawn door nearest the correction's point, within
   // half a cell; a point with none that near drops nothing.
@@ -1541,7 +1789,7 @@ function traceContour(gray, w, h, threshold, L, corr, { close = 0, speck = 0 } =
   return {
     walls,
     outline,
-    digest: { cells: L.cols * L.rows, loops, islandsDropped: isl.dropped, islandsRefused: isl.refused, doorsDropped, cellFixes, unplaced },
+    digest: { cells: L.cols * L.rows, loops, islandsDropped: isl.dropped, islandsRefused: isl.refused, doorsDropped, cellFixes, unplaced, ...filled, ...restated },
   };
 }
 
@@ -2271,6 +2519,7 @@ function traceCrop(image, extraction, scale) {
   const { mode, threshold, corrections } = extraction.walls;
   const L = renderLattice(wallLattice(extraction), extraction.crop, scale);
   const corr = readCorrections(corrections, extraction.crop, scale);
+  corr.zone = readZones(extraction.walls, extraction.crop, scale, w, h, {});
   const run = { grid: traceGrid, contour: traceContour, hatch: traceHatch, stroke: traceStroke }[mode];
   const { walls: traced, outline, digest } = run(gray, w, h, threshold, L, corr, extraction.walls);
   const { walls, replaced } = applyLines(traced, L, corr.lines, outline);
