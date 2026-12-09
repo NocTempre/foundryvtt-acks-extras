@@ -72,10 +72,8 @@ const TABLES = {
   // The two natural results lib/throws.mjs reads: the one that fails and the one that succeeds for a proficient thrower;
   // and the size adjustment a size-adjusted saving throw takes per size category.
   throws: ["throwProse", "sizeStep"],
-  // The figures lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature.
-  conditions: ["escape"],
-  // The scarring passage lib/wounds.mjs reads: the two counts and the three figures its standings carry.
-  wounds: ["scarring"],
+  // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring.
+  conditions: ["escape"], wounds: ["scarring"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
   travel: ["expeditionRows", "expeditionProse"],
   // The influence roller's two morale pages: a result column and a modifier
@@ -732,13 +730,7 @@ VERIFY["throws.sizeStep"] = (out, extraction, fail) => {
   if (isNum(out?.larger) && !(out.larger > 0)) fail("larger: not a bonus");
   if (isNum(out?.smaller) && isNum(out?.larger) && out.larger !== -out.smaller) fail("larger: not the size of smaller's penalty");
 };
-// The scarring passage: each count is a whole number above one and each figure a
-// whole number. Shape only; no figure is named.
-VERIFY["wounds.scarring"] = (out, extraction, fail) => {
-  proseKeys(out, extraction, fail);
-  for (const key of ["minorsPerNotable", "notablesPerGruesome"]) if (isNum(out?.[key]) && !(Number.isInteger(out[key]) && out[key] > 1)) fail(`${key}: not a whole number above one`);
-  for (const key of ["notableImpersonation", "gruesomeIntimidation", "gruesomeOtherReactions"]) if (isNum(out?.[key]) && !Number.isInteger(out[key])) fail(`${key}: not a whole number`);
-};
+VERIFY["wounds.scarring"] = (out, extraction, fail) => { proseKeys(out, extraction, fail); for (const [k, min] of [["minorsPerNotable", 2], ["notablesPerGruesome", 2], ["notableImpersonation"], ["gruesomeIntimidation"], ["gruesomeOtherReactions"]]) if (isNum(out?.[k]) && !(Number.isInteger(out[k]) && !(out[k] < min))) fail(`${k}: not a whole number${min ? " above one" : ""}`); };
 // The escape figures lib/escape.mjs reads, each block on its own page: the proficiency bonus a
 // positive whole number, and the web's penalties negative, its bonuses positive and rising with
 // size, its two Armor Classes whole numbers (zero is a figure), its fire a die formula and the
