@@ -1,4 +1,4 @@
-/* global game, Hooks, foundry, ChatMessage, CONFIG, console, document, DOMParser, Roll */
+/* global game, Hooks, foundry, ChatMessage, CONFIG, console, document, DOMParser, Roll, ui */
 /**
  * A character's recorded wounds: the permanent effects a core Mortal Wounds or
  * Tampering with Mortality result becomes, and the rows the Effects tab lists
@@ -101,6 +101,12 @@ export function woundOf(effect) {
     applied: raw.applied === "whole" || raw.applied === "part" ? raw.applied : null,
   };
 }
+
+/** The operation flag a wound's own delete carries; a delete of a wound without it is refused. */
+const WOUND_DELETE = "woundDelete";
+
+/** Operation options for deleting a recorded wound from its row: `effect.delete(woundDeleteOptions())`. */
+export const woundDeleteOptions = () => ({ [MODULE_ID]: { [WOUND_DELETE]: true } });
 
 /** Whether an effect is a recorded wound. */
 export function isWoundEffect(effect) {
@@ -522,6 +528,14 @@ function repaintCards(effect) {
  * holds. Called once, from the character sheet's init.
  */
 export function registerWounds() {
+  // A status toggle (the token HUD, the condition palette) ends an effect that
+  // holds that status alone, and a wound's effect may: the wound is the record,
+  // not the status, so only its row's delete (`woundDeleteOptions`) removes it.
+  Hooks.on("preDeleteActiveEffect", (effect, options) => {
+    if (!isWoundEffect(effect) || options?.[MODULE_ID]?.[WOUND_DELETE]) return true;
+    ui.notifications?.warn(loc("wounds.deleteRefused", { name: effect.name ?? "" }));
+    return false;
+  });
   Hooks.on("renderChatMessageHTML", (message, html) => {
     const root = elementOf(html);
     if (root) paintFoot(message, root);

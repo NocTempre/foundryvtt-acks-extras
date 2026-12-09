@@ -70,7 +70,8 @@ export function liveRecordIds(subject) {
  */
 export function getRecordReactionMods(subject, { tone = null, kinds = [], alignment = null, optionalRules = {}, rollKey = null } = {}) {
   if (!subject) return [];
-  const { kept, dropped } = recordParts(subject, "reaction", rollKey ? { rollKey } : {});
+  // A morale page reads only the parts that name its roll: a plain reaction part narrows to no roll and would pass.
+  const { kept, dropped } = recordParts(subject, "reaction", rollKey ? { rollKey, entries: rollModsOf(subject).filter((e) => e.part?.rollKey === rollKey) } : {});
   const order = recordOrder(subject);
   const at = (p) => order.get(`${p.effect?.id}|${p.key ?? ""}`) ?? Number.MAX_SAFE_INTEGER;
   const candidates = [...kept, ...dropped].map(({ yieldsTo: _yieldsTo, ...p }) => p).sort((a, b) => at(a) - at(b));

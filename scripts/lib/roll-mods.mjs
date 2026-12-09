@@ -1121,7 +1121,8 @@ export function sheetSaveShift(actor, { save, occasion, circumstances = null } =
  * @returns {{total: number, parts: {key: string, label: string, value: number}[], told: {level: string, lang: string, data: object}[]}}
  */
 export function moraleShift(actor) {
-  const { kept } = recordParts(actor, "reaction", { rollKey: MORALE_ROLL_KEY });
+  const entries = rollModsOf(actor).filter((e) => e.part?.rollKey === MORALE_ROLL_KEY);
+  const { kept } = recordParts(actor, "reaction", { rollKey: MORALE_ROLL_KEY, entries });
   const parts = kept.filter((p) => p.value !== null);
   const total = parts.reduce((sum, p) => sum + p.value, 0);
   const told = parts.length ? [{ level: "info", lang: "notice.moraleApplied", data: { name: actor?.name ?? "", rows: parts.map((p) => `${p.label} ${signed(p.value)}`).join(", ") } }] : [];

@@ -549,6 +549,11 @@ class's requirements. Strongest counter-argument: it covers the cells (strong ag
 a prime). (3) Rolling a dice score again only on a first record. Strongest counter-argument: a press then keeps a lost point
 (medium: the row no longer matches the import, and the label names the roll).
 
-*Cost:* a wound's reaction part also reaches a creature's morale roll, since `moraleShift` reads a part naming no roll (a lib
-finding, reported); a status's toggle off the token HUD may remove the wound's effect; and a prime or kind-narrowed cell is a
-label until the seams carry it.
+**Ruled by the orchestrator, on the implementer's findings.** A status toggle (the token HUD, the condition palette) ends an
+effect that holds that status alone, which a wound's effect may, so a delete of a wound that does not come from its row is
+refused with a notice that names the row (`registerWounds`): suppress is the gesture for a wound whose condition has lifted.
+`moraleShift` and influence's morale page read only the reaction parts that name the morale roll, as their docstrings say, so
+a wound's reaction part stays off a creature's morale.
+
+*Cost:* a wound is deleted from its row only, never from core's own effect list; and a prime or kind-narrowed cell is a label
+until the seams carry it.

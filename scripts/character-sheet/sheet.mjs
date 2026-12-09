@@ -49,7 +49,7 @@ import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
 import { writeAgeEffect } from "./age-effect.mjs";
-import { addBareWound, applyRow, holdsMechanics, isWoundEffect, setWoundTier } from "./wounds.mjs";
+import { addBareWound, applyRow, holdsMechanics, isWoundEffect, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
@@ -1841,7 +1841,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const effect = this.#effectOf(target);
     if (effect?.parent !== this.actor || !isWoundEffect(effect)) return;
     if (!(await confirmDelete({ text: loc("wounds.deleteAsk", { name: effect.name }) }))) return;
-    await effect.delete();
+    await effect.delete(woundDeleteOptions());
   }
 
   /** Rewrite a wound's mechanics from its imported row, asking first where it already holds some. */
