@@ -72,8 +72,8 @@ const TABLES = {
   // The two natural results lib/throws.mjs reads: the one that fails and the one that succeeds for a proficient thrower;
   // and the size adjustment a size-adjusted saving throw takes per size category.
   throws: ["throwProse", "sizeStep"],
-  // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring.
-  conditions: ["escape"], wounds: ["scarring"],
+  // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring and the cells of its wound tables.
+  conditions: ["escape"], wounds: ["scarring", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
   travel: ["expeditionRows", "expeditionProse"],
   // The influence roller's two morale pages: a result column and a modifier
@@ -730,7 +730,7 @@ VERIFY["throws.sizeStep"] = (out, extraction, fail) => {
   if (isNum(out?.larger) && !(out.larger > 0)) fail("larger: not a bonus");
   if (isNum(out?.smaller) && isNum(out?.larger) && out.larger !== -out.smaller) fail("larger: not the size of smaller's penalty");
 };
-VERIFY["wounds.scarring"] = (out, extraction, fail) => { proseKeys(out, extraction, fail); for (const [k, min] of [["minorsPerNotable", 2], ["notablesPerGruesome", 2], ["notableImpersonation"], ["gruesomeIntimidation"], ["gruesomeOtherReactions"]]) if (isNum(out?.[k]) && !(Number.isInteger(out[k]) && !(out[k] < min))) fail(`${k}: not a whole number${min ? " above one" : ""}`); };
+VERIFY["wounds.scarring"] = (out, extraction, fail) => { proseKeys(out, extraction, fail); for (const [k, min] of [["minorsPerNotable", 2], ["notablesPerGruesome", 2], ["notableImpersonation"], ["gruesomeIntimidation"], ["gruesomeOtherReactions"]]) if (isNum(out?.[k]) && !(Number.isInteger(out[k]) && !(out[k] < min))) fail(`${k}: not a whole number${min ? " above one" : ""}`); }; for (const id of Object.values((await import("../../scripts/lib/wounds.mjs")).WOUND_TABLES)) VERIFY[`wounds.${id}`] = (({ woundTableProblems }) => (out, extraction, fail) => woundTableProblems(out, (other) => READS[`wounds.${other}`]).forEach(fail))(await import("../../scripts/importer/transforms/wound-cells.mjs"));
 // The escape figures lib/escape.mjs reads, each block on its own page: the proficiency bonus a
 // positive whole number, and the web's penalties negative, its bonuses positive and rising with
 // size, its two Armor Classes whole numbers (zero is a figure), its fire a die formula and the

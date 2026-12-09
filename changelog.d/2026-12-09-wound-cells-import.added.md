@@ -1,0 +1,1 @@
+- Import Everything now reads every cell of the Revised Rulebook's Mortal Wounds and Tampering with Mortality tables (RR 518-528), so a later release can apply a recorded wound's own row: Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab → Import Everything, with the Revised Rulebook connected. Nothing on a sheet changes yet.

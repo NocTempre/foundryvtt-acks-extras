@@ -567,3 +567,10 @@ proceeds on:
 - **The strongest objection, rated strong:** without Q1 and Q2 answered, it
   is still not "as easy as a PM", and slice 1 organizes each bundle but no
   queue of them.
+
+## What a recorded wound's cell does not apply yet
+
+- **The condition and recovery column.** Stored whole, read by no one: it is transient state, not a wound's own.
+- **A wound's death save.** `woundCell` reads its interval; a due save waits on A5's poster.
+- **A wound's load.** Read, never applied: core recomputes encumbrance from items.
+- **A score `scale`.** Read as a label; the Judge sets it by hand, and no rounding is invented.

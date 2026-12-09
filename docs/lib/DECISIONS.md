@@ -4592,3 +4592,17 @@ The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should b
 **Rejected.** *The import sets the calendar directly* (the strongest counter-argument; strength: medium). "World Calendar as set" can be read as asking for exactly that, and a switch is one more step. It lost because Import Everything imports every connected book's tables at once: a world running another calendar module would lose it to an import the Judge ran for other tables, and nothing in core would show why its months changed.
 
 **Cost.** A date of the year is kept by its place, not translated: a birthday stored as the third month's fifth day is the new calendar's third month's fifth day, and every stamped time reads in whichever calendar stands. A birthday kept from a calendar of more months than the one in force counts in its last month for as long as that calendar stands.
+
+## 2026-12-09 — Wound cells are imported whole
+
+The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds go, the owner chose "Also import every cell": every Mortal Wounds and Tampering cell's mechanics come from the Judge's copy, so a recorded wound applies itself. Example: a recorded wound whose book cell imposes a catalogue condition and lowers an attribute is read as exactly those two parts, both from the import; with nothing imported it stays bare and its tier is picked by hand.
+
+**Ruled** by the phase's orchestrator, on the architect's reading (`docs/importer/DECISIONS.md`, 2026-12-09, for the turned page), not by the owner, whose words above set the scope only.
+- The eleven tables are the `wounds` document's `mortal*` and `tampering*` tables, each band `{label, cells: {cond, d1..d6}, spans}`, the faces keyed by the digit the page's header prints (the stored `head` row is the check) and the bands by ordinal. Core's table keys reach them through `WOUND_TABLES`; core's text stays the description and is never parsed.
+- A cell's mechanics are stated by position: a part is a kind, the structure words that qualify it, and token spans over the stored cell (`woundTokens`). Kinds are the closed vocabulary in `transforms/wound-cells.mjs`; every figure and word is read from the span at use, through `byPrintKey` tables, so no figure, sentence or name ships.
+- A reference is stated by cell key and expanded one level, its target's scar taken only where the reference says so. A cell a reference cannot reach, or whose spans do not read as their kinds, applies nothing (`applied: "none"` with its problems), never a partial or shifted figure. The first two bands of each table are read and hold no parts. A table that is not imported joins nothing, and the wound stays bare.
+- `woundJoin` takes a recorded wound's band by its finite edges and its d20 inside them; a disagreement logs once and joins nothing, never the nearest band.
+
+**Rejected.** *Reading the mechanics from core's prose* (the strongest counter-argument; strength: medium). It needs no map, and 524 of 528 cells open with the book's own words. It lost because prose has no grammar to read by, and a misread figure lands on a character; a stated span fails to none.
+
+**Cost.** About two thirds of the 288 non-death cells carry mechanics, authored cell by cell as spans, and a span fix reaches a world only on re-import. Condition and recovery, the death save, load and `scale` are read and applied by nothing yet (`docs/lib/ROADMAP.md`).

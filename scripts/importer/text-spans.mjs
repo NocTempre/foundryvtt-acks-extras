@@ -86,7 +86,7 @@ export function classTexts(fields) {
 export const textHash = (text) => hash36(String(text ?? ""));
 
 /** A table of generic words by `printKey`, from `{word: value}`. */
-const byPrintKey = (rows) => new Map(Object.entries(rows).map(([word, value]) => [printKey(word), value]));
+export const byPrintKey = (rows) => new Map(Object.entries(rows).map(([word, value]) => [printKey(word), value]));
 
 /** Attribute abbreviations (key attributes, requirements), by `printKey` to the system's attribute key. */
 export const ATTRIBUTE_TOKENS = byPrintKey({ STR: "str", INT: "int", WIL: "wis", WIS: "wis", DEX: "dex", CON: "con", CHA: "cha" });
