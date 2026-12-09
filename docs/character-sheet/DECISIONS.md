@@ -290,3 +290,30 @@ character's size and weight there would reach each of them.
 *Cost:* `battlemap/token-scale.mjs` reads `extras.size` directly for a token's footprint, so a character's stated size does
 not resize its token.
 
+## 2026-12-08 — Homeland, size and weight are shown and set on the sheet's tags (slice V2 of character-vitals)
+
+**Ruled.** The owner: "Next up, close chapter 1:" (RR ch. 1, Homeland and Size and Weight), and on board D-V: "Approve, all A".
+Height stays, as free text read by nothing yet; no Race field is built here (it belongs to the aging board), so `vitals.race`
+stays in the flag and no control sets it. *Example:* a Judge opens a character's Edit Tags, picks a people and a size and types
+45 stone; the tags under the portrait read the people with its place, the size and a warning-marked "45 stone", and the weight
+is saved as typed.
+
+**One module owns both surfaces.** `character-sheet/vitals-form.mjs` builds the art-panel tags and the dialog's two groups and
+reads the form back; `sheet.mjs` only hands them in. A tag is a string or `{label, tip, cls?, icon?, srNote?}`, which
+`templates/lib/frame/rails.hbs` draws, so the monster sheet's string tags are unchanged. The people are the imported
+`people.cultures` rows, each shown by its imported name; the band line reads `sizeWeightBand` and `sizeHeightBand`; the
+placeholder and the dashed tag read `riderBody6`. With nothing imported a slot shows its page alone (RR 495, 20, 161) and no
+weight tag appears. The tag reads `homelandOf`, so a hireling's rolled culture shows, and the dialog preselects the same.
+
+**A weight outside its size's band warns and saves.** The dialog shows the warning as the figure is typed or the size changes;
+the tag takes the warning tone and mark. Neither blocks anything.
+
+**Saving writes dotted keys under `flags["acks-extras"].vitals`**, so `race` is never touched. Blank text stores blank, a blank
+or non-positive weight stores null. Two cases keep what was there rather than state it: a stored people the world no longer
+offers is kept while the select is still blank (a save for an age edit must not wipe it, least of all with nothing imported),
+and a size left on the man-sized default stays unstated until another is picked, so the size tag's tooltip keeps saying "the
+default size". The drawn Size select has no blank option, and none was added.
+
+**Not built:** a homeland filling the open language slot, since no printed table ties a people to a language (board D-V; for
+the ROADMAP). Token size on the map is unchanged (the 2026-12-08 V1 entry's cost).
+

@@ -388,6 +388,19 @@
   font-size: calc(10px * var(--acks-extras-k));
 }
 
+/* A tag stating a figure nobody wrote down (the imported default): dashed and untinted. */
+.acks-extras-frame__prose .acks-tag.is-implied {
+  border-style: dashed;
+  background: transparent;
+}
+
+/* A tag whose figure falls outside what its neighbour allows: the warning tone, not a refusal. */
+.acks-extras-frame__prose .acks-tag.is-warn {
+  border-color: var(--acks-warning);
+  background: var(--acks-warning-tint);
+  color: var(--acks-warning-ink);
+}
+
 /* --- Rail cells ----------------------------------------------------------- */
 
 .acks-extras-frame__cell {

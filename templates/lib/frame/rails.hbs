@@ -2,7 +2,8 @@
       column and the sheet-tools rail. Folded, only the rails and the portrait
       remain. Context: cells {left, right, cast?} of cell.hbs objects, `cast`
       a second column beside the right rail that a sheet may leave out; art {img, alt,
-      overline, prose, proseSource, proseField, tags}; sheetTools
+      overline, prose, proseSource, proseField, tags}, a tag a string or
+      {label, tip, cls?, icon?, srNote?} (tip as data-tooltip-text, srNote read aloud); sheetTools
       [{key, action?, icon, title}], a button pressing `action` where it names one and `key` where not; editable; folded; actor.uuid. --}}
 <div class="acks-extras-frame__rail acks-extras-frame__rail--left">
   {{#each cells.left}}{{> "modules/acks-extras/templates/lib/frame/cell.hbs" this}}{{/each}}
@@ -38,7 +39,7 @@
     {{/if}}
     {{#if art.tags.length}}
     <div class="acks-tag-group">
-      {{#each art.tags}}<span class="acks-tag">{{this}}</span>{{/each}}
+      {{#each art.tags}}{{#if label}}<span class="acks-tag{{#if cls}} {{cls}}{{/if}}"{{#if tip}} data-tooltip-text="{{tip}}"{{/if}}>{{#if icon}}<i class="{{icon}}" inert></i>{{/if}}{{label}}{{#if srNote}}<span class="acks-sr-only">{{srNote}}</span>{{/if}}</span>{{else}}<span class="acks-tag">{{this}}</span>{{/if}}{{/each}}
     </div>
     {{/if}}
   </div>

@@ -45,6 +45,7 @@ import { buildTraderTab, bindTraderTab, traderTabShown, TRADER_TAB_ACTIONS } fro
 import { FOLLOWERS_VIEWS, buildFollowersTab } from "./tabs/followers.mjs";
 import { buildNotesTab } from "./tabs/notes.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
+import { readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
@@ -448,6 +449,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         loc("art.level", { n: snap.cls.level }),
         loc("art.age", { n: num(actor.system?.details?.age) }),
         heroicFateOn() ? loc("art.fate", { n: num(actor.system?.details?.fatepoints) }) : null,
+        ...vitalsTags(actor),
       ].filter(Boolean),
     };
 
@@ -1166,7 +1168,10 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     new FilePicker({ type: "image", current: this.actor.img, callback: (path) => this.actor.update({ img: path }) }).browse();
   }
 
-  /** The tags: alignment, age, fate points and the level title, in one small prompt. */
+  /**
+   * The tags: alignment, age, fate points and the level title, then the
+   * homeland and the size, weight and height (`vitals-form.mjs`), in one prompt.
+   */
   static async #onEditTags() {
     const d = this.actor.system?.details ?? {};
     const Dialog = foundry.applications.api.DialogV2;
@@ -1177,21 +1182,30 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       field("title", game.i18n.localize("ACKS.details.title"), d.title),
       field("age", game.i18n.localize("ACKS.details.age"), d.age, "number"),
       heroicFateOn() ? field("fatepoints", game.i18n.localize("ACKS.details.fate"), d.fatepoints, "number") : "",
+      vitalsFields(this.actor, foundry.utils.randomID(6)),
     ].join("");
     const result = await Dialog.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
       window: { title: loc("tags.title") },
       content,
+      render: (_ev, dialog) => wireVitals(dialog?.element),
       ok: {
         label: loc("tags.save"),
         callback: (_ev, button) => {
           const f = button.form.elements;
-          return { alignment: f.alignment.value, title: f.title.value, age: f.age.valueAsNumber, fatepoints: f.fatepoints?.valueAsNumber ?? NaN };
+          return {
+            alignment: f.alignment.value,
+            title: f.title.value,
+            age: f.age.valueAsNumber,
+            fatepoints: f.fatepoints?.valueAsNumber ?? NaN,
+            vitals: readVitals(f, this.actor),
+          };
         },
       },
     });
     if (!result) return;
     await this.actor.update({
+      ...result.vitals,
       "system.details.alignment": result.alignment,
       "system.details.title": result.title,
       ...(Number.isFinite(result.age) ? { "system.details.age": result.age } : {}),
