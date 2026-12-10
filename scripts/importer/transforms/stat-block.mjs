@@ -1,16 +1,21 @@
 /**
- * Stage 2 transform: the figures a creature's staged stat-block cells stand for
- * that no printed word decides: armour class, Hit Dice and the hit points they
- * average to, the experience figure, the land movement digits, the lair chance,
- * the expedition speed, the Hit Dice record and the lifespan slots. It reads
- * staged records only: it opens no book, matches no word and names no book.
- * A cell that holds no figure leaves its field out, so no word reaches a
- * numeric field.
+ * Stage 2 transform: what a creature's staged stat-block cells stand for that no
+ * printed word decides. `statScalars` and `statExtras` give the figures (armour
+ * class, Hit Dice and the hit points they average to, the experience figure, the
+ * land movement digits, the lair chance, the expedition speed, the Hit Dice
+ * record, the lifespan slots); `statBlockScalars` and `statBlockExtras` give the
+ * mechanical rest (morale, alignment, treasure as printed, the appearing
+ * formulas, types, subtype, the encounter sides, the defenses); the template
+ * base composers lay `stat-block-cells.mjs` over those. It reads staged records
+ * only: it opens no book, matches no word and names no book. A cell that holds
+ * no figure leaves its field out, so no word reaches a numeric field.
  */
 import { AGE_CATEGORIES } from "../../monsters/config.mjs";
 import { hdFormula } from "../../lib/actor-read.mjs";
+import { parseEncounterLine, appearingFormula } from "../../lib/encounter-line.mjs";
 import { parseHitDice } from "../stats.mjs";
-import { firstInt } from "../importing/state.mjs";
+import { firstInt, capitalize, cookbookEntry } from "../importing/state.mjs";
+import { statBlockCells } from "./stat-block-cells.mjs";
 
 /**
  * The first figure of a lifespan slot, thousands commas read through and its
@@ -81,4 +86,117 @@ export function statExtras(s) {
   if (Object.keys(secondary).length) extras.secondary = secondary;
 
   return extras;
+}
+
+/**
+ * One executor defense band as the extras schema stores it: `damage`, `effects`
+ * and `conditions` as sets (arrays), the two quality flags, `silverFlaw` and a
+ * `note`. A susceptibility also carries its own `factor` and `save`, and only
+ * when the scan read them: an unread figure stays absent, which the schema
+ * stores as blank.
+ */
+export function packDefenseBand(b, susceptible = false) {
+  if (!b) return undefined;
+  const figure = (v) => (Number.isFinite(v) ? v : undefined);
+  return {
+    damage: [...(b.damage ?? [])],
+    effects: [...(b.effects ?? [])],
+    conditions: [...(b.conditions ?? [])],
+    mundane: !!b.mundane,
+    extraordinary: !!b.extraordinary,
+    silverFlaw: !!b.silverFlaw,
+    ...(b.note ? { note: String(b.note) } : {}),
+    ...(susceptible && figure(b.factor) !== undefined ? { factor: b.factor } : {}),
+    ...(susceptible && figure(b.save) !== undefined ? { save: b.save } : {}),
+  };
+}
+
+/**
+ * The system paths of the cells no word decides: `details` with the morale
+ * figure (an `N/A` cell is no zero and leaves morale unset), the alignment, the
+ * treasure type exactly as the cell prints it, and the `appearing` formulas of
+ * the two encounter lines. This is the one place a treasure type is passed
+ * through for every caller; the cells transform adds only what a stated marker
+ * reads. Takes a stats object, so an axis option's grid cells bind through it too.
+ * @param {object} s the executed `fields.stats`, or a record of the same keys
+ * @returns {{system: object}}
+ */
+export function statBlockScalars(s) {
+  const system = {};
+  system.details = {
+    ...(typeof s.morale === "number" ? { morale: s.morale } : {}),
+    ...(s.alignment ? { alignment: capitalize(s.alignment.key ?? s.alignment.text ?? "") } : {}),
+    ...(s.treasureType ? { treasure: { type: s.treasureType } } : {}),
+  };
+  if (s.dungeonEnc || s.wildernessEnc) {
+    system.details.appearing = {
+      d: appearingFormula(parseEncounterLine(s.dungeonEnc)),
+      w: appearingFormula(parseEncounterLine(s.wildernessEnc)),
+    };
+  }
+  return { system };
+}
+
+/**
+ * The extras of the cells no word decides: `types`, `subtype` (the first
+ * bracketed note of the type cell), `encounter` with the parsed dungeon and
+ * wilderness sides, and `defenses` from the executed node's defense bands.
+ * Pure data mapping. Every key whose cell gives nothing is absent.
+ * @param {object} node the executed entry (`fields.stats`, `fields.defenses`)
+ * @returns {object}
+ */
+export function statBlockExtras(node) {
+  const s = node.fields.stats ?? {};
+  const extras = {};
+
+  if (s.type) extras.types = s.type.keys ?? (s.type.key ? [s.type.key] : []);
+  const sub = s.type?.paren?.[0];
+  if (sub) extras.subtype = sub.key ?? sub.text;
+
+  const d = parseEncounterLine(s.dungeonEnc);
+  const w = parseEncounterLine(s.wildernessEnc);
+  if (d || w) {
+    extras.encounter = {
+      ...(d ? { dungeon: d } : {}),
+      ...(w ? { wilderness: w } : {}),
+    };
+  }
+
+  if (node.fields.defenses) {
+    const def = {};
+    for (const side of ["immunities", "resistances", "susceptibilities"]) {
+      const p = packDefenseBand(node.fields.defenses[side], side === "susceptibilities");
+      if (p) def[side] = p;
+    }
+    if (Object.keys(def).length) extras.defenses = def;
+  }
+
+  return extras;
+}
+
+/** The cells a node's own entry states by position (`stat-block-cells.mjs`), as `{system, extras}`; empty where it states none. */
+const cellsOf = (node) => statBlockCells({ entry: cookbookEntry(node?.id)?.entry, node });
+
+/**
+ * The template base's system paths, and the same figures of a monster:
+ * `statBlockScalars` over the node's stats with the treasure the entry's stated
+ * cells read laid over it.
+ * @param {object} node the executed entry
+ * @returns {{system: object}}
+ */
+export function templateBaseScalars(node) {
+  const { system } = statBlockScalars(node.fields.stats ?? {});
+  const read = cellsOf(node).system;
+  return { system: { ...system, details: { ...system.details, ...read.details } } };
+}
+
+/**
+ * The template base's extras, and the same of a monster: `statBlockExtras`
+ * with what the entry's stated cells read (vision, supply, training,
+ * reproduction, values, battle rating, the class a creature casts as) laid over it.
+ * @param {object} node the executed entry
+ * @returns {object}
+ */
+export function templateBaseExtras(node) {
+  return { ...statBlockExtras(node), ...cellsOf(node).extras };
 }

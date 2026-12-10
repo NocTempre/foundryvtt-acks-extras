@@ -16,7 +16,9 @@ import {
 } from "../leader-roles.mjs";
 import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
 import { blockFigures } from "../transforms/stat-block-figures.mjs";
-import { statScalars, statExtras } from "../transforms/stat-block.mjs";
+import { statScalars, statExtras, statBlockScalars, templateBaseScalars, templateBaseExtras } from "../transforms/stat-block.mjs";
+// The two names `importTemplate` reads the template base through.
+import { templateBaseScalars as bindStatsScalars, templateBaseExtras as buildExtras } from "../transforms/stat-block.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
 import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
@@ -24,7 +26,6 @@ import { importedKits } from "../../monsters/kits.mjs";
 import { importedOrganisation, ORGANISATION_AXES } from "../../monsters/organisation.mjs";
 import { orderAxes, organisationAxes, unionOrganisationAxes } from "../organisation-axes.mjs";
 import { sizeSquares } from "../../monsters/sizes.mjs";
-import { parseEncounterLine, appearingFormula } from "../../lib/encounter-line.mjs";
 import { ALIGN_WORD } from "../character-binding.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
 import { naturalTypeOf } from "../../monsters/natural-weapons.mjs";
@@ -35,167 +36,12 @@ import {
 import { warmSpellPacks } from "../../classes/grants.mjs";
 import { classDocuments } from "../../classes/registry.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
-import { data, ctx, cookbookEntry, bookOf, firstInt, diceOf, capitalize, intFrom } from "./state.mjs";
+import { data, ctx, cookbookEntry, bookOf, diceOf, capitalize, intFrom } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
 import { isRewriting, rewriteScope, createDoc, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
 import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
 import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
-
-/* -------------------------------------------- */
-/*  Full Monster Sheet extras                   */
-/* -------------------------------------------- */
-
-const TRAINED_ROLE_MAP = {
-  "war mount": "warMount", "work beast": "workbeast", workbeast: "workbeast", guard: "guard",
-  mount: "mount", hunter: "hunter", herald: "herald",
-};
-
-/**
- * One executor defense band as the extras schema stores it: `damage`, `effects`
- * and `conditions` as sets (arrays), the two quality flags, `silverFlaw` and a
- * `note`. A susceptibility also carries its own `factor` and `save`, and only
- * when the scan read them: an unread figure stays absent, which the schema
- * stores as blank.
- */
-export function packDefenseBand(b, susceptible = false) {
-  if (!b) return undefined;
-  const figure = (v) => (Number.isFinite(v) ? v : undefined);
-  return {
-    damage: [...(b.damage ?? [])],
-    effects: [...(b.effects ?? [])],
-    conditions: [...(b.conditions ?? [])],
-    mundane: !!b.mundane,
-    extraordinary: !!b.extraordinary,
-    silverFlaw: !!b.silverFlaw,
-    ...(b.note ? { note: String(b.note) } : {}),
-    ...(susceptible && figure(b.factor) !== undefined ? { factor: b.factor } : {}),
-    ...(susceptible && figure(b.save) !== undefined ? { save: b.save } : {}),
-  };
-}
-
-/**
- * Map executor output onto the Full Monster Sheet's extras schema
- * (Classification / Rating & Saves / Vision / Movement / Ecology / Defenses).
- * Pure data mapping — exported so the dev harness can test it without Foundry.
- * The size, subtype, mass, load and speeds of a monster come from
- * `blockFigures` (`monsterProseChannels` merges them over this).
- */
-export function buildExtras(node) {
-  const s = node.fields.stats ?? {};
-  const raw = (k) => s[`_raw.${k}`];
-  const extras = {};
-
-  /* --- classification --- */
-  if (s.type) extras.types = s.type.keys ?? (s.type.key ? [s.type.key] : []);
-  const sub = s.type?.paren?.[0];
-  if (sub) extras.subtype = sub.key ?? sub.text;
-
-  /* --- vision & senses --- */
-  const vis = String(s.vision ?? "").toLowerCase();
-  if (vis) {
-    extras.vision = ["standard", "night", "lightless", "acute", "blind"].filter((k) => vis.includes(k));
-    const range = /lightless[^(]*\((\d+)/.exec(vis);
-    if (range) extras.lightlessRange = parseInt(range[1], 10);
-  }
-
-  /* --- encounter --- */
-  const d = parseEncounterLine(s.dungeonEnc);
-  const w = parseEncounterLine(s.wildernessEnc);
-  if (d || w) {
-    extras.encounter = {
-      ...(d ? { dungeon: d } : {}),
-      ...(w ? { wilderness: w } : {}),
-    };
-  }
-
-  /* --- ecology (secondary) --- */
-  const secondary = {};
-  const supply = raw("supplyCost");
-  if (supply && !/^none/i.test(supply)) secondary.supplyCost = firstInt(supply) ?? supply;
-  const tp = raw("trainingPeriod");
-  if (tp && !/untrainable/i.test(tp)) secondary.trainingMonths = firstInt(tp);
-  const tm = raw("trainingModifier");
-  if (tm && !/untrainable/i.test(tm)) secondary.trainingModifier = firstInt(tm);
-  const br = raw("battleRating");
-  if (br) {
-    const ind = /([\d.]+)\s*\(individual\)/i.exec(br);
-    const unit = /([\d.]+)\s*\(unit\)/i.exec(br);
-    const single = /^([\d.]+)\s*$/.exec(String(br).trim());
-    if (ind || unit || single) {
-      secondary.battleRating = {
-        ...(ind || single ? { individual: parseFloat((ind ?? single)[1]) } : {}),
-        ...(unit ? { unit: parseFloat(unit[1]) } : {}),
-      };
-    }
-  }
-  const rep = raw("reproduction");
-  if (rep && !/^none/i.test(rep)) {
-    const count = diceOf(rep) || (firstInt(rep) != null ? String(firstInt(rep)) : "");
-    let yt = "";
-    if (/egg|hatchling|clutch/i.test(rep)) {
-      yt = "egg";
-      secondary.oviparous = true;
-    } else if (/litter/i.test(rep)) yt = "litter";
-    else if (/spawn/i.test(rep)) yt = "spawn";
-    else if (/foal|calf|pup|kit|cub|whelp|infant|joey|kid|lamb|piglet|fawn|live/i.test(rep)) yt = "live";
-    else if (/juvenile/i.test(rep)) yt = "juvenile";
-    secondary.reproduction = { ...(count ? { count } : {}), ...(yt ? { youngType: yt } : {}) };
-    const iv = /every\s+(\d+)?\s*(year|month|week|day)/i.exec(rep);
-    if (iv) {
-      secondary.reproduction.interval = iv[1] ? parseInt(iv[1], 10) : 1;
-      secondary.reproduction.intervalUnit = iv[2].toLowerCase();
-    }
-  }
-  const uv = raw("untrainedValue");
-  if (uv && !/^none/i.test(uv)) {
-    // Schema: adult/juvenile/baby are NUMBERS (gp), keyed by the (A)/(J)/(B|e) marker.
-    const bucketNum = (marker) => {
-      const m = new RegExp(`([\\d,]+)\\s*gp\\s*\\((?:${marker})\\)`, "i").exec(uv);
-      return m ? parseInt(m[1].replace(/,/g, ""), 10) : undefined;
-    };
-    const adult = bucketNum("A");
-    const juvenile = bucketNum("J");
-    const baby = bucketNum("B|e|egg");
-    if (adult != null || juvenile != null || baby != null) {
-      secondary.untrainedValue = {
-        ...(adult != null ? { adult } : {}),
-        ...(juvenile != null ? { juvenile } : {}),
-        ...(baby != null ? { baby } : {}),
-      };
-    }
-  }
-  const tv = raw("trainedValue");
-  if (tv && !/^none/i.test(tv)) {
-    // Schema: array of { role (enum), value (gp num), note }; an unknown role becomes `other` with a note.
-    const list = [];
-    for (const m of tv.matchAll(/([\d,]+)\s*gp\s*(?:\(([^)]+)\))?/g)) {
-      const label = (m[2] ?? "").trim();
-      const role = TRAINED_ROLE_MAP[label.toLowerCase()] ?? "other";
-      list.push({ role, value: parseInt(m[1].replace(/,/g, ""), 10), ...(role === "other" && label ? { note: label } : {}) });
-    }
-    if (list.length) secondary.trainedValue = list;
-  }
-  if (Object.keys(secondary).length) extras.secondary = secondary;
-
-  /* --- defenses (materialized by the executor from this seat's prose) --- */
-  if (node.fields.defenses) {
-    const def = {};
-    for (const side of ["immunities", "resistances", "susceptibilities"]) {
-      const p = packDefenseBand(node.fields.defenses[side], side === "susceptibilities");
-      if (p) def[side] = p;
-    }
-    if (Object.keys(def).length) extras.defenses = def;
-  }
-
-  /* --- spellcasting (formulaic prose) --- */
-  const paras = node.fields.description ?? [];
-  const cast = castsAsClass(paras.map((p) => p.text).join(" "));
-  // The class document's own name where one answers the printed word (a plural, a lower case), the word itself otherwise.
-  if (cast) extras.spellcasting = { class: classNamed(cast.className)?.name ?? capitalize(cast.className), level: cast.level };
-
-  return extras;
-}
 
 /**
  * A size key's prototype token footprint in grid squares, `{width, height}`,
@@ -209,8 +55,8 @@ const tokenSize = (key) => {
 };
 
 /**
- * The system paths of `statScalars` laid over those the binder built, `details`
- * merged key by key.
+ * The system paths of `statScalars` laid over those `statBlockScalars` or
+ * `templateBaseScalars` built, `details` merged key by key.
  */
 const withFigures = (system, figures) => ({
   ...figures,
@@ -219,7 +65,7 @@ const withFigures = (system, figures) => ({
 });
 
 /**
- * `statExtras` laid over the extras the binder built, `encounter` and
+ * `statExtras` laid over the extras `templateBaseExtras` built, `encounter` and
  * `secondary` merged key by key and neither created where both lack it.
  */
 const withStatExtras = (extras, figures) => {
@@ -227,30 +73,6 @@ const withStatExtras = (extras, figures) => {
   for (const k of ["encounter", "secondary"]) if (extras[k] && figures[k]) out[k] = { ...extras[k], ...figures[k] };
   return out;
 };
-
-/**
- * Map the morale figure, alignment, treasure and appearing cells to system
- * paths: the shared half of the binding, used whole-block by `bindMonster` and
- * per grid row by the template importer. The other figures are `statScalars`.
- */
-export function bindStatsScalars(s) {
-  const system = {};
-
-  // "N/A" morale is not 0: `statScalars` flags it, and it is left unset here.
-  system.details = {
-    ...(typeof s.morale === "number" ? { morale: s.morale } : {}),
-    ...(s.alignment ? { alignment: capitalize(s.alignment.key ?? s.alignment.text ?? "") } : {}),
-    ...(s.treasureType ? { treasure: { type: /^none/i.test(s.treasureType) ? "None" : s.treasureType } } : {}),
-  };
-  if (s.dungeonEnc || s.wildernessEnc) {
-    system.details.appearing = {
-      d: appearingFormula(parseEncounterLine(s.dungeonEnc)),
-      w: appearingFormula(parseEncounterLine(s.wildernessEnc)),
-    };
-  }
-
-  return { system };
-}
 
 /**
  * The spells a stat block's prose gives a creature — embedded copies of the
@@ -377,7 +199,7 @@ export function bindMonster(node) {
   const s = f.stats ?? {};
   const figures = statScalars(s);
   const { moraleNA } = figures;
-  const system = withFigures(bindStatsScalars(s).system, figures.system);
+  const system = withFigures(templateBaseScalars(node).system, figures.system);
   // The targets of the class the block prints (the fighter line by Hit Dice where it prints none), where the import holds them.
   const { saves } = blockSaves(s);
   if (saves) system.saves = saves;
@@ -506,7 +328,7 @@ export function monsterProseChannels(node, id, cite, { variant = null } = {}) {
   // A page that matched but yielded no prose still says where it was read from.
   if (!description[last]) description[last] = bookText([], cite, where);
   const { saveAs } = blockSaves(node.fields.stats ?? {});
-  const built = { ...withStatExtras(buildExtras(node), statExtras(node.fields.stats ?? {})), ...blockFigures(node.fields.stats).extras, ...(saveAs ? { saveAs } : {}), description };
+  const built = { ...withStatExtras(templateBaseExtras(node), statExtras(node.fields.stats ?? {})), ...blockFigures(node.fields.stats).extras, ...(saveAs ? { saveAs } : {}), description };
   const recipe = recipeOf(node, id, cite, built.encounter, variant);
   return { biography: bookText(nodeParagraphs(node), cite, where), extras: attachRecipe(built, recipe), recipe };
 }
@@ -665,7 +487,7 @@ const fmtCell = (v) =>
 export function templateOption(ax, row, cells, { id, cite, sectionText, spellSource = "", ladder = null }) {
   const hitDice = cells.hitDice ?? (ax.keyIsHd && /^\d+$/.test(row.key) ? row.key : undefined);
   const system = withFigures(
-    bindStatsScalars({
+    statBlockScalars({
       morale: typeof cells.morale === "number" ? cells.morale : undefined,
       treasureType: cells.treasureType ? String(cells.treasureType).toUpperCase() : undefined,
       dungeonEnc: cells.dungeonEnc,
@@ -1421,7 +1243,7 @@ export async function importTemplate(bookId, id, folderId) {
       // scalar binder and extras mapping as any monster; "varies" rows fail their
       // patterns and contribute nothing.
       base: {
-        merge: bindStatsScalars(node.fields.stats ?? {}).system,
+        merge: bindStatsScalars(node).system,
         flags: { [MODULE_ID]: { extras: buildExtras(node) } },
       },
       axes,

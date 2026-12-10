@@ -2,9 +2,9 @@
  * Proposes a creature's `statCells` (`scripts/importer/text-spans.mjs`): for each
  * Monstrous Manual monster and monster template and the Creature Catalog's
  * monster, it executes the entry over the reference PDF and finds, in each stat
- * cell the binders read by word (`importing/monster.mjs`, `buildExtras` and the
- * treasure line of `bindStatsScalars`), the characters the binder's pattern
- * matched, and writes them as spans.
+ * cell whose words are read by position, the characters of the tables in
+ * `text-spans.mjs` (the vision, battle, young, interval, age and role words
+ * and the markers), and writes them as spans.
  *
  * A proposal is a prompt for a reading, never the reading (docs/importer/
  * PIPELINE.md, "Governing principles"): it writes only to the scratch path it is

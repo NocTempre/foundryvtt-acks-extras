@@ -11,7 +11,7 @@
  */
 import assert from "node:assert/strict";
 import { defenseScan, mergeDefenses } from "../../scripts/importer/executor.mjs";
-import { packDefenseBand, buildExtras } from "../../scripts/importer/importing/monster.mjs";
+import { packDefenseBand, statBlockExtras } from "../../scripts/importer/transforms/stat-block.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 
@@ -138,7 +138,7 @@ t("a band keeps its flaw, conditions and note, and only a susceptibility carries
 });
 
 t("the monster binding writes each band through it", () => {
-  const extras = buildExtras({
+  const extras = statBlockExtras({
     fields: {
       defenses: {
         immunities: { damage: ["cold"], effects: ["sleep"], mundane: false, extraordinary: false },

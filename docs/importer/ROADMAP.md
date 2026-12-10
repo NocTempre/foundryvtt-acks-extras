@@ -384,8 +384,8 @@ plain-string `locate` would put in source.
 - **A monster's other senses.** The stat block's Other Senses line is not read,
   so the import leaves a monster's other-senses list empty. Reading the line into
   the list's type, range and note belongs to `transforms/stat-block.mjs` (T-1209).
-- **Stat-block words the word tables read short.** `statCells` state what the
-  binders read, and a read of the 292 Monstrous Manual and Catfolk entries found
+- **Stat-block words the word tables read short.** `statCells` state the retired
+  binders' match set, and a read of the 292 Monstrous Manual and Catfolk entries found
   393 cells left blank or read in part: battle ratings printed as a range, list
   or abbreviation; reproduction's per-interval, multiplied and decimal forms and
   young words outside `YOUNG_WORDS` (young type blank on 76 rows); a training
@@ -996,6 +996,7 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 - **A row shrinks on falling reads alone.** `touch` refuses only where the symbol changed and its reads did not fall and no source left (`check-ratchet.mjs`, the `readsDown` test), with no transform asked for, so a read moved into another listed reader or into an adapter file with its row following passes the gate. Probed 2026-12-10 (T-1139 HT-7, HS-2).
 - **A deleted symbol is never judged.** `follow` answers null for a symbol with no successor and the touch loop skips it, so deleting a listed parser and pointing its caller at lib's passes. Probed 2026-12-10 (CD-17).
 - **A row whose reads reach zero with `sources` null or `"*"` cannot leave while its code stands.** `shedOf` reads a null base as every book shed and a null tip as none, so each later touch of such a symbol is refused. Read from the code, not probed. It holds HT-4's picker rows (U001, U012) and HT-11's books-panel rows (M337, U025, U032, U033), whose one read, `book-match.mjs` `matchFilesToBooks`, its header calls pure: listing it in `PURE` would leave those rows with no exit until this is answered.
+- **A word pattern in a file that holds no row is not seen.** `check-ratchet.mjs` parses only the files a change adds and the files that hold a row, so a word-bearing pattern added to an existing unlisted file (a transform, `text-spans.mjs`) passes the gate. No suite covers `check-ratchet.mjs`; `tools/validate-extra.mjs` runs it.
 
 ## JJ's region places: what the places do not yet carry
 

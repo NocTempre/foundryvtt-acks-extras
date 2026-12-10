@@ -136,12 +136,12 @@ await t("a printed qualifier that matches no kind key writes no item and is repo
 });
 
 await t("the minted filter admits the body the importer's own type mapping makes, and refuses another, through the real creature kinds", async () => {
-  const { buildExtras } = await import("../scripts/importer/importing.mjs");
+  const { statBlockExtras } = await import("../scripts/importer/transforms/stat-block.mjs");
   const { creatureKinds } = await import("../scripts/lib/actor-read.mjs");
   const { reachAdmits } = await import("../scripts/lib/aura-reach-logic.mjs");
   /** A body whose `extras` the cookbook importer wrote from a Type's keys. */
   const imported = (typeKeys, name) => {
-    const extras = buildExtras({ fields: { stats: typeKeys ? { type: { keys: typeKeys } } : {} } });
+    const extras = statBlockExtras({ fields: { stats: typeKeys ? { type: { keys: typeKeys } } : {} } });
     const body = creature(name, undefined, "G1");
     body.actor.getFlag = (scope, key) => (scope === "acks-extras" && key === "extras" ? extras : undefined);
     return { body, extras };
