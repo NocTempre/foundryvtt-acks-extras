@@ -9,6 +9,7 @@ import {
 } from "../merchandise-keys.mjs";
 import { racialFromRows, raceKeyOf } from "../merchandise-form.mjs";
 import { makeLoc, unset } from "../../lib/util.mjs";
+import { sourceOf } from "../../lib/source-stamp.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 
 const MERCHANDISE_PREFIX = `${LANG}.merchandise`;
@@ -56,6 +57,9 @@ export default class MerchandiseSheet extends HandlebarsApplicationMixin(ItemShe
     context.system = system;
     context.editable = this.isEditable;
     context.descriptionHTML = await enrichFor(this.item, system.description);
+    // The import's book and page show greyed under the Judge's own fields, which stay what the Judge types.
+    const stamped = sourceOf(this.item);
+    context.sourcePlaceholder = { book: String(stamped.book ?? ""), page: String(stamped.cite ?? "") };
 
     context.tierChoices = MERCHANDISE_TIERS.map((value) => ({ value, label: t(`tier.${value}`), selected: value === system.tier }));
     context.randomTableChoices = [

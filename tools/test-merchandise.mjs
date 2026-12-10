@@ -157,7 +157,7 @@ check(
 );
 check("a range band lands as min and max", grain.system.random.table === "common" && grain.system.random.min === 1 && grain.system.random.max === 20 && grain.system.random.special === false);
 check("the staple carries the tariff and season marks", grain.system.tariffExempt === true && grain.system.seasonalPrice === true);
-check("the source names the book and cite", grain.system.source.book === "rr" && grain.system.source.page === "RR 1, 2");
+check("the stamp names the book and cite, and the Judge's own source field is left blank", grain.flags["acks-extras"].cookbook.book === "rr" && grain.flags["acks-extras"].cookbook.cite === "RR 1, 2" && !grain.system.source);
 check("the description is the stamped citation", /RR 1, 2/.test(grain.system.description));
 check("the entry's icon is the item's", grain.img === "icons/x.webp");
 

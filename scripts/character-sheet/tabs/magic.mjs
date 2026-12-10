@@ -17,6 +17,7 @@
  */
 import { LANG } from "../constants.mjs";
 import { makeLoc, toNum as num } from "../../lib/util.mjs";
+import { sourcePageOf } from "../../lib/source-stamp.mjs";
 import { poolState } from "../../classes/casting.mjs";
 import { slotsOfClass } from "../../magic/repertoire.mjs";
 import { classForActor } from "../../classes/registry.mjs";
@@ -148,7 +149,7 @@ export function magicStanding(actor, { isGM = false } = {}) {
   const combatOf = (id) => (id ? (game.combats?.get(id) ?? null) : null);
   const classItem = classForActor(actor);
   const classLevel = Math.max(1, Number(sys.details?.level) || 1);
-  const cite = classItem?.system?.source?.cite || "";
+  const cite = classItem ? sourcePageOf(classItem) : "";
   const pools = poolState(actor);
   const stands = spellStanding({
     casting: classItem?.system?.casting ?? [],

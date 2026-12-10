@@ -28,6 +28,7 @@ import { grantWords } from "../equipment/training-view.mjs";
 import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
 import { armourOptionsFor, bindDropHighlight, rejectDrop, rowActions } from "./sheet-helpers.mjs";
 import { refOf } from "./grants.mjs";
+import { sourceOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { levelCap } from "./level-cap.mjs";
 import { dieSpan, templateDie } from "./chargen-values.mjs";
 import { builderTables, raceItems, raceDocuments, raceForClass, planFor, applyBuilder, issueLabels } from "./builder.mjs";
@@ -130,7 +131,9 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     context.xpUnread = !sys.isStub && (sys.levels ?? []).some((r) => r.level > 1 && r.xp == null);
     // A class from a web post has only what the post prints, so it has no unread titles.
     context.titlesUnread = !sys.isStub && !this.document.getFlag(MODULE_ID, "cookbook")?.url && (sys.levels ?? []).length > 0 && sys.levels.every((r) => !r.title);
-    context.cite = sys.source?.cite ?? "";
+    // `cite` is the page the notices name (the Judge's, else the import's); the field itself stays the Judge's, with the import's page as its placeholder.
+    context.cite = sourcePageOf(this.item);
+    context.citePlaceholder = String(sourceOf(this.item).cite ?? "");
     // The same class in the other edition, where the library holds it: an
     // import stamps `cookbook.sibling` with its cookbook id, on the ACKS I
     // document and on the conversion alike, and the link shows only once that

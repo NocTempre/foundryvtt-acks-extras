@@ -12,6 +12,7 @@ import { elementOf, ownsSheet, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { dayOfWorldTime } from "../lib/world-time.mjs";
 import { foldName } from "../lib/name-match.mjs";
+import { sourcePageOf } from "../lib/source-stamp.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
 import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
 
@@ -136,7 +137,7 @@ export function poolState(actor) {
         ladder: String(ladder?.label || ladder?.key || ""),
         level,
         className: classItem.name ?? "",
-        cite: classItem.system.source?.cite || "",
+        cite: sourcePageOf(classItem),
       });
     }
   }

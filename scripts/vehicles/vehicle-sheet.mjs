@@ -20,6 +20,7 @@ import { VEHICLE_KINDS, DRAFT_KINDS, CARRIAGE } from "./vehicle-data.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { seaSpeeds, landSpeed, draftEquivalent, masterMarinerRank, WIND, TERRAIN, VOYAGES_DOC } from "./vehicle-speed.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { isSinking, hullValue, speedFactor, repairPlan, sinkFormula } from "./vessel-damage.mjs";
 import { SINKING_FLAG, openHazardDialog, openNavigationDialog, startSinkingClock, tickSinkingClock } from "./sea-throws.mjs";
 import { voyageDay } from "./voyage.mjs";
@@ -164,6 +165,7 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
       system: sys,
       isSea,
       isLand: !isSea,
+      sourceLine: { book: sourceBookOf(actor), cite: sourcePageOf(actor) },
       editable: this.isEditable,
       header: {
         kindLabel: game.i18n.localize(VEHICLE_KINDS[sys.kind]?.label ?? ""),

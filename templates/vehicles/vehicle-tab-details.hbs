@@ -35,9 +35,9 @@
       <label>{{localize "ACKS-VEHICLES.vessel.ac"}}</label>
       <div class="form-fields"><input type="number" name="system.ac" value="{{system.ac}}"></div>
     </div>
-    {{#if system.source.book}}
+    {{#if sourceLine.book}}
       <p class="hint acks-extras-vehicle-source">
-        {{localize "ACKS-VEHICLES.details.source" book=system.source.book cite=system.source.cite}}
+        {{localize "ACKS-VEHICLES.details.source" book=sourceLine.book cite=sourceLine.cite}}
       </p>
     {{/if}}
   </fieldset>

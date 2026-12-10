@@ -236,7 +236,7 @@ export function bindMerchandiseRow(planned, entry, id) {
     ...(entry?.icon ? { img: entry.icon } : {}),
     // The stamp Remove ALL Imports finds documents by; a row claims its own id
     // so removal and a repair are per good.
-    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${planned.key}`, cite } } },
+    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${planned.key}`, book: entry?.book ?? "rr", cite } } },
     system: {
       key: planned.key,
       tier: planned.tier,
@@ -248,7 +248,6 @@ export function bindMerchandiseRow(planned, entry, id) {
       ...(staple ? { tariffExempt: true, seasonalPrice: true } : {}),
       ...(ties.sharesDemandOf ? { sharesDemandOf: ties.sharesDemandOf } : {}),
       ...(ties.requiresPower ? { requiresPower: ties.requiresPower } : {}),
-      source: { book: entry?.book ?? "rr", page: cite },
       description: bookText([], cite, { id, book: entry?.book, page: entry?.pages?.[0] }),
     },
   };

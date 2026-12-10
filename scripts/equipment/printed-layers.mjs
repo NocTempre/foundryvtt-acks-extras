@@ -73,7 +73,7 @@ export async function libraryVariationOrWarn(key, cite) {
 }
 
 /** The page a variation document's import stamp names, or the empty string. */
-const citeOfVariation = (doc) => String(doc?.system?.source?.cite ?? "") || itemCite(doc);
+const citeOfVariation = (doc) => itemCite(doc);
 
 /** A variation's `deltas` and `cost` summed into the slots `sumDeltas` fills, neutral where unstated. */
 const slotsOf = ({ deltas = null, cost = null } = {}) => sumDeltas([{ key: "slots" }], () => ({ deltas, cost }));

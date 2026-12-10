@@ -45,7 +45,7 @@ check("appliesTo is carried", full.system.appliesTo.join() === "weapon");
 check("supersedes is carried", full.system.supersedes.join() === "magical.*");
 check("a located surcharge reaches cost.add", full.system.cost.add === 7);
 check("a located bonus reaches deltas.bonus", full.system.deltas.bonus === 3);
-check("the citation is recorded", full.system.source.cite === "RR p.999");
+check("the citation is recorded on the stamp, and the Judge's own source field is left blank", full.flags["acks-extras"].cookbook.cite === "RR p.999" && !full.system.source);
 check("the page's text is written into the description", /keener than a plain one/.test(full.system.description));
 check("closing on the page reference", /acks-extras-importer-cite">RR p\.999<\/p><\/div>$/.test(full.system.description));
 check("stamped with the entry it came from", full.system.description.includes('data-acks-entry="def.variation.fineBladeToHit"'));

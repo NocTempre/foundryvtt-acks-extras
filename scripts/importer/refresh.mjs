@@ -385,9 +385,11 @@ export function refreshPlan(source, built, policy = {}) {
   // The provenance stamp is refreshed around its identity: which entry the
   // document answers for (`id`, `merged`), under which printed name
   // (`printed`, written by `printedBy`), and from which book (`book`) stay the library's record.
+  // A stamp that names no book yet takes the build's, which is how an older import gains it.
   const mine = built?.flags?.[MODULE_ID] ?? {};
   const stamp = structuredClone(mine.cookbook ?? {});
-  for (const key of ["id", "merged", "printed", "printedBy", "book"]) delete stamp[key];
+  for (const key of ["id", "merged", "printed", "printedBy"]) delete stamp[key];
+  if (source?.flags?.[MODULE_ID]?.cookbook?.book) delete stamp.book;
   const flagUpdate = {};
   if (Object.keys(stamp).length) flagUpdate.cookbook = stamp;
   for (const key of flags) if (mine[key] !== undefined) flagUpdate[key] = structuredClone(mine[key]);

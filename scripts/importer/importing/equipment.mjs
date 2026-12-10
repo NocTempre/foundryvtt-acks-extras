@@ -191,10 +191,9 @@ export function bindVehicleRow(row, entry, id) {
     type: VEHICLE_ACTOR_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
     // The stamp Remove All Imports finds documents by; a row claims its own id.
-    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${rowClaimKey(row)}`, cite: entry.cite ?? "" } } },
+    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${rowClaimKey(row)}`, book: entry.book ?? "rr", cite: entry.cite ?? "" } } },
     system: {
       kind: "land",
-      source: { book: entry.book ?? "rr", cite: entry.cite ?? "", ref: id },
       description: bookText([], entry.cite ?? "", { id, book: entry.book, page: entry.pages?.[0] }),
       ...(cargo.length ? { cargo: { capacityStone: cargo[0], ...(passengers ? { passengers } : {}) } } : {}),
       ...(roles.length ? { crew: { roles } } : {}),
@@ -257,10 +256,9 @@ function bindSeaVesselRow(row, entry, id) {
     name: label,
     type: VEHICLE_ACTOR_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
-    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${rowClaimKey(row)}`, cite: entry.cite ?? "" } } },
+    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${rowClaimKey(row)}`, book: entry.book ?? "rr", cite: entry.cite ?? "" } } },
     system: {
       kind: "sea",
-      source: { book: entry.book ?? "rr", cite: entry.cite ?? "", ref: id },
       description: bookText([], entry.cite ?? "", { id, book: entry.book, page: entry.pages?.[0] }),
       ...(cargo != null ? { cargo: { capacityStone: cargo } } : {}),
       ...(roles.length ? { crew: { roles } } : {}),

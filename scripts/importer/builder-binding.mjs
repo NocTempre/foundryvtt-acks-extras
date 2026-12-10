@@ -568,7 +568,6 @@ export async function applyBuilderImport({ repair = null } = {}) {
     const cookbookId = `def.race.${race.key}`;
     const system = {
       key: race.key,
-      source: { book: "jj", ref: cookbookId },
       minimumAttributes: race.minimumAttributes,
       stacksWith: race.stacksWith,
       stackXpDiscount: race.stackXpDiscount ?? null,

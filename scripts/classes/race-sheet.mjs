@@ -2,6 +2,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { refName } from "./registry.mjs";
 import { refOf } from "./grants.mjs";
+import { sourceOf } from "../lib/source-stamp.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
@@ -39,6 +40,7 @@ export default class RaceSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
     context.item = this.item;
     context.system = sys;
     context.editable = this.isEditable;
+    context.citePlaceholder = String(sourceOf(this.item).cite ?? "");
 
     context.prose = {
       description: {

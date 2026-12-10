@@ -232,7 +232,6 @@ export default class ClassData extends foundry.abstract.TypeDataModel {
       source: new SchemaField({
         book: str(), // "rr"
         cite: str(), // "RR p.24"
-        ref: str(), // cookbook entry id ("def.class.fighter")
       }),
       // Where this class sits when classes are listed as the books print them:
       // the book's rank times a thousand plus the printed page. Filled by an

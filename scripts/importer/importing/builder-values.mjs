@@ -283,9 +283,9 @@ export async function applyExtraRaces({ repair = null } = {}) {
   if (!doc) return report;
   for (const race of Object.values(extraRaces(doc.tables))) {
     const cookbookId = `def.race.${race.key}`;
+    const book = bookOfCite(doc.cites?.[`${race.key}Raw`]);
     const system = {
       key: race.key,
-      source: { book: bookOfCite(doc.cites?.[`${race.key}Raw`]), ref: cookbookId },
       minimumAttributes: race.minimumAttributes,
       stacksWith: race.stacksWith,
       stackXpDiscount: null,
@@ -296,7 +296,7 @@ export async function applyExtraRaces({ repair = null } = {}) {
     };
     const existing = await importedItemFor(cookbookId);
     if (existing) {
-      await existing.update({ name: race.name, system });
+      await existing.update({ name: race.name, system, ...(book ? { [`flags.${MODULE_ID}.cookbook.book`]: book } : {}) });
       if (repair && unrepaired(repair, existing)) countRepair(repair, {});
     } else {
       await createDoc(Item, {
@@ -304,7 +304,7 @@ export async function applyExtraRaces({ repair = null } = {}) {
         type: RACE_ITEM_TYPE,
         folder: (await ensureItemFolder(cookbookId))?.id ?? null,
         system,
-        flags: { [MODULE_ID]: { cookbook: { id: cookbookId } } },
+        flags: { [MODULE_ID]: { cookbook: { id: cookbookId, ...(book ? { book } : {}) } } },
       });
     }
     report.races.push(race.key);

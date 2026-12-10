@@ -1249,7 +1249,6 @@ export function bindClass(
     ...(entry.icon ? { img: entry.icon } : {}),
     system: {
       key: editionKey(entry.meta?.key ?? slug(entry.name), edition),
-      source: { book: entry.book ?? "rr", cite, ref: id },
       description: entryText(node, id, cite),
       requirements,
       keyAttributes,

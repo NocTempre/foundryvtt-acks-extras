@@ -101,7 +101,7 @@ function hasCoreFields(sys) {
 }
 
 /** The page the item's own import stamp names, or the empty string. */
-const citeOfItem = (item) => itemCite(item) || String(item?.system?.source?.cite ?? "");
+const citeOfItem = (item) => itemCite(item);
 
 /** The grid sub-header the importer filed the item's row under, or null. */
 const blockOfItem = (item) => {

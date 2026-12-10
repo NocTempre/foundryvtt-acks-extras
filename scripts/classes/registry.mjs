@@ -23,6 +23,7 @@ import { CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PRE
 import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { perfMark } from "../lib/util.mjs";
+import { sourceBookOf, sourcePageOf } from "../lib/source-stamp.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
 
 /**
@@ -65,8 +66,8 @@ export const BOOK_ORDER = ["rr", "bta"];
 export function classSortKey(item) {
   const sys = item?.system ?? {};
   if (sys.sortOrder) return sys.sortOrder;
-  const rank = BOOK_ORDER.indexOf(String(sys.source?.book ?? "").toLowerCase());
-  const page = Number(/\bp\.\s*(\d+)/i.exec(sys.source?.cite ?? "")?.[1]);
+  const rank = BOOK_ORDER.indexOf(sourceBookOf(item, { lookup: false }).toLowerCase());
+  const page = Number(/\bp\.\s*(\d+)/i.exec(sourcePageOf(item))?.[1]);
   return ((rank < 0 ? BOOK_ORDER.length : rank) + 1) * 1000 + (Number.isFinite(page) ? Math.min(page, 999) : 999);
 }
 
@@ -554,7 +555,8 @@ export function publish(items) {
     const attack = attackRows(item.system);
     if (!saves.length && !attack.length) continue;
     chassisTables[key] = { saves, attack };
-    if (item.system.source?.cite) chassisCites[key] = item.system.source.cite;
+    const chassisCite = sourcePageOf(item);
+    if (chassisCite) chassisCites[key] = chassisCite;
   }
   if (Object.keys(chassisTables).length) {
     next.set(PROGRESSIONS_DOC_ID, {
@@ -585,9 +587,9 @@ export function publish(items) {
     }
     if (Object.keys(tables).length) {
       const id = `${CLASS_DOC_PREFIX}${key}`;
-      const cite = sys.source?.cite || "";
+      const cite = sourcePageOf(item);
       const cites = cite ? Object.fromEntries(Object.keys(tables).map((k) => [k, cite])) : {};
-      next.set(id, { id, source: { book: sys.source?.book || "rr" }, cites, tables });
+      next.set(id, { id, source: { book: sourceBookOf(item, { lookup: false }) || "rr" }, cites, tables });
     }
   }
 

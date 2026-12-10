@@ -177,6 +177,37 @@ export function sourceOf(doc, parent = null, { lookup = true } = {}) {
   return out;
 }
 
+/** The text a hand-set field holds, trimmed; "" where it holds none. */
+const handSet = (value) => (typeof value === "string" ? value.trim() : "");
+
+/**
+ * The page a document answers for: what a Judge typed in its own `system.source`
+ * field (`cite`; a good's is `page`, named by `field`) when that is non-empty,
+ * else the page the import read (the stamp's `cite`), else "". A re-import or a
+ * repair never writes the field, so what a Judge typed always wins, and clearing
+ * it brings the import's page back.
+ *
+ * @param {object|null} doc a document or a plain row with `system` and `flags`
+ * @param {{field?: string}} [options] `field` the `system.source` key a Judge types the page in
+ * @returns {string}
+ */
+export function sourcePageOf(doc, { field = "cite" } = {}) {
+  return handSet(doc?.system?.source?.[field]) || String(sourceOf(doc, null, { lookup: false }).cite ?? "");
+}
+
+/**
+ * The book a document answers for: the Judge's own `system.source.book` when
+ * non-empty, else the stamp's `book` (computed through the importer's
+ * `claimBook` where the stamp names none, unless `lookup` is false), else "".
+ *
+ * @param {object|null} doc a document or a plain row with `system` and `flags`
+ * @param {{lookup?: boolean}} [options] as `sourceOf`
+ * @returns {string}
+ */
+export function sourceBookOf(doc, { lookup = true } = {}) {
+  return handSet(doc?.system?.source?.book) || String(sourceOf(doc, null, { lookup }).book ?? "");
+}
+
 /**
  * Creation data with the module version as `cookbook.run`, a copy. The data
  * is returned as it came where it carries no stamp, where its stamp already

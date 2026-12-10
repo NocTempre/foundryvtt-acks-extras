@@ -9,6 +9,7 @@
  */
 import { LANG, MODULE_ID } from "../constants.mjs";
 import { makeLoc, toNum as num } from "../../lib/util.mjs";
+import { sourcePageOf } from "../../lib/source-stamp.mjs";
 import { classForActor, classIsApplied, refName } from "../../classes/registry.mjs";
 import { classUpdateData, damageBonusLadder } from "../../classes/apply.mjs";
 import { atLevelCap, levelCap } from "../../classes/level-cap.mjs";
@@ -98,7 +99,7 @@ function damageBonusRow(actor, classItem) {
   const held = record.damageBonus?.class === key ? record.damageBonus.applies ?? null : null;
   return {
     held: !!held,
-    cite: classItem.system?.source?.cite || null,
+    cite: sourcePageOf(classItem) || null,
     options: ["melee", "missile"].map((k) => ({ key: k, on: held === k })),
   };
 }

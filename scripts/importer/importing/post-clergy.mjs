@@ -173,10 +173,11 @@ export function clergyClass({ row, records, slug, world }) {
   const inventory = structuredClone(base.system.inventory ?? {});
   const dropped = new Set(firsts.filter((a) => !stays.includes(a)).map((a) => a.ref));
   inventory.powers = [...new Set([...(inventory.powers ?? []).filter((r) => !dropped.has(r)), ...awards.map((a) => a.ref).filter((r) => String(r).startsWith("def.power."))])];
+  // The sibling's own `source` (its Judge's page) is not copied: the new class's is its own to set.
+  const { source: _siblingSource, ...baseSystem } = structuredClone(base.system);
   const system = {
-    ...structuredClone(base.system),
+    ...baseSystem,
     key: `${foldLabel(printed)}-${COMMUNITY_EDITION}`,
-    source: { book: "", cite, ref: id },
     description: bookText(of("note").map((r) => r.value), cite, { id, url: credit?.url ?? "" }),
     awards,
     inventory,

@@ -227,7 +227,6 @@ export function bindVariation(entry, node, id) {
       ...(meta.dataFields?.length ? { dataFields: meta.dataFields } : {}),
       ...(Object.keys(data).length ? { data } : {}),
       ...(meta.dataFields ? { dataFields: meta.dataFields } : {}),
-      source: { book: entry.book ?? "rr", cite, ref: id },
       description: entryText(node, id, cite),
     },
   };
@@ -325,7 +324,6 @@ export function bindTrap(entry, node, id) {
     // The stamp Remove ALL Imports finds documents by.
     flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id, cite }) } },
     system: {
-      source: { book: entry.book ?? "jj", cite, ref: id },
       // The passage before the first tier is the description; the split fills the rows.
       description: bookText([description], cite, { id, book: entry.book, page: entry.pages?.[0] }),
       level: 1,

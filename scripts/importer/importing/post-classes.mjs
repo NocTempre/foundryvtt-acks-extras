@@ -510,7 +510,6 @@ export function communityClass({ row, rows, records, slug, world }) {
   const baseKey = sibling ? (siblingKey.endsWith("-acks1") ? siblingKey.slice(0, -"-acks1".length) : siblingKey) : foldLabel(printed);
   const system = {
     key: `${baseKey}-${COMMUNITY_EDITION}`,
-    source: { book: "", cite, ref: id },
     description: bookText(notePrints.map((r) => r.value), cite, { id, url: credit?.url ?? "" }),
     awards,
     inventory: { classProfs: of("proficiencyList").length ? profs.refs : (base?.inventory?.classProfs ?? []), powers: [...new Set([...awards.map((a) => a.ref), ...newPowers.map((p) => p.ref)].filter((r) => r.startsWith("def.power.")))] },

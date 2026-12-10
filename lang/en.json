@@ -37,6 +37,7 @@
   "ACKS-CLASSES.sheet.name": "Class name",
   "ACKS-CLASSES.sheet.key": "Key",
   "ACKS-CLASSES.sheet.cite": "Cite",
+  "ACKS-CLASSES.sheet.citeHint": "Page reference. Left blank, the page the import read shows.",
   "ACKS-CLASSES.sheet.stubNotice": "This class has no progression rows yet. Fill the Progression tab by hand, or import the class from your book with a macro in ACKS Extras Macros → Import from your books.",
   "ACKS-CLASSES.sheet.xpUnread": "Some levels have no experience figure: the import could not read it from your book. Type each level's experience and title on the Progression tab from your copy ({cite}).",
   "ACKS-CLASSES.sheet.titlesUnread": "The levels have no titles: the import could not read them from your book. Type each level's title on the Progression tab from your copy ({cite}).",

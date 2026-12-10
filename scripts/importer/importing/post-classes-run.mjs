@@ -305,6 +305,11 @@ export async function cookbookUpdateCommunityClasses({ confirm = true, repair = 
   if (!ok) return 0;
   let written = 0;
   for (const { item, plan } of targets) {
+    // A class power is written once and never rebuilt: a held one whose stamp names no book takes the post's.
+    for (const power of plan.powers ?? []) {
+      const held = await importedItem(power.ref);
+      if (held && !held.flags?.[MODULE_ID]?.cookbook?.book) await held.update({ [`flags.${MODULE_ID}.cookbook.book`]: ARB_SOURCE });
+    }
     for (const spell of plan.minted ?? []) await ensureMintedSpell(spell, repair);
     const result = await repairWrite(item, plan.data, REPAIR.class, repair);
     countRepair(repair, result);

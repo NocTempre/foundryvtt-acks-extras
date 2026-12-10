@@ -35,7 +35,6 @@ export default class RaceData extends foundry.abstract.TypeDataModel {
       source: new SchemaField({
         book: str(),
         cite: str(),
-        ref: str(), // cookbook entry id ("def.race.elf")
       }),
 
       description: html(),
