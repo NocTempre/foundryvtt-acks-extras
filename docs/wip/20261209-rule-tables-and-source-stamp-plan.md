@@ -7,7 +7,7 @@ deduplicate how this data is stored and reuse Foundry UI"; "Upgrading roll
 tables with more columns, data type validation, etc all within scope"; "This
 can also be an opportunity to add a source id into these objects for
 simplifying import/repair/source tracing etc"; "Extend this study to all
-object types instead of the scattershop (deduplication effort)"; "Compendium
+object types instead of the scattershot (deduplication effort)"; "Compendium
 is intended for instanced data like an actor, equipment, ability, journal or
 scene. It was a misuse to shelve rules there"; "Do it then". On board D-T,
 2026-12-10: "Going to need edit tools for adding/removing columns, changing if

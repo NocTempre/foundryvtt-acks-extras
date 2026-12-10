@@ -4475,7 +4475,7 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: `bindS
 
 ## 2026-12-09 — Every document the importer writes carries one source stamp
 
-The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershop (deduplication effort)"; "Do it then". Example: an imported ability stamped `cookbook {id, cite, book}` through `bookStamp`; the same stamp now comes from `stampForEntry`, one builder over lib's `sourceStamp`, and a new key written under `cookbook` anywhere fails `check-source-stamp.mjs` before it is a seventh shape.
+The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershot (deduplication effort)"; "Do it then". Example: an imported ability stamped `cookbook {id, cite, book}` through `bookStamp`; the same stamp now comes from `stampForEntry`, one builder over lib's `sourceStamp`, and a new key written under `cookbook` anywhere fails `check-source-stamp.mjs` before it is a seventh shape.
 
 **Ruled.**
 - **The stamp is the existing `flags["acks-extras"].cookbook`, extended, not a new flag.** `cookbook.id` is the declared compendium index field and the presence key; moving it makes a re-import write a second generation of every document (2026-11-15). Its keys are `STAMP_KEYS` in `lib/source-stamp.mjs`, by part: identity (`id, book, kind, cite, run`), optional, record, relations, scene part keys, row (`part`) and `retiring`.
@@ -4511,7 +4511,7 @@ This supersedes in part 2026-09-23 "A Judges Journal chart has one source and at
 
 ## 2026-12-10 — A folder the importer makes carries the source stamp, and Remove ALL imports removes a codec table's data
 
-The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershop (deduplication effort)"; "Do it then". Example: a folder the import makes in the Items tab was stamped `{id: "folder.Item.<its name>"}`, its name in the id and no kind; it now carries `{id: "folder.Item.<hash of the name>", kind: "kind.folder", cite: "", run}` from lib's `folderStamp`, and Remove ALL imports finds it by that stamp as before.
+The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershot (deduplication effort)"; "Do it then". Example: a folder the import makes in the Items tab was stamped `{id: "folder.Item.<its name>"}`, its name in the id and no kind; it now carries `{id: "folder.Item.<hash of the name>", kind: "kind.folder", cite: "", run}` from lib's `folderStamp`, and Remove ALL imports finds it by that stamp as before.
 
 This supersedes in part 2026-08-20 "The book connectors are one surface, and a folder is a group" (archived; its In force row is qualified): its closing sentence, that the imported table data stays registered because removing documents is a tidy-up and not an un-import. That entry is older than seven days; its premise, that the data lives in the setting and the documents are a projection of it, no longer holds for a table with a codec (2026-12-10, "An imported rules table is a world RollTable, its only copy, holding its own columns").
 
@@ -4525,7 +4525,7 @@ This supersedes in part 2026-08-20 "The book connectors are one surface, and a f
 
 ## 2026-12-10 — A web post's stamp names its book, and the stamp's dead keys are deleted
 
-The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershop (deduplication effort)"; "Do it then". Example: a class imported from a web post was stamped `{id, cite, credit: <the author>, url, source: "arb"}`; it is now stamped `{id, book: "arb", cite, url}`, so its source is read where every other document's is.
+The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershot (deduplication effort)"; "Do it then". Example: a class imported from a web post was stamped `{id, cite, credit: <the author>, url, source: "arb"}`; it is now stamped `{id, book: "arb", cite, url}`, so its source is read where every other document's is.
 
 **Ruled.**
 - **A post's class, class power and spell name `book: ARB_SOURCE`** (`arb/posts.mjs`) in their stamp, in place of `source` and `credit`. `bookOfCookbookId` now answers `arb` for them where it answered `def`; no path rebuilds, clears or shelves by either, and `lineOfClaim` and the owner readers answer as before (`arb` is not in the registry).
@@ -4539,7 +4539,7 @@ The owner, 2026-12-09: "This can also be an opportunity to add a source id into 
 
 ## 2026-12-10 — `system.source` is the Judge's own page reference, and the import's page is its placeholder
 
-The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershop (deduplication effort)"; "Do it then". The owner, 2026-12-10, on board P4 and its Repair question: "Approve, with Repair". Example: an imported class's Cite field was filled by the import and rewritten by every re-import; it is now blank, the page the import read shows in it greyed, and a page a Judge types there wins and stays. After upgrading, one press of Repair everything gives every older import's stamp the book it lacked, so an older vehicle's source line and an older good's Book placeholder show it.
+The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershot (deduplication effort)"; "Do it then". The owner, 2026-12-10, on board P4 and its Repair question: "Approve, with Repair". Example: an imported class's Cite field was filled by the import and rewritten by every re-import; it is now blank, the page the import read shows in it greyed, and a page a Judge types there wins and stays. After upgrading, one press of Repair everything gives every older import's stamp the book it lacked, so an older vehicle's source line and an older good's Book placeholder show it.
 
 **Ruled.**
 - **The import no longer writes `system.source`** on a class, a race, a vehicle or a good, and drops the write variations and traps made into a field neither has. The stamp carries what that field carried: a vehicle's, a sea vessel's and a good's stamp gain `book`, an extra people's race its `book`.
