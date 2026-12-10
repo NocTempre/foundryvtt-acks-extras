@@ -58,14 +58,13 @@ holds an edited one (`held-edits.mjs`).
   (`ForcedDeletion`; Foundry 14 deprecates `-=`) is never checked as a value.
   Imported tables arrive with `validate` on, hand-made ones off.
 - The backend stays RollTables (a module has no server side, so SQL would be
-  a second store in every browser); T1's measured gate reopens it.
+  a second store in every browser); phase 1's report holds T1's gate for it.
 - The `jj` shelf-routing rule applies to shelved claims; tables are not shelved.
 
 ## Slices, in build order
 
 | # | Phase | What | Agent | Board / probe |
 |---|---|---|---|---|
-| T1 | 1 | wounds: 11 d20 tables, 88 d6 band tables, scarring (`rolled: false`), stamped; `woundJoin` reads ranges | implementer | measured gate: ready time, tables and results held, both seats; decides T2 onward and the backend |
 | T2 | 2 | encounters, rarity, people | implementer | probe: formation |
 | T3 | 2 | treasure, magic items, harvest | `architect` review, then implementer | probe |
 | T4 | 2 | the remaining extraction documents | implementer | sample |
@@ -75,7 +74,7 @@ holds an edited one (`held-edits.mjs`).
 | P5 | 3 | posts' `book`; delete `bookLabel`, `unaudited`, `group`; fold `kit.cite` | scout, then implementer | credit link |
 | P6 | 3 | remaining writers through the builder, one type per slice, Adventure last; P1 left `bindAbility` and `bindClass` on `bookStamp`, `claimBook` off the importer api (ratchet U037), and `run` unwritten on repair and on imported languages | scout, then implementer | Repair everything, Adventure not STALE |
 
-T0 and T1 are `topic/rule-tables`. Phase 3 continues `topic/source-stamp`
+Phase 2 opens a topic of its own. Phase 3 continues `topic/source-stamp`
 (kept open) and may run beside phase 2, except P6, which waits for T5.
 Each phase is one clean session (Opus: it runs boards and reviews agent work)
 and sends one done message to its starter. Each slice lands with its DECISIONS
