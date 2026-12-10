@@ -39,13 +39,21 @@ export function onHydrated(fn) {
 
 /**
  * The world's stamped table documents as plain data. Before the collection is
- * built (`init`) that is `game.data.tables`; after, each document's source.
+ * built (`init`) that is `game.data.tables`; after, each document's source. A
+ * table's stamp is read before it is cloned, so a call for one document id
+ * clones only that document's tables.
+ * @param {string|null} [docId] only this document's
  * @returns {object[]}
  */
-export function worldTables() {
+export function worldTables(docId = null) {
   const live = globalThis.game?.tables;
   const all = live ? [...live] : (globalThis.game?.data?.tables ?? []);
-  return all.filter((t) => stampedTableId(t)).map((t) => t.toObject?.() ?? t);
+  return all
+    .filter((t) => {
+      const id = stampedTableId(t);
+      return !!id && (!docId || parseTableId(id)?.docId === docId);
+    })
+    .map((t) => t.toObject?.() ?? t);
 }
 
 /**
@@ -54,12 +62,10 @@ export function worldTables() {
  */
 export function codecTables(docId = null) {
   const out = [];
-  for (const data of worldTables()) {
+  for (const data of worldTables(docId)) {
     const id = stampedTableId(data);
-    if (!id) continue;
     const parsed = parseTableId(id);
-    if (!parsed || (docId && parsed.docId !== docId)) continue;
-    out.push({ id, parsed, data });
+    if (parsed) out.push({ id, parsed, data });
   }
   return out;
 }

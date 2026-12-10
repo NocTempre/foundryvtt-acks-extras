@@ -101,7 +101,8 @@ function fieldFor(column) {
  * operator is never a value and never fits. The type test is pure; where
  * `foundry.data.fields` is loaded, the matching field's own validator must
  * agree as well (`StringField`, `NumberField`, `BooleanField`), and offline
- * the pure test stands alone. `json` is the pure test alone.
+ * the pure test stands alone. `json` is the pure test alone, and it holds
+ * structure: a bare string is text that did not parse, and does not fit.
  * @param {{type: string, choices?: string[], blank?: boolean}} column
  * @param {unknown} value
  * @returns {boolean}
@@ -116,7 +117,7 @@ export function fits(column, value) {
     case "number": pure = typeof value === "number" && Number.isFinite(value); break;
     case "boolean": pure = typeof value === "boolean"; break;
     case "choice": pure = typeof value === "string" && Array.isArray(column.choices) && column.choices.includes(value); break;
-    case "json": return isJsonData(value);
+    case "json": return typeof value !== "string" && isJsonData(value);
     default: return false;
   }
   if (!pure) return false;
@@ -310,7 +311,10 @@ export const stampedTableId = (table) => {
  * The RollTable data a codec writes for one table: `codec.toDocs`, then every
  * document given the table's switches and columns (`rolled`, `validate: true`,
  * the codec's `columns`) and every result its stamp, `{part, sum}`, the part
- * its ordinal where the codec named none. Sub-tables come first.
+ * its ordinal where the codec named none. A document keeps its own
+ * `flags["acks-extras"].rolled` where `toDocs` set one (a grid's index is not
+ * rolled while its column tables are); the codec's `rolled` stands for the rest.
+ * Sub-tables come first.
  * @param {TableCodec} codec
  * @param {object} table the table JSON
  * @param {object} [ctx] `{idFor(subKey) → string}` and whatever the codec reads
@@ -322,7 +326,7 @@ export function toDocsOf(codec, table, ctx = {}) {
     subKey,
     data: {
       ...data,
-      flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], columns: structuredClone(codec.columns), rolled: codec.rolled !== false, validate: true } },
+      flags: { ...data.flags, [MODULE_ID]: { ...data.flags?.[MODULE_ID], columns: structuredClone(codec.columns), rolled: data.flags?.[MODULE_ID]?.rolled ?? codec.rolled !== false, validate: true } },
       results: (data.results ?? []).map((r, i) => {
         const part = r.flags?.[MODULE_ID]?.cookbook?.part ?? String(i + 1);
         const sum = rowDigest(r, codec.columns);

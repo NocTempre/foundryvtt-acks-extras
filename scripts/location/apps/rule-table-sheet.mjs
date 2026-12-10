@@ -25,7 +25,7 @@ import { stampOf } from "../../lib/source-stamp.mjs";
 import { codecFor, columnProblems, columnsOf, fits, parseTableId, rowOf, unfitRows, COLUMN_TYPES } from "../../lib/table-codecs.mjs";
 import { setColumns, setTableSwitches } from "../table-columns.mjs";
 import {
-  cellFits, cellText, cellValue, choicesText, columnsFromDrafts, rangeParts, rowEdited, sameCell, sameColumns, unparsedJson,
+  cellFits, cellText, cellValue, choicesText, columnWords, columnsFromDrafts, labelDraft, rangeParts, rowEdited, sameCell, sameColumns,
 } from "../rule-table-cells.mjs";
 
 const { RollTableSheet } = foundry.applications.sheets;
@@ -44,14 +44,14 @@ const isBlank = (value) => value === undefined || value === null || value === ""
 const typeName = (type) => loc(`type.${type}`);
 
 /** The one line that says a cell does not fit, by what happens to the value next. */
-const unfitLine = (column, { refused }) => loc(refused ? "cell.refused" : "cell.unfit", { column: column.label || column.key, type: typeName(column.type) });
+const unfitLine = (column, { refused }) => loc(refused ? "cell.refused" : "cell.unfit", { column: columnWords(column), type: typeName(column.type) });
 
 /** A column as the Columns tab draws it. */
 function columnRow(column, { read = false } = {}) {
   const type = COLUMN_TYPES.includes(column.type) ? column.type : "string";
   return {
     key: column.key ?? "",
-    label: column.label ?? "",
+    label: labelDraft(column),
     type,
     blank: column.blank !== false,
     choices: choicesText(column),
@@ -148,7 +148,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
     context.rolled = s.rolled;
     context.validate = s.validate;
     context.stampLine = s.stampLine;
-    context.columns = s.columns.map((c) => ({ ...c, label: c.label || c.key }));
+    context.columns = s.columns.map((c) => ({ ...c, label: columnWords(c) }));
     if (partId === "columns") {
       context.tab = context.tabs.columns;
       context.columnRows = s.columns.map((c) => columnRow(c, { read: s.codecKeys.has(c.key) }));
@@ -183,7 +183,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
       const blankOption = column.blank !== false || !stored;
       return {
         key: column.key,
-        label: column.label || column.key,
+        label: columnWords(column),
         isBoolean: kind === "boolean",
         isNumber: kind === "integer" || kind === "number",
         isChoice: kind === "choice",
@@ -272,7 +272,6 @@ export class AcksRuleTableSheet extends RollTableSheet {
     const typedBlank = column.type === "boolean" && raw === false && isBlank(rowOf(this.document.results.get(el.closest("[data-result-id]")?.dataset.resultId))[column.key]);
     let line = "";
     if (!typedBlank && !cellFits(column, raw)) line = unfitLine(column, { refused: validate });
-    else if (unparsedJson(column, raw)) line = loc("cell.jsonText", { column: column.label || column.key });
     msg.textContent = line;
     msg.toggleAttribute("hidden", !line);
     wrap.classList.toggle("is-unfit", !!line);

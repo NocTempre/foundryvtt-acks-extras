@@ -21,7 +21,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { findLibraryPack, loadLibrary } from "../lib/library.mjs";
 import { ensureLibraryPack } from "../lib/library-target.mjs";
-import { slug } from "../lib/vocab.mjs";
+import { humanize } from "../lib/table-shapes.mjs";
 import { decodeEntities, htmlText } from "../lib/secrets.mjs";
 import { codecFor, codecIds, parseTableId, stampedTableId } from "../lib/table-codecs.mjs";
 import { whenPublished as classesPublished, publicationIncomplete as classesIncomplete } from "../classes/registry.mjs";
@@ -45,13 +45,6 @@ const lib = () => globalThis.acksExtras?.lib;
  */
 const resultText = (r) => htmlText(r.description) || String(r.name ?? "").trim();
 
-/** "classPercentages" → "Class Percentages"; digits keep their place. */
-const humanize = (s) =>
-  String(s)
-    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
-    .replace(/[._]+/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase());
-
 /**
  * The reader-facing name for an entry key. The raw dotted key
  * ("people.classPercentages.level.0") is machine identity and stays in flags
@@ -74,19 +67,11 @@ const partsLabel = (tableId, subId) => (subId ? `${humanize(tableId)} — ${huma
  * Tables whose data is a set of COLUMNS, each an ascending band list
  * `[{min, max, <field>}]` read with one die: every column is its own RollTable
  * and its own drop target, and a column dropped back replaces that column
- * alone. `keyed` marks a field holding the engine's own keys (an outcome, a
- * rarity), shown humanized and read back only as a key the table already
- * holds; any other field is the reader's text as printed. `prefix` matches a
- * family of dotted table ids (one per terrain). `ownDie` marks a set whose
+ * alone. `prefix` matches a family of dotted table ids. `ownDie` marks a set whose
  * columns are separate tables on dice of their own, each rolled on its own
  * furthest band rather than the set's.
  */
 const COLUMN_GRIDS = [
-  { docId: "encounters", tableId: "territory", field: "outcome", keyed: true },
-  { docId: "encounters", tableId: "rarity", field: "rarity", keyed: true },
-  { docId: "encounters", tableId: "civilized", field: "name" },
-  { docId: "encounters", prefix: "monsters.", field: "name" },
-  { docId: "encounters", tableId: "terrainSubTables", field: "name", ownDie: true },
   { docId: "treasure", tableId: "gemValue", field: "value", fields: ["value", "type"], legend: "gemDice" },
   { docId: "treasure", tableId: "jewelryValue", field: "value", fields: ["value", "type"], legend: "jewelryDice" },
   // A gem or jewelry list's `keep` band, the one that leaves the lot as it was, is
@@ -157,44 +142,18 @@ function legendText(grid, docId) {
   return rows?.length ? rows.map((r) => `${r.dice} ${r.kind} (${r.avg})`).join(SUB_JOIN) : null;
 }
 
-/** Tables whose data is a set of LISTS, `{kind: [text, …]}`, each read with one die of its own length. */
-const UNIFORM_LISTS = [{ docId: "encounters", tableId: "terrainEncounters" }];
-
 const gridOf = (docId, tableId) =>
   COLUMN_GRIDS.find((g) => g.docId === docId && (g.tableId === tableId || (g.prefix && String(tableId).startsWith(g.prefix)))) ?? null;
-const listOf = (docId, tableId) => UNIFORM_LISTS.find((l) => l.docId === docId && l.tableId === tableId) ?? null;
 
 /** A table the column projector can read: an object of band arrays. */
 const isColumnSet = (data) =>
   !!data && typeof data === "object" && !Array.isArray(data) && Object.values(data).every((col) => Array.isArray(col));
-/** A table the list projector can read: an object of arrays of text. */
-const isListSet = (data) =>
-  !!data && typeof data === "object" && !Array.isArray(data) && Object.values(data).every((l) => Array.isArray(l) && l.every((x) => typeof x === "string"));
-
-/** Case- and punctuation-blind text, for matching a reader's words to a key. */
-const fold = slug;
-
-/** Every key a keyed grid holds in its field, across all its columns. */
-const keysOf = (table, field) => [...new Set(Object.values(table ?? {}).flat().map((b) => b?.[field]).filter(Boolean))];
-
-/**
- * The key a result's text stands for, among the keys the table already holds
- * in that field — "Dangerous Terrain" and "dangerousTerrain" alike. Anything
- * else is refused: the engine branches on these keys, and a word it does not
- * know would be read as no outcome at all.
- */
-function keyFor(text, keys) {
-  const hit = keys.find((k) => fold(k) === fold(text));
-  if (hit) return hit;
-  throw new Error(game.i18n.format("ACKS-LOCATION.tables.unknownResult", { text, known: keys.map(humanize).join(", ") }));
-}
 
 /* ------------------------- entry enumeration ------------------------- */
 
 /**
- * Flatten the registry into browser entries. occupationSubTables expands
- * into one entry per category (each category IS one d100 list). An entry is
- * `readOnly` when the importer's page read of a document names it (nothing the
+ * Flatten the registry into browser entries, one per table (a column set of a
+ * grid is one entry per column). An entry is `readOnly` when the importer's page read of a document names it (nothing the
  * engine reads comes from an override of it), and `readBy` then lists the
  * tables the engine reads instead.
  * @returns {{docId,tableId,subId,key,label,rollable,absent,readOnly,readBy}[]}
@@ -218,43 +177,6 @@ export function listEntries() {
       seen.add(`${docId}.${tableId}`);
       if (gridOf(docId, tableId) && isColumnSet(data)) {
         for (const column of Object.keys(data)) out.push(entryOf(docId, tableId, column));
-        continue;
-      }
-      if (listOf(docId, tableId) && isListSet(data)) {
-        for (const [kind, list] of Object.entries(data)) if (list.length) out.push(entryOf(docId, tableId, kind));
-        continue;
-      }
-      if (tableId === "occupationSubTables" && data?.categories) {
-        for (const subId of Object.keys(data.categories)) {
-          out.push(entryOf(docId, tableId, subId));
-        }
-        continue;
-      }
-      if (docId === "people" && tableId === "cultures" && data?.list) {
-        // one NAME TABLE per culture per list (male/female/surnames)
-        for (const [cultureId, c] of Object.entries(data.list)) {
-          for (const field of ["male", "female", "surnames"]) {
-            if (Array.isArray(c[field]) && c[field].length) {
-              out.push(entryOf(docId, tableId, `${cultureId}.${field}`, { label: `${humanize(tableId)} — ${c.label ?? humanize(cultureId)} ${humanize(field)}` }));
-            }
-          }
-        }
-        continue;
-      }
-      if (docId === "rarity" && tableId === "classDistribution" && Array.isArray(data?.buckets)) {
-        // the double-d100: one bucket table + one class table per bucket
-        out.push(entryOf(docId, tableId, "buckets"));
-        for (const b of data.buckets) out.push(entryOf(docId, tableId, `bucket.${b.id}`));
-        continue;
-      }
-      if (docId === "people" && tableId === "occupationTypes" && Array.isArray(data?.rows)) {
-        // one d100 occupant table per building column
-        for (const col of OCCUPANT_COLUMNS) out.push(entryOf(docId, tableId, col));
-        continue;
-      }
-      if (docId === "people" && tableId === "classPercentages" && Array.isArray(data?.rows)) {
-        // one weighted class table per level row
-        for (const r of data.rows) out.push(entryOf(docId, tableId, `level.${r.minLevel}`));
         continue;
       }
       out.push(entryOf(docId, tableId, null));
@@ -330,8 +252,6 @@ export function focusPlan(groups, focus) {
   return { open: Object.fromEntries(groups.map((g) => [g.docId, named.includes(g.docId)])), scrollTo: named[0] };
 }
 
-const OCCUPANT_COLUMNS = ["smallCot", "mediumCot", "mediumTownhouse", "largeTownhouse", "generalStreet"];
-
 function entryOf(docId, tableId, subId, { absent = false, label = null } = {}) {
   const key = subId ? `${docId}.${tableId}.${subId}` : `${docId}.${tableId}`;
   return {
@@ -353,43 +273,19 @@ export function entryData({ docId, tableId, subId }) {
   const data = lib().tables.getTable(docId, tableId);
   if (subId == null) return data;
   // One column's bands, or one list: the slice its RollTable shows.
-  if (gridOf(docId, tableId) || listOf(docId, tableId)) return data?.[subId] ?? null;
-  if (tableId === "occupationSubTables") return data?.categories?.[subId];
-  if (tableId === "cultures") {
-    const [cultureId, field] = subId.split(".");
-    return { names: data?.list?.[cultureId]?.[field] ?? [] };
-  }
-  if (tableId === "classDistribution") {
-    if (subId === "buckets") return { buckets: (data?.buckets ?? []).map(({ id, min, max }) => ({ id, min, max })) };
-    return (data?.buckets ?? []).find((b) => b.id === subId.split(".")[1]) ?? null;
-  }
-  if (tableId === "occupationTypes") return { column: subId, rows: data?.rows ?? [] };
-  if (tableId === "classPercentages") return (data?.rows ?? []).find((r) => String(r.minLevel) === subId.split(".")[1]) ?? null;
+  if (gridOf(docId, tableId)) return data?.[subId] ?? null;
   return data;
 }
 
 /* ------------------------- rollable kinds ------------------------- */
 
 /**
- * A table is rollable when its data is one (range|weight) → text list:
- *  - occupationSubTables categories: d100 rows {min,max,occupation,special?}
- *  - cultures name lists: uniform draws (one table per culture per list)
- *  - classDistribution: bucket d100 bands + per-bucket class d100s
- *  - occupationTypes: one d100 occupant table per building column
- *  - classPercentages: weighted class table per level
- *  - dwarvenCastes: `order` lists ordinal caste ids; each id holds a percentage
- *    weight (`<id>Pct`, the remainder caste's is null) and the page's word for it (`<id>Label`)
- *  - randomHenchmanLevel: one die's bands {min,max,level}
- *  - a COLUMN_GRIDS column, or a UNIFORM_LISTS list
+ * A table is rollable when it is one column of a COLUMN_GRIDS set: a band list
+ * read with one die. A table with a codec is its own RollTable
+ * (`lib/table-codecs.mjs`) and is not projected.
  */
 export function isRollable(docId, tableId, subId) {
-  if (subId != null)
-    return (
-      ["occupationSubTables", "cultures", "classDistribution", "occupationTypes", "classPercentages"].includes(tableId) ||
-      !!gridOf(docId, tableId) ||
-      !!listOf(docId, tableId)
-    );
-  return (docId === "people" && tableId === "dwarvenCastes") || (docId === "rarity" && tableId === "randomHenchmanLevel");
+  return subId != null && !!gridOf(docId, tableId);
 }
 
 function rollTableSpec(entry, data) {
@@ -410,94 +306,8 @@ function rollTableSpec(entry, data) {
         .filter((b) => b?.min != null && (Array.isArray(b.sub) || b[first] != null))
         .map((b) => ({
           range: [b.min, b.max ?? b.min],
-          description: grid.keyed ? humanize(b[grid.field]) : bandText(b, grid, entry.subId),
+          description: bandText(b, grid, entry.subId),
         })),
-    };
-  }
-  if (entry.subId != null && listOf(docId, tableId)) {
-    const list = data ?? [];
-    return {
-      formula: `1d${Math.max(1, list.length)}`,
-      results: list.map((text, i) => ({ range: [i + 1, i + 1], description: text })),
-    };
-  }
-  if (entry.subId && tableId === "occupationSubTables") {
-    const rows = data?.rows ?? [];
-    return {
-      formula: "1d100",
-      results: rows.map((r) => ({
-        range: [r.min ?? 1, r.max ?? r.min ?? 100],
-        description: r.special ? `${r.occupation} — ${r.special}` : r.occupation,
-      })),
-    };
-  }
-  if (entry.subId && tableId === "cultures") {
-    const names = data?.names ?? [];
-    return {
-      formula: `1d${Math.max(1, names.length)}`,
-      results: names.map((n, i) => ({ range: [i + 1, i + 1], description: n })),
-    };
-  }
-  if (entry.subId && tableId === "classDistribution") {
-    if (entry.subId === "buckets") {
-      return {
-        formula: "1d100",
-        results: (data?.buckets ?? []).map((b) => ({ range: [b.min ?? 1, b.max ?? b.min ?? 100], description: b.id })),
-      };
-    }
-    return {
-      formula: "1d100",
-      results: (data?.rows ?? []).map((r) => ({ range: [r.min ?? 1, r.max ?? r.min ?? 100], description: r.class })),
-    };
-  }
-  if (entry.subId && tableId === "occupationTypes") {
-    const col = data?.column;
-    const results = [];
-    for (const r of data?.rows ?? []) {
-      const b = r.bands?.[col];
-      if (!b || b.min == null) continue;
-      const label = r.type.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/\b\w/g, (c) => c.toUpperCase());
-      results.push({ range: [b.min, b.max ?? b.min], description: r.special ? `${label} — ${r.special}` : label });
-    }
-    return { formula: "1d100", results: results.sort((a, b) => a.range[0] - b.range[0]) };
-  }
-  if (entry.subId && tableId === "classPercentages") {
-    const weights = data?.weights ?? {};
-    let at = 0;
-    const results = [];
-    for (const [cls, w] of Object.entries(weights)) {
-      if (!(w > 0)) continue;
-      results.push({ range: [at + 1, at + w], description: cls, weight: w });
-      at += w;
-    }
-    return { formula: `1d${Math.max(1, at)}`, results };
-  }
-  if (docId === "people" && tableId === "dwarvenCastes") {
-    const order = data.order ?? [];
-    const known = order.map((id) => data[`${id}Pct`]).filter((v) => typeof v === "number");
-    const remainder = Math.max(0, 100 - known.reduce((a, b) => a + b, 0));
-    let at = 0;
-    return {
-      formula: "1d100",
-      results: order.map((id) => {
-        const w = typeof data[`${id}Pct`] === "number" ? data[`${id}Pct`] : remainder;
-        const range = [at + 1, at + Math.max(1, w)];
-        at += Math.max(1, w);
-        return { range, description: data[`${id}Label`] ?? "" };
-      }),
-    };
-  }
-  if (docId === "rarity" && tableId === "randomHenchmanLevel") {
-    // The die is the table's own, read off its bands: a band open below starts
-    // at the die's first face.
-    const formula = lib().tables.bandDie(data.rows);
-    if (!formula) return null;
-    return {
-      formula,
-      results: (data.rows ?? []).map((r) => ({
-        range: [r.min ?? 1, r.max ?? r.min],
-        description: `Level ${r.level}`,
-      })),
     };
   }
   return null;
@@ -512,12 +322,10 @@ function parseRollTable(entry, table) {
   if (grid) {
     // Rewrite ONE column; the others are kept as they read now.
     const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId) ?? {});
-    const keys = grid.keyed ? keysOf(current, grid.field) : null;
     current[entry.subId] = results
       .filter((r) => textOf(r))
       .map((r) => {
         const [min, max] = r.range ?? [1, 1];
-        if (grid.keyed) return { min, max, [grid.field]: keyFor(textOf(r), keys) };
         const band = textBand(min, max, textOf(r), grid, entry.subId);
         // A field the row carried that no result shows (a hop) is kept where the
         // same range stood before.
@@ -531,112 +339,6 @@ function parseRollTable(entry, table) {
         return band;
       });
     return current;
-  }
-  if (entry.subId != null && listOf(entry.docId, entry.tableId)) {
-    // A list is its entries in table order; ranges carry no weight in it.
-    const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId) ?? {});
-    current[entry.subId] = results.map(textOf).filter(Boolean);
-    return current;
-  }
-  if (entry.subId && entry.tableId === "occupationSubTables") {
-    const rows = results.map((r) => {
-      const [min, max] = r.range ?? [1, 100];
-      const [occupation, ...rest] = textOf(r).split(" — ");
-      const row = { min, max, occupation: occupation.trim() };
-      if (rest.length) row.special = rest.join(" — ").trim();
-      return row;
-    });
-    // whole-table override: replace this category, keep the others as-is
-    const current = lib().tables.getTable(entry.docId, entry.tableId);
-    return { categories: { ...(current?.categories ?? {}), [entry.subId]: { rows } } };
-  }
-  if (entry.subId && entry.tableId === "cultures") {
-    // names in table order — the drop rewrites ONE culture's ONE list
-    const [cultureId, field] = entry.subId.split(".");
-    const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId));
-    const names = results.map(textOf).filter(Boolean);
-    current.list = { ...(current.list ?? {}) };
-    current.list[cultureId] = { ...(current.list[cultureId] ?? {}), [field]: names };
-    return current;
-  }
-  if (entry.subId && entry.tableId === "classDistribution") {
-    const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId));
-    if (entry.subId === "buckets") {
-      const byId = Object.fromEntries((current.buckets ?? []).map((b) => [b.id, b]));
-      current.buckets = results.map((r) => {
-        const [min, max] = r.range ?? [1, 100];
-        const id = textOf(r);
-        return { ...(byId[id] ?? { id, rows: [] }), id, min, max };
-      });
-      return current;
-    }
-    const bucketId = entry.subId.split(".")[1];
-    const bucket = (current.buckets ?? []).find((b) => b.id === bucketId);
-    if (!bucket) throw new Error(`unknown bucket: ${bucketId}`);
-    bucket.rows = results.map((r) => {
-      const [min, max] = r.range ?? [1, 100];
-      return { min, max, class: textOf(r) };
-    });
-    return current;
-  }
-  if (entry.subId && entry.tableId === "occupationTypes") {
-    // rewrite ONE building column's bands; row identity matches by type label
-    const col = entry.subId;
-    const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId));
-    const byType = Object.fromEntries((current.rows ?? []).map((r) => [slug(r.type), r]));
-    for (const r of current.rows ?? []) if (r.bands) delete r.bands[col];
-    for (const res of results) {
-      const label = textOf(res).split(" — ")[0];
-      const row = byType[slug(label)];
-      if (!row) continue;
-      const [min, max] = res.range ?? [1, 100];
-      row.bands = { ...(row.bands ?? {}), [col]: { min, max } };
-    }
-    return current;
-  }
-  if (entry.subId && entry.tableId === "classPercentages") {
-    const level = Number(entry.subId.split(".")[1]);
-    const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId));
-    const row = (current.rows ?? []).find((r) => r.minLevel === level);
-    if (!row) throw new Error(`unknown level row: ${level}`);
-    const weights = {};
-    for (const r of results) {
-      const [min, max] = r.range ?? [0, 0];
-      const w = Number(r.weight) || Math.max(0, max - min + 1);
-      if (w > 0) weights[textOf(r)] = w;
-    }
-    row.weights = weights;
-    return current;
-  }
-  if (entry.docId === "people" && entry.tableId === "dwarvenCastes") {
-    // The i-th result is the table's i-th caste by its ordinal id; a label is
-    // only ever stored as a label, never made into an id.
-    const current = lib().tables.getTable(entry.docId, entry.tableId) ?? {};
-    const out = { ...current };
-    const order = [];
-    let total = 0;
-    for (const r of results) {
-      const [min, max] = r.range ?? [0, 0];
-      total += Math.max(0, max - min + 1);
-    }
-    results.forEach((r, i) => {
-      const id = current.order?.[i] ?? `caste${i + 1}`;
-      const [min, max] = r.range ?? [0, 0];
-      const w = Math.max(0, max - min + 1);
-      out[`${id}Pct`] = total > 0 ? Math.round((w * 100) / total) : 0;
-      out[`${id}Label`] = textOf(r);
-      order.push(id);
-    });
-    out.order = order;
-    return out;
-  }
-  if (entry.docId === "rarity" && entry.tableId === "randomHenchmanLevel") {
-    const rows = results.map((r) => {
-      const [min, max] = r.range ?? [];
-      const level = Number(textOf(r).match(/\d+/)?.[0] ?? 0);
-      return { min, max, level };
-    });
-    return { rows };
   }
   throw new Error(`not a rollable entry: ${entry.key}`);
 }
@@ -1173,27 +875,19 @@ export async function parseDrop(entry, dropData) {
  */
 export function reshapeJson(entry, parsed) {
   if (!entry.subId) return parsed;
-  if (entry.tableId === "occupationSubTables") {
-    const current = lib().tables.getTable(entry.docId, entry.tableId);
-    const category = parsed?.categories ? parsed.categories[entry.subId] : parsed;
-    return { categories: { ...(current?.categories ?? {}), [entry.subId]: category } };
-  }
   const grid = gridOf(entry.docId, entry.tableId);
-  if ((grid || listOf(entry.docId, entry.tableId)) && Array.isArray(parsed)) {
+  if (grid && Array.isArray(parsed)) {
     const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId) ?? {});
-    const keys = grid?.keyed ? keysOf(current, grid.field) : null;
-    current[entry.subId] = keys ? parsed.map((b) => ({ ...b, [grid.field]: keyFor(b?.[grid.field], keys) })) : parsed;
+    current[entry.subId] = parsed;
     return current;
   }
-  // Other sub-entries (culture lists, distribution buckets, occupant
-  // columns, level weights): a JSON drop must carry the WHOLE table's shape
-  // — partial JSON merges are ambiguous; use a RollTable drop for one slice.
+  // Any other sub-entry: a JSON drop must carry the WHOLE table's shape;
+  // partial JSON merges are ambiguous.
   return parsed;
 }
 
 /** Sub-entries whose slice `reshapeJson` merges back into the table. */
-const sliceMerges = (entry) =>
-  entry.tableId === "occupationSubTables" || !!gridOf(entry.docId, entry.tableId) || !!listOf(entry.docId, entry.tableId);
+const sliceMerges = (entry) => !!gridOf(entry.docId, entry.tableId);
 
 /**
  * What the browser's Edit shows for an entry: the slice where a saved slice

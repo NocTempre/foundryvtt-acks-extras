@@ -11,7 +11,9 @@
  * `OPEN_END`, and its text is that label, with the band's condition cell in the
  * row column `cond`. A band table's six results are its faces, `part` the face's
  * digit, each holding the cell's text and, in the row column `spans`, the
- * parts the cell states by position (`transforms/wound-cells.mjs`). Scarring is
+ * parts the cell states by position (`transforms/wound-cells.mjs`), or, on the
+ * two death bands, `death` true where the cell is the death sentinel (a bare
+ * string does not fit a `json` column). Scarring is
  * one table that is not rolled: a row for each of its five figures, `part` the
  * figure's key, the figure in the row column `value`.
  *
@@ -24,6 +26,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { htmlOf, rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
+import { col } from "./table-shapes.mjs";
 import { SCARRING_TABLE, WOUNDS_DOC, WOUND_TABLES } from "./wounds.mjs";
 import { WOUND_FACES, woundBand } from "../importer/transforms/wound-cells.mjs";
 
@@ -33,14 +36,17 @@ const WOUND_LANG_PREFIX = `${LANG_PREFIX}.wounds`;
 /** The five figures of the scarring table, in the order its rows stand. */
 export const SCARRING_KEYS = Object.freeze(["minorsPerNotable", "notablesPerGruesome", "notableImpersonation", "gruesomeIntimidation", "gruesomeOtherReactions"]);
 
+/** What a death band's cell states in place of parts (`transforms/wound-cells.mjs`). */
+const DEATH = "death";
+
 /** The bands of a wound table. */
 const BANDS = 8;
 
-/** The columns of a wound table: the band's condition cell and a face's stated parts. */
-const WOUND_COLUMNS = Object.freeze([{ key: "cond", type: "string", blank: true }, { key: "spans", type: "json", blank: true }]);
+/** The columns of a wound table: the band's condition cell, a face's stated parts and whether the face is the death sentinel. */
+const WOUND_COLUMNS = Object.freeze([col("cond", "string"), col("spans", "json"), col("death", "boolean")]);
 
 /** The columns of the scarring table. */
-const SCARRING_COLUMNS = Object.freeze([{ key: "value", type: "integer", blank: true }]);
+const SCARRING_COLUMNS = Object.freeze([col("value", "integer")]);
 
 /** The localized words of `key`, or the key itself where nothing localizes (offline). */
 function say(key, data) {
@@ -63,6 +69,9 @@ function resultData({ part, text, range, row = {}, extra = {} }) {
   return { type: "text", range, description: htmlOf(text), ...extra, flags: { [MODULE_ID]: { cookbook: { part }, ...(Object.keys(values).length ? { row: values } : {}) } } };
 }
 
+/** A face's stated parts as its row columns: the death sentinel is the `death` flag, anything else the `spans` structure. */
+const spansRow = (spans) => (spans === DEATH ? { death: true } : { spans });
+
 /** The codec of one wound table (`tableId` a `WOUND_TABLES` value). */
 function woundCodec(tableId) {
   const nameOf = () => say(`${WOUND_LANG_PREFIX}.table.${tableId}`);
@@ -84,7 +93,7 @@ function woundCodec(tableId) {
           const text = row.cells?.[face];
           if (typeof text !== "string") continue;
           const k = Number(face.slice(1));
-          results.push(resultData({ part: String(k), text, range: [k, k], row: { spans: row.spans?.[face] } }));
+          results.push(resultData({ part: String(k), text, range: [k, k], row: spansRow(row.spans?.[face]) }));
         }
         out.push({ subKey: `band${i}`, data: { name: say(`${WOUND_LANG_PREFIX}.bandName`, { table: name, n: i }), formula: "1d6", description: htmlOf(label), results } });
         const id = ctx.idFor?.(`band${i}`) ?? `band${i}`;
@@ -115,7 +124,7 @@ function woundCodec(tableId) {
           if (k === null) continue;
           faces.add(k);
           cells[`d${k}`] = read.text(face);
-          const stated = read.cell(band, face, "spans");
+          const stated = read.cell(band, face, "death") === true ? DEATH : read.cell(band, face, "spans");
           if (stated !== null) spans[`d${k}`] = stated;
         }
         const { min, max } = rangeOf(result);

@@ -15,6 +15,7 @@
  */
 import { MODULE_ID, IMPORT_WRITE } from "./constants.mjs";
 import { columnsOf, fits, isOperator, rowOf, unfitRows } from "../lib/table-codecs.mjs";
+import { columnWords } from "./rule-table-cells.mjs";
 
 /** A table's flag, from a document or a change set written nested or flat. */
 function changedFlag(changes, path) {
@@ -59,7 +60,7 @@ function ordinalOf(results, target) {
 
 /** Tells the Judge which value was refused, by table, row and column: never the value. */
 function refuse(table, ordinal, column) {
-  ui.notifications?.error(game.i18n.format("ACKS-LOCATION.tables.valueRefused", { table: table?.name ?? "", row: ordinal, column: column.label || column.key }));
+  ui.notifications?.error(game.i18n.format("ACKS-LOCATION.tables.valueRefused", { table: table?.name ?? "", row: ordinal, column: columnWords(column) }));
   return false;
 }
 

@@ -359,19 +359,17 @@ await test("a dotted key becomes a reader-facing label", () => {
 /*  Batching                                    */
 /* -------------------------------------------- */
 
-/** A registry with `n` weighted class rows — each row is one RollTable. */
+/** A registry with `n` rollable tables: one grid column each, so each is one RollTable. */
 const manyRollables = (n) => ({
-  people: {
-    classPercentages: {
-      rows: Array.from({ length: n }, (_, i) => ({ minLevel: i, weights: { Fighter: 60, Mage: 40 } })),
-    },
+  treasure: {
+    special: Object.fromEntries(Array.from({ length: n }, (_, i) => [`col${i}`, [{ min: 1, max: 50, result: "Qq one" }, { min: 51, max: 100, result: "Qq two" }]])),
   },
 });
 
 await test("every new table is created in ONE call, whatever the count", async () => {
   world({ registry: manyRollables(40) });
   const report = await materializeAll();
-  assert.equal(report.exported, 40, "one entry per level row");
+  assert.equal(report.exported, 40, "one entry per column");
   assert.equal(shelf("RollTable").contents.length, 40);
   const creates = calls.filter((c) => c.startsWith("RollTable.createDocuments"));
   assert.equal(creates.length, 1, "one create call, not forty");
@@ -391,7 +389,7 @@ await test("tables land on the RollTable shelf, in a per-doc subfolder under one
   const child = [...pack.folders].find((f) => f.folder);
   assert.equal(root.name, "ACKS Imported Tables");
   assert.equal(root.getFlag(MODULE_ID, "ruledataDocs"), true);
-  assert.equal(child.name, "People", "humanized doc id");
+  assert.equal(child.name, "Treasure", "humanized doc id");
   assert.ok([...pack.contents].every((t) => t.folder?.id === child.id), "every table filed in it");
 });
 
@@ -419,7 +417,7 @@ await test("adoption is by flag, so a renamed table keeps its identity", async (
     [...shelf("RollTable").contents].some((t) => t.id === renamed.id),
     "the same document was updated, not replaced",
   );
-  assert.equal(renamed.name, "Class Percentages — Level 0", "and materialization renamed it back");
+  assert.equal(renamed.name, "Special — Col0", "and materialization renamed it back");
   // Exactly one table drifted, so exactly one rides the update call.
   assert.deepEqual(calls, ["RollTable.updateDocuments:1"], `only the drifted table updates: ${calls.join(", ")}`);
 });
@@ -430,15 +428,15 @@ await test("a sidebar tree of flagged documents is retired once, and the shelf t
   // one child, two flagged tables filed in it, and the JSON journal.
   const root = folderDoc({ name: "ACKS Imported Tables", type: "RollTable", flags: { [MODULE_ID]: { ruledataDocs: true } } });
   game.folders.push(root);
-  const child = folderDoc({ name: "People", type: "RollTable", folder: root.id, flags: { [MODULE_ID]: { ruledataDocs: true } } });
+  const child = folderDoc({ name: "Treasure", type: "RollTable", folder: root.id, flags: { [MODULE_ID]: { ruledataDocs: true } } });
   game.folders.push(child);
-  for (const level of [0, 1]) {
+  for (const level of [0, 1]) { // one flagged table per column
     game.tables.push(
       table({
-        name: `Class Percentages — Level ${level}`,
+        name: `Special — Col${level}`,
         folder: child.id,
         results: [],
-        flags: { [MODULE_ID]: { tableKey: `people.classPercentages.level.${level}` } },
+        flags: { [MODULE_ID]: { tableKey: `treasure.special.col${level}` } },
       }),
     );
   }
@@ -514,22 +512,17 @@ await test("removal loads the shelves that exist and opens no shelf that does no
 });
 
 await test("an ampersand in the book's own wording does not rebuild forever", async () => {
-  // A table whose entries carry an ampersand (the occupation tables, RR p374,
-  // JJ p202, MM p223) must not be deleted and recreated on EVERY pass: the
-  // stored text comes back HTML-normalized, so the comparison has to be
-  // against the normalized spec, not the raw one.
+  // A table whose entries carry an ampersand must not be deleted and recreated
+  // on EVERY pass: the stored text comes back HTML-normalized, so the
+  // comparison has to be against the normalized spec, not the raw one.
   world({
     registry: {
-      people: {
-        occupationSubTables: {
-          categories: {
-            merchant: {
-              rows: [
-                { min: 1, max: 50, occupation: "qq-monger", special: "zz & yy" },
-                { min: 51, max: 100, occupation: "ww-smith", special: "vv & uu" },
-              ],
-            },
-          },
+      treasure: {
+        special: {
+          merchant: [
+            { min: 1, max: 50, result: "zz & yy" },
+            { min: 51, max: 100, result: "vv & uu" },
+          ],
         },
       },
     },
@@ -546,57 +539,20 @@ await test("a dropped table reads back the words, not the entities", async () =>
   // The same normalization on the way OUT: an override rebuilt from a table
   // the Judge edited must put the ampersand character into the rules data, or
   // every later reader gets the entity instead of the character.
-  world({
-    registry: {
-      people: {
-        occupationSubTables: {
-          categories: { merchant: { rows: [{ min: 1, max: 100, occupation: "qq-monger", special: "zz & yy" }] } },
-        },
-      },
-    },
-  });
+  world({ registry: { treasure: { special: { merchant: [{ min: 1, max: 100, result: "zz & yy" }] } } } });
   await materializeAll();
   const dropped = [...shelf("RollTable").contents][0];
   globalThis.fromUuid = async () => ({ ...dropped, documentName: "RollTable", results: dropped.results, uuid: dropped.uuid });
-  const entry = { docId: "people", tableId: "occupationSubTables", subId: "merchant", key: "people.occupationSubTables.merchant", rollable: true };
+  const entry = { docId: "treasure", tableId: "special", subId: "merchant", key: "treasure.special.merchant", rollable: true };
   const { data } = await parseDrop(entry, { uuid: dropped.uuid });
-  const row = data.categories.merchant.rows[0];
-  assert.equal(row.occupation, "qq-monger");
-  assert.equal(row.special, "zz & yy", "decoded back to the ampersand character");
-});
-
-await test("a caste table rolls its imported words and reads back under the same ordinal ids", async () => {
-  // Invented words and shares: the table's ids are ordinals, its words are the
-  // `<id>Label` values, and a label is never turned into an id.
-  const castes = { order: ["caste1", "caste2", "caste3", "caste4"], caste1Pct: 30, caste2Pct: 20, caste3Pct: 10, caste4Pct: null, caste1Label: "Alder", caste2Label: "Birch", caste3Label: "Cedar", caste4Label: "Dogwood" };
-  world({ registry: { people: { dwarvenCastes: castes } } });
-  await materializeAll();
-  const rolled = [...shelf("RollTable").contents][0];
-  assert.equal(rolled.formula, "1d100");
-  assert.deepEqual([...rolled.results].map((r) => [r.range, r.description]), [[[1, 30], "Alder"], [[31, 50], "Birch"], [[51, 60], "Cedar"], [[61, 100], "Dogwood"]], "four results, the remainder caste last, each its imported word");
-  globalThis.fromUuid = async () => ({ ...rolled, documentName: "RollTable", results: rolled.results, uuid: rolled.uuid });
-  const entry = { docId: "people", tableId: "dwarvenCastes", key: "people.dwarvenCastes", rollable: true };
-  const { data } = await parseDrop(entry, { uuid: rolled.uuid });
-  assert.deepEqual(data, { ...castes, caste4Pct: 40 }, "the same ids and words, the remainder now a share");
-  // A table that lost a word: the result reads blank, and a result renamed by hand lands on its own ordinal.
-  const noWord = { ...castes };
-  delete noWord.caste2Label;
-  world({ registry: { people: { dwarvenCastes: noWord } } });
-  await materializeAll();
-  const blank = [...shelf("RollTable").contents][0];
-  assert.equal([...blank.results][1].description, "", "a caste with no imported word rolls a blank result");
-  const [first, second, ...rest] = [...blank.results];
-  globalThis.fromUuid = async () => ({ ...blank, documentName: "RollTable", results: [{ ...first, description: "Elm" }, second, ...rest], uuid: blank.uuid });
-  const edited = (await parseDrop(entry, { uuid: blank.uuid })).data;
-  assert.equal(edited.caste1Label, "Elm", "a renamed result stays the first caste");
-  assert.ok(!("elm" in edited) && !("elmPct" in edited) && !("labels" in edited), "no id is made from a word");
+  assert.equal(data.merchant[0].result, "zz & yy", "decoded back to the ampersand character");
 });
 
 await test("changed data rebuilds only the tables that moved", async () => {
   world({ registry: manyRollables(10) });
   await materializeAll();
-  // One row's weights change; the other nine are untouched.
-  acksExtras.lib.tables.getTable("people", "classPercentages").rows[3].weights = { Fighter: 10, Mage: 90 };
+  // One column changes; the other nine are untouched.
+  acksExtras.lib.tables.getTable("treasure", "special").col3 = [{ min: 1, max: 100, result: "Qq changed" }];
   calls = [];
   await materializeAll();
   const rebuilds = calls.filter((c) => c.startsWith("table.delete")).length;
@@ -609,7 +565,7 @@ await test("a table that rebuilt once does not rebuild forever after", async () 
   // so the table rebuilds on every pass from then on, for good.
   world({ registry: manyRollables(6) });
   await materializeAll();
-  acksExtras.lib.tables.getTable("people", "classPercentages").rows[2].weights = { Fighter: 1, Mage: 99 };
+  acksExtras.lib.tables.getTable("treasure", "special").col2 = [{ min: 1, max: 100, result: "Qq changed" }];
   await materializeAll(); // the one legitimate rebuild
   calls = [];
   await materializeAll();
@@ -775,247 +731,6 @@ await test("a world with no JSON tables gets no empty journal, and no empty shel
   assert.equal(shelf("JournalEntry"), null, "and so is an empty JournalEntry pack");
 });
 
-/* -------------------------------------------- */
-/*  Encounter grids and lists                   */
-/* -------------------------------------------- */
-
-/**
- * An invented `encounters` doc in the assembled shape. Every column name,
- * outcome word, creature and band here is made up; only the shapes (and the
- * engine's rarity keys, which the code itself names) are the module's.
- * `near` stops short of the die on purpose: its RollTable must still roll the
- * table's d20, not a d12.
- */
-const encounterRegistry = () => ({
-  encounters: {
-    territory: {
-      near: [
-        { min: 1, max: 8, outcome: "quiet" },
-        { min: 9, max: 12, outcome: "stirring" },
-      ],
-      far: [
-        { min: 1, max: 5, outcome: "quiet" },
-        { min: 6, max: 17, outcome: "stirring" },
-        { min: 18, max: 20, outcome: "lairAhead" },
-      ],
-    },
-    rarity: {
-      town: [
-        { min: 1, max: 13, rarity: "common" },
-        { min: 14, max: 20, rarity: "uncommon" },
-      ],
-      wild: [
-        { min: 1, max: 7, rarity: "common" },
-        { min: 8, max: 13, rarity: "uncommon" },
-        { min: 14, max: 17, rarity: "rare" },
-        { min: 18, max: 20, rarity: "veryRare" },
-      ],
-    },
-    civilized: {
-      groupA: [
-        { min: 1, max: 50, name: "Alpha Folk" },
-        { min: 51, max: 100, name: "Beta Folk" },
-      ],
-      groupB: [{ min: 1, max: 100, name: "Gamma Folk" }],
-    },
-    ...Object.fromEntries(
-      ["fen", "heath"].map((terrain) => [
-        `monsters.${terrain}`,
-        Object.fromEntries(
-          ["common", "uncommon", "rare", "veryRare"].map((rarity) => [
-            rarity,
-            [
-              { min: 1, max: 60, name: `${terrain} ${rarity} beast one` },
-              { min: 61, max: 100, name: `${terrain} ${rarity} beast two` },
-            ],
-          ]),
-        ),
-      ]),
-    ),
-    terrainEncounters: { valuable: ["Find A", "Find B", "Find C"], dangerous: ["Peril A", "Peril B", "Peril C"], unique: [] },
-    // Neither projects: a per-terrain record, and a column set nobody listed.
-    distance: { fen: { dice: "1d6", mult: 10, avg: 35 } },
-    evasion: { fen: [{ min: null, max: 6, target: 5 }] },
-  },
-});
-
-const entryAt = (key) => listEntries().find((e) => e.key === key);
-const tableNamed = (label) => [...shelf("RollTable").contents].find((t) => t.name === label);
-/** A RollTable as a drop hands it over, with the results the Judge left in it. */
-const droppedTable = (results) => {
-  globalThis.fromUuid = async () => ({ documentName: "RollTable", uuid: "dropped", name: "dropped", results });
-  return { uuid: "dropped" };
-};
-
-await test("an encounter grid lists one rollable entry per column, and a list set one per list", () => {
-  world({ registry: encounterRegistry() });
-  const entries = listEntries();
-  const rollable = entries.filter((e) => e.rollable);
-  // 2 territory + 2 rarity + 2 civilized + 2 terrains × 4 rarities + 2 lists (the empty one skipped)
-  assert.equal(rollable.length, 16, rollable.map((e) => e.key).join(", "));
-  assert.ok(entryAt("encounters.monsters.fen.veryRare")?.rollable, "a dotted table id keeps its column");
-  assert.equal(entryAt("encounters.monsters.fen.veryRare").label, "Monsters Fen — Very Rare");
-  assert.equal(entryAt("encounters.territory.near").label, "Territory — Near");
-  assert.equal(entryAt("encounters.terrainEncounters.unique"), undefined, "an empty list is no table");
-  const pages = entries.filter((e) => !e.rollable).map((e) => e.key).sort();
-  assert.deepEqual(pages, ["encounters.distance", "encounters.evasion"], "only the named tables project");
-});
-
-await test("the henchman level table rolls the die its own bands reach", async () => {
-  // Invented bands: the lowest open below, as a modifier to the throw needs.
-  const rows = [{ max: 4, level: 1 }, { min: 5, max: 7, level: 2 }, { min: 8, max: 9, level: 3 }];
-  world({ registry: { rarity: { randomHenchmanLevel: { rows } } } });
-  const entry = entryAt("rarity.randomHenchmanLevel");
-  assert.ok(entry?.rollable, "the level table is rollable");
-  await materializeAll();
-  const made = tableNamed(entry.label);
-  assert.equal(made?.formula, "1d9", "the die reaches the highest band");
-  assert.deepEqual([...made.results].map((r) => r.range), [[1, 4], [5, 7], [8, 9]], "the open band starts at the die's first face");
-});
-
-await test("a table listed by its columns is not also listed as expected-but-absent", () => {
-  world({
-    registry: encounterRegistry(),
-    expected: [{ docId: "encounters", tableIds: ["territory", "rarity", "monsters.fen", "terrainEncounters", "monsters.bog"] }],
-  });
-  const absent = listEntries().filter((e) => e.absent);
-  assert.deepEqual(absent.map((e) => e.key), ["encounters.monsters.bog"], "only the table nothing supplied");
-});
-
-await test("the encounter doc materializes in one create call, each column rolling the table's own die", async () => {
-  world({ registry: encounterRegistry() });
-  await materializeAll();
-  assert.ok(calls.includes("RollTable.createDocuments:16"), calls.join(", "));
-  const near = tableNamed("Territory — Near");
-  assert.equal(near.formula, "1d20", "a short column still rolls the table's die");
-  assert.deepEqual([...near.results].map((r) => r.description).sort(), ["Quiet", "Stirring"], "a keyed field reads humanized");
-  assert.equal(tableNamed("Civilized — Group A").formula, "1d100");
-  const rare = tableNamed("Monsters Heath — Rare");
-  assert.equal(rare.formula, "1d100");
-  assert.ok([...rare.results].some((r) => r.description === "heath rare beast two" && r.range[0] === 61), "names verbatim, bands kept");
-  assert.equal(tableNamed("Terrain Encounters — Valuable").formula, "1d3", "a list rolls a die of its own length");
-  calls = [];
-  await materializeAll();
-  assert.deepEqual(calls, [], `an unchanged encounter doc writes nothing: ${calls.join(", ")}`);
-});
-
-await test("a monster column dropped back replaces that column and keeps the other three", async () => {
-  world({ registry: encounterRegistry() });
-  const before = structuredClone(acksExtras.lib.tables.getTable("encounters", "monsters.fen"));
-  const drop = droppedTable([
-    { range: [51, 100], description: "Delta Beast" },
-    { range: [1, 50], description: "Gamma Beast" },
-    { range: [100, 100], description: "  " }, // a row the Judge blanked out
-  ]);
-  const { data } = await parseDrop(entryAt("encounters.monsters.fen.rare"), drop);
-  assert.deepEqual(data.rare, [
-    { min: 1, max: 50, name: "Gamma Beast" },
-    { min: 51, max: 100, name: "Delta Beast" },
-  ]);
-  for (const col of ["common", "uncommon", "veryRare"]) assert.deepEqual(data[col], before[col], `${col} is untouched`);
-  assert.deepEqual(acksExtras.lib.tables.getTable("encounters", "monsters.fen"), before, "the registry itself is not written");
-});
-
-await test("a set of separate tables rolls each on its own die, and a drop replaces one of them", async () => {
-  const subTables = {
-    ore: [
-      { min: 1, max: 40, name: "Qq tin" },
-      { min: 41, max: 100, name: "Qq lead" },
-    ],
-    safeHaven: [
-      { min: 1, max: 6, name: "Qq hollow" },
-      { min: 7, max: 10, name: "Qq overhang" },
-    ],
-  };
-  world({ registry: { encounters: { terrainSubTables: subTables } } });
-  assert.ok(entryAt("encounters.terrainSubTables.ore")?.rollable, "each table is its own entry");
-  assert.equal(entryAt("encounters.terrainSubTables.safeHaven").label, "Terrain Sub Tables — Safe Haven");
-  await materializeAll();
-  assert.equal(tableNamed("Terrain Sub Tables — Ore").formula, "1d100");
-  assert.equal(tableNamed("Terrain Sub Tables — Safe Haven").formula, "1d10", "not the set's furthest band");
-  const drop = droppedTable([
-    { range: [1, 5], description: "Qq cave" },
-    { range: [6, 10], description: "Qq hollow" },
-  ]);
-  const { data } = await parseDrop(entryAt("encounters.terrainSubTables.safeHaven"), drop);
-  assert.deepEqual(data.safeHaven, [
-    { min: 1, max: 5, name: "Qq cave" },
-    { min: 6, max: 10, name: "Qq hollow" },
-  ]);
-  assert.deepEqual(data.ore, subTables.ore, "the other table is untouched");
-});
-
-await test("a keyed column reads back the engine's keys, and refuses a word it does not know", async () => {
-  world({ registry: encounterRegistry() });
-  const entry = entryAt("encounters.territory.far");
-  const ok = droppedTable([
-    { range: [1, 9], description: "QUIET" },
-    { range: [10, 19], description: "Lair Ahead" },
-    { range: [20, 20], description: "stirring" },
-  ]);
-  const { data } = await parseDrop(entry, ok);
-  assert.deepEqual(data.far.map((b) => b.outcome), ["quiet", "lairAhead", "stirring"], "any casing of a known key");
-  assert.deepEqual(data.near, encounterRegistry().encounters.territory.near, "the other column is untouched");
-  const bad = droppedTable([{ range: [1, 20], description: "Ambush" }]);
-  await assert.rejects(parseDrop(entry, bad), /unknownResult/, "an outcome the engine cannot branch on is refused");
-});
-
-await test("a result edited in Foundry's own form drops back as its words", async () => {
-  // The result editor saves paragraphs; a linked document shows its name.
-  world({ registry: encounterRegistry() });
-  const drop = droppedTable([
-    { range: [1, 40], description: "<p>Gamma&nbsp;Beast</p>" },
-    { range: [41, 80], description: "<p>Delta <em>Beast</em></p>" },
-    { range: [81, 99], description: "<p>Beast &lt;3&gt;</p>" },
-    { range: [100, 100], type: "document", name: "Linked Beast", description: "" },
-  ]);
-  const { data } = await parseDrop(entryAt("encounters.monsters.fen.rare"), drop);
-  assert.deepEqual(data.rare.map((b) => b.name), ["Gamma Beast", "Delta Beast", "Beast <3>", "Linked Beast"]);
-  const keyed = droppedTable([{ range: [1, 20], description: "<p>Lair Ahead</p>" }]);
-  const { data: territory } = await parseDrop(entryAt("encounters.territory.far"), keyed);
-  assert.deepEqual(territory.far.map((b) => b.outcome), ["lairAhead"], "a retyped outcome still matches its key");
-});
-
-await test("a list reads back in table order and leaves the other lists alone", async () => {
-  world({ registry: encounterRegistry() });
-  const drop = droppedTable([
-    { range: [2, 2], description: "Find Z" },
-    { range: [1, 1], description: "Find Y" },
-  ]);
-  const { data } = await parseDrop(entryAt("encounters.terrainEncounters.valuable"), drop);
-  assert.deepEqual(data.valuable, ["Find Y", "Find Z"]);
-  assert.deepEqual(data.dangerous, ["Peril A", "Peril B", "Peril C"]);
-});
-
-await test("an edited column saves as its whole table, keyed values checked", () => {
-  world({ registry: encounterRegistry() });
-  const near = entryAt("encounters.territory.near");
-  assert.deepEqual(editableData(near), encounterRegistry().encounters.territory.near, "Edit shows the column");
-  const saved = reshapeJson(near, [{ min: 1, max: 20, outcome: "Stirring" }]);
-  assert.deepEqual(saved.near, [{ min: 1, max: 20, outcome: "stirring" }]);
-  assert.deepEqual(saved.far, encounterRegistry().encounters.territory.far, "the other column is kept");
-  assert.throws(() => reshapeJson(near, [{ min: 1, max: 20, outcome: "Ambush" }]), /unknownResult/);
-  const list = entryAt("encounters.terrainEncounters.dangerous");
-  assert.deepEqual(reshapeJson(list, ["Peril Q"]).valuable, ["Find A", "Find B", "Find C"], "a list merges the same way");
-});
-
-await test("Edit on a slice that cannot merge back shows the whole table", () => {
-  // A culture's name list saved as `{names}` would have replaced every
-  // culture at once: the override holds whole tables.
-  const cultures = { list: { north: { male: ["Name A"], female: ["Name B"] }, south: { male: ["Name C"] } } };
-  world({ registry: { people: { cultures } } });
-  const entry = entryAt("people.cultures.north.male");
-  assert.deepEqual(editableData(entry), cultures, "the whole table, so a save is the whole table");
-  assert.deepEqual(reshapeJson(entry, cultures), cultures);
-});
-
-await test("a projected table whose data is not columns falls back to one JSON page", () => {
-  world({ registry: { encounters: { territory: { note: "not a column set" } } } });
-  const [entry] = listEntries();
-  assert.equal(entry.key, "encounters.territory");
-  assert.equal(entry.rollable, false);
-});
-
 /**
  * An invented `treasure` doc in the assembled shape: a value list whose bands
  * carry two fields, a set of special lists each on its own die, and a type
@@ -1038,6 +753,93 @@ const treasureRegistry = () => ({
     },
     typeClassic: { A: { category: "Qq", avgValue: "5gp", cp: "13% 1d9" } },
   },
+});
+
+/* -------------------------------------------- */
+/*  Tables that have a codec                    */
+/* -------------------------------------------- */
+
+await import("../scripts/lib/encounter-codecs.mjs");
+await import("../scripts/lib/people-codecs.mjs");
+
+/**
+ * An invented `encounters` doc in the assembled shape: a table with a codec is
+ * its own RollTable, so none of it is projected here. Every column name,
+ * outcome word and creature is made up.
+ */
+const encounterRegistry = () => ({
+  encounters: {
+    territory: {
+      near: [
+        { min: 1, max: 8, outcome: "none" },
+        { min: 9, max: 12, outcome: "monster" },
+      ],
+      far: [{ min: 1, max: 20, outcome: "none" }],
+    },
+    "monsters.hills": { common: [{ min: 1, max: 100, name: "hill common beast" }] },
+    terrainEncounters: { valuable: ["Find A", "Find B"], dangerous: [], unique: [] },
+    distance: { fen: { dice: "1d6", mult: 10, avg: 35 } },
+  },
+});
+
+const entryAt = (key) => listEntries().find((e) => e.key === key);
+const tableNamed = (label) => [...shelf("RollTable").contents].find((t) => t.name === label);
+/** A RollTable as a drop hands it over, with the results the Judge left in it. */
+const droppedTable = (results) => {
+  globalThis.fromUuid = async () => ({ documentName: "RollTable", uuid: "dropped", name: "dropped", results });
+  return { uuid: "dropped" };
+};
+
+await test("a table that has a codec is one entry, however many columns it has, and is not rollable here", () => {
+  world({ registry: encounterRegistry() });
+  const entries = listEntries();
+  assert.deepEqual(entries.map((e) => e.key), ["encounters.distance", "encounters.monsters.hills", "encounters.terrainEncounters", "encounters.territory"]);
+  assert.ok(entries.every((e) => !e.rollable && e.subId === null), "no column or list is an entry of its own");
+});
+
+await test("a table listed is not also listed as expected-but-absent", () => {
+  world({
+    registry: encounterRegistry(),
+    expected: [{ docId: "encounters", tableIds: ["territory", "monsters.hills", "terrainEncounters", "monsters.bog"] }],
+  });
+  const absent = listEntries().filter((e) => e.absent);
+  assert.deepEqual(absent.map((e) => e.key), ["encounters.monsters.bog"], "only the table nothing supplied");
+});
+
+await test("a table that has a codec is materialized nowhere: no projection and no JSON page", async () => {
+  world({ registry: encounterRegistry() });
+  const report = await materializeAll();
+  assert.equal(report.exported, 0);
+  assert.equal(writeCount(), 0, `no write: ${calls.join(", ")}`);
+});
+
+await test("a result edited in Foundry's own form drops back as its words", async () => {
+  // The result editor saves paragraphs; a linked document shows its name.
+  world({ registry: treasureRegistry() });
+  const drop = droppedTable([
+    { range: [1, 3], description: "<p>Gamma&nbsp;Beast</p>" },
+    { range: [4, 6], description: "<p>Delta <em>Beast</em></p>" },
+    { range: [7, 9], description: "<p>Beast &lt;3&gt;</p>" },
+    { range: [10, 12], type: "document", name: "Linked Beast", description: "" },
+  ]);
+  const { data } = await parseDrop(entryAt("treasure.special.cp"), drop);
+  assert.deepEqual(data.cp.map((b) => b.result), ["Gamma Beast", "Delta Beast", "Beast <3>", "Linked Beast"]);
+});
+
+await test("an edited column saves as its whole table", () => {
+  world({ registry: treasureRegistry() });
+  const cp = entryAt("treasure.special.cp");
+  assert.deepEqual(editableData(cp), treasureRegistry().treasure.special.cp, "Edit shows the column");
+  const saved = reshapeJson(cp, [{ min: 1, max: 12, result: "Qq edited" }]);
+  assert.deepEqual(saved.cp, [{ min: 1, max: 12, result: "Qq edited" }]);
+  assert.deepEqual(saved.ornamental, treasureRegistry().treasure.special.ornamental, "the other column is kept");
+});
+
+await test("a projected table whose data is not columns falls back to one JSON page", () => {
+  world({ registry: { treasure: { special: { note: "not a column set" } } } });
+  const [entry] = listEntries();
+  assert.equal(entry.key, "treasure.special");
+  assert.equal(entry.rollable, false);
 });
 
 await test("a value list of two fields reads as one result and splits back at the first separator", async () => {

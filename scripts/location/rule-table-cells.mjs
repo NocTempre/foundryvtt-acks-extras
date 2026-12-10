@@ -90,15 +90,6 @@ export function cellValue(column, raw) {
 }
 
 /**
- * Whether a structured column's text is something to say a word about: text
- * that does not parse, which is stored as the string.
- * @param {{type: string}} column
- * @param {unknown} raw
- * @returns {boolean}
- */
-export const unparsedJson = (column, raw) => column?.type === "json" && typeof raw === "string" && raw.trim() !== "" && !parsesAsJson(raw);
-
-/**
  * Whether a control's own value fits its column, as the column would see it once
  * stored.
  * @param {{type: string}} column
@@ -136,6 +127,22 @@ export function rowEdited(result, codecColumns) {
   return typeof sum === "string" && sum !== "" && sum !== rowDigest(result, codecColumns);
 }
 
+/**
+ * A column's label as words: the localized words where the label is a lang
+ * key (a codec's columns carry one), else the label as written, else the key.
+ * @param {{key?: string, label?: string}} column
+ * @param {{has?: Function, localize?: Function}|null} [i18n] where words come from; offline, none
+ * @returns {string}
+ */
+export function columnWords(column, i18n = globalThis.game?.i18n) {
+  const label = String(column?.label ?? "").trim();
+  if (label && i18n?.has?.(label)) return i18n.localize(label);
+  return label || String(column?.key ?? "");
+}
+
+/** The label the Columns tab draws: the words of a lang key, a plain label as written, a blank one blank. */
+export const labelDraft = (column, i18n = globalThis.game?.i18n) => (String(column?.label ?? "").trim() ? columnWords(column, i18n) : "");
+
 /** The choices a text names: comma-separated, trimmed, empty entries dropped. */
 export const parseChoices = (text) => String(text ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 
@@ -147,12 +154,18 @@ export const choicesText = (column) => (Array.isArray(column?.choices) ? column.
  * Choices text is unchanged keeps the stored list as it is (a choice that holds
  * a comma survives a save that did not touch it).
  * @param {{key?: string, label?: string, type?: string, choices?: string, blank?: boolean}[]} drafts
+ * A label left as the words of the stored column's lang key is saved back as
+ * the key.
  * @param {object[]} stored the table's present columns
+ * @param {{has?: Function, localize?: Function}|null} [i18n] where a lang key's words come from
  * @returns {{key: string, label: string, type: string, choices?: string[], blank: boolean}[]}
  */
-export function columnsFromDrafts(drafts, stored = []) {
+export function columnsFromDrafts(drafts, stored = [], i18n = globalThis.game?.i18n) {
   return (drafts ?? []).map((d) => {
-    const column = { key: String(d?.key ?? "").trim(), label: String(d?.label ?? "").trim(), type: d?.type, blank: !!d?.blank };
+    const key = String(d?.key ?? "").trim();
+    const kept = stored.find((c) => c.key === key);
+    const typed = String(d?.label ?? "").trim();
+    const column = { key, label: kept?.label && typed === labelDraft(kept, i18n) ? kept.label : typed, type: d?.type, blank: !!d?.blank };
     if (column.type === "choice") {
       const text = String(d?.choices ?? "");
       const old = stored.find((c) => c.key === column.key);
