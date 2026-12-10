@@ -745,26 +745,40 @@ export const importedActorFor = (id, opts) => importedActor(id, opts);
  * Every document of a type the library holds: the packs', loaded, and the
  * sidebar's (`sidebarImports`). The one way to enumerate imports. See docs/importer/DECISIONS.md, "The library is the packs AND the
  * sidebar this module stamped".
+ *
+ * `query` narrows the answer to documents whose top-level fields equal its
+ * values, each a primitive stored and prepared alike (`{ type: CLASS_TYPE }`
+ * for an Item sub-type): each pack is asked for that alone, every answer is
+ * held to the same equality, and a held library already holding the whole type
+ * is filtered rather than read again. The answer is the type's documents the
+ * query matches, in the same order as the unqueried one.
  */
-export async function importedDocs(type) {
-  if (!heldLibrary) return readLibrary(type);
-  if (!heldLibrary.has(type)) heldLibrary.set(type, readLibrary(type));
-  return [...(await heldLibrary.get(type))];
+export async function importedDocs(type, query = null) {
+  if (!heldLibrary) return readLibrary(type, query);
+  if (heldLibrary.has(type)) return matching(await heldLibrary.get(type), query);
+  const key = query ? `${type}|${JSON.stringify(query)}` : type;
+  if (!heldLibrary.has(key)) heldLibrary.set(key, readLibrary(type, query));
+  return [...(await heldLibrary.get(key))];
 }
 
-/** The library's documents of a type, read now from every pack and the sidebar. */
-async function readLibrary(type) {
-  const packed = (await Promise.all(ourPacksOfType(type).map((c) => readPack(c)))).flat();
-  return [...packed, ...sidebarImports(type)];
+/** The documents whose top-level fields equal every value of `query`, a copy; all of them with no query. */
+const matching = (docs, query) => (query ? docs.filter((d) => Object.entries(query).every(([k, v]) => d[k] === v)) : [...docs]);
+
+/** The library's documents of a type, read now from every pack and the sidebar; `query` is `importedDocs`'. */
+async function readLibrary(type, query) {
+  const packed = (await Promise.all(ourPacksOfType(type).map((c) => (query ? readPack(c, query) : readPack(c))))).flat();
+  // The server's answer is held to the same test, so a query it reads otherwise (a key it drops) widens nothing.
+  return matching([...packed, ...sidebarImports(type)], query);
 }
 
-/** One reading of the library per type while `holdingLibrary` runs, else null. */
+/** One reading of the library per type, or per type and query, while `holdingLibrary` runs, else null. */
 let heldLibrary = null;
 
 /**
  * Run `pass` with one reading of the library per type: every `importedDocs`
- * inside it answers from the first read of its type, copied. Only for a pass
- * that writes nothing. A hold already standing is used.
+ * inside it answers from the first read of its type, copied, and a queried one
+ * from a held read of its whole type, else from the first read of its type and
+ * query. Only for a pass that writes nothing. A hold already standing is used.
  */
 export async function holdingLibrary(pass) {
   if (heldLibrary) return pass();

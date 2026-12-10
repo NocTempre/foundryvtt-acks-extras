@@ -100,8 +100,7 @@ export function languageItems(table) {
 async function libraryIndex() {
   const byId = new Map();
   const byName = new Map();
-  for (const item of await importedDocs("Item")) {
-    if (item.type !== LANGUAGE_TYPE) continue;
+  for (const item of await importedDocs("Item", { type: LANGUAGE_TYPE })) {
     const id = cookbookId(item);
     if (id.startsWith("def.language.") && !byId.has(id)) byId.set(id, item);
     const key = item.name.toLowerCase();

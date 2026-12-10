@@ -179,7 +179,7 @@ function printedName(item) {
 export async function applyEditionUpdates(records) {
   const index = abilitySurfaceIndex();
   const resolve = (name) => (index.byKey.get(slug(name)) ?? index.byPrintKey.get(printKey(name)))?.ref ?? "";
-  const items = (await importedDocs("Item")).filter((i) => i.type === CLASS_TYPE && i.flags?.[MODULE_ID]?.cookbook?.edition === UPDATED_EDITION);
+  const items = (await importedDocs("Item", { type: CLASS_TYPE })).filter((i) => i.flags?.[MODULE_ID]?.cookbook?.edition === UPDATED_EDITION);
   const classes = items.map((i) => ({ id: i.uuid, key: printKey(printedName(i)), awards: foundry.utils.deepClone(i.toObject().system.awards ?? []) }));
   const first = planEditionUpdates({ records, classes, resolve });
   // The Index's entries are applied to the awards the list's step left.

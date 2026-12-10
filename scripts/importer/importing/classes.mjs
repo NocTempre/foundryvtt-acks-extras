@@ -1767,7 +1767,7 @@ async function inheritRaceTongues(borrowers, lenders = borrowers) {
 
 /** Every imported class the library holds, whichever run wrote it. */
 async function heldImportedClasses() {
-  return (await importedDocs("Item")).filter((i) => i.type === CLASS_ITEM_TYPE);
+  return importedDocs("Item", { type: CLASS_ITEM_TYPE });
 }
 
 /**
@@ -1778,12 +1778,10 @@ async function heldImportedClasses() {
  * so `syncHeldRaceTongues` reads every held class.
  */
 async function syncRaceTongues(classDocs) {
-  const items = await importedDocs("Item");
+  const items = await importedDocs("Item", { type: RACE_TYPE });
   const raceOf = (label) => {
     const key = slug(label);
-    return items.find(
-      (i) => i.type === RACE_TYPE && (slug(i.system?.key) === key || slug(i.name) === key),
-    );
+    return items.find((i) => slug(i.system?.key) === key || slug(i.name) === key);
   };
   for (const doc of classDocs ?? []) {
     const label = doc?.flags?.[MODULE_ID]?.tongues?.race;
@@ -1946,7 +1944,7 @@ async function materializeClassTemplates(docs, { create = true } = {}) {
  */
 export async function importTemplatePackages() {
   if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
-  const targets = (await importedDocs("Item")).filter((i) => i.type === CLASS_ITEM_TYPE && (i.system?.templates?.length ?? 0) > 0);
+  const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => (i.system?.templates?.length ?? 0) > 0);
   if (!targets.length) {
     ui.notifications?.info(`${MODULE_ID} | no class documents with template rows — import classes first.`);
     return null;

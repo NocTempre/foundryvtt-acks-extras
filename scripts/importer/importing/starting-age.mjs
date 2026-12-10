@@ -37,7 +37,7 @@ export async function importStartingAge({ quiet = false } = {}) {
     say("starting age: the table is not imported, nothing was added.", !quiet);
     return 0;
   }
-  const items = (await importedDocs("Item")).filter((i) => i.type === CLASS_TYPE && !i.flags?.[MODULE_ID]?.cookbook?.edition);
+  const items = (await importedDocs("Item", { type: CLASS_TYPE })).filter((i) => !i.flags?.[MODULE_ID]?.cookbook?.edition);
   const classes = items.map((i) => ({ id: i.uuid, name: i.name, startingAge: String(i.system?.startingAge ?? "") }));
   const { patches, held, unmatched, read } = planStartingAge({ table, classes });
   for (const { id, startingAge } of patches) await items.find((i) => i.uuid === id).update({ "system.startingAge": startingAge });
