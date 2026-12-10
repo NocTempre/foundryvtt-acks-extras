@@ -1503,41 +1503,52 @@ const connectBook = () => openBooksDialog();
  * @param {Map<File, {file: File, handle?: FileSystemFileHandle}>} byFile  each file's pick, for its handle
  * @param {object} [options]
  * @param {boolean} [options.announce]  say where each book was remembered, one message per book
- * @returns {Promise<string[]>} labels of the books now open
+ * @param {(bookId: string, ok: boolean, err?: Error) => void} [options.settle]  takes each book's outcome (`err` on a failure) in place of every toast, the caller's own rows saying it
+ * @param {Map<string, object>} [options.records]  the seat's remembered locations: a handle-less pick for a book held by handle refreshes that record's size and never downgrades it to a name-only one
+ * @returns {Promise<string[]>} ids of the books now open
  */
-async function ingestPairs(matched, byFile, { announce = true } = {}) {
-  const done = [];
+async function ingestPairs(matched, byFile, { announce = true, settle = null, records = null } = {}) {
+  const opened = [];
   for (const [bookId, file] of matched) {
     const handle = byFile.get(file)?.handle ?? null;
     try {
       await ingestBook(bookId, await file.arrayBuffer(), { cache: file });
     } catch (err) {
       console.error(`${MODULE_ID} | connect ${bookId} from ${file.name}`, err);
-      ui.notifications.error(
-        err.wrongBook
-          ? prefixed(err.message)
-          : prefixed(`${REGISTRY[bookId].label}: ${uiText("reconnectFailed")}`),
-      );
+      if (settle) settle(bookId, false, err);
+      else {
+        ui.notifications.error(
+          err.wrongBook
+            ? prefixed(err.message)
+            : prefixed(`${REGISTRY[bookId].label}: ${uiText("reconnectFailed")}`),
+        );
+      }
       continue;
     }
-    done.push(REGISTRY[bookId].label);
+    opened.push(bookId);
     // Remembering is reported as its own outcome: the book is open either way.
+    const say = announce && !settle;
     try {
+      const record = records?.get(bookId);
       if (handle) {
         await locationPut(bookId, { kind: "handle", handle, name: handle.name ?? null, size: file.size });
-        if (announce) ui.notifications.info(noticeText("locationSaved", { book: BOOKS[bookId].label }));
+        if (say) ui.notifications.info(noticeText("locationSaved", { book: BOOKS[bookId].label }));
+      } else if (record?.kind === "handle") {
+        // The size is refreshed so a renamed copy still matches next time.
+        await locationPut(bookId, { ...record, size: file.size });
       } else {
         await rememberFile(bookId, file);
-        if (announce) {
+        if (say) {
           ui.notifications.info(noticeText("locationNameOnly", { book: BOOKS[bookId].label, name: file.name }));
         }
       }
     } catch (err) {
       console.warn(`${MODULE_ID} | ${bookId} opened but its location could not be remembered`, err);
-      ui.notifications.warn(noticeText("locationNotSaved", { book: BOOKS[bookId].label }));
+      if (!settle) ui.notifications.warn(noticeText("locationNotSaved", { book: BOOKS[bookId].label }));
     }
+    settle?.(bookId, true);
   }
-  return done;
+  return opened;
 }
 
 /**
@@ -1570,6 +1581,17 @@ async function openRemembered(bookId, record, { interactive = false } = {}) {
     }
   }
   return false;
+}
+
+/**
+ * A stored file or directory handle's read permission. A browser holds it at
+ * "prompt" after a reload; with `request` set (the caller holds a fresh user
+ * gesture) that state is put to the user and the answer returned. A throw from
+ * either call is the caller's to catch.
+ */
+async function readPermission(handle, { request = true } = {}) {
+  const perm = await handle.queryPermission({ mode: "read" });
+  return perm === "prompt" && request ? handle.requestPermission({ mode: "read" }) : perm;
 }
 
 /**
@@ -1619,10 +1641,9 @@ async function rememberedBlob(bookId, record, { interactive = false, bridge = tr
     return null;
   }
   try {
-    let perm = await record.handle.queryPermission({ mode: "read" });
     // Expected on every reload: browsers drop file permission with the page, so
     // a remembered book is "prompt" until the reconnect dialog's gesture re-grants it.
-    if (perm === "prompt" && interactive) perm = await record.handle.requestPermission({ mode: "read" });
+    const perm = await readPermission(record.handle, { request: interactive });
     if (perm !== "granted") {
       console.log(`${MODULE_ID} | remembered ${label}: permission "${perm}" — needs the unlock gesture this session.`);
       return null;
@@ -1737,7 +1758,7 @@ async function connectFolderPicks(picks, { remember = null } = {}) {
   const done = await ingestPairs(matched, byFile, { announce: false });
   if (done.length) {
     ui.notifications.info(
-      noticeText("folderDone", { count: done.length, books: done.join(", ") }) +
+      noticeText("folderDone", { count: done.length, books: done.map((id) => REGISTRY[id].label).join(", ") }) +
         (unmatched.length ? ` ${uiText("folderSkipped", { skipped: unmatched.length })}` : ""),
     );
   }
@@ -2267,9 +2288,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         let folderOpened = [];
         if (dir && left.size) {
           try {
-            let perm = await dir.handle.queryPermission({ mode: "read" });
-            if (perm === "prompt") perm = await dir.handle.requestPermission({ mode: "read" });
-            if (perm === "granted") folderOpened = await reopenFromFolder(dir, records, settle);
+            if ((await readPermission(dir.handle)) === "granted") folderOpened = await reopenFromFolder(dir, records, settle);
           } catch (err) {
             console.warn(`${MODULE_ID} | reconnect all: folder`, err);
           }
@@ -2307,27 +2326,14 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         const nowWithPdf = await booksWithPdf(records);
         const candidates = Object.keys(BOOKS).filter((id) => !(sessionDocs.has(id) && nowWithPdf.has(id)));
         const { matched, unmatched } = matchFilesToBooks(files, candidates, records);
-        let opened = 0;
-        for (const [bookId, file] of matched) {
-          try {
-            await ingestBook(bookId, await file.arrayBuffer(), { cache: file });
-            const record = records.get(bookId);
-            if (record?.kind === "handle") {
-              // Never downgrade a handle to a name-only record; refresh the size so
-              // a renamed copy still matches next time.
-              await locationPut(bookId, { ...record, size: file.size }).catch((err) =>
-                console.warn(`${MODULE_ID} | could not update remembered location for ${bookId}`, err),
-              );
-            } else {
-              await rememberFile(bookId, file);
-            }
-            opened++;
-            settle(bookId, true, L("reconnectOpened"));
-          } catch (err) {
-            console.error(`${MODULE_ID} | connect ${bookId} from ${file.name}`, err);
-            settle(bookId, false, err.wrongBook ? err.message : L("reconnectFailed"));
-          }
-        }
+        // Picks carry no handle, so a book remembered by handle keeps it.
+        const opened = (
+          await ingestPairs(matched, new Map(), {
+            records,
+            settle: (bookId, ok, err) =>
+              settle(bookId, ok, ok ? L("reconnectOpened") : err?.wrongBook ? err.message : L("reconnectFailed")),
+          })
+        ).length;
         bulkInput.disabled = false;
         bulkInput.value = "";
         // Names the files that went unused.
@@ -2344,9 +2350,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
         folderBtn.disabled = true;
         try {
           if (folderBtn.dataset.folder === "reopen") {
-            let perm = await dir.handle.queryPermission({ mode: "read" });
-            if (perm === "prompt") perm = await dir.handle.requestPermission({ mode: "read" });
-            if (perm !== "granted") {
+            if ((await readPermission(dir.handle)) !== "granted") {
               say("[data-status-bulk]", L("reconnectFolderDenied"));
               return;
             }
@@ -2477,28 +2481,23 @@ const openBooksDialog = (opts = {}) => openImportManager({ tab: "books", ...opts
 async function reopenFromFolder(dir, records, settle) {
   const handles = await pdfHandlesIn(dir.handle);
   const byFile = new Map();
-  for (const handle of handles) byFile.set(await handle.getFile(), handle);
+  for (const handle of handles) {
+    const file = await handle.getFile();
+    byFile.set(file, { file, handle });
+  }
   const withPdf = await booksWithPdf(records);
   const candidates = Object.keys(BOOKS).filter((id) => !(sessionDocs.has(id) && withPdf.has(id)));
   const { matched } = matchFilesToBooks([...byFile.keys()], candidates, records);
-  const opened = [];
-  // Sequential, to bound the PDFs in memory.
-  for (const [bookId, file] of matched) {
-    try {
-      await ingestBook(bookId, await file.arrayBuffer(), { cache: file });
-      const handle = byFile.get(file);
-      // The per-file handle is remembered too, for the per-row Unlock.
-      await locationPut(bookId, { kind: "handle", handle, name: handle.name ?? null, size: file.size }).catch((err) =>
-        console.warn(`${MODULE_ID} | could not remember ${bookId} from the folder`, err),
-      );
-      opened.push(bookId);
-      settle?.(bookId, true, game.i18n.localize(`${LANG_PREFIX}.ui.reconnectOpened`));
-    } catch (err) {
-      console.error(`${MODULE_ID} | folder reconnect ${bookId} from ${file.name}`, err);
-      settle?.(bookId, false, game.i18n.localize(`${LANG_PREFIX}.ui.reconnectFailed`));
-    }
-  }
-  return opened;
+  // The per-file handle is remembered too, for the per-row Unlock. Every outcome
+  // goes to the rows, and a failure there says "failed" even for another book's file.
+  return ingestPairs(matched, byFile, {
+    settle: (bookId, ok) =>
+      settle?.(
+        bookId,
+        ok,
+        ok ? game.i18n.localize(`${LANG_PREFIX}.ui.reconnectOpened`) : game.i18n.localize(`${LANG_PREFIX}.ui.reconnectFailed`),
+      ),
+  });
 }
 
 /**
