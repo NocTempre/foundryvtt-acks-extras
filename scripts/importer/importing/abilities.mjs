@@ -9,7 +9,7 @@ import { materializeEffects } from "../executor.mjs";
 import { effectsOriginOf } from "../effects-origin.mjs";
 import { slug, ABILITY_CATEGORIES, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { limitRowsFor } from "../../equipment/armour-limits.mjs";
-import { stampForEntry, data, warnedAmbiguous, abilityEntries } from "./state.mjs";
+import { bookStamp, data, warnedAmbiguous, abilityEntries } from "./state.mjs";
 import { importedCache, importedDocs } from "./target.mjs";
 
 /** A capability token ("kw:<name>") → the name of the ability it stands for, else the bare token; for the system's requirements field. */
@@ -189,7 +189,7 @@ export function bindAbility(entry, node, id, opts = {}) {
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: stampForEntry(entry, { id, cite }),
+        cookbook: { id, cite, ...bookStamp(entry.book) },
         minted: true,
         extras,
         ...(languageGrant ? { [LANGUAGE_GRANT_FLAG]: languageGrant } : {}),

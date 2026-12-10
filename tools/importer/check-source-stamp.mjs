@@ -50,7 +50,7 @@ const BUILDERS = Object.freeze({ sourceStamp: 0, stampForEntry: 1 });
 /** The one file that may build a stamp literal. */
 const BUILDER = "scripts/lib/source-stamp.mjs";
 /** The spread calls a `cookbook` literal may take whole: each returns keys the stamp's allowlist already lists. */
-export const OPAQUE_SPREADS = Object.freeze(["recipeReadStamp"]);
+export const OPAQUE_SPREADS = Object.freeze(["recipeReadStamp", "bookStamp"]);
 
 const keyName = (p) => (p.computed ? staticText(p.key) : p.key.type === "Identifier" ? p.key.name : String(p.key.value));
 
