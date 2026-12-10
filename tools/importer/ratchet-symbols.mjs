@@ -41,13 +41,14 @@ const IMPORTER = "scripts/importer/";
  * Under `scripts/importer/`, the modules that read a book through its
  * extraction map or hold the map, `books.mjs`, `books/**`, the training
  * reader, `arb/extract.mjs`, which reads a hosted post through its map,
- * `arb/press.mjs`, which runs that read, and `region-press.mjs`, which reads a
+ * `arb/press.mjs`, which runs that read, `region-press.mjs`, which reads a
  * region's maps, zones, place rows and market rows from the seat's open book,
- * and `ability-press.mjs`, which reads the abilities whose effect specs are
- * all declarations from the seat's open book.
+ * `ability-press.mjs`, which reads the abilities whose effect specs are
+ * all declarations from the seat's open book, and `entry-press.mjs`, which
+ * reads one cookbook entry from the seat's open book into staging records.
  * Anything under `vendor/pdfjs/` is one too.
  */
-export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|region-press|ability-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
+export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|region-press|ability-press|entry-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
 
 /** Files whose reads are never counted: the form reader and the tooling. */
 const EXEMPT = /^(scripts\/character-sheet\/pdf\/|tools\/|vendor\/)/;

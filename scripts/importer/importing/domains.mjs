@@ -15,11 +15,13 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { entryText } from "../prose.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { placeName } from "../market-profile-binding.mjs";
-import { executeEntry } from "../executor.mjs";
+import { pressEntry } from "../entry-press.mjs";
 import { progressBar } from "../progress.mjs";
 import {
-  isDomainRow, domainPlan, liegesFirst, readDomain, domainRecordData, promotedFrom, vassalRowOf, linkVerdict, seededRowId,
+  isDomainRow, domainPlan, liegesFirst, domainRecordData, promotedFrom, vassalRowOf, linkVerdict, seededRowId,
 } from "../domain-record-binding.mjs";
+import { ENTRIES, domainRead } from "../transforms/domain-records.mjs";
+import { isRecord } from "../../lib/sheet-rows.mjs";
 import { holdsIn, ROW_LISTS } from "../../domains/domain-logic.mjs";
 import { sameValue } from "../held-edits.mjs";
 import { lineOf, data, ctx, bookLabel } from "./state.mjs";
@@ -31,7 +33,8 @@ import { marketPlaceId } from "./adventure-places.mjs";
 /** The domains feature's own labels, the words a row's note names a column by. */
 const domainLabel = (key) => game.i18n.localize(`ACKS-DOMAINS.${key}`);
 
-const isRecord = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+/** The domain rows already warned about as unlisted in `transforms/domain-records.mjs`, so a run says each once. */
+const warnedUnlisted = new Set();
 
 /**
  * A built row with what a Judge typed beside it: each key the stored row holds
@@ -110,7 +113,15 @@ export async function cookbookImportDomains({ books = null } = {}) {
   const todo = [];
   for (const bookId of [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!books || books.includes(b)))) {
     const entries = data.books.get(bookId).entries;
-    const rows = Object.entries(entries).filter(([, e]) => isDomainRow(e)).map(([id, e]) => ({ id, e, plan: domainPlan(e) }));
+    const rows = Object.entries(entries).filter(([id, e]) => {
+      if (!isDomainRow(e)) return false;
+      if (ENTRIES.has(id)) return true;
+      if (!warnedUnlisted.has(id)) {
+        warnedUnlisted.add(id);
+        console.warn(`${MODULE_ID} | ${id}: a domain row not listed in transforms/domain-records.mjs, not imported`);
+      }
+      return false;
+    }).map(([id, e]) => ({ id, e, plan: domainPlan(e) }));
     if (rows.length) todo.push({ bookId, entries, rows });
   }
   if (!todo.length) return counts;
@@ -126,15 +137,14 @@ export async function cookbookImportDomains({ books = null } = {}) {
 
 /** One book's domain rows: read, made liege first, then the links between them reconciled. */
 async function importBook({ bookId, entries, rows }, counts, bar) {
-  const cb = data.books.get(bookId);
   const reads = new Map();
   for (const { id, e } of rows) {
-    const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, cb, data.registers, id).catch(() => null);
-    if (!node?.ok) {
+    const { records, reason } = await pressEntry(id).catch(() => ({ records: [], reason: "no-match" }));
+    if (reason) {
       counts.refused++;
       continue;
     }
-    const read = readDomain(node, { label: domainLabel });
+    const { read, node } = domainRead(records, id, { label: domainLabel });
     for (const line of read.warnings) console.warn(`${MODULE_ID} | ${id}: ${line}`);
     if (read.unknown.length) console.warn(`${MODULE_ID} | ${id}: lines no field takes: ${read.unknown.join(", ")}`);
     reads.set(id, { node, read, e });

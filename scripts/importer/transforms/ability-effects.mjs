@@ -21,6 +21,7 @@ import { ABILITY_CATEGORIES } from "../../lib/vocab.mjs";
 import { limitRowsFor } from "../../equipment/armour-limits.mjs";
 import { abilityIcon } from "../importing/abilities.mjs";
 import { abilityEntries, stampForEntry } from "../importing/state.mjs";
+import { nodeOfRecords } from "./records.mjs";
 
 /** The cookbook ids this transform stands for: the abilities whose effect specs are all declarations. */
 export const ENTRIES = new Set([
@@ -64,18 +65,6 @@ export const ENTRIES = new Set([
 /** The flag an ability carries when it buys tongues: how many (read by `classes/languages.mjs`). */
 const LANGUAGE_GRANT_FLAG = "languageGrant";
 
-/**
- * The executed node a row's records stand for, in the shape the binders read
- * (`{book, page, fields}`).
- * @param {{entry: string, field: string, value: *, in: {book: string|null, page: number|null}}[]} records
- * @param {string} id
- * @returns {{book: string|null, page: number|null, fields: object}}
- */
-function abilityNode(records, id) {
-  const mine = (records ?? []).filter((r) => r.entry === id);
-  return { book: mine[0]?.in?.book ?? null, page: mine[0]?.in?.page ?? null, fields: Object.fromEntries(mine.map((r) => [r.field, r.value])) };
-}
-
 /** A capability token ("kw:<name>") → the name of the ability it stands for, else the bare token; for the system's requirements field. */
 const capabilityLabel = (token) => {
   const bare = String(token).startsWith("kw:") ? String(token).slice(3) : String(token);
@@ -113,7 +102,7 @@ function languageGrantOf(node) {
  * @returns {object} the item's creation data
  */
 export function abilityDocument(entry, records, id, opts = {}) {
-  const node = abilityNode(records, id);
+  const node = nodeOfRecords(records, id);
   const meta = entry.meta ?? {};
   const cite = entry.cite ?? "";
   const aliasEffects = meta.notStacksWith?.length
