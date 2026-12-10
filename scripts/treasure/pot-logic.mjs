@@ -17,7 +17,7 @@ import { apparentValueOf, curseKnowledge, magicKnowledge, weight6Of } from "../l
 import { BAND_COUNT, BUCKET, CARD_FLAG, MODE, MODULE_ID, PHASE, POOL, POOL_BACK_ICON, REFUSAL } from "./constants.mjs";
 import { worthSeenFrom } from "../equipment/item-sheet/price-ledger.mjs";
 import { planReplace } from "./replace-logic.mjs";
-import { toNum as num } from "../lib/util.mjs";
+import { numOrNull, toNum as num } from "../lib/util.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { letterOf } from "./search-logic.mjs";
 
@@ -315,8 +315,7 @@ function seenCostOf(truth) {
 
 /** A mask's stated cost in gp, or null where the mask states none. */
 function maskCostOf(truth) {
-  const cost = truth.mask?.cost;
-  return cost != null && cost !== "" && Number.isFinite(Number(cost)) ? Number(cost) : null;
+  return numOrNull(truth.mask?.cost);
 }
 
 /**

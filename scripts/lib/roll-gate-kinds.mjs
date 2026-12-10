@@ -22,6 +22,7 @@ import { registerGate, gateVerdict } from "./typed-modifiers.mjs";
 import { CONDITIONS, conditionSet, subjectOf } from "./conditions.mjs";
 import { areEnemies } from "./actor-read.mjs";
 import { tokenGapFeet } from "./distance-units.mjs";
+import { numOrNull as finite } from "./util.mjs";
 import { bodyCount } from "./group-logic.mjs";
 import { combatantDown } from "./hp-logic.mjs";
 
@@ -74,7 +75,6 @@ export function combatRoundHolds(gate, ctx) {
   const round = combatOf(ctx?.token)?.round;
   if (!Number.isInteger(round) || round < 1) return null;
   const named = gate?.round;
-  const finite = (n) => (n !== null && n !== undefined && n !== "" && Number.isFinite(Number(n)) ? Number(n) : null);
   if (named && typeof named === "object") {
     const from = finite(named.from);
     const to = finite(named.to);

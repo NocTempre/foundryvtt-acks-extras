@@ -19,6 +19,7 @@ import { clampScore, moraleBounds } from "../lib/score-bounds.mjs";
 import { damageModOf, UNARMOURED } from "./kits.mjs";
 import { circumstanceOf, matchCondition } from "../lib/conditions.mjs";
 import { foldName, matchProficiency } from "../lib/name-match.mjs";
+import { numOrNull as figure } from "../lib/util.mjs";
 import { RANGE_BANDS } from "../lib/roll-gate-kinds.mjs";
 import { namesakeAbility } from "../importer/stats-map.mjs";
 import { MANEUVER_TABLES } from "../equipment/overlays/maneuvers.mjs";
@@ -217,7 +218,6 @@ const FIGHTING_ROLES = new Set([STANDARD_ROLE, "champion", "subChieftain", "chie
 /** The roles a trait's rank grant (its proficiency ranks) reaches. */
 const GRANT_ROLES = new Set(["chieftain"]);
 
-const figure = (v) => (v !== null && v !== "" && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null);
 const addTo = (n, d) => (figure(n) ?? 0) + d;
 
 /** The matchers live in lib; they are re-exported here for the callers that import them from the organisation. */

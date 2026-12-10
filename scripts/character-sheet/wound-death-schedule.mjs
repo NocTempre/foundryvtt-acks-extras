@@ -23,6 +23,7 @@
  * word are read from the stored cell and none is printed here.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { numOrNull as finite } from "../lib/util.mjs";
 
 /** The flag under `flags["acks-extras"]` on a wound's effect that holds its death-save clock. */
 export const WOUND_DEATH_FLAG = "woundDeath";
@@ -32,8 +33,6 @@ export const PASS_LIMIT = 24;
 
 /** The unit words of the calendar a period may be stated in. */
 const UNITS = Object.freeze(["hour", "day", "week", "month", "year"]);
-
-const finite = (n) => (n === null || n === undefined || n === "" ? null : Number.isFinite(Number(n)) ? Number(n) : null);
 
 /**
  * A printed period read as `{count, unit}`: one word of `UNITS`, singular or

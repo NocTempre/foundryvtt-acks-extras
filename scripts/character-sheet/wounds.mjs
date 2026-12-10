@@ -43,7 +43,7 @@ import { ownStatuses } from "../lib/conditions.mjs";
 import { statusEffectData } from "../lib/held-condition.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { makeLoc, elementOf } from "../lib/util.mjs";
+import { makeLoc, elementOf, numOrNull as whole } from "../lib/util.mjs";
 import { WOUNDS_DOC, scarringRule, scarringStanding, SCAR_TIERS, woundCell, woundJoin, woundMechanics } from "../lib/wounds.mjs";
 
 const loc = makeLoc(LANG);
@@ -79,12 +79,6 @@ const FOOT = "acks-extras-wound-foot";
  * re-pick removes those and nothing else.
  * @typedef {{kind: string|null, category: string|null, table: string|null, tableName: string|null, d20: number|null, band: number[]|null, d6: number|null, tier: string, message: string|null, scarCount: number|null, labels: object[], applied: "whole"|"part"|null, prime: {key: string|null, options: string[], changes: object[]}|null}} WoundRecord
  */
-
-/** A whole number, else null. */
-function whole(v) {
-  const n = Number(v);
-  return v !== null && v !== "" && v !== undefined && Number.isFinite(n) ? n : null;
-}
 
 /** A string with content, else null. */
 function text(v) {

@@ -22,6 +22,7 @@
  */
 import { MODULE_ID } from "../lib/constants.mjs";
 import { oldAgeSavesOwed, oldAgeThresholds } from "../lib/aging.mjs";
+import { numOrNull as finite } from "../lib/util.mjs";
 
 /** The flag under `flags["acks-extras"]` that holds a character's old-age schedule. */
 export const OLD_AGE_FLAG = "oldAge";
@@ -49,8 +50,6 @@ export const saveId = (key, age) => `${key}-${age}`;
  * @returns {Record<string, number>}
  */
 export const watermarkUpdate = (age) => ({ [`flags.${MODULE_ID}.${OLD_AGE_FLAG}.seen`]: Math.floor(Number(age)) });
-
-const finite = (n) => (n === null || n === undefined || n === "" ? null : Number.isFinite(Number(n)) ? Number(n) : null);
 
 /** A category's first year in a race's row, null where the race has none. */
 const firstYear = (row, key) => (Array.isArray(row?.[key]) ? finite(row[key][0]) : null);
