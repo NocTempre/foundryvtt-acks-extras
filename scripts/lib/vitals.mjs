@@ -13,7 +13,7 @@
  * default: a blank vital is blank, and the caller keeps its own fallback.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { optTable } from "./tables.mjs";
+import { ensure, optTable } from "./tables.mjs";
 
 /** The key under the module's flags where a character's vitals are stored. */
 export const VITALS_FLAG = "vitals";
@@ -38,6 +38,15 @@ const HOMELAND_LANGUAGES_TABLE = "homelandLanguages";
  * the world's culture ids, so no static list can name them.
  */
 export const PRODUCES = Object.freeze({ [PEOPLE_DOC]: { [HOMELAND_LANGUAGES_TABLE]: null } });
+
+/**
+ * Loads the two tables a homeland reference reads (the culture rows and the
+ * Judge's homeland languages), so `homelandLanguageRef` and its helpers answer
+ * from them and not from a table still loading. A surface or a writer awaits it
+ * before it reads a reference. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureHomelandTables = () => ensure(PEOPLE_DOC, [CULTURES_TABLE, HOMELAND_LANGUAGES_TABLE]);
 
 const text =(value) => (typeof value === "string" ? value.trim() : "");
 

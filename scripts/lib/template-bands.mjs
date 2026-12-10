@@ -4,7 +4,7 @@
  * template-logic.mjs `chooseAxes`, `optionAvailable` and `axisOffersChoice` take.
  *
  * The band contract, for the importer that writes the tables: in
- * `getDoc(axis.bandsFrom.doc).tables[axis.bandsFrom.table]`, the row keyed by
+ * the table `axis.bandsFrom.doc` / `axis.bandsFrom.table` names, the row keyed by
  * the option's `key` holds, under the key of the option chosen on the axis
  * `bandsFrom.by` names, a band `{min, max}` of whole numbers (a band printed as
  * one value has `min === max`). A column the page prints no band for holds
@@ -12,7 +12,7 @@
  * variant. A row the import marked missing reads as no band. The layered
  * registry decides which table answers, so a Judge's override wins.
  */
-import { getDoc, hasDoc, isMissingRow } from "./tables.mjs";
+import { isMissingRow, optTable } from "./tables.mjs";
 
 /** A stored band as `{min, max}`, or null when it is not two whole numbers in order. */
 function readBand(cell) {
@@ -73,24 +73,18 @@ export function registryCarry() {
  */
 export function registryBands() {
   const tables = new Map();
-  const tablesOf = (docId) => {
-    if (!tables.has(docId)) {
-      let found = null;
-      try {
-        found = hasDoc(docId) ? getDoc(docId)?.tables ?? null : null;
-      } catch {
-        found = null;
-      }
-      tables.set(docId, found);
-    }
-    return tables.get(docId);
+  // One table is read per axis (`optTable`, which starts the load of a table not held yet), not its whole document.
+  const tableOf = (docId, tableId) => {
+    const key = `${docId}\0${tableId}`;
+    if (!tables.has(key)) tables.set(key, optTable(docId, tableId));
+    return tables.get(key);
   };
   return (axis, option, choices = {}) => {
     const from = axis?.bandsFrom;
     if (!from?.doc || !from.table || !from.by || !option?.key) return null;
     const column = choices?.[from.by];
     if (typeof column !== "string" || !column) return null;
-    const table = tablesOf(from.doc)?.[from.table];
+    const table = tableOf(from.doc, from.table);
     if (!table || typeof table !== "object" || !Object.hasOwn(table, option.key)) return null;
     const row = table[option.key];
     if (!row || typeof row !== "object" || isMissingRow(row) || !Object.hasOwn(row, column)) return null;

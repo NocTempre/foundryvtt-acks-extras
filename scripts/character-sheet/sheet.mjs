@@ -56,7 +56,8 @@ import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recor
 import { startingAgeOf } from "../classes/starting-age.mjs";
 import { raceDocuments } from "../classes/builder.mjs";
 import { settleHomelandLanguage } from "../classes/languages.mjs";
-import { homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { ensureHomelandTables, homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { ensureWoundTables } from "../lib/wounds.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { drawItem, sheatheItem, looseWeapon, wearItem, removeItem, prepareTorch } from "../equipment/actions.mjs";
 import { clearCharacterDie } from "../equipment/unarmed-keep.mjs";
@@ -397,6 +398,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
 
   /** @override */
   async _prepareContext(options) {
+    // The wounds tab and the homeland tags read these tables; the first frame is built from what they hold.
+    await Promise.all([ensureWoundTables(), ensureHomelandTables()]);
     const context = await super._prepareContext(options);
     const actor = this.actor;
     const editable = this.isEditable;
@@ -1301,7 +1304,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const Dialog = foundry.applications.api.DialogV2;
     // The class and the race documents are read before the window opens, so a
     // pack still loading does not read as a class with no starting age.
-    const [cls] = await Promise.all([classForActorAsync(this.actor), raceDocuments()]);
+    const [cls] = await Promise.all([classForActorAsync(this.actor), raceDocuments(), ensureHomelandTables()]);
     const starting = { cls, formula: startingAgeOf(cls) };
     const field = (name, label, value, type = "text") =>
       `<div class="form-group"><label>${label}</label><div class="form-fields"><input class="acks-input" type="${type}" name="${name}" value="${foundry.utils.escapeHTML(String(value ?? ""))}"></div></div>`;

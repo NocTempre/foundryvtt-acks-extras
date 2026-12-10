@@ -33,7 +33,7 @@ import { MODULE_ID, LANG } from "./constants.mjs";
 import { FLAG_ROLL_MODS } from "../lib/constants.mjs";
 import { managedDelete, registerManagedEffect } from "../lib/managed-effects.mjs";
 import { signed } from "../lib/frame-model.mjs";
-import { scarringModifiers, scarringRule } from "../lib/wounds.mjs";
+import { ensureWoundTables, scarringModifiers, scarringRule } from "../lib/wounds.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { ACTOR_TYPE, CIRCUMSTANCE, INFLUENCE_TONES } from "../lib/vocab.mjs";
 import { WOUND_FLAG, isWoundEffect, woundStanding } from "./wounds.mjs";
@@ -151,6 +151,8 @@ export function writeScarringEffect(actor, options = {}) {
 
 /** The body of `writeScarringEffect`, run in its character's turn. */
 async function write(actor, options) {
+  // A plan read while the scarring row is still loading is null, which writes nothing.
+  await ensureWoundTables();
   const plan = scarringPlan(actor, options);
   if (!plan) return null;
   const [mine, ...strays] = scarringEffects(actor);

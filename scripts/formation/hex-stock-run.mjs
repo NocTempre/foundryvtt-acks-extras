@@ -30,7 +30,7 @@ import { TERRITORY_KEYS, travelOf, trueTravelOf } from "./travel.mjs";
 import { lostOf } from "./lost.mjs";
 import { episodeScene } from "./lost-episode.mjs";
 import { truePositionToken } from "./shadow.mjs";
-import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS } from "./encounters.mjs";
+import { ENCOUNTERS_DOC, ENCOUNTER_TERRAINS, ensureEncounterTables } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { surveyOutcome, surveySpec } from "./searching.mjs";
 import { autoVerdict, naturalDecidedLine, rollThrow } from "../lib/throws.mjs";
@@ -132,6 +132,7 @@ async function amendStock(formation, edit) {
 export async function stockFromInputs(formation, { terrain, territory, substitute, judgeCount, rng } = {}) {
   const here = trueHexOf(formation);
   if (!here) return { ok: false, noScene: true };
+  await ensureEncounterTables();
   const result = stockHex({
     row: ENCOUNTER_TERRAINS[terrain]?.lairs ?? null,
     terrain, territory, substitute, judgeCount,
@@ -218,6 +219,7 @@ export async function openStockDialog(formation) {
     });
     if (!replace) return null;
   }
+  await ensureEncounterTables();
   // The dialog opens on the country the party really stands in, as the encounter throws read it.
   const t = trueTravelOf(formation);
   let values = { terrain: encounterTerrainOf(t), territory: t.territory, substitute: false, judgeCount: null };

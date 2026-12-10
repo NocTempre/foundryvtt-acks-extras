@@ -99,8 +99,9 @@ function decodeDoc(docId) {
   return Object.keys(tables).length ? { tables, cites, book, unread } : null;
 }
 
-/** Decodes the world's tables into the cache; returns how many documents it holds. Call once at `init`. */
+/** Decodes the world's tables into the cache and registers the hydrator as the registry's table source; returns how many documents it holds. Call once at `init`. */
 export function hydrateAll() {
+  registerTableSource();
   decoded.clear();
   const ids = new Set(codecTables().map((t) => t.parsed.docId));
   for (const docId of ids) {
@@ -111,6 +112,22 @@ export function hydrateAll() {
     }
   }
   return decoded.size;
+}
+
+/**
+ * The registry's table source while storage is the world's RollTables: every
+ * document is decoded into memory at `init` and re-decoded as its documents
+ * change, so `present` answers from what was decoded and `ensure` has nothing
+ * to load.
+ */
+export const tableSource = Object.freeze({
+  present: (docId, tableId) => (tableId == null ? decoded.has(docId) : decoded.get(docId)?.tables?.[tableId] != null),
+  ensure: () => Promise.resolve(),
+});
+
+/** Registers the hydrator as the registry's table source (`hydrateAll` does, at `init`, where the shared registry is attached). */
+export function registerTableSource() {
+  globalThis.acksExtras?.lib?.tables?.setTableSource?.(tableSource);
 }
 
 /** What one document id decodes to (`{tables, cites, book}`), or null. */

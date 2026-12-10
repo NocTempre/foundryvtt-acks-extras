@@ -5,7 +5,7 @@
  */
 import { MODULE_ID, HOOKS, FLAG_RECORD } from "../constants.mjs";
 import { henchmanWage, hiredMorale, monthlyWage, officerTitle } from "../rules/wages.mjs";
-import { optResultText } from "../rules/tables.mjs";
+import { ensureRecruitTables, optResultText } from "../rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { foldName } from "../../lib/name-match.mjs";
 
@@ -501,6 +501,7 @@ export async function hire(location, candidateId, employer, opts = {}) {
  * and a hire is never made twice.
  */
 export async function hireHere(location, candidateId, employer, opts = {}) {
+  await ensureRecruitTables();
   const candidate = getCandidate(location, candidateId);
   if (!candidate) return { error: "no-candidate" };
   const okStatus = candidate.status === "available" || (opts.fromQueue && candidate.status === "reserved");

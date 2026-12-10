@@ -6,7 +6,7 @@
  * See docs/henchmen/DECISIONS.md,
  * "Candidate class and level are fixed at the market roll, not at hire".
  */
-import { bandDie, bracketRow, getTable } from "./tables.mjs";
+import { bandDie, bracketRow, ensureRecruitTables, getTable } from "./tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { classBlocked } from "./availability.mjs";
 
@@ -75,6 +75,7 @@ async function rollCoreClass(rollDice, level = 1) {
  * @returns {Promise<{classKey: string, bucket: string, rolls: [number, number], blocked?: true}>}
  */
 export async function rollClassFromDistribution(rollDice, variant = "default", level = 1, { blocked = [] } = {}) {
+  await ensureRecruitTables();
   let drawn = null;
   for (let n = 0; n < BLOCKED_CLASS_DRAWS; n++) {
     drawn = await drawClass(rollDice, variant, level);
@@ -103,6 +104,7 @@ async function drawClass(rollDice, variant, level) {
  * @returns {Promise<{level: number, die: number, penalty: number}>}
  */
 export async function rollRandomLevel(rollDice, marketClass) {
+  await ensureRecruitTables();
   const table = getTable("rarity", "randomHenchmanLevel");
   const formula = bandDie(table.rows);
   if (!formula) throw new Error(`rollRandomLevel: table "randomHenchmanLevel" in ruledata "rarity" has no band to roll`);
@@ -124,6 +126,7 @@ export async function rollRandomLevel(rollDice, marketClass) {
  * rolls that table.
  */
 export async function rollProficiencyLevel(rollDice, marketClass) {
+  await ensureRecruitTables();
   const sqm = optTable("rarity", "specificQualificationMods");
   const band = sqm?.gpZeroBand;
   if (!sqm?.gpLevelDie || !Array.isArray(band) || band.length !== 2) return rollRandomLevel(rollDice, marketClass);
@@ -139,6 +142,7 @@ export async function rollProficiencyLevel(rollDice, marketClass) {
  * @returns {Promise<{str:number,int:number,wil:number,dex:number,con:number,cha:number}|null>}
  */
 export async function rollAttributes(rollDice) {
+  await ensureRecruitTables();
   const dice = optTable("people", "hirelingAttributes")?.dice;
   if (typeof dice !== "string" || !/^\d*d\d+$/.test(dice)) return null;
   const attributes = {};

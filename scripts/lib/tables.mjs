@@ -88,6 +88,125 @@ export function unregisterTable(docId, { priority } = {}) {
 export function resetTables() {
   _layers.clear();
   _expected.clear();
+  _inflight.clear();
+}
+
+/* ------------------------- a table's source ------------------------- */
+
+/**
+ * The provider a registry asks for a table it does not hold, `{present(docId,
+ * tableId?) → boolean, ensure(docId, tableIds?) → Promise}`: `present` answers
+ * at once whether the provider can supply the document or table, `ensure`
+ * loads it and registers what it loaded as a layer. Null while no provider is
+ * set, and then no read asks anything.
+ */
+let _source = null;
+
+/** Loads in flight, `"<docId>\0<tableId>"` (`"<docId>\0*"` for a whole document) → the promise every waiter shares. */
+const _inflight = new Map();
+
+/** The key one load is held under. */
+const loadKey = (docId, tableId) => `${docId}\0${tableId ?? "*"}`;
+
+/** Whether some layer of `docId` holds `tableId` right now. */
+function holds(docId, tableId) {
+  const layers = _layers.get(docId);
+  if (!layers) return false;
+  for (const doc of layers.values()) if (doc?.tables?.[tableId] != null) return true;
+  return false;
+}
+
+/**
+ * Set the provider that loads tables a read finds absent (see `_source`'s
+ * contract above); `null` removes it. One provider at a time: setting a second
+ * replaces the first.
+ * @param {{present: Function, ensure: Function}|null} source
+ */
+export function setTableSource(source) {
+  _source = source ?? null;
+}
+
+/**
+ * Whether the registry can answer for a document or table: a layer holds it, or
+ * the provider says it can supply it. With no provider this is what `hasDoc`
+ * (no table named) or a layer's own table (one named) already answers.
+ * @param {string} docId
+ * @param {string} [tableId] omitted: the document as a whole
+ * @returns {boolean}
+ */
+export function present(docId, tableId) {
+  if (tableId == null ? hasDoc(docId) : holds(docId, tableId)) return true;
+  try {
+    return !!_source?.present?.(docId, tableId);
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Where one table stands: `held` (a layer holds it, a read answers), `pending`
+ * (the provider can supply it and it is not held yet, or its load is in
+ * flight), `absent` (nothing can supply it).
+ * @returns {"held"|"pending"|"absent"}
+ */
+export function state(docId, tableId) {
+  if (holds(docId, tableId)) return "held";
+  if (_inflight.has(loadKey(docId, tableId)) || _inflight.has(loadKey(docId, null))) return "pending";
+  return present(docId, tableId) ? "pending" : "absent";
+}
+
+/**
+ * Load tables before a read that must not see them missing. Resolves once every
+ * named table (the whole document when `tableIds` is omitted) has been loaded
+ * or has failed to load, and never rejects: a failed load is logged and the
+ * read that follows answers as an absent table does. A table already held, and
+ * a load already in flight, are not asked for again. Without a provider it
+ * resolves at once.
+ * @param {string} docId
+ * @param {string[]} [tableIds] omitted: the whole document; an empty list loads nothing
+ * @returns {Promise<void>}
+ */
+export function ensure(docId, tableIds) {
+  const source = _source;
+  if (!source?.ensure || !docId) return Promise.resolve();
+  const wanted = tableIds == null ? [null] : [...new Set(tableIds)].filter((id) => !holds(docId, id));
+  const waits = [];
+  const fresh = [];
+  for (const id of wanted) {
+    const running = _inflight.get(loadKey(docId, id)) ?? (id == null ? null : _inflight.get(loadKey(docId, null)));
+    if (running) waits.push(running);
+    else fresh.push(id);
+  }
+  if (fresh.length) {
+    let started;
+    try {
+      started = Promise.resolve(source.ensure(docId, fresh[0] == null ? undefined : fresh));
+    } catch (err) {
+      started = Promise.reject(err);
+    }
+    const load = started
+      .catch((err) => console.error(`acks-extras | loading "${docId}" failed`, err))
+      .finally(() => {
+        for (const id of fresh) if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
+      });
+    for (const id of fresh) _inflight.set(loadKey(docId, id), load);
+    waits.push(load);
+  }
+  return Promise.all(waits).then(() => undefined);
+}
+
+/** Resolves once no load is in flight, including loads begun while it waits. Never rejects. */
+export async function settled() {
+  while (_inflight.size) await Promise.all([..._inflight.values()]);
+}
+
+/** A read found `tableId` of `docId` missing: start its load when the provider can supply it. The read still answers as missing. */
+function askSource(reg, docId, tableId) {
+  try {
+    if (reg.state?.(docId, tableId) === "pending") reg.ensure?.(docId, [tableId]);
+  } catch {
+    /* a read never fails for want of a load */
+  }
 }
 
 /* ------------------------- expectations ------------------------- */
@@ -205,11 +324,19 @@ export function isOverridden(docId, tableId) {
   return getLayer(docId, PRIORITY.OVERRIDE)?.tables?.[tableId] != null;
 }
 
-/** @returns {object} one table of a ruledata document */
+/**
+ * One table of a ruledata document. Throws when the table is not held, and
+ * starts its load where the provider can supply it: a caller that cannot
+ * accept the throw awaits `ensure(docId, [tableId])` first.
+ * @returns {object}
+ */
 export function getTable(docId, tableId) {
-  const doc = getDoc(docId);
-  const table = doc.tables?.[tableId];
-  if (!table) throw new Error(`getTable: no table "${tableId}" in ruledata "${docId}"`);
+  const table = _layers.has(docId) ? getDoc(docId).tables?.[tableId] : null;
+  if (!table) {
+    askSource(registry(), docId, tableId);
+    if (!_layers.has(docId)) getDoc(docId);
+    throw new Error(`getTable: no table "${tableId}" in ruledata "${docId}"`);
+  }
   return table;
 }
 
@@ -218,7 +345,7 @@ export function getTable(docId, tableId) {
  * `acksExtras.lib.tables` where one is attached, else this module's own.
  */
 function registry() {
-  return globalThis.acksExtras?.lib?.tables ?? { hasDoc, getTable, getLayer, citeOf, PRIORITY };
+  return globalThis.acksExtras?.lib?.tables ?? { hasDoc, getTable, getLayer, citeOf, state, ensure, PRIORITY };
 }
 
 /**
@@ -230,12 +357,16 @@ function registry() {
  * @returns {object|null}
  */
 export function optTable(docId, tableId) {
+  const reg = registry();
   try {
-    const reg = registry();
-    return reg.hasDoc(docId) ? (reg.getTable(docId, tableId) ?? null) : null;
+    const found = reg.hasDoc(docId) ? (reg.getTable(docId, tableId) ?? null) : null;
+    if (found != null) return found;
   } catch {
-    return null;
+    /* a missing table is the answer below */
   }
+  // A cold table answers null now and starts loading; a reader that must not see it missing awaits `ensure` first.
+  askSource(reg, docId, tableId);
+  return null;
 }
 
 /**
@@ -350,12 +481,13 @@ export function incompleteRows(docId, tableId) {
  * document's `cites` (`{tableId: "RR p. 505"}`), else the document's own
  * `source.pages`. Answers for the layer a read takes the table from, and null
  * when that layer is a Judge's override or a module's sample: neither holds a
- * page's rows, so neither has a page to point at.
+ * page's rows, so neither has a page to point at. A table no layer holds starts
+ * its load where the provider can supply it, and answers null meanwhile.
  */
 export function citeOf(docId, tableId) {
   const layers = _layers.get(docId);
-  if (!layers?.size) return null;
-  const top = [...layers.keys()].sort((a, b) => b - a).find((p) => layers.get(p)?.tables?.[tableId] != null);
+  const top = layers?.size ? [...layers.keys()].sort((a, b) => b - a).find((p) => layers.get(p)?.tables?.[tableId] != null) : null;
+  if (top == null) askSource(registry(), docId, tableId);
   if (top == null || top === PRIORITY.OVERRIDE || top === PRIORITY.SAMPLE) return null;
   const doc = layers.get(top);
   return doc.cites?.[tableId] ?? doc.source?.pages ?? null;

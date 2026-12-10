@@ -21,6 +21,7 @@ import { LANG, MODULE_ID } from "./constants.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 import { isPrimaryGM, makeLoc, unset } from "../lib/util.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { ensureWoundTables } from "../lib/wounds.mjs";
 import { dateLabel, dateOnOrAfter, onWorldTimeAdvanced, parseDate, spanSeconds } from "../lib/world-time.mjs";
 import { OLD_AGE_KIND, postSaveCard, registerWoundCards } from "./old-age.mjs";
 import { citeOfRecord, woundClock, woundEffects, woundOf, woundOwesSaves } from "./wounds.mjs";
@@ -57,6 +58,7 @@ function cardPost(actor, effect, record, { n, at }) {
 
 /** The body of `settleWounds`, run in its character's turn; `post` posts one card. */
 async function settle(actor, post) {
+  await ensureWoundTables();
   const now = Math.floor(game.time?.worldTime ?? 0);
   for (const effect of woundEffects(actor)) {
     const clock = woundClock(effect);

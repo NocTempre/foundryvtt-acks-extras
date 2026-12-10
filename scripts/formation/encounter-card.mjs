@@ -43,6 +43,7 @@ import {
   evasionModifiers,
   evasionTarget,
   flattenTerrainDraw,
+  ensureEncounterTables,
   headEquivalents,
   runEncounter,
   visibilityMax,
@@ -204,6 +205,7 @@ function partyHeads(formation) {
  * with the card's ChatMessage as `chain.message`.
  */
 export async function postEncounterThrow(formation, { activity = "travel", night = false, hex = null, nights = 0, rng = uniform, day = null } = {}) {
+  await ensureEncounterTables();
   const t = trueTravelOf(formation);
   const terrain = encounterTerrainOf(t);
   const zones = journeyZones(formation, { night });
@@ -335,6 +337,7 @@ async function drawZoneTable(zones) {
 export async function postEncounterCard(formation, chain, {
   terrain, activity, night, hex = null, travel, zones = null, zoneDraw = null, nights = 0, rng = uniform, day = null,
 } = {}) {
+  await ensureEncounterTables();
   const outcomeKey = chain.outcome ?? chain.territory?.outcome ?? "none";
   const creature = chain.creature?.ok ? chain.creature : null;
   const face = creature ? creatureFace(creature) : null;
@@ -537,6 +540,7 @@ export async function maybeHexThrow(formation, { night = false, hex = null, acti
   if (!formation || !encountersOn()) return null;
   const t = travelOf(formation);
   if (t.mode !== "journey") return null;
+  await ensureEncounterTables();
   return postEncounterThrow(formation, { activity, night, hex });
 }
 
@@ -565,6 +569,7 @@ export async function rollDayEncounters(formation, entry, { rng = uniform } = {}
   if (!formation || !encountersOn()) return;
   const t = trueTravelOf(formation);
   if (t.mode !== "journey") return;
+  await ensureEncounterTables();
   // These throws belong to the day that closed, which the record has already left.
   const closedDay = Number.isFinite(Number(entry?.day)) ? Number(entry.day) : null;
   const zone = journeyZones(formation).fields;

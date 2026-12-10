@@ -13,7 +13,7 @@
  */
 import { foldCreatureNames, joinCreatureNames, looseCreatureName, nameKeys, qualifierKeys, slug } from "../lib/vocab.mjs";
 import { libraryRows } from "../lib/library.mjs";
-import { getTable, hasDoc } from "../lib/tables.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { ANIMAL_TYPE, TEMPLATE_TYPE } from "../lib/constants.mjs";
 
 /** The actor types a printed creature name may name; a place or a group that bears one is no creature. */
@@ -79,7 +79,7 @@ export function creatureResolver({ table = null } = {}) {
 export function standInOf(name, table) {
   if (!table) return null;
   try {
-    return (hasDoc("encounters") ? getTable("encounters", "monsterStandIns") : null)?.[table]?.[slug(name)] ?? null;
+    return optTable("encounters", "monsterStandIns")?.[table]?.[slug(name)] ?? null;
   } catch {
     return null;
   }

@@ -42,7 +42,7 @@ import { parseAvailability } from "../rules/dice.mjs";
 import { rollClassFromDistribution, rollRandomLevel, rollProficiencyLevel } from "../rules/candidates.mjs";
 import { generateIdentity, classRacesReady } from "../rules/identity.mjs";
 import { henchmanWage, COMPOSITE_TROOP, wageTroopType } from "../rules/wages.mjs";
-import { getTable, hasDoc } from "../rules/tables.mjs";
+import { ensureRecruitTables, getTable, hasDoc } from "../rules/tables.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
@@ -225,6 +225,7 @@ export function applyDirectedReplacement({ location, spec, employerUuid, quantit
  * not wander off after a week); the month rollover still refreshes the market.
  */
 async function buildGmCandidate(location, spec, { marketClass = null } = {}) {
+  await ensureRecruitTables();
   await classRacesReady();
   const demographics = demographicsOf(location);
   const variant = location.system.market?.classRarityTableId || "default";
@@ -286,6 +287,7 @@ async function buildGmCandidate(location, spec, { marketClass = null } = {}) {
  * @returns {Promise<object[]>}
  */
 async function buildCandidates({ location, spec, total, marketClass, segment, privateToUuid, monthStart, rarity, notBefore = 0 }) {
+  await ensureRecruitTables();
   await classRacesReady();
   const split = arrivalSplit(total, arrivalShares());
   if (!split) return [];
@@ -747,6 +749,7 @@ async function writePosting(location, { spec, presentedLevel, isPrivate, gmAdd, 
     posting.totalAvailable = result.quantity;
     posting.rollDetail = result.detail;
     replacedCandidates = (location.system.candidates ?? []).map((c) => c.toObject?.() ?? foundry.utils.deepClone(c));
+    await ensureRecruitTables();
     await classRacesReady();
     replacedCount = applyDirectedReplacement({
       location,
@@ -1068,6 +1071,7 @@ async function processLocationNow(location, currentTime) {
         posting.totalAvailable = result.quantity;
         posting.rollDetail = result.detail;
         posting.monthStartTime = currentTime;
+        await ensureRecruitTables();
         await classRacesReady();
         const n = applyDirectedReplacement({
           location,

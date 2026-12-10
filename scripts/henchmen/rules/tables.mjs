@@ -5,9 +5,20 @@
  * `ruledata-import` contract, into the registry at world priority). Pure
  * delegation, resolved at call time.
  */
-import { optTable } from "../../lib/tables.mjs";
+import { ensure, optTable } from "../../lib/tables.mjs";
+import { PEOPLE_TABLES, RARITY_TABLES } from "../constants.mjs";
 
 const reg = () => globalThis.acksExtras.lib.tables;
+
+/**
+ * Loads the `rarity` and `people` tables a recruitment reads (candidate class,
+ * level, identity, availability, the hire), so nothing it reads is missing when
+ * the roll runs. Never rejects.
+ * @returns {Promise<void>}
+ */
+export async function ensureRecruitTables() {
+  await Promise.all([ensure("rarity", RARITY_TABLES), ensure("people", PEOPLE_TABLES)]);
+}
 
 /** @returns {object} the whole ruledata document (highest registry layer) */
 export function getDoc(docId) {

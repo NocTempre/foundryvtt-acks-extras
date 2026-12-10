@@ -31,7 +31,7 @@ import { LOAD6_KEY } from "./constants.mjs";
 import { roundHalfEven } from "./hp-logic.mjs";
 import { RANGE_BANDS } from "./roll-gate-kinds.mjs";
 import { matchProficiency } from "./name-match.mjs";
-import { citeOf, expectTables, optTable } from "./tables.mjs";
+import { citeOf, ensure, expectTables, optTable } from "./tables.mjs";
 
 /** The document the scarring figures arrive in. */
 export const WOUNDS_DOC = "wounds";
@@ -48,6 +48,14 @@ export const DECLARED_TABLES = Object.freeze([SCARRING_TABLE, "mortalAcid", "mor
 export function declareWoundTables() {
   expectTables(WOUNDS_DOC, DECLARED_TABLES);
 }
+
+/**
+ * Loads every table of the wounds document, so a wound recorded, a row applied
+ * or a scarring standing written reads each table it joins (a cell may name
+ * another table's) and not a table still loading. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureWoundTables = () => ensure(WOUNDS_DOC, DECLARED_TABLES);
 
 /** A whole number above `min`, else null. */
 function count(v, min) {

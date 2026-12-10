@@ -44,7 +44,7 @@ import { statusEffectData } from "../lib/held-condition.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { makeLoc, elementOf, numOrNull as whole } from "../lib/util.mjs";
-import { WOUNDS_DOC, scarringRule, scarringStanding, SCAR_TIERS, woundCell, woundJoin, woundMechanics } from "../lib/wounds.mjs";
+import { WOUNDS_DOC, ensureWoundTables, scarringRule, scarringStanding, SCAR_TIERS, woundCell, woundJoin, woundMechanics } from "../lib/wounds.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -261,6 +261,7 @@ function rollDice(formula) {
  * @returns {Promise<{statuses: string[], changes: object[], brought: boolean, rollMods: object|null, tier: string, scarCount: number|null, labels: object[], applied: "whole"|"part", prime: WoundRecord["prime"]}|null>}
  */
 async function rowFor(actor, record) {
+  await ensureWoundTables();
   const join = woundJoin(record);
   const cell = join ? woundCell(join) : null;
   if (!join || !cell || cell.applied === "none") return null;
@@ -313,6 +314,7 @@ const changeFields = (row) => (row.brought ? { system: { changes: row.changes } 
  * @returns {Promise<ActiveEffect|null>}
  */
 export async function recordWound(actor, message) {
+  await ensureWoundTables();
   const existing = woundForMessage(actor, message.uuid);
   if (existing) return existing;
   const result = message.flags?.acks?.rollResult ?? {};
@@ -357,6 +359,7 @@ export const holdsMechanics = (effect) => (effect?.statuses?.size ?? 0) > 0 || (
  * @returns {Promise<boolean>}
  */
 export async function applyRow(effect) {
+  await ensureWoundTables();
   const record = isWoundEffect(effect) ? woundOf(effect) : null;
   const row = record && effect.parent ? await rowFor(effect.parent, record) : null;
   if (!row) return false;
@@ -392,6 +395,7 @@ export async function applyRow(effect) {
  * @returns {Promise<boolean>}
  */
 export async function pickPrime(effect, key) {
+  await ensureWoundTables();
   const record = isWoundEffect(effect) ? woundOf(effect) : null;
   const join = record ? woundJoin(record) : null;
   const cell = join ? woundCell(join) : null;

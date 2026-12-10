@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { getTable } from "../rules/tables.mjs";
-import { optTable } from "../../lib/tables.mjs";
+import { ensure, optTable } from "../../lib/tables.mjs";
 import { createPosting, PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
 import { henchmanLevels, classBlocked, searchSteps } from "../rules/availability.mjs";
@@ -78,6 +78,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async _prepareContext(options) {
+    await ensure("rarity", ["classRarityTables"]);
     const context = await super._prepareContext(options);
     // Feeds the template's criteria hint, which a Judge's directed submit
     // (a placement) has no use for. Reads the role for that act, never for

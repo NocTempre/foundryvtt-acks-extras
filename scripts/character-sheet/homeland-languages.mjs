@@ -23,7 +23,7 @@ import { LANG, MODULE_ID } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { raiseOpenSibling } from "../lib/open-window.mjs";
 import { citeOf } from "../lib/tables.mjs";
-import { importedLanguageKey, judgedHomelandLanguages } from "../lib/vitals.mjs";
+import { ensureHomelandTables, importedLanguageKey, judgedHomelandLanguages } from "../lib/vitals.mjs";
 import { offeredLanguages, resolveHomelandLanguage } from "../classes/languages.mjs";
 import { peopleRows } from "./vitals-form.mjs";
 
@@ -157,6 +157,7 @@ export class HomelandLanguagesMenu extends HandlebarsApplicationMixin(Applicatio
 
   /** @override */
   async _prepareContext(options) {
+    await ensureHomelandTables();
     const context = await super._prepareContext(options);
     const peoples = peopleRows();
     const peopleCite = citeOf(PEOPLE_DOC, "cultures") ?? loc("vitals.page.people");

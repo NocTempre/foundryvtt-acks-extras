@@ -29,7 +29,7 @@
  */
 
 import { uniform } from "../lib/dice-random.mjs";
-import { bracketRow, optTable } from "../lib/tables.mjs";
+import { bracketRow, ensure, optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { TERRITORY_KEYS } from "./travel.mjs";
 import { ENCOUNTER_TERRAINS, MONSTER_TABLE_KEYS, encounterTerrainFor } from "./encounter-terrains.mjs";
@@ -90,6 +90,13 @@ export const ENCOUNTER_TABLE_IDS = Object.freeze([
   "settledLairShare",
   ...MONSTER_TABLE_KEYS.map((t) => `monsters.${t}`),
 ]);
+
+/**
+ * Loads every table the chain reads, so a throw, a stocking or a dialog that
+ * reads them afterwards finds none missing. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureEncounterTables = () => ensure(ENCOUNTERS_DOC, ENCOUNTER_TABLE_IDS);
 
 /**
  * What a terrain result leads to, keyed by the result's name folded to its

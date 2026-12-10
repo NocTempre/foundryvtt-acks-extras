@@ -150,6 +150,19 @@ table documents is re-registered wherever they change; a surface that draws
 from a table repaints from it, the way the marching column repaints its
 lights).
 
+**A table's source and `ensure`.** `setTableSource({present(docId, tableId?),
+ensure(docId, tableIds?)})` sets the provider that loads a table no layer holds
+(none by default, and then nothing below asks anything). `ensure(docId,
+tableIds?)` → a promise that never rejects, settled once those tables (the whole
+document when none are named) are loaded or have failed to load; a reader that
+must not see a table missing awaits it before it reads. `state(docId, tableId)`
+→ `"held" | "pending" | "absent"` · `present(docId, tableId?)` (a layer holds it,
+or the source can supply it) · `settled()` (no load in flight). `optTable`,
+`citeOf` and `optOrigin` answer null or `missing` for a table not held and start
+its load; `getTable` throws and starts it, so it is read only after an awaited
+`ensure`. A sync hook that cannot await starts `ensure`, draws what is held and
+repaints once when it lands.
+
 **Table codecs** (apiVersion 118, `tableCodecs`). A table with a codec is
 written by the `ruledata-import` provider as world RollTables, its only copy,
 and hydrated into the registry on every client (at `init` from

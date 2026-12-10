@@ -39,6 +39,12 @@ export const RULEDATA = Object.freeze([
   "followers",
 ]);
 
+/** The tables of the `rarity` document a recruitment reads (the ids `expectTables` declares in module.mjs). */
+export const RARITY_TABLES = Object.freeze(["classRarityTables", "rarityAvailability", "randomHenchmanLevel", "classDistribution", "specificQualificationMods"]);
+
+/** The tables of the `people` document a recruitment reads (the ids `expectTables` declares in module.mjs). */
+export const PEOPLE_TABLES = Object.freeze(["cultures", "classPercentages", "occupationTypes", "occupationSubTables", "occupationPackages", "classRestrictions", "cultureAppearance", "ageByClass", "hirelingAttributes", "proficienciesByAge", "hd0", "dwarvenCastes"]);
+
 /**
  * Active Effect change-key prefix. Any effect change whose key is
  * `flags.acks-extras.<domain>` (for this feature's domains) contributes to

@@ -7,7 +7,7 @@
  *  ready: system check, GM time watcher, chat commands, card listeners.
  */
 import { acksExtras, assertAcksSystem } from "../namespace.mjs";
-import { MODULE_ID, LOCATION_TYPE, HOOKS, FLAG_RECORD } from "./constants.mjs";
+import { MODULE_ID, LOCATION_TYPE, HOOKS, FLAG_RECORD, PEOPLE_TABLES, RARITY_TABLES } from "./constants.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { registerDeletionCleanup, sweepAtReady, repairWorld, repairActor, scanActor, describeRepair } from "./repair.mjs";
@@ -110,9 +110,9 @@ Hooks.once("setup", async () => {
     // generate EMPTY placeholders for expected-but-missing ones.
     try {
       globalThis.acksExtras?.lib.tables.expectTables?.("availability", ["henchmanAvailability", "mercenaryAvailability", "specialistAvailability", "searchFees", "arrivalProse"]);
-      globalThis.acksExtras?.lib.tables.expectTables?.("rarity", ["classRarityTables", "rarityAvailability", "randomHenchmanLevel", "classDistribution", "specificQualificationMods"]);
+      globalThis.acksExtras?.lib.tables.expectTables?.("rarity", [...RARITY_TABLES]);
       globalThis.acksExtras?.lib.tables.expectTables?.("wages", ["henchmanWageByLevel", "signingBonus", "mercenaryWages", "henchmanLimit", "employerLevelCap", "levelMorale", "officerMorale", "specialistMorale", "treasureShare", "xpShare", "commandCapacity", "baseLoyalty", "mercenaryOfficers", "humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
-      globalThis.acksExtras?.lib.tables.expectTables?.("people", ["cultures", "classPercentages", "occupationTypes", "occupationSubTables", "occupationPackages", "classRestrictions", "cultureAppearance", "ageByClass", "hirelingAttributes", "proficienciesByAge", "hd0", "dwarvenCastes"]);
+      globalThis.acksExtras?.lib.tables.expectTables?.("people", [...PEOPLE_TABLES]);
       globalThis.acksExtras?.lib.tables.expectTables?.("slavery", ["commonSlaves", "slaveTroopCosts", "slaveLoyalty", "soldierRules"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("settlement", ["marketClassByFamilies"]);
       globalThis.acksExtras?.lib.tables.expectTables?.("followers", ["arrivalLevel", "platoonSize", "followersByClass", "troopTypeTables", "companionLevel", "followerLoyalty"]);
