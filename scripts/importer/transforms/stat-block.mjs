@@ -13,6 +13,15 @@ import { parseHitDice } from "../stats.mjs";
 import { firstInt } from "../importing/state.mjs";
 
 /**
+ * The first figure of a lifespan slot, thousands commas read through and its
+ * decimal kept; null where the slot holds no figure.
+ */
+const slotFigure = (v) => {
+  const m = /\d[\d,]*(?:\.\d+)?/.exec(String(v ?? ""));
+  return m ? Number(m[0].replace(/,/g, "")) : null;
+};
+
+/**
  * The system paths a stat block's figures give: `ac`, `hp` (the Hit Dice
  * formula and the average of the dice, at least one), `details.xp` and
  * `movement.base` (the last figure of the land speed). `moraleNA` is true where
@@ -62,7 +71,7 @@ export function statExtras(s) {
   if (exp != null) secondary.expeditionSpeed = exp;
   const life = raw("lifespan");
   if (life && /\d+\s*\/\s*\d+/.test(life)) {
-    const vals = life.split("/").map((v) => firstInt(v));
+    const vals = life.split("/").map(slotFigure);
     const lifespan = {};
     Object.keys(AGE_CATEGORIES).forEach((k, i) => {
       if (vals[i] != null) lifespan[k] = vals[i];
