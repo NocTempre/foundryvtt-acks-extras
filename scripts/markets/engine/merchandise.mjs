@@ -7,7 +7,8 @@
  * Three layers merge per key, the last winning: the table rows, the library's
  * compendium items, then the world's own Items. A Judge adds or overrides a
  * good by making a world Item with that key. The catalogue is a plain-data
- * snapshot, cached until a merchandise Item is created, changed or deleted;
+ * snapshot, cached until a merchandise Item is created, changed or deleted
+ * (`merchandise-module.mjs` drops it);
  * the compendium half is loaded by `primeMerchandiseCatalog` (at `ready`),
  * because a pack's documents are read asynchronously and the readers here are
  * synchronous.

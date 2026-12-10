@@ -1,4 +1,4 @@
-/* global game, Hooks, console */
+/* global game, Hooks, console, foundry */
 /**
  * The weapon rows the library holds, published as ruledata.
  *

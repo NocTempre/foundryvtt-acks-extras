@@ -1,4 +1,4 @@
-/* global game, Hooks */
+/* global game, Hooks, foundry */
 /**
  * The level ladders the world's imported skills carry, by skill key.
  *
