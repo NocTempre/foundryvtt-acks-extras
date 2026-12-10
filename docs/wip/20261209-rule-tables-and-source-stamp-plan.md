@@ -69,8 +69,7 @@ holds an edited one (`held-edits.mjs`).
 | T3 | 2 | treasure, magic items, harvest | `architect` review, then implementer | probe |
 | T4 | 2 | the remaining extraction documents | implementer | sample |
 | T5 | 2 | retire the setting, OVERRIDE, browser editing; contract v2 | implementer | browser board |
-| P4 | 3 | `system.source` becomes the Judge's slot; class cite placeholder | implementer | board; class sheet |
-| P6 | 3 | remaining writers through the builder, one type per slice, Adventure last; P1 left `bindAbility` and `bindClass` on `bookStamp`, `claimBook` off the importer api (ratchet U037), and `run` unwritten on repair and on imported languages; P5 left the `group` and `unaudited` writes in `cookbookImportJournals` (M287) and `statLineCreature` (M105), so those two keys stay on `retiring`, and the ignored `bookLabel` argument at `domains.mjs` (M236) and `cookbookImportFactions` (M292); `kit.cite` is a Judge's input on the kit suit, so its fold is P4's shape and takes a board | scout, then implementer | Repair everything, Adventure not STALE |
+| P6 | 3 | remaining writers through the builder, one type per slice, Adventure last; P1 left `bindAbility` and `bindClass` on `bookStamp`, `claimBook` off the importer api (ratchet U037), and `run` unwritten on repair and on imported languages; P5 left the `group` and `unaudited` writes in `cookbookImportJournals` (M287) and `statLineCreature` (M105), so those two keys stay on `retiring`, and the ignored `bookLabel` argument at `domains.mjs` (M236) and `cookbookImportFactions` (M292); `kit.cite` is a Judge's input on the kit suit, so its fold is P4's shape and takes a board; P4 left a JJ race's stamp without `book` (`applyBuilderImport`, M207) | scout, then implementer | Repair everything, Adventure not STALE |
 
 Phase 2 opens a topic of its own. Phase 3 continues `topic/source-stamp`
 (kept open) and may run beside phase 2, except P6, which waits for T5.
@@ -79,4 +78,4 @@ and sends one done message to its starter. Each slice lands with its DECISIONS
 entry (the supersessions both reports list) and a `changelog.d` fragment saying
 where it is found. Each table slice's upgrading sentence (re-run Import
 Everything; Ruledata Browser overrides are not carried) is put to the owner at
-its landing, as is P4's Repair question.
+its landing.

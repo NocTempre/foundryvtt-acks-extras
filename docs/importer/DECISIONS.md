@@ -4536,3 +4536,19 @@ The owner, 2026-12-09: "This can also be an opportunity to add a source id into 
 **Rejected.** The posts' author constant as the credit's fallback for an empty `cite`: no importer writes one, and `classes/` would import the importer for a case that does not occur. `flags.minted` as the spell's provenance test: abilities, classes, equipment and monster imports write it too, not only a post's. Deleting the two writes inside listed functions: the ratchet passes a change that only removes tokens, but the ruling waits for the migration.
 
 **Cost.** A post spell imported before this change carries `source` and no `book`, so its provenance reads imported rather than minted until its stamp is written again. Older post stamps keep `source` and `credit`, which nothing reads.
+
+## 2026-12-10 — `system.source` is the Judge's own page reference, and the import's page is its placeholder
+
+The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershop (deduplication effort)"; "Do it then". The owner, 2026-12-10, on board P4 and its Repair question: "Approve, with Repair". Example: an imported class's Cite field was filled by the import and rewritten by every re-import; it is now blank, the page the import read shows in it greyed, and a page a Judge types there wins and stays. After upgrading, one press of Repair everything gives every older import's stamp the book it lacked, so an older vehicle's source line and an older good's Book placeholder show it.
+
+**Ruled.**
+- **The import no longer writes `system.source`** on a class, a race, a vehicle or a good, and drops the write variations and traps made into a field neither has. The stamp carries what that field carried: a vehicle's, a sea vessel's and a good's stamp gain `book`, an extra people's race its `book`.
+- **Every reader takes the Judge's field, then the stamp** (`docs/DECISIONS.md`, 2026-12-01: "hand-set, then import"), through `sourcePageOf` and `sourceBookOf` (`lib/source-stamp.mjs`): the class and magic tabs, casting, the class registry, the class sheet's notices and the vehicle's details line. Printed layers and weapon rows read the stamp alone.
+- **The class, race and merchandise sheets show the stamp's page (and a good's book) as the field's placeholder**; the class and race Cite fields carry a tooltip saying what the field does.
+- **`ref` leaves the class and race schemas, and `source` leaves the vehicle's**: the stamp's `id` carries the entry, and nothing read `ref`.
+- **A repair gives a stamp that names no book the build's** (`refreshPlan`), and never replaces a book a stamp names; the posts' repair gives a held class power with no book `arb`. A repair never writes `system.source` and retracts nothing a Judge or an older import put there.
+- **The upgrading sentence is the changelog bullet's one line asking for Repair everything**, and nothing else is built for older data: no check, warning or migration (the owner's answer, above).
+
+**Rejected.** Retracting an older import's `system.source.cite` where it equals the stamp's (the architects' proposal): a tool for older data, which the owner's answer rules out. Moving the writers onto lib's builder here: slice P6. Writing a book into a JJ race's stamp: `applyBuilderImport` is ratchet row M207, which passes only removed tokens, so that race's book is computed from its id (`claimBook`) until the row's migration.
+
+**Cost.** Before a Repair, an older class shows its imported page as typed text in Cite, which reads as the Judge's; clearing it brings the placeholder. A repair that adds `book` to a stamp changes a document an assembled book Adventure may hold, which can read STALE once. A clergy class no longer copies its sibling's `system.source`.
