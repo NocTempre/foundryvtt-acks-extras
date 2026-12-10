@@ -149,7 +149,10 @@ export const ruledataImport = {
       const split = splitCodecTables(doc);
       if (split.codec.length) {
         report = await writeCodecTables(doc, split.codec, { decision, edits });
-        rest = split.rest;
+        // A table the documents refused keeps its copy in the setting: the setting is its only one.
+        const refused = split.codec.filter((c) => report.refused.includes(c.tableId));
+        rest = { ...split.rest, tables: { ...split.rest.tables, ...Object.fromEntries(refused.map((c) => [c.tableId, c.table])) } };
+        if (refused.length && doc.cites) rest.cites = { ...rest.cites, ...Object.fromEntries(refused.filter((c) => doc.cites[c.tableId]).map((c) => [c.tableId, doc.cites[c.tableId]])) };
       }
     }
     const store = readStore();
@@ -160,19 +163,20 @@ export const ruledataImport = {
         delete store[key];
         await game.settings.set(MODULE_ID, SETTING, store);
       }
-      return report;
-    }
-    store[key] = { doc: rest, priority: p, source: source ?? null, importedAt: Date.now() };
-    await game.settings.set(MODULE_ID, SETTING, store);
-    // Read the write back and fail loudly if it did not land.
-    // See docs/location/DECISIONS.md, "A write to the table store is verified, not assumed (2026-07-19)".
-    const persisted = game.settings.get(MODULE_ID, SETTING);
-    if (!persisted?.[key]) {
-      ui.notifications.error(`acks-extras | "${doc.id}" did not persist to world data — check the world's storage and re-import.`);
-      throw new Error(`${MODULE_ID}: persist verification failed for "${doc.id}"`);
+    } else {
+      store[key] = { doc: rest, priority: p, source: source ?? null, importedAt: Date.now() };
+      await game.settings.set(MODULE_ID, SETTING, store);
+      // Read the write back and fail loudly if it did not land.
+      // See docs/location/DECISIONS.md, "A write to the table store is verified, not assumed (2026-07-19)".
+      const persisted = game.settings.get(MODULE_ID, SETTING);
+      if (!persisted?.[key]) {
+        ui.notifications.error(`acks-extras | "${doc.id}" did not persist to world data — check the world's storage and re-import.`);
+        throw new Error(`${MODULE_ID}: persist verification failed for "${doc.id}"`);
+      }
     }
     // Imported tables become FOUNDRY documents too (prefilled RollTables /
-    // JSON journal pages) — the audit-and-tweak surface. Best-effort.
+    // JSON journal pages) — the audit-and-tweak surface. Best-effort; it also
+    // deletes an earlier pass's projection of a table that now has a codec.
     try {
       const { materializeAll } = await import("./table-docs.mjs");
       await materializeAll();

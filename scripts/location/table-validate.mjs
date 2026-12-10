@@ -78,12 +78,13 @@ export function installTableValidation() {
 
   Hooks.on("preUpdateRollTable", (table, changes, options) => {
     if (options?.[IMPORT_WRITE]) return;
+    // The table as it will stand: a change to the columns or to `validate` never refuses by itself,
+    // but the rows it sets are checked against the columns it leaves.
+    const own = table.flags?.[MODULE_ID] ?? {};
     const columns = changedFlag(changes, "columns");
     const validate = changedFlag(changes, "validate");
-    if (columns !== undefined || validate !== undefined) return; // never refused; marked after the write
-    const own = table.flags?.[MODULE_ID] ?? {};
-    if (own.validate !== true) return;
-    const list = columnsOf(table);
+    if ((validate !== undefined ? validate : own.validate) !== true) return;
+    const list = Array.isArray(columns) ? columns : columnsOf(table);
     if (!list.length) return;
     for (const entry of Array.isArray(changes?.results) ? changes.results : []) {
       const stored = table.results.get(entry?._id);

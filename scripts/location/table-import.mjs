@@ -17,8 +17,9 @@ import { MODULE_ID, IMPORT_WRITE } from "./constants.mjs";
 import { ensureFolderIn } from "../lib/library-target.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import {
-  codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, tableStampId, toDocsOf, unfitRows,
+  codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, sameColumn, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
+import { htmlText } from "../lib/secrets.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
 import { FOLDER_NAME, tableLabel } from "./table-docs.mjs";
 import { codecTables, rehydrate } from "./table-hydrate.mjs";
@@ -99,12 +100,15 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
   const cite = doc.cites?.[tableId] ?? doc.source?.pages;
   const built = toDocsOf(codec, table, { idFor });
 
-  // A codec whose values do not fit its own columns is a bug to be seen, never a table written with validation on and rows it would refuse.
   for (const { subKey, data } of built) {
-    const bad = unfitRows(codec.columns, data.results);
-    if (bad.length) throw new Error(`${bad.length} value(s) of ${key}${subKey ? `.${subKey}` : ""} do not fit its columns`);
     if (!String(data.formula ?? "").trim()) throw new Error(`${key}${subKey ? `.${subKey}` : ""} has no formula`);
   }
+  // A codec whose values do not fit its own columns is a bug to be seen, never a table written with validation on and rows it would refuse.
+  // Only the columns this write will write are checked: a key whose own column the Judge changed is carried as it stands.
+  const misfit = (subKey, data, columns) => {
+    const bad = unfitRows(columns, data.results);
+    if (bad.length) throw new Error(`${bad.length} value(s) of ${key}${subKey ? `.${subKey}` : ""} do not fit its columns`);
+  };
 
   // Nothing differs: the registry's own copy already reads as this table, so a carried table writes nothing.
   const current = existing.length === built.length && built.every((b) => bySub.has(b.subKey ?? null))
@@ -129,24 +133,26 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
   for (const { subKey, data } of built) {
     const stored = bySub.get(subKey ?? null);
     if (!stored) {
+      misfit(subKey, data, codec.columns);
       creates.push({ ...data, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codec.columns)) } } });
       continue;
     }
     const live = liveOf(stored);
     if (!live) continue;
     const stamp = stored.flags?.[MODULE_ID]?.cookbook ?? {};
-    const rows = planRows({ stored: stored.results, desired: data.results, columns: codec.columns, uuid: live.uuid, name: stored.name, cite: cite ?? "", decision });
     const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codec.columns, uuid: live.uuid, name: stored.name, cite: cite ?? "", decision });
+    const own = cols.write ? codec.columns : columnsOf(stored);
+    misfit(subKey, data, codec.columns.filter((c) => own.some((o) => sameColumn(o, c))));
+    const rows = planRows({ stored: stored.results, desired: data.results, columns: codec.columns, own, uuid: live.uuid, name: stored.name, cite: cite ?? "", decision });
     held.push(...rows.held, ...(cols.held ? [cols.held] : []));
     const options = { [IMPORT_WRITE]: true };
     const patch = {};
-    let flags = null;
     if (stored.formula !== data.formula) patch.formula = data.formula;
-    if (stored.description !== data.description) patch.description = data.description;
+    if (htmlText(stored.description) !== htmlText(data.description)) patch.description = data.description;
     const citeMoved = (stamp.cite ?? undefined) !== (cite ?? undefined) || (stamp.book ?? undefined) !== (book ?? undefined);
     if (Object.keys(patch).length || cols.write || citeMoved) {
       const sum = cols.write ? columnsDigest(codec.columns) : (stamp.sum ?? columnsDigest(codec.columns));
-      flags = { [MODULE_ID]: { ...(cols.write ? { columns: structuredClone(codec.columns) } : {}), cookbook: stampFor(subKey, sum) } };
+      const flags = { [MODULE_ID]: { ...(cols.write ? { columns: structuredClone(codec.columns) } : {}), cookbook: stampFor(subKey, sum) } };
       await live.update({ ...patch, flags }, options);
       changed = true;
     }

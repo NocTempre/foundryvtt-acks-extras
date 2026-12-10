@@ -80,11 +80,28 @@ function isJsonData(value, depth = 0) {
   return Object.values(value).every((v) => isJsonData(v, depth + 1));
 }
 
+/** The Foundry data field a column's type is validated by, where `foundry.data.fields` is loaded; null for `json` and offline. */
+function fieldFor(column) {
+  const F = globalThis.foundry?.data?.fields;
+  if (!F) return null;
+  switch (column.type) {
+    case "string": return new F.StringField({ blank: true });
+    case "integer": return new F.NumberField({ integer: true, nullable: false });
+    case "number": return new F.NumberField({ nullable: false });
+    case "boolean": return new F.BooleanField();
+    case "choice": return new F.StringField({ blank: true, choices: [...column.choices] });
+    default: return null;
+  }
+}
+
 /**
  * Whether `value` fits `column` (`{key, label, type, choices?, blank?}`). The
  * ONE verdict: the write-side check and every read go through it. A missing,
  * null or empty value fits where the column's `blank` is not false. A deletion
- * operator is never a value and never fits.
+ * operator is never a value and never fits. The type test is pure; where
+ * `foundry.data.fields` is loaded, the matching field's own validator must
+ * agree as well (`StringField`, `NumberField`, `BooleanField`), and offline
+ * the pure test stands alone. `json` is the pure test alone.
  * @param {{type: string, choices?: string[], blank?: boolean}} column
  * @param {unknown} value
  * @returns {boolean}
@@ -92,14 +109,21 @@ function isJsonData(value, depth = 0) {
 export function fits(column, value) {
   if (isOperator(value)) return false;
   if (isBlank(value)) return column?.blank !== false;
+  let pure;
   switch (column?.type) {
-    case "string": return typeof value === "string";
-    case "integer": return typeof value === "number" && Number.isInteger(value);
-    case "number": return typeof value === "number" && Number.isFinite(value);
-    case "boolean": return typeof value === "boolean";
-    case "choice": return typeof value === "string" && Array.isArray(column.choices) && column.choices.includes(value);
+    case "string": pure = typeof value === "string"; break;
+    case "integer": pure = typeof value === "number" && Number.isInteger(value); break;
+    case "number": pure = typeof value === "number" && Number.isFinite(value); break;
+    case "boolean": pure = typeof value === "boolean"; break;
+    case "choice": pure = typeof value === "string" && Array.isArray(column.choices) && column.choices.includes(value); break;
     case "json": return isJsonData(value);
     default: return false;
+  }
+  if (!pure) return false;
+  try {
+    return !fieldFor(column)?.validate(value);
+  } catch {
+    return true;
   }
 }
 
@@ -115,6 +139,9 @@ function canon(value) {
 
 /** A column as its digest sees it: the five fields, defaults made explicit. */
 const columnShape = (c) => ({ key: c.key, label: c.label ?? "", type: c.type, choices: Array.isArray(c.choices) ? [...c.choices] : null, blank: c.blank !== false });
+
+/** Whether two columns are the same column: key, label, type, choices and blank. */
+export const sameColumn = (a, b) => canon(columnShape(a)) === canon(columnShape(b));
 
 /**
  * The digest of a column set: what the table's stamp holds as `sum`, so a
@@ -387,6 +414,18 @@ const rowEdited = (stored, columns) => {
 /** A row's words and typed values for a held-edit report: the table's own data, never a book's. */
 const rowFacts = (result, columns) => ({ text: htmlText(result?.description), range: result?.range ?? null, values: Object.fromEntries(columns.map((c) => [c.key, normalValue(rowOf(result)[c.key])])) });
 
+/** `desired` with the values of the `keys` taken from the stored row, and its `sum` taken over that. */
+function carryValues(desired, stored, keys, columns) {
+  const row = { ...rowOf(desired) };
+  for (const key of keys) {
+    if (key in rowOf(stored)) row[key] = rowOf(stored)[key];
+    else delete row[key];
+  }
+  const flags = { ...desired.flags, [MODULE_ID]: { ...desired.flags?.[MODULE_ID], row } };
+  const carried = { ...desired, flags };
+  return { ...carried, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], cookbook: sourceStamp({ part: rowStamp(desired).part, sum: rowDigest(carried, columns) }) } } };
+}
+
 /**
  * What a re-import does with a table's rows. A row is matched by its stamped
  * `part`. An unstamped row (no `part`) is the Judge's and is never touched. A
@@ -400,13 +439,15 @@ const rowFacts = (result, columns) => ({ text: htmlText(result?.description), ra
  * @param {object[]} args.stored the table's results (`{_id, range, description, flags}`)
  * @param {object[]} args.desired the results `toDocsOf` wrote, stamped
  * @param {object[]} args.columns the codec's columns
+ * @param {object[]} [args.own] the table's own columns: a codec key whose own column is gone or no longer
+ *   equals the codec's is neither compared nor written, and keeps the value the row holds
  * @param {string} args.uuid the table's uuid, for the held edits' keys
  * @param {string} [args.name] the table's name
  * @param {string} [args.cite]
  * @param {unknown} [args.decision] as `decides` takes it
  * @returns {{create: object[], update: object[], remove: string[], held: object[]}}
  */
-export function planRows({ stored, desired, columns, uuid, name = "", cite = "", decision = null }) {
+export function planRows({ stored, desired, columns, own = null, uuid, name = "", cite = "", decision = null }) {
   const byPart = new Map();
   for (const r of stored ?? []) {
     const part = rowStamp(r).part;
@@ -414,14 +455,16 @@ export function planRows({ stored, desired, columns, uuid, name = "", cite = "",
   }
   const plan = { create: [], update: [], remove: [], held: [] };
   const seen = new Set();
-  for (const d of desired ?? []) {
-    const part = String(rowStamp(d).part);
+  const carried = own ? columns.filter((c) => !own.some((o) => sameColumn(o, c))).map((c) => c.key) : [];
+  for (const incomingRow of desired ?? []) {
+    const part = String(rowStamp(incomingRow).part);
     seen.add(part);
     const e = byPart.get(part);
     if (!e) {
-      plan.create.push(d);
+      plan.create.push(incomingRow);
       continue;
     }
+    const d = carried.length ? carryValues(incomingRow, e, carried, columns) : incomingRow;
     const incoming = rowStamp(d).sum;
     if (rowDigest(e, columns) === incoming) continue;
     if (rowEdited(e, columns)) {

@@ -163,13 +163,11 @@ export function installHydrationHooks() {
 const told = new Set();
 const queued = [];
 
-/** Posts the queued notices, GM seats only. */
+/** Posts the queued notices, GM seats only, formatted now: at `init` the translations are not loaded yet. */
 function flushNotices() {
-  if (!game.user?.isGM) {
-    queued.length = 0;
-    return;
-  }
-  for (const text of queued.splice(0)) ui.notifications?.warn(text);
+  const waiting = queued.splice(0);
+  if (!game.user?.isGM) return;
+  for (const { table, columns } of waiting) ui.notifications?.warn(game.i18n.format("ACKS-LOCATION.tables.columnUnread", { table, columns }));
 }
 
 /**
@@ -186,9 +184,8 @@ export function tellUnread(unread) {
   for (const [name, keys] of byTable) {
     if (told.has(name)) continue;
     told.add(name);
-    const text = game.i18n?.format?.("ACKS-LOCATION.tables.columnUnread", { table: name, columns: [...keys].join(", ") }) ?? name;
     console.warn(`${MODULE_ID} | table "${name}": ${[...keys].join(", ")} read as blank`);
-    queued.push(text);
+    queued.push({ table: name, columns: [...keys].join(", ") });
   }
   if (!queued.length) return;
   if (game.ready) flushNotices();
