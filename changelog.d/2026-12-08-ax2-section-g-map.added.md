@@ -1,1 +1,0 @@
-- AX2's section G (book p. 53) imports as its own scene, with walls and doors traced from the Judge's own copy (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import, AX2), its places pinned on the plan.

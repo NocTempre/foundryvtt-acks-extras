@@ -1,1 +1,0 @@
-- Formation: a power whose name only ends in the word Endurance (such as Profane Endurance) no longer counts as the Endurance proficiency when the party rests or tires (party sheet → the rest bar in its title bar).

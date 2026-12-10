@@ -1,1 +1,0 @@
-- A state that ends with a turn (Defending, Casting, Readied, Charging, Retreating, Withdrawing and the like) now goes when its fight ends: deleting the encounter from the Combat Tracker tab lifts it from every combatant that fights in no other encounter, so it no longer counts in the next fight until the bearer's first turn.

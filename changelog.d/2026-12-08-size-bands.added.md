@@ -1,1 +1,0 @@
-- Import Everything now reads the size table's weight and height lines (RR 20), which give each size category its weight in stone and its length or height in feet: Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab → Import Everything, with the Revised Rulebook connected.

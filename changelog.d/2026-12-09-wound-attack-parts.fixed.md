@@ -1,1 +1,0 @@
-- A spell's or a wound's attack bonus that is narrowed to missile attacks or to a range band now reaches only those attacks: a missile-only bonus no longer adds to a melee attack, and a recorded wound's attack modifier printed for a kind or a band is written as a roll part (Actors sidebar → a character's sheet → Effects tab → Wounds and scars) instead of a hand label.

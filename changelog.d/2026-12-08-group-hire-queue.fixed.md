@@ -1,1 +1,0 @@
-- Henchmen: a player whose seat cannot create actors can now Hire as Group with no GM connected, on a place the player owns (Location sheet → Mercenaries tab → Hire as Group). The heads who say yes are reserved, and the company is made when a GM next connects, as a single Recruit's hire already was.
