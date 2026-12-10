@@ -46,7 +46,7 @@ export function onTablesChanged(listener) {
 
 /** Tell every subscriber that `docId` changed. */
 function notifyChanged(docId) {
-  for (const key of [..._gaveUp]) if (key.startsWith(`${docId}\0`)) _gaveUp.delete(key);
+  for (const key of [..._failedAt.keys()]) if (key.startsWith(`${docId}\0`)) _failedAt.delete(key);
   for (const listener of [..._listeners]) {
     try {
       listener(docId);
@@ -90,7 +90,7 @@ export function resetTables() {
   _layers.clear();
   _expected.clear();
   _inflight.clear();
-  _gaveUp.clear();
+  _failedAt.clear();
 }
 
 /* ------------------------- a table's source ------------------------- */
@@ -110,8 +110,18 @@ const _inflight = new Map();
 /** The key one load is held under. */
 const loadKey = (docId, tableId) => `${docId}\0${tableId ?? "*"}`;
 
-/** Tables whose last load ended without the table held, `loadKey`s: a read does not ask for them again until a layer of their document registers or an `ensure` asks. */
-const _gaveUp = new Set();
+/**
+ * Tables the provider said it could supply whose last load still ended without
+ * them, `loadKey` → when it ended: a read does not ask for one again within
+ * `LOAD_RETRY_MS`, so a render that redraws on a load's end cannot loop on a
+ * failing one. A layer of the document registering, or an `ensure`, clears it.
+ * A table the provider cannot supply is never marked: it reads as absent, and
+ * becomes pending again once the provider can supply it (an import wrote it).
+ */
+const _failedAt = new Map();
+
+/** How long a failed load keeps reads from asking for the same table again: a timing choice of the module. */
+const LOAD_RETRY_MS = 30_000;
 
 /**
  * Whether a layer the source supplies (WORLD, or the OVERRIDE above it) holds
@@ -161,7 +171,11 @@ export function present(docId, tableId) {
 export function state(docId, tableId) {
   if (holds(docId, tableId)) return "held";
   if (_inflight.has(loadKey(docId, tableId)) || _inflight.has(loadKey(docId, null))) return "pending";
-  if (_gaveUp.has(loadKey(docId, tableId))) return "absent";
+  const failed = _failedAt.get(loadKey(docId, tableId));
+  if (failed != null) {
+    if (Date.now() - failed < LOAD_RETRY_MS) return "absent";
+    _failedAt.delete(loadKey(docId, tableId));
+  }
   return present(docId, tableId) ? "pending" : "absent";
 }
 
@@ -199,11 +213,11 @@ export function ensure(docId, tableIds) {
       .finally(() => {
         for (const id of fresh) {
           if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
-          if (id != null && !holds(docId, id)) _gaveUp.add(loadKey(docId, id));
+          if (id != null && !holds(docId, id) && present(docId, id)) _failedAt.set(loadKey(docId, id), Date.now());
         }
       });
     for (const id of fresh) {
-      _gaveUp.delete(loadKey(docId, id));
+      _failedAt.delete(loadKey(docId, id));
       _inflight.set(loadKey(docId, id), load);
     }
     waits.push(load);
@@ -260,6 +274,10 @@ export function expectedTables() {
  *
  * A document nothing declared through `expectTables` can only be judged on its
  * id, and is reported with empty table lists when no layer holds it.
+ *
+ * A table the source can supply but no layer holds yet (unread in the rules
+ * compendium) counts as supplied: it is imported, only not loaded. Its rows are
+ * checked for gaps once it is held.
  */
 export function missingCoverage(docIds = []) {
   const out = [];
@@ -267,7 +285,7 @@ export function missingCoverage(docIds = []) {
     const expected = [...(_expected.get(docId) ?? [])];
     if (!expected.length) {
       if (!hasDoc(docId)) {
-        out.push({ docId, expected, present: [], missing: [], incomplete: [] });
+        if (!present(docId)) out.push({ docId, expected, present: [], missing: [], incomplete: [] });
         continue;
       }
       const incomplete = incompleteOf(docId, Object.keys(getDoc(docId).tables ?? {}));
@@ -278,12 +296,13 @@ export function missingCoverage(docIds = []) {
     try {
       tables = getDoc(docId).tables ?? {};
     } catch {
-      tables = {}; // unregistered: every expected table is missing
+      tables = {}; // unregistered: an expected table the source cannot supply is missing
     }
-    const present = expected.filter((id) => tables[id] != null);
-    const incomplete = incompleteOf(docId, present);
-    if (present.length === expected.length && !incomplete.length) continue;
-    out.push({ docId, expected, present, missing: expected.filter((id) => tables[id] == null), incomplete });
+    const isSupplied = (id) => tables[id] != null || present(docId, id);
+    const supplied = expected.filter(isSupplied);
+    const incomplete = incompleteOf(docId, supplied.filter((id) => tables[id] != null));
+    if (supplied.length === expected.length && !incomplete.length) continue;
+    out.push({ docId, expected, present: supplied, missing: expected.filter((id) => !isSupplied(id)), incomplete });
   }
   return out;
 }

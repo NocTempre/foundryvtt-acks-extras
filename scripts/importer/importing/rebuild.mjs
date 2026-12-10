@@ -26,7 +26,7 @@ import { TABLE_EXTRACTIONS } from "../table-extractions.mjs";
 import { ownerOfClaim, rebuildVerdict } from "../rebuild-guard.mjs";
 import { ancestorsOf, claimerPasses, groupBookOf, runSetFor as deriveRunSet } from "../import-kinds.mjs";
 import { GM_STEPS } from "../getting-started.mjs";
-import { getLayer, PRIORITY } from "../../lib/tables.mjs";
+import { getLayer, present as tablesPresent, PRIORITY } from "../../lib/tables.mjs";
 import { WEAPON_TABLE } from "../weapon-tables.mjs";
 import { ARMOR_TABLE } from "../armor-tables.mjs";
 import * as services from "../../lib/services.mjs";
@@ -1937,8 +1937,9 @@ export async function cookbookReimportEntries() {
     total += entries.length;
     const group = game.i18n.localize(`${LANG_PREFIX}.ui.reimportKind${src.key}`);
     // A source that is not documents answers for its own presence: the claim
-    // index is built from document flags, not the ruledata store.
-    const held = (id) => (src.present ? src.present(id) : have.has(id));
+    // index is built from document flags, not the ruledata store. A ruledata
+    // document whose tables sit unread in the rules compendium is present too.
+    const held = (id) => (src.present ? src.present(id) || tablesPresent(id) : have.has(id));
     // A row no run writes in place is marked: a repair deletes it and imports it
     // again under the same id (`repairEntries`). A pregenerated character is left, unmarked.
     const rebuildOnly = (id) =>
