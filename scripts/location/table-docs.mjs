@@ -184,12 +184,13 @@ export function listEntries() {
   }
 
   // Every table the engine ASKS for but nothing has supplied, so a world that
-  // has never run an importer still has a list to work from.
+  // has never run an importer still has a list to work from. One the rules
+  // compendium holds unread is imported, not absent.
   for (const { docId, tableIds } of t.expectedTables?.() ?? []) {
     for (const tableId of tableIds ?? []) {
       if (seen.has(`${docId}.${tableId}`)) continue;
       seen.add(`${docId}.${tableId}`);
-      out.push(entryOf(docId, tableId, null, { absent: true }));
+      out.push(entryOf(docId, tableId, null, t.present?.(docId, tableId) ? {} : { absent: true }));
     }
   }
 
