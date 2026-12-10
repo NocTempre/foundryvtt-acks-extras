@@ -31,7 +31,7 @@
 import {
   MODULE_ID, LANG_PREFIX, DOMAIN_TYPE, CLASSIFICATIONS, EXPENSE_LINES, HOLDING_ROLES, REVENUE_LINES,
 } from "../constants.mjs";
-import { pickOne as askPick } from "../../lib/ask.mjs";
+import { askOne, pickOne as askPick } from "../../lib/ask.mjs";
 import { ROW_LISTS, alignRowsById, hexCountOf, keepCandidates, keepPaintedRow, rowsOf } from "../domain-logic.mjs";
 import { DOMAIN_FLAG, territoryOf } from "../domain-map.mjs";
 import { buildDomainFrame, shownFigure } from "../domain-frame.mjs";
@@ -578,14 +578,18 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   /** Found a settlement: a world location with a market, held here at once, its sheet opened for its families. */
   static async #onFoundSettlement() {
     if (!this.isEditable || !game.user.can("ACTOR_CREATE")) return;
-    const name = await DialogV2.prompt({
-      classes: DIALOG_CLASSES,
-      window: { title: loc("frame.foundTitle") },
-      content: `<label class="acks-extras-domain-sheet__pick">${escape(loc("field.name"))} <input type="text" name="settlement" value="${escape(loc("sheet.newSettlement"))}"></label>`,
-      ok: { label: loc("frame.found"), callback: (_event, button) => button.form.elements.settlement.value.trim() || loc("sheet.newSettlement") },
+    const asked = await askOne({
+      title: loc("frame.foundTitle"),
+      label: loc("field.name"),
+      labelClass: "acks-extras-domain-sheet__pick",
+      name: "settlement",
+      value: loc("sheet.newSettlement"),
+      okLabel: loc("frame.found"),
+      trim: true,
       modal: true,
     });
-    if (typeof name !== "string" || !name) return;
+    if (asked === null) return;
+    const name = asked || loc("sheet.newSettlement");
     const result = await foundSettlement(this.actor, { name });
     if (result.ok) {
       ui.notifications.info(loc("frame.founded", { name: result.place.name }));

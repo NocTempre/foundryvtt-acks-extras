@@ -1301,7 +1301,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     const Dialog = foundry.applications.api.DialogV2;
     // The class and the race documents are read before the window opens, so a
     // pack still loading does not read as a class with no starting age.
-    const [cls] = await Promise.all([classForActorAsync(this.actor), raceDocuments().catch(() => [])]);
+    const [cls] = await Promise.all([classForActorAsync(this.actor), raceDocuments()]);
     const starting = { cls, formula: startingAgeOf(cls) };
     const field = (name, label, value, type = "text") =>
       `<div class="form-group"><label>${label}</label><div class="form-fields"><input class="acks-input" type="${type}" name="${name}" value="${foundry.utils.escapeHTML(String(value ?? ""))}"></div></div>`;

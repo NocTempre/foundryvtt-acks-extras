@@ -54,6 +54,7 @@ function ask({ title, icon, content, name, okLabel, classes, modal }) {
  * @param {object} opts
  * @param {string} opts.title        the window title
  * @param {string} [opts.label]      the field's caption; the bare control when omitted
+ * @param {string} [opts.labelClass] a class on the wrapping label
  * @param {string} [opts.name]       the control's name
  * @param {string|number} [opts.value] what the field opens on
  * @param {string} [opts.type]       the input type
@@ -66,9 +67,9 @@ function ask({ title, icon, content, name, okLabel, classes, modal }) {
  * @param {boolean} [opts.modal]     block the windows behind the dialog
  * @returns {Promise<string|null>} the field's value, or null when dismissed
  */
-export async function askOne({ title, label = "", name = "value", value = "", type = "text", attrs = {}, hint = "", okLabel, icon, classes, trim = false, modal = false } = {}) {
+export async function askOne({ title, label = "", labelClass = "", name = "value", value = "", type = "text", attrs = {}, hint = "", okLabel, icon, classes, trim = false, modal = false } = {}) {
   const control = `<input type="${esc(type)}" name="${esc(name)}" value="${esc(value)}"${attrsOf({ autofocus: true, ...attrs })}>`;
-  const answer = await ask({ title, icon, name, okLabel, classes, modal, content: fieldMarkup({ label, control, hint }) });
+  const answer = await ask({ title, icon, name, okLabel, classes, modal, content: fieldMarkup({ label, labelClass, control, hint }) });
   return trim && typeof answer === "string" ? answer.trim() : answer;
 }
 

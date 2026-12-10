@@ -391,7 +391,7 @@ export async function resolveHomelandLanguage(ref) {
 export async function owesHomelandLanguage(actor, classItem) {
   if (!(Number(classItem?.system?.languages?.count) >= 1)) return false;
   const { raceKeyOfClassItem, raceDocuments } = await import("./builder.mjs");
-  await raceDocuments().catch(() => null);
+  await raceDocuments();
   const race = String(vitalsOf(actor).race || raceKeyOfClassItem(classItem) || "").toLowerCase();
   return !race || race === "human";
 }

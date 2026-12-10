@@ -91,7 +91,7 @@ async function stampedGoods(bundle, scope) {
  */
 async function mountOf(id) {
   if (!id) return null;
-  const creature = await byCookbookIdAsync("Actor", id).catch(() => null);
+  const creature = await byCookbookIdAsync("Actor", id);
   return creature?.uuid ? { uuid: creature.uuid, label: creature.name ?? "", perBody: 1 } : null;
 }
 

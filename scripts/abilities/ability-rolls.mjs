@@ -1466,7 +1466,7 @@ export function availableThrows(actor, { viewer = null } = {}) {
  * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string}|null>}
  */
 export async function rollGrantedThrow(actor, grant, opts = {}) {
-  await Promise.all([...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true }).catch(() => null)));
+  await Promise.all([...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true })));
   const live = grantedThrows(actor).find((g) => g.id === grant?.id);
   if (!live) return null;
   return rollPicked(live.item, { roll: live.roll, actor, verdict: live.verdict }, { ...opts, line: { detail: live.spell, tip: live.tip } });

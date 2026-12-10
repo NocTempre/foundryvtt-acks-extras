@@ -148,7 +148,7 @@ export async function failBandOf(uuid) {
   const actor = resolve(uuid) ?? (await resolveAsync(uuid));
   if (!actor) return null;
   const { byCookbookIdAsync } = await import("../lib/library.mjs");
-  await byCookbookIdAsync("Item", FLAWLESS_PRECISION.defId, { original: true }).catch(() => null);
+  await byCookbookIdAsync("Item", FLAWLESS_PRECISION.defId, { original: true });
   const { proficiencyRows } = await import("../lib/typed-modifiers.mjs");
   const found = proficiencyRows(actor, FLAWLESS_PRECISION);
   if (!found) return null;

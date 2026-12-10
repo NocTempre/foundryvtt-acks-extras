@@ -177,7 +177,7 @@ export class AbilityRollEditor extends HandlebarsApplicationMixin(ApplicationV2)
     // The class list is read whole before it is offered: a class its shelf has let
     // go would otherwise leave the stored one out and the select would submit its
     // first option.
-    await classDocuments().catch(() => []);
+    await classDocuments();
     const asChoices = {
       ...choicesOf(PROGRESSION_CLASSES),
       ...Object.fromEntries(
