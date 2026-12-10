@@ -8,11 +8,6 @@
     },
     {
       "rule": "book-roles",
-      "file": "scripts/importer/builder-binding.mjs",
-      "target": "book: jj"
-    },
-    {
-      "rule": "book-roles",
       "file": "scripts/importer/hitpoint-tables.mjs",
       "target": "book: jj"
     },
