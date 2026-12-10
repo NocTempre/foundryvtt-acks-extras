@@ -152,33 +152,15 @@ lights).
 
 **Table codecs** (apiVersion 118, `tableCodecs`). A table with a codec is
 written by the `ruledata-import` provider as world RollTables, its only copy,
-and decoded back into the registry on every client: at `init` from
-`game.data.tables`, then per document id on every create, update and delete of
-a RollTable or TableResult. A codec is registered at module import, before
-`init`, as `registerCodec("<docId>.<tableId>", {columns, rolled, toDocs, fromDocs})`
-(`codecFor`, `codecIds`). `columns` is the set an import writes, descriptors
-`{key, label, type, choices?, blank?}` with `type` one of `COLUMN_TYPES`
-(`string`, `integer`, `number`, `boolean`, `choice`, `json`) and `blank`
-(default true) saying whether a missing, null or empty value fits. `toDocs(table, ctx)`
-returns `[{subKey, data}]`, sub-tables first where a parent's results link to
-them (`ctx.idFor(subKey)` answers a sub-table's id); a result's words sit in
-`description` (written through `htmlOf`, read through `htmlText`), its range
-in `range` (`rangeFor` / `rangeOf`, open ends at ±1000), its typed values at
-`flags["acks-extras"].row.<key>` and its key in `flags["acks-extras"].cookbook.part`.
-`fromDocs(docs, read)` returns the table JSON the readers parse, reading each
-value with `read.cell(doc, result, key)`: through the document's OWN columns, so
-a value whose column was removed or retyped, or that does not fit (`fits`), reads
-`null`.
-
-The table's flags are `columns` (replaced whole by an update), `rolled` (false:
-Draw is hidden and the formula is kept non-empty) and `validate` (true on an
-imported table, off on a hand-made one). With `validate` on, a write that puts
-a value where it does not fit its column is refused on every seat; a change to
-the columns or to `validate` is never refused, and the rows left not fitting stay
-and read blank. A table document is stamped `table.<docId>.<tableId>[.<subKey>]`
-(`sourceStamp`, `sum` the `columnsDigest` of its set), each result `{part, sum}`:
-`sum` is the digest of the row's words, range and the codec's columns, so a
-column a Judge adds never reads as an edit.
+and hydrated into the registry on every client (at `init` from
+`game.data.tables`, then per document id on each table write). A codec is
+registered at module import as `registerCodec("<docId>.<tableId>", {columns,
+rolled, toDocs, fromDocs})`; `columns` (`{key, label, type, choices?, blank?}`,
+`type` one of `COLUMN_TYPES`) is the set an import writes. Typed values sit at
+`flags["acks-extras"].row.<key>` of each result; the table's own flags hold
+`columns`, `rolled` and `validate`. `fromDocs` reads each value through the
+document's own columns, so a removed, retyped or unfitting value reads `null`.
+The digests and stamps are `table-codecs.mjs`'s docstrings.
 
 **Rows an import could not read** (apiVersion 21). An importer stores
 `{__missing: true}` where the page held no such row, and a later import
@@ -266,15 +248,10 @@ equipment's unarmed-strike prompt and the character sheet's Homeland languages f
 }
 ```
 
-**v2.** A table of `doc.tables` that has a codec (`tableCodecs.codecFor("<docId>.<tableId>")`) is written as world RollTables,
-never into the setting, and is dropped from the setting where an earlier import
-put it; `removeDoc` deletes a document's codec tables too, and `listDocs` and
-`reload` list the hydrated documents. `importDoc` answers with the table ids it
-`wrote`, found `unchanged`, `refused`, and the edits it `held` (`heldEdit`s of
-`importer/held-edits.mjs`): an unedited row is rewritten, an edited row or a
-changed column set is kept unless `decision` takes it (`decides`), and a
-caller that passes `edits` receives each held edit in it. A table equal to what
-is stored writes nothing, so a document the importer carries back is safe.
+**v2.** A table that has a codec is written as world RollTables, never into the
+setting; `removeDoc` deletes them too. `importDoc` answers with the table ids it
+`wrote`, found `unchanged` or `refused`, and the edits it `held`: an edited row
+or column set is kept unless `decision` takes it (`decides`, `held-edits.mjs`).
 
 Consumers hold no version handshake: each addition is feature-detected
 (`svc.countMaterializedDocs?.()`), so an older provider simply contributes
