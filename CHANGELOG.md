@@ -2,6 +2,21 @@
 
 Changes through v11.14.5: [CHANGELOG-through-v11.14.5.md](CHANGELOG-through-v11.14.5.md).
 
+## 2026.12.10
+
+### Removed
+
+- The module's own colour-scheme and font-size settings are gone (Settings tab → Game Settings → ACKS II — Extras → ACKS colour scheme, and ACKS font size). Foundry's are the one set: Settings tab → Game Settings → Core → User Interface → Theme and Color Scheme (Interface and Applications) for light and dark, and Font Size for text size. The ACKS windows and the system's sheets follow them, and the module's "Always light" and "Always dark" choices have no replacement: the ACKS palette now takes the scheme Foundry gives each window. A stored value of either old setting is ignored. At Foundry's default Font Size the text is the size it was at the old default of 14.
+- **The console page browser is gone.** `acksExtras.importer.browseAndLoad()` (a macro or the browser console; no control ever drew it) and the page, heading and "Create as" windows it opened no longer exist, and neither does `acksExtras.importer.RECIPES`; the heading-picked monsters, abilities and items it made in the "ACKS Extras — Browsed" folder (Actors and Items sidebar tabs) are no longer made. Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab imports a book's monsters, abilities and equipment from the main reader. Apply Stats (`acksExtras.importer.applyStats()`, with a monster token selected or its sheet open) refills only a monster imported from a book, and a monster it cannot match is named as not imported from a book. A monster the browser made or Apply Stats filled by name since the public beta keeps the stats, attacks and spoils it was given and is no longer refreshed; import it again from Manage imports → Import tab for a creature the main reader refreshes (it lands in the library's Actor compendium, Compendium Packs sidebar tab), and delete the old one from the Actors sidebar tab. A world's stored `dynamicRecipes` setting stays as unread data.
+
+### Fixed
+
+- Coin and goods: two windows writing one coin or stack at the same moment both count now, where one write could overwrite the other and coin was lost or made twice. This holds for coin handed between two character sheets, a move in the storage manager (a place's sheet → Storage tab → Open manager), a purchase's delivery, a stack's scissors control in a character sheet's Equipment tab (Divide, or Split one off the stack), and the lib API's mint and credit, whether the two writers are a second Judge, a second window of one seat, two players, or players with no Judge connected. A count typed into a sheet is still written as typed.
+- A natural weapon the page prints no damage icon for takes its damage type from the natural weapon table imported from your Monstrous Manual (Settings tab → Game Settings → ACKS II — Extras → Manage imports → Import tab), on a template's weapons, an adventure's legacy and quick-stat creatures, and any weapon read from a routine, where it was left untyped; a Sting is typed as a Stinger when the table lists only one of the two. A legacy or quick-stat creature's single attack is also marked as a natural attack when its word is one (Bite, Claw, Sting). With the table not imported the weapon stays untyped.
+- A player's coin and goods writes (a payment, a hand-over, a transfer between sheets) no longer stall for half a minute when the Judge whose window orders them closes it partway through: the waiting writes carry on at once, under the next connected Judge's window or the first player's when no Judge is left.
+- A monster imported from the Monstrous Manual no longer shows an Acute Hearing sense its page does not give, in the Other Senses rows of its Full Monster Sheet (the monster's sheet → Open Full Monster Sheet). The importer wrote the printed senses text where a list of senses belongs, and Foundry read any text there as that one sense; re-import the monster, or use Apply Stats, to clear it from one already imported.
+- A creature imported from the Monstrous Manual keeps the decimal of a printed lifespan age: an age the book prints with a fraction was cut to its whole number, and now shows as printed. Where it is found: the Actors sidebar tab → the creature's Full Monster Sheet → Ecology tab → Lifespan (age thresholds).
+
 ## 2026.12.9
 
 ### Added
