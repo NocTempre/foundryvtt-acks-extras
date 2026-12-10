@@ -384,6 +384,18 @@ export function parseCite(text) {
 }
 
 /**
+ * The one book a citation names, as a registry id: each `;`-separated part is
+ * read by `parseCite`, and a citation that names no book, or more than one,
+ * answers null.
+ * @param {string|null|undefined} text
+ * @returns {string|null}
+ */
+export function bookOfCite(text) {
+  const books = new Set(String(text ?? "").split(";").map((part) => parseCite(part)?.book).filter(Boolean));
+  return books.size === 1 ? [...books][0] : null;
+}
+
+/**
  * What a PDF's page count and title say against a book's fingerprint, as data
  * (no wording, so the runtime composes it in the user's language): null when
  * the file fits, else `{book, pages, expected}` for a page count that differs

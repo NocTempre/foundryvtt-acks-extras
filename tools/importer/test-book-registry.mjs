@@ -1,6 +1,6 @@
 /** The registry split: what the module offers (`BOOKS`) against what it knows (`REGISTRY`). No PDFs, no Foundry. */
 import assert from "node:assert";
-import { BOOKS, REGISTRY, bookIsJudges, bookLine, citeFor, fingerprintProblems, fingerprintWarning, offeredBookFiles, parseCite, registryBookOf } from "../../scripts/importer/books.mjs";
+import { BOOKS, REGISTRY, bookIsJudges, bookLine, bookOfCite, citeFor, fingerprintProblems, fingerprintWarning, offeredBookFiles, parseCite, registryBookOf } from "../../scripts/importer/books.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -18,6 +18,12 @@ for (const id of Object.keys(REGISTRY)) {
   check(`${id} answers whether it is the Judge's`, bookIsJudges(id) === (REGISTRY[id].judge === true));
   check(`${id} cites`, citeFor(id, 5).startsWith(REGISTRY[id].short));
   check(`${id} parses from its citation`, parseCite(citeFor(id, 5))?.book === id);
+  check(`${id} is the one book of its joined citations`, bookOfCite(`${citeFor(id, 5)}; ${citeFor(id, 9)}`) === id);
+}
+{
+  const [a, b] = Object.keys(REGISTRY);
+  check("a citation naming two books names no one book", bookOfCite(`${citeFor(a, 5)}; ${citeFor(b, 5)}`) === null);
+  check("a citation with no page form names no book", bookOfCite("not a citation") === null && bookOfCite(undefined) === null);
 }
 
 /* The offered-set reads, on invented ids so the result owes nothing to which

@@ -22,6 +22,7 @@ import {
 } from "../lib/table-codecs.mjs";
 import { htmlText } from "../lib/secrets.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
+import { bookOfCite } from "../importer/books.mjs";
 import { FOLDER_NAME, tableLabel } from "./table-docs.mjs";
 import { codecTables, rehydrate } from "./table-hydrate.mjs";
 
@@ -97,8 +98,9 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
     if (!minted.has(sub)) minted.set(sub, foundry.utils.randomID());
     return minted.get(sub);
   };
-  const book = doc.source?.book;
   const cite = doc.cites?.[tableId] ?? doc.source?.pages;
+  // The stamp's book is a registry id, never the document's source label; a cite naming several books, or none, leaves it out.
+  const book = bookOfCite(cite) ?? undefined;
   const built = toDocsOf(codec, table, { idFor });
 
   for (const { subKey, data } of built) {
