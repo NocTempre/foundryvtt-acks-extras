@@ -163,7 +163,8 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
     if (rows.remove.length || rows.update.length || rows.create.length) changed = true;
   }
   if (creates.length) {
-    const made = await RollTable.createDocuments(creates, { [IMPORT_WRITE]: true });
+    // keepId: an index's results link to its sub-tables by the ids minted above, so those ids must be the ones created.
+    const made = await RollTable.createDocuments(creates, { keepId: true, [IMPORT_WRITE]: true });
     if (made.length !== creates.length) throw new Error(`${made.length} of ${creates.length} table(s) of ${key} were created`);
     changed = true;
   }
