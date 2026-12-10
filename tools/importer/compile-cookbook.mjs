@@ -22,7 +22,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { openBook, pageItems as extractPageItems, listHeadings, detectColumns, colOf, glyphColorRuns, pageArtPlacements } from "../../scripts/importer/extract.mjs";
+import { openBook, pageItems as extractPageItems, detectColumns, colOf, glyphColorRuns, pageArtPlacements } from "../../scripts/importer/extract.mjs";
+import { listHeadings } from "./page-anchors.mjs";
 import { runsIn, joinRuns, attackModel, readPerUnit, executeEntry } from "../../scripts/importer/executor.mjs";
 import { rowsByY, slugLabel } from "../../scripts/importer/table-extract.mjs";
 import { RASTERS, REGISTRY, citeFor, fingerprintWarning } from "../../scripts/importer/books.mjs";

@@ -1,10 +1,9 @@
 /**
  * Monster stat-block extraction.
  *
- * MM stat tables are bold-label/regular-value pairs. `extractStatPairs`
- * collects them from a page's text stream; `parseHitDice` and `parseSaveAs`
- * read the values. Nothing here ships content: the targets a save class
- * stands for come from what the Judge imported (`monsters/save-progressions.mjs`).
+ * `parseHitDice` and `parseSaveAs` read a stat block's printed values. Nothing
+ * here ships content: the targets a save class stands for come from what the
+ * Judge imported (`monsters/save-progressions.mjs`).
  */
 
 /** The fractions the books set as single glyphs. */
@@ -56,27 +55,3 @@ export function parseSaveAs(text) {
   const abbr = m[1].toUpperCase();
   return { abbr, level: abbr === "NH" ? 0 : parseInt(m[2] ?? "0", 10) || 0 };
 }
-
-const LABEL_RE = /^[A-Z][A-Za-z ()'/]{0,28}:$/;
-const VALUE_CAP = 140; // stat values are short; prose after the table must not bleed in
-
-/** Bold-label/value pairs from a page's items (stream order). */
-export function extractStatPairs({ items }) {
-  const pairs = [];
-  let cur = null;
-  for (const it of items) {
-    if (it.h >= 12) continue; // display headings are never stat rows
-    const raw = it.str; // PUA glyphs preserved: damage-type icons live in values
-    const text = raw.trim();
-    if (!text) continue;
-    if (LABEL_RE.test(text)) {
-      if (cur) pairs.push(cur);
-      cur = { label: text.slice(0, -1), value: "" };
-    } else if (cur && cur.value.length < VALUE_CAP) {
-      cur.value += raw;
-    }
-  }
-  if (cur) pairs.push(cur);
-  return pairs.map((p) => ({ label: p.label, value: p.value.replace(/\s+/g, " ").trim() }));
-}
-

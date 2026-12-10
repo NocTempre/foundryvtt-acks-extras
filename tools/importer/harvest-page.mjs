@@ -24,14 +24,10 @@ import fs from "node:fs";
 import {
   openBook,
   pageItems,
-  listHeadings,
-  extractDisplay,
-  extractRunin,
-  extractSpoils,
   pageArtInfo,
   pickArt,
 } from "../../scripts/importer/extract.mjs";
-import { extractStatPairs } from "../../scripts/importer/stats.mjs";
+import { listHeadings, extractDisplay, extractRunin, extractSpoils, extractStatPairs } from "./page-anchors.mjs";
 import { BOOKS, fingerprintWarning } from "../../scripts/importer/books.mjs";
 
 import { FILES } from "./reference-lib.mjs";
