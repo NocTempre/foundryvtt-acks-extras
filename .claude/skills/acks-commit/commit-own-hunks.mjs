@@ -70,8 +70,9 @@
  *   adopt    session ids, or the first eight characters of one, whose records count as this
  *            session's: the session before a `/clear`, or one whose work this one finishes
  *   gate     stages run in the clone, in order; a stage is one command line or a list of
- *            command lines run side by side. Default: `npm run build:packs`, then
- *            `npm run validate` beside `npm test`, each where package.json names the script
+ *            command lines run side by side. Default: `npm run validate:lang`, then
+ *            `npm run build:packs`, then `npm run validate` beside `npm test`, each where
+ *            package.json names the script
  *   carry    the stages a carried base runs on the rebuilt tree. Default: the gate without
  *            validate, or the whole gate where that leaves nothing
  *   expect   strings the gate's output must hold, for a check that exits 0 where it cannot run
@@ -1022,12 +1023,17 @@ async function runStages(stages, label, timeoutMs) {
   return { green: results.length === expected && results.every((r) => r.status === 0), results };
 }
 
-/** The gate package.json names: packs first, then validate beside the tests. */
+/**
+ * The gate package.json names: validate's seconds-long lang check first, so a
+ * missing key is refused before minutes go on the rest, then packs, then
+ * validate beside the tests.
+ */
 function defaultStages({ carry = false } = {}) {
   const pkgFile = path.join(at("clone"), "package.json");
   const scripts = fs.existsSync(pkgFile) ? (JSON.parse(fs.readFileSync(pkgFile, "utf8")).scripts ?? {}) : {};
   const side = [!carry && scripts.validate && "npm run validate", scripts.test && "npm test"].filter(Boolean);
-  const stages = [scripts["build:packs"] && "npm run build:packs", side.length > 1 ? side : side[0]].filter(Boolean);
+  const fast = !carry && scripts.validate && scripts["validate:lang"] && "npm run validate:lang";
+  const stages = [fast, scripts["build:packs"] && "npm run build:packs", side.length > 1 ? side : side[0]].filter(Boolean);
   if (carry && !scripts.test) return defaultStages();
   if (!stages.length) refuse('package.json names none of build:packs, validate, test; give "gate" in change.json', EXIT.usage);
   return stages;
