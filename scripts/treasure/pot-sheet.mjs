@@ -28,7 +28,7 @@ import { TEXTURE, backArt, backDress, faceArt, faceDress, textureArt } from "./c
 import { canBrowseTables, dealLines, dealMessages, dealOptionsView, lairWarning, listDealt, monsterRows, planTableOpen, tableWaiting } from "./deal-logic.mjs";
 import { armsSource, dealLettersIntoPot } from "./deal.mjs";
 import { armsBandParts } from "./magic-deal-logic.mjs";
-import { hoardTypes, styleCite } from "./hoard.mjs";
+import { ensureTreasureTables, hoardTypes, styleCite } from "./hoard.mjs";
 import { gpText, stoneLabel } from "../lib/figure-text.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import {
@@ -162,6 +162,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const view = withBands(waiting.view);
     const { pot } = view;
     const staging = pot.phase === PHASE.staging && !waiting.stripped;
+    if (staging) await ensureTreasureTables();
     const ownerStage = pot.phase === PHASE.staging && waiting.stripped && owner;
     const open = pot.phase === PHASE.open;
     // A player is shown found lots only; the Judge's tiles carry them all, an unfound one marked (`found`). Display-level: every seat can read every Card's flag.

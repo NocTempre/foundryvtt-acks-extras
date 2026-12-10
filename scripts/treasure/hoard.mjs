@@ -10,12 +10,13 @@
  * (`deal.mjs`) and the scene search's haul (`scene-search/haul.mjs`) call it.
  */
 
-import { citeOf, getDoc, hasDoc } from "../lib/tables.mjs";
+import { citeOf, ensure, getDoc, hasDoc } from "../lib/tables.mjs";
 import { coinTemplate } from "../lib/money.mjs";
 import { weight6Of } from "../lib/item-model.mjs";
 import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
 import { rollerFrom, dealHoard as dealEngine } from "./hoard-logic.mjs";
 import { STYLE_TABLE, mapHoardArgs, truthsFromCards, typeKeysOf } from "./hoard-map.mjs";
+import { EXPECTED_TABLES } from "./expected.mjs";
 
 /** The lang key of the world's name for each coin column's denomination. */
 const COIN_NAME_KEY = Object.freeze({
@@ -42,6 +43,13 @@ async function worldCoins(keys) {
   }
   return coins;
 }
+
+/**
+ * Loads every treasure table the deal reads from the rules compendium, so a
+ * deal or a render that reads them afterwards finds none missing. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureTreasureTables = () => ensure(TREASURE_DOC_ID, EXPECTED_TABLES);
 
 /**
  * The page the imported table of one style was read from, or null while that table is not imported.
@@ -79,6 +87,7 @@ export const hoardTypes = (style) => (hasDoc(TREASURE_DOC_ID) ? typeKeysOf(getDo
 export async function dealHoard({ letter, style = "classic", toggles = {}, special = false, roll = rollerFrom(() => CONFIG.Dice.randomUniform()) } = {}) {
   const idle = (error) => ({ truths: [], errors: [error], cite: null, toggles, audit: [] });
   if (!hasDoc(TREASURE_DOC_ID)) return idle({ code: "not-imported", table: TREASURE_DOC_ID });
+  await ensureTreasureTables();
   const coinNames = Object.fromEntries(Object.entries(COIN_NAME_KEY).map(([key, lang]) => [key, game.i18n.localize(lang)]));
   const mapped = mapHoardArgs({ tables: getDoc(TREASURE_DOC_ID).tables, letter, style, toggles, special, coinNames, cite: (id) => citeOf(TREASURE_DOC_ID, id) });
   if (mapped.error) return idle(mapped.error);

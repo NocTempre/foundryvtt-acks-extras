@@ -100,18 +100,32 @@ export function extractionCite(extraction, read = null) {
  * The document a binding writes back: its raw tables with the engine tables
  * beside them, and each engine table citing the pages of the raw tables
  * `from` (its entry in the binding's `PRODUCES`) names. An engine table whose
- * raw tables carry no page cites nothing rather than a stale page.
+ * raw tables carry no page cites nothing rather than a stale page. A table made
+ * of several lists, each read from raw tables of its own, may cite each list:
+ * `subFrom` (a binding's `SUB_PRODUCES` entry) maps the table's key to
+ * `{list: raw table key(s)}`, and the document's `subCites[table][list]` is
+ * those raw pages joined. Each assembled table's `subCites` are replaced whole,
+ * as its `cites` are; a list the table does not hold is not cited.
  *
- * @param {{id: string, source?: object, cites?: object, tables?: object}} doc the import's own layer
+ * @param {{id: string, source?: object, cites?: object, subCites?: object, tables?: object}} doc the import's own layer
  * @param {object} engine the assembled tables, by key
  * @param {Record<string, string|string[]>} [from] engine key → the raw table key(s) it reads
+ * @param {Record<string, Record<string, string|string[]>>} [subFrom] engine key → list key → the raw table key(s) the list reads
  */
-export function assembledDoc(doc, engine, from = {}) {
+export function assembledDoc(doc, engine, from = {}, subFrom = {}) {
   const cites = { ...(doc.cites ?? {}) };
+  const subCites = { ...(doc.subCites ?? {}) };
   for (const key of Object.keys(engine)) {
     const cite = joinCites([].concat(from[key] ?? []).map((raw) => doc.cites?.[raw]));
     if (cite) cites[key] = cite;
     else delete cites[key];
+    const own = {};
+    for (const [list, raws] of Object.entries(subFrom[key] ?? {})) {
+      const listCite = list in Object(engine[key]) ? joinCites([].concat(raws).map((raw) => doc.cites?.[raw])) : null;
+      if (listCite) own[list] = listCite;
+    }
+    if (Object.keys(own).length) subCites[key] = own;
+    else delete subCites[key];
   }
-  return { id: doc.id, source: doc.source, cites, tables: { ...(doc.tables ?? {}), ...engine } };
+  return { id: doc.id, source: doc.source, cites, ...(Object.keys(subCites).length ? { subCites } : {}), tables: { ...(doc.tables ?? {}), ...engine } };
 }

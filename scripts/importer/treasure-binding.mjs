@@ -1,7 +1,7 @@
 /**
  * Treasure-table assembly: the raw Judges Journal reads of the `treasure`
- * document (`table-extractions-treasure.mjs`) become the tables the Ruledata
- * Browser projects as RollTables. The raw tables keep the page's shape, two of
+ * document (`table-extractions-treasure.mjs`) become the engine tables
+ * `lib/treasure-codecs.mjs` stores as RollTables. The raw tables keep the page's shape, two of
  * the special-treasure lists in two segments; this step joins the segments,
  * reads each row's band, and splits the treasure types' first cell into its
  * category and average value. Beside those it keeps the coin columns' unit
@@ -75,6 +75,15 @@ export const PRODUCES = Object.freeze({
     specialPer: Object.values(SPECIAL_RAW_KEYS).map((keys) => keys[0]),
     typeUnits: Object.keys(UNIT_RAW_KEYS),
   },
+});
+
+/**
+ * The lists of an engine table that each cite the pages of their own raw
+ * tables: `special`'s lists, each read from the segments `SPECIAL_RAW_KEYS`
+ * names. `assembledDoc` writes them as `subCites.special[<list>]`.
+ */
+export const SUB_PRODUCES = Object.freeze({
+  [TREASURE_DOC_ID]: Object.freeze({ special: SPECIAL_RAW_KEYS }),
 });
 
 /** A cell's text, whitespace folded; null when nothing is left. */

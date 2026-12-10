@@ -29,7 +29,7 @@ import { TRAVEL_DOC_ID, assembleTravelTables, PRODUCES as TRAVEL_PRODUCES } from
 import { WEATHER_DOC_ID, assembleWeatherTables, PRODUCES as WEATHER_PRODUCES } from "./weather-binding.mjs";
 import { ENCOUNTERS_DOC_ID, assembleEncounterTables, PRODUCES as ENCOUNTERS_PRODUCES } from "./encounters-binding.mjs";
 import { VOYAGES_DOC_ID, assembleVoyageTables, PRODUCES as VOYAGES_PRODUCES } from "./voyages-binding.mjs";
-import { TREASURE_DOC_ID, assembleTreasureTables, PRODUCES as TREASURE_PRODUCES } from "./treasure-binding.mjs";
+import { TREASURE_DOC_ID, assembleTreasureTables, PRODUCES as TREASURE_PRODUCES, SUB_PRODUCES as TREASURE_SUB_PRODUCES } from "./treasure-binding.mjs";
 import { applyMagicItemImport, MAGIC_ITEM_DOC_ID } from "./magic-item-binding.mjs";
 import { applyLanguageImport, LANGUAGES_DOC_ID } from "./language-binding.mjs";
 import { SURVIVAL_DOC_ID, assembleSurvivalTables, PRODUCES as SURVIVAL_PRODUCES } from "./survival-binding.mjs";
@@ -57,9 +57,10 @@ import { getDoc } from "../lib/tables.mjs";
 /**
  * A binding whose write half is `applyAssembled`: the document it answers
  * for, with the `apply` that assembles that document from the assembler and
- * the `PRODUCES` map the binding module exports.
+ * the `PRODUCES` map the binding module exports and, where the binding cites a
+ * table's lists one by one, its `SUB_PRODUCES`.
  */
-const assembling = (id, assemble, produces) => ({ id, apply: () => applyAssembled(id, assemble, produces) });
+const assembling = (id, assemble, produces, subProduces) => ({ id, apply: () => applyAssembled(id, assemble, produces, subProduces) });
 
 /** The id of the document the Human Troops rows and the common gear are read into. */
 const WAGES_DOC_ID = "wages";
@@ -109,7 +110,7 @@ const ASSEMBLED = Object.freeze([
   { ...assembling(WEATHER_DOC_ID, assembleWeatherTables, WEATHER_PRODUCES), label: "weather", shown: (r) => r.assembled },
   { ...assembling(ENCOUNTERS_DOC_ID, assembleEncounterTables, ENCOUNTERS_PRODUCES), label: "encounter", shown: (r) => r.assembled.length },
   { ...assembling(VOYAGES_DOC_ID, assembleVoyageTables, VOYAGES_PRODUCES), label: "voyage", shown: (r) => r.assembled },
-  { ...assembling(TREASURE_DOC_ID, assembleTreasureTables, TREASURE_PRODUCES), label: "treasure", shown: (r) => r.assembled },
+  { ...assembling(TREASURE_DOC_ID, assembleTreasureTables, TREASURE_PRODUCES, TREASURE_SUB_PRODUCES), label: "treasure", shown: (r) => r.assembled },
   // A book list that was read and could not place is named: the Journal's list still stands in its place.
   { id: MAGIC_ITEM_DOC_ID, label: "magic-item", apply: () => applyMagicItemImport({ keys: keysByBook() }), shown: (r) => (r.unplaced?.length ? { assembled: r.assembled, unplaced: r.unplaced } : r.assembled) },
 ]);

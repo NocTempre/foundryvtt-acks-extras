@@ -19,15 +19,16 @@ import { assembledDoc } from "./produces.mjs";
  * @param {string} docId the document the binding answers for
  * @param {(raw: object) => object} assemble the binding's assembler, over the document's raw tables
  * @param {Record<string, Record<string, string|string[]>>} produces the binding's `PRODUCES`
+ * @param {Record<string, Record<string, Record<string, string|string[]>>>} [subProduces] the binding's `SUB_PRODUCES`, the raw tables each list of a table is cited from (`assembledDoc`)
  * @returns {Promise<{assembled: string[]}>} the engine table keys written
  */
-export async function applyAssembled(docId, assemble, produces) {
+export async function applyAssembled(docId, assemble, produces, subProduces = {}) {
   const svc = services.get("ruledata-import");
   await ensure(docId);
   const doc = getLayer(docId, PRIORITY.WORLD);
   if (!svc || !doc) return { assembled: [] };
   const engine = assemble(doc.tables ?? {});
   if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(assembledDoc(doc, engine, produces[docId]), { priority: PRIORITY.WORLD, source: MODULE_ID });
+  await svc.importDoc(assembledDoc(doc, engine, produces[docId], subProduces[docId]), { priority: PRIORITY.WORLD, source: MODULE_ID });
   return { assembled: Object.keys(engine) };
 }

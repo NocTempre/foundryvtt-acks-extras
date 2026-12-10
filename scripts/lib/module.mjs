@@ -42,6 +42,8 @@ import * as tableCodecs from "./table-codecs.mjs";
 import "./wound-codecs.mjs";
 import "./encounter-codecs.mjs";
 import "./people-codecs.mjs";
+import "./treasure-codecs.mjs";
+import "./harvest-codecs.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";
 import * as mount from "./mount.mjs";

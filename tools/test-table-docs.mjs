@@ -361,8 +361,8 @@ await test("a dotted key becomes a reader-facing label", () => {
 
 /** A registry with `n` rollable tables: one grid column each, so each is one RollTable. */
 const manyRollables = (n) => ({
-  treasure: {
-    special: Object.fromEntries(Array.from({ length: n }, (_, i) => [`col${i}`, [{ min: 1, max: 50, result: "Qq one" }, { min: 51, max: 100, result: "Qq two" }]])),
+  magicItemTables: {
+    scrollSpellLevels: Object.fromEntries(Array.from({ length: n }, (_, i) => [`col${i}`, [{ min: 1, max: 50, level: "Qq one" }, { min: 51, max: 100, level: "Qq two" }]])),
   },
 });
 
@@ -389,7 +389,7 @@ await test("tables land on the RollTable shelf, in a per-doc subfolder under one
   const child = [...pack.folders].find((f) => f.folder);
   assert.equal(root.name, "ACKS Imported Tables");
   assert.equal(root.getFlag(MODULE_ID, "ruledataDocs"), true);
-  assert.equal(child.name, "Treasure", "humanized doc id");
+  assert.equal(child.name, "Magic Item Tables", "humanized doc id");
   assert.ok([...pack.contents].every((t) => t.folder?.id === child.id), "every table filed in it");
 });
 
@@ -417,7 +417,7 @@ await test("adoption is by flag, so a renamed table keeps its identity", async (
     [...shelf("RollTable").contents].some((t) => t.id === renamed.id),
     "the same document was updated, not replaced",
   );
-  assert.equal(renamed.name, "Special — Col0", "and materialization renamed it back");
+  assert.equal(renamed.name, "Scroll Spell Levels — Col0", "and materialization renamed it back");
   // Exactly one table drifted, so exactly one rides the update call.
   assert.deepEqual(calls, ["RollTable.updateDocuments:1"], `only the drifted table updates: ${calls.join(", ")}`);
 });
@@ -428,15 +428,15 @@ await test("a sidebar tree of flagged documents is retired once, and the shelf t
   // one child, two flagged tables filed in it, and the JSON journal.
   const root = folderDoc({ name: "ACKS Imported Tables", type: "RollTable", flags: { [MODULE_ID]: { ruledataDocs: true } } });
   game.folders.push(root);
-  const child = folderDoc({ name: "Treasure", type: "RollTable", folder: root.id, flags: { [MODULE_ID]: { ruledataDocs: true } } });
+  const child = folderDoc({ name: "Magic Item Tables", type: "RollTable", folder: root.id, flags: { [MODULE_ID]: { ruledataDocs: true } } });
   game.folders.push(child);
   for (const level of [0, 1]) { // one flagged table per column
     game.tables.push(
       table({
-        name: `Special — Col${level}`,
+        name: `Scroll Spell Levels — Col${level}`,
         folder: child.id,
         results: [],
-        flags: { [MODULE_ID]: { tableKey: `treasure.special.col${level}` } },
+        flags: { [MODULE_ID]: { tableKey: `magicItemTables.scrollSpellLevels.col${level}` } },
       }),
     );
   }
@@ -517,11 +517,11 @@ await test("an ampersand in the book's own wording does not rebuild forever", as
   // comparison has to be against the normalized spec, not the raw one.
   world({
     registry: {
-      treasure: {
-        special: {
+      magicItemTables: {
+        scrollSpellLevels: {
           merchant: [
-            { min: 1, max: 50, result: "zz & yy" },
-            { min: 51, max: 100, result: "vv & uu" },
+            { min: 1, max: 50, level: "zz & yy" },
+            { min: 51, max: 100, level: "vv & uu" },
           ],
         },
       },
@@ -539,20 +539,20 @@ await test("a dropped table reads back the words, not the entities", async () =>
   // The same normalization on the way OUT: an override rebuilt from a table
   // the Judge edited must put the ampersand character into the rules data, or
   // every later reader gets the entity instead of the character.
-  world({ registry: { treasure: { special: { merchant: [{ min: 1, max: 100, result: "zz & yy" }] } } } });
+  world({ registry: { magicItemTables: { scrollSpellLevels: { merchant: [{ min: 1, max: 100, level: "zz & yy" }] } } } });
   await materializeAll();
   const dropped = [...shelf("RollTable").contents][0];
   globalThis.fromUuid = async () => ({ ...dropped, documentName: "RollTable", results: dropped.results, uuid: dropped.uuid });
-  const entry = { docId: "treasure", tableId: "special", subId: "merchant", key: "treasure.special.merchant", rollable: true };
+  const entry = { docId: "magicItemTables", tableId: "scrollSpellLevels", subId: "merchant", key: "magicItemTables.scrollSpellLevels.merchant", rollable: true };
   const { data } = await parseDrop(entry, { uuid: dropped.uuid });
-  assert.equal(data.merchant[0].result, "zz & yy", "decoded back to the ampersand character");
+  assert.equal(data.merchant[0].level, "zz & yy", "decoded back to the ampersand character");
 });
 
 await test("changed data rebuilds only the tables that moved", async () => {
   world({ registry: manyRollables(10) });
   await materializeAll();
   // One column changes; the other nine are untouched.
-  acksExtras.lib.tables.getTable("treasure", "special").col3 = [{ min: 1, max: 100, result: "Qq changed" }];
+  acksExtras.lib.tables.getTable("magicItemTables", "scrollSpellLevels").col3 = [{ min: 1, max: 100, level: "Qq changed" }];
   calls = [];
   await materializeAll();
   const rebuilds = calls.filter((c) => c.startsWith("table.delete")).length;
@@ -565,7 +565,7 @@ await test("a table that rebuilt once does not rebuild forever after", async () 
   // so the table rebuilds on every pass from then on, for good.
   world({ registry: manyRollables(6) });
   await materializeAll();
-  acksExtras.lib.tables.getTable("treasure", "special").col2 = [{ min: 1, max: 100, result: "Qq changed" }];
+  acksExtras.lib.tables.getTable("magicItemTables", "scrollSpellLevels").col2 = [{ min: 1, max: 100, level: "Qq changed" }];
   await materializeAll(); // the one legitimate rebuild
   calls = [];
   await materializeAll();
@@ -732,26 +732,18 @@ await test("a world with no JSON tables gets no empty journal, and no empty shel
 });
 
 /**
- * An invented `treasure` doc in the assembled shape: a value list whose bands
- * carry two fields, a set of special lists each on its own die, and a type
- * grid that is a lookup and not a roll. Every band, word and figure is made up.
+ * An invented `magicItemTables` doc in the assembled shape: a set of lists each
+ * on its own die. Every band, word and figure is made up.
  */
-const treasureRegistry = () => ({
-  treasure: {
-    gemValue: {
-      bands: [
-        { min: 1, max: 60, value: "7", type: "Qq stone, zz stone" },
-        { min: 61, max: 90, value: "2d6 × 5", type: "Qq crystal — rarely clear" },
-      ],
-    },
-    special: {
+const listRegistry = () => ({
+  magicItemTables: {
+    scrollSpellLevels: {
       cp: [
-        { min: 1, max: 9, result: "Qq crates" },
-        { min: 10, max: 12, result: "Qq sacks" },
+        { min: 1, max: 9, level: "Qq crates" },
+        { min: 10, max: 12, level: "Qq sacks" },
       ],
-      ornamental: [{ min: 1, max: 4, result: "Qq bundle" }],
+      ornamental: [{ min: 1, max: 4, level: "Qq bundle" }],
     },
-    typeClassic: { A: { category: "Qq", avgValue: "5gp", cp: "13% 1d9" } },
   },
 });
 
@@ -761,6 +753,7 @@ const treasureRegistry = () => ({
 
 await import("../scripts/lib/encounter-codecs.mjs");
 await import("../scripts/lib/people-codecs.mjs");
+await import("../scripts/lib/treasure-codecs.mjs");
 
 /**
  * An invented `encounters` doc in the assembled shape: a table with a codec is
@@ -815,75 +808,45 @@ await test("a table that has a codec is materialized nowhere: no projection and 
 
 await test("a result edited in Foundry's own form drops back as its words", async () => {
   // The result editor saves paragraphs; a linked document shows its name.
-  world({ registry: treasureRegistry() });
+  world({ registry: listRegistry() });
   const drop = droppedTable([
     { range: [1, 3], description: "<p>Gamma&nbsp;Beast</p>" },
     { range: [4, 6], description: "<p>Delta <em>Beast</em></p>" },
     { range: [7, 9], description: "<p>Beast &lt;3&gt;</p>" },
     { range: [10, 12], type: "document", name: "Linked Beast", description: "" },
   ]);
-  const { data } = await parseDrop(entryAt("treasure.special.cp"), drop);
-  assert.deepEqual(data.cp.map((b) => b.result), ["Gamma Beast", "Delta Beast", "Beast <3>", "Linked Beast"]);
+  const { data } = await parseDrop(entryAt("magicItemTables.scrollSpellLevels.cp"), drop);
+  assert.deepEqual(data.cp.map((b) => b.level), ["Gamma Beast", "Delta Beast", "Beast <3>", "Linked Beast"]);
 });
 
 await test("an edited column saves as its whole table", () => {
-  world({ registry: treasureRegistry() });
-  const cp = entryAt("treasure.special.cp");
-  assert.deepEqual(editableData(cp), treasureRegistry().treasure.special.cp, "Edit shows the column");
-  const saved = reshapeJson(cp, [{ min: 1, max: 12, result: "Qq edited" }]);
-  assert.deepEqual(saved.cp, [{ min: 1, max: 12, result: "Qq edited" }]);
-  assert.deepEqual(saved.ornamental, treasureRegistry().treasure.special.ornamental, "the other column is kept");
+  world({ registry: listRegistry() });
+  const cp = entryAt("magicItemTables.scrollSpellLevels.cp");
+  assert.deepEqual(editableData(cp), listRegistry().magicItemTables.scrollSpellLevels.cp, "Edit shows the column");
+  const saved = reshapeJson(cp, [{ min: 1, max: 12, level: "Qq edited" }]);
+  assert.deepEqual(saved.cp, [{ min: 1, max: 12, level: "Qq edited" }]);
+  assert.deepEqual(saved.ornamental, listRegistry().magicItemTables.scrollSpellLevels.ornamental, "the other column is kept");
 });
 
 await test("a projected table whose data is not columns falls back to one JSON page", () => {
-  world({ registry: { treasure: { special: { note: "not a column set" } } } });
+  world({ registry: { magicItemTables: { scrollSpellLevels: { note: "not a column set" } } } });
   const [entry] = listEntries();
-  assert.equal(entry.key, "treasure.special");
+  assert.equal(entry.key, "magicItemTables.scrollSpellLevels");
   assert.equal(entry.rollable, false);
 });
 
-await test("a value list of two fields reads as one result and splits back at the first separator", async () => {
-  world({ registry: treasureRegistry() });
-  const entry = entryAt("treasure.gemValue.bands");
-  assert.ok(entry?.rollable, "the band list is rollable");
+await test("the lists of a set are one table each on a die of their own", async () => {
+  world({ registry: listRegistry() });
+  assert.ok(entryAt("magicItemTables.scrollSpellLevels.cp")?.rollable && entryAt("magicItemTables.scrollSpellLevels.ornamental")?.rollable);
   await materializeAll();
-  const made = tableNamed(entry.label);
-  assert.equal(made?.formula, "1d90", "the die reaches the highest band");
-  assert.deepEqual([...made.results].map((r) => r.description), ["7 — Qq stone, zz stone", "2d6 × 5 — Qq crystal — rarely clear"]);
-  const drop = droppedTable([
-    { range: [1, 40], description: "9 — Qq flint" },
-    { range: [41, 90], description: "2d6 × 5 — Qq crystal — rarely clear" },
-  ]);
-  const { data } = await parseDrop(entry, drop);
-  assert.deepEqual(data.bands, [
-    { min: 1, max: 40, value: "9", type: "Qq flint" },
-    { min: 41, max: 90, value: "2d6 × 5", type: "Qq crystal — rarely clear" },
-  ], "the last field keeps every separator after the first");
-});
-
-await test("the special lists are one table each on a die of their own, and a type grid is a lookup", async () => {
-  world({ registry: treasureRegistry() });
-  assert.ok(entryAt("treasure.special.cp")?.rollable && entryAt("treasure.special.ornamental")?.rollable);
-  assert.equal(entryAt("treasure.typeClassic")?.rollable, false, "a lookup by letter is no roll");
-  await materializeAll();
-  assert.equal(tableNamed("Special — Cp").formula, "1d12");
-  assert.equal(tableNamed("Special — Ornamental").formula, "1d4", "not the set's furthest band");
-});
-
-await test("a special list's keep band survives a drop where its range stood, and a moved range loses it", async () => {
-  world({ registry: { treasure: { special: { ornamental: [{ min: 1, max: 4, result: "Qq bundle" }, { min: 5, max: 6, result: "1 zz", keep: true }] } } } });
-  const entry = entryAt("treasure.special.ornamental");
-  const same = await parseDrop(entry, droppedTable([{ range: [1, 4], description: "Qq bundle" }, { range: [5, 6], description: "1 zz (edited)" }]));
-  assert.deepEqual(same.data.ornamental, [{ min: 1, max: 4, result: "Qq bundle" }, { min: 5, max: 6, result: "1 zz (edited)", keep: true }]);
-  const moved = await parseDrop(entry, droppedTable([{ range: [1, 3], description: "Qq bundle" }, { range: [4, 6], description: "1 zz" }]));
-  assert.deepEqual(moved.data.ornamental, [{ min: 1, max: 3, result: "Qq bundle" }, { min: 4, max: 6, result: "1 zz" }]);
+  assert.equal(tableNamed("Scroll Spell Levels — Cp").formula, "1d12");
+  assert.equal(tableNamed("Scroll Spell Levels — Ornamental").formula, "1d4", "not the set's furthest band");
 });
 
 /**
- * An invented `magicItemTables` doc: a type list whose rows hop into a list,
- * a list whose rows carry a second field and end in a tail of inner bands under
- * an outer face, and a value list with a dice legend. Every word and figure is
- * made up.
+ * An invented `magicItemTables` doc: a type list whose rows hop into a list
+ * and a list whose rows carry a second field and end in a tail of inner bands
+ * under an outer face. Every word and figure is made up.
  */
 const itemRegistry = () => ({
   magicItemTables: {
@@ -895,10 +858,6 @@ const itemRegistry = () => ({
         { min: 10, max: 10, sub: [{ min: 1, max: 50, item: "Qq grand" }, { min: 51, max: 100, item: "Zz grand" }] },
       ],
     },
-  },
-  treasure: {
-    gemValue: { bands: [{ min: 1, max: 60, value: "7", type: "Qq stone" }] },
-    gemDice: { legend: [{ dice: "9d9", avg: "avg. 5", kind: "Qq" }, { dice: "d9+9", avg: "avg. 6", kind: "Zz" }] },
   },
 });
 
@@ -996,14 +955,6 @@ await test("the weapon-kind list is an entry a Judge can edit, and a row keeps i
   assert.deepEqual(back.data.bands, [{ min: 1, max: 10, item: "Zz kind (edited)", arms }, { min: 11, max: 18, item: "Qq kind" }]);
 });
 
-await test("a value list whose dice are a legend carries the legend in its description and never claims one formula for it", async () => {
-  world({ registry: itemRegistry() });
-  await materializeAll();
-  const made = tableNamed(entryAt("treasure.gemValue.bands").label);
-  assert.match(made.description, /9d9 Qq \(avg\. 5\) · d9\+9 Zz \(avg\. 6\)/);
-  assert.equal(made.formula, "1d60", "the formula is still the list's own furthest band");
-});
-
 /* -------------------------------------------- */
 /*  The treasure tables' home: page reads, engine tables, focus  */
 /* -------------------------------------------- */
@@ -1028,7 +979,7 @@ await test("a page read is listed read-only with the tables the deal reads inste
   assert.deepEqual(byKey["treasure.specialCpRaw"].readBy, ["special", "specialPer"], "one page read can feed two tables");
   assert.deepEqual(byKey["treasure.specialCpMoreRaw"].readBy, ["special"]);
   assert.equal(byKey["treasure.typeClassic"].readOnly, false, "the table the deal reads stays editable");
-  for (const column of ["cp", "sp"]) assert.equal(byKey[`treasure.special.${column}`].readOnly, false, "and so does each column of a list");
+  assert.equal(byKey["treasure.special"].readOnly, false, "and so does a table of lists, which is one entry");
 });
 
 await test("with no importer answering, no row is read-only", () => {
@@ -1057,9 +1008,9 @@ await test("a group is headed by its readable name with the id as a hint, the en
   assert.equal(groups.length, 1);
   const [g] = groups;
   assert.deepEqual([g.docId, g.label], ["treasure", "Treasure"], "the id is kept for the hint, the heading is derived from it");
-  assert.deepEqual(g.entries.map((e) => e.key), ["treasure.special.cp", "treasure.special.sp", "treasure.typeClassic"]);
+  assert.deepEqual(g.entries.map((e) => e.key), ["treasure.special", "treasure.typeClassic"]);
   assert.deepEqual(g.reads.map((e) => e.key), ["treasure.specialCpMoreRaw", "treasure.specialCpRaw", "treasure.typeClassicRaw"]);
-  assert.equal(g.overriddenCount, 1, "two columns of one overridden table are one override");
+  assert.equal(g.overriddenCount, 1, "an overridden table is one override");
 });
 
 await test("a focus opens only the named groups and scrolls to the first; no focus, or none present, leaves every group open", () => {
