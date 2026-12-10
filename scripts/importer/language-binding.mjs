@@ -20,6 +20,7 @@
 
 import { ensureItemFolder, importedDocs, itemIds, packOptsFor } from "./importing/target.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { cookbookId } from "../lib/library.mjs";
 import { countRepair, repairWrite, REPAIR, unrepaired } from "./refresh.mjs";
 
 /** The system's own item type for a language. Never `ability`. */
@@ -52,9 +53,6 @@ export function languageId(name) {
     .join("");
   return slug ? `def.language.${slug}` : null;
 }
-
-/** The cookbook id stamped on a document, or "". */
-export const cookbookIdOf = (doc) => String(doc?.flags?.[MODULE_ID]?.cookbook?.id ?? "");
 
 /**
  * Turn extracted rows into language items.
@@ -104,7 +102,7 @@ async function libraryIndex() {
   const byName = new Map();
   for (const item of await importedDocs("Item")) {
     if (item.type !== LANGUAGE_TYPE) continue;
-    const id = cookbookIdOf(item);
+    const id = cookbookId(item);
     if (id.startsWith("def.language.") && !byId.has(id)) byId.set(id, item);
     const key = item.name.toLowerCase();
     if (!byName.has(key)) byName.set(key, item);

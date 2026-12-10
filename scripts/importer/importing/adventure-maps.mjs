@@ -34,6 +34,7 @@ import { pageArtPlacements } from "../extract.mjs";
 import { progressBar } from "../progress.mjs";
 import { findLibraryPack, cookbookId, isWorldCopy, libraryPacks, shelfIndex, seatOpens } from "../../lib/library.mjs";
 import { ensureLibraryPack } from "../../lib/library-target.mjs";
+import { docOf, toNum as num } from "../../lib/util.mjs";
 import {
   ADVENTURE_TYPE, BOOK_ADVENTURE_KIND, adventureCookbookId, bookAdventureCookbookId, bookAdventureId, withWorldIds,
   withAdventureLinks, colourRegions, priorScenes, zonesFromRows, adventureRefs, linkFields, seatsLeft, adventureFolderSources, sourcesHashOf, bookAdventureState,
@@ -671,13 +672,7 @@ function lightName(kind) {
 }
 
 /** Whether a uuid still names a document this world can reach. */
-function reachable(uuid) {
-  try {
-    return !!uuid && !!fromUuidSync(uuid);
-  } catch {
-    return false;
-  }
-}
+const reachable = (uuid) => !!docOf(uuid);
 
 /**
  * A held map's LINKS brought up to the extraction, and nothing else of it: the
@@ -883,7 +878,6 @@ async function zoneFigures(bookId, id, row) {
   const view = { ...cb, entries: { [id]: { kind: row.kind, name: row.name, cite: row.cite, pages: row.pages, fields: row.zone.fields ?? {} } } };
   const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, view, data.registers, id).catch(() => null);
   if (!node?.ok) return null;
-  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
   const f = node.fields ?? {};
   return { target: num(f.target), targetNight: num(f.targetNight), every: num(f.every), dungeonLevel: num(f.dungeonLevel), dayThrows: num(f.dayThrows), nightThrows: num(f.nightThrows), travel: num(f.travel) };
 }

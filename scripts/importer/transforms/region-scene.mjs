@@ -22,6 +22,7 @@
  * with no record is 0, as an unreadable one always was.
  */
 import { LANG_PREFIX } from "../constants.mjs";
+import { toNum } from "../../lib/util.mjs";
 import {
   zoneRegionData, ringToScene, coversCrop, offsetsInside, isRegionInput, isZoneRow, isLinkRow, inputPlacement, outputExtraction,
 } from "../scene-binding.mjs";
@@ -102,8 +103,7 @@ export function figuresOf(records, id) {
   if (!REGION_ENTRIES.includes(id)) return null;
   const mine = ofEntry(records, id);
   if (!mine.length) return null;
-  const num = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
-  return Object.fromEntries(FIGURES.map((f) => [f, num(mine.find((r) => r.field === f)?.value)]));
+  return Object.fromEntries(FIGURES.map((f) => [f, toNum(mine.find((r) => r.field === f)?.value)]));
 }
 
 /**

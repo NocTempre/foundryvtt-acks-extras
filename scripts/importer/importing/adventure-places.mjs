@@ -21,6 +21,7 @@ import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
 import { isPlaceRole } from "../../location/constants.mjs";
 import { occupantRow } from "../../lib/place.mjs";
+import { docOf } from "../../lib/util.mjs";
 import { isWorldCopy } from "../../lib/library.mjs";
 import { BOOKS, laterBook } from "../books.mjs";
 import { executeEntry } from "../executor.mjs";
@@ -631,13 +632,7 @@ export async function claimControlledQuarters(bookId, scene, extraction, distric
     const region = scene.regions.find((r) => r.getFlag(MODULE_ID, "cookbook")?.place === district.place);
     if (region) regionOf.set(districtIds[i], region.uuid);
   }
-  const exists = (uuid) => {
-    try {
-      return !!fromUuidSync(uuid);
-    } catch {
-      return false;
-    }
-  };
+  const exists = (uuid) => !!docOf(uuid);
   let written = 0;
   for (const faction of game.actors.filter((a) => a.type === FACTION_TYPE && a.getFlag(MODULE_ID, "cookbook")?.book === bookId)) {
     const quarterIds = faction.getFlag(MODULE_ID, "cookbook")?.controls ?? [];

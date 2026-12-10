@@ -19,6 +19,7 @@ import { scenarioRoutines } from "./statline-attacks.mjs";
 import { levelFraction, DAMAGE_TYPES, SAVE_CATEGORIES, TARGET_FILTERS, TIME_UNITS } from "../lib/vocab.mjs";
 import { CONDITIONS } from "../lib/conditions.mjs";
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
+import { foldName } from "../lib/name-match.mjs";
 import { ceilingOf } from "../equipment/armour-limits.mjs";
 import { SIZES } from "../monsters/config.mjs";
 import { effectsOriginOf } from "./effects-origin.mjs";
@@ -172,9 +173,6 @@ export function joinContinuation(prev, next) {
 const OWNER_LIST = /\s*\[\s*[A-Z][A-Za-z'’’.\- ]*(?:,\s*[A-Z][A-Za-z'’’.\- ]*)*(?:;[^\]]*)?\s*\]\s*$/;
 const stripOwnerList = (text) => String(text ?? "").replace(OWNER_LIST, "").trim();
 
-/** Names vary by small-caps and spacing between books, so compare folded. */
-const convKey = (s) => String(s ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
-
 /** "2 1/2" -> 2.5, "1/2" -> 0.5, "3" -> 3; null when no number reads. */
 function parseCount(tok) {
   const t = String(tok ?? "").trim();
@@ -198,10 +196,10 @@ export function convertName(registers, token) {
   let index = registers.__convIndex;
   if (!index) {
     index = new Map();
-    for (const [from, row] of Object.entries(table)) index.set(convKey(from), { from, ...row });
+    for (const [from, row] of Object.entries(table)) index.set(foldName(from), { from, ...row });
     Object.defineProperty(registers, "__convIndex", { value: index, enumerable: false });
   }
-  return index.get(convKey(token)) ?? null;
+  return index.get(foldName(token)) ?? null;
 }
 
 /**

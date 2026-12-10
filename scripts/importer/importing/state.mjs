@@ -286,7 +286,11 @@ export const bookLabel = (bookId) => BOOKS[bookId]?.label ?? bookId;
 /** The module's own api, for `SHELF_REFILL` to name a run without importing it. */
 export const api = () => acksExtras.importer ?? {};
 
-/** The cookbook id an imported document claims, or "" when it claims none. */
+/**
+ * The cookbook id an imported document claims, or "" when it claims none. Read
+ * through `getFlag`, so a value that is no document throws, where `cookbookId`
+ * (lib/library.mjs) answers "" for it and reads `flags` alone.
+ */
 export const claimedId = (doc) => String(doc.getFlag(MODULE_ID, "cookbook")?.id ?? "");
 
 /**
