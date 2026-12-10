@@ -144,39 +144,24 @@ diagnostics · `bracketRow(rows, value)` (null max = open-ended) ·
 `bandDie(rows)` → `"1d<top>"`, the die of a table rolled on one die, its faces
 the highest band edge (bands run up from 1 or from a band open below), or
 null with no edge · `resetTables()` (silent) ·
-`onTablesChanged(listener)` → unsubscribe (`listener(docId)` runs after a layer
-registers or is removed, on every client: a layer decoded from the rules
-compendium is re-registered wherever its documents change; a surface that draws
-from a table repaints from it, the way the marching column repaints its
-lights).
+`onTablesChanged(listener)` → unsubscribe (`listener(docId)` runs on every
+client after a layer registers or is removed, a decoded one included).
 
-**A table's source and `ensure`.** `setTableSource({present(docId, tableId?),
-ensure(docId, tableIds?)})` sets the provider that loads a table no layer holds
-(none by default, and then nothing below asks anything). `ensure(docId,
-tableIds?)` → a promise that never rejects, settled once those tables (the whole
-document when none are named) are loaded or have failed to load; a reader that
-must not see a table missing awaits it before it reads. `state(docId, tableId)`
-→ `"held" | "pending" | "absent"` · `present(docId, tableId?)` (a layer holds it,
-or the source can supply it) · `settled()` (no load in flight). `optTable`,
-`citeOf` and `optOrigin` answer null or `missing` for a table not held and start
-its load; `getTable` throws and starts it, so it is read only after an awaited
-`ensure`. A sync hook that cannot await starts `ensure`, draws what is held and
-repaints once when it lands.
+**Loading.** `setTableSource({present, ensure})` sets what loads a table no
+layer holds; `ensure(docId, tableIds?)` never rejects, and a read that must not
+miss awaits it first · `state` (`held`/`pending`/`absent`) · `present` ·
+`settled`. A miss in `optTable`, `citeOf`, `optOrigin` or `getTable` starts a load.
 
 **Table codecs** (apiVersion 118, `tableCodecs`). A table with a codec is
-written by the `ruledata-import` provider as RollTables of the world's rules
-compendium (`rulesPack()`), its only copy, each stored under `tableDocId` of its
-stamp id, and decoded into the registry on every client when a reader asks
-(`ensure`; nothing loads at `ready`). A codec's `toDocs` context carries
-`idFor(subKey)` and `uuidFor(subKey)`, the id and the Compendium uuid a result
-links a sub-table by. A codec is
-registered at module import as `registerCodec("<docId>.<tableId>", {columns,
-rolled, toDocs, fromDocs})`; `columns` (`{key, label, type, choices?, blank?}`,
-`type` one of `COLUMN_TYPES`) is the set an import writes. Typed values sit at
-`flags["acks-extras"].row.<key>` of each result; the table's own flags hold
-`columns`, `rolled` and `validate`. `fromDocs` reads each value through the
+written by the `ruledata-import` provider into the world's rules compendium
+(`rulesPack()`, ids from `tableDocId`), its only copy, and decoded on `ensure`.
+A codec is registered at module import as `registerCodec("<docId>.<tableId>",
+{columns, rolled, toDocs, fromDocs})`; `toDocs`'s context carries `idFor` and
+`uuidFor(subKey)` for a sub-table link; `columns` (`{key, label, type, choices?,
+blank?}`, `type` one of `COLUMN_TYPES`) is the set an import writes. Typed values
+sit at `flags["acks-extras"].row.<key>` of each result; the table's own flags
+hold `columns`, `rolled` and `validate`. `fromDocs` reads each value through the
 document's own columns, so a removed, retyped or unfitting value reads `null`.
-The digests and stamps are `table-codecs.mjs`'s docstrings.
 
 **Rows an import could not read** (apiVersion 21). An importer stores
 `{__missing: true}` where the page held no such row, and a later import
@@ -265,9 +250,8 @@ equipment's unarmed-strike prompt and the character sheet's Homeland languages f
 ```
 
 **v2.** A table that has a codec is written into the rules compendium, never into
-the setting; `removeDoc` deletes them too. `importDoc` answers with the table ids
-it `wrote`, found `unchanged` or `refused` (a locked or unavailable pack refuses
-every table and stores none), and the edits it `held`: an edited row
+the setting; `removeDoc` deletes them too. `importDoc` answers with the table ids it
+`wrote`, found `unchanged` or `refused`, and the edits it `held`: an edited row
 or column set is kept unless `decision` takes it (`decides`, `held-edits.mjs`).
 
 Consumers hold no version handshake: each addition is feature-detected
