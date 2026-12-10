@@ -1,4 +1,4 @@
-/* global game, Hooks, Item, ui, CONFIG */
+/* global game, Item, ui, CONFIG */
 /**
  * The merchandise catalogue: the goods the markets trade, read from the
  * `acks-extras.merchandise` Items and, where a world holds none, from the
@@ -22,9 +22,6 @@ import { trueDemand } from "../rules/demand.mjs";
 
 /** The good whose tariff and season follow the printed procedure for staple food. */
 const STAPLE_KEY = "grainVegetables";
-
-/** How long a pack change waits for a burst of them to end before the compendium half reloads. */
-const PACK_RELOAD_MS = 300;
 
 /** Where a catalogue row was read from. */
 export const CATALOG_SOURCE = Object.freeze({ world: "world", compendium: "compendium", table: "table" });
@@ -270,26 +267,3 @@ export async function buildMerchandiseFromTables() {
   ui.notifications?.info(game.i18n.format(`${LANG}.merchandise.migrate.done`, { made: made.length, skipped: skipped.length }));
   return { made, skipped };
 }
-
-/**
- * Keep the snapshot honest: any change to a merchandise Item, in the world or
- * a pack, drops it (and a pack's change also reloads the compendium half once
- * the burst of changes ends). Registers nothing where there is no `Hooks`.
- */
-function watch() {
-  let reload = null;
-  if (typeof Hooks === "undefined") return;
-  const changed = (doc) => {
-    if (doc?.type !== MERCHANDISE_TYPE) return;
-    invalidateMerchandiseCatalog();
-    if (!doc.pack) return;
-    // An import writes a pack's goods one after another; one reload after the burst.
-    clearTimeout(reload);
-    reload = setTimeout(
-      () => primeMerchandiseCatalog().catch((err) => console.warn(`${MODULE_ID} | merchandise: the compendium could not be reloaded`, err)),
-      PACK_RELOAD_MS,
-    );
-  };
-  for (const hook of ["createItem", "updateItem", "deleteItem"]) Hooks.on(hook, changed);
-}
-watch();

@@ -11,6 +11,7 @@
  * figures a character sees are the live walk's.
  */
 import assert from "node:assert/strict";
+import { debounce } from "./debounce-mock.mjs";
 
 let passed = 0;
 const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
@@ -32,6 +33,7 @@ globalThis.foundry = {
   abstract: { DataModel: class {}, TypeDataModel: class {} },
   data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
   utils: {
+    debounce,
     escapeHTML: (s) => String(s),
     deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
     getProperty: (obj, path) => String(path).split(".").reduce((at, part) => at?.[part], obj),

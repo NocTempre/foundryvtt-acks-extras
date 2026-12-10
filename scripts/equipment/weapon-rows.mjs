@@ -174,7 +174,7 @@ export function weaponRows(docs) {
 /** Whether this client's registry currently holds the published document. */
 let _published = false;
 
-/** The pending `ROWS_CHANGED_HOOK` timer, or null. */
+/** The trailing timer behind `announceRowsChanged`, made on its first call so importing this file reads no Foundry global. */
 let _announce = null;
 
 /** The first publication after load; resolved at once where none is awaited. */
@@ -198,11 +198,7 @@ export const ROWS_WAIT_MS = 60000;
 
 /** Fire `ROWS_CHANGED_HOOK` once, `ROWS_DEBOUNCE_MS` after the last change in a burst. */
 function announceRowsChanged() {
-  clearTimeout(_announce);
-  _announce = setTimeout(() => {
-    _announce = null;
-    Hooks.callAll(ROWS_CHANGED_HOOK);
-  }, ROWS_DEBOUNCE_MS);
+  (_announce ??= foundry.utils.debounce(() => Hooks.callAll(ROWS_CHANGED_HOOK), ROWS_DEBOUNCE_MS))();
 }
 
 /**

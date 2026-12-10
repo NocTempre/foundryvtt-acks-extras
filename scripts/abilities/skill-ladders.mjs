@@ -36,8 +36,10 @@ let ladderCache = null;
 
 /** How long the item hooks wait for quiet before the packs are read again. */
 export const LADDER_REFRESH_QUIET_MS = 1000;
-let pending = null;
 let generation = 0;
+
+/** The trailing timer behind `invalidateLadders`, made on its first call so importing this file reads no Foundry global. */
+let refreshSoon = null;
 
 /**
  * Schedule a rebuild once item changes stop arriving. A burst of writes (an
@@ -46,11 +48,10 @@ let generation = 0;
  * map: a roll reads it synchronously while the rebuild runs.
  */
 export function invalidateLadders() {
-  clearTimeout(pending);
-  pending = setTimeout(() => {
-    pending = null;
-    refreshLadders().catch((err) => console.warn("acks-extras | skill ladder refresh failed", err));
-  }, LADDER_REFRESH_QUIET_MS);
+  (refreshSoon ??= foundry.utils.debounce(
+    () => refreshLadders().catch((err) => console.warn("acks-extras | skill ladder refresh failed", err)),
+    LADDER_REFRESH_QUIET_MS,
+  ))();
 }
 
 /** An item hook: an actor's own copy is read live by importedLadderFor and never cached, so it schedules nothing. */

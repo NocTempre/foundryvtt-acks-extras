@@ -19,13 +19,14 @@ const reprime = () =>
 const reprimeSoon = foundry.utils.debounce(reprime, 250);
 
 /**
- * A world good only needs the merged snapshot dropped; a compendium good
- * changes the compendium half, which is a snapshot of its own and is re-read.
+ * Any good's change drops the merged snapshot at once, so a reader never
+ * answers from a stale one; a compendium good also changes the compendium
+ * half, a snapshot of its own, which is re-read once the burst ends.
  */
 const onMerchandiseChange = (doc) => {
   if (doc?.type !== MERCHANDISE_TYPE) return;
+  invalidateMerchandiseCatalog();
   if (doc.pack) reprimeSoon();
-  else invalidateMerchandiseCatalog();
 };
 
 Hooks.once("init", () => {

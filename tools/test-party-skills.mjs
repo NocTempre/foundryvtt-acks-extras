@@ -22,6 +22,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import { debounce } from "./debounce-mock.mjs";
 
 let passed = 0;
 const ok = async (name, fn) => { await fn(); passed++; console.log("ok   " + name); };
@@ -79,7 +80,7 @@ globalThis.ChatMessage = {
 globalThis.foundry = {
   abstract: { DataModel: class {}, TypeDataModel: class {} },
   data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
-  utils: { escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
+  utils: { debounce, escapeHTML: (s) => String(s), deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))) },
   applications: {
     api: { ApplicationV2: Stub, HandlebarsApplicationMixin: (B) => B, DialogV2: Stub },
     handlebars: { renderTemplate: async () => "<section>card</section>" },
