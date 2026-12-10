@@ -11,7 +11,7 @@ import {
 } from "../refresh.mjs";
 import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
 import { libraryPackLabel, findLibraryPack, isWorldCopy, shelfIndex } from "../../lib/library.mjs";
-import { ensureLibraryPack } from "../../lib/library-target.mjs";
+import { ensureLibraryPack, ensureFolderIn } from "../../lib/library-target.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
 import { nameKeys } from "../../lib/vocab.mjs";
 import { TEMPLATE_PART } from "../../classes/template-packages.mjs";
@@ -28,14 +28,13 @@ import {
  * Every import lands in a two-level tree: the book label, then the entry's
  * `meta.group`. The pack is the container; entries without a group sit in the
  * book folder, and content-type items (abilities, equipment) use their own top
- * level instead of a book. Folders are cached for the session and pre-created
- * before any concurrent import starts. `ensureFolderPath` refuses a deeper
- * path. See
+ * level instead of a book. Folders are cached for the session, by type, pack,
+ * parent and name, as promises so concurrent callers share one create, and are
+ * pre-created before any concurrent import starts. `ensureFolderPath` walks the
+ * tree through lib's `ensureFolderIn`, which cuts a deeper path. See
  * docs/importer/DECISIONS.md, "The pack is the container: compendium-only,
  * two levels deep".
  */
-const FOLDER_MAX_DEPTH = 2;
-/** Folders by type, pack, parent and name, held as promises so concurrent callers share one create. */
 export const folderCache = new Map();
 
 
@@ -898,37 +897,14 @@ export async function importedActor(id, { copies = true } = {}) {
   return null;
 }
 
-/** Resolves the folder at the end of a path of at most two names in the type's pack for a line, creating each missing level. */
+/**
+ * Resolves the folder at the end of a path of at most two names in the type's pack for a line, creating each
+ * missing level, or null when a path has no name. The walk is lib's `ensureFolderIn`, claiming each level in
+ * `folderCache` and stamping a sidebar folder as a pack's.
+ */
 export async function ensureFolderPath(type, names, line = null) {
   const pack = await packFor(type, line);
-  const collection = pack ? game.packs.get(pack)?.folders : game.folders;
-  const path = names.filter(Boolean).map((n) => String(n).trim()).filter(Boolean);
-  // A deeper level is dropped rather than created: the document lands one folder up.
-  if (path.length > FOLDER_MAX_DEPTH) {
-    console.warn(`${MODULE_ID} | folder path "${path.join(" / ")}" is deeper than ${FOLDER_MAX_DEPTH} — truncated.`);
-    path.length = FOLDER_MAX_DEPTH;
-  }
-  let parent = null;
-  for (const name of path) {
-    const key = `${type}|${pack ?? "world"}|${parent?.id ?? "root"}|${name}`;
-    // The promise is cached, so a concurrent caller awaits the first one's folder.
-    let pending = folderCache.get(key);
-    if (!pending) {
-      const parentId = parent?.id ?? null;
-      pending = (async () =>
-        (collection ?? game.folders).find(
-          (fo) => fo.type === type && fo.name === name && (fo.folder?.id ?? null) === parentId,
-        ) ??
-        // Marked so removal can find it; an adopted folder stays unmarked.
-        (await Folder.create(
-          { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${name}` } } } },
-          pack ? { pack } : {},
-        )))();
-      folderCache.set(key, pending);
-    }
-    parent = await pending;
-  }
-  return parent;
+  return ensureFolderIn(pack ? (game.packs.get(pack) ?? null) : null, type, names, { claims: folderCache, stampSidebar: true });
 }
 
 /**

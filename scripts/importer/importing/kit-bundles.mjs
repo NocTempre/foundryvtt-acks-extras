@@ -18,6 +18,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { PHYSICAL_ITEM_TYPES } from "../../lib/vocab.mjs";
+import { bundleRow } from "../../lib/bundles-logic.mjs";
 import { kitBundleData, resolveKitWords, KIT_BOOK } from "../kit-presets.mjs";
 import { escapeText } from "../prose.mjs";
 import { lineOfClaim } from "./state.mjs";
@@ -40,7 +41,7 @@ export async function resolveByIds(words, find = null) {
       for (const id of entry.ids) {
         const doc = await importedItem(id);
         if (!doc) continue;
-        row = { id: doc.id, uuid: doc.uuid, quantity: entry.count, name: doc.name, img: doc.img, type: doc.type, inCompendium: !!doc.pack };
+        row = bundleRow(doc, entry.count);
         break;
       }
     } else if (find) row = resolveKitWords([entry], find).rows[0] ?? null;
