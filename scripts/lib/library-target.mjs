@@ -75,7 +75,7 @@ export async function ensureFolderIn(pack, type, names, { claims = null, stampSi
     if (!pack && !stampSidebar) return Folder.implementation.create({ name, type, folder: parentId });
     // Marked so removal can find it; an adopted folder stays unmarked.
     const data = { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${name}` } } } };
-    return pack ? Folder.create(data, { pack: pack.collection }) : Folder.implementation.create(data);
+    return Folder.create(data, pack ? { pack: pack.collection } : {});
   };
   let parent = null;
   for (const name of path) {
