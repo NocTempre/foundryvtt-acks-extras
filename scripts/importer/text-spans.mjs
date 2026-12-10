@@ -461,6 +461,149 @@ export function readProfCell(entries, text, { resolve, nameOf }) {
   return { abilities, skipped };
 }
 
+/** The words that join the parts of a gear cell without stating gear, by `printKey`; a `skip` span may hold one. */
+export const GEAR_JOINERS = byPrintKey({ and: true, with: true });
+
+/** A span of whole text with a word character at its start and a word character or a closing bracket at its end, else null. */
+const gearSlice = (text, span) => {
+  const part = Array.isArray(span) ? sliceOf(text, span[0], span[1]) : null;
+  if (part === null || !isWordChar(part[0]) || !(isWordChar(part[part.length - 1]) || part[part.length - 1] === ")")) return null;
+  if (span[0] > 0 && isWordChar(text[span[0] - 1])) return null;
+  if (isWordChar(part[part.length - 1]) && span[1] < text.length && isWordChar(text[span[1]])) return null;
+  return part;
+};
+
+/** Whether `inner` lies inside `outer` (both `[from, to]`). */
+const within = (inner, outer) => Array.isArray(inner) && inner[0] >= outer[0] && inner[1] <= outer[1];
+
+/** The figure at a coin span: a whole figure straight before its unit letters (`gp`, `sp`), else null. */
+const coinOfSpan = (text, span, unit) => {
+  const figure = Array.isArray(span) ? wholeFigure(text, span[0], span[1]) : null;
+  return figure !== null && text.slice(span[1], span[1] + unit.length) === unit ? figure : null;
+};
+
+/** The figure a cost span holds: a whole figure straight inside a bracket and before `gp`, else null. */
+const costOfSpan = (text, span) => {
+  const figure = Array.isArray(span) ? wholeFigure(text, span[0], span[1]) : null;
+  return figure !== null && text[span[0] - 1] === "(" && text.slice(span[1], span[1] + 2) === "gp" ? figure : null;
+};
+
+/** The units a coin span can state. */
+const COIN_UNITS = Object.freeze(["gp", "sp"]);
+
+/**
+ * What is wrong with one template row's Starting Equipment spans against the
+ * cell's text, as messages naming the part and position, never a word. A row is
+ * `{items, coin?, enc?, companions?, skip?}`; an item is `{name, ref?, qty?, cost?, holds?, spells?}`:
+ * the name is one printed descriptor (whole text, a word character at its start,
+ * one at its end or a closing bracket), `qty` is one figure and `cost` a figure
+ * straight inside a bracket and before `gp`, each inside the name; `holds` is the
+ * printed contents of a book that stands after its name, and `spells` are spans
+ * inside it, each `{name}` or `{offer}`. `coin` maps a unit (`gp`, `sp`) to a
+ * figure straight before its unit letters, `enc` is the text inside its own
+ * brackets, a companion is `{creature, phrase, ref}` (the creature the clause
+ * names and the words that say what it is to the ability `ref`), and a `skip` span
+ * holds one joining word. Items lie in text order and spans do not overlap, and
+ * every letter or digit of the cell is inside one (a coin's unit letters count),
+ * so nothing of the cell is dropped unread. Where `exists` is given, a ref it
+ * refuses is a problem.
+ * @param {object} row
+ * @param {string} text the folded cell (`profCellText`)
+ * @param {{exists?: (ref: string) => boolean}} [prove]
+ * @returns {string[]}
+ */
+export function gearCellProblems(row, text, { exists = null } = {}) {
+  const out = [];
+  const covered = new Array(text.length).fill(false);
+  const take = (where, span) => {
+    for (let i = span[0]; i < span[1]; i++) {
+      if (covered[i]) return void out.push(`${where} overlaps another span at ${i}`);
+      covered[i] = true;
+    }
+  };
+  const refOk = (where, ref) => {
+    if (typeof ref !== "string" || !ref) out.push(`${where} ref is not a library id`);
+    else if (exists && !exists(ref)) out.push(`${where} ref is no library entry`);
+  };
+  if (!Array.isArray(row?.items)) return ["no items"];
+  let end = 0;
+  row.items.forEach((item, i) => {
+    const where = `item ${i}`;
+    if (gearSlice(text, item?.name) === null) return void out.push(`${where} name is not a descriptor`);
+    if (item.name[0] < end) out.push(`${where} starts before the item above it ends`);
+    end = item.name[1];
+    take(`${where} name`, item.name);
+    if (item.ref !== undefined) refOk(where, item.ref);
+    if (item.qty !== undefined && (!within(item.qty, item.name) || wholeFigure(text, item.qty[0], item.qty[1]) === null)) out.push(`${where} qty is not one figure inside the name`);
+    if (item.cost !== undefined && (!within(item.cost, item.name) || costOfSpan(text, item.cost) === null)) out.push(`${where} cost is not a figure inside a bracket before its unit`);
+    if (item.holds !== undefined) {
+      if (gearSlice(text, item.holds) === null || item.holds[0] < item.name[1]) out.push(`${where} holds is not a descriptor after the name`);
+      else take(`${where} holds`, item.holds);
+    }
+    (item.spells ?? []).forEach((spell, k) => {
+      const span = spell?.name ?? spell?.offer;
+      if (!item.holds || !within(span, item.holds) || gearSlice(text, span) === null) out.push(`${where} spell ${k} is not a descriptor inside its holds`);
+    });
+  });
+  for (const unit of COIN_UNITS) {
+    const span = row.coin?.[unit];
+    if (span === undefined) continue;
+    if (coinOfSpan(text, span, unit) === null) out.push(`coin ${unit} is not a figure before its unit`);
+    else take(`coin ${unit}`, [span[0], span[1] + unit.length]);
+  }
+  if (row.enc !== undefined) {
+    const part = Array.isArray(row.enc) ? sliceOf(text, row.enc[0], row.enc[1]) : null;
+    if (part === null || part !== part.trim() || text[row.enc[0] - 1] !== "(" || text[row.enc[1]] !== ")") out.push("enc is not the text inside its brackets");
+    else take("enc", row.enc);
+  }
+  (row.companions ?? []).forEach((c, i) => {
+    const where = `companion ${i}`;
+    if (gearSlice(text, c?.creature) === null || gearSlice(text, c?.phrase) === null) return void out.push(`${where} creature or phrase is not a descriptor`);
+    refOk(where, c.ref);
+    take(`${where} creature`, c.creature);
+    take(`${where} phrase`, c.phrase);
+  });
+  (row.skip ?? []).forEach((span, i) => {
+    const part = wholeWords(text, span);
+    if (part === null || !GEAR_JOINERS.has(printKey(part))) out.push(`skip ${i} is not a joining word`);
+    else take(`skip ${i}`, span);
+  });
+  for (let i = 0; i < text.length; i++) if (isWordChar(text[i]) && !covered[i]) return [...out, `a word at ${i} lies in no span`];
+  return out;
+}
+
+/**
+ * What one template row's Starting Equipment spans state, as the cell prints it:
+ * every item `{ref, name, qty, cost, holds, spells}` (a ref blank where the entry
+ * names none, a quantity of one where it marks none, a cost of zero where it
+ * marks none, `spells` as `{name}` or `{offer: true}` in print order), the coin as
+ * `{gp, sp}`, the encumbrance text without its full stops, and the companions as
+ * `{ref, creature}`.
+ * @param {object} row as `gearCellProblems` takes it, already proven for this text
+ * @param {string} text the folded cell
+ * @returns {{items: object[], coin: {gp: number, sp: number}, enc: string, companions: Array<{ref: string, creature: string}>}}
+ */
+export function readGearCell(row, text) {
+  const figure = (span) => (span ? wholeFigure(text, span[0], span[1]) : null);
+  const items = (row?.items ?? []).map((item) => {
+    const qty = figure(item.qty);
+    return {
+      ref: item.ref ?? "",
+      name: text.slice(item.name[0], item.name[1]),
+      qty: qty > 0 ? qty : 1,
+      cost: figure(item.cost) ?? 0,
+      holds: item.holds ? text.slice(item.holds[0], item.holds[1]) : "",
+      spells: (item.spells ?? []).map((s) => (s.offer ? { offer: true } : { name: text.slice(s.name[0], s.name[1]) })),
+    };
+  });
+  return {
+    items,
+    coin: { gp: figure(row?.coin?.gp) ?? 0, sp: figure(row?.coin?.sp) ?? 0 },
+    enc: row?.enc ? text.slice(row.enc[0], row.enc[1]).split(".").join("") : "",
+    companions: (row?.companions ?? []).map((c) => ({ ref: c.ref, creature: text.slice(c.creature[0], c.creature[1]) })),
+  };
+}
+
 /** The two texts of a parsed quick-stat line a weapon span can point into: its attack and its damage. */
 export const ATTACK_TEXTS = Object.freeze(["atk", "dmg"]);
 

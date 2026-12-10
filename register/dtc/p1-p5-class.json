@@ -144,6 +144,161 @@
           { "name": [88, 93], "selection": [95, 105] }
         ]
       ],
+      "templateGear": [
+        {
+          "items": [
+            { "name": [0, 8], "ref": "def.weapon.handAxe" },
+            { "name": [10, 35], "ref": "def.equip.tunicAndPants" },
+            { "name": [37, 67], "ref": "def.equip.dwarvenBoots" },
+            { "name": [69, 81], "ref": "def.equip.disguiseKit" },
+            { "name": [83, 123] },
+            { "name": [125, 157] },
+            { "name": [159, 174], "ref": "def.equip.pouchPurse" },
+            { "name": [176, 189], "ref": "def.priced.quill-writing" },
+            { "name": [191, 194], "ref": "def.equip.ink" },
+            { "name": [196, 219], "cost": [214, 216] },
+            { "name": [221, 242] }
+          ],
+          "coin": { "gp": [244, 245] },
+          "enc": [249, 262]
+        },
+        {
+          "items": [
+            { "name": [0, 11], "ref": "def.weapon.handAxe", "qty": [0, 1] },
+            { "name": [13, 22] },
+            { "name": [24, 38], "ref": "def.equip.ironSpikes", "qty": [24, 26] },
+            { "name": [40, 55], "ref": "def.equip.hammerSmall", "qty": [40, 41] },
+            { "name": [57, 87], "ref": "def.equip.tunicAndPants" },
+            { "name": [89, 103], "ref": "def.equip.sandalsShoes" },
+            { "name": [105, 113], "ref": "def.equip.backpack" },
+            { "name": [115, 127], "ref": "def.priced.belt-sash-leather" },
+            { "name": [129, 166], "ref": "def.equip.donkey", "qty": [129, 130] },
+            { "name": [168, 180], "ref": "def.equip.saddlebag", "qty": [168, 169] },
+            { "name": [182, 203], "ref": "def.equip.rationsIron", "qty": [182, 183] },
+            { "name": [205, 220], "ref": "def.equip.barrel" },
+            { "name": [222, 231], "ref": "def.equip.waterskinWineskin" }
+          ],
+          "enc": [233, 281]
+        },
+        {
+          "items": [
+            { "name": [0, 8], "ref": "def.weapon.crossbow" },
+            { "name": [10, 28], "ref": "def.weapon.case20Bolts", "qty": [20, 22] },
+            { "name": [30, 38], "ref": "def.weapon.handAxe" },
+            { "name": [40, 66], "ref": "def.armor.leatherArmor" },
+            { "name": [68, 77], "ref": "def.equip.dwarvenBoots" },
+            { "name": [79, 104], "ref": "def.equip.tunicAndPants" },
+            { "name": [106, 118], "ref": "def.priced.belt-sash-leather" },
+            { "name": [120, 128], "ref": "def.equip.rucksack" },
+            { "name": [130, 139] },
+            { "name": [141, 175], "qty": [141, 142] },
+            { "name": [177, 190], "ref": "def.equip.pouchPurse" }
+          ],
+          "coin": { "gp": [192, 194] },
+          "enc": [198, 211]
+        },
+        {
+          "items": [
+            { "name": [0, 4], "ref": "def.weapon.mace" },
+            { "name": [6, 17], "ref": "def.armor.scaleArmor" },
+            { "name": [19, 28], "ref": "def.equip.dwarvenBoots" },
+            { "name": [30, 55], "ref": "def.equip.tunicAndPants" },
+            { "name": [57, 68], "ref": "def.equip.hat" },
+            { "name": [70, 82], "ref": "def.priced.belt-sash-leather" },
+            { "name": [84, 92], "ref": "def.equip.backpack" },
+            { "name": [94, 101], "ref": "def.equip.crowbar" },
+            { "name": [103, 110], "ref": "def.equip.dwarvenJournal" },
+            { "name": [112, 117], "ref": "def.equip.quill" },
+            { "name": [119, 122], "ref": "def.equip.ink" },
+            { "name": [124, 136], "ref": "def.equip.mirror" },
+            { "name": [138, 145], "ref": "def.equip.lantern" },
+            { "name": [147, 158] },
+            { "name": [160, 169], "ref": "def.equip.tinderbox" },
+            { "name": [171, 192], "ref": "def.equip.rationsIron", "qty": [171, 172] },
+            { "name": [194, 206] }
+          ],
+          "coin": { "gp": [208, 209] },
+          "enc": [213, 226]
+        },
+        {
+          "items": [
+            { "name": [0, 8], "ref": "def.weapon.crossbow" },
+            { "name": [10, 26] },
+            { "name": [28, 38], "ref": "def.weapon.battleAxe" },
+            { "name": [40, 53], "ref": "def.armor.leatherArmor" },
+            { "name": [55, 61], "ref": "def.armor.shield" },
+            { "name": [63, 88], "ref": "def.equip.tunicAndPants" },
+            { "name": [90, 94], "ref": "def.equip.belt" },
+            { "name": [96, 106], "ref": "def.equip.dwarvenBoots" },
+            { "name": [108, 116], "ref": "def.equip.backpack" },
+            { "name": [118, 132], "ref": "def.weapon.shortSword", "qty": [118, 119] },
+            { "name": [134, 155], "ref": "def.equip.rationsIron", "qty": [134, 135] }
+          ],
+          "coin": { "gp": [157, 158] },
+          "enc": [162, 175]
+        },
+        {
+          "items": [
+            { "name": [0, 8], "ref": "def.weapon.arbalest" },
+            { "name": [10, 26] },
+            { "name": [28, 37], "ref": "def.weapon.warhammer" },
+            { "name": [39, 54], "ref": "def.armor.chainMailArmor" },
+            { "name": [56, 81], "ref": "def.equip.tunicAndPants" },
+            { "name": [83, 87], "ref": "def.equip.belt" },
+            { "name": [89, 99], "ref": "def.equip.dwarvenBoots" },
+            { "name": [101, 109], "ref": "def.equip.backpack" },
+            { "name": [111, 131], "ref": "def.equip.adventurerSHarness" },
+            { "name": [133, 148], "ref": "def.equip.laborersTools" },
+            { "name": [150, 158], "ref": "def.equip.rope50" },
+            { "name": [160, 175], "ref": "def.equip.ironSpikes" },
+            { "name": [177, 189], "ref": "def.equip.hammerSmall" },
+            { "name": [191, 202], "ref": "def.priced.torches-6" },
+            { "name": [204, 213], "ref": "def.equip.tinderbox" },
+            { "name": [215, 224], "ref": "def.equip.waterskinWineskin" }
+          ],
+          "coin": { "gp": [226, 227] },
+          "enc": [231, 244]
+        },
+        {
+          "items": [
+            { "name": [0, 8], "ref": "def.weapon.crossbow" },
+            { "name": [10, 26] },
+            { "name": [28, 37], "ref": "def.weapon.warhammer" },
+            { "name": [39, 54], "ref": "def.armor.chainMailArmor" },
+            { "name": [56, 62], "ref": "def.armor.shield" },
+            { "name": [64, 89], "ref": "def.equip.tunicAndPants" },
+            { "name": [91, 95], "ref": "def.equip.belt" },
+            { "name": [97, 107], "ref": "def.equip.dwarvenBoots" },
+            { "name": [109, 117], "ref": "def.equip.rucksack" },
+            { "name": [119, 132], "ref": "def.equip.belt", "qty": [119, 120] },
+            { "name": [134, 157], "ref": "def.equip.metamphora", "cost": [146, 149] },
+            { "name": [159, 170], "ref": "def.priced.mule-riding" },
+            { "name": [172, 194], "ref": "def.priced.saddle-and-tack-riding" },
+            { "name": [196, 205], "ref": "def.equip.saddlebag" },
+            { "name": [207, 228], "ref": "def.equip.rationsIron", "qty": [207, 208] }
+          ],
+          "coin": { "gp": [230, 231] },
+          "enc": [235, 284]
+        },
+        {
+          "items": [
+            { "name": [0, 8], "ref": "def.weapon.crossbow" },
+            { "name": [10, 28], "ref": "def.weapon.case20Bolts", "qty": [20, 22] },
+            { "name": [30, 40], "ref": "def.weapon.battleAxe" },
+            { "name": [42, 57], "ref": "def.armor.chainMailArmor" },
+            { "name": [59, 76], "ref": "def.equip.dwarvenCloak" },
+            { "name": [78, 102], "ref": "def.equip.tunicAndPants" },
+            { "name": [104, 116], "ref": "def.equip.dwarvenBoots" },
+            { "name": [118, 129], "ref": "def.priced.mule-riding" },
+            { "name": [131, 153], "ref": "def.priced.saddle-and-tack-riding" },
+            { "name": [155, 172], "ref": "def.equip.saddlebag" },
+            { "name": [174, 183], "ref": "def.equip.waterskinWineskin" },
+            { "name": [185, 206], "ref": "def.equip.rationsIron", "qty": [185, 186] }
+          ],
+          "coin": { "gp": [208, 209] },
+          "enc": [213, 247]
+        }
+      ],
       "awards": [
         { "ref": "def.power.attentionToDetail", "starting": true },
         { "ref": "def.skill.listening", "starting": true },

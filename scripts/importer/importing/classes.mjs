@@ -14,6 +14,7 @@ import { ATTRIBUTE_TOKENS } from "../text-spans.mjs";
 import { catClassRecipe } from "../transforms/cat-classes.mjs";
 import { textClassRecipe } from "../transforms/text-classes.mjs";
 import { templateAbilities, withoutProfCells, setTemplateAbilities } from "../transforms/template-profs.mjs";
+import { templateGear, withoutGearCells, setTemplateGear } from "../transforms/template-gear.mjs";
 import { CLASSES as AXC_CLASSES, axcClassRecipe, withoutProfList, setAxcFacts } from "../transforms/axc-classes.mjs";
 import { executeEntry } from "../executor.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
@@ -1840,7 +1841,12 @@ async function classBuilder() {
     // (`templateProfs`) takes those abilities from the transform; the binder is
     // handed the node with the cells blank, so no reader runs on them.
     const profRows = entry.templateProfs && node ? templateAbilities({ entry, node, surfaces: abilitySurfaceIndex(), id }) : null;
-    const built = bindClass(entry, axc ? withoutProfList(node) : profRows ? withoutProfCells(node) : node, id, {
+    // A class whose templates state their Starting Equipment cells by position
+    // (`templateGear`) takes that gear from the transform the same way; the
+    // cells are blank to the binder, so no gear reader runs on them.
+    const gearRows = entry.templateGear && node ? templateGear({ entry, node, id }) : null;
+    const forBinder = axc ? withoutProfList(node) : profRows ? withoutProfCells(node) : node;
+    const built = bindClass(entry, gearRows ? withoutGearCells(forBinder) : forBinder, id, {
       gains: classGainsFor(gainsNode, entry.name),
       commonName,
       gear,
@@ -1849,6 +1855,7 @@ async function classBuilder() {
       recipe,
     });
     if (profRows) setTemplateAbilities(built, profRows);
+    if (gearRows) setTemplateGear(built, gearRows);
     if (axc) setAxcFacts(built, axc);
     built.system.paths = guardPaths(built.system.paths, id);
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];

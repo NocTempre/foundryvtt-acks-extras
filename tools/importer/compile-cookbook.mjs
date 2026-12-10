@@ -36,7 +36,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, profCellText, profCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { classTexts, readsProblems, profCellText, profCellProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
@@ -5806,6 +5806,20 @@ async function compileClass(doc, entry, kindRow) {
     templateProfsOut = { rows: spec.templateProfs };
   }
 
+  // The same for the Starting Equipment cells (`templateGear`, one record per
+  // template row): the spans are proven against the folded cell here, and that
+  // the refs name the library once every content cookbook is known
+  // (`proveTemplateGear`).
+  let templateGearOut = null;
+  if (spec.templateGear) {
+    const rows = (await executedFields()).templates?.rows ?? [];
+    if (rows.length !== spec.templateGear.length) throw new Error(`templateGear: ${spec.templateGear.length} row(s) of spans for ${rows.length} template row(s)`);
+    const problems = spec.templateGear.flatMap((row, i) => gearCellProblems(row, profCellText(rows[i].cells.equipment)).map((m) => `row ${i} ${m}`));
+    if (problems.length) throw new Error(`templateGear: ${problems.join("; ")}`);
+    TEMPLATE_GEAR_CELLS.set(entry.id, rows.map((r) => profCellText(r.cells.equipment)));
+    templateGearOut = { rows: spec.templateGear };
+  }
+
   // A class whose proficiency list is stated by position (`profList.spans`) is proven the
   // way a template's cell is: the spans against the folded list the executor reads, here;
   // that the names resolve once every content cookbook is known (`proveListProfs`).
@@ -5872,6 +5886,7 @@ async function compileClass(doc, entry, kindRow) {
     ...(spec.classTables ? { classTables: spec.classTables } : {}),
     ...(readsOut ? { reads: readsOut } : {}),
     ...(templateProfsOut ? { templateProfs: templateProfsOut } : {}),
+    ...(templateGearOut ? { templateGear: templateGearOut } : {}),
     ...(listProfsOut ? { listProfs: listProfsOut } : {}),
     fields,
   };
@@ -5897,6 +5912,30 @@ function proveTemplateProfs(classes, entryById) {
     });
   }
   if (problems.length) throw new Error(`templateProfs: ${problems.join("; ")}`);
+}
+
+/** The folded Starting Equipment cells of each class compiled with `templateGear`, by entry id, until `proveTemplateGear` reads them. */
+const TEMPLATE_GEAR_CELLS = new Map();
+
+/** The ids a book's own grids mint at import (`def.weapon.`, `def.armor.`, `def.priced.`): no cookbook entry holds them. */
+const GRID_GEAR_REF = /^def\.(weapon|armor|priced)\./;
+
+/**
+ * Proves that each compiled class's gear refs name the library: a ref is a
+ * cookbook entry, or an id a book's grid mints at import (shape only, since no
+ * entry holds it). Run once every content cookbook is in `entryById`.
+ * @param {Map<string, object>} classes the compiled classes, by entry id
+ * @param {Map<string, object>} entryById every content entry, this run's and the earlier runs'
+ */
+function proveTemplateGear(classes, entryById) {
+  const prove = { exists: (ref) => entryById.has(ref) || GRID_GEAR_REF.test(ref) };
+  const problems = [];
+  for (const [id, e] of classes) {
+    (e.templateGear?.rows ?? []).forEach((row, i) => {
+      for (const m of gearCellProblems(row, TEMPLATE_GEAR_CELLS.get(id)?.[i] ?? "", prove)) problems.push(`${id} templateGear row ${i} ${m}`);
+    });
+  }
+  if (problems.length) throw new Error(`templateGear: ${problems.join("; ")}`);
 }
 
 /** The folded proficiency list of each class compiled with `profList.spans`, by entry id, until `proveListProfs` reads them. */
@@ -7959,6 +7998,7 @@ async function main() {
   }
   const knownIds = new Set(entryById.keys());
   proveTemplateProfs(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.templateProfs)), entryById);
+  proveTemplateGear(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.templateGear)), entryById);
   proveListProfs(new Map(Object.entries(contentOut.classes?.entries ?? {}).filter(([, e]) => e.listProfs)), entryById);
 
   // Pass 1: what each cross-reference points at, before anything is rewritten.
