@@ -28,7 +28,6 @@ export { hash36 } from "../lib/source-stamp.mjs";
 export const foldLabel = (s) =>
   String(s ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-
 /**
  * The key an unnumbered printed name is located and checked by: a hash of its
  * fold, so the row holds nothing a reader could take for the name. Empty for a

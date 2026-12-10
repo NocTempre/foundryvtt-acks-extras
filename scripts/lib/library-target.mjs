@@ -48,9 +48,9 @@ export async function ensureLibraryPack(type, line = null) {
  * warning naming it, so the document lands one level up rather than nowhere.
  * Folders made in a pack carry the importer's cookbook stamp (`folderStamp`: a
  * hashed id and `kind.folder`), so Remove Imports recognises them; an older
- * folder keeps the stamp it was made with. With no pack the path is made in the sidebar instead,
- * unstamped unless `stampSidebar` asks: a sidebar folder is the Judge's own,
- * and a seat that may not create one gets the rejection.
+ * folder keeps the stamp it was made with. With no pack the path is made in
+ * the sidebar instead, unstamped unless `stampSidebar` asks: a sidebar folder
+ * is the Judge's own, and a seat that may not create one gets the rejection.
  *
  * @param {object|null} pack the CompendiumCollection to file inside, or null for the sidebar
  * @param {string} type the document type the folders file
