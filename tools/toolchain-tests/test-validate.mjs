@@ -851,7 +851,7 @@ export const call = (n) => ({ quantity: Object.assign({}, { max: 0, value: n }) 
       /^FAIL scripts\/items\.mjs: line 2: an object literal with the retired/,
       /^FAIL scripts\/items\.mjs: line 3: an object literal with the retired/,
     ],
-    out: [/^validate: quantity shape checked 3 retired \{value, max\} spellings in 3 files under scripts\/ and tools\/$/m],
+    out: [/^validate: quantity shape checked 3 retired \{value, max\} spellings in 4 files under scripts\/ and tools\/$/m],
   },
   {
     name: "a .value or .max read off a quantity fails, off a chain or optionally",
@@ -865,7 +865,7 @@ export const safe = (item) => item?.system?.quantity?.max ?? 0;
       /^FAIL scripts\/items\.mjs: line 1: a \.value or \.max read off a quantity — /,
       /^FAIL scripts\/items\.mjs: line 2: a \.value or \.max read off a quantity — /,
     ],
-    out: [/^validate: quantity shape checked 2 retired \{value, max\} spellings in 3 files under scripts\/ and tools\/$/m],
+    out: [/^validate: quantity shape checked 2 retired \{value, max\} spellings in 4 files under scripts\/ and tools\/$/m],
   },
   {
     name: "a string, or the last text of a template, that ends in the quantity's value or max path fails",
@@ -881,7 +881,7 @@ export const dotted = (item) => item.update({ [\`\${item.prefix}.quantity.max\`]
       /^FAIL scripts\/items\.mjs: line 2: an update or index path into the value or max of a quantity — /,
       /^FAIL scripts\/items\.mjs: line 3: an update or index path into the value or max of a quantity — /,
     ],
-    out: [/^validate: quantity shape checked 3 retired \{value, max\} spellings in 3 files under scripts\/ and tools\/$/m],
+    out: [/^validate: quantity shape checked 3 retired \{value, max\} spellings in 4 files under scripts\/ and tools\/$/m],
   },
   {
     name: "a plain integer quantity, an unrelated numeric quantity, a case label and prose about the old shape pass, in scripts/ and tools/ alike",
@@ -910,7 +910,7 @@ export const fields = ["system.quantity", "system.quantitybank"];
 `,
     },
     exit: 0,
-    out: [/^validate: quantity shape checked 0 retired \{value, max\} spellings in 4 files under scripts\/ and tools\/$/m],
+    out: [/^validate: quantity shape checked 0 retired \{value, max\} spellings in 5 files under scripts\/ and tools\/$/m],
   },
   {
     name: "quantity-shape-ok with a reason passes a spelling on its line or in a comment of its own just above",
@@ -922,7 +922,7 @@ export const saved = { quantity: { value: 2 } }; /* quantity-shape-ok: a saved c
 `,
     },
     exit: 0,
-    out: [/^validate: quantity shape checked 3 retired \{value, max\} spellings in 3 files under scripts\/ and tools\/; 3 passed on quantity-shape-ok$/m],
+    out: [/^validate: quantity shape checked 3 retired \{value, max\} spellings in 4 files under scripts\/ and tools\/; 3 passed on quantity-shape-ok$/m],
   },
   {
     name: "quantity-shape-ok with no reason does not count, nor does a trailing comment on the line above",
@@ -942,7 +942,7 @@ export const next = (copy) => copy.quantity.max;
       /^FAIL scripts\/items\.mjs: line 4: a \.value or \.max read off a quantity — /,
       /^FAIL scripts\/items\.mjs: line 6: a \.value or \.max read off a quantity — /,
     ],
-    out: [/^validate: quantity shape checked 4 retired \{value, max\} spellings in 3 files under scripts\/ and tools\/$/m],
+    out: [/^validate: quantity shape checked 4 retired \{value, max\} spellings in 4 files under scripts\/ and tools\/$/m],
   },
   {
     // The files are checked several at a time. The one walked first is long
@@ -1074,6 +1074,7 @@ try {
     }
     fs.mkdirSync(path.join(root, "tools"), { recursive: true });
     fs.copyFileSync(VALIDATOR, path.join(root, "tools", "validate.mjs"));
+    fs.copyFileSync(path.join(path.dirname(VALIDATOR), "validate-lang.mjs"), path.join(root, "tools", "validate-lang.mjs"));
 
     // A case declares the variables it sets; the verdict variable is stripped
     // from the inherited env first, so a developer shell holding it changes no case.
