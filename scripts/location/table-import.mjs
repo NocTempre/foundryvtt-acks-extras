@@ -117,10 +117,13 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
   const current = existing.length === built.length && built.every((b) => bySub.has(b.subKey ?? null))
     ? decodeTable(key, existing.map((t) => ({ subKey: t.parsed.subKey, doc: t.data })))
     : null;
-  const sameCite = existing.every((t) => (t.data.flags?.[MODULE_ID]?.cookbook?.cite ?? undefined) === (cite ?? undefined));
+  const sameSource = existing.every((t) => {
+    const stamp = t.data.flags?.[MODULE_ID]?.cookbook ?? {};
+    return (stamp.cite ?? undefined) === (cite ?? undefined) && (stamp.book ?? undefined) === (book ?? undefined);
+  });
   const wanted = columnsDigest(codec.columns);
   const sameColumns = existing.every((t) => columnsDigest(columnsOf(t.data)) === wanted);
-  if (current && sameCite && sameColumns && sameValue(current.table, table)) return { changed: false, held: [] };
+  if (current && sameSource && sameColumns && sameValue(current.table, table)) return { changed: false, held: [] };
 
   const held = [];
   let changed = false;
