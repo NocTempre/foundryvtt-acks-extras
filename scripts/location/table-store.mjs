@@ -144,6 +144,7 @@ export const ruledataImport = {
     const p = priority ?? lib().tables.PRIORITY.WORLD;
     let report = { wrote: [], unchanged: [], held: [], refused: [] };
     let rest = doc;
+    let inDocuments = [];
     if (p === WORLD()) {
       const { splitCodecTables, writeCodecTables } = await import("./table-import.mjs");
       const split = splitCodecTables(doc);
@@ -151,18 +152,22 @@ export const ruledataImport = {
         report = await writeCodecTables(doc, split.codec, { decision, edits });
         // A table the documents refused keeps its copy in the setting: the setting is its only one.
         const refused = split.codec.filter((c) => report.refused.includes(c.tableId));
+        inDocuments = split.codec.filter((c) => !report.refused.includes(c.tableId)).map((c) => c.tableId);
         rest = { ...split.rest, tables: { ...split.rest.tables, ...Object.fromEntries(refused.map((c) => [c.tableId, c.table])) } };
         if (refused.length && doc.cites) rest.cites = { ...rest.cites, ...Object.fromEntries(refused.filter((c) => doc.cites[c.tableId]).map((c) => [c.tableId, doc.cites[c.tableId]])) };
       }
     }
     const store = readStore();
     const key = `${doc.id}:${p}`;
+    // A table now held in documents loses its override: the registry reads an override over the WORLD layer, so one left standing would hide every edit made in the table's sheet.
+    let dropped = dropOverrides(store, doc.id, inDocuments);
     if (rest !== doc && !Object.keys(rest.tables ?? {}).length && !rest.throws) {
       // Every table of the document has a codec: nothing is left for the setting, and an earlier import's copy goes.
       if (key in store) {
         delete store[key];
-        await game.settings.set(MODULE_ID, SETTING, store);
+        dropped = true;
       }
+      if (dropped) await game.settings.set(MODULE_ID, SETTING, store);
     } else {
       store[key] = { doc: rest, priority: p, source: source ?? null, importedAt: Date.now() };
       await game.settings.set(MODULE_ID, SETTING, store);
@@ -260,6 +265,19 @@ export const ruledataImport = {
  */
 
 const overrideKey = (docId) => `${docId}:${lib().tables.PRIORITY.OVERRIDE}`;
+
+/** Take the named tables out of a document's override layer in `store` (dropping the layer when nothing is left); whether anything went. */
+function dropOverrides(store, docId, tableIds) {
+  const entry = store[overrideKey(docId)];
+  const gone = tableIds.filter((id) => entry?.doc?.tables && id in entry.doc.tables);
+  if (!gone.length) return false;
+  for (const id of gone) {
+    delete entry.doc.tables[id];
+    delete entry.doc._meta?.[id];
+  }
+  if (!Object.keys(entry.doc.tables).length) delete store[overrideKey(docId)];
+  return true;
+}
 
 /** Where one table's override came from (`_meta` of the override layer), or null. */
 export function overrideMeta(docId, tableKey) {
