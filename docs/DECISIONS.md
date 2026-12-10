@@ -858,7 +858,7 @@ overruled. They keep what is built.
 - 14a: the day's choices are March, Forced march and Camp day.
 - 15a: a map snapshot is the Judge's, since a player's fog can hold a distorted map it would mark accurate.
 - 21a: the planned shelf locks are dropped.
-- 22a: browse-and-load is as built for a seat that cannot make folders.
+- 22a: browse-and-load is as built for a seat that cannot make folders. (Superseded 2026-12-09: browse-and-load is retired, importer DECISIONS.)
 - 23a: AX2's inferred zone tables are kept.
 
 Items 7 (the bold-cell role) and 8 (a solicitation across a month's end) of the

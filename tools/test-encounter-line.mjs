@@ -14,7 +14,6 @@ import {
   appearingChanges,
 } from "../scripts/lib/encounter-line.mjs";
 import { sizeFromEcology } from "../scripts/lib/group-logic.mjs";
-import { mapPairs } from "../scripts/importer/stats-map.mjs";
 import { buildExtras } from "../scripts/importer/importing.mjs";
 
 let passed = 0;
@@ -146,16 +145,6 @@ ok("the group never sizes a stack from a count of units", () => {
   assert.equal(sizeFromEcology(source(units, { w: "" })), null);
   const bodies = { wilderness: parseEncounterLine("Knot (1d7×20)") };
   assert.equal(sizeFromEcology(source(bodies, { w: "" })), "1d7*20");
-});
-
-const pairs = (d, w) => [{ label: "Dungeon Enc", value: d }, { label: "Wilderness Enc", value: w }];
-
-ok("the page importer stores a body formula and the sides beside it", () => {
-  const { system, extras } = mapPairs(pairs("Knot (3) / Roost (1 muster)", "Muster (2d7 knots) / Roost (1d7×20)"));
-  assert.deepEqual(system.details.appearing, { d: "3", w: "" });
-  assert.deepEqual(extras.encounter.dungeon.lair, side("Roost", "1", "muster"));
-  assert.deepEqual(extras.encounter.wilderness.wandering, side("Muster", "2d7", "knots"));
-  assert.deepEqual(extras.encounter.wilderness.lair, side("Roost", "1d7*20"));
 });
 
 ok("the cookbook importer stores the same sides", () => {

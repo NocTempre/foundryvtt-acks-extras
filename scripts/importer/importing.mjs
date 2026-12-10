@@ -29,7 +29,7 @@ export {
 } from "./importing/target.mjs";
 export { abilityIcon, bindAbility, languageGrantPatch, refForPrintedName, preferredId } from "./importing/abilities.mjs";
 export {
-  buildExtras, bindStatsScalars, proficiencyPools, proficiencyResolver, bindProficiency, bindMonster, templateOption,
+  buildExtras, bindStatsScalars, proficiencyPools, bindProficiency, bindMonster, templateOption,
   refillMonster, bindLegacyMonster, bindNpc,
 } from "./importing/monster.mjs";
 export {

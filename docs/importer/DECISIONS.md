@@ -4,7 +4,6 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 
 ## In force
 
-- 2026-09-05 — [A browse recipe is a pointer and carries no mechanics (2026-09-05)](DECISIONS-through-v11.14.5.md#a-browse-recipe-is-a-pointer-and-carries-no-mechanics-2026-09-05)
 - 2026-09-04 — [The barbarian's column is declared elected (2026-09-04)](DECISIONS-through-v11.14.5.md#the-barbarians-column-is-declared-elected-2026-09-04) — superseded in part 2026-11-13 (the re-key of a barbarian imported before the declaration: `docs/DECISIONS.md` §29)
 - 2026-09-03 — [A book the server holds is a journal (2026-09-03)](DECISIONS-through-v11.14.5.md#a-book-the-server-holds-is-a-journal-2026-09-03) — superseded in part by "2026-11-29 — A book's text belongs to the world, whichever seat connected it"
 - 2026-09-02 — [The whole chain gets one bar, and it counts steps (2026-09-02)](DECISIONS-through-v11.14.5.md#the-whole-chain-gets-one-bar-and-it-counts-steps-2026-09-02)
@@ -3650,7 +3649,7 @@ wearer's extraordinary mark and a power's natural attack (equipment DECISIONS 20
 **Cost.** A repair rewrites no embedded document, so an item already in a world takes its effect only
 when deleted and imported again (importer ROADMAP). Judge tools stay the item sheet's Add effect.
 
-## 2026-11-29 — Apply stats and the shelf's Remove follow ownership
+## 2026-11-29 — Apply stats and the shelf's Remove follow ownership — SUPERSEDED IN PART 2026-12-09 (Apply Stats no longer fetches art)
 
 Qualifies "The Books tab shows a staged book's saved text, and a GM can read it again" (2026-11-19, 10 days old): its clause that Remove is the Judge's. **Basis:** the owner's 2026-11-25 selection and the 2026-11-26 standing rule ([../DECISIONS.md](../DECISIONS.md), "Tools follow Foundry's permissions"), which that entry did not know. "A book's text belongs to the world" (2026-11-29) gives Remove no role, so the two do not conflict.
 
@@ -3693,7 +3692,7 @@ Adds to the `grid` mode of "Walls are traced at import from the Judge's own page
 
 **Cost.** A box drawn off the lattice, a stair's hatching or a label's disc on an edge can read as ink, and the recipe corrects it. A door box not centred between two lengths of its wall is missed and asserted by an edge correction. The trace takes about 11 s on that plan without the option and 13 s with it.
 
-## 2026-11-30 — The importer's role tests stand where the write is a shelf's, a folder's, a table's or a scene's
+## 2026-11-30 — The importer's role tests stand where the write is a shelf's, a folder's, a table's or a scene's — SUPERSEDED IN PART 2026-12-09 (`browseAndLoad` is gone)
 
 The owner, 2026-11-29: "Build the entire ready to build queue." Its row is the importer half of the `game.user.can` sweep ([../DECISIONS.md](../DECISIONS.md), 2026-11-26: creating a document reads Foundry's permission, never the role; where core's own test is the role's, the role stays). Read in Foundry 14.370 with every importer `isGM` traced to its writes, not to its notice (the "GM only (creates items)" notices name the document, and the write lands on a shelf).
 
@@ -3822,7 +3821,7 @@ Rejected: a register row that lists each class's `{token, group, grant}` terms. 
 
 **New evidence.** The old reader read a welded or plural word as a whole category and granted a refused style in the BTA classes.
 
-## 2026-11-30 — The importer's read instructions are called extractions
+## 2026-11-30 — The importer's read instructions are called extractions — SUPERSEDED IN PART 2026-12-09 (`dynamicRecipes` and `acksExtras.importer.RECIPES` are gone)
 
 **Ruled.** The owner: "A. The standard set (my pick): in the glossary, new work and the backlog file. Existing files keep their names until they migrate.", then "But migrate all terminology needed to resolve that ambiguous dual meaning issue now". "Recipe" named both what reads a page and what builds from what was read. Example: `sceneRecipe` is `sceneExtraction`, and `table-recipes.mjs` is `table-extractions.mjs`; a monster's recipe, which a Judge edits, keeps its word.
 
@@ -4395,3 +4394,19 @@ Example: a world importing the Revised Rulebook reads `people.cultures.list.cult
 **Rejected.** Pairing in the Judge's table `people.homelandLanguages` only, strongest counter-argument: the module asserts a pairing the page does not print (strength: medium). It lost because a Judge would then pair every people by hand to get what the page's own spelling already shows, and a Judge's entry still wins over the key. Also rejected: a pairing on an override of the whole `cultures` table (`optOrigin` would call every people the Judge's) and a new extraction table (ratchet U046).
 
 **Cost.** The key is a reading, not print: a later printing that respells a heading breaks its match, and the row then resolves to nothing and leaves the pick open. A world imported before this has no `languageKey` on its culture rows until the people tables are imported again.
+
+## 2026-12-09 — The browse-load importer is retired; a natural weapon with no printed type takes the imported table's
+
+The owner, 2026-12-01: "investigate for salvagable missing features to merge; then retire/deduplicate". Example: the console browser's stat mapper gave a natural weapon with no printed damage icon the type the imported natural-weapon table lists it against, which no cookbook binder did; that one capability moved into the cookbook binders (`naturalTypeOf` in `monsters/natural-weapons.mjs`, asked at every import site and at roll time), and the browser and its mapper were deleted.
+
+Supersedes in part the entries marked above: 2026-11-29 "Apply stats and the shelf's Remove follow ownership" (Apply Stats no longer fetches art), 2026-11-30 "The importer's role tests stand where the write is a shelf's…" (`browseAndLoad` leaves its list and its Rejected paragraph), 2026-11-30 "The importer's read instructions are called extractions" (`dynamicRecipes` and `acksExtras.importer.RECIPES` leave its Kept bullet), the 2026-09-05 "A browse recipe is a pointer and carries no mechanics" row of In force, and, in the other records, [../DECISIONS.md](../DECISIONS.md) 2026-11-30 item 22a and [../monsters/DECISIONS.md](../monsters/DECISIONS.md) 2026-11-17 (its cost) and 2026-11-18 (its remedy). All are over 7 days old, so the new-evidence clause no longer binds; the census that grounds the retirement is cited anyway: a census of both readers over all 287 Monstrous Manual monster rows, the 4 templates, 44 legacy and 46 NPC rows found every one of the 8 static browse extractions already a cookbook row, and no field the browse reader writes correctly that the cookbook reader lacks, apart from the natural weapon's fallback type.
+
+**Ruled.**
+- **Retired:** `browseAndLoad`, its page and heading pickers and kind chooser, the "ACKS Extras — Browsed" folder's writer, `stats-map.mjs`' `mapPairs` and its helpers, `applyStatsToActor`, Apply Stats' match by name against a built-in or stored extraction, the `dynamicRecipes` world setting's reader and writer, `acksExtras.importer.browseAndLoad` and `.RECIPES`, `extractions.mjs`, `poc.mjs`, `runExtraction`, `proficiencyResolver` and `dev-extract-check`. A world's stored `dynamicRecipes` stays as unread data. Apply Stats refills a monster that carries a cookbook entry and names any other as not imported from a book. A heading the cookbook lacks is a register row to add; no Judge tool makes a document from any heading of an open book.
+- **Salvaged:** the natural weapon's type from the imported table, at every cookbook import site.
+- **Dropped with the import only it read:** the rule-derived extraordinary mark (`extraordinaryNatural`, `extraordinaryEdges`, the `monsters.extraordinaryRule` extraction and its check). The orchestrator's ruling, not the owner's: it only imports less, and the mark the cookbook writes is the print's colour. A template's natural weapons carry none (186 of 186 at the census); a later slice that derives one re-adds the import together with its reader.
+- **Ratchet:** U030, U036, M057, U035, M322, M312, M176 and M217 leave with their symbols; U037 (`module.mjs` `<module>`) stays with its read count emptied.
+
+**Rejected.** Keeping the browser for the thin books (`scg`, `dtc`, `sheet`), where it was the only in-app way to put an uncatalogued passage into a document; strongest counter, moderate: a Judge types the passage or the book gets register rows. Keeping the extraordinary-rule import without a reader (the roadmap's own precedent: nothing ships that nothing reads).
+
+**Cost.** A monster the browser made, or Apply Stats filled by name, since the public beta keeps what it was given and is no longer refreshed from the book: its `browsed` stamp is no cookbook entry (documents are recognised by the cookbook flag), so Apply Stats leaves it unchanged, and 2026-11-18's "apply stats again" remedy no longer reaches it. A Judge imports the monster again from the main reader; the copy arrives beside the old one, which is deleted by hand.

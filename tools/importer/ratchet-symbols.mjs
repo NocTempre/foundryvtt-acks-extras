@@ -47,7 +47,7 @@ const IMPORTER = "scripts/importer/";
  * all declarations from the seat's open book.
  * Anything under `vendor/pdfjs/` is one too.
  */
-export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|region-press|ability-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|extractions|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
+export const ADAPTERS = /^(scripts\/importer\/(extract|arb\/extract|arb\/press|region-press|ability-press|executor|table-extract|prose-rows|printed-name|parsed-book|picture-reads|picture-text|ocr|book-handle|book-match|book-text|book-save|books|wall-trace|release-doc|training-terms|table-extractions[^/]*)\.mjs|scripts\/importer\/books\/.+|vendor\/pdfjs\/.+)$/;
 
 /** Files whose reads are never counted: the form reader and the tooling. */
 const EXEMPT = /^(scripts\/character-sheet\/pdf\/|tools\/|vendor\/)/;
@@ -71,7 +71,6 @@ export const READS = Object.freeze({
   "book-save.mjs": "*",
   "book-match.mjs": "*",
   "book-text.mjs": "*",
-  "extractions.mjs": "*",
   "table-extractions.mjs": "*",
   "table-extractions-magic-items.mjs": "*",
   "table-extractions-treasure.mjs": "*",

@@ -147,7 +147,7 @@ the offset before the render and puts it back. The weapon's damage type and
 extraordinary fields still write flags beside core's own fields, which the
 attack roll reads; that is its own change.
 
-## 2026-11-17 — A monster weapon's damage type and extraordinary mark are core's fields — SUPERSEDED IN PART 2026-11-19
+## 2026-11-17 — A monster weapon's damage type and extraordinary mark are core's fields — SUPERSEDED IN PART 2026-11-19 AND 2026-12-09 (its cost: applying stats again no longer refills a browse-filled monster)
 
 Superseded in part by lib's 2026-11-19 "A weapon's damage type is core's alone"
 (the fallback "Calls made here" leaves to lib).
@@ -188,7 +188,7 @@ minted weapons with core-typed ones. Where such a weapon holds a type flag and
 no core type, the attack row still names the flag's type through lib's
 fallback while the roll carries none; that fallback is lib's to settle.
 
-## 2026-11-18 — The Apply Stats fix tells users to apply stats again
+## 2026-11-18 — The Apply Stats fix tells users to apply stats again — SUPERSEDED 2026-12-09 (Apply Stats refills only what the cookbook imported)
 
 **Ruled (owner).** The entry above leaves a monster that Apply Stats filled in
 v2026.11.14 with its type and mark in flags no reader uses for the roll. Asked

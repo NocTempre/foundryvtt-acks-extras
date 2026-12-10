@@ -18,14 +18,14 @@ binding, run joining), specialized extractors (`armor-tables`,
 `weapon-tables`, `gear-prices`, `language-binding`, `builder-binding`,
 `stats`/`stats-map`), `book-match.mjs` (entry location by normalized
 heading), `executor.mjs` (runs compiled cookbook ops against the reader's
-own book at runtime), `importing/` (behind the `importing.mjs` facade) + `extractions.mjs`/`table-extractions.mjs`
+own book at runtime), `importing/` (behind the `importing.mjs` facade) + `table-extractions.mjs`
 (the compiled program and its extraction layer).
 
 **Pipeline operators (`tools/`):**
 
 | Stage | Tools |
 | --- | --- |
-| Harvest | `harvest-page`, `harvest-index`, `harvest-conversions`, `dev-extract-check` |
+| Harvest | `harvest-page`, `harvest-index`, `harvest-conversions` |
 | Register & extractions | `seed-entries`, `merge-extractions` (gate: re-executes every proposed extraction against the PDFs and rejects what does not materialize), `promote-candidates`, `promote-icons`, `build-chefdb` (SQLite view for chefs) |
 | Audit | `audit-dump` (per-entry package for chefs), `audit-transcription`, `verify-cookbook`, `check-cookbook-drift`, `verify-against-compendium`, `lint-register`, `ledger-init` |
 | Debug | `find-anchor`, `probe-table`, `dump-entry` |

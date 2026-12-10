@@ -5,7 +5,7 @@
  * worker runs this over its assigned pages, then authors extraction pointers +
  * overrides from the report (never re-implementing pdf.js).
  *
- * IP posture (identical to tools/dev-extract-check.mjs): the report is a
+ * IP posture (the dev tools' standing one): the report is a
  * DIAGNOSTIC for the authoring agent, never shipped. It contains headings
  * (labels), coordinates, fonts, resolve booleans, word counts, <=40-char
  * opening snippets, short stat label/value pairs, art dimensions and spoils

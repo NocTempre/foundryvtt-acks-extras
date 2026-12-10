@@ -456,8 +456,6 @@
    "files": [
     "scripts/importer/module.mjs",
     "scripts/importer/books.mjs",
-    "scripts/importer/extractions.mjs",
-    "scripts/importer/poc.mjs",
     "scripts/importer/getting-started.mjs",
     "scripts/importer/progress.mjs",
     "scripts/importer/constants.mjs",
@@ -542,7 +540,6 @@
     "tools/importer/dump-entry.mjs",
     "tools/importer/propose-icons.mjs",
     "tools/importer/reference-lib.mjs",
-    "tools/importer/dev-extract-check.mjs",
     "tools/importer/find-anchor.mjs",
     "tools/importer/probe-table.mjs",
     "tools/importer/test-weapon-tables.mjs",

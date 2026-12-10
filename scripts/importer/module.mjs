@@ -31,18 +31,16 @@
  *   bookStatus()     the import manager on its Books tab: every book's state, and its control
  *   connectBook()    the same tab (kept: already-imported macros call it)
  *   reconnectBooks() retry the silent reopen, then the same tab
- *   browseAndLoad()  GM: pick a page, choose headings, load actors/items
- *   applyStats()     fill the monster actors this seat owns from the connected book
+ *   applyStats()     refill the cookbook-imported monsters this seat owns from the connected book
  *   forgetBooks()    drop this computer's remembered locations, bridged bytes and open
  *                    documents (the world's books stay readable)
  *   cookbookCite(id) the page reference a cookbook entry prints on, "" when unknown
  */
-import { MODULE_ID, LANG_PREFIX, ACTOR_TYPE, DEFAULT_IMG } from "./constants.mjs";
-import { bookText, CITE_CLASS, CITE_LINK_CLASS, sumsUpdate } from "./prose.mjs";
+import { MODULE_ID, LANG_PREFIX, ACTOR_TYPE } from "./constants.mjs";
+import { CITE_CLASS, CITE_LINK_CLASS } from "./prose.mjs";
 import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, identifyBook, parseCite, shelfBooksToOpen } from "./books.mjs";
 import { matchFilesToBooks } from "./book-match.mjs";
 import { readForm } from "../character-sheet/pdf/form.mjs";
-import { EXTRACTIONS } from "./extractions.mjs";
 import { BookHandle } from "./book-handle.mjs";
 import { releaseDoc } from "./release-doc.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
@@ -51,13 +49,9 @@ import { ocrPictureExtractions } from "./picture-reads.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
-import { openBook, useTypography, pageItems, runExtraction, extractDisplay, extractRunin, extractSpoils, extractPageArt, extractPageArtRegion, extractPageMap, listHeadings, sceneWallTrace, wirePdfjs } from "./extract.mjs";
+import { openBook, useTypography, extractPageArt, extractPageArtRegion, extractPageMap, sceneWallTrace, wirePdfjs } from "./extract.mjs";
 import { placedPicture, pictureBlob, cropBox } from "./extract.mjs";
 import { sceneFrame, turnMatrix, pictureKey } from "./scene-binding.mjs";
-import { extractStatPairs } from "./stats.mjs";
-import { mapPairs } from "./stats-map.mjs";
-import { naturalWeaponDamageMap, extraordinaryEdges } from "../monsters/natural-weapons.mjs";
-import { createDocFor } from "./poc.mjs";
 import { importTables, tableExtractionBooks, tableExtractionCount } from "./tables-binding.mjs";
 import { progressBar } from "./progress.mjs";
 import { assembleReadTables, applyReadTables } from "./tables-phases.mjs";
@@ -65,7 +59,7 @@ import { rawTablesOf } from "./raw-tables.mjs";
 import {
   initCookbook, loadCookbook, cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities,
   cookbookFillCompanions, cookbookPruneAbilities, registerAbilityDirectoryButtons, importAbility, cookbookDebug,
-  cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities, proficiencyResolver,
+  cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities,
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
@@ -83,7 +77,6 @@ import { escape as esc } from "../lib/util.mjs";
 import { clientPages } from "../lib/client-pins.mjs";
 import { registerBookAdventureHooks } from "./book-adventure.mjs";
 
-const SETTING_DYNAMIC = "dynamicRecipes";
 const SETTING_REFRESH_CACHE = "refreshCacheSeconds";
 
 /**
@@ -1256,13 +1249,6 @@ function startCacheHeartbeat() {
 }
 
 /* -------------------------------------------- */
-/*  Extraction resolution (static + dynamic)        */
-/* -------------------------------------------- */
-
-const dynamicExtractions = () => game.settings.get(MODULE_ID, SETTING_DYNAMIC) ?? {};
-const allExtractions = () => [...EXTRACTIONS, ...Object.values(dynamicExtractions())];
-
-/* -------------------------------------------- */
 /*  Connect / restore books                     */
 /* -------------------------------------------- */
 
@@ -1384,7 +1370,7 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
     await cacheBytes(bookId, cache);
     // A book nothing in this build reads yet says so, rather than counting 0.
     const book = BOOKS[bookId]?.label ?? bookId;
-    const read = entries || allExtractions().some((r) => r.book === bookId) || tableExtractionBooks().has(bookId);
+    const read = entries || tableExtractionBooks().has(bookId);
     const message = bookIsForm(bookId)
       ? noticeText("bookOpenForm", { book })
       : !read
@@ -1837,10 +1823,7 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
   // What a connection unlocks: the scope figures of a book, on its row.
   const scopeOf = (id) => {
     const entries = cookbookCount(id);
-    const extractions = allExtractions().filter((r) => r.book === id).length;
-    return [entries ? `${entries} cookbook entr${entries === 1 ? "y" : "ies"}` : "", extractions ? `${extractions} extraction(s)` : ""]
-      .filter(Boolean)
-      .join(" + ");
+    return entries ? `${entries} cookbook entr${entries === 1 ? "y" : "ies"}` : "";
   };
 
   /* ---- band 1: the first-run walkthrough ---------------------------- */
@@ -2603,129 +2586,6 @@ async function forgetBooks() {
 }
 
 /* -------------------------------------------- */
-/*  Browse & load: pick a page, choose headings */
-/* -------------------------------------------- */
-
-const slug = (text) =>
-  text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40);
-
-function guessKind(bookId, mode) {
-  if (mode === "runin") return "item";
-  return bookId === "mm" ? "monster" : "ability";
-}
-
-/**
- * GM only: prompts for a book and a PDF page, lets the GM choose headings on it,
- * and loads each as an actor or item (see `pickHeadings`, `loadHeadings`).
- */
-async function browseAndLoad() {
-  if (!game.user.isGM) return ui.notifications.warn(noticeText("browseGmOnly"));
-
-  const options = Object.entries(BOOKS)
-    .map(([id, b]) => `<option value="${id}">${b.label}${sessionDocs.has(id) ? " ✓ open" : ""}</option>`)
-    .join("");
-  const step1 = `
-    <div class="form-group"><label>${game.i18n.localize(`${LANG_PREFIX}.ui.connectBook`)}</label>
-      <select name="book">${options}</select></div>
-    <div class="form-group"><label>${game.i18n.localize(`${LANG_PREFIX}.ui.browsePage`)}</label>
-      <input type="number" name="page" min="1" step="1" placeholder="PDF page #"></div>
-    <p class="notes">${game.i18n.localize(`${LANG_PREFIX}.ui.browseNote`)}</p>`;
-
-  await foundry.applications.api.DialogV2.prompt({
-    window: { title: game.i18n.localize(`${LANG_PREFIX}.ui.browseTitle`) },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    content: dialogContent(step1),
-    ok: {
-      label: game.i18n.localize(`${LANG_PREFIX}.ui.browseGo`),
-      callback: async (event, button) => {
-        const form = button.form;
-        const bookId = form.elements.book.value;
-        const page = parseInt(form.elements.page.value, 10);
-        if (!Number.isFinite(page) || page < 1) return ui.notifications.warn(noticeText("browsePageNeeded"));
-        if (!sessionDocs.has(bookId)) {
-          return ui.notifications.warn(noticeText("browseBookClosed", { book: BOOKS[bookId].label }));
-        }
-        return pickHeadings(bookId, page);
-      },
-    },
-  });
-}
-
-async function pickHeadings(bookId, page) {
-  const { doc, title } = sessionDocs.get(bookId);
-  if (page > doc.numPages) return ui.notifications.warn(noticeText("browsePastEnd", { page, pages: doc.numPages }));
-  const pageData = await pageItems(doc, page);
-  const heads = listHeadings(pageData);
-  if (!heads.length) return ui.notifications.warn(noticeText("browseNoAnchors", { page }));
-
-  const rows = heads
-    .map(
-      (h, i) => `<label class="acks-extras-importer-browse-row">
-        <input type="checkbox" name="sel" value="${i}">
-        <span>${esc(h.text)}</span>
-        <span class="acks-extras-importer-cite">${h.mode === "display" ? game.i18n.localize(`${LANG_PREFIX}.ui.modeDisplay`) : game.i18n.localize(`${LANG_PREFIX}.ui.modeRunin`)}</span>
-      </label>`,
-    )
-    .join("");
-  const kinds = ["auto", "monster", "ability", "item"]
-    .map((k) => `<option value="${k}">${game.i18n.localize(`${LANG_PREFIX}.ui.kind.${k}`)}</option>`)
-    .join("");
-  const content = `
-    <p class="notes">${game.i18n.format(`${LANG_PREFIX}.ui.browseFound`, { n: heads.length, book: BOOKS[bookId].label, page })}</p>
-    <div class="acks-extras-importer-browse-list">${rows}</div>
-    <div class="form-group"><label>${game.i18n.localize(`${LANG_PREFIX}.ui.kindLabel`)}</label>
-      <select name="kind">${kinds}</select></div>`;
-
-  return foundry.applications.api.DialogV2.prompt({
-    window: { title: game.i18n.format(`${LANG_PREFIX}.ui.browsePick`, { book: BOOKS[bookId].label, page }), resizable: true },
-    classes: ["acks-ui", "acks-extras-importer-dialog"],
-    position: { width: 480 },
-    content: dialogContent(content),
-    ok: {
-      label: game.i18n.localize(`${LANG_PREFIX}.ui.browseLoad`),
-      callback: async (event, button) => {
-        const form = button.form;
-        const kindChoice = form.elements.kind.value;
-        const picked = [...form.querySelectorAll('input[name="sel"]:checked')].map((el) => heads[+el.value]);
-        if (!picked.length) return ui.notifications.warn(noticeText("browseNothingSelected"));
-        return loadHeadings(bookId, page, pageData, picked, kindChoice, title);
-      },
-    },
-  });
-}
-
-async function loadHeadings(bookId, page, pageData, picked, kindChoice) {
-  const dyn = foundry.utils.deepClone(dynamicExtractions());
-  let created = 0;
-  for (const head of picked) {
-    const prose = head.mode === "runin" ? extractRunin(pageData, head.text) : extractDisplay(pageData, head.text);
-    if (!prose) {
-      ui.notifications.warn(noticeText("browseHeadingEmpty", { heading: head.text }));
-      continue;
-    }
-    const name = head.text.replace(/:$/, "");
-    const extraction = {
-      id: `dyn.${bookId}.${page}.${slug(name)}`,
-      book: bookId,
-      page,
-      mode: head.mode,
-      heading: head.text,
-      cite: `${bookId.toUpperCase()} PDF p. ${page}`,
-      kind: kindChoice === "auto" ? guessKind(bookId, head.mode) : kindChoice,
-      name,
-      dynamic: true,
-    };
-    dyn[extraction.id] = extraction;
-    const created0 = await createDocFor(extraction, prose);
-    if (extraction.kind === "monster") await applyStatsToActor(created0, sessionDocs.get(bookId).doc, pageData, extraction);
-    created++;
-  }
-  if (!created) return;
-  await game.settings.set(MODULE_ID, SETTING_DYNAMIC, dyn);
-  ui.notifications.info(noticeText("browseDone", { n: created, book: BOOKS[bookId].label, page }));
-}
-
-/* -------------------------------------------- */
 /*  Stat setup (numbers → world actor data)     */
 /* -------------------------------------------- */
 
@@ -2974,95 +2834,6 @@ async function importArt(actor, doc, extraction) {
   }
 }
 
-async function applyStatsToActor(actor, doc, pageData, extraction) {
-  const pairs = extractStatPairs(pageData);
-  if (!pairs.length) return ui.notifications.warn(noticeText("applyStatsNoRows", { name: extraction.name, page: extraction.page }));
-  // A named proficiency resolves against the library's definitions before it is minted bare.
-  const { system, extras, items, applied, unmapped } = mapPairs(pairs, {
-    proficiency: await proficiencyResolver(),
-    naturalDamage: naturalWeaponDamageMap(),
-    extraordinaryEdges: extraordinaryEdges(),
-  });
-
-  // The entry's text goes to `extras.description.appearance`, and nowhere else.
-  // Each target is written as one object or path, never a parent plus a dotted
-  // leaf of it in the same update().
-  const update = { [`flags.${MODULE_ID}.statPairs`]: pairs };
-  const prose = await runExtraction(doc, extraction).catch(() => null);
-  extras.description = {
-    ...(extras.description ?? {}),
-    appearance: bookText(prose ? [prose] : [], extraction.cite, { id: extraction.id, book: extraction.book, page: extraction.page }),
-  };
-  update[`flags.${MODULE_ID}.extras`] = extras;
-  // The appearance written is the one whose digest the stamp records (a repair reads an edit against it).
-  Object.assign(update, sumsUpdate(extras.description.appearance, "flags.extras.description.appearance"));
-  update.system = system;
-  await actor.update(update);
-  // Verifies the description landed.
-  const back = actor.getFlag(MODULE_ID, "extras")?.description?.appearance;
-  console.log(`${MODULE_ID} | ${actor.name}: description ${back ? "VERIFIED on actor" : "MISSING after write (!)"}`);
-
-  // Spoils subsection -> spoil-flagged items (Full Monster Sheet Spoils tab).
-  // Book weights are authoritative as printed (stored in 1/6-stone units).
-  const spoils = extractSpoils(pageData).map((s) => ({
-    name: s.name.charAt(0).toUpperCase() + s.name.slice(1),
-    type: "item",
-    img: DEFAULT_IMG.ITEM,
-    system: { description: "", subtype: "item", quantity: 1, cost: s.cost, weight: 0, weight6: s.weight6 },
-    flags: { [MODULE_ID]: { spoil: true, component: true, researchEffects: s.effects } },
-  }));
-
-  // Embedded attacks/abilities/spoils: replace previously minted ones (idempotent re-apply).
-  const stale = actor.items.filter((i) => i.getFlag(MODULE_ID, "minted")).map((i) => i.id);
-  if (stale.length) await actor.deleteEmbeddedDocuments("Item", stale);
-  const embed = [...items, ...spoils];
-  if (embed.length) {
-    await actor.createEmbeddedDocuments(
-      "Item",
-      embed.map((i) => ({ ...i, flags: { ...(i.flags ?? {}), [MODULE_ID]: { ...(i.flags?.[MODULE_ID] ?? {}), minted: true } } })),
-    );
-  }
-
-  const gotArt = await importArt(actor, doc, extraction);
-  if (!gotArt && !game.user.can("FILES_UPLOAD")) ui.notifications.warn(noticeText("applyStatsNoUpload", { name: actor.name }));
-
-  console.log(
-    `${MODULE_ID} | ${actor.name}: stats [${applied.join(", ")}]; ${spoils.length} spoils${unmapped.length ? `; unmapped: ${unmapped.join(", ")}` : ""}`,
-  );
-  ui.notifications.info(
-    noticeText(gotArt ? "applyStatsDoneArt" : "applyStatsDone", {
-      name: actor.name,
-      stats: applied.length,
-      items: items.length,
-      spoils: spoils.length,
-      raw: unmapped.length,
-    }),
-  );
-}
-
-/** The monster extraction whose name matches an actor's, or `<name> (PoC)`. */
-function monsterExtractionForActor(actor) {
-  return (
-    allExtractions().find(
-      (r) =>
-        r.kind === "monster" &&
-        (actor.name === r.name || actor.name === `${r.name} (PoC)`),
-    ) ?? null
-  );
-}
-
-/** Fill one monster actor from its extraction's book (must be open this session). */
-async function fillMonster(actor, extraction) {
-  const session = sessionDocs.get(extraction.book);
-  if (!session) {
-    ui.notifications.warn(noticeText("applyStatsBookClosed", { book: REGISTRY[extraction.book]?.label ?? extraction.book, name: actor.name }));
-    return false;
-  }
-  const pageData = await pageItems(session.doc, extraction.page);
-  await applyStatsToActor(actor, session.doc, pageData, extraction);
-  return true;
-}
-
 /**
  * The monsters Apply Stats acts on: selected tokens plus any monster whose
  * SHEET is open (a monster never placed on a scene has no token), deduped.
@@ -3092,8 +2863,7 @@ async function applyStats() {
   const noStats = [];
   const noMatch = [];
   for (const actor of selected) {
-    // A cookbook-imported monster knows which entry it came from; ask it before
-    // resolving by name against `allExtractions()`.
+    // A cookbook-imported monster knows which entry it came from; one without that stamp is named, not touched.
     const refilled = await refillMonster(actor).catch((err) => {
       console.error(`${MODULE_ID} | refill ${actor.name}`, err);
       return { ok: false, reason: "error" };
@@ -3117,12 +2887,7 @@ async function applyStats() {
       continue;
     }
     if (refilled) continue; // ours; a throw was logged where it happened
-    const extraction = monsterExtractionForActor(actor);
-    if (!extraction) {
-      unknown.push(actor.name);
-      continue;
-    }
-    if (await fillMonster(actor, extraction)) touched++;
+    unknown.push(actor.name);
   }
   if (closed.size) ui.notifications.warn(noticeText("applyStatsClosed", { books: [...closed].join(", ") }));
   if (noStats.length) ui.notifications.warn(noticeText("applyStatsNoStats", { names: nameList(noStats) }));
@@ -3136,7 +2901,6 @@ async function applyStats() {
 /* -------------------------------------------- */
 
 Hooks.once("init", () => {
-  game.settings.register(MODULE_ID, SETTING_DYNAMIC, { scope: "world", config: false, type: Object, default: {} });
   // The refresh bridge window; client scope, since it is per seat.
   game.settings.register(MODULE_ID, SETTING_REFRESH_CACHE, {
     name: `${LANG_PREFIX}.cache.settingName`,
@@ -3178,7 +2942,7 @@ Hooks.once("ready", async () => {
   registerAbilityDirectoryButtons();
   await loadCookbook();
   const api = {
-    connectBook, connectBookUrl, reconnectBooks, browseAndLoad, applyStats, bookStatus, forgetBooks,
+    connectBook, connectBookUrl, reconnectBooks, applyStats, bookStatus, forgetBooks,
     /** Put a book on the server from a File this seat holds: read here, checked here, uploaded only then. */
     stageBook: stageFile,
     /** Open a shelved book at a PDF page — what pressing a citation does. */
@@ -3225,7 +2989,7 @@ Hooks.once("ready", async () => {
     gettingStarted: () => openBooksDialog({ firstRun: true }),
     /** The importer's page reads of one imported document, `{rawTable: [engineTable, …]}`: what the Ruledata Browser sets apart and will not edit. */
     rawTablesOf,
-    RECIPES: EXTRACTIONS, BOOKS,
+    BOOKS,
   };
   acksExtras.importer = api;
   installImportManager({
@@ -3248,7 +3012,7 @@ Hooks.once("ready", async () => {
   // The cookbook-items contract: the Item made of a cookbook entry, for a roll that links its row.
   services.register("cookbook-items", cookbookItemsProvider);
   console.log(
-    `${MODULE_ID} | ready. Macros in the "ACKS Extras Macros" compendium (folders "Your Books" and "Import from your books"), or: acksExtras.importer.bookStatus() · acksExtras.importer.cookbookImport() · acksExtras.importer.cookbookImportAbilitiesDialog() · acksExtras.importer.cookbookUpdateAbilities() · acksExtras.importer.importClasses() · acksExtras.importer.cookbookUpdateClasses() · acksExtras.importer.browseAndLoad().`,
+    `${MODULE_ID} | ready. Macros in the "ACKS Extras Macros" compendium (folders "Your Books" and "Import from your books"), or: acksExtras.importer.bookStatus() · acksExtras.importer.cookbookImport() · acksExtras.importer.cookbookImportAbilitiesDialog() · acksExtras.importer.cookbookUpdateAbilities() · acksExtras.importer.importClasses() · acksExtras.importer.cookbookUpdateClasses().`,
   );
 
   // Before anything reads bytes: empty the bridge unless this load is a reload inside its window.

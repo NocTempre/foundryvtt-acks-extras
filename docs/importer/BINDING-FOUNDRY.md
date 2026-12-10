@@ -33,8 +33,7 @@ other VTTs) while cookbooks stay valid.
 - **A settlement's map:** `kind.scene` → a WORLD Scene plus one Adventure on
   the line's Adventure shelf, and a `preImportAdventure` hook that narrows
   core's import of that Adventure to what the world lacks.
-- **Field mapping:** executor output → `system.*` paths (the successor of
-  `scripts/stats-map.mjs`). E.g. `stats.armorClass` → `system.ac.value`,
+- **Field mapping:** executor output → `system.*` paths. E.g. `stats.armorClass` → `system.ac.value`,
   save class+level → the saves LUT, attacks → weapon Items whose damage type
   and extraordinary mark go to `system.damage.base.types` and `.extraordinary`
   and whose natural weapon is `flags.acks-extras.naturalWeapon` (from the
@@ -90,6 +89,3 @@ The binding embeds the dumb executor (`scripts/executor.mjs`) and calls it per
 node id; it receives extract JSON and builds documents from it. The binding
 must treat executor stubs/misses as renderable states (citation alone), never
 errors. What may read a source is PIPELINE.md, "Pipeline terms".
-
-*(To be expanded when the module runtime is rewired from the PoC extractions to the
-cookbook. The PoC's enricher/audit/import flows are the prototypes.)*

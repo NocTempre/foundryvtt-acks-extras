@@ -136,25 +136,25 @@ await t("a printed qualifier that matches no kind key writes no item and is repo
 });
 
 await t("the minted filter admits the body the importer's own type mapping makes, and refuses another, through the real creature kinds", async () => {
-  const { mapPairs } = await import("../scripts/importer/stats-map.mjs");
+  const { buildExtras } = await import("../scripts/importer/importing.mjs");
   const { creatureKinds } = await import("../scripts/lib/actor-read.mjs");
   const { reachAdmits } = await import("../scripts/lib/aura-reach-logic.mjs");
-  /** A body whose `extras` the importer wrote from a printed Type line. */
-  const imported = (typeLine, name) => {
-    const { extras } = mapPairs(typeLine ? [{ label: "Type", value: typeLine }] : []);
+  /** A body whose `extras` the cookbook importer wrote from a Type's keys. */
+  const imported = (typeKeys, name) => {
+    const extras = buildExtras({ fields: { stats: typeKeys ? { type: { keys: typeKeys } } : {} } });
     const body = creature(name, undefined, "G1");
     body.actor.getFlag = (scope, key) => (scope === "acks-extras" && key === "extras" ? extras : undefined);
     return { body, extras };
   };
-  const hand = imported("Beastman (Zorn)", "hand");
+  const hand = imported(["beastman"], "hand");
   assert.deepEqual(hand.extras.types, ["beastman"], "the importer writes the singular type key");
   assert.ok(creatureKinds(hand.body.actor).has("beastman"));
   const bearer = creature("bearer", ["beastman"], "G1");
   for (const shape of [rows.encourage, rows.drum]) {
     const filter = gearRunItem(shape, BASE).flags["acks-extras"].itemRun.rows[0].reach.filter;
     assert.equal(reachAdmits(bearer, hand.body, filter, {}), true, "the real kinds of an imported beastman meet the filter the printed plural minted");
-    assert.equal(reachAdmits(bearer, imported("Undead", "dead").body, filter, {}), false, "another type is outside it");
-    assert.equal(reachAdmits(bearer, imported("", "blank").body, filter, {}), null, "a body with no type is the Judge's tick, never silently in or out");
+    assert.equal(reachAdmits(bearer, imported(["undead"], "dead").body, filter, {}), false, "another type is outside it");
+    assert.equal(reachAdmits(bearer, imported(null, "blank").body, filter, {}), null, "a body with no type is the Judge's tick, never silently in or out");
   }
 });
 

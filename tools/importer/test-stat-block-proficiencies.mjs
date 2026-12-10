@@ -12,8 +12,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { bindMonster, bindProficiency, loadCookbook, proficiencyPools, proficiencyResolver } from "../../scripts/importer/importing.mjs";
-import { mapPairs, namesakeAbility } from "../../scripts/importer/stats-map.mjs";
+import { bindMonster, bindProficiency, loadCookbook, proficiencyPools } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const check = (label, fn) => {
@@ -143,35 +142,6 @@ check("a creature that prints no proficiency mints none", () => {
 check("bindProficiency and bindMonster agree on a name", () => {
   const item = bindProficiency({ text: "Invented Style", target: 6 }, proficiencyPools());
   assert.deepEqual(item, fromCookbook);
-});
-
-/* --- mapPairs: the stat-block path of the first-pass importer ----------------------------- */
-
-const pairs = [{ label: "Proficiencies", value: "Invented Style, Uninvented Craft" }];
-
-check("without a resolver, every named proficiency is a blank-category namesake", () => {
-  const abilities = mapPairs(pairs).items.filter((i) => i.type === "ability");
-  assert.deepEqual(abilities.map((i) => i.name), ["Invented Style", "Uninvented Craft"]);
-  for (const item of abilities) assert.equal(extrasOf(item).category, "");
-  assert.deepEqual(abilities[1], namesakeAbility("Uninvented Craft"));
-});
-
-// The importer's resolver gives a name its definition and leaves the rest unknown.
-{
-  const resolve = await proficiencyResolver();
-  const abilities = mapPairs(pairs, { proficiency: resolve }).items.filter((i) => i.type === "ability");
-  check("a resolved name carries its definition's extras", () => {
-    assert.equal(cookbookIdOf(abilities[0]), "def.prof.inventedStyle");
-    assert.equal(extrasOf(abilities[0]).category, "fightingStyle");
-  });
-  check("an unresolved name stays a blank-category namesake", () => {
-    assert.equal(extrasOf(abilities[1]).category, "");
-    assert.equal(cookbookIdOf(abilities[1]), undefined);
-  });
-}
-
-check("a block that prints no proficiency mints none", () => {
-  assert.deepEqual(mapPairs([{ label: "Proficiencies", value: "None" }]).items, []);
 });
 
 /* --- the readers --------------------------------------------------------------------------- */

@@ -2,8 +2,7 @@
  * DEV-ONLY: run ONE table extraction against the real book and report what it read.
  *
  * The extraction-authoring loop needs an answer to "did my window land where I
- * meant it to" without launching Foundry. `dev-extract-check` runs a fixed
- * sample of ENTRIES; this runs a named TABLE.
+ * meant it to" without launching Foundry. It runs a named TABLE.
  *
  * IP posture, same as its siblings: this is a diagnostic for the authoring
  * agent and is never shipped. It prints what a window captured so the author

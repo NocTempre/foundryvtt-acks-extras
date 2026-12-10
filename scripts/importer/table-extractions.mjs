@@ -5521,23 +5521,6 @@ const SHARED_TABLE_EXTRACTIONS = {
           .filter((key) => key !== "varies")
           .map((key) => ({ key, labelRe: `^${key.replace(/al$/, "")}`, optional: true })),
       },
-      // The rules that sort a monster's natural attacks into extraordinary or
-      // mundane damage (MM Overview p. 12): the hit-dice figure an animal must
-      // exceed, the size it must reach, and the hit-dice figure the other
-      // listed types must exceed. Each anchor is the clause naming the figure,
-      // never the figure. Which types each rule covers is
-      // `monsters/natural-weapons.mjs`'s procedure.
-      extraordinaryRule: {
-        shape: "proseValues",
-        book: "mm",
-        printedPage: 12,
-        locate: "extraordinary damage with their attacks",
-        values: [
-          { key: "animalHd", find: "is an animal with more than", take: "hitDice", span: 14 },
-          { key: "animalSize", findRe: "more than [\\d+ -]+h\\s*d\\s+and of", take: "sizeWord", span: 16 },
-          { key: "otherHd", find: "vermin with more than", take: "hitDice", span: 14 },
-        ],
-      },
       // The body forms a monster is classed under (MM Monster Creation p. 389,
       // Monster Body Form), one row per form with its sample monsters. The
       // rows are minted from the print (`keyByLabel`), never named here, so

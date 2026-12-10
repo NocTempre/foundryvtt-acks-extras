@@ -38,7 +38,7 @@ import { classDocuments } from "../../classes/registry.mjs";
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { data, ctx, cookbookEntry, bookOf, firstInt, diceOf, capitalize, intFrom } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
-import { isRewriting, rewriteScope, createDoc, importedIndex, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
+import { isRewriting, rewriteScope, createDoc, importedActorsOfType, primaryTypeOf, sysObject } from "./target.mjs";
 import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
 import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
@@ -320,17 +320,6 @@ function bindMonsterSpells(paras) {
  */
 export function proficiencyPools() {
   return { nameIndex: abilityNameIndex(), loadedById: loadedAbilityIndex() };
-}
-
-/**
- * A resolver for callers that hold names and no node: it warms the library
- * index, builds the pools once and answers `bindProficiency` per name.
- * @returns {Promise<(name: string) => object>} name to the ability item for it
- */
-export async function proficiencyResolver() {
-  await importedIndex();
-  const pools = proficiencyPools();
-  return (name) => bindProficiency({ text: name }, pools);
 }
 
 /**

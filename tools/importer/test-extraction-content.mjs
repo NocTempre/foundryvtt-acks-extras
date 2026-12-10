@@ -35,7 +35,6 @@ import { FAMILY_LISTS, assembleFamily, pickLabel } from "../../scripts/importer/
 import { assembleCompanionLevel, assembleFollowersTables, assembleTroopTypeTables, parseGained, parseStronghold } from "../../scripts/importer/followers-binding.mjs";
 import { parseBand, parseFrontage, sizeOfWeight } from "../../scripts/monsters/sizes.mjs";
 import { SIZES } from "../../scripts/monsters/config.mjs";
-import { SIZE_ORDER } from "../../scripts/monsters/natural-weapons.mjs";
 import { DAMAGE_TYPES } from "../../scripts/lib/vocab.mjs";
 import { parseArmourLimits } from "../../scripts/equipment/armour-limits.mjs";
 import { SPELUNKING_COLUMNS, assembleFall, assembleJumping, assembleSpelunking, assembleSpelunkingOutcomes, assembleSqueezing, assemblePacePenalties, assemblePaceRates, assembleBash, assembleGrapple, assembleRigging, assembleBelay, assembleDoors, parseDie } from "../../scripts/importer/formation-binding.mjs";
@@ -133,9 +132,9 @@ const TABLES = {
   // The frontage a monster size category occupies on a battle grid, and what
   // one of its squares is worth in feet; the load rule's two figures and the
   // default attribute score; the natural weapons each damage type is listed
-  // against, the edges of the extraordinary-damage rule, the body forms, and
-  // the beastman organisation grids (village, leaders, special troops, traits).
-  monsters: ["sizeFrontage", "sizeBands", "loadRule", "defaultScore", "strengthAttack", "naturalWeaponDamage", "extraordinaryRule", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
+  // against, the body forms, and the beastman organisation grids (village,
+  // leaders, special troops, traits).
+  monsters: ["sizeFrontage", "sizeBands", "loadRule", "defaultScore", "strengthAttack", "naturalWeaponDamage", "bodyForms", "beastmanVillage", "beastmanLeaders", "beastmanSpecialTroops", "beastmanTraits", "beastmanEquipment", "beastmanTroopRules", "beastmanTraitRules", "beastmanOrganisation"],
   // The armour limits on abilities, and the weapon-narrowing penalty's two figures.
   "acks.classBuilder": ["thiefLimits", "tradeoffPenalty"],
   // The jumping, fall and squeezing figures, the Spelunking grids' stretch and targets
@@ -881,16 +880,6 @@ VERIFY["monsters.naturalWeaponDamage"] = (out, extraction, fail) => {
     else if (!Array.isArray(row.weapons) || !row.weapons.length) fail(`row ${type}: weapons is not a non-empty list`);
     else if (row.weapons.some((w) => !isText(w) || /[,()“”]/.test(w))) fail(`row ${type}: a weapon word carries list punctuation`);
   }
-};
-// The extraordinary-damage rule: both hit-dice edges whole figures and the size
-// edge a size category the vocabulary declares. Shape only; no figure is named.
-VERIFY["monsters.extraordinaryRule"] = (out, extraction, fail) => {
-  proseKeys(out, extraction, fail);
-  for (const key of ["animalHd", "otherHd"]) {
-    const hd = out?.[key];
-    if (hd !== undefined && !(Number.isInteger(hd?.count) && hd.count > 0 && Number.isInteger(hd?.bonus))) fail(`${key}: not whole hit dice`);
-  }
-  if (out?.animalSize !== undefined && !SIZE_ORDER.includes(out.animalSize)) fail("animalSize: not a size category the vocabulary declares");
 };
 // The body forms: rows minted from the print, so each key is the slug of the
 // row's own label and each row holds a text sample cell; fewer rows than the

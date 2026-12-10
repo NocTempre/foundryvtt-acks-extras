@@ -381,10 +381,6 @@ plain-string `locate` would put in source.
   strings that include a printed figure (about twenty `locate`/`find` values
   and thirty-eight `labelRe` patterns). A lint gate for the shape, and the
   sweep of the existing ones, are not built.
-- **An extraction's own directions for the stat mapper.** `stats-map.mjs`
-  `mapPairs` acknowledges "Other Senses" and maps none of it; structured
-  senses per extraction are not built. One-off extraction directions for a label the
-  mapper does not understand are not built either.
 - **Candidates not yet judged.** The importer and registry candidates the
   comment cut raised and no reviewer has read for printed values.
 - **`kind.rolltable` ships band edges as section keys.** The template's
@@ -403,7 +399,11 @@ extraordinary variant from the mundane. A stat block's attack line is the
 exception: its per-segment colours are annotated into the cookbook entry at
 compile time (`attacks.colors`), and the segment's `quality` writes the
 `extraordinary` mark. Damage typed through any other path, a prose read or a
-picture's text, carries the type and never the variant.
+picture's text, carries the type and never the variant. A template's natural weapons have no
+colour to read, and none of the 186 at the 2026-12-01 census is marked; the
+rule-derived mark that could have supplied one was retired with the browse-load
+importer (DECISIONS 2026-12-09), and a later slice that wants it re-adds the
+import together with its reader.
 
 ## A monster's lair: what the Encounter field does not reach
 

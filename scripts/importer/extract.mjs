@@ -1084,10 +1084,3 @@ export async function extractPageArt(doc, pageNo, name = null) {
   const art = await pictureBlob(chosen.img, { type: "image/png" });
   return art ? { blob: art.blob, width: art.width, height: art.height } : null;
 }
-
-/** Run one extraction against an open document. Returns prose string or null. */
-export async function runExtraction(doc, extraction) {
-  if (extraction.page < 1 || extraction.page > doc.numPages) return null;
-  const page = await pageItems(doc, extraction.page);
-  return extraction.mode === "runin" ? extractRunin(page, extraction.heading) : extractDisplay(page, extraction.heading);
-}
