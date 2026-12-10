@@ -29,7 +29,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import * as services from "../../lib/services.mjs";
 import { creatureKeys, qualifierKeys, slug } from "../../lib/vocab.mjs";
-import { getLayer, PRIORITY } from "../../lib/tables.mjs";
+import { ensure, getLayer, PRIORITY } from "../../lib/tables.mjs";
 import { assembledDoc } from "../produces.mjs";
 import { ENCOUNTERS_DOC_ID, MONSTER_RAW_KEYS } from "../encounters-binding.mjs";
 import { foldLabel, printKey } from "../printed-name.mjs";
@@ -197,6 +197,7 @@ export function assembleStandIns(raw = {}) {
 /** Assemble and register, or report nothing assembled. */
 export async function applyMonsterStandInsImport() {
   const svc = services.get("ruledata-import");
+  await ensure(ENCOUNTERS_DOC_ID);
   const doc = getLayer(ENCOUNTERS_DOC_ID, PRIORITY.WORLD);
   if (!svc || !doc) return { assembled: [] };
   const engine = assembleStandIns(doc.tables ?? {});

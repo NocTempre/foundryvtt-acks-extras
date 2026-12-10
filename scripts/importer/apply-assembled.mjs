@@ -8,7 +8,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
+import { ensure, getLayer, PRIORITY } from "../lib/tables.mjs";
 import { assembledDoc } from "./produces.mjs";
 
 /**
@@ -23,6 +23,7 @@ import { assembledDoc } from "./produces.mjs";
  */
 export async function applyAssembled(docId, assemble, produces) {
   const svc = services.get("ruledata-import");
+  await ensure(docId);
   const doc = getLayer(docId, PRIORITY.WORLD);
   if (!svc || !doc) return { assembled: [] };
   const engine = assemble(doc.tables ?? {});

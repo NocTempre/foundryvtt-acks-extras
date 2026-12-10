@@ -46,6 +46,7 @@ export function onTablesChanged(listener) {
 
 /** Tell every subscriber that `docId` changed. */
 function notifyChanged(docId) {
+  for (const key of [..._gaveUp]) if (key.startsWith(`${docId}\0`)) _gaveUp.delete(key);
   for (const listener of [..._listeners]) {
     try {
       listener(docId);
@@ -89,6 +90,7 @@ export function resetTables() {
   _layers.clear();
   _expected.clear();
   _inflight.clear();
+  _gaveUp.clear();
 }
 
 /* ------------------------- a table's source ------------------------- */
@@ -108,11 +110,18 @@ const _inflight = new Map();
 /** The key one load is held under. */
 const loadKey = (docId, tableId) => `${docId}\0${tableId ?? "*"}`;
 
-/** Whether some layer of `docId` holds `tableId` right now. */
+/** Tables whose last load ended without the table held, `loadKey`s: a read does not ask for them again until a layer of their document registers or an `ensure` asks. */
+const _gaveUp = new Set();
+
+/**
+ * Whether a layer the source supplies (WORLD, or the OVERRIDE above it) holds
+ * `tableId` right now. A sample or catalog layer beneath does not count: a read
+ * would answer from it while the imported table is still unloaded.
+ */
 function holds(docId, tableId) {
   const layers = _layers.get(docId);
   if (!layers) return false;
-  for (const doc of layers.values()) if (doc?.tables?.[tableId] != null) return true;
+  for (const [priority, doc] of layers) if (priority >= PRIORITY.WORLD && doc?.tables?.[tableId] != null) return true;
   return false;
 }
 
@@ -152,6 +161,7 @@ export function present(docId, tableId) {
 export function state(docId, tableId) {
   if (holds(docId, tableId)) return "held";
   if (_inflight.has(loadKey(docId, tableId)) || _inflight.has(loadKey(docId, null))) return "pending";
+  if (_gaveUp.has(loadKey(docId, tableId))) return "absent";
   return present(docId, tableId) ? "pending" : "absent";
 }
 
@@ -187,9 +197,15 @@ export function ensure(docId, tableIds) {
     const load = started
       .catch((err) => console.error(`acks-extras | loading "${docId}" failed`, err))
       .finally(() => {
-        for (const id of fresh) if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
+        for (const id of fresh) {
+          if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
+          if (id != null && !holds(docId, id)) _gaveUp.add(loadKey(docId, id));
+        }
       });
-    for (const id of fresh) _inflight.set(loadKey(docId, id), load);
+    for (const id of fresh) {
+      _gaveUp.delete(loadKey(docId, id));
+      _inflight.set(loadKey(docId, id), load);
+    }
     waits.push(load);
   }
   return Promise.all(waits).then(() => undefined);

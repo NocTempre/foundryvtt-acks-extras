@@ -78,7 +78,8 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async _prepareContext(options) {
-    await ensure("rarity", ["classRarityTables"]);
+    // The class tiers, and the search steps `searchSteps` reads from the qualification mods.
+    await ensure("rarity", ["classRarityTables", "specificQualificationMods"]);
     const context = await super._prepareContext(options);
     // Feeds the template's criteria hint, which a Judge's directed submit
     // (a placement) has no use for. Reads the role for that act, never for

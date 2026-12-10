@@ -55,8 +55,8 @@ import { KEYING_ACTIONS, KEYING_TEMPLATES, bindKeyingTab, prepareKeyingTab, take
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
-/** Loads the two tables the sheet and its demographics and blocked-class controls read: the class tiers per rarity variant and the cultures. Never rejects. */
-const ensureSheetTables = () => Promise.all([ensure("rarity", ["classRarityTables"]), ensure("people", ["cultures"])]);
+/** Loads the tables the sheet and its demographics and blocked-class controls read: the class tiers and the class distribution (`offerableClasses`), and the cultures. Never rejects. */
+const ensureSheetTables = () => Promise.all([ensure("rarity", ["classRarityTables", "classDistribution"]), ensure("people", ["cultures"])]);
 
 /* Storage-tab helpers. `loc` resolves under ACKS-LOCATION.*, which holds the
  * storage half's strings; the market half localizes under ACKS-HENCHMEN.*

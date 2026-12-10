@@ -18,7 +18,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
 import { libraryRows, byCookbookIdAsync } from "../lib/library.mjs";
-import { homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
+import { ensureHomelandTables, homelandLanguageRef, homelandOf, vitalsOf } from "../lib/vitals.mjs";
 import { printKey } from "../importer/printed-name.mjs";
 
 /** The system's item type for a language. */
@@ -433,6 +433,7 @@ export async function settleHomelandLanguage(actor, { classItem, replace = false
     return { ok: false, reason: "notOwed" };
   }
 
+  await ensureHomelandTables();
   const doc = await resolveHomelandLanguage(homelandLanguageRef(actor));
   const same = (i) => !!doc && i.name.toLowerCase() === doc.name.toLowerCase();
   if (stamped.some(same) || (stamped.length && !replace)) return { ok: false, reason: "kept" };
