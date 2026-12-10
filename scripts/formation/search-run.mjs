@@ -1,4 +1,4 @@
-/* global game, foundry, Roll, ChatMessage, Hooks */
+/* global game, foundry, Roll, Hooks */
 /**
  * An hour spent looking, resolved.
  *
@@ -15,7 +15,8 @@
  * dice stay on the Judge's card; the table is told only that the hour found
  * something or nothing.
  */
-import { makeLoc, gmIds, escape as esc } from "../lib/util.mjs";
+import { makeLoc, escape as esc } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { paintedTerrainAt } from "../battlemap/terrain-paint.mjs";
 import { travelOf } from "./travel.mjs";
@@ -263,9 +264,8 @@ async function whisperSearch({
       + "</ul></div>"
     : "";
 
-  await ChatMessage.create({
+  await postToJudges({
     speaker: { alias: loc("searchRun.speaker") },
-    whisper: gmIds(),
     content: `<div class="acks-extras-search-card"><h3>${loc("searchRun.title")}</h3>`
       + `<ul>${lines.map((l) => `<li>${l}</li>`).join("")}</ul>${candidates}</div>`,
   });

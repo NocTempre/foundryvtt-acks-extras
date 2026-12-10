@@ -1,4 +1,4 @@
-﻿/* global game, ChatMessage, foundry, fromUuid, Hooks */
+﻿/* global game, foundry, fromUuid, Hooks */
 /**
  * The encounter throw on the table: runs the chain for a journeying
  * formation, resolves a drawn creature against the world and the imported
@@ -26,7 +26,7 @@ import { isMonsterChassis } from "../lib/actor-read.mjs";
 import { MODULE_ID, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import * as services from "../lib/services.mjs";
 import { bindCardButton } from "../lib/card-buttons.mjs";
-import { makeLoc, gmIds, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
+import { makeLoc, fractionLabel, numOrNull, elementOf } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { htmlText } from "../lib/secrets.mjs";
 import { creatureFamily, creatureResolver, linkCreatureNames, resolveCreature } from "./creature-link.mjs";
@@ -58,7 +58,7 @@ import { sceneMilesPerCell } from "../lib/distance-units.mjs";
 import { clockReading } from "../lib/world-time.mjs";
 import { getMemberActor, getPartyScene, patchFormation } from "./formation-model.mjs";
 import { mountOf } from "../lib/mount.mjs";
-import { drawQuietly } from "../lib/roll-audience.mjs";
+import { drawQuietly, postToJudges } from "../lib/roll-audience.mjs";
 import { journeyZones } from "./encounter-zone.mjs";
 import { addSighting } from "./sightings.mjs";
 
@@ -446,9 +446,8 @@ export async function postEncounterCard(formation, chain, {
   );
   // What the card prints also rides the message as data, so anything reading
   // the chat log later does not parse the HTML to learn who saw whom.
-  const message = await ChatMessage.create({
+  const message = await postToJudges({
     speaker: { alias: loc("travel.enc.speaker") },
-    whisper: gmIds(),
     content,
     flags: {
       [MODULE_ID]: {

@@ -294,7 +294,6 @@ function bestSkill(actor, cfg, { auto = false } = {}) {
  * it. With several matching skill items the lowest target is used.
  */
 export function resolveCheck(actor, cfg, { auto = false, strength = true } = {}) {
-  const loc = (key) => game.i18n.localize(`ACKS-FORMATION.${key}`);
   const abilityParts = (list) =>
     (list ?? []).filter((p) => p.kind !== "conditions").map(({ label, value, cite }) => ({ label, value, ...(cite ? { cite } : {}) }));
   let found = null;

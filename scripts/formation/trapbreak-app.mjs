@@ -68,9 +68,6 @@ function placementsInReach(formation, reachFeet) {
     : knownPlacementsNear(formation, reachFeet);
 }
 
-/** Does an update's `changes` touch this dotted path? */
-const touches = (changes, path) => foundry.utils.hasProperty(changes, path);
-
 /**
  * Working on a trap: who is doing it, which trap, and by which column of the
  * table, shown before anything is rolled. The target is chosen, never inferred,
@@ -169,7 +166,7 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
    */
   _watchList() {
     const mine = (id) => !!id && this.candidates.some((a) => a.id === id);
-    const onActor = (actor, changes) => mine(actor?.id) || touches(changes, `flags.${MODULE_ID}`) || touches(changes, "ownership");
+    const onActor = (actor, changes) => mine(actor?.id) || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`) || foundry.utils.hasProperty(changes, "ownership");
     const onItem = (item) => mine(item?.parent?.id);
     const onEffect = (effect) => mine(effect?.parent?.id) || mine(effect?.parent?.parent?.id);
     const onToken = (token) => token?.id === this.formation?.tokenId;

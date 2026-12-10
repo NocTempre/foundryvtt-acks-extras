@@ -2275,7 +2275,7 @@ function countryOverrideRows(formation) {
  * clause, a dust wind that states no speed) prints nothing after its label.
  */
 function effectValue({ key, value, condition }) {
-  const loc = (k) => game.i18n.localize(`ACKS-FORMATION.travel.weather.effects.${k}`);
+  const loc = makeLoc("ACKS-FORMATION.travel.weather.effects");
   if (key.startsWith("throw.") || key.startsWith("forage.")) return signed(value);
   if (key === "visibility.feet") return `${value}'`;
   if (key === "visibility.factor" || key === "airSpeed") return `×${fractionLabel(value)}`;

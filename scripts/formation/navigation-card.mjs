@@ -1,4 +1,4 @@
-/* global ChatMessage, Hooks, game, ui */
+/* global Hooks, game, ui */
 /**
  * The day's navigation throw (RR 275) as a card whispered to the Judges, and
  * the lost episode a failure opens. The whisper guards the throw's one
@@ -17,7 +17,8 @@
  * being lost are written where the episode turns aware or ends
  * (`lost-episode.mjs`).
  */
-import { makeLoc, gmIds, elementOf } from "../lib/util.mjs";
+import { makeLoc, elementOf } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { getFormation } from "./formation-model.mjs";
 import { recordNavigationThrow, rollLandNavigation, travelOf } from "./travel.mjs";
@@ -138,9 +139,8 @@ export async function postNavigationThrow(formation, { by = "step", begin = begi
   verdict = loc(`nav.${verdictKey}`);
   // A failure on the failing edge already says so (nav.botched); only the succeeding edge is named here.
   const decided = result.botched ? null : naturalDecidedLine(result);
-  const message = await ChatMessage.create({
+  const message = await postToJudges({
     speaker: { alias: loc("nav.speaker") },
-    whisper: gmIds(),
     content: `<div class="acks-extras-nav-card">`
       + `<h3>${loc("nav.title")}</h3><ul>${rows.join("")}</ul>`
       + (decided ? `<p class="hint">${decided}</p>` : "")

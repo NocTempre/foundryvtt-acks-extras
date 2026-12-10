@@ -1,4 +1,4 @@
-/* global game, ui, foundry, Hooks, Roll, ChatMessage */
+/* global game, ui, foundry, Hooks, Roll */
 /**
  * A hex's stock, read and written: the half of the hex stock that touches the
  * map, the dice and the Judge. The procedure is [hex-stock.mjs](./hex-stock.mjs);
@@ -17,7 +17,8 @@
  * player is shown only what the party believes.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { makeLoc, gmIds, docOf, elementOf, escape as esc, unset } from "../lib/util.mjs";
+import { makeLoc, docOf, elementOf, escape as esc, unset } from "../lib/util.mjs";
+import { postToJudges } from "../lib/roll-audience.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { calendarDayOf, clockReading, dayOfWorldTime } from "../lib/world-time.mjs";
@@ -331,9 +332,8 @@ export function surveyorOf(formation) {
 
 /** A whispered Judge card: a heading, bullet lines, and trailing markup (already escaped). Resolves the message. */
 function whisperCard(lines, tail = "") {
-  return ChatMessage.create({
+  return postToJudges({
     speaker: { alias: loc("hexStock.survey.speaker") },
-    whisper: gmIds(),
     content: `<div class="acks-extras-search-card"><h3>${esc(loc("hexStock.survey.title"))}</h3>`
       + `<ul>${lines.map((l) => (l?.hint ? `<li><span class="hint">${esc(l.hint)}</span></li>` : `<li>${esc(l)}</li>`)).join("")}</ul>${tail}</div>`,
   });
