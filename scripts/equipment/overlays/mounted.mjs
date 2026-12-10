@@ -98,10 +98,13 @@ export function hasMilitarySaddle(mount) {
  * A war-trained mount. An explicit training kind on the sheet is
  * authoritative; "untrained" is the schema INITIAL, so it and blank read as
  * unstated and fall to the name — an imported war horse nobody hand-edited
- * still shows its line on the advisory card.
+ * still shows its line on the advisory card. Only a word is a training kind:
+ * a monster's `system.training` that is a record (a period and a modifier)
+ * reads as unstated too.
  */
 export function looksWarTrained(mount) {
-  const stated = String(mount?.system?.animal?.training ?? mount?.system?.training ?? "").toLowerCase();
+  const raw = mount?.system?.animal?.training ?? mount?.system?.training;
+  const stated = typeof raw === "string" ? raw.toLowerCase() : "";
   if (stated && stated !== "untrained") return stated === "war";
   return /\bwar\b/i.test(mount?.name ?? "");
 }
