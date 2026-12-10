@@ -1059,7 +1059,8 @@ export async function freeWebRelay(payload = {}) {
       freer,
       offered: !!entry?.options.includes(payload.option),
       // A Player's targets are on the scene that Player views; a Judge's own press names any token.
-      onScene: !payload.requestUserId || (!!token?.parent?.id && token.parent.id === game.users.get(payload.requestUserId)?.viewedScene),
+      // A sender whose viewed scene this client has not heard yet (a Judge's reload) is not refused for it.
+      onScene: !payload.requestUserId || ((viewed) => !viewed || token?.parent?.id === viewed)(game.users.get(payload.requestUserId)?.viewedScene),
       hidden: !!token?.hidden && !requesterOf(payload.requestUserId)?.isGM,
       // The sender's own seat decides block or warn, never this client's: a Player's request is refused here as it is where it was made. A cut is melee; a burn names its kind, and an unnamed or unknown one is judged as melee, the kind every press shares.
       bar: freer ? attackBarVerdict(freer, { kind: payload.option === "burn" && ATTACK_KINDS.includes(payload.kind) ? payload.kind : "melee", isGM: requesterOf(payload.requestUserId)?.isGM === true }) : null,
