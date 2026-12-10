@@ -62,9 +62,8 @@ holds an edited one (`held-edits.mjs`).
   refused: those rows stay and are marked. A deletion operator
   (`ForcedDeletion`; Foundry 14 deprecates `-=`) is never checked as a value.
   Imported tables arrive with `validate` on, hand-made ones off.
-- The backend stays RollTables (a module has no server side, so SQL would be
-  a second store in every browser), held in the rules compendium; the pack
-  design is local, `aia-tmp/20261210-rule-tables-pack-architect-report.md`.
+- The backend stays RollTables, held in the rules compendium (a module has no
+  server side, so SQL would be a second store in every browser).
 - The `jj` shelf-routing rule applies to shelved claims; tables are not shelved.
 
 ## Slices, in build order
@@ -82,6 +81,5 @@ Each phase is one clean session (Opus: it runs boards and reviews agent work)
 and sends one done message to its starter. Each slice lands with its DECISIONS
 entry (the supersessions both reports list) and a `changelog.d` fragment saying
 where it is found. Each table slice's upgrading sentence (re-run Import
-Everything; the tables move into the world compendium; Ruledata Browser
-overrides are not carried) is put to the owner at
-its landing.
+Everything, which writes the rules compendium; Browser overrides are not
+carried) is put to the owner at its landing.
