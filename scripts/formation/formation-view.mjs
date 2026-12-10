@@ -116,7 +116,7 @@ import {
 import { ENCOUNTER_TERRAINS, encounterTerrainFor } from "./encounters.mjs";
 import { encounterTerrainOf } from "./encounter-terrains.mjs";
 import { expeditionFrom, expeditionTip } from "../lib/movement-scales.mjs";
-import { countKey, docOf, fractionLabel, makeLoc } from "../lib/util.mjs";
+import { countKey, docOf, fractionLabel, makeLoc, tenths } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { collectMapItems, heldByCombat } from "./map-items.mjs";
 import { PARTY_CHECKS, resolveCheck } from "./party-rolls.mjs";
@@ -961,8 +961,6 @@ const STRIP_MODES = Object.freeze({
   settlement: "ACKS-FORMATION.settlement.legend",
 });
 
-const tenths = (n) => Math.round((Number(n) || 0) * 10) / 10;
-
 /**
  * The strip's clock cell for a journey: the time, whether it is night by the
  * journey's own reckoning, and the hours (in the calendar's own hours) to the
@@ -988,7 +986,7 @@ function journeyClock(t) {
   const now = reading.hour + (reading.minute + reading.second / 60) / 60;
   const until = (target) => {
     const ahead = (target - now) % reading.hoursPerDay;
-    return tenths(ahead > 0 ? ahead : ahead + reading.hoursPerDay);
+    return tenths(Number(ahead > 0 ? ahead : ahead + reading.hoursPerDay) || 0);
   };
   if (night) out.hoursToDawn = until(reading.dawn);
   else out.hoursToDusk = until(reading.dusk);
@@ -1181,7 +1179,7 @@ export function buildStripView(formation, speed, travelView = null) {
         readout.expeditionTip,
       ].join(" · "),
     };
-    strip.walked = { miles: tenths(t.day.miles), hours: tenths(t.day.hours) };
+    strip.walked = { miles: tenths(Number(t.day.miles) || 0), hours: tenths(Number(t.day.hours) || 0) };
     // A day nobody could price (its pace's hours, or the speed, not imported)
     // carries no budget: the tile says so instead of "of 0 h".
     strip.budget = {
@@ -1218,7 +1216,7 @@ function unitFigure(value) {
   if (!Number.isFinite(n) || n === 0) return 0;
   const size = Math.abs(n);
   if (size >= 10) return Math.round(n);
-  if (size >= 1) return Math.round(n * 10) / 10;
+  if (size >= 1) return tenths(n);
   // `floor(log10)` is the place of the leading digit; one more keeps the second.
   const places = Math.min(1 - Math.floor(Math.log10(size)), 20);
   return Number(n.toFixed(places));

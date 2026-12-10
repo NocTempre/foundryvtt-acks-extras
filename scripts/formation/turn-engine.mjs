@@ -1,5 +1,5 @@
 /* global game, foundry, ui, ChatMessage, Roll, fromUuid, Hooks */
-import { makeLoc, gmIds } from "../lib/util.mjs";
+import { makeLoc, gmIds, tenths } from "../lib/util.mjs";
 import { announceShift, shiftSources } from "./encounter-scaling.mjs";
 import { isNightNow, mayAdvanceWorldTime } from "../lib/world-time.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
@@ -817,7 +817,7 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
   // A hair of tolerance: a whole step's feet divided into steps must count as that many steps.
   const rounds = Math.floor(formation.clock.carryFeet / roundFeet + 1e-9);
   formation.clock.carryFeet = Math.max(0, formation.clock.carryFeet - rounds * roundFeet);
-  formation.clock.carryFeet = Math.round(formation.clock.carryFeet * 10) / 10;
+  formation.clock.carryFeet = tenths(formation.clock.carryFeet);
 
   if (rounds > 0) {
     formation.clock.movedThisTurn = true;

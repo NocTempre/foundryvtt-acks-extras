@@ -39,7 +39,7 @@ import { statblockColumns, rollRows, attackReading, attackRowOf, hdRating, bodyF
 import { bodyFormView } from "./body-forms.mjs";
 import { importedKits } from "./kits.mjs";
 import { openHpTool } from "../lib/apps/hp-app.mjs";
-import { makeLoc, numOrNull, plainRoll, toNum as num } from "../lib/util.mjs";
+import { makeLoc, numOrNull, plainRoll, tenths, toNum as num } from "../lib/util.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { itemCite } from "../lib/library.mjs";
 import { loyaltyBounds } from "../lib/score-bounds.mjs";
@@ -151,7 +151,7 @@ function computeEncumbrance(actor, extras) {
     speedFactor = state === "unencumbered" ? 1 : state === "overloaded" ? 0 : speedShare;
   }
   return {
-    stone: stone === null ? null : Math.round(stone * 10) / 10,
+    stone: stone === null ? null : tenths(stone),
     normal,
     max,
     maxMultiple,
@@ -168,7 +168,7 @@ function computeEncumbrance(actor, extras) {
 /** The rider's line: name, body and gear in stone (null where unknown) and a provenance tooltip. */
 function riderLine(rider) {
   const borne = borneBy6(rider);
-  return { name: rider.name, stone: borne === null ? null : Math.round((borne / 6) * 10) / 10, tip: riderBodyTip(rider) };
+  return { name: rider.name, stone: borne === null ? null : tenths(borne / 6), tip: riderBodyTip(rider) };
 }
 
 /** { key: label } choices maps consumed by templates. */

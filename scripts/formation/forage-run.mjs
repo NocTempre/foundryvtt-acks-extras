@@ -5,7 +5,7 @@
  * rolls them and deposits what is found into the forager's own pack.
  */
 import { MODULE_ID, RATION_PATTERN } from "./constants.mjs";
-import { escape as esc, makeLoc } from "./../lib/util.mjs";
+import { escape as esc, makeLoc, tenths } from "./../lib/util.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { quantityOf } from "../lib/storage-logic.mjs";
 import { inGoodsTurn } from "../lib/goods-turn.mjs";
@@ -214,7 +214,7 @@ function forageLines(results) {
     // A party-wide throw (water) names who threw it; "" is the party's best with no one named.
     const by = r.perParty ? { by: r.by ?? "" } : {};
     if (!(r.found > 0)) return { k: "nothing", label, throws: r.throws, ...by };
-    return { k: r.unit === "days" ? "found" : "foundStone", label, amount: Math.round(r.found * 10) / 10, throws: r.throws, ...by };
+    return { k: r.unit === "days" ? "found" : "foundStone", label, amount: tenths(r.found), throws: r.throws, ...by };
   });
 }
 

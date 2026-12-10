@@ -146,6 +146,15 @@ export function seededId(seed) {
 /** The value as a number, or `fallback` when it is not finite. */
 export const toNum = (v, fallback = 0) => (Number.isFinite(Number(v)) ? Number(v) : fallback);
 
+/**
+ * The figure rounded half-up to one decimal place, with no float noise.
+ * Multiplies by ten before rounding, so 0.35 gives 0.4; Foundry's
+ * `Number#toNearest(0.1)` divides by the interval and gives 0.3
+ * (`docs/lib/DECISIONS.md`). A non-number gives NaN: coerce at the call
+ * (`tenths(Number(x) || 0)`) where the figure can be absent.
+ */
+export const tenths = (n) => Math.round(n * 10) / 10;
+
 /** A stored figure as a positive number, or null for anything else (absent, blank, non-finite, zero, negative). */
 export function positiveFigure(value) {
   const n = Number(value);

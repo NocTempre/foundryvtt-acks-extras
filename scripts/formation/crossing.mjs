@@ -100,7 +100,7 @@ import { conditionNameKey, withShift } from "../lib/status-effects.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
-import { countKey, makeLoc, positiveFigure as positive, unset } from "../lib/util.mjs";
+import { countKey, makeLoc, positiveFigure as positive, tenths, unset } from "../lib/util.mjs";
 import { actorsHolding } from "../lib/record-holders.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
@@ -1989,9 +1989,6 @@ export function swimTargetTip(seen) {
 /** The imported page of a swimming figure's table, or the chapter's reference where none was imported. */
 const swimCite = (table) => citeFor(table) ?? swimmingRef();
 
-/** A figure shown to a tenth of a unit, so a share of a speed carries no float noise. */
-const tenth = (n) => Math.round(Number(n) * 10) / 10;
-
 /** The words a rescue's refusal gets: its own, then the throw's where the reason is shared. */
 export function rescueRefusalWords(reason, actor) {
   const key = `ACKS-FORMATION.crossing.relay.rescue${reason[0].toUpperCase()}${reason.slice(1)}`;
@@ -2066,7 +2063,7 @@ function swimPaceView(crossing, entry) {
   if (!Number.isFinite(feet)) return { text: "", tip: ref };
   const parts = (running ? row.pace.parts.run : row.pace.parts.combat).map((part) => `${loc(`swimming.pacePart.${part.key}`)} ${part.value}`);
   return {
-    text: loc("crossing.swim.pace", { feet: tenth(feet), mode: loc(`crossing.swim.mode.${running ? "running" : "combat"}`) }),
+    text: loc("crossing.swim.pace", { feet: tenths(feet), mode: loc(`crossing.swim.mode.${running ? "running" : "combat"}`) }),
     tip: row.pace.own ? [loc("crossing.swim.tip.ownSpeed"), swimmingRef()].join(" · ") : [...parts, ref].join(" · "),
   };
 }
@@ -2084,7 +2081,7 @@ function swimDrownView(row) {
     };
   const sinks = drown.feetPerRound === null
     ? { text: "", tip: swimCite("sinkFeetPerStone") }
-    : { text: loc("crossing.swim.sinks", { feet: tenth(drown.feetPerRound) }), tip: [named("encumbrance"), named("sink"), swimCite("sinkFeetPerStone")].filter(Boolean).join(" · ") };
+    : { text: loc("crossing.swim.sinks", { feet: tenths(drown.feetPerRound) }), tip: [named("encumbrance"), named("sink"), swimCite("sinkFeetPerStone")].filter(Boolean).join(" · ") };
   return { breath, sinks };
 }
 
@@ -2123,7 +2120,7 @@ function swimRescueView(entry, entries) {
   const options = [{ value: "", label: loc("crossing.swim.rescuerNone"), selected: !current }];
   for (const { e, refusal } of listed) {
     const id = e.member.actorId;
-    const plain = stone === null ? e.actor.name : loc("crossing.swim.rescuerOption", { name: e.actor.name, stone: tenth(stone) });
+    const plain = stone === null ? e.actor.name : loc("crossing.swim.rescuerOption", { name: e.actor.name, stone: tenths(stone) });
     const marked = refusal !== null;
     options.push({ value: id, label: marked ? loc("crossing.swim.rescuerMarked", { label: plain, mark: markOf(e, refusal) }) : plain, selected: id === current, disabled: marked && !judge });
   }

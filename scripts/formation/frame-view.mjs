@@ -24,7 +24,7 @@
  */
 import { SAVE_ICONS } from "../character-sheet/constants.mjs";
 import { saveKindOf } from "../lib/actor-compat.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { makeLoc, tenths } from "../lib/util.mjs";
 import { lightCite } from "../lib/light.mjs";
 import { timeUnitCite, turnSeconds } from "../lib/time-unit.mjs";
 
@@ -452,7 +452,7 @@ function headsOf(view, { headcount, seat = {} }) {
       title: loc("head.delve", { turns, elapsed }),
       sub: loc("head.delveSub"),
       // The elapsed time is the turns at the turn's length, which `formatTurns` reads from lib's time unit.
-      tip: loc("head.delveTip", { turns, elapsed, length: Math.round((turnSeconds() / 60) * 10) / 10, cite: timeUnitCite() }),
+      tip: loc("head.delveTip", { turns, elapsed, length: tenths(turnSeconds() / 60), cite: timeUnitCite() }),
       asks,
     },
     settlement: { title: loc("head.city", { turns }), sub: loc("head.citySub"), tip: loc("head.cityTip", { turns }), asks },

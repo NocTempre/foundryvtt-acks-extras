@@ -7,7 +7,7 @@
  * template as `data-tooltip-text`. A figure with nothing imported behind it
  * carries the page reference alone.
  */
-import { makeLoc } from "../lib/util.mjs";
+import { makeLoc, tenths } from "../lib/util.mjs";
 import { VISION_MODES, senseCite } from "../lib/senses.mjs";
 import { rideLabel, rideOf } from "./conveyance.mjs";
 import { encumbranceOf, holdsColumn } from "./formation-model.mjs";
@@ -88,7 +88,7 @@ export function darkSightTip(sight) {
 export function trainPaceTip(name, feet, load) {
   if (typeof feet !== "number") return loc("trainNoPace", { name });
   if (load == null) return loc("trainPaceOwn", { name, feet });
-  return loc("trainPaceLoad", { name, feet, load: Math.round(load * 10) / 10, cite: loc("citeVehicle") });
+  return loc("trainPaceLoad", { name, feet, load: tenths(load), cite: loc("citeVehicle") });
 }
 
 /** The train row's station counts: what each figure is, with its parts. */

@@ -12,7 +12,7 @@ import { rollDayEncounters } from "./encounter-card.mjs";
 import { runRestNight } from "./rest.mjs";
 import { campRefusal, campStands, makeCamp } from "./camp.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { makeLoc, tenths } from "../lib/util.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -48,8 +48,6 @@ export async function closeDay(formation) {
   }
   return entry;
 }
-
-const oneDecimal = (n) => Math.round((Number(n) || 0) * 10) / 10;
 
 /** Remember that the question has been put, so a drag does not put it again. */
 function markOffered(formationId) {
@@ -95,9 +93,9 @@ export async function offerDayEnd(formationId) {
     classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
     // A pace whose hours are not imported carries no budget to name.
     content: `<p>${budget.hours == null
-      ? loc("travel.dayEnd.bodyUnpriced", { miles: oneDecimal(t.day.miles), hours: oneDecimal(t.day.hours) })
+      ? loc("travel.dayEnd.bodyUnpriced", { miles: tenths(Number(t.day.miles) || 0), hours: tenths(Number(t.day.hours) || 0) })
       : loc("travel.dayEnd.body", {
-        miles: oneDecimal(t.day.miles), hours: oneDecimal(t.day.hours), budget: oneDecimal(budget.hours),
+        miles: tenths(Number(t.day.miles) || 0), hours: tenths(Number(t.day.hours) || 0), budget: tenths(budget.hours),
       })}${dark ? ` ${loc("travel.dayEnd.dark")}` : ""}</p>`,
     buttons: [
       { action: "end", label: loc("travel.dayEnd.end"), default: true },

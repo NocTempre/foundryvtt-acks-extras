@@ -42,6 +42,7 @@
  * so its nodes and its `Event` are that window's.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { tenths } from "./util.mjs";
 import { attackSide, facingStep, isAdjacent, FACING_KEYS } from "./facing.mjs";
 import { attackMath, conditionSet, subjectOf } from "./conditions.mjs";
 import { attackInFlight } from "./patches/attack-throw.mjs";
@@ -311,7 +312,7 @@ export function lineFor(read, down, loc, { kind, hold = null, nameOf = () => nul
   if (!read.side) return { line: loc("line.hex"), tip: loc("tip.hex") };
   const side = loc(`side.${read.side}`);
   const facing = loc(`facing.${read.facing}`);
-  const degrees = Math.round(read.rotation * 10) / 10;
+  const degrees = tenths(read.rotation);
   const tip = `${loc("tip.read", { side, facing, rotation: degrees })} ${loc("tip.setting")}`;
   if (read.side === "front") return { line: loc("line.front", { facing }), tip };
   const where = loc(`where.${read.side}`);

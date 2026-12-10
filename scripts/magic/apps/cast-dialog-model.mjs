@@ -19,7 +19,7 @@ import { gateTip } from "../cast-gates.mjs";
 import { needsBearer, kindChoices, saveModifierOf } from "../cast-mods.mjs";
 import { FIELD_KIND } from "../../lib/field-spec.mjs";
 import { bucketView, BUCKET_LANG_PREFIX, BUCKET_ACTIONS } from "../../lib/bucket.mjs";
-import { makeLoc } from "../../lib/util.mjs";
+import { makeLoc, tenths } from "../../lib/util.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { invocationFigure } from "../cast-level.mjs";
 import { procedureHeading } from "../cast-procedure.mjs";
@@ -34,9 +34,9 @@ const loc = makeLoc(CAST_PREFIX);
 
 /** The text of a range verdict's tooltip: the targets out of range with each measured distance, then the range's parts (figure and source) and the spell's page reference. */
 export function rangeTip(v, cite) {
-  const targets = v.out.map((t) => loc("tip.rangeTarget", { name: t.name, gap: Math.round(t.gap * 10) / 10 })).join("; ");
+  const targets = v.out.map((t) => loc("tip.rangeTarget", { name: t.name, gap: tenths(t.gap) })).join("; ");
   const parts = (v.parts ?? []).map((p) => loc(`tip.rangePart.${p.key}`, { value: Math.round(p.value * 100) / 100 })).join(" · ");
-  return loc("tip.range", { targets, limit: Math.round(v.limit * 10) / 10, parts, cite });
+  return loc("tip.range", { targets, limit: tenths(v.limit), parts, cite });
 }
 
 /** The text of the count's tooltip: the figure with the parts it is made of (`targetCount`) and the page reference; the page reference alone where the count is blank. */
@@ -484,7 +484,7 @@ function summonView(ctx, pick, judged, { cite, level }) {
   const mark = (o) => ({ value: o.value, label: seatLabel({ name: o.name, opens: o.opens, neutral: neutralLabel() }), opens: o.opens, selected: o.value === pick?.ref });
   const ceiling = judged?.ceiling ?? null;
   const parens = cite ? ` (${cite})` : "";
-  const feet = Number.isFinite(judged?.range) ? Math.round(judged.range * 10) / 10 : null;
+  const feet = Number.isFinite(judged?.range) ? tenths(judged.range) : null;
   // A caster who marches in a party makes the creatures its members: no place is clicked, so no range or calling line applies.
   const placement = ctx.summon.party
     ? { text: loc("dialog.summonJoins", { party: ctx.summon.party.name ?? "" }), tip: "" }
@@ -621,13 +621,13 @@ export function dialogContext(ctx, state = {}, { modeLabel = (k) => k, visibilit
       img: t.img ?? "",
       off: gate?.affected === false,
       far: Boolean(far),
-      line: Number.isFinite(gap) ? loc("dialog.gap", { gap: Math.round(gap * 10) / 10 }) : loc("dialog.gapUnknown"),
+      line: Number.isFinite(gap) ? loc("dialog.gap", { gap: tenths(gap) }) : loc("dialog.gapUnknown"),
       tip:
         gate?.affected === false
           ? gateTip(gate.why, loc, { name: t.name, cite })
           : far
             ? rangeTip({ out: [far], limit: reach.range.limit, parts: reach.range.parts }, cite)
-            : Number.isFinite(gap) ? loc("tip.gap", { name: t.name, gap: Math.round(gap * 10) / 10 }) : loc("dialog.rangeUnmeasured"),
+            : Number.isFinite(gap) ? loc("tip.gap", { name: t.name, gap: tenths(gap) }) : loc("dialog.rangeUnmeasured"),
       removeLabel: loc("dialog.remove", { name: t.name }),
       pills: pickHolders.has(t.uuid)
         ? holder.weapons.map((w) => ({ id: w.id, label: w.magic ? loc("dialog.weaponMagic", { name: w.name }) : w.name, on: w.id === on, magic: w.magic }))

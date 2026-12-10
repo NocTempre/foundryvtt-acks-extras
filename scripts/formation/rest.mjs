@@ -32,7 +32,7 @@ import { conditionStacksOf, setConditionStacks } from "../lib/status-effects.mjs
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToTable } from "../lib/roll-audience.mjs";
 import { abilityMod } from "../lib/actor-read.mjs";
-import { makeLoc } from "../lib/util.mjs";
+import { makeLoc, tenths } from "../lib/util.mjs";
 import { autoVerdict, rollThrow } from "../lib/throws.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -41,8 +41,6 @@ const loc = makeLoc("ACKS-FORMATION");
 export const FATIGUE_FLAG = "fatigue";
 
 const LABOR = /\blabou?r\b/i;
-
-const oneDecimal = (n) => Math.round((Number(n) || 0) * 10) / 10;
 
 /** The lang key naming one reason a night was not restful. */
 const nightReason = (key) => loc(`rest.reason.${key}`);
@@ -73,7 +71,7 @@ function healingNote(healing) {
 function rowOf(result) {
   const detail = [];
   if (result.armour) {
-    detail.push(loc("rest.armourThrow", { roll: result.armour.roll, stone: oneDecimal(result.armour.stone) }));
+    detail.push(loc("rest.armourThrow", { roll: result.armour.roll, stone: tenths(Number(result.armour.stone) || 0) }));
   }
   if (!result.restful) detail.push(result.nightReasons.map(nightReason).join(", "));
   if (result.reasons.length) detail.push(result.reasons.map(fatigueReason).join(", "));

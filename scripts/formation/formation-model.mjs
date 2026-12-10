@@ -6,6 +6,7 @@ import { holdOf } from "../vehicles/hold.mjs";
 import { VEHICLE_TYPE } from "../vehicles/constants.mjs";
 import { borneWeight6, characterSpeeds, load6, loadStone } from "../lib/capacity.mjs";
 import { STONE } from "../lib/item-model.mjs";
+import { tenths } from "../lib/util.mjs";
 import {
   carriedBody,
   DEFAULT_PARTY_IMAGE,
@@ -842,7 +843,7 @@ export const isCasualty = (actor, member = null) => !isSummonMember(member) && i
 const carrierBase = (actor) => {
   if (!isMonsterChassis(actor)) return encumbranceOf(actor);
   const stone = loadStone(actor);
-  return stone === null ? null : Math.round(stone * 10) / 10;
+  return stone === null ? null : tenths(stone);
 };
 
 /**
@@ -869,13 +870,13 @@ export function carriedLoad(formation) {
       // on a stretcher.
       : down.reduce((sum, e) => sum + body.stone + (borneWeight6(e.actor) / STONE) * body.gearShare, 0);
   const sharePerCarrier =
-    totalStone != null && carriers.length ? Math.round((totalStone / carriers.length) * 10) / 10 : null;
+    totalStone != null && carriers.length ? tenths(totalStone / carriers.length) : null;
   return {
     down: down.map((e) => e.actor),
     carriers: carriers.map((e) => {
       const baseEnc = carrierBase(e.actor);
       const capacity = maxStoneOf(e.actor);
-      const effEnc = baseEnc === null ? null : Math.round((baseEnc + sharePerCarrier) * 10) / 10;
+      const effEnc = baseEnc === null ? null : tenths(baseEnc + sharePerCarrier);
       return {
         actor: e.actor,
         name: e.actor.name,
@@ -886,7 +887,7 @@ export function carriedLoad(formation) {
         over: capacity != null && effEnc !== null && effEnc > capacity,
       };
     }),
-    totalStone: Math.round(totalStone * 10) / 10,
+    totalStone: tenths(totalStone),
     sharePerCarrier,
   };
 }

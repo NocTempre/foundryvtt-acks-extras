@@ -42,7 +42,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { attackDie, autoVerdict, explodesTwenties, rollThrow } from "../lib/throws.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
-import { makeLoc, unset } from "../lib/util.mjs";
+import { makeLoc, tenths, unset } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
@@ -507,7 +507,7 @@ export async function setRigger(formation, actorId, { crossingId = null } = {}) 
 /** The load chip of a crawl: the load against what the ropes bear, a figure nobody imported or could read blank. */
 function loadChip(formation, crossing) {
   const rope = crawlLoadFor(formation, crossing);
-  const figure = (n) => (n === null ? loc("crossing.rig.blank") : String(Math.round(n * 10) / 10));
+  const figure = (n) => (n === null ? loc("crossing.rig.blank") : String(tenths(n)));
   return {
     text: loc("crossing.rig.load", { load: figure(rope.load), limit: figure(rope.limit) }),
     tip: [loc("crossing.rig.loadTip"), citeFor("traverseLoadPerRope") ?? spelunkingRef()].join(" · "),
@@ -587,9 +587,6 @@ export function ropeView(formation, crossing, entries, { canSetup }) {
 /** The page every belay figure names where none was imported. */
 const belayCite = () => citeFor("belayDangerBand") ?? spelunkingRef();
 
-/** A figure shown to a tenth, so a fraction of a stone carries no float noise. */
-const tenth = (n) => Math.round(Number(n) * 10) / 10;
-
 /**
  * One belay as a seat reads it: `belayRefusal` over the belayer's own
  * Dungeonbashing figure (`resolveCheck`, Strength included) with the climber's
@@ -632,7 +629,7 @@ function belayRowOf(formation, crossing, climber, belayer, rope, seat) {
 /** The belayer's target as a tooltip: his own figure with its parts, the climber's stone or the exemption, then the page. */
 function belayTip(row) {
   const parts = [targetTooltip(row.figure, 0)];
-  if (row.belay.parts.some((p) => p.key === "stone")) parts.push(loc("crossing.belay.part.stone", { value: tenth(row.stone) }));
+  if (row.belay.parts.some((p) => p.key === "stone")) parts.push(loc("crossing.belay.part.stone", { value: tenths(row.stone) }));
   else if (row.exempt) parts.push(loc("crossing.belay.part.exempt"));
   parts.push(belayCite());
   return parts.join(" · ");
@@ -796,7 +793,7 @@ export async function belayFall(formation, crossing, climberId) {
         name: loc("crossing.belay.climbRow", { name: b.actor.name }),
         total: climb.total,
         target,
-        targetTooltip: [targetTooltip(own.figure, own.judgeMod, paceOfRow(own), own.judgeModBy, own.traverse), loc("crossing.belay.part.stone", { value: tenth(row.stone) }), belayCite()].join(" · "),
+        targetTooltip: [targetTooltip(own.figure, own.judgeMod, paceOfRow(own), own.judgeModBy, own.traverse), loc("crossing.belay.part.stone", { value: tenths(row.stone) }), belayCite()].join(" · "),
         detail: loc("crossing.card.botch", { natural: climbNatural }),
         outcome: loc(`crossing.belay.climb.${drops ? "falls" : "holds"}`),
         emphasis: drops ? "failure" : "success",
