@@ -50,7 +50,10 @@
  *          followed, is refused unless a transform names each source it served,
  *          and code moved into a module holding no row is judged as a transform
  *          of its own. A row may go with its code, renamed or moved, under its
- *          id.
+ *          id. A kept row whose sources narrowed is judged the same way
+ *          whether its code changed, only lost tokens or was not touched; a
+ *          row not yet audited (`sources` null) is judged only when its code
+ *          changed, since filling it in is the audit.
  *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
  *          entry new in `cookbook/*.json` whose kind a row's `kinds` holds,
  *          whichever book it is in (a book no row lists yet goes through the
@@ -359,8 +362,29 @@ export function diffProblems({ changes, from, to, entries }) {
     return t.lits.some((l) => [...l.matchAll(/[./]/g)].map((m) => l.slice(0, m.index)).concat(l).some((head) => served.has(head)));
   };
 
+  /* The sources a base row served that its tip row (null: deleted) no longer lists, as `{id, book}`; a null base served every book. */
+  const shedOf = (base, row) => {
+    if (row !== null && JSON.stringify(row.sources) === JSON.stringify(base.sources)) return [];
+    const was = base.sources === null ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(base.sources);
+    const now = row === null ? new Map() : normalise(row.sources);
+    const gone = [];
+    if (now === null) return gone;
+    for (const [bk, v] of was) {
+      const n = now.get(bk);
+      // A scene row shrinks by id only from an explicit list: `universe` reads `doc.entries`, and scene, zone and link rows live in `doc.scenes`, so a `"*"` or `null` base cannot be narrowed by scene id.
+      if (n === undefined) {
+        gone.push({ id: bk, book: true });
+      } else if (v === "*" && n !== "*") {
+        for (const id of universe(bk, base.kinds)) if (!n.has(id)) gone.push({ id, book: false });
+      } else if (v !== "*" && n !== "*") {
+        for (const id of v) if (!n.has(id)) gone.push({ id, book: false });
+      }
+    }
+    return gone;
+  };
+
   /* Where each base row's code stands in the tip. */
-  const pick = (s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
+  const pick =(s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
   /** The word a symbol is used by: a method's key, else its name. */
   const wordOf = (name) => name.slice(name.lastIndexOf("#") + 1);
   const words = new Map();
@@ -422,7 +446,10 @@ export function diffProblems({ changes, from, to, entries }) {
   const followed = new Map();
   for (const base of from.rows) {
     const tipPath = tipOf(base.path);
-    if (changed.has(tipPath) || deleted.has(base.path) || !toIdx.get(tipPath)?.has(base.symbol)) followed.set(base.id, follow(base));
+    const tipRow = toIdx.get(tipPath)?.get(base.symbol);
+    // A kept row that shed sources is judged though its module is untouched.
+    const narrowed = tipRow && base.sources !== null && shedOf(base, tipRow).length > 0;
+    if (changed.has(tipPath) || deleted.has(base.path) || !tipRow || narrowed) followed.set(base.id, follow(base));
   }
   /* A row that went with its code: the base row of its id, whose symbol left its place for exactly the one this row names. */
   const travelled = (row) => {
@@ -502,29 +529,15 @@ export function diffProblems({ changes, from, to, entries }) {
     // A new name alone changes nothing: the old one's uses read as the new one's.
     if (single?.sym && single.sym.name !== base.symbol) wasStream = wasStream.split("\u0000").map((w) => (w === wordOf(base.symbol) ? wordOf(single.sym.name) : w)).join("\u0000");
     const same = wasStream === nowStream || onlyRemoves(wasStream, nowStream);
-    if (row !== null && same) continue;
-    const label = `${base.id} ${tipPath} ${base.symbol}`;
+    const removed = shedOf(base, row);
+    // The audit that fills in a row's `sources` is not a narrowing: a null base is judged on changed code only.
+    if (row !== null && same && (!removed.length || base.sources === null)) continue;
+    const label =`${base.id} ${tipPath} ${base.symbol}`;
     const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
     // A row still in the tip is judged on the transform it names; the base's names one only for a row deleted in this change.
     const transform = (row === null ? base.transform : row.transform) ?? null;
     // Code moved into a module that holds no row is judged as that module's: a clean transform naming the sources is the migration itself.
     const homes = [...new Set(parts.map((p) => p.rel))].filter((rel) => rel !== tipPath && rowless(rel));
-    const was = base.sources === null ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(base.sources);
-    const now = row === null ? new Map() : normalise(row.sources);
-    const removed = [];
-    if (now !== null) {
-      for (const [bk, v] of was) {
-        const n = now.get(bk);
-        // A scene row shrinks by id only from an explicit list: `universe` reads `doc.entries`, and scene, zone and link rows live in `doc.scenes`, so a `"*"` or `null` base cannot be narrowed by scene id.
-        if (n === undefined) {
-          removed.push({ id: bk, book: true });
-        } else if (v === "*" && n !== "*") {
-          for (const id of universe(bk, base.kinds)) if (!n.has(id)) removed.push({ id, book: false });
-        } else if (v !== "*" && n !== "*") {
-          for (const id of v) if (!n.has(id)) removed.push({ id, book: false });
-        }
-      }
-    }
     // A deleted row names no transform of its own, and an emptied one cannot stay to name it (`stale`), so any rowless transform in the change may carry its sources.
     const pool = row === null ? [transform, ...homes, ...changedModules.filter(rowless)] : [transform, ...homes];
     const loose = removed.filter((gone) => !pool.some((rel) => evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
@@ -534,7 +547,9 @@ export function diffProblems({ changes, from, to, entries }) {
       continue;
     }
     const readsDown = sum(row.sourceReads) < sum(base.sourceReads);
-    if (loose.length) {
+    if (loose.length && same) {
+      problems.push(`touch: ${label} narrowed its sources with no code added, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
+    } else if (loose.length) {
       problems.push(`touch: ${label} changed${goneTo} and ${loose.length} source(s) left its row without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
     } else if (!readsDown && !removed.length) {
       problems.push(`touch: ${label} changed${goneTo} and its row did not shrink. Move the book or entries you are changing to a staging-record transform and take them off the row, or leave the symbol alone. ${held}`);
