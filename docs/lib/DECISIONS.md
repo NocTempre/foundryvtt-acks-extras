@@ -4856,18 +4856,18 @@ The owner, 2026-12-10: "Add these to this release, start the work in a new sessi
 - Core's `foundry.utils.debounce` replaces a timer that only trails. The skill ladders' rebuild and the weapon rows' change announcement each make theirs on the first call, so the module still imports with no Foundry global.
 - The merchandise catalogue had two watchers of one change, the engine's and the registrar's, so a pack good's change primed the compendium half twice. The registrar's watcher is the one left.
 - `lib/roll-dialog.mjs` escapes through `lib/util.mjs` `escape` and localizes through `makeLoc`, where it kept a copy of each; the adventuring-roll patch takes the same `escape`.
-- `formation/turn-engine.mjs` reads an actor's effects through core's `allApplicableEffects()` with no fallback to `actor.effects`: every v14 actor carries the iterator.
-- A bundle row (id, uuid, quantity, name, image, type, whether it is in a compendium) is written by `lib/bundles-logic.mjs` `bundleRow`, the writer half of MD-11a; the class package's own `listRow` wrote the same shape.
-- `formation/plate.mjs` reads the grid where it rebuilt it (FO-11): a hex grid's orientation is the grid's `columns` flag, the scene rectangle is `dimensions.sceneRect`, and a square cell's outline is the grid's `getVertices`.
+- `formation/turn-engine.mjs` reads an actor's effects through core's `allApplicableEffects()` with no fallback to `actor.effects`: every actor carries the iterator on 14.371, the one build on the shelf, and the old fallback was never taken there.
+- A bundle row (id, uuid, quantity, name, image, type, whether it is in a compendium) is written by `lib/bundles-logic.mjs` `bundleRow`; the class package's own `listRow` wrote the same shape. The importer's two inline rows (`kit-bundles.mjs`, `kit-presets.mjs`) are the importer's to fold.
+- `formation/plate.mjs` reads the grid where it rebuilt it: a hex grid's orientation is the grid's `columns` flag, the scene rectangle is `dimensions.sceneRect`, and a square cell's outline is the grid's `getVertices`.
 
 **Stays.**
 - `formation/rewards-app.mjs` `#redraw`: one timer with two delays, at once for a chosen holder and after the typing rests otherwise, cleared on close. A debounce has one delay.
 - `magic/apps/cast-dialog.mjs` `#scheduleRefresh`: cleared when the dialog unhooks. Core's debounce carries `cancel` in 14.371, the one build on the shelf. The module's minimum is 14, and no earlier build is at hand to show it is there.
 - `lib/window-title.mjs`: a hover delay with an at-once path while a tooltip already shows, which is the shape core's tooltip manager keeps (`TOOLTIP_ACTIVATION_MS`). It collapses no burst.
-- The rewards window's caret (FO-6): core keeps focus by `id` or `name` and never keeps a caret (`_preSyncPartState`, `_syncPartState`). The rewards fields are found per holder by `data-field` and `data-key`. The header band's restore is private, keyed on `name`, and also puts back uncommitted text. A shared helper would hold one `setSelectionRange` line.
+- The rewards window's caret: core keeps focus by `id` or `name` and never keeps a caret (`_preSyncPartState`, `_syncPartState`). The rewards fields are found per holder by `data-field` and `data-key`. The header band's restore is private, keyed on `name`, and also puts back uncommitted text. A shared helper would hold one `setSelectionRange` line.
 - `formation/plate.mjs` `neighbourToward`: core's adjacency named by the module's compass, so the direction a press names and the cell it moves to come from one rule. Core's `getShiftedOffset` would need a direction table that has to agree with `compassBetween`.
 - `formation/plate.mjs` `clipSegment`: the plate's geometry carries clipped coordinates, and a dashed road starts from the cell's edge. `lib/wall-geometry.mjs` `segmentTouchesRect` answers whether a segment crosses, not where.
-- The class package preview's bundle reader, the reader half of MD-11a: `templateContents` counts a row's written zero as one, and the system's drop (`bundleRows`) reads it as none.
+- The class package preview's bundle reader: `templateContents` counts a row's written zero as one, and the system's drop (`bundleRows`) reads it as none.
 
 **Rejected.** One lib timer helper for every site above: the sites that stay differ in exactly what such a helper would hide (two delays, a cancel at unhook, an at-once path), and the ones that only trail have core's.
 

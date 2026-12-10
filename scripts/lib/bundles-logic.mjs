@@ -1,5 +1,6 @@
 /**
- * The Foundry-free half of opening a bundle: what its rows become on an actor.
+ * The Foundry-free half of opening a bundle: what its rows become on an actor,
+ * and the row a bundle stores for a document (`bundleRow`).
  * Works on plain item data and returns data; `bundles.mjs` resolves the rows
  * and makes the writes.
  */
