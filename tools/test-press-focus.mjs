@@ -1,13 +1,12 @@
 /**
- * Focus across a press that re-renders its window (scripts/lib/press-focus.mjs).
- *
- * A minimal tree stands in for the DOM: nodes with a parent, `dataset`,
- * `closest`, `contains`, `querySelectorAll("[data-action]")` and `focus`,
- * under a document holding `activeElement`. A render is simulated by building
- * a fresh tree, which detaches every old node and drops focus to the body, as
- * a part's replaced HTML does. What a mock cannot prove is that core's own
- * click dispatch, a real keyboard press and `focus()` on a live button behave
- * so; that is the live walk's.
+ * What `PressFocus` (scripts/lib/press-focus.mjs) answers to the nodes it is handed: the
+ * cases a seat cannot reach or cannot time. A press and its re-render on a real window are
+ * asserted by `tools/e2e/lib/press-focus.spec.mjs`: focus returning to the toggle that was
+ * pressed by Enter, Space and the pointer, told among rows of one identity by position, with a
+ * changed tooltip. What stays here: the lapse of the window after a press, a press that
+ * writes twice, a count that changed, a control removed or disabled, a row's home, focus held
+ * elsewhere or by another document, a later press replacing an earlier one, and refused
+ * arguments. A small tree of plain objects stands in for the nodes; the clock is a parameter.
  */
 import assert from "node:assert/strict";
 import { PressFocus, PRESS_FOCUS_TTL_MS } from "../scripts/lib/press-focus.mjs";
@@ -82,18 +81,6 @@ function cycle({ doc, press, rebuild, clock = 1000, finish = clock + 50, target 
   return { state, root: next, restored: state.restore(next, finish) };
 }
 
-ok("a shortcut keeps keyboard focus across its re-render", () => {
-  const doc = makeDocument();
-  const root = makeWindow(doc, [shortcut(doc, "a"), shortcut(doc, "b"), shortcut(doc, "c")]);
-  const { root: next, restored } = cycle({
-    doc, press: { root, control: root.children[1] },
-    rebuild: () => makeWindow(doc, [shortcut(doc, "a"), shortcut(doc, "b", { pressed: true }), shortcut(doc, "c")]),
-  });
-  assert.equal(restored, next.children[1]);
-  assert.equal(doc.activeElement, next.children[1]);
-  assert.equal(doc.activeElement.dataset.shortcut, "b");
-});
-
 ok("a pill is told from its siblings by its whole data set, not its action alone", () => {
   const doc = makeDocument();
   const root = makeWindow(doc, [pill(doc, "x"), pill(doc, "y"), pill(doc, "z")]);
@@ -103,16 +90,6 @@ ok("a pill is told from its siblings by its whole data set, not its action alone
   });
   assert.equal(restored.dataset.slot, "z");
   assert.equal(doc.activeElement, next.children[2]);
-});
-
-ok("a changed tooltip does not change which control it is", () => {
-  const doc = makeDocument();
-  const root = makeWindow(doc, [button(doc, { action: "toggleBucket", bucket: "k", tooltipText: "closed" })]);
-  const { root: next, restored } = cycle({
-    doc, press: { root, control: root.children[0] },
-    rebuild: () => makeWindow(doc, [button(doc, { action: "toggleBucket", bucket: "k", tooltipText: "open, 3 members" })]),
-  });
-  assert.equal(restored, next.children[0]);
 });
 
 ok("a press on a child of the control (a glyph inside the button) names the control", () => {
@@ -128,14 +105,6 @@ ok("a press on a child of the control (a glyph inside the button) names the cont
   const next = makeWindow(doc, [button(doc, { action: "trainingEdit" })]);
   doc.activeElement = doc.body;
   assert.equal(state.restore(next, 10), next.children[0]);
-});
-
-ok("repeated controls of one identity are told by their position", () => {
-  const doc = makeDocument();
-  const rows = () => makeWindow(doc, [button(doc, { action: "itemEdit" }), button(doc, { action: "itemEdit" }), button(doc, { action: "itemEdit" })]);
-  const root = rows();
-  const { root: next, restored } = cycle({ doc, press: { root, control: root.children[1] }, rebuild: rows });
-  assert.equal(restored, next.children[1]);
 });
 
 ok("repeated controls that changed in number are ambiguous, so focus goes nowhere", () => {

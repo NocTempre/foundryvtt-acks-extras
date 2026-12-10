@@ -1,7 +1,10 @@
 /**
- * `writeOnChange` (scripts/lib/press-safe-change.mjs): a change made during a
- * press on one of the window's controls is written after the press ends, and
- * after the click; any other change is written at once.
+ * `writeOnChange` (scripts/lib/press-safe-change.mjs) at the edges a seat
+ * cannot raise: a pointercancel releases a held change, a press on something
+ * that is not a control holds nothing, and after a release the next change is
+ * written once. That a change made during a press on a control lands with the
+ * click, and one made with no press lands at once, is
+ * `tools/e2e/lib/press-focus.spec.mjs`.
  */
 import assert from "node:assert/strict";
 import { writeOnChange } from "../scripts/lib/press-safe-change.mjs";
@@ -41,28 +44,6 @@ const setup = () => {
   writeOnChange(root, (field) => writes.push(field.value));
   return { doc, root, writes };
 };
-
-await check("a change with no press is written at once", async () => {
-  const { root, writes } = setup();
-  fire(root, new Node({ value: "a" }), "change");
-  assert.deepEqual(writes, ["a"]);
-});
-
-await check("a change during a press on a control waits for the release and the click", async () => {
-  const { doc, root, writes } = setup();
-  const button = new Node({ control: true });
-  const field = new Node({ value: "b" });
-  const order = [];
-  fire(root, button, "pointerdown");
-  fire(root, field, "change");
-  assert.deepEqual(writes, [], "held during the press");
-  doc.dispatchEvent(new Event("pointerup"));
-  order.push(`click, writes ${writes.length}`);
-  assert.deepEqual(writes, [], "still held when the click is dispatched");
-  await tick();
-  assert.deepEqual(writes, ["b"]);
-  assert.deepEqual(order, ["click, writes 0"]);
-});
 
 await check("a pointercancel releases the held change too", async () => {
   const { doc, root, writes } = setup();
