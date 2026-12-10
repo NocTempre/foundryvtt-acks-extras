@@ -864,8 +864,11 @@ function onPreCreateMessage(message) {
     if (targetAc) update[`flags.${MODULE_ID}.${TARGET_AC_FLAG}`] = targetAc;
     const held = typeof data.content === "string" && data.content.includes("attack-throw-card") ? heldUnder(data.actorUuids, barsInFlight) : null;
     const made = held ? cardKindOf(data.content, (kind) => game.i18n.localize(`ACKS.throw.attackType.${kind}`)) : null;
-    // A carrier's attack is read under its delivery kind, though its card says `magic`.
-    const bars = held ? cardBarsOf(held, made === MAGIC_ATTACK_TYPE ? (carrierOf(held.item)?.delivery ?? null) : made) : null;
+    // A carrier's attack is read under its delivery kind, though its card says `magic`. A card whose kind cannot be read falls back on
+    // the kind the attack asked for, and says so, rather than drop its bars unseen.
+    const asked = ATTACK_KINDS.includes(held?.type) ? held.type : null;
+    if (held && !made) console.warn(`${MODULE_ID} | an attack card's kind could not be read off its footer; its bars are told for ${asked ?? "no kind"}`);
+    const bars = held ? cardBarsOf(held, made === MAGIC_ATTACK_TYPE ? (carrierOf(held.item)?.delivery ?? null) : (made ?? asked)) : null;
     if (bars) update[`flags.${MODULE_ID}.${ATTACK_BARS_FLAG}`] = bars;
     if (Object.keys(update).length) message.updateSource(update);
   } catch (err) {
@@ -1040,8 +1043,10 @@ async function onMakeAttackThrow(wrapped, options = {}) {
     }
     if (priorTargetAc) targetAcInFlight.set(this.uuid, priorTargetAc);
     else targetAcInFlight.delete(this.uuid);
-    if (priorBars) barsInFlight.set(this.uuid, priorBars);
-    else barsInFlight.delete(this.uuid);
+    if (barsInFlight.get(this.uuid) === ctx) {
+      if (priorBars) barsInFlight.set(this.uuid, priorBars);
+      else barsInFlight.delete(this.uuid);
+    }
   }
   if (outcome) {
     try {
