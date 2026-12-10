@@ -127,7 +127,7 @@ partial layer never hides the tables beneath it:
 |---|---|
 | `PRIORITY.SAMPLE` (0) | a module's own shipped config — automation and vocabulary only (extraction-program ruling: no book values, no samples), e.g. henchmen's `throws` and its one inferred `rarity` shift |
 | `PRIORITY.CATALOG` (10) | premium/companion content modules |
-| `PRIORITY.WORLD` (20) | per-world imported tables (via the `ruledata-import` contract): the `importedTables` setting's, and the world RollTables of a table that has a codec, hydrated and merged per document |
+| `PRIORITY.WORLD` (20) | per-world imported tables (via the `ruledata-import` contract): the `importedTables` setting's, and the tables of the world's rules compendium, decoded when read and merged per document |
 | `PRIORITY.OVERRIDE` (30) | a GM's hand edits: partial documents holding only the tables replaced in the location Ruledata Browser, persisted in the same store and reverted per table |
 
 `registerTable(doc, {priority, source})` (same-layer re-registration
@@ -145,8 +145,8 @@ diagnostics · `bracketRow(rows, value)` (null max = open-ended) ·
 the highest band edge (bands run up from 1 or from a band open below), or
 null with no edge · `resetTables()` (silent) ·
 `onTablesChanged(listener)` → unsubscribe (`listener(docId)` runs after a layer
-registers or is removed, on every client: a layer hydrated from the world's
-table documents is re-registered wherever they change; a surface that draws
+registers or is removed, on every client: a layer decoded from the rules
+compendium is re-registered wherever its documents change; a surface that draws
 from a table repaints from it, the way the marching column repaints its
 lights).
 
@@ -164,9 +164,12 @@ its load; `getTable` throws and starts it, so it is read only after an awaited
 repaints once when it lands.
 
 **Table codecs** (apiVersion 118, `tableCodecs`). A table with a codec is
-written by the `ruledata-import` provider as world RollTables, its only copy,
-and hydrated into the registry on every client (at `init` from
-`game.data.tables`, then per document id on each table write). A codec is
+written by the `ruledata-import` provider as RollTables of the world's rules
+compendium (`rulesPack()`), its only copy, each stored under `tableDocId` of its
+stamp id, and decoded into the registry on every client when a reader asks
+(`ensure`; nothing loads at `ready`). A codec's `toDocs` context carries
+`idFor(subKey)` and `uuidFor(subKey)`, the id and the Compendium uuid a result
+links a sub-table by. A codec is
 registered at module import as `registerCodec("<docId>.<tableId>", {columns,
 rolled, toDocs, fromDocs})`; `columns` (`{key, label, type, choices?, blank?}`,
 `type` one of `COLUMN_TYPES`) is the set an import writes. Typed values sit at
@@ -261,9 +264,10 @@ equipment's unarmed-strike prompt and the character sheet's Homeland languages f
 }
 ```
 
-**v2.** A table that has a codec is written as world RollTables, never into the
-setting; `removeDoc` deletes them too. `importDoc` answers with the table ids it
-`wrote`, found `unchanged` or `refused`, and the edits it `held`: an edited row
+**v2.** A table that has a codec is written into the rules compendium, never into
+the setting; `removeDoc` deletes them too. `importDoc` answers with the table ids
+it `wrote`, found `unchanged` or `refused` (a locked or unavailable pack refuses
+every table and stores none), and the edits it `held`: an edited row
 or column set is kept unless `decision` takes it (`decides`, `held-edits.mjs`).
 
 Consumers hold no version handshake: each addition is feature-detected

@@ -1,6 +1,6 @@
 /**
  * The codecs of the `wounds` document (RR pp. 517-528): its eleven wound tables
- * and its scarring table as world RollTables (`table-codecs.mjs`), registered
+ * and its scarring table as RollTables of the rules compendium (`table-codecs.mjs`), registered
  * when this file is imported, before `init`. Pure: no Foundry import; a name is
  * localized through `game.i18n` when a codec writes and is the key offline.
  *

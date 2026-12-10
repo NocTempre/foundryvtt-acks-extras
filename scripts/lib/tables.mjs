@@ -32,8 +32,8 @@ const _listeners = new Set();
 
 /**
  * Subscribe to registry changes: `listener(docId)` runs after a layer of
- * `docId` is registered or removed, on every client: a layer hydrated from the
- * world's table documents is re-registered on each client when they change. A
+ * `docId` is registered or removed, on every client: a layer decoded from the
+ * rules compendium is re-registered on each client when its documents change. A
  * surface that draws from a table repaints from it, since a read at draw time
  * sees an override or an import only when something redraws. A throwing
  * listener is logged and never blocks the registration or the other listeners.

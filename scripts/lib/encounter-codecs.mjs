@@ -1,5 +1,5 @@
 /**
- * The codecs of the `encounters` document's engine tables as world RollTables
+ * The codecs of the `encounters` document's engine tables as RollTables of the rules compendium
  * (`table-codecs.mjs`), registered when this file is imported, before `init`.
  * Pure: no Foundry import. A page read (`*Raw`, `*Prose`, `monsterNotesProse`)
  * is not an engine table and stays in the setting.

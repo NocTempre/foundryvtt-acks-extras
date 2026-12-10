@@ -109,7 +109,7 @@ export const bySub = (docs) => new Map((docs ?? []).map(({ subKey, doc }) => [su
 /** The main document of a table's documents. */
 export const mainOf = (docs) => bySub(docs).get(null);
 
-/** The uuid a result links a sub-table by, from the codec context; offline, the sub-table's key as a world RollTable id. */
+/** The uuid a result links a sub-table by, from the codec context; offline, a world RollTable id made of the sub-table's key. */
 export const uuidOf = (ctx, key) => ctx?.uuidFor?.(key) ?? `RollTable.${ctx?.idFor?.(key) ?? key}`;
 
 /** Sets `out[key]` to a read value: a null read leaves the key absent, or sets null where `nullBlank`. */

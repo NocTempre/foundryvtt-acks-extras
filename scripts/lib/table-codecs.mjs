@@ -257,8 +257,8 @@ const codecs = new Map();
 
 /**
  * Register the codec of one table. The key is `<docId>.<tableId>`; re-registering
- * replaces. Register at module import, before `init`: the hydrator reads the
- * registry then.
+ * replaces. Register at module import, before `init`: the table source answers which
+ * tables exist from these keys.
  * @param {string} key
  * @param {TableCodec} codec
  */

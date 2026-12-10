@@ -242,7 +242,7 @@ const localImpl = Object.freeze({
   resolveLevelValue,
   tables,
   /**
-   * The codec registry of imported rules tables held as world RollTables, and
+   * The codec registry of imported rules tables held in the rules compendium, and
    * the column, digest and re-import helpers (table-codecs.mjs). Foundry-free.
    */
   tableCodecs,
