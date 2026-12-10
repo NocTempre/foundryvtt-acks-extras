@@ -457,7 +457,7 @@ export function bindEquipment(entry, node, id) {
     flags: {
       [MODULE_ID]: {
         // Provenance: bookkeeping for re-import, update and prune.
-        cookbook: stampForEntry(entry, { id, cite, unaudited: !entry.audited }),
+        cookbook: stampForEntry(entry, { id, cite }),
         minted: true,
         // The markers the equipment feature also writes in this scope (the light
         // and the shield form) and its sheets, overlays and formation layers read.
@@ -586,7 +586,7 @@ export function bindAnimal(entry, node, id, { ridable = null } = {}) {
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: stampForEntry(entry, { id, cite, unaudited: !entry.audited }),
+        cookbook: stampForEntry(entry, { id, cite }),
         minted: true,
         // A creature's carrying capacity has one live store, the one `capacity6()`
         // reads and the monster sheet edits; the loads are written there, not to

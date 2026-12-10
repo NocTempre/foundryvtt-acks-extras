@@ -26,6 +26,7 @@ import { cookbookId, byCookbookIdAsync, cookbookRow } from "../lib/library.mjs";
 import { creatureOpens, packIdOfUuid } from "../lib/summons-logic.mjs";
 import { creatureByStamp, resolveCreature, seatNameOf } from "../lib/summon-list.mjs";
 import { classItems } from "../classes/registry.mjs";
+import { ARB_SOURCE } from "../importer/arb/posts.mjs";
 import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
@@ -427,7 +428,7 @@ export function createSpellSheet(Base) {
         resolved: !!reverse,
       };
       const id = cookbookId(this.item);
-      const minted = !!this.item.flags?.[MODULE_ID]?.cookbook?.source;
+      const minted = this.item.flags?.[MODULE_ID]?.cookbook?.book === ARB_SOURCE;
       context.provenance = { id, imported: !!id && !minted, minted, cite: data.cite ?? "" };
       // A summon row names its creature as this seat reads it: the name where the seat can open the creature, the neutral label where it cannot.
       // The creature is read off the Actor index, and this sheet redraws once when an index read it started lands.

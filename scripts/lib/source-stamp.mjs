@@ -29,7 +29,7 @@ import { MODULE_ID } from "./constants.mjs";
  *  - `row`       `part`, the key a table row carries: its engine key or ordinal.
  *  - `retiring`  keys written today that are folded into another or deleted; the
  *    gate holds each to the baseline of sites that still write it, so the list
- *    only shrinks.
+ *    only shrinks. Empty: a key outside the other parts is an unknown key.
  */
 export const STAMP_KEYS = Object.freeze({
   identity: Object.freeze(["id", "book", "kind", "cite", "run"]),
@@ -38,7 +38,7 @@ export const STAMP_KEYS = Object.freeze({
   relations: Object.freeze(["sibling", "follows", "leadersOf", "controls", "contents", "maps"]),
   scene: Object.freeze(["zone", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
   row: Object.freeze(["part"]),
-  retiring: Object.freeze(["bookLabel", "unaudited", "group", "source", "credit"]),
+  retiring: Object.freeze([]),
 });
 
 /** Every key of `STAMP_KEYS`, whatever its part. */

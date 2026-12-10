@@ -1,0 +1,1 @@
+- A class or spell imported from a web post names its source as the stamp's book, `arb`, in place of a separate source and credit; the class sheet's credit line (Items sidebar → a class imported from a post → the line under its header) still names the post's author and links the post. A Judge finds the book in the document's flags: `flags["acks-extras"].cookbook.book`.

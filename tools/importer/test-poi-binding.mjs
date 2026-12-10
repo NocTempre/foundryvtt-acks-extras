@@ -89,7 +89,7 @@ check("inside the city", district.system.parentUuid, "Actor.city");
 check("in the book's folder", district.folder, "F1");
 check("built empty, for the overview to fill", district.system.notes, "");
 check("regioned by the book", district.system.region, "Harbourtown");
-check("claimed under its id", district.flags[MODULE_ID].cookbook, { id: "ax3.district.old-district", book: "ax3", kind: "kind.location", unaudited: true });
+check("claimed under its id", district.flags[MODULE_ID].cookbook, { id: "ax3.district.old-district", book: "ax3", kind: "kind.location" });
 check("an unparented quarter is still a place", districtPlaceData({ book: "ax3", district: "Old District" }).system.parentUuid, "");
 
 /* ---------------- the point of interest ---------------- */
@@ -105,7 +105,7 @@ check("inside its quarter", place.system.parentUuid, "Actor.quarter");
 check("carrying the page's text as it was materialized", place.system.notes, notes);
 check("regioned by its quarter", place.system.region, "Old District");
 check("claimed under the entry's own id, the name it was built under kept", place.flags[MODULE_ID].cookbook, {
-  id: "ax3.poi1", book: "ax3", kind: "kind.location", unaudited: true, printed: "1. Salt Gate (“Sea Door”)",
+  id: "ax3.poi1", book: "ax3", kind: "kind.location", printed: "1. Salt Gate (“Sea Door”)",
 });
 check("in the book's folder", place.folder, "F1");
 check("with core's house for a picture", place.img, "icons/svg/house.svg");
@@ -155,7 +155,7 @@ check("or its id when the book has no label", regionPlaceData({ book: "zz" }).na
 check("standing in nothing", regionPlace.system.parentUuid, "");
 check("built empty, for the overview to fill", regionPlace.system.notes, "");
 check("in the book's folder", regionPlace.folder, "F2");
-check("claimed under its id", regionPlace.flags[MODULE_ID].cookbook, { id: "zz.region", book: "zz", kind: "kind.location", unaudited: true });
+check("claimed under its id", regionPlace.flags[MODULE_ID].cookbook, { id: "zz.region", book: "zz", kind: "kind.location" });
 
 /* ---------------- the shipped AX3 cookbook ---------------- */
 
@@ -281,7 +281,7 @@ check(
     flags: {
       [MODULE_ID]: {
         ose: { kind: "adventure", sourceId: "zzb", sourceLabel: "Invented Book", origin: "page" },
-        cookbook: { id: "zzb.adventure", book: "zzb", kind: "kind.oseAdventure", unaudited: true },
+        cookbook: { id: "zzb.adventure", book: "zzb", kind: "kind.oseAdventure" },
       },
     },
   },

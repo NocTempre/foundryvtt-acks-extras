@@ -103,7 +103,7 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
   };
   const flags = {
     cookbook: {
-      id, book: bookId, kind: entry.kind, cite: entry.cite, unaudited: !entry.audited,
+      id, book: bookId, kind: entry.kind, cite: entry.cite,
       ...(Object.keys(read).length ? { read } : {}),
     },
     markets: { magic: true, ...marketFigures },

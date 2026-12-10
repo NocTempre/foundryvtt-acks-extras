@@ -566,7 +566,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     ...(trainingIsBlank(training) ? {} : { effects: [world.trainingEffect(printed, training)] }),
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, cite, edition: COMMUNITY_EDITION, ...(row.sibling ? { sibling: row.sibling } : {}), credit: ARB_CREDIT, ...(credit ? { url: credit.url } : {}), source: ARB_SOURCE },
+        cookbook: { id, book: ARB_SOURCE, cite, edition: COMMUNITY_EDITION, ...(row.sibling ? { sibling: row.sibling } : {}), ...(credit ? { url: credit.url } : {}) },
         ...(sibling?.flags?.[MODULE_ID]?.tongues ? { tongues: sibling.flags[MODULE_ID].tongues } : {}),
         minted: true,
       },

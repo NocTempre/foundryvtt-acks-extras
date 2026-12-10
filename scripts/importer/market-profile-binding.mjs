@@ -352,7 +352,7 @@ export function marketActorData({ name, entryId, book, bookLabel = "", folderId 
     system: { region: bookLabel, notes: "", parentUuid: "" },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: entryId, book, kind: "kind.marketRecord", unaudited: true, printed: name, ...(printedBy === undefined ? {} : { printedBy }) },
+        cookbook: { id: entryId, book, kind: "kind.marketRecord", printed: name, ...(printedBy === undefined ? {} : { printedBy }) },
       },
     },
   };

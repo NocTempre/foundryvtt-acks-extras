@@ -8,7 +8,7 @@
  * its post's folder of the Classes shelf, and repairs them in place.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { ARB_CREDIT, ARB_POSTS, ARB_PUBLICATION, ARB_SOURCE, postOf } from "../arb/posts.mjs";
+import { ARB_POSTS, ARB_PUBLICATION, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
 import { worldStagingStore } from "../staging.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
@@ -237,7 +237,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
           system: { description: power.description, proficiencytype: "class" },
           flags: {
             [MODULE_ID]: {
-              cookbook: { id: power.ref, cite: power.cite, credit: ARB_CREDIT, url: power.url, source: ARB_SOURCE },
+              cookbook: { id: power.ref, book: ARB_SOURCE, cite: power.cite, url: power.url },
               minted: true,
               extras: { category: "classPower", general: false, repeatable: false, deprecated: false, unaudited: true, effectsFrom: "scan", effects: [], rolls: [] },
             },

@@ -89,7 +89,7 @@ export function districtPlaceData({ book, bookLabel = "", district, parentUuid =
     system: { region: bookLabel, notes: "", parentUuid },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: districtPlaceId(book, district), book, kind: "kind.location", unaudited: true },
+        cookbook: { id: districtPlaceId(book, district), book, kind: "kind.location" },
       },
     },
   };
@@ -126,7 +126,7 @@ export function regionPlaceData({ book, bookLabel = "", folderId = null }) {
     system: { region: bookLabel, notes: "", parentUuid: "" },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: regionPlaceId(book), book, kind: "kind.location", unaudited: true },
+        cookbook: { id: regionPlaceId(book), book, kind: "kind.location" },
       },
     },
   };
@@ -151,7 +151,7 @@ export function adventurePlaceData({ book, bookLabel, folderId = null }) {
     flags: {
       [MODULE_ID]: {
         ose: { kind: "adventure", sourceId: book, sourceLabel: bookLabel, origin: "page" },
-        cookbook: { id: adventurePlaceId(book), book, kind: "kind.oseAdventure", unaudited: true },
+        cookbook: { id: adventurePlaceId(book), book, kind: "kind.oseAdventure" },
       },
     },
   };
@@ -226,7 +226,7 @@ export function poiLocationData({
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: entryId, book, kind: "kind.location", unaudited: true, printed: name },
+        cookbook: { id: entryId, book, kind: "kind.location", printed: name },
         ...(lairOf ? { [LAIR_KEY]: lairData(lairOf) } : {}),
       },
     },

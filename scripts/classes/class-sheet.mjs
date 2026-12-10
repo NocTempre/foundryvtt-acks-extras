@@ -21,7 +21,7 @@ import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS }
 import { pathGroups } from "./paths.mjs";
 import { AWARD_KINDS } from "./class-data.mjs";
 import ClassData from "./class-data.mjs";
-import { classByKey, redrawClassReaders, refName, refRow } from "./registry.mjs";
+import { classByKey, classCredit, redrawClassReaders, refName, refRow } from "./registry.mjs";
 import { setClassTraining } from "./training.mjs";
 import { classTrainingEffect, trainingOf, trainingTokens } from "./training-logic.mjs";
 import { grantWords } from "../equipment/training-view.mjs";
@@ -145,7 +145,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
         }
       : null;
     // A class imported from a web post names its author and links the post.
-    context.credit = cookbook?.url ? { name: cookbook.cite || cookbook.credit || cookbook.url, url: cookbook.url } : null;
+    context.credit = classCredit(this.document);
     // The cap field says where its figure came from; a class with no cap
     // leaves the field blank and its tooltip is the class's page reference
     // alone. A builder class's figure is Derive's unless a hand typed over it,

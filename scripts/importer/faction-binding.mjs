@@ -84,7 +84,7 @@ export function organisationPlan(book, entry, entries = {}) {
  * @param {string[]} [p.controls] ids of the quarters' places
  */
 export function organisationData({
-  entryId, book, bookLabel = "", name, kind = "other", gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], controls = [], folderId = null,
+  entryId, book, name, kind = "other", gmNotes = "", seatUuid = "", leaderUuid = "", holdings = [], controls = [], folderId = null,
 }) {
   return {
     name,
@@ -104,7 +104,7 @@ export function organisationData({
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id: entryId, book, kind: "kind.faction", unaudited: true, bookLabel, ...(controls.length ? { controls } : {}) },
+        cookbook: { id: entryId, book, kind: "kind.faction", ...(controls.length ? { controls } : {}) },
       },
     },
   };

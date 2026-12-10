@@ -71,10 +71,9 @@ t("scan output on the node changes nothing: the data is the same as without it",
   assert.deepEqual(scanned, plain);
 });
 
-t("the stamp names the id, book, kind, page reference and whether a reviewer audited the row", () => {
+t("the stamp names the id, book, kind and page reference", () => {
   const stamp = flagsOf(magicItemData("zz", ID, entry, node())).cookbook;
-  assert.deepEqual({ id: stamp.id, book: stamp.book, kind: stamp.kind, cite: stamp.cite, unaudited: stamp.unaudited }, { id: ID, book: "zz", kind: "kind.magicItem", cite: "ZZ p. 1", unaudited: true });
-  assert.equal(flagsOf(magicItemData("zz", ID, { ...entry, audited: "2026-11-17" }, node())).cookbook.unaudited, false);
+  assert.deepEqual({ id: stamp.id, book: stamp.book, kind: stamp.kind, cite: stamp.cite }, { id: ID, book: "zz", kind: "kind.magicItem", cite: "ZZ p. 1" });
 });
 
 t("the core type follows the category, and the vocabulary is the classic lists' keys", () => {

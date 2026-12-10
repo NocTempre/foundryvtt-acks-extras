@@ -411,7 +411,7 @@ export function promotedFrom(entryId, key, read, label) {
  * @param {ReturnType<typeof promotedFrom>} [p.taken] the liege's row for this domain, which it takes the hexes and notes from
  */
 export function domainRecordData({
-  entryId, book, bookLabel = "", name, placeLabel = "", read, gmNotes = "", place = null, rulerUuid = "", parentUuid = "",
+  entryId, book, name, placeLabel = "", read, gmNotes = "", place = null, rulerUuid = "", parentUuid = "",
   folderId = null, linked = new Set(), taken = null,
 }) {
   const seed = (list, key) => seededRowId(entryId, list, key);
@@ -443,7 +443,7 @@ export function domainRecordData({
     type: DOMAIN_TYPE,
     folder: folderId,
     system,
-    flags: { [MODULE_ID]: { cookbook: { id: entryId, book, kind: "kind.domainRecord", unaudited: true, bookLabel } } },
+    flags: { [MODULE_ID]: { cookbook: { id: entryId, book, kind: "kind.domainRecord" } } },
   };
 }
 
