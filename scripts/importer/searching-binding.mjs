@@ -12,11 +12,7 @@
  * The cadences are kept as TURNS, the unit both are printed in. Like every
  * binding here, no value ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseCount } from "./survival-binding.mjs";
 import { parseTargetPlus, parseSignedClause } from "./binding-parse.mjs";
 import { terrainKeys } from "./terrain-vocab.mjs";
@@ -157,18 +153,4 @@ export function assembleSearchingTables(raw = {}) {
   if (per) out.surveyPerSearch = Number(per[1].replace(/\s+/g, ""));
 
   return out;
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applySearchingImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(SEARCHING_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleSearchingTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[SEARCHING_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

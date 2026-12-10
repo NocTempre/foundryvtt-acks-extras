@@ -7,10 +7,6 @@
  * judgments the extractions must not make and the reader must not repeat. No
  * value ships: everything is read from the seat's own book.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseCount } from "./survival-binding.mjs";
 import { parseTargetPlus } from "./binding-parse.mjs";
 
@@ -255,21 +251,4 @@ export function assembleTravelTables(raw = {}) {
   const expedition = assembleExpedition(raw);
   if (Object.keys(expedition).length) out.expedition = expedition;
   return out;
-}
-
-/**
- * Merge the engine-shaped tables into the imported `travel` doc, the raw
- * tables staying beside the assembled ones so a re-import grows the doc.
- */
-export async function applyTravelImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(TRAVEL_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleTravelTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[TRAVEL_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

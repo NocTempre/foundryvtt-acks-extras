@@ -15,11 +15,7 @@
  * is two whole numbers read apart from the deltas: the size of its die and the
  * top of its failure band (`DIE_SLOTS`, `EDGE_SLOTS`). No value ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { CONDITIONS_DOC, CONDITIONS_TABLE, CONDITION_SLOTS } from "../lib/conditions.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseShare } from "./survival-binding.mjs";
 
 /** The engine doc both halves agree on (`expectTables`). */
@@ -169,18 +165,4 @@ export function assembleConditionTables(raw = {}) {
     if (Object.keys(row).length) modifiers[condition] = row;
   }
   return Object.keys(modifiers).length ? { [CONDITIONS_TABLE]: modifiers } : {};
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyConditionsImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(CONDITIONS_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleConditionTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[CONDITIONS_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

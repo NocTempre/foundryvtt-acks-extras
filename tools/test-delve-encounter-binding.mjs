@@ -8,11 +8,14 @@
  */
 import assert from "node:assert";
 import {
-  DELVE_ENCOUNTER_DOC_ID, PRODUCES, applyDelveEncounterImport, assembleDelveEncounterTables, parseDice, parseEvery, parseTarget,
+  DELVE_ENCOUNTER_DOC_ID, PRODUCES, assembleDelveEncounterTables, parseDice, parseEvery, parseTarget,
 } from "../scripts/importer/delve-encounter-binding.mjs";
+import { applyAssembled } from "../scripts/importer/apply-assembled.mjs";
 import { DELVE_ENCOUNTER_DOC, importedEncounterCadence } from "../scripts/formation/constants.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { PRIORITY, registerTable, unregisterTable } from "../scripts/lib/tables.mjs";
+
+const applyDelveEncounterImport = () => applyAssembled(DELVE_ENCOUNTER_DOC_ID, assembleDelveEncounterTables, PRODUCES);
 
 let pass = 0;
 const check = (label, cond) => {

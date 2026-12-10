@@ -16,10 +16,6 @@
  * with no gap or overlap is not assembled, so a lost row never reads as a
  * smaller die.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { TYPE_LETTERS } from "./table-extractions-treasure.mjs";
 import { foldLabel, holdsKey, printKey } from "./printed-name.mjs";
 
@@ -312,19 +308,4 @@ export function assembleLegend(raw, { group, captions } = {}) {
       return named?.list ? { ...row, list: named.list } : row;
     });
   return rows.length ? rows : null;
-}
-
-/**
- * Merge the engine-shaped tables into the imported `treasure` doc. Raw tables
- * stay beside the assembled ones, so a re-import grows the doc instead of
- * replacing it.
- */
-export async function applyTreasureImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(TREASURE_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleTreasureTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(assembledDoc(doc, engine, PRODUCES[TREASURE_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
-  return { assembled: Object.keys(engine) };
 }

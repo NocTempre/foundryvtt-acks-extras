@@ -12,11 +12,7 @@
  * through untouched. Like every binding here, no value ships.
  * See docs/importer/DECISIONS.md, "A survival ladder is carried as printed".
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 
 /** The engine doc both halves agree on (`expectTables`). */
 export const SURVIVAL_DOC_ID = "survival";
@@ -281,18 +277,4 @@ export function assembleSurvivalTables(raw = {}) {
   const healing = assembleHealing(raw.healingProse ?? {});
   if (healing) out.healing = healing;
   return out;
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applySurvivalImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(SURVIVAL_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleSurvivalTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[SURVIVAL_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

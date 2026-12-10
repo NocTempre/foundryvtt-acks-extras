@@ -11,11 +11,7 @@
  * A window that did not read leaves its figure absent, so the reader reports
  * that figure as not imported; nothing is defaulted. No value ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { LIGHT_DOC, LIGHT_KINDS, LIGHT_TABLE } from "../lib/light.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { firstSentence } from "./formation-binding.mjs";
 import { parseCount } from "./survival-binding.mjs";
 
@@ -114,15 +110,4 @@ export function assembleLightSources(prose = {}) {
 export function assembleLightTables(raw = {}) {
   const sources = assembleLightSources(raw.lightProse ?? {});
   return Object.keys(sources).length ? { [LIGHT_TABLE]: sources } : {};
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyLightImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(LIGHT_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleLightTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(assembledDoc(doc, engine, PRODUCES[LIGHT_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
-  return { assembled: Object.keys(engine) };
 }

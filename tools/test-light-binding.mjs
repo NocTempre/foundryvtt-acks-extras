@@ -7,11 +7,14 @@
  */
 import assert from "node:assert";
 import {
-  LIGHT_DOC_ID, PRODUCES, REACH_KINDS, applyLightImport, assembleLightSources, assembleLightTables,
+  LIGHT_DOC_ID, PRODUCES, REACH_KINDS, assembleLightSources, assembleLightTables,
   namedKinds, parseReach, parseTurns,
 } from "../scripts/importer/light-binding.mjs";
+import { applyAssembled } from "../scripts/importer/apply-assembled.mjs";
 import { LIGHT_DOC, LIGHT_TABLE } from "../scripts/lib/light.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
+
+const applyLightImport = () => applyAssembled(LIGHT_DOC_ID, assembleLightTables, PRODUCES);
 
 let pass = 0;
 const check = (label, cond) => {

@@ -9,11 +9,7 @@
  * number appearing changes by per step of dungeon level. A figure that did not read is left
  * absent and nothing is defaulted. No value ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { DELVE_ENCOUNTER_DOC } from "../formation/constants.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { firstSentence, parseShareOf } from "./formation-binding.mjs";
 import { parseCount } from "./survival-binding.mjs";
 
@@ -81,15 +77,4 @@ export function assembleDelveEncounterTables(raw = {}) {
     levelRate: parseShareOf(raw.cadenceProse?.levelRate),
   };
   return Object.fromEntries(Object.entries(read).filter(([, value]) => value != null));
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyDelveEncounterImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(DELVE_ENCOUNTER_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleDelveEncounterTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(assembledDoc(doc, engine, PRODUCES[DELVE_ENCOUNTER_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
-  return { assembled: Object.keys(engine) };
 }

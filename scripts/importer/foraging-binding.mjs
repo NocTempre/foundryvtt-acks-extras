@@ -9,10 +9,6 @@
  * than pre-summed, so a reader can say why a target is what it is. No value
  * ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseCount, countFrom } from "./survival-binding.mjs";
 import { parseThrowTarget, parseSignedClause } from "./binding-parse.mjs";
 import { terrainKeys, keyTerrainMap } from "./terrain-vocab.mjs";
@@ -227,20 +223,6 @@ export function assembleForagingTables(raw = {}) {
   if (Object.keys(forageTerrain).length) out.forageTerrain = forageTerrain;
   if (Object.keys(forageTerritory).length) out.forageTerritory = forageTerritory;
   return out;
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyForagingImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(FORAGING_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleForagingTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[FORAGING_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }
 
 /** Re-exported so sibling binders share one count reader. */

@@ -5,8 +5,8 @@
  */
 import assert from "node:assert";
 import {
+  PRODUCES,
   WEATHER_DOC_ID,
-  applyWeatherImport,
   assembleBands,
   assembleConditionEffects,
   assembleWeatherTables,
@@ -24,8 +24,11 @@ import {
 } from "../../scripts/importer/weather-binding.mjs";
 import { PRIORITY, getDoc, registerTable, resetTables, unregisterTable } from "../../scripts/lib/tables.mjs";
 import * as services from "../../scripts/lib/services.mjs";
+import { applyAssembled } from "../../scripts/importer/apply-assembled.mjs";
 import { ownTables } from "../../scripts/importer/tables-binding.mjs";
 import { parseFrequencyCell, assembleTravelTables } from "../../scripts/importer/travel-binding.mjs";
+
+const applyWeatherImport = () => applyAssembled(WEATHER_DOC_ID, assembleWeatherTables, PRODUCES);
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };

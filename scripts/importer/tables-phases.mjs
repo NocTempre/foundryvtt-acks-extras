@@ -21,37 +21,45 @@
  */
 
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { applyAssembled } from "./apply-assembled.mjs";
 import { BUILDER_DOC_ID, assembleBuilderImport, applyBuilderImport } from "./builder-binding.mjs";
 import { assembleExtraBuilderImport, applyExtraRaces } from "./importing/builder-values.mjs";
 import { applyThiefLimitImport } from "./thief-limit-binding.mjs";
-import { applyTravelImport, TRAVEL_DOC_ID } from "./travel-binding.mjs";
-import { applyWeatherImport, WEATHER_DOC_ID } from "./weather-binding.mjs";
-import { applyEncountersImport, ENCOUNTERS_DOC_ID } from "./encounters-binding.mjs";
-import { applyVoyagesImport, VOYAGES_DOC_ID } from "./voyages-binding.mjs";
-import { applyTreasureImport, TREASURE_DOC_ID } from "./treasure-binding.mjs";
+import { TRAVEL_DOC_ID, assembleTravelTables, PRODUCES as TRAVEL_PRODUCES } from "./travel-binding.mjs";
+import { WEATHER_DOC_ID, assembleWeatherTables, PRODUCES as WEATHER_PRODUCES } from "./weather-binding.mjs";
+import { ENCOUNTERS_DOC_ID, assembleEncounterTables, PRODUCES as ENCOUNTERS_PRODUCES } from "./encounters-binding.mjs";
+import { VOYAGES_DOC_ID, assembleVoyageTables, PRODUCES as VOYAGES_PRODUCES } from "./voyages-binding.mjs";
+import { TREASURE_DOC_ID, assembleTreasureTables, PRODUCES as TREASURE_PRODUCES } from "./treasure-binding.mjs";
 import { applyMagicItemImport, MAGIC_ITEM_DOC_ID } from "./magic-item-binding.mjs";
 import { applyLanguageImport, LANGUAGES_DOC_ID } from "./language-binding.mjs";
-import { applySurvivalImport, SURVIVAL_DOC_ID } from "./survival-binding.mjs";
-import { applyConditionsImport, CONDITIONS_DOC_ID } from "./conditions-binding.mjs";
-import { applyForagingImport, FORAGING_DOC_ID } from "./foraging-binding.mjs";
-import { applySearchingImport, SEARCHING_DOC_ID } from "./searching-binding.mjs";
+import { SURVIVAL_DOC_ID, assembleSurvivalTables, PRODUCES as SURVIVAL_PRODUCES } from "./survival-binding.mjs";
+import { CONDITIONS_DOC_ID, assembleConditionTables, PRODUCES as CONDITIONS_PRODUCES } from "./conditions-binding.mjs";
+import { FORAGING_DOC_ID, assembleForagingTables, PRODUCES as FORAGING_PRODUCES } from "./foraging-binding.mjs";
+import { SEARCHING_DOC_ID, assembleSearchingTables, PRODUCES as SEARCHING_PRODUCES } from "./searching-binding.mjs";
 import { applySurveyMisreadImport } from "./transforms/survey-misread.mjs";
 import { applyShieldVariantsImport, SHIELD_VARIANTS_DOC_ID } from "./transforms/shield-variants.mjs";
 import { applyMonsterStandInsImport } from "./transforms/monster-stand-ins.mjs";
-import { applyCityTravelImport, CITY_TRAVEL_DOC_ID } from "./city-travel-binding.mjs";
-import { applyFlightImport, FLIGHT_DOC_ID } from "./flight-binding.mjs";
-import { applyFormationImport, FORMATION_DOC_ID } from "./formation-binding.mjs";
-import { applyExperienceImport, EXPERIENCE_DOC_ID } from "./experience-binding.mjs";
-import { applyLightImport, LIGHT_DOC_ID } from "./light-binding.mjs";
-import { applyDelveEncounterImport, DELVE_ENCOUNTER_DOC_ID } from "./delve-encounter-binding.mjs";
+import { CITY_TRAVEL_DOC_ID, assembleCityTravelTables, PRODUCES as CITY_TRAVEL_PRODUCES } from "./city-travel-binding.mjs";
+import { FLIGHT_DOC_ID, assembleFlightTables, PRODUCES as FLIGHT_PRODUCES } from "./flight-binding.mjs";
+import { FORMATION_DOC_ID, assembleFormationTables, PRODUCES as FORMATION_PRODUCES } from "./formation-binding.mjs";
+import { EXPERIENCE_DOC_ID, assembleExperienceTables, PRODUCES as EXPERIENCE_PRODUCES } from "./experience-binding.mjs";
+import { LIGHT_DOC_ID, assembleLightTables, PRODUCES as LIGHT_PRODUCES } from "./light-binding.mjs";
+import { DELVE_ENCOUNTER_DOC_ID, assembleDelveEncounterTables, PRODUCES as DELVE_ENCOUNTER_PRODUCES } from "./delve-encounter-binding.mjs";
 import { applyWeaponListsImport, WEAPON_PROSE_DOC_ID } from "./weapon-binding.mjs";
 import { applyAbilityVocabImport, ABILITY_VOCAB_DOC_ID } from "./ability-vocab-binding.mjs";
 import { applyFollowersImport, FOLLOWERS_DOC_ID } from "./followers-binding.mjs";
-import { applyHarvestImport, HARVEST_DOC_ID } from "./harvest-binding.mjs";
+import { HARVEST_DOC_ID, assembleHarvestTables, PRODUCES as HARVEST_PRODUCES } from "./harvest-binding.mjs";
 import { applyCalendarImport, CALENDAR_DOC_ID } from "./calendar-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
 import { mintHumanKits } from "./importing/human-kit-bundles.mjs";
 import { getDoc } from "../lib/tables.mjs";
+
+/**
+ * A binding whose write half is `applyAssembled`: the document it answers
+ * for, with the `apply` that assembles that document from the assembler and
+ * the `PRODUCES` map the binding module exports.
+ */
+const assembling = (id, assemble, produces) => ({ id, apply: () => applyAssembled(id, assemble, produces) });
 
 /** The id of the document the Human Troops rows and the common gear are read into. */
 const WAGES_DOC_ID = "wages";
@@ -62,23 +70,23 @@ const WAGES_DOC_ID = "wages";
  * which document they answer for, so one loop runs them all.
  */
 export const SIMPLE_BINDINGS = Object.freeze([
-  { id: SURVIVAL_DOC_ID, apply: applySurvivalImport },
-  { id: CONDITIONS_DOC_ID, apply: applyConditionsImport },
-  { id: FORAGING_DOC_ID, apply: applyForagingImport },
-  { id: SEARCHING_DOC_ID, apply: applySearchingImport },
+  assembling(SURVIVAL_DOC_ID, assembleSurvivalTables, SURVIVAL_PRODUCES),
+  assembling(CONDITIONS_DOC_ID, assembleConditionTables, CONDITIONS_PRODUCES),
+  assembling(FORAGING_DOC_ID, assembleForagingTables, FORAGING_PRODUCES),
+  assembling(SEARCHING_DOC_ID, assembleSearchingTables, SEARCHING_PRODUCES),
   // The survey's misread edge joins the searching document the binding above assembles.
   { id: SEARCHING_DOC_ID, apply: applySurveyMisreadImport },
   // The shield usage grid (JJ p. 408) joins the equipment document the weapon-switch read fills.
   { id: SHIELD_VARIANTS_DOC_ID, apply: applyShieldVariantsImport },
   // The labels a monster grid's notes explain join the encounters document the binding above assembles.
   { id: ENCOUNTERS_DOC_ID, apply: applyMonsterStandInsImport },
-  { id: CITY_TRAVEL_DOC_ID, apply: applyCityTravelImport },
-  { id: FLIGHT_DOC_ID, apply: applyFlightImport },
-  { id: FORMATION_DOC_ID, apply: applyFormationImport },
-  { id: EXPERIENCE_DOC_ID, apply: applyExperienceImport },
+  assembling(CITY_TRAVEL_DOC_ID, assembleCityTravelTables, CITY_TRAVEL_PRODUCES),
+  assembling(FLIGHT_DOC_ID, assembleFlightTables, FLIGHT_PRODUCES),
+  assembling(FORMATION_DOC_ID, assembleFormationTables, FORMATION_PRODUCES),
+  assembling(EXPERIENCE_DOC_ID, assembleExperienceTables, EXPERIENCE_PRODUCES),
   { id: CALENDAR_DOC_ID, apply: applyCalendarImport },
-  { id: LIGHT_DOC_ID, apply: applyLightImport },
-  { id: DELVE_ENCOUNTER_DOC_ID, apply: applyDelveEncounterImport },
+  assembling(LIGHT_DOC_ID, assembleLightTables, LIGHT_PRODUCES),
+  assembling(DELVE_ENCOUNTER_DOC_ID, assembleDelveEncounterTables, DELVE_ENCOUNTER_PRODUCES),
   // Answers for the raw prose document; the lists it assembles are the
   // `weaponLists` document.
   { id: WEAPON_PROSE_DOC_ID, apply: applyWeaponListsImport },
@@ -88,7 +96,7 @@ export const SIMPLE_BINDINGS = Object.freeze([
   // Answers for the followers document, whose raw reads and the four tables it assembles share one id.
   { id: FOLLOWERS_DOC_ID, apply: applyFollowersImport },
   // Answers for the harvest document, whose raw reads and the six tables it assembles share one id.
-  { id: HARVEST_DOC_ID, apply: applyHarvestImport },
+  assembling(HARVEST_DOC_ID, assembleHarvestTables, HARVEST_PRODUCES),
 ]);
 
 /**
@@ -97,13 +105,13 @@ export const SIMPLE_BINDINGS = Object.freeze([
  * is long.
  */
 const ASSEMBLED = Object.freeze([
-  { id: TRAVEL_DOC_ID, label: "travel", assemble: applyTravelImport, shown: (r) => r.assembled },
-  { id: WEATHER_DOC_ID, label: "weather", assemble: applyWeatherImport, shown: (r) => r.assembled },
-  { id: ENCOUNTERS_DOC_ID, label: "encounter", assemble: applyEncountersImport, shown: (r) => r.assembled.length },
-  { id: VOYAGES_DOC_ID, label: "voyage", assemble: applyVoyagesImport, shown: (r) => r.assembled },
-  { id: TREASURE_DOC_ID, label: "treasure", assemble: applyTreasureImport, shown: (r) => r.assembled },
+  { ...assembling(TRAVEL_DOC_ID, assembleTravelTables, TRAVEL_PRODUCES), label: "travel", shown: (r) => r.assembled },
+  { ...assembling(WEATHER_DOC_ID, assembleWeatherTables, WEATHER_PRODUCES), label: "weather", shown: (r) => r.assembled },
+  { ...assembling(ENCOUNTERS_DOC_ID, assembleEncounterTables, ENCOUNTERS_PRODUCES), label: "encounter", shown: (r) => r.assembled.length },
+  { ...assembling(VOYAGES_DOC_ID, assembleVoyageTables, VOYAGES_PRODUCES), label: "voyage", shown: (r) => r.assembled },
+  { ...assembling(TREASURE_DOC_ID, assembleTreasureTables, TREASURE_PRODUCES), label: "treasure", shown: (r) => r.assembled },
   // A book list that was read and could not place is named: the Journal's list still stands in its place.
-  { id: MAGIC_ITEM_DOC_ID, label: "magic-item", assemble: () => applyMagicItemImport({ keys: keysByBook() }), shown: (r) => (r.unplaced?.length ? { assembled: r.assembled, unplaced: r.unplaced } : r.assembled) },
+  { id: MAGIC_ITEM_DOC_ID, label: "magic-item", apply: () => applyMagicItemImport({ keys: keysByBook() }), shown: (r) => (r.unplaced?.length ? { assembled: r.assembled, unplaced: r.unplaced } : r.assembled) },
 ]);
 
 /**
@@ -126,10 +134,10 @@ export async function assembleReadTables(docIds) {
       ui.notifications.warn(`${MODULE_ID} | class builder: ${err.message}`);
     }
   }
-  for (const { id, label, assemble, shown } of ASSEMBLED) {
+  for (const { id, label, apply, shown } of ASSEMBLED) {
     if (!named.has(id)) continue;
     try {
-      const result = await assemble();
+      const result = await apply();
       if (result.assembled.length) console.log(`${MODULE_ID} | ${label} tables assembled`, shown(result));
     } catch (err) {
       console.error(`${MODULE_ID} | ${label} table binding failed`, err);

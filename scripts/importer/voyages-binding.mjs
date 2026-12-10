@@ -8,11 +8,7 @@
  * the hull damage shares — judgments the extractions must not make and the reader
  * must not repeat. No value ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { HOURS_PER_DAY } from "../lib/time-unit.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseMultiplier } from "./travel-binding.mjs";
 import { parseTargetPlus, parseSignedClause } from "./binding-parse.mjs";
 
@@ -261,21 +257,4 @@ export function assembleVoyageTables(raw = {}) {
   }
 
   return out;
-}
-
-/**
- * Merge the engine-shaped tables into the imported `voyages` doc, the raw
- * tables staying beside the assembled ones so a re-import grows the doc.
- */
-export async function applyVoyagesImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(VOYAGES_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleVoyageTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[VOYAGES_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

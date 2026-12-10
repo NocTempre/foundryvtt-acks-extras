@@ -8,10 +8,6 @@
  * judgments the extractions must not make and the reader must not repeat. No value
  * ships: everything is read from the seat's own book.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseCount } from "./survival-binding.mjs";
 
 /** The engine doc both halves agree on (acks-extras `expectTables`). */
@@ -440,21 +436,4 @@ export function assembleWeatherTables(raw = {}) {
   }
 
   return out;
-}
-
-/**
- * Merge the engine-shaped tables into the imported `weather` doc, the raw
- * tables staying beside the assembled ones so a re-import grows the doc.
- */
-export async function applyWeatherImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(WEATHER_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleWeatherTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[WEATHER_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

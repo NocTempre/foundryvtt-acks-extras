@@ -7,10 +7,6 @@
  * names and reads the printed numbers out of every prose window. No value
  * ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseTargetPlus } from "./binding-parse.mjs";
 
 /** The engine doc both halves agree on (acks-extras `expectTables`). */
@@ -504,22 +500,4 @@ export function assembleEncounterTables(raw = {}) {
   if (Number.isInteger(lesser) && lesser >= 1 && lesser <= 100) out.lesserTerrainShare = lesser;
 
   return out;
-}
-
-/**
- * Merge the engine-shaped tables into the imported `encounters` doc. Raw
- * tables stay beside the assembled ones, so a re-import grows the doc instead
- * of replacing it.
- */
-export async function applyEncountersImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(ENCOUNTERS_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleEncounterTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[ENCOUNTERS_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

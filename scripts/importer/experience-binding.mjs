@@ -9,10 +9,6 @@
  * reserve, a funeral and a will use their percentages lives in
  * `classes/legacy-logic.mjs`. No value ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 
 /** The engine doc both halves agree on (acks-extras `expectTables`). */
 export const EXPERIENCE_DOC_ID = "experience";
@@ -74,18 +70,4 @@ export function assembleExperienceTables(raw = {}) {
   const slots = count(raw.implicitSlotsProse?.slots);
   if (slots != null) out.implicitSlots = slots;
   return out;
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyExperienceImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(EXPERIENCE_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleExperienceTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[EXPERIENCE_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

@@ -19,12 +19,13 @@ import { Semaphore } from "./semaphore-mock.mjs";
 import { extractTable } from "../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../scripts/importer/table-extractions.mjs";
 import { extractionCite } from "../scripts/importer/produces.mjs";
+import { applyAssembled } from "../scripts/importer/apply-assembled.mjs";
 import * as services from "../scripts/lib/services.mjs";
 import { registerTable, unregisterTable, getLayer, PRIORITY } from "../scripts/lib/tables.mjs";
 import {
   FORMATION_DOC_ID, PRODUCES, SPELUNKING_COLUMNS, assembleFall, assembleFormationTables,
   assembleTrapFigures, parseBandTop, parseBotchBand,
-  assembleJumping, assembleSpelunking, assembleSqueezing, assemblePacePenalties, parsePacePenalties, applyFormationImport, firstCount, firstSentence, parseAdventuringCell,
+  assembleJumping, assembleSpelunking, assembleSqueezing, assemblePacePenalties, parsePacePenalties, firstCount, firstSentence, parseAdventuringCell,
   parseCarriedBody, parseDie, parseFeet, parseLeap, parseRestInterval, parseShareOf, parseStandingShare,
   parseStretchFeet, parseWaterPenaltySteps, signedFigures, assembleSpelunkingOutcomes, parseOutcomeCell,
   parseVulnerableCell, parseBotchRange, parseDexBands, parseDexCap, parseProgressCell, PROGRESS_SPEED_WORDS,
@@ -37,6 +38,8 @@ import { WATER, drowning, rescueStone, swimSpeed, swimmingThrow, waterPenaltySte
 import { PACE_SPEEDS } from "../scripts/formation/climb-pace.mjs";
 import { navigationCompetence } from "../scripts/formation/travel.mjs";
 import { TRAVEL_DOC } from "../scripts/vehicles/vehicle-speed.mjs";
+
+const applyFormationImport = () => applyAssembled(FORMATION_DOC_ID, assembleFormationTables, PRODUCES);
 
 let pass = 0;
 const check = (label, cond) => {

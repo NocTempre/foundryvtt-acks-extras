@@ -12,11 +12,7 @@
  * asks of a harvester, are the procedure's to read; this binding keeps both as
  * printed. Nothing ships and nothing is defaulted.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
 import { HARVEST_DOC } from "../lib/harvest.mjs";
-import { assembledDoc } from "./produces.mjs";
 
 /** The engine doc both halves agree on (lib/harvest.mjs `expectTables`). */
 export const HARVEST_DOC_ID = HARVEST_DOC;
@@ -107,15 +103,4 @@ export function assembleHarvestTables(raw = {}) {
   put("appraise", assembleAppraise(raw.valueIdentify));
   for (const [key, spec] of Object.entries(RECORDS)) put(key, assembleRecord(spec, raw[spec.raw]));
   return engine;
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyHarvestImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(HARVEST_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleHarvestTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(assembledDoc(doc, engine, PRODUCES[HARVEST_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
-  return { assembled: Object.keys(engine) };
 }

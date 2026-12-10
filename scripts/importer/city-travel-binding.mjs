@@ -13,11 +13,7 @@
  * The document is `cityTravel`, not `settlement`. See docs/formation/DECISIONS.md,
  * "The city's travel tables register as `cityTravel`, not `settlement`".
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseCount, countFrom } from "./survival-binding.mjs";
 import { parseDie } from "./formation-binding.mjs";
 import { parseThrowTarget, parseTargetPlus, parseSignedClause } from "./binding-parse.mjs";
@@ -290,18 +286,4 @@ export function assembleCityTravelTables(raw = {}) {
   if (smuggling) out.smuggling = smuggling;
 
   return out;
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyCityTravelImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(CITY_TRAVEL_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleCityTravelTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[CITY_TRAVEL_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }

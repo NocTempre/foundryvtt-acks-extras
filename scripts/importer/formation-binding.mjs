@@ -54,10 +54,6 @@
  * figure as unknown; nothing is defaulted. Like every binding here, no value
  * ships.
  */
-import { MODULE_ID } from "./constants.mjs";
-import * as services from "../lib/services.mjs";
-import { getLayer, PRIORITY } from "../lib/tables.mjs";
-import { assembledDoc } from "./produces.mjs";
 import { parseCount, parseShare } from "./survival-binding.mjs";
 
 /** The engine doc both halves agree on (acks-extras `expectTables`). */
@@ -1113,18 +1109,4 @@ export function assembleFormationTables(raw = {}) {
   if (doors.length) out.doors = doors;
 
   return out;
-}
-
-/** Assemble and register, or report nothing assembled. */
-export async function applyFormationImport() {
-  const svc = services.get("ruledata-import");
-  const doc = getLayer(FORMATION_DOC_ID, PRIORITY.WORLD);
-  if (!svc || !doc) return { assembled: [] };
-  const engine = assembleFormationTables(doc.tables ?? {});
-  if (!Object.keys(engine).length) return { assembled: [] };
-  await svc.importDoc(
-    assembledDoc(doc, engine, PRODUCES[FORMATION_DOC_ID]),
-    { priority: PRIORITY.WORLD, source: MODULE_ID },
-  );
-  return { assembled: Object.keys(engine) };
 }
