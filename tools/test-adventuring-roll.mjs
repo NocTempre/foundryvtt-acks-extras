@@ -29,7 +29,7 @@ function reset(user) {
 globalThis.game = {
   user: GM,
   users: [GM, GM2, PLAYER],
-  i18n: { localize: (k) => k, format: (k, d = {}) => `${k}|${Object.values(d).join(",")}` },
+  i18n: { localize: (k) => k, format: (k, d) => (d && Object.keys(d).length ? `${k}|${Object.values(d).join(",")}` : k) },
   settings: { get: (ns, key) => (ns === "acks" && key === "skip-dialog-key" ? "ctrlKey" : "public") },
   dice3d: { showForRoll: async (...args) => { seen.dice.push(args); } },
 };

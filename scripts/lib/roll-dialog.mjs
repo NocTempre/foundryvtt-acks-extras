@@ -11,6 +11,8 @@
  * natural die on the card".
  */
 
+import { escape as esc, makeLoc } from "./util.mjs";
+
 /**
  * The visibility modes the dialog offers, in display order.
  * `CONFIG.ChatMessage.modes` also carries `ic` (in-character styling, not
@@ -18,8 +20,8 @@
  */
 const VISIBILITY_MODES = ["public", "gm", "blind", "self"];
 
-const loc = (key) => game.i18n.localize(`ACKS-LIB.rollDialog.${key}`);
-const esc = (text) => foundry.utils.escapeHTML?.(String(text ?? "")) ?? String(text ?? "");
+const ROLL_DIALOG_PREFIX = "ACKS-LIB.rollDialog";
+const loc = makeLoc(ROLL_DIALOG_PREFIX);
 
 /** The event property the system's skip-dialog setting names, or null when the setting is absent. */
 export function skipDialogKey() {

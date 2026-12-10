@@ -57,10 +57,9 @@ export function formatTurns(turns) {
 function memberEffects(actor) {
   const effects = [];
   if (!actor) return effects;
-  const iter = typeof actor.allApplicableEffects === "function" ? actor.allApplicableEffects() : actor.effects;
   // An effect the wear rule holds back never ran, so it has no time to report; an expired one is
   // suppressed too and must stay, which is why this asks the wear reason and not `active`.
-  for (const effect of iter) if (!suppressedByWear(effect)) effects.push(effect);
+  for (const effect of actor.allApplicableEffects()) if (!suppressedByWear(effect)) effects.push(effect);
   return effects;
 }
 

@@ -41,6 +41,23 @@ export function bundleRows(bundle) {
 }
 
 /**
+ * One row as the system's bundle stores it in `system.itemList`: the document's
+ * id, uuid, name, image and type, a count, and whether it sits in a compendium.
+ * The writer half of `bundleRows`.
+ */
+export function bundleRow(doc, quantity = 1) {
+  return {
+    id: doc.id,
+    uuid: doc.uuid,
+    quantity,
+    name: doc.name,
+    img: doc.img,
+    type: doc.type,
+    inCompendium: !!doc.pack,
+  };
+}
+
+/**
  * A copy of `sourceData` ready to create on an actor: no id, folder, sort or
  * ownership of its own, unequipped, loose, and attributed to nobody.
  */

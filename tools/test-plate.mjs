@@ -59,6 +59,7 @@ function hexGrid(type) {
   const first = rows ? -90 : 0;
   return {
     type,
+    columns: !rows,
     size: 2 * R,
     sizeX: rows ? W : 2 * R,
     sizeY: rows ? 2 * R : W,
@@ -180,7 +181,12 @@ ok("nothing to draw without a scene, a grid or a point", () => {
 /* -------------------------------------------- */
 
 ok("a square grid draws its square; a gridless scene a square one unit across the point", () => {
-  const square = { type: CONST.GRID_TYPES.SQUARE, size: 100, getOffset: (p) => ({ i: Math.floor(p.y / 100), j: Math.floor(p.x / 100) }) };
+  const square = {
+    type: CONST.GRID_TYPES.SQUARE,
+    size: 100,
+    getOffset: (p) => ({ i: Math.floor(p.y / 100), j: Math.floor(p.x / 100) }),
+    getVertices: ({ i, j }) => [{ x: j * 100, y: i * 100 }, { x: (j + 1) * 100, y: i * 100 }, { x: (j + 1) * 100, y: (i + 1) * 100 }, { x: j * 100, y: (i + 1) * 100 }],
+  };
   const g = plateGeometry(sceneOn(square), { x: 250, y: 130 });
   assert.equal(g.kind, "square");
   const lo = PLATE_PIXELS * 0.06;
@@ -209,10 +215,10 @@ const rowScene = sceneOn(rows);
 const columnScene = sceneOn(columns);
 
 ok("a grid of rows is pointy-topped, a grid of columns flat-topped; nothing else is a hex", () => {
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXODDR })), "rows");
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXEVENR })), "rows");
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXODDQ })), "columns");
-  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXEVENQ })), "columns");
+  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXODDR, columns: false })), "rows");
+  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXEVENR, columns: false })), "rows");
+  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXODDQ, columns: true })), "columns");
+  assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.HEXEVENQ, columns: true })), "columns");
   assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.SQUARE })), null);
   assert.equal(hexOrientation(sceneOn({ type: CONST.GRID_TYPES.GRIDLESS })), null);
   assert.deepEqual([...HEX_DIRECTIONS.rows].sort(), ["e", "ne", "nw", "se", "sw", "w"]);

@@ -49,6 +49,7 @@ import { templateDie } from "./chargen-values.mjs";
 import { foldName } from "../lib/name-match.mjs";
 import { stripForCopy } from "../lib/doc-copy.mjs";
 import { bundleSizeOf } from "../lib/item-model.mjs";
+import { bundleRow } from "../lib/bundles-logic.mjs";
 
 const fold = foldName;
 
@@ -620,17 +621,6 @@ export async function expandTemplate(template) {
 /*  Materializing                                                      */
 /* ------------------------------------------------------------------ */
 
-/** One itemList row linking a document, wherever it sits. */
-const listRow = (doc, quantity = 1) => ({
-  id: doc.id,
-  uuid: doc.uuid,
-  quantity,
-  name: doc.name,
-  img: doc.img,
-  type: doc.type,
-  inCompendium: !!doc.pack,
-});
-
 /**
  * Remove from a template row every printed entry its bundle already
  * represents — matched the way the materializer placed them: an ability by
@@ -1122,7 +1112,7 @@ export async function materializeTemplates(
       plan.entry.uuid = plan.doc.uuid;
       changed = true;
       if (!listed.has(plan.doc.uuid)) {
-        rows.push(listRow(plan.doc));
+        rows.push(bundleRow(plan.doc));
         listed.add(plan.doc.uuid);
       }
       names.push(plan.doc.name);
@@ -1201,7 +1191,7 @@ export async function materializeTemplates(
     // Resolution is done; one write for the whole row.
     await writeRow(plans);
     for (const plan of plans) {
-      if (plan.doc) list.push(listRow(plan.doc, plan.qty));
+      if (plan.doc) list.push(bundleRow(plan.doc, plan.qty));
       else plan.kept.push(plan.entry);
     }
 

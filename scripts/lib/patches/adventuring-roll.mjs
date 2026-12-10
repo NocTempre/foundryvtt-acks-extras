@@ -28,14 +28,13 @@ import { rollDetailsDialog, skipDialogFor, situationalLabel } from "../roll-dial
 import { postSecretThrow } from "../roll-audience.mjs";
 import { rollThrow } from "../throws.mjs";
 import { withAdventuringConditions } from "../status-effects.mjs";
+import { escape as esc } from "../util.mjs";
 
 /** The `system.adventuring` keys whose throw is the Judge's to make in secret (RR 265). */
 export const SECRET_ADVENTURING = Object.freeze(["listening", "searching"]);
 
 /** The system's own throw card; its `.blindable` body is what core's render hook withholds. */
 const CARD_TEMPLATE = "systems/acks/templates/chat/roll-result.hbs";
-
-const esc = (text) => foundry.utils.escapeHTML?.(String(text ?? "")) ?? String(text ?? "");
 
 /**
  * Make one secret adventuring throw and post it blind. The target is read

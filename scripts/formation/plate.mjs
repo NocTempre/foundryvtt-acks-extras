@@ -92,16 +92,11 @@ function cellAt(scene, center) {
     const offset = grid.getOffset(center);
     return { kind: "hex", polygon: pointsOf(grid.getVertices(offset)), offset };
   }
-  const side = Number(grid?.size) || 100;
   if (grid?.type === (CONST.GRID_TYPES?.SQUARE ?? 1)) {
     const offset = grid.getOffset(center);
-    const drawn = pointsOf(grid.getVertices?.(offset));
-    const x = offset.j * side;
-    const y = offset.i * side;
-    const polygon = drawn.length >= 3 ? drawn : [{ x, y }, { x: x + side, y }, { x: x + side, y: y + side }, { x, y: y + side }];
-    return { kind: "square", polygon, offset };
+    return { kind: "square", polygon: pointsOf(grid.getVertices(offset)), offset };
   }
-  const h = side / 2;
+  const h = (Number(grid?.size) || 100) / 2;
   return {
     kind: "area",
     polygon: [{ x: center.x - h, y: center.y - h }, { x: center.x + h, y: center.y - h }, { x: center.x + h, y: center.y + h }, { x: center.x - h, y: center.y + h }],
@@ -371,7 +366,7 @@ function loadedImage(url) {
 function sceneRectOf(scene) {
   const d = scene?.dimensions;
   if (!d) return null;
-  return d.sceneRect ?? { x: d.sceneX, y: d.sceneY, width: d.sceneWidth, height: d.sceneHeight };
+  return d.sceneRect;
 }
 
 /**
@@ -428,13 +423,10 @@ export const HEX_DIRECTIONS = Object.freeze({
 /** The bearing, in degrees, of each orientation's first direction. */
 const FIRST_BEARING = Object.freeze({ rows: 0, columns: 30 });
 
-/** `rows` or `columns` for a hex grid, null for any other. */
+/** `rows` or `columns` for a hex grid (the grid's own `columns` flag), null for any other. */
 export function hexOrientation(scene) {
-  const T = CONST.GRID_TYPES ?? {};
-  const type = scene?.grid?.type;
-  if (type === T.HEXODDR || type === T.HEXEVENR) return "rows";
-  if (type === T.HEXODDQ || type === T.HEXEVENQ) return "columns";
-  return null;
+  if (!isHexScene(scene)) return null;
+  return scene.grid.columns ? "columns" : "rows";
 }
 
 /**
