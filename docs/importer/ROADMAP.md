@@ -384,6 +384,16 @@ plain-string `locate` would put in source.
 - **A monster's other senses.** The stat block's Other Senses line is not read,
   so the import leaves a monster's other-senses list empty. Reading the line into
   the list's type, range and note belongs to `transforms/stat-block.mjs` (T-1209).
+- **Stat-block words the word tables read short.** `statCells` state what the
+  binders read, and a read of the 292 Monstrous Manual and Catfolk entries found
+  393 cells left blank or read in part: battle ratings printed as a range, list
+  or abbreviation; reproduction's per-interval, multiplied and decimal forms and
+  young words outside `YOUNG_WORDS` (young type blank on 76 rows); a training
+  modifier or period with a qualifier; trained-value labels joined, shared or
+  bounded below (role "other" on 170 rows); untrained figures with no age label;
+  vision clauses past kind and range; a spellcasting sentence. Each class extends
+  a `text-spans.mjs` table or span shape, then re-drafts the rows it reaches with
+  `tools/importer/draft-stat-cells.mjs` (T-1209).
 - **Candidates not yet judged.** The importer and registry candidates the
   comment cut raised and no reviewer has read for printed values.
 - **`kind.rolltable` ships band edges as section keys.** The template's

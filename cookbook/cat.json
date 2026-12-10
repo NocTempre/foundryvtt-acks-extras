@@ -1574,6 +1574,68 @@
             "maxRatio": 3
           }
         }
+      },
+      "statCells": {
+        "vision": {
+          "kinds": [
+            [
+              0,
+              5
+            ],
+            [
+              46,
+              55
+            ],
+            [
+              69,
+              74
+            ]
+          ]
+        },
+        "trainingPeriod": {
+          "months": [
+            0,
+            1
+          ]
+        },
+        "battleRating": [
+          {
+            "figure": [
+              24,
+              26
+            ],
+            "as": [
+              28,
+              32
+            ]
+          }
+        ],
+        "reproduction": {
+          "count": [
+            0,
+            3
+          ],
+          "young": [
+            4,
+            10
+          ],
+          "unit": [
+            19,
+            25
+          ],
+          "every": [
+            17,
+            18
+          ]
+        },
+        "trainedValue": [
+          {
+            "gp": [
+              0,
+              3
+            ]
+          }
+        ]
       }
     },
     "cat.item1": {

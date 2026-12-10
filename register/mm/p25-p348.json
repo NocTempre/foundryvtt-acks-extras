@@ -9,7 +9,8 @@
     "name": "Acanthaspis, Giant",
     "anchor": {
       "display": "Acanthaspis, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,24],"every":[15,17]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,15],"age":[19,20]},{"gp":[23,28],"age":[32,33]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.amphisbaena",
@@ -21,7 +22,8 @@
     "name": "Amphisbaena",
     "anchor": {
       "display": "Amphisbaena"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,4],"age":[8,9]},{"gp":[11,14],"age":[18,19]},{"gp":[21,24],"age":[28,29]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.antGiant",
@@ -33,7 +35,8 @@
     "name": "Ant, Giant",
     "anchor": {
       "display": "Ant, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.arane",
@@ -45,7 +48,8 @@
     "name": "Arane",
     "anchor": {
       "display": "Arane"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.attercopDemonic",
@@ -68,7 +72,8 @@
           "afterSpoils": true
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[9,13],"unit":[23,28],"every":[20,22]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,29],"age":[33,34]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.attercopFoul",
@@ -80,7 +85,8 @@
     "name": "Attercop, Foul",
     "anchor": {
       "display": "Attercop, Foul"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,13],"age":[17,18]},{"gp":[20,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.attercopHideous",
@@ -92,7 +98,8 @@
     "name": "Attercop, Hideous",
     "anchor": {
       "display": "Attercop, Hideous"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.attercopMonstrous",
@@ -104,7 +111,8 @@
     "name": "Attercop, Monstrous",
     "anchor": {
       "display": "Attercop, Monstrous"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[14,19],"every":[12,13]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,14],"age":[18,19]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.baboonRock",
@@ -116,7 +124,8 @@
     "name": "Baboon, Rock",
     "anchor": {
       "display": "Baboon, Rock"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,12]}]}
   },
   {
     "id": "mm.bLeygr",
@@ -137,7 +146,8 @@
           "y1": 530
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,3],"as":[5,15]},{"figure":[18,21],"as":[23,27]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,18]}],"spellcasting":{"class":[2797,2801],"level":[2787,2788]}}
   },
   {
     "id": "mm.barghestGreater",
@@ -149,7 +159,8 @@
     "name": "Barghest, Greater",
     "anchor": {
       "display": "Barghest, Greater"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,5],"young":[6,10]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,15],"age":[19,20]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.barghestLesser",
@@ -161,7 +172,8 @@
     "name": "Barghest, Lesser",
     "anchor": {
       "display": "Barghest, Lesser"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,5],"young":[6,10]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,15],"age":[19,20]},{"gp":[23,24],"age":[28,29]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.basiliskNoxious",
@@ -173,7 +185,8 @@
     "name": "Basilisk, Noxious",
     "anchor": {
       "display": "Basilisk, Noxious"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.basiliskPetrifying",
@@ -185,7 +198,8 @@
     "name": "Basilisk, Petrifying",
     "anchor": {
       "display": "Basilisk, Petrifying"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[15,20],"age":[24,25]},{"gp":[28,33],"age":[37,38]}],"trainedValue":[{"gp":[0,6],"role":[10,16]}]}
   },
   {
     "id": "mm.batCommon",
@@ -197,7 +211,8 @@
     "name": "Bat, Common",
     "anchor": {
       "display": "Bat, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[12,16]},"untrainedValue":[{"gp":[0,4],"age":[8,9]},{"gp":[13,17],"age":[21,22]},{"gp":[26,30],"age":[34,35]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.batGiant",
@@ -209,7 +224,8 @@
     "name": "Bat, Giant",
     "anchor": {
       "display": "Bat, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[9,12],"age":[16,17]},{"gp":[19,20],"age":[24,25]}],"trainedValue":[{"gp":[0,3],"role":[7,12]},{"gp":[14,16],"role":[20,26]}]}
   },
   {
     "id": "mm.batGiantVampire",
@@ -221,7 +237,8 @@
     "name": "Bat, Giant Vampire",
     "anchor": {
       "display": "Bat, Giant Vampire"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[14,19],"every":[12,13]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,15],"age":[19,20]},{"gp":[22,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.bearBlack",
@@ -233,7 +250,8 @@
     "name": "Bear, Black",
     "anchor": {
       "display": "Bear, Black"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[9,12],"age":[16,17]},{"gp":[20,22],"age":[26,27]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.bearBrown",
@@ -245,7 +263,8 @@
     "name": "Bear, Brown",
     "anchor": {
       "display": "Bear, Brown"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,3],"role":[7,13]},{"gp":[15,20],"role":[24,33]}]}
   },
   {
     "id": "mm.bearCave",
@@ -257,7 +276,8 @@
     "name": "Bear, Cave",
     "anchor": {
       "display": "Bear, Cave"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,13],"age":[17,18]},{"gp":[20,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5],"role":[9,15]},{"gp":[17,22],"note":[26,34]}]}
   },
   {
     "id": "mm.bearPolar",
@@ -269,7 +289,8 @@
     "name": "Bear, Polar",
     "anchor": {
       "display": "Bear, Polar"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5],"role":[9,15]},{"gp":[17,22],"role":[26,35]}]}
   },
   {
     "id": "mm.beastman",
@@ -288,7 +309,8 @@
         "maxRatio": 3.5
       },
       "platePage": 58
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[26,30],"as":[32,36]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.beastmanBugbear",
@@ -309,7 +331,8 @@
           "pattern": "suffer\\s*an?\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*surprise"
         }
       }
-    ]
+    ],
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[26,30],"as":[32,36]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.beastmanGnoll",
@@ -321,7 +344,8 @@
     "name": "Beastman, Gnoll",
     "anchor": {
       "display": "Beastman, Gnoll"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[27,31],"as":[33,37]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[10,12],"age":[16,17]},{"gp":[21,23],"age":[27,28]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.beastmanGoblin",
@@ -333,7 +357,8 @@
     "name": "Beastman, Goblin",
     "anchor": {
       "display": "Beastman, Goblin"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[28,31],"as":[33,37]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.beastmanHobgoblin",
@@ -345,7 +370,8 @@
     "name": "Beastman, Hobgoblin",
     "anchor": {
       "display": "Beastman, Hobgoblin"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[28,31],"as":[33,37]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.beastmanKobold",
@@ -357,7 +383,8 @@
     "name": "Beastman, Kobold",
     "anchor": {
       "display": "Beastman, Kobold"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[28,31],"as":[33,37]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[21,23],"age":[27,28]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.beastmanOrc",
@@ -369,7 +396,8 @@
     "name": "Beastman, Orc",
     "anchor": {
       "display": "Beastman, Orc"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[25,29],"as":[31,35]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.beeGiantKiller",
@@ -381,7 +409,8 @@
     "name": "Bee, Giant Killer",
     "anchor": {
       "display": "Bee, Giant Killer"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.beetleGiantBombardier",
@@ -393,7 +422,8 @@
     "name": "Beetle, Giant Bombardier",
     "anchor": {
       "display": "Beetle, Giant Bombardier"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,4]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"note":[6,26]}]}
   },
   {
     "id": "mm.beetleGiantLuminous",
@@ -405,7 +435,8 @@
     "name": "Beetle, Giant Luminous",
     "anchor": {
       "display": "Beetle, Giant Luminous"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,4]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,24],"every":[15,17]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"note":[6,25]}]}
   },
   {
     "id": "mm.beetleGiantTiger",
@@ -417,7 +448,8 @@
     "name": "Beetle, Giant Tiger",
     "anchor": {
       "display": "Beetle, Giant Tiger"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,24],"every":[15,17]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[10,13],"age":[17,18]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"note":[7,26]}]}
   },
   {
     "id": "mm.blobBlack",
@@ -429,7 +461,8 @@
     "name": "Blob, Black",
     "anchor": {
       "display": "Blob, Black"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}]}
   },
   {
     "id": "mm.bloodHound",
@@ -441,7 +474,8 @@
     "name": "Blood Hound",
     "anchor": {
       "display": "Blood Hound"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.boarCommon",
@@ -453,7 +487,8 @@
     "name": "Boar, Common",
     "anchor": {
       "display": "Boar, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,11],"unit":[20,26],"every":[18,19]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,11],"age":[15,16]},{"gp":[20,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.boarGiant",
@@ -465,7 +500,8 @@
     "name": "Boar, Giant",
     "anchor": {
       "display": "Boar, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,11],"unit":[21,27],"every":[18,20]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,3],"role":[7,13]},{"gp":[15,20],"role":[24,33]}]}
   },
   {
     "id": "mm.bronzeBull",
@@ -477,7 +513,8 @@
     "name": "Bronze Bull",
     "anchor": {
       "display": "Bronze Bull"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.cacodemon",
@@ -1066,7 +1103,8 @@
           ]
         }
       }
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.cairnDwellers",
@@ -1078,7 +1116,8 @@
     "name": "Cairn Dwellers",
     "anchor": {
       "display": "Cairn Dwellers"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.camel",
@@ -1090,7 +1129,8 @@
     "name": "Camel",
     "anchor": {
       "display": "Camel"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,22],"age":[26,27]}],"trainedValue":[{"gp":[0,3],"role":[7,12]}]}
   },
   {
     "id": "mm.carrionHorror",
@@ -1102,7 +1142,8 @@
     "name": "Carrion Horror",
     "anchor": {
       "display": "Carrion Horror"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[19,24],"every":[16,18]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,14],"age":[18,19]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.catCatamount",
@@ -1114,7 +1155,8 @@
     "name": "Cat, Catamount",
     "anchor": {
       "display": "Cat, Catamount"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,24],"every":[15,17]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.catCheetah",
@@ -1126,7 +1168,8 @@
     "name": "Cat, Cheetah",
     "anchor": {
       "display": "Cat, Cheetah"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,24],"every":[15,17]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.catLeopard",
@@ -1138,7 +1181,8 @@
     "name": "Cat, Leopard",
     "anchor": {
       "display": "Cat, Leopard"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,24],"every":[15,17]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[9,12],"age":[16,17]},{"gp":[19,22],"age":[26,27]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.catLion",
@@ -1150,7 +1194,8 @@
     "name": "Cat, Lion",
     "anchor": {
       "display": "Cat, Lion"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.catLynx",
@@ -1162,7 +1207,8 @@
     "name": "Cat, Lynx",
     "anchor": {
       "display": "Cat, Lynx"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,11],"unit":[18,22]},"untrainedValue":[{"gp":[0,4],"age":[8,9]},{"gp":[13,16],"age":[20,21]},{"gp":[25,27],"age":[31,32]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.catSaberTooth",
@@ -1174,7 +1220,8 @@
     "name": "Cat, Saber-Tooth",
     "anchor": {
       "display": "Cat, Saber-Tooth"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[25,30],"age":[34,35]}],"trainedValue":[{"gp":[0,5],"role":[9,18]},{"gp":[20,25],"role":[29,35]}]}
   },
   {
     "id": "mm.catTiger",
@@ -1186,7 +1233,8 @@
     "name": "Cat, Tiger",
     "anchor": {
       "display": "Cat, Tiger"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.catoblepas",
@@ -1198,7 +1246,8 @@
     "name": "Catoblepas",
     "anchor": {
       "display": "Catoblepas"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"unit":[22,27],"every":[19,21]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6],"role":[10,16]}]}
   },
   {
     "id": "mm.centaur",
@@ -1210,7 +1259,8 @@
     "name": "Centaur",
     "anchor": {
       "display": "Centaur"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,6]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,24],"age":[28,29]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.centipedeGiant",
@@ -1222,7 +1272,8 @@
     "name": "Centipede, Giant",
     "anchor": {
       "display": "Centipede, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.chaosHulk",
@@ -1241,7 +1292,8 @@
         330,
         410
       ]
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.childOfNasga",
@@ -1253,7 +1305,8 @@
     "name": "Child of Nasga",
     "anchor": {
       "display": "Child of Nasga"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.chimera",
@@ -1265,7 +1318,8 @@
     "name": "Chimera",
     "anchor": {
       "display": "Chimera"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,29],"age":[33,34]}],"trainedValue":[{"gp":[0,6],"note":[10,27]}]}
   },
   {
     "id": "mm.crabGiant",
@@ -1277,7 +1331,8 @@
     "name": "Crab, Giant",
     "anchor": {
       "display": "Crab, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.crocodileCommon",
@@ -1289,7 +1344,8 @@
     "name": "Crocodile, Common",
     "anchor": {
       "display": "Crocodile, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[16,20]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,11],"age":[15,16]},{"gp":[20,24],"age":[28,29]}],"trainedValue":[{"gp":[0,1],"role":[5,11]}]}
   },
   {
     "id": "mm.crocodileGiant",
@@ -1301,7 +1357,8 @@
     "name": "Crocodile, Giant",
     "anchor": {
       "display": "Crocodile, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[18,23],"every":[16,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[13,15],"age":[19,20]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,6],"role":[10,16]}]}
   },
   {
     "id": "mm.crocodileLarge",
@@ -1313,7 +1370,8 @@
     "name": "Crocodile, Large",
     "anchor": {
       "display": "Crocodile, Large"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[16,20]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.cyclops",
@@ -1325,7 +1383,8 @@
     "name": "Cyclops",
     "anchor": {
       "display": "Cyclops"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.dakhanavarGreater",
@@ -1337,7 +1396,8 @@
     "name": "Dakhanavar, Greater",
     "anchor": {
       "display": "Dakhanavar, Greater"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,3],"as":[5,15]},{"figure":[18,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[13,15],"age":[19,20]},{"gp":[23,24],"age":[28,29]}],"trainedValue":[{"gp":[0,7],"note":[11,18]}],"spellcasting":{"class":[2229,2234],"level":[2219,2220]}}
   },
   {
     "id": "mm.dakhanavarLesser",
@@ -1349,7 +1409,8 @@
     "name": "Dakhanavar, Lesser",
     "anchor": {
       "display": "Dakhanavar, Lesser"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.deathCharger",
@@ -1361,7 +1422,8 @@
     "name": "Death Charger",
     "anchor": {
       "display": "Death Charger"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.deathKnight",
@@ -1373,7 +1435,8 @@
     "name": "Death Knight",
     "anchor": {
       "display": "Death Knight"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.devilBoar",
@@ -1385,7 +1448,8 @@
     "name": "Devil Boar",
     "anchor": {
       "display": "Devil Boar"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,4],"as":[6,16]},{"figure":[19,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[13,15],"age":[19,20]},{"gp":[24,26],"age":[30,31]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.devilRayGiant",
@@ -1397,7 +1461,8 @@
     "name": "Devil Ray, Giant",
     "anchor": {
       "display": "Devil Ray, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[14,19],"every":[12,13]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.dogHunting",
@@ -1409,7 +1474,8 @@
     "name": "Dog, Hunting",
     "anchor": {
       "display": "Dog, Hunting"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,11],"unit":[18,22]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,13],"age":[17,18]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.dogWar",
@@ -1421,7 +1487,8 @@
     "name": "Dog, War",
     "anchor": {
       "display": "Dog, War"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,11],"unit":[18,22]},"untrainedValue":[{"gp":[0,4],"age":[8,9]},{"gp":[13,14],"age":[18,19]}],"trainedValue":[{"gp":[0,2],"role":[6,11]}]}
   },
   {
     "id": "mm.dolphinCommon",
@@ -1433,7 +1500,8 @@
     "name": "Dolphin, Common",
     "anchor": {
       "display": "Dolphin, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,6]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.doppelgNger",
@@ -1445,7 +1513,8 @@
     "name": "Doppelgänger",
     "anchor": {
       "display": "Doppelgänger"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,1],"young":[2,8]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.dragon",
@@ -1934,7 +2003,8 @@
           ]
         }
       }
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"trainingPeriod":{"months":[0,1]},"reproduction":{"count":[0,3],"young":[4,8]}}
   },
   {
     "id": "mm.dragonTurtle",
@@ -1946,7 +2016,8 @@
     "name": "Dragon Turtle",
     "anchor": {
       "display": "Dragon Turtle"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[13,18],"age":[22,23]},{"gp":[25,28],"age":[32,33]}],"trainedValue":[{"gp":[0,7],"note":[11,28]}]}
   },
   {
     "id": "mm.dragonflyGiant",
@@ -1958,7 +2029,8 @@
     "name": "Dragonfly, Giant",
     "anchor": {
       "display": "Dragonfly, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,4],"young":[5,9]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[10,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.draugr",
@@ -1979,7 +2051,8 @@
           "col": 1
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,4],"as":[6,16]},{"figure":[19,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.dwarf",
@@ -1991,7 +2064,8 @@
     "name": "Dwarf",
     "anchor": {
       "display": "Dwarf"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[26,29],"as":[31,35]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,22],"age":[26,27]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.elemental",
@@ -2145,7 +2219,8 @@
           302
         ]
       }
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"reproduction":{"marker":[0,4]}}
   },
   {
     "id": "mm.elephant",
@@ -2157,7 +2232,8 @@
     "name": "Elephant",
     "anchor": {
       "display": "Elephant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[26,27],"as":[29,33]}],"reproduction":{"count":[0,1],"young":[2,6]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5],"role":[9,18]},{"gp":[20,25],"role":[29,39]}]}
   },
   {
     "id": "mm.elf",
@@ -2169,7 +2245,8 @@
     "name": "Elf",
     "anchor": {
       "display": "Elf"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[8,13],"as":[15,25]},{"figure":[34,35],"as":[37,41]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.equineDonkey",
@@ -2181,7 +2258,8 @@
     "name": "Equine, Donkey",
     "anchor": {
       "display": "Equine, Donkey"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,14],"age":[18,19]},{"gp":[23,27],"age":[31,32]}],"trainedValue":[{"gp":[0,2],"role":[6,16]}]}
   },
   {
     "id": "mm.equineHeavyHorse",
@@ -2193,7 +2271,8 @@
     "name": "Equine, Heavy Horse",
     "anchor": {
       "display": "Equine, Heavy Horse"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,3],"role":[7,16]},{"gp":[18,20],"role":[24,34]}]}
   },
   {
     "id": "mm.equineLightHorse",
@@ -2205,7 +2284,8 @@
     "name": "Equine, Light Horse",
     "anchor": {
       "display": "Equine, Light Horse"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"role":[7,16]},{"gp":[18,20],"role":[24,29]}]}
   },
   {
     "id": "mm.equineMediumHorse",
@@ -2217,7 +2297,8 @@
     "name": "Equine, Medium Horse",
     "anchor": {
       "display": "Equine, Medium Horse"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"role":[7,16]},{"gp":[18,20],"role":[24,29]},{"gp":[31,33],"role":[37,47]}]}
   },
   {
     "id": "mm.equineMule",
@@ -2229,7 +2310,8 @@
     "name": "Equine, Mule",
     "anchor": {
       "display": "Equine, Mule"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,15],"age":[19,20]},{"gp":[24,25],"age":[29,30]}],"trainedValue":[{"gp":[0,2],"role":[6,15]},{"gp":[17,19],"role":[23,28]},{"gp":[30,32],"role":[36,46]}]}
   },
   {
     "id": "mm.equineSteppeHorse",
@@ -2241,7 +2323,8 @@
     "name": "Equine, Steppe Horse",
     "anchor": {
       "display": "Equine, Steppe Horse"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[9,10],"age":[14,15]},{"gp":[19,22],"age":[26,27]}],"trainedValue":[{"gp":[0,3],"role":[7,16]},{"gp":[18,20],"role":[24,29]},{"gp":[31,33],"role":[37,47]}]}
   },
   {
     "id": "mm.ettin",
@@ -2253,7 +2336,8 @@
     "name": "Ettin",
     "anchor": {
       "display": "Ettin"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,1],"young":[2,8]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[24,26],"age":[30,31]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.faerieBrownieBoggart",
@@ -2268,7 +2352,8 @@
     },
     "assists": {
       "anchor": "Faerie, Brownie(Boggart)"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.faerieKnocker",
@@ -2280,7 +2365,8 @@
     "name": "Faerie, Knocker",
     "anchor": {
       "display": "Faerie, Knocker"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,13],"age":[17,18]},{"gp":[21,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.faerieNixie",
@@ -2292,7 +2378,8 @@
     "name": "Faerie, Nixie",
     "anchor": {
       "display": "Faerie, Nixie"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[9,12],"age":[16,17]},{"gp":[20,23],"age":[27,28]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.faeriePiskie",
@@ -2304,7 +2391,8 @@
     "name": "Faerie, Piskie",
     "anchor": {
       "display": "Faerie, Piskie"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,13],"age":[17,18]},{"gp":[21,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.faeriePixie",
@@ -2316,7 +2404,8 @@
     "name": "Faerie, Pixie",
     "anchor": {
       "display": "Faerie, Pixie"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[9,11],"age":[15,16]},{"gp":[18,20],"age":[24,25]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.faerieRedcap",
@@ -2328,7 +2417,8 @@
     "name": "Faerie, Redcap",
     "anchor": {
       "display": "Faerie, Redcap"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,13],"age":[17,18]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.faerieSpriggan",
@@ -2340,7 +2430,8 @@
     "name": "Faerie, Spriggan",
     "anchor": {
       "display": "Faerie, Spriggan"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[9,12],"age":[16,17]},{"gp":[19,21],"age":[25,26]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.faerieSprite",
@@ -2352,7 +2443,8 @@
     "name": "Faerie, Sprite",
     "anchor": {
       "display": "Faerie, Sprite"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[8,11],"age":[15,16]},{"gp":[18,19],"age":[23,24]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.faravahar",
@@ -2364,7 +2456,8 @@
     "name": "Faravahar",
     "anchor": {
       "display": "Faravahar"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[13,18],"age":[22,23]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.fishGiantCatfish",
@@ -2376,7 +2469,8 @@
     "name": "Fish, Giant Catfish",
     "anchor": {
       "display": "Fish, Giant Catfish"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[9,13],"unit":[22,27],"every":[20,21]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,16],"age":[20,21]},{"gp":[25,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.fishGiantPiranha",
@@ -2388,7 +2482,8 @@
     "name": "Fish, Giant Piranha",
     "anchor": {
       "display": "Fish, Giant Piranha"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[9,13],"unit":[23,29],"every":[20,22]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.fishGiantRockfish",
@@ -2400,7 +2495,8 @@
     "name": "Fish, Giant Rockfish",
     "anchor": {
       "display": "Fish, Giant Rockfish"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[11,15]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.fishGiantSturgeon",
@@ -2412,7 +2508,8 @@
     "name": "Fish, Giant Sturgeon",
     "anchor": {
       "display": "Fish, Giant Sturgeon"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[13,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,14],"age":[18,19]}]}
   },
   {
     "id": "mm.flayFiend",
@@ -2424,7 +2521,8 @@
     "name": "Flay Fiend",
     "anchor": {
       "display": "Flay Fiend"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.flyGiantCarnivorous",
@@ -2436,7 +2534,8 @@
     "name": "Fly, Giant Carnivorous",
     "anchor": {
       "display": "Fly, Giant Carnivorous"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.frogGiant",
@@ -2448,7 +2547,8 @@
     "name": "Frog, Giant",
     "anchor": {
       "display": "Frog, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[12,16]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,15],"age":[19,20]},{"gp":[24,28],"age":[32,33]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.fungusShrieking",
@@ -2460,7 +2560,8 @@
     "name": "Fungus, Shrieking",
     "anchor": {
       "display": "Fungus, Shrieking"
-    }
+    },
+    "statCells": {"vision":{"kinds":[]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"reproduction":{"unit":[16,22],"every":[14,15]},"untrainedValue":[{"gp":[10,12],"age":[16,17]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.fungusViolet",
@@ -2472,7 +2573,8 @@
     "name": "Fungus, Violet",
     "anchor": {
       "display": "Fungus, Violet"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"unit":[16,22],"every":[14,15]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.galdrtr",
@@ -2484,7 +2586,8 @@
     "name": "Galdrtré",
     "anchor": {
       "display": "Galdrtré"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,4],"as":[6,16]},{"figure":[19,21],"as":[23,27]}],"reproduction":{"count":[0,5]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[26,31],"age":[35,36]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.gargoyle",
@@ -2497,7 +2600,8 @@
     "anchor": {
       "display": "Gargoyle"
     },
-    "icon": "systems/acks/assets/icons/gargoyle.webp"
+    "icon": "systems/acks/assets/icons/gargoyle.webp",
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.genieEfreet",
@@ -2509,7 +2613,8 @@
     "name": "Genie, Efreet",
     "anchor": {
       "display": "Genie, Efreet"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,6],"as":[8,18]},{"figure":[21,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.genieHafar",
@@ -2521,7 +2626,8 @@
     "name": "Genie, Hafar",
     "anchor": {
       "display": "Genie, Hafar"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.genieJann",
@@ -2533,7 +2639,8 @@
     "name": "Genie, Jann",
     "anchor": {
       "display": "Genie, Jann"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,3],"as":[5,15]},{"figure":[18,21],"as":[23,27]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.genieMarid",
@@ -2545,7 +2652,8 @@
     "name": "Genie, Marid",
     "anchor": {
       "display": "Genie, Marid"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,6],"as":[8,18]},{"figure":[21,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.ghoulDesert",
@@ -2557,7 +2665,8 @@
     "name": "Ghoul, Desert",
     "anchor": {
       "display": "Ghoul, Desert"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.ghoulGrave",
@@ -2569,7 +2678,8 @@
     "name": "Ghoul, Grave",
     "anchor": {
       "display": "Ghoul, Grave"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.ghoulMarsh",
@@ -2581,7 +2691,8 @@
     "name": "Ghoul, Marsh",
     "anchor": {
       "display": "Ghoul, Marsh"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.giantFire",
@@ -2593,7 +2704,8 @@
     "name": "Giant, Fire",
     "anchor": {
       "display": "Giant, Fire"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,15],"age":[19,20]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.giantFrost",
@@ -2605,7 +2717,8 @@
     "name": "Giant, Frost",
     "anchor": {
       "display": "Giant, Frost"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,3],"age":[6,7]},{"gp":[10,13],"age":[17,18]},{"gp":[21,24],"age":[27,28]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.giantHill",
@@ -2617,7 +2730,8 @@
     "name": "Giant, Hill",
     "anchor": {
       "display": "Giant, Hill"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[17,19],"as":[21,25]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,3],"age":[6,7]},{"gp":[9,11],"age":[15,16]},{"gp":[19,21],"age":[24,25]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.giantStone",
@@ -2629,7 +2743,8 @@
     "name": "Giant, Stone",
     "anchor": {
       "display": "Giant, Stone"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,3],"age":[6,7]},{"gp":[9,12],"age":[16,17]},{"gp":[19,21],"age":[24,25]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.gnome",
@@ -2641,7 +2756,8 @@
     "name": "Gnome",
     "anchor": {
       "display": "Gnome"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.golemAmber",
@@ -2653,7 +2769,8 @@
     "name": "Golem, Amber",
     "anchor": {
       "display": "Golem, Amber"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[25,34]],"lightless":[43,45]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.golemBone",
@@ -2665,7 +2782,8 @@
     "name": "Golem, Bone",
     "anchor": {
       "display": "Golem, Bone"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.golemBronze",
@@ -2677,7 +2795,8 @@
     "name": "Golem, Bronze",
     "anchor": {
       "display": "Golem, Bronze"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.golemIron",
@@ -2689,7 +2808,8 @@
     "name": "Golem, Iron",
     "anchor": {
       "display": "Golem, Iron"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.golemStone",
@@ -2701,7 +2821,8 @@
     "name": "Golem, Stone",
     "anchor": {
       "display": "Golem, Stone"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.golemWood",
@@ -2713,7 +2834,8 @@
     "name": "Golem, Wood",
     "anchor": {
       "display": "Golem, Wood"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.gooGrey",
@@ -2725,7 +2847,8 @@
     "name": "Goo, Grey",
     "anchor": {
       "display": "Goo, Grey"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,29],"age":[33,34]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.gorgon",
@@ -2737,7 +2860,8 @@
     "name": "Gorgon",
     "anchor": {
       "display": "Gorgon"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,6],"age":[10,11]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.hellhoundGreater",
@@ -2749,7 +2873,8 @@
     "name": "Hellhound, Greater",
     "anchor": {
       "display": "Hellhound, Greater"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[10,15],"age":[19,20]},{"gp":[22,27],"age":[30,31]}],"trainedValue":[{"gp":[0,5],"note":[9,26]},{"gp":[29,34],"note":[38,45]}]}
   },
   {
     "id": "mm.hellhoundLesser",
@@ -2761,7 +2886,8 @@
     "name": "Hellhound, Lesser",
     "anchor": {
       "display": "Hellhound, Lesser"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.heraldAngel",
@@ -2773,7 +2899,8 @@
     "name": "Herald Angel",
     "anchor": {
       "display": "Herald Angel"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,6],"as":[8,18]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,6],"age":[10,11]}],"trainedValue":[{"gp":[0,9],"note":[13,23]}],"spellcasting":{"class":[1081,1090],"level":[1071,1073]}}
   },
   {
     "id": "mm.herdAnimal",
@@ -2785,7 +2912,8 @@
     "name": "Herd Animal",
     "anchor": {
       "display": "Herd Animal"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[19,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,9],"unit":[27,31]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,1],"note":[5,14]}]}
   },
   {
     "id": "mm.hippogriff",
@@ -2797,7 +2925,8 @@
     "name": "Hippogriff",
     "anchor": {
       "display": "Hippogriff"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23],[38,43]],"lightless":[32,34]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,6],"role":[10,19]}]}
   },
   {
     "id": "mm.hippopotamus",
@@ -2809,7 +2938,8 @@
     "name": "Hippopotamus",
     "anchor": {
       "display": "Hippopotamus"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,13],"age":[17,18]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.hoarflesh",
@@ -2821,7 +2951,8 @@
     "name": "Hoarflesh",
     "anchor": {
       "display": "Hoarflesh"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.hobgholl",
@@ -2833,7 +2964,8 @@
     "name": "Hobgholl",
     "anchor": {
       "display": "Hobgholl"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"untrainedValue":[{"gp":[0,2],"age":[5,6]},{"gp":[10,12],"age":[16,17]},{"gp":[21,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.hydra",
@@ -2845,7 +2977,8 @@
     "name": "Hydra",
     "anchor": {
       "display": "Hydra"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[28,30],"as":[32,36]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"age":[37,38]}],"trainedValue":[{"gp":[0,6],"role":[10,15]}]}
   },
   {
     "id": "mm.hyenaCommon",
@@ -2857,7 +2990,8 @@
     "name": "Hyena, Common",
     "anchor": {
       "display": "Hyena, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,5],"young":[6,10]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.hyenaGiant",
@@ -2869,7 +3003,8 @@
     "name": "Hyena, Giant",
     "anchor": {
       "display": "Hyena, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,5],"young":[6,10]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.invisibleStalker",
@@ -2881,7 +3016,8 @@
     "name": "Invisible Stalker",
     "anchor": {
       "display": "Invisible Stalker"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.jackalCommon",
@@ -2893,7 +3029,8 @@
     "name": "Jackal, Common",
     "anchor": {
       "display": "Jackal, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,13],"age":[17,18]},{"gp":[22,26],"age":[30,31]}],"trainedValue":[{"gp":[0,1],"role":[5,11]}]}
   },
   {
     "id": "mm.jellyfishGiant",
@@ -2905,7 +3042,8 @@
     "name": "Jellyfish, Giant",
     "anchor": {
       "display": "Jellyfish, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,26]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.khepri",
@@ -2926,7 +3064,8 @@
           "col": 2
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.kraken",
@@ -2952,7 +3091,8 @@
           "col": 1
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,35]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"young":[4,7]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[13,18],"age":[22,23]},{"gp":[25,28],"age":[32,33]}],"trainedValue":[{"gp":[0,7],"role":[11,16]}]}
   },
   {
     "id": "mm.lamia",
@@ -2964,7 +3104,8 @@
     "name": "Lamia",
     "anchor": {
       "display": "Lamia"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,4],"as":[6,16]},{"figure":[19,22],"as":[24,28]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[14,19],"every":[12,13]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.lammasu",
@@ -2976,7 +3117,8 @@
     "name": "Lammasu",
     "anchor": {
       "display": "Lammasu"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,4],"as":[6,16]},{"figure":[19,22],"as":[24,28]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,6],"age":[10,11]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.leechGiant",
@@ -2988,7 +3130,8 @@
     "name": "Leech, Giant",
     "anchor": {
       "display": "Leech, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.leyak",
@@ -3003,7 +3146,8 @@
     },
     "assists": {
       "spoilsPage": 203
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.livingAncestor",
@@ -3015,7 +3159,8 @@
     "name": "Living Ancestor",
     "anchor": {
       "display": "Living Ancestor"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.lizardGiantDraco",
@@ -3027,7 +3172,8 @@
     "name": "Lizard, Giant Draco",
     "anchor": {
       "display": "Lizard, Giant Draco"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[20,26],"every":[17,19]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.lizardGiantGecko",
@@ -3039,7 +3185,8 @@
     "name": "Lizard, Giant Gecko",
     "anchor": {
       "display": "Lizard, Giant Gecko"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,27],"age":[31,32]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.lizardGiantHornedChameleon",
@@ -3051,7 +3198,8 @@
     "name": "Lizard, Giant Horned Chameleon",
     "anchor": {
       "display": "Lizard, Giant Horned Chameleon"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.lizardGiantTuatara",
@@ -3063,7 +3211,8 @@
     "name": "Lizard, Giant Tuatara",
     "anchor": {
       "display": "Lizard, Giant Tuatara"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,6],"young":[7,11],"unit":[21,26],"every":[18,20]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,13],"age":[17,18]},{"gp":[22,26],"age":[30,31]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.lizardman",
@@ -3075,7 +3224,8 @@
     "name": "Lizardman",
     "anchor": {
       "display": "Lizardman"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[28,31],"as":[33,37]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.locustCavern",
@@ -3087,7 +3237,8 @@
     "name": "Locust, Cavern",
     "anchor": {
       "display": "Locust, Cavern"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,5],"young":[6,10]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.lycanthrope",
@@ -3116,7 +3267,8 @@
           "reason": "rules section, not this creature"
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.lycanthropeWerebear",
@@ -3128,7 +3280,8 @@
     "name": "Lycanthrope, Werebear",
     "anchor": {
       "display": "Lycanthrope, Werebear"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.lycanthropeWereboar",
@@ -3140,7 +3293,8 @@
     "name": "Lycanthrope, Wereboar",
     "anchor": {
       "display": "Lycanthrope, Wereboar"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.lycanthropeWererat",
@@ -3152,7 +3306,8 @@
     "name": "Lycanthrope, Wererat",
     "anchor": {
       "display": "Lycanthrope, Wererat"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.lycanthropeWeretiger",
@@ -3164,7 +3319,8 @@
     "name": "Lycanthrope, Weretiger",
     "anchor": {
       "display": "Lycanthrope, Weretiger"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.lycanthropeWerewolf",
@@ -3176,7 +3332,8 @@
     "name": "Lycanthrope, Werewolf",
     "anchor": {
       "display": "Lycanthrope, Werewolf"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.maggotMurder",
@@ -3188,7 +3345,8 @@
     "name": "Maggot, Murder",
     "anchor": {
       "display": "Maggot, Murder"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[14,15],"age":[19,20]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.mammoth",
@@ -3200,7 +3358,8 @@
     "name": "Mammoth",
     "anchor": {
       "display": "Mammoth"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,6]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[13,18],"age":[22,23]},{"gp":[25,28],"age":[32,33]}],"trainedValue":[{"gp":[0,6],"role":[10,19]}]}
   },
   {
     "id": "mm.manBandit",
@@ -3212,7 +3371,8 @@
     "name": "Man, Bandit",
     "anchor": {
       "display": "Man, Bandit"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.manBerserker",
@@ -3224,7 +3384,8 @@
     "name": "Man, Berserker",
     "anchor": {
       "display": "Man, Berserker"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.manBrigand",
@@ -3236,7 +3397,8 @@
     "name": "Man, Brigand",
     "anchor": {
       "display": "Man, Brigand"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[28,31],"as":[33,37]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3]},{"gp":[9,14],"note":[18,25]}]}
   },
   {
     "id": "mm.manCommoner",
@@ -3248,7 +3410,8 @@
     "name": "Man, Commoner",
     "anchor": {
       "display": "Man, Commoner"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,2],"note":[6,13]}]}
   },
   {
     "id": "mm.manMerchant",
@@ -3260,7 +3423,8 @@
     "name": "Man, Merchant",
     "anchor": {
       "display": "Man, Merchant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[22,23],"as":[25,29]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.manMerchantMariner",
@@ -3286,7 +3450,8 @@
           "col": 0
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.manNavalMariner",
@@ -3298,7 +3463,8 @@
     "name": "Man, Naval Mariner",
     "anchor": {
       "display": "Man, Naval Mariner"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[21,24],"as":[26,30]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.manNomad",
@@ -3310,7 +3476,8 @@
     "name": "Man, Nomad",
     "anchor": {
       "display": "Man, Nomad"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[29,32],"as":[34,38]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3]},{"gp":[9,14],"note":[18,25]}]}
   },
   {
     "id": "mm.manPatroller",
@@ -3322,7 +3489,8 @@
     "name": "Man, Patroller",
     "anchor": {
       "display": "Man, Patroller"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[55,58],"as":[60,64]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3]},{"gp":[9,14],"note":[18,30]},{"gp":[32,37]},{"gp":[43,48],"note":[52,61]}]}
   },
   {
     "id": "mm.manPilgrim",
@@ -3334,7 +3502,8 @@
     "name": "Man, Pilgrim",
     "anchor": {
       "display": "Man, Pilgrim"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,2],"note":[6,13]}]}
   },
   {
     "id": "mm.manPirate",
@@ -3362,7 +3531,8 @@
           "y1": 380
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.manRaider",
@@ -3374,7 +3544,8 @@
     "name": "Man, Raider",
     "anchor": {
       "display": "Man, Raider"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[17,22],"as":[24,34]},{"figure":[47,50],"as":[52,56]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3]},{"gp":[7,10]},{"gp":[16,19],"note":[23,30]}]}
   },
   {
     "id": "mm.manTribalWarrior",
@@ -3386,7 +3557,8 @@
     "name": "Man, Tribal Warrior",
     "anchor": {
       "display": "Man, Tribal Warrior"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[28,31],"as":[33,37]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3]},{"gp":[9,12],"note":[16,23]}]}
   },
   {
     "id": "mm.manes",
@@ -3398,7 +3570,8 @@
     "name": "Manes",
     "anchor": {
       "display": "Manes"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.manticore",
@@ -3410,7 +3583,8 @@
     "name": "Manticore",
     "anchor": {
       "display": "Manticore"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,26],"age":[30,31]}],"trainedValue":[{"gp":[0,6],"note":[10,27]}]}
   },
   {
     "id": "mm.massGelatinous",
@@ -3422,7 +3596,8 @@
     "name": "Mass, Gelatinous",
     "anchor": {
       "display": "Mass, Gelatinous"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"age":[37,38]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.medusa",
@@ -3434,7 +3609,8 @@
     "name": "Medusa",
     "anchor": {
       "display": "Medusa"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"unit":[16,21],"every":[14,15]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.minotaur",
@@ -3447,7 +3623,8 @@
     "anchor": {
       "display": "Minotaur"
     },
-    "icon": "systems/acks/assets/icons/minotaur.webp"
+    "icon": "systems/acks/assets/icons/minotaur.webp",
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.moldMustard",
@@ -3459,7 +3636,8 @@
     "name": "Mold, Mustard",
     "anchor": {
       "display": "Mold, Mustard"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"age":[37,38]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.morlock",
@@ -3487,7 +3665,8 @@
           "pattern": "light\\s*sensitivity[\\s\\S]{0,160}?attack\\s*penalty\\s*of\\s*(-\\s*\\d+)"
         }
       }
-    ]
+    ],
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,22],"age":[26,27]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.mummy",
@@ -3499,7 +3678,8 @@
     "name": "Mummy",
     "anchor": {
       "display": "Mummy"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.mummyLord",
@@ -3524,7 +3704,8 @@
           "col": 1
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.nathagholGlintersnatch",
@@ -3545,7 +3726,8 @@
           "y1": 440
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.neanderthal",
@@ -3557,7 +3739,8 @@
     "name": "Neanderthal",
     "anchor": {
       "display": "Neanderthal"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3]}]}
   },
   {
     "id": "mm.necropede",
@@ -3569,7 +3752,8 @@
     "name": "Necropede",
     "anchor": {
       "display": "Necropede"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,6]}]}
   },
   {
     "id": "mm.nymphDryad",
@@ -3581,7 +3765,8 @@
     "name": "Nymph, Dryad",
     "anchor": {
       "display": "Nymph, Dryad"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.nymphNaiad",
@@ -3593,7 +3778,8 @@
     "name": "Nymph, Naiad",
     "anchor": {
       "display": "Nymph, Naiad"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.nymphOread",
@@ -3605,7 +3791,8 @@
     "name": "Nymph, Oread",
     "anchor": {
       "display": "Nymph, Oread"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.octopusGiant",
@@ -3617,7 +3804,8 @@
     "name": "Octopus, Giant",
     "anchor": {
       "display": "Octopus, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.ogre",
@@ -3629,7 +3817,8 @@
     "name": "Ogre",
     "anchor": {
       "display": "Ogre"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[24,28],"as":[30,34]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5]}]}
   },
   {
     "id": "mm.oozeOchre",
@@ -3641,7 +3830,8 @@
     "name": "Ooze, Ochre",
     "anchor": {
       "display": "Ooze, Ochre"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"age":[37,38]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.ostrichCommon",
@@ -3653,7 +3843,8 @@
     "name": "Ostrich, Common",
     "anchor": {
       "display": "Ostrich, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[17,21]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.ostrichGiant",
@@ -3665,7 +3856,8 @@
     "name": "Ostrich, Giant",
     "anchor": {
       "display": "Ostrich, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[18,23],"every":[16,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5],"role":[9,18]}]}
   },
   {
     "id": "mm.owlbeast",
@@ -3677,7 +3869,8 @@
     "name": "Owlbeast",
     "anchor": {
       "display": "Owlbeast"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23],[38,43]],"lightless":[32,34]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"role":[9,14]}]}
   },
   {
     "id": "mm.pegasus",
@@ -3689,7 +3882,8 @@
     "name": "Pegasus",
     "anchor": {
       "display": "Pegasus"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,17],"age":[21,22]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,6],"role":[10,19]}]}
   },
   {
     "id": "mm.phoenix",
@@ -3701,7 +3895,8 @@
     "name": "Phoenix",
     "anchor": {
       "display": "Phoenix"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.rakshasa",
@@ -3713,7 +3908,8 @@
     "name": "Rakshasa",
     "anchor": {
       "display": "Rakshasa"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,26],"as":[28,32]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.raptorGiant",
@@ -3725,7 +3921,8 @@
     "name": "Raptor, Giant",
     "anchor": {
       "display": "Raptor, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,17],"age":[21,22]},{"gp":[26,31],"age":[35,36]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.raptorLarge",
@@ -3737,7 +3934,8 @@
     "name": "Raptor, Large",
     "anchor": {
       "display": "Raptor, Large"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,13],"age":[17,18]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.raptorMedium",
@@ -3749,7 +3947,8 @@
     "name": "Raptor, Medium",
     "anchor": {
       "display": "Raptor, Medium"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,13],"age":[17,18]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.raptorSmall",
@@ -3761,7 +3960,8 @@
     "name": "Raptor, Small",
     "anchor": {
       "display": "Raptor, Small"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[14,19]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[15,19]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,14],"age":[18,19]},{"gp":[23,27],"age":[31,32]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.rhinocerosCommon",
@@ -3773,7 +3973,8 @@
     "name": "Rhinoceros, Common",
     "anchor": {
       "display": "Rhinoceros, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.rhinocerosWoolly",
@@ -3785,7 +3986,8 @@
     "name": "Rhinoceros, Woolly",
     "anchor": {
       "display": "Rhinoceros, Woolly"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.rocGiant",
@@ -3797,7 +3999,8 @@
     "name": "Roc, Giant",
     "anchor": {
       "display": "Roc, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[15,21],"age":[25,26]},{"gp":[30,35],"age":[39,40]}],"trainedValue":[{"gp":[0,9],"note":[13,30]}]}
   },
   {
     "id": "mm.rocLarge",
@@ -3809,7 +4012,8 @@
     "name": "Roc, Large",
     "anchor": {
       "display": "Roc, Large"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,5],"age":[10,11]},{"gp":[14,20],"age":[24,25]}],"trainedValue":[{"gp":[0,7],"note":[11,28]}]}
   },
   {
     "id": "mm.rocSmall",
@@ -3821,7 +4025,8 @@
     "name": "Roc, Small",
     "anchor": {
       "display": "Roc, Small"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,17],"age":[21,22]},{"gp":[26,30],"age":[34,35]}],"trainedValue":[{"gp":[0,6],"note":[10,27]}]}
   },
   {
     "id": "mm.rustbeast",
@@ -3833,7 +4038,8 @@
     "name": "Rustbeast",
     "anchor": {
       "display": "Rustbeast"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"age":[37,38]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.salamanderFlame",
@@ -3845,7 +4051,8 @@
     "name": "Salamander, Flame",
     "anchor": {
       "display": "Salamander, Flame"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.salamanderFrost",
@@ -3857,7 +4064,8 @@
     "name": "Salamander, Frost",
     "anchor": {
       "display": "Salamander, Frost"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.scorpionGiant",
@@ -3869,7 +4077,8 @@
     "name": "Scorpion, Giant",
     "anchor": {
       "display": "Scorpion, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,4],"unit":[25,30],"every":[22,24]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"role":[9,14]}]}
   },
   {
     "id": "mm.sealCommon",
@@ -3881,7 +4090,8 @@
     "name": "Seal, Common",
     "anchor": {
       "display": "Seal, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,27],"age":[31,32]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.seaSerpent",
@@ -3893,7 +4103,8 @@
     "name": "Sea Serpent",
     "anchor": {
       "display": "Sea Serpent"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[18,23],"every":[16,17]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[24,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.sepulchralWorm",
@@ -3905,7 +4116,8 @@
     "name": "Sepulchral Worm",
     "anchor": {
       "display": "Sepulchral Worm"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.shadow",
@@ -3917,7 +4129,8 @@
     "name": "Shadow",
     "anchor": {
       "display": "Shadow"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.sharkBull",
@@ -3929,7 +4142,8 @@
     "name": "Shark, Bull",
     "anchor": {
       "display": "Shark, Bull"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[17,21]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.sharkGreatWhite",
@@ -3941,7 +4155,8 @@
     "name": "Shark, Great White",
     "anchor": {
       "display": "Shark, Great White"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,16],"age":[20,21]},{"gp":[25,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.sharkMako",
@@ -3953,7 +4168,8 @@
     "name": "Shark, Mako",
     "anchor": {
       "display": "Shark, Mako"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,12],"age":[16,17]},{"gp":[21,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.siren",
@@ -3965,7 +4181,8 @@
     "name": "Siren",
     "anchor": {
       "display": "Siren"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,4],"as":[6,16]},{"figure":[19,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.skeletalSlayer",
@@ -3977,7 +4194,8 @@
     "name": "Skeletal Slayer",
     "anchor": {
       "display": "Skeletal Slayer"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.skeleton",
@@ -3989,7 +4207,8 @@
     "name": "Skeleton",
     "anchor": {
       "display": "Skeleton"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[6,16]},{"figure":[19,22],"as":[24,28]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,3],"note":[7,17]}]}
   },
   {
     "id": "mm.skitteringMaw",
@@ -4001,7 +4220,8 @@
     "name": "Skittering Maw",
     "anchor": {
       "display": "Skittering Maw"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,4]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,16],"age":[20,21]},{"gp":[25,26],"age":[30,31]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.slimeSage",
@@ -4013,7 +4233,8 @@
     "name": "Slime, Sage",
     "anchor": {
       "display": "Slime, Sage"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]}],"trainedValue":{"marker":[0,4]}}
   },
   {
     "id": "mm.slugGiant",
@@ -4025,7 +4246,8 @@
     "name": "Slug, Giant",
     "anchor": {
       "display": "Slug, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[18,23],"every":[16,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,28],"age":[32,33]}],"trainedValue":[{"gp":[0,5],"role":[9,14]}]}
   },
   {
     "id": "mm.snakeGiantConstrictingViper",
@@ -4037,7 +4259,8 @@
     "name": "Snake, Giant Constricting Viper",
     "anchor": {
       "display": "Snake, Giant Constricting Viper"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"unit":[23,28],"every":[21,22]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,16],"age":[20,21]},{"gp":[25,26],"age":[30,31]}],"trainedValue":[{"gp":[0,6],"role":[10,15]}]}
   },
   {
     "id": "mm.snakeKingCobra",
@@ -4049,7 +4272,8 @@
     "name": "Snake, King Cobra",
     "anchor": {
       "display": "Snake, King Cobra"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[16,20]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,14]}]}
   },
   {
     "id": "mm.snakePython",
@@ -4061,7 +4285,8 @@
     "name": "Snake, Python",
     "anchor": {
       "display": "Snake, Python"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.snakeSeaSnake",
@@ -4073,7 +4298,8 @@
     "name": "Snake, Sea Snake",
     "anchor": {
       "display": "Snake, Sea Snake"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"unit":[20,24]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.snakeSpittingCobra",
@@ -4085,7 +4311,8 @@
     "name": "Snake, Spitting Cobra",
     "anchor": {
       "display": "Snake, Spitting Cobra"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[16,20]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.snakeViper",
@@ -4097,7 +4324,8 @@
     "name": "Snake, Viper",
     "anchor": {
       "display": "Snake, Viper"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"unit":[20,24]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.specter",
@@ -4109,7 +4337,8 @@
     "name": "Specter",
     "anchor": {
       "display": "Specter"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.spellTyrant",
@@ -4121,7 +4350,8 @@
     "name": "Spell Tyrant",
     "anchor": {
       "display": "Spell Tyrant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,6],"as":[8,18]},{"figure":[21,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[12,18],"age":[22,23]},{"gp":[25,30],"age":[34,35]}],"trainedValue":[{"gp":[0,7],"note":[11,18]}]}
   },
   {
     "id": "mm.sphinx",
@@ -4133,7 +4363,8 @@
     "name": "Sphinx",
     "anchor": {
       "display": "Sphinx"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,6],"as":[8,18]},{"figure":[21,24],"as":[26,30]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,20],"age":[24,25]},{"gp":[29,34],"age":[38,39]}],"trainedValue":[{"gp":[0,7],"note":[11,28]}],"spellcasting":{"class":[1830,1834],"level":[1819,1821]}}
   },
   {
     "id": "mm.spiderGiantBlackWidow",
@@ -4145,7 +4376,8 @@
     "name": "Spider, Giant Black Widow",
     "anchor": {
       "display": "Spider, Giant Black Widow"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,5],"young":[6,9],"unit":[18,23],"every":[16,17]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"role":[7,16]}]}
   },
   {
     "id": "mm.spiderGiantCrab",
@@ -4157,7 +4389,8 @@
     "name": "Spider, Giant Crab",
     "anchor": {
       "display": "Spider, Giant Crab"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,4],"as":[6,16]},{"figure":[19,22],"as":[24,28]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,3],"role":[7,16]}]}
   },
   {
     "id": "mm.spiderGiantTarantula",
@@ -4169,7 +4402,8 @@
     "name": "Spider, Giant Tarantula",
     "anchor": {
       "display": "Spider, Giant Tarantula"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,28],"age":[32,33]}],"trainedValue":[{"gp":[0,5],"role":[9,18]}]}
   },
   {
     "id": "mm.squidGiant",
@@ -4181,7 +4415,8 @@
     "name": "Squid, Giant",
     "anchor": {
       "display": "Squid, Giant"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,35]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,1],"young":[2,5]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[11,16],"age":[20,21]},{"gp":[25,30],"age":[34,35]}],"trainedValue":[{"gp":[0,6],"role":[10,15]}]}
   },
   {
     "id": "mm.statueAnimatedBronze",
@@ -4193,7 +4428,8 @@
     "name": "Statue, Animated Bronze",
     "anchor": {
       "display": "Statue, Animated Bronze"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.statueAnimatedChryselephantine",
@@ -4205,7 +4441,8 @@
     "name": "Statue, Animated Chryselephantine",
     "anchor": {
       "display": "Statue, Animated Chryselephantine"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.statueAnimatedCrystal",
@@ -4217,7 +4454,8 @@
     "name": "Statue, Animated Crystal",
     "anchor": {
       "display": "Statue, Animated Crystal"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.statueAnimatedIron",
@@ -4229,7 +4467,8 @@
     "name": "Statue, Animated Iron",
     "anchor": {
       "display": "Statue, Animated Iron"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.statueAnimatedStone",
@@ -4241,7 +4480,8 @@
     "name": "Statue, Animated Stone",
     "anchor": {
       "display": "Statue, Animated Stone"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.strix",
@@ -4253,7 +4493,8 @@
     "name": "Strix",
     "anchor": {
       "display": "Strix"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,23],"every":[15,16]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.stymph",
@@ -4265,7 +4506,8 @@
     "name": "Stymph",
     "anchor": {
       "display": "Stymph"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.swarmBat",
@@ -4277,7 +4519,8 @@
     "name": "Swarm, Bat",
     "anchor": {
       "display": "Swarm, Bat"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"marker":[0,4]}}
   },
   {
     "id": "mm.swarmFish",
@@ -4289,7 +4532,8 @@
     "name": "Swarm, Fish",
     "anchor": {
       "display": "Swarm, Fish"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[20,25]]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]}}
   },
   {
     "id": "mm.swarmInsect",
@@ -4301,7 +4545,8 @@
     "name": "Swarm, Insect",
     "anchor": {
       "display": "Swarm, Insect"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]}}
   },
   {
     "id": "mm.swarmRat",
@@ -4313,7 +4558,8 @@
     "name": "Swarm, Rat",
     "anchor": {
       "display": "Swarm, Rat"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"marker":[0,4]}}
   },
   {
     "id": "mm.thrassianGreaterLizardman",
@@ -4340,7 +4586,8 @@
           "y1": 540
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,21]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.tickGiant",
@@ -4352,7 +4599,8 @@
     "name": "Tick, Giant",
     "anchor": {
       "display": "Tick, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,2]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[19,24],"every":[17,18]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,25],"age":[29,30]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.titanGreater",
@@ -4364,7 +4612,8 @@
     "name": "Titan, Greater",
     "anchor": {
       "display": "Titan, Greater"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,25],"as":[27,31]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[25,28],"age":[32,33]}],"trainedValue":[{"gp":[0,7],"note":[11,18]}]}
   },
   {
     "id": "mm.titanLesser",
@@ -4376,7 +4625,8 @@
     "name": "Titan, Lesser",
     "anchor": {
       "display": "Titan, Lesser"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.toadGiant",
@@ -4388,7 +4638,8 @@
     "name": "Toad, Giant",
     "anchor": {
       "display": "Toad, Giant"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[12,16]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,15],"age":[19,20]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.tokayGull",
@@ -4400,7 +4651,8 @@
     "name": "Tokay Gull",
     "anchor": {
       "display": "Tokay Gull"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,23],"every":[15,16]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,11],"age":[15,16]},{"gp":[20,23],"age":[27,28]}],"trainedValue":[{"gp":[0,3],"role":[7,13]}]}
   },
   {
     "id": "mm.treeherder",
@@ -4412,7 +4664,8 @@
     "name": "Treeherder",
     "anchor": {
       "display": "Treeherder"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.triton",
@@ -4424,7 +4677,8 @@
     "name": "Triton",
     "anchor": {
       "display": "Triton"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[14,19],"every":[12,13]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"note":[7,14]}]}
   },
   {
     "id": "mm.troglodyte",
@@ -4436,7 +4690,8 @@
     "name": "Troglodyte",
     "anchor": {
       "display": "Troglodyte"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,5],"unit":[12,16]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,5],"note":[9,16]}]}
   },
   {
     "id": "mm.troll",
@@ -4448,7 +4703,8 @@
     "name": "Troll",
     "anchor": {
       "display": "Troll"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,7]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,14],"age":[18,19]},{"gp":[23,25],"age":[29,30]}],"trainedValue":[{"gp":[0,6],"note":[10,17]}]}
   },
   {
     "id": "mm.turtleSea",
@@ -4460,7 +4716,8 @@
     "name": "Turtle, Sea",
     "anchor": {
       "display": "Turtle, Sea"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,4],"young":[5,9],"unit":[18,23],"every":[16,17]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.unicorn",
@@ -4472,7 +4729,8 @@
     "name": "Unicorn",
     "anchor": {
       "display": "Unicorn"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[16,21],"every":[13,15]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,32],"age":[36,37]}],"trainedValue":[{"gp":[0,6],"note":[10,27]}]}
   },
   {
     "id": "mm.vampire",
@@ -4497,7 +4755,8 @@
           "col": 1
         }
       ]
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.vampireThrall",
@@ -4640,7 +4899,8 @@
     "name": "Varmint, Giant Ferret",
     "anchor": {
       "display": "Varmint, Giant Ferret"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,15],"age":[19,20]},{"gp":[24,28],"age":[32,33]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.varmintGiantRat",
@@ -4652,7 +4912,8 @@
     "name": "Varmint, Giant Rat",
     "anchor": {
       "display": "Varmint, Giant Rat"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,6],"as":[8,18]},{"figure":[21,22],"as":[24,28]}],"reproduction":{"count":[0,5],"young":[6,10]},"untrainedValue":[{"gp":[0,1],"age":[5,6]},{"gp":[10,14],"age":[18,19]},{"gp":[23,26],"age":[30,31]}],"trainedValue":[{"gp":[0,1],"role":[5,11]}]}
   },
   {
     "id": "mm.varmintGiantShrew",
@@ -4664,7 +4925,8 @@
     "name": "Varmint, Giant Shrew",
     "anchor": {
       "display": "Varmint, Giant Shrew"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,2],"role":[6,12]}]}
   },
   {
     "id": "mm.varmintGiantWeasel",
@@ -4676,7 +4938,8 @@
     "name": "Varmint, Giant Weasel",
     "anchor": {
       "display": "Varmint, Giant Weasel"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,1]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.venousSentinel",
@@ -4688,7 +4951,8 @@
     "name": "Venous Sentinel",
     "anchor": {
       "display": "Venous Sentinel"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,9]],"lightless":[23,25]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,3],"note":[7,17]}]}
   },
   {
     "id": "mm.waspGiantParasitic",
@@ -4700,7 +4964,8 @@
     "name": "Wasp, Giant Parasitic",
     "anchor": {
       "display": "Wasp, Giant Parasitic"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"young":[14,18]},"trainedValue":[{"gp":[0,6],"role":[10,19]}]}
   },
   {
     "id": "mm.whaleKiller",
@@ -4712,7 +4977,8 @@
     "name": "Whale, Killer",
     "anchor": {
       "display": "Whale, Killer"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[14,19],"age":[23,24]},{"gp":[28,31],"age":[35,36]}]}
   },
   {
     "id": "mm.whaleNarwhal",
@@ -4724,7 +4990,8 @@
     "name": "Whale, Narwhal",
     "anchor": {
       "display": "Whale, Narwhal"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,29],"age":[33,34]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.whaleSperm",
@@ -4736,7 +5003,8 @@
     "name": "Whale, Sperm",
     "anchor": {
       "display": "Whale, Sperm"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,8]]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,3]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,1],"young":[2,6],"unit":[15,20],"every":[13,14]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[13,19],"age":[23,24]},{"gp":[26,30],"age":[34,35]}],"trainedValue":[{"gp":[0,6],"role":[10,16]}]}
   },
   {
     "id": "mm.wight",
@@ -4748,7 +5016,8 @@
     "name": "Wight",
     "anchor": {
       "display": "Wight"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,5],"note":[9,19]}]}
   },
   {
     "id": "mm.wildHuntsman",
@@ -4785,7 +5054,8 @@
           "pattern": "suffer\\s*a\\s*(-\\s*\\d+)\\s*penalty\\s*to\\s*attack\\s*throws[^.]{0,80}?in\\s*clear\\s*daylight"
         }
       }
-    ]
+    ],
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5],[14,23],[38,43]],"lightless":[32,34]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,4],"as":[6,16]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,5],"age":[9,10]}],"trainedValue":[{"gp":[0,7],"note":[11,21]}]}
   },
   {
     "id": "mm.wolfCommon",
@@ -4797,7 +5067,8 @@
     "name": "Wolf, Common",
     "anchor": {
       "display": "Wolf, Common"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[17,21]},"untrainedValue":[{"gp":[0,2],"age":[6,7]},{"gp":[11,13],"age":[17,18]},{"gp":[22,24],"age":[28,29]}],"trainedValue":[{"gp":[0,3],"role":[7,12]},{"gp":[14,16],"note":[20,27]}]}
   },
   {
     "id": "mm.wolfDire",
@@ -4809,7 +5080,8 @@
     "name": "Wolf, Dire",
     "anchor": {
       "display": "Wolf, Dire"
-    }
+    },
+    "statCells": {"treasureType":{"marker":[0,4]},"vision":{"kinds":[[0,5]]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[17,21]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,13],"age":[17,18]},{"gp":[22,23],"age":[27,28]}],"trainedValue":[{"gp":[0,5],"role":[9,18]},{"gp":[20,25],"role":[29,34]}]}
   },
   {
     "id": "mm.wolfWarg",
@@ -4821,7 +5093,8 @@
     "name": "Wolf, Warg",
     "anchor": {
       "display": "Wolf, Warg"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"supplyCost":{"gp":[0,1]},"trainingPeriod":{"months":[0,1]},"battleRating":[{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,5],"young":[6,10],"unit":[17,21]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,17],"age":[21,22]},{"gp":[26,31],"age":[35,36]}],"trainedValue":[{"gp":[0,5],"note":[9,26]}]}
   },
   {
     "id": "mm.wormGiantOverview",
@@ -4833,7 +5106,8 @@
     "name": "Worm, Giant (Overview)",
     "anchor": {
       "display": "Worm, Giant (Overview)"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[13,15],"age":[19,20]},{"gp":[24,25],"age":[29,30]}],"trainedValue":[{"gp":[0,6],"role":[10,16]}]}
   },
   {
     "id": "mm.wormGiantBlack",
@@ -4845,7 +5119,8 @@
     "name": "Worm, Giant Black",
     "anchor": {
       "display": "Worm, Giant Black"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[13,15],"age":[19,20]},{"gp":[24,25],"age":[29,30]}],"trainedValue":[{"gp":[0,6],"role":[10,16]}]}
   },
   {
     "id": "mm.wormGiantGrey",
@@ -4857,7 +5132,8 @@
     "name": "Worm, Giant Grey",
     "anchor": {
       "display": "Worm, Giant Grey"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,23],"as":[25,29]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,3],"age":[7,8]},{"gp":[12,15],"age":[19,20]},{"gp":[24,27],"age":[31,32]}],"trainedValue":[{"gp":[0,5],"role":[9,15]}]}
   },
   {
     "id": "mm.wormGreatIce",
@@ -4869,7 +5145,8 @@
     "name": "Worm, Great Ice",
     "anchor": {
       "display": "Worm, Great Ice"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"gp":[0,3]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,17],"age":[21,22]},{"gp":[26,28],"age":[32,33]}],"trainedValue":[{"gp":[0,6],"role":[10,16]}]}
   },
   {
     "id": "mm.wraith",
@@ -4881,7 +5158,8 @@
     "name": "Wraith",
     "anchor": {
       "display": "Wraith"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,22],"as":[24,28]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,3],"age":[7,8]}],"trainedValue":[{"gp":[0,6],"note":[10,20]}]}
   },
   {
     "id": "mm.wyvern",
@@ -4893,7 +5171,8 @@
     "name": "Wyvern",
     "anchor": {
       "display": "Wyvern"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,5],[14,23]],"lightless":[32,34]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[18,23],"every":[15,17]},"untrainedValue":[{"gp":[0,6],"age":[10,11]},{"gp":[15,20],"age":[24,25]},{"gp":[29,34],"age":[38,39]}],"trainedValue":[{"gp":[0,6],"note":[10,27]}]}
   },
   {
     "id": "mm.yali",
@@ -4905,7 +5184,8 @@
     "name": "Yali",
     "anchor": {
       "display": "Yali"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9],[24,29]],"lightless":[18,20]},"supplyCost":{"gp":[0,2]},"trainingPeriod":{"months":[0,1]},"trainingModifier":{"modifier":[0,2]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,24],"as":[26,30]}],"reproduction":{"count":[0,3],"young":[4,8],"unit":[17,22],"every":[15,16]},"untrainedValue":[{"gp":[0,5],"age":[9,10]},{"gp":[14,19],"age":[23,24]},{"gp":[28,33],"age":[37,38]}],"trainedValue":[{"gp":[0,6],"role":[10,15]}]}
   },
   {
     "id": "mm.zombie",
@@ -4917,6 +5197,7 @@
     "name": "Zombie",
     "anchor": {
       "display": "Zombie"
-    }
+    },
+    "statCells": {"vision":{"kinds":[[0,9]],"lightless":[18,20]},"supplyCost":{"marker":[0,4]},"trainingPeriod":{"marker":[0,11]},"trainingModifier":{"marker":[0,11]},"battleRating":[{"figure":[0,5],"as":[7,17]},{"figure":[20,21],"as":[23,27]}],"reproduction":{"marker":[0,4]},"untrainedValue":[{"gp":[0,2],"age":[6,7]}],"trainedValue":[{"gp":[0,3],"note":[7,17]}]}
   }
 ]
