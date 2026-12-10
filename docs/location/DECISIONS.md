@@ -644,7 +644,7 @@ The owner: "Build the entire ready to build queue. Build the deferred held by me
 
 *Cost.* Deleting a room's group actor by hand loses those rows from that world copy; the row then reads as missing, as a lair's does.
 
-## 2026-12-10 — Tables with a codec live in the RollTables tab again
+## 2026-12-10 — Tables with a codec live in the RollTables tab again — SUPERSEDED 2026-12-10
 
 The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — An imported rules table is a world RollTable, its only copy, holding its own columns"); this records what changes for the location provider. The owner, 2026-12-09: "Compendium is intended for instanced data like an actor, equipment, ability, journal or scene. It was a misuse to shelve rules there".
 
@@ -672,3 +672,16 @@ The importer's ruling (`docs/importer/DECISIONS.md`, "An imported rules table is
 **Rejected.** A confirm dialog per column change, and a lock or refusal on a column the module reads (the owner, 2026-11-24: "Stop reinventing wheel, owner can use the controls, don't hard code permissions unless explictly asked"): the Judge may remove or retype it, and the rules then read it as blank. A second store for column definitions beside the RollTable, and anything toward SQL: the backend stays RollTables.
 
 **Cost.** Check values refuses a structured value only for what is not plain data: `fits` accepts any string for a `json` column, so text that does not parse is stored as the string and is not refused; the sheet marks it. A sheet's inputs are laid out for the columns a table has, so a table with many columns wraps its row's inputs.
+
+## 2026-12-10 — Tables with a codec live in the rules compendium
+
+The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read"); this records what changes for the location provider. It supersedes "Tables with a codec live in the RollTables tab again" (this file, under seven days old; the new evidence is the importer entry's load gate and the owner's words), and in part "Rule tables are viewed and edited in AcksRuleTableSheet", whose sheet now opens from the compendium.
+
+The first entry rejected a shelf on three grounds, answered here: a pack offers no documents at `init` (no codec table is read then; a table homed in the world would be read from `game.data.tables`, and none is yet); its index holds no results (the index is read for stamp ids, and the results arrive by `_id__in`); and lib 2026-11-28 forbids loading one at `ready` (nothing loads the rules compendium at `ready`, and a read loads one table's documents).
+
+**Ruled.**
+- `ruledata-import`: `importDoc` writes a codec table into the rules compendium (`table-import.mjs`); the `importedTables` setting keeps only the tables with no codec until it retires; `listDocs` and `reload` answer from what the pack's index holds.
+- `table-source.mjs` (the hydrator, renamed) is the registry's source: `present` answers from the pack's startup index with no server call; `ensure` loads a table's members by id and decodes them into the WORLD layer; a create, update or delete of a table this client decoded re-decodes it, `updateCompendium` drops one whose member left the index, and a deleted pack drops every layer.
+- The sidebar sweep no longer skips stamped tables: no codec table is in the sidebar.
+
+**Cost.** A player's seat holding a table when the Judge deletes the compendium keeps its copy until that seat next asks the source, or reloads.

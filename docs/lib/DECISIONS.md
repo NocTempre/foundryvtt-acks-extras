@@ -3871,7 +3871,7 @@ shelf still held after an eviction.
 taking 1,000 ms or more in quiet, and it took 360 ms. 2026-11-26's rejection of a
 shared `_id__in` stands.
 
-## 2026-11-28 — A render reads the index or what is held and redraws once; an action awaits a narrow read
+## 2026-11-28 — A render reads the index or what is held and redraws once; an action awaits a narrow read — SUPERSEDED IN PART 2026-12-10
 
 Supersedes in part "2026-08-24 — one reader for the imported library, and it is
 synchronous" (archived): its rejections of "making the readers async" and
@@ -4877,7 +4877,7 @@ The owner, 2026-12-10: "Add these to this release, start the work in a new sessi
 
 `STAMP_KEYS`, `sourceStamp` (the builder), `sourceOf` (the read), `withRun` and `withoutRun` live in lib because the stamp is read by features that never import the importer (`cookbookId` and `itemCite` in `lib/library.mjs` read through `sourceOf`). The file is pure and reads the module version and the importer's `claimBook` from `globalThis` when called, as `lib/tables.mjs` does for its registry. The rulings, the rejected alternatives and the gate are `docs/importer/DECISIONS.md`, 2026-12-09, "Every document the importer writes carries one source stamp".
 
-## 2026-12-10 — `lib/table-codecs.mjs` holds a table's codec, and the table document holds its columns
+## 2026-12-10 — `lib/table-codecs.mjs` holds a table's codec, and the table document holds its columns — SUPERSEDED IN PART 2026-12-10
 
 The ruling and its owner words are the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — An imported rules table is a world RollTable, its only copy, holding its own columns"). This is what lib owns.
 
@@ -4890,7 +4890,7 @@ The ruling and its owner words are the importer's (`docs/importer/DECISIONS.md`,
 
 **Cost.** Lib depends on the importer's pure `held-edits.mjs` for the digest and the held-edit shape; codecs registered after `init` are not hydrated until a document changes.
 
-## 2026-12-10 — Wound tables are RollTables, read through their codecs
+## 2026-12-10 — Wound tables are RollTables, read through their codecs — SUPERSEDED IN PART 2026-12-10
 
 Supersedes IN PART "Wound cells are imported whole" (2026-12-09), less than 7 days old. The new evidence is the owner's words after it: 2026-12-09, "Make rolled tables RollTables, starting with wounds. Make non-rolled tables Tables where they can be viewed and edited"; 2026-12-10, "Going to need edit tools for adding/removing columns, changing if it is rollable, as well as turning on type validation." That ruling stored the tables in the `importedTables` setting, where none of this is possible. Example: after Import Everything, one Mortal Wounds table is a `1d20` RollTable whose eight results open eight `1d6` band tables, and Scarring is a table that is not rolled.
 
@@ -4900,7 +4900,7 @@ Supersedes IN PART "Wound cells are imported whole" (2026-12-09), less than 7 da
 
 **Cost.** A Ruledata Browser override of a wound table is not carried; a table whose label reads as no range is refused and stays in the setting.
 
-## 2026-12-10 — Encounter, rarity and people tables are RollTables
+## 2026-12-10 — Encounter, rarity and people tables are RollTables — SUPERSEDED IN PART 2026-12-10
 
 The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Make non-rolled tables Tables where they can be viewed and edited. If that is markdown in journal or a new "rolltable" that doesn't roll, want to deduplicate how this data is stored and reuse Foundry UI"; "Upgrading roll tables with more columns, data type validation, etc all within scope". 2026-12-10: "Going to need edit tools for adding/removing columns, changing if it is rollable, as well as turning on type validation." Example: after Import Everything, Territory is a table that is not rolled whose five results open five rolled tables, one per column, and Distance is a table that is not rolled with a Dice, a Multiplier and an Average column for each terrain.
 
@@ -4919,3 +4919,33 @@ Supersedes in part the projections of these tables that location 2026-07-22 and 
 **Rejected.** A column set per document (a codec has one, so a grid's index and `visibility`'s sub-tables list every column of the set and `visibility`'s `value` is one type); the zero-weight result stored as a typed column in place of the result's own weight.
 
 **Cost.** A wound table T1 wrote (no tag holds it, but a dev install on `main`'s tree does) reads wrong until it is imported again: its band tables have no `death` column, so the death faces read blank, and the re-import replaces the column set but holds the death faces (their `spans` is still the bare string) and marks every other row edited (the digest now covers `death`): 132 rows held and 489 marked across the 100 wound documents of a test corpus. Removing the wounds document's tables before Import Everything restores them. A Ruledata Browser override of these tables is not carried.
+
+## 2026-12-10 — A rules table is loaded when a reader asks: `ensure` before an action, and before a render the module owns
+
+The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read"). The owner's condition on it, 2026-12-10: "As long as the load order issue can be solved, and the bridge to call a table on demand as needed without importing all anyway works". The orchestrator read it as: every reader gets the right answer the first time it needs one, on a cold seat. Example: the encounter card's throw awaits `ensureEncounterTables()` before `runEncounter`, and the character sheet's `_prepareContext` awaits the wound and homeland tables it shows, so its first frame carries their lines.
+
+This supersedes in part, each under seven days old, with the importer entry's evidence: "`lib/table-codecs.mjs` holds a table's codec, and the table document holds its columns" ("an index that the hydrator fills", and its Cost line on codecs registered after `init`, since the registry now asks a source); and the storage sentences of "Wound tables are RollTables, read through their codecs" and "Encounter, rarity and people tables are RollTables" (their shapes stand). It supersedes in part 2026-11-28 "A render reads the index or what is held and redraws once; an action awaits a narrow read", for rules tables only: a render this module owns awaits the narrow read of its tables in `_prepareContext`. New evidence: a one-table read measured 44–83 ms on a test node after a one-time index read of 18–39 ms, and the owner's condition asks for the right answer the first time.
+
+**Ruled.**
+- **`lib/tables.mjs` asks a source.** It gains:
+  - `setTableSource`;
+  - `ensure`, which never rejects and shares a load in flight;
+  - `state` (held, pending or absent), `present` and `settled`.
+- **How reads behave while a table loads.**
+  - A miss in `optTable`, `citeOf` and `optOrigin` starts the table's load and answers null meanwhile.
+  - `getTable` starts it and still throws, so it is read only after an awaited `ensure`.
+  - A table counts as held from the WORLD layer up.
+  - A load that ends without a table the source still offers keeps reads from asking again for `LOAD_RETRY_MS`, so a redraw cannot loop.
+  - `missingCoverage` counts a table the source holds unread as supplied.
+  - With no source, the registry answers as before.
+- **Who awaits.** Every reader of a codec document that acts or writes awaits `ensure` for the tables it reads first. A guard that read `hasDoc ? getTable` reads `optTable`.
+- **Renders.**
+  - A render this module owns awaits in `_prepareContext`.
+  - A hook into another application's render cannot await. It renders what is held and re-renders that application once when the load lands. None of the four documents' readers needed one.
+
+**Rejected.**
+- A `getDoc` proxy that loads on property access: behaviour hidden from the caller, and any enumeration loads everything.
+- A version counter in a setting or a socket: Foundry's broadcast and `updateCompendium` tell every client.
+- A warm at `ready`, which 2026-11-28 retired.
+
+**Cost.** A public API read (`acksExtras.henchmen.rules.*` and the like) stays synchronous: a caller outside the module awaits `acksExtras.lib.tables.ensure` first, or reads null. A sample or catalog layer holding the same table id would answer before the imported table loads; none exists for these documents.
