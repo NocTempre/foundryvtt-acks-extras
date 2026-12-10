@@ -32,7 +32,7 @@ import { ARMOR_TABLE } from "../armor-tables.mjs";
 import * as services from "../../lib/services.mjs";
 import { ADVENTURE_TYPE, bookAdventureCookbookId, adventureDropRows } from "../adventure-binding.mjs";
 import { escape as esc, unset } from "../../lib/util.mjs";
-import { isWorldCopy } from "../../lib/library.mjs";
+import { isWorldCopy, rulesPack } from "../../lib/library.mjs";
 import {
   FOLDER_NAME, lineOf, bookOfCookbookId, data, ctx, cookbookEntry, bookOf, bookLabel, api, claimedId, readableHere,
   bookVerified, verifyBooks, verifyClaims, verifiedBook,
@@ -2056,13 +2056,11 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
  * per-class 3d6 tables (world documents); and the ruledata provider's own
  * count, which it removes itself. A map stood up from a
  * extraction is a world Scene carrying the first, and so are the places and
- * organisations brought into the world for it to stand on. So is a rules
- * table that has a codec: a world RollTable stamped `table.<docId>.<tableId>…`,
- * swept with the other RollTables by its stamp, and its folders with the
- * other folders by theirs. Such a table is its only copy, so removing it
- * removes the table's data and the next import writes it again. The
- * provider's count covers only its older projections (documents flagged
- * `tableKey` / `ruledataDocs`).
+ * organisations brought into the world for it to stand on. A rules table that
+ * has a codec lives in the rules compendium (`rulesPack`), which goes with
+ * the packs: it is that table's only copy, so removing it removes the table's
+ * data and the next import writes it again. The provider's count covers only
+ * its older projections (documents flagged `tableKey` / `ruledataDocs`).
  *
  * A template part goes only with the class it was built for
  * (`partLeavesWithClass`): a class that lives in one of the packs removed
@@ -2102,10 +2100,12 @@ export async function cookbookRemoveImports() {
     // re-parents them instead of taking them with it.
     ["Folder", game.folders.filter(mine)],
   ];
-  const packed = ourPacks.reduce((n, p) => n + p.index.size, 0);
-  // A rules table with a codec is a stamped world RollTable and goes with the
-  // groups above, its folders with theirs; it is that table's only copy, so
-  // the next import writes it again. The provider counts and removes the
+  // The rules compendium holds every codec table: its only copy, so the next
+  // import writes it again. It is deleted with the packs and counted with them.
+  const rules = rulesPack();
+  const gone = [...ourPacks, ...(rules ? [rules] : [])];
+  const packed = gone.reduce((n, p) => n + p.index.size, 0);
+  // The provider counts and removes the
   // older projections that carry no cookbook flag (documents flagged
   // `tableKey` / `ruledataDocs`), the sidebar ones only, since its shelf ones
   // go with the packs above. The table data still held in the
@@ -2116,7 +2116,7 @@ export async function cookbookRemoveImports() {
   if (!total) return ui.notifications.info(`${MODULE_ID} | nothing imported by this module to remove.`);
   const lines = [
     ...groups.filter(([, d]) => d.length).map(([type, d]) => `${d.length} ${type}(s)`),
-    ...(packed ? [`${packed} in ${ourPacks.length} compendium(s)`] : []),
+    ...(packed ? [`${packed} in ${gone.length} compendium(s)`] : []),
     ...(materialized ? [`${materialized} materialized rules-table document(s)`] : []),
   ].join(", ");
   const kept = game.actors.filter((d) => mine(d) && playersCharacter(d)).length;
@@ -2135,9 +2135,11 @@ export async function cookbookRemoveImports() {
     });
   }
   // The packs go too; a re-import recreates them.
-  for (const p of ourPacks) {
+  for (const p of gone) {
     await p.deleteCompendium().catch((err) => console.warn(`${MODULE_ID} | remove pack ${p.collection}`, err));
   }
+  // What this seat decoded from the rules compendium goes with it.
+  if (rules) ruledata?.reload?.();
   if (materialized) {
     await ruledata.removeMaterializedDocs().catch((err) => console.warn(`${MODULE_ID} | remove materialized rules tables`, err));
   }

@@ -29,8 +29,8 @@ import { MONSTER_RAW_KEYS } from "../importer/encounters-binding.mjs";
 import { hash36 } from "../importer/printed-name.mjs";
 import { registerCodec } from "./table-codecs.mjs";
 import {
-  assertUniqueParts, bandResults, bySub, col, dieOf, gridCodec, humanize, idOf, indexTable, keyedResults, listsCodec, mainOf, readBands, readCols,
-  readIndex, recordsCodec, resultData, scalarCodec, stampedIn, subName, tableData, tableName, topOf,
+  assertUniqueParts, bandResults, bySub, col, dieOf, gridCodec, humanize, indexTable, keyedResults, listsCodec, mainOf, readBands, readCols,
+  readIndex, recordsCodec, resultData, scalarCodec, stampedIn, subName, tableData, tableName, topOf, uuidOf,
 } from "./table-shapes.mjs";
 
 const ENCOUNTERS_DOC = "encounters";
@@ -59,7 +59,7 @@ const evasionCodec = {
     const name = tableName("evasion");
     const keys = Object.keys(table ?? {}).filter((k) => Array.isArray(table[k]));
     const subs = keys.map((k) => ({ subKey: k, data: tableData({ name: subName(name, k), formula: dieOf(topOf(table[k])), results: bandResults(table[k], EVASION_BAND) }) }));
-    return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), idFor: (key) => idOf(ctx, key) })];
+    return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
   },
   fromDocs(docs, read) {
     const out = {};

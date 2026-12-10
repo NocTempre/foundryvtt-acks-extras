@@ -1,0 +1,354 @@
+/* global game, Hooks, ui */
+/**
+ * The registry's table source: imported rules tables held in the world's rules
+ * compendium (`rulesPack`), decoded into the lib tables registry one table at a
+ * time, when a reader asks.
+ *
+ * Every table document of the pack is stamped `table.<docId>.<tableId>[.<subKey>]`
+ * (`flags["acks-extras"].cookbook.id`) and stored under `tableDocId` of that stamp,
+ * so which tables exist is known from the pack's startup index alone: `present`
+ * answers from it with no server call. `ensure` reads the stamp index once
+ * (`shelfIndex`), selects the members of each wanted `<docId>.<tableId>` (the
+ * index rows whose stamp parses to that key, so a nested table's id is never
+ * taken for a member), loads just those documents by id (`loadIds`), decodes
+ * them through the table's codec (`lib/table-codecs.mjs`) and offers the result
+ * to the registry as a WORLD layer (`table-store.mjs` merges it with what the
+ * `importedTables` setting still holds for the document). Nothing loads the pack
+ * at `ready`, and a read loads only its table's members. The registry holds
+ * plain JSON, never a Document, so the pack's idle eviction costs it nothing:
+ * the next read of an evicted table loads it again.
+ *
+ * Staying current, on every client: a create, update or delete of a table or
+ * result of a decoded table re-decodes that table, debounced; the pack's
+ * `updateCompendium` hook checks each decoded table's member ids against the
+ * pack's index, which catches the delete of a document this client never held
+ * (core fires no document hook for it); a pack that is gone drops every layer.
+ * A table decoded here keeps its old value until the new one lands.
+ *
+ * A reader that reads a blank for a column the module needs (the column was
+ * removed or retyped, or a value no longer fits) is told to a Judge once per
+ * table per session, and only once the world is ready.
+ */
+import { MODULE_ID } from "./constants.mjs";
+import { codecIds, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
+import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
+
+/** docId → `{tables, cites, book, members}`: what this client has decoded; `members` maps a tableId to the document ids its decode read. */
+const decoded = new Map();
+
+/** Called with a docId after its decoded layer changed. */
+let listener = () => {};
+
+/** Quiet time before a burst of document writes re-decodes what they touched. */
+const DEBOUNCE_MS = 30;
+
+/** Loads in flight, by `<docId>.<tableId>` (`<docId>.*` for a whole document): every caller that asks while one runs shares it. */
+const flights = new Map();
+
+/** Registers the function told which docId's decoded layer changed (the store mirrors it into the registry). */
+export function onHydrated(fn) {
+  listener = typeof fn === "function" ? fn : () => {};
+}
+
+/** The id of a codec key's main table document in the pack. */
+const mainIdOf = (key) => tableDocId(`table.${key}`);
+
+/** The document id of a codec key, `<docId>.<tableId>`. */
+const docIdOfKey = (key) => key.slice(0, key.indexOf("."));
+
+/** The table id of a codec key. */
+const tableIdOfKey = (key) => key.slice(key.indexOf(".") + 1);
+
+/** The codec keys of one document id. */
+const keysOf = (docId) => codecIds().filter((key) => key.startsWith(`${docId}.`));
+
+/** Drops every decoded layer, as the registry's source for a pack that is gone. */
+function dropAll() {
+  const ids = [...decoded.keys()];
+  decoded.clear();
+  for (const docId of ids) listener(docId);
+}
+
+/**
+ * The rules pack, or null. A pack that is gone while tables are decoded drops
+ * their layers on the next touch, which is this call.
+ */
+function livePack() {
+  const pack = rulesPack();
+  if (!pack && decoded.size) queueMicrotask(dropAll);
+  return pack;
+}
+
+/**
+ * The index rows of the pack's stamped tables, grouped: codec key → sub-key
+ * (`null` for the main table) → row. The stamp is on an index row only after
+ * `shelfIndex`. Where two rows carry one stamp (a Judge's duplicate), the row
+ * stored under the derived id (`tableDocId`) is the member.
+ * @param {object} pack
+ * @param {string|null} [docId] only this document's keys
+ * @returns {Map<string, Map<string|null, object>>}
+ */
+function groupMembers(pack, docId = null) {
+  const groups = new Map();
+  for (const row of pack.index.values()) {
+    const id = stampedTableId(row);
+    const parsed = id ? parseTableId(id) : null;
+    if (!parsed || (docId && parsed.docId !== docId)) continue;
+    let subs = groups.get(parsed.key);
+    if (!subs) groups.set(parsed.key, (subs = new Map()));
+    const sub = parsed.subKey ?? null;
+    if (!subs.has(sub) || row._id === tableDocId(id)) subs.set(sub, row);
+  }
+  return groups;
+}
+
+/**
+ * The loaded documents of one codec table: its main and sub-tables, found by
+ * stamp in the pack's index (read once if it has not been) and loaded by id. A
+ * table the pack does not hold answers an empty list.
+ * @param {object} pack the rules pack
+ * @param {string} key `<docId>.<tableId>`
+ * @returns {Promise<{subKey: string|null, doc: object, id: string}[]>} `doc` a live Document, `id` its stamp id
+ */
+export async function membersOf(pack, key) {
+  if (!pack.indexed) await shelfIndex(pack);
+  const subs = groupMembers(pack, docIdOfKey(key)).get(key) ?? new Map();
+  const docs = await loadIds(pack, [...subs.values()].map((row) => row._id));
+  const byId = new Map(docs.map((doc) => [doc.id, doc]));
+  return [...subs].flatMap(([subKey, row]) => (byId.has(row._id) ? [{ subKey, doc: byId.get(row._id), id: stampedTableId(row) }] : []));
+}
+
+/**
+ * The ids of every table document of one document id in the pack, sub-tables
+ * included, read from the pack's stamp index (read once if it has not been)
+ * without loading a document.
+ * @param {object} pack the rules pack
+ * @param {string} docId
+ * @returns {Promise<string[]>}
+ */
+export async function idsHeld(pack, docId) {
+  if (!pack.indexed) await shelfIndex(pack);
+  return [...groupMembers(pack, docId).values()].flatMap((subs) => [...subs.values()].map((row) => row._id));
+}
+
+/** Reads, decodes and registers `wanted` (`<docId>.<tableId>` keys, or every key the pack holds for `docId` when null). */
+async function run(docId, wanted) {
+  const pack = livePack();
+  if (!pack) return;
+  if (!pack.indexed) await shelfIndex(pack);
+  const groups = groupMembers(pack, docId);
+  const keys = wanted ?? [...groups.keys()];
+  const ids = keys.flatMap((key) => [...(groups.get(key)?.values() ?? [])].map((row) => row._id));
+  const byId = new Map((await loadIds(pack, ids)).map((doc) => [doc.id, doc]));
+  const entry = decoded.get(docId) ?? { tables: {}, cites: {}, book: null, members: new Map() };
+  let changed = false;
+  for (const key of keys) {
+    const tableId = tableIdOfKey(key);
+    const subs = groups.get(key);
+    if (!subs?.has(null)) {
+      // The table has no main document in the pack: it is gone.
+      if (entry.members.delete(tableId)) {
+        delete entry.tables[tableId];
+        delete entry.cites[tableId];
+        changed = true;
+      }
+      continue;
+    }
+    const docs = [...subs].flatMap(([subKey, row]) => (byId.has(row._id) ? [{ subKey, doc: byId.get(row._id).toObject() }] : []));
+    // A member that did not load leaves the table as it stood: a partial decode would read as a smaller table.
+    if (docs.length < subs.size) continue;
+    try {
+      const read = decodeTable(key, docs);
+      if (!read) continue;
+      const stamp = docs.find((d) => d.subKey === null).doc.flags?.[MODULE_ID]?.cookbook ?? {};
+      entry.tables[tableId] = read.table;
+      if (stamp.cite) entry.cites[tableId] = stamp.cite;
+      else delete entry.cites[tableId];
+      entry.book ??= stamp.book ?? null;
+      entry.members.set(tableId, docs.map((d) => d.doc._id));
+      tellUnread(read.unread);
+      changed = true;
+    } catch (err) {
+      console.error(`${MODULE_ID} | could not read the table documents of "${key}"`, err);
+    }
+  }
+  if (entry.members.size) decoded.set(docId, entry);
+  else decoded.delete(docId);
+  if (changed) listener(docId);
+}
+
+/**
+ * The registry's table source: `present` answers from the pack's startup index
+ * with no server call, `ensure` loads and decodes what was asked.
+ */
+export const tableSource = Object.freeze({
+  present(docId, tableId) {
+    const pack = livePack();
+    if (!pack) return false;
+    if (tableId != null) return pack.index.has(mainIdOf(`${docId}.${tableId}`));
+    return keysOf(docId).some((key) => pack.index.has(mainIdOf(key)));
+  },
+  ensure(docId, tableIds) {
+    const names = tableIds ? [...new Set(tableIds)].map((t) => `${docId}.${t}`) : [`${docId}.*`];
+    const waits = [];
+    const fresh = [];
+    for (const name of names) {
+      const running = flights.get(name);
+      if (running) waits.push(running);
+      else fresh.push(name);
+    }
+    if (fresh.length) {
+      const load = run(docId, tableIds ? fresh : null).finally(() => {
+        for (const name of fresh) if (flights.get(name) === load) flights.delete(name);
+      });
+      for (const name of fresh) flights.set(name, load);
+      waits.push(load);
+    }
+    return Promise.all(waits).then(() => undefined);
+  },
+});
+
+/** Registers this source with the registry and forgets what was decoded; call once at `init`, where the shared registry is attached. */
+export function startTableSource() {
+  decoded.clear();
+  globalThis.acksExtras?.lib?.tables?.setTableSource?.(tableSource);
+}
+
+/** What one document id has decoded on this client (`{tables, cites, book}`), or null. */
+export const decodedDoc = (docId) => decoded.get(docId) ?? null;
+
+/** Every document id with a table decoded on this client. */
+export const hydratedDocIds = () => [...decoded.keys()];
+
+/** Every document id the pack holds a table of, from its startup index alone. */
+export function presentDocIds() {
+  const pack = livePack();
+  if (!pack) return [];
+  return [...new Set(codecIds().filter((key) => pack.index.has(mainIdOf(key))).map(docIdOfKey))];
+}
+
+/**
+ * Re-decodes the tables of one document id this client already decoded, now,
+ * and tells the listener: a writer that reads the registry straight after its
+ * write calls this. A table not decoded here stays unread until a reader asks.
+ * @param {string} docId
+ * @returns {Promise<void>}
+ */
+export async function redecode(docId) {
+  dirty.delete(docId);
+  const held = decoded.get(docId);
+  if (held) await run(docId, [...held.members.keys()].map((tableId) => `${docId}.${tableId}`));
+}
+
+/* ------------------------- staying current ------------------------- */
+
+/** docId → the tableIds a write touched, waiting for the debounce. */
+const dirty = new Map();
+
+/** Whether the pack's index is to be checked against the decoded tables' members. */
+let verify = false;
+
+/** The pending debounce timer. */
+let timer = null;
+
+/** Re-decodes what the quiet burst touched, and re-reads a decoded table whose member left the pack. */
+async function settle() {
+  timer = null;
+  const pack = rulesPack();
+  if (!pack) {
+    dropAll();
+    return;
+  }
+  const jobs = new Map([...dirty].map(([docId, ids]) => [docId, new Set(ids)]));
+  dirty.clear();
+  if (verify) {
+    verify = false;
+    for (const [docId, entry] of decoded) {
+      for (const [tableId, ids] of entry.members) {
+        if (ids.every((id) => pack.index.has(id))) continue;
+        if (!jobs.has(docId)) jobs.set(docId, new Set());
+        jobs.get(docId).add(tableId);
+      }
+    }
+  }
+  const reads = [...jobs].map(([docId, ids]) =>
+    run(docId, [...ids].map((tableId) => `${docId}.${tableId}`)).catch((err) => console.error(`${MODULE_ID} | re-reading "${docId}" failed`, err)),
+  );
+  await Promise.all(reads);
+}
+
+/** Starts (or restarts) the debounce. */
+const later = () => {
+  clearTimeout(timer);
+  timer = setTimeout(settle, DEBOUNCE_MS);
+};
+
+/** A table or result document of the pack changed: its table is re-decoded if this client decoded it. */
+function noted(doc) {
+  const table = doc?.documentName === "TableResult" ? doc.parent : doc;
+  if (table?.pack !== RULES_PACK_ID) return;
+  const id = stampedTableId(table);
+  const parsed = id ? parseTableId(id) : null;
+  if (!parsed || !decoded.get(parsed.docId)?.members.has(parsed.tableId)) return;
+  if (!dirty.has(parsed.docId)) dirty.set(parsed.docId, new Set());
+  dirty.get(parsed.docId).add(parsed.tableId);
+  later();
+}
+
+/** Registers the hooks that keep the decoded tables current on every client. Call once at `init`. */
+export function installSourceHooks() {
+  for (const name of ["createRollTable", "updateRollTable", "deleteRollTable", "createTableResult", "updateTableResult", "deleteTableResult"]) {
+    Hooks.on(name, noted);
+  }
+  // Core fires no document hook on a client that never held a deleted document; this hook fires for every change to the pack.
+  Hooks.on("updateCompendium", (pack) => {
+    if (pack?.collection !== RULES_PACK_ID) return;
+    verify = true;
+    later();
+  });
+  // A deleted pack fires no hook of its own; the sidebar's redraw on the deletion is the nearest sign, and any later read finds the pack gone as well.
+  Hooks.on("renderCompendiumDirectory", () => {
+    if (decoded.size && !rulesPack()) dropAll();
+  });
+}
+
+/* ------------------------- telling a Judge what read blank ------------------------- */
+
+/** Table names already told this session, and the notices waiting for `ready`. */
+const told = new Set();
+const queued = [];
+
+/** Posts the queued notices, GM seats only, formatted now: at `init` the translations are not loaded yet. */
+function flushNotices() {
+  const waiting = queued.splice(0);
+  if (!game.user?.isGM) return;
+  for (const { table, columns } of waiting) ui.notifications?.warn(game.i18n.format("ACKS-LOCATION.tables.columnUnread", { table, columns }));
+}
+
+/**
+ * Says once per table per session, on a GM seat, that a column the module reads
+ * came back blank. Before `ready` the notice waits for it.
+ * @param {{name: string, key: string}[]} unread
+ */
+export function tellUnread(unread) {
+  const byTable = new Map();
+  for (const { name, key } of unread ?? []) {
+    if (!byTable.has(name)) byTable.set(name, new Set());
+    byTable.get(name).add(key);
+  }
+  for (const [name, keys] of byTable) {
+    if (told.has(name)) continue;
+    told.add(name);
+    console.warn(`${MODULE_ID} | table "${name}": ${[...keys].join(", ")} read as blank`);
+    queued.push({ table: name, columns: [...keys].join(", ") });
+  }
+  if (!queued.length) return;
+  if (game.ready) flushNotices();
+  else Hooks.once("ready", flushNotices);
+}
+
+/** Forgets what was told (a scratch check sees a notice again). */
+export const forgetUnreadNotices = () => {
+  told.clear();
+  queued.length = 0;
+};

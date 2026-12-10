@@ -1,30 +1,35 @@
-/* global game, foundry, RollTable, ui */
+/* global game, CONST, RollTable, Folder, ui */
 /**
  * The write half of the `ruledata-import` provider (v2): an imported table
- * that has a codec is written as world RollTables, its only copy, and never
- * into the `importedTables` setting.
+ * that has a codec is written as a RollTable of the world's rules compendium
+ * (`rulesPack`), its only copy, and never into the `importedTables` setting.
  *
- * Folders in the RollTables tab: `ACKS Imported Tables`, then the document,
- * then (only where the table has sub-tables) the table. Each table document is
- * stamped through `sourceStamp` with `table.<docId>.<tableId>[.<subKey>]`, its
- * book and page, and the `sum` of its column set; each result is stamped
- * `{part, sum}`. A re-import rewrites what the Judge has not edited, holds what
- * it has (`planRows`, `planColumns`) and reports the held edits; a `take`
- * decision overwrites them. The switches (`rolled`, `validate`), the table's
- * name and its sheet (`flags.core.sheetClass`, `AcksRuleTableSheet`) are written
- * when a table is made and never after: they are the Judge's.
+ * Folders inside the compendium: the document, then (only where the table has
+ * sub-tables) the table. Each table document is created under `tableDocId` of
+ * its stamp (`table.<docId>.<tableId>[.<subKey>]`, written through
+ * `sourceStamp` with its book and page and the `sum` of its column set), so a
+ * reader finds it by id and a result's link to a sub-table is that sub-table's
+ * Compendium uuid; each result is stamped `{part, sum}`. A re-import rewrites
+ * what the Judge has not edited, holds what it has (`planRows`, `planColumns`)
+ * and reports the held edits; a `take` decision overwrites them. The switches
+ * (`rolled`, `validate`), the table's name and its sheet
+ * (`flags.core.sheetClass`, `AcksRuleTableSheet`) are written when a table is
+ * made and never after: they are the Judge's. The compendium must be unlocked
+ * and owned by the writing seat; otherwise nothing is written and the Judge is
+ * told to unlock it.
  */
 import { MODULE_ID, IMPORT_WRITE, RULE_TABLE_SHEET } from "./constants.mjs";
-import { ensureFolderIn } from "../lib/library-target.mjs";
+import { ensureFolderIn, ensureRulesPack } from "../lib/library-target.mjs";
+import { rulesPack, shelfIndex } from "../lib/library.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import {
-  codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, sameColumn, tableStampId, toDocsOf, unfitRows,
+  codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
 import { htmlText } from "../lib/secrets.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
 import { bookOfCite } from "../importer/books.mjs";
-import { FOLDER_NAME, tableLabel } from "./table-docs.mjs";
-import { codecTables, rehydrate } from "./table-hydrate.mjs";
+import { tableLabel } from "./table-docs.mjs";
+import { idsHeld, membersOf, redecode } from "./table-source.mjs";
 
 /** The kind a table document's stamp names. */
 const TABLE_KIND = "kind.tableExtraction";
@@ -47,14 +52,21 @@ export function splitCodecTables(doc) {
   return { codec, rest: { ...doc, tables, ...(doc.cites ? { cites } : {}) } };
 }
 
-/** Whether this seat may create RollTables: core's own test for the document. */
+/**
+ * Whether this seat may write the rules compendium: a GM, and where the pack
+ * exists its OWNER with the pack unlocked (a pack not yet made is the GM's to make).
+ */
 export const mayWriteTables = () => {
   const user = game.user;
-  return RollTable.canUserCreate ? !!RollTable.canUserCreate(user) : !!user?.isGM;
+  if (!user?.isGM) return false;
+  const pack = rulesPack();
+  return !pack || (pack.getUserLevel?.(user) === CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER && !pack.locked);
 };
 
 /**
- * Writes the codec tables of one ruledata document as RollTables.
+ * Writes the codec tables of one ruledata document into the rules compendium.
+ * A seat or pack that may not write it refuses every table (`refused`) with a
+ * notice, never a fallback copy.
  *
  * @param {object} doc the ruledata document (`{id, source, cites, tables}`)
  * @param {{tableId: string, table: object, codec: object}[]} entries `splitCodecTables(doc).codec`
@@ -64,12 +76,20 @@ export const mayWriteTables = () => {
  * @returns {Promise<{wrote: string[], unchanged: string[], held: object[], refused: string[]}>} table ids by outcome
  */
 export async function writeCodecTables(doc, entries, { decision = null, edits = null } = {}) {
-  if (!mayWriteTables()) throw new Error(`${MODULE_ID}: this seat may not create RollTables, so ${doc.id} cannot be imported from here`);
+  if (!game.user?.isGM) throw new Error(`${MODULE_ID}: only a GM may write the rules tables, so ${doc.id} cannot be imported from here`);
   const report = { wrote: [], unchanged: [], held: [], refused: [] };
+  const pack = await ensureRulesPack();
+  if (!pack || !mayWriteTables()) {
+    ui.notifications?.error(game.i18n.format(pack?.locked ? "ACKS-LOCATION.tables.packLocked" : "ACKS-LOCATION.tables.packMissing", { doc: doc.id }));
+    report.refused.push(...entries.map((e) => e.tableId));
+    return report;
+  }
+  // A stamp is on an index row only once the pack's index is read, and a table made before that would lack its own.
+  if (!pack.indexed) await shelfIndex(pack);
   const claims = new Map();
   for (const entry of entries) {
     try {
-      const out = await writeOne(doc, entry, { decision, claims });
+      const out = await writeOne(doc, entry, { decision, claims, pack });
       report[out.changed ? "wrote" : "unchanged"].push(entry.tableId);
       report.held.push(...out.held);
     } catch (err) {
@@ -79,29 +99,24 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
     }
   }
   if (edits) edits.push(...report.held);
-  rehydrate(doc.id);
+  await redecode(doc.id);
   return report;
 }
 
-/** The live RollTable document behind a plain table's data. */
-const liveOf = (data) => game.tables.get(data._id);
-
 /** One codec table: create what is missing, rewrite what the Judge has not edited, hold what it has. */
-async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
+async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack }) {
   const key = `${doc.id}.${tableId}`;
-  const existing = codecTables(doc.id).filter((t) => t.parsed.key === key);
+  const members = await membersOf(pack, key);
+  const existing = members.map((m) => ({ parsed: { subKey: m.subKey }, data: m.doc.toObject(), live: m.doc }));
   const bySub = new Map(existing.map((t) => [t.parsed.subKey ?? null, t.data]));
-  const minted = new Map();
-  const idFor = (subKey) => {
-    const sub = subKey ?? null;
-    if (bySub.has(sub)) return bySub.get(sub)._id;
-    if (!minted.has(sub)) minted.set(sub, foundry.utils.randomID());
-    return minted.get(sub);
-  };
+  const liveBySub = new Map(existing.map((t) => [t.parsed.subKey ?? null, t.live]));
+  // A table the pack holds keeps its id; a new one is made under the id its stamp derives, which a re-import after a removal derives again.
+  const idFor = (subKey) => bySub.get(subKey ?? null)?._id ?? tableDocId(tableStampId(doc.id, tableId, subKey ?? null));
+  const uuidFor = (subKey) => pack.getUuid(idFor(subKey));
   const cite = doc.cites?.[tableId] ?? doc.source?.pages;
   // The stamp's book is a registry id, never the document's source label; a cite naming several books, or none, leaves it out.
   const book = bookOfCite(cite) ?? undefined;
-  const built = toDocsOf(codec, table, { idFor });
+  const built = toDocsOf(codec, table, { idFor, uuidFor });
 
   for (const { subKey, data } of built) {
     if (!String(data.formula ?? "").trim()) throw new Error(`${key}${subKey ? `.${subKey}` : ""} has no formula`);
@@ -130,7 +145,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
   let folderId = null;
   const folder = async () => {
     const hasSubs = built.some((b) => b.subKey);
-    folderId ??= (await ensureFolderIn(null, "RollTable", [FOLDER_NAME, tableLabel(doc.id), ...(hasSubs ? [tableLabel(tableId)] : [])], { claims, stampSidebar: true, maxDepth: 3 }))?.id ?? null;
+    folderId ??= (await ensureFolderIn(pack, "RollTable", [tableLabel(doc.id), ...(hasSubs ? [tableLabel(tableId)] : [])], { claims }))?.id ?? null;
     return folderId;
   };
   const stampFor = (subKey, sum) => sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book, kind: TABLE_KIND, cite, sum });
@@ -143,7 +158,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
       creates.push({ ...data, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, core: { ...data.flags?.core, sheetClass: RULE_TABLE_SHEET }, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codec.columns)) } } });
       continue;
     }
-    const live = liveOf(stored);
+    const live = liveBySub.get(subKey ?? null);
     if (!live) continue;
     const stamp = stored.flags?.[MODULE_ID]?.cookbook ?? {};
     const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codec.columns, uuid: live.uuid, name: stored.name, cite: cite ?? "", decision });
@@ -168,8 +183,8 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
     if (rows.remove.length || rows.update.length || rows.create.length) changed = true;
   }
   if (creates.length) {
-    // keepId: an index's results link to its sub-tables by the ids minted above, so those ids must be the ones created.
-    const made = await RollTable.createDocuments(creates, { keepId: true, [IMPORT_WRITE]: true });
+    // keepId: an index's results link to its sub-tables by the uuids `uuidFor` built, so those ids must be the ones created.
+    const made = await RollTable.createDocuments(creates, { pack: pack.collection, keepId: true, [IMPORT_WRITE]: true });
     if (made.length !== creates.length) throw new Error(`${made.length} of ${creates.length} table(s) of ${key} were created`);
     changed = true;
   }
@@ -177,13 +192,22 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
 }
 
 /**
- * Deletes every codec table of one ruledata document id.
+ * Deletes every codec table of one ruledata document id from the rules
+ * compendium, and the document's folders there.
  * @param {string} docId
  * @returns {Promise<number>} how many tables were deleted
  */
 export async function removeCodecTables(docId) {
-  const ids = codecTables(docId).map((t) => t.data._id);
-  if (ids.length) await RollTable.deleteDocuments(ids);
-  rehydrate(docId);
+  const pack = rulesPack();
+  if (!pack) return 0;
+  const ids = await idsHeld(pack, docId);
+  if (ids.length) await RollTable.deleteDocuments(ids, { pack: pack.collection });
+  const folder = [...pack.folders].find((f) => f.type === "RollTable" && !f.folder && f.name === tableLabel(docId));
+  if (folder && ids.length) {
+    await Folder.deleteDocuments([folder.id], { pack: pack.collection, deleteSubfolders: true, deleteContents: false }).catch((err) =>
+      console.warn(`${MODULE_ID} | could not remove the ${docId} folder of the rules compendium`, err),
+    );
+  }
+  await redecode(docId);
   return ids.length;
 }

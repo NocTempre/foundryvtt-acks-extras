@@ -63,7 +63,7 @@ export const dieOf = (n) => `1d${Math.max(1, Math.trunc(Number(n)) || 0)}`;
 /**
  * One result's data: its text in `description`, its stamped `part`, the typed
  * `row` values that are set (null and undefined are not stored) and, for a
- * `link`, a document result pointing at that RollTable id.
+ * `link` (a document uuid), a document result pointing at it.
  * @param {{part: string|number, text?: string, range: number[], row?: object, name?: string, link?: string, weight?: number}} spec
  */
 export function resultData({ part, text = "", range, row = {}, name, link, weight }) {
@@ -73,7 +73,7 @@ export function resultData({ part, text = "", range, row = {}, name, link, weigh
     range,
     description: htmlOf(text),
     ...(name !== undefined ? { name } : {}),
-    ...(link ? { documentUuid: `RollTable.${link}` } : {}),
+    ...(link ? { documentUuid: link } : {}),
     ...(weight !== undefined ? { weight } : {}),
     flags: { [MODULE_ID]: { cookbook: { part: String(part) }, ...(Object.keys(values).length ? { row: values } : {}) } },
   };
@@ -109,8 +109,8 @@ export const bySub = (docs) => new Map((docs ?? []).map(({ subKey, doc }) => [su
 /** The main document of a table's documents. */
 export const mainOf = (docs) => bySub(docs).get(null);
 
-/** A sub-table's id from the codec context, or its key offline. */
-export const idOf = (ctx, key) => ctx?.idFor?.(key) ?? key;
+/** The uuid a result links a sub-table by, from the codec context; offline, the sub-table's key as a world RollTable id. */
+export const uuidOf = (ctx, key) => ctx?.uuidFor?.(key) ?? `RollTable.${ctx?.idFor?.(key) ?? key}`;
 
 /** Sets `out[key]` to a read value: a null read leaves the key absent, or sets null where `nullBlank`. */
 export function put(out, key, value, nullBlank = false) {
@@ -174,19 +174,19 @@ export const topOf = (bands) => Math.max(1, ...(bands ?? []).map((b) => Number(b
 
 /**
  * The index of a set of sub-tables: one document result per entry, `part` the
- * entry's key, linking the sub-table `idFor` names for it. Not rolled unless
+ * entry's key, linking the sub-table `uuidFor` names for it. Not rolled unless
  * `rolled` says so.
  * @param {object} args
  * @param {string} args.name
  * @param {{key: string, text?: string, range?: number[], row?: object}[]} args.entries
- * @param {(key: string) => string} args.idFor
+ * @param {(key: string) => string} args.uuidFor
  * @param {boolean} [args.rolled]
  * @param {string} [args.formula]
  */
-export function indexTable({ name, entries, idFor, rolled = false, formula }) {
+export function indexTable({ name, entries, uuidFor, rolled = false, formula }) {
   const results = entries.map((e, i) => {
     const text = e.text ?? humanize(e.key);
-    return resultData({ part: e.key, text, range: e.range ?? [i + 1, i + 1], row: e.row, name: text, link: idFor(e.key) });
+    return resultData({ part: e.key, text, range: e.range ?? [i + 1, i + 1], row: e.row, name: text, link: uuidFor(e.key) });
   });
   return { subKey: null, data: tableData({ name, formula: formula ?? dieOf(entries.length), results, rolled }) };
 }
@@ -229,7 +229,7 @@ export function gridCodec(tableId, { band, columns = [], ownDie = false }) {
       const keys = Object.keys(table ?? {}).filter((k) => Array.isArray(table[k]));
       const top = topOf(keys.flatMap((k) => table[k]));
       const subs = keys.map((k) => ({ subKey: k, data: tableData({ name: subName(name, k), formula: dieOf(ownDie ? topOf(table[k]) : top), results: bandResults(table[k], band) }) }));
-      return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), idFor: (key) => idOf(ctx, key) })];
+      return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
     },
     fromDocs(docs, read) {
       const out = {};
@@ -255,7 +255,7 @@ export function listsCodec(tableId) {
         subKey: k,
         data: tableData({ name: subName(name, k), formula: dieOf(table[k].length), results: table[k].map((text, i) => resultData({ part: i + 1, text, range: [i + 1, i + 1] })) }),
       }));
-      return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), idFor: (key) => idOf(ctx, key) })];
+      return [...subs, indexTable({ name, entries: keys.map((key) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
     },
     fromDocs(docs, read) {
       const out = {};

@@ -26,7 +26,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { htmlOf, rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
-import { col } from "./table-shapes.mjs";
+import { col, uuidOf } from "./table-shapes.mjs";
 import { SCARRING_TABLE, WOUNDS_DOC, WOUND_TABLES } from "./wounds.mjs";
 import { WOUND_FACES, woundBand } from "../importer/transforms/wound-cells.mjs";
 
@@ -96,11 +96,10 @@ function woundCodec(tableId) {
           results.push(resultData({ part: String(k), text, range: [k, k], row: spansRow(row.spans?.[face]) }));
         }
         out.push({ subKey: `band${i}`, data: { name: say(`${WOUND_LANG_PREFIX}.bandName`, { table: name, n: i }), formula: "1d6", description: htmlOf(label), results } });
-        const id = ctx.idFor?.(`band${i}`) ?? `band${i}`;
         parent.push({
           ...resultData({ part: String(i), text: label, range: rangeFor(edges.min, edges.max), row: { cond: typeof row.cells?.cond === "string" ? row.cells.cond : null }, extra: { name: label } }),
           type: "document",
-          documentUuid: `RollTable.${id}`,
+          documentUuid: uuidOf(ctx, `band${i}`),
         });
       }
       out.push({ subKey: null, data: { name, formula: "1d20", description: "", results: parent } });

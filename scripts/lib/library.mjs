@@ -109,6 +109,31 @@ export function findLibraryPack(type, line = null) {
   );
 }
 
+/**
+ * The name of the world compendium that holds the imported rules tables. Core
+ * derives the pack's id from it, `world.<name>`, so the pack is found by id and
+ * never by its localized label.
+ */
+export const RULES_PACK_NAME = "acks-extras-rules";
+
+/** The rules compendium's collection id, `world.<name>`: what a table document's `pack` holds. */
+export const RULES_PACK_ID = `world.${RULES_PACK_NAME}`;
+
+/** The lang key of the rules compendium's label; it stands outside the library's label prefix, so no library reader, materializer or label sweep takes the pack for a shelf. */
+export const RULES_PACK_LABEL = "ACKS-LOCATION.tables.packLabel";
+
+/**
+ * The world's rules compendium, or null where this world has none yet (before
+ * its first table import, or after Remove ALL imports). It is a RollTable pack
+ * that holds codec tables only (`table-codecs.mjs`), read one table at a time
+ * (`location/table-source.mjs`), and is no library shelf.
+ */
+export function rulesPack() {
+  const packs = game.packs;
+  const found = typeof packs?.get === "function" ? packs.get(RULES_PACK_ID) : null;
+  return found && found.documentName === "RollTable" ? found : null;
+}
+
 /** Is this pack collection id one of the library's own shelves? */
 export const isLibraryPack = (collection) =>
   !!collection && importedPacks().some(({ pack }) => pack.collection === collection);

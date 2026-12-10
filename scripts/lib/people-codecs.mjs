@@ -23,8 +23,8 @@ import { hash36 } from "../importer/printed-name.mjs";
 import { rangeFor, rangeOf, registerCodec } from "./table-codecs.mjs";
 import { bandDie } from "./tables.mjs";
 import {
-  assertUniqueParts, bandResults, bySub, col, dieOf, humanize, idOf, indexTable, inOrder, keyedResults, mainOf, put, readBands, readCols,
-  readIndex, recordsCodec, resultData, rowListCodec, say, scalarCodec, stampedIn, subName, tableData, tableName,
+  assertUniqueParts, bandResults, bySub, col, dieOf, humanize, indexTable, inOrder, keyedResults, mainOf, put, readBands, readCols,
+  readIndex, recordsCodec, resultData, rowListCodec, say, scalarCodec, stampedIn, subName, tableData, tableName, uuidOf,
 } from "./table-shapes.mjs";
 
 /** The lang root of the words a codec writes into a result (`<root>.henchmanLevel`). */
@@ -68,7 +68,7 @@ const classRarityTablesCodec = {
         results: keyedResults(Object.entries(v?.tiers ?? {}).map(([tier, classes]) => ({ key: tier, row: { classes } }))),
       }),
     }));
-    return [...subs, indexTable({ name, entries: variants.map(([key]) => ({ key })), idFor: (key) => idOf(ctx, key) })];
+    return [...subs, indexTable({ name, entries: variants.map(([key]) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
   },
   fromDocs(docs, read) {
     const variants = {};
@@ -137,7 +137,7 @@ const classDistributionCodec = {
     const buckets = table?.buckets ?? [];
     const subs = buckets.map((b) => ({ subKey: String(b.id), data: tableData({ name: subName(name, b.id), formula: "1d100", results: bandResults(b.rows, BUCKET_ROWS) }) }));
     const entries = buckets.map((b) => ({ key: String(b.id), range: rangeFor(b.min, b.max) }));
-    return [...subs, indexTable({ name, entries, idFor: (key) => idOf(ctx, key), rolled: true, formula: "1d100" })];
+    return [...subs, indexTable({ name, entries, uuidFor: (key) => uuidOf(ctx, key), rolled: true, formula: "1d100" })];
   },
   fromDocs(docs, read) {
     return {
@@ -170,7 +170,7 @@ const classPercentagesCodec = {
       return { subKey: `level.${r.minLevel}`, data: tableData({ name: subName(name, `level.${r.minLevel}`), formula: dieOf(total), results }) };
     });
     const entries = rows.map((r) => ({ key: `level.${r.minLevel}`, row: { minLevel: r.minLevel, maxLevel: r.maxLevel } }));
-    return [...subs, indexTable({ name, entries, idFor: (key) => idOf(ctx, key) })];
+    return [...subs, indexTable({ name, entries, uuidFor: (key) => uuidOf(ctx, key) })];
   },
   fromDocs(docs, read) {
     return {
@@ -235,7 +235,7 @@ const occupationSubTablesCodec = {
     const name = tableName("occupationSubTables");
     const categories = Object.entries(table?.categories ?? {});
     const subs = categories.map(([key, c]) => ({ subKey: key, data: tableData({ name: subName(name, key), formula: "1d100", results: bandResults(c?.rows, OCCUPATION_ROWS) }) }));
-    return [...subs, indexTable({ name, entries: categories.map(([key]) => ({ key })), idFor: (key) => idOf(ctx, key) })];
+    return [...subs, indexTable({ name, entries: categories.map(([key]) => ({ key })), uuidFor: (key) => uuidOf(ctx, key) })];
   },
   fromDocs(docs, read) {
     const categories = {};

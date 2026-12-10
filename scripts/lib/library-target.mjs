@@ -6,7 +6,7 @@
  * shelf through one door".
  */
 import { MODULE_ID } from "./constants.mjs";
-import { libraryPackLabel, findLibraryPack, isJudgeLine, JUDGE_SHELF_OWNERSHIP } from "./library.mjs";
+import { libraryPackLabel, findLibraryPack, isJudgeLine, JUDGE_SHELF_OWNERSHIP, RULES_PACK_LABEL, RULES_PACK_NAME, rulesPack } from "./library.mjs";
 import { fileImportedPack } from "./compendium-folders.mjs";
 import { folderStamp } from "./source-stamp.mjs";
 
@@ -39,6 +39,39 @@ export async function ensureLibraryPack(type, line = null) {
     console.error(`${MODULE_ID} | could not open the ${libraryPackLabel(type, line)} compendium`, err);
     return null;
   }
+}
+
+/** The rules compendium's creation in flight: core refuses a second pack of one name, so concurrent callers share the one create. */
+let rulesPackMaking = null;
+
+/**
+ * The world's rules compendium (`rulesPack`), created and filed in the module's
+ * compendium tree (when it has one) where the world has none. GM only: core
+ * refuses any other seat the creation. The pack keeps core's default
+ * ownership and is left unlocked, so a Judge can edit a table in it and the
+ * importer can write to it.
+ * @returns {Promise<object|null>} the CompendiumCollection, or null when this seat may not make it or the make failed
+ */
+export async function ensureRulesPack() {
+  const found = rulesPack();
+  if (found) return found;
+  if (!game.user?.isGM) return null;
+  rulesPackMaking ??= (async () => {
+    const CC = foundry.documents?.collections?.CompendiumCollection ?? globalThis.CompendiumCollection;
+    try {
+      const made = await CC.createCompendium({ name: RULES_PACK_NAME, label: RULES_PACK_LABEL, type: "RollTable" });
+      await fileImportedPack(made.collection, null).catch((err) =>
+        console.warn(`${MODULE_ID} | could not shelve the rules compendium`, err),
+      );
+      return made;
+    } catch (err) {
+      console.error(`${MODULE_ID} | could not open the rules compendium`, err);
+      return null;
+    } finally {
+      rulesPackMaking = null;
+    }
+  })();
+  return rulesPackMaking;
 }
 
 /**

@@ -23,7 +23,7 @@ import { launchTimeOf, sparedByAge } from "./prune-age.mjs";
 /** World setting: empty, unremarkable locations self-clean at ready. */
 const PRUNE_SETTING = "pruneEmptyLocations";
 import { registerStoreSetting, registerPersisted, ruledataImport } from "./table-store.mjs";
-import { installHydrationHooks } from "./table-hydrate.mjs";
+import { installSourceHooks } from "./table-source.mjs";
 import { installTableValidation } from "./table-validate.mjs";
 import { registerRuleTableSheet } from "./apps/rule-table-sheet.mjs";
 import { RuledataBrowser, openRuledataBrowser } from "./ruledata-browser.mjs";
@@ -69,7 +69,7 @@ Hooks.once("init", () => {
   const lib = globalThis.acksExtras?.lib;
   lib.services.register("ruledata-import", ruledataImport);
   const n = registerPersisted();
-  installHydrationHooks();
+  installSourceHooks();
   installTableValidation();
   registerRuleTableSheet();
   console.log(`${MODULE_ID} | ruledata-import provider ready (${n} persisted table layer(s) mirrored)`);

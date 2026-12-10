@@ -3,7 +3,7 @@
  * table's typed columns that needs no Foundry. Pure: no Foundry import, so the
  * unit suites and the importer's tooling load it directly.
  *
- * An imported table is a world RollTable. Its text sits in each result's
+ * An imported table is a RollTable in the world's rules compendium. Its text sits in each result's
  * `description`, its typed values at `flags["acks-extras"].row.<key>`, and the
  * table's own flags hold its column set (`columns`), the `rolled` switch and the
  * `validate` switch. A codec, registered under `<docId>.<tableId>`, supplies
@@ -205,7 +205,8 @@ const normalValue = (v) => (isBlank(v) ? null : v);
 
 /**
  * The digest of one row: its words (`htmlText`, so storage's `&amp;` and the
- * editor's `<p>` never read as an edit), its range and the values of the given
+ * editor's `<p>` never read as an edit), its range, the document it links
+ * (`documentUuid`, a missing link and null alike) and the values of the given
  * columns, a missing value and null alike. Columns the Judge added are not in
  * `columns` and are not read.
  * @param {{range?: number[], description?: string, flags?: object}} result
@@ -215,7 +216,7 @@ const normalValue = (v) => (isBlank(v) ? null : v);
 export function rowDigest(result, columns) {
   const row = rowOf(result);
   const [lo, hi] = Array.isArray(result?.range) ? result.range : [null, null];
-  return blockSum(canon({ text: htmlText(result?.description), range: [lo ?? null, hi ?? null], values: (columns ?? []).map((c) => [c.key, normalValue(row[c.key])]) }));
+  return blockSum(canon({ text: htmlText(result?.description), range: [lo ?? null, hi ?? null], link: result?.documentUuid ?? null, values: (columns ?? []).map((c) => [c.key, normalValue(row[c.key])]) }));
 }
 
 /**
@@ -246,7 +247,7 @@ export function unfitRows(columns, results) {
  * `rolled`, `toDocs(table, ctx)` (the table JSON to RollTable data: an array of
  * `{subKey, data}`, sub-tables first where a parent's results link to them;
  * each result carries `flags["acks-extras"].cookbook = {part}`, `ctx.idFor(subKey)`
- * answers a sub-table's id) and `fromDocs(docs, read)` (`docs` an array of
+ * answers a sub-table's id and `ctx.uuidFor(subKey)` the uuid a result links it by) and `fromDocs(docs, read)` (`docs` an array of
  * `{subKey, doc}`, `read` a reader from `makeReader`; returns the table JSON).
  * @typedef {{columns: object[], rolled: boolean, toDocs: Function, fromDocs: Function}} TableCodec
  */
@@ -299,6 +300,17 @@ export function parseTableId(id) {
 /** `table.<docId>.<tableId>[.<subKey>]`, the id a table document's stamp carries. */
 export const tableStampId = (docId, tableId, subKey = null) => `table.${docId}.${tableId}${subKey ? `.${subKey}` : ""}`;
 
+/**
+ * The document id a codec table is stored under in the rules compendium: 16
+ * characters of `[A-Za-z0-9]` derived from its stamp id
+ * (`table.<docId>.<tableId>[.<subKey>]`), so a table's place is known before any
+ * document is read and a removal followed by an import writes the same id. Two
+ * salted passes of `blockSum`; pure, and stable across sessions.
+ * @param {string} stampId a table's stamp id, as `tableStampId` builds it
+ * @returns {string}
+ */
+export const tableDocId = (stampId) => `${blockSum(`a|${stampId}`)}${blockSum(`b|${stampId}`)}`;
+
 /** The stamped id of a table document or its data, when it is a codec table's, else null. */
 export const stampedTableId = (table) => {
   const id = table?.flags?.[MODULE_ID]?.cookbook?.id;
@@ -317,7 +329,7 @@ export const stampedTableId = (table) => {
  * Sub-tables come first.
  * @param {TableCodec} codec
  * @param {object} table the table JSON
- * @param {object} [ctx] `{idFor(subKey) → string}` and whatever the codec reads
+ * @param {object} [ctx] `{idFor(subKey) → string, uuidFor(subKey) → string}` and whatever the codec reads
  * @returns {{subKey: string|null, data: object}[]}
  */
 export function toDocsOf(codec, table, ctx = {}) {

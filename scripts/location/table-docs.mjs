@@ -384,10 +384,7 @@ const journalDocs = (pack) => [...(pack ? pack.contents : game.journal)];
 /**
  * What materialization owns among the given documents: the flagged tables and
  * every table filed in the flagged folder tree, the tree itself, and the
- * flagged journal. Identity is the flag, never the name. A table with a codec
- * (stamped `table.…`) is its own document, written by the provider and not
- * a projection: it, and every folder above it, are left out, so a legacy
- * root of the same name adopted for them is never swept.
+ * flagged journal. Identity is the flag, never the name.
  */
 function materializedIn({ tables, folders, journals }) {
   const folderIds = new Set(
@@ -396,10 +393,8 @@ function materializedIn({ tables, folders, journals }) {
   for (const f of folders) {
     if (f.type === "RollTable" && f.folder && folderIds.has(f.folder.id)) folderIds.add(f.id);
   }
-  const own = tables.filter((t) => stampedTableId(t));
-  for (const t of own) for (let f = t.folder; f; f = f.folder) folderIds.delete(f.id);
   return {
-    tables: tables.filter((t) => !stampedTableId(t) && (t.getFlag(MODULE_ID, FLAG_KEY) || (t.folder && folderIds.has(t.folder.id)))),
+    tables: tables.filter((t) => t.getFlag(MODULE_ID, FLAG_KEY) || (t.folder && folderIds.has(t.folder.id))),
     folders: folders.filter((f) => folderIds.has(f.id)),
     journals: journals.filter((j) => j.getFlag(MODULE_ID, FLAG_DOCS)),
   };

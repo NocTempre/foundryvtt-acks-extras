@@ -1,16 +1,17 @@
 /**
  * The `ruledata-import` provider (lib service contract, v2, see docs/lib/API.md):
- * a table with a codec (`lib/table-codecs.mjs`) is written as world RollTables
- * and hydrated from them (`table-import.mjs`, `table-hydrate.mjs`); every other
- * table is persisted in the `importedTables` setting. Both are mirrored into
- * the lib tables registry on every client as the document's WORLD layer.
+ * a table with a codec (`lib/table-codecs.mjs`) is written as a RollTable of the
+ * world's rules compendium and read from it when a reader asks
+ * (`table-import.mjs`, `table-source.mjs`); every other table is persisted in the
+ * `importedTables` setting. Both are mirrored into the lib tables registry on
+ * every client as the document's WORLD layer.
  * Consumers call the contract and read the registry; nobody names this
  * feature. Everything here arrived via a GM's own-book import.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { countMaterializedDocs as countMaterialized, removeMaterializedDocs as removeMaterialized } from "./table-docs.mjs";
 import { worldLayer } from "../lib/table-codecs.mjs";
-import { decodedDoc, hydrateAll, hydratedDocIds, onHydrated } from "./table-hydrate.mjs";
+import { decodedDoc, hydratedDocIds, onHydrated, presentDocIds, startTableSource } from "./table-source.mjs";
 
 const SETTING = "importedTables";
 
@@ -24,16 +25,16 @@ const WORLD = () => lib().tables.PRIORITY.WORLD;
 
 /**
  * One document's WORLD layer: what the setting holds for it, with the tables
- * decoded from its RollTables laid over (`worldLayer`). Null when neither holds it.
+ * decoded from the rules compendium laid over (`worldLayer`). Null when neither holds it.
  */
 function worldLayerOf(docId, entry) {
   return worldLayer(docId, entry?.doc ?? null, decodedDoc(docId));
 }
 
 /**
- * Mirror the persisted store and the hydrated RollTables into the lib
+ * Mirror the persisted store and the tables decoded so far into the lib
  * registry; drop vanished layers. A WORLD entry of the setting and the tables
- * decoded from documents are one layer per document id.
+ * decoded from the compendium are one layer per document id.
  */
 function syncRegistry(store) {
   const next = new Set();
@@ -70,9 +71,9 @@ function syncRegistry(store) {
 }
 
 /**
- * Re-mirrors one document's WORLD layer after its RollTables changed: the
- * hydrator calls it on every client. The layer is dropped when neither the
- * setting nor a document holds the document id any more.
+ * Re-mirrors one document's WORLD layer after its decoded tables changed: the
+ * source calls it on every client. The layer is dropped when neither the
+ * setting nor a decoded table holds the document id any more.
  */
 function refreshWorldLayer(docId) {
   const key = `${docId}:${WORLD()}`;
@@ -113,26 +114,30 @@ export function registerStoreSetting() {
 }
 
 /**
- * Hydrate the world's table documents, then mirror them and whatever the
- * setting holds (call once at init, and to reload). The hydrator then keeps
- * each document's layer current as its RollTables change.
+ * Register the compendium as the registry's table source and mirror what the
+ * setting holds (call once at init, and to reload, which forgets every table
+ * decoded so far). Tables of the compendium reach the registry as readers ask
+ * for them, and the source keeps each decoded document's layer current.
  */
 export function registerPersisted() {
   onHydrated(refreshWorldLayer);
-  hydrateAll();
+  startTableSource();
   return syncRegistry(readStore());
 }
 
 /** The contract implementation. A write to the store asks the world-settings
- * permission; a table with a codec is written as RollTables, which core lets
- * a role create; materializing and removing documents stay a Judge's.
- * Persistence triggers the setting's onChange, which is what actually updates
- * every registry; a table document's own writes reach it through the hydrator. */
+ * permission; a table with a codec is written into the rules compendium, which
+ * needs a Judge's seat and an unlocked pack; materializing and removing
+ * documents stay a Judge's. Persistence triggers the setting's onChange, which
+ * is what actually updates every registry; a table document's own writes reach
+ * it through the source. */
 export const ruledataImport = {
   /**
    * Persist and register one ruledata document. Its tables that have a codec
-   * are written as world RollTables (never into the setting, and dropped from
-   * it where an earlier import put them there); the rest go to the setting.
+   * are written into the rules compendium (never into the setting, and dropped
+   * from it where an earlier import put them there; a table the compendium
+   * refuses is reported in `refused` and stored nowhere); the rest go to the
+   * setting. A codec table the document does not list is left as it stands.
    * Contract v2: `decision` and `edits` carry a repair's word on a Judge's
    * edits to a table, as `decides` takes it, and the call answers with what it
    * wrote and held. `{wrote, unchanged, held, refused}` are table ids and held edits.
@@ -150,11 +155,8 @@ export const ruledataImport = {
       const split = splitCodecTables(doc);
       if (split.codec.length) {
         report = await writeCodecTables(doc, split.codec, { decision, edits });
-        // A table the documents refused keeps its copy in the setting: the setting is its only one.
-        const refused = split.codec.filter((c) => report.refused.includes(c.tableId));
         inDocuments = split.codec.filter((c) => !report.refused.includes(c.tableId)).map((c) => c.tableId);
-        rest = { ...split.rest, tables: { ...split.rest.tables, ...Object.fromEntries(refused.map((c) => [c.tableId, c.table])) } };
-        if (refused.length && doc.cites) rest.cites = { ...rest.cites, ...Object.fromEntries(refused.filter((c) => doc.cites[c.tableId]).map((c) => [c.tableId, doc.cites[c.tableId]])) };
+        rest = split.rest;
       }
     }
     const store = readStore();
@@ -216,7 +218,7 @@ export const ruledataImport = {
     return removeMaterialized();
   },
 
-  /** Unpersist and unregister one document; at WORLD priority its codec tables (RollTables) are deleted too. */
+  /** Unpersist and unregister one document; at WORLD priority its codec tables are deleted from the rules compendium too. */
   async removeDoc(docId, { priority } = {}) {
     assertMayWriteStore();
     const p = priority ?? lib().tables.PRIORITY.WORLD;
@@ -232,19 +234,20 @@ export const ruledataImport = {
   listDocs() {
     const stored = Object.values(readStore()).map((e) => ({ id: e.doc?.id, priority: e.priority, source: e.source }));
     const held = new Set(stored.filter((e) => e.priority === WORLD()).map((e) => e.id));
-    const hydrated = hydratedDocIds().filter((id) => !held.has(id)).map((id) => ({ id, priority: WORLD(), source: MODULE_ID }));
-    return [...stored, ...hydrated].sort((a, b) => (a.id ?? "").localeCompare(b.id ?? "") || a.priority - b.priority);
+    const inPack = presentDocIds().filter((id) => !held.has(id)).map((id) => ({ id, priority: WORLD(), source: MODULE_ID }));
+    return [...stored, ...inPack].sort((a, b) => (a.id ?? "").localeCompare(b.id ?? "") || a.priority - b.priority);
   },
 
   /**
    * Contract v1.2 (additive): re-mirror the persisted WORLD store into the
-   * in-memory registry, and report what is present. Reloads from world data,
+   * in-memory registry, forget the tables decoded from the compendium (the next
+   * read loads them again), and report what is present. Reloads from world data,
    * without the original book. Not GM-gated.
    * @returns {{layers:number, docs:string[]}}
    */
   reload() {
     const layers = registerPersisted();
-    const docs = [...new Set([...Object.values(readStore()).map((e) => e?.doc?.id), ...hydratedDocIds()].filter(Boolean))];
+    const docs = [...new Set([...Object.values(readStore()).map((e) => e?.doc?.id), ...presentDocIds()].filter(Boolean))];
     return { layers, docs };
   },
 
