@@ -222,7 +222,7 @@ function makeActor(data) {
 const gm = { id: "gm", isGM: true };
 const alice = { id: "alice", isGM: false, owns: [] };
 const bob = { id: "bob", isGM: false, owns: [] };
-globalThis.foundry = { utils: { deepClone: clone, randomID: rid, escapeHTML: (s) => String(s) } };
+globalThis.foundry = { utils: { deepClone: clone, randomID: rid, escapeHTML: (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[c]) } };
 globalThis.ChatMessage = { create: async (message) => world.chat.push(message) };
 globalThis.CONST = { DOCUMENT_OWNERSHIP_LEVELS: { OBSERVER: 2 } };
 globalThis.Hooks = { once() {}, on() {}, callAll() {} };

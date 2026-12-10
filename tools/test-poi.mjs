@@ -232,7 +232,7 @@ ok("a place made behind a hidden token names its own ownership, closed, and carr
   const closed = promotedPlaceData({ name: "X", text: "the Judge's note", hidden: true });
   assert.deepEqual(closed.ownership, { default: 0 }, "default NONE, so the location hook's table default does not apply");
   assert.equal(closed.flags[MODULE_ID][HIDDEN_PLACE_FLAG], true);
-  assert.equal(closed.system.notes, "<p>the Judge's note</p>".replace("'", "&#39;"), "the note is kept; who may open the place is what changed");
+  assert.equal(closed.system.notes, "<p>the Judge's note</p>".replace("'", "&#x27;"), "the note is kept; who may open the place is what changed");
   for (const shown of [promotedPlaceData({ name: "X", text: "t" }), promotedPlaceData({ name: "X", text: "t", hidden: false })]) {
     assert.equal("ownership" in shown, false, "a shown place leaves ownership to the location hook");
     assert.equal("flags" in shown, false);

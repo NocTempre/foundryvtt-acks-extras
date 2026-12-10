@@ -7,6 +7,7 @@ import * as V from "../lib/vocab.mjs";
 import { vocabLabel, printedFrequencyText, REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
 
 const label = (enumObj, key) => enumObj?.[key]?.label ?? key ?? "";
+// Not lib's `signed`: an absent figure is "" and a negative keeps the ASCII hyphen of the row's plain-text summary.
 const signed = (x) => (x == null ? "" : `${x >= 0 ? "+" : ""}${x}`);
 const list = (set) => [...(set ?? [])].join(", ");
 

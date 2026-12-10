@@ -111,6 +111,7 @@ function bonusCell(b) {
   return { text: "—", hint: "", tip: "" };
 }
 
+// Not lib's `signed`: zero stays unsigned and the figure is a percent, so the contract is a share's own.
 const signed = (n) => `${n > 0 ? "+" : ""}${n}%`;
 
 /**

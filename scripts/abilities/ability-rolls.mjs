@@ -254,7 +254,7 @@ export function throwModifiers(actor, item, roll = null, { record = null } = {})
   return out;
 }
 
-/** A number with its sign always shown. */
+/** A number with its sign always shown. Its text lands in roll formulas, so a negative keeps the ASCII hyphen; lib's `signed` writes U+2212, which a formula cannot parse. */
 const signed = (n) => `${n >= 0 ? "+" : ""}${n}`;
 
 /**

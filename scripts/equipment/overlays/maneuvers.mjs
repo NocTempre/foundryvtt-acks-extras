@@ -85,7 +85,7 @@ export function trickeryFor(actor) {
 /** The sum of two parts, null while either is not read. */
 const plus = (total, part) => (total == null || part == null ? null : total + part);
 
-/** A modifier with its sign, for the notes. */
+/** A modifier with its sign, for the notes. Not lib's `signed`: zero stays unsigned (`0`) and a negative keeps the ASCII hyphen of the stored note text. */
 const sign = (n) => (n > 0 ? `+${n}` : String(n));
 
 /**

@@ -122,5 +122,5 @@ export const finite = (n) => n !== null && n !== undefined && n !== "" && Number
 /** A stated number as plain text, or "" for a value that states none. */
 export const numText = (n) => (finite(n) ? String(Number(n)) : "");
 
-/** Signed text for a number: "+2", "-1", "0". */
+/** Signed text for a number: "+2", "-1", "0". Not lib's `signed`: the PDF's text is plain ASCII (a hyphen, never U+2212) and zero or a non-number reads "0". */
 export const signedText = (n) => (Number(n) > 0 ? `+${Number(n)}` : String(Number(n) || 0));

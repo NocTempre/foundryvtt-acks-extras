@@ -8,14 +8,12 @@
  * beside it; a block the reader has since edited no longer matches and the
  * new one is appended.
  */
-import { makeLoc } from "../../lib/util.mjs";
+import { escape, makeLoc } from "../../lib/util.mjs";
 import { LANG } from "../constants.mjs";
 import { REGION_KEYS } from "./domain-page.mjs";
 
 const loc = makeLoc(LANG);
 
-const escape = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const cell = (v) => (v === true ? "✓" : escape(v).replace(/\n/g, "<br>"));
 
 /** The domain page's tables: which keys a row is made of, in column order. */

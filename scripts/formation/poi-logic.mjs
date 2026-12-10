@@ -10,6 +10,7 @@
  * [poi.mjs](./poi.mjs) is the half that needs a scene.
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { escape } from "../lib/util.mjs";
 import { pointSegmentDistance } from "../lib/wall-geometry.mjs";
 import { LOCATION_TYPE } from "../location/constants.mjs";
 
@@ -180,9 +181,6 @@ export function expiredNoteIds(notes, now) {
   return out;
 }
 
-const escapeText = (s) =>
-  String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-
 /** The flag a place made behind a hidden token carries, under the module's scope, until its token is shown. */
 export const HIDDEN_PLACE_FLAG = "hiddenPlace";
 
@@ -200,7 +198,7 @@ const LEVEL_OWNER = 3;
  * new place yields to creation data that names one.
  */
 export function promotedPlaceData({ name = "", text = "", parentUuid = "", img = "", hidden = false }) {
-  const body = escapeText(text);
+  const body = escape(text);
   return {
     name: String(name ?? "").trim() || noteLabel(text),
     type: LOCATION_TYPE,

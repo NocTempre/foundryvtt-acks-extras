@@ -8,7 +8,7 @@
  * rules testable offline and the values (a modifier is whatever a report
  * carries) out of this file.
  */
-import { numOrNull } from "../../lib/util.mjs";
+import { escape, numOrNull } from "../../lib/util.mjs";
 
 /** Every outcome a report can carry. `false` is stored but never shown to a non-GM. */
 export const REPORT_OUTCOMES = Object.freeze(["success", "partial", "expertise", "false", "rumor"]);
@@ -225,22 +225,13 @@ export function isTraderProfile({ bargains = false, abilityNames = [], hasNetwor
   return abilityNames.some((name) => MERCHANT_PROFESSION.test(String(name ?? "").trim()));
 }
 
-/** Escape text for an HTML field. */
-const escapeText = (text) =>
-  String(text ?? "")
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;")
-    .replaceAll("'", "&#39;");
-
 /**
  * The notes a player types, as the HTML the report stores: escaped, with line
  * breaks kept. Nothing a player types reaches the document as markup.
  * @param {string} text
  * @returns {string}
  */
-export const notesToHtml = (text) => escapeText(String(text ?? "").replace(/\r\n?/g, "\n")).replaceAll("\n", "<br>");
+export const notesToHtml = (text) => escape(String(text ?? "").replace(/\r\n?/g, "\n")).replaceAll("\n", "<br>");
 
 /**
  * The plain text the notes editor shows for a stored notes field: the inverse
@@ -255,4 +246,5 @@ export const htmlToNotes = (html) =>
     .replaceAll("&gt;", ">")
     .replaceAll("&quot;", '"')
     .replaceAll("&#39;", "'")
+    .replaceAll("&#x27;", "'")
     .replaceAll("&amp;", "&");

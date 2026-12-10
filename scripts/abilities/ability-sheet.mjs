@@ -197,6 +197,7 @@ export function describeEffect(e, V, redraw = null) {
     return v.flat ?? null;
   };
   const n = lv(e.value);
+  // Not lib's `signed`: an absent figure is "" and a negative keeps the ASCII hyphen of the row's plain-text summary.
   const signed = (x) => (x == null ? "" : `${x >= 0 ? "+" : ""}${x}`);
   const refs = (a) => (a ?? []).map((ref) => refName(ref, redraw)).join(", ");
   // A row's condition, after its face, for the kinds whose face is not built around it.
