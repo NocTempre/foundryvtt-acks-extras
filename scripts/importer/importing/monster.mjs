@@ -9,7 +9,6 @@ import { printedNameOf } from "../printed-name.mjs";
 import { BOOKS } from "../books.mjs";
 import { executeEntry, attackModel, convertName, frequencyOf, frequencyTextOf, stemNw, isPixelMiss } from "../executor.mjs";
 import { slugLabel } from "../table-extract.mjs";
-import { parseHitDice } from "../stats.mjs";
 import { namesakeAbility } from "../stats-map.mjs";
 import {
   damageTotal, derivedLeaderRoles, entryLeaderTemplate, importedThrowLadder, leaderTemplateId, monsterThrowForHd,
@@ -17,6 +16,7 @@ import {
 } from "../leader-roles.mjs";
 import { blockSaves, savesOf } from "../transforms/stat-block-saves.mjs";
 import { blockFigures } from "../transforms/stat-block-figures.mjs";
+import { statScalars, statExtras } from "../transforms/stat-block.mjs";
 import { deriveLeader, importedLeaderProcedure } from "../../monsters/leader-derive.mjs";
 import { kitPresets, unionKitAxis } from "../kit-presets.mjs";
 import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from "../ecology-recipe.mjs";
@@ -24,7 +24,6 @@ import { importedKits } from "../../monsters/kits.mjs";
 import { importedOrganisation, ORGANISATION_AXES } from "../../monsters/organisation.mjs";
 import { orderAxes, organisationAxes, unionOrganisationAxes } from "../organisation-axes.mjs";
 import { sizeSquares } from "../../monsters/sizes.mjs";
-import { hdFormula } from "../../lib/actor-read.mjs";
 import { parseEncounterLine, appearingFormula } from "../../lib/encounter-line.mjs";
 import { ALIGN_WORD } from "../character-binding.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
@@ -47,7 +46,6 @@ import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbil
 /*  Full Monster Sheet extras                   */
 /* -------------------------------------------- */
 
-const AGE_KEYS = ["baby", "juvenile", "adolescent", "adult", "middleAged", "old", "ancient", "maximum"];
 const TRAINED_ROLE_MAP = {
   "war mount": "warMount", "work beast": "workbeast", workbeast: "workbeast", guard: "guard",
   mount: "mount", hunter: "hunter", herald: "herald",
@@ -93,10 +91,6 @@ export function buildExtras(node) {
   const sub = s.type?.paren?.[0];
   if (sub) extras.subtype = sub.key ?? sub.text;
 
-  /* --- rating --- */
-  const hd = parseHitDice(s.hitDice);
-  if (hd) extras.hd = { ...hd, dieType: 8 };
-
   /* --- vision & senses --- */
   const vis = String(s.vision ?? "").toLowerCase();
   if (vis) {
@@ -108,19 +102,15 @@ export function buildExtras(node) {
   /* --- encounter --- */
   const d = parseEncounterLine(s.dungeonEnc);
   const w = parseEncounterLine(s.wildernessEnc);
-  const lairChance = firstInt(s.lairChance);
-  if (d || w || lairChance != null) {
+  if (d || w) {
     extras.encounter = {
       ...(d ? { dungeon: d } : {}),
       ...(w ? { wilderness: w } : {}),
-      ...(lairChance != null ? { lairChance } : {}),
     };
   }
 
   /* --- ecology (secondary) --- */
   const secondary = {};
-  const exp = firstInt(raw("expeditionSpeed"));
-  if (exp != null) secondary.expeditionSpeed = exp;
   const supply = raw("supplyCost");
   if (supply && !/^none/i.test(supply)) secondary.supplyCost = firstInt(supply) ?? supply;
   const tp = raw("trainingPeriod");
@@ -138,15 +128,6 @@ export function buildExtras(node) {
         ...(unit ? { unit: parseFloat(unit[1]) } : {}),
       };
     }
-  }
-  const life = raw("lifespan");
-  if (life && /\d+\s*\/\s*\d+/.test(life)) {
-    const vals = life.split("/").map((v) => firstInt(v));
-    const lifespan = {};
-    AGE_KEYS.forEach((k, i) => {
-      if (vals[i] != null) lifespan[k] = vals[i];
-    });
-    secondary.lifespan = lifespan;
   }
   const rep = raw("reproduction");
   if (rep && !/^none/i.test(rep)) {
@@ -228,26 +209,36 @@ const tokenSize = (key) => {
 };
 
 /**
- * Map the scalar stat fields to system paths: the shared half of the binding,
- * used whole-block by `bindMonster` and per grid row by the template importer.
+ * The system paths of `statScalars` laid over those the binder built, `details`
+ * merged key by key.
+ */
+const withFigures = (system, figures) => ({
+  ...figures,
+  ...system,
+  details: { ...figures.details, ...system.details },
+});
+
+/**
+ * `statExtras` laid over the extras the binder built, `encounter` and
+ * `secondary` merged key by key and neither created where both lack it.
+ */
+const withStatExtras = (extras, figures) => {
+  const out = { ...extras, ...figures };
+  for (const k of ["encounter", "secondary"]) if (extras[k] && figures[k]) out[k] = { ...extras[k], ...figures[k] };
+  return out;
+};
+
+/**
+ * Map the morale figure, alignment, treasure and appearing cells to system
+ * paths: the shared half of the binding, used whole-block by `bindMonster` and
+ * per grid row by the template importer. The other figures are `statScalars`.
  */
 export function bindStatsScalars(s) {
   const system = {};
 
-  if (Number.isInteger(s.armorClass)) system.ac = { value: s.armorClass };
-
-  const hd = parseHitDice(s.hitDice);
-  if (hd) {
-    const bonus = hd.bonus ?? 0;
-    const avg = Math.max(1, Math.floor(hd.count * 4.5 + bonus));
-    system.hp = { hd: hdFormula({ count: hd.count, dieType: 8, bonus }), value: avg, max: avg };
-  }
-
-  // "N/A" morale is not 0: it is left unset and flagged.
-  const moraleNA = s.morale === "N/A";
+  // "N/A" morale is not 0: `statScalars` flags it, and it is left unset here.
   system.details = {
     ...(typeof s.morale === "number" ? { morale: s.morale } : {}),
-    ...(s.xp != null && s.xp !== "N/A" ? { xp: s.xp } : {}),
     ...(s.alignment ? { alignment: capitalize(s.alignment.key ?? s.alignment.text ?? "") } : {}),
     ...(s.treasureType ? { treasure: { type: /^none/i.test(s.treasureType) ? "None" : s.treasureType } } : {}),
   };
@@ -258,11 +249,7 @@ export function bindStatsScalars(s) {
     };
   }
 
-  const speed = String(s.speedLand ?? "");
-  const nums = [...speed.matchAll(/(\d+)/g)].map((m) => parseInt(m[1], 10));
-  if (nums.length) system.movement = { base: nums[nums.length - 1] };
-
-  return { system, moraleNA };
+  return { system };
 }
 
 /**
@@ -388,7 +375,9 @@ export function bindProficiency(prof, pools = proficiencyPools()) {
 export function bindMonster(node) {
   const f = node.fields;
   const s = f.stats ?? {};
-  const { system, moraleNA } = bindStatsScalars(s);
+  const figures = statScalars(s);
+  const { moraleNA } = figures;
+  const system = withFigures(bindStatsScalars(s).system, figures.system);
   // The targets of the class the block prints (the fighter line by Hit Dice where it prints none), where the import holds them.
   const { saves } = blockSaves(s);
   if (saves) system.saves = saves;
@@ -517,7 +506,7 @@ export function monsterProseChannels(node, id, cite, { variant = null } = {}) {
   // A page that matched but yielded no prose still says where it was read from.
   if (!description[last]) description[last] = bookText([], cite, where);
   const { saveAs } = blockSaves(node.fields.stats ?? {});
-  const built = { ...buildExtras(node), ...blockFigures(node.fields.stats).extras, ...(saveAs ? { saveAs } : {}), description };
+  const built = { ...withStatExtras(buildExtras(node), statExtras(node.fields.stats ?? {})), ...blockFigures(node.fields.stats).extras, ...(saveAs ? { saveAs } : {}), description };
   const recipe = recipeOf(node, id, cite, built.encounter, variant);
   return { biography: bookText(nodeParagraphs(node), cite, where), extras: attachRecipe(built, recipe), recipe };
 }
@@ -675,16 +664,20 @@ const fmtCell = (v) =>
 /** Build one axis option (engine-ready patches) from a merged grid row. */
 export function templateOption(ax, row, cells, { id, cite, sectionText, spellSource = "", ladder = null }) {
   const hitDice = cells.hitDice ?? (ax.keyIsHd && /^\d+$/.test(row.key) ? row.key : undefined);
-  const { system } = bindStatsScalars({
-    armorClass: cells.armorClass,
-    hitDice,
-    morale: typeof cells.morale === "number" ? cells.morale : undefined,
-    treasureType: cells.treasureType ? String(cells.treasureType).toUpperCase() : undefined,
-    dungeonEnc: cells.dungeonEnc,
-    wildernessEnc: cells.wildernessEnc,
-    speedLand: cells.speedLand,
-    xp: intFrom(cells.xpSpeechless) ?? intFrom(cells.xpSpeaking) ?? intFrom(cells.xp) ?? undefined,
-  });
+  const system = withFigures(
+    bindStatsScalars({
+      morale: typeof cells.morale === "number" ? cells.morale : undefined,
+      treasureType: cells.treasureType ? String(cells.treasureType).toUpperCase() : undefined,
+      dungeonEnc: cells.dungeonEnc,
+      wildernessEnc: cells.wildernessEnc,
+    }).system,
+    statScalars({
+      armorClass: cells.armorClass,
+      hitDice,
+      speedLand: cells.speedLand,
+      xp: intFrom(cells.xpSpeechless) ?? intFrom(cells.xpSpeaking) ?? intFrom(cells.xp) ?? undefined,
+    }).system,
+  );
   const { saves } = blockSaves({ save: cells.save, hitDice });
   if (saves) system.saves = saves;
 
@@ -1624,14 +1617,14 @@ export function bindNpc(node) {
   const gone = (p) => unread.some((u) => u === p || u.startsWith(`${p}.`) || p.startsWith(`${u}.`));
   if (gone("save")) delete system.saves;
   if (gone("hd") && system.hp) delete system.hp.hd;
-  // Hit dice with no hit points printed give the average of the dice, by `bindStatsScalars`' rule.
+  // Hit dice with no hit points printed give the average of the dice, by `statScalars`' rule.
   if (!system.hp && sl.hd && !gone("hp") && !gone("hd")) {
-    const fromHd = bindStatsScalars({ hitDice: sl.hd }).system.hp;
+    const fromHd = statScalars({ hitDice: sl.hd }).system.hp;
     if (fromHd) system.hp = fromHd;
   }
   // Read hit dice beside unread hit points still give the dice, and no hit points.
   if (!system.hp && sl.hd && gone("hp") && !gone("hd")) {
-    const hd = bindStatsScalars({ hitDice: sl.hd }).system.hp?.hd;
+    const hd = statScalars({ hitDice: sl.hd }).system.hp?.hd;
     if (hd) system.hp = { hd };
   }
   if (sl.atk?.throw != null) system.attack = { throw: sl.atk.throw };

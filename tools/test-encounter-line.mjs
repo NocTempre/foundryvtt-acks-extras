@@ -15,6 +15,7 @@ import {
 } from "../scripts/lib/encounter-line.mjs";
 import { sizeFromEcology } from "../scripts/lib/group-logic.mjs";
 import { buildExtras } from "../scripts/importer/importing.mjs";
+import { statExtras } from "../scripts/importer/transforms/stat-block.mjs";
 
 let passed = 0;
 const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
@@ -148,16 +149,17 @@ ok("the group never sizes a stack from a count of units", () => {
 });
 
 ok("the cookbook importer stores the same sides", () => {
-  const extras = buildExtras({
+  const node = {
     fields: { stats: { dungeonEnc: "Knot (3) / Roost (1 muster)", wildernessEnc: "none", lairChance: 40 } },
-  });
+  };
+  const extras = buildExtras(node);
   assert.deepEqual(extras.encounter.dungeon.wandering, side("Knot", "3"));
   assert.equal(extras.encounter.wilderness, undefined);
-  assert.equal(extras.encounter.lairChance, 40);
+  assert.equal(statExtras(node.fields.stats).encounter.lairChance, 40);
 });
 
 ok("a lair chance a book prints as a percent arrives a number", () => {
-  const chance = (lairChance) => buildExtras({ fields: { stats: { lairChance } } }).encounter?.lairChance;
+  const chance = (lairChance) => statExtras({ lairChance }).encounter?.lairChance;
   assert.equal(chance("35%"), 35);
   assert.equal(chance(0), 0);
   assert.equal(chance("None"), undefined);

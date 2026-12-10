@@ -4410,3 +4410,16 @@ Supersedes in part the entries marked above: 2026-11-29 "Apply stats and the she
 **Rejected.** Keeping the browser for the thin books (`scg`, `dtc`, `sheet`), where it was the only in-app way to put an uncatalogued passage into a document; strongest counter, moderate: a Judge types the passage or the book gets register rows. Keeping the extraordinary-rule import without a reader (the roadmap's own precedent: nothing ships that nothing reads).
 
 **Cost.** A monster the browser made, or Apply Stats filled by name, since the public beta keeps what it was given and is no longer refreshed from the book: its `browsed` stamp is no cookbook entry (documents are recognised by the cookbook flag), so Apply Stats leaves it unchanged, and 2026-11-18's "apply stats again" remedy no longer reaches it. A Judge imports the monster again from the main reader; the copy lands on the library's Actor compendium shelf (a cookbook import writes the shelf, not the sidebar), and the old sidebar actor is deleted by hand.
+
+## 2026-12-10 — The monster stat block's figures move to a transform, the never-base branches first
+
+The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: the program ends with `bindStatsScalars` and `buildExtras` gone and rows M215 and M045 out of `tools/importer/ratchet.jsonl`. The owner, 2026-12-09, on the follow-up: "I want them as a hotfix after". Example: a change that landed after v2026.12.9 rides the next release, not that one. How much of the program the next release carries is not settled by either.
+
+**Ruled.**
+- **The figures leave the binders.** `transforms/stat-block.mjs` (`statScalars`, `statExtras`) holds the branches that read no printed word: armour class, Hit Dice and the hit points they average to, the experience figure with its not-applicable cell, the morale not-applicable flag, the land movement digits, the Hit Dice record, the lair chance, the expedition speed and the lifespan slots. `bindStatsScalars` and `buildExtras` keep what a word or a template base still reads, and their callers merge the transform's result over theirs.
+- **Never-base branches first.** A branch a template base reads today stays in its binder until the slice that also gives the base a new reader, because the base's only way to a new reader is the binders' deletion with their ratchet rows. The census at T9-0 listed the branches no base reads; those moved, and 1170 rows came out identical.
+- **The word-pattern gap is checked by hand.** `check-ratchet.mjs` judges a changed file only where it is added or holds a ratchet row, and its parse sees `RegExp` and `.split` but not `includes`, `indexOf`, `startsWith` or a map lookup, so a verbatim move of a word read passes the gate. Each slice that touches a transform runs the word-bearing-pattern count on it and reads the file for those calls.
+
+**Rejected.** Moving the binders whole under their names (passes the whole gate while every word read goes with them; strongest counter, medium: it is the smallest diff). Thin in-place functions kept for their names (two functions whose only job is a name).
+
+**Cost.** Two callers merge instead of one binder returning everything; the merge ends with the binders' deletion.
