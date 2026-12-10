@@ -59,9 +59,9 @@ import { statusEffectData } from "../lib/held-condition.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { PROFICIENCY_QUERIES, proficiencyTerm, proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
-import { withShift } from "../lib/status-effects.mjs";
+import { attackBarVerdict, withShift } from "../lib/status-effects.mjs";
 import { saveSpec } from "../lib/saves.mjs";
-import { conditionLabel } from "../lib/conditions.mjs";
+import { ATTACK_KINDS, conditionLabel } from "../lib/conditions.mjs";
 import { impliedStatuses } from "../lib/held-condition.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { signed } from "../lib/frame-model.mjs";
@@ -343,6 +343,22 @@ export function escapeMenuItems(actor, { effectId = null } = {}) {
 const warn = (key, data) => ui.notifications?.warn(loc(`notify.${key}`, data));
 
 /**
+ * What an outside freer's conditions say of one kind of attack for a seat: a
+ * Player's seat is blocked and a Judge's warned (`attackBarVerdict`). The bar is
+ * read before anything rolls, and only for another creature's press: the held
+ * creature's own escape is never barred here.
+ *
+ * @param {Actor} freer
+ * @param {string} kind `melee`, `missile` or `thrown`
+ * @param {boolean} isGM whether the seat that presses is a Judge's
+ * @returns {{conditions: string[], severity: "block"|"warn"|null}}
+ */
+const freerBar = (freer, kind, isGM) => attackBarVerdict(freer, { kind, isGM });
+
+/** Tell a bar once, in the words of its severity: a Player is refused, a Judge's press goes ahead. */
+const tellBar = (freer, held, bar) => warn(bar.severity === "block" ? "barred" : "barredJudge", { name: freer.name, held, conditions: bar.conditions.map(conditionName).join(", ") });
+
+/**
  * Ask the one window a press has: the figures it needs typed, the Judge's
  * modifier (a bonus the throw adds), and the message's visibility. A held skip
  * key skips it unless `required`, a figure the press cannot go on without.
@@ -563,8 +579,14 @@ function weaponsOf(actor) {
  * fire's figures are never sent: a burn from outside needs them imported,
  * `pressEscape`). `attacker` is whoever
  * makes the attack: the held creature, or another creature freeing it.
+ *
+ * `outside` is set for another creature's press (`{held}`, the held creature's
+ * name) and bars that attack by the freer's conditions: a cut is melee, a burn is
+ * the kind picked, a missile burn is not offered a Player's seat where the
+ * conditions rule it out, and the bar of the kind the throw is made with is told
+ * once, before the die, to a Judge's seat (a Player's seat is refused, nothing rolled).
  */
-async function throwAttack(attacker, entry, plan, event) {
+async function throwAttack(attacker, entry, plan, event, outside = null) {
   const burn = plan.kind === "burn";
   const figures = escapeFigures();
   const weapons = weaponsOf(attacker);
@@ -574,7 +596,9 @@ async function throwAttack(attacker, entry, plan, event) {
   ];
   const ask = [];
   if (burn) {
-    ask.push({ name: "attackKind", label: loc("dialog.attackKind"), kind: "select", value: "melee", options: [{ value: "melee", label: loc("dialog.melee") }, { value: "missile", label: loc("dialog.missile") }] });
+    const kinds = [{ value: "melee", label: loc("dialog.melee") }, { value: "missile", label: loc("dialog.missile") }]
+      .filter((kind) => !outside || kind.value === "melee" || freerBar(attacker, kind.value, game.user?.isGM === true).severity !== "block");
+    ask.push({ name: "attackKind", label: loc("dialog.attackKind"), kind: "select", value: "melee", options: kinds });
     ask.push({ name: "item", label: loc("dialog.item"), kind: "select", value: "", options: [options.at(-1), ...options.slice(0, -1)] });
   } else {
     ask.push({ name: "item", label: loc("dialog.weapon"), kind: "select", value: weapons[0]?.id ?? "", options, hint: loc("dialog.weaponHint", { page: page("web") }) });
@@ -612,6 +636,11 @@ async function throwAttack(attacker, entry, plan, event) {
   if (burn && figures.web.burnDamage == null) typedFigures.fireDamage = damage;
   if (burn && figures.web.burnRounds == null) typedFigures.fireRounds = rounds;
   const type = attackTypeOfRow(item, burn && asked.fields.attackKind === "missile" ? "missile" : "melee");
+  if (outside) {
+    const bar = freerBar(attacker, type, game.user?.isGM === true);
+    if (bar.severity) tellBar(attacker, outside.held, bar);
+    if (bar.severity === "block") return null;
+  }
   const rows = (item ? await weaponThrowRowsOf(attacker, item, type) : await attackThrowRowsOf(attacker, type)) ?? [];
   const made = modifiedFormula(attackDie(), rows);
   const judge = asked.bonus;
@@ -630,7 +659,7 @@ async function throwAttack(attacker, entry, plan, event) {
     plan.baseLabel = loc("part.sheetAttack");
   }
   if (!burn && !cutsWeb(item?.system?.damage?.base)) plan.note = loc("card.weaponWarn", { weapon: item?.name ?? loc("card.ownAttack"), page: page("web") });
-  return { total, target, face: natural, success, rolled: roll, mode: asked.messageMode, fire: burn ? { damage, rounds } : null, typed: typedFigures };
+  return { total, target, face: natural, success, rolled: roll, mode: asked.messageMode, fire: burn ? { damage, rounds } : null, typed: typedFigures, kind: type };
 }
 
 /**
@@ -694,7 +723,7 @@ function unwrittenLine(wrote) {
 async function relayFree({ token, freer, effectId, option, thrown }) {
   // Only an Armor Class is typed through the relay: a burn needs the imported fire (`pressEscape`).
   const typed = thrown.typed?.ac == null ? {} : { ac: thrown.typed.ac };
-  const payload = { tokenUuid: token.uuid, freerUuid: freer.uuid, effectId, option, natural: thrown.face, total: thrown.total, success: thrown.success, typed };
+  const payload = { tokenUuid: token.uuid, freerUuid: freer.uuid, effectId, option, kind: thrown.kind, natural: thrown.face, total: thrown.total, success: thrown.success, typed };
   if (!game.users?.activeGM) return { ok: false, reason: "noGm" };
   try {
     const answer = await relayToGM(FREE_HANDLER, payload);
@@ -709,8 +738,9 @@ async function relayFree({ token, freer, effectId, option, thrown }) {
 /**
  * Press one way out of one cause: roll it, write what a made throw or a missed
  * one does to the held creature, and post the card. Refused with a notice, and
- * nothing rolled, for a user who does not own the attacker and for a cause that
- * is gone.
+ * nothing rolled, for a user who does not own the attacker, for a cause that
+ * is gone and, on a Player's seat, for an outside freer whose conditions rule its
+ * attack out (`throwAttack`; a Judge's seat is warned and the press goes ahead).
  *
  * A `freer` is another creature cutting or burning a web of this one: the throw
  * is its own, built from its data, and only a web's Cut and Burn are offered.
@@ -740,6 +770,14 @@ export async function pressEscape(held, { effectId, condition, option }, { event
     warn("gone", { name: heldName });
     return false;
   }
+  // Cutting a web is a melee attack, so a freer a Player's seat may not attack with at all is refused here, before any window, roll or relay; a burn's own kind is read once it is picked (`throwAttack`).
+  if (outsider) {
+    const bar = freerBar(outsider, "melee", game.user?.isGM === true);
+    if (bar.severity === "block") {
+      tellBar(outsider, heldName, bar);
+      return false;
+    }
+  }
   const relayed = !!outsider && !held.isOwner;
   if (relayed && !gmReachable()) return false;
   if (relayed && option === "burn") {
@@ -754,7 +792,7 @@ export async function pressEscape(held, { effectId, condition, option }, { event
   const thrown = plan.kind === "slip" ? await throwSlip(held, plan, event)
     : plan.kind === "break" ? await throwBreak(held, entry, plan, event)
       : plan.kind === "cutFree" ? await throwCutFree(held, entry, plan, event)
-        : await throwAttack(attacker, entry, plan, event);
+        : await throwAttack(attacker, entry, plan, event, outsider ? { held: heldName } : null);
   if (!thrown) return false;
   const outcome = thrown.success === null ? { ends: false, adds: [], ignites: false } : escapeOutcome({ condition, option, success: thrown.success });
   let wrote = { ok: true, ignited: null };
@@ -916,13 +954,14 @@ export function freeMenuAction(event, target) {
  * written on a creature the sender does not own.
  *
  * @param {{requestUserId?: string|null, option: string, natural: number, total: number, success: boolean, typed?: {ac?: number}}} req
- * @param {{ownsFreer: boolean, held: object|null, freer: object|null, offered: boolean, hidden?: boolean, ac: number|null, sheet: number|null, fire: {damage: string|null, rounds: number|null}, exploding?: boolean}} world `hidden` is the held creature's token being hidden from the sender, who is no Judge
+ * @param {{ownsFreer: boolean, held: object|null, freer: object|null, offered: boolean, hidden?: boolean, bar?: {severity: "block"|"warn"|null}, ac: number|null, sheet: number|null, fire: {damage: string|null, rounds: number|null}, exploding?: boolean}} world `hidden` is the held creature's token being hidden from the sender, who is no Judge; `bar` is the freer's conditions' verdict on the attack, read for the sender's seat, and a `block` is refused
  * @returns {{refused: string}|{outcome: object, fire: {damage: string, rounds: number}|null}}
  */
 export function checkFreeRequest(req, world) {
   if (req.requestUserId && !world.ownsFreer) return { refused: "notOwner" };
   if (!world.held || !world.freer || world.held.uuid === world.freer.uuid || !world.offered || !FREE_OPTIONS.includes(req.option)) return { refused: "gone" };
   if (world.hidden) return { refused: "gone" };
+  if (world.bar?.severity === "block") return { refused: "barred" };
   const whole = (n) => typeof n === "number" && Number.isInteger(n);
   if (!whole(req.natural) || req.natural < 1 || req.natural > 20 || !Number.isFinite(req.total) || typeof req.success !== "boolean") return { refused: "verdict" };
   const ac = world.ac ?? (whole(req.typed?.ac) ? req.typed.ac : null);
@@ -943,11 +982,11 @@ const freeing = new Set();
  * The Judge's client's half of a web freed from outside: re-read the held
  * creature, the freer and the web from this world, check the request
  * (`checkFreeRequest`: the sender owns the freer, the web is still there and
- * the way out still offered, the token is not hidden from a Player, the verdict
- * is the one the figures give), then write the outcome. Answers
+ * the way out still offered, the token is not hidden from a Player, the freer's
+ * conditions do not bar a Player's attack, the verdict is the one the figures give), then write the outcome. Answers
  * `{ok, reason?, ignited?}`; two freers of one web make one write.
  *
- * @param {object} payload `{requestUserId, tokenUuid, freerUuid, effectId, option, natural, total, success, typed}`
+ * @param {object} payload `{requestUserId, tokenUuid, freerUuid, effectId, option, kind, natural, total, success, typed}`
  */
 export async function freeWebRelay(payload = {}) {
   const token = typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid).catch(() => null) : null;
@@ -963,6 +1002,8 @@ export async function freeWebRelay(payload = {}) {
       freer,
       offered: !!entry?.options.includes(payload.option),
       hidden: !!token?.hidden && !requesterOf(payload.requestUserId)?.isGM,
+      // The sender's own seat decides block or warn, never this client's: a Player's request is refused here as it is where it was made. A cut is melee; a burn names its kind, and an unnamed or unknown one is judged as melee, the kind every press shares.
+      bar: freer ? attackBarVerdict(freer, { kind: payload.option === "burn" && ATTACK_KINDS.includes(payload.kind) ? payload.kind : "melee", isGM: requesterOf(payload.requestUserId)?.isGM === true }) : null,
       ac: figures.web[payload.option === "burn" ? "burnAc" : "cutAc"],
       sheet: numOrNull(freer?.system?.attack?.throw),
       fire: { damage: figures.web.burnDamage, rounds: figures.web.burnRounds },
