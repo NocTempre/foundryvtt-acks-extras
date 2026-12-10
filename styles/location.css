@@ -833,3 +833,247 @@ button.acks-extras-place-scene:disabled {
   font-size: var(--acks-fs-label);
   color: var(--acks-ink-soft);
 }
+
+/* --- The rule-table sheet (AcksRuleTableSheet) ----------------------------
+   Core's RollTable sheet, with the table's own typed columns, a Columns tab and
+   a source line. Every selector below carries `.acks-extras-rule-table` on top
+   of core's own `.roll-table-sheet`, so it outranks core's row rules.
+
+   Scroll: the form submits on Save, never on change, so the window is not
+   re-rendered under the Judge's typing and the frame's scroll
+   (`acks-extras-scroll`) is the backstop. Results scrolls in its tbody (core's
+   layout), and Columns and Summary each scroll as sections of their own, so
+   the footer stays pinned under all three. */
+.acks-extras-rule-table .acks-extras-rt-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25em 1em;
+  padding: 0.4em 0.7em;
+  background: var(--acks-tint);
+  border: var(--acks-rule-hair) solid var(--acks-tint-2);
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-rule-table .acks-extras-rt-source[hidden] {
+  display: none;
+}
+.acks-extras-rule-table .acks-extras-rt-id {
+  font-family: var(--acks-font-mono);
+  font-size: var(--acks-fs-fine);
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--acks-ink-soft);
+}
+.acks-extras-rule-table .acks-extras-rt-written {
+  color: var(--acks-ink-soft);
+}
+.acks-extras-rule-table .acks-extras-rt-badge {
+  grid-area: subtitle;
+  justify-self: start;
+  padding: 0 0.6em;
+  border: var(--acks-rule-hair) dashed var(--acks-spot);
+  color: var(--acks-spot);
+  font-size: var(--acks-fs-label);
+}
+
+/* Edited marker, under a row's details. */
+.acks-extras-rule-table .acks-extras-rt-flag {
+  align-self: flex-start;
+  padding: 0 0.5em;
+  border: var(--acks-rule-hair) solid var(--acks-warning);
+  background: var(--acks-warning-tint);
+  color: var(--acks-warning-ink);
+  font-size: var(--acks-fs-fine);
+}
+
+/* A row's typed values sit under it, inside its own <tr>, which wraps. */
+.acks-extras-rule-table.edit-mode table[data-results] > tbody > tr {
+  flex-wrap: wrap;
+}
+.acks-extras-rule-table.edit-mode table[data-results] > tbody > tr > td.acks-extras-rt-values {
+  flex: 0 0 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 0.4em 0.8em;
+  padding: 0 0.5em 0.4em 52px;
+  text-align: left;
+}
+.acks-extras-rule-table .acks-extras-rt-cell {
+  flex: 1 1 10em;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+.acks-extras-rule-table .acks-extras-rt-cell > label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+.acks-extras-rule-table .acks-extras-rt-cell > label:has(input[type="checkbox"]) {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5em;
+}
+.acks-extras-rule-table .acks-extras-rt-cell-label {
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-ink-soft);
+  text-transform: var(--acks-caps);
+}
+.acks-extras-rule-table .acks-extras-rt-cell textarea {
+  min-height: 2.4em;
+  font-family: var(--acks-font-mono);
+  font-size: var(--acks-fs-label);
+  resize: vertical;
+}
+.acks-extras-rule-table .acks-extras-rt-cell :is(input:not([type="checkbox"]), select, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+.acks-extras-rule-table .acks-extras-rt-cell.is-unfit :is(input, select, textarea),
+.acks-extras-rule-table :is(input, select, textarea)[aria-invalid="true"] {
+  border: var(--acks-rule) solid var(--acks-danger);
+}
+.acks-extras-rule-table .acks-extras-rt-msg {
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-danger-ink);
+}
+.acks-extras-rule-table .acks-extras-rt-msg[hidden] {
+  display: none;
+}
+.acks-extras-rule-table .acks-extras-rt-ordinal {
+  color: var(--acks-ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+/* View mode: typed values are columns of their own. */
+.acks-extras-rule-table.view-mode table[data-results] > thead > tr > th.acks-extras-rt-value,
+.acks-extras-rule-table.view-mode table[data-results] > tbody > tr > td.acks-extras-rt-value {
+  flex: 1 1 6em;
+  min-width: 0;
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.acks-extras-rule-table.view-mode table[data-results] > tbody > tr > td.acks-extras-rt-value.is-unfit {
+  border-bottom: var(--acks-rule) solid var(--acks-danger);
+}
+
+/* A table that is not rolled offers no Draw and no Reset: the footer then holds only the hidden Draw button core reads. */
+.acks-extras-rule-table .form-footer button[hidden] {
+  display: none;
+}
+.acks-extras-rule-table .form-footer:not(:has(button:not([hidden]))) {
+  display: none;
+}
+.acks-extras-rule-table .acks-extras-rt-notrolled {
+  margin: 0;
+}
+
+/* Columns and Summary scroll inside the window, the footer stays under them. */
+.acks-extras-rule-table.edit-mode section.tab.active:is([data-tab="columns"], [data-tab="summary"]) {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.acks-extras-rule-table.edit-mode section.tab.active.acks-extras-rt-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  padding: 0.3em 0.2em;
+}
+.acks-extras-rule-table .acks-extras-rt-switches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14em, 1fr));
+  gap: 0.5em;
+}
+.acks-extras-rule-table .acks-extras-rt-switch {
+  display: flex;
+  gap: 0.6em;
+  align-items: flex-start;
+  padding: 0.5em 0.7em;
+  border: var(--acks-rule-hair) solid var(--acks-tint-2);
+}
+.acks-extras-rule-table .acks-extras-rt-switch > span {
+  display: flex;
+  flex-direction: column;
+}
+.acks-extras-rule-table .acks-extras-rt-hint {
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-rule-table .acks-extras-rt-notice {
+  margin: 0;
+  padding: 0.4em 0.7em;
+  background: var(--acks-warning-tint);
+  border: var(--acks-rule-hair) solid var(--acks-warning);
+  color: var(--acks-warning-ink);
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-rule-table .acks-extras-rt-problems {
+  margin: 0;
+  padding: 0.4em 0.7em;
+  background: var(--acks-danger-tint);
+  border: var(--acks-rule-hair) solid var(--acks-danger);
+  color: var(--acks-danger-ink);
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-rule-table .acks-extras-rt-problems[hidden] {
+  display: none;
+}
+.acks-extras-rule-table .acks-extras-rt-colgrid {
+  display: grid;
+  grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) minmax(7em, 10em) 3.5em 2em;
+  gap: 0 0.5em;
+  align-items: center;
+}
+.acks-extras-rule-table .acks-extras-rt-colhead {
+  padding: 0.2em 0;
+  border-bottom: var(--acks-rule-hair) solid var(--acks-spot);
+  font-size: var(--acks-fs-fine);
+  color: var(--acks-spot);
+  text-transform: var(--acks-caps);
+}
+.acks-extras-rule-table .acks-extras-rt-colrow {
+  padding: 0.35em 0;
+  border-bottom: var(--acks-rule-hair) solid var(--acks-tint-2);
+}
+.acks-extras-rule-table .acks-extras-rt-colgrid :is(input:not([type="checkbox"]), select) {
+  min-width: 0;
+  width: 100%;
+}
+.acks-extras-rule-table .acks-extras-rt-key {
+  font-family: var(--acks-font-mono);
+  font-size: var(--acks-fs-label);
+}
+.acks-extras-rule-table .acks-extras-rt-choices,
+.acks-extras-rule-table .acks-extras-rt-read {
+  margin: 0.3em 0 0 0.5em;
+  font-size: var(--acks-fs-label);
+  color: var(--acks-ink-soft);
+}
+.acks-extras-rule-table .acks-extras-rt-choices[hidden] {
+  display: none;
+}
+.acks-extras-rule-table .acks-extras-rt-choices > label {
+  display: flex;
+  gap: 0.5em;
+  align-items: center;
+}
+.acks-extras-rule-table .acks-extras-rt-choices input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.acks-extras-rule-table .acks-extras-rt-tag {
+  padding: 0 0.5em;
+  border: var(--acks-rule-hair) solid var(--acks-spot);
+  color: var(--acks-spot);
+}
+.acks-extras-rule-table .acks-extras-rt-add {
+  align-self: flex-start;
+  flex: 0 0 auto;
+  border: var(--acks-rule-hair) dashed var(--acks-spot);
+}

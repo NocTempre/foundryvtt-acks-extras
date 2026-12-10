@@ -3,6 +3,9 @@ export { MODULE_ID };
 /** The root of this feature's lang keys. */
 export const LANG_PREFIX = "ACKS-LOCATION";
 
+/** The id Foundry gives the rule-table sheet (`<scope>.<class name>`), as a table's `flags.core.sheetClass` names it. */
+export const RULE_TABLE_SHEET = `${MODULE_ID}.AcksRuleTableSheet`;
+
 /** The location actor sub-type this feature adds to the system. */
 export const LOCATION_TYPE = `${MODULE_ID}.location`;
 

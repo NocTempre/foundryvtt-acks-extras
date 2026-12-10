@@ -1,0 +1,25 @@
+<div class="acks-extras-rt-colrow" data-column-row data-read="{{#if col.read}}1{{/if}}">
+    <div class="acks-extras-rt-colgrid">
+        <input type="text" class="acks-extras-rt-key" data-col="key" value="{{col.key}}" aria-label="{{localize "ACKS-LOCATION.ruleTable.col.key"}}" data-tooltip="{{localize "ACKS-LOCATION.ruleTable.col.keyHint"}}">
+        <input type="text" data-col="label" value="{{col.label}}" aria-label="{{localize "ACKS-LOCATION.ruleTable.col.label"}}">
+        <select data-col="type" aria-label="{{localize "ACKS-LOCATION.ruleTable.col.type"}}">
+            {{#each col.typeOptions as |option|}}
+            <option value="{{option.value}}"{{#if option.selected}} selected{{/if}}>{{option.label}}</option>
+            {{/each}}
+        </select>
+        <input type="checkbox" data-col="blank" aria-label="{{localize "ACKS-LOCATION.ruleTable.col.blank"}}" data-tooltip="{{localize "ACKS-LOCATION.ruleTable.col.blankHint"}}"{{#if col.blank}} checked{{/if}}>
+        <button type="button" class="inline-control icon fa-solid fa-trash" data-action="removeColumn" data-tooltip aria-label="{{localize "ACKS-LOCATION.ruleTable.col.remove"}}"></button>
+    </div>
+    <div class="acks-extras-rt-choices"{{#unless col.isChoice}} hidden{{/unless}} data-col-choices>
+        <label>
+            <span>{{localize "ACKS-LOCATION.ruleTable.col.choices"}}</span>
+            <input type="text" data-col="choices" value="{{col.choices}}" data-tooltip="{{localize "ACKS-LOCATION.ruleTable.col.choicesHint"}}">
+        </label>
+    </div>
+    {{#if col.read}}
+    <div class="acks-extras-rt-read">
+        <span class="acks-extras-rt-tag">{{localize "ACKS-LOCATION.ruleTable.col.read"}}</span>
+        <span>{{localize "ACKS-LOCATION.ruleTable.col.readHint"}}</span>
+    </div>
+    {{/if}}
+</div>

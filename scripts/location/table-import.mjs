@@ -10,10 +10,11 @@
  * book and page, and the `sum` of its column set; each result is stamped
  * `{part, sum}`. A re-import rewrites what the Judge has not edited, holds what
  * it has (`planRows`, `planColumns`) and reports the held edits; a `take`
- * decision overwrites them. The switches (`rolled`, `validate`) and the table's
- * name are written when a table is made and never after: they are the Judge's.
+ * decision overwrites them. The switches (`rolled`, `validate`), the table's
+ * name and its sheet (`flags.core.sheetClass`, `AcksRuleTableSheet`) are written
+ * when a table is made and never after: they are the Judge's.
  */
-import { MODULE_ID, IMPORT_WRITE } from "./constants.mjs";
+import { MODULE_ID, IMPORT_WRITE, RULE_TABLE_SHEET } from "./constants.mjs";
 import { ensureFolderIn } from "../lib/library-target.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import {
@@ -134,7 +135,7 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims }) {
     const stored = bySub.get(subKey ?? null);
     if (!stored) {
       misfit(subKey, data, codec.columns);
-      creates.push({ ...data, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codec.columns)) } } });
+      creates.push({ ...data, _id: idFor(subKey), folder: await folder(), flags: { ...data.flags, core: { ...data.flags?.core, sheetClass: RULE_TABLE_SHEET }, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: stampFor(subKey, columnsDigest(codec.columns)) } } });
       continue;
     }
     const live = liveOf(stored);

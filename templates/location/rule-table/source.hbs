@@ -1,0 +1,8 @@
+<div class="acks-extras-rt-source"{{#unless stampLine}} hidden{{/unless}}>
+  {{#if stampLine}}
+  <span class="acks-extras-caption">{{localize "ACKS-LOCATION.ruleTable.source"}}</span>
+  {{#if stampLine.cite}}<span class="acks-extras-rt-cite">{{stampLine.cite}}</span>{{/if}}
+  <code class="acks-extras-rt-id">{{stampLine.id}}</code>
+  <span class="acks-extras-rt-written">{{stampLine.written}}</span>
+  {{/if}}
+</div>

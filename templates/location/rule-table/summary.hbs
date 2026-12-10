@@ -1,0 +1,10 @@
+<section class="tab{{#if tab.active}} active{{/if}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+    {{formGroup fields.description value=source.description rootId=rootId}}
+    {{#if rolled}}
+    {{formGroup fields.formula value=source.formula placeholder=formulaPlaceholder rootId=rootId}}
+    {{formGroup fields.replacement value=source.replacement rootId=rootId}}
+    {{formGroup fields.displayRoll value=source.displayRoll rootId=rootId}}
+    {{else}}
+    <p class="acks-extras-rt-notrolled"><span class="acks-extras-rt-badge">{{localize "ACKS-LOCATION.ruleTable.notRolled"}}</span></p>
+    {{/if}}
+</section>

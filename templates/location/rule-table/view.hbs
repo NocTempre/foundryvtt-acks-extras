@@ -1,0 +1,61 @@
+<header class="sheet-header flexrow">
+    <img src="{{document.img}}" alt="{{localize "DOCUMENT.FIELDS.img.label"}}">
+    <h1>{{document.name}}</h1>
+    {{#if rolled}}
+    <h4>{{formula}}</h4>
+    {{else}}
+    <span class="acks-extras-rt-badge">{{localize "ACKS-LOCATION.ruleTable.notRolled"}}</span>
+    {{/if}}
+    <button data-action="changeMode">
+        <i class="fa-solid fa-pen" inert></i>
+        <span>{{localize "TABLE.ACTIONS.ChangeMode.Edit"}}</span>
+    </button>
+</header>
+
+{{> "modules/acks-extras/templates/location/rule-table/source.hbs"}}
+
+{{{descriptionHTML}}}
+
+<table class="flexcol" data-results>
+    <thead>
+        <tr class="flexrow">
+            <th class="image flexrow">{{#unless rolled}}{{localize "ACKS-LOCATION.ruleTable.row"}}{{/unless}}</th>
+            {{#if rolled}}<th class="range flexrow">{{localize "TABLE_RESULT.FIELDS.range.label"}}</th>{{/if}}
+            <th class="details flexrow">{{localize "TABLE_RESULT.Details"}}</th>
+            {{#each columns as |col|}}
+            <th class="acks-extras-rt-value flexrow">{{col.label}}</th>
+            {{/each}}
+            {{#if rolled}}<th class="controls flexrow"></th>{{/if}}
+        </tr>
+    </thead>
+    <tbody class="scrollable">
+        {{#each results as |result i|}}
+        <tr class="flexrow{{#if result.drawn}} drawn{{/if}}" data-result-id="{{result.id}}">
+            <td class="image">
+                {{#if @root.rolled}}
+                <img src="{{result.img}}" alt="{{localize "TABLE_RESULT.FIELDS.img.label"}}" loading="lazy">
+                {{else}}
+                {{result.ordinal}}
+                {{/if}}
+            </td>
+            {{#if @root.rolled}}<td class="range">{{result.rangeText}}</td>{{/if}}
+            <td class="details">
+                {{> "templates/sheets/roll-table/result-details.hbs" result=result}}
+                {{#if result.edited}}<span class="acks-extras-rt-flag" data-tooltip="{{localize "ACKS-LOCATION.ruleTable.editedHint"}}">{{localize "ACKS-LOCATION.ruleTable.edited"}}</span>{{/if}}
+            </td>
+            {{#each result.cells as |cell|}}
+            <td class="acks-extras-rt-value{{#if cell.unfit}} is-unfit{{/if}}"{{#if cell.unfit}} data-tooltip-text="{{cell.message}}"{{/if}}>{{cell.shown}}</td>
+            {{/each}}
+            {{#if @root.rolled}}
+            <td class="controls flexrow">
+                <button class="inline-control icon fa-solid fa-lock{{#unless result.drawn}}-open{{/unless}}"
+                        data-action="lockResult"
+                        data-tooltip aria-label="{{localize "TABLE.ACTIONS.ToggleDrawn"}}"></button>
+                <button class="inline-control icon fa-solid fa-up-from-bracket" data-action="drawSpecificResult"
+                        data-tooltip aria-label="{{localize "TABLE.ACTIONS.DrawSpecificResult"}}"></button>
+            </td>
+            {{/if}}
+        </tr>
+        {{/each}}
+    </tbody>
+</table>

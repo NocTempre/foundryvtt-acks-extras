@@ -1,0 +1,95 @@
+<section class="tab acks-extras-rt-results{{#if tab.active}} active{{/if}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+    <table class="flexcol" data-results>
+        <thead>
+            <tr class="flexrow">
+                <th class="image flexrow">
+                    <button class="inline-control icon fa-solid fa-plus" data-action="createResult"
+                            data-tooltip aria-label="{{localize "TABLE.ACTIONS.CreateResult"}}"></button>
+                </th>
+                <th class="details flexrow">{{localize "TABLE_RESULT.Details"}}</th>
+                {{#if rolled}}
+                <th class="weight flexrow">{{localize "TABLE_RESULT.FIELDS.weight.label"}}</th>
+                <th class="range flexrow">{{localize "TABLE_RESULT.FIELDS.range.label"}}</th>
+                {{/if}}
+                <th class="controls flexrow">
+                    <button class="inline-control icon fa-solid fa-scale-balanced" data-action="normalizeResults"
+                        data-tooltip aria-label="{{localize "TABLE.ACTIONS.NormalizeResults"}}"></button>
+                </th>
+            </tr>
+        </thead>
+        <tbody class="scrollable">
+            {{#each results as |result i|}}
+            <tr class="flexrow{{#if result.drawn}} drawn{{/if}}" data-result-id="{{result.id}}">
+                <td class="image flexrow">
+                    {{#if @root.rolled}}
+                    <img src="{{result.img}}" data-action="editImage" data-edit="results.{{i}}.img"
+                         alt="{{localize "TABLE_RESULT.FIELDS.img.label"}}" loading="lazy">
+                    {{else}}
+                    <span class="acks-extras-rt-ordinal">{{result.ordinal}}</span>
+                    {{/if}}
+                </td>
+
+                <td class="details">
+                    {{> "templates/sheets/roll-table/result-details.hbs" result=result}}
+                    {{#if result.edited}}<span class="acks-extras-rt-flag" data-tooltip="{{localize "ACKS-LOCATION.ruleTable.editedHint"}}">{{localize "ACKS-LOCATION.ruleTable.edited"}}</span>{{/if}}
+                </td>
+
+                {{#if @root.rolled}}
+                <td class="weight flexrow">
+                    <input type="number" name="results.{{i}}.weight" value="{{result.weight}}" placeholder="1"
+                           aria-label="{{localize "TABLE_RESULT.FIELDS.weight.label"}}">
+                </td>
+
+                <td class="range flexrow">
+                    <input type="number" name="results.{{i}}.range.0" value="{{result.range.[0]}}"
+                           aria-label="{{localize "ACKS-LOCATION.ruleTable.rangeFrom"}}">
+                    <span class="dash">–</span>
+                    <input type="number" name="results.{{i}}.range.1" value="{{result.range.[1]}}"
+                           aria-label="{{localize "ACKS-LOCATION.ruleTable.rangeTo"}}">
+                </td>
+                {{/if}}
+
+                <td class="controls flexrow">
+                    <button class="inline-control icon fa-solid fa-file-pen" data-action="openResultSheet"
+                            data-tooltip aria-label="{{localize "TABLE.ACTIONS.OpenResultConfig"}}"></button>
+                    <button class="inline-control icon fa-solid fa-lock{{#unless result.drawn}}-open{{/unless}}"
+                            data-action="lockResult"
+                            data-tooltip aria-label="{{localize "TABLE.ACTIONS.ToggleDrawn"}}"></button>
+                    <button class="inline-control icon fa-solid fa-trash" data-action="deleteResult"
+                            data-tooltip aria-label="{{localize "TABLE.ACTIONS.DeleteResult"}}"></button>
+                </td>
+
+                {{#if result.cells.length}}
+                <td class="acks-extras-rt-values">
+                    {{#each result.cells as |cell|}}
+                    <div class="acks-extras-rt-cell{{#if cell.unfit}} is-unfit{{/if}}" data-rt-cell-wrap>
+                        <label>
+                            <span class="acks-extras-rt-cell-label">{{cell.label}}</span>
+                            {{#if cell.isBoolean}}
+                            <input type="checkbox" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}"{{#if cell.checked}} checked{{/if}}{{#if cell.unfit}} aria-invalid="true"{{/if}}>
+                            {{else if cell.isNumber}}
+                            <input type="number" step="{{cell.step}}" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}" value="{{cell.text}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>
+                            {{else if cell.isChoice}}
+                            <select name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>
+                                {{#each cell.options as |option|}}
+                                <option value="{{option.value}}"{{#if option.selected}} selected{{/if}}>{{option.label}}</option>
+                                {{/each}}
+                            </select>
+                            {{else if cell.isJson}}
+                            <textarea rows="1" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>{{cell.text}}</textarea>
+                            {{else}}
+                            <input type="text" name="results.{{i}}.flags.acks-extras.row.{{cell.key}}" data-rt-cell data-column="{{cell.key}}" value="{{cell.text}}"{{#if cell.unfit}} aria-invalid="true"{{/if}}>
+                            {{/if}}
+                        </label>
+                        <span class="acks-extras-rt-msg" data-rt-msg{{#unless cell.unfit}} hidden{{/unless}}>{{cell.message}}</span>
+                    </div>
+                    {{/each}}
+                </td>
+                {{/if}}
+
+                <input type="hidden" name="results.{{i}}._id" value="{{result.id}}">
+            </tr>
+            {{/each}}
+        </tbody>
+    </table>
+</section>

@@ -1,0 +1,46 @@
+<section class="tab acks-extras-rt-columns{{#if tab.active}} active{{/if}}" data-group="{{tab.group}}" data-tab="{{tab.id}}">
+    <div class="acks-extras-rt-switches">
+        <label class="acks-extras-rt-switch">
+            <input type="checkbox" data-switch="rolled"{{#if rolled}} checked{{/if}}>
+            <span>
+                <strong>{{localize "ACKS-LOCATION.ruleTable.switch.rolled"}}</strong>
+                <span class="acks-extras-rt-hint">{{localize "ACKS-LOCATION.ruleTable.switch.rolledHint"}}</span>
+            </span>
+        </label>
+        <label class="acks-extras-rt-switch">
+            <input type="checkbox" data-switch="validate"{{#if validate}} checked{{/if}}>
+            <span>
+                <strong>{{localize "ACKS-LOCATION.ruleTable.switch.validate"}}</strong>
+                <span class="acks-extras-rt-hint">{{localize "ACKS-LOCATION.ruleTable.switch.validateHint"}}</span>
+            </span>
+        </label>
+    </div>
+
+    {{#if unfitCount}}
+    <p class="acks-extras-rt-notice">{{localize "ACKS-LOCATION.ruleTable.unfitNotice" count=unfitCount}}</p>
+    {{/if}}
+    <p class="acks-extras-rt-problems" data-column-problems role="alert" hidden></p>
+
+    <div class="acks-extras-rt-collist" data-column-list>
+        <div class="acks-extras-rt-colgrid acks-extras-rt-colhead" aria-hidden="true">
+            <span>{{localize "ACKS-LOCATION.ruleTable.col.key"}}</span>
+            <span>{{localize "ACKS-LOCATION.ruleTable.col.label"}}</span>
+            <span>{{localize "ACKS-LOCATION.ruleTable.col.type"}}</span>
+            <span>{{localize "ACKS-LOCATION.ruleTable.col.blank"}}</span>
+            <span></span>
+        </div>
+        <div data-column-rows>
+            {{#each columnRows as |col|}}
+            {{> "modules/acks-extras/templates/location/rule-table/column-row.hbs" col=col}}
+            {{/each}}
+        </div>
+    </div>
+    <button type="button" class="acks-extras-rt-add" data-action="addColumn">
+        <i class="fa-solid fa-plus" inert></i>
+        <span>{{localize "ACKS-LOCATION.ruleTable.col.add"}}</span>
+    </button>
+    <template data-column-template>
+        {{> "modules/acks-extras/templates/location/rule-table/column-row.hbs" col=blankColumn}}
+    </template>
+    <p class="acks-extras-rt-hint">{{localize "ACKS-LOCATION.ruleTable.col.note"}}</p>
+</section>
