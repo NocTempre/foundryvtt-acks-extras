@@ -37,7 +37,7 @@ import {
   FOLDER_NAME, lineOf, bookOfCookbookId, data, ctx, cookbookEntry, bookOf, bookLabel, api, claimedId, readableHere,
   bookVerified, verifyBooks, verifyClaims, verifiedBook,
   offeredHere, claimsEntry, playersCharacter, ACTOR_KINDS, actorKindOf, characterEntry, isAbilityEntry, classEntries,
-  vehicleEntries, merchandiseEntries, variationEntries, trapEntries, spellEntries, abilityEntries, cookbookEquipmentIds,
+  vehicleEntries, entriesOfKind, merchandiseEntries, variationEntries, trapEntries, spellEntries, abilityEntries, cookbookEquipmentIds,
 } from "./state.mjs";
 import {
   folderCache, packCache, packLabel, withRewrite, decisionOf, forgetImportedIndex, importedDocs, holdingLibrary,
@@ -143,13 +143,7 @@ const tableBookOf = (shelf) => TABLE_BOOKS[shelf]?.() ?? null;
 const isTableRow = (shelf, id) => !!TABLE_REPAIRS[shelf] || (shelf === "Equipment" && String(id).startsWith("def.priced."));
 
 /** The items every open or closed book introduces, as `[id, entry]` rows: a source of the entry picker. */
-function adventureItemEntries() {
-  const rows = [];
-  for (const cb of data.books.values()) {
-    for (const [id, e] of Object.entries(cb.entries ?? {})) if (e.kind === "kind.adventureItem") rows.push([id, e]);
-  }
-  return rows;
-}
+const adventureItemEntries = () => [...entriesOfKind(data.books, "kind.adventureItem")];
 
 /** Is this id an item a book introduces? Such a row files on its book's own folder, not on a cookbook shelf. */
 const bookOwnEntry = (id) => ["kind.adventureItem", "kind.magicItem"].includes(cookbookEntry(id)?.entry?.kind);

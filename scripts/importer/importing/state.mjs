@@ -407,58 +407,43 @@ export const NON_ABILITY_KINDS = new Set([
 export const isAbilityEntry = (entry) => !NON_ABILITY_KINDS.has(entry?.kind);
 
 
+/**
+ * Every [id, entry] of one kind across a map of cookbooks (`data.content` or
+ * `data.books`), in map then entry order.
+ *
+ * @param {Map<string, {entries?: object}>} cookbooks
+ * @param {string} kind
+ */
+export function* entriesOfKind(cookbooks, kind) {
+  for (const cb of cookbooks.values()) {
+    for (const [id, e] of Object.entries(cb.entries ?? {})) {
+      if (e.kind === kind) yield [id, e];
+    }
+  }
+}
+
 /** The class Item sub-type — the classes feature's own constant. */
 export const CLASS_ITEM_TYPE = CLASS_TYPE;
 
 /** Every kind.class [id, entry] across the content cookbooks. */
-export function* classEntries() {
-  for (const cb of data.content.values()) {
-    for (const [defId, e] of Object.entries(cb.entries ?? {})) {
-      if (e.kind === "kind.class") yield [defId, e];
-    }
-  }
-}
+export const classEntries = () => entriesOfKind(data.content, "kind.class");
 
 /** Every kind.vehicle [id, entry] across the content cookbooks. */
-export function* vehicleEntries() {
-  for (const cb of data.content.values()) {
-    for (const [defId, e] of Object.entries(cb.entries ?? {})) {
-      if (e.kind === "kind.vehicle") yield [defId, e];
-    }
-  }
-}
+export const vehicleEntries = () => entriesOfKind(data.content, "kind.vehicle");
 
 
 /** Every [id, entry] of one merchandise kind (`kind.merchandise`, `kind.merchandiseDemand`) across the content cookbooks. */
-export function* merchandiseEntries(kind = "kind.merchandise") {
-  for (const cb of data.content.values()) {
-    for (const [defId, e] of Object.entries(cb.entries ?? {})) {
-      if (e.kind === kind) yield [defId, e];
-    }
-  }
-}
+export const merchandiseEntries = (kind = "kind.merchandise") => entriesOfKind(data.content, kind);
 
 
 /** Sixths of a stone, the unit the family weighs everything in. */
 export const SIXTHS_PER_STONE = 6;
 
 /** Every kind.variation [id, entry] across the content cookbooks. */
-export function* variationEntries() {
-  for (const cb of data.content.values()) {
-    for (const [defId, e] of Object.entries(cb.entries ?? {})) {
-      if (e.kind === "kind.variation") yield [defId, e];
-    }
-  }
-}
+export const variationEntries = () => entriesOfKind(data.content, "kind.variation");
 
 /** Every kind.trap [id, entry] across the content cookbooks. */
-export function* trapEntries() {
-  for (const cb of data.content.values()) {
-    for (const [defId, e] of Object.entries(cb.entries ?? {})) {
-      if (e.kind === "kind.trap") yield [defId, e];
-    }
-  }
-}
+export const trapEntries = () => entriesOfKind(data.content, "kind.trap");
 
 /** Every `[id, name]` of the single creatures (`kind.monster`) across the book cookbooks. */
 export function* creatureNames() {
@@ -470,13 +455,7 @@ export function* creatureNames() {
 }
 
 /** Every kind.spell [id, entry] across the content cookbooks. */
-export function* spellEntries() {
-  for (const cb of data.content.values()) {
-    for (const [defId, e] of Object.entries(cb.entries ?? {})) {
-      if (e.kind === "kind.spell") yield [defId, e];
-    }
-  }
-}
+export const spellEntries = () => entriesOfKind(data.content, "kind.spell");
 
 /** Every [id, entry] pair across the content cookbooks that IS an ability. */
 export function* abilityEntries() {

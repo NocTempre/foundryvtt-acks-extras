@@ -14,7 +14,7 @@ import { printedNameOf } from "../printed-name.mjs";
 import { bindPatch, magicItemPairs, pairStep, takeoverPatch, writesOver } from "../magic-item-pair.mjs";
 import { executeEntry } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
-import { data, ctx, cookbookEntry } from "./state.mjs";
+import { data, ctx, cookbookEntry, entriesOfKind } from "./state.mjs";
 import { repairFromEntry } from "./read.mjs";
 import { createDoc, claimImport, importedItem, importedItemUuid, targetFolder } from "./target.mjs";
 
@@ -38,13 +38,7 @@ export const coreTypeOf = (category) => CATEGORY_CORE_TYPE[category] ?? "item";
 export const MARKET_FIGURES = Object.freeze(["baseCostGp", "apparentValueGp"]);
 
 /** Every magic item the open or closed books introduce, as `[id, entry]` rows: a source of the entry picker. */
-export function magicItemEntries() {
-  const rows = [];
-  for (const cb of data.books.values()) {
-    for (const [id, e] of Object.entries(cb.entries ?? {})) if (e.kind === "kind.magicItem") rows.push([id, e]);
-  }
-  return rows;
-}
+export const magicItemEntries = () => [...entriesOfKind(data.books, "kind.magicItem")];
 
 /**
  * Each book's magic-item entries by key, `{<book id>: {<itemKey>: <entry id>|null}}`:
