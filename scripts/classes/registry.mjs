@@ -23,7 +23,6 @@ import { CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS, PROGRESSIONS_DOC_ID, CLASS_DOC_PRE
 import { libraryHeld, libraryPacks, libraryDocsWhere, libraryRows, loadIds, redrawOnRead, redrawOpen, cookbookId, cookbookRow, byCookbookIdAsync } from "../lib/library.mjs";
 import { createRepublisher } from "../lib/republish.mjs";
 import { perfMark } from "../lib/util.mjs";
-import { ARB_CREDIT, ARB_SOURCE } from "../importer/arb/posts.mjs";
 import { skillLadderRungs } from "../abilities/skill-ladders.mjs";
 
 /**
@@ -183,9 +182,9 @@ export function withoutAlternates(items, keep = []) {
 
 /**
  * Who a class document credits and where, for a surface that links it: the
- * importer stamps `cookbook.url` on a class built from a web post. The name is
- * the stamp's `cite`, else the posts' author where the stamp's `book` is the
- * posts' source id, else the address. Null for a class that names no web address.
+ * importer stamps `cookbook.url` on a class built from a web post, and its
+ * `cite` names the post's author and title. The name is the stamp's `cite`,
+ * else the address. Null for a class that names no web address.
  * @param {object} item a class document
  * @returns {{name: string, url: string}|null}
  */
@@ -193,7 +192,7 @@ export function classCredit(item) {
   const cookbook = item?.flags?.[MODULE_ID]?.cookbook;
   const url = String(cookbook?.url ?? "");
   if (!/^https?:\/\//.test(url)) return null;
-  return { name: cookbook.cite || (cookbook.book === ARB_SOURCE ? ARB_CREDIT : "") || url, url };
+  return { name: cookbook.cite || url, url };
 }
 
 /**

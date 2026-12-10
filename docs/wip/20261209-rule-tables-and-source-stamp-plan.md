@@ -69,10 +69,8 @@ holds an edited one (`held-edits.mjs`).
 | T3 | 2 | treasure, magic items, harvest | `architect` review, then implementer | probe |
 | T4 | 2 | the remaining extraction documents | implementer | sample |
 | T5 | 2 | retire the setting, OVERRIDE, browser editing; contract v2 | implementer | browser board |
-| P3 | 3 | folders: hashed id, `kind.folder` | implementer | Remove all imports |
 | P4 | 3 | `system.source` becomes the Judge's slot; class cite placeholder | implementer | board; class sheet |
-| P5 | 3 | posts' `book`; delete `bookLabel`, `unaudited`, `group`; fold `kit.cite` | scout, then implementer | credit link |
-| P6 | 3 | remaining writers through the builder, one type per slice, Adventure last; P1 left `bindAbility` and `bindClass` on `bookStamp`, `claimBook` off the importer api (ratchet U037), and `run` unwritten on repair and on imported languages | scout, then implementer | Repair everything, Adventure not STALE |
+| P6 | 3 | remaining writers through the builder, one type per slice, Adventure last; P1 left `bindAbility` and `bindClass` on `bookStamp`, `claimBook` off the importer api (ratchet U037), and `run` unwritten on repair and on imported languages; P5 left the `group` and `unaudited` writes in `cookbookImportJournals` (M287) and `statLineCreature` (M105), so those two keys stay on `retiring`, and the ignored `bookLabel` argument at `domains.mjs` (M236) and `cookbookImportFactions` (M292); `kit.cite` is a Judge's input on the kit suit, so its fold is P4's shape and takes a board | scout, then implementer | Repair everything, Adventure not STALE |
 
 Phase 2 opens a topic of its own. Phase 3 continues `topic/source-stamp`
 (kept open) and may run beside phase 2, except P6, which waits for T5.

@@ -4522,3 +4522,17 @@ This supersedes in part 2026-08-20 "The book connectors are one surface, and a f
 **Rejected.** A line of its own for rules tables in the confirm: they are RollTables, the confirm counts them by type, and a new line is a visible change with no board. Clearing the `importedTables` setting from Remove ALL imports: retiring the setting is phase 2's slice of the rule-tables plan.
 
 **Cost.** A book's assembled Adventure holds its folder sources and `sourcesHashOf` hashes them with only `run` stripped, so every book's Adventure reads STALE once and the next run rebuilds it; one the Judge edited reads EDITED and is kept. The removal itself needed no new code: its own confirm, read on a test node before this change with 100 wound tables imported, already listed them under RollTables and their 13 folders under Folders.
+
+## 2026-12-10 — A web post's stamp names its book, and the stamp's dead keys are deleted
+
+The owner, 2026-12-09: "This can also be an opportunity to add a source id into these objects for simplifying import/repair/source tracing etc"; "Extend this study to all object types instead of the scattershop (deduplication effort)"; "Do it then". Example: a class imported from a web post was stamped `{id, cite, credit: <the author>, url, source: "arb"}`; it is now stamped `{id, book: "arb", cite, url}`, so its source is read where every other document's is.
+
+**Ruled.**
+- **A post's class, class power and spell name `book: ARB_SOURCE`** (`arb/posts.mjs`) in their stamp, in place of `source` and `credit`. `bookOfCookbookId` now answers `arb` for them where it answered `def`; no path rebuilds, clears or shelves by either, and `lineOfClaim` and the owner readers answer as before (`arb` is not in the registry).
+- **A class's credit is one function, `classCredit`** (`classes/registry.mjs`), which the class sheet now calls: the stamp's `cite`, else the post's address. The post importers always write a `cite` naming the post's author and title, so the author is read from it.
+- **A spell's provenance reads minted where its stamp's `book` is `ARB_SOURCE`** (`magic/spell-sheet.mjs`).
+- **`bookLabel`, `unaudited` and `group` are no longer written** into a stamp outside ratchet-listed functions, and `bookLabel`, `source` and `credit` leave `STAMP_KEYS.retiring`, so the gate fails a later write of any of them as an unknown key. `group` (`cookbookImportJournals`, row M287) and `unaudited` (`statLineCreature`, row M105) stay on `retiring`, held at one write each by the baseline, until those rows' migrations (the owner, 2026-11-30, "The importer ratchet": "don't build/repair anything new without the migration").
+
+**Rejected.** The posts' author constant as the credit's fallback for an empty `cite`: no importer writes one, and `classes/` would import the importer for a case that does not occur. `flags.minted` as the spell's provenance test: abilities, classes, equipment and monster imports write it too, not only a post's. Deleting the two writes inside listed functions: the ratchet passes a change that only removes tokens, but the ruling waits for the migration.
+
+**Cost.** A post spell imported before this change carries `source` and no `book`, so its provenance reads imported rather than minted until its stamp is written again. Older post stamps keep `source` and `credit`, which nothing reads.
