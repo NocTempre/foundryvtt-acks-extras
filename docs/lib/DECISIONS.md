@@ -4593,7 +4593,7 @@ The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should b
 
 **Cost.** A date of the year is kept by its place, not translated: a birthday stored as the third month's fifth day is the new calendar's third month's fifth day, and every stamped time reads in whichever calendar stands. A birthday kept from a calendar of more months than the one in force counts in its last month for as long as that calendar stands.
 
-## 2026-12-09 — Wound cells are imported whole — SUPERSEDED IN PART 2026-12-09
+## 2026-12-09 — Wound cells are imported whole — SUPERSEDED IN PART 2026-12-09 and 2026-12-10
 
 The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds go, the owner chose "Also import every cell": every Mortal Wounds and Tampering cell's mechanics come from the Judge's copy, so a recorded wound applies itself. Example: a recorded wound whose book cell imposes a catalogue condition and lowers an attribute is read as exactly those two parts, both from the import; with nothing imported it stays bare and its tier is picked by hand.
 
@@ -4889,3 +4889,13 @@ The ruling and its owner words are the importer's (`docs/importer/DECISIONS.md`,
 **Rejected.** `blockSum` copied into lib (lib reads it from `importer/held-edits.mjs`, as `wounds.mjs` reads the importer's pure transforms).
 
 **Cost.** Lib depends on the importer's pure `held-edits.mjs` for the digest and the held-edit shape; codecs registered after `init` are not hydrated until a document changes.
+
+## 2026-12-10 — Wound tables are RollTables, read through their codecs
+
+Supersedes IN PART "Wound cells are imported whole" (2026-12-09), less than 7 days old. The new evidence is the owner's words after it: 2026-12-09, "Make rolled tables RollTables, starting with wounds. Make non-rolled tables Tables where they can be viewed and edited"; 2026-12-10, "Going to need edit tools for adding/removing columns, changing if it is rollable, as well as turning on type validation." That ruling stored the tables in the `importedTables` setting, where none of this is possible. Example: after Import Everything, one Mortal Wounds table is a `1d20` RollTable whose eight results open eight `1d6` band tables, and Scarring is a table that is not rolled.
+
+**Stays.** Cells are imported whole and read by position (`woundParts`), and `fromDocs` returns the shape `lib/wounds.mjs` already parses.
+
+**Changed.** The tables live in `lib/wound-codecs.mjs`' documents. A band's edges are its parent result's range, read back as `min` and `max`, and `woundJoin` reads those, taking `woundBand` of the label only where they are absent (a table the documents refused stays in the setting). The band's condition cell is the parent row's `cond` column, its stated parts each face row's `spans`.
+
+**Cost.** A Ruledata Browser override of a wound table is not carried; a table whose label reads as no range is refused and stays in the setting.

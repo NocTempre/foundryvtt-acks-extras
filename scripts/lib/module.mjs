@@ -39,6 +39,7 @@ import * as library from "./library.mjs";
 import { declareLibraryIndexFields } from "./library.mjs";
 import * as tables from "./tables.mjs";
 import * as tableCodecs from "./table-codecs.mjs";
+import "./wound-codecs.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";
 import * as mount from "./mount.mjs";

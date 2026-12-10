@@ -176,6 +176,18 @@ const SENTINEL = 1000;
 const finiteEdge = (v) => (Number.isFinite(v) && Math.abs(v) < SENTINEL ? v : null);
 
 /**
+ * A stored band's d20 edges, `{min, max}` with null for an open end: the band's
+ * own `min` and `max` where its codec wrote them (`wound-codecs.mjs`, read
+ * from its result's range), else those its label states (`woundBand`), as for a
+ * table held in the setting. Null where neither reads.
+ */
+function bandEdges(row, ordinal) {
+  const edge = (v) => v === null || Number.isFinite(v);
+  if (row && edge(row.min) && edge(row.max)) return { min: row.min, max: row.max };
+  return woundBand(row?.label, { first: ordinal === 1, last: ordinal === 8 });
+}
+
+/**
  * Where a recorded wound's roll sits in the book's table: the stored table, the
  * band whose finite edges equal the record's band (the d20 falling inside it)
  * and the face. Null where nothing is imported for the table, and where the
@@ -192,7 +204,7 @@ export function woundJoin(record) {
   const [min, max] = Array.isArray(record.band) ? record.band : [];
   const d6 = record.d6;
   for (let i = 1; i <= 8; i++) {
-    const band = woundBand(table[`band${i}`]?.label, { first: i === 1, last: i === 8 });
+    const band = bandEdges(table[`band${i}`], i);
     if (!band || band.min !== finiteEdge(min) || band.max !== finiteEdge(max)) continue;
     const inside = Number.isInteger(record.d20) && (band.min === null || record.d20 >= band.min) && (band.max === null || record.d20 <= band.max);
     if (inside && Number.isInteger(d6) && d6 >= 1 && d6 <= 6 && table.head?.cells?.[`d${d6}`] === String(d6)) return { kind: record.kind ?? null, tableId, band: i, d6 };

@@ -729,7 +729,44 @@ VERIFY["throws.sizeStep"] = (out, extraction, fail) => {
   if (isNum(out?.larger) && !(out.larger > 0)) fail("larger: not a bonus");
   if (isNum(out?.smaller) && isNum(out?.larger) && out.larger !== -out.smaller) fail("larger: not the size of smaller's penalty");
 };
-VERIFY["wounds.scarring"] = (out, extraction, fail) => { proseKeys(out, extraction, fail); for (const [k, min] of [["minorsPerNotable", 2], ["notablesPerGruesome", 2], ["notableImpersonation"], ["gruesomeIntimidation"], ["gruesomeOtherReactions"]]) if (isNum(out?.[k]) && !(Number.isInteger(out[k]) && !(out[k] < min))) fail(`${k}: not a whole number${min ? " above one" : ""}`); }; for (const id of Object.values((await import("../../scripts/lib/wounds.mjs")).WOUND_TABLES)) VERIFY[`wounds.${id}`] = (({ woundTableProblems }) => (out, extraction, fail) => woundTableProblems(out, (other) => READS[`wounds.${other}`]).forEach(fail))(await import("../../scripts/importer/transforms/wound-cells.mjs"));
+// The wounds codecs' round trip: the extraction written as the codec's RollTable data and read back through the documents' own columns is the table the readers parse. A failure names a band and a face, never a value.
+const { codecFor, decodeTable, toDocsOf } = await import("../../scripts/lib/table-codecs.mjs");
+await import("../../scripts/lib/wound-codecs.mjs");
+const { WOUND_FACES: FACES, woundBand: bandOf, woundTableProblems } = await import("../../scripts/importer/transforms/wound-cells.mjs");
+const { sameValue } = await import("../../scripts/importer/held-edits.mjs");
+const words = (s) => String(s ?? "").replace(/\s+/g, " ").trim();
+/** `out` as the readers parse it after the codec wrote and read it, or null with the reason told to `fail`. */
+function roundTrip(id, out, fail) {
+  try {
+    const docs = toDocsOf(codecFor(`wounds.${id}`), out, { idFor: (subKey) => subKey });
+    const back = decodeTable(`wounds.${id}`, docs.map(({ subKey, data }) => ({ subKey, doc: data })));
+    if (!back.unread.length) return back.table;
+    fail("round trip: a column of the table's own reads blank");
+  } catch (err) { fail(`round trip: the codec refused the table (${err?.constructor?.name ?? "Error"})`); }
+  return null;
+}
+VERIFY["wounds.scarring"] = (out, extraction, fail) => {
+  proseKeys(out, extraction, fail);
+  for (const [k, min] of [["minorsPerNotable", 2], ["notablesPerGruesome", 2], ["notableImpersonation"], ["gruesomeIntimidation"], ["gruesomeOtherReactions"]]) if (isNum(out?.[k]) && !(Number.isInteger(out[k]) && !(out[k] < min))) fail(`${k}: not a whole number${min ? " above one" : ""}`);
+  const table = roundTrip("scarring", out, fail);
+  for (const k of ["minorsPerNotable", "notablesPerGruesome", "notableImpersonation", "gruesomeIntimidation", "gruesomeOtherReactions"]) if (table && table[k] !== (Number.isInteger(out?.[k]) ? out[k] : undefined)) fail(`round trip: ${k} reads differently`);
+};
+for (const id of Object.values((await import("../../scripts/lib/wounds.mjs")).WOUND_TABLES)) {
+  VERIFY[`wounds.${id}`] = (out, extraction, fail) => {
+    woundTableProblems(out, (other) => READS[`wounds.${other}`]).forEach(fail);
+    const table = roundTrip(id, out, fail);
+    for (const f of table ? FACES : []) if (table.head?.cells?.[f] !== out?.head?.cells?.[f]) fail(`round trip: head ${f} reads differently`);
+    for (let i = 1; table && i <= 8; i++) {
+      const [was, now] = [out?.[`band${i}`], table[`band${i}`]];
+      if (!was || was.__missing || !now) { if (!!now !== !!(was && !was.__missing)) fail(`round trip: band${i} ${now ? "appears" : "is lost"}`); continue; }
+      const edges = bandOf(was.label, { first: i === 1, last: i === 8 });
+      if (words(now.label) !== words(was.label)) fail(`round trip: band${i} label reads differently`);
+      if (now.min !== edges?.min || now.max !== edges?.max) fail(`round trip: band${i} edges differ from its label's`);
+      for (const key of ["cond", ...FACES]) if (words(now.cells?.[key]) !== words(was.cells?.[key])) fail(`round trip: band${i} ${key} reads differently`);
+      for (const f of FACES) if (!sameValue(now.spans?.[f], was.spans?.[f])) fail(`round trip: band${i} ${f} spans read differently`);
+    }
+  };
+}
 // The escape figures lib/escape.mjs reads, each block on its own page: the proficiency bonus a
 // positive whole number, and the web's penalties negative, its bonuses positive and rising with
 // size, its two Armor Classes whole numbers (zero is a figure), its fire a die formula and the
