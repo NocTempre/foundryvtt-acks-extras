@@ -1,7 +1,6 @@
 /**
- * Saving a connected book's text to the world, and the one write that gives a
- * book with no PDF page its record. Foundry, the journal and the PDF engine are
- * injected, so this holds none of them.
+ * Saving a connected book's text to the world. Foundry, the journal and the PDF
+ * engine are injected, so this holds none of them.
  *
  * `createTextSaver` is the queue a GM seat runs after it connects a book by any
  * route: one book at a time, started after the connect has returned and never
@@ -14,12 +13,6 @@
  * replacement. A book whose journal has a PDF page is made from that page, by its
  * first read or by the staging that wrote the page, never from this seat's copy,
  * whose length may differ from the page's.
- *
- * `putRecord` writes a pointer onto a book's record, making the record with the
- * pointer in the same create where none exists. The record's id is derived from
- * the book, so two seats creating at once collide on it: the one that is refused
- * updates the record its peer made, and the book ends with one record and one
- * pointer.
  */
 
 /** The failure of a book this seat holds no PDF of: nothing to save, and nothing to say. */
@@ -128,36 +121,4 @@ export function createTextSaver({ parsed, bytesOf, misfit, report, pictureFailed
   }
 
   return { save, pictures };
-}
-
-/**
- * Write a pointer onto a book's record, making the record with the pointer in
- * one create where the book has none. A refused create means a peer made the
- * record with this id first (the id is derived from the book): the record is
- * waited for, a bounded while, since the peer's create may not have reached this
- * client, and then updated. A refusal with no record to be found is the
- * create's own failure and is rethrown.
- *
- * @param {object} o
- * @param {() => object|null} o.find the book's record in this client's world now (any record the book has)
- * @param {() => Promise<void>} o.create create the record with the pointer in it
- * @param {(record: object) => Promise<void>} o.update write the pointer onto a record
- * @param {number} [o.tries] how many times the peer's record is looked for after a refusal
- * @param {number} [o.waitMs] how long between those looks
- * @returns {Promise<void>}
- */
-export async function putRecord({ find, create, update, tries = 10, waitMs = 200 }) {
-  const held = find();
-  if (held) return update(held);
-  try {
-    return await create();
-  } catch (error) {
-    let peer = find();
-    for (let i = 0; !peer && i < tries; i++) {
-      await new Promise((resolve) => setTimeout(resolve, waitMs));
-      peer = find();
-    }
-    if (!peer) throw error;
-    return update(peer);
-  }
 }

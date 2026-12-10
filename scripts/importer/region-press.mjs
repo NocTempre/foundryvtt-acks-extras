@@ -28,6 +28,7 @@
  */
 import { OPS, version as PDFJS_VERSION } from "../../vendor/pdfjs/pdf.mjs";
 import { MODULE_ID } from "./constants.mjs";
+import { filePicker } from "./world-write.mjs";
 import { ctx, data, bookOfCookbookId } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
 import { pageArtPlacements, extractPageMap, pageObject } from "./extract.mjs";
@@ -45,8 +46,6 @@ const ART_DIR = "acks-extras-art";
 
 /** A file smaller than this is a corrupt or aborted upload, not a picture. */
 const MIN_PICTURE_BYTES = 1024;
-
-const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
 
 /**
  * Whether a book is open on this seat: the press can read it. A picture also

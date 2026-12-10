@@ -44,7 +44,8 @@ import { readForm } from "../character-sheet/pdf/form.mjs";
 import { BookHandle } from "./book-handle.mjs";
 import { releaseDoc } from "./release-doc.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
-import { createTextSaver, putRecord } from "./book-save.mjs";
+import { createTextSaver } from "./book-save.mjs";
+import { SHELF_FLAG, filePicker, makeDirectory, putRecord, shelfFolder } from "./world-write.mjs";
 import { ocrPictureExtractions } from "./picture-reads.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
@@ -230,7 +231,6 @@ async function dirGet() {
  * its path, whatever the journal's ownership says.
  * See docs/importer/DECISIONS.md, "A book the server holds is a journal (2026-09-03)".
  */
-const SHELF_FLAG = "shelf";
 const SHELF_DIR = "acks-extras-books";
 
 /** Every PDF in the shelf directory. Resolves null when the directory does not exist. */
@@ -242,8 +242,6 @@ async function shelfListing(FP) {
     return null;
   }
 }
-
-const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
 
 /**
  * The journal that holds one book, or null. A book can have more than one
@@ -401,27 +399,6 @@ function shelf() {
   return out;
 }
 
-/**
- * The sidebar folder every shelf journal is filed under. Found by its own
- * stamp first, then by name, so a renamed folder is still found and an existing
- * one of that name is adopted. Stamped with the shelf flag, never the cookbook
- * one, so Remove Imports leaves it alone.
- */
-async function shelfFolder() {
-  const name = game.i18n.localize(`${LANG_PREFIX}.ui.shelfFolder`);
-  const journals = (f) => f.type === "JournalEntry";
-  const found =
-    game.folders.find((f) => journals(f) && f.getFlag(MODULE_ID, SHELF_FLAG) === true) ??
-    game.folders.find((f) => journals(f) && !f.folder && f.name === name);
-  if (found) return found;
-  return game.folders.documentClass.create({
-    name,
-    type: "JournalEntry",
-    sorting: "a",
-    flags: { [MODULE_ID]: { [SHELF_FLAG]: true } },
-  });
-}
-
 /** The PDF page a shelf journal carries: named for the book, pointed at the staged file. */
 const shelfPageData = (label, path) => ({ name: label, type: "pdf", src: path });
 
@@ -557,9 +534,7 @@ async function shelfFile(name) {
  */
 async function shelveUpload(bookId, file, { verified = false } = {}) {
   const FP = filePicker();
-  await FP.createDirectory("data", SHELF_DIR).catch((err) =>
-    console.debug(`${MODULE_ID} | shelf directory "${SHELF_DIR}" not created (it usually already exists)`, err),
-  );
+  await makeDirectory(FP, SHELF_DIR);
   const name = `${bookId}.pdf`;
   const taken = await shelfFile(name);
   if (taken) {
@@ -2625,9 +2600,7 @@ function ensureDirectory(FP, dir) {
   if (!ensuredDirs.has(dir)) {
     ensuredDirs.set(
       dir,
-      FP.createDirectory("data", dir).catch((err) =>
-        console.debug(`${MODULE_ID} | art directory "${dir}" not created (it usually already exists)`, err),
-      ),
+      makeDirectory(FP, dir),
     );
   }
   return ensuredDirs.get(dir);

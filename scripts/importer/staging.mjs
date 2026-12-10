@@ -17,8 +17,8 @@
  * Foundry's file upload overwrites no non-media file, so every put names its
  * file with an attempt token, and an earlier file stays on disk unreferenced.
  * The store makes no use of the saved-books modules (`parsed-book.mjs`,
- * `book-save.mjs`), which are the PDF text's; the folder and the journal lookup
- * are repeated here.
+ * `book-save.mjs`), which are the PDF text's; the Your Books folder, the directory and
+ * the write of a pointer onto a journal are `world-write.mjs`'s.
  *
  * Everything Foundry-shaped is injected into `StagingStore`, and
  * `worldStagingStore` is the one place the globals are used.
@@ -27,15 +27,13 @@ import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { sha256Hex } from "./arb/body.mjs";
 import { ARB_SOURCE } from "./arb/posts.mjs";
+import { filePicker, makeDirectory, putRecord, shelfFolder } from "./world-write.mjs";
 
 /** The journal flag the pointers are kept in. */
 const STAGING_FLAG = "staging";
 
 /** The folder under the Foundry data directory that saved books' text and the staging files go to. */
 export const STAGING_DIR = "acks-extras-books/parsed";
-
-/** The flag the Your Books folder is found by (the shelf's own stamp). */
-const SHELF_FLAG = "shelf";
 
 /** The staging records of the world: which posts are held, and what they hold. */
 export class StagingStore {
@@ -114,8 +112,6 @@ export class StagingStore {
   }
 }
 
-const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-
 /** The pointers journal's id: one per world, the same on every seat. */
 const journalId = () => stableDocId(`staging.${ARB_SOURCE}`);
 
@@ -125,48 +121,35 @@ function readableJournal() {
   return journal?.testUserPermission(game.user, "OBSERVER") ? journal : null;
 }
 
-/** The Your Books folder: found by the shelf's stamp, then by name, and made when neither is there. */
-async function stagingFolder() {
-  const name = game.i18n.localize(`${LANG_PREFIX}.ui.shelfFolder`);
-  const journals = (f) => f.type === "JournalEntry";
-  const found =
-    game.folders.find((f) => journals(f) && f.getFlag(MODULE_ID, SHELF_FLAG) === true) ??
-    game.folders.find((f) => journals(f) && !f.folder && f.name === name);
-  if (found) return found;
-  return game.folders.documentClass.create({ name, type: "JournalEntry", sorting: "a", flags: { [MODULE_ID]: { [SHELF_FLAG]: true } } });
-}
-
 /** Write one post's pointer on the journal, making the journal (in the Your Books folder) when it is not there. A peer's create that wins is updated instead. */
 async function writeEntry(slug, entry) {
   const flag = `flags.${MODULE_ID}.${STAGING_FLAG}.${slug}`;
-  const held = game.journal.get(journalId());
-  if (held) return held.update({ [flag]: entry });
-  const folder = await stagingFolder();
-  try {
-    await game.journal.documentClass.create(
-      {
-        _id: journalId(),
-        name: game.i18n.localize(`${LANG_PREFIX}.posts.label`),
-        folder: folder?.id ?? null,
-        pages: [],
-        flags: { [MODULE_ID]: { [STAGING_FLAG]: { [slug]: entry } } },
-      },
-      { keepId: true },
-    );
-  } catch (error) {
-    for (let tries = 0; tries < 10 && !game.journal.get(journalId()); tries++) await new Promise((resolve) => setTimeout(resolve, 200));
-    const peer = game.journal.get(journalId());
-    if (!peer) throw error;
-    await peer.update({ [flag]: entry });
-  }
+  const update = (journal) => journal.update({ [flag]: entry });
+  const find = () => game.journal.get(journalId());
+  const held = find();
+  if (held) return update(held);
+  const folder = await shelfFolder();
+  await putRecord({
+    find,
+    create: () =>
+      game.journal.documentClass.create(
+        {
+          _id: journalId(),
+          name: game.i18n.localize(`${LANG_PREFIX}.posts.label`),
+          folder: folder?.id ?? null,
+          pages: [],
+          flags: { [MODULE_ID]: { [STAGING_FLAG]: { [slug]: entry } } },
+        },
+        { keepId: true },
+      ),
+    update,
+  });
 }
 
 /** Put a file under the staging folder, making the folders when they are not there. */
 async function upload(name, text) {
   const FP = filePicker();
-  for (const dir of ["acks-extras-books", STAGING_DIR]) {
-    await FP.createDirectory("data", dir).catch((err) => console.debug(`${MODULE_ID} | directory "${dir}" not created (it usually already exists)`, err));
-  }
+  for (const dir of ["acks-extras-books", STAGING_DIR]) await makeDirectory(FP, dir);
   const res = await FP.upload("data", STAGING_DIR, new File([text], name, { type: "application/json" }), {}, { notify: false });
   if (!res?.path) throw new Error(`staging: ${name} was not uploaded`);
   return res.path;

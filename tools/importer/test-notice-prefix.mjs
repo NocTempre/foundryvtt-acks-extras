@@ -44,7 +44,7 @@ const { openBookPage } = await import("../../scripts/importer/module.mjs");
     getFlag: (_scope, key) => (key === "shelf" ? { book: "rr" } : null),
     pages: [{ type: "pdf", src: "books/rr.pdf", testUserPermission: () => false }],
   });
-  const flagKey = readFileSync(new URL("../../scripts/importer/module.mjs", import.meta.url), "utf8").match(/const SHELF_FLAG = "([^"]+)"/)?.[1];
+  const { SHELF_FLAG: flagKey } = await import("../../scripts/importer/world-write.mjs");
   ok("the shelf flag key is found", !!flagKey);
   journals[0].getFlag = (_scope, key) => (key === flagKey ? { book: "rr" } : null);
   const before = notices.length;

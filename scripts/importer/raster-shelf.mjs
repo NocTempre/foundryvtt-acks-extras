@@ -30,7 +30,7 @@
  * Everything Foundry-shaped is injected into `RasterShelf`, and
  * `worldRasterShelf` is the one place the globals are used.
  */
-import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { MODULE_ID } from "./constants.mjs";
 import { RASTERS } from "./books.mjs";
 import { readTiff, TiffRefusal } from "./tiff-raster.mjs";
 import { findLattice, registration } from "./raster-align.mjs";
@@ -38,12 +38,10 @@ import { IDLE_MS } from "./book-handle.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { replaced } from "../lib/util.mjs";
 import { pictureBlob } from "./extract.mjs";
+import { filePicker, makeDirectory, putRecord, shelfFolder } from "./world-write.mjs";
 
 /** The journal flag the record is kept in. */
 const RASTER_FLAG = "raster";
-
-/** The flag the Your Books folder is found by (the shelf's own stamp). */
-const SHELF_FLAG = "shelf";
 
 /** The data directory the pictures go to (every seat's canvas reads it). */
 const ART_DIR = "acks-extras-art";
@@ -486,8 +484,6 @@ export class RasterShelf {
   }
 }
 
-const filePicker = () => foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-
 /** A record's journal id: one per source, the same on every seat. */
 const journalId = (source) => stableDocId(`raster.${source}`);
 
@@ -497,40 +493,25 @@ function readableJournal(source) {
   return journal?.testUserPermission(game.user, "OBSERVER") ? journal : null;
 }
 
-/** The Your Books folder: found by the shelf's stamp, then by name, and made when neither is there. */
-async function shelfFolder() {
-  const name = game.i18n.localize(`${LANG_PREFIX}.ui.shelfFolder`);
-  const journals = (f) => f.type === "JournalEntry";
-  const found =
-    game.folders.find((f) => journals(f) && f.getFlag(MODULE_ID, SHELF_FLAG) === true) ??
-    game.folders.find((f) => journals(f) && !f.folder && f.name === name);
-  if (found) return found;
-  return game.folders.documentClass.create({ name, type: "JournalEntry", sorting: "a", flags: { [MODULE_ID]: { [SHELF_FLAG]: true } } });
-}
-
 /** Write one held file's whole entry on the source's record, making the record (in the Your Books folder) when it is not there. A peer's create that wins is updated instead. */
 async function writeFile(source, file, entry, label) {
   const at = `flags.${MODULE_ID}.${RASTER_FLAG}`;
   // An update merges into the stored entry, so the entry replaces it whole: no field of an earlier hold survives.
   const update = (journal) => journal.update({ [`${at}.source`]: source, [`${at}.files.${file}`]: replaced(entry) });
-  const held = game.journal.get(journalId(source));
+  const find = () => game.journal.get(journalId(source));
+  const held = find();
   if (held) return update(held);
   const folder = await shelfFolder();
-  try {
-    await game.journal.documentClass.create(
-      { _id: journalId(source), name: label, folder: folder?.id ?? null, pages: [], flags: { [MODULE_ID]: { [RASTER_FLAG]: { source, files: { [file]: entry } } } } },
-      { keepId: true },
-    );
-  } catch (error) {
-    for (let tries = 0; tries < 10 && !game.journal.get(journalId(source)); tries++) await new Promise((resolve) => setTimeout(resolve, 200));
-    const peer = game.journal.get(journalId(source));
-    if (!peer) throw error;
-    await update(peer);
-  }
+  await putRecord({
+    find,
+    create: () =>
+      game.journal.documentClass.create(
+        { _id: journalId(source), name: label, folder: folder?.id ?? null, pages: [], flags: { [MODULE_ID]: { [RASTER_FLAG]: { source, files: { [file]: entry } } } } },
+        { keepId: true },
+      ),
+    update,
+  });
 }
-
-/** Create a data directory; core refuses one that exists, which is the usual case. */
-const ensureDirectory = (FP, dir) => FP.createDirectory("data", dir).catch((err) => console.debug(`${MODULE_ID} | directory "${dir}" not created (it usually already exists)`, err));
 
 /** The path of the file of this name in a data directory, or null. */
 async function listed(FP, dir, name) {
@@ -586,7 +567,7 @@ export function worldRasterShelf() {
     dropRecord: async (source) => void (await game.journal.get(journalId(source))?.delete()),
     uploadRaw: async (name, upload, type) => {
       const FP = filePicker();
-      await ensureDirectory(FP, STAGE_DIR);
+      await makeDirectory(FP, STAGE_DIR);
       const res = await FP.upload("data", STAGE_DIR, new File([upload], name, { type }), {}, { notify: false });
       if (!res?.path) throw new Error(`raster: ${name} was not uploaded`);
       return res.path;
@@ -610,7 +591,7 @@ export function worldRasterShelf() {
     reachable: async (path) => ((await headLength(path)) ?? 0) >= MIN_PICTURE_BYTES,
     putPicture: async (name, blob) => {
       const FP = filePicker();
-      await ensureDirectory(FP, ART_DIR);
+      await makeDirectory(FP, ART_DIR);
       const res = await FP.upload("data", ART_DIR, new File([blob], name, { type: blob.type }), {}, { notify: false });
       if (!res?.path) throw new Error(`raster: ${name} was not uploaded`);
       return res.path;
