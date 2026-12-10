@@ -1245,10 +1245,26 @@ export async function materializeTemplates(
 }
 
 /**
+ * Whether a template table's stored results are the ones its rows make: the
+ * same bundles under the same names and bands, in any order. A picture counts
+ * only where the rows give one, since core fills a result's own when none is
+ * written.
+ */
+function sameTemplateResults(stored, wanted) {
+  const key = (r) => `${r.type}|${r.documentUuid ?? ""}|${r.name ?? ""}|${r.range?.[0]}|${r.range?.[1]}`;
+  const have = new Map([...(stored ?? [])].map((r) => [key(r), r]));
+  if (have.size !== wanted.length || [...(stored ?? [])].length !== wanted.length) return false;
+  return wanted.every((r) => {
+    const held = have.get(key(r));
+    return !!held && (!r.img || held.img === r.img);
+  });
+}
+
+/**
  * Rebuild the class's template RollTable from its rows — the generated
  * view of the bands, rolled with the imported template die (blank with none).
  * A table this module created that holds no die takes one once it is imported. Replaces results wholesale on a table this module
- * created; a table it did not create (or a class with no bundles) is left
+ * created, where they differ from the rows (`sameTemplateResults`); a table it did not create (or a class with no bundles) is left
  * alone and the existing uuid kept.
  */
 async function syncTemplateTable(classItem, templates, { stamp = null, tableFolder = null, tablePack = null } = {}) {
@@ -1279,9 +1295,12 @@ async function syncTemplateTable(classItem, templates, { stamp = null, tableFold
   if (table && !partOf(table)) return table.uuid;
   const name = loc("templates.tableName", { class: classItem.name }) ?? `${classItem.name} Templates`;
   if (table) {
-    const stale = table.results.map((r) => r.id);
-    if (stale.length) await table.deleteEmbeddedDocuments("TableResult", stale);
-    await table.createEmbeddedDocuments("TableResult", results);
+    // Results that already say what the rows say stay: a rebuild that changes nothing writes nothing.
+    if (!sameTemplateResults(table.results, results)) {
+      const stale = table.results.map((r) => r.id);
+      if (stale.length) await table.deleteEmbeddedDocuments("TableResult", stale);
+      await table.createEmbeddedDocuments("TableResult", results);
+    }
     const die = templateDie();
     const update = { ...(table.name !== name ? { name } : {}), ...(die && !table.formula ? { formula: die } : {}) };
     if (Object.keys(update).length) await table.update(update);
