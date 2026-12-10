@@ -4801,3 +4801,34 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 **New evidence** (the ruling it qualifies is under 7 days old): `recordParts` (`lib/roll-mods.mjs`) reads no scope field, which the earlier cost line, naming these parts as unread, did not say; a situational throw written as a part would therefore add always.
 
 **Rejected.** Writing each as a part anyway. Strongest counter-argument: the row would state the cell whole (strong against: a part no reader reads, or one read too wide, reads as applied).
+
+## 2026-12-09 — Goods and coin writes take one turn across every client (T-1039)
+
+The owner, 2026-12-09: "I want them as a hotfix after". It supersedes the owner's 2026-11-29 acceptance of the row as is ("accept as is (location DECISIONS 2026-11-13)"). Example: two Judges each mint 1 gp onto one character 20 times at once, and the character ends exactly 40 gp richer, where it could end with less.
+
+**Ruled.** `inGoodsTurn` (`lib/goods-turn.mjs`) queues across clients; no call site changes and no write moves to another seat, since each window writes what Foundry lets it write and only the order travels.
+- The keeper is the lead window (`isLeadClient`) of `game.users.getDesignatedUser((u) => u.active)`: the active GM's lead window while a GM is connected, the one player every client agrees on with none. Its own writes cost no message.
+- Any other window sends `ask` to the keeper's user over the module's channel (`recipients`, as the seat election does), hears `heard`, writes on `turn` and sends `done`. The keeper holds its own lane while a remote holder writes, so its writes and every holder's turns form one order. The server acks and broadcasts a write in one step and delivers a `recipients` message synchronously, so the next holder's read sees the write before it.
+- A seat without Foundry's Query Users permission asks for no turn and writes as before, which keeps "2026-12-04 — Cross-client calls are Foundry's user queries" true of the turn: no fallback is built for a withdrawn permission.
+- `TURN_TIMINGS` is named: 3 s to be heard, 30 s for the turn once heard, a 15 s lease on a holder, 30 s of skipping a keeper that did not answer. A late `turn` after a give-up is dropped, so a write is made once.
+- Payments still relay to the active GM's seat (T-1235): the relay carries authority as well as order.
+- `splitOne` (the character sheet's Split, `equipment/item-sheet/stack.mjs`) writes its count in the turn too, which the plan found outside it. The orchestrator's call, not the owner's.
+
+**Supersedes in part** two entries in `docs/location/DECISIONS.md`, both older than 7 days (the owner's words are the cause): "2026-11-13 — The storage manager writes direct and is last-write-wins", its last-write-wins and its rejection of the socket-and-claim-token machinery (the writes stay direct); and "2026-11-25 — The storage manager opens on any seat and works on what it owns", its bullet that two seats at once are last-write-wins on distinct items.
+
+**Names, and does not supersede.** "2026-11-26 — A divide's copy has an id derived from the state read, so two seats make one (T-0761)": its derived id still guards a divide made while the keeper is skipped. "2026-12-04 — Cross-client calls are Foundry's user queries" rejected a default timeout (a reply after it becomes a second write) and a native fallback; neither is contradicted. The seat election of 2026-10-17 is reused for its channel, its lead and its reading of the server's order.
+
+**Rejected.**
+- Relaying every remaining entry point to the active GM (strength: medium): about four new handlers, callers that use the live Items returned, hooks and storage listeners moved to the GM's seat, and two windows of the active GM and the no-GM case left open.
+- `navigator.locks`: it elects among one browser's tabs and the case is a second device.
+- A lock or flag on the stack or actor: a second write to race, and a flag stranded by a seat that dies.
+- Queueing a hand edit, or an increment operator: a typed count is decided from the figure seen before any turn, and Foundry 14 has no increment.
+
+**Cost.**
+- A window that is not the keeper waits one round trip per write.
+- A silent keeper costs each asker one 3 s wait, repeated every 30 s while it stays silent, and that includes a keeper window still running code from before the update, which ignores the messages until it reloads. Writes in that time are unordered.
+- A dead holder delays the others up to the lease.
+- A hand edit stays last-write-wins.
+- Residue: other modules' writes, two keepers for an instant at a hand-over, a write still running when its lease ends, writes to compendium documents, and a seat whose Query Users permission was withdrawn.
+
+**Strongest counter, MEDIUM-HIGH.** A four-message protocol with timers sits on the path of every goods and coin write to close a rare race the owner once accepted, and "reuse before invention" points at extending the relays. Not HIGH: the relay route is worse on the evidence above, the turn reuses the election's channel and lead, and it edits no call site.

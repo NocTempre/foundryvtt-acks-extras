@@ -83,7 +83,7 @@ Retrieval stays ungated, and a Judge's own coin acts still pass.
 
 **Ruled.** Everything picked in the stash dialog moves in one transfer call, because a single move that fails halfway is far easier to reason about than twenty that each might. A container is flagged in the picker so nobody is surprised that its contents travel with it.
 
-## 2026-11-13 — The storage manager writes direct and is last-write-wins — SUPERSEDED IN PART 2026-11-25
+## 2026-11-13 — The storage manager writes direct and is last-write-wins — SUPERSEDED IN PART 2026-11-25, 2026-12-09
 
 **Ruled.** The manager is a GM tool, so its writes go direct with no sockets. Two GMs driving it at once is last-write-wins on distinct items, which is documented rather than defended against.
 **Rejected.** The socket-and-claim-token machinery: it exists for player-triggered flows, not for two people sharing one admin screen.
@@ -502,7 +502,7 @@ the display ever hid the rows. A new module setting or flag for who administers 
 families, rarity overrides, blocked classes) is open to every owner of a place. Where a Judge
 needs a place left alone, Configure Ownership is the whole of the override.
 
-## 2026-11-25 — The storage manager opens on any seat and works on what it owns
+## 2026-11-25 — The storage manager opens on any seat and works on what it owns — SUPERSEDED IN PART 2026-12-09
 
 **Authority** (owner, 2026-11-25, verbatim): "Tool permissions are hardcoded (e.g. summons)
 by server role instead of object ownership, only judge secrets are supposed to be an
@@ -539,7 +539,7 @@ is not in the list, and nobody can tell from the window that it exists.
   before. Each write is already owner-checked below the window: the place update,
   `setProvider` and `retrieve`, and `transfer` refuses a character the seat does not own.
 
-**Supersedes in part** [The storage manager writes direct and is last-write-wins](#2026-11-13--the-storage-manager-writes-direct-and-is-last-write-wins--superseded-in-part-2026-11-25):
+**Supersedes in part** [The storage manager writes direct and is last-write-wins](#2026-11-13--the-storage-manager-writes-direct-and-is-last-write-wins--superseded-in-part-2026-11-25-2026-12-09):
 its clause "The manager is a GM tool". The direct writes and last-write-wins stand. The entry
 was 12 days old. It also closes the "Open manager stays the Judge's" sentence of
 [A place's owner administers it](#2026-11-25--a-places-owner-administers-it).

@@ -205,7 +205,7 @@ export const storedCoinGC = (owner) => providersFor(owner).reduce((sum, entry) =
  * A transfer, a place stocked from a shelf, a delivery and a coin credit all
  * land through it, so they cannot disagree about which row an arrival joins.
  * Creates go before updates; either order lands the same rows. It waits its
- * turn behind every other write of goods or coin on this client
+ * turn behind every other write of goods or coin across every client
  * (`inGoodsTurn`) and plans from the rows as they stand then.
  *
  * @param {Actor} actor

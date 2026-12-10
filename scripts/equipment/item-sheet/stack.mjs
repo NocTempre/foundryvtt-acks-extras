@@ -27,6 +27,7 @@
  * (`holdsWrite`, `afterTurn`).
  */
 import { MODULE_ID } from "../constants.mjs";
+import { inGoodsTurn } from "../../lib/goods-turn.mjs";
 import { setWorn, siblingsOf, stackCountOf, isEquippable, canDivide, holdsVariation, divideStack, oneAtATime, bundleSizeOf } from "../../lib/item-model.mjs";
 import { quantityOf, isStackable, stackSignature } from "../../lib/storage-logic.mjs";
 import { copyIdFor, createCopyBeside } from "../../lib/stack-copy.mjs";
@@ -173,12 +174,23 @@ export function afterTurn(item, changes) {
  * stated bundle covers (`bundleSizeOf`, a quiver's twenty arrows). The split
  * item's id is derived from the state read (`copyIdFor`), so two seats splitting
  * one stack in the same moment make one: the second create is refused and that
- * seat moves nothing.
+ * seat moves nothing. The stack is read and reduced in the goods turn
+ * (`inGoodsTurn`), so a transfer or a join of the same stack is not
+ * overwritten by the reduction; the equip that follows is outside it.
  * @returns {Promise<Item|null>} the split item, or null when nothing moved
  */
 export async function splitOne(item) {
   if (!canSplit(item)) return null;
   const slot = wearSlotFor(item);
+  const created = await inGoodsTurn(() => splitNow(item, slot));
+  if (!created) return null;
+  await setWorn(created, slot);
+  return created;
+}
+
+/** `splitOne`'s read and its two writes, in the goods turn: the stack is read again when the turn comes. */
+async function splitNow(item, slot) {
+  if (!canSplit(item)) return null;
   const q = quantityOf(item);
   const taken = Math.min(bundleSizeOf(item), q.value);
   const data = item.toObject();
@@ -192,7 +204,6 @@ export async function splitOne(item) {
     : await getDocumentClass("Item").create(data);
   if (!created) return null;
   await item.update({ [q.path]: q.value - taken });
-  await setWorn(created, slot);
   return created;
 }
 

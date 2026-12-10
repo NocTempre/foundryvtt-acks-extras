@@ -726,10 +726,12 @@ function writesOf(pay, from, to, scope) {
  * The coins paid land before they are taken, and change lands before it is
  * taken, so a payment cut short leaves a duplicate and never a loss.
  *
- * A payment is written by one window: with a GM connected, any seat but the
- * active GM's (a player's, or a second Judge's) hands it over whole, because two
- * seats paying one place write its coin from two clients and only one client's
- * queue (`goods-turn.mjs`) is in order. The relay is made outside the turn.
+ * With a GM connected, any seat but the active GM's (a player's, or a second
+ * Judge's) hands the payment over whole: the active GM's seat writes what a
+ * seat that does not own a document it touches cannot, and plans again from the
+ * same arguments. Where it is written, the write waits its turn behind every
+ * other write of goods or coin on every client (`goods-turn.mjs`), so two seats
+ * paying one place count both. The relay is made outside the turn.
  * @returns {Promise<object>} `transferCoin`'s result; a reach refusal carries `outOfReach: true`
  */
 async function moveCoin(ask) {

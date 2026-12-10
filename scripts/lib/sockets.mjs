@@ -11,6 +11,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { automationSettled, isLeadClient, joinSeatElection } from "./automation-client.mjs";
+import { joinGoodsTurns } from "./goods-turn.mjs";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const handlers = new Map();
@@ -304,6 +305,10 @@ export function executeForOthers(name, payload) {
 // just before `ready`, and a window that led before then would answer for
 // events the seat's lead already handled.
 Hooks.once("ready", () => joinSeatElection({ channel: CHANNEL }));
+
+// The goods turn rides the same channel and asks the keeper, which is a seat's
+// lead window (`goods-turn.mjs`).
+Hooks.once("ready", () => joinGoodsTurns({ channel: CHANNEL }));
 
 // Every window runs a broadcast, the sender's id being the server's. Only a
 // name registered as a broadcast runs; a context with no native socket is
