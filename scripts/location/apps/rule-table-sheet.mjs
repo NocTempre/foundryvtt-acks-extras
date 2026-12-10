@@ -35,9 +35,9 @@ const CORE_TPL = "templates/sheets/roll-table";
 const SOURCE_PARTIAL = `${TPL}/source.hbs`;
 const DETAILS_PARTIAL = `${CORE_TPL}/result-details.hbs`;
 const ROW_PARTIAL = `${TPL}/column-row.hbs`;
-const KEY = `${LANG_PREFIX}.ruleTable`;
+const RULE_TABLE_PREFIX = `${LANG_PREFIX}.ruleTable`;
 
-const loc = (key, data) => (data ? game.i18n.format(`${KEY}.${key}`, data) : game.i18n.localize(`${KEY}.${key}`));
+const loc = (key, data) => (data ? game.i18n.format(`${RULE_TABLE_PREFIX}.${key}`, data) : game.i18n.localize(`${RULE_TABLE_PREFIX}.${key}`));
 const isBlank = (value) => value === undefined || value === null || value === "";
 
 /** The type's name in the module's words. */
@@ -101,7 +101,7 @@ export class AcksRuleTableSheet extends RollTableSheet {
     sheet: {
       tabs: [
         { id: "results", icon: "fa-solid fa-table-rows" },
-        { id: "columns", icon: "fa-solid fa-table-columns", label: `${KEY}.tabColumns` },
+        { id: "columns", icon: "fa-solid fa-table-columns", label: `${RULE_TABLE_PREFIX}.tabColumns` },
         { id: "summary", icon: "fa-solid fa-memo-pad" },
       ],
       initial: "results",
@@ -434,6 +434,6 @@ export class AcksRuleTableSheet extends RollTableSheet {
 export function registerRuleTableSheet() {
   foundry.applications.apps.DocumentSheetConfig.registerSheet(RollTable, MODULE_ID, AcksRuleTableSheet, {
     makeDefault: false,
-    label: `${KEY}.sheet`,
+    label: `${RULE_TABLE_PREFIX}.sheet`,
   });
 }
