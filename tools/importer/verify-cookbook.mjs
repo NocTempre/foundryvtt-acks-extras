@@ -31,6 +31,7 @@ import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/e
 import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
+import { statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { RASTERS, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
@@ -143,6 +144,14 @@ for (const file of bookFiles) {
   for (const id of ids) {
     const res = await executeEntry(doc, cb, registers, id, { trackClaims: true, pageCache, skipOps });
     const f = res.fields;
+
+    // A creature's `statCells` is proved again against the stat block and description the shipped executor reads back.
+    const cells = cb.entries[id].statCells;
+    if (cells !== undefined) {
+      const problems = statCellProblems(cells, f.stats ?? {}, descriptionText(f.description));
+      for (const problem of problems) console.log(`FAIL ${id}: ${problem}`);
+      if (problems.length) failures++;
+    }
 
     // Merge claims; flag cross-entry double-claims.
     for (const [item, field] of res.claims ?? []) {

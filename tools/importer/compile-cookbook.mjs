@@ -36,7 +36,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, profCellText, profCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems } from "../../scripts/importer/text-spans.mjs";
+import { classTexts, readsProblems, profCellText, profCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
@@ -899,7 +899,29 @@ function citeSpecs(specs, cite) {
 /*  Monster compilation                         */
 /* -------------------------------------------- */
 
-async function compileMonster(doc, entry, kindRow, glyphChars) {
+/**
+ * A creature's `statCells` (the spans its binders read the stat block's words
+ * by, `text-spans.mjs`), proven against the cells the compiled instructions
+ * execute to: the treasure, vision and raw ecology cells of the stat block and
+ * the description. A row that states none ships none; a span that does not prove
+ * throws, so the entry drops with a WARN.
+ * @param {object} doc the open reference book
+ * @param {object} entry the register row
+ * @param {object} fields the entry's compiled instructions
+ * @param {object} registers the compiled registers: the description reads its damage glyphs through them
+ * @returns {Promise<object|null>} the row's `statCells`, null where it states none
+ */
+async function provedStatCells(doc, entry, fields, registers) {
+  if (entry.statCells === undefined) return null;
+  const kept = Object.entries(fields).filter(([k]) => k === "description" || k === "stats.treasureType" || k === "stats.vision" || k.startsWith("stats._raw."));
+  const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields: Object.fromEntries(kept) } } };
+  const read = (await executeEntry(doc, probe, registers, entry.id, { skipOps: ["art"] })).fields;
+  const problems = statCellProblems(entry.statCells, read.stats ?? {}, descriptionText(read.description));
+  if (problems.length) throw new Error(`statCells: ${problems.join("; ")}`);
+  return entry.statCells;
+}
+
+async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
   // Per-entry ASSISTS (docs/importer/PIPELINE.md): chef-authored one-off directions the
   // compiler honors before its own heuristics. Supported: anchor (exact
   // display text), statPage, spoilsPage, noSpoils, noArt, artSelect, platePage, descStopHeading,
@@ -1420,12 +1442,14 @@ async function compileMonster(doc, entry, kindRow, glyphChars) {
     warn(`${entry.id}: ${leftover.length} unclaimed body item(s) on p.${page} e.g. ${leftover.slice(0, 3).map((i) => JSON.stringify(i.str.slice(0, 24))).join(" ")}`);
   }
 
+  const statCells = await provedStatCells(doc, entry, fields, registers);
   return {
     kind: entry.kind,
     name: entry.name,
     cite: citeFor(entry.book, page),
     pages: statPage !== page ? [page, statPage] : entry.pages,
     fields,
+    ...(statCells ? { statCells } : {}),
     ...(unmapped.length ? { _unmappedLabels: unmapped } : {}),
     ...(marginBoxes.length ? { _skips: { [page]: marginBoxes } } : {}),
   };
@@ -1856,12 +1880,14 @@ async function compileMonsterTemplate(doc, entry, kindRow, bookCtx) {
     if (boxes.length) skips[p] = boxes;
   }
 
+  const statCells = await provedStatCells(doc, entry, fields, bookCtx?.registers);
   return {
     kind: entry.kind,
     name: entry.name,
     cite: citeFor(entry.book, page),
     pages,
     fields,
+    ...(statCells ? { statCells } : {}),
     ...(Object.keys(template).length ? { template } : {}),
     ...(Object.keys(skips).length ? { _skips: skips } : {}),
   };
@@ -7606,6 +7632,7 @@ async function main() {
       // template page's FIXED rows ("Type: Monstrosity") bind like any
       // monster's; the "varies by …" rows fail their patterns and stay raw.
       kinds,
+      registers,
     };
     const pendingScenes = [];
     const pendingOrganisations = [];
@@ -7719,7 +7746,7 @@ async function main() {
       try {
         const compiled = axCompile
           ? await axCompile(doc, entry, kindRow, bookCtx)
-          : await compileMonster(doc, entry, kindRow, glyphChars);
+          : await compileMonster(doc, entry, kindRow, glyphChars, registers);
         const { _unmappedLabels, _skips, _details, ...ship } = compiled;
         if (_skips) {
           // Entries sharing a page report the same furniture; dedup on merge.

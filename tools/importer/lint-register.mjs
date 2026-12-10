@@ -16,6 +16,7 @@ import {
 } from "../../scripts/importer/scene-binding.mjs";
 import { regionGroupOf } from "../../scripts/importer/poi-binding.mjs";
 import { regionRoute } from "../../scripts/importer/transforms/region-scene.mjs";
+import { STAT_SLOTS } from "../../scripts/importer/text-spans.mjs";
 import { mapPlaceProblems } from "./register-rules.mjs";
 import { TERRAIN_KEY_KIND } from "../../scripts/importer/transforms/terrain-keys.mjs";
 import { ROUTE_KEY_KIND } from "../../scripts/importer/transforms/hex-lines.mjs";
@@ -101,6 +102,65 @@ const DAMAGE_GLYPH_KEYS = new Set(
 
 /** A box `{x0, x1, y0, y1}` of numbers that runs left to right and top to bottom. */
 const isBox = (b) => !!b && typeof b === "object" && ["x0", "x1", "y0", "y1"].every((k) => typeof b[k] === "number") && b.x0 < b.x1 && b.y0 < b.y1;
+
+/**
+ * What each slot of a creature's `statCells` may carry: `record` the keys of a
+ * slot stated as one record (`1` a span, `"list"` a list of spans), `items` the
+ * keys of each entry of a slot stated as a list of entries.
+ */
+const STAT_CELL_SHAPES = Object.freeze({
+  treasureType: { record: { marker: 1 } },
+  vision: { record: { kinds: "list", lightless: 1 } },
+  supplyCost: { record: { marker: 1, gp: 1 } },
+  trainingPeriod: { record: { marker: 1, months: 1 } },
+  trainingModifier: { record: { marker: 1, modifier: 1 } },
+  battleRating: { items: ["figure", "as"] },
+  reproduction: { record: { marker: 1, count: 1, young: 1, every: 1, unit: 1 } },
+  untrainedValue: { items: ["gp", "age"] },
+  trainedValue: { record: { marker: 1 }, items: ["gp", "role", "note"] },
+  spellcasting: { record: { class: 1, level: 1 } },
+});
+
+/** Whether `p` is a `[from, to]` pair of whole numbers, the first below the second. */
+const isSpanPair = (p) => Array.isArray(p) && p.length === 2 && p.every((n) => Number.isInteger(n) && n >= 0) && p[0] < p[1];
+
+/**
+ * The shape problems of a creature's `statCells` (a register row's, or a compiled
+ * entry's): a monster or monster template row only, a record of the known slots,
+ * each a record or a list of entries of `[from, to]` pairs under the keys its
+ * slot takes. Types only: what a span holds is the compiler's proof
+ * (`statCellProblems`), which needs the PDF.
+ * @param {object} e a register row or a cookbook entry
+ * @param {string} id the row's id
+ * @returns {string[]}
+ */
+function statCellsShapeProblems(e, id) {
+  if (e.statCells === undefined) return [];
+  if (e.kind !== "kind.monster" && e.kind !== "kind.monsterTemplate") return [`${id}: statCells belongs on a monster or monster template row only`];
+  if (!e.statCells || typeof e.statCells !== "object" || Array.isArray(e.statCells) || !Object.keys(e.statCells).length) return [`${id}: statCells is a non-empty record of slots`];
+  const out = [];
+  for (const [slot, v] of Object.entries(e.statCells)) {
+    const shape = STAT_CELL_SHAPES[slot];
+    if (!STAT_SLOTS.includes(slot) || !shape) {
+      out.push(`${id}: statCells has a slot that is no cell of a stat block`);
+      continue;
+    }
+    const keys = (rec, allowed, where) => {
+      if (!rec || typeof rec !== "object" || Array.isArray(rec)) return void out.push(`${id}: statCells.${slot} ${where} is a record`);
+      for (const [k, x] of Object.entries(rec)) {
+        const want = allowed[k];
+        if (!want) out.push(`${id}: statCells.${slot} ${where} has a key the slot does not take`);
+        else if (want === "list" ? !Array.isArray(x) || !x.every(isSpanPair) : !isSpanPair(x)) out.push(`${id}: statCells.${slot}.${k} is ${want === "list" ? "a list of" : "a"} [from, to] pair${want === "list" ? "s" : ""} of whole numbers`);
+      }
+    };
+    if (Array.isArray(v)) {
+      if (!shape.items || !v.length) out.push(`${id}: statCells.${slot} is not a list of entries`);
+      else v.forEach((item, i) => keys(item, Object.fromEntries(shape.items.map((k) => [k, 1])), `entry ${i}`));
+    } else if (!shape.record) out.push(`${id}: statCells.${slot} is a list of entries`);
+    else keys(v, shape.record, "slot");
+  }
+  return out;
+}
 
 /**
  * A picture extraction's shape problems (`kind.picture`, and `pictures[<page>]` in a
@@ -592,6 +652,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       }
       for (const problem of rowMetaProblems(e)) err(problem);
       for (const problem of profListSpanProblems(e)) err(problem);
+      for (const problem of statCellsShapeProblems(e, id)) err(problem);
       // `meta.slot` is the place an item row says it is worn, read off an
       // adventure item row only: a wear-slot key, or `none` for a thing nobody wears.
       if (e.meta?.slot !== undefined) {
@@ -1101,6 +1162,7 @@ if (fs.existsSync(COOKBOOK)) {
       for (const problem of pictureProblems(p, true)) err(`${label}: pictures.${page} ${problem}`);
     }
     for (const [id, e] of Object.entries(cb.entries ?? {})) {
+      for (const problem of statCellsShapeProblems(e, id)) err(`${label}: ${problem}`);
       for (const problem of specConditionProblems([...(e.fields?.effects?.specs ?? []), ...(e.fields?.rolls?.specs ?? [])])) err(`${label}: ${id} ${problem}`);
       if (e.kind === "kind.spell") for (const problem of spellExtractionProblems({ effects: e.fields?.effects?.specs, values: e.fields?.values?.specs })) err(`${label}: ${id} ${problem}`);
       for (const problem of spellcastingModProblems(e.fields?.effects?.specs, { selfId: id })) err(`${label}: ${id} ${problem}`);

@@ -4423,3 +4423,20 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: the pr
 **Rejected.** Moving the binders whole under their names (passes the whole gate while every word read goes with them; strongest counter, medium: it is the smallest diff). Thin in-place functions kept for their names (two functions whose only job is a name).
 
 **Cost.** Two callers merge instead of one binder returning everything; the merge ends with the binders' deletion.
+
+## 2026-12-10 — A creature's stat-block words are stated by position, and the word tables move with the binders' match set
+
+The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: an MM creature's vision kinds come from spans into its staged vision cell, read through a shared table, once `buildExtras` is gone. The owner, 2026-12-10: "Add these to this release, start the work in a new sessions". Example: this map, its authoring and the transform that reads it all ship in 2026.12.10.
+
+**Ruled.**
+- **The map.** A monster or monster template register row may state `statCells`: per slot (treasure, vision, supply, training period and modifier, battle rating, reproduction, untrained and trained values, spellcasting) a record of `[from, to]` spans into the staged cell, or for spellcasting into the description text. The row ships spans only. What a word span means comes from its slot's `byPrintKey` table in `text-spans.mjs`, never from the row, because a key authored per creature would be a page fact in the repository. The compiler proves the spans (`statCellProblems`) and an unproved row drops with a WARN; `verify-cookbook` proves them again. The draft tool (`tools/importer/draft-stat-cells.mjs`) writes proposals to scratch only.
+- **The tables hold the binders' match set, moved.** Their keys are the words the binders' patterns test. Those patterns have no word edge, so they also decide on inflected tokens. Where a binder decided on one in a printed cell of a book the transform serves, that token is a key with the binder's value (for example a plural of a young word, or a plural time unit). No token that no row decided on is added, so no row that reads blank today gets classified.
+- **A coined word is never a key.** A token that would not do its job as a common word is the book's expression (`.claude/rules/ip-doctrine.md`, printed names). The one row whose young are named by a coinage reads no young type.
+- **A figure is read by its characters.** The decimal reader takes digits, thousands commas, at most one point, and a point with no whole digit before it. Where a binder misread a printed decimal, the reader keeps the printed figure: untrained and trained values (T-1270), supply and training months (T-1266).
+- **The interval's figure is no count.** Where a reproduction cell's only figure belongs to its interval, no count is stated.
+
+**Rejected.**
+- Sub-token spans, or a prefix rule in the proof: either is a word read in code, the gap this program closes. Strongest counter, medium: it would need no new keys.
+- Keys for every plural of every table word: that classifies rows no binder classified, which is new vocabulary, not a move.
+
+**Cost.** Every table carries a few inflected keys, each one evidenced by a row. A disagreement a reader finds with a binder's reading is reported by row and slot, and the authoring pass does not apply it, so every output change is listed.

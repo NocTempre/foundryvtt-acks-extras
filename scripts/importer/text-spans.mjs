@@ -34,6 +34,11 @@
  * `readNameSpan`): one span, the hash of the box's text, and the place's own key,
  * which the span's `printKey` must equal. The box-and-span check (`boxSpanProblems`)
  * is shared with the terrain hints.
+ * A creature's stat-block words are stated the same way (`statCellProblems`,
+ * `readStatCells`): per cell a record of spans over the staged cell, or for the
+ * spellcasting sentence over the description's text (`descriptionText`). What a
+ * word span means comes only from the shared table of its slot, never from the
+ * row, and a figure is read by its characters, a decimal point included.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -755,4 +760,439 @@ export function readPersonFacts(row, sl, lookup) {
   const repertoire = fact("repertoire", repertoireProblems(row, line), () => (row.repertoire ?? [])
     .map((group) => ({ level: figureAt(group.level), names: group.names.map((span) => nameOfSpan(line, span)) })), []);
   return { class: printedClass, save, proficiencies, perDay, repertoire, blank };
+}
+
+/** The staged stat-block cell each slot of a creature's `statCells` reads, as a key of `fields.stats`. */
+export const STAT_CELLS = Object.freeze({
+  treasureType: "treasureType",
+  vision: "vision",
+  supplyCost: "_raw.supplyCost",
+  trainingPeriod: "_raw.trainingPeriod",
+  trainingModifier: "_raw.trainingModifier",
+  battleRating: "_raw.battleRating",
+  reproduction: "_raw.reproduction",
+  untrainedValue: "_raw.untrainedValue",
+  trainedValue: "_raw.trainedValue",
+});
+
+/** Every slot of `statCells`: the nine stat cells and the spellcasting sentence of the description. */
+export const STAT_SLOTS = Object.freeze([...Object.keys(STAT_CELLS), "spellcasting"]);
+
+/** The words that say a cell holds nothing to read, by `printKey` to the marker. */
+export const STAT_MARKERS = byPrintKey({ none: "none", untrainable: "untrainable" });
+
+/** The marker word each slot's cell may be stated as (`{marker}`). */
+const MARKER_OF = Object.freeze({
+  treasureType: "none",
+  supplyCost: "none",
+  trainingPeriod: "untrainable",
+  trainingModifier: "untrainable",
+  reproduction: "none",
+  trainedValue: "none",
+});
+
+/** The kinds of vision a vision cell names, by `printKey` to the vision key (`VISION_TYPES`), in the order a read lists them. */
+export const VISION_WORDS = byPrintKey({ standard: "standard", night: "night", lightless: "lightless", acute: "acute", blind: "blind" });
+
+/** What a battle rating's figure is the rating of, by `printKey` to the rating's key. */
+export const BATTLE_WORDS = byPrintKey({ individual: "individual", unit: "unit" });
+
+/**
+ * The words that name a reproduction cell's young, by `printKey` to the young type key (`YOUNG_TYPES`):
+ * the words the importer's reading of the cell has always matched, and the inflected forms a printed cell
+ * has been read through them as.
+ */
+export const YOUNG_WORDS = byPrintKey({
+  egg: "egg", eggs: "egg", hatchling: "egg", clutch: "egg", litter: "litter", spawn: "spawn",
+  foal: "live", calf: "live", pup: "live", pups: "live", puppies: "live", kit: "live", kits: "live", kittens: "live",
+  cub: "live", cubs: "live", whelp: "live", whelps: "live", infant: "live", joey: "live",
+  kid: "live", lamb: "live", piglet: "live", piglets: "live", fawn: "live", fawns: "live", live: "live", juvenile: "juvenile",
+});
+
+/** The time units of a reproduction interval, by `printKey` to the unit key (`INTERVAL_UNITS`), the plurals read as they have been. */
+export const INTERVAL_WORDS = byPrintKey({ year: "year", years: "year", month: "month", months: "month", week: "week", day: "day" });
+
+/** The word an interval's figure and unit follow, by `printKey`. */
+const INTERVAL_LEAD = byPrintKey({ every: "every" });
+
+/** The age markers an untrained value is printed against, by `printKey` to the age category (`AGE_CATEGORIES`). */
+export const AGE_MARKERS = byPrintKey({ A: "adult", J: "juvenile", B: "baby", e: "baby", egg: "baby" });
+
+/** The labels a trained value is printed against, by `printKey` to the role key (`TRAINED_ROLES`). */
+export const ROLE_WORDS = byPrintKey({
+  "war mount": "warMount", "work beast": "workbeast", workbeast: "workbeast", guard: "guard", mount: "mount", hunter: "hunter", herald: "herald",
+});
+
+const isPoint = (ch) => ch === "." || ch === ",";
+
+/**
+ * The figure a slice is, else null: digits with thousands commas and at most one
+ * decimal point, no separator at an end, and no digit, or separator that joins
+ * more digits, beside it, so a span cannot hold half a figure. A figure with no
+ * whole digit opens on its point, with no digit, point or word character before it.
+ */
+function decimalFigure(text, from, to) {
+  const part = sliceOf(text, from, to);
+  const bare = part !== null && part[0] === ".";
+  if (part === null || !(bare || isDigit(part[0])) || !isDigit(part[part.length - 1])) return null;
+  let points = 0;
+  for (let i = 0; i < part.length; i++) {
+    const ch = part[i];
+    if (isDigit(ch)) continue;
+    if (!isPoint(ch) || !(isDigit(part[i - 1]) || (bare && i === 0 && ch === ".")) || !isDigit(part[i + 1])) return null;
+    if (ch === "." ? ++points > 1 : points > 0) return null;
+  }
+  const before = text[from - 1] ?? "";
+  const after = text[to] ?? "";
+  if (bare && (isDigit(before) || isPoint(before) || isWordChar(before))) return null;
+  if (isDigit(before) || (isPoint(before) && isDigit(text[from - 2] ?? ""))) return null;
+  if (isDigit(after) || (isPoint(after) && isDigit(text[to + 1] ?? ""))) return null;
+  return Number(part.replaceAll(",", ""));
+}
+
+/** The figure a slice is as `decimalFigure` reads it, with a printed sign (`+` or `-`) directly before it allowed to open it. */
+function signedFigure(text, from, to) {
+  if (!isSign(text[from] ?? "")) return decimalFigure(text, from, to);
+  if (from > 0 && isWordChar(text[from - 1])) return null;
+  const body = decimalFigure(text, from + 1, to);
+  return body === null ? null : text[from] === "-" ? -body : body;
+}
+
+/** The whole count a slice is (a figure with no decimal point), else null. */
+function wholeCount(text, from, to) {
+  const n = decimalFigure(text, from, to);
+  return Number.isInteger(n) ? n : null;
+}
+
+/** The dice expression a slice is (digits, a `d`, digits, and optionally a signed modifier), as printed, else null. */
+function diceExpression(text, from, to) {
+  const part = sliceOf(text, from, to);
+  if (part === null) return null;
+  const sides = digitsEnd(part, 0);
+  if (sides === 0 || part[sides] !== "d") return null;
+  let end = digitsEnd(part, sides + 1);
+  if (end === sides + 1) return null;
+  if (end < part.length) {
+    if (!isSign(part[end])) return null;
+    const mod = digitsEnd(part, end + 1);
+    if (mod === end + 1 || mod !== part.length) return null;
+    end = mod;
+  }
+  if (from > 0 && isWordChar(text[from - 1])) return null;
+  const after = text[to] ?? "";
+  if (isWordChar(after) || (isSign(after) && isDigit(text[to + 1] ?? ""))) return null;
+  return part;
+}
+
+/** A count as a creature's reproduction cell states it: a dice expression as printed, else a whole figure as text. */
+function countText(text, from, to) {
+  const dice = diceExpression(text, from, to);
+  if (dice !== null) return dice;
+  const n = wholeCount(text, from, to);
+  return n === null ? null : String(n);
+}
+
+/** The slice a span holds when every character in it is a letter and none touches it, else null. */
+function lettersOf(text, span) {
+  const part = nameOfSpan(text, span);
+  return part !== null && [...part].every(isLetter) ? part : null;
+}
+
+/**
+ * The bracket label a span holds, as printed: characters with no bracket in them
+ * and no space at either end, directly inside one pair of brackets, else null.
+ */
+function labelOfSpan(text, span) {
+  const part = sliceOf(text, span[0], span[1]);
+  if (part === null || part[0].trim() === "" || part[part.length - 1].trim() === "") return null;
+  for (const ch of part) if (ch === "(" || ch === ")") return null;
+  return text[span[0] - 1] === "(" && text[span[1]] === ")" ? part : null;
+}
+
+/** The word that stands before index `at` of `text`, with at least one space between, else null. */
+function leadWord(text, at) {
+  let end = at;
+  while (end > 0 && text[end - 1].trim() === "") end--;
+  if (end === at) return null;
+  let start = end;
+  while (start > 0 && isWordChar(text[start - 1])) start--;
+  return start === end ? null : text.slice(start, end);
+}
+
+/** What each kind of stat span is, for a message. */
+const SPAN_IS = Object.freeze({
+  word: "no word of its table",
+  figure: "no whole figure",
+  count: "no whole count",
+  signed: "no whole signed figure",
+  reproduction: "no count",
+  letters: "no whole word of letters",
+  label: "no label directly inside brackets",
+});
+
+/**
+ * What a span holds as its kind reads it, null where it holds none: `word` the
+ * table value of whole words, `figure` a decimal figure, `count` a whole figure,
+ * `signed` a figure that may carry its sign, `reproduction` a dice expression or
+ * whole figure as text, `letters` one word of letters as printed, `label` the
+ * words inside a bracket as printed.
+ */
+function readStatSpan(text, span, kind, table) {
+  if (!Array.isArray(span) || span.length !== 2) return null;
+  const [from, to] = span;
+  switch (kind) {
+    case "word": {
+      const part = nameOfSpan(text, span);
+      return part === null ? null : (table.get(printKey(part)) ?? null);
+    }
+    case "figure": return decimalFigure(text, from, to);
+    case "count": return wholeCount(text, from, to);
+    case "signed": return signedFigure(text, from, to);
+    case "reproduction": return countText(text, from, to);
+    case "letters": return lettersOf(text, span);
+    case "label": return labelOfSpan(text, span);
+    default: return null;
+  }
+}
+
+const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * What is wrong with one slot's spans against its cell's text, and what they read
+ * as: `{problems, out}`, `out` the slot's part of the read (null where there is a
+ * problem). A message names the slot and the position, never a word.
+ */
+function inspectSlot(slot, v, text, lookup) {
+  const problems = [];
+  const fault = (message) => void problems.push(`${slot} ${message}`);
+  const spans = [];
+  const read = (where, span, kind, table, group) => {
+    const value = readStatSpan(text, span, kind, table);
+    if (value === null) fault(`${where} holds ${SPAN_IS[kind]}`);
+    else spans.push({ span, group });
+    return value;
+  };
+  const only = (keys) => {
+    for (const k of Object.keys(v)) if (!keys.includes(k)) fault(`has a key that is no part of it`);
+  };
+  const marker = (span) => {
+    const word = read("marker", span, "word", STAT_MARKERS);
+    if (word !== null && word !== MARKER_OF[slot]) fault("marker is not the word its cell states");
+    return word;
+  };
+  const itemsOf = (shape) => {
+    if (!Array.isArray(v) || !v.length) return void fault("is a non-empty list of entries");
+    v.forEach((item, i) => {
+      if (isRecord(item) && Object.keys(item).every((k) => shape.includes(k))) return;
+      fault(`entry ${i} is no record of its parts`);
+    });
+    return v.every((item) => isRecord(item) && Object.keys(item).every((k) => shape.includes(k))) ? v : null;
+  };
+  let out = null;
+  if (!isRecord(v) && !Array.isArray(v)) fault("is no record of spans");
+  else if (slot === "treasureType") {
+    if (isRecord(v)) only(["marker"]);
+    if (isRecord(v) && v.marker !== undefined && marker(v.marker) !== null) out = { treasure: "None" };
+    else if (!problems.length) fault("states no marker");
+  } else if (slot === "supplyCost" || slot === "trainingPeriod" || slot === "trainingModifier") {
+    const key = { supplyCost: "gp", trainingPeriod: "months", trainingModifier: "modifier" }[slot];
+    const kind = slot === "trainingModifier" ? "signed" : "figure";
+    if (!isRecord(v)) fault("is no record of spans");
+    else {
+      only(["marker", key]);
+      const stated = ["marker", key].filter((k) => v[k] !== undefined);
+      if (stated.length !== 1) fault("is stated one way: a marker or a figure");
+      else if (stated[0] === "marker") marker(v.marker);
+      else {
+        const n = read(key, v[key], kind);
+        if (n !== null && !problems.length) out = { secondary: { [{ gp: "supplyCost", months: "trainingMonths", modifier: "trainingModifier" }[key]]: n } };
+      }
+    }
+  } else if (slot === "vision") {
+    only(["kinds", "lightless"]);
+    const seen = new Map();
+    if (!Array.isArray(v.kinds)) fault("kinds is a list of spans");
+    else {
+      v.kinds.forEach((span, i) => {
+        const kind = read(`kind ${i}`, span, "word", VISION_WORDS, "kinds");
+        if (kind === null) return;
+        if (seen.has(kind)) fault(`kind ${i} repeats a kind`);
+        else seen.set(kind, span);
+      });
+    }
+    let range = null;
+    if (v.lightless !== undefined) {
+      const at = seen.get("lightless");
+      if (!at) fault("states a range with no lightless word");
+      else if (Array.isArray(v.lightless) && v.lightless[0] < at[1]) fault("lightless range lies before its word ends");
+      range = read("lightless", v.lightless, "count");
+    }
+    if (!problems.length) {
+      out = { vision: [...new Set(VISION_WORDS.values())].filter((k) => seen.has(k)), ...(range !== null ? { lightlessRange: range } : {}) };
+    }
+  } else if (slot === "battleRating") {
+    const items = itemsOf(["figure", "as"]);
+    const seen = new Set();
+    const got = {};
+    (items ?? []).forEach((item, i) => {
+      const n = read(`entry ${i} figure`, item.figure, "figure", undefined, "items");
+      const as = item.as === undefined ? "individual" : read(`entry ${i} as`, item.as, "word", BATTLE_WORDS, "items");
+      if (as === null) return;
+      if (seen.has(as)) fault(`entry ${i} rates one kind twice`);
+      seen.add(as);
+      if (n !== null) got[as] = n;
+    });
+    if (items && !problems.length) out = { secondary: { battleRating: { ...(got.individual !== undefined ? { individual: got.individual } : {}), ...(got.unit !== undefined ? { unit: got.unit } : {}) } } };
+  } else if (slot === "reproduction") {
+    if (!isRecord(v)) fault("is no record of spans");
+    else if (v.marker !== undefined) {
+      if (Object.keys(v).length > 1) fault("is stated one way: a marker or its parts");
+      else marker(v.marker);
+    } else {
+      only(["count", "young", "every", "unit"]);
+      if (!Object.keys(v).length) fault("states nothing");
+      const count = v.count === undefined ? null : read("count", v.count, "reproduction");
+      const young = v.young === undefined ? null : read("young", v.young, "word", YOUNG_WORDS);
+      const unit = v.unit === undefined ? null : read("unit", v.unit, "word", INTERVAL_WORDS);
+      const every = v.every === undefined ? null : read("every", v.every, "count");
+      if (v.every !== undefined && v.unit === undefined) fault("states a figure for no unit");
+      if (unit !== null && !problems.length) {
+        const lead = leadWord(text, (v.every ?? v.unit)[0]);
+        if (lead === null || !INTERVAL_LEAD.has(printKey(lead))) fault("unit does not follow the interval's word");
+        else if (v.every !== undefined && text.slice(v.every[1], v.unit[0]).trim() !== "") fault("every is not directly before its unit");
+      }
+      if (!problems.length) {
+        const reproduction = {
+          ...(count !== null ? { count } : {}),
+          ...(young !== null ? { youngType: young } : {}),
+          ...(unit !== null ? { interval: every ?? 1, intervalUnit: unit } : {}),
+        };
+        out = { secondary: { ...(young === "egg" ? { oviparous: true } : {}), ...(Object.keys(reproduction).length ? { reproduction } : {}) } };
+      }
+    }
+  } else if (slot === "untrainedValue") {
+    const items = itemsOf(["gp", "age"]);
+    const got = {};
+    (items ?? []).forEach((item, i) => {
+      const gp = read(`entry ${i} gp`, item.gp, "figure", undefined, "items");
+      const age = read(`entry ${i} age`, item.age, "word", AGE_MARKERS, "items");
+      if (age === null) return;
+      if (got[age] !== undefined) fault(`entry ${i} values one age twice`);
+      if (gp !== null) got[age] = gp;
+    });
+    if (items && !problems.length) out = { secondary: { untrainedValue: Object.fromEntries(["adult", "juvenile", "baby"].filter((k) => got[k] !== undefined).map((k) => [k, got[k]])) } };
+  } else if (slot === "trainedValue") {
+    if (isRecord(v)) {
+      only(["marker"]);
+      if (v.marker === undefined) fault("is a marker or a list of entries");
+      else marker(v.marker);
+    } else {
+      const items = itemsOf(["gp", "role", "note"]);
+      const list = [];
+      (items ?? []).forEach((item, i) => {
+        const value = read(`entry ${i} gp`, item.gp, "figure", undefined, "items");
+        if (item.role !== undefined && item.note !== undefined) fault(`entry ${i} states a role and a note`);
+        const role = item.role === undefined ? null : read(`entry ${i} role`, item.role, "label", undefined, "items");
+        const note = item.note === undefined ? null : read(`entry ${i} note`, item.note, "label", undefined, "items");
+        const mapped = role === null ? null : (ROLE_WORDS.get(printKey(role)) ?? null);
+        if (role !== null && mapped === null) fault(`entry ${i} role is no word of its table`);
+        if (value !== null) list.push({ role: mapped ?? "other", value, ...(note !== null ? { note } : {}) });
+      });
+      if (items && !problems.length) out = { secondary: { trainedValue: list } };
+    }
+  } else if (slot === "spellcasting") {
+    only(["class", "level"]);
+    const name = read("class", v.class, "letters");
+    const level = read("level", v.level, "count");
+    if (!problems.length) out = { spellcasting: { class: lookup?.classNamed?.(name)?.name ?? capitalizeWord(name), level } };
+  } else fault("is no slot of a stat block");
+  const placed = spans.filter((s) => Array.isArray(s.span) && s.span.length === 2).sort((a, b) => a.span[0] - b.span[0]);
+  const ends = {};
+  for (const s of spans) {
+    if (!s.group || !Array.isArray(s.span)) continue;
+    if (s.span[0] < (ends[s.group] ?? 0)) fault("has spans out of printed order");
+    ends[s.group] = Math.max(ends[s.group] ?? 0, s.span[1]);
+  }
+  placed.forEach((s, i) => i && s.span[0] < placed[i - 1].span[1] && fault("has two spans over the same characters"));
+  return { problems: [...new Set(problems)], out: problems.length ? null : (out ?? {}) };
+}
+
+const capitalizeWord = (s) => (s ? s.charAt(0).toUpperCase() + s.slice(1) : s);
+
+/** The text a slot's spans point into: the description for spellcasting, the staged cell otherwise, null where there is no cell. */
+const cellOf = (slot, stats, text) => (slot === "spellcasting" ? String(text ?? "") : typeof stats?.[STAT_CELLS[slot]] === "string" ? stats[STAT_CELLS[slot]] : null);
+
+/**
+ * The text a creature's description gives its `spellcasting` spans: the
+ * paragraphs' texts joined by one space, as the binders join them.
+ * @param {Array<{text?: string}>} paras the executed `fields.description`
+ * @returns {string}
+ */
+export function descriptionText(paras) {
+  return (Array.isArray(paras) ? paras : []).map((p) => p?.text ?? "").join(" ");
+}
+
+/**
+ * What is wrong with a creature's `statCells` against its staged stat block, as
+ * messages naming the slot and the position, never a word. A row is a record of
+ * slots (`STAT_CELLS`' keys and `spellcasting`), each a record of `[from, to]`
+ * spans into its cell (`spellcasting`: into the description text): a span is
+ * whole words whose `printKey` is in the slot's table, or a figure read as a
+ * figure, never a slice of a longer word or figure; the spans of a list lie in
+ * printed order and no two share a character; a cell is stated as a marker word
+ * or as readings, never both. Empty for a sound row.
+ * @param {object} statCells the entry's `statCells`
+ * @param {object} stats the executed `fields.stats`
+ * @param {string} text `descriptionText` of the executed `fields.description`
+ * @returns {string[]}
+ */
+export function statCellProblems(statCells, stats, text) {
+  if (!isRecord(statCells)) return ["statCells is no record of slots"];
+  const out = [];
+  if (!Object.keys(statCells).length) out.push("statCells states no cell");
+  for (const slot of Object.keys(statCells)) {
+    const cell = cellOf(slot, stats, text);
+    if (!STAT_SLOTS.includes(slot)) out.push("statCells has a slot that is no cell of a stat block");
+    else if (cell === null) out.push(`${slot} has no cell in the staged stat block`);
+    else out.push(...inspectSlot(slot, statCells[slot], cell, null).problems);
+  }
+  return out;
+}
+
+/**
+ * What a creature's `statCells` read: the treasure type, vision with its
+ * lightless range, the supply cost, training months and modifier, battle rating,
+ * reproduction, untrained and trained values and the class a creature casts as.
+ * A slot that does not prove (`statCellProblems`) reads blank and is named in
+ * `blank`; a cell the row does not state is not read, except the treasure type,
+ * which is copied as printed where the row states no marker for it (a type is a
+ * code, never a word). No slot writes a word into a figure's place, and a
+ * reproduction that reads nothing writes no record.
+ * @param {object|undefined} statCells the entry's `statCells`
+ * @param {object} stats the executed `fields.stats`
+ * @param {string} text `descriptionText` of the executed `fields.description`
+ * @param {{classNamed?: (name: string) => ({name: string}|null|undefined)}} [lookup] the world's class that a printed word names
+ * @returns {{system: object, extras: object, blank: string[]}} `system` is the treasure's part of the actor, `extras` the monster extras
+ */
+export function readStatCells(statCells, stats, text, lookup = {}) {
+  const cells = isRecord(statCells) ? statCells : {};
+  const extras = {};
+  const secondary = {};
+  const blank = [];
+  let treasure;
+  for (const slot of STAT_SLOTS) {
+    if (cells[slot] === undefined) continue;
+    const cell = cellOf(slot, stats, text);
+    const { problems, out } = cell === null ? { problems: ["no cell"], out: null } : inspectSlot(slot, cells[slot], cell, lookup);
+    if (problems.length) {
+      blank.push(slot);
+      continue;
+    }
+    if (out.treasure) treasure = out.treasure;
+    Object.assign(secondary, out.secondary);
+    for (const [k, value] of Object.entries(out)) if (k !== "treasure" && k !== "secondary") extras[k] = value;
+  }
+  if (treasure === undefined && !blank.includes("treasureType") && stats?.treasureType) treasure = stats.treasureType;
+  if (Object.keys(secondary).length) extras.secondary = secondary;
+  return { system: treasure === undefined ? {} : { details: { treasure: { type: treasure } } }, extras, blank };
 }
