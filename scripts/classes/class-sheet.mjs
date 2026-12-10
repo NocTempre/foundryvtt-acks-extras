@@ -9,11 +9,13 @@
  * anything a picker cannot say. Imported documents open in the same sheet, so
  * review-and-tweak and from-scratch homebrew are one workflow.
  *
- * Tabs are sheet-local (a `data-action="classTab"` toggle over sections in
- * one form): every field of every tab stays in the DOM, so submitOnChange
- * carries every field the sheet renders. An array row renders only some of
- * its fields and an array update replaces its rows whole, so
- * `_processFormData` fills the rest from the stored row.
+ * The tabs are Foundry's own (`static TABS`, the generic tab-navigation
+ * partial inside the one `form` part): a press runs `changeTab`, which
+ * toggles `.active` on the nav and the panes with no redraw, and `tabGroups`
+ * keeps the last tab for as long as the sheet object lives. Every pane stays
+ * in the DOM, so submitOnChange carries every field the sheet renders. An
+ * array row renders only some of its fields and an array update replaces its
+ * rows whole, so `_processFormData` fills the rest from the stored row.
  */
 import { MODULE_ID, LANG_PREFIX, CHASSIS_KEYS, CASTING_KINDS, REPERTOIRE_KINDS } from "./constants.mjs";
 import { pathGroups } from "./paths.mjs";
@@ -39,7 +41,10 @@ import { serialLane } from "../lib/lanes.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
 
-const TABS = ["overview", "builder", "progression", "awards", "casting", "paths", "templates", "inventory"];
+const TAB_IDS = ["overview", "builder", "progression", "awards", "casting", "paths", "templates", "inventory"];
+
+/** Core's tab bar, the markup the module's ability sheets render through their `tabs` part. */
+const TAB_NAV_PARTIAL = "templates/generic/tab-navigation.hbs";
 
 /** Options list from a vocab enum, with the current value marked selected. */
 const optionsOf = (enumObj, current, { blankLabel } = {}) => {
@@ -84,9 +89,6 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     form: { submitOnChange: true, closeOnSubmit: false },
     window: { resizable: true },
     actions: {
-      // NEVER "tab": ApplicationV2 reserves that action for its own tab
-      // machinery, which throws without a data-group and swallows the click.
-      classTab: ClassSheet.#onTab,
       ...rowActions(() => ClassSheet.#ROW_DEFAULTS),
       builderDerive: ClassSheet.#onBuilderDerive,
       templatesBuild: ClassSheet.#onTemplatesBuild,
@@ -97,11 +99,17 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
   };
 
   static PARTS = {
-    form: { template: `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`, scrollable: [".acks-extras-classes-body"] },
+    form: {
+      template: `modules/${MODULE_ID}/templates/classes/class-sheet.hbs`,
+      templates: [TAB_NAV_PARTIAL],
+      scrollable: [".acks-extras-classes-body"],
+    },
   };
 
-  /** The active sheet-local tab. */
-  #tab = "overview";
+  /** The one tab group; core prepares `context.tabs` from it and keeps the active id in `tabGroups`. */
+  static TABS = {
+    primary: { tabs: TAB_IDS.map((id) => ({ id, label: `${LANG_PREFIX}.sheet.tab.${id}` })), initial: "overview" },
+  };
 
   /** Training writes land in order: each edit rewrites the effect the last one left. */
   #trainingLane = serialLane();
@@ -114,12 +122,6 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     context.system = sys;
     context.editable = this.isEditable;
     context.canBuildTemplates = canBuildTemplates(this.item);
-    context.tabs = TABS.map((id) => ({
-      id,
-      active: id === this.#tab,
-      label: game.i18n.localize(`${LANG_PREFIX}.sheet.tab.${id}`),
-    }));
-    context.show = Object.fromEntries(TABS.map((id) => [id, id === this.#tab]));
     context.isStub = sys.isStub;
     // Rows whose experience the import could not read (a book that prints its
     // table as a picture): the sheet says so and points at the page, rather
@@ -432,11 +434,6 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
     const data = super._prepareSubmitData(event, form, formData, updateData);
     if (data.system) data.system = ClassData.normalize(data.system);
     return data;
-  }
-
-  static #onTab(event, target) {
-    this.#tab = target.dataset.tab ?? "overview";
-    this.render();
   }
 
   static async #onBuilderDerive() {

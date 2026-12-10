@@ -28,22 +28,13 @@
   opacity: 0.8;
 }
 
-/* The tab strip wraps rather than clips: eight tabs at a raised type size do
-   not fit one line of a narrow window, and a tab off the edge is a tab that
-   does not exist. */
-.acks-extras-classes-tabs {
-  display: flex;
+/* The tab bar is Foundry's own `nav.tabs` and wraps rather than clips: eight
+   tabs at a raised type size do not fit one line of a narrow window, and a tab
+   off the edge is a tab that does not exist. Core's `flex-flow: row nowrap`
+   sits in a cascade layer, so this unlayered rule wins whatever the
+   specificity; scoped to the sheet, it leaves every other bar alone. */
+.acks-extras-classes-sheet nav.tabs {
   flex-wrap: wrap;
-  gap: 0.25em;
-  margin: 0.25em 0;
-}
-.acks-extras-classes-tabs button {
-  flex: 1 1 auto;
-  padding: 0.2em 0.4em;
-}
-.acks-extras-classes-tabs button.active {
-  text-shadow: 0 0 6px var(--acks-spot);
-  font-weight: bold;
 }
 
 /* ONE scroll owner, and it is the BODY: the header and the tab strip stay
@@ -64,7 +55,7 @@
   min-height: 0;
 }
 .acks-extras-classes-root > .acks-extras-classes-header,
-.acks-extras-classes-root > .acks-extras-classes-tabs,
+.acks-extras-classes-root > nav.tabs,
 .acks-extras-classes-root > .notification {
   flex: 0 0 auto;
 }
@@ -904,8 +895,9 @@ legend > .acks-extras-classes-ctl {
   flex: 0 0 100%;
 }
 
-/* The constructor's own frame. Panes are shown by `hidden`, not by a class, so
-   a hidden pane needs no rule — but the visible one must lay itself out. */
+/* The constructor's own frame. Core's `.tab[data-tab]:not(.active)` hides an
+   inactive pane from inside a cascade layer, which an unlayered `display` here
+   would beat, so the pane takes its `display` only while `.active`. */
 .acks-extras-classes-root {
   display: flex;
   flex-direction: column;
@@ -913,9 +905,11 @@ legend > .acks-extras-classes-ctl {
 }
 
 .acks-extras-classes-tabpane {
-  display: flex;
   flex-direction: column;
   gap: 0.4rem;
+}
+.acks-extras-classes-tabpane.active {
+  display: flex;
 }
 
 /* A row of checkboxes reads as a row, not as a stack of one-word paragraphs. */

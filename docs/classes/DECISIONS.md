@@ -321,3 +321,13 @@ It runs at the end of `grantLanguages` (a pick the player made by hand is never 
 **Rejected.** Matching names at runtime (the pairing would live in code as printed words); a `vitals.homeland.language` field (a second truth beside the item); a second carrier or a grant outside the carrier (the pick would be counted twice); a `languages.homeland` field on the class (it hits the `bindClass` ratchet, and the human default already is the one pick). Strongest counter-argument to the human-with-a-pick rule: it infers which open pick is the homeland's (strength: medium). It stands because a human's one open pick is the homeland's by the page, and a Judge who disagrees clears the entry.
 
 **Cost.** A character whose player already spent every open slot gets no homeland language until one is freed, and a stamped item the player deletes returns when the class is applied again. The Judge's table has no form yet.
+
+## 2026-12-10 — The class sheet's tabs are Foundry's tab bar (T-1145, MD-7)
+
+The owner, 2026-12-10: "Add these to this release, start the work in a new sessions". The design picks below were approved by the orchestrator on a board, not by the owner. The class sheet kept its own tab list, held its tab on a private field and redrew the whole window on every press, while eight of the module's sheets already used Foundry's `static TABS`.
+
+**Ruled.** The strip is Foundry's own tab bar (`nav.tabs`, `_prepareTabs`, `changeTab`), the same bar as the ability and spell sheets, and the sheet's own tab styling is gone. A press shows the pane without a redraw: every pane is in the form already, because the form submits on change and needs every field. On a narrow window or at a raised type size the bar wraps onto a second row, a rule scoped to the class sheet, so every label stays whole. For example, a Judge pressing Inventory on a long class sees the pane at once, with the window not rebuilt. The tab names, their order and the panes are unchanged, and a sheet reopened in the same session still shows the tab it closed on, since Foundry keeps one sheet object per item and `tabGroups` lives on it.
+
+**Rejected.** Keeping the old button row on Foundry's machinery: it would keep a second tab look in the module for no reason a user gains. Redrawing on every press, as before: it rebuilds all eight panes to show one. Foundry's single unwrapped row: past the window's width the last tabs run off its edge.
+
+**Cost.** The strip looks like the module's other item sheets rather than a row of buttons.

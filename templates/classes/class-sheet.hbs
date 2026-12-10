@@ -20,11 +20,7 @@
 {{#if sibling}}<p class="notification info"><span>{{sibling.label}}: <a class="acks-extras-classes-refname" data-action="refOpen" data-ref="{{sibling.ref}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.refOpen"}}">{{sibling.name}}</a></span></p>{{/if}}
 {{#if credit}}<p class="notification info"><span>{{localize "ACKS-CLASSES.sheet.credit"}}: <a href="{{credit.url}}" target="_blank" rel="noopener noreferrer" data-tooltip="{{localize "ACKS-CLASSES.sheet.creditOpen"}}">{{credit.name}}</a></span></p>{{/if}}
 
-<nav class="acks-extras-classes-tabs">
-  {{#each tabs}}
-    <button type="button" data-action="classTab" data-tab="{{id}}" class="{{#if active}}active{{/if}}">{{label}}</button>
-  {{/each}}
-</nav>
+{{> "templates/generic/tab-navigation.hbs"}}
 
 {{!-- Every ladder key this class already names, plus the keys apply.mjs reads
       as the damage bonus — offered wherever a field must match a ladder. --}}
@@ -35,7 +31,7 @@
 
 <div class="acks-extras-classes-body">
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.overview}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.overview.cssClass}}" data-group="primary" data-tab="overview">
     <div class="form-group">
       <label>{{localize "ACKS-CLASSES.sheet.maximumLevel"}}</label>
       <input name="system.maximumLevel" type="number" value="{{system.maximumLevel}}" min="1" step="1" placeholder="{{localize "ACKS-CLASSES.sheet.capNone"}}"{{#if capTip}} data-tooltip-text="{{capTip}}"{{/if}} />
@@ -127,7 +123,7 @@
     </div>
   </section>
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.builder}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.builder.cssClass}}" data-group="primary" data-tab="builder">
     <div class="form-group">
       <label class="checkbox">
         <input type="checkbox" name="system.builder.enabled" {{#if builderState.enabled}}checked{{/if}} />
@@ -268,7 +264,7 @@
     {{/if}}
   </section>
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.progression}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.progression.cssClass}}" data-group="primary" data-tab="progression">
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.sheet.levels"}}
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="levels" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.level")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.level")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
@@ -349,7 +345,7 @@
     </fieldset>
   </section>
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.awards}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.awards.cssClass}}" data-group="primary" data-tab="awards">
     {{!-- What this class speaks (RR §I.10). The race document carries its own
           list and the two ADD; Intellect buys open slots on top, derived from
           the character and never authored here. --}}
@@ -424,7 +420,7 @@
     </fieldset>
   </section>
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.casting}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.casting.cssClass}}" data-group="primary" data-tab="casting">
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.sheet.casting.traditions"}}
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="casting" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.tradition")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.tradition")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
@@ -485,7 +481,7 @@
     </fieldset>
   </section>
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.paths}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.paths.cssClass}}" data-group="primary" data-tab="paths">
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.sheet.paths.list"}}
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="paths" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.pathGroup")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.pathGroup")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
@@ -546,7 +542,7 @@
     </fieldset>
   </section>
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.templates}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.templates.cssClass}}" data-group="primary" data-tab="templates">
     <fieldset>
       <legend>{{localize "ACKS-CLASSES.sheet.templates.list"}}
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="templates" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.template")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.template")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
@@ -673,7 +669,7 @@
     </fieldset>
   </section>
 
-  <section class="acks-extras-classes-tabpane" {{#unless show.inventory}}hidden{{/unless}}>
+  <section class="tab acks-extras-classes-tabpane {{tabs.inventory.cssClass}}" data-group="primary" data-tab="inventory">
     <fieldset data-accept-drop data-list="classProfs">
       <legend>{{localize "ACKS-CLASSES.sheet.inventory.classProfs"}}
         <button type="button" class="acks-extras-classes-ctl" data-action="rowAdd" data-array="inventory.classProfs" aria-label="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.classProf")}}" data-tooltip="{{localize "ACKS-CLASSES.sheet.ctl.add" what=(localize "ACKS-CLASSES.sheet.what.classProf")}}"><i class="fa-solid fa-plus" inert></i></button></legend>
