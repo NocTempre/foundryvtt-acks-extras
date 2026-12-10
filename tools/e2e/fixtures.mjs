@@ -18,6 +18,7 @@ import { openSeat } from "./seat.mjs";
 
 export { blocked } from "./env.mjs";
 export * from "./helpers.mjs";
+export * from "./clients.mjs";
 export { expect };
 
 /** Logged errors that are not a failure, by their exact text. */
