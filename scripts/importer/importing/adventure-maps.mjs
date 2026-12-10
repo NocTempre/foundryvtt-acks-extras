@@ -1884,10 +1884,14 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
       scene = await buildMap(id, row, ids);
     } catch (err) {
       // A map that cannot be built is left out alone: what the stored Adventure
-      // carried of it stays as it was, and every other map is still built.
-      refused.push(id);
+      // carried of it stays as it was, and every other map is still built. One
+      // whose page wants the PDF this seat lacks is owed, and the owed notice
+      // names the book; any other refusal is counted and logged.
       if (isPixelMiss(err)) owePictures(bookId);
-      console.error(`${MODULE_ID} | map ${id} not built for the Adventure`, err);
+      else {
+        refused.push(id);
+        console.error(`${MODULE_ID} | map ${id} not built for the Adventure`, err);
+      }
       scene = prior.get(id) ?? null;
       if (!scene) continue;
     }
