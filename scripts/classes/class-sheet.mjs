@@ -37,6 +37,7 @@ import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
 import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { serialLane } from "../lib/lanes.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -528,6 +529,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
   /** @override — the inventory ACCEPTS ability items; nothing is offered. */
   _onRender(context, options) {
     super._onRender(context, options);
+    keyboardTabs(this.element);
     if (!this.isEditable) return;
     bindDropHighlight(this.element);
     new foundry.applications.ux.DragDrop.implementation({
