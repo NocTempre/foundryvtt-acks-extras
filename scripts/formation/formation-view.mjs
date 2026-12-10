@@ -167,6 +167,7 @@ const tr = makeLoc("ACKS-FORMATION");
 const MAP_STATE_PREFIX = "ACKS-FORMATION.map.state";
 const STRIP_TIP_PREFIX = "ACKS-FORMATION.strip.tip";
 const CAMP_TIP_PREFIX = "ACKS-FORMATION.camp.tip";
+const WEATHER_EFFECT_PREFIX = "ACKS-FORMATION.travel.weather.effects";
 
 /** The lang key of the light table's page, said where the table is not imported. */
 const LIGHT_PAGE_KEY = "ACKS-FORMATION.frame.tip.refLight";
@@ -2275,12 +2276,12 @@ function countryOverrideRows(formation) {
  * clause, a dust wind that states no speed) prints nothing after its label.
  */
 function effectValue({ key, value, condition }) {
-  const loc = makeLoc("ACKS-FORMATION.travel.weather.effects");
+  const restWord = makeLoc(WEATHER_EFFECT_PREFIX);
   if (key.startsWith("throw.") || key.startsWith("forage.")) return signed(value);
   if (key === "visibility.feet") return `${value}'`;
   if (key === "visibility.factor" || key === "airSpeed") return `×${fractionLabel(value)}`;
   if (key === "dust") return value == null ? "" : `×${fractionLabel(value)}`;
-  if (key === "rest") return loc(value);
+  if (key === "rest") return restWord(value);
   if (key === "disease") {
     const cond = CONDITIONS[condition] ? game.i18n.localize(CONDITIONS[condition].label) : "";
     return [value == null ? "" : `${value}%`, cond ? `(${cond})` : ""].filter(Boolean).join(" ");
