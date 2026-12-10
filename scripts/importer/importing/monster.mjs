@@ -104,7 +104,6 @@ export function buildExtras(node) {
     const range = /lightless[^(]*\((\d+)/.exec(vis);
     if (range) extras.lightlessRange = parseInt(range[1], 10);
   }
-  if (s.otherSenses && !/^standard$/i.test(s.otherSenses)) extras.otherSenses = s.otherSenses;
 
   /* --- encounter --- */
   const d = parseEncounterLine(s.dungeonEnc);
