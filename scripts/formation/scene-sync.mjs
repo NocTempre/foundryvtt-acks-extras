@@ -11,7 +11,7 @@ import { MEASURE_FLAG, MEASURE_OVERRIDE_FLAG, measureOverrideOf } from "./measur
 import { VISION_MODES, senseProfile } from "../lib/senses.mjs";
 import { SETTING_MANAGE_VISION, applyTokenLight, applyTokenVision, syncTokenFromActor, visionClaimed } from "../lib/token-sync.mjs";
 import { uniform } from "../lib/dice-random.mjs";
-import { isPrimaryGM } from "../lib/util.mjs";
+import { isPrimaryGM, unset } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 
 /**
@@ -69,7 +69,7 @@ async function syncSceneFog(scene, formationsOnScene) {
   // An active map session forces SHARED exploration: all members contribute
   // to, and see, one union that the session archives into the Map item.
   const sessionActive = formationsOnScene.some((f) => f.mapSession?.sceneId === scene.id);
-  let original = scene.getFlag(MODULE_ID, "fogOriginal");
+  const original = scene.getFlag(MODULE_ID, "fogOriginal");
   const current = readFogValue(scene);
 
   // If the GM deliberately runs the scene without fog, don't force it on —
@@ -86,12 +86,9 @@ async function syncSceneFog(scene, formationsOnScene) {
   }
   if (current === target) return;
 
-  // Remember the pre-management value the first time we touch the scene.
-  if (original === undefined) {
-    original = current;
-    await scene.setFlag(MODULE_ID, "fogOriginal", current);
-  }
-  await scene.update({ "fog.mode": target });
+  // The pre-management value is remembered in the write that first changes it.
+  const remember = original === undefined ? { [`flags.${MODULE_ID}.fogOriginal`]: current } : {};
+  await scene.update({ ...remember, "fog.mode": target });
   if (fogIsEnabled(current) !== fogIsEnabled(target)) await announceFog(scene.name, fogIsEnabled(target));
 }
 
@@ -135,7 +132,9 @@ export function markSceneLeaving(scene) {
 /**
  * Run `fn` against a scene only while the world still holds it and its delete
  * is not on its way, resolved at call time because the caller awaits between
- * steps.
+ * steps. The check is made once, on entry, so `fn` writes the scene in one
+ * request: a delete requested while a first write is out reaches the server
+ * ahead of a second.
  */
 function withLiveScene(sceneId, fn) {
   const scene = leaving.has(sceneId) ? null : game.scenes.get(sceneId);
@@ -143,15 +142,14 @@ function withLiveScene(sceneId, fn) {
 }
 
 async function releaseMeasureFlag(scene) {
-  if (scene.getFlag(MODULE_ID, MEASURE_FLAG)) await scene.unsetFlag(MODULE_ID, MEASURE_FLAG);
-  if (scene.getFlag(MODULE_ID, MEASURE_OVERRIDE_FLAG) !== undefined) await scene.unsetFlag(MODULE_ID, MEASURE_OVERRIDE_FLAG);
+  const held = [MEASURE_FLAG, MEASURE_OVERRIDE_FLAG].filter((key) => scene.getFlag(MODULE_ID, key) !== undefined);
+  if (held.length) await scene.update(Object.fromEntries(held.map((key) => [`flags.${MODULE_ID}.${key}`, unset()])));
 }
 
 async function releaseSceneFog(scene) {
   const original = scene.getFlag(MODULE_ID, "fogOriginal");
   if (original === undefined) return;
-  if (readFogValue(scene) !== original) await scene.update({ "fog.mode": original });
-  await scene.unsetFlag(MODULE_ID, "fogOriginal");
+  await scene.update({ "fog.mode": original, [`flags.${MODULE_ID}.fogOriginal`]: unset() });
 }
 
 /* -------------------------------------------- */
