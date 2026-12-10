@@ -47,7 +47,9 @@
  *          the new token stream is the old one with tokens taken out and nothing
  *          added, so the symbol reads no more than it did. A row leaves only
  *          with its code: a row deleted while its code stands, in place or
- *          followed, is refused unless a transform names each source it served,
+ *          followed, is refused unless a transform names each source it served
+ *          or its row counted reads its code makes on neither side by the
+ *          classifier the run holds (a read once miscounted),
  *          and code moved into a module holding no row is judged as a transform
  *          of its own. A row may go with its code, renamed or moved, under its
  *          id. A kept row whose sources narrowed is judged the same way
@@ -531,6 +533,13 @@ export function diffProblems({ changes, from, to, entries }) {
   const rowless = (rel) => !toIdx.has(rel) && !fromIdx.has(baseOf(rel));
   const skipOf = (s, rows, selves) => (rows ?? []).filter((r) => !selves.includes(r.symbol) && r.symbol !== "*").flatMap((r) => s.symbols.filter((x) => x.name === r.symbol).flatMap((x) => x.ranges));
   const within = (ranges, inner) => (ranges === null ? true : inner.every(([x, y]) => ranges.some(([a, z]) => x >= a && y <= z)));
+  /* The reads one symbol makes on one side, scanned with it the only listed symbol so a read in a nested function counts for it; `*` is the whole file. */
+  const readsIn = (side, rel, name) => {
+    const text = side.read(rel);
+    if (text === null) return 0;
+    const s = scanFile(text, rel, side.has, new Set([name]), isWatched(rel));
+    return s.reads.filter((r) => name === "*" || r.symbol === name).reduce((n, r) => n + r.n, 0);
+  };
   for (const base of from.rows) {
     const at = followed.get(base.id);
     if (!at) continue;
@@ -561,8 +570,10 @@ export function diffProblems({ changes, from, to, entries }) {
     const pool = row === null ? [transform, ...homes, ...changedModules.filter(rowless)] : [transform, ...homes];
     const loose = removed.filter((gone) => !pool.some((rel) => evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
     if (row === null) {
+      // A row that counted reads its code makes on neither side, by the classifier this run holds, was miscounted: no source left it, so it leaves with nothing to name.
+      const misread = sum(base.sourceReads) > 0 && readsIn(F, base.path, base.symbol) === 0 && parts.every((p) => readsIn(T, p.rel, p.sym?.name ?? "*") === 0);
       // A row leaves only with its code, or with its sources taken over: its code standing anywhere in the tip keeps them listed.
-      if (loose.length) problems.push(`touch: ${label} left the ratchet while its code stands${goneTo}, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}). Keep the row, moving it with its code under its id, or take them off through a transform the row names. ${held}`);
+      if (loose.length && !misread) problems.push(`touch: ${label} left the ratchet while its code stands${goneTo}, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}). Keep the row, moving it with its code under its id, or take them off through a transform the row names. ${held}`);
       continue;
     }
     const readsDown = sum(row.sourceReads) < sum(base.sourceReads);

@@ -88,6 +88,8 @@ export const PURE = new Set([
   "convertName", "joinContinuation", "isPixelMiss", "stemNw", "frequencyTextOf", "slugLabel", "hash36",
   "printKey", "printedNameOf", "titleCaseHeading", "escapeText", "pictureBlob", "cropBox", "SPOIL_RE",
   "wirePdfjs", "holdingLive",
+  // a picked file paired with a book by its name, its size and the registry's title pattern
+  "matchFilesToBooks",
   // constants and state vocabulary of a tap module
   "CLAUSE_FIELDS", "LOCATABLE_FIELDS", "FREQ", "IDLE_MS", "PARSE_STAMP", "TEXT_STATES", "WALL_MODES",
   "WALL_TRACE_VERSION", "KIND", "BOX_PAD", "SCALE",
