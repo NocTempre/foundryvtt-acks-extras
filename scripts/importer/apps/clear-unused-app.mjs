@@ -19,7 +19,8 @@ const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 /** The types a list is grouped by, in the order its groups show. */
 const TYPE_ORDER = Object.freeze(["Scene", "Actor", "Item", "JournalEntry", "RollTable"]);
 
-const loc = makeLoc(`${LANG_PREFIX}.clear`);
+const TEXT_PREFIX = `${LANG_PREFIX}.clear`;
+const loc = makeLoc(TEXT_PREFIX);
 
 let instance = null;
 

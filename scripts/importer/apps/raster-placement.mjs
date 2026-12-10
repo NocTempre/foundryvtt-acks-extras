@@ -22,7 +22,8 @@
 import { LANG_PREFIX } from "../constants.mjs";
 import { escape as esc, makeLoc } from "../../lib/util.mjs";
 
-const loc = makeLoc(`${LANG_PREFIX}.rasters`);
+const TEXT_PREFIX = `${LANG_PREFIX}.rasters`;
+const loc = makeLoc(TEXT_PREFIX);
 
 /** A figure to a thousandth of a pixel, what the fields show and a saved placement keeps. */
 const milli = (v) => Math.round(v * 1000) / 1000;

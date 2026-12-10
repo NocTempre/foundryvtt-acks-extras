@@ -20,7 +20,8 @@ import { LANG_PREFIX } from "../constants.mjs";
 import { escape as esc, makeLoc } from "../../lib/util.mjs";
 import { PREGEN_ANSWERS, pregenDefault } from "../held-edits.mjs";
 
-const loc = makeLoc(`${LANG_PREFIX}.ui`);
+const TEXT_PREFIX = `${LANG_PREFIX}.ui`;
+const loc = makeLoc(TEXT_PREFIX);
 
 /** The longest text a cell shows, and the longest its tooltip carries. */
 const SHOWN = 160;

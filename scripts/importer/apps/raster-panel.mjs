@@ -30,7 +30,8 @@ import { refusalKey } from "../tiff-raster.mjs";
 import { PictureRefusal, RasterError, worldRasterShelf } from "../raster-shelf.mjs";
 import { openPlacementDialog } from "./raster-placement.mjs";
 
-const loc = makeLoc(`${LANG_PREFIX}.rasters`);
+const TEXT_PREFIX = `${LANG_PREFIX}.rasters`;
+const loc = makeLoc(TEXT_PREFIX);
 
 /** What each file is doing now, by `<source>.<file>`: `reading` or `uploading`. */
 const progress = new Map();

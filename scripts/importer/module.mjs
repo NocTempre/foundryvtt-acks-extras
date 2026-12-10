@@ -834,7 +834,8 @@ async function booksWithPdf(records = null) {
 }
 
 /** A localized Books-tab string. */
-const uiText = makeLoc(`${LANG_PREFIX}.ui`);
+const TEXT_PREFIX = `${LANG_PREFIX}.ui`;
+const uiText = makeLoc(TEXT_PREFIX);
 
 /** Text led by the module id, the way every importer notice is. Notices take their prefix here, and lang strings carry none. */
 const prefixed = (text) => `${MODULE_ID} | ${text}`;

@@ -20,7 +20,8 @@ import { mapDigest } from "../arb/extract.mjs";
 import { pressPosts, postState } from "../arb/press.mjs";
 import { worldStagingStore } from "../staging.mjs";
 
-const loc = makeLoc(`${LANG_PREFIX}.posts`);
+const TEXT_PREFIX = `${LANG_PREFIX}.posts`;
+const loc = makeLoc(TEXT_PREFIX);
 
 /** The world's store, made on first use. */
 let store = null;

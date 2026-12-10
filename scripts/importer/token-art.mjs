@@ -23,7 +23,8 @@ import { ART_FIT, indexSource, planApply, planRestore, planPlaced, isWildcardPat
 
 const FLAG = "tokenArt";
 const FIELDS = ["type", "img", "prototypeToken.texture.src", "prototypeToken.randomImg"];
-const loc = makeLoc(`${LANG_PREFIX}.manager`);
+const TEXT_PREFIX = `${LANG_PREFIX}.manager`;
+const loc = makeLoc(TEXT_PREFIX);
 
 /** The Actor packs of one active package other than this module. */
 const packsOf = (packageId) => [...game.packs].filter((p) => p.documentName === "Actor" && p.metadata?.packageType === "module" && p.metadata?.packageName === packageId);

@@ -19,7 +19,8 @@ import { importStartingAge } from "./importing/starting-age.mjs";
 /** The client setting key holding whether this seat dismissed the first-run band. */
 export const SETTING_DISMISSED = "gettingStartedDismissed";
 
-const t = makeLoc(`${LANG_PREFIX}.gs`);
+const TEXT_PREFIX = `${LANG_PREFIX}.gs`;
+const t = makeLoc(TEXT_PREFIX);
 
 /** Registers the per-seat (client) dismissal flag at init; it is togglable in settings. */
 export function registerGettingStartedSettings() {
