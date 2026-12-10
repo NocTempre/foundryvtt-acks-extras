@@ -41,37 +41,55 @@ export async function ensureLibraryPack(type, line = null) {
 }
 
 /**
- * A folder path inside ONE shelf, made where missing — the same find-or-create
- * the importer's own tree does, without its promise cache: the feature writers
- * run one pass at a time. A path deeper than a pack allows is cut, so the
- * document lands one level up rather than nowhere. Folders made here carry the
- * importer's cookbook stamp, so Remove Imports still recognises them. With no
- * pack the path is made in the sidebar instead, unstamped: a sidebar folder is
- * the Judge's own, and a seat that may not create one gets the rejection.
+ * A folder path inside ONE shelf, made where missing: the one find-or-create
+ * walk of the library's folders, the importer's tree and the feature writers'
+ * shelves alike. A path deeper than a pack allows is cut, with a console
+ * warning naming it, so the document lands one level up rather than nowhere.
+ * Folders made in a pack carry the importer's cookbook stamp, so Remove Imports
+ * still recognises them. With no pack the path is made in the sidebar instead,
+ * unstamped unless `stampSidebar` asks: a sidebar folder is the Judge's own,
+ * and a seat that may not create one gets the rejection.
  *
  * @param {object|null} pack the CompendiumCollection to file inside, or null for the sidebar
  * @param {string} type the document type the folders file
  * @param {string[]} names the path, root first
+ * @param {object} [options]
+ * @param {Map<string, Promise<object>>|null} [options.claims] a caller-owned map holding each level's
+ *   find-or-create promise under `type|pack|parent|name`, so concurrent callers share one create. A caller
+ *   that clears entries by their `type|` prefix forgets folders a deleted pack took with it. With none,
+ *   every call walks the folders as they stand.
+ * @param {boolean} [options.stampSidebar] make a sidebar folder with the data a pack's folder gets
+ *   (`sorting: "a"` and the cookbook stamp)
  * @returns {Promise<object|null>} the deepest folder made or found
  */
-export async function ensureFolderIn(pack, type, names) {
+export async function ensureFolderIn(pack, type, names, { claims = null, stampSidebar = false } = {}) {
   const path = (names ?? [])
     .filter(Boolean)
     .map((n) => String(n).trim())
-    .filter(Boolean)
-    .slice(0, PACK_FOLDER_DEPTH);
+    .filter(Boolean);
+  if (path.length > PACK_FOLDER_DEPTH) {
+    console.warn(`${MODULE_ID} | folder path "${path.join(" / ")}" is deeper than ${PACK_FOLDER_DEPTH} — truncated.`);
+    path.length = PACK_FOLDER_DEPTH;
+  }
+  const make = (name, parentId) => {
+    if (!pack && !stampSidebar) return Folder.implementation.create({ name, type, folder: parentId });
+    // Marked so removal can find it; an adopted folder stays unmarked.
+    const data = { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${name}` } } } };
+    return pack ? Folder.create(data, { pack: pack.collection }) : Folder.implementation.create(data);
+  };
   let parent = null;
   for (const name of path) {
     const parentId = parent?.id ?? null;
-    const known = (pack?.folders ?? game.folders).find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId);
-    if (known) parent = known;
-    else if (!pack) parent = await Folder.implementation.create({ name, type, folder: parentId });
-    else {
-      parent = await Folder.create(
-        { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${name}` } } } },
-        { pack: pack.collection },
-      );
+    const key = `${type}|${pack?.collection ?? "world"}|${parentId ?? "root"}|${name}`;
+    // The promise is claimed, so a concurrent caller awaits the first one's folder.
+    let pending = claims?.get(key);
+    if (!pending) {
+      pending = (async () =>
+        (pack?.folders ?? game.folders).find((f) => f.type === type && f.name === name && (f.folder?.id ?? null) === parentId) ??
+        (await make(name, parentId)))();
+      claims?.set(key, pending);
     }
+    parent = await pending;
   }
   return parent;
 }
