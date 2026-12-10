@@ -100,12 +100,11 @@ export class AcksRuleTableSheet extends RollTableSheet {
   static TABS = {
     sheet: {
       tabs: [
-        { id: "results", icon: "fa-solid fa-table-rows" },
+        { id: "results", icon: "fa-solid fa-table-rows", label: "TABLE.TABS.results" },
         { id: "columns", icon: "fa-solid fa-table-columns", label: `${RULE_TABLE_PREFIX}.tabColumns` },
-        { id: "summary", icon: "fa-solid fa-memo-pad" },
+        { id: "summary", icon: "fa-solid fa-memo-pad", label: "TABLE.TABS.summary" },
       ],
       initial: "results",
-      labelPrefix: "TABLE.TABS",
     },
   };
 
