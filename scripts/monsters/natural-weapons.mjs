@@ -45,6 +45,24 @@ export function naturalWeaponDamageMap() {
   return Object.keys(out).length ? out : null;
 }
 
+// `sting` and `stinger` are one concept under two keys (`NATURAL_WEAPONS`), so a
+// word of either is looked up under the other when the table lists only that.
+const SAME_WEAPON = Object.freeze({ sting: "stinger", stinger: "sting" });
+
+/**
+ * The imported damage type of one natural weapon word (`bite`, `Claws`' stem,
+ * a `NATURAL_WEAPONS` key), or null where the word is blank, the table was not
+ * imported or it does not list the weapon.
+ * @param {string|null|undefined} word
+ * @returns {string|null}
+ */
+export function naturalTypeOf(word) {
+  const key = fold(word);
+  if (!key) return null;
+  const map = naturalWeaponDamageMap();
+  return map?.[key] ?? map?.[SAME_WEAPON[key]] ?? null;
+}
+
 /** A stored hit-dice figure as `{count, bonus}`, or null where it is not whole numbers. */
 function hitDiceOf(raw) {
   const count = Number(raw?.count);

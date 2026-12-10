@@ -17,6 +17,7 @@ import assert from "node:assert/strict";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { mapPairs } from "../../scripts/importer/stats-map.mjs";
+import { weaponsFromRoutine } from "../../scripts/importer/importing/monster.mjs";
 import { extraordinaryEdges, naturalWeaponDamageMap, NATURAL_DOC } from "../../scripts/monsters/natural-weapons.mjs";
 import { NATURAL_WEAPONS } from "../../scripts/lib/vocab.mjs";
 import { PRIORITY, registerTable, resetTables } from "../../scripts/lib/tables.mjs";
@@ -85,19 +86,26 @@ const flagsOf = (item) => item.flags["acks-extras"];
 /** The system's own damage fields, where the type and the mark are written. */
 const baseOf = (item) => item.system.damage.base;
 
+/** The weapons an import writes for a routine and its damage cell, with the imported damage table `table` registered (none when null). */
+const routineItems = (table, types = null) => {
+  resetTables();
+  if (table) registerTable({ id: NATURAL_DOC, tables: { naturalWeaponDamage: table } }, { priority: PRIORITY.WORLD });
+  return weaponsFromRoutine("2 (bite, claw 5+)", "1d6 / 1d4", types).items;
+};
 {
-  const items = attack("bite, claw", "1d6 / 1d4", [], { naturalDamage: { bite: "cold" } });
+  const items = routineItems({ cold: { weapons: ["bite"] } });
   check("a listed weapon takes the imported type", Array.from(baseOf(items[0]).types).join() === "cold" && flagsOf(items[0]).naturalWeapon === "bite");
   check("a weapon the table does not list carries no type", !("types" in baseOf(items[1])) && flagsOf(items[1]).naturalWeapon === "claw");
   check("the die is the base formula", baseOf(items[0]).formula === "1d6" && baseOf(items[1]).formula === "1d4");
 }
 {
-  const items = attack("bite, claw", `1d6${FIRE_ICON} / 1d4`, [], { naturalDamage: { bite: "cold", claw: "cold" } });
+  const items = routineItems({ cold: { weapons: ["bite", "claw"] } }, [{ key: "fire" }, null]);
   check("the stat block's own icon outranks the table", baseOf(items[0]).types.join() === "fire" && baseOf(items[1]).types.join() === "cold");
 }
 {
-  const items = attack("bite, claw", "1d6 / 1d4", [], {});
+  const items = routineItems(null);
   check("with no table imported no natural weapon carries a type", items.every((i) => !("types" in baseOf(i))));
+  resetTables();
 }
 {
   const [item] = attack("bite", `1d6${FIRE_ICON}`, [{ label: "Type", value: "Incarnation" }, { label: "Hit Dice", value: "1" }, { label: "Size", value: "Man" }], {});

@@ -28,6 +28,7 @@ import { hdFormula } from "../../lib/actor-read.mjs";
 import { parseEncounterLine, appearingFormula } from "../../lib/encounter-line.mjs";
 import { ALIGN_WORD } from "../character-binding.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
+import { naturalTypeOf } from "../../monsters/natural-weapons.mjs";
 import { scanMonsterSpells, castsAsClass, castSourceOf } from "../../magic/spell-names.mjs";
 import {
   slotsFromCells, slotsOfClass, coreSlotsPatch, repertoireFor, spellPayload, spellsByName, classNamed,
@@ -447,7 +448,7 @@ export function bindMonster(node) {
         },
         system: {
           description: "",
-          damage: weaponBaseDamage(formula, seg.damageType?.key, seg.quality === "extraordinary"),
+          damage: weaponBaseDamage(formula, seg.damageType?.key ?? naturalTypeOf(seg.naturalWeapon), seg.quality === "extraordinary"),
           bonus: { attack: 0, damage: 0 }, melee: true, missile: false, equipped: mi === 0,
           pattern: "transparent", counter: { value: 1, max: 1 }, cost: 0, weight: 0, weight6: 0,
         },
@@ -573,7 +574,11 @@ const nameLabelOf = (label) =>
     .trim()
     .replace(/\b[a-z]/g, (c) => c.toUpperCase());
 
-/** One weapon-item payload, the same shape bindMonster embeds. */
+/**
+ * One weapon-item payload, the same shape bindMonster embeds. A natural weapon
+ * the page prints no damage icon for takes the type the imported table lists it
+ * against (`naturalTypeOf`); with no table it stays untyped.
+ */
 const weaponPayload = (name, damage, { naturalWeapon = null, damageType = null, attackMode = 0 } = {}) => ({
   name,
   type: "weapon",
@@ -585,7 +590,7 @@ const weaponPayload = (name, damage, { naturalWeapon = null, damageType = null, 
     },
   },
   system: {
-    description: "", damage: weaponBaseDamage(damage, damageType), bonus: { attack: 0, damage: 0 }, melee: true, missile: false, equipped: attackMode === 0,
+    description: "", damage: weaponBaseDamage(damage, damageType ?? naturalTypeOf(naturalWeapon)), bonus: { attack: 0, damage: 0 }, melee: true, missile: false, equipped: attackMode === 0,
     pattern: "transparent", counter: { value: 1, max: 1 }, cost: 0, weight: 0, weight6: 0,
   },
 });
@@ -1591,15 +1596,7 @@ export function bindLegacyMonster(node) {
   if (m && dmg) {
     bound.items = [
       ...(bound.items ?? []),
-      {
-        name: capitalize(m[1].trim()),
-        type: "weapon",
-        img: DEFAULT_IMG.ATTACK,
-        system: {
-          description: "", damage: weaponBaseDamage(dmg), bonus: { attack: 0, damage: 0 }, melee: true, missile: false, equipped: true,
-          pattern: "transparent", counter: { value: 1, max: 1 }, cost: 0, weight: 0, weight6: 0,
-        },
-      },
+      weaponPayload(capitalize(m[1].trim()), dmg, { naturalWeapon: stemNw(m[1]) }),
     ];
   }
   return bound;
@@ -1672,15 +1669,7 @@ export function bindNpc(node) {
     // A creature modifier lifted from the line's own damage clause is core's addition to each routine's die.
     takeBackWeaponModifier(items, lift?.mod);
   } else if (sl.atk?.text) {
-    items.push({
-      name: capitalize(sl.atk.text),
-      type: "weapon",
-      img: DEFAULT_IMG.ATTACK,
-      system: {
-        description: "", damage: weaponBaseDamage(lift?.formula ?? (diceOf(sl.dmg) || "")), bonus: { attack: 0, damage: 0 }, melee: true, missile: false, equipped: true,
-        pattern: "transparent", counter: { value: 1, max: 1 }, cost: 0, weight: 0, weight6: 0,
-      },
-    });
+    items.push(weaponPayload(capitalize(sl.atk.text), lift?.formula ?? (diceOf(sl.dmg) || ""), { naturalWeapon: stemNw(sl.atk.text) }));
   }
   // Targets the import holds nothing for (an abbreviation no class owns, a class not imported) are left unwritten and listed unread.
   const statline = system.saves || gone("save") ? sl : { ...sl, unread: [...unread, "save"] };

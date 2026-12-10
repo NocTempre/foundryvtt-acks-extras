@@ -8,9 +8,9 @@ import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
 import { setWorn, declaresSlots, slotsOf, isEquippable, gearOf, bundleSizeOf } from "../lib/item-model.mjs";
 import { LIGHT_SOURCES } from "../lib/light.mjs";
-import { ITEM_TYPE, isWearSlot, isNaturalMark, slug } from "../lib/vocab.mjs";
+import { ITEM_TYPE, isWearSlot, isNaturalMark } from "../lib/vocab.mjs";
 import { specKey } from "../lib/typed-modifiers.mjs";
-import { naturalWeaponDamageMap } from "../monsters/natural-weapons.mjs";
+import { naturalTypeOf } from "../monsters/natural-weapons.mjs";
 import { MASTERWORK } from "./config.mjs";
 import { equipmentClass, classifyWeapon, GRIPS, WEAPON_CATEGORY_VALUES, inferredGearFlag, CORE_SIZE_UNSTATED } from "./profiles.mjs";
 import { consumeItem, roundsOf } from "./ammo.mjs";
@@ -210,12 +210,12 @@ export function naturalAttackRows(actor) {
 
 /**
  * The damage type a natural attack row deals: the first the row states, else the
- * imported type of its natural weapon (`naturalWeaponDamageMap`), else none.
+ * imported type of its natural weapon (`naturalTypeOf`), else none.
  */
 export function naturalAttackType(row) {
   const stated = Array.from(row?.damage ?? []).find(Boolean);
   if (stated) return stated;
-  return naturalWeaponDamageMap()?.[slug(row?.naturalWeapon)] ?? null;
+  return naturalTypeOf(row?.naturalWeapon);
 }
 
 /**
