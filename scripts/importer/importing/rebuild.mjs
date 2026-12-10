@@ -2056,7 +2056,13 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
  * per-class 3d6 tables (world documents); and the ruledata provider's own
  * count, which it removes itself. A map stood up from a
  * extraction is a world Scene carrying the first, and so are the places and
- * organisations brought into the world for it to stand on.
+ * organisations brought into the world for it to stand on. So is a rules
+ * table that has a codec: a world RollTable stamped `table.<docId>.<tableId>…`,
+ * swept with the other RollTables by its stamp, and its folders with the
+ * other folders by theirs. Such a table is its only copy, so removing it
+ * removes the table's data and the next import writes it again. The
+ * provider's count covers only its older projections (documents flagged
+ * `tableKey` / `ruledataDocs`).
  *
  * A template part goes only with the class it was built for
  * (`partLeavesWithClass`): a class that lives in one of the packs removed
@@ -2097,10 +2103,13 @@ export async function cookbookRemoveImports() {
     ["Folder", game.folders.filter(mine)],
   ];
   const packed = ourPacks.reduce((n, p) => n + p.index.size, 0);
-  // The rules-table import also materializes documents (RollTables, their
-  // folders, the JSON journal) through the ruledata provider, which stamps no
-  // cookbook flag; the provider counts and removes only the sidebar ones, since
-  // its shelf ones go with the packs above. The imported table data stays.
+  // A rules table with a codec is a stamped world RollTable and goes with the
+  // groups above, its folders with theirs; it is that table's only copy, so
+  // the next import writes it again. The provider counts and removes the
+  // older projections that carry no cookbook flag (documents flagged
+  // `tableKey` / `ruledataDocs`), the sidebar ones only, since its shelf ones
+  // go with the packs above. The table data still held in the
+  // `importedTables` setting (tables with no codec yet) stays.
   const ruledata = services.get("ruledata-import");
   const materialized = ruledata?.countMaterializedDocs?.({ sidebar: true }) ?? 0;
   const total = groups.reduce((n, [, docs]) => n + docs.length, 0) + packed + materialized;

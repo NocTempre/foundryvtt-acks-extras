@@ -15,6 +15,9 @@
  * Foundry-free: the runtime matches with it in the browser, the compiler
  * locates with it under Node, and the two must agree to the character.
  */
+import { hash36 } from "../lib/source-stamp.mjs";
+
+export { hash36 } from "../lib/source-stamp.mjs";
 
 /**
  * A printed label reduced to what survives extraction: accents split off and
@@ -25,13 +28,6 @@
 export const foldLabel = (s) =>
   String(s ?? "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]/g, "");
 
-/** FNV-1a over a string's UTF-16 units, in base 36: a short key, not a secret. */
-export function hash36(text) {
-  const s = String(text ?? "");
-  let hash = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), 0x01000193) >>> 0;
-  return hash.toString(36);
-}
 
 /**
  * The key an unnumbered printed name is located and checked by: a hash of its

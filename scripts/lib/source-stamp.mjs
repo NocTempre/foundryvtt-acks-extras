@@ -107,6 +107,35 @@ export function sourceStamp(fields = {}, { run = true, require = REQUIRED } = {}
   return out;
 }
 
+/**
+ * FNV-1a over a string's UTF-16 units, in base 36: a short key, not a secret.
+ * It is what an id built from a name holds in place of the name.
+ */
+export function hash36(text) {
+  const s = String(text ?? "");
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < s.length; i++) hash = Math.imul(hash ^ s.charCodeAt(i), 0x01000193) >>> 0;
+  return hash.toString(36);
+}
+
+/** The `kind` of a folder's stamp. */
+const FOLDER_KIND = "kind.folder";
+
+/**
+ * The stamp a folder the importer makes carries. Its id holds a hash of the
+ * folder's name, never the name, since a name may be printed (a book's title,
+ * a region's). It names no book: a folder is filed by its pack and holds
+ * documents from many books. Folders are still FOUND by type, name and parent;
+ * the stamp only marks them as the import's.
+ *
+ * @param {string} type the document type the folder files
+ * @param {string} name the folder's name
+ * @returns {object}
+ */
+export function folderStamp(type, name) {
+  return sourceStamp({ id: `folder.${type}.${hash36(name)}`, kind: FOLDER_KIND, cite: "" }, { require: ["id", "kind", "cite"] });
+}
+
 /** The stamp a document or an index row holds, or null. */
 export const stampOf = (doc) => {
   const stamp = doc?.flags?.[MODULE_ID]?.cookbook;

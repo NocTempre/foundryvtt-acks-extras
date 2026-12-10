@@ -8,6 +8,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { libraryPackLabel, findLibraryPack, isJudgeLine, JUDGE_SHELF_OWNERSHIP } from "./library.mjs";
 import { fileImportedPack } from "./compendium-folders.mjs";
+import { folderStamp } from "./source-stamp.mjs";
 
 /**
  * The deepest a shelf's folder path goes: the library keeps its shelves two
@@ -45,8 +46,9 @@ export async function ensureLibraryPack(type, line = null) {
  * walk of the library's folders, the importer's tree and the feature writers'
  * shelves alike. A path deeper than a pack allows is cut, with a console
  * warning naming it, so the document lands one level up rather than nowhere.
- * Folders made in a pack carry the importer's cookbook stamp, so Remove Imports
- * still recognises them. With no pack the path is made in the sidebar instead,
+ * Folders made in a pack carry the importer's cookbook stamp (`folderStamp`: a
+ * hashed id and `kind.folder`), so Remove Imports recognises them; an older
+ * folder keeps the stamp it was made with. With no pack the path is made in the sidebar instead,
  * unstamped unless `stampSidebar` asks: a sidebar folder is the Judge's own,
  * and a seat that may not create one gets the rejection.
  *
@@ -76,7 +78,7 @@ export async function ensureFolderIn(pack, type, names, { claims = null, stampSi
   const make = (name, parentId) => {
     if (!pack && !stampSidebar) return Folder.implementation.create({ name, type, folder: parentId });
     // Marked so removal can find it; an adopted folder stays unmarked.
-    const data = { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${name}` } } } };
+    const data = { name, type, folder: parentId, sorting: "a", flags: { [MODULE_ID]: { cookbook: folderStamp(type, name) } } };
     return Folder.create(data, pack ? { pack: pack.collection } : {});
   };
   let parent = null;

@@ -14,7 +14,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { hash36 } from "./printed-name.mjs";
-import { withoutRun } from "../lib/source-stamp.mjs";
+import { withoutRun, folderStamp } from "../lib/source-stamp.mjs";
 import { SCENE_LINK_FLAG, SCENE_PART_FLAG, LOCATION_TYPE } from "../location/constants.mjs";
 import { FACTION_TYPE } from "../factions/constants.mjs";
 import { DOMAIN_TYPE } from "../domains/constants.mjs";
@@ -849,7 +849,7 @@ export function adventureFolderSources(paths, worldFolderOf, seed) {
         const source = {
           _id: worldFolderOf(type, names[i], parentId) ?? stableDocId(`${seed}|folder|${key}`),
           name: names[i], type, folder: parentId, sorting: "a",
-          flags: { [MODULE_ID]: { cookbook: { id: `folder.${type}.${names[i]}` } } },
+          flags: { [MODULE_ID]: { cookbook: folderStamp(type, names[i]) } },
         };
         byPath.set(key, source);
         sources.push(source);

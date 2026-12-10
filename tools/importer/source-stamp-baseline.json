@@ -8,7 +8,6 @@
   ],
   "ids": {
     "scripts/abilities/ability-rolls.mjs": 1,
-    "scripts/importer/adventure-binding.mjs": 1,
     "scripts/importer/adventure-item-binding.mjs": 1,
     "scripts/importer/armor-tables.mjs": 1,
     "scripts/importer/builder-binding.mjs": 1,
@@ -33,7 +32,6 @@
     "scripts/importer/poi-binding.mjs": 4,
     "scripts/importer/scene-binding.mjs": 1,
     "scripts/importer/weapon-tables.mjs": 2,
-    "scripts/lib/library-target.mjs": 1,
     "scripts/monsters/gear-run.mjs": 1,
     "scripts/monsters/organisation.mjs": 4
   },
