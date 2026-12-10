@@ -212,8 +212,9 @@ export function tailedBandList({ name, list = null, bands, band, tailOf, tailBan
 
 /**
  * Reads a list `tailedBandList` wrote: its bands in table order, each band
- * whose place has a tail table carrying that tail's bands under `field`. A
- * result the import did not write names no tail.
+ * whose result links a tail table of its place carrying that tail's bands under
+ * `field`. A result the import did not write, or one that no longer links, names
+ * no tail, so a tail table left behind by a re-import is not read.
  * @param {Map<string|null, object>} subs the codec's documents by sub-key (`bySub(docs)`)
  * @param {string|null} list the list's sub-key
  * @param {object} read a reader from `makeReader`
@@ -225,7 +226,7 @@ export function readTailedBandList(subs, list, read, band, { tailBand = band, fi
   const results = inOrder(doc);
   return readBands(doc, read, band).map((b, i) => {
     const part = partOf(results[i]);
-    const tail = part === null ? undefined : subs.get(tailKeyOf(list, part));
+    const tail = part === null || !results[i].documentUuid ? undefined : subs.get(tailKeyOf(list, part));
     return tail ? { ...b, [field]: readBands(tail, read, tailBand) } : b;
   });
 }

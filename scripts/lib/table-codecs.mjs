@@ -339,8 +339,9 @@ export const stampedTableId = (table) => {
 /**
  * The RollTable data a codec writes for one table: `codec.toDocs`, then every
  * document given the table's switches and columns (`rolled`, `validate: true`,
- * the codec's `columns`) and every result its stamp, `{part, sum}`, the part
- * its ordinal where the codec named none. A document keeps its own
+ * the codec's `columns`) and every result its stamp, `{part, sum}` and the
+ * `book` and `cite` the codec set on it, the part its ordinal where the codec
+ * named none. A document keeps its own
  * `flags["acks-extras"].rolled` where `toDocs` set one (a grid's index is not
  * rolled while its column tables are); the codec's `rolled` stands for the rest.
  * Sub-tables come first.
@@ -470,7 +471,8 @@ function carryValues(desired, stored, keys, columns) {
  * nothing. An unedited row (its digest equals its `sum`) is rewritten; an edited
  * one is held, and a `take` decision rewrites it. A stamped row the import no
  * longer writes is removed when unedited, held when edited. A row the import
- * writes that the table lacks is created. A row whose digest is equal but whose
+ * writes that the table lacks is created, and one that no longer links a
+ * document is removed and created, since an update would keep its link. A row whose digest is equal but whose
  * stamp names another `book` or `cite` is rewritten: nothing of the Judge's is
  * in it.
  *
@@ -516,7 +518,11 @@ export function planRows({ stored, desired, columns, own = null, uuid, name = ""
         continue;
       }
     }
-    plan.update.push({ ...d, _id: e._id });
+    // An update merges: a row that stops linking a document is replaced, or it keeps the link.
+    if (e.documentUuid && !d.documentUuid) {
+      plan.remove.push(e._id);
+      plan.create.push(d);
+    } else plan.update.push({ ...d, _id: e._id });
   }
   for (const [part, e] of byPart) {
     if (seen.has(part)) continue;
