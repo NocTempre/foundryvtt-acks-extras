@@ -1796,8 +1796,9 @@ if (module_?.id) {
   });
 
   // 8c. every type size answers to the type knob. A bare px or rem font-size
-  // does not: px is deaf outright, and rem reads the BROWSER's root size, which
-  // `--acks-fs-base` never touches. Both render correctly on the machine they
+  // does not: px is deaf outright, and rem reads the root size alone, so it
+  // misses the density step `--acks-fs-base` carries on top of Foundry's Font
+  // Size. Both render correctly on the machine they
   // were written on and ignore the setting everywhere else — the reason this is
   // a gate is that it recurred, at scale, in files that read as finished.
   //
@@ -1830,7 +1831,7 @@ if (module_?.id) {
       if (lines[lineNo - 1]?.includes("px-ok:") || lines[lineNo - 2]?.includes("px-ok:")) continue;
       const why =
         m[2] === "rem"
-          ? "rem tracks the browser root, which --acks-fs-base does not set"
+          ? "rem tracks the root size alone and misses the density step --acks-fs-base carries"
           : "a literal px never moves";
       // The canvas-ratio form is only offered for px: it multiplies a MEASURED
       // figure, and a rem was never one.
