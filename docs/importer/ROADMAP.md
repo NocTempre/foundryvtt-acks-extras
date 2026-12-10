@@ -381,6 +381,9 @@ plain-string `locate` would put in source.
   strings that include a printed figure (about twenty `locate`/`find` values
   and thirty-eight `labelRe` patterns). A lint gate for the shape, and the
   sweep of the existing ones, are not built.
+- **A monster's other senses.** The stat block's Other Senses line is not read,
+  so the import leaves a monster's other-senses list empty. Reading the line into
+  the list's type, range and note belongs to `transforms/stat-block.mjs` (T-1209).
 - **Candidates not yet judged.** The importer and registry candidates the
   comment cut raised and no reviewer has read for printed values.
 - **`kind.rolltable` ships band edges as section keys.** The template's
