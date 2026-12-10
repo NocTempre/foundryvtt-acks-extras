@@ -41,19 +41,13 @@ const MINTED_SPELL_ICON = "icons/sundries/scrolls/scroll-bound-sealed-black-oran
 /** The cookbook id of the spell made for a printed name: one per name, whichever list prints it. */
 export const mintedSpellId = (name) => `def.spell.arb${printKey(name)}`;
 import { COMMUNITY_EDITION, classIdOf, trainingOf } from "./post-classes.mjs";
+import { clausesOf } from "./post-class-parts.mjs";
 
 /** The characters a plain-text line is escaped in before it is set in markup. */
 const ESCAPES = new Map([["&", "&amp;"], ["<", "&lt;"], [">", "&gt;"]]);
 
 /** A plain-text line as markup text. */
 const escaped = (text) => [...String(text ?? "")].map((c) => ESCAPES.get(c) ?? c).join("");
-
-/** The records of a list grouped by the clause they were read in, in reading order. */
-function byGroup(list) {
-  const out = new Map();
-  for (const r of list) out.set(r.group, [...(out.get(r.group) ?? []), r]);
-  return [...out.values()];
-}
 
 /**
  * The spells a section prints, by block: each block's level record and the
@@ -109,7 +103,7 @@ export function clergyClass({ row, records, slug, world }) {
   const awards = held.filter((a) => a.atLevel !== 1 || stays.includes(a));
   const given = new Set(awards.filter((a) => a.atLevel === 1).map((a) => a.ref).filter(Boolean));
   if (keepRef) {
-    for (const group of byGroup(of("classPowers"))) {
+    for (const group of clausesOf(of("classPowers"))) {
       const power = group.find((r) => r.as === "power");
       if (!power) continue;
       report.awards.printed++;

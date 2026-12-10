@@ -2,7 +2,8 @@
  * Importing runtime: bulk ability import, update and prune dialogs.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
-import { MODULE_ID, LANG_PREFIX, ITEM_TYPE } from "../constants.mjs";
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { blockSums, editedInBlocks } from "../prose.mjs";
 import { handWrittenProse } from "../refresh.mjs";
 import { decides, heldEdit } from "../held-edits.mjs";
@@ -513,7 +514,7 @@ export async function cookbookUpdateAbilities({ only = null, repair = null } = {
 export async function danglingAbilities() {
   const out = [];
   for (const item of await importedDocs("Item")) {
-    if (item.type !== ITEM_TYPE.ABILITY) continue;
+    if (item.type !== ITEM_TYPE.ability) continue;
     const flags = item.getFlag(MODULE_ID, "cookbook");
     if (!flags?.id || !item.getFlag(MODULE_ID, "minted")) continue;
     if (!cookbookEntry(flags.id)) out.push(item);

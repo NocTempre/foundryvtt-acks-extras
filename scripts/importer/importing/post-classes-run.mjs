@@ -7,12 +7,12 @@
  * the library's powers, the stored siblings), writes the documents it makes into
  * its post's folder of the Classes shelf, and repairs them in place.
  */
-import { ITEM_TYPE, MODULE_ID } from "../constants.mjs";
+import { MODULE_ID } from "../constants.mjs";
 import { ARB_CREDIT, ARB_POSTS, ARB_PUBLICATION, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { printKey } from "../printed-name.mjs";
 import { worldStagingStore } from "../staging.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
-import { slug } from "../../lib/vocab.mjs";
+import { slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { cookbookId, libraryDocsWhere } from "../../lib/library.mjs";
 import { FLAG_SPELL, SPELL_TYPE } from "../../magic/constants.mjs";
 import { foldKey } from "../../magic/spell-logic.mjs";
@@ -231,7 +231,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
         const folder = (await ensureFolderPath("Item", ["Class Powers", postOf(plan.slug).folder], lineOfClaim(power.ref)))?.id ?? null;
         return createDoc(Item, {
           name: power.name,
-          type: ITEM_TYPE.ABILITY,
+          type: ITEM_TYPE.ability,
           img: abilityIcon({}),
           folder,
           system: { description: power.description, proficiencytype: "class" },

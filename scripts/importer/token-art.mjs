@@ -16,7 +16,8 @@
  * token that stood before, which is all Restore reads. `img`, the token's size
  * and its scale are never written.
  */
-import { MODULE_ID, LANG_PREFIX, ACTOR_TYPE } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { libraryRows, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
 import { unset, escape, makeLoc } from "../lib/util.mjs";
 import { ART_FIT, indexSource, planApply, planRestore, planPlaced, isWildcardPath } from "./token-art-logic.mjs";
@@ -66,7 +67,7 @@ export async function tokenArtSources() {
 }
 
 /** Whether a document or an index row is an imported monster: the importer's stamp on a monster. */
-const isImportedMonster = (a) => a.type === ACTOR_TYPE.MONSTER && !!cookbookId(a);
+const isImportedMonster = (a) => a.type === ACTOR_TYPE.monster && !!cookbookId(a);
 
 /**
  * The imported monsters this feature writes: the world's, and each shelf's read

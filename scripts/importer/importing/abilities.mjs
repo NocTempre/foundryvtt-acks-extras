@@ -2,12 +2,12 @@
  * Importing runtime: binding an executor ability to its document, the ability name index, same-name reconciliation.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
-import { MODULE_ID, ITEM_TYPE, DEFAULT_IMG } from "../constants.mjs";
+import { MODULE_ID, DEFAULT_IMG } from "../constants.mjs";
 import { entryText } from "../prose.mjs";
 import { printedNameOf, printKey } from "../printed-name.mjs";
 import { materializeEffects } from "../executor.mjs";
 import { effectsOriginOf } from "../effects-origin.mjs";
-import { slug, ABILITY_CATEGORIES } from "../../lib/vocab.mjs";
+import { slug, ABILITY_CATEGORIES, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { limitRowsFor } from "../../equipment/armour-limits.mjs";
 import { bookStamp, data, warnedAmbiguous, abilityEntries } from "./state.mjs";
 import { importedCache, importedDocs } from "./target.mjs";
@@ -223,11 +223,11 @@ export async function allAbilities() {
   const extrasOf = (doc) => doc.getFlag(MODULE_ID, "extras") ?? {};
   const out = [];
   for (const item of await importedDocs("Item")) {
-    if (item.type === ITEM_TYPE.ABILITY) out.push({ doc: item, extras: extrasOf(item), on: null });
+    if (item.type === ITEM_TYPE.ability) out.push({ doc: item, extras: extrasOf(item), on: null });
   }
   for (const actor of game.actors) {
     for (const item of actor.items) {
-      if (item.type === ITEM_TYPE.ABILITY) out.push({ doc: item, extras: extrasOf(item), on: actor });
+      if (item.type === ITEM_TYPE.ability) out.push({ doc: item, extras: extrasOf(item), on: actor });
     }
   }
   return out;

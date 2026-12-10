@@ -68,3 +68,6 @@ export function spanText(text, tokens, at, n) {
  * @returns {string}
  */
 export const foldSpan = (tokens, at, n) => foldLabel(tokens.slice(at, at + n).map((t) => t.text).join(" "));
+
+/** Whether a token is a word: it holds a letter or a digit the fold keeps (its `foldSpan` is not empty). */
+export const isWord = (token) => foldSpan([token], 0, 1) !== "";

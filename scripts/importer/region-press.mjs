@@ -28,7 +28,7 @@
  */
 import { OPS, version as PDFJS_VERSION } from "../../vendor/pdfjs/pdf.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { filePicker } from "./world-write.mjs";
+import { filePicker, makeDirectory } from "./world-write.mjs";
 import { ctx, data, bookOfCookbookId } from "./importing/state.mjs";
 import { executeEntry, isPixelMiss } from "./executor.mjs";
 import { pageArtPlacements, extractPageMap, pageObject } from "./extract.mjs";
@@ -222,8 +222,7 @@ async function pictureFile(doc, id, extraction, pixelsPerPoint) {
   const stem = pictureStem(id, extraction);
   const art = await extractPageMap(doc, extraction.page, extraction.crop, frame, turnMatrix(frame));
   if (!art) return null;
-  // Core refuses a directory that exists, which is the usual case.
-  await FP.createDirectory("data", ART_DIR).catch(() => null);
+  await makeDirectory(FP, ART_DIR);
   const file = new File([art.blob], `${stem}.${art.ext}`, { type: art.blob.type });
   const res = await FP.upload("data", ART_DIR, file, {}, { notify: false });
   return res?.path ?? null;
@@ -416,7 +415,7 @@ function seat() {
     },
     write: async (name, text) => {
       const FP = filePicker();
-      await FP.createDirectory("data", ART_DIR).catch(() => null);
+      await makeDirectory(FP, ART_DIR);
       const res = await FP.upload("data", ART_DIR, new File([text], name, { type: "application/json" }), {}, { notify: false });
       return res?.path ?? null;
     },

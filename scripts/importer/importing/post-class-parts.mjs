@@ -3,15 +3,20 @@
  * paragraphs rather than in a build line, read from staging records only: the
  * proficiency picks and their levels, the class proficiency list, the path
  * options a class offers, and the level a section's own power is gained at.
- * Foundry-free; `post-classes.mjs` calls each and keeps what it answers.
+ * Foundry-free; `post-classes.mjs` calls each and keeps what it answers. The
+ * records' grouping by clause (`clausesOf`) is shared with the class and
+ * clergy readers.
  */
 import { slug } from "../../lib/vocab.mjs";
 import { foldLabel } from "../printed-name.mjs";
 import { VOCAB } from "../arb/terms.mjs";
 import { levelOf } from "./build-terms.mjs";
 
-/** The records of a list grouped by the clause they were read in, in reading order. */
-function clausesOf(list) {
+/**
+ * The records of a list grouped by the clause they were read in (their `group`),
+ * in reading order: one array per clause.
+ */
+export function clausesOf(list) {
   const out = new Map();
   for (const r of list) out.set(r.group, [...(out.get(r.group) ?? []), r]);
   return [...out.values()];

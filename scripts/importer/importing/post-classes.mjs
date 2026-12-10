@@ -41,7 +41,7 @@ import { VOCAB } from "../arb/terms.mjs";
 import { ARB_CREDIT, ARB_SOURCE, postOf } from "../arb/posts.mjs";
 import { knownWeaponGrants, readTrainingReads, trainingWords } from "../training-terms.mjs";
 import { CATEGORY_LETTERS, COUNT_WORDS, EITHER_LETTERS, MAGIC_LETTERS, figureOf, levelOf, raceForLetters, readToken, tradeoffKeys } from "./build-terms.mjs";
-import { pathOptions, proficiencyAwards, proficiencyList } from "./post-class-parts.mjs";
+import { clausesOf, pathOptions, proficiencyAwards, proficiencyList } from "./post-class-parts.mjs";
 
 /** The edition a community class is filed under: its name suffix, key suffix and folder. */
 export const COMMUNITY_EDITION = "arb";
@@ -95,13 +95,6 @@ const levelsAfter = (after, last) => Array.from({ length: Math.max(0, last - aft
 
 /** How a stated figure stands to the one the tables derive. */
 const compare = (stated, derived) => (stated == null ? "unstated" : derived == null ? "underived" : stated === derived ? "agree" : "differ");
-
-/** The records of a list as the groups (clauses) they were read in, in reading order. */
-function byGroup(list) {
-  const out = new Map();
-  for (const r of list) out.set(r.group, [...(out.get(r.group) ?? []), r]);
-  return [...out.values()];
-}
 
 /**
  * The training a class's weapon, armour and style records state, through the
@@ -245,7 +238,7 @@ export function communityClass({ row, rows, records, slug, world }) {
     }
     addTrade(keys);
   }
-  for (const group of byGroup(tradeoffs)) {
+  for (const group of clausesOf(tradeoffs)) {
     const phrase = group.find((r) => r.as === "tradeoff");
     if (!phrase) {
       mark(group, "reported");
@@ -283,7 +276,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   }
   const requirements = [];
   const requirementRecords = of("requirements");
-  const clauses = byGroup(requirementRecords).map((clause) => {
+  const clauses = clausesOf(requirementRecords).map((clause) => {
     if (clause.length === 1 && clause[0].as === "nothing") return { clause, rows: [] };
     const attr = clause.find((r) => r.as === "attribute" || r.as === "allAttributes");
     const min = clause.find((r) => r.as === "minimum" || r.as === "number");
@@ -304,7 +297,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   /* ---- the stated figures, compared with the derivation; the stated ones stand ---- */
   const statedXp = figureOf(of("xp")[0]?.value);
   const raceSystemEarly = race?.system ?? null;
-  const progressions = [...byGroup(of("classPowers")), ...byGroup(of("additionalClassPowers"))].filter((g) => g.some((r) => r.as === "spellKind"));
+  const progressions = [...clausesOf(of("classPowers")), ...clausesOf(of("additionalClassPowers"))].filter((g) => g.some((r) => r.as === "spellKind"));
   const statesCeremony = progressions.some((g) => g.some((r) => r.as === "ceremony"));
   const statesEldritch = progressions.some((g) => !g.some((r) => r.as === "ceremony") && g.some((r) => foldLabel(r.value) === "eldritch"));
   for (const { entry, letters } of eitherEntries) {
@@ -395,9 +388,9 @@ export function communityClass({ row, rows, records, slug, world }) {
     }
     mark(group, "bound");
   };
-  for (const group of byGroup(of("classPowers"))) gainsOf(group, [1]);
+  for (const group of clausesOf(of("classPowers"))) gainsOf(group, [1]);
   const after = of("afterLevel")[0];
-  for (const group of byGroup([...of("additionalClassPowers"), ...of("afterLevel"), ...of("foundation"), ...of("foundationVerb"), ...of("foundationCost"), ...of("foundationReduction")])) {
+  for (const group of clausesOf([...of("additionalClassPowers"), ...of("afterLevel"), ...of("foundation"), ...of("foundationVerb"), ...of("foundationCost"), ...of("foundationReduction")])) {
     const own = group.filter((r) => r.field === "additionalClassPowers");
     const levels = own.filter((r) => r.as === "level").map((r) => levelOf(r.value));
     const reach = group.find((r) => r.field === "afterLevel");
@@ -486,7 +479,7 @@ export function communityClass({ row, rows, records, slug, world }) {
   const stacking = racialStacking(builder, raceSystem);
   let slotsBlank = null;
   const traditions = new Map();
-  for (const group of [...byGroup(of("classPowers")), ...byGroup(of("additionalClassPowers"))]) {
+  for (const group of [...clausesOf(of("classPowers")), ...clausesOf(of("additionalClassPowers"))]) {
     const percent = group.find((r) => r.as === "percent");
     const kind = group.find((r) => r.as === "spellKind");
     const tradition = group.find((r) => r.as === "tradition");

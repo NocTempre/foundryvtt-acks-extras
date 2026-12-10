@@ -36,7 +36,8 @@
  *                    documents (the world's books stay readable)
  *   cookbookCite(id) the page reference a cookbook entry prints on, "" when unknown
  */
-import { MODULE_ID, LANG_PREFIX, ACTOR_TYPE } from "./constants.mjs";
+import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { CITE_CLASS, CITE_LINK_CLASS } from "./prose.mjs";
 import { BOOKS, REGISTRY, bookIsForm, bookIsJudges, fingerprintProblems, identifyBook, parseCite, shelfBooksToOpen } from "./books.mjs";
 import { matchFilesToBooks } from "./book-match.mjs";
@@ -2646,7 +2647,7 @@ class ArtIndex extends Map {
  * one listed or uploaded last. The path returned is the file that is there.
  */
 async function cachedFile(filename) {
-  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
+  const FP = filePicker();
   const index = await artIndex(FP);
   const exts = imageExtensions();
   const stem = splitArtName(filename).stem;
@@ -2814,7 +2815,7 @@ function applyStatsTargets() {
   const fromTokens = (canvas.tokens?.controlled ?? []).map((t) => t.actor);
   const open = [...(foundry.applications?.instances?.values?.() ?? []), ...Object.values(ui.windows ?? {})];
   const fromSheets = open.map((app) => app?.document ?? app?.object).filter((d) => d instanceof Actor);
-  return [...new Set([...fromTokens, ...fromSheets].filter((a) => a?.type === ACTOR_TYPE.MONSTER))];
+  return [...new Set([...fromTokens, ...fromSheets].filter((a) => a?.type === ACTOR_TYPE.monster))];
 }
 
 /**

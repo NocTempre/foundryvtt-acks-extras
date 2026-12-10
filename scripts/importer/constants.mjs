@@ -1,21 +1,20 @@
 import { MODULE_ID, MINTED_ITEM_IMG } from "../lib/constants.mjs";
+import { ITEM_TYPE as LIB_ITEM_TYPE } from "../lib/vocab.mjs";
 export { MODULE_ID };
 /** The root of the importer's lang keys (`ACKS-IMPORTER.*`). */
 export const LANG_PREFIX = "ACKS-IMPORTER";
 
 /**
- * Foundry Item document types this module compares against. Comparisons read
- * these constants, never raw string literals, so a system-side type rename
- * desyncs one named symbol instead of a scatter of untraceable strings.
+ * The one Item document type `importing/equipment.mjs` `buildEquipmentItem`
+ * compares against, under the key it already spells. That symbol is on the
+ * importer ratchet, and its tokens change only when its row shrinks, so this
+ * table stays until then and leaves with that row; its string is
+ * `lib/vocab.mjs`'s, and every other comparison imports `ITEM_TYPE` from there,
+ * whose keys are lower-case (a lib key written against this table reads
+ * undefined).
  */
 export const ITEM_TYPE = Object.freeze({
-  WEAPON: "weapon",
-  ABILITY: "ability",
-});
-
-/** Foundry Actor document types this module compares against (see ITEM_TYPE). */
-export const ACTOR_TYPE = Object.freeze({
-  MONSTER: "monster",
+  WEAPON: LIB_ITEM_TYPE.weapon,
 });
 
 /**

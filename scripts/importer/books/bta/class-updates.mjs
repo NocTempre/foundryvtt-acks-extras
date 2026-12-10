@@ -16,7 +16,7 @@
  * reads the same positions line by line and leaves out a line that fails its
  * shape checks. Foundry-free.
  */
-import { tokensOf, spanText, foldSpan } from "../../arb/tokens.mjs";
+import { tokensOf, spanText, foldSpan, isWord } from "../../arb/tokens.mjs";
 import { printKey } from "../../printed-name.mjs";
 
 /** The entry id of the list's extraction row. */
@@ -30,9 +30,6 @@ const CONNECTORS = new Set(["or"]);
  * the offer each makes (`{from, filter, label}` of a class award's choice).
  */
 const OPEN_PHRASES = new Map([["1oh7me2", { from: "classInventory", filter: "proficiencies", label: "Class proficiency" }]]);
-
-/** Whether a token is a word: it holds a letter or a digit. */
-const isWord = (token) => foldSpan([token], 0, 1) !== "";
 
 /**
  * The shape checks of one line, line number `li + 1`. Adds what is wrong to
