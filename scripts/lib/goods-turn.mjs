@@ -1,4 +1,4 @@
-/* global game, foundry */
+/* global game, foundry, Hooks */
 /**
  * The one queue every write of goods and coin waits in, across every client.
  *
@@ -20,7 +20,8 @@
  * The server broadcasts a write before the holder's `done` is sent, and both
  * reach the next holder in that order, so its read sees the write before it.
  * A holder that goes quiet loses its turn after `leaseMs`; a keeper that stays
- * silent for `heardMs` is skipped for `deafMs`, and a window with no Query
+ * silent for `heardMs` is skipped for `deafMs`, a keeper that disconnects
+ * (`userConnected`) ends every wait on it at once, and a window with no Query
  * Users permission, or none joined (`joinGoodsTurns`), writes unordered, as
  * the local lane alone orders it.
  *
@@ -66,10 +67,12 @@ const nextTask = () => new Promise((resolve) => {
  * every window of that user, this one included.
  * @param {{lane: Function, newId: () => string, keeper: () => *, send: Function,
  *   schedule?: Function, cancel?: Function, clock?: () => number, timings?: object}} o
- * @returns {{run: (run: () => Promise<*>) => Promise<*>, receive: (message: object, senderId: string, leads: boolean) => void}}
+ * @returns {{run: (run: () => Promise<*>) => Promise<*>, gone: (userId: string) => void,
+ *   receive: (message: object, senderId: string, leads: boolean) => void}}
  */
 export function createGoodsTurns({ lane, newId, keeper, send, schedule = setTimeout, cancel = clearTimeout, clock = Date.now, timings = TURN_TIMINGS }) {
   const waiting = new Map(); // id -> handler: turns this window asked for
+  const parting = new Map(); // id -> {keeperId, leave()}: asks still waiting for their turn
   const asked = new Map(); // id -> end(): turns this window keeps for others
   const deaf = { id: null, until: 0 };
 
@@ -81,15 +84,19 @@ export function createGoodsTurns({ lane, newId, keeper, send, schedule = setTime
       const done = () => send(keeperId, { op: DONE, id });
       const giveUp = (unheard) => {
         waiting.delete(id);
+        parting.delete(id);
         if (unheard) Object.assign(deaf, { id: keeperId, until: clock() + timings.deafMs });
         done();
         resolve(() => {}); // the write goes ahead here, unordered
       };
+      // The keeper left: give up now, as its silence would after the wait.
+      parting.set(id, { keeperId, leave: () => { cancel(timer); giveUp(false); } });
       waiting.set(id, (op) => {
         cancel(timer);
         if (op === HEARD) timer = schedule(() => giveUp(false), timings.turnMs);
         else {
           waiting.delete(id);
+          parting.delete(id);
           nextTask().then(() => resolve(done));
         }
       });
@@ -126,6 +133,10 @@ export function createGoodsTurns({ lane, newId, keeper, send, schedule = setTime
         release();
       }
     }),
+    /** The user left: every ask of theirs still waiting gives up now, and the next write asks the new keeper. */
+    gone(userId) {
+      for (const { keeperId, leave } of [...parting.values()]) if (keeperId === userId) leave();
+    },
     receive({ op, id } = {}, senderId, leads) {
       if (op === ASK) {
         if (leads) keep(id, senderId);
@@ -181,6 +192,10 @@ export function joinGoodsTurns({ channel }) {
   socket.on(channel, (message, senderId) => {
     const turn = message?.[TURN_KEY];
     if (turn) turns.receive(turn, senderId, isLeadClient());
+  });
+  // A keeper that closes after answering never sends its goodbye on the channel.
+  Hooks.on("userConnected", (user, connected) => {
+    if (!connected && user?.id) turns.gone(user.id);
   });
 }
 
