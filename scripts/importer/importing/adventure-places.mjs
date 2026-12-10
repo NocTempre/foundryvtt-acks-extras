@@ -137,7 +137,7 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
           journal = await createDoc(JournalEntry, {
             name: group,
             folder: folder.id,
-            flags: { [MODULE_ID]: { cookbook: { id: journalId, book: bookId } } },
+            flags: { [MODULE_ID]: { cookbook: { id: journalId, book: bookId, group } } },
           });
           if (journal?.uuid) created.journals.push(journal.uuid);
         }
@@ -577,7 +577,7 @@ async function statLineCreature(bookId, placeId, occ, node, run) {
         details: { ...(bound.system.details ?? {}), biography: line ? bookText([line], cite, { id: oid, book: bookId, page: node.page ?? null }) : "" },
       },
       items: bound.items ?? [],
-      flags: { [MODULE_ID]: { cookbook: { id: oid, book: bookId, kind: "kind.npc" } } },
+      flags: { [MODULE_ID]: { cookbook: { id: oid, book: bookId, kind: "kind.npc", unaudited: true } } },
     }));
   if (made && !isRewriting(oid)) {
     run.tally.creatures++;

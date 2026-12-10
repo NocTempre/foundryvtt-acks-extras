@@ -1,5 +1,8 @@
 {
-  "retiring": [],
+  "retiring": [
+    "unaudited",
+    "group"
+  ],
   "ids": {
     "scripts/abilities/ability-rolls.mjs": 1,
     "scripts/importer/adventure-item-binding.mjs": 1,
@@ -29,5 +32,8 @@
     "scripts/monsters/gear-run.mjs": 1,
     "scripts/monsters/organisation.mjs": 4
   },
-  "retired": {}
+  "retired": {
+    "scripts/importer/importing/adventure-places.mjs|group": 1,
+    "scripts/importer/importing/adventure-places.mjs|unaudited": 1
+  }
 }
