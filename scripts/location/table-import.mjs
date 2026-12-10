@@ -123,7 +123,25 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   const cite = doc.cites?.[tableId] ?? doc.source?.pages;
   // The stamp's book is a registry id, never the document's source label; a cite naming several books, or none, leaves it out.
   const book = bookOfCite(cite) ?? undefined;
-  const subCites = doc.subCites?.[tableId] ?? {};
+  // A document without `subCites` comes from a writer that read no list's pages (a re-read of the document's other tables):
+  // each part keeps the page its stamp carries where that differs from the table's, so two writers never stamp a part in turn.
+  const keptSubCites = () => {
+    const mainCite = bySub.get(null)?.flags?.[MODULE_ID]?.cookbook?.cite;
+    const out = {};
+    for (const t of existing) {
+      if (t.parsed.subKey) {
+        const own = t.data.flags?.[MODULE_ID]?.cookbook?.cite;
+        if (own != null && own !== mainCite) out[t.parsed.subKey] = own;
+      } else {
+        for (const r of t.data.results ?? []) {
+          const rs = r.flags?.[MODULE_ID]?.cookbook;
+          if (rs?.cite != null) out[String(rs.part)] = rs.cite;
+        }
+      }
+    }
+    return out;
+  };
+  const subCites = doc.subCites ? (doc.subCites[tableId] ?? {}) : keptSubCites();
   // A sub-table is stamped with its own page where the document gives one, else its list's (a tail's), else the table's.
   const sourceOf = (subKey) => {
     const list = tailListOf(subKey);

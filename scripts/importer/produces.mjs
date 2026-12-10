@@ -105,7 +105,9 @@ export function extractionCite(extraction, read = null) {
  * `subFrom` (a binding's `SUB_PRODUCES` entry) maps the table's key to
  * `{list: raw table key(s)}`, and the document's `subCites[table][list]` is
  * those raw pages joined. Each assembled table's `subCites` are replaced whole,
- * as its `cites` are; a list the table does not hold is not cited.
+ * as its `cites` are; a list the table does not hold is not cited. `subCites`
+ * is carried even when empty: a document without it is one whose writer read
+ * no list's pages, and the table writer then keeps the pages its parts carry.
  *
  * @param {{id: string, source?: object, cites?: object, subCites?: object, tables?: object}} doc the import's own layer
  * @param {object} engine the assembled tables, by key
@@ -127,5 +129,5 @@ export function assembledDoc(doc, engine, from = {}, subFrom = {}) {
     if (Object.keys(own).length) subCites[key] = own;
     else delete subCites[key];
   }
-  return { id: doc.id, source: doc.source, cites, ...(Object.keys(subCites).length ? { subCites } : {}), tables: { ...(doc.tables ?? {}), ...engine } };
+  return { id: doc.id, source: doc.source, cites, subCites, tables: { ...(doc.tables ?? {}), ...engine } };
 }
