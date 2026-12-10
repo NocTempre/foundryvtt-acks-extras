@@ -609,7 +609,7 @@ the pages it reads on the right.*
 The wilderness encounter charts arrive as RollTables, one for each column: the
 territory and rarity throws, each civilized group, each terrain's monsters at
 every rarity, and the terrain-encounter lists. They are filed under
-**Encounters** in the RollTable shelf's **ACKS Imported Tables** folder. Edit
+**Encounters** in the **ACKS Extras — Rules Tables** compendium (Compendium tab). Edit
 one in its sheet and drop it on its row in **ACKS Imported Rules Tables**: the
 travel panel's encounter throw then draws from your version, while the chart's
 other columns keep what your book gave them. Every column of that chart then
