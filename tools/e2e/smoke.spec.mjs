@@ -1,8 +1,9 @@
 /**
  * The smoke: both seats load with no error logged, every settings menu of the
  * module and every sheet it draws opens on a window with a drag corner that
- * resizes it and closes, a monster's full sheet opens from its card, a window
- * title its header cuts short shows whole on a hover, and the player's seat
+ * resizes it and closes, a core window that asks for no corner gets none, a
+ * monster's full sheet opens from its card, a window title its header cuts
+ * short shows whole on a hover and a press on it dismisses that tooltip, and the player's seat
  * opens a sheet it may see and finds the guide and bug-form links under Help
  * and Documentation. The
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
@@ -57,6 +58,15 @@ test("a window title cut short shows whole on a hover", { annotation: { type: "r
   await title.hover();
   await expect(judge.getByRole("tooltip")).toContainText(name);
   await expect(title).not.toHaveAttribute("aria-describedby");
+  await title.click();
+  await expect(judge.getByRole("tooltip")).toBeHidden();
+  await shut(win);
+});
+
+test("a core window that asks for no drag corner is left without one", { annotation: { type: "replaces", description: "test-window-resize" } }, async ({ judge }) => {
+  const support = (await sidebarTab(judge, "settings")).locator('[data-action="openApp"][data-app="support"]');
+  const win = await opens(support);
+  await expect(win.locator(":scope > .window-resize-handle")).toHaveCount(0);
   await shut(win);
 });
 

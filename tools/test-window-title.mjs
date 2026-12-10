@@ -3,9 +3,9 @@
  *
  * Stand-in elements, a stand-in tooltip manager and a hand-cranked clock: what
  * this pins is the order of the guards — which hovers reach the manager, with
- * what, and which never do. That a real header clips, that a real pointer
- * arrives and that the real manager draws are the smoke's to prove
- * (tools/e2e/smoke.spec.mjs).
+ * what, and which never do. That a real header clips, that a held hover on it
+ * shows the whole title above and describes nothing, and that a press on it
+ * dismisses that tooltip are the smoke's to prove (tools/e2e/smoke.spec.mjs).
  */
 import assert from "node:assert/strict";
 import { clippedTitle, watchWindowTitle } from "../scripts/lib/window-title.mjs";
@@ -105,18 +105,6 @@ ok("only an ACKS surface answers, by the dress its root wears at that moment", (
   assert.equal(clippedTitle(a.title), null, "the dress taken off an open window");
   assert.equal(clippedTitle(win({ connected: false }).title), null, "a title out of the document");
   assert.equal(clippedTitle(null), null);
-});
-
-ok("a hover held for the manager's delay shows the whole title above it, and describes nothing", () => {
-  const tm = fresh();
-  const { root, title } = win();
-  watchWindowTitle(root);
-  title.fire("pointerenter");
-  assert.equal(tm.calls.length, 0, "nothing before the delay");
-  assert.deepEqual([...timers.values()].map((t) => t.ms), [500], "the manager's own delay");
-  elapse();
-  assert.deepEqual(tm.calls, [{ text: "A long title", direction: "UP" }]);
-  assert.equal(title.attrs.has("aria-describedby"), false, "the heading is not described by its own text");
 });
 
 ok("with no room above, the tooltip goes below rather than over the title", () => {
