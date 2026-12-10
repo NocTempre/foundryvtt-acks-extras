@@ -58,11 +58,7 @@ function hexGrid(type) {
     : { x: R + j * 1.5 * R, y: (i + 0.5 + (j % 2 ? 0.5 : 0)) * W });
   const first = rows ? -90 : 0;
   return {
-    type,
-    columns: !rows,
-    size: 2 * R,
-    sizeX: rows ? W : 2 * R,
-    sizeY: rows ? 2 * R : W,
+    type, columns: !rows, size: 2 * R,
     getCenterPoint: centre,
     getVertices: (offset) => {
       const c = centre(offset);
@@ -181,12 +177,7 @@ ok("nothing to draw without a scene, a grid or a point", () => {
 /* -------------------------------------------- */
 
 ok("a square grid draws its square; a gridless scene a square one unit across the point", () => {
-  const square = {
-    type: CONST.GRID_TYPES.SQUARE,
-    size: 100,
-    getOffset: (p) => ({ i: Math.floor(p.y / 100), j: Math.floor(p.x / 100) }),
-    getVertices: ({ i, j }) => [{ x: j * 100, y: i * 100 }, { x: (j + 1) * 100, y: i * 100 }, { x: (j + 1) * 100, y: (i + 1) * 100 }, { x: j * 100, y: (i + 1) * 100 }],
-  };
+  const square = { type: CONST.GRID_TYPES.SQUARE, size: 100, getOffset: (p) => ({ i: Math.floor(p.y / 100), j: Math.floor(p.x / 100) }), getVertices: ({ i, j }) => [[j, i], [j + 1, i], [j + 1, i + 1], [j, i + 1]].map(([x, y]) => ({ x: x * 100, y: y * 100 })) };
   const g = plateGeometry(sceneOn(square), { x: 250, y: 130 });
   assert.equal(g.kind, "square");
   const lo = PLATE_PIXELS * 0.06;

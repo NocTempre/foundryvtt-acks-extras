@@ -33,8 +33,7 @@ globalThis.foundry = {
   abstract: { DataModel: class {}, TypeDataModel: class {} },
   data: { regionBehaviors: { RegionBehaviorType: Stub }, fields: {} },
   utils: {
-    debounce,
-    escapeHTML: (s) => String(s),
+    debounce, escapeHTML: (s) => String(s),
     deepClone: (v) => (v === undefined ? v : JSON.parse(JSON.stringify(v))),
     getProperty: (obj, path) => String(path).split(".").reduce((at, part) => at?.[part], obj),
   },

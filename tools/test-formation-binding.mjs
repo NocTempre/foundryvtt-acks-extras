@@ -783,8 +783,7 @@ function actor(id, abilities = []) {
     id,
     name: id,
     items: abilities.map((name) => ({ type: "ability", name })),
-    effects,
-    *allApplicableEffects() { yield* effects; },
+    effects, *allApplicableEffects() { yield* effects; },
     createEmbeddedDocuments: async (_type, list) => list.map((data) => {
       const e = {
         ...data,

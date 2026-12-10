@@ -9,12 +9,11 @@
  * figure and id below is this file's own invention.
  */
 import assert from "node:assert/strict";
-import { debounce } from "./debounce-mock.mjs";
+import "./debounce-mock.mjs";
 
 globalThis.CONFIG = { Item: { compendiumIndexFields: [] } };
 globalThis.game = { items: [], packs: [], ready: false, settings: { get: () => undefined }, i18n: { has: () => false, localize: (x) => x, format: (k) => k }, modules: { get: () => ({ active: false }) } };
 globalThis.acksExtras ??= {};
-globalThis.foundry = { utils: { debounce } };
 
 let passed = 0;
 const ok = async (name, fn) => {
