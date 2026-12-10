@@ -6,6 +6,7 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { repairWrite } from "../refresh.mjs";
 import { executeEntry } from "../executor.mjs";
 import { holdingLive, verifyDoc } from "../book-handle.mjs";
+import { holdingPresses } from "../entry-press.mjs";
 import { data, ctx, cookbookEntry, bookOf, bookLabel } from "./state.mjs";
 
 /** The open read hold (`holdingReads`): executed nodes by session doc, then entry id, and the counts it logs. */
@@ -88,14 +89,16 @@ export async function pictureOwed(bookId, node, id, field = "art") {
  * it was read from, so a book closed and reopened inside the hold reads again.
  * A hold already standing is joined; the outermost one clears it and logs how
  * many entries it read and how many reads it answered again. It also keeps
- * every book's live document open for the run (`holdingLive`), and counts what the
- * run owes for want of the PDF into one notice (`noticingOwed`).
+ * every book's live document open for the run (`holdingLive`), opens the entry
+ * press's own hold (`holdingPresses`), which answers a repeated press the same
+ * way from its own nodes, and counts what the run owes for want of the PDF into
+ * one notice (`noticingOwed`).
  */
 export async function holdingReads(run) {
   if (heldReads) return run();
   heldReads = { nodes: new WeakMap(), entries: 0, hits: 0 };
   try {
-    return await noticingOwed(() => holdingLive(run));
+    return await noticingOwed(() => holdingLive(() => holdingPresses(run)));
   } finally {
     const { entries, hits } = heldReads;
     heldReads = null;

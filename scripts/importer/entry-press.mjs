@@ -12,9 +12,66 @@
  * its own `entry` for the view (`ability-press.mjs` leaves an effects extraction
  * out of it).
  */
+import { MODULE_ID } from "./constants.mjs";
 import { executeEntry } from "./executor.mjs";
 import { verifyDoc } from "./book-handle.mjs";
 import { ctx, data, cookbookEntry, bookOf } from "./importing/state.mjs";
+
+/** The open press hold (`holdingPresses`): executed nodes by open book, then entry id, and the counts it logs. */
+let held = null;
+
+/**
+ * Run `run` with one execution per entry pressed: inside it, a repeated
+ * `pressEntry` of an entry read as the cookbook has it, with no option but
+ * `pageCache`, is answered from a copy of the node the first press produced.
+ * A node is kept under the open book it was read from, so a book closed and
+ * reopened inside the hold reads again, and a read that throws is not kept. A
+ * hold already standing is joined; the outermost one clears it and logs how
+ * many entries it read and how many presses it answered again.
+ * `importing/read.mjs` `holdingReads` opens one inside its own.
+ */
+export async function holdingPresses(run) {
+  if (held) return run();
+  held = { nodes: new WeakMap(), entries: 0, hits: 0 };
+  try {
+    return await run();
+  } finally {
+    const { entries, hits } = held;
+    held = null;
+    console.debug(`${MODULE_ID} | press hold ended: ${entries} entries read, ${hits} presses answered again`);
+  }
+}
+
+/**
+ * Execute one entry's view, through the open hold when `own` (the view holds
+ * the cookbook's own entry) and `opts` carries nothing but `pageCache`; any
+ * other option or view changes what the node holds. Every caller gets its own
+ * copy of a kept node, and a node that cannot be copied is not kept.
+ */
+async function pressHeld(doc, view, id, opts, own) {
+  const run = () => executeEntry(doc, view, data.registers, id, opts);
+  const hold = held;
+  if (!hold || !own || Object.keys(opts).some((key) => key !== "pageCache")) return run();
+  if (!hold.nodes.has(doc)) hold.nodes.set(doc, new Map());
+  const kept = hold.nodes.get(doc);
+  let read = kept.get(id);
+  if (read) hold.hits++;
+  else {
+    read = run();
+    kept.set(id, read);
+    hold.entries++;
+    read.catch(() => {
+      if (kept.get(id) === read) kept.delete(id);
+    });
+  }
+  const node = await read;
+  try {
+    return structuredClone(node);
+  } catch {
+    if (kept.get(id) === read) kept.delete(id);
+    return node;
+  }
+}
 
 /**
  * Press one entry off the seat's own book. `records` carries the entry's book and
@@ -22,8 +79,9 @@ import { ctx, data, cookbookEntry, bookOf } from "./importing/state.mjs";
  * else why not: `book-closed` when the entry's book is not open here or its file
  * cannot be opened and fingerprinted (`verifyDoc`), `needs-pdf` when its text is
  * read from a picture and no PDF is here, `no-match` when its page no longer
- * matches the cookbook; `records` is empty then. A throw from the read is the
- * caller's to catch, as `executeEntry`'s is. With
+ * matches the cookbook; `records` is empty then. Inside `holdingPresses`, a
+ * repeated press of an entry read as the cookbook has it is answered from the
+ * first. A throw from the read is the caller's to catch, as `executeEntry`'s is. With
  * `partial`, a read that failed after locating some fields returns those fields'
  * records with `reason` `partial` and `misses`, how many locators found nothing.
  *
@@ -39,7 +97,7 @@ export async function pressEntry(id, { entry, opts = {}, partial = false } = {})
   const session = found ? ctx.sessionDocs.get(bookOf(found)) : null;
   if (!session || !(await verifyDoc(session.doc))) return { records: [], reason: "book-closed", misses: 0 };
   const view = { ...found.cb, entries: { [id]: entry ?? found.entry } };
-  const node = await executeEntry(session.doc, view, data.registers, id, opts);
+  const node = await pressHeld(session.doc, view, id, opts, !entry);
   const where = { book: node?.book ?? null, page: node?.page ?? null };
   const source = bookOf(found);
   const recordsOf = (fields) => Object.entries({ name: null, description: null, ...fields }).map(([field, value]) => ({ source, entry: id, field, value, in: where }));
