@@ -2081,7 +2081,7 @@ resolver changed.
 `spellList`, so they would be overwritten), and naming the fifth invocation in
 the register so a plain title lookup could find it.
 
-## 2026-11-16 — The treasure wave runs ahead of the wave order, and its charts are registry tables — SUPERSEDED IN PART 2026-12-10
+## 2026-11-16 — The treasure wave runs ahead of the wave order, and its charts are registry tables
 
 **Asked.** The owner, 2026-11-16: "letting the TT effort start to get those
 tables of items (and magic items!) going too." Two standing orders stood in
@@ -2132,7 +2132,7 @@ each kind on dice of its own. Slice S1b (see "The magic-item tables join the
 treasure wave" below) reads the legend and carries it in the RollTable's
 description.
 
-## 2026-11-16 — The magic-item tables join the treasure wave — SUPERSEDED IN PART 2026-11-17, 2026-12-10
+## 2026-11-16 — The magic-item tables join the treasure wave — SUPERSEDED IN PART 2026-11-17
 
 **Asked.** TT importer plan slice S1b: the Judges Journal's magic-item
 generation and arms-and-armour tables, under the same owner goal and the same
@@ -4570,21 +4570,3 @@ This supersedes in part two entries of this file, each under seven days old: "An
 **Rejected.** Rows kept in the table's flags and built into results in memory when drawn: measured at a tenth of the load cost, but a custom, hidden store, and a result link resolved only on a seat that had built the table. A JSON store, in a setting or a file. A sub-type with its own data model: Foundry 14 gives module sub-types to eleven document classes, and RollTable and TableResult are not among them. Warming the compendium at `ready`. The rules compendium as a library shelf, which the library's readers, materializer and label sweep would take for cookbook content.
 
 **Cost.** Every reader of a codec table awaits `ensure` before it reads or acts; a missed one reads blank, never wrong, and no static check proves an entry awaits. Each document an import creates is built once on every connected client. A world that ran T1 or T2 keeps those world RollTables until Remove ALL imports.
-
-## 2026-12-10 — The treasure and harvest tables are RollTables of the rules compendium (T3b)
-
-The owner, 2026-12-09: "Make rolled tables RollTables, starting with wounds. Make non-rolled tables Tables where they can be viewed and edited."; 2026-12-10, on where they live: "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer." Example: after Import Everything the gem value list is a rolled RollTable in `ACKS Extras — Rules Tables`, the special-treasure lists are one rolled RollTable each under an index that is not rolled, and a Judge edits a band in the table's own sheet; no copy sits in the sidebar, the library's shelf or a setting.
-
-This supersedes in part, for treasure only, the two 2026-11-16 entries above: "The treasure wave runs ahead…" (its "projected as a RollTable" clause and the treasure-type grids "as journal pages"), and "The magic-item tables join the treasure wave" (the gem and jewelry legend carried in a RollTable's description, and a special list's `keep` surviving a drop). Their other clauses, the magic-item tables' included, stand until T3c. Both are older than seven days; the evidence is the owner's two rulings above and "A rules table is a RollTable in the world's rules compendium, loaded when it is read".
-
-**Ruled.**
-- **`treasure` and `harvest` have codecs** (`lib/treasure-codecs.mjs`, `lib/harvest-codecs.mjs`), the shapes of `lib/table-shapes.mjs`. The type grids and coin units are keyed rows that are not rolled; the value lists are one rolled band list; the dice legends are ordered rows, a row's `list` a choice over the special lists; `special` is an index that is not rolled with one rolled table per list on a die of its own, `keep` a boolean column stored only where true; `harvest.parts` and `harvest.prerequisites` are rows keyed by a hash of the printed label, the label in `nameKey` and the figure in a string column; the four sentence reads are one row of typed figures. `fromDocs` returns what the binding assembled, so no reader changed its parse.
-- **The legend is not copied into the value lists' descriptions.** It is the `gemDice` and `jewelryDice` tables, stated once.
-- **The RollTable projection of these tables is gone**: their `COLUMN_GRIDS` rows leave `table-docs.mjs`, and `materializeAll`'s sweep deletes a projection an earlier import made. The projection code stays until T3c retires the magic-item rows.
-- **A list cites its own page.** `assembledDoc` carries `subCites` through, and a binding's `SUB_PRODUCES` (`{docId: {table: {list: raw key(s)}}}`, beside `PRODUCES`) gives each list of a table the joined pages of its own raw tables as `subCites[table][list]`; `special`'s lists are the first. The `subCites` of an assembled table are replaced whole on every run, as its `cites` are.
-- **A reader awaits its tables.** The hoard deal (`dealHoard`) and the pot sheet's staging render await `ensureTreasureTables`; harvest has no reader yet.
-- **The raw page reads stay in the `importedTables` setting** until T5, as T2's did.
-
-**Rejected.** A `listCites` table (provenance stored as content); the codec choosing a list's page (it reads the table JSON alone and holds no page); carrying a Ruledata Browser override of a treasure table across (a table now held in documents loses its override, as T1 and T2 did).
-
-**Cost.** A Judge who overrode a treasure table in the Ruledata Browser loses that override on the next import. A treasure table is read after one `ensure` on a cold seat. The `treasure` document's tables are 20 documents and 195 results from the Judges Journal alone, 21 and 214 with the Treasure Tome; harvest's are 6 and 21.
