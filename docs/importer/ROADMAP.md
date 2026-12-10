@@ -983,6 +983,9 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 ## The importer ratchet: what its diff rule cannot see
 
 - **A `"*"` scene row cannot shrink by id.** `check-ratchet.mjs`'s `touch` rule widens a `"*"` or `null` base through `universe`, which reads a cookbook's `entries` and not its `scenes`, so a row serving a book's maps, zones or links as `"*"` (M286, M285, M317, M314) can only lose that book whole. Narrowing such a row to an id list first, in a change that leaves its symbol alone, is the way through until `universe` reads scenes as well.
+- **A row shrinks on falling reads alone.** `touch` refuses only where the symbol changed and its reads did not fall and no source left (`check-ratchet.mjs`, the `readsDown` test), with no transform asked for, so a read moved into another listed reader or into an adapter file with its row following passes the gate. Probed 2026-12-10 (T-1139 HT-7, HS-2).
+- **A deleted symbol is never judged.** `follow` answers null for a symbol with no successor and the touch loop skips it, so deleting a listed parser and pointing its caller at lib's passes. Probed 2026-12-10 (CD-17).
+- **A row whose reads reach zero with `sources` null or `"*"` cannot leave while its code stands.** `shedOf` reads a null base as every book shed and a null tip as none, so each later touch of such a symbol is refused. Read from the code, not probed. It holds HT-4's picker rows (U001, U012) and HT-11's books-panel rows (M337, U025, U032, U033), whose one read, `book-match.mjs` `matchFilesToBooks`, its header calls pure: listing it in `PURE` would leave those rows with no exit until this is answered.
 
 ## JJ's region places: what the places do not yet carry
 
