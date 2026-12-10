@@ -61,6 +61,11 @@ async function settle(actor, post) {
   for (const effect of woundEffects(actor)) {
     const clock = woundClock(effect);
     if (!clock.period || clock.base === null) continue;
+    // A wound recorded before its clock kept any state is counted from the first time the clock sees it, so it owes no backlog.
+    if (effect.flags?.[MODULE_ID]?.[WOUND_DEATH_FLAG] == null) {
+      await effect.update({ [`${clockPath}.from`]: now });
+      continue;
+    }
     const at = { base: clock.base, period: clock.period, now, span: spanSeconds };
     if (!woundOwesSaves(effect)) {
       // The periods a suppressed wound or a dead character passes are unowed, and none is owed on the return.

@@ -335,7 +335,8 @@ export async function recordWound(actor, message) {
       ...(body ? { description: `<p>${foundry.utils.escapeHTML(body)}</p>` } : {}),
       ...(row?.statuses.length ? { statuses: row.statuses } : {}),
       ...(row?.changes.length ? changeFields(row) : {}),
-      flags: { [MODULE_ID]: { [WOUND_FLAG]: record, ...(row?.rollMods ? { [FLAG_ROLL_MODS]: { ...row.rollMods, label: name } } : {}) } },
+      // A death save is counted from the recording, which the clock's own flag says, so the clock never takes the wound for one it first sees late.
+      flags: { [MODULE_ID]: { [WOUND_FLAG]: record, ...(row?.labels.some((l) => l.key === "death") ? { [WOUND_DEATH_FLAG]: { from: Math.floor(game.time?.worldTime ?? 0) } } : {}), ...(row?.rollMods ? { [FLAG_ROLL_MODS]: { ...row.rollMods, label: name } } : {}) } },
     },
   ]);
   return effect ?? null;
