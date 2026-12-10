@@ -461,8 +461,11 @@ export function readProfCell(entries, text, { resolve, nameOf }) {
   return { abilities, skipped };
 }
 
-/** The words that join the parts of a gear cell without stating gear, by `printKey`; a `skip` span may hold one. */
-export const GEAR_JOINERS = byPrintKey({ and: true, with: true });
+/**
+ * The words that join the parts of a gear cell without stating gear, by `printKey`, to what each joins: a `skip`
+ * span may hold either, and only `carries` stands before an item carried in the one above it.
+ */
+export const GEAR_JOINERS = byPrintKey({ and: "pair", with: "carries" });
 
 /** A span of whole text with a word character at its start and a word character or a closing bracket at its end, else null. */
 const gearSlice = (text, span) => {
@@ -482,10 +485,26 @@ const coinOfSpan = (text, span, unit) => {
   return figure !== null && text.slice(span[1], span[1] + unit.length) === unit ? figure : null;
 };
 
-/** The figure a cost span holds: a whole figure straight inside a bracket and before `gp`, else null. */
+/** The figure a cost span holds: a whole figure straight inside a bracket and before `gp` (a space may stand between), else null. */
 const costOfSpan = (text, span) => {
   const figure = Array.isArray(span) ? wholeFigure(text, span[0], span[1]) : null;
-  return figure !== null && text[span[0] - 1] === "(" && text.slice(span[1], span[1] + 2) === "gp" ? figure : null;
+  return figure !== null && text[span[0] - 1] === "(" && /^ ?gp/.test(text.slice(span[1], span[1] + 3)) ? figure : null;
+};
+
+/**
+ * Whether a `coin.rest` span holds the words a coin clause carries after its
+ * unit letters: the text, trimmed, with no comma in it, that begins straight
+ * after the unit letters of one of the row's coins and ends where the cell ends
+ * or a comma follows.
+ */
+const coinRestOk = (text, row) => {
+  const span = row.coin.rest;
+  const part = Array.isArray(span) ? sliceOf(text, span[0], span[1]) : null;
+  if (part === null || part !== part.trim() || part.includes(",")) return false;
+  const after = text.slice(span[1]).trimStart();
+  if (after !== "" && after[0] !== ",") return false;
+  const before = text.slice(0, span[0]).trimEnd().length;
+  return COIN_UNITS.some((unit) => Array.isArray(row.coin[unit]) && row.coin[unit][1] + unit.length === before);
 };
 
 /** The units a coin span can state. */
@@ -494,13 +513,17 @@ const COIN_UNITS = Object.freeze(["gp", "sp"]);
 /**
  * What is wrong with one template row's Starting Equipment spans against the
  * cell's text, as messages naming the part and position, never a word. A row is
- * `{items, coin?, enc?, companions?, skip?}`; an item is `{name, ref?, qty?, cost?, holds?, spells?}`:
+ * `{items, coin?, enc?, companions?, skip?}`; an item is `{name, ref?, qty?, cost?, carriedIn?, holds?, spells?}`:
  * the name is one printed descriptor (whole text, a word character at its start,
  * one at its end or a closing bracket), `qty` is one figure and `cost` a figure
- * straight inside a bracket and before `gp`, each inside the name; `holds` is the
+ * straight inside a bracket and before `gp` (a space may stand between), each
+ * inside the name; `carriedIn: true` marks an item carried in the item straight
+ * above it, the `carries` joiner standing between the two names; `holds` is the
  * printed contents of a book that stands after its name, and `spells` are spans
  * inside it, each `{name}` or `{offer}`. `coin` maps a unit (`gp`, `sp`) to a
- * figure straight before its unit letters, `enc` is the text inside its own
+ * figure straight before its unit letters, and its `rest` is the words a coin
+ * clause carries after its unit letters up to the next comma (stated so that
+ * none is dropped unread; nothing reads them). `enc` is the text inside its own
  * brackets, a companion is `{creature, phrase, ref}` (the creature the clause
  * names and the words that say what it is to the ability `ref`), and a `skip` span
  * holds one joining word. Items lie in text order and spans do not overlap, and
@@ -536,6 +559,10 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
     if (item.ref !== undefined) refOk(where, item.ref);
     if (item.qty !== undefined && (!within(item.qty, item.name) || wholeFigure(text, item.qty[0], item.qty[1]) === null)) out.push(`${where} qty is not one figure inside the name`);
     if (item.cost !== undefined && (!within(item.cost, item.name) || costOfSpan(text, item.cost) === null)) out.push(`${where} cost is not a figure inside a bracket before its unit`);
+    if (item.carriedIn !== undefined) {
+      const between = i > 0 && item.carriedIn === true ? text.slice(row.items[i - 1].name[1], item.name[0]).trim() : null;
+      if (between === null || GEAR_JOINERS.get(printKey(between)) !== "carries") out.push(`${where} carriedIn is not an item joined to the item above it by the carrying word`);
+    }
     if (item.holds !== undefined) {
       if (gearSlice(text, item.holds) === null || item.holds[0] < item.name[1]) out.push(`${where} holds is not a descriptor after the name`);
       else take(`${where} holds`, item.holds);
@@ -550,6 +577,10 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
     if (span === undefined) continue;
     if (coinOfSpan(text, span, unit) === null) out.push(`coin ${unit} is not a figure before its unit`);
     else take(`coin ${unit}`, [span[0], span[1] + unit.length]);
+  }
+  if (row.coin?.rest !== undefined) {
+    if (!coinRestOk(text, row)) out.push("coin rest is not the words after a coin's unit up to the next comma");
+    else take("coin rest", row.coin.rest);
   }
   if (row.enc !== undefined) {
     const part = Array.isArray(row.enc) ? sliceOf(text, row.enc[0], row.enc[1]) : null;
@@ -574,9 +605,10 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
 
 /**
  * What one template row's Starting Equipment spans state, as the cell prints it:
- * every item `{ref, name, qty, cost, holds, spells}` (a ref blank where the entry
- * names none, a quantity of one where it marks none, a cost of zero where it
- * marks none, `spells` as `{name}` or `{offer: true}` in print order), the coin as
+ * every item `{ref, name, qty, cost, carriedIn, holds, spells}` (a ref blank where
+ * the entry names none, a quantity of one where it marks none, a cost of zero
+ * where it marks none, `carriedIn` the printed name of the item that carries it
+ * or blank, `spells` as `{name}` or `{offer: true}` in print order), the coin as
  * `{gp, sp}`, the encumbrance text without its full stops, and the companions as
  * `{ref, creature}`.
  * @param {object} row as `gearCellProblems` takes it, already proven for this text
@@ -585,13 +617,14 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
  */
 export function readGearCell(row, text) {
   const figure = (span) => (span ? wholeFigure(text, span[0], span[1]) : null);
-  const items = (row?.items ?? []).map((item) => {
+  const items = (row?.items ?? []).map((item, i) => {
     const qty = figure(item.qty);
     return {
       ref: item.ref ?? "",
       name: text.slice(item.name[0], item.name[1]),
       qty: qty > 0 ? qty : 1,
       cost: figure(item.cost) ?? 0,
+      carriedIn: item.carriedIn === true && i > 0 ? text.slice(row.items[i - 1].name[0], row.items[i - 1].name[1]) : "",
       holds: item.holds ? text.slice(item.holds[0], item.holds[1]) : "",
       spells: (item.spells ?? []).map((s) => (s.offer ? { offer: true } : { name: text.slice(s.name[0], s.name[1]) })),
     };

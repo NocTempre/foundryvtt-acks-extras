@@ -8,7 +8,7 @@
  *
  * `templateGear` is `{rows}`, one record per template row in the order the grid
  * reads them: each item's descriptor span with its library ref, its count and
- * price spans, the row's coin and encumbrance spans, the books whose printed
+ * price spans, the item that carries it, the row's coin and encumbrance spans, the books whose printed
  * contents are spells, and the creatures a companion ability takes (see
  * `gearCellProblems`). A cell whose spans do not hold, or that the map has no
  * row for, gives that template no gear and a console warning naming the class;
@@ -21,6 +21,18 @@ import { slug } from "../../lib/vocab.mjs";
 
 /** The books whose classes this transform serves, each with the class entries whose cells' spans are authored. */
 export const BOOKS = Object.freeze({
+  bta: [
+    "def.class.dwarvenDelver",
+    "def.class.dwarvenEarthforger",
+    "def.class.dwarvenExcavator",
+    "def.class.dwarvenFurnacewife",
+    "def.class.dwarvenFury",
+    "def.class.dwarvenMachinist",
+    "def.class.dwarvenPugilist",
+    "def.class.dwarvenRhetor",
+    "def.class.dwarvenSporecaster",
+    "def.class.dwarvenTombsealer",
+  ],
   dtc: ["def.class.dwarvenTrader"],
 });
 
@@ -73,7 +85,7 @@ export function templateGear({ entry, node, id = "" }) {
         name: it.name,
         qty: it.qty,
         skinName: "",
-        note: it.holds ? `holds ${it.holds}` : "",
+        note: [it.carriedIn ? `carried in ${it.carriedIn.toLowerCase()}` : "", it.holds ? `holds ${it.holds}` : ""].filter(Boolean).join("; "),
         ...(it.cost > 0 ? { cost: it.cost } : {}),
       };
     });
