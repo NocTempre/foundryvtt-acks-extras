@@ -60,16 +60,18 @@ export async function ensureLibraryPack(type, line = null) {
  *   every call walks the folders as they stand.
  * @param {boolean} [options.stampSidebar] make a sidebar folder with the data a pack's folder gets
  *   (`sorting: "a"` and the cookbook stamp)
+ * @param {number} [options.maxDepth] the deepest path made, two by default; a caller whose tree is
+ *   deeper in the sidebar (Foundry allows `CONST.FOLDER_MAX_DEPTH`) passes its own
  * @returns {Promise<object|null>} the deepest folder made or found
  */
-export async function ensureFolderIn(pack, type, names, { claims = null, stampSidebar = false } = {}) {
+export async function ensureFolderIn(pack, type, names, { claims = null, stampSidebar = false, maxDepth = PACK_FOLDER_DEPTH } = {}) {
   const path = (names ?? [])
     .filter(Boolean)
     .map((n) => String(n).trim())
     .filter(Boolean);
-  if (path.length > PACK_FOLDER_DEPTH) {
-    console.warn(`${MODULE_ID} | folder path "${path.join(" / ")}" is deeper than ${PACK_FOLDER_DEPTH} — truncated.`);
-    path.length = PACK_FOLDER_DEPTH;
+  if (path.length > maxDepth) {
+    console.warn(`${MODULE_ID} | folder path "${path.join(" / ")}" is deeper than ${maxDepth} — truncated.`);
+    path.length = maxDepth;
   }
   const make = (name, parentId) => {
     if (!pack && !stampSidebar) return Folder.implementation.create({ name, type, folder: parentId });

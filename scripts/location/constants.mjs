@@ -47,3 +47,5 @@ export const SCENE_LINK_FLAG = "location";
  */
 export const SCENE_PART_FLAG = "scenePart";
 
+/** The option an import's own writes to a rules table carry, so the table's validation hooks let them through. */
+export const IMPORT_WRITE = "acksExtrasTableImport";

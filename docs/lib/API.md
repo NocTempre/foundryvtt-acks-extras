@@ -1,4 +1,4 @@
-# lib API (apiVersion 117)
+# lib API (apiVersion 118)
 
 `lib` is the module's shared-primitives subsystem, `scripts/lib/`. It is what
 every other feature is allowed to depend on, and the one place overrides of core
@@ -30,7 +30,7 @@ else in the repo.**
 
 ```
 acksExtras.lib = {
-  apiVersion: 117,
+  apiVersion: 118,
   // --- primitives ---
   vocab,               // lib/vocab.mjs — enums + resolvers (Foundry-free)
   fields,              // lib/fields.mjs — DataModel field-builders (Foundry-only); 17 adds `occupantField`, the roster row a place and a faction share
@@ -38,6 +38,7 @@ acksExtras.lib = {
   wallLayers,          // lib/wall-layers.mjs — a flag over a wall: read, write, preset, region (Foundry-only)
   resolveLevelValue,   // (levelValue, level, scales?) → number | null
   tables,              // lib/tables.mjs — layered rules-table registry (Foundry-free)
+  tableCodecs,         // lib/table-codecs.mjs — codecs, columns, digests of imported rules tables held as RollTables (Foundry-free)
   services,            // lib/services.mjs — named-contract registry (Foundry-free)
   loadRuledata,        // lib/ruledata.mjs — register table documents (Foundry-only)
   // --- patch layer ---
@@ -98,6 +99,7 @@ acksExtras.lib = {
   // 114: worldTime.{isNightOf, isNightNow} (below, "`worldTime`"); light.{sceneIsDark, skyIsDaylight} exported, and the sky is read by the scene's darkness below half where the scene states one (above zero, or locked), else follows the world's day and night
   // 115: wearDisguise, takeOffDisguise, disguiseOf, revealAllDisguises (actor-disguise.mjs)
   // 116: conditions.{ownStatuses, attributableStatuses}; conditions.subjectOf(actor).statuses is a Set of actor.statuses less `implied` (below, "`conditions`"); 117: conditions.{attackForbiddenBy, attackBars}, attackBarVerdict, attack.ATTACK_BARS_FLAG; an attack contributor's `refuses(ctx)` (sync, once per attack after `ready`, before `prepare`: `true` cancels it, null returned, no part read asks it; a throw counts as not refusing), `attackTypesLast(item, types)` (after every `attackTypes`; only removes kinds) and `cardBars(ctx, kind, lines)` (`{key: "forbidden"|"shielded", conditions, target?, kind?, judge?}` stamped on the card, for the kind the throw was made with)
+  // 118: tableCodecs (below, "Table codecs"); the `ruledata-import` contract is v2 (below); `onTablesChanged` fires on every client
 }
 ```
 
@@ -125,7 +127,7 @@ partial layer never hides the tables beneath it:
 |---|---|
 | `PRIORITY.SAMPLE` (0) | a module's own shipped config — automation and vocabulary only (extraction-program ruling: no book values, no samples), e.g. henchmen's `throws` and its one inferred `rarity` shift |
 | `PRIORITY.CATALOG` (10) | premium/companion content modules |
-| `PRIORITY.WORLD` (20) | per-world imported tables (via the `ruledata-import` contract) |
+| `PRIORITY.WORLD` (20) | per-world imported tables (via the `ruledata-import` contract): the `importedTables` setting's, and the world RollTables of a table that has a codec, hydrated and merged per document |
 | `PRIORITY.OVERRIDE` (30) | a GM's hand edits: partial documents holding only the tables replaced in the location Ruledata Browser, persisted in the same store and reverted per table |
 
 `registerTable(doc, {priority, source})` (same-layer re-registration
@@ -143,9 +145,40 @@ diagnostics · `bracketRow(rows, value)` (null max = open-ended) ·
 the highest band edge (bands run up from 1 or from a band open below), or
 null with no edge · `resetTables()` (silent) ·
 `onTablesChanged(listener)` → unsubscribe (`listener(docId)` runs after a layer
-registers or is removed, on the client that made the change; a surface that
-draws from a table repaints from it, the way the marching column repaints its
+registers or is removed, on every client: a layer hydrated from the world's
+table documents is re-registered wherever they change; a surface that draws
+from a table repaints from it, the way the marching column repaints its
 lights).
+
+**Table codecs** (apiVersion 118, `tableCodecs`). A table with a codec is
+written by the `ruledata-import` provider as world RollTables, its only copy,
+and decoded back into the registry on every client: at `init` from
+`game.data.tables`, then per document id on every create, update and delete of
+a RollTable or TableResult. A codec is registered at module import, before
+`init`, as `registerCodec("<docId>.<tableId>", {columns, rolled, toDocs, fromDocs})`
+(`codecFor`, `codecIds`). `columns` is the set an import writes, descriptors
+`{key, label, type, choices?, blank?}` with `type` one of `COLUMN_TYPES`
+(`string`, `integer`, `number`, `boolean`, `choice`, `json`) and `blank`
+(default true) saying whether a missing, null or empty value fits. `toDocs(table, ctx)`
+returns `[{subKey, data}]`, sub-tables first where a parent's results link to
+them (`ctx.idFor(subKey)` answers a sub-table's id); a result's words sit in
+`description` (written through `htmlOf`, read through `htmlText`), its range
+in `range` (`rangeFor` / `rangeOf`, open ends at ±1000), its typed values at
+`flags["acks-extras"].row.<key>` and its key in `flags["acks-extras"].cookbook.part`.
+`fromDocs(docs, read)` returns the table JSON the readers parse, reading each
+value with `read.cell(doc, result, key)`: through the document's OWN columns, so
+a value whose column was removed or retyped, or that does not fit (`fits`), reads
+`null`.
+
+The table's flags are `columns` (replaced whole by an update), `rolled` (false:
+Draw is hidden and the formula is kept non-empty) and `validate` (true on an
+imported table, off on a hand-made one). With `validate` on, a write that puts
+a value where it does not fit its column is refused on every seat; a change to
+the columns or to `validate` is never refused, and the rows left not fitting stay
+and read blank. A table document is stamped `table.<docId>.<tableId>[.<subKey>]`
+(`sourceStamp`, `sum` the `columnsDigest` of its set), each result `{part, sum}`:
+`sum` is the digest of the row's words, range and the codec's columns, so a
+column a Judge adds never reads as an edit.
 
 **Rows an import could not read** (apiVersion 21). An importer stores
 `{__missing: true}` where the page held no such row, and a later import
@@ -204,7 +237,7 @@ so any provider can substitute data without consumer changes.
 when absent, never a throw); `names()`. Contract names and shapes are
 defined HERE, never by module ids.
 
-### Contract `ruledata-import` v1
+### Contract `ruledata-import` v2
 
 Provider: the location-domain binding target (the location feature). Consumers:
 content import flows (the importer subsystem, `scripts/importer/`), and
@@ -212,7 +245,8 @@ equipment's unarmed-strike prompt and the character sheet's Homeland languages f
 
 ```
 {
-  importDoc(doc, {priority = 20, source}) → Promise<void>,  // persist + register
+  importDoc(doc, {priority = 20, source, decision?, edits?})
+    → Promise<{wrote, unchanged, held, refused}>,            // persist + register
   removeDoc(docId, {priority = 20})       → Promise<void>,  // unpersist + unregister
   listDocs() → [{id, priority, source}],
   // v1.1 (additive): mirror every imported table into world documents
@@ -231,6 +265,16 @@ equipment's unarmed-strike prompt and the character sheet's Homeland languages f
   setOverride(docId, tableId, data, meta = {}) → Promise<void>
 }
 ```
+
+**v2.** A table of `doc.tables` that has a codec (`tableCodecs.codecFor("<docId>.<tableId>")`) is written as world RollTables,
+never into the setting, and is dropped from the setting where an earlier import
+put it; `removeDoc` deletes a document's codec tables too, and `listDocs` and
+`reload` list the hydrated documents. `importDoc` answers with the table ids it
+`wrote`, found `unchanged`, `refused`, and the edits it `held` (`heldEdit`s of
+`importer/held-edits.mjs`): an unedited row is rewritten, an edited row or a
+changed column set is kept unless `decision` takes it (`decides`), and a
+caller that passes `edits` receives each held edit in it. A table equal to what
+is stored writes nothing, so a document the importer carries back is safe.
 
 Consumers hold no version handshake: each addition is feature-detected
 (`svc.countMaterializedDocs?.()`), so an older provider simply contributes

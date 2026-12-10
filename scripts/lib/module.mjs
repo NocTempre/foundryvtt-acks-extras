@@ -38,6 +38,7 @@ import * as fields from "./fields.mjs";
 import * as library from "./library.mjs";
 import { declareLibraryIndexFields } from "./library.mjs";
 import * as tables from "./tables.mjs";
+import * as tableCodecs from "./table-codecs.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";
 import * as mount from "./mount.mjs";
@@ -207,7 +208,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 117,
+  apiVersion: 118,
   vocab,
   fields,
   /**
@@ -237,6 +238,11 @@ const localImpl = Object.freeze({
   library,
   resolveLevelValue,
   tables,
+  /**
+   * The codec registry of imported rules tables held as world RollTables, and
+   * the column, digest and re-import helpers (table-codecs.mjs). Foundry-free.
+   */
+  tableCodecs,
   /**
    * Which modifiers a thing meets, and in what order. The middle the three
    * speed derivations were missing: a vehicle adjusts the march, a vessel is

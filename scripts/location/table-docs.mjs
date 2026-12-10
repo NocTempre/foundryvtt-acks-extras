@@ -23,9 +23,11 @@ import { findLibraryPack, loadLibrary } from "../lib/library.mjs";
 import { ensureLibraryPack } from "../lib/library-target.mjs";
 import { slug } from "../lib/vocab.mjs";
 import { decodeEntities, htmlText } from "../lib/secrets.mjs";
+import { codecFor, codecIds, parseTableId, stampedTableId } from "../lib/table-codecs.mjs";
 import { whenPublished as classesPublished, publicationIncomplete as classesIncomplete } from "../classes/registry.mjs";
 
-const FOLDER_NAME = "ACKS Imported Tables";
+/** The root folder of every imported rules table, as a shelf and as the world's RollTables tab. */
+export const FOLDER_NAME = "ACKS Imported Tables";
 const JOURNAL_NAME = "ACKS Ruledata (Imported)";
 
 /** Stamped on every document materialized here (folders, the journal) so the
@@ -680,7 +682,10 @@ const journalDocs = (pack) => [...(pack ? pack.contents : game.journal)];
 /**
  * What materialization owns among the given documents: the flagged tables and
  * every table filed in the flagged folder tree, the tree itself, and the
- * flagged journal. Identity is the flag, never the name.
+ * flagged journal. Identity is the flag, never the name. A table with a codec
+ * (stamped `table.…`) is its own document, written by the provider and not
+ * a projection: it, and every folder above it, are left out, so a legacy
+ * root of the same name adopted for them is never swept.
  */
 function materializedIn({ tables, folders, journals }) {
   const folderIds = new Set(
@@ -689,8 +694,10 @@ function materializedIn({ tables, folders, journals }) {
   for (const f of folders) {
     if (f.type === "RollTable" && f.folder && folderIds.has(f.folder.id)) folderIds.add(f.id);
   }
+  const own = tables.filter((t) => stampedTableId(t));
+  for (const t of own) for (let f = t.folder; f; f = f.folder) folderIds.delete(f.id);
   return {
-    tables: tables.filter((t) => t.getFlag(MODULE_ID, FLAG_KEY) || (t.folder && folderIds.has(t.folder.id))),
+    tables: tables.filter((t) => !stampedTableId(t) && (t.getFlag(MODULE_ID, FLAG_KEY) || (t.folder && folderIds.has(t.folder.id)))),
     folders: folders.filter((f) => folderIds.has(f.id)),
     journals: journals.filter((j) => j.getFlag(MODULE_ID, FLAG_DOCS)),
   };
@@ -963,9 +970,19 @@ export async function materializeAll() {
 
   /* --- RollTables: one folder pass, one create, one update, rebuilds only
      where the results actually moved. --- */
-  const rollable = entries.filter((e) => e.rollable);
+  const isCodec = (e) => !!codecFor(`${e.docId}.${e.tableId}`);
+  const rollable = entries.filter((e) => e.rollable && !isCodec(e));
   const tablePack = rollable.length || onSidebar.tables.length || onSidebar.folders.length ? await openTableShelf() : null;
   const folders = await ensureFolders([...new Set(rollable.map((e) => e.docId))], tablePack);
+  // A table that has a codec is its own document: an earlier pass's projection of it is deleted.
+  if (codecIds().length) {
+    const projection = (t) => !stampedTableId(t) && parseTableId(t.getFlag(MODULE_ID, FLAG_KEY) ?? "");
+    const shelf = tablePack ?? (findLibraryPack("RollTable") ? await openTableShelf() : null);
+    for (const pack of new Set([shelf, null])) {
+      const ids = tableDocs(pack).filter(projection).map((t) => t.id);
+      if (ids.length) await RollTable.deleteDocuments(ids, packOpts(pack));
+    }
+  }
   const creates = [];
   const updates = [];
   const rebuilds = [];
@@ -1002,7 +1019,7 @@ export async function materializeAll() {
   /* --- Journal pages: every create in one call, every changed page in
      another, and only then the stale sweep. --- */
   // An ABSENT entry is the placeholder loop's business, not the export loop's.
-  const pageEntries = entries.filter((e) => !e.rollable && !e.absent);
+  const pageEntries = entries.filter((e) => !e.rollable && !e.absent && !isCodec(e));
   const have = new Set(entries.filter((e) => !e.absent).map((e) => `${e.docId}.${e.tableId}`));
   const expected = [];
   for (const { docId, tableIds } of t?.expectedTables?.() ?? []) {

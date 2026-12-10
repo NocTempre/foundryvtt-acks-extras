@@ -1,12 +1,16 @@
 /**
- * The `ruledata-import` provider (lib service contract, see docs/lib/API.md):
- * persists imported rules-table documents as world data and
- * mirrors them into the lib tables registry on every client. Consumers call
- * the contract and read the registry; nobody names this feature. Everything in
- * the store arrived via a GM's own-book import.
+ * The `ruledata-import` provider (lib service contract, v2, see docs/lib/API.md):
+ * a table with a codec (`lib/table-codecs.mjs`) is written as world RollTables
+ * and hydrated from them (`table-import.mjs`, `table-hydrate.mjs`); every other
+ * table is persisted in the `importedTables` setting. Both are mirrored into
+ * the lib tables registry on every client as the document's WORLD layer.
+ * Consumers call the contract and read the registry; nobody names this
+ * feature. Everything here arrived via a GM's own-book import.
  */
 import { MODULE_ID } from "./constants.mjs";
 import { countMaterializedDocs as countMaterialized, removeMaterializedDocs as removeMaterialized } from "./table-docs.mjs";
+import { worldLayer } from "../lib/table-codecs.mjs";
+import { decodedDoc, hydrateAll, hydratedDocIds, onHydrated } from "./table-hydrate.mjs";
 
 const SETTING = "importedTables";
 
@@ -15,16 +19,45 @@ const lib = () => globalThis.acksExtras?.lib;
 /** Layers this client has mirrored into the registry, as "docId:priority". */
 let _registered = new Set();
 
-/** Mirror the persisted store into the lib registry; drop vanished layers. */
+/** The registry's WORLD priority. */
+const WORLD = () => lib().tables.PRIORITY.WORLD;
+
+/**
+ * One document's WORLD layer: what the setting holds for it, with the tables
+ * decoded from its RollTables laid over (`worldLayer`). Null when neither holds it.
+ */
+function worldLayerOf(docId, entry) {
+  return worldLayer(docId, entry?.doc ?? null, decodedDoc(docId));
+}
+
+/**
+ * Mirror the persisted store and the hydrated RollTables into the lib
+ * registry; drop vanished layers. A WORLD entry of the setting and the tables
+ * decoded from documents are one layer per document id.
+ */
 function syncRegistry(store) {
   const next = new Set();
+  const worldEntries = new Map();
   for (const entry of Object.values(store ?? {})) {
     if (!entry?.doc?.id) continue;
+    if (entry.priority === WORLD()) {
+      worldEntries.set(entry.doc.id, entry);
+      continue;
+    }
     try {
       lib().tables.registerTable(entry.doc, { priority: entry.priority, source: entry.source ?? MODULE_ID });
       next.add(`${entry.doc.id}:${entry.priority}`);
     } catch (err) {
       console.error(`${MODULE_ID} | failed to register persisted table "${entry.doc.id}"`, err);
+    }
+  }
+  for (const docId of new Set([...worldEntries.keys(), ...hydratedDocIds()])) {
+    const entry = worldEntries.get(docId);
+    try {
+      lib().tables.registerTable(worldLayerOf(docId, entry), { priority: WORLD(), source: entry?.source ?? MODULE_ID });
+      next.add(`${docId}:${WORLD()}`);
+    } catch (err) {
+      console.error(`${MODULE_ID} | failed to register table layer "${docId}"`, err);
     }
   }
   for (const key of _registered) {
@@ -34,6 +67,26 @@ function syncRegistry(store) {
   }
   _registered = next;
   return next.size;
+}
+
+/**
+ * Re-mirrors one document's WORLD layer after its RollTables changed: the
+ * hydrator calls it on every client. The layer is dropped when neither the
+ * setting nor a document holds the document id any more.
+ */
+function refreshWorldLayer(docId) {
+  const key = `${docId}:${WORLD()}`;
+  try {
+    const layer = worldLayerOf(docId, readStore()[key]);
+    if (layer) {
+      lib().tables.registerTable(layer, { priority: WORLD(), source: readStore()[key]?.source ?? MODULE_ID });
+      _registered.add(key);
+    } else if (_registered.delete(key)) {
+      lib().tables.unregisterTable(docId, { priority: WORLD() });
+    }
+  } catch (err) {
+    console.error(`${MODULE_ID} | failed to refresh table layer "${docId}"`, err);
+  }
 }
 
 function readStore() {
@@ -59,28 +112,62 @@ export function registerStoreSetting() {
   });
 }
 
-/** Mirror whatever is already persisted (call once at init). */
+/**
+ * Hydrate the world's table documents, then mirror them and whatever the
+ * setting holds (call once at init, and to reload). The hydrator then keeps
+ * each document's layer current as its RollTables change.
+ */
 export function registerPersisted() {
+  onHydrated(refreshWorldLayer);
+  hydrateAll();
   return syncRegistry(readStore());
 }
 
 /** The contract implementation. A write to the store asks the world-settings
- * permission; materializing and removing documents stay a Judge's, because
- * core tests the role for the tables and folders they create or delete.
+ * permission; a table with a codec is written as RollTables, which core lets
+ * a role create; materializing and removing documents stay a Judge's.
  * Persistence triggers the setting's onChange, which is what actually updates
- * every registry. */
+ * every registry; a table document's own writes reach it through the hydrator. */
 export const ruledataImport = {
-  async importDoc(doc, { priority, source } = {}) {
+  /**
+   * Persist and register one ruledata document. Its tables that have a codec
+   * are written as world RollTables (never into the setting, and dropped from
+   * it where an earlier import put them there); the rest go to the setting.
+   * Contract v2: `decision` and `edits` carry a repair's word on a Judge's
+   * edits to a table, as `decides` takes it, and the call answers with what it
+   * wrote and held. `{wrote, unchanged, held, refused}` are table ids and held edits.
+   * @returns {Promise<{wrote: string[], unchanged: string[], held: object[], refused: string[]}>}
+   */
+  async importDoc(doc, { priority, source, decision = null, edits = null } = {}) {
     assertMayWriteStore();
     if (!doc?.id) throw new Error(`${MODULE_ID}: imported document must carry an id`);
     const p = priority ?? lib().tables.PRIORITY.WORLD;
+    let report = { wrote: [], unchanged: [], held: [], refused: [] };
+    let rest = doc;
+    if (p === WORLD()) {
+      const { splitCodecTables, writeCodecTables } = await import("./table-import.mjs");
+      const split = splitCodecTables(doc);
+      if (split.codec.length) {
+        report = await writeCodecTables(doc, split.codec, { decision, edits });
+        rest = split.rest;
+      }
+    }
     const store = readStore();
-    store[`${doc.id}:${p}`] = { doc, priority: p, source: source ?? null, importedAt: Date.now() };
+    const key = `${doc.id}:${p}`;
+    if (rest !== doc && !Object.keys(rest.tables ?? {}).length && !rest.throws) {
+      // Every table of the document has a codec: nothing is left for the setting, and an earlier import's copy goes.
+      if (key in store) {
+        delete store[key];
+        await game.settings.set(MODULE_ID, SETTING, store);
+      }
+      return report;
+    }
+    store[key] = { doc: rest, priority: p, source: source ?? null, importedAt: Date.now() };
     await game.settings.set(MODULE_ID, SETTING, store);
     // Read the write back and fail loudly if it did not land.
     // See docs/location/DECISIONS.md, "A write to the table store is verified, not assumed (2026-07-19)".
     const persisted = game.settings.get(MODULE_ID, SETTING);
-    if (!persisted?.[`${doc.id}:${p}`]) {
+    if (!persisted?.[key]) {
       ui.notifications.error(`acks-extras | "${doc.id}" did not persist to world data — check the world's storage and re-import.`);
       throw new Error(`${MODULE_ID}: persist verification failed for "${doc.id}"`);
     }
@@ -92,6 +179,7 @@ export const ruledataImport = {
     } catch (err) {
       console.warn(`${MODULE_ID} | auto-materialize after import failed`, err);
     }
+    return report;
   },
 
   /** Contract v1.1 (additive): materialize every imported table as a
@@ -119,18 +207,24 @@ export const ruledataImport = {
     return removeMaterialized();
   },
 
+  /** Unpersist and unregister one document; at WORLD priority its codec tables (RollTables) are deleted too. */
   async removeDoc(docId, { priority } = {}) {
     assertMayWriteStore();
     const p = priority ?? lib().tables.PRIORITY.WORLD;
+    if (p === WORLD()) {
+      const { removeCodecTables } = await import("./table-import.mjs");
+      await removeCodecTables(docId);
+    }
     const store = readStore();
     delete store[`${docId}:${p}`];
     await game.settings.set(MODULE_ID, SETTING, store);
   },
 
   listDocs() {
-    return Object.values(readStore())
-      .map((e) => ({ id: e.doc?.id, priority: e.priority, source: e.source }))
-      .sort((a, b) => (a.id ?? "").localeCompare(b.id ?? "") || a.priority - b.priority);
+    const stored = Object.values(readStore()).map((e) => ({ id: e.doc?.id, priority: e.priority, source: e.source }));
+    const held = new Set(stored.filter((e) => e.priority === WORLD()).map((e) => e.id));
+    const hydrated = hydratedDocIds().filter((id) => !held.has(id)).map((id) => ({ id, priority: WORLD(), source: MODULE_ID }));
+    return [...stored, ...hydrated].sort((a, b) => (a.id ?? "").localeCompare(b.id ?? "") || a.priority - b.priority);
   },
 
   /**
@@ -141,7 +235,7 @@ export const ruledataImport = {
    */
   reload() {
     const layers = registerPersisted();
-    const docs = [...new Set(Object.values(readStore()).map((e) => e?.doc?.id).filter(Boolean))];
+    const docs = [...new Set([...Object.values(readStore()).map((e) => e?.doc?.id), ...hydratedDocIds()].filter(Boolean))];
     return { layers, docs };
   },
 

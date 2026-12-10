@@ -14,18 +14,18 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-02 — [`returnGoodsTo` was throwing, and the default delete policy was losing goods (2026-08-02)](DECISIONS-through-v11.14.5.md#returngoodsto-was-throwing-and-the-default-delete-policy-was-losing-goods-2026-08-02)
 - 2026-08-01 — [The banked-coin column is retired, and the sweep is the migration (2026-08-01)](DECISIONS-through-v11.14.5.md#the-banked-coin-column-is-retired-and-the-sweep-is-the-migration-2026-08-01)
 - 2026-08-01 — [Deleting a place returns goods by default, and that is a setting, not a rule (2026-08-01)](DECISIONS-through-v11.14.5.md#deleting-a-place-returns-goods-by-default-and-that-is-a-setting-not-a-rule-2026-08-01)
-- 2026-07-22 — [Imported tables become Foundry documents (2026-07-22)](DECISIONS-through-v11.14.5.md#imported-tables-become-foundry-documents-2026-07-22)
+- 2026-07-22 — [Imported tables become Foundry documents (2026-07-22)](DECISIONS-through-v11.14.5.md#imported-tables-become-foundry-documents-2026-07-22) — superseded in part 2026-12-10 by "2026-12-10 — Tables with a codec live in the RollTables tab again" (a table that has a codec is its own RollTable, not a projection of the store)
 - 2026-07-22 — [The sheet is tabs, not one long page (2026-07-22)](DECISIONS-through-v11.14.5.md#the-sheet-is-tabs-not-one-long-page-2026-07-22)
-- 2026-07-19 — [A write to the table store is verified, not assumed (2026-07-19)](DECISIONS-through-v11.14.5.md#a-write-to-the-table-store-is-verified-not-assumed-2026-07-19)
+- 2026-07-19 — [A write to the table store is verified, not assumed (2026-07-19)](DECISIONS-through-v11.14.5.md#a-write-to-the-table-store-is-verified-not-assumed-2026-07-19) — superseded in part 2026-12-10 by "2026-12-10 — Tables with a codec live in the RollTables tab again" (the store holds only the tables that have no codec; a table document's write is verified by the documents Foundry returns)
 - 2026-07-19 — [Founded as the extraction program's binding target (2026-07-19)](DECISIONS-through-v11.14.5.md#founded-as-the-extraction-programs-binding-target-2026-07-19)
 - 2026-08-11 — [Storage can be turned off again (2026-08-11)](DECISIONS-through-v11.14.5.md#storage-can-be-turned-off-again-2026-08-11)
 - 2026-08-11 — [Stored goods are always somebody's; there is no unowned pile (2026-08-11)](DECISIONS-through-v11.14.5.md#stored-goods-are-always-somebodys-there-is-no-unowned-pile-2026-08-11)
 - 2026-08-13 — [The market subtree gains a `goods` fragment owned by markets](DECISIONS-through-v11.14.5.md#2026-08-13--the-market-subtree-gains-a-goods-fragment-owned-by-markets)
-- 2026-08-20 — [Materialized tables get names, folders, and a way out](DECISIONS-through-v11.14.5.md#2026-08-20--materialized-tables-get-names-folders-and-a-way-out) — superseded in part by "2026-09-10 — Materialized tables live on the library's shelves"; "2026-11-13 — Only what the module and the current system write is served"
+- 2026-08-20 — [Materialized tables get names, folders, and a way out](DECISIONS-through-v11.14.5.md#2026-08-20--materialized-tables-get-names-folders-and-a-way-out) — superseded in part by "2026-09-10 — Materialized tables live on the library's shelves"; "2026-11-13 — Only what the module and the current system write is served"; "2026-12-10 — Tables with a codec live in the RollTables tab again" (folders and names for a table that has a codec)
 - 2026-08-20 — [Materializing tables batches its writes, and stops saying `text`](DECISIONS-through-v11.14.5.md#2026-08-20--materializing-tables-batches-its-writes-and-stops-saying-text)
 - 2026-08-20 — [Stored table text is HTML-normalized, and comparing it raw was wrong](DECISIONS-through-v11.14.5.md#2026-08-20--stored-table-text-is-html-normalized-and-comparing-it-raw-was-wrong)
 - 2026-08-20 — [Result sets compare as a multiset, because storage reorders them](DECISIONS-through-v11.14.5.md#2026-08-20--result-sets-compare-as-a-multiset-because-storage-reorders-them)
-- 2026-09-10 — [Materialized tables live on the library's shelves](DECISIONS-through-v11.14.5.md#2026-09-10--materialized-tables-live-on-the-librarys-shelves) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"
+- 2026-09-10 — [Materialized tables live on the library's shelves](DECISIONS-through-v11.14.5.md#2026-09-10--materialized-tables-live-on-the-librarys-shelves) — superseded in part by "2026-11-13 — Only what the module and the current system write is served"; "2026-12-10 — Tables with a codec live in the RollTables tab again" (a table that has a codec is not on a shelf)
 - 2026-09-12 — [Deposit reach asks one question of one subject](DECISIONS-through-v11.14.5.md#2026-09-12--deposit-reach-asks-one-question-of-one-subject)
 - 2026-09-15 — [Reach asks about the character, and about one body at a time](DECISIONS-through-v11.14.5.md#2026-09-15--reach-asks-about-the-character-and-about-one-body-at-a-time) — superseded in part by "2026-10-01 — The Judge's own payment is carried past the reach gate"; "2026-11-13 — A Judge named as an owner is not one"
 - 2026-09-16 — [A point of interest is a place's token, not a note](DECISIONS-through-v11.14.5.md#2026-09-16--a-point-of-interest-is-a-places-token-not-a-note) — qualified 2026-11-18 by "A pack set down is a pile on the ground, at risk and not lost" (a ground pile's token is not one)
@@ -643,3 +643,17 @@ The owner: "Build the entire ready to build queue. Build the deferred held by me
 **Rejected.** Plain tokens (no remainder, no wounds kept, no count of the dead); creature rows kept beside a linked group (double headcount); a group per row (a room's fight split across actors); a group token at the pin by default (the Judge can already drag the group).
 
 *Cost.* Deleting a room's group actor by hand loses those rows from that world copy; the row then reads as missing, as a lair's does.
+
+## 2026-12-10 — Tables with a codec live in the RollTables tab again
+
+The ruling is the importer's (`docs/importer/DECISIONS.md`, "2026-12-10 — An imported rules table is a world RollTable, its only copy, holding its own columns"); this records what changes for the location provider. The owner, 2026-12-09: "Compendium is intended for instanced data like an actor, equipment, ability, journal or scene. It was a misuse to shelve rules there".
+
+**Ruled.**
+- `ruledata-import` v2: `importDoc` writes a table that has a codec as world RollTables (`table-import.mjs`) and the rest to the `importedTables` setting; `removeDoc` deletes a document's codec tables with it; `listDocs` and `reload` list the hydrated documents too. `importDoc` answers with `{wrote, unchanged, held, refused}` and takes `decision` and `edits` for a repair's word on a Judge's edits.
+- The registry's WORLD layer of a document is built in one place from both sources (`worldLayer`), at `init` from `game.data.tables`, from the setting's change, from `reload` and from every create, update and delete of a RollTable or TableResult on every client (`table-hydrate.mjs`, debounced per document id). `onTablesChanged` therefore fires on every client, not only the one that made the change.
+- Materialization leaves a stamped table, and the folders above it, out of its sweep (`materializedIn`): a legacy root of the same name is never swept from under them.
+- The 2026-09-10 move out of the sidebar (made on a user's report) is undone for tables that have a codec, since a table the Judge edits must be where Foundry's own sheet and directory reach it.
+
+**Rejected.** A shelf for the table documents (a shelf offers no documents at `init`, its index holds no results, and the 2026-11-28 lib ruling forbids loading one at ready).
+
+**Cost.** The RollTables tab holds one root folder, `ACKS Imported Tables`, with the documents' tables in it for as long as a codec exists; a world with a shelf copy from before keeps it until `materializeAll` deletes it on the next import.
