@@ -1,9 +1,10 @@
 /**
- * The item sheet's Inherited row for the active fighting style: it prints the
- * style's label, never the raw id, and its source tag names what trains the
- * style (the class, an ability, an effect) or says no class grants it. Strings
- * come from the shipped lang file, so a missing key fails here. All data is
- * invented; no Foundry.
+ * The item sheet's Inherited row for the active fighting style, where only a
+ * class's own apply reaches: an effect stamped from a class is matched on the
+ * style's folded id, grants no other style, and outranks an effect that also
+ * trains it. The row's label and its other sources, made on a seat, are
+ * `tools/e2e/equipment/item-sheet.spec.mjs`. Strings come from the shipped
+ * lang file. All data is invented; no Foundry.
  *
  * Run: node tools/test-item-sheet-style-grant.mjs
  */
@@ -60,58 +61,18 @@ const actorWith = (effects = [], className = "Fighter") => ({
 });
 const loadout = (over = {}) => ({ activeStyle: "weaponShield", styleProficient: true, ...over });
 
-console.log("item sheet: the fighting-style row");
-test("the label is the style's name and the raw id is never printed", () => {
-  for (const id of ["single", "dual", "twoHanded", "weaponShield", "missile"]) {
-    const row = styleGrant(actorWith(), loadout({ activeStyle: id, styleProficient: false }));
-    assert.ok(!row.label.includes(id), `${id} leaked into "${row.label}"`);
-    assert.ok(row.label.startsWith("Fighting style: "), row.label);
-  }
-  assert.equal(styleGrant(actorWith(), loadout({ styleProficient: false })).label, "Fighting style: Weapon & Shield");
-});
-test("a class's training effect names the class", () => {
-  const row = styleGrant(actorWith([effect({ fromClass: true })], "Fighter"), loadout());
-  assert.deepEqual(row, { label: "Fighting style: Weapon & Shield", detail: "Trained", src: "Fighter" });
-});
+console.log("item sheet: the fighting-style row, from a class's apply");
 test("the class is matched on the style's folded id", () => {
   const row = styleGrant(actorWith([effect({ fromClass: true, value: "single, Weapon & Shield" })], "Fighter"), loadout());
   assert.equal(row.src, "Fighter");
-});
-test("a class that cannot be named keeps the plain Class tag", () => {
-  const row = styleGrant(actorWith([effect({ fromClass: true })], ""), loadout());
-  assert.equal(row.src, "Class");
-});
-test("an effect that is not the class's tags Proficiency", () => {
-  const row = styleGrant(actorWith([effect({ fromClass: false })]), loadout());
-  assert.equal(row.src, "Proficiency");
-  assert.equal(row.detail, "Trained");
 });
 test("a class effect for another style does not grant this one", () => {
   const row = styleGrant(actorWith([effect({ fromClass: true, value: "dual" })]), loadout({ styleProficient: false }));
   assert.equal(row.src, "No class grants it");
 });
-test("a proficiency item that trains the style tags Ability", () => {
-  globalThis.acksExtras = { abilities: { getExtras: () => ({ category: "fightingStyle" }), selectionsOf: () => ["Weapon and Shield"] } };
-  try {
-    const actor = { ...actorWith(), items: [{ type: "ability", name: "Fighting Style: Weapon and Shield" }] };
-    const row = styleGrant(actor, loadout());
-    assert.equal(row.src, "Ability");
-  } finally {
-    delete globalThis.acksExtras;
-  }
-});
 test("a class training outranks an effect that also trains the style", () => {
   const row = styleGrant(actorWith([effect({ fromClass: false }), effect({ fromClass: true })], "Fighter"), loadout());
   assert.equal(row.src, "Fighter");
-});
-test("an untrained style with nothing granting it says so", () => {
-  const row = styleGrant(actorWith(), loadout({ styleProficient: false }));
-  assert.deepEqual(row, { label: "Fighting style: Weapon & Shield", detail: "Untrained", src: "No class grants it" });
-});
-test("a trained style no effect names keeps the plain Class tag", () => {
-  const row = styleGrant(actorWith(), loadout({ activeStyle: "single" }));
-  assert.equal(row.src, "Class");
-  assert.equal(row.detail, "Trained");
 });
 
 console.log(`\n${passed} passed`);
