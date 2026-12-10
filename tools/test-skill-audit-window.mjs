@@ -38,7 +38,8 @@ const fire = (name, ...args) => { for (const fn of [...(hooks.get(name)?.values(
 const hooked = () => [...hooks.values()].reduce((n, m) => n + m.size, 0);
 
 const formations = {};
-const settings = { fontScale: 14, formations };
+const settings = { formations };
+let rootPx = 16;
 globalThis.game = {
   user: { id: "gm1", isGM: true, can: () => true },
   i18n: { localize: (k) => format(k), format, has: () => true },
@@ -48,7 +49,8 @@ globalThis.game = {
 };
 globalThis.ui = { notifications: { info() {}, warn() {}, error() {} } };
 globalThis.fromUuidSync = (uuid) => items.get(uuid) ?? null;
-globalThis.document = {};
+globalThis.document = { documentElement: {} };
+globalThis.getComputedStyle = () => ({ fontSize: `${rootPx}px` });
 globalThis.CONFIG = {};
 class Stub {}
 
@@ -144,14 +146,14 @@ await ok("an audit opened with no party falls back to the bare root id, and an e
 
 /* --- the window's declaration ------------------------------------------------- */
 await ok("the opening size follows the seat's type size", async () => {
-  settings.fontScale = 14;
+  rootPx = 16;
   const base = new SkillAuditApp({ formationId: "fA" });
   const { width, height } = SkillAuditApp.DEFAULT_OPTIONS.position;
   assert.deepEqual([base.options.position.width, base.options.position.height], [width, height]);
-  settings.fontScale = 28;
+  rootPx = 32;
   const big = new SkillAuditApp({ formationId: "fA" });
   assert.deepEqual([big.options.position.width, big.options.position.height], [width * 2, height * 2]);
-  settings.fontScale = 14;
+  rootPx = 16;
 });
 
 await ok("the drag corner is the lib hook's: no resizable declared, a module class named", async () => {

@@ -1,7 +1,7 @@
 /* global document, foundry */
 /**
  * The marks a page of this client carries, on every page the client draws in:
- * its look, theme and type size, and core's own mark on a detached page.
+ * its look, and core's own mark on a detached page.
  */
 
 /** The detached browser windows core lists, less any that has closed. */
@@ -33,28 +33,6 @@ export function pinLook(core) {
     if (core) page.documentElement.setAttribute("data-acks-look", "core");
     else page.documentElement.removeAttribute("data-acks-look");
     page.body?.classList.toggle("acks-lib-sheet-theme", !core);
-  }
-}
-
-/**
- * Pin the ACKS palette to `mode`, `light` or `dark`, on every page's `<html>`,
- * or release it with null.
- */
-export function pinTheme(mode) {
-  for (const page of clientPages()) {
-    if (mode) page.documentElement.setAttribute("data-acks-theme", mode);
-    else page.documentElement.removeAttribute("data-acks-theme");
-  }
-}
-
-/**
- * Set the type knob `--acks-fs-base` to `px` pixels on every page's `<html>`,
- * or release it with null so the stylesheet's value governs.
- */
-export function pinFontScale(px) {
-  for (const page of clientPages()) {
-    if (px == null) page.documentElement.style.removeProperty("--acks-fs-base");
-    else page.documentElement.style.setProperty("--acks-fs-base", `${px}px`);
   }
 }
 

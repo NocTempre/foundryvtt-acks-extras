@@ -101,14 +101,14 @@ the bug.
 
 ## Type answers to one knob
 
-`--acks-fs-base` is the size a player sets; every type size in a module is an
+`--acks-fs-base` follows the size a player sets in Foundry's Font Size; every type size in a module is an
 expression of it. Three conformant forms, and nothing else:
 
 - **A ramp step** — `var(--acks-fs-body)`, `var(--acks-fs-fine)`. The default,
   and what a surface built on the design system uses throughout.
 - **An `em`** off a parent that already rides one. It resolves against whatever
-  the parent computed, so the knob arrives through the chain. Never `rem`:
-  that reads the BROWSER's root size, which `--acks-fs-base` does not set.
+  the parent computed, so the knob arrives through the chain. Never a literal
+  `rem`: it reads the root size on its own, off the ramp's ratios.
 - **A base-derived ratio** — `calc(<n>px * var(--<module-id>-k))`, where the
   ratio is `calc(var(--acks-fs-base, 14px) / 14px)`. This is for a surface
   transcribed from a **px design canvas**, whose measured figures cannot be

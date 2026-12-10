@@ -40,7 +40,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-08-05 — [The palette crosses to core's sheets; the chrome is a setting (2026-08-05)](DECISIONS-through-v11.14.5.md#the-palette-crosses-to-cores-sheets-the-chrome-is-a-setting-2026-08-05)
 - 2026-08-05 — [Goods the system leaves un-draggable are marked — and only those (2026-08-05)](DECISIONS-through-v11.14.5.md#goods-the-system-leaves-un-draggable-are-marked--and-only-those-2026-08-05) — qualified by "2026-11-24 — A goods row is marked draggable only when it has no handle"
 - 2026-08-05 — [The attack roll delegates its audience to core, and offers four modes (2026-08-05)](DECISIONS-through-v11.14.5.md#the-attack-roll-delegates-its-audience-to-core-and-offers-four-modes-2026-08-05)
-- 2026-08-07 — [The look becomes a setting; the palette is handed back rather than withheld (2026-08-07)](DECISIONS-through-v11.14.5.md#the-look-becomes-a-setting-the-palette-is-handed-back-rather-than-withheld-2026-08-07)
+- 2026-08-07 — [The look becomes a setting; the palette is handed back rather than withheld (2026-08-07)](DECISIONS-through-v11.14.5.md#the-look-becomes-a-setting-the-palette-is-handed-back-rather-than-withheld-2026-08-07), superseded in part 2026-12-09: [the `theme` pin goes, and Foundry's User Interface settings are the one set](#2026-12-09--the-acks-colour-scheme-and-font-size-settings-retire-foundrys-user-interface-settings-are-the-one-set-t-1100) (the `look` setting and the hand-back stand)
 - 2026-08-11 — [A character alone can strike a light (2026-08-11)](DECISIONS-through-v11.14.5.md#a-character-alone-can-strike-a-light-2026-08-11), qualified 2026-12-01: [a party takes an actor's own lights when it joins and hands them back when it leaves](#2026-12-01--a-party-takes-an-actors-own-lights-when-it-joins-and-hands-them-back-when-it-leaves-t-1129)
 - 2026-08-11 — [Surprise results consolidate onto one card](DECISIONS-through-v11.14.5.md#2026-08-11--surprise-results-consolidate-onto-one-card)
 - 2026-08-11 — [One renderer for every card where several people roll](DECISIONS-through-v11.14.5.md#2026-08-11--one-renderer-for-every-card-where-several-people-roll), qualified 2026-11-25: [four emphases, and an aside column](#2026-11-25--the-shared-card-gains-a-fourth-emphasis-and-an-aside-column)
@@ -4832,3 +4832,17 @@ The owner, 2026-12-09: "I want them as a hotfix after". It supersedes the owner'
 - Residue: other modules' writes, two keepers for an instant at a hand-over, a write still running when its lease ends, writes to compendium documents, and a seat whose Query Users permission was withdrawn.
 
 **Strongest counter, MEDIUM-HIGH.** A four-message protocol with timers sits on the path of every goods and coin write to close a rare race the owner once accepted, and "reuse before invention" points at extending the relays. Not HIGH: the relay route is worse on the evidence above, the turn reuses the election's channel and lead, and it edits no call site.
+
+## 2026-12-09 — The ACKS colour-scheme and font-size settings retire; Foundry's User Interface settings are the one set (T-1100)
+
+The owner, 2026-12-01: "retire both; one set of theme controls; the higher the control the better". 2026-12-09: "I want them as a hotfix after".
+
+**Ruled.** The `theme` setting (ACKS colour scheme) and the `fontScale` setting (ACKS font size) are unregistered. Light and dark is Foundry's Theme and Color Scheme, and text size is Foundry's Font Size, both under Settings tab → Game Settings → Core → User Interface. For example, a seat that set Always dark and a 16 px ACKS font now gets the scheme and size its Foundry configuration gives it.
+
+**What governs the look.** `vendor/acks-design/tokens.css` stays the one token publisher and already keys on Foundry's `.theme-dark` / `.theme-light`; the `data-acks-theme` pin that `theme` wrote is gone, so the vendored forcing arms are no longer reachable from a client. `--acks-fs-base` is written in rem (0.875rem, 14 px at Foundry's default 16 px root), so Foundry's Font Size moves it, and `typeScale()` reads the root size over 16. `look` and `sheetStyle` stay: they say whether and how much of the ACKS look is worn, which Foundry's configuration does not.
+
+**Supersedes in part** "The look becomes a setting; the palette is handed back rather than withheld" (2026-08-07, archived): the `look` setting and the hand-back stand, and only its `theme` pin goes. Its reason for keeping `theme` (a decoupling of the two authorities) was removed by the symmetric palettes of 2026-08-14. A seat with the interface dark and applications light gets ACKS light inside the windows, which the old Always light worked around.
+
+**Rejected.** Keeping `theme` and removing only the font size: the owner ruled both. A module-side pin that copies Foundry's size into `--acks-fs-base`: it needs a watcher on core's setting where a rem needs none.
+
+**Cost.** A table that pinned the ACKS palette against Foundry's, or ACKS text at a size apart from Foundry's, cannot. The base is the root size's 14/16, so a seat on Foundry's default is unchanged.

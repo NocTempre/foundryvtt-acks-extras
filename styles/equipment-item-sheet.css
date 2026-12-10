@@ -332,7 +332,7 @@
 }
 
 /* Foundry's SVG icons are black; on a dark seat they must read in ink. */
-.acks-extras-item-sheet__cell-svg:is(.theme-dark *, [data-acks-theme="dark"] *) {
+.acks-extras-item-sheet__cell-svg:is(.theme-dark *) {
   filter: invert(0.9);
 }
 

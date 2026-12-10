@@ -42,10 +42,10 @@
 }
 
 /* A field's box rides the same knob as its type. Core sizes inputs and selects
-   by `--input-height` in rem — the browser's root size, which `--acks-fs-base`
-   never moves — and the design system fixes `--form-field-height` at 28px, so
-   a raised type size clips the text inside an unmoved box. Both are re-taken
-   as base-derived ratios: at the base size neither changes. The second needs
+   by `--input-height` in rem and the design system fixes `--form-field-height`
+   at 28px, so a raised type size clips the text inside a box that does not
+   keep the type's ratio. Both are re-taken as base-derived ratios: at the
+   base size neither changes. The second needs
    the extra class to outrank the design system's `.acks-ui` on a tie. */
 .acks-extras {
   --input-height: calc(32px * var(--acks-extras-k));

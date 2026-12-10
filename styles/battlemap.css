@@ -527,9 +527,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  /* Not rem: rem reads the BROWSER's root size, which the ACKS type knob does
-     not touch, so the glyph in this chip would sit still while the panel
-     around it resized. The chip's own box stays rem — it is a swatch. */
+  /* Not rem: a rem sits off the --acks-fs-* ratios, so the glyph in this chip
+     would not move in step with the panel around it. The chip's own box stays rem — it is a swatch. */
   font-size: var(--acks-fs-fine);
 }
 

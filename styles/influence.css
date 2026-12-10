@@ -24,7 +24,7 @@
   max-height: 100%;
   overflow-y: auto;
   /* Dense form UI. Setting the size root to the token puts the whole em
-     hierarchy below on --acks-fs-base, so the fontScale client setting reaches
+     hierarchy below on --acks-fs-base, so Foundry's Font Size reaches
      every child; at the default base this matches Foundry's own size. */
   font-family: var(--acks-font-ui);
   font-size: var(--acks-fs-body);
@@ -355,8 +355,8 @@
   flex: 0 0 auto;
 }
 /* The total reads one step above body, taken from the ramp rather than in rem:
-   a rem measures against the document root, which is off the --acks-fs-* scale,
-   so the fontScale setting would never reach this number. */
+   a rem measures against the document root, which is off the --acks-fs-* ratios,
+   so a raised base would never move this number in step with the rest. */
 .acks-influence-dialog .influence-footer .influence-final {
   font-size: var(--acks-fs-banner);
   font-weight: bold;

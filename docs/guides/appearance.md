@@ -39,43 +39,21 @@ nothing else.
 Two honest limits. **It gives you the ACKS *system's* look, not a neutral
 Foundry**: the system itself paints every window header and hardcodes some of its
 own dialog colours, and turning this module down cannot turn that off. And
-**light versus dark becomes Foundry's business** — the ACKS colour scheme setting
-below stops applying, because there is no ACKS palette left for it to pin. Set
-your seat in **Settings tab → Game Settings → Core → User Interface →
-Theme and Color Scheme** instead.
+**light versus dark is Foundry's business** — there is no ACKS palette left to
+choose.
 
-Text size is a separate setting; see below.
+## Pick a colour scheme and a text size
 
-## Pick a colour scheme
+The module has no colour-scheme or text-size setting of its own. Both are
+Foundry's, in **Settings tab → Game Settings → Core → User Interface**, per
+player:
 
-**Settings tab → Game Settings → ACKS II — Extras → ACKS colour scheme.** Per
-player; it changes nothing for anyone else at the table.
-
-| Setting | What it does |
-|---|---|
-| **Follow Foundry** (default) | Matches whatever colour scheme the rest of your client uses |
-| **Always light** | Parchment, whatever Foundry is set to |
-| **Always dark** | Tooled leather, whatever Foundry is set to |
-
-![](../releases/v3.3.0/settings-colour-scheme.png)
-
-*The per-player setting that holds the ACKS look steady.*
-
-Follow Foundry genuinely follows. Foundry lets you theme application windows
-separately from the rest of the interface (**Theme and Color Scheme** in the
-same User Interface menu), and the ACKS palette tracks whichever of those
-applies to the window you are looking at.
-
-One combination is imperfect: with the interface set **dark** and application
-windows set **light**, ACKS surfaces stay dark inside those windows. Set ACKS
-colour scheme to **Always light** and it resolves.
-
-## Change the text size
-
-**Settings tab → Game Settings → ACKS II — Extras → ACKS font size** sets the
-base size, in pixels, for every ACKS surface — follower cards, module windows,
-and, under Book style, the system's sheets. One knob rescales the whole family;
-Foundry's own UI scale applies on top of it. Per player.
+- **Theme and Color Scheme** — Foundry lets you theme application windows
+  separately from the rest of the interface, and the ACKS palette tracks
+  whichever of those applies to the window you are looking at.
+- **Font Size** — sets the size of every ACKS surface — follower cards, module
+  windows, and, under Book style, the system's sheets — along with the rest of
+  Foundry. Foundry's **Interface Scale** applies on top of it.
 
 ## Choose how much styling the system's sheets take
 
@@ -89,7 +67,7 @@ ignored under System style.
 | **Full dress** (default) | Banners, tabs and ACKS write-in fields throughout. The character sheet opens wider to fit them |
 | **Palette only** | The system keeps its own layout, spacing and width; only the colours change |
 
-Both follow your colour scheme. This setting is how much ACKS, never whether
+Both follow Foundry's colour scheme. This setting is how much ACKS, never whether
 dark mode works.
 
 Full dress widens the system's character sheet. The ACKS write-in fields are

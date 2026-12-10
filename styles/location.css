@@ -197,7 +197,7 @@
 }
 /* Sized off the ramp rather than in `em`: these buttons render inside the
    character sheet and the dialogs, none of which declare an --acks-fs-*, so a
-   relative size there would sit outside the fontScale setting entirely. */
+   relative size there would sit outside the type knob entirely. */
 .acks-location-btn--sm {
   width: auto;
   height: auto;
@@ -218,7 +218,7 @@
 /* The coin summary replaces the system's retired bank column, so it sits
    inside core's money section and must stay visually subordinate to it. Core's
    root declares no --acks-fs-*, so the size is taken from the ramp directly —
-   an `em` there would scale off a base the fontScale setting cannot reach. */
+   an `em` there would scale off a base the type knob cannot reach. */
 .acks-location-coin-summary {
   padding: 0.1rem 0.5rem 0.25rem;
   font-size: var(--acks-fs-label);

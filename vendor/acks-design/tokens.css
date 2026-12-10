@@ -20,9 +20,9 @@
  *   THE STRUCTURE BLOCK (`:root` alone) holds type, space, line widths, sheet
  *   geometry, depth, texture knobs and layout. It is published exactly once.
  *   `--acks-fs-base` and the density-pinned steps MUST stay here and nowhere
- *   lower: the host pins the font-scale knob inline on `<html>`, and a
- *   re-declaration on any deeper themed root would shadow that knob for
- *   everything inside the themed application.
+ *   lower: the base is written in rem, so it follows the `<html>` font size
+ *   Foundry's Font Size setting sets, and a re-declaration on any deeper
+ *   themed root would be read against that root's own size instead.
  *
  *   THE TWO PALETTE BLOCKS (light, dark) each carry a selector list naming
  *   every root Foundry can stamp a scheme onto — `theme-<scheme>` lands on
@@ -89,7 +89,7 @@
    *    printed hierarchy survives translation to screen. Change --fs-base
    *    alone to rescale a whole sheet. NEVER move these into a palette block:
    *    see the STRUCTURE note in the header. ------------------------------ */
-  --acks-fs-base: 14px;
+  --acks-fs-base: 0.875rem; /* 14px at Foundry's default 16px root; follows its Font Size */
 
   --acks-fs-micro: calc(var(--acks-fs-base) * 0.58);  /*  5.2pt  table micro  */
   --acks-fs-fine: calc(var(--acks-fs-base) * 0.67);   /*  6.0pt  fine print   */
@@ -455,7 +455,7 @@
 /* Density: Foundry sheets are cramped. `data-acks-density="compact"` shrinks
  * the base size and the space ramp together rather than per-component. */
 [data-acks-density="compact"] {
-  --acks-fs-base: 12.5px;
+  --acks-fs-base: 0.78125rem; /* 12.5px at the default 16px root */
   --acks-sp-5: 10px;
   --acks-sp-6: 12px;
   --acks-sp-7: 18px;

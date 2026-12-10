@@ -4,7 +4,7 @@
 
    Every colour here reads an --acks-* token BARE. A literal fallback would hide
    a token that never got declared and repaint a dark seat in light values, so
-   there are none. Type sizes ride the --acks-fs-* ramp so the fontScale setting
+   there are none. Type sizes ride the --acks-fs-* ramp so Foundry's Font Size
    reaches them. Body and control FACES are left alone deliberately, because
    these tabs sit inside the system's own header and item lists and must match
    that chrome; the section legends are the exception — a section head carries

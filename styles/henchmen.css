@@ -627,10 +627,8 @@
    Every rule is rooted at .acks-henchmen-hire-group so the child classes ride
    as descendants (validate only namespaces the FIRST class on a line).
 
-   Type takes --acks-fs-* and not rem: the fontScale setting drives
-   --acks-fs-base on <html>, which a rem does not read — it tracks the browser
-   root font size, so a rem-sized line stays put while the rest of the dialog
-   grows. The lines share four tracks that may shrink (minmax(0, ...)): name, Kind
+   Type takes --acks-fs-* and not rem: a rem-sized line sits off the ramp's
+   ratios, so it stays put while the rest of the dialog grows with the base. The lines share four tracks that may shrink (minmax(0, ...)): name, Kind
    select, stepper, and the on-offer cell that holds "take all" and [+] or [x]. */
 .acks-henchmen-hire-group .hg-lines {
   display: grid;

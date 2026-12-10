@@ -63,7 +63,7 @@ import { installWindowResize } from "./window-resize.mjs";
 import { installAmbientDaylightField } from "./ambient-daylight.mjs";
 import { installHelpLinks } from "./help-links.mjs";
 import { installPlayersOnlyTiles } from "./players-only-tile.mjs";
-import { keepDetachedMarks, pinFontScale, pinLook, pinTheme } from "./client-pins.mjs";
+import { keepDetachedMarks, pinLook } from "./client-pins.mjs";
 import * as moneyLogic from "./money-logic.mjs";
 import * as storage from "./storage.mjs";
 import * as places from "./place.mjs";
@@ -1076,23 +1076,8 @@ Hooks.once("init", () => {
     default: true,
   });
 
-  game.settings.register(MODULE_ID, "theme", {
-    name: `${LANG_PREFIX}.settings.theme.name`,
-    hint: `${LANG_PREFIX}.settings.theme.hint`,
-    scope: "client",
-    config: true,
-    type: String,
-    choices: {
-      follow: `${LANG_PREFIX}.settings.theme.follow`,
-      light: `${LANG_PREFIX}.settings.theme.light`,
-      dark: `${LANG_PREFIX}.settings.theme.dark`,
-    },
-    default: "follow",
-    onChange: (mode) => applyTheme(mode),
-  });
-
   // Whose look the family draws in at all — the outer of the two look
-  // settings, governing `sheetStyle` and `theme` below it. `world` (default)
+  // settings, governing `sheetStyle` below it. `world` (default)
   // defers to the world's UI preset via `effectiveLook()`.
   game.settings.register(MODULE_ID, "look", {
     name: `${LANG_PREFIX}.settings.look.name`,
@@ -1123,18 +1108,6 @@ Hooks.once("init", () => {
     },
     default: "full",
     onChange: () => applyLook(),
-  });
-
-  // The font knob, driving --acks-fs-base. At 14 (the token default) the inline property is removed rather
-  // than written, so a fresh client is byte-identical to no-setting.
-  game.settings.register(MODULE_ID, "fontScale", {
-    name: `${LANG_PREFIX}.settings.fontScale.name`,
-    hint: `${LANG_PREFIX}.settings.fontScale.hint`,
-    scope: "client",
-    config: true,
-    type: new foundry.data.fields.NumberField({ min: 12, max: 18, step: 0.5, initial: 14, nullable: false }),
-    default: 14,
-    onChange: (px) => applyFontScale(px),
   });
 
   console.log(`${MODULE_ID} | primitives ready (apiVersion ${api.apiVersion}).`);
@@ -1172,7 +1145,6 @@ function dressFor(owned) {
 function applyLook() {
   const core = effectiveLook() === "core";
   pinLook(core);
-  applyRootPin(game.settings.get(MODULE_ID, "theme"));
   for (const app of foundry.applications.instances.values()) {
     const root = app.element;
     if (!root?.classList) continue;
@@ -1182,22 +1154,6 @@ function applyLook() {
     root.classList.toggle("acks-ui", ui);
     root.classList.toggle("acks-palette", palette);
   }
-}
-
-/** Pin the ACKS palette from the `theme` setting, or release it to Foundry. */
-function applyTheme(mode) {
-  applyRootPin(mode);
-}
-
-/**
- * Write (or clear) the `data-acks-theme` pin on every page's <html>, never
- * <body>. Split out from applyTheme so applyLook can re-run it
- * without the two calling each other. Stands down under the `core` look,
- * which resolves the ACKS tokens to Foundry's own theme-aware variables.
- */
-function applyRootPin(mode) {
-  const core = effectiveLook() === "core";
-  pinTheme(!core && (mode === "light" || mode === "dark") ? mode : null);
 }
 
 /**
@@ -1252,24 +1208,11 @@ Hooks.on("renderApplicationV2", (app, element) => {
 });
 
 /**
- * Drive --acks-fs-base (the family-wide type knob) from the fontScale
- * setting. At the token default (14) the inline property is removed so the
- * stylesheet value governs. The pin lands on every page's <html>, never
- * <body>.
- */
-function applyFontScale(px) {
-  const n = Number(px);
-  pinFontScale(Number.isFinite(n) && n !== 14 ? n : null);
-}
-
-/**
- * Apply the client's whole state: the look, the theme, the dress of every
- * open window and the type size, and put each detached page's own mark from
- * core under watch.
+ * Apply the client's whole state: the look and the dress of every open
+ * window, and put each detached page's own mark from core under watch.
  */
 function applyClientPins() {
   applyLook();
-  applyFontScale(game.settings.get(MODULE_ID, "fontScale"));
   keepDetachedMarks();
 }
 

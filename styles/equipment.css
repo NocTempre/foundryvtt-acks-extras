@@ -4,8 +4,8 @@
    (vendor/acks-design/tokens.css) BARE, with no literal fallback: a fallback
    masks a missing token, and Foundry's own --color-* variables are declared once
    globally with no theme scoping, so reading one paints a dark seat with
-   light-theme values. Sizes ride --acks-fs-*, so the family-wide fontScale knob
-   reaches them.
+   light-theme values. Sizes ride --acks-fs-*, so the family-wide type knob
+   (Foundry's Font Size) reaches them.
 
    State colour here is always TEXT, never a fill, so it takes the -ink variants
    — those are the tones that stay readable when the ground inverts. Category is

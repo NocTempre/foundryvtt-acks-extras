@@ -95,8 +95,8 @@ body.acks-lib-sheet-theme .acks.sheet.actor-v2.acks-ui {
 }
 
 /* --- Type scale: the whole sheet rides --acks-fs-base. -------------------
-   One knob (the lib subsystem's `fontScale` client setting writes --acks-fs-base
-   inline on the root element); the system sheets' own em/% hierarchy scales
+   One knob (--acks-fs-base is written in rem, so Foundry's Font Size
+   moves it); the system sheets' own em/% hierarchy scales
    from these roots. At the default base (14px) this matches Foundry's stock
    size, so the rule is a no-op until the knob moves. */
 body.acks-lib-sheet-theme .acks.sheet .window-content,

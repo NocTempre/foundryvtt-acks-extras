@@ -16,10 +16,10 @@
    The party sheet is not a system sheet, so styles/lib-sheet-theme.css does not
    reach it; the tab bodies take their typography from the design system's own
    .acks-ui layer, and only the frame names its faces, as its canvas draws them.
-   Sizes ride --acks-fs-base so the lib subsystem's fontScale setting reaches
+   Sizes ride --acks-fs-base so Foundry's Font Size reaches
    them, and every line-height is a unitless multiple for the same reason: a px
    leading pins a control row at one height while its label rides the ramp, so
-   a raised fontScale clips the row. */
+   a raised type size clips the row. */
 
 /* The skill audit's one scroller: its body part's root, so core keeps the scroll
    position across the re-render every ruling causes. The window root is

@@ -287,16 +287,19 @@ export const actorTokens = (actor, { linked = false } = {}) => actor?.getDepende
 export const viewedTokenOf = (actor) => (actor?.isToken ? actor.token : (actor?.getActiveTokens?.(false, true)?.[0] ?? null));
 
 /**
- * The `fontScale` setting as a RATIO against the token default — the JS twin
- * of the `--acks-extras-k` custom property. A window transcribed from a px
- * design canvas scales its opening size by this along with its drawing; core
- * still caps a frame at the viewport.
+ * Core's Font Size (the root `<html>` size) as a RATIO against the 16px root
+ * the tokens' default base is written for — the JS twin of the
+ * `--acks-extras-k` custom property. A window transcribed from a px design
+ * canvas scales its opening size by this along with its drawing; core still
+ * caps a frame at the viewport.
  *
- * Answers 1 before settings exist, so a construction-time default is safe.
+ * Answers 1 where no root size can be read, so a construction-time default is
+ * safe.
  */
 export const typeScale = () => {
-  const px = Number(game.settings?.get?.(MODULE_ID, "fontScale"));
-  return Number.isFinite(px) && px > 0 ? px / 14 : 1;
+  const root = globalThis.document?.documentElement;
+  const px = root ? Number.parseFloat(globalThis.getComputedStyle?.(root)?.fontSize) : NaN;
+  return Number.isFinite(px) && px > 0 ? px / 16 : 1;
 };
 
 /** A design-canvas px figure at the seat's current type scale. */
