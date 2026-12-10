@@ -65,7 +65,6 @@ holds an edited one (`held-edits.mjs`).
 
 | # | Phase | What | Agent | Board / probe |
 |---|---|---|---|---|
-| T0 | 1 | codecs, hydrator, provider v2, validation; then `AcksRuleTableSheet` with its Columns tab | implementer, one per half | D-T revised 2026-12-10 |
 | T1 | 1 | wounds: 11 d20 tables, 88 d6 band tables, scarring (`rolled: false`), stamped; `woundJoin` reads ranges | implementer | measured gate: ready time, tables and results held, both seats; decides T2 onward and the backend |
 | T2 | 2 | encounters, rarity, people | implementer | probe: formation |
 | T3 | 2 | treasure, magic items, harvest | `architect` review, then implementer | probe |
