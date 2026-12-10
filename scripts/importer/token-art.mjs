@@ -18,12 +18,12 @@
  */
 import { MODULE_ID, LANG_PREFIX, ACTOR_TYPE } from "./constants.mjs";
 import { libraryRows, libraryDocsWhere, cookbookId } from "../lib/library.mjs";
-import { unset, escape } from "../lib/util.mjs";
+import { unset, escape, makeLoc } from "../lib/util.mjs";
 import { ART_FIT, indexSource, planApply, planRestore, planPlaced, isWildcardPath } from "./token-art-logic.mjs";
 
 const FLAG = "tokenArt";
 const FIELDS = ["type", "img", "prototypeToken.texture.src", "prototypeToken.randomImg"];
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.manager.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.manager.${key}`));
+const loc = makeLoc(`${LANG_PREFIX}.manager`);
 
 /** The Actor packs of one active package other than this module. */
 const packsOf = (packageId) => [...game.packs].filter((p) => p.documentName === "Actor" && p.metadata?.packageType === "module" && p.metadata?.packageName === packageId);
@@ -110,7 +110,6 @@ async function confirmApply(source, counts, placedCount) {
       { action: "apply", label: loc("tokenArt.apply"), default: true, callback: (_event, button) => ({ placed: !!button.form?.elements?.placed?.checked }) },
       { action: "cancel", label: loc("tokenArt.cancel"), callback: () => false },
     ],
-    rejectClose: false,
   });
   return result && typeof result === "object" ? result : null;
 }

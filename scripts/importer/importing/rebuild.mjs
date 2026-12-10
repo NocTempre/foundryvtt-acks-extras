@@ -190,7 +190,6 @@ function confirmRepair(lines, titleKey = "reimportTitle", ask = null) {
       .filter(Boolean)
       .map((line) => `<p>${line}</p>`)
       .join(""),
-    rejectClose: false,
   });
 }
 

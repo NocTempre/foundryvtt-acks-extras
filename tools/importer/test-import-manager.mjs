@@ -59,7 +59,7 @@ const notices = [];
 globalThis.ui = { notifications: { warn: (m) => notices.push(["warn", m]), info: (m) => notices.push(["info", m]), error: (m) => notices.push(["error", m]) } };
 globalThis.game = {
   user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
+  i18n: { localize: (k) => k, format: (k, d) => (d ? `${k}|${JSON.stringify(d)}` : k) },
 };
 globalThis.foundry = { applications: { api: { ApplicationV2: MockApplication, HandlebarsApplicationMixin: (Base) => class extends Base {} } } };
 

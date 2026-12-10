@@ -12,14 +12,14 @@
  * One window per seat.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
-import { isActiveGMSeat } from "../../lib/util.mjs";
+import { isActiveGMSeat, makeLoc } from "../../lib/util.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
 /** The types a list is grouped by, in the order its groups show. */
 const TYPE_ORDER = Object.freeze(["Scene", "Actor", "Item", "JournalEntry", "RollTable"]);
 
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.clear.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.clear.${key}`));
+const loc = makeLoc(`${LANG_PREFIX}.clear`);
 
 let instance = null;
 

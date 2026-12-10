@@ -349,7 +349,6 @@ const onShelf = (cbId) => shelf.docs.find((d) => d.getFlag(MODULE_ID, "cookbook"
   const cancelled = await cookbookReimportBook(BOOK, { choose: async () => (chosen++, "take") });
   ok("a cancelled repair resolves null and asks nothing about edits", cancelled === null && chosen === 0, JSON.stringify(cancelled));
   ok("it asked exactly once, under the repair title", confirms === 1 && asked[0].window.title === "ACKS-IMPORTER.ui.repairMergedTitle", JSON.stringify(asked[0]?.window));
-  ok("the dialog is closed-as-no by default", asked[0].rejectClose === false);
   ok("and wrote nothing to any document", snapshot() === before);
   answer = true;
 

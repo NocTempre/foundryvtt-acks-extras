@@ -13,13 +13,14 @@
  * states are the staging store's (`postState`).
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { makeLoc } from "../../lib/util.mjs";
 import { ARB_POSTS, ARB_CREDIT, ARB_ORIGIN, ARB_SUBSCRIBE } from "../arb/posts.mjs";
 import { readPost, MAX_POST_BYTES } from "../arb/post-data.mjs";
 import { mapDigest } from "../arb/extract.mjs";
 import { pressPosts, postState } from "../arb/press.mjs";
 import { worldStagingStore } from "../staging.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.posts.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.posts.${key}`));
+const loc = makeLoc(`${LANG_PREFIX}.posts`);
 
 /** The world's store, made on first use. */
 let store = null;

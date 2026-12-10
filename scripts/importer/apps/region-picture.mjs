@@ -298,7 +298,6 @@ export async function openRegionPicture(scene = canvas.scene) {
       for (const input of root.querySelectorAll('input[name="picture"]')) input.addEventListener("change", sync);
       sync();
     },
-    rejectClose: false,
   });
   if (!chosen) return null;
   const index = context.rows.findIndex((row) => row.id === chosen);

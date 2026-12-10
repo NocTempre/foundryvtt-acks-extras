@@ -21,6 +21,7 @@
  * lines: the states are the shelf's.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { makeLoc } from "../../lib/util.mjs";
 import { BOOKS, RASTERS } from "../books.mjs";
 import { regionCarriers, regionOutputs, regionRasterEntry } from "../scene-binding.mjs";
 import { data as cookbook } from "../importing/state.mjs";
@@ -29,7 +30,7 @@ import { refusalKey } from "../tiff-raster.mjs";
 import { PictureRefusal, RasterError, worldRasterShelf } from "../raster-shelf.mjs";
 import { openPlacementDialog } from "./raster-placement.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.rasters.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.rasters.${key}`));
+const loc = makeLoc(`${LANG_PREFIX}.rasters`);
 
 /** What each file is doing now, by `<source>.<file>`: `reading` or `uploading`. */
 const progress = new Map();

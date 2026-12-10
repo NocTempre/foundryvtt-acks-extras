@@ -74,7 +74,7 @@ import "./apps/region-picture.mjs";
 import { tokenArtSources, applyTokenArt, restoreTokenArt, hasTokenArtFlag, declareTokenArtIndexField } from "./token-art.mjs";
 import { acksExtras } from "../namespace.mjs";
 import * as services from "../lib/services.mjs";
-import { escape as esc } from "../lib/util.mjs";
+import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { clientPages } from "../lib/client-pins.mjs";
 import { registerBookAdventureHooks } from "./book-adventure.mjs";
 
@@ -834,8 +834,7 @@ async function booksWithPdf(records = null) {
 }
 
 /** A localized Books-tab string. */
-const uiText = (key, data) =>
-  data ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.ui.${key}`);
+const uiText = makeLoc(`${LANG_PREFIX}.ui`);
 
 /** Text led by the module id, the way every importer notice is. Notices take their prefix here, and lang strings carry none. */
 const prefixed = (text) => `${MODULE_ID} | ${text}`;
@@ -2450,7 +2449,6 @@ async function booksPanel({ firstRun = false, notice = "" } = {}) {
           classes: ["acks-ui", "acks-extras", "acks-extras-scroll"],
           window: { title: L("forgetGo") },
           content: dialogContent(`<p>${L("forgetConfirm")}</p>`),
-          rejectClose: false,
         });
         if (!confirmed) return;
         await forgetBooks();

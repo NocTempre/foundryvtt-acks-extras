@@ -20,9 +20,9 @@
  * shelf, the register's entry and a function that reports a failed write.
  */
 import { LANG_PREFIX } from "../constants.mjs";
-import { escape as esc } from "../../lib/util.mjs";
+import { escape as esc, makeLoc } from "../../lib/util.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.rasters.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.rasters.${key}`));
+const loc = makeLoc(`${LANG_PREFIX}.rasters`);
 
 /** A figure to a thousandth of a pixel, what the fields show and a saved placement keeps. */
 const milli = (v) => Math.round(v * 1000) / 1000;
@@ -200,7 +200,6 @@ export async function openPlacementDialog({ shelf, source, file, expected, copy,
       }
       refresh();
     },
-    rejectClose: false,
-  }).catch(() => null);
+  });
   return answer === "save" || answer === "clear" ? answer : null;
 }

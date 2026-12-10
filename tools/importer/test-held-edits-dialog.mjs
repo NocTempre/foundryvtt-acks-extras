@@ -65,7 +65,7 @@ const form = (selects, copies = []) => ({
     return [];
   },
 });
-globalThis.game = { i18n: { localize: (k) => k, format: (k, d) => `${k}${JSON.stringify(d)}` } };
+globalThis.game = { i18n: { localize: (k) => k, format: (k, d) => (d ? `${k}${JSON.stringify(d)}` : k) } };
 const shownWithRender = async (dialog) => shown.render?.(null, { element: dialog });
 globalThis.foundry = {
   utils: { escapeHTML: (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") },

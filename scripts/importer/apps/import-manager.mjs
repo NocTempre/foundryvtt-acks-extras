@@ -23,6 +23,7 @@
  * the seat's own open books, while every other control writes the world.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { makeLoc } from "../../lib/util.mjs";
 import { openClearUnused } from "./clear-unused-app.mjs";
 import { postsContext, loadPostFiles, holdPastedPost } from "./posts-panel.mjs";
 import { rastersContext, holdRasterFiles, stageRasters, removeRasters, openPlacement } from "./raster-panel.mjs";
@@ -41,7 +42,7 @@ let instance = null;
 /** A post's extraction map rows, from the shipped cookbook; what every press and the panel's states read. */
 const mapOf = (slug) => cookbookPostRows(ARB_SOURCE, slug);
 
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.${key}`));
+const loc = makeLoc(LANG_PREFIX);
 
 /** A notice's text, led by the module id the way every importer notice is. */
 const notice = (key) => `${MODULE_ID} | ${loc(key)}`;

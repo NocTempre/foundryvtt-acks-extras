@@ -8,6 +8,7 @@
  */
 
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { makeLoc } from "../lib/util.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { progressBar } from "./progress.mjs";
 import { holdingLive } from "./book-handle.mjs";
@@ -18,8 +19,7 @@ import { importStartingAge } from "./importing/starting-age.mjs";
 /** The client setting key holding whether this seat dismissed the first-run band. */
 export const SETTING_DISMISSED = "gettingStartedDismissed";
 
-const t = (key, data) =>
-  data ? game.i18n.format(`${LANG_PREFIX}.gs.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.gs.${key}`);
+const t = makeLoc(`${LANG_PREFIX}.gs`);
 
 /** Registers the per-seat (client) dismissal flag at init; it is togglable in settings. */
 export function registerGettingStartedSettings() {

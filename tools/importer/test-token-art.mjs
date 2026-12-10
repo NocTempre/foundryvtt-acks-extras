@@ -165,7 +165,7 @@ const corePack = { documentName: "Actor", collection: "acks.monsters", metadata:
 let active = true;
 globalThis.game = {
   user: { isGM: true },
-  i18n: { localize: (k) => k, format: (k, d) => `${k}|${JSON.stringify(d)}` },
+  i18n: { localize: (k) => k, format: (k, d) => (d ? `${k}|${JSON.stringify(d)}` : k) },
   packs: [pack, ownPack, corePack],
   modules: new Map([[PKG, { get active() { return active; }, title: "ZZ Art Pack" }], [MODULE_ID, { active: true, title: "Extras" }]]),
   scenes,
@@ -196,7 +196,7 @@ active = true;
 dialogResult = false;
 const cancelled = await applyTokenArt(sources[0]);
 ok("cancel writes nothing", cancelled === null && updates.length === 0 && sceneUpdates.length === 0);
-ok("the confirm carries the counts and a placed-tokens tick", /name="placed"/.test(asked[0].content) && asked[0].rejectClose === false && asked[0].classes.includes("acks-extras-scroll"));
+ok("the confirm carries the counts and a placed-tokens tick", /name="placed"/.test(asked[0].content) && asked[0].classes.includes("acks-extras-scroll"));
 
 dialogResult = { placed: true };
 const result = await applyTokenArt(sources[0]);

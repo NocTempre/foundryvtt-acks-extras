@@ -17,10 +17,10 @@
  * and reads the answer, so it runs without Foundry.
  */
 import { LANG_PREFIX } from "../constants.mjs";
-import { escape as esc } from "../../lib/util.mjs";
+import { escape as esc, makeLoc } from "../../lib/util.mjs";
 import { PREGEN_ANSWERS, pregenDefault } from "../held-edits.mjs";
 
-const loc = (key, data) => (data ? game.i18n.format(`${LANG_PREFIX}.ui.${key}`, data) : game.i18n.localize(`${LANG_PREFIX}.ui.${key}`));
+const loc = makeLoc(`${LANG_PREFIX}.ui`);
 
 /** The longest text a cell shows, and the longest its tooltip carries. */
 const SHOWN = 160;
@@ -218,7 +218,6 @@ export async function chooseHeldEditsDialog(edits, { pregens = [], copies = [] }
       { action: "apply", default: true, label: loc("repairMergedChooseApply"), callback: (event, button) => formAnswers(button.form, edits) },
     ],
     render: (event, dialog) => wireBulk(dialog),
-    rejectClose: false,
   });
   return answered && typeof answered === "object" ? answered : "keep";
 }

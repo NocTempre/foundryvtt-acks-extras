@@ -283,7 +283,6 @@ async function askAboutAdoptedProse(rows) {
       },
       { action: "keep", label: game.i18n.localize(`${LANG_PREFIX}.ui.collideKeepAll`), callback: () => new Map() },
     ],
-    rejectClose: false,
   });
   return picked instanceof Map ? picked : new Map();
 }
