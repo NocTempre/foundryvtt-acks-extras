@@ -10,6 +10,7 @@ import fs from "node:fs";
 import { chainCard, rollText, stepTooltip } from "../scripts/magic-items/card-model.mjs";
 import { appliesTo, rollable, rollArgs, rollerContext } from "../scripts/magic-items/roller-options.mjs";
 import { LANG_PREFIX } from "../scripts/magic-items/constants.mjs";
+import { PRIORITY, registerTable } from "../scripts/lib/tables.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -154,11 +155,12 @@ const { rollAndPost, refusalNotice } = await import("../scripts/magic-items/chat
 
 const tables = {
   captions: { "classicType.bands": "Zq types", "classic.kk": "Kk things" },
-  listCites: { "classicType.bands": "ZZ p.1", "classic.kk": "ZZ p.2" },
   classicType: { bands: [{ min: 1, max: 6, item: "Zq Kk", hop: "classic.kk" }] },
   classic: { kk: [{ min: 1, max: 4, item: "Xx four" }, { min: 5, max: 8, item: "Xx eight" }], nn: [{ min: 1, max: 4, item: "Xx other" }] },
   heroic: { rr: [{ min: 1, max: 4, item: "Hh four" }, { min: 5, max: 8, item: "Hh eight" }] },
 };
+// A list's page is the registry's sub cite for it, else its table's.
+registerTable({ id: "magicItemTables", cites: { classicType: "ZZ p.1", classic: "ZZ p.2-9" }, subCites: { classic: { kk: "ZZ p.2" } }, tables }, { priority: PRIORITY.WORLD });
 const fixed = (n) => (expr) => ({ total: n, sides: Number(String(expr).split("d")[1]) });
 
 seat.isGM = false;

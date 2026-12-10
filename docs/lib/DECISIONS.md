@@ -4967,3 +4967,16 @@ Extends "Encounter, rarity and people tables are RollTables" and the wound entry
 **Rejected.** A `cites` key per sub-table (dotted); a `listCites` table (provenance stored as content); the codec choosing a row's page (it reads the table JSON alone and holds no page).
 
 **Cost.** A stamp that omits `book` because the page names several books makes `sourceStamp` log a missing `book` once a session per shape; no reader needs the book there.
+
+## 2026-12-10 — Magic-item tables are RollTables with derived hops (T3c)
+
+Extends "Table shapes for tails, one-row records and per-part provenance (T3a)" and supersedes nothing. The owner, 2026-12-10: "Going to need edit tools for adding/removing columns, changing if it is rollable, as well as turning on type validation." Example: the `hop` of a Treasure Tome list row is a choice column over every list id the book maps declare, so a Judge who retypes it sees the row read as no hop and never as a wrong list.
+
+**Ruled.**
+- **`lib/magic-item-codecs.mjs`** applies the shapes to `magicItemTables`: a table of one list (`SINGLE_LIST_TABLES`) is that list's own rolled table, a table of lists an index that is not rolled plus a rolled table per list, each with its tails (`tailedBandList`); the arms grids are `gridCodec`s; `captions` and `armsSettings` are `scalarCodec`s. A column is the field a list prints beside its words, or `hop`, `ref`, `arms`.
+- **A hop is derived.** The data's `hop` key is present, null or a list id, on every band of a hopping list and absent on a list that does not hop, and `chain-logic.mjs` reads the key's presence. `fromDocs` restores it from the declaration of the book the list's stamp names (`declarationsOf`), or from a row that holds a `hop` where the stamp names no book, and restores `ref: null` on a non-hopping item list. This holds because a book's hopping list is placed only once every leaf hop resolves (`magic-item-binding.mjs`, `hopsReady`).
+- **A tail's page is its list's.** `writeOne` stamps `<list>.tail<part>` with `subCites[list]` (`tailListOf`) before the table's cite, and removes a stamped sub-table the codec no longer builds.
+
+**Rejected.** A stored `hops` column (a Judge could break it, and it can be derived); a `listCites` table.
+
+**Cost.** The derivation depends on the stamp's `book`: a list whose cite names several books or none is a hopping list only where a row holds a `hop`.

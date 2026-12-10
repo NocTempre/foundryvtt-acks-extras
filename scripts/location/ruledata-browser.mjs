@@ -4,9 +4,9 @@
  * table. Imported tables become Foundry documents, prefilled with the current
  * data; every table gets a drag-a-replacement slot and a delete/revert.
  *
- *  - EXPORT materializes a table as a world document prefilled with the
- *    current data (RollTable when rollable, JSON journal page otherwise).
- *  - Drop a RollTable / journal page on a row to OVERRIDE that table
+ *  - EXPORT materializes a table as a JSON journal page prefilled with the
+ *    current data.
+ *  - Drop a journal page on a row to OVERRIDE that table
  *    (registry priority 30; the world import stays underneath, revert
  *    falls back to it).
  *  - EDIT opens the JSON directly for cross-cutting grids.
@@ -19,7 +19,7 @@
  * collapses the rest.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { listEntries, entryCite, entryData, editableData, reshapeJson, exportEntry, parseDrop, groupEntries, focusPlan, tableLabel } from "./table-docs.mjs";
+import { listEntries, entryCite, entryData, exportEntry, parseDrop, groupEntries, focusPlan, tableLabel } from "./table-docs.mjs";
 import { setOverride, clearOverride, hasOverride, overrideMeta, mayWriteStore } from "./table-store.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
@@ -80,7 +80,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
         overridden,
         sourceName: meta?.sourceName ?? "",
         cite: entryCite(entry),
-        kindLabel: game.i18n.localize(entry.rollable ? "ACKS-LOCATION.browser.rolltable" : "ACKS-LOCATION.browser.journal"),
+        kindLabel: game.i18n.localize("ACKS-LOCATION.browser.journal"),
         readByText: entry.readOnly ? game.i18n.format("ACKS-LOCATION.browser.readBy", { tables: entry.readBy.map(tableLabel).join(", ") }) : "",
       };
     });
@@ -205,7 +205,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onEdit(_event, target) {
     const entry = this.#entry(target.closest("[data-entry-key]")?.dataset.entryKey);
     if (!entry || entry.readOnly || !mayWriteStore()) return;
-    const current = JSON.stringify(editableData(entry), null, 2);
+    const current = JSON.stringify(entryData(entry), null, 2);
     await foundry.applications.api.DialogV2.prompt({
       classes: ["acks-ui", "acks-extras", "acks-extras-scroll", "acks-location-ruledata-edit"],
       window: { title: game.i18n.format("ACKS-LOCATION.browser.editTitle", { key: entry.key }), resizable: true },
@@ -217,7 +217,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
         label: game.i18n.localize("ACKS-LOCATION.browser.saveOverride"),
         callback: async (_ev, button) => {
           try {
-            const parsed = reshapeJson(entry, JSON.parse(button.form.elements.json.value));
+            const parsed = JSON.parse(button.form.elements.json.value);
             await setOverride(entry.docId, entry.tableId, parsed, { sourceName: "manual edit" });
             ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.overridden", { key: entry.key, name: "edit" }));
           } catch (err) {

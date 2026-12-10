@@ -8,7 +8,7 @@
 import { makeLoc } from "../lib/util.mjs";
 import { LANG_PREFIX, ROLLER_TEMPLATE } from "./constants.mjs";
 import { refusalNotice, rollAndPost } from "./chat-card.mjs";
-import { readTables, starts } from "./roll-service.mjs";
+import { ensureMagicItemTables, readTables, starts } from "./roll-service.mjs";
 import { appliesTo, rollable, rollArgs, rollerContext } from "./roller-options.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -54,6 +54,7 @@ export async function openRoller({ tables } = {}) {
     ui.notifications?.warn(refusalNotice({ reason: "gm-only" }));
     return false;
   }
+  if (tables === undefined) await ensureMagicItemTables();
   const offered = starts(tables === undefined ? readTables() : tables);
   if (!rollable(offered)) {
     ui.notifications?.warn(refusalNotice({ reason: "not-imported" }));

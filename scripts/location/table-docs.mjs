@@ -1,49 +1,38 @@
-/* global game, foundry, CONST, RollTable, JournalEntry, Folder, fromUuid */
+/* global game, CONST, RollTable, JournalEntry, Folder, fromUuid */
 /**
  * Imported tables ⇄ Foundry documents.
  *
- * Every imported ruledata table can be EXPORTED as a Foundry document
- * (prefilled with the imported default) for audit and tweaking, and such a
- * document can be dropped back to OVERRIDE the table (registry priority 30,
- * above world imports — see `lib/tables.mjs`). Two shapes:
- *
- *  - ROLLABLE tables (a single d-range → entry list) round-trip through a
- *    native RollTable.
- *  - Everything else (grids, ladders, prose values) round-trips through a
- *    JournalEntry page holding pretty-printed JSON in a code block.
- *
- * The documents live on the ACKS library's shelves (the RollTable and
- * JournalEntry packs, `lib/library-target.mjs`); the sidebar is the fallback
- * when no shelf can be opened, and what it holds is retired the first time a
- * shelf opens. Exports read whatever the WORLD imported from the GM's own books.
+ * Every imported ruledata table that has no codec can be EXPORTED as a Foundry
+ * document (prefilled with the imported default) for audit and tweaking, and
+ * such a document can be dropped back to OVERRIDE the table (registry priority
+ * 30, above world imports — see `lib/tables.mjs`). It round-trips through a
+ * JournalEntry page holding pretty-printed JSON in a code block, on the ACKS
+ * library's JournalEntry shelf (`lib/library-target.mjs`); the sidebar is the
+ * fallback when no shelf can be opened, and what it holds is retired the first
+ * time a shelf opens. A table with a codec is its own RollTable of the rules
+ * compendium (`lib/table-codecs.mjs`) and is neither exported nor projected;
+ * the pass that exports also deletes what an earlier pass projected as a
+ * RollTable, and the folder tree it was filed in. Exports read whatever the
+ * WORLD imported from the GM's own books.
  * See docs/location/DECISIONS.md, "Materialized tables live on the library's shelves".
  */
 import { MODULE_ID } from "./constants.mjs";
 import { findLibraryPack, loadLibrary } from "../lib/library.mjs";
 import { ensureLibraryPack } from "../lib/library-target.mjs";
 import { humanize } from "../lib/table-shapes.mjs";
-import { decodeEntities, htmlText } from "../lib/secrets.mjs";
-import { codecFor, codecIds, parseTableId, stampedTableId } from "../lib/table-codecs.mjs";
+import { decodeEntities } from "../lib/secrets.mjs";
+import { codecFor } from "../lib/table-codecs.mjs";
 import { whenPublished as classesPublished, publicationIncomplete as classesIncomplete } from "../classes/registry.mjs";
 
-/** The root folder of every imported rules table, as a shelf and as the world's RollTables tab. */
-export const FOLDER_NAME = "ACKS Imported Tables";
 const JOURNAL_NAME = "ACKS Ruledata (Imported)";
 
 /** Stamped on every document materialized here (folders, the journal) so the
- * remove sweep finds them without trusting names. */
+ * remove sweep finds them without trusting names; an earlier pass's RollTable folders carry it. */
 const FLAG_DOCS = "ruledataDocs";
-/** A RollTable's entry key — its identity across renames and refiling. */
+/** An earlier pass's projected RollTable's entry key — its identity across renames and refiling. */
 const FLAG_KEY = "tableKey";
 
 const lib = () => globalThis.acksExtras?.lib;
-
-/**
- * A dropped result's text as its sheet shows it: the description reduced to
- * its words, else — for a result that links a document — that document's
- * name. Foundry's result editor saves edits as paragraphs (`<p>…</p>`).
- */
-const resultText = (r) => htmlText(r.description) || String(r.name ?? "").trim();
 
 /**
  * The reader-facing name for an entry key. The raw dotted key
@@ -61,97 +50,13 @@ export function entryLabel(key) {
 /** "monsters.hills" + "veryRare" → "Monsters Hills — Very Rare". */
 const partsLabel = (tableId, subId) => (subId ? `${humanize(tableId)} — ${humanize(subId)}` : humanize(tableId));
 
-/* ------------------------- generic projections ------------------------- */
-
-/**
- * Tables whose data is a set of COLUMNS, each an ascending band list
- * `[{min, max, <field>}]` read with one die: every column is its own RollTable
- * and its own drop target, and a column dropped back replaces that column
- * alone. `prefix` matches a family of dotted table ids. `ownDie` marks a set whose
- * columns are separate tables on dice of their own, each rolled on its own
- * furthest band rather than the set's.
- */
-const COLUMN_GRIDS = [
-  // The magic-item chain. A list's rows may carry a field beyond the ones shown
-  // (a hop into another list, a link to an entry, a link to an arms grid), kept
-  // across a drop where the row's range still stands. `fieldsBy` names the fields of each list of a set whose lists
-  // differ.
-  { docId: "magicItemTables", tableId: "classicType", field: "item", keep: ["hop"] },
-  { docId: "magicItemTables", tableId: "classic", field: "item", fields: ["item", "cues"], ownDie: true, keep: ["hop", "ref", "arms"] },
-  { docId: "magicItemTables", tableId: "heroic", field: "item", ownDie: true, keep: ["hop", "ref", "arms"] },
-  { docId: "magicItemTables", tableId: "subtables", field: "item", fields: ["item", "cues"], ownDie: true, keep: ["ref", "arms"] },
-  { docId: "magicItemTables", tableId: "scrollLanguages", field: "item" },
-  { docId: "magicItemTables", tableId: "scrollSpellLevels", field: "level", ownDie: true },
-  {
-    docId: "magicItemTables",
-    tableId: "treasureMaps",
-    field: "place",
-    ownDie: true,
-    fieldsBy: { contents: ["place", "clues"], clueSpecifics: ["detail", "content", "obscurity"], clueConcealment: ["type", "text"], clueCode: ["type", "text"] },
-  },
-  { docId: "magicItemTables", tableId: "creatureType", field: "item" },
-  // The Tome's weapon-kind list: each row names the kind of weapon a generic weapon row stands for, and keeps its link to the arms grid it picks.
-  { docId: "magicItemTables", tableId: "weaponKinds", field: "item", keep: ["arms"] },
-  { docId: "magicItemTables", prefix: "arms", field: "type", ownDie: true },
-];
-
-/** How a band with several `fields` reads as one result, and splits back. */
-const FIELD_JOIN = " — ";
-
-/** How the inner bands of a tail row read as one result, and split back. */
-const SUB_JOIN = " · ";
-
-/** The fields a grid's column shows: the first is required, the rest print where the band has them. */
-const fieldsOf = (grid, subId) => grid.fieldsBy?.[subId] ?? grid.fields ?? [grid.field];
-
-/** A result's text split into `fields`: the first parts one each, the last field the rest; an empty part is no field. */
-function splitFields(text, fields) {
-  const parts = text.split(FIELD_JOIN);
-  const head = parts.slice(0, fields.length - 1);
-  const rest = parts.slice(fields.length - 1).join(FIELD_JOIN);
-  return Object.fromEntries(fields.map((f, i) => [f, i < head.length ? head[i] : i === head.length ? rest : ""]).filter(([, v]) => v !== ""));
-}
-
-/**
- * One band's result text. A tail row (`sub`, inner bands under an outer face)
- * reads as its inner bands, each "a-b: fields", so one result stands on the
- * face and the table still has one result per face.
- */
-function bandText(b, grid, subId) {
-  const fields = fieldsOf(grid, subId);
-  const one = (x) => fields.map((f) => x[f]).filter((v) => v != null).join(FIELD_JOIN);
-  return Array.isArray(b.sub) ? b.sub.map((s) => `${s.min}-${s.max}: ${one(s)}`).join(SUB_JOIN) : one(b);
-}
-
-/** The inverse of `bandText` for one result: a band, or a tail row when the text reads as inner bands. */
-function textBand(min, max, text, grid, subId) {
-  const fields = fieldsOf(grid, subId);
-  const inner = text.split(SUB_JOIN).map((part) => /^(\d+)-(\d+): (.*)$/s.exec(part));
-  if (inner.length && inner.every(Boolean)) return { min, max, sub: inner.map(([, a, z, rest]) => ({ min: +a, max: +z, ...splitFields(rest, fields) })) };
-  return { min, max, ...splitFields(text, fields) };
-}
-
-/** The legend a value list prints above its bands, as one line the RollTable's description carries; null with none imported. */
-function legendText(grid, docId) {
-  const rows = lib().tables.getTable(docId, grid.legend)?.legend;
-  return rows?.length ? rows.map((r) => `${r.dice} ${r.kind} (${r.avg})`).join(SUB_JOIN) : null;
-}
-
-const gridOf = (docId, tableId) =>
-  COLUMN_GRIDS.find((g) => g.docId === docId && (g.tableId === tableId || (g.prefix && String(tableId).startsWith(g.prefix)))) ?? null;
-
-/** A table the column projector can read: an object of band arrays. */
-const isColumnSet = (data) =>
-  !!data && typeof data === "object" && !Array.isArray(data) && Object.values(data).every((col) => Array.isArray(col));
-
 /* ------------------------- entry enumeration ------------------------- */
 
 /**
- * Flatten the registry into browser entries, one per table (a column set of a
- * grid is one entry per column). An entry is `readOnly` when the importer's page read of a document names it (nothing the
+ * Flatten the registry into browser entries, one per table. An entry is `readOnly` when the importer's page read of a document names it (nothing the
  * engine reads comes from an override of it), and `readBy` then lists the
  * tables the engine reads instead.
- * @returns {{docId,tableId,subId,key,label,rollable,absent,readOnly,readBy}[]}
+ * @returns {{docId,tableId,key,label,absent,readOnly,readBy}[]}
  */
 export function listEntries() {
   const t = lib()?.tables;
@@ -166,15 +71,9 @@ export function listEntries() {
     } catch {
       continue;
     }
-    for (const [tableId, data] of Object.entries(doc.tables ?? {})) {
-      // Present, whatever shape it projects to: a table listed as sub-entries
-      // must not also be listed below as expected-but-absent.
+    for (const tableId of Object.keys(doc.tables ?? {})) {
       seen.add(`${docId}.${tableId}`);
-      if (gridOf(docId, tableId) && isColumnSet(data)) {
-        for (const column of Object.keys(data)) out.push(entryOf(docId, tableId, column));
-        continue;
-      }
-      out.push(entryOf(docId, tableId, null));
+      out.push(entryOf(docId, tableId));
     }
   }
 
@@ -185,7 +84,7 @@ export function listEntries() {
     for (const tableId of tableIds ?? []) {
       if (seen.has(`${docId}.${tableId}`)) continue;
       seen.add(`${docId}.${tableId}`);
-      out.push(entryOf(docId, tableId, null, t.present?.(docId, tableId) ? {} : { absent: true }));
+      out.push(entryOf(docId, tableId, t.present?.(docId, tableId) ? {} : { absent: true }));
     }
   }
 
@@ -248,11 +147,9 @@ export function focusPlan(groups, focus) {
   return { open: Object.fromEntries(groups.map((g) => [g.docId, named.includes(g.docId)])), scrollTo: named[0] };
 }
 
-function entryOf(docId, tableId, subId, { absent = false, label = null } = {}) {
-  const key = subId ? `${docId}.${tableId}.${subId}` : `${docId}.${tableId}`;
+function entryOf(docId, tableId, { absent = false, label = null } = {}) {
   return {
-    docId, tableId, subId, key, label: label ?? partsLabel(tableId, subId),
-    rollable: isRollable(docId, tableId, subId),
+    docId, tableId, key: `${docId}.${tableId}`, label: label ?? partsLabel(tableId, null),
     /** True when the engine asks for this table and nothing has supplied it. */
     absent,
   };
@@ -265,78 +162,8 @@ function entryOf(docId, tableId, subId, { absent = false, label = null } = {}) {
 export const entryCite = ({ docId, tableId }) => lib()?.tables?.citeOf?.(docId, tableId) ?? null;
 
 /** Current EFFECTIVE data for an entry (override layer included). */
-export function entryData({ docId, tableId, subId }) {
-  const data = lib().tables.getTable(docId, tableId);
-  if (subId == null) return data;
-  // One column's bands, or one list: the slice its RollTable shows.
-  if (gridOf(docId, tableId)) return data?.[subId] ?? null;
-  return data;
-}
-
-/* ------------------------- rollable kinds ------------------------- */
-
-/**
- * A table is rollable when it is one column of a COLUMN_GRIDS set: a band list
- * read with one die. A table with a codec is its own RollTable
- * (`lib/table-codecs.mjs`) and is not projected.
- */
-export function isRollable(docId, tableId, subId) {
-  return subId != null && !!gridOf(docId, tableId);
-}
-
-function rollTableSpec(entry, data) {
-  const { docId, tableId } = entry;
-  const grid = entry.subId != null ? gridOf(docId, tableId) : null;
-  if (grid) {
-    // The table's own die, read off its furthest band across every column: a
-    // column whose last rows print nothing still rolls the die the table does.
-    const table = lib().tables.getTable(docId, tableId) ?? {};
-    const bands = grid.ownDie ? (data ?? []) : Object.values(table).flat();
-    const top = Math.max(1, ...bands.map((b) => Number(b?.max ?? b?.min) || 0));
-    const first = fieldsOf(grid, entry.subId)[0];
-    const legend = grid.legend ? legendText(grid, docId) : null;
-    return {
-      formula: `1d${top}`,
-      ...(legend ? { description: legend } : {}),
-      results: (data ?? [])
-        .filter((b) => b?.min != null && (Array.isArray(b.sub) || b[first] != null))
-        .map((b) => ({
-          range: [b.min, b.max ?? b.min],
-          description: bandText(b, grid, entry.subId),
-        })),
-    };
-  }
-  return null;
-}
-
-/** Parse a RollTable back into the entry's ruledata shape. */
-function parseRollTable(entry, table) {
-  const results = [...table.results].sort((a, b) => (a.range?.[0] ?? 0) - (b.range?.[0] ?? 0));
-  // Decoded, because the rules data this rebuilds holds the words themselves.
-  const textOf = resultText;
-  const grid = entry.subId != null ? gridOf(entry.docId, entry.tableId) : null;
-  if (grid) {
-    // Rewrite ONE column; the others are kept as they read now.
-    const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId) ?? {});
-    current[entry.subId] = results
-      .filter((r) => textOf(r))
-      .map((r) => {
-        const [min, max] = r.range ?? [1, 1];
-        const band = textBand(min, max, textOf(r), grid, entry.subId);
-        // A field the row carried that no result shows (a hop) is kept where the
-        // same range stood before.
-        const before = (grid.keep ?? []).length ? (current[entry.subId] ?? []).find((b) => b.min === min && b.max === max) : null;
-        for (const f of grid.keep ?? []) if (before && before[f] !== undefined) band[f] = before[f];
-        // A tail's inner bands keep the same fields where the same face and inner range stood.
-        for (const inner of band.sub ?? []) {
-          const was = (before?.sub ?? []).find((s) => s.min === inner.min && s.max === inner.max);
-          for (const f of grid.keep ?? []) if (was && was[f] !== undefined) inner[f] = was[f];
-        }
-        return band;
-      });
-    return current;
-  }
-  throw new Error(`not a rollable entry: ${entry.key}`);
+export function entryData({ docId, tableId }) {
+  return lib().tables.getTable(docId, tableId);
 }
 
 /* ------------------------- journal round-trip ------------------------- */
@@ -370,10 +197,6 @@ async function openShelf(type) {
 /** The create/update/delete options that aim a write at a shelf. */
 const packOpts = (pack) => (pack ? { pack: pack.collection } : {});
 
-/** RollTable folders on the shelf, else the sidebar's. */
-const folderDocs = (pack) => [...(pack ? pack.folders : game.folders)];
-/** Every RollTable a pass may adopt: the shelf's, else the sidebar's. */
-const tableDocs = (pack) => [...(pack ? pack.contents : game.tables)];
 /** Every JournalEntry a pass may adopt: the shelf's, else the sidebar's. */
 const journalDocs = (pack) => [...(pack ? pack.contents : game.journal)];
 
@@ -411,21 +234,6 @@ function shelfMaterialized() {
   });
 }
 
-/**
- * The RollTable shelf, with the sidebar's tables and folder tree retired the
- * moment it is open; the pass that follows rebuilds them on the shelf from
- * the registry. Tables before folders: a folder deleted first orphans its
- * contents to the sidebar root, where the tree filter no longer finds them.
- */
-async function openTableShelf() {
-  const pack = await openShelf("RollTable");
-  if (!pack) return null;
-  const { tables, folders } = sidebarMaterialized();
-  if (tables.length) await RollTable.deleteDocuments(tables.map((t) => t.id));
-  if (folders.length) await Folder.deleteDocuments(folders.map((f) => f.id));
-  return pack;
-}
-
 /** The JournalEntry shelf, with the sidebar's ruledata journal retired the moment it is open. */
 async function openJournalShelf() {
   const pack = await openShelf("JournalEntry");
@@ -435,62 +243,6 @@ async function openJournalShelf() {
 }
 
 /* ------------------------- export ------------------------- */
-
-/**
- * The root folder plus one child per ruledata doc ("People", "Rarity", …), so
- * the shelf groups tables the way the registry does. Both are flagged,
- * and the root is found by its flag.
- *
- * Every missing child is created in ONE call; folders must exist before the
- * tables that name them.
- *
- * @param {string[]} docIds  ruledata doc ids needing a folder
- * @param {object|null} pack  the RollTable shelf, or null for the sidebar
- * @returns {Promise<Map<string, Folder>>} docId → the folder its tables go in
- */
-async function ensureFolders(docIds, pack) {
-  const out = new Map();
-  if (!docIds.length) return out;
-  const isRoot = (f) => f.type === "RollTable" && !f.folder;
-  let root = folderDocs(pack).find((f) => isRoot(f) && f.getFlag(MODULE_ID, FLAG_DOCS));
-  if (!root) {
-    root = await Folder.create(
-      { name: FOLDER_NAME, type: "RollTable", flags: { [MODULE_ID]: { [FLAG_DOCS]: true } } },
-      packOpts(pack),
-    );
-  }
-  const children = new Map(
-    folderDocs(pack)
-      .filter((f) => f.type === "RollTable" && f.folder?.id === root.id)
-      .map((f) => [f.name, f]),
-  );
-  const missing = [];
-  for (const docId of docIds) {
-    const name = humanize(docId);
-    const child = children.get(name);
-    if (child) out.set(docId, child);
-    else if (!missing.some((m) => m.name === name)) missing.push({ docId, name });
-  }
-  if (missing.length) {
-    const created = await Folder.createDocuments(
-      missing.map(({ name }) => ({
-        name,
-        type: "RollTable",
-        folder: root.id,
-        sorting: "a",
-        flags: { [MODULE_ID]: { [FLAG_DOCS]: true } },
-      })),
-      packOpts(pack),
-    );
-    // Core promises no order for the documents a batch returns, so each is matched by its name.
-    const byName = new Map(created.map((folder) => [folder.name, folder]));
-    for (const { docId, name } of missing) if (byName.has(name)) out.set(docId, byName.get(name));
-  }
-  return out;
-}
-
-/** One doc's folder — the single-entry path (the browser's Export button). */
-const ensureFolder = async (docId, pack) => (await ensureFolders([docId], pack)).get(docId);
 
 /** The ruledata journal on the shelf (else in the sidebar), or null. */
 const findJournal = (pack) => journalDocs(pack).find((j) => j.getFlag(MODULE_ID, FLAG_DOCS)) ?? null;
@@ -506,77 +258,18 @@ async function ensureJournal(pack) {
   return journal;
 }
 
-/** The table that IS this entry, found by its flagged key (never its name), or null. */
-const findTable = (key, pack) => tableDocs(pack).find((t) => t.getFlag(MODULE_ID, FLAG_KEY) === key) ?? null;
-
-/**
- * Does this table already hold exactly these results? Compared as a MULTISET,
- * never by position (an embedded collection reads back in some other order),
- * with entities decoded: a result's description is an HTML field whose storage
- * normalizes a bare `&` to `&amp;` (RR p. 374, JJ p. 202), and decoding is for
- * comparing only, since what is STORED is unchanged.
- * See docs/location/DECISIONS.md, "Result sets compare as a multiset, because storage reorders them".
- */
-function resultsMatch(table, results) {
-  const current = [...table.results];
-  if (current.length !== results.length) return false;
-  const norm = (r) => `${r.range?.[0]}|${r.range?.[1]}|${r.weight ?? 1}|${decodeEntities(r.description)}`;
-  const stored = current.map(norm).sort();
-  const wanted = results.map(norm).sort();
-  return stored.every((row, i) => row === wanted[i]);
-}
-
-/**
- * The description a table carries: the legend the entry's source prints when
- * its dice cannot be one formula, else the note saying where it was exported
- * from. The legend is the Judge's own imported text, shown as text.
- */
-const descriptionOf = (entry, spec) =>
-  spec.description ? `<p>${esc(spec.description)}</p>` : game.i18n.format("ACKS-LOCATION.tables.exportedFrom", { key: entry.key });
-
-/** The creation data for one entry's RollTable. */
-const tableCreateData = (entry, spec, folderId) => ({
-  name: entry.label,
-  folder: folderId,
-  formula: spec.formula,
-  description: descriptionOf(entry, spec),
-  results: spec.results,
-  flags: { [MODULE_ID]: { [FLAG_KEY]: entry.key } },
-});
-
-/** The document-level update for an entry's existing RollTable (not results). */
-const tableUpdateData = (entry, spec, folderId, id) => ({
-  _id: id,
-  name: entry.label,
-  folder: folderId,
-  formula: spec.formula,
-  ...(spec.description ? { description: descriptionOf(entry, spec) } : {}),
-  [`flags.${MODULE_ID}.${FLAG_KEY}`]: entry.key,
-});
-
-/**
- * Does the table already say what this entry would write? Checked so an
- * unchanged pass writes NOTHING (an update stamps `_stats.modifiedTime`).
- */
-const tableIsCurrent = (table, entry, spec, folderId) =>
-  table.name === entry.label &&
-  (table.folder?.id ?? null) === folderId &&
-  table.formula === spec.formula &&
-  (!spec.description || table.description === descriptionOf(entry, spec)) &&
-  table.getFlag(MODULE_ID, FLAG_KEY) === entry.key;
-
 /** The starting page for a table nobody has supplied: a hint and an empty object. */
 function placeholderContent() {
   return `<p><em>${game.i18n.localize("ACKS-LOCATION.tables.placeholderHint")}</em></p><pre><code>{}</code></pre>`;
 }
 
 /**
- * Materialize an entry as a document PREFILLED with its current effective
- * data, on the shelf its kind lives on. Re-export updates the same document.
+ * Materialize an entry as a JSON page PREFILLED with its current effective
+ * data, on the journal shelf. Re-export updates the same page.
  *
  * The single-entry path, for the browser's per-row Export button;
  * `materializeAll` batches the same decisions.
- * @returns {{uuid: string, kind: "rolltable"|"journal"}}
+ * @returns {{uuid: string, kind: "journal", blank?: true}}
  */
 export async function exportEntry(entry) {
   // A table the engine wants but nothing has supplied exports as a BLANK page
@@ -599,22 +292,6 @@ export async function exportEntry(entry) {
     return { uuid: made.uuid, kind: "journal", blank: true };
   }
 
-  if (entry.rollable) {
-    const spec = rollTableSpec(entry, data);
-    const pack = await openTableShelf();
-    const folder = await ensureFolder(entry.docId, pack);
-    const existing = findTable(entry.key, pack);
-    if (existing) {
-      if (!resultsMatch(existing, spec.results)) {
-        await existing.deleteEmbeddedDocuments("TableResult", existing.results.map((r) => r.id));
-        await existing.createEmbeddedDocuments("TableResult", spec.results);
-      }
-      await existing.update(tableUpdateData(entry, spec, folder.id, existing.id));
-      return { uuid: existing.uuid, kind: "rolltable" };
-    }
-    const table = await RollTable.create(tableCreateData(entry, spec, folder.id), packOpts(pack));
-    return { uuid: table.uuid, kind: "rolltable" };
-  }
   const journal = await ensureJournal(await openJournalShelf());
   const content = jsonPageContent(data);
   const page = journal.pages.find((p) => p.name === entry.key);
@@ -631,17 +308,18 @@ export async function exportEntry(entry) {
 /* ------------------------- bulk materialization ------------------------- */
 
 /**
- * Materialize EVERY imported table as a Foundry document. Prefilled exports
- * reuse/update matching existing documents; tables that consumers EXPECT
- * (lib's `tables.expectedTables`) but that no import provided get an EMPTY
- * placeholder, which the GM can fill by hand or replace by drag-drop.
+ * Materialize EVERY imported table that has no codec as a JSON page of the
+ * journal. Prefilled exports reuse/update matching pages; tables that consumers
+ * EXPECT (lib's `tables.expectedTables`) but that no import provided get an
+ * EMPTY placeholder, which the GM can fill by hand or replace by drag-drop. The
+ * RollTables an earlier pass projected, and the folder tree they were filed in,
+ * are deleted first: no table is projected as a RollTable now.
  *
- * Writes are BATCHED (each kind collected and issued once); result sets, which
- * cannot be batched across documents, are compared first and rebuilt only
- * where they differ, so a pass that changes nothing writes nothing.
+ * Writes are BATCHED (each kind collected and issued once), so a pass that
+ * changes nothing writes nothing.
  *
- * Ordering is load-bearing: folders exist before the tables that name them,
- * and the stale-page sweep runs after the page writes have landed. The pass
+ * Ordering is load-bearing: the stale-page sweep runs after the page writes
+ * have landed. The pass
  * waits for the classes registry's first publication before it reads any
  * entry, so the entry list, the writes and the sweep share one reading of it.
  *
@@ -661,58 +339,17 @@ export async function materializeAll() {
   let placeholders = 0;
   const onSidebar = sidebarMaterialized();
 
-  /* --- RollTables: one folder pass, one create, one update, rebuilds only
-     where the results actually moved. --- */
+  /* --- RollTables: none is projected; an earlier pass's, and its folder tree, are deleted. --- */
   const isCodec = (e) => !!codecFor(`${e.docId}.${e.tableId}`);
-  const rollable = entries.filter((e) => e.rollable && !isCodec(e));
-  const tablePack = rollable.length || onSidebar.tables.length || onSidebar.folders.length ? await openTableShelf() : null;
-  const folders = await ensureFolders([...new Set(rollable.map((e) => e.docId))], tablePack);
-  // A table that has a codec is its own document: an earlier pass's projection of it is deleted.
-  if (codecIds().length) {
-    const projection = (t) => !stampedTableId(t) && parseTableId(t.getFlag(MODULE_ID, FLAG_KEY) ?? "");
-    const shelf = tablePack ?? (findLibraryPack("RollTable") ? await openTableShelf() : null);
-    for (const pack of new Set([shelf, null])) {
-      const ids = tableDocs(pack).filter(projection).map((t) => t.id);
-      if (ids.length) await RollTable.deleteDocuments(ids, packOpts(pack));
-    }
-  }
-  const creates = [];
-  const updates = [];
-  const rebuilds = [];
-  for (const entry of rollable) {
-    try {
-      const spec = rollTableSpec(entry, entryData(entry));
-      if (!spec) throw new Error("no rollable spec");
-      const folderId = folders.get(entry.docId)?.id ?? null;
-      const existing = findTable(entry.key, tablePack);
-      if (existing) {
-        if (!tableIsCurrent(existing, entry, spec, folderId)) updates.push(tableUpdateData(entry, spec, folderId, existing.id));
-        if (!resultsMatch(existing, spec.results)) rebuilds.push({ table: existing, results: spec.results });
-      } else {
-        creates.push(tableCreateData(entry, spec, folderId));
-      }
-      exported++;
-    } catch (err) {
-      console.warn(`${MODULE_ID} | materialize failed for ${entry.key}`, err);
-    }
-  }
-  if (creates.length) await RollTable.createDocuments(creates, packOpts(tablePack));
-  if (updates.length) await RollTable.updateDocuments(updates, packOpts(tablePack));
-  // Per table, necessarily: embedded documents batch only within one parent.
-  // Read the ids before deleting — `table.results` is live.
-  for (const { table, results } of rebuilds) {
-    try {
-      await table.deleteEmbeddedDocuments("TableResult", [...table.results].map((r) => r.id));
-      await table.createEmbeddedDocuments("TableResult", results);
-    } catch (err) {
-      console.warn(`${MODULE_ID} | rebuilding results for "${table.name}" failed`, err);
-    }
-  }
+  if (findLibraryPack("RollTable")) await loadLibrary(["RollTable"]);
+  const stale = listMaterializedDocs();
+  await deleteGrouped(RollTable, stale.tables);
+  await deleteGrouped(Folder, stale.folders);
 
   /* --- Journal pages: every create in one call, every changed page in
      another, and only then the stale sweep. --- */
   // An ABSENT entry is the placeholder loop's business, not the export loop's.
-  const pageEntries = entries.filter((e) => !e.rollable && !e.absent && !isCodec(e));
+  const pageEntries = entries.filter((e) => !e.absent && !isCodec(e));
   const have = new Set(entries.filter((e) => !e.absent).map((e) => `${e.docId}.${e.tableId}`));
   const expected = [];
   for (const { docId, tableIds } of t?.expectedTables?.() ?? []) {
@@ -796,6 +433,17 @@ export function listMaterializedDocs({ sidebar = false } = {}) {
   };
 }
 
+/** Deletes documents of one type, per collection: a shelf's through its pack, the sidebar's through the world. */
+async function deleteGrouped(Doc, docs) {
+  const groups = new Map();
+  for (const doc of docs) {
+    const key = doc.pack ?? "";
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(doc.id);
+  }
+  for (const [pack, ids] of groups) await Doc.deleteDocuments(ids, pack ? { pack } : {});
+}
+
 /** How many documents removeMaterializedDocs would delete; `sidebar` as `listMaterializedDocs`. */
 export function countMaterializedDocs(options = {}) {
   const { tables, folders, journals } = listMaterializedDocs(options);
@@ -815,77 +463,31 @@ export async function removeMaterializedDocs() {
   if (shelved.length) await loadLibrary(shelved);
   const { tables, folders, journals } = listMaterializedDocs();
   const total = tables.length + folders.length + journals.length;
-  const perCollection = (docs) => {
-    const groups = new Map();
-    for (const doc of docs) {
-      const key = doc.pack ?? "";
-      if (!groups.has(key)) groups.set(key, []);
-      groups.get(key).push(doc.id);
-    }
-    return [...groups].map(([pack, ids]) => [pack ? { pack } : {}, ids]);
-  };
   // Tables before folders: a folder deleted first would orphan its contents
   // to the root, where the tree filter no longer finds them.
-  for (const [opts, ids] of perCollection(tables)) await RollTable.deleteDocuments(ids, opts);
+  await deleteGrouped(RollTable, tables);
   for (const journal of journals) await journal.delete();
-  for (const [opts, ids] of perCollection(folders)) await Folder.deleteDocuments(ids, opts);
+  await deleteGrouped(Folder, folders);
   return total;
 }
 
 /* ------------------------- override via drop ------------------------- */
 
 /**
- * Parse a dropped document into the entry's ruledata shape.
- * Accepts a RollTable (rollable entries) or a JournalEntry/Page whose code
- * block carries JSON (any entry).
+ * Parse a dropped journal entry or page into the entry's ruledata shape: the
+ * JSON its code block holds. Any other document is refused.
  */
 export async function parseDrop(entry, dropData) {
   const doc = await fromUuid(dropData?.uuid ?? "");
   if (!doc) throw new Error("drop: document not found");
   const type = doc.documentName;
-  if (type === "RollTable") {
-    if (!entry.rollable) throw new Error(game.i18n.localize("ACKS-LOCATION.tables.notRollable"));
-    return { data: parseRollTable(entry, doc), sourceUuid: doc.uuid, sourceName: doc.name };
-  }
   if (type === "JournalEntryPage") {
-    return { data: reshapeJson(entry, parseJsonContent(doc.text?.content ?? "")), sourceUuid: doc.uuid, sourceName: doc.name };
+    return { data: parseJsonContent(doc.text?.content ?? ""), sourceUuid: doc.uuid, sourceName: doc.name };
   }
   if (type === "JournalEntry") {
     const page = doc.pages.find((p) => p.name === entry.key) ?? doc.pages.find((p) => p.type === "text");
     if (!page) throw new Error("drop: journal has no text page");
-    return { data: reshapeJson(entry, parseJsonContent(page.text?.content ?? "")), sourceUuid: page.uuid, sourceName: page.name };
+    return { data: parseJsonContent(page.text?.content ?? ""), sourceUuid: page.uuid, sourceName: page.name };
   }
   throw new Error(game.i18n.format("ACKS-LOCATION.tables.badDropType", { type }));
-}
-
-/**
- * The whole table a JSON drop or an edit onto an entry stands for — what the
- * override replaces, since an override holds whole tables. An occupation
- * category, a grid column or a list may arrive as that slice alone (what the
- * browser's edit shows) and is merged into the table as it reads now.
- */
-export function reshapeJson(entry, parsed) {
-  if (!entry.subId) return parsed;
-  const grid = gridOf(entry.docId, entry.tableId);
-  if (grid && Array.isArray(parsed)) {
-    const current = foundry.utils.deepClone(lib().tables.getTable(entry.docId, entry.tableId) ?? {});
-    current[entry.subId] = parsed;
-    return current;
-  }
-  // Any other sub-entry: a JSON drop must carry the WHOLE table's shape;
-  // partial JSON merges are ambiguous.
-  return parsed;
-}
-
-/** Sub-entries whose slice `reshapeJson` merges back into the table. */
-const sliceMerges = (entry) => !!gridOf(entry.docId, entry.tableId);
-
-/**
- * What the browser's Edit shows for an entry: the slice where a saved slice
- * merges back (`reshapeJson`), else the whole table. An override holds whole
- * tables, so any other slice, saved, would stand in for the entire table.
- */
-export function editableData(entry) {
-  if (entry.subId == null || sliceMerges(entry)) return entryData(entry);
-  return lib().tables.getTable(entry.docId, entry.tableId);
 }

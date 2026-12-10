@@ -22,7 +22,7 @@ import { MAGIC_ITEM_DOC } from "../magic-items/constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { LANG, MAGIC_ITEM_ROLL_CONTRACT, MODULE_ID } from "./constants.mjs";
 import { dealKey, dealLines, dealMessages, groupMonsters, monsterRows, runLetterDeal } from "./deal-logic.mjs";
-import { dealHoard } from "./hoard.mjs";
+import { dealHoard, ensureDealMagicTables } from "./hoard.mjs";
 import { armsBases, armsColumns, derivedApparentOf, holdsMagicPlaceholder, isArmsBaseRow, rollMagicTruths } from "./magic-deal-logic.mjs";
 import { addTruths, markDealt, newPot, openPot, postTableLine, potOf, truthsFromItem } from "./pot.mjs";
 
@@ -169,6 +169,7 @@ export const magicRollerFor = ({ pot, style, roller } = {}) => ({ letter, truths
 async function rollMagicCards({ letter, truths, style = "classic", roller, armsSetting = "" }) {
   if (!holdsMagicPlaceholder(truths)) return { truths: truths ?? [], errors: [], audit: [] };
   const provider = services.get(MAGIC_ITEM_ROLL_CONTRACT);
+  await ensureDealMagicTables();
   const arms = await armsSeam().catch(() => ({}));
   return rollMagicTruths({
     truths,

@@ -34,6 +34,7 @@ import { replaced } from "../lib/util.mjs";
 import { htmlText } from "../lib/secrets.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
 import { bookOfCite } from "../importer/books.mjs";
+import { tailListOf } from "../lib/table-shapes.mjs";
 import { tableLabel } from "./table-docs.mjs";
 import { idsHeld, membersOf, redecode } from "./table-source.mjs";
 
@@ -123,9 +124,10 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   // The stamp's book is a registry id, never the document's source label; a cite naming several books, or none, leaves it out.
   const book = bookOfCite(cite) ?? undefined;
   const subCites = doc.subCites?.[tableId] ?? {};
-  // A sub-table is stamped with its own page where the document gives one, else the table's.
+  // A sub-table is stamped with its own page where the document gives one, else its list's (a tail's), else the table's.
   const sourceOf = (subKey) => {
-    const own = subKey ? (subCites[subKey] ?? cite) : cite;
+    const list = tailListOf(subKey);
+    const own = subKey ? (subCites[subKey] ?? (list ? subCites[list] : undefined) ?? cite) : cite;
     return { cite: own, book: own === cite ? book : (bookOfCite(own) ?? undefined) };
   };
   const made = toDocsOf(codec, table, { idFor, uuidFor });
@@ -151,8 +153,11 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     if (bad.length) throw new Error(`${bad.length} value(s) of ${key}${subKey ? `.${subKey}` : ""} do not fit its columns`);
   };
 
+  // A stamped sub-table the codec no longer builds (a tail a re-import no longer needs) is an orphan: it is removed, and while one stands nothing is carried.
+  const builtKeys = new Set(built.map((b) => b.subKey ?? null));
+  const orphans = existing.filter((t) => !builtKeys.has(t.parsed.subKey ?? null));
   // Nothing differs: the registry's own copy already reads as this table, so a carried table writes nothing.
-  const current = existing.length === built.length && built.every((b) => bySub.has(b.subKey ?? null))
+  const current = !orphans.length && existing.length === built.length && built.every((b) => bySub.has(b.subKey ?? null))
     ? decodeTable(key, existing.map((t) => ({ subKey: t.parsed.subKey, doc: t.data })))
     : null;
   const sameSource = existing.every((t) => {
@@ -208,6 +213,10 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     if (rows.update.length) await live.updateEmbeddedDocuments("TableResult", rows.update.map(withStamp), options);
     if (rows.create.length) await live.createEmbeddedDocuments("TableResult", rows.create, options);
     if (rows.remove.length || rows.update.length || rows.create.length) changed = true;
+  }
+  if (orphans.length) {
+    await RollTable.deleteDocuments(orphans.map((t) => t.data._id), { pack: pack.collection, [IMPORT_WRITE]: true });
+    changed = true;
   }
   if (creates.length) {
     // keepId: an index's results link to its sub-tables by the uuids `uuidFor` built, so those ids must be the ones created.

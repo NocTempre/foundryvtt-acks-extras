@@ -1,7 +1,7 @@
 /**
  * Magic-item table assembly: the raw Judges Journal reads of the
  * `magicItemTables` document (`table-extractions-magic-items.mjs`) become the
- * tables the Ruledata Browser projects as RollTables. The raw tables keep the
+ * engine tables `lib/magic-item-codecs.mjs` stores as RollTables. The raw tables keep the
  * page's shape, a list set across two columns or pages in segments and a tail of
  * the d100 printed as inner bands under an outer face; this step joins the
  * segments, reads each row's band, nests the inner bands under their face and
@@ -30,7 +30,7 @@
  * `subtables`) is also linked to the cookbook entry it names, when the caller
  * passes the book's entry keys: `ref` is the id of the entry whose key is the
  * row's `itemKey`, looked up in the book the list was read from (the page
- * its `listCites` entry names, else the book that declared it), and null where
+ * its list cite names, `listCitesOf`, else the book that declared it), and null where
  * none or more than one entry has that key.
  *
  * A row of those lists that names an arm by its bonuses alone is also linked to
@@ -111,6 +111,23 @@ export function declarationsOf(books = BOOK_CODE) {
   return { units, alsoKeys };
 }
 
+/**
+ * The tables of one list each: every declaration of the table, the shared one
+ * and any book's, names the single column `bands`. Such a table is its list
+ * (`lib/magic-item-codecs.mjs` stores it as one RollTable), so its cite is its
+ * list's own.
+ */
+export const SINGLE_LIST_TABLES = Object.freeze(
+  (() => {
+    const columns = new Map();
+    for (const u of declarationsOf().units) {
+      const seen = columns.get(u.table) ?? columns.set(u.table, new Set()).get(u.table);
+      for (const column of Object.keys(u.columns)) seen.add(column);
+    }
+    return [...columns].filter(([, seen]) => seen.size === 1 && seen.has("bands")).map(([table]) => table);
+  })(),
+);
+
 /** The raw keys each engine table reads, over the shared lists and every book's: `{table: [raw key]}`. */
 const rawKeysByTable = (units) => {
   const out = {};
@@ -146,7 +163,6 @@ export const PRODUCES = Object.freeze(
         ...rawKeysByTable(units),
         ...ARMS_RAW_KEYS,
         captions: [...units.flatMap((u) => Object.values(u.columns).map((keys) => keys[0])), ...Object.values(ARMS_RAW_KEYS)],
-        listCites: units.flatMap((u) => Object.values(u.columns).flat()),
         armsSettings: Object.values(ARMS_RAW_KEYS),
       },
     };
@@ -430,7 +446,7 @@ export function listCitesOf(cites = {}, keysOf = SHARED_KEYS) {
 }
 
 /** The tables whose non-hopping lists are item lists a row of which can link to an entry. */
-const REF_TABLES = Object.freeze(["classic", "heroic", "subtables"]);
+export const REF_TABLES = Object.freeze(["classic", "heroic", "subtables"]);
 
 /**
  * The bands with `ref` on every leaf band and inner band: the entry id `index`
@@ -598,6 +614,40 @@ export function assembleMagicItemTables(raw = {}, options) {
 }
 
 /**
+ * The `magicItemTables` document with the assembled tables beside its raw ones,
+ * each table citing its raw pages (`assembledDoc`) and each list the pages of
+ * the segments it stands on (`subCites.<table>.<list>`, from `keysOf`, so a list
+ * a book's version replaced cites that book's pages alone). A table of one list
+ * (`SINGLE_LIST_TABLES`) is that list: its own cite is the table's, and it
+ * carries no sub cite. A tail's page is its list's (the writer reads a tail's
+ * sub-key as its list's).
+ *
+ * @param {object} doc the import's own layer
+ * @param {object} engine the assembled tables (`magicItemPlacement`'s `engine`)
+ * @param {Record<string, string[]>} keysOf the raw keys behind each list id (`magicItemPlacement`'s `keysOf`)
+ */
+export function assembledMagicItemDoc(doc, engine, keysOf) {
+  const subFrom = {};
+  for (const [id, keys] of Object.entries(keysOf)) {
+    const [table, column] = id.split(".");
+    (subFrom[table] ??= {})[column] = keys;
+  }
+  const out = assembledDoc(doc, engine, PRODUCES[MAGIC_ITEM_DOC_ID], subFrom);
+  // An earlier import kept each list's page in a table of its own; the pages are sub cites now.
+  delete out.tables.listCites;
+  delete out.cites.listCites;
+  const subCites = { ...(out.subCites ?? {}) };
+  for (const table of SINGLE_LIST_TABLES) {
+    const own = subCites[table]?.bands;
+    if (own) out.cites[table] = own;
+    delete subCites[table];
+  }
+  if (Object.keys(subCites).length) out.subCites = subCites;
+  else delete out.subCites;
+  return out;
+}
+
+/**
  * Merge the engine-shaped tables into the imported `magicItemTables` doc. Raw
  * tables stay beside the assembled ones, so a re-import grows the doc instead
  * of replacing it. `unplaced` names each list of a book's whose pages were read
@@ -610,8 +660,6 @@ export async function applyMagicItemImport({ keys = null } = {}) {
   if (!svc || !doc) return { assembled: [], unplaced: [] };
   const { engine, keysOf, unplaced } = magicItemPlacement(doc.tables ?? {}, { keys, cites: doc.cites });
   if (!Object.keys(engine).length) return { assembled: [], unplaced };
-  const listCites = listCitesOf(doc.cites, keysOf);
-  if (Object.keys(listCites).length) engine.listCites = listCites;
-  await svc.importDoc(assembledDoc(doc, engine, PRODUCES[MAGIC_ITEM_DOC_ID]), { priority: PRIORITY.WORLD, source: MODULE_ID });
+  await svc.importDoc(assembledMagicItemDoc(doc, engine, keysOf), { priority: PRIORITY.WORLD, source: MODULE_ID });
   return { assembled: Object.keys(engine), unplaced };
 }

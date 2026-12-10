@@ -15,7 +15,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { armsSource } from "./deal.mjs";
 import { DEAL_BLOCK_TEMPLATE, LANG, MODULE_ID, TREASURE_TABLE_DOCS } from "./constants.mjs";
 import { canBrowseTables } from "./deal-logic.mjs";
-import { ensureTreasureTables, styleCite } from "./hoard.mjs";
+import { ensureDealMagicTables, ensureTreasureTables, styleCite } from "./hoard.mjs";
 import { cardDealChoice, dealBlockOf } from "./search-deal-logic.mjs";
 import { cardSeed } from "./search.mjs";
 import { SEARCH_FLAG } from "./search-logic.mjs";
@@ -55,7 +55,7 @@ function selectorOf(control) {
 
 /** Draw the block into the card's slot, or leave the slot empty for a seat that is drawn none. */
 async function drawBlock(message, slot) {
-  await ensureTreasureTables();
+  await Promise.all([ensureTreasureTables(), ensureDealMagicTables()]);
   const block = dealBlockOf({
     record: flagOf(message),
     canUpdate: message.canUserModify?.(game.user, "update") === true,

@@ -1,7 +1,7 @@
 /**
  * The magic-item roll service (`scripts/magic-items/roll-service.mjs`) and the
  * feature's entry (`module.mjs`) against invented tables: where a roll starts,
- * how a list is named and cited (the list's own pages before its table's, no
+ * how a list is named and cited (the list's own sub cite before its table's, no
  * page once a Judge has overridden it), the refusals, and the contract the
  * feature publishes. Every caption, cite and item below is made up.
  */
@@ -41,7 +41,8 @@ eq("nothing at all is refused", startOf(), { ok: false, reason: "unknown-style" 
 const world = () => ({
   id: MAGIC_ITEM_DOC,
   source: { book: "test" },
-  cites: { classicType: "ZZ p.1-9", classic: "ZZ p.2-8", heroic: "ZZ p.3-7" },
+  cites: { classicType: "ZZ p.1", classic: "ZZ p.2-8", heroic: "ZZ p.3-7" },
+  subCites: { classic: { kk: "ZZ p.2; TT p.9" } },
   tables: {
     classicType: { bands: [{ min: 1, max: 2, item: "Zq Kk", hop: "classic.kk" }, { min: 3, max: 4, item: "Zq Nn", hop: "classic.nn" }] },
     classic: {
@@ -50,7 +51,6 @@ const world = () => ({
     },
     heroic: { rr: [{ min: 1, max: 20, item: "Xx twenty" }] },
     captions: { "classicType.bands": "Zq Kinds", "classic.kk": "Zq Kk", "classic.nn": "Zq Nn", "heroic.rr": "Zq Rr" },
-    listCites: { "classicType.bands": "ZZ p.1", "classic.kk": "ZZ p.2; TT p.9" },
   },
 });
 resetTables();
@@ -64,13 +64,13 @@ const r = (...totals) => ({ roller: (expr) => ({ total: totals.shift(), sides: N
   const out = await rollMagicItem({ style: "classic", ...r(2, 7) });
   eq("a classic roll walks the type list then the category", [out.ok, out.start, out.steps.map((s) => s.list), out.item.text], [true, "classicType.bands", ["classicType.bands", "classic.kk"], "Xx ten"]);
   eq("a step carries its caption", out.steps.map((s) => s.caption), ["Zq Kinds", "Zq Kk"]);
-  eq("a list's own cite is preferred to its table's", out.steps[0].cite, "ZZ p.1");
-  eq("a list with several books' pages keeps them", out.steps[1].cite, "ZZ p.2; TT p.9");
+  eq("a single-list table cites its list's pages", out.steps[0].cite, "ZZ p.1");
+  eq("a list's own sub cite is preferred to its table's, several books' pages kept", out.steps[1].cite, "ZZ p.2; TT p.9");
   eq("neither is overridden", out.steps.map((s) => s.overridden), [false, false]);
 }
 {
   const out = await rollMagicItem({ style: "classic", category: "nn", ...r(3) });
-  eq("a list with no listCites falls back to its table's cite", [out.steps[0].cite, out.steps[0].caption], ["ZZ p.2-8", "Zq Nn"]);
+  eq("a list with no sub cite falls back to its table's cite", [out.steps[0].cite, out.steps[0].caption], ["ZZ p.2-8", "Zq Nn"]);
   eq("a named category is one step", [out.steps.length, out.item.text], [1, "Xx six"]);
 }
 {

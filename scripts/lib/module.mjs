@@ -44,6 +44,7 @@ import "./encounter-codecs.mjs";
 import "./people-codecs.mjs";
 import "./treasure-codecs.mjs";
 import "./harvest-codecs.mjs";
+import "./magic-item-codecs.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";
 import * as mount from "./mount.mjs";

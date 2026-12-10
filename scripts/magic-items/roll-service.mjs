@@ -9,9 +9,19 @@
  * with nothing imported answers `not-imported` instead of a figure.
  */
 import * as services from "../lib/services.mjs";
-import { getDoc, hasDoc, citeOf, isOverridden } from "../lib/tables.mjs";
+import { getDoc, hasDoc, citeOf, ensure, isOverridden } from "../lib/tables.mjs";
+import { codecIds } from "../lib/table-codecs.mjs";
 import { COOKBOOK_ITEMS_CONTRACT, MAGIC_ITEM_DOC } from "./constants.mjs";
 import { armsTypeOf, listAt, walkChain } from "./chain-logic.mjs";
+
+/**
+ * Loads every table of the document from the rules compendium, so a read or a
+ * render that follows finds none missing. A table already held is not asked for
+ * again. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureMagicItemTables = () =>
+  ensure(MAGIC_ITEM_DOC, codecIds().filter((key) => key.startsWith(`${MAGIC_ITEM_DOC}.`)).map((key) => key.slice(MAGIC_ITEM_DOC.length + 1)));
 
 /** The document's merged tables, or null while nothing is imported. */
 export function readTables() {
@@ -39,15 +49,15 @@ export function startOf({ from, style, rarity, category } = {}) {
 /**
  * What a list is called and where it was read from: `{caption, cite,
  * overridden}`. A table a Judge has overridden has no page to point at (`cite`
- * null, `overridden` true). Otherwise the list's own pages (`tables.listCites`,
- * the pages of the segments the list was read from, each book where the Tome's
- * version replaced the Journal's) and, when the import recorded none, the page
- * of its table.
+ * null, `overridden` true). Otherwise the list's own pages (`citeOf` with the
+ * list's key: the pages of the segments the list was read from, each book where
+ * the Tome's version replaced the Journal's) and, when the import recorded none,
+ * the page of its table.
  */
 export function describeList(id, tables = readTables()) {
-  const table = String(id ?? "").split(".")[0];
+  const [table, column] = String(id ?? "").split(".");
   const overridden = isOverridden(MAGIC_ITEM_DOC, table);
-  const cite = overridden ? null : tables?.listCites?.[id] ?? citeOf(MAGIC_ITEM_DOC, table);
+  const cite = overridden ? null : citeOf(MAGIC_ITEM_DOC, table, column);
   return { caption: tables?.captions?.[id] ?? null, cite, overridden };
 }
 
@@ -125,6 +135,7 @@ export async function linkedDocument(ref) {
 export async function rollMagicItem({ from, style, rarity, category, armsSetting, roller, tables } = {}) {
   const rolls = [];
   const refuse = (reason, extra = {}) => ({ ok: false, reason, start: null, steps: [], item: null, rolls, ...extra });
+  if (tables === undefined) await ensureMagicItemTables();
   const source = tables === undefined ? readTables() : tables;
   if (!source) return refuse("not-imported");
   const start = startOf({ from, style, rarity, category });

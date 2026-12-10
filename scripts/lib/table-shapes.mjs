@@ -180,6 +180,9 @@ export const topOf = (bands) => Math.max(1, ...(bands ?? []).map((b) => Number(b
 /** The sub-key of the tail the band at `part` links: `<list>.tail<part>`, or `tail<part>` where the list is the table's only one. */
 export const tailKeyOf = (list, part) => `${list ? `${list}.` : ""}tail${part}`;
 
+/** The list a tail sub-key belongs to (`<list>.tail<part>`), or null for a key that is no tail or a tail of the table's only list. */
+export const tailListOf = (subKey) => /^(.+)\.tail\d+$/.exec(String(subKey ?? ""))?.[1] ?? null;
+
 /**
  * A band list whose bands may carry a tail: each band `tailOf` answers an array
  * for is a document result linking its own rolled sub-table of the inner bands

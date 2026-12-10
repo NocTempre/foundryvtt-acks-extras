@@ -336,8 +336,6 @@ const {
   listMaterializedDocs,
   countMaterializedDocs,
   removeMaterializedDocs,
-  reshapeJson,
-  editableData,
   groupEntries,
   focusPlan,
 } = await import("../scripts/location/table-docs.mjs");
@@ -356,90 +354,57 @@ await test("a dotted key becomes a reader-facing label", () => {
 });
 
 /* -------------------------------------------- */
-/*  Batching                                    */
+/*  What an earlier pass projected              */
 /* -------------------------------------------- */
 
-/** A registry with `n` rollable tables: one grid column each, so each is one RollTable. */
-const manyRollables = (n) => ({
-  magicItemTables: {
-    scrollSpellLevels: Object.fromEntries(Array.from({ length: n }, (_, i) => [`col${i}`, [{ min: 1, max: 50, level: "Qq one" }, { min: 51, max: 100, level: "Qq two" }]])),
-  },
-});
+/** A RollTable an earlier pass projected: flagged by its entry key. */
+const projected = (name, folder = null) => table({ name, folder, results: [], flags: { [MODULE_ID]: { tableKey: `magicItemTables.scrollSpellLevels.${name}` } } });
+const flaggedFolder = (data) => folderDoc({ type: "RollTable", flags: { [MODULE_ID]: { ruledataDocs: true } }, ...data });
 
-await test("every new table is created in ONE call, whatever the count", async () => {
-  world({ registry: manyRollables(40) });
+/** The RollTable shelf as an earlier pass left it: the flagged root, one flagged child, and `n` projected tables filed in the child. */
+function projectedShelf(n) {
+  const root = flaggedFolder({ name: "ACKS Imported Tables" });
+  const child = flaggedFolder({ name: "Magic Item Tables", folder: root.id });
+  return installShelf("RollTable", { contents: Array.from({ length: n }, (_, i) => projected(`col${i}`, child.id)), folders: [root, child] });
+}
+
+/** Both shelves as an earlier pass left them: the projected tree and the flagged journal. */
+function leftShelves(n) {
+  const tables = projectedShelf(n);
+  installShelf("JournalEntry", { contents: [journalDoc({ name: "ACKS Ruledata (Imported)", flags: { [MODULE_ID]: { ruledataDocs: true } } })] });
+  return tables;
+}
+
+await test("no table is projected as a RollTable: a registry with rollable data writes nothing but its JSON pages", async () => {
+  world({ registry: { magicItemTables: { scrollSpellLevels: { col0: [{ min: 1, max: 100, level: "Qq one" }] } } } });
   const report = await materializeAll();
-  assert.equal(report.exported, 40, "one entry per column");
-  assert.equal(shelf("RollTable").contents.length, 40);
-  const creates = calls.filter((c) => c.startsWith("RollTable.createDocuments"));
-  assert.equal(creates.length, 1, "one create call, not forty");
-  assert.equal(creates[0], "RollTable.createDocuments:40");
-  // The whole pass: one shelf, one root folder, one child folder, one create.
-  assert.ok(writeCount() <= 4, `expected at most 4 writes, got ${writeCount()}: ${calls.join(", ")}`);
+  assert.equal(report.exported, 1, "one page");
+  assert.equal(shelf("RollTable"), null, "and no RollTable shelf");
+  assert.equal(game.tables.length, 0);
+  assert.deepEqual(calls.filter((c) => c.startsWith("RollTable.")), []);
 });
 
-await test("tables land on the RollTable shelf, in a per-doc subfolder under one flagged root", async () => {
-  world({ registry: manyRollables(3) });
+await test("what an earlier pass projected as RollTables, and its tree, are deleted in one call each, and then the pass writes nothing", async () => {
+  world({ registry: { wages: { labour: { rows: [1] } } } });
+  const pack = projectedShelf(3);
   await materializeAll();
-  const pack = shelf("RollTable");
-  assert.ok(pack, "the shelf is opened by the pass that first needs it");
-  assert.equal(game.tables.length, 0, "and nothing lands in the sidebar");
-  assert.equal(game.folders.length, 0);
-  const root = [...pack.folders].find((f) => !f.folder);
-  const child = [...pack.folders].find((f) => f.folder);
-  assert.equal(root.name, "ACKS Imported Tables");
-  assert.equal(root.getFlag(MODULE_ID, "ruledataDocs"), true);
-  assert.equal(child.name, "Magic Item Tables", "humanized doc id");
-  assert.ok([...pack.contents].every((t) => t.folder?.id === child.id), "every table filed in it");
-});
-
-await test("re-materializing changes nothing and writes NOTHING AT ALL", async () => {
-  world({ registry: manyRollables(25) });
-  await materializeAll();
-  const before = [...shelf("RollTable").contents].map((t) => t.id);
-  calls = [];
-  const report = await materializeAll();
-  assert.deepEqual([...shelf("RollTable").contents].map((t) => t.id), before, "adopted by flag, never duplicated or replaced");
-  assert.equal(report.exported, 25, "still reports every entry as materialized");
-  // Not one write: an unchanged pass must not even stamp _stats.modifiedTime.
-  assert.deepEqual(calls, [], `an unchanged re-materialize must write nothing: ${calls.join(", ")}`);
-});
-
-await test("adoption is by flag, so a renamed table keeps its identity", async () => {
-  world({ registry: manyRollables(2) });
-  await materializeAll();
-  const renamed = [...shelf("RollTable").contents][0];
-  renamed.name = "The Judge's own name for it";
+  assert.equal(pack.contents.length, 0, "no projected table is left on the shelf");
+  assert.equal(pack.folders.length, 0, "nor the tree it was filed in");
+  assert.deepEqual(calls.filter((c) => /^(RollTable|Folder)\.deleteDocuments/.test(c)), ["RollTable.deleteDocuments:3", "Folder.deleteDocuments:2"], "tables before folders");
   calls = [];
   await materializeAll();
-  assert.equal(shelf("RollTable").contents.length, 2, "still two tables — the rename did not orphan one");
-  assert.ok(
-    [...shelf("RollTable").contents].some((t) => t.id === renamed.id),
-    "the same document was updated, not replaced",
-  );
-  assert.equal(renamed.name, "Scroll Spell Levels — Col0", "and materialization renamed it back");
-  // Exactly one table drifted, so exactly one rides the update call.
-  assert.deepEqual(calls, ["RollTable.updateDocuments:1"], `only the drifted table updates: ${calls.join(", ")}`);
+  assert.deepEqual(calls, [], `the pass after the sweep writes nothing: ${calls.join(", ")}`);
 });
 
-await test("a sidebar tree of flagged documents is retired once, and the shelf takes over", async () => {
-  world({ registry: { ...manyRollables(2), wages: { labour: { rows: [1] } } } });
+await test("a sidebar tree of flagged documents is retired once, and no RollTable shelf takes its place", async () => {
+  world({ registry: { wages: { labour: { rows: [1] } } } });
   // What a materializer that wrote to the sidebar leaves behind: the flagged root,
   // one child, two flagged tables filed in it, and the JSON journal.
-  const root = folderDoc({ name: "ACKS Imported Tables", type: "RollTable", flags: { [MODULE_ID]: { ruledataDocs: true } } });
+  const root = flaggedFolder({ name: "ACKS Imported Tables" });
   game.folders.push(root);
-  const child = folderDoc({ name: "Magic Item Tables", type: "RollTable", folder: root.id, flags: { [MODULE_ID]: { ruledataDocs: true } } });
+  const child = flaggedFolder({ name: "Magic Item Tables", folder: root.id });
   game.folders.push(child);
-  for (const level of [0, 1]) { // one flagged table per column
-    game.tables.push(
-      table({
-        name: `Scroll Spell Levels — Col${level}`,
-        folder: child.id,
-        results: [],
-        flags: { [MODULE_ID]: { tableKey: `magicItemTables.scrollSpellLevels.col${level}` } },
-      }),
-    );
-  }
+  for (const level of [0, 1]) game.tables.push(projected(`col${level}`, child.id));
   game.journal.push(journalDoc({ name: "ACKS Ruledata (Imported)", flags: { [MODULE_ID]: { ruledataDocs: true } } }));
   assert.equal(countMaterializedDocs({ sidebar: true }), 5, "the sidebar's five are the flagged documents");
 
@@ -447,14 +412,13 @@ await test("a sidebar tree of flagged documents is retired once, and the shelf t
   assert.equal(game.tables.length, 0, "sidebar tables retired");
   assert.equal(game.folders.length, 0, "sidebar tree retired");
   assert.equal(game.journal.length, 0, "sidebar journal retired");
-  assert.equal(shelf("RollTable").contents.length, 2, "rebuilt on the RollTable shelf");
-  assert.equal(shelf("RollTable").folders.length, 2, "with its tree");
-  assert.equal(shelf("JournalEntry").contents.length, 1, "and the journal on the JournalEntry shelf");
+  assert.equal(shelf("RollTable"), null, "no RollTable shelf is made for it");
+  assert.equal(shelf("JournalEntry").contents.length, 1, "the journal is rebuilt on the JournalEntry shelf");
   assert.equal(shelf("JournalEntry").contents[0].pages.length, 1);
   const retired = calls.filter((c) => /^(RollTable|Folder)\.deleteDocuments|^journal\.delete/.test(c));
   assert.deepEqual(retired, ["RollTable.deleteDocuments:2", "Folder.deleteDocuments:2", "journal.delete"], "one delete per kind");
   assert.equal(countMaterializedDocs({ sidebar: true }), 0, "nothing of ours is left in the sidebar");
-  assert.equal(countMaterializedDocs(), 5, "the shelves hold what the sidebar held");
+  assert.equal(countMaterializedDocs(), 1, "the shelf holds the journal");
 
   calls = [];
   await materializeAll();
@@ -462,8 +426,8 @@ await test("a sidebar tree of flagged documents is retired once, and the shelf t
 });
 
 await test("removal lists the shelves' documents and the sidebar's both", async () => {
-  world({ registry: { ...manyRollables(1), wages: { labour: { rows: [1] } } } });
-  await materializeAll();
+  world({ registry: {} });
+  leftShelves(1);
   const { tables, folders, journals } = listMaterializedDocs();
   assert.equal(tables.length, 1);
   assert.equal(folders.length, 2);
@@ -472,8 +436,8 @@ await test("removal lists the shelves' documents and the sidebar's both", async 
 });
 
 await test("removal after the shelves were evicted deletes every flagged document, not only those held", async () => {
-  world({ registry: { ...manyRollables(3), wages: { labour: { rows: [1] } } } });
-  await materializeAll();
+  world({ registry: {} });
+  leftShelves(3);
   const before = listMaterializedDocs();
   const total = before.tables.length + before.folders.length + before.journals.length;
   assert.ok(before.tables.length >= 3, "the fixture holds several flagged tables");
@@ -486,100 +450,34 @@ await test("removal after the shelves were evicted deletes every flagged documen
   assert.equal(shelf("JournalEntry").contents.length, 0);
 });
 
-await test("a pass over evicted shelves loads them and adopts what they hold, duplicating none", async () => {
-  world({ registry: { ...manyRollables(2), wages: { labour: { rows: [1] } } } });
-  await materializeAll();
-  const held = { tables: shelf("RollTable").contents.length, journals: shelf("JournalEntry").contents.length };
+await test("a pass over evicted shelves loads them and deletes what they hold, creating none", async () => {
+  world({ registry: {} });
+  leftShelves(2);
   shelf("RollTable").evict();
   shelf("JournalEntry").evict();
   calls = [];
   await materializeAll();
-  assert.deepEqual(calls.filter((c) => /create/i.test(c)), [], "nothing is created beside what the evicted shelves hold");
-  assert.equal(shelf("RollTable").contents.length, held.tables, "the tables are the ones that were there, loaded");
-  assert.equal(shelf("JournalEntry").contents.length, held.journals);
+  assert.deepEqual(calls.filter((c) => /create/i.test(c)), [], "nothing is created");
+  assert.equal(shelf("RollTable").contents.length, 0, "the projected tables were loaded and deleted");
+  assert.equal(shelf("RollTable").folders.length, 0);
 });
 
 await test("removal loads the shelves that exist and opens no shelf that does not", async () => {
-  world({ registry: manyRollables(1) });
+  world({ registry: {} });
   assert.equal(await removeMaterializedDocs(), 0, "a world with no shelf has nothing to remove");
   assert.equal(game.packs.size, 0, "and no shelf was made to look");
-  await materializeAll();
-  const tables = shelf("RollTable");
+  const tables = leftShelves(1);
   const loadsBefore = tables.loads ?? 0;
   tables.evict();
   await removeMaterializedDocs();
   assert.equal(tables.loads, loadsBefore + 1, "one whole load of the cold shelf");
 });
 
-await test("an ampersand in the book's own wording does not rebuild forever", async () => {
-  // A table whose entries carry an ampersand must not be deleted and recreated
-  // on EVERY pass: the stored text comes back HTML-normalized, so the
-  // comparison has to be against the normalized spec, not the raw one.
-  world({
-    registry: {
-      magicItemTables: {
-        scrollSpellLevels: {
-          merchant: [
-            { min: 1, max: 50, level: "zz & yy" },
-            { min: 51, max: 100, level: "vv & uu" },
-          ],
-        },
-      },
-    },
-  });
-  await materializeAll();
-  const stored = [...[...shelf("RollTable").contents][0].results].map((r) => r.description);
-  assert.ok(stored[0].includes("&amp;"), "the mock stores what an HTML field stores");
-  calls = [];
-  await materializeAll();
-  assert.deepEqual(calls, [], `escaped text must still compare equal: ${calls.join(", ")}`);
-});
-
-await test("a dropped table reads back the words, not the entities", async () => {
-  // The same normalization on the way OUT: an override rebuilt from a table
-  // the Judge edited must put the ampersand character into the rules data, or
-  // every later reader gets the entity instead of the character.
-  world({ registry: { magicItemTables: { scrollSpellLevels: { merchant: [{ min: 1, max: 100, level: "zz & yy" }] } } } });
-  await materializeAll();
-  const dropped = [...shelf("RollTable").contents][0];
-  globalThis.fromUuid = async () => ({ ...dropped, documentName: "RollTable", results: dropped.results, uuid: dropped.uuid });
-  const entry = { docId: "magicItemTables", tableId: "scrollSpellLevels", subId: "merchant", key: "magicItemTables.scrollSpellLevels.merchant", rollable: true };
-  const { data } = await parseDrop(entry, { uuid: dropped.uuid });
-  assert.equal(data.merchant[0].level, "zz & yy", "decoded back to the ampersand character");
-});
-
-await test("changed data rebuilds only the tables that moved", async () => {
-  world({ registry: manyRollables(10) });
-  await materializeAll();
-  // One column changes; the other nine are untouched.
-  acksExtras.lib.tables.getTable("magicItemTables", "scrollSpellLevels").col3 = [{ min: 1, max: 100, level: "Qq changed" }];
-  calls = [];
-  await materializeAll();
-  const rebuilds = calls.filter((c) => c.startsWith("table.delete")).length;
-  assert.equal(rebuilds, 1, `only the changed table rebuilds, got ${rebuilds}: ${calls.join(", ")}`);
-});
-
-await test("a table that rebuilt once does not rebuild forever after", async () => {
-  // The live failure, in sequence: a rebuild stores the rows back in some
-  // other order, and a comparison that reads position calls that a change —
-  // so the table rebuilds on every pass from then on, for good.
-  world({ registry: manyRollables(6) });
-  await materializeAll();
-  acksExtras.lib.tables.getTable("magicItemTables", "scrollSpellLevels").col2 = [{ min: 1, max: 100, level: "Qq changed" }];
-  await materializeAll(); // the one legitimate rebuild
-  calls = [];
-  await materializeAll();
-  assert.deepEqual(calls, [], `a settled table must stay settled: ${calls.join(", ")}`);
-  calls = [];
-  await materializeAll();
-  assert.deepEqual(calls, [], "and stay settled on every pass after that");
-});
-
 /* -------------------------------------------- */
 /*  Journal pages                               */
 /* -------------------------------------------- */
 
-/** Non-rollable tables — these materialize as JSON journal pages. */
+/** Tables with no codec: these materialize as JSON journal pages. */
 function manyPages(n) {
   return Object.fromEntries([["people", Object.fromEntries(Array.from({ length: n }, (_, i) => [`grid${i}`, { rows: [i] }]))]]);
 }
@@ -589,7 +487,7 @@ await test("every new page is created in ONE call, on the JournalEntry shelf", a
   const report = await materializeAll();
   assert.equal(report.exported, 30);
   assert.equal(game.journal.length, 0, "nothing in the sidebar");
-  assert.equal(shelf("RollTable"), null, "and no RollTable shelf opened for a registry with nothing rollable");
+  assert.equal(shelf("RollTable"), null, "and no RollTable shelf opened for a registry with nothing projected");
   const journal = [...shelf("JournalEntry").contents][0];
   assert.equal(journal.pages.length, 30);
   const creates = calls.filter((c) => c.startsWith("page.create"));
@@ -646,17 +544,16 @@ await test("an unsupplied table is listed for authoring, and counted once", asyn
   assert.equal(report.exported, 1, "and is not counted as exported");
 });
 
-await test("a page whose table became rollable is retired after the writes", async () => {
+await test("a page whose table left the registry is retired after the writes", async () => {
   world({ registry: manyPages(3) });
   await materializeAll();
   const journal = [...shelf("JournalEntry").contents][0];
   assert.equal(journal.pages.length, 3);
-  // The same doc now ships one rollable table instead of the three grids; the
-  // shelf journal is still there from the earlier pass.
-  world({ registry: manyRollables(2) });
+  // The registry now holds one other table; the shelf journal is still there from the earlier pass.
+  world({ registry: { wages: { labour: { rows: [1] } } } });
   installShelf("JournalEntry", { contents: [journal] });
   await materializeAll();
-  assert.equal(journal.pages.length, 0, "the stale JSON pages are swept");
+  assert.equal(journal.pages.length, 1, "the stale JSON pages are swept");
   assert.ok(
     calls.indexOf(calls.find((c) => c.startsWith("page.delete"))) === calls.length - 1,
     "and swept LAST, after the writes landed",
@@ -725,26 +622,11 @@ await test("a pass begun before the classes registry publishes waits for it, and
 });
 
 await test("a world with no JSON tables gets no empty journal, and no empty shelf for it", async () => {
-  world({ registry: manyRollables(2) });
+  world({ registry: {} });
   await materializeAll();
   assert.equal(game.journal.length, 0, "an empty ruledata journal is clutter, not a fixture");
   assert.equal(shelf("JournalEntry"), null, "and so is an empty JournalEntry pack");
-});
-
-/**
- * An invented `magicItemTables` doc in the assembled shape: a set of lists each
- * on its own die. Every band, word and figure is made up.
- */
-const listRegistry = () => ({
-  magicItemTables: {
-    scrollSpellLevels: {
-      cp: [
-        { min: 1, max: 9, level: "Qq crates" },
-        { min: 10, max: 12, level: "Qq sacks" },
-      ],
-      ornamental: [{ min: 1, max: 4, level: "Qq bundle" }],
-    },
-  },
+  assert.equal(shelf("RollTable"), null, "and no RollTable pack is made to look for tables");
 });
 
 /* -------------------------------------------- */
@@ -775,19 +657,11 @@ const encounterRegistry = () => ({
   },
 });
 
-const entryAt = (key) => listEntries().find((e) => e.key === key);
-const tableNamed = (label) => [...shelf("RollTable").contents].find((t) => t.name === label);
-/** A RollTable as a drop hands it over, with the results the Judge left in it. */
-const droppedTable = (results) => {
-  globalThis.fromUuid = async () => ({ documentName: "RollTable", uuid: "dropped", name: "dropped", results });
-  return { uuid: "dropped" };
-};
-
-await test("a table that has a codec is one entry, however many columns it has, and is not rollable here", () => {
+await test("a table that has a codec is one entry, however many columns it has", () => {
   world({ registry: encounterRegistry() });
   const entries = listEntries();
   assert.deepEqual(entries.map((e) => e.key), ["encounters.distance", "encounters.monsters.hills", "encounters.terrainEncounters", "encounters.territory"]);
-  assert.ok(entries.every((e) => !e.rollable && e.subId === null), "no column or list is an entry of its own");
+  assert.ok(entries.every((e) => e.rollable === undefined && e.subId === undefined), "no column or list is an entry of its own");
 });
 
 await test("a table listed is not also listed as expected-but-absent", () => {
@@ -806,153 +680,14 @@ await test("a table that has a codec is materialized nowhere: no projection and 
   assert.equal(writeCount(), 0, `no write: ${calls.join(", ")}`);
 });
 
-await test("a result edited in Foundry's own form drops back as its words", async () => {
-  // The result editor saves paragraphs; a linked document shows its name.
-  world({ registry: listRegistry() });
-  const drop = droppedTable([
-    { range: [1, 3], description: "<p>Gamma&nbsp;Beast</p>" },
-    { range: [4, 6], description: "<p>Delta <em>Beast</em></p>" },
-    { range: [7, 9], description: "<p>Beast &lt;3&gt;</p>" },
-    { range: [10, 12], type: "document", name: "Linked Beast", description: "" },
-  ]);
-  const { data } = await parseDrop(entryAt("magicItemTables.scrollSpellLevels.cp"), drop);
-  assert.deepEqual(data.cp.map((b) => b.level), ["Gamma Beast", "Delta Beast", "Beast <3>", "Linked Beast"]);
-});
-
-await test("an edited column saves as its whole table", () => {
-  world({ registry: listRegistry() });
-  const cp = entryAt("magicItemTables.scrollSpellLevels.cp");
-  assert.deepEqual(editableData(cp), listRegistry().magicItemTables.scrollSpellLevels.cp, "Edit shows the column");
-  const saved = reshapeJson(cp, [{ min: 1, max: 12, level: "Qq edited" }]);
-  assert.deepEqual(saved.cp, [{ min: 1, max: 12, level: "Qq edited" }]);
-  assert.deepEqual(saved.ornamental, listRegistry().magicItemTables.scrollSpellLevels.ornamental, "the other column is kept");
-});
-
-await test("a projected table whose data is not columns falls back to one JSON page", () => {
-  world({ registry: { magicItemTables: { scrollSpellLevels: { note: "not a column set" } } } });
-  const [entry] = listEntries();
-  assert.equal(entry.key, "magicItemTables.scrollSpellLevels");
-  assert.equal(entry.rollable, false);
-});
-
-await test("the lists of a set are one table each on a die of their own", async () => {
-  world({ registry: listRegistry() });
-  assert.ok(entryAt("magicItemTables.scrollSpellLevels.cp")?.rollable && entryAt("magicItemTables.scrollSpellLevels.ornamental")?.rollable);
-  await materializeAll();
-  assert.equal(tableNamed("Scroll Spell Levels — Cp").formula, "1d12");
-  assert.equal(tableNamed("Scroll Spell Levels — Ornamental").formula, "1d4", "not the set's furthest band");
-});
-
-/**
- * An invented `magicItemTables` doc: a type list whose rows hop into a list
- * and a list whose rows carry a second field and end in a tail of inner bands
- * under an outer face. Every word and figure is made up.
- */
-const itemRegistry = () => ({
-  magicItemTables: {
-    classicType: { bands: [{ min: 1, max: 6, item: "Qq things", hop: "classic.qq" }, { min: 7, max: 10, item: "Zz things", hop: null }] },
-    classic: {
-      qq: [
-        { min: 1, max: 4, item: "Qq one", cues: "smells of zz" },
-        { min: 5, max: 9, item: "Qq two" },
-        { min: 10, max: 10, sub: [{ min: 1, max: 50, item: "Qq grand" }, { min: 51, max: 100, item: "Zz grand" }] },
-      ],
-    },
-  },
-});
-
-await test("a row's hop survives a drop where its range stands, and a tail row is one result of inner bands", async () => {
-  world({ registry: itemRegistry() });
-  const type = entryAt("magicItemTables.classicType.bands");
-  assert.ok(type?.rollable, "the type list is rollable");
-  const { data } = await parseDrop(type, droppedTable([{ range: [1, 6], description: "Qq things (edited)" }, { range: [7, 9], description: "Zz things" }]));
-  assert.deepEqual(data.bands, [{ min: 1, max: 6, item: "Qq things (edited)", hop: "classic.qq" }, { min: 7, max: 9, item: "Zz things" }], "the hop stays on the range that stood; a range that moved has none");
-  const list = entryAt("magicItemTables.classic.qq");
-  await materializeAll();
-  const made = tableNamed(list.label);
-  assert.equal(made?.formula, "1d10");
-  assert.deepEqual([...made.results].map((r) => r.description), ["Qq one — smells of zz", "Qq two", "1-50: Qq grand · 51-100: Zz grand"]);
-  const back = await parseDrop(list, droppedTable([{ range: [1, 9], description: "Qq one" }, { range: [10, 10], description: "1-30: Qq a · 31-100: Zz b — note" }]));
-  assert.deepEqual(back.data.qq, [{ min: 1, max: 9, item: "Qq one" }, { min: 10, max: 10, sub: [{ min: 1, max: 30, item: "Qq a" }, { min: 31, max: 100, item: "Zz b", cues: "note" }] }]);
-});
-
-await test("a hopping list keeps every band's hop, and a tail's inner hops, across a drop where the same range stood", async () => {
-  world({
-    registry: {
-      magicItemTables: {
-        classic: {
-          qq: [
-            { min: 1, max: 5, item: "Qq one", hop: "subtables.qq1" },
-            { min: 6, max: 6, hop: null, sub: [{ min: 1, max: 40, item: "Qq two", hop: "subtables.qq2" }, { min: 41, max: 100, item: "Qq three", hop: "subtables.qq3" }] },
-          ],
-        },
-        subtables: { qq1: [{ min: 1, max: 100, item: "Zz leaf", cues: "dim" }] },
-      },
-    },
-  });
-  const list = entryAt("magicItemTables.classic.qq");
-  assert.ok(list?.rollable);
-  const back = await parseDrop(list, droppedTable([{ range: [1, 5], description: "Qq one (edited)" }, { range: [6, 6], description: "1-40: Qq two (edited) · 41-90: Qq three · 91-100: Qq four" }]));
-  assert.deepEqual(back.data.qq, [
-    { min: 1, max: 5, item: "Qq one (edited)", hop: "subtables.qq1" },
-    { min: 6, max: 6, hop: null, sub: [{ min: 1, max: 40, item: "Qq two (edited)", hop: "subtables.qq2" }, { min: 41, max: 90, item: "Qq three" }, { min: 91, max: 100, item: "Qq four" }] },
-  ], "the inner hop stays on the face and inner range that stood; a range that moved has none");
-  const sub = entryAt("magicItemTables.subtables.qq1");
-  assert.ok(sub?.rollable, "a subtable is rollable");
-  await materializeAll();
-  const made = tableNamed(sub.label);
-  assert.equal(made?.formula, "1d100");
-  assert.deepEqual([...made.results].map((r) => r.description), ["Zz leaf — dim"]);
-});
-
-await test("a subtable row keeps its ref across a drop where its range stood, and a range that moved has none", async () => {
-  world({
-    registry: {
-      magicItemTables: {
-        subtables: { qq1: [{ min: 1, max: 40, item: "Zz leaf", ref: "zz.item1" }, { min: 41, max: 100, item: "Zz other", ref: "zz.item2" }] },
-      },
-    },
-  });
-  const list = entryAt("magicItemTables.subtables.qq1");
-  assert.ok(list?.rollable);
-  const back = await parseDrop(list, droppedTable([{ range: [1, 40], description: "Zz leaf (edited)" }, { range: [41, 90], description: "Zz other" }, { range: [91, 100], description: "Zz new" }]));
-  assert.deepEqual(back.data.qq1, [
-    { min: 1, max: 40, item: "Zz leaf (edited)", ref: "zz.item1" },
-    { min: 41, max: 90, item: "Zz other" },
-    { min: 91, max: 100, item: "Zz new" },
-  ]);
-});
-
-await test("a row keeps its arms link across a drop where its range stood, in the classic, heroic and sub tables", async () => {
-  const arms = { grid: "armsZz" };
-  world({
-    registry: {
-      magicItemTables: {
-        classic: { qq: [{ min: 1, max: 40, item: "Zz tine +1", arms }, { min: 41, max: 100, item: "Zz tine +2", arms }] },
-        heroic: { qq: [{ min: 1, max: 40, item: "Zz tine +1", arms }, { min: 41, max: 100, item: "Zz tine +2", arms }] },
-        subtables: { qq1: [{ min: 1, max: 40, item: "Zz tine +1", arms }, { min: 41, max: 100, item: "Zz tine +2", arms }] },
-      },
-    },
-  });
-  const drop = () => droppedTable([{ range: [1, 40], description: "Zz tine +1 (edited)" }, { range: [41, 90], description: "Zz tine +2" }, { range: [91, 100], description: "Zz new" }]);
-  const want = [
-    { min: 1, max: 40, item: "Zz tine +1 (edited)", arms },
-    { min: 41, max: 90, item: "Zz tine +2" },
-    { min: 91, max: 100, item: "Zz new" },
-  ];
-  for (const [id, column] of [["magicItemTables.classic.qq", "qq"], ["magicItemTables.heroic.qq", "qq"], ["magicItemTables.subtables.qq1", "qq1"]]) {
-    const back = await parseDrop(entryAt(id), drop());
-    assert.deepEqual(back.data[column].map(({ cues, ...band }) => band), want, `${id}: the arms link stays on the range that stood and a range that moved has none`);
-  }
-});
-
-await test("the weapon-kind list is an entry a Judge can edit, and a row keeps its arms link across a drop where its range stood", async () => {
-  const arms = { grid: "armsZz" };
-  world({ registry: { magicItemTables: { weaponKinds: { bands: [{ min: 1, max: 10, item: "Zz kind", arms }, { min: 11, max: 20, item: "Qq kind" }] } } } });
-  const kinds = entryAt("magicItemTables.weaponKinds.bands");
-  assert.ok(kinds?.rollable, "the kind list is rollable");
-  const back = await parseDrop(kinds, droppedTable([{ range: [1, 10], description: "Zz kind (edited)" }, { range: [11, 18], description: "Qq kind" }]));
-  assert.deepEqual(back.data.bands, [{ min: 1, max: 10, item: "Zz kind (edited)", arms }, { min: 11, max: 18, item: "Qq kind" }]);
+await test("a dropped journal page is read as its JSON, and a RollTable is refused", async () => {
+  world({ registry: {} });
+  globalThis.fromUuid = async () => ({ documentName: "JournalEntryPage", uuid: "p", name: "p", text: { content: '<pre><code>{"a": [1]}</code></pre>' } });
+  assert.deepEqual((await parseDrop({ key: "k" }, { uuid: "p" })).data, { a: [1] });
+  globalThis.fromUuid = async () => ({ documentName: "JournalEntry", uuid: "j", name: "j", pages: [{ name: "k", type: "text", uuid: "jp", text: { content: '<pre><code>{"b": 2}</code></pre>' } }] });
+  assert.deepEqual((await parseDrop({ key: "k" }, { uuid: "j" })).data, { b: 2 });
+  globalThis.fromUuid = async () => ({ documentName: "RollTable", uuid: "t", name: "t", results: [] });
+  await assert.rejects(parseDrop({ key: "k" }, { uuid: "t" }), Error, "a RollTable is not a source of a table's data");
 });
 
 /* -------------------------------------------- */

@@ -17,6 +17,7 @@ import { TREASURE_DOC_ID } from "../importer/treasure-binding.mjs";
 import { rollerFrom, dealHoard as dealEngine } from "./hoard-logic.mjs";
 import { STYLE_TABLE, mapHoardArgs, truthsFromCards, typeKeysOf } from "./hoard-map.mjs";
 import { EXPECTED_TABLES } from "./expected.mjs";
+import { ensureMagicItemTables } from "../magic-items/roll-service.mjs";
 
 /** The lang key of the world's name for each coin column's denomination. */
 const COIN_NAME_KEY = Object.freeze({
@@ -50,6 +51,14 @@ async function worldCoins(keys) {
  * @returns {Promise<void>}
  */
 export const ensureTreasureTables = () => ensure(TREASURE_DOC_ID, EXPECTED_TABLES);
+
+/**
+ * Loads the magic-item tables the deal panel and the magic cards read (the arms
+ * columns, the lists a roll starts at), so a render or a roll that follows finds
+ * none missing. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureDealMagicTables = () => ensureMagicItemTables();
 
 /**
  * The page the imported table of one style was read from, or null while that table is not imported.

@@ -139,16 +139,19 @@ eq("a list's cite is its own, not its table's", [listCites["classic.rings"], lis
 eq("each book's pages merge once", listCites["classic.scrolls"], "ZZ p.6; TT p.40-41");
 eq("a list whose segments carry no cite is left out", "classic.misc" in listCites, false);
 eq("no cites, no list cites", listCitesOf(), {});
-check("PRODUCES names the per-list cites beside the captions", PRODUCES[MAGIC_ITEM_DOC_ID].listCites.includes("potionsMoreRaw") && "captions" in PRODUCES[MAGIC_ITEM_DOC_ID]);
+check("PRODUCES names the captions and no longer a table of list cites", !("listCites" in PRODUCES[MAGIC_ITEM_DOC_ID]) && "captions" in PRODUCES[MAGIC_ITEM_DOC_ID]);
 
 {
-  // The import writes the per-list cites into the document beside the assembled tables.
+  // The import writes each list's pages as the document's sub cites, and a table of one list takes its list's pages as its own.
   let written = null;
   services.register("ruledata-import", { importDoc: async (doc) => { written = doc; } });
   resetTables();
-  registerTable({ id: MAGIC_ITEM_DOC_ID, source: { book: "test" }, cites: { potionsRaw: "ZZ p.7", ringsRaw: "ZZ p.8" }, tables: raw }, { priority: PRIORITY.WORLD });
+  registerTable({ id: MAGIC_ITEM_DOC_ID, source: { book: "test" }, cites: { randomTypeRaw: "ZZ p.5", potionsRaw: "ZZ p.7", ringsRaw: "ZZ p.8" }, tables: { ...raw, listCites: { stale: "ZZ p.1" } } }, { priority: PRIORITY.WORLD });
   await applyMagicItemImport();
-  eq("the import writes listCites beside the assembled tables", written.tables.listCites, { "classic.potions": "ZZ p.7", "classic.rings": "ZZ p.8" });
+  eq("the import writes each list's pages as sub cites", written.subCites, { classic: { potions: "ZZ p.7", rings: "ZZ p.8" } });
+  eq("a table cites its raw pages joined", written.cites.classic, "ZZ p.7-8");
+  eq("a table of one list takes its list's pages and carries no sub cite", [written.cites.classicType, "classicType" in written.subCites], ["ZZ p.5", false]);
+  check("a list-cites table an earlier import left is dropped", !("listCites" in written.tables) && !("listCites" in written.cites));
   check("the raw tables stay beside them", written.tables.potionsRaw != null && written.tables.classic != null);
   resetTables();
 }
