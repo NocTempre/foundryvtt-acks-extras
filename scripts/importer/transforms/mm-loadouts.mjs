@@ -83,7 +83,7 @@ const TRAILING = ",;:. ";
 const warned = new Set();
 
 /** The words of `text` at `[from, to)` joined by a space and cleared of trailing marks, "" where the range falls outside. */
-function span(text, [from, to]) {
+export function span(text, [from, to]) {
   const w = String(text ?? "").split(/\s+/);
   if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to <= from || to > w.length) return "";
   let out = w.slice(from, to).join(" ");

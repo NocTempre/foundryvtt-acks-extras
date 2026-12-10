@@ -8,8 +8,9 @@
  * A spec's `name` (a loadout a book prints) is the bundle's name, the page's own words, and its `book` files
  * the bundle on that book's shelf.
  *
- * A spec's words are found by the imported item id they carry (`ids`, the first id held is given; none
- * left the clause unresolved), and a word with no `ids` by its name in the library. One list may hold both.
+ * A spec's words are found by the imported item id they carry (`ids`, the first id held is given; none left the
+ * clause unresolved unless the word is `byName`), and a word with no `ids`, or a `byName` word whose ids the world
+ * does not hold, by its name in the library. One list may hold both.
  *
  * A bundle is found again by its cookbook id (`spec.id`), so a second import
  * adds none. A word that matches no library item is warned about and left out;
@@ -17,34 +18,36 @@
  * later import links it once the item exists.
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
-import { PHYSICAL_ITEM_TYPES } from "../../lib/vocab.mjs";
+import { PHYSICAL_ITEM_TYPES, creatureKeys } from "../../lib/vocab.mjs";
 import { bundleRow } from "../../lib/bundles-logic.mjs";
-import { kitBundleData, resolveKitWords, KIT_BOOK } from "../kit-presets.mjs";
+import { kitBundleData, KIT_BOOK } from "../kit-presets.mjs";
 import { escapeText } from "../prose.mjs";
 import { lineOfClaim } from "./state.mjs";
 import { claimImport, createDoc, ensureFolderPath, importedItem, libraryNameIndex } from "./target.mjs";
 
 /**
  * The bundle rows and the unresolved words of a spec's words, in order: a word carrying `ids` is the first of its
- * ids the library holds as an imported item, a clause no id answers for (or that carries none) unresolved; a word
- * with no `ids` is found by `find` as `resolveKitWords` does (unresolved where `find` is null). Two words that find one
- * item are one row holding both counts.
- * @param {{word: string, count: number, ids?: string[]}[]} words
- * @param {((keys: string[]) => object|null)|null} [find] the library lookup by folded name, for a word with no `ids`
+ * ids the library holds as an imported item, a clause no id answers for unresolved unless the word is `byName`; a
+ * word with no `ids`, or such a `byName` word, is found by `find` (unresolved where `find` is null or answers null).
+ * Two words that find one item are one row holding both counts.
+ * @param {{word: string, count: number, ids?: string[], byName?: boolean}[]} words
+ * @param {((keys: Set<string>) => object|null)|null} [find] the library lookup by folded name (`physicalNamed`)
  */
 export async function resolveByIds(words, find = null) {
   const rows = [];
   const unresolved = [];
   for (const entry of words) {
     let row = null;
-    if (Array.isArray(entry.ids)) {
-      for (const id of entry.ids) {
-        const doc = await importedItem(id);
-        if (!doc) continue;
-        row = bundleRow(doc, entry.count);
-        break;
-      }
-    } else if (find) row = resolveKitWords([entry], find).rows[0] ?? null;
+    for (const id of entry.ids ?? []) {
+      const doc = await importedItem(id);
+      if (!doc) continue;
+      row = bundleRow(doc, entry.count);
+      break;
+    }
+    if (!row && find && (!Array.isArray(entry.ids) || entry.byName)) {
+      const doc = find(creatureKeys(entry.word));
+      if (doc) row = bundleRow(doc, entry.count);
+    }
     if (!row) {
       unresolved.push(entry.word);
       continue;
@@ -92,13 +95,13 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
   const report = { created: [], updated: [], unresolved: [] };
   if (!specs?.length || !game.user?.isGM) return report;
   let find = null;
-  // The library's names are read only where a word is found by name; a list of id words reads none.
-  if (specs.some((spec) => (spec.words ?? []).some((w) => !Array.isArray(w.ids)))) {
+  // The library's names are read only where a word may be found by name: a word with no `ids`, or a `byName` one.
+  // A library that cannot be read costs the words found by name and no kit that mints by id.
+  if (specs.some((spec) => (spec.words ?? []).some((w) => !Array.isArray(w.ids) || w.byName))) {
     try {
       find = physicalNamed(await libraryNameIndex());
     } catch (err) {
-      console.warn(`${MODULE_ID} | kits not minted: the library could not be read.`, err);
-      return report;
+      console.warn(`${MODULE_ID} | kit words are found by item id alone: the library could not be read.`, err);
     }
   }
   const resolveWords = (words) => resolveByIds(words, find);

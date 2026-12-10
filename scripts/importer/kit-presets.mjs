@@ -14,8 +14,9 @@
  * monsters feature works it out at generation (`kitArmourClass`).
  *
  * Each troop row is also a kit spec: the same stat side plus the things its
- * note lists, which `importing/kit-bundles.mjs` mints as a bundle of library
- * items. The cells carry only the bundle's id (`extras.kit.ref`).
+ * note lists, read by position (`transforms/troop-kits.mjs`), which
+ * `importing/kit-bundles.mjs` mints as a bundle of library items. The cells
+ * carry only the bundle's id (`extras.kit.ref`).
  *
  * A loadout a book prints in prose is a kit spec of its own, a variant's name and its items read from the
  * stored row by position and no stat side (`transforms/mm-loadouts.mjs` `loadoutSpecs`); the gear printed for a leader
@@ -24,11 +25,11 @@
  * Rulings: docs/importer/DECISIONS.md, 2026-11-04.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { creatureKeys } from "../lib/vocab.mjs";
 import { damageTotal, hdOf, ratingText, STANDARD_ROLE } from "./leader-roles.mjs";
 import { damageModOf, KIT_AXIS, OWN_KIT, UNARMOURED } from "../monsters/kits.mjs";
 import { kitRef } from "./kit-ref.mjs";
 import { loadoutSpecs } from "./transforms/mm-loadouts.mjs";
+import { troopKitWords } from "./transforms/troop-kits.mjs";
 
 export { kitRef };
 
@@ -49,48 +50,6 @@ const DRESSED = new Set(["champion", "subChieftain", "chieftain", "shaman", "wit
 
 /** The book the troop rows are read from (RR ch. 9), which files a kit's bundle on that book's shelf. */
 export const KIT_BOOK = "rr";
-
-/**
- * The things a row's bracketed note lists, one per entry: split on commas,
- * semicolons and "and", a leading article or number dropped. Each entry is the
- * page's own words, matched against the library by name and never named here;
- * `count` is 1 where the entry opens with no number.
- * @returns {{word: string, count: number}[]}
- */
-export function kitWords(note) {
-  return String(note ?? "")
-    .split(/[,;]|\band\b/i)
-    .map((part) => part.trim().replace(/^(?:an?|the|his|its|their)\s+/i, ""))
-    .map((part) => {
-      const m = /^(\d+)\s+(.+)$/.exec(part);
-      return m ? { word: m[2].trim(), count: Math.max(1, parseInt(m[1], 10)) } : { word: part, count: 1 };
-    })
-    .filter((entry) => entry.word);
-}
-
-/**
- * A kit's words as bundle rows. `find(keys)` answers the library document
- * whose name matches one of the folded keys (`creatureKeys`), or null; a word
- * it answers for becomes a row (`itemList` shape) and a word it does not is
- * listed in `unresolved`. Two words that find one document are one row holding
- * both counts.
- * @returns {{rows: object[], unresolved: string[]}}
- */
-export function resolveKitWords(words, find) {
-  const rows = [];
-  const unresolved = [];
-  for (const { word, count } of words) {
-    const doc = find(creatureKeys(word));
-    if (!doc) {
-      unresolved.push(word);
-      continue;
-    }
-    const held = rows.find((r) => r.uuid === doc.uuid);
-    if (held) held.quantity += count;
-    else rows.push({ id: doc.id, uuid: doc.uuid, quantity: count, name: doc.name, img: doc.img, type: doc.type, inCompendium: !!doc.pack });
-  }
-  return { rows, unresolved };
-}
 
 /**
  * The bundle a kit spec is minted as: its resolved rows as the system's
@@ -180,7 +139,7 @@ export function kitPresets({ options, axes, cells, kits, scope = "", replacedBy 
         troop: row.troop,
         label: stat.label,
         note: stat.note,
-        words: kitWords(stat.note),
+        words: troopKitWords({ member: option.flags?.[MODULE_ID]?.cookbook?.id, troop: row.troop, note: row.note, replacedBy }),
         stat: { ...stat, role: STANDARD_ROLE },
         suits: { variants: [option.key], roles: [STANDARD_ROLE, ...roles], troops: [], tags: [] },
         cite: stat.cite,
