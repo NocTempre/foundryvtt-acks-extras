@@ -44,7 +44,7 @@ function ask({ title, icon, content, name, okLabel, classes, modal }) {
     modal: Boolean(modal),
     ok: {
       ...(okLabel ? { label: okLabel } : {}),
-      callback: (_event, button) => button.form.elements[name].value,
+      callback: (_event, button) => button.form.elements.namedItem(name).value,
     },
   });
 }

@@ -131,7 +131,8 @@ export async function rollDetailsDialog({ title, formula, messageMode, lockMode 
       callback: (_ev, button) => ({
         bonus: bonusField ? Math.trunc(Number(button.form.elements.bonus.value)) || 0 : 0,
         messageMode: lockMode ? mode : button.form.elements.messageMode?.value || mode,
-        fields: Object.fromEntries(fields.map((f) => [f.name, answerOf(f, button.form.elements[f.name])])),
+        // `namedItem`, never `elements[name]`: a field named like a collection method (`item`) would read the method.
+        fields: Object.fromEntries(fields.map((f) => [f.name, answerOf(f, button.form.elements.namedItem(f.name))])),
       }),
     },
   });
