@@ -53,7 +53,11 @@
  *          id. A kept row whose sources narrowed is judged the same way
  *          whether its code changed, only lost tokens or was not touched; a
  *          row not yet audited (`sources` null) is judged only when its code
- *          changed, since filling it in is the audit.
+ *          changed, since filling it in is the audit. A kept row that dropped
+ *          a kind from `kinds` is judged the same untouched or changed: the
+ *          kind leaves only with changed code whose row reads fewer sources,
+ *          or with a transform in the change that names an entry of that kind
+ *          in a source the row served.
  *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
  *          entry new in `cookbook/*.json` whose kind a row's `kinds` holds,
  *          whichever book it is in (a book no row lists yet goes through the
@@ -383,6 +387,20 @@ export function diffProblems({ changes, from, to, entries }) {
     return gone;
   };
 
+  /* The kinds a base row listed that its tip row (null: deleted) no longer lists; a deleted row's kinds go with it and are judged as its sources. */
+  const kindsShed = (base, row) => (row === null ? [] : base.kinds.filter((k) => !row.kinds.includes(k)));
+  /* A transform names a kind where it names an entry of that kind in a book the row served; naming the book alone leaves its other kinds unjudged. */
+  const kindEvidenced = (transform, kind, base) => {
+    const t = cleanTransform(transform);
+    if (!t) return false;
+    const served = base.sources === null ? null : new Set(Object.keys(base.sources));
+    for (const [id, e] of entries("from")) {
+      if (e.kind !== kind || (served && !served.has(e.book))) continue;
+      if (t.lits.some((l) => names(l, id))) return true;
+    }
+    return false;
+  };
+
   /* Where each base row's code stands in the tip. */
   const pick =(s, name) => (name === "*" ? null : s.symbols.find((x) => x.name === name));
   /** The word a symbol is used by: a method's key, else its name. */
@@ -448,7 +466,7 @@ export function diffProblems({ changes, from, to, entries }) {
     const tipPath = tipOf(base.path);
     const tipRow = toIdx.get(tipPath)?.get(base.symbol);
     // A kept row that shed sources is judged though its module is untouched.
-    const narrowed = tipRow && base.sources !== null && shedOf(base, tipRow).length > 0;
+    const narrowed = tipRow && ((base.sources !== null && shedOf(base, tipRow).length > 0) || kindsShed(base, tipRow).length > 0);
     if (changed.has(tipPath) || deleted.has(base.path) || !tipRow || narrowed) followed.set(base.id, follow(base));
   }
   /* A row that went with its code: the base row of its id, whose symbol left its place for exactly the one this row names. */
@@ -529,9 +547,10 @@ export function diffProblems({ changes, from, to, entries }) {
     // A new name alone changes nothing: the old one's uses read as the new one's.
     if (single?.sym && single.sym.name !== base.symbol) wasStream = wasStream.split("\u0000").map((w) => (w === wordOf(base.symbol) ? wordOf(single.sym.name) : w)).join("\u0000");
     const same = wasStream === nowStream || onlyRemoves(wasStream, nowStream);
-    const removed = shedOf(base, row);
     // The audit that fills in a row's `sources` is not a narrowing: a null base is judged on changed code only.
-    if (row !== null && same && (!removed.length || base.sources === null)) continue;
+    const removed = base.sources === null && same && row !== null ? [] : shedOf(base, row);
+    const kindsOut = kindsShed(base, row);
+    if (row !== null && same && !removed.length && !kindsOut.length) continue;
     const label =`${base.id} ${tipPath} ${base.symbol}`;
     const held = `its row holds ${sum(base.sourceReads)} read(s) and serves ${base.sources === null ? "sources not yet audited" : Object.keys(base.sources).join(", ") || "none"} (${base.note})`;
     // A row still in the tip is judged on the transform it names; the base's names one only for a row deleted in this change.
@@ -547,11 +566,14 @@ export function diffProblems({ changes, from, to, entries }) {
       continue;
     }
     const readsDown = sum(row.sourceReads) < sum(base.sourceReads);
+    // A kind leaves a row with changed code that reads fewer sources, or with a transform in the change that names it.
+    const looseKinds = kindsOut.filter((k) => !(wasStream !== nowStream && readsDown) && !pool.some((rel) => kindEvidenced(rel, k, base)));
+    if (looseKinds.length) problems.push(`touch: ${label} dropped kind(s) ${looseKinds.join(", ")} from its row, and its code does not read fewer sources in this change nor does a transform in it name an entry of ${looseKinds.length > 1 ? "them" : "that kind"}; take the kind off through the transform the row names, or let the symbol's read of it go. ${held}`);
     if (loose.length && same) {
       problems.push(`touch: ${label} narrowed its sources with no code added, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
     } else if (loose.length) {
       problems.push(`touch: ${label} changed${goneTo} and ${loose.length} source(s) left its row without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}); name \`transform\` in the row. ${held}`);
-    } else if (!readsDown && !removed.length) {
+    } else if (!same && !readsDown && !removed.length) {
       problems.push(`touch: ${label} changed${goneTo} and its row did not shrink. Move the book or entries you are changing to a staging-record transform and take them off the row, or leave the symbol alone. ${held}`);
     }
   }
