@@ -284,10 +284,10 @@ const recordReadable = (journal) => !!journal && (shelfPage(journal) ?? journal)
  * Open the shelved copy of a book at one PDF page — what a citation does when
  * it is pressed.
  *
- * The shelf journal's PDF page is rendered by core's own sheet, whose Load PDF
- * button builds a pdf.js viewer URL from the page's source. This builds the
- * same URL plus the page fragment; a viewer already open is moved by its hash
- * instead of reloaded. A book not on the shelf, or one this user may not
+ * The shelf journal's PDF page is rendered by core's own sheet. A viewer not
+ * yet loaded is opened by pressing that page's own Load PDF button, so core
+ * builds the frame, and this puts the page fragment on it; a viewer already
+ * open turns by its hash. A book not on the shelf, or one this user may not
  * observe, is refused with a notice.
  *
  * @param {string} bookId register book id ("rr")
@@ -312,22 +312,24 @@ export async function openBookPage(bookId, pdfPage) {
   if (sheet.rendered && typeof sheet.goToPage === "function") await sheet.goToPage(page.id);
   else await sheet.render({ force: true, pageId: page.id });
   const view = sheet.element?.querySelector?.(`.journal-entry-page[data-page-id="${page.id}"]`);
-  const frame = view?.querySelector("iframe");
+  let frame = view?.querySelector("iframe");
   if (frame) {
     try {
       frame.contentWindow.location.hash = `page=${n}`;
+      return true;
     } catch {
-      frame.src = `${frame.src.replace(/#.*$/, "")}#page=${n}`;
+      // A frame whose document this window cannot reach falls through and is turned by its URL.
     }
-    return true;
+  } else {
+    const press = view?.querySelector('.load-pdf [data-action="loadPDF"]');
+    if (!press) return false;
+    // Never await between the press and the src below: core's frame has not
+    // committed its first navigation yet, so setting src replaces it.
+    press.click();
+    frame = view.querySelector("iframe");
+    if (!frame) return false;
   }
-  const loader = view?.querySelector(".load-pdf");
-  if (!loader) return false;
-  const params = new URLSearchParams();
-  params.append("file", URL.parse(page.src) ? page.src : foundry.utils.getRoute(page.src));
-  const iframe = document.createElement("iframe");
-  iframe.src = `scripts/pdfjs/web/viewer.html?${params}#page=${n}`;
-  loader.replaceWith(iframe);
+  frame.src = `${frame.src.replace(/#.*$/, "")}#page=${n}`;
   return true;
 }
 
