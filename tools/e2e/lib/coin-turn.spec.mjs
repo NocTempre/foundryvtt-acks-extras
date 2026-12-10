@@ -169,7 +169,9 @@ test("a keeper that closes mid-loop leaves the other player's calls finishing", 
     await theirs;
     test.info().annotations.push({ type: "measured", description: `the player's ${loop} calls took ${run.ms} ms with the keeper closing mid-loop (heardMs ${timings?.heardMs ?? "-"}, turnMs ${timings?.turnMs ?? "-"})` });
     expect(refused(run), "calls that threw or were refused").toEqual([]);
-    expect(run.ms, "the calls' wall time").toBeLessThan((timings?.heardMs ?? 3000) + (timings?.turnMs ?? 30_000) + 20_000);
+    // The keeper's disconnect releases its waiters at once, so the loop never
+    // sits out turnMs; a bound above turnMs would pass a stalled hand-over.
+    expect(run.ms, "the calls' wall time").toBeLessThan((timings?.heardMs ?? 3000) + 12_000);
     await expect.poll(() => cp(player, made.giverP.uuid), { timeout: 20_000 }).toBe(30 * 100);
   } finally {
     await rejoin(judge);
