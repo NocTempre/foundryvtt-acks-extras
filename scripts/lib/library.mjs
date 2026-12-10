@@ -6,19 +6,23 @@
  * `library-target.mjs`, which opens the shelves this file reads.
  */
 import { MODULE_ID } from "./constants.mjs";
+import { sourceOf } from "./source-stamp.mjs";
+
+/** The two reads below run per index row in a library scan: they read the stamp as it stands and never look a book up. */
+const PLAIN = Object.freeze({ lookup: false });
 
 /**
  * The definition id the importer stamped on a document, or the empty string;
  * the ONE read of that stamp.
  */
-export const cookbookId = (doc) => String(doc?.flags?.[MODULE_ID]?.cookbook?.id ?? "");
+export const cookbookId = (doc) => String(sourceOf(doc, null, PLAIN).id ?? "");
 
 /**
  * The page reference the importer stamped on a document (`cookbook.cite`),
  * trimmed, or the empty string; the ONE read of that stamp. A document that
  * exposes only `getFlag` is read through it.
  */
-export const itemCite = (doc) => String(doc?.flags?.[MODULE_ID]?.cookbook?.cite ?? doc?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "").trim();
+export const itemCite = (doc) => String(sourceOf(doc, null, PLAIN).cite ?? doc?.getFlag?.(MODULE_ID, "cookbook")?.cite ?? "").trim();
 
 /**
  * Is this world document a copy of an imported one, rather than an import? A

@@ -23,7 +23,7 @@ import { annotateItem } from "../../equipment/api.mjs";
 import { declaresSlots } from "../../lib/item-model.mjs";
 import { ANIMAL_TYPE, FLAG_GEAR } from "../../lib/constants.mjs";
 import {
-  lineOfClaim, bookStamp, data, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
+  lineOfClaim, stampForEntry, data, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
   isAnimalEntry, cookbookEquipmentIds,
 } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
@@ -457,7 +457,7 @@ export function bindEquipment(entry, node, id) {
     flags: {
       [MODULE_ID]: {
         // Provenance: bookkeeping for re-import, update and prune.
-        cookbook: { id, cite, unaudited: !entry.audited, ...bookStamp(entry.book) },
+        cookbook: stampForEntry(entry, { id, cite, unaudited: !entry.audited }),
         minted: true,
         // The markers the equipment feature also writes in this scope (the light
         // and the shield form) and its sheets, overlays and formation layers read.
@@ -586,7 +586,7 @@ export function bindAnimal(entry, node, id, { ridable = null } = {}) {
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, cite, unaudited: !entry.audited, ...bookStamp(entry.book) },
+        cookbook: stampForEntry(entry, { id, cite, unaudited: !entry.audited }),
         minted: true,
         // A creature's carrying capacity has one live store, the one `capacity6()`
         // reads and the monster sheet edits; the loads are written there, not to

@@ -1,0 +1,181 @@
+/**
+ * The one shape of the source stamp, `flags["acks-extras"].cookbook`, that every
+ * document the importer writes carries, and the readers of it. The stamp names
+ * which entry a document answers for, from which book, on which page, and under
+ * which module version it was last written; it holds ids, page references and
+ * a version, never a printed name, figure or sentence (the record keys, which
+ * hold what was read from a Judge's own copy, are world-only).
+ *
+ * `STAMP_KEYS` is the allowlist, by part. `tools/importer/check-source-stamp.mjs`
+ * holds every writer under a `cookbook` key to it, so a key added anywhere else
+ * is a failed gate before it is a second shape. Pure: no Foundry import, and
+ * the module version and the importer's book lookup are read from `globalThis`
+ * when called.
+ */
+import { MODULE_ID } from "./constants.mjs";
+
+/**
+ * Every key a `cookbook` stamp may carry, by part:
+ *
+ *  - `identity`  the keys a document stamp is required to carry: the entry id,
+ *    its book (a `BOOKS` key or a registered source id), its register kind, the
+ *    printed page reference and the module version that last wrote it (`run`).
+ *  - `optional`  `merged` (ids a merged entry absorbed), `edition`, `url`.
+ *  - `record`    what repair compares a Judge's edit against: block digests,
+ *    the figures the page gave, the printed name and who printed it, and the
+ *    assembled Adventure's own record.
+ *  - `relations` ids of the documents this one points at.
+ *  - `scene`     a scene's own part keys (a zone, a link, a light and its ordinal).
+ *  - `row`       `part`, the key a table row carries: its engine key or ordinal.
+ *  - `retiring`  keys written today that are folded into another or deleted; the
+ *    gate holds each to the baseline of sites that still write it, so the list
+ *    only shrinks.
+ */
+export const STAMP_KEYS = Object.freeze({
+  identity: Object.freeze(["id", "book", "kind", "cite", "run"]),
+  optional: Object.freeze(["merged", "edition", "url"]),
+  record: Object.freeze(["sums", "sum", "read", "printed", "printedBy", "type", "writtenAt", "sourcesHash"]),
+  relations: Object.freeze(["sibling", "follows", "leadersOf", "controls", "contents", "maps"]),
+  scene: Object.freeze(["zone", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
+  row: Object.freeze(["part"]),
+  retiring: Object.freeze(["bookLabel", "unaudited", "group", "source", "credit"]),
+});
+
+/** Every key of `STAMP_KEYS`, whatever its part. */
+export const ALL_STAMP_KEYS = new Set(Object.values(STAMP_KEYS).flat());
+
+/** The keys a document stamp is required to carry (`STAMP_KEYS.identity`). */
+const REQUIRED = STAMP_KEYS.identity;
+
+/** The module version, or null where no Foundry world is loaded (an offline suite). */
+export const moduleVersion = () => {
+  const version = globalThis.game?.modules?.get?.(MODULE_ID)?.version;
+  return typeof version === "string" && version ? version : null;
+};
+
+/** The messages already logged this session: a stamp problem is told once per shape, never once per document. */
+const told = new Set();
+
+/** Logs `message` once per session as a warning. */
+function tell(message) {
+  if (told.has(message)) return;
+  told.add(message);
+  console.warn(`${MODULE_ID} | source stamp: ${message}`);
+}
+
+/** Forgets what was logged, so a scratch check can see a message again. */
+export const forgetStampWarnings = () => told.clear();
+
+/** The first segment of an id: the shape of a stamp for a log line, never its entry. */
+const shapeOf = (id) => String(id ?? "").split(".")[0] || "no id";
+
+/**
+ * Builds a stamp from its fields. An unknown key is logged and dropped; a
+ * required key that is missing is logged (a warning, once per shape). A
+ * stamp carrying `part` is a table row's: it never carries `run`, which sits on
+ * documents, and requires only `part`. A document stamp is given `run`, the
+ * module version, unless `run` is passed or no version can be read. Keys keep
+ * the order given.
+ *
+ * @param {object} fields the stamp's keys; an `undefined` value is left out
+ * @param {{run?: boolean, require?: string[]}} [options] `run: false` leaves `run` to the write
+ *   that creates the document (`createDoc`); `require` names the keys whose absence is logged
+ *   (default `STAMP_KEYS.identity`), which a writer not yet complete narrows to what it writes
+ * @returns {object}
+ */
+export function sourceStamp(fields = {}, { run = true, require = REQUIRED } = {}) {
+  const out = {};
+  const shape = shapeOf(fields?.id);
+  for (const [key, value] of Object.entries(fields ?? {})) {
+    if (value === undefined) continue;
+    if (!ALL_STAMP_KEYS.has(key)) {
+      tell(`${shape}: unknown key "${key}" dropped`);
+      continue;
+    }
+    out[key] = value;
+  }
+  if ("part" in out) {
+    delete out.run;
+    return out;
+  }
+  if (run && !("run" in out)) {
+    const version = moduleVersion();
+    if (version) out.run = version;
+  }
+  const missing = require.filter((key) => !(key in out) && !(key === "run" && !moduleVersion()));
+  if (missing.length) tell(`${shape}: missing ${missing.join(", ")}`);
+  return out;
+}
+
+/** The stamp a document or an index row holds, or null. */
+export const stampOf = (doc) => {
+  const stamp = doc?.flags?.[MODULE_ID]?.cookbook;
+  return stamp && typeof stamp === "object" ? stamp : null;
+};
+
+/** The identity and optional keys a row takes from its table's stamp where it states none. */
+const INHERITED = [...STAMP_KEYS.identity, ...STAMP_KEYS.optional];
+
+/**
+ * The source of a document or of a plain index row, as one object: its stamp's
+ * keys (a copy, `{}` where it has none). A row given its `parent` table takes
+ * the table's identity and optional keys where it states none of its own. A
+ * missing `book` is computed as the importer's `claimBook` does, through
+ * `acksExtras.importer` (nothing is computed where the importer is not loaded),
+ * unless `lookup` is false: a read that runs per index row passes it, and
+ * never triggers a lookup.
+ *
+ * @param {object|null} doc a document or an index row
+ * @param {object|null} [parent] the table document or row a table row belongs to
+ * @param {{lookup?: boolean}} [options]
+ * @returns {object}
+ */
+export function sourceOf(doc, parent = null, { lookup = true } = {}) {
+  const own = stampOf(doc);
+  const up = parent ? stampOf(parent) : null;
+  const out = {};
+  if (up) for (const key of INHERITED) if (up[key] !== undefined) out[key] = up[key];
+  if (own) Object.assign(out, own);
+  if (lookup && out.book === undefined && out.id) {
+    let book;
+    try {
+      book = globalThis.acksExtras?.importer?.claimBook?.(out.id);
+    } catch {
+      book = undefined;
+    }
+    if (book) out.book = book;
+  }
+  return out;
+}
+
+/**
+ * Creation data with the module version as `cookbook.run`, a copy. The data
+ * is returned as it came where it carries no stamp, where its stamp already
+ * names a `run` or carries `part` (a table row's, which never does), or where
+ * no version can be read.
+ *
+ * @param {object} data a document's creation data
+ * @param {string|null} [run] the version; the module's own by default
+ * @returns {object}
+ */
+export function withRun(data, run = moduleVersion()) {
+  const stamp = stampOf(data);
+  if (!stamp || !run || stamp.run !== undefined || "part" in stamp) return data;
+  return { ...data, flags: { ...data.flags, [MODULE_ID]: { ...data.flags[MODULE_ID], cookbook: { ...stamp, run } } } };
+}
+
+/**
+ * A copy of a `flags` object without `[module].cookbook.run`: the version that
+ * wrote a document says nothing about its content, so every test of whether a
+ * document changed reads it through this. Path-exact; no other key named `run`
+ * is touched. The object itself is returned where it has no `run`.
+ *
+ * @param {object} flags a document's `flags`
+ * @returns {object}
+ */
+export function withoutRun(flags) {
+  const stamp = flags?.[MODULE_ID]?.cookbook;
+  if (!stamp || typeof stamp !== "object" || !("run" in stamp)) return flags;
+  const { run: _run, ...rest } = stamp;
+  return { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], cookbook: rest } };
+}

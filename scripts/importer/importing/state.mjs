@@ -8,6 +8,7 @@ import { groupBookOf } from "../import-kinds.mjs";
 import { verifiedDoc, verifyDoc } from "../book-handle.mjs";
 import { isSceneExtraction } from "../scene-binding.mjs";
 import { judgeLine } from "../../lib/library.mjs";
+import { sourceStamp } from "../../lib/source-stamp.mjs";
 import { playerOwned } from "../character-binding.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { acksExtras } from "../../namespace.mjs";
@@ -66,10 +67,22 @@ export function lineOfClaim(id, book = null) {
 }
 
 /**
- * The `book` half of a content row's stamp, present only when the entry names
- * one.
+ * The `cookbook` stamp of a document built from a cookbook entry, made by
+ * `sourceStamp` (lib/source-stamp.mjs). `extra` holds the keys the writer
+ * states (`id` and `cite` first, then any record or relation key); `book` is
+ * added after them only where the entry itself names one (`entry.book`, never
+ * the book file's, which `lineOfData` reads as a claim of that book and files
+ * on its shelf). `run` is the write's, set by `createDoc`.
+ * @param {{entry?: object}|object} found a `cookbookEntry` result, or the entry itself
+ * @param {object} extra
  */
-export const bookStamp = (book) => (book ? { book: String(book) } : {});
+export function stampForEntry(found, extra) {
+  const entry = found?.entry ?? found;
+  const { id, cite, ...rest } = extra;
+  const fields = { id, cite };
+  if (entry?.book) fields.book = String(entry.book);
+  return sourceStamp(Object.assign(fields, rest), { run: false, require: ["id", "cite"] });
+}
 
 /** The line a document being created belongs to, read off the flag it carries. */
 export const lineOfData = (data) => {

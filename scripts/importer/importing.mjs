@@ -18,7 +18,7 @@
 
 export {
   UNLINED_LINE, lineOf, bookOfCookbookId, isContentId, lineOfClaim, initCookbook, loadCookbook, cookbookContentFile,
-  cookbookRegisters, cookbookPostRows, cookbookSessionDoc, cookbookBookFile, cookbookEntry, cookbookCite, cookbookCount, cookbookScenePages, cookbookWalledScenes, offeredHere, isAbilityEntry,
+  cookbookRegisters, cookbookPostRows, cookbookSessionDoc, cookbookBookFile, cookbookEntry, cookbookCite, claimBook, cookbookCount, cookbookScenePages, cookbookWalledScenes, offeredHere, isAbilityEntry,
   classEntries, vehicleEntries, merchandiseEntries, variationEntries, trapEntries, spellEntries, abilityEntries,
   cookbookAbilityIds, cookbookEquipmentIds,
 } from "./importing/state.mjs";

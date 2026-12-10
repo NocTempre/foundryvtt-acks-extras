@@ -35,6 +35,7 @@
  *   forgetBooks()    drop this computer's remembered locations, bridged bytes and open
  *                    documents (the world's books stay readable)
  *   cookbookCite(id) the page reference a cookbook entry prints on, "" when unknown
+ *   claimBook(id)    the book a cookbook id is read from, undefined when it names none
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
@@ -61,7 +62,7 @@ import { rawTablesOf } from "./raw-tables.mjs";
 import {
   initCookbook, loadCookbook, cookbookImport, cookbookImportIds, cookbookImportMonsters, cookbookRemoveImports, cookbookImportAbilities, cookbookImportAbilitiesDialog, cookbookUpdateAbilities,
   cookbookFillCompanions, cookbookPruneAbilities, registerAbilityDirectoryButtons, importAbility, cookbookDebug,
-  cookbookCount, cookbookCite, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities,
+  cookbookCount, cookbookCite, claimBook, cookbookScenePages, cookbookWalledScenes, cookbookBookFile, refillMonster, resolveAbilities,
   importEquipment, importAllEquipment, cookbookEquipmentIds,
   importWeapons, importArmor,
   importClasses, cookbookUpdateClasses, importTemplatePackages, importTraps, importSpells, importVariations, importVehicles, importMerchandise,
@@ -2930,6 +2931,8 @@ Hooks.once("ready", async () => {
     importAbility, cookbookDebug, cookbookCount,
     /** The page reference a cookbook entry prints on, "" where the id is unknown: lib reads it through the api, never by import. */
     cookbookCite,
+    /** The book a cookbook id is read from: lib's `sourceOf` computes a stamp's missing `book` through it, never by import. */
+    claimBook,
     cookbookImportTables,
     cookbookImportJournals, cookbookImportPoiPlaces, cookbookImportMarketProfiles, cookbookImportFactions, cookbookImportDomains, cookbookImportRollTables, cookbookImportScenes, cookbookAudit, lastAudit,
     cookbookReimportShelf, reimportableShelves, cookbookReimportBook, reimportableBooks, cookbookReimportEntries,

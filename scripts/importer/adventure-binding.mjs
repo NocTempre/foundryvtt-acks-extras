@@ -14,6 +14,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { hash36 } from "./printed-name.mjs";
+import { withoutRun } from "../lib/source-stamp.mjs";
 import { SCENE_LINK_FLAG, SCENE_PART_FLAG, LOCATION_TYPE } from "../location/constants.mjs";
 import { FACTION_TYPE } from "../factions/constants.mjs";
 import { DOMAIN_TYPE } from "../domains/constants.mjs";
@@ -859,12 +860,16 @@ export function adventureFolderSources(paths, worldFolderOf, seed) {
   return { sources, idOf: (type, names = []) => (names.length ? (byPath.get(keyOf(type, names))?._id ?? null) : null) };
 }
 
-/** A copy with every `_stats` removed, at any depth: what a write stamps says nothing about content. */
+/**
+ * A copy with every `_stats` removed, at any depth, and every document's
+ * `flags["acks-extras"].cookbook.run` (`withoutRun`, path-exact: no other key
+ * named `run` goes): what a write stamps says nothing about content.
+ */
 export function withoutStats(value) {
   if (Array.isArray(value)) return value.map(withoutStats);
   if (!value || typeof value !== "object") return value;
   const out = {};
-  for (const [key, v] of Object.entries(value)) if (key !== "_stats") out[key] = withoutStats(v);
+  for (const [key, v] of Object.entries(value)) if (key !== "_stats") out[key] = withoutStats(key === "flags" ? withoutRun(v) : v);
   return out;
 }
 

@@ -13,6 +13,7 @@ import { coversFigure, decides, heldEdit } from "../held-edits.mjs";
 import { libraryPackLabel, findLibraryPack, isWorldCopy, shelfIndex } from "../../lib/library.mjs";
 import { ensureLibraryPack, ensureFolderIn } from "../../lib/library-target.mjs";
 import { stableDocId } from "../adventure-binding.mjs";
+import { stampOf, withRun } from "../../lib/source-stamp.mjs";
 import { nameKeys } from "../../lib/vocab.mjs";
 import { TEMPLATE_PART } from "../../classes/template-packages.mjs";
 import {
@@ -418,6 +419,27 @@ export async function writeJournalPage(page, content, sort, cite = "") {
 /** Whether the rewrite in progress has already written this document over (its build was accepted). */
 export const wasRewritten = (doc) => !!rewriteScope && !!doc && rewriteScope.tally.seen.has(doc.uuid ?? doc.id);
 
+/** The document types already reported as created with no stamp, so the report is one line per type and never one per document. */
+const unstampedTold = new Set();
+
+/**
+ * The creation data with the module version as `cookbook.run` (`withRun`): the
+ * write that makes a document records which version made it. Data with no
+ * `cookbook` stamp is returned as it came, and reported once per document
+ * type (a document with no stamp is invisible to presence checks, Remove
+ * Imports and the library index).
+ */
+function stamped(type, data) {
+  if (!stampOf(data)) {
+    if (!unstampedTold.has(type)) {
+      unstampedTold.add(type);
+      console.warn(`${MODULE_ID} | a ${type} was created with no source stamp (flags["${MODULE_ID}"].cookbook); the library cannot find it.`);
+    }
+    return data;
+  }
+  return withRun(data);
+}
+
 /**
  * Create a document in this type's compendium, on its own line's shelf. The
  * line is read off the document's OWN cookbook flag rather than passed in;
@@ -425,11 +447,14 @@ export const wasRewritten = (doc) => !!rewriteScope && !!doc && rewriteScope.tal
  * path must write through here — a second creator calling `Actor.create`
  * directly puts the document in the sidebar, where the presence checks do not
  * look. See docs/importer/DECISIONS.md, "The shelf is derived from the
- * document's own cookbook flag, not passed in."
+ * document's own cookbook flag, not passed in." The
+ * document is created with the module version in `cookbook.run` (`stamped`);
+ * a write over a held document (a rewrite) leaves `run` as it stands.
  */
 export const createDoc = async (cls, data, { line = null, ...opts } = {}) => {
   const held = rewriteTarget(cls, data);
   if (held) return rewriteHeld(held, data);
+  data = stamped(cls.documentName, data);
   const packOptions = await packOpts(cls.documentName, lineOfData(data) ?? line);
   warnStrayFolder(cls.documentName, data, packOptions.pack ?? null);
   // A new document records the digest of each block it is written with (`withBlockSums`).
@@ -527,9 +552,10 @@ function remembered(doc) {
  * what the shelf already holds".
  */
 export const WRITE_CHUNK = 50;
-/** Creates documents in chunks per line and returns one slot per input, null where none was created. */
+/** Creates documents in chunks per line, each with `cookbook.run` (`stamped`), and returns one slot per input, null where none was created. */
 export async function createDocs(cls, dataList, opts = {}) {
   if (!dataList.length) return [];
+  dataList = dataList.map((data) => stamped(cls.documentName, data));
   // One slot per input, null where not created; paired by cookbook id, never by
   // position. See docs/importer/DECISIONS.md, "A batched write files by
   // identity, never by position".

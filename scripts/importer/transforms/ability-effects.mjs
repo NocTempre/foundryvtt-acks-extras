@@ -20,7 +20,7 @@ import { declarationsOf, effectsOriginOf } from "../effects-origin.mjs";
 import { ABILITY_CATEGORIES } from "../../lib/vocab.mjs";
 import { limitRowsFor } from "../../equipment/armour-limits.mjs";
 import { abilityIcon } from "../importing/abilities.mjs";
-import { abilityEntries, bookStamp } from "../importing/state.mjs";
+import { abilityEntries, stampForEntry } from "../importing/state.mjs";
 
 /** The cookbook ids this transform stands for: the abilities whose effect specs are all declarations. */
 export const ENTRIES = new Set([
@@ -189,7 +189,7 @@ export function abilityDocument(entry, records, id, opts = {}) {
     },
     flags: {
       [MODULE_ID]: {
-        cookbook: { id, cite, ...bookStamp(entry.book) },
+        cookbook: stampForEntry(entry, { id, cite }),
         minted: true,
         extras,
         ...(languageGrant ? { [LANGUAGE_GRANT_FLAG]: languageGrant } : {}),

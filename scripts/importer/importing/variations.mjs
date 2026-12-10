@@ -20,7 +20,7 @@ import { SPELL_TYPE, FLAG_SPELL } from "../../magic/constants.mjs";
 import { REGISTER_ORIGIN } from "../../lib/magic-vocab.mjs";
 import { parseStatBlock, parseDurationLine, spellFromStat, reversedNameFrom, coreFieldsFrom } from "../../magic/spell-logic.mjs";
 import {
-  bookStamp, data, ctx, cookbookEntry, bookOf, merchandiseEntries, SIXTHS_PER_STONE, variationEntries, trapEntries,
+  stampForEntry, data, ctx, cookbookEntry, bookOf, merchandiseEntries, SIXTHS_PER_STONE, variationEntries, trapEntries,
   spellEntries,
 } from "./state.mjs";
 import { verifyDoc } from "../book-handle.mjs";
@@ -214,7 +214,7 @@ export function bindVariation(entry, node, id) {
     ...(entry.icon ? { img: entry.icon } : {}),
     // The stamp Remove ALL Imports finds documents by; `read` is the figures the
     // page gave, to tell a Judge's later edit from the import's own.
-    flags: { [MODULE_ID]: { cookbook: { id, cite, ...bookStamp(entry.book), read: { deltas: { ...deltas }, cost: { ...cost } } } } },
+    flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id, cite, read: { deltas: { ...deltas }, cost: { ...cost } } }) } },
     system: {
       key: meta.key ?? "",
       kind: meta.variationKind ?? "",
@@ -323,7 +323,7 @@ export function bindTrap(entry, node, id) {
     type: TRAP_ITEM_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
     // The stamp Remove ALL Imports finds documents by.
-    flags: { [MODULE_ID]: { cookbook: { id, cite, ...bookStamp(entry.book) } } },
+    flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id, cite }) } },
     system: {
       source: { book: entry.book ?? "jj", cite, ref: id },
       // The passage before the first tier is the description; the split fills the rows.
@@ -516,7 +516,7 @@ export function bindSpell(entry, node, id, names = new Map()) {
     flags: {
       [MODULE_ID]: {
         // A spell printed in an earlier edition carries it (`meta.edition`), as a class does; its name stays as printed.
-        cookbook: { id, cite, ...bookStamp(entry.book), ...(entry.meta?.edition ? { edition: entry.meta.edition } : {}), ...(Object.keys(read).length ? { read: { spell: read } } : {}) },
+        cookbook: stampForEntry(entry, { id, cite, ...(entry.meta?.edition ? { edition: entry.meta.edition } : {}), ...(Object.keys(read).length ? { read: { spell: read } } : {}) }),
         [FLAG_SPELL]: extras,
       },
     },

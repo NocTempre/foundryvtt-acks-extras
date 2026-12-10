@@ -4872,3 +4872,7 @@ The owner, 2026-12-10: "Add these to this release, start the work in a new sessi
 **Rejected.** One lib timer helper for every site above: the sites that stay differ in exactly what such a helper would hide (two delays, a cancel at unhook, an at-once path), and the ones that only trail have core's.
 
 **Cost.** The two debounced sites need a debounce in each offline suite that reaches them (`tools/debounce-mock.mjs`, a copy of core's). A Foundry build older than 14.371 is not shown to carry `cancel`, so the cast dialog's own timer is kept for it.
+
+## 2026-12-09 — `lib/source-stamp.mjs` owns the shape of the importer's source stamp
+
+`STAMP_KEYS`, `sourceStamp` (the builder), `sourceOf` (the read), `withRun` and `withoutRun` live in lib because the stamp is read by features that never import the importer (`cookbookId` and `itemCite` in `lib/library.mjs` read through `sourceOf`). The file is pure and reads the module version and the importer's `claimBook` from `globalThis` when called, as `lib/tables.mjs` does for its registry. The rulings, the rejected alternatives and the gate are `docs/importer/DECISIONS.md`, 2026-12-09, "Every document the importer writes carries one source stamp".
