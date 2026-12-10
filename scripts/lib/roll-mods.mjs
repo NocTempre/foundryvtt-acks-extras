@@ -816,7 +816,8 @@ export function ownSaveParts(saver, rows, { save, ctx = {} } = {}) {
 /* -------------------------------------------- */
 
 /**
- * The attacker's own parts on one field of its weapon's roll. A part is
+ * The attacker's own parts on one field of its weapon's roll. A part scoped to
+ * a throw (`rollKey`, `saves`) is not an attack part and is skipped. A part is
  * narrowed by the attack's `kind` first (a part that misses it adds nothing),
  * then its gate is asked with the whole attack (`token`, `target`,
  * `targetActor`, `item`, and `type`, the kind). A gate that answers no adds
@@ -833,14 +834,17 @@ function attackerSide(ctx, on, rows, told, kind) {
   for (const entry of own) {
     const { part } = entry;
     if (part.itemId && part.itemId !== item?.id) continue;
+    // A part scoped to a throw (`rollKey`, `saves`) is no attack part; narrowing it by the attack could only report it unreadable.
+    if (part.rollKey || listOf(part.saves).length) continue;
     const fit = narrow(part, { kind, byRef: false });
     if (fit === false) continue;
     const gate = part.gate?.kind ? part.gate : null;
     const held = gate ? gateVerdict(actor, gate, { token, target, targetActor, item, type: kind }) : true;
-    if (held === false) continue;
+    // An item gate that cannot answer is silent, ahead of every notice below.
+    if (held === false || (held === null && !isRollGate(gate.kind))) continue;
     const verdict = settle(entry, targetActor, areEnemies(token, target));
     if (!verdict.undetermined && !verdict.applies) continue;
-    if (verdict.undetermined || fit === null || (held === null && isRollGate(gate.kind))) {
+    if (verdict.undetermined || fit === null || held === null) {
       // With no target there is no one it could apply against to name.
       const lang = data.attacker ? "notice.undetermined" : "notice.undeterminedNoTarget";
       told.push(note(entry, lang, "warn", { ...data, spell: entry.label }, targetActor?.uuid));

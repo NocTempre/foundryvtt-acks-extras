@@ -2,8 +2,10 @@
  * Loyalty & morale bookkeeping rules (RR 166-167). Pure module.
  *
  * The stored data shape is HenchmanRecord (scripts/henchmen/data/henchman-record.mjs):
- *   loyalty: { start, permanents: [{time, delta, reason, note, compensated}] }
+ *   loyalty: { start, permanents: [{time, delta, reason, note, compensated, source}] }
  *   morale:  { base, permanents: [...] }
+ * An entry's `source` is the id of what caused it where one thing did (a
+ * recorded wound's effect), so it counts once; blank for the rest.
  * A `start` of null is no figure; the score is then the sheet's own, or none.
  * Employer-derived pieces (CHA, effect bonuses) are computed at read time so
  * transfers between employers recalculate automatically (RR 163).

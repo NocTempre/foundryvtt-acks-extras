@@ -4593,7 +4593,7 @@ The owner, 2026-12-09: "Make sure birthday is listed in world calendar (should b
 
 **Cost.** A date of the year is kept by its place, not translated: a birthday stored as the third month's fifth day is the new calendar's third month's fifth day, and every stamped time reads in whichever calendar stands. A birthday kept from a calendar of more months than the one in force counts in its last month for as long as that calendar stands.
 
-## 2026-12-09 — Wound cells are imported whole
+## 2026-12-09 — Wound cells are imported whole — SUPERSEDED IN PART 2026-12-09
 
 The owner, 2026-12-08: "Scars and permanent wounds are not tracked on the character." Asked how far wounds go, the owner chose "Also import every cell": every Mortal Wounds and Tampering cell's mechanics come from the Judge's copy, so a recorded wound applies itself. Example: a recorded wound whose book cell imposes a catalogue condition and lowers an attribute is read as exactly those two parts, both from the import; with nothing imported it stays bare and its tier is picked by hand.
 
@@ -4797,5 +4797,7 @@ The owner, 2026-12-09: "Why are these not done yet? Start a session and get it d
 - The condition-and-recovery column stays a label: stored text no reader holds, a transient state, and core shows it on its card.
 - Three throw parts stay labels: magical research (no roller of it reads a record's parts), proficiency throws as a class (core's ability item holds proficiencies, powers and skills alike, so the part would be written wider than its cell), and a situational throw (`recordParts` reads no scope, so it would add always).
 - A throw printed for speech is written as a part with its circumstance, and is pending until a throw names it.
+
+**New evidence** (the ruling it qualifies is under 7 days old): `recordParts` (`lib/roll-mods.mjs`) reads no scope field, which the earlier cost line, naming these parts as unread, did not say; a situational throw written as a part would therefore add always.
 
 **Rejected.** Writing each as a part anyway. Strongest counter-argument: the row would state the cell whole (strong against: a part no reader reads, or one read too wide, reads as applied).

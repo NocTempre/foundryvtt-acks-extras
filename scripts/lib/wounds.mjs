@@ -313,11 +313,12 @@ function attackFields(p) {
  *   adventuring throw. An adventuring throw is a target, so its change is the
  *   modifier negated; that is the one place a sign turns. A score that names a
  *   clamp is cut at record time against `scores`; a `roll` score is rolled
- *   once, by `roll(formula)`, and written as an add. A `scale` part adds the
- *   share `roundHalfEven(stored * figure)` (the rounding of RR p. 10,
- *   "Rounding"), the stored score read at record time as a clamp is. A part that
+ *   once, by `roll(formula)`, and written as an add. A `scale` part makes the
+ *   score `roundHalfEven(stored * (1 + figure))` (the rounding of RR p. 10,
+ *   "Rounding", of the result and not of the share) and adds that less the
+ *   stored score, the stored score read at record time as a clamp is. A part that
  *   counts for armor class alone, for dexterity, writes `system.ac.mod` as the
- *   modifier of the score it makes (its stored score plus the share, or the set
+ *   modifier of the score it makes (the scaled result, or the set
  *   figure) less the modifier of the stored one, the modifiers read by
  *   `modifierOf`; any other armor-class score is a label.
  * - `rollMods`: plain `rollMods` parts (`roll-mods.mjs`) for attack, reaction,
@@ -374,11 +375,12 @@ export function woundMechanics(cell, { scores = {}, primeKeys = [], primeRequisi
         if (!SCORE_KEYS.includes(attr)) { scoreLabel(p); break; }
         const path = `system.scores.${attr}.value`;
         const stored = scores[attr];
-        // What a scale adds: the share of the stored score, rounded half to even (RR p. 10, "Rounding"). Null where the figure or the score is not read.
-        const share = p.op === "scale" && some(p.figure) !== null && Number.isFinite(stored) ? roundHalfEven(stored * p.figure) : null;
+        // What a scale makes: the score it leaves, rounded half to even (RR p. 10, "Rounding"); what it adds is that result less the stored score. The figure is the signed share, negative for a loss. Null where the figure or the score is not read.
+        const scaled = p.op === "scale" && some(p.figure) !== null && Number.isFinite(stored) ? roundHalfEven(stored * (1 + p.figure)) : null;
+        const share = scaled === null ? null : scaled - stored;
         if (p.purpose === "ac") {
           // Core's armor class takes the dexterity modifier alone, so the part moves the modifier the score it makes would give.
-          const made = p.op === "set" ? some(p.figure) : share === null ? null : stored + share;
+          const made = p.op === "set" ? some(p.figure) : scaled;
           const was = attr === "dex" && made !== null && Number.isFinite(stored) && typeof modifierOf === "function" ? modifierOf(stored) : null;
           const now = was === null ? null : modifierOf(made);
           if (!Number.isFinite(was) || !Number.isFinite(now)) scoreLabel(p, { attr });

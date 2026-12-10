@@ -2,14 +2,15 @@
 /**
  * A recorded wound's death-save clock: a wound whose stored cell states a death
  * save every period (`wounds.mjs` `woundClock`) owes one save per period passed
- * on the world clock, counted from the date the wound was recorded
+ * on the world clock, counted from the later of the date the wound was recorded
+ * and the date its death-save mechanic was applied
  * (`wound-death-schedule.mjs`), and each is posted as old age's own save card
  * (`old-age.mjs`, `postSaveCard`): the same kind, the Save press and the Judge's
  * Mark dead, the card naming the wound. The one pass is `settleWounds`, run for
  * every character at each step of the world clock on the lead Judge's client
  * only, so a Judge with the world open twice posts once. A suppressed wound and
- * a dead character owe none: the periods a suppressed wound passes are counted
- * as posted, never owed on its return. With no calendar, or a wound with no
+ * a dead character owe none: the periods either passes are counted as posted,
+ * never owed on its return. With no calendar, or a wound with no
  * recording date, there is no date and no card, and the row stays a label.
  *
  * The Judge may set the date of the next save (`setWoundDue`). It replaces the
@@ -62,8 +63,8 @@ async function settle(actor, post) {
     if (!clock.period || clock.base === null) continue;
     const at = { base: clock.base, period: clock.period, now, span: spanSeconds };
     if (!woundOwesSaves(effect)) {
-      // A suppressed wound's periods pass unowed; a dead character's wound is left as it stands.
-      const passed = effect.disabled ? periodsPassed(at) : 0;
+      // The periods a suppressed wound or a dead character passes are unowed, and none is owed on the return.
+      const passed = periodsPassed(at);
       if (passed > clock.state.posted) await writeClock(effect, clock.state, { posted: passed, set: null });
       continue;
     }

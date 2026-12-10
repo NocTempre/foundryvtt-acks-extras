@@ -141,11 +141,16 @@ export function elanFigure(name, elan) {
  * Append a permanent loyalty ledger entry and resync. A sheet figure standing
  * in for a missing start is adopted first, so the entry adds to it rather than
  * to the figure it was typed as. `source` names what caused the entry where one
- * thing did (a recorded wound's effect id) and is written only when given.
+ * thing did (a recorded wound's effect id) and is written only when given; the
+ * ledger is read again right before the write, and an entry already holding that
+ * `source` (a second seat's press) means nothing is written. Resolves whether it
+ * wrote.
+ * @returns {Promise<boolean>}
  */
 export async function addLoyaltyPermanent(actor, delta, reason, note = "", source = "") {
   await adoptSheetLoyalty(actor);
   const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
+  if (source && (record.loyalty?.permanents ?? []).some((e) => e?.source === source)) return false;
   const permanents = [...(record.loyalty?.permanents ?? []), { time: now(), delta, reason, note, compensated: false, ...(source ? { source } : {}) }];
   await actor.setFlag(MODULE_ID, FLAG_RECORD, {
     ...record,
@@ -153,6 +158,7 @@ export async function addLoyaltyPermanent(actor, delta, reason, note = "", sourc
   });
   await syncLoyalty(actor);
   Hooks.callAll(HOOKS.LOYALTY_EVENT, { actor, delta, reason, note });
+  return true;
 }
 
 /**
@@ -266,8 +272,8 @@ export async function recordWoundPenalty(actor, { effectId, woundKind, kind }) {
   if (delta === null) return { ok: false, why: "figure" };
   return penaltyLanes(actor.id, async () => {
     if (woundPenaltyEntry(actor, effectId)) return { ok: false, why: "recorded" };
-    await addLoyaltyPermanent(actor, delta, penaltyReason(kind), game.i18n.localize(`ACKS-HENCHMEN.penalty.${kind}`), effectId);
-    return { ok: true, delta };
+    const wrote = await addLoyaltyPermanent(actor, delta, penaltyReason(kind), game.i18n.localize(`ACKS-HENCHMEN.penalty.${kind}`), effectId);
+    return wrote ? { ok: true, delta } : { ok: false, why: "recorded" };
   });
 }
 

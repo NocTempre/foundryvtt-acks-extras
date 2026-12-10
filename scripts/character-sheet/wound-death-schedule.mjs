@@ -5,10 +5,14 @@
  * effect, and which saves have fallen due. `wound-death.mjs` is the Foundry half
  * that posts the cards and writes the flag.
  *
- * The state is `{posted, set}`:
+ * The state is `{posted, set, from}`:
  * - `posted` counts the periods whose save has been posted, or passed while the
- *   wound was suppressed (a suppressed wound owes none), so the next save is
- *   number `posted + 1`;
+ *   wound was suppressed or the character dead (neither owes one, and none is
+ *   owed on the return), so the next save is number `posted + 1`;
+ * - `from` is the world time the wound's death-save mechanic was applied to it
+ *   (`applyRow`), null where it was written with the wound. The periods are
+ *   counted from the later of that and the date the wound was recorded, so a
+ *   mechanic applied late owes no periods from before it;
  * - `set` is the Judge's own date for one save, `{n, at, was}`: it replaces the
  *   derived date of save `n` until that save resolves (`clearSet`), `was` being
  *   the derived date it replaced. A `set` for any other `n` governs nothing.
@@ -48,7 +52,7 @@ export function periodOf(every) {
  * A stored clock read as a whole state: every field present, a malformed one
  * dropped.
  * @param {object|null|undefined} raw the flag's value
- * @returns {{posted: number, set: {n: number, at: number, was: number|null}|null}}
+ * @returns {{posted: number, set: {n: number, at: number, was: number|null}|null, from: number|null}}
  */
 export function readClock(raw) {
   const posted = finite(raw?.posted);
@@ -57,6 +61,7 @@ export function readClock(raw) {
   return {
     posted: posted !== null && posted >= 0 ? Math.floor(posted) : 0,
     set: n !== null && n >= 1 && at !== null ? { n: Math.floor(n), at, was: finite(raw.set.was) } : null,
+    from: finite(raw?.from),
   };
 }
 
@@ -103,8 +108,21 @@ export function dueNow({ base, period, state, now, span }) {
 }
 
 /**
+ * The world time the periods are counted from: the later of the date the wound
+ * was recorded and the date its death-save mechanic was applied; whichever is
+ * held where only one is, null where neither is.
+ * @param {number|null|undefined} recorded the effect's start time
+ * @param {number|null|undefined} applied the clock's `from`
+ * @returns {number|null}
+ */
+export function clockBase(recorded, applied) {
+  const held = [finite(recorded), finite(applied)].filter((t) => t !== null);
+  return held.length ? Math.max(...held) : null;
+}
+
+/**
  * How many periods have passed by `now` counting from the start, the count a
- * suppressed wound's clock is moved to so it owes none of them. Zero where there
+ * suppressed wound's or a dead character's clock is moved to so it owes none of them. Zero where there
  * is no date.
  */
 export function periodsPassed({ base, period, now, span }) {

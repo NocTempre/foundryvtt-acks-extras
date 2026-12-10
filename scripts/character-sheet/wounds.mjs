@@ -36,7 +36,7 @@ import { getManager, getRetainer } from "../henchmen/acks-adapter.mjs";
 import { compensateWoundPenalty, mayRecordPenalty, originText, recordWoundPenalty, woundPenaltyEntry } from "../henchmen/engine/events.mjs";
 import { dateLabel, spanSeconds } from "../lib/world-time.mjs";
 import { deadStatus } from "./old-age.mjs";
-import { WOUND_DEATH_FLAG, nextDue, periodOf, readClock } from "./wound-death-schedule.mjs";
+import { WOUND_DEATH_FLAG, clockBase, nextDue, periodOf, readClock } from "./wound-death-schedule.mjs";
 import { LOYALTY_CHANGES, blankLoyaltyCite, penaltyDelta, penaltyKindsOf } from "../henchmen/rules/loyalty.mjs";
 import { keepsLoyalty } from "../henchmen/rules/service.mjs";
 import { ownStatuses } from "../lib/conditions.mjs";
@@ -355,8 +355,9 @@ export const holdsMechanics = (effect) => (effect?.statuses?.size ?? 0) > 0 || (
 /**
  * Rewrite a recorded wound's statuses, changes, roll parts, labels and scar tier
  * from its imported row, and nothing else (its name, description, switch and the
- * rest of its record stay). A `roll` score is rolled again. Returns whether it
- * wrote: false where the row is not imported.
+ * rest of its record stay). A `roll` score is rolled again, and a death save the
+ * wound did not state before is stamped as applied now (`from`, the clock's
+ * base). Returns whether it wrote: false where the row is not imported.
  * @param {ActiveEffect} effect a wound on a character
  * @returns {Promise<boolean>}
  */
@@ -365,7 +366,11 @@ export async function applyRow(effect) {
   const row = record && effect.parent ? await rowFor(effect.parent, record) : null;
   if (!row) return false;
   const base = `flags.${MODULE_ID}`;
+  // A death save the wound did not state before is counted from now, so the periods it has already lived owe no card.
+  const stated = (labels) => labels.some((l) => l.key === "death");
+  const stamp = stated(row.labels) && !stated(record.labels) ? { [`${base}.${WOUND_DEATH_FLAG}.from`]: Math.floor(game.time?.worldTime ?? 0) } : {};
   await effect.update({
+    ...stamp,
     statuses: row.statuses,
     ...(row.brought ? { "system.changes": row.changes } : { changes: row.changes }),
     [`${base}.${WOUND_FLAG}.tier`]: row.tier,
@@ -383,7 +388,8 @@ export async function applyRow(effect) {
  * the changes the previous pick wrote (`prime.changes`) are removed from the list
  * the effect holds its changes in, the new pick's are added, and the labels of
  * the prime parts are replaced; a rolled score of another part, the scar tier and
- * every hand edit stay. A `roll` figure on the prime part is rolled again. Returns
+ * every hand edit stay. A `roll` figure on the prime part keeps the result
+ * already rolled (it rolls only where none is stored). Returns
  * whether it wrote: false for a wound with no prime part, a score the part may
  * not name, or no imported row.
  * @param {ActiveEffect} effect a wound on a character
@@ -397,7 +403,13 @@ export async function pickPrime(effect, key) {
   if (!record?.prime || !cell || cell.applied === "none" || !effect.parent || !record.prime.options.includes(key) || record.prime.options.length < 2) return false;
   const scores = Object.fromEntries(SCORES.map((k) => [k, Number(effect.parent._source?.system?.scores?.[k]?.value)]));
   const only = { ...cell, parts: cell.parts.filter((p) => p.kind === "score" && p.attr === "prime") };
-  const mech = woundMechanics(only, { scores, primeKeys: record.prime.options, primeRequisite: key, roll: rollDice, modifierOf: attributeModifier });
+  // The stored result of a rolled prime part stands; the pick moves where it lands, never what was rolled.
+  const kept = record.labels.filter((l) => l.prime && l.key === "rolled");
+  const rolled = (formula) => {
+    const held = kept.find((l) => String(l.formula).replace(/^-/, "") === formula);
+    return Number.isFinite(held?.result) ? Math.abs(held.result) : rollDice(formula);
+  };
+  const mech = woundMechanics(only, { scores, primeKeys: record.prime.options, primeRequisite: key, roll: rolled, modifierOf: attributeModifier });
   const inSystem = Array.from(effect._source?.system?.changes ?? []).length > 0;
   const held = foundry.utils.deepClone(Array.from((inSystem ? effect._source.system.changes : effect._source.changes) ?? []));
   for (const gone of record.prime.changes) {
@@ -538,20 +550,21 @@ function primeCell(record) {
  * The inputs of a wound's death-save clock: the printed period as the stored
  * cell states it (`every`, null where the cell states no death save) and read as
  * a count and a calendar unit (`period`, null where it is none), the world time
- * the wound was recorded at (`base`, the start time core stamps on an effect an
- * actor holds; null where there is none, and then the wound has no date) and the
+ * the periods are counted from (`base`, the later of the start time core stamps
+ * on an effect an actor holds and the time the death-save mechanic was applied,
+ * `clockBase`; null where there is neither, and then the wound has no date) and the
  * clock's stored state. The one reader both the row and `wound-death.mjs` use.
  * @param {ActiveEffect} effect a wound
  * @param {WoundRecord} [record]
  */
 export function woundClock(effect, record = woundOf(effect)) {
   const label = record?.labels.find((l) => l.key === "death");
-  const start = effect?.start?.time;
+  const state = readClock(effect?.flags?.[MODULE_ID]?.[WOUND_DEATH_FLAG]);
   return {
     every: label?.every ?? null,
     period: label ? periodOf(label.every) : null,
-    base: start !== null && start !== undefined && Number.isFinite(Number(start)) ? Number(start) : null,
-    state: readClock(effect?.flags?.[MODULE_ID]?.[WOUND_DEATH_FLAG]),
+    base: clockBase(effect?.start?.time, state.from),
+    state,
   };
 }
 

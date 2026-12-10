@@ -48,8 +48,9 @@ import { FOLLOWERS_VIEWS, buildFollowersTab } from "./tabs/followers.mjs";
 import { buildNotesTab } from "./tabs/notes.mjs";
 import { buildEffectsTab, heroicFateOn } from "./tabs/effects.mjs";
 import { homelandLanguageNote, readVitals, vitalsFields, vitalsTags, wireVitals } from "./vitals-form.mjs";
-import { ageFields, ageTag, readAge, wireAge } from "./age-form.mjs";
+import { ageFields, ageTag, readAge, readOldAgeDue, wireAge } from "./age-form.mjs";
 import { writeAgeEffect } from "./age-effect.mjs";
+import { setOldAgeDue } from "./old-age.mjs";
 import { setWoundDue } from "./wound-death.mjs";
 import { addBareWound, applyRow, holdsMechanics, isWoundEffect, pickPrime, recordWoundLoyalty, setWoundTier, woundDeleteOptions } from "./wounds.mjs";
 import { startingAgeOf } from "../classes/starting-age.mjs";
@@ -863,7 +864,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       select.dataset.wired = "1";
       select.addEventListener("change", (ev) => {
         ev.stopImmediatePropagation();
-        const figure = select.closest(".acks-extras-wounds__cell")?.querySelector("[data-wound-loyalty-figure]");
+        const figure = select.closest("[data-wound-loyalty]")?.querySelector("[data-wound-loyalty-figure]");
         if (figure) figure.textContent = select.selectedOptions[0]?.dataset.figure ?? "";
       });
     }
@@ -1290,8 +1291,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /**
    * The tags: alignment, title, age (with the die that rolls the class's
    * starting age, `age-form.mjs`) and fate points, then the Age group (the Race
-   * the age table is read for, and the Birthday the world clock raises the age
-   * on), the homeland and the size, weight and height
+   * the age table is read for, the Birthday the world clock raises the age
+   * on, and on a Judge's seat the date of the next old-age save), the homeland and the size, weight and height
    * (`vitals-form.mjs`), in one prompt.
    */
   static async #onEditTags() {
@@ -1331,6 +1332,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
             age: f.age.valueAsNumber,
             fatepoints: f.fatepoints?.valueAsNumber ?? NaN,
             vitals: { ...readVitals(f, this.actor), ...readAge(f, this.actor) },
+            due: readOldAgeDue(f, this.actor),
           };
         },
       },
@@ -1345,6 +1347,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       ...(Number.isFinite(result.age) ? { "system.details.age": result.age } : {}),
       ...(Number.isFinite(result.fatepoints) ? { "system.details.fatepoints": result.fatepoints } : {}),
     });
+    if (result.due) await setOldAgeDue(this.actor, result.due.id, result.due.at);
     // A changed people or stated race carries its own tongue: the stamped item is
     // swapped or dropped and the player's hand picks stay. A failure here never
     // undoes the save.
@@ -1927,7 +1930,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static async #onWoundLoyalty(event, target) {
     const effect = this.#effectOf(target);
     if (effect?.parent !== this.actor || !isWoundEffect(effect)) return;
-    const kind = target.closest(".acks-extras-wounds__cell")?.querySelector("select[data-wound-loyalty-kind]")?.value;
+    const kind = target.closest("[data-wound-loyalty]")?.querySelector("select[data-wound-loyalty-kind]")?.value;
     if (kind) await recordWoundLoyalty(effect, kind);
   }
 

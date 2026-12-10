@@ -130,6 +130,20 @@ export function dueSaves(state, now) {
     .sort((a, b) => a.age - b.age);
 }
 
+/**
+ * The save a Judge may set the date of: the earliest scheduled save whose card
+ * is not posted, or null.
+ * @param {object} state the schedule
+ * @returns {(object & {id: string})|null}
+ */
+export function scheduledSave(state) {
+  const held = Object.entries(state.saves)
+    .filter(([, s]) => s.state === SAVE_STATE.owed && !s.activationId)
+    .map(([id, s]) => ({ ...s, id }))
+    .sort((a, b) => a.age - b.age);
+  return held[0] ?? null;
+}
+
 /** The scheduled saves with a months figure and no date yet (the clock had no calendar when they were rolled), in order of age. */
 export function undatedSaves(state) {
   return Object.entries(state.saves)

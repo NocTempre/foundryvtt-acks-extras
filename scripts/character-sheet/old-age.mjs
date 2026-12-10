@@ -180,10 +180,25 @@ export function registerWoundCards(handlers) {
 /** Whether a character carries core's Dead status. */
 const isDead = (actor) => !!actor?.statuses?.has?.(deadStatus());
 
+/**
+ * The age a character stands at as the watermark holds it: whole years, null
+ * where no age is stated.
+ */
+const wholeAge = (actor) => {
+  const age = Math.floor(Number(actor.system?.details?.age));
+  return age > 0 ? age : null;
+};
+
 /** The body of `settleOldAge`, run in its character's turn. */
 async function settle(actor) {
   const prev = oldAgeStateOf(actor);
-  if (prev.dead || isDead(actor)) return;
+  if (prev.dead) return;
+  if (isDead(actor)) {
+    // A character who is dead owes no save, and the years it passes are not owed on its return: the watermark follows the age.
+    const held = wholeAge(actor);
+    if (held !== null && held !== prev.seen) await writeState(actor, prev, { ...prev, seen: held });
+    return;
+  }
   const dice = agingWindowDice();
   const row = agingRow(agingRaceOf(actor));
   const age = Number(actor.system?.details?.age);
@@ -347,11 +362,13 @@ const touchesAge = (changes) => foundry.utils.getProperty(changes, "system.detai
 /**
  * Whether a step of the clock settles a character: one not marked dead that owes
  * a save not yet posted, or holds an age its schedule has not seen (typed where
- * no Judge's client was there to settle it).
+ * no Judge's client was there to settle it). A dead character is settled only to
+ * move the watermark to its age.
  */
 const settlesOnStep = (actor) => {
   const state = oldAgeStateOf(actor);
-  if (state.dead || isDead(actor)) return false;
+  if (state.dead) return false;
+  if (isDead(actor)) return wholeAge(actor) !== null && wholeAge(actor) !== state.seen;
   const age = Number(actor.system?.details?.age);
   return Object.values(state.saves).some((s) => s.state === SAVE_STATE.owed) || (age > 0 && age !== state.seen);
 };

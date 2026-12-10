@@ -6,7 +6,9 @@
  * select writes `flags["acks-extras"].vitals.race`, the race whose row of the
  * imported Character Aging table the character reads (`lib/aging.mjs`), and its
  * Birthday row (a month of the world's calendar by its own name, and a day) the
- * date the world clock raises the age on (`birthday.mjs`).
+ * date the world clock raises the age on (`birthday.mjs`). Under it, on a
+ * Judge's seat and while an old-age save is scheduled, the Next old age save row
+ * sets that save's date the same way (`setOldAgeDue`).
  * Nothing printed is held here: the category's years are the imported row's,
  * and with nothing imported the tag keeps its plain text with the page
  * reference as its tooltip and the race select offers only its blank option.
@@ -23,10 +25,10 @@ import { raceItems } from "../classes/builder.mjs";
 import { rollStartingAge } from "../classes/starting-age.mjs";
 import { classRaceOf } from "../lib/actor-read.mjs";
 import { AGE_CATEGORIES, AGING_DOC, OPEN_END, ageCategoryOf, agingRow } from "../lib/aging.mjs";
-import { dateLabel, monthCalendar, monthMaxDaysOf } from "../lib/world-time.mjs";
+import { dateLabel, dateOfYearOf, dateOnOrAfter, monthCalendar, monthMaxDaysOf } from "../lib/world-time.mjs";
 import { BIRTHDAY_PATH, birthdayOf, birthdayUpdate } from "./birthday.mjs";
-import { agingPage, oldAgeTagOf } from "./old-age.mjs";
-import { dueOf } from "./old-age-schedule.mjs";
+import { agingPage, oldAgeStateOf, oldAgeTagOf } from "./old-age.mjs";
+import { dueOf, scheduledSave } from "./old-age-schedule.mjs";
 import { AGE_EFFECT_FLAG, ageEffectState } from "./age-effect.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { elementOf, escape as esc, makeLoc, toNum as num, unset } from "../lib/util.mjs";
@@ -191,36 +193,73 @@ export function ageEffectTip(effect) {
   ].join(" · ");
 }
 
-/** The month select's and day box's names in the form; `readAge` reads them. */
+/** The month select's and day box's names in the form; `readAge` and `readOldAgeDue` read them. */
 const BIRTHDAY_MONTH = "birthdayMonth";
 const BIRTHDAY_DAY = "birthdayDay";
+const DUE_MONTH = "oldAgeDueMonth";
+const DUE_DAY = "oldAgeDueDay";
 
 /** A month of the calendar by its own name, a numbered month where it states none. */
 const monthName = (month, index) => (month?.name ? game.i18n.localize(month.name) : loc("aging.birthday.monthN", { n: index + 1 }));
 
 /**
- * The Birthday row: a month select listing the world calendar's months by
- * their own names after a blank option, and a day box. The stored date shows,
- * a month past the calendar's last as its last month and a day past the
- * month's most as its last day, the flag itself untouched; each option carries
- * the month's most days, which bound the day box (`wireAge`). With no usable
- * calendar the row says so in one line and offers no field.
+ * A date row's two controls over the world calendar: a month select listing its
+ * months by their own names after a blank option, and a day box. `shown` (the
+ * date as the calendar's own components, or null) is selected, a month past the
+ * calendar's last as its last month and a day past the month's most as its last
+ * day; each option carries the month's most days, which bound the day box
+ * (`wireAge`).
+ */
+function dateControls(cal, id, { shown, none, monthField, dayField, monthLabel, dayLabel }) {
+  const months = cal.months.values;
+  const longest = monthMaxDaysOf(cal);
+  const held = shown ? { ...shown, month: Math.min(shown.month, months.length - 1) } : null;
+  const options = [`<option value=""${held ? "" : " selected"}>${esc(none)}</option>`]
+    .concat(months.map((m, i) => `<option value="${i}" data-days="${longest[i]}"${held?.month === i ? " selected" : ""}>${esc(monthName(m, i))}</option>`))
+    .join("");
+  const max = held ? longest[held.month] : Math.max(...longest);
+  return `<select id="${id}" name="${monthField}" aria-label="${esc(monthLabel)}">${options}</select>`
+    + `<input class="acks-input acks-extras-birthday-day" type="number" name="${dayField}" min="1" max="${max}" step="1" value="${held ? Math.min(held.day + 1, max) : ""}" aria-label="${esc(dayLabel)}">`;
+}
+
+/**
+ * The Birthday row: the date controls with the stored date shown, the flag
+ * itself untouched where it is clamped. With no usable calendar the row says so
+ * in one line and offers no field.
  */
 function birthdayRow(actor, id) {
   const cal = monthCalendar();
   const label = loc("aging.field.birthday");
   if (!cal) return `<div class="form-group"><label>${esc(label)}</label><p class="hint acks-extras-age-none">${esc(loc("aging.birthday.noCalendar"))}</p></div>`;
-  const months = cal.months.values;
-  const longest = monthMaxDaysOf(cal);
-  const stored = birthdayOf(actor);
-  const shown = stored ? { ...stored, month: Math.min(stored.month, months.length - 1) } : null;
-  const options = [`<option value=""${shown ? "" : " selected"}>${esc(loc("aging.birthday.none"))}</option>`]
-    .concat(months.map((m, i) => `<option value="${i}" data-days="${longest[i]}"${shown?.month === i ? " selected" : ""}>${esc(monthName(m, i))}</option>`))
-    .join("");
-  const max = shown ? longest[shown.month] : Math.max(...longest);
-  const control = `<select id="${id}" name="${BIRTHDAY_MONTH}" aria-label="${esc(loc("aging.birthday.month"))}">${options}</select>`
-    + `<input class="acks-input acks-extras-birthday-day" type="number" name="${BIRTHDAY_DAY}" min="1" max="${max}" step="1" value="${shown ? Math.min(shown.day + 1, max) : ""}" aria-label="${esc(loc("aging.birthday.day"))}">`;
+  const control = dateControls(cal, id, { shown: birthdayOf(actor), none: loc("aging.birthday.none"), monthField: BIRTHDAY_MONTH, dayField: BIRTHDAY_DAY, monthLabel: loc("aging.birthday.month"), dayLabel: loc("aging.birthday.day") });
   return row(id, label, control, loc("aging.birthday.hint"));
+}
+
+/**
+ * The old-age save the Next old age save row sets the date of, or null where
+ * there is none to set: this seat is not a Judge's, the world has no usable
+ * calendar, or no save is scheduled (owed, its card not yet posted, and dated).
+ * @param {object} actor
+ * @returns {(object & {id: string})|null}
+ */
+function dueSaveOf(actor) {
+  if (!game.user?.isGM || !monthCalendar()) return null;
+  const save = scheduledSave(oldAgeStateOf(actor));
+  return save && dueOf(save) !== null ? save : null;
+}
+
+/**
+ * The Next old age save row, as markup: the date controls showing the date the
+ * save falls due, which a Judge's change replaces until that save is answered.
+ * Empty where `dueSaveOf` finds no save.
+ */
+function dueRow(actor, id) {
+  const save = dueSaveOf(actor);
+  if (!save) return "";
+  const cal = monthCalendar();
+  const control = dateControls(cal, id, { shown: dateOfYearOf(dueOf(save), cal), none: loc("aging.oldAgeDue.none"), monthField: DUE_MONTH, dayField: DUE_DAY, monthLabel: loc("aging.oldAgeDue.month"), dayLabel: loc("aging.oldAgeDue.day") });
+  const hint = save.dueSet ? loc("aging.oldAgeDue.hintSet", { was: Number.isFinite(save.dueSet.was) ? dateLabel(save.dueSet.was) : "—" }) : loc("aging.oldAgeDue.hint");
+  return row(id, loc("aging.field.oldAgeDue"), control, hint);
 }
 
 /** The race keys the select offers: all six where the table is imported, none where it is not. */
@@ -231,7 +270,8 @@ const offeredRaces = () => (tableImported() ? AGING_RACES : []);
  * the fate points can sit between them. The row is the Age number with a die
  * that rolls the class's starting age, disabled with a line saying why where
  * `cls` carries no formula; the group holds Race, whose blank option names the
- * race the class gives, and Birthday under it. `seed` makes the ids unique to the window.
+ * race the class gives, Birthday under it and, on a Judge's seat while an
+ * old-age save is scheduled, Next old age save. `seed` makes the ids unique to the window.
  * @param {object} actor
  * @param {string} seed
  * @param {{cls: object|null, formula: string}} starting the actor's class and its starting age formula, "" where none
@@ -254,20 +294,21 @@ export function ageFields(actor, seed, { cls, formula }) {
     .concat(offered.map((key) => `<option value="${key}"${key === stated ? " selected" : ""}>${esc(raceLabel(key))}</option>`))
     .join("");
   const raceRow = row(id("race"), loc("aging.field.race"), `<select id="${id("race")}" name="race">${options}</select>`, loc("aging.race.hint", { cite: agingPage() }));
-  return { row: ageRow, group: `<fieldset class="acks-extras-vitals-group"><legend>${esc(loc("aging.group"))}</legend>${raceRow}${birthdayRow(actor, id("birthday"))}</fieldset>` };
+  return { row: ageRow, group: `<fieldset class="acks-extras-vitals-group"><legend>${esc(loc("aging.group"))}</legend>${raceRow}${birthdayRow(actor, id("birthday"))}${dueRow(actor, id("due"))}</fieldset>` };
 }
 
 /**
  * Wires what `ageFields` drew: a press on the die rolls the starting age it
  * carries, posts the roll to chat and puts the result in the Age box, which the
  * dialog's Save writes (the button stays disabled while the roll is out); and
- * the Birthday's month sets the most its day box takes.
+ * each date row's month sets the most its day box takes.
  */
 export function wireAge(element, actor) {
   const root = elementOf(element);
-  const month = root?.querySelector(`[name="${BIRTHDAY_MONTH}"]`);
-  const day = root?.querySelector(`[name="${BIRTHDAY_DAY}"]`);
-  if (month && day) {
+  for (const [monthField, dayField] of [[BIRTHDAY_MONTH, BIRTHDAY_DAY], [DUE_MONTH, DUE_DAY]]) {
+    const month = root?.querySelector(`[name="${monthField}"]`);
+    const day = root?.querySelector(`[name="${dayField}"]`);
+    if (!month || !day) continue;
     month.addEventListener("change", () => {
       const days = Number(month.selectedOptions?.[0]?.dataset?.days);
       if (days > 0) day.max = String(days);
@@ -335,4 +376,34 @@ function birthdayChange(elements, actor) {
  */
 export function readAge(elements, actor) {
   return { ...raceChange(elements, actor), ...birthdayChange(elements, actor) };
+}
+
+/**
+ * What the Next old age save row asks for: `{id, at}` for `setOldAgeDue`, or
+ * null where the row asks for nothing (no row was drawn, the date is the one it
+ * showed, or the date typed is not one the calendar has). The month's index and
+ * the day, less one, are the calendar's own components; the date is read as the
+ * first such day not before today. A blank month, or the date the window gave,
+ * asks to remove the Judge's date (`at` null) where one is set.
+ * @param {object} elements the form's `elements`
+ * @param {object} actor
+ * @returns {{id: string, at: number|null}|null}
+ */
+export function readOldAgeDue(elements, actor) {
+  const save = elements[DUE_MONTH] ? dueSaveOf(actor) : null;
+  const cal = monthCalendar();
+  if (!save || !cal) return null;
+  const clear = save.dueSet ? { id: save.id, at: null } : null;
+  const picked = elements[DUE_MONTH].value;
+  if (picked === "") return clear;
+  const month = Number(picked);
+  const most = monthMaxDaysOf(cal)[month];
+  if (!Number.isInteger(month) || !(most > 0)) return null;
+  const typed = Math.floor(Number(elements[DUE_DAY]?.value));
+  const day = Math.min(Math.max(Number.isFinite(typed) ? typed : 1, 1), most) - 1;
+  const held = dateOfYearOf(dueOf(save), cal);
+  if (held && held.month === month && held.day === day) return null;
+  const at = dateOnOrAfter(game.time.worldTime, { month, day });
+  if (at === null) return null;
+  return dateLabel(at) === dateLabel(save.dueAt) ? clear : { id: save.id, at };
 }

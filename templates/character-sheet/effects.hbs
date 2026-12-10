@@ -91,14 +91,14 @@
         {{!-- What a wound's cell asks of the player: the prime requisite to pick, the next death save, and a henchman's loyalty penalty to record. --}}
         <div class="acks-extras-wounds__detail" data-effect-id="{{w.id}}">
           {{#if w.prime}}
-          <label class="acks-extras-wounds__cell" data-tooltip-text="{{w.prime.tip}}"><span class="acks-extras-frame__row-line">{{w.prime.label}}</span>
+          <label class="acks-row acks-row--wrap" data-tooltip-text="{{w.prime.tip}}"><span class="acks-extras-frame__row-line">{{w.prime.label}}</span>
             <select class="acks-input acks-extras-wounds__tier" data-wound-prime aria-label="{{localize 'ACKS-CHARACTER.wounds.prime.aria'}}" {{disabled (not @root.editable)}}>
               {{#each w.prime.options as |o|}}<option value="{{o.key}}" {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}
             </select>
             <span class="acks-extras-frame__row-line">{{w.prime.of}}</span></label>
           {{/if}}
           {{#if w.death}}
-          <div class="acks-extras-wounds__cell">
+          <div class="acks-row acks-row--wrap">
             <span class="acks-extras-frame__row-line">{{w.death.line}}</span>
             {{#if w.death.editable}}<input class="acks-input acks-extras-wounds__tier" type="text" size="12" data-wound-due value="{{w.death.date}}" aria-label="{{localize 'ACKS-CHARACTER.wounds.death.aria'}}" data-tooltip-text="{{w.death.tip}}">{{else}}<span class="acks-extras-frame__row-line acks-nums" data-tooltip-text="{{w.death.tip}}">{{w.death.date}}</span>{{/if}}
           </div>
@@ -107,7 +107,7 @@
           {{#if w.loyalty.recorded}}
           <span class="acks-extras-frame__row-line">{{w.loyalty.recorded}}</span>
           {{else}}
-          <div class="acks-extras-wounds__cell">
+          <div class="acks-row acks-row--wrap" data-wound-loyalty>
             <span class="acks-extras-frame__row-line">{{localize "ACKS-CHARACTER.wounds.loyalty.label"}}</span>
             <select class="acks-input acks-extras-wounds__tier" data-wound-loyalty-kind aria-label="{{localize 'ACKS-CHARACTER.wounds.loyalty.aria'}}">
               {{#each w.loyalty.options as |o|}}<option value="{{o.key}}" data-figure="{{o.figure}}" {{#if o.disabled}}disabled{{/if}} {{#if o.selected}}selected{{/if}}>{{o.label}}</option>{{/each}}

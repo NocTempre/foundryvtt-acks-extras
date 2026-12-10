@@ -102,3 +102,4 @@ the code, not missing from it; the rulings behind the built half are
   as imported figures through `placeSummons`' `preConfirm`, which a spell
   entry does not yet reach. The prompt's spell choice records the cast and
   constrains nothing.
+- **A wound's loyalty press does not preselect the kind.** The row (`character-sheet/wounds.mjs` `loyaltyCell`) offers the kinds its category can be and opens on the first with a figure, not on the one the wound's severity names.
