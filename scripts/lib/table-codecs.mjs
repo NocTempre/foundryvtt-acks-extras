@@ -201,6 +201,23 @@ export const columnsOf = (table) => {
 /** The row's stamp, `flags["acks-extras"].cookbook`, or `{}`. */
 const rowStamp = (result) => result?.flags?.[MODULE_ID]?.cookbook ?? {};
 
+/** Whether two row stamps name the same book and page; a row carries them only where they differ from its table's. */
+const sameRowSource = (a, b) => (a.book ?? undefined) === (b.book ?? undefined) && (a.cite ?? undefined) === (b.cite ?? undefined);
+
+/**
+ * Whether any row the import writes holds a stamp whose `book` or `cite` differs
+ * from the stored row of the same part: a provenance move, which a digest of
+ * the row's words and figures does not see. A part the table does not hold yet
+ * is not a move.
+ * @param {object[]} stored the table's results
+ * @param {object[]} desired the results `toDocsOf` wrote
+ * @returns {boolean}
+ */
+export function rowSourcesMoved(stored, desired) {
+  const byPart = new Map((stored ?? []).filter((r) => rowStamp(r).part !== undefined).map((r) => [String(rowStamp(r).part), r]));
+  return (desired ?? []).some((d) => byPart.has(String(rowStamp(d).part)) && !sameRowSource(rowStamp(byPart.get(String(rowStamp(d).part))), rowStamp(d)));
+}
+
 const normalValue = (v) => (isBlank(v) ? null : v);
 
 /**
@@ -342,7 +359,8 @@ export function toDocsOf(codec, table, ctx = {}) {
       results: (data.results ?? []).map((r, i) => {
         const part = r.flags?.[MODULE_ID]?.cookbook?.part ?? String(i + 1);
         const sum = rowDigest(r, codec.columns);
-        return { ...r, flags: { ...r.flags, [MODULE_ID]: { ...r.flags?.[MODULE_ID], cookbook: sourceStamp({ part, sum }) } } };
+        const { book, cite } = r.flags?.[MODULE_ID]?.cookbook ?? {};
+        return { ...r, flags: { ...r.flags, [MODULE_ID]: { ...r.flags?.[MODULE_ID], cookbook: sourceStamp({ part, sum, book, cite }) } } };
       }),
     },
   }));
@@ -399,11 +417,12 @@ export function decodeTable(key, docs) {
 /**
  * A registry document's WORLD layer from its two sources: what the
  * `importedTables` setting still holds for it (tables with no codec) and the
- * tables decoded from documents. A decoded table wins a tie; `cites` and
- * `source` are filled from the documents' stamps so `citeOf` still answers.
+ * tables decoded from documents. A decoded table wins a tie; `cites`,
+ * `subCites` (`{tableId: {subKey: cite}}`) and `source` are filled from the
+ * documents' stamps so `citeOf` still answers.
  * @param {string} docId
  * @param {object|null} stored the setting's document
- * @param {{tables: object, cites?: object, book?: string|null}|null} decoded
+ * @param {{tables: object, cites?: object, subCites?: object, book?: string|null}|null} decoded
  * @returns {object|null} null where neither source has the document
  */
 export function worldLayer(docId, stored, decoded) {
@@ -415,6 +434,7 @@ export function worldLayer(docId, stored, decoded) {
     id: docId,
     ...(source ? { source } : {}),
     cites: { ...(stored?.cites ?? {}), ...(decoded.cites ?? {}) },
+    subCites: { ...(stored?.subCites ?? {}), ...(decoded.subCites ?? {}) },
     tables: { ...(stored?.tables ?? {}), ...decoded.tables },
   };
 }
@@ -439,7 +459,8 @@ function carryValues(desired, stored, keys, columns) {
   }
   const flags = { ...desired.flags, [MODULE_ID]: { ...desired.flags?.[MODULE_ID], row } };
   const carried = { ...desired, flags };
-  return { ...carried, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], cookbook: sourceStamp({ part: rowStamp(desired).part, sum: rowDigest(carried, columns) }) } } };
+  const { book, cite } = rowStamp(desired);
+  return { ...carried, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], cookbook: sourceStamp({ part: rowStamp(desired).part, sum: rowDigest(carried, columns), book, cite }) } } };
 }
 
 /**
@@ -449,7 +470,9 @@ function carryValues(desired, stored, keys, columns) {
  * nothing. An unedited row (its digest equals its `sum`) is rewritten; an edited
  * one is held, and a `take` decision rewrites it. A stamped row the import no
  * longer writes is removed when unedited, held when edited. A row the import
- * writes that the table lacks is created.
+ * writes that the table lacks is created. A row whose digest is equal but whose
+ * stamp names another `book` or `cite` is rewritten: nothing of the Judge's is
+ * in it.
  *
  * @param {object} args
  * @param {object[]} args.stored the table's results (`{_id, range, description, flags}`)
@@ -482,7 +505,10 @@ export function planRows({ stored, desired, columns, own = null, uuid, name = ""
     }
     const d = carried.length ? carryValues(incomingRow, e, carried, columns) : incomingRow;
     const incoming = rowStamp(d).sum;
-    if (rowDigest(e, columns) === incoming) continue;
+    if (rowDigest(e, columns) === incoming) {
+      if (!sameRowSource(rowStamp(e), rowStamp(d))) plan.update.push({ ...d, _id: e._id });
+      continue;
+    }
     if (rowEdited(e, columns)) {
       const edit = heldEdit({ uuid, name, path: `results.${part}`, current: rowFacts(e, columns), page: rowFacts(d, columns), cite, unstamped: !rowStamp(e).sum });
       if (decides(decision, edit.key) !== "take") {

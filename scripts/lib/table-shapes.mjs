@@ -10,9 +10,14 @@
  * - An *index* is a table of document results, one per sub-table, `part` the
  *   sub-table's key. A grid is an index that is not rolled plus a rolled band
  *   table per column.
+ * - A *tail* is a band whose result is a document result linking a rolled
+ *   table of inner bands, so core's Draw follows the link. Its sub-key is
+ *   `<list>.tail<part>` (`tailKeyOf`), the band's place and never a printed
+ *   figure.
  *
  * The factories at the foot (`gridCodec`, `listsCodec`, `scalarCodec`,
- * `recordsCodec`, `rowListCodec`) build the codecs most tables are.
+ * `recordsCodec`, `recordCodec`, `rowListCodec`, `bandListCodec`) build the
+ * codecs most tables are.
  *
  * A key the page's own words fold to is never a `part`: such a row's part is
  * `hash36` of what identifies it and the words sit in a `nameKey` column.
@@ -170,6 +175,61 @@ export function readBands(doc, read, spec) {
 /** The face a band list is rolled on: its furthest finite edge. */
 export const topOf = (bands) => Math.max(1, ...(bands ?? []).map((b) => Number(b?.max ?? b?.min) || 0));
 
+/* ------------------------- tails ------------------------- */
+
+/** The sub-key of the tail the band at `part` links: `<list>.tail<part>`, or `tail<part>` where the list is the table's only one. */
+export const tailKeyOf = (list, part) => `${list ? `${list}.` : ""}tail${part}`;
+
+/**
+ * A band list whose bands may carry a tail: each band `tailOf` answers an array
+ * for is a document result linking its own rolled sub-table of the inner bands
+ * (`uuidOf(ctx, tailKeyOf(list, part))`), `part` the band's place; the rest are
+ * text results as in `bandResults`. Tails come first, as a codec's sub-tables do.
+ * @param {object} args
+ * @param {string} args.name the list table's name
+ * @param {string|null} [args.list] the list's sub-key; null where the list is the codec's main table
+ * @param {object[]} args.bands
+ * @param {BandSpec} args.band how an outer band is written
+ * @param {(band: object) => object[]|null|undefined} args.tailOf a band's inner bands, or none
+ * @param {BandSpec} [args.tailBand] how an inner band is written; defaults to `band`
+ * @param {object} [args.ctx] the codec context (`uuidFor`, `idFor`)
+ * @returns {{subKey: string|null, data: object}[]} each tail, then the list's own table
+ */
+export function tailedBandList({ name, list = null, bands, band, tailOf, tailBand = band, ctx = {} }) {
+  const tails = [];
+  const results = (bands ?? []).map((b, i) => {
+    const part = i + 1;
+    const spec = { part, text: band.text ? band.text(b) : "", range: rangeFor(b?.min, b?.max), row: pick(b, band.cols ?? []) };
+    const inner = tailOf(b);
+    if (!Array.isArray(inner)) return resultData(spec);
+    const subKey = tailKeyOf(list, part);
+    const tailName = subName(name, `tail ${part}`);
+    tails.push({ subKey, data: tableData({ name: tailName, formula: dieOf(topOf(inner)), results: bandResults(inner, tailBand) }) });
+    return resultData({ ...spec, name: spec.text || tailName, link: uuidOf(ctx, subKey) });
+  });
+  return [...tails, { subKey: list, data: tableData({ name, formula: dieOf(topOf(bands)), results }) }];
+}
+
+/**
+ * Reads a list `tailedBandList` wrote: its bands in table order, each band
+ * whose place has a tail table carrying that tail's bands under `field`. A
+ * result the import did not write names no tail.
+ * @param {Map<string|null, object>} subs the codec's documents by sub-key (`bySub(docs)`)
+ * @param {string|null} list the list's sub-key
+ * @param {object} read a reader from `makeReader`
+ * @param {BandSpec} band
+ * @param {{tailBand?: BandSpec, field?: string}} [options]
+ */
+export function readTailedBandList(subs, list, read, band, { tailBand = band, field = "tail" } = {}) {
+  const doc = subs.get(list ?? null);
+  const results = inOrder(doc);
+  return readBands(doc, read, band).map((b, i) => {
+    const part = partOf(results[i]);
+    const tail = part === null ? undefined : subs.get(tailKeyOf(list, part));
+    return tail ? { ...b, [field]: readBands(tail, read, tailBand) } : b;
+  });
+}
+
 /* ------------------------- indexes ------------------------- */
 
 /**
@@ -322,24 +382,79 @@ export function recordsCodec(tableId, { columns, wrap = null, nullBlank = false,
 }
 
 /**
- * A list of typed rows, `{rows: [...]}`, one result each by ordinal; not
- * rolled.
+ * One row of typed figures, the table JSON the record itself (`{dice, avg}`);
+ * not rolled. A figure that is blank reads absent, or null with `nullBlank`.
  * @param {string} tableId
  * @param {{columns: object[], nullBlank?: boolean}} args
  */
-export function rowListCodec(tableId, { columns, nullBlank = false }) {
+export function recordCodec(tableId, { columns, nullBlank = false }) {
   const name = tableName(tableId);
   const keys = columns.map((c) => c.key);
   return {
     columns,
     rolled: false,
     toDocs(table) {
-      const entries = (table?.rows ?? []).map((record, i) => ({ key: String(i + 1), text: "", row: pick(record, keys) }));
+      return [{ subKey: null, data: tableData({ name, formula: dieOf(1), results: keyedResults([{ key: "1", text: "", row: pick(table, keys) }]) }) }];
+    },
+    fromDocs(docs, read) {
+      const main = mainOf(docs);
+      const first = stampedIn(main)[0];
+      return first ? readCols(main, first.result, read, keys, nullBlank) : {};
+    },
+  };
+}
+
+/**
+ * A list of typed rows, `{<key>: [...]}`, one result each by ordinal; not
+ * rolled. The order of the rows is the table's.
+ * @param {string} tableId
+ * @param {object} args
+ * @param {object[]} args.columns
+ * @param {string} [args.key] the key the list sits under in the table JSON; `rows` by default
+ * @param {boolean} [args.nullBlank]
+ */
+export function rowListCodec(tableId, { columns, key = "rows", nullBlank = false }) {
+  const name = tableName(tableId);
+  const keys = columns.map((c) => c.key);
+  return {
+    columns,
+    rolled: false,
+    toDocs(table) {
+      const entries = (table?.[key] ?? []).map((record, i) => ({ key: String(i + 1), text: "", row: pick(record, keys) }));
       return [{ subKey: null, data: tableData({ name, formula: dieOf(entries.length), results: keyedResults(entries) }) }];
     },
     fromDocs(docs, read) {
       const main = mainOf(docs);
-      return { rows: stampedIn(main).map(({ result }) => readCols(main, result, read, keys, nullBlank)) };
+      return { [key]: stampedIn(main).map(({ result }) => readCols(main, result, read, keys, nullBlank)) };
+    },
+  };
+}
+
+/**
+ * One rolled band list. `wrap` names the key the bands sit under in the table
+ * JSON (the bare array where absent). With `tail`, a band it names an inner
+ * list for is a link to that list's own table (`tailedBandList`), and the read
+ * puts the inner bands back under `tail.field`.
+ * @param {string} tableId
+ * @param {object} args
+ * @param {BandSpec} args.band
+ * @param {object[]} [args.columns]
+ * @param {string} [args.wrap]
+ * @param {{of: (band: object) => object[]|null|undefined, band?: BandSpec, field?: string}} [args.tail]
+ */
+export function bandListCodec(tableId, { band, columns = [], wrap = null, tail = null }) {
+  const name = tableName(tableId);
+  return {
+    columns,
+    rolled: true,
+    toDocs(table, ctx = {}) {
+      const bands = (wrap ? table?.[wrap] : table) ?? [];
+      if (tail) return tailedBandList({ name, bands, band, tailOf: tail.of, tailBand: tail.band, ctx });
+      return [{ subKey: null, data: tableData({ name, formula: dieOf(topOf(bands)), results: bandResults(bands, band) }) }];
+    },
+    fromDocs(docs, read) {
+      const bands = tail ? readTailedBandList(bySub(docs), null, read, band, { tailBand: tail.band, field: tail.field }) : readBands(mainOf(docs), read, band);
+      return wrap ? { [wrap]: bands } : bands;
     },
   };
 }

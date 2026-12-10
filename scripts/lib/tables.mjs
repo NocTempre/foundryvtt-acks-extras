@@ -514,18 +514,20 @@ export function incompleteRows(docId, tableId) {
 /**
  * The page a table was read from, as its importer recorded it in the
  * document's `cites` (`{tableId: "RR p. 505"}`), else the document's own
- * `source.pages`. Answers for the layer a read takes the table from, and null
+ * `source.pages`; with `subKey`, the page of that sub-table (or keyed row) from
+ * `subCites` (`{tableId: {subKey: cite}}`) first. Answers for the layer a read
+ * takes the table from, and null
  * when that layer is a Judge's override or a module's sample: neither holds a
  * page's rows, so neither has a page to point at. A table no layer holds starts
  * its load where the provider can supply it, and answers null meanwhile.
  */
-export function citeOf(docId, tableId) {
+export function citeOf(docId, tableId, subKey = null) {
   const layers = _layers.get(docId);
   const top = layers?.size ? [...layers.keys()].sort((a, b) => b - a).find((p) => layers.get(p)?.tables?.[tableId] != null) : null;
   if (top == null) askSource(registry(), docId, tableId);
   if (top == null || top === PRIORITY.OVERRIDE || top === PRIORITY.SAMPLE) return null;
   const doc = layers.get(top);
-  return doc.cites?.[tableId] ?? doc.source?.pages ?? null;
+  return (subKey == null ? null : doc.subCites?.[tableId]?.[subKey]) ?? doc.cites?.[tableId] ?? doc.source?.pages ?? null;
 }
 
 /* ------------------------- a printed result's words ------------------------- */

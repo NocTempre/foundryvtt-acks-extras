@@ -7,9 +7,14 @@
  * Folders inside the compendium: the document, then (only where the table has
  * sub-tables) the table. Each table document is created under `tableDocId` of
  * its stamp (`table.<docId>.<tableId>[.<subKey>]`, written through
- * `sourceStamp` with its book and page and the `sum` of its column set), so a
+ * `sourceStamp` with its book id, its page and the `sum` of its column set), so a
  * reader finds it by id and a result's link to a sub-table is that sub-table's
- * Compendium uuid; each result is stamped `{part, sum}`. A re-import rewrites
+ * Compendium uuid; each result is stamped `{part, sum}`. A page is the table's
+ * (`cites[tableId]`) unless the document's `subCites[tableId][key]` gives a
+ * sub-table its own, or, in a table with no sub-table of that key, the row
+ * whose part is the key (its stamp then carries `cite`, and `book` where the
+ * book differs from the table's). A stamp is replaced whole where it changes,
+ * so a key it no longer carries is gone. A re-import rewrites
  * what the Judge has not edited, holds what it has (`planRows`, `planColumns`)
  * and reports the held edits; a `take` decision overwrites them. The switches
  * (`rolled`, `validate`), the table's name and its sheet
@@ -23,8 +28,9 @@ import { ensureFolderIn, ensureRulesPack } from "../lib/library-target.mjs";
 import { rulesPack, shelfIndex } from "../lib/library.mjs";
 import { sourceStamp } from "../lib/source-stamp.mjs";
 import {
-  codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
+  codecFor, columnsDigest, columnsOf, decodeTable, planColumns, planRows, rowSourcesMoved, sameColumn, tableDocId, tableStampId, toDocsOf, unfitRows,
 } from "../lib/table-codecs.mjs";
+import { replaced } from "../lib/util.mjs";
 import { htmlText } from "../lib/secrets.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
 import { bookOfCite } from "../importer/books.mjs";
@@ -37,7 +43,7 @@ const TABLE_KIND = "kind.tableExtraction";
 /**
  * Splits a ruledata document into the tables that have a codec and the rest.
  * @param {{id: string, tables?: object}} doc
- * @returns {{codec: {tableId: string, table: object, codec: object}[], rest: object}} `rest` is the document without the codec tables (and without their cites)
+ * @returns {{codec: {tableId: string, table: object, codec: object}[], rest: object}} `rest` is the document without the codec tables (and without their cites and sub cites)
  */
 export function splitCodecTables(doc) {
   const codec = [];
@@ -48,8 +54,8 @@ export function splitCodecTables(doc) {
     else tables[tableId] = table;
   }
   if (!codec.length) return { codec, rest: doc };
-  const cites = Object.fromEntries(Object.entries(doc.cites ?? {}).filter(([k]) => k in tables));
-  return { codec, rest: { ...doc, tables, ...(doc.cites ? { cites } : {}) } };
+  const kept = (map) => Object.fromEntries(Object.entries(map).filter(([k]) => k in tables));
+  return { codec, rest: { ...doc, tables, ...(doc.cites ? { cites: kept(doc.cites) } : {}), ...(doc.subCites ? { subCites: kept(doc.subCites) } : {}) } };
 }
 
 /**
@@ -68,7 +74,7 @@ export const mayWriteTables = () => {
  * A seat or pack that may not write it refuses every table (`refused`) with a
  * notice, never a fallback copy.
  *
- * @param {object} doc the ruledata document (`{id, source, cites, tables}`)
+ * @param {object} doc the ruledata document (`{id, source, cites, subCites, tables}`)
  * @param {{tableId: string, table: object, codec: object}[]} entries `splitCodecTables(doc).codec`
  * @param {object} [options]
  * @param {unknown} [options.decision] the caller's word on held edits, as `decides` takes it
@@ -116,7 +122,24 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
   const cite = doc.cites?.[tableId] ?? doc.source?.pages;
   // The stamp's book is a registry id, never the document's source label; a cite naming several books, or none, leaves it out.
   const book = bookOfCite(cite) ?? undefined;
-  const built = toDocsOf(codec, table, { idFor, uuidFor });
+  const subCites = doc.subCites?.[tableId] ?? {};
+  // A sub-table is stamped with its own page where the document gives one, else the table's.
+  const sourceOf = (subKey) => {
+    const own = subKey ? (subCites[subKey] ?? cite) : cite;
+    return { cite: own, book: own === cite ? book : (bookOfCite(own) ?? undefined) };
+  };
+  const made = toDocsOf(codec, table, { idFor, uuidFor });
+  // A key of `subCites` that names no sub-table is a row of the main table: its stamp carries the page where it differs from the table's.
+  const subKeys = new Set(made.map((b) => b.subKey).filter(Boolean));
+  const rowCites = new Map(Object.entries(subCites).filter(([key]) => !subKeys.has(key)));
+  const withRowSource = (result) => {
+    const own = rowCites.get(String(result.flags?.[MODULE_ID]?.cookbook?.part));
+    if (own === undefined) return result;
+    const ownBook = bookOfCite(own);
+    const stamp = { ...result.flags[MODULE_ID].cookbook, ...(own !== cite ? { cite: own } : {}), ...(ownBook && ownBook !== book ? { book: ownBook } : {}) };
+    return { ...result, flags: { ...result.flags, [MODULE_ID]: { ...result.flags[MODULE_ID], cookbook: stamp } } };
+  };
+  const built = rowCites.size ? made.map((b) => (b.subKey ? b : { ...b, data: { ...b.data, results: b.data.results.map(withRowSource) } })) : made;
 
   for (const { subKey, data } of built) {
     if (!String(data.formula ?? "").trim()) throw new Error(`${key}${subKey ? `.${subKey}` : ""} has no formula`);
@@ -134,8 +157,9 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     : null;
   const sameSource = existing.every((t) => {
     const stamp = t.data.flags?.[MODULE_ID]?.cookbook ?? {};
-    return (stamp.cite ?? undefined) === (cite ?? undefined) && (stamp.book ?? undefined) === (book ?? undefined);
-  });
+    const want = sourceOf(t.parsed.subKey ?? null);
+    return (stamp.cite ?? undefined) === (want.cite ?? undefined) && (stamp.book ?? undefined) === (want.book ?? undefined);
+  }) && built.every((b) => !rowSourcesMoved(bySub.get(b.subKey ?? null)?.results, b.data.results));
   const wanted = columnsDigest(codec.columns);
   const sameColumns = existing.every((t) => columnsDigest(columnsOf(t.data)) === wanted);
   if (current && sameSource && sameColumns && sameValue(current.table, table)) return { changed: false, held: [] };
@@ -148,7 +172,9 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     folderId ??= (await ensureFolderIn(pack, "RollTable", [tableLabel(doc.id), ...(hasSubs ? [tableLabel(tableId)] : [])], { claims }))?.id ?? null;
     return folderId;
   };
-  const stampFor = (subKey, sum) => sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book, kind: TABLE_KIND, cite, sum });
+  const stampFor = (subKey, sum) => sourceStamp({ id: tableStampId(doc.id, tableId, subKey), book: sourceOf(subKey).book, kind: TABLE_KIND, cite: sourceOf(subKey).cite, sum });
+  // An update names the stamp whole: a merge would leave a `book` or `cite` the stamp no longer carries.
+  const withStamp = (result) => ({ ...result, flags: { ...result.flags, [MODULE_ID]: { ...result.flags?.[MODULE_ID], cookbook: replaced(result.flags[MODULE_ID].cookbook) } } });
 
   const creates = [];
   for (const { subKey, data } of built) {
@@ -161,24 +187,25 @@ async function writeOne(doc, { tableId, table, codec }, { decision, claims, pack
     const live = liveBySub.get(subKey ?? null);
     if (!live) continue;
     const stamp = stored.flags?.[MODULE_ID]?.cookbook ?? {};
-    const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codec.columns, uuid: live.uuid, name: stored.name, cite: cite ?? "", decision });
+    const src = sourceOf(subKey);
+    const cols = planColumns({ stored: columnsOf(stored), sum: stamp.sum, columns: codec.columns, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
     const own = cols.write ? codec.columns : columnsOf(stored);
     misfit(subKey, data, codec.columns.filter((c) => own.some((o) => sameColumn(o, c))));
-    const rows = planRows({ stored: stored.results, desired: data.results, columns: codec.columns, own, uuid: live.uuid, name: stored.name, cite: cite ?? "", decision });
+    const rows = planRows({ stored: stored.results, desired: data.results, columns: codec.columns, own, uuid: live.uuid, name: stored.name, cite: src.cite ?? "", decision });
     held.push(...rows.held, ...(cols.held ? [cols.held] : []));
     const options = { [IMPORT_WRITE]: true };
     const patch = {};
     if (stored.formula !== data.formula) patch.formula = data.formula;
     if (htmlText(stored.description) !== htmlText(data.description)) patch.description = data.description;
-    const citeMoved = (stamp.cite ?? undefined) !== (cite ?? undefined) || (stamp.book ?? undefined) !== (book ?? undefined);
+    const citeMoved = (stamp.cite ?? undefined) !== (src.cite ?? undefined) || (stamp.book ?? undefined) !== (src.book ?? undefined);
     if (Object.keys(patch).length || cols.write || citeMoved) {
       const sum = cols.write ? columnsDigest(codec.columns) : (stamp.sum ?? columnsDigest(codec.columns));
-      const flags = { [MODULE_ID]: { ...(cols.write ? { columns: structuredClone(codec.columns) } : {}), cookbook: stampFor(subKey, sum) } };
+      const flags = { [MODULE_ID]: { ...(cols.write ? { columns: structuredClone(codec.columns) } : {}), cookbook: replaced(stampFor(subKey, sum)) } };
       await live.update({ ...patch, flags }, options);
       changed = true;
     }
     if (rows.remove.length) await live.deleteEmbeddedDocuments("TableResult", rows.remove, options);
-    if (rows.update.length) await live.updateEmbeddedDocuments("TableResult", rows.update, options);
+    if (rows.update.length) await live.updateEmbeddedDocuments("TableResult", rows.update.map(withStamp), options);
     if (rows.create.length) await live.createEmbeddedDocuments("TableResult", rows.create, options);
     if (rows.remove.length || rows.update.length || rows.create.length) changed = true;
   }

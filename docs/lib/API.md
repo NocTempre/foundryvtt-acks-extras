@@ -178,15 +178,15 @@ sample down into the write.
 
 **Where a table was read** (apiVersion 20). A document may carry
 `cites: { tableId: "RR p.505" }` beside `tables`, one citation per table in the
-cookbook's form. The importer writes it: a raw table cites its extraction's printed
-page (every block's page for a table gathered from several, only the blocks a
-run actually read), and an assembled table cites the raw tables its binding's
-`PRODUCES` map names. The classes registry cites each class table with its
-class item's `source.cite`. `citeOf(docId, tableId)` answers from the layer a read
-takes the table from, falling back to that layer's `source.pages`; it returns
-null for a table no layer holds, and for one a Judge's override or a module's
-sample supplies, since neither was read off a page. A document with no `cites`
-shows the document's pages.
+cookbook's form, and `subCites: { tableId: { subKey: cite } }` for a sub-table or
+keyed row read from another page. The importer writes both: a raw table cites its
+extraction's printed page (every block's page for a table gathered from several,
+only the blocks a run read), and an assembled table cites the raw tables its
+binding's `PRODUCES` map names. The classes registry cites each class table with
+its class item's `source.cite`. `citeOf(docId, tableId, subKey?)` answers from the
+layer a read takes the table from: the sub cite, else the table's, else that
+layer's `source.pages`; null for a table no layer holds, and for one a Judge's
+override or a module's sample supplies, since neither was read off a page.
 
 **A result's words** (apiVersion 106). `resultText(table, key)` answers the
 words a table prints for one result, whether its cell holds the string or a

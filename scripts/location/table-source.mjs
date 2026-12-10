@@ -33,7 +33,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { codecIds, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
 import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
 
-/** docId → `{tables, cites, book, members}`: what this client has decoded; `members` maps a tableId to the document ids its decode read. */
+/** docId → `{tables, cites, subCites, book, members}`: what this client has decoded; `subCites` is `{tableId: {key: cite}}` for each sub-table, and each row of the main table, whose stamp names a page other than the table's; `members` maps a tableId to the document ids its decode read. */
 const decoded = new Map();
 
 /** Called with a docId after its decoded layer changed. */
@@ -131,6 +131,30 @@ export async function idsHeld(pack, docId) {
   return [...groupMembers(pack, docId).values()].flatMap((subs) => [...subs.values()].map((row) => row._id));
 }
 
+/**
+ * The pages a table's parts were read from where they differ from the table's:
+ * each sub-table's stamp, and each stamped row of the main table whose stamp
+ * carries a `cite`, by sub-key or part.
+ * @param {{subKey: string|null, doc: object}[]} docs the table's documents as data
+ * @param {string|undefined} cite the main table's stamped page
+ * @returns {Record<string, string>}
+ */
+function subCitesOf(docs, cite) {
+  const out = {};
+  for (const { subKey, doc } of docs) {
+    if (subKey !== null) {
+      const own = doc.flags?.[MODULE_ID]?.cookbook?.cite;
+      if (own && own !== cite) out[subKey] = own;
+      continue;
+    }
+    for (const result of doc.results ?? []) {
+      const stamp = result.flags?.[MODULE_ID]?.cookbook;
+      if (stamp?.cite && stamp.part !== undefined) out[String(stamp.part)] = stamp.cite;
+    }
+  }
+  return out;
+}
+
 /** Reads, decodes and registers `wanted` (`<docId>.<tableId>` keys, or every key the pack holds for `docId` when null). */
 async function run(docId, wanted) {
   const pack = livePack();
@@ -140,7 +164,7 @@ async function run(docId, wanted) {
   const keys = wanted ?? [...groups.keys()];
   const ids = keys.flatMap((key) => [...(groups.get(key)?.values() ?? [])].map((row) => row._id));
   const byId = new Map((await loadIds(pack, ids)).map((doc) => [doc.id, doc]));
-  const entry = decoded.get(docId) ?? { tables: {}, cites: {}, book: null, members: new Map() };
+  const entry = decoded.get(docId) ?? { tables: {}, cites: {}, subCites: {}, book: null, members: new Map() };
   let changed = false;
   for (const key of keys) {
     const tableId = tableIdOfKey(key);
@@ -150,6 +174,7 @@ async function run(docId, wanted) {
       if (entry.members.delete(tableId)) {
         delete entry.tables[tableId];
         delete entry.cites[tableId];
+        delete entry.subCites[tableId];
         changed = true;
       }
       continue;
@@ -160,10 +185,14 @@ async function run(docId, wanted) {
     try {
       const read = decodeTable(key, docs);
       if (!read) continue;
-      const stamp = docs.find((d) => d.subKey === null).doc.flags?.[MODULE_ID]?.cookbook ?? {};
+      const main = docs.find((d) => d.subKey === null).doc;
+      const stamp = main.flags?.[MODULE_ID]?.cookbook ?? {};
       entry.tables[tableId] = read.table;
       if (stamp.cite) entry.cites[tableId] = stamp.cite;
       else delete entry.cites[tableId];
+      const own = subCitesOf(docs, stamp.cite);
+      if (Object.keys(own).length) entry.subCites[tableId] = own;
+      else delete entry.subCites[tableId];
       entry.book ??= stamp.book ?? null;
       entry.members.set(tableId, docs.map((d) => d.doc._id));
       tellUnread(read.unread);
@@ -214,7 +243,7 @@ export function startTableSource() {
   globalThis.acksExtras?.lib?.tables?.setTableSource?.(tableSource);
 }
 
-/** What one document id has decoded on this client (`{tables, cites, book}`), or null. */
+/** What one document id has decoded on this client (`{tables, cites, subCites, book}`), or null. */
 export const decodedDoc = (docId) => decoded.get(docId) ?? null;
 
 /** Every document id with a table decoded on this client. */

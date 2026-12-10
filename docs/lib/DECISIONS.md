@@ -4949,3 +4949,21 @@ This supersedes in part, each under seven days old, with the importer entry's ev
 - A warm at `ready`, which 2026-11-28 retired.
 
 **Cost.** A public API read (`acksExtras.henchmen.rules.*` and the like) stays synchronous: a caller outside the module awaits `acksExtras.lib.tables.ensure` first, or reads null. A sample or catalog layer holding the same table id would answer before the imported table loads; none exists for these documents.
+
+## 2026-12-10 — Table shapes for tails, one-row records and per-part provenance (T3a)
+
+Extends "Encounter, rarity and people tables are RollTables" and the wound entry; supersedes nothing. Written for the treasure, harvest and magic-item codecs (T3b, T3c), which need these before they can be built. Example: a magic-item list whose band opens a smaller list is one rolled table whose result links a second rolled table, and the Draw core makes on the first follows the link.
+
+**Ruled.**
+- **New shapes in `lib/table-shapes.mjs`.**
+  - `recordCodec` is one row of typed figures, the table JSON the record itself.
+  - `rowListCodec` takes `{key}`, the name the list sits under (`rows` stays the default).
+  - `bandListCodec` is one rolled band list, bare or under `wrap`.
+  - A tail is a band whose result is a document result linking a rolled table of inner bands (`tailedBandList`, `readTailedBandList`): the sub-key is `<list>.tail<part>`, the band's place and never a printed figure, so a re-import matches it again.
+- **A page for a part is `doc.subCites[tableId][key]`**, a map of its own and never a dotted key in `cites`, whose keyspace is the document's table ids. The key names a sub-table, or, where the table has no sub-table of that key, the row of the main table whose part it is. A sub-table is stamped with its own page, falling back to the table's; such a row carries `cite` (and `book` where the book differs from the table's) in its row stamp and nothing where it does not. A decoded document gathers them back into the WORLD layer, and `citeOf(docId, tableId, subKey?)` answers the part's page first.
+- **`book` is a registry id from `bookOfCite`** of the part's own page: the one book every `;`-separated part of the page names, else omitted. The early return compares `book` and the pages of every part as well as the table's, and `planRows` rewrites a row whose digest is equal but whose stamp's provenance moved.
+- **A stamp an update writes is replaced whole** (`replaced`), table and row alike. A merge would leave a `book` or `cite` the new stamp omits, and a re-import would see the move on every run.
+
+**Rejected.** A `cites` key per sub-table (dotted); a `listCites` table (provenance stored as content); the codec choosing a row's page (it reads the table JSON alone and holds no page).
+
+**Cost.** A stamp that omits `book` because the page names several books makes `sourceStamp` log a missing `book` once a session per shape; no reader needs the book there.
