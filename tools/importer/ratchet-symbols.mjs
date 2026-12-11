@@ -92,6 +92,8 @@ export const PURE = new Set([
   "wirePdfjs", "holdingLive",
   // a picked file paired with a book by its name, its size and the registry's title pattern
   "matchFilesToBooks",
+  // a loaded cookbook folded into the pages its `ocr` instructions name, with each page's extraction
+  "ocrPictureExtractions",
   // constants and state vocabulary of a tap module
   "CLAUSE_FIELDS", "LOCATABLE_FIELDS", "FREQ", "IDLE_MS", "PARSE_STAMP", "TEXT_STATES", "WALL_MODES",
   "WALL_TRACE_VERSION", "KIND", "BOX_PAD", "SCALE",
