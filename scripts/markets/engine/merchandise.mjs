@@ -104,6 +104,8 @@ const tableRows = (table = optTable("mercantile", "merchandiseTypes")) => (table
 /** The compendium items' rows, set by `primeMerchandiseCatalog`; null until then. */
 let compendiumRows = null;
 let cache = null;
+/** Counts primes; a prime that is no longer the latest when its read ends was overtaken. */
+let primeGeneration = 0;
 
 /** Forget the merged snapshot (and the compendium half when `pack` is set). */
 export function invalidateMerchandiseCatalog({ pack = false } = {}) {
@@ -116,10 +118,12 @@ export function invalidateMerchandiseCatalog({ pack = false } = {}) {
  * Item pack, picked off the pack's startup index by type and loaded with one id
  * query per pack (`loadIds`), so no other document is fetched. A pack whose load
  * fails is warned about once and skipped; the others answer. Safe to call again;
- * it replaces the compendium snapshot.
+ * it replaces the compendium snapshot, and a prime still reading when a later one
+ * starts never writes: the latest call's read is the snapshot.
  * @returns {Promise<number>} how many compendium goods were read
  */
 export async function primeMerchandiseCatalog() {
+  const mine = ++primeGeneration;
   const rows = [];
   for (const pack of openPacks("Item")) {
     const ids = [...(pack.index ?? [])].filter((entry) => entry.type === MERCHANDISE_TYPE).map((entry) => entry._id ?? entry.id);
@@ -133,6 +137,7 @@ export async function primeMerchandiseCatalog() {
       console.warn(`${MODULE_ID} | merchandise: ${pack.collection} could not be read`, err);
     }
   }
+  if (mine !== primeGeneration) return rows.length;
   compendiumRows = rows;
   cache = null;
   return rows.length;
