@@ -3,6 +3,7 @@
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
+import { wireEntryPicker } from "./entry-picker.mjs";
 import { BUILDER_DOC_ID } from "../../classes/builder-logic.mjs";
 import { templatePartOf, partLeavesWithClass } from "../../classes/registry.mjs";
 import { CLASS_TYPE } from "../../classes/constants.mjs";
@@ -1872,49 +1873,6 @@ function claimedEntryIds(docs) {
     for (let n = parts.length; n > 0; n--) have.add(parts.slice(0, n).join("."));
   }
   return have;
-}
-
-/**
- * Filter / select-all / count wiring for the entry picker. Rows carry their own
- * searchable text and present-mark in datasets; this only reads them.
- */
-function wireEntryPicker(root, listEl) {
-  const count = root.querySelector(".acks-extras-importer-abil-count");
-  const all = () => [...listEl.querySelectorAll(".acks-extras-importer-browse-row")];
-  const shown = () => all().filter((r) => r.style.display !== "none");
-  const tally = () => {
-    const n = listEl.querySelectorAll('input[name="sel"]:checked').length;
-    count.textContent = game.i18n.format(`${LANG_PREFIX}.ui.abilCount`, { n, shown: shown().length });
-  };
-  const refresh = () => {
-    const q = root.querySelector('[name="filter"]').value.toLowerCase();
-    const hide = root.querySelector('[name="hideHave"]').checked;
-    for (const r of all()) {
-      const ok = r.dataset.name.includes(q) && (!hide || r.dataset.have === "0");
-      r.style.display = ok ? "" : "none";
-      // A hidden row is deselected, so the visible list is what the button acts on.
-      if (!ok) r.querySelector('input[name="sel"]').checked = false;
-    }
-    tally();
-  };
-  const check = (rows) => {
-    for (const r of rows) r.querySelector('input[name="sel"]').checked = true;
-    tally();
-  };
-  for (const sel of ['[name="filter"]', '[name="hideHave"]']) root.querySelector(sel).addEventListener("input", refresh);
-  listEl.addEventListener("change", tally);
-  root.querySelector('[data-act="all"]').addEventListener("click", () => {
-    root.querySelector('[name="filter"]').value = "";
-    root.querySelector('[name="hideHave"]').checked = false;
-    refresh();
-    check(all());
-  });
-  root.querySelector('[data-act="shown"]').addEventListener("click", () => check(shown()));
-  root.querySelector('[data-act="none"]').addEventListener("click", () => {
-    for (const el of listEl.querySelectorAll('input[name="sel"]')) el.checked = false;
-    tally();
-  });
-  tally();
 }
 
 /**

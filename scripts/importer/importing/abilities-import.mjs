@@ -12,6 +12,7 @@ import { progressBar } from "../progress.mjs";
 import { elementOf, escape as esc, unset } from "../../lib/util.mjs";
 import { ctx, cookbookEntry, bookOf, abilityEntries, cookbookAbilityIds } from "./state.mjs";
 import { passedOver, runPageCache, readForImport } from "./read.mjs";
+import { wireEntryPicker } from "./entry-picker.mjs";
 import { pressAbility } from "../ability-press.mjs";
 import { ENTRIES, abilityDocument } from "../transforms/ability-effects.mjs";
 import {
@@ -73,7 +74,7 @@ export async function cookbookImportAbilitiesDialog() {
       <label><input type="checkbox" name="hideHave"> ${game.i18n.localize(`${LANG_PREFIX}.ui.abilHidePresent`)}</label>
     </div>
     <div class="acks-extras-importer-abil-actions">
-      <button type="button" data-act="all">${game.i18n.localize(`${LANG_PREFIX}.ui.abilSelectShown`)}</button>
+      <button type="button" data-act="shown">${game.i18n.localize(`${LANG_PREFIX}.ui.abilSelectShown`)}</button>
       <button type="button" data-act="none">${game.i18n.localize(`${LANG_PREFIX}.ui.abilClear`)}</button>
       <span class="acks-extras-importer-abil-count"></span>
     </div>
@@ -86,37 +87,7 @@ export async function cookbookImportAbilitiesDialog() {
     content,
     render: (event, dialog) => {
       const root = dialog.element ?? dialog;
-      const listEl = root.querySelector(".acks-extras-importer-abil-list");
-      const count = root.querySelector(".acks-extras-importer-abil-count");
-      const shown = () => [...listEl.querySelectorAll(".acks-extras-importer-browse-row")].filter((r) => r.style.display !== "none");
-      const refresh = () => {
-        const q = root.querySelector('[name="filter"]').value.toLowerCase();
-        const cat = root.querySelector('[name="cat"]').value;
-        const hide = root.querySelector('[name="hideHave"]').checked;
-        for (const r of listEl.querySelectorAll(".acks-extras-importer-browse-row")) {
-          const ok = r.dataset.name.includes(q) && (!cat || r.dataset.cat === cat) && (!hide || r.dataset.have === "0");
-          r.style.display = ok ? "" : "none";
-          if (!ok) r.querySelector('input[name="sel"]').checked = false;
-        }
-        tally();
-      };
-      const tally = () => {
-        const n = listEl.querySelectorAll('input[name="sel"]:checked').length;
-        count.textContent = game.i18n.format(`${LANG_PREFIX}.ui.abilCount`, { n, shown: shown().length });
-      };
-      for (const sel of ['[name="filter"]', '[name="cat"]', '[name="hideHave"]']) {
-        root.querySelector(sel).addEventListener("input", refresh);
-      }
-      listEl.addEventListener("change", tally);
-      root.querySelector('[data-act="all"]').addEventListener("click", () => {
-        for (const r of shown()) r.querySelector('input[name="sel"]').checked = true;
-        tally();
-      });
-      root.querySelector('[data-act="none"]').addEventListener("click", () => {
-        for (const r of listEl.querySelectorAll('input[name="sel"]')) r.checked = false;
-        tally();
-      });
-      tally();
+      wireEntryPicker(root, root.querySelector(".acks-extras-importer-abil-list"));
     },
     ok: {
       label: game.i18n.localize(`${LANG_PREFIX}.ui.abilGo`),

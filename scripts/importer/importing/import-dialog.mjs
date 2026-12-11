@@ -9,6 +9,7 @@ import { progressBar } from "../progress.mjs";
 import { escape as esc } from "../../lib/util.mjs";
 import { data, ctx, cookbookEntry, bookOf, bookLabel, actorKindOf } from "./state.mjs";
 import { runPageCache } from "./read.mjs";
+import { wireEntryPicker } from "./entry-picker.mjs";
 import { packLabel, importedIdSet, actorEntriesAcrossBooks, familyMemberIds } from "./target.mjs";
 import { importMany } from "./actor-import.mjs";
 import { packLabelsFor, reportImport } from "./rebuild.mjs";
@@ -318,46 +319,7 @@ export async function cookbookImport() {
     content,
     render: (event, dialog) => {
       const root = dialog.element ?? dialog;
-      const listEl = root.querySelector(".acks-extras-importer-mon-list");
-      const count = root.querySelector(".acks-extras-importer-abil-count");
-      const all = () => [...listEl.querySelectorAll(".acks-extras-importer-browse-row")];
-      const shown = () => all().filter((r) => r.style.display !== "none");
-      const tally = () => {
-        const n = listEl.querySelectorAll('input[name="sel"]:checked').length;
-        count.textContent = game.i18n.format(`${LANG_PREFIX}.ui.abilCount`, { n, shown: shown().length });
-      };
-      const refresh = () => {
-        const q = root.querySelector('[name="filter"]').value.toLowerCase();
-        const hide = root.querySelector('[name="hideHave"]').checked;
-        for (const r of all()) {
-          const ok = r.dataset.name.includes(q) && (!hide || r.dataset.have === "0");
-          r.style.display = ok ? "" : "none";
-          // A hidden row does not stay selected.
-          if (!ok) r.querySelector('input[name="sel"]').checked = false;
-        }
-        tally();
-      };
-      const check = (rows_) => {
-        for (const r of rows_) r.querySelector('input[name="sel"]').checked = true;
-        tally();
-      };
-      for (const sel of ['[name="filter"]', '[name="hideHave"]']) {
-        root.querySelector(sel).addEventListener("input", refresh);
-      }
-      listEl.addEventListener("change", tally);
-      // "All" resets the filter and selects the whole list; "Shown" is the filtered counterpart.
-      root.querySelector('[data-act="all"]').addEventListener("click", () => {
-        root.querySelector('[name="filter"]').value = "";
-        root.querySelector('[name="hideHave"]').checked = false;
-        refresh();
-        check(all());
-      });
-      root.querySelector('[data-act="shown"]').addEventListener("click", () => check(shown()));
-      root.querySelector('[data-act="none"]').addEventListener("click", () => {
-        for (const el of listEl.querySelectorAll('input[name="sel"]')) el.checked = false;
-        tally();
-      });
-      tally();
+      wireEntryPicker(root, root.querySelector(".acks-extras-importer-mon-list"));
     },
     ok: {
       label: game.i18n.localize(`${LANG_PREFIX}.ui.cookbookGo`),
