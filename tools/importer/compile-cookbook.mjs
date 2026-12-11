@@ -36,7 +36,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { ATTRIBUTE_TOKENS, classTexts, readsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { BOOKS as CLASS_FACTS_BOOKS } from "../../scripts/importer/transforms/class-facts.mjs";
@@ -5584,11 +5584,26 @@ async function compileClass(doc, entry, kindRow) {
       // A label set in the first name's run cannot be dropped without the
       // name; it ships as a count of characters to skip off that run.
       const strip = new Map();
-      for (const r of runsIn(ppd, listInstr)) {
+      const listRuns = runsIn(ppd, listInstr);
+      for (const r of listRuns) {
         const at = r.str.indexOf(spec.profList.label);
         if (at >= 0 && r.str.trim().length > spec.profList.label.length) strip.set(r, at + spec.profList.label.length);
       }
-      fields.profList = withFixes(listInstr, ppd, null, strip.size ? strip : null);
+      // A listed book's list states its spans over the names alone, so a label the page sets in
+      // several runs (none of them the whole label) is dropped run by run: the leading runs whose
+      // letters and digits are the label's.
+      const split = new Set();
+      if (CLASS_FACTS_BOOKS[entry.book] && !listRuns.some((r) => r.str.trim() === spec.profList.label.trim())) {
+        const want = fold(spec.profList.label);
+        let seen = "";
+        for (const r of listRuns) {
+          if (seen.length >= want.length || !want.startsWith(seen + fold(r.str))) break;
+          seen += fold(r.str);
+          split.add(r);
+        }
+        if (seen !== want) split.clear();
+      }
+      fields.profList = withFixes(listInstr, ppd, split.size ? split : null, strip.size ? strip : null);
     }
   }
 
@@ -5848,8 +5863,16 @@ async function compileClass(doc, entry, kindRow) {
     const cell = (await executedFields()).profList;
     const problems = profCellProblems(spec.profList.spans, profCellText(cell));
     if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
-    LIST_PROF_CELLS.set(entry.id, profCellText(cell));
+    LIST_PROF_CELLS.set(entry.id, [profCellText(cell)]);
     listProfsOut = { entries: spec.profList.spans };
+    // The page turns a list over into a field of its own (`profListMore`): its spans are proven the same way.
+    if (spec.profList.moreSpans) {
+      const more = (await executedFields()).profListMore;
+      const moreProblems = profCellProblems(spec.profList.moreSpans, profCellText(more));
+      if (moreProblems.length) throw new Error(`profList moreSpans: ${moreProblems.join("; ")}`);
+      LIST_PROF_CELLS.get(entry.id).push(profCellText(more));
+      listProfsOut.more = spec.profList.moreSpans;
+    }
   }
 
   // A class whose abilities column is stated by position (`abilitiesCells`, one list per
@@ -5872,9 +5895,17 @@ async function compileClass(doc, entry, kindRow) {
     const texts = classTexts(await executedFields());
     const afterLabel = (line) => (line.includes(":") ? line.slice(line.indexOf(":") + 1) : line);
     const missing = [];
-    if (/\p{L}/u.test(afterLabel(texts.keyAttribute)) && !spec.reads?.attributes?.length) missing.push("its key-attribute line holds a letter and states no `reads.attributes`");
-    if (/\d/.test(afterLabel(texts.requirements)) && !spec.reads?.requirements?.length) missing.push("its requirements line holds a digit and states no `reads.requirements`");
+    // A line is a fact for `reads` where it holds an attribute abbreviation, welded to its neighbours or not: a
+    // line of other words (a rule of its own, not a list of attributes) has no attribute to state.
+    const holdsAttribute = (line) => {
+      const letters = [...String(line)].filter((ch) => /\p{L}/u.test(ch)).join("");
+      for (let i = 0; i + 3 <= letters.length; i++) if (ATTRIBUTE_TOKENS.has(printKey(letters.slice(i, i + 3)))) return true;
+      return false;
+    };
+    if (holdsAttribute(afterLabel(texts.keyAttribute)) && !spec.reads?.attributes?.length) missing.push("its key-attribute line holds an attribute and states no `reads.attributes`");
+    if (holdsAttribute(afterLabel(texts.requirements)) && /\d/.test(afterLabel(texts.requirements)) && !spec.reads?.requirements?.length) missing.push("its requirements line holds an attribute and a digit and states no `reads.requirements`");
     if (/\p{L}/u.test(profCellText((await executedFields()).profList)) && !spec.profList?.spans) missing.push("its proficiency list holds a letter and states no `profList.spans`");
+    if (/\p{L}/u.test(profCellText((await executedFields()).profListMore)) && !spec.profList?.moreSpans) missing.push("its proficiency list's continuation holds a letter and states no `profList.moreSpans`");
     if (spec.abilitiesLadder && !spec.abilitiesCells) {
       const held = ((await executedFields()).progression?.rows ?? []).some((r) => /\p{L}/u.test(profCellText(r.cells?.[spec.abilitiesLadder])));
       if (held) missing.push("its abilities column holds a letter and states no `abilitiesCells`");
@@ -5991,7 +6022,7 @@ function proveTemplateGear(classes, entryById) {
   if (problems.length) throw new Error(`templateGear: ${problems.join("; ")}`);
 }
 
-/** The folded proficiency list of each class compiled with `profList.spans`, by entry id, until `proveListProfs` reads them. */
+/** The folded proficiency list of each class compiled with `profList.spans`, by entry id (its continuation's after it where the page turns the list over), until `proveListProfs` reads them. */
 const LIST_PROF_CELLS = new Map();
 
 /**
@@ -6005,7 +6036,9 @@ function proveListProfs(classes, entryById) {
   const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null, exists: (ref) => entryById.has(ref) };
   const problems = [];
   for (const [id, e] of classes) {
-    for (const m of profCellProblems(e.listProfs?.entries, LIST_PROF_CELLS.get(id) ?? "", prove)) problems.push(`${id} profList spans ${m}`);
+    const [first = "", more = ""] = LIST_PROF_CELLS.get(id) ?? [];
+    for (const m of profCellProblems(e.listProfs?.entries, first, prove)) problems.push(`${id} profList spans ${m}`);
+    if (e.listProfs?.more) for (const m of profCellProblems(e.listProfs.more, more, prove)) problems.push(`${id} profList moreSpans ${m}`);
   }
   if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
 }

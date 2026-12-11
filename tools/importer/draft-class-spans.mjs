@@ -6,12 +6,12 @@
  * states (`reads`, `listProfs`, `templateProfs`, `templateNames`, `abilitiesCells`).
  *
  * The facts drafted are the key attributes, the requirements, the cleave rule, the
- * proficiency gains, the tongues (`reads`), the proficiency list (`listProfs`), each
+ * proficiency gains, the tongues (`reads`), the proficiency list (`listProfs`, with `more` for the text a page turn continues it into; a name the library holds no row for is marked `unresolved`), each
  * template's Proficiencies cell (`templateProfs`), each template's name cell
  * (`templateNames`) and each cell of the abilities
  * column (`abilitiesCells`, one list per progression row). A fact the vocabulary has
  * no proof for yet (a race name, a bonus-language count, an award's level and
- * copies, a second proficiency-list text, the words of a path grid's cells) is
+ * copies, the words of a path grid's cells) is
  * drafted apart under `proposed`, each with its shape and where it stands, and is
  * not read by any shipped function.
  *
@@ -107,7 +107,7 @@ const resolveIn = (surfaces) => (name) => surfaces.byKey.get(slug(name)) ?? surf
 const nameOfIn = (surfaces) => (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
 
 /** Entries of a proficiency list's names, each a name span and where a bracket stands a selection span, over the folded cell `text`. */
-function listEntries(text, from, resolve, dropped, fact) {
+function listEntries(text, from, resolve) {
   const entries = [];
   for (const [pa, pb] of piecesOf(text.slice(from), /,(?![^(]*\))/g)) {
     const [a, b] = trimRange(text, from + pa, from + pb);
@@ -124,7 +124,8 @@ function listEntries(text, from, resolve, dropped, fact) {
         if (sa < sb) entry.selection = [sa, sb];
       }
     }
-    if (!resolve(bareName(text.slice(a, b)).trim())) dropped.push({ fact, shape: maskOf(text.slice(a, nameEnd)), why: "names no library row" });
+    // A name the library holds no row for is stated as such, and stays on the class's unresolved list.
+    if (!resolve(bareName(text.slice(a, b)).trim())) entry.unresolved = true;
     entries.push(entry);
   }
   return entries;
@@ -384,7 +385,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     const key = entry.abilitiesLadder;
     const rows = (f.progression?.rows ?? []).map((row) => {
       const text = profCellText(row.cells?.[key]);
-      return { text, entries: listEntries(text, 0, () => true, d.dropped, "abilities").filter((e) => e.name[0] < e.name[1]) };
+      return { text, entries: listEntries(text, 0, () => true).filter((e) => e.name[0] < e.name[1]) };
     });
     d.abilitiesCells = { rows: rows.map((r) => r.entries) };
     d.cells.abilities = {
@@ -412,7 +413,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   const profText = profCellText(f.profList);
   const label = /^.*?Proficiency\s*List:\s*/i.exec(profText);
   if (profText) {
-    const listed = listEntries(profText, label ? label[0].length : 0, resolve, d.dropped, "profList");
+    const listed = listEntries(profText, label ? label[0].length : 0, resolve);
     if (label) d.notes.push("the staged proficiency list still opens with its label");
     d.listProfs = { entries: listed };
     const problems = profCellProblems(listed, profText, { resolve });
@@ -421,8 +422,10 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   }
   const moreText = profCellText(f.profListMore);
   if (moreText) {
-    const listed = listEntries(moreText, 0, resolve, d.dropped, "profListMore");
-    d.proposed.profListMore = { entries: listed, problems: profCellProblems(listed, moreText, { resolve }), hash: textHash(moreText), field: "profListMore", page: entry.fields?.profListMore?.page ?? null };
+    const listed = listEntries(moreText, 0, resolve);
+    (d.listProfs ??= { entries: [] }).more = listed;
+    d.parity.profListMore = { problems: profCellProblems(listed, moreText, { resolve }) };
+    d.cells.profListMore = { field: "profListMore", page: entry.fields?.profListMore?.page ?? null, box: entry.fields?.profListMore?.box ?? null, hash: textHash(moreText), length: moreText.length };
   }
 
   // The templates' Proficiencies cells.
@@ -451,7 +454,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   // The templates' name cells: one entry per row, a name and, where bracketed, an annotation.
   if (templateRows.length) {
     const nameTexts = templateRows.map((row) => profCellText(row?.cells?.template));
-    d.templateNames = { rows: nameTexts.map((text) => listEntries(text, 0, () => true, d.dropped, "templateNames").filter((e) => e.name[0] < e.name[1])) };
+    d.templateNames = { rows: nameTexts.map((text) => listEntries(text, 0, () => true).filter((e) => e.name[0] < e.name[1])) };
     d.parity.templateNames = nameTexts.map((text, i) => ({ row: i, problems: templateNameProblems(d.templateNames.rows[i], text) }));
   }
 

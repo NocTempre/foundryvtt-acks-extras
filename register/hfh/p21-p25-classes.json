@@ -42,7 +42,41 @@
           ]
         }
       },
-      "profList": { "label": "Chosen Proficiency List:", "page": 25, "continues": { "page": 26, "col": 0 } },
+      "profList": {
+        "label": "Chosen Proficiency List:",
+        "page": 25,
+        "continues": { "page": 26, "col": 0 },
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 26] },
+          { "name": [28, 42] },
+          { "name": [44, 60] },
+          { "name": [63, 77] },
+          { "name": [79, 94] },
+          { "name": [96, 111], "selection": [113, 140] },
+          { "name": [143, 150] },
+          { "name": [152, 161] },
+          { "name": [163, 178] },
+          { "name": [180, 189] },
+          { "name": [191, 200] },
+          { "name": [203, 217] },
+          { "name": [219, 233] },
+          { "name": [235, 242] },
+          { "name": [245, 260] },
+          { "name": [263, 273] },
+          { "name": [275, 292] },
+          { "name": [294, 305] },
+          { "name": [307, 328] }
+        ],
+        "moreSpans": [
+          { "name": [0, 8] },
+          { "name": [11, 18] },
+          { "name": [20, 32] },
+          { "name": [35, 46] },
+          { "name": [48, 62] },
+          { "name": [64, 76] }
+        ]
+      },
       "training": {
         "boxes": [
           { "x0": 310, "x1": 580, "y0": 588, "y1": 618 },

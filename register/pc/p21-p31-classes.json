@@ -45,7 +45,43 @@
           ]
         }
       },
-      "profList": { "label": "Elven Courtier Proficiency List:", "page": 22 },
+      "reads": { "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 7, 10]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }] },
+      "profList": {
+        "label": "Elven Courtier Proficiency List:",
+        "page": 22,
+        "spans": [
+          { "name": [0, 16] },
+          { "name": [18, 25] },
+          { "name": [27, 42], "selection": [44, 58] },
+          { "name": [61, 68] },
+          { "name": [70, 83] },
+          { "name": [85, 93] },
+          { "name": [95, 109] },
+          { "name": [111, 118] },
+          { "name": [120, 129], "selection": [131, 148] },
+          { "name": [151, 166] },
+          { "name": [168, 178] },
+          { "name": [180, 191] },
+          { "name": [193, 212] },
+          { "name": [214, 231] },
+          { "name": [233, 244] },
+          { "name": [246, 256] },
+          { "name": [258, 279] },
+          { "name": [281, 292] },
+          { "name": [294, 310] },
+          { "name": [312, 328] },
+          { "name": [330, 340], "selection": [342, 351] },
+          { "name": [354, 365] },
+          { "name": [367, 373] },
+          { "name": [375, 388] },
+          { "name": [390, 401] },
+          { "name": [403, 416] },
+          { "name": [418, 437] },
+          { "name": [439, 450] },
+          { "name": [452, 466] },
+          { "name": [468, 480] }
+        ]
+      },
       "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
       "training": {
         "boxes": [{ "x0": 49, "x1": 301, "y0": 345, "y1": 387 }],
@@ -108,7 +144,77 @@
           ]
         }
       },
-      "profList": { "label": "Mystic Proficiency List:", "page": 31 },
+      "reads": { "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 5, 8], ["keyAttribute", 10, 13], ["keyAttribute", 19, 22]] },
+      "profList": {
+        "label": "Mystic Proficiency List:",
+        "page": 31,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 27] },
+          { "name": [29, 45] },
+          { "name": [47, 61] },
+          { "name": [63, 71] },
+          { "name": [73, 88], "selection": [90, 144] },
+          { "name": [147, 154] },
+          { "name": [156, 169] },
+          { "name": [171, 184] },
+          { "name": [186, 195] },
+          { "name": [197, 211] },
+          { "name": [213, 232] },
+          { "name": [234, 249] },
+          { "name": [251, 262] },
+          { "name": [264, 285] },
+          { "name": [287, 298] },
+          { "name": [300, 316] },
+          { "name": [318, 325] },
+          { "name": [327, 338] },
+          { "name": [340, 353] },
+          { "name": [355, 371] },
+          { "name": [374, 385] },
+          { "name": [387, 401] },
+          { "name": [403, 415] }
+        ]
+      },
+      "abilitiesCells": [
+        [
+          { "name": [0, 17] },
+          { "name": [19, 35] },
+          { "name": [37, 44] }
+        ],
+        [
+          { "name": [0, 18] }
+        ],
+        [
+          { "name": [0, 16] }
+        ],
+        [
+          { "name": [0, 18] }
+        ],
+        [
+          { "name": [0, 23] }
+        ],
+        [
+          { "name": [0, 16] }
+        ],
+        [
+          { "name": [0, 17] }
+        ],
+        [
+          { "name": [0, 23] }
+        ],
+        [
+          { "name": [0, 9] }
+        ],
+        [
+          { "name": [0, 17] }
+        ],
+        [],
+        [],
+        [],
+        [
+          { "name": [0, 18] }
+        ]
+      ],
       "training": {
         "boxes": [
           { "x0": 49, "x1": 301, "y0": 351, "y1": 381 },

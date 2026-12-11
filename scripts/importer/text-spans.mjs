@@ -343,12 +343,20 @@ const nameOfSpan = (text, span) => {
   return part !== null && !part.includes("(") && !part.includes(")") ? part : null;
 };
 
+/** The slice a span holds where it is whole words, or whole words and the point that closes an abbreviation, else null. */
+function wholeWordsOrAbbreviation(text, span) {
+  const whole = wholeWords(text, span);
+  if (whole !== null || !Array.isArray(span)) return whole;
+  const part = sliceOf(text, span[0], span[1]);
+  return part !== null && part.endsWith(".") && wholeWords(text, [span[0], span[1] - 1]) !== null ? part : null;
+}
+
 /**
- * The slice a selection span holds: whole words standing directly inside one pair of brackets, else null. With `bare`
- * the opening bracket is the one a text layer dropped: a space stands before the words and the closing bracket after.
+ * The slice a selection span holds: whole words (the last may be an abbreviation, its point inside the span)
+ * standing directly inside one pair of brackets, else null. With `bare` the opening bracket is the one a text layer dropped: a space stands before the words and the closing bracket after.
  */
 const selectionOfSpan = (text, span, bare = false) => {
-  const part = wholeWords(text, span);
+  const part = wholeWordsOrAbbreviation(text, span);
   if (part === null || part.includes("(") || part.includes(")")) return null;
   return text[span[0] - 1] === (bare ? " " : "(") && text[span[1]] === ")" ? part : null;
 };
@@ -368,14 +376,15 @@ const rankOfSpan = (text, span) => {
 /**
  * What is wrong with one Proficiencies cell's entries against the cell's text, as
  * messages naming the entry and the position, never a word. An entry is
- * `{name: [from, to], selection?: [from, to], bare?: true, throw?: [from, to], rank?: [from, to], ref?}`: the name
+ * `{name: [from, to], selection?: [from, to], bare?: true, throw?: [from, to], rank?: [from, to], ref?, unresolved?}`: the name
  * is whole words, the selection sits directly inside its brackets (`bare`: the
  * opening bracket is the one a text layer dropped, and a space stands where it was),
  * the throw is one figure inside a throw's brackets, the rank is one
  * figure; the spans lie in text order and do not overlap, and every letter or digit
  * of the cell is inside one, so nothing of the cell is dropped unread. A name
  * answers by its own print through `resolve` (a library surface) and carries no
- * `ref`; a name that is not a library surface carries a `ref` that `exists`. Where
+ * `ref`; a name that is not a library surface carries a `ref` that `exists`, or `unresolved: true` where the library
+ * holds no entry the name answers to (it stays on the class's unresolved list). Where
  * `resolve` or `exists` is omitted that half is not proven.
  * @param {object[]} entries
  * @param {string} text the folded cell (`profCellText`)
@@ -420,7 +429,11 @@ export function profCellProblems(entries, text, { resolve = null, exists = null 
       end = Math.max(end, span[1]);
     }
     const hit = resolve ? resolve(name) : undefined;
-    if (e.ref === undefined) {
+    if (e.unresolved !== undefined && e.unresolved !== true) out.push(`${where} unresolved is true or absent`);
+    if (e.unresolved === true) {
+      if (e.ref !== undefined) out.push(`${where} states no library entry and carries a ref`);
+      if (hit) out.push(`${where} states no library entry where its name is a library surface`);
+    } else if (e.ref === undefined) {
       if (resolve && !hit) out.push(`${where} name is no library surface: carry a ref`);
     } else {
       if (hit) out.push(`${where} carries a ref where its name is a library surface`);

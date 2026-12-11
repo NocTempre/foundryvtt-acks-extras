@@ -19,7 +19,8 @@
  * - the path groups: the starting templates' group where the class has template rows,
  *   and no other, as no listed book prints a variant table;
  * - the class proficiency list, by the spans of `listProfs` over the executed
- *   list's folded text (`text-spans.mjs`), each name answered through the ability
+ *   list's folded text, and over the continuation's where the page turns the list
+ *   over (`listProfs.more`, `profListMore`) (`text-spans.mjs`), each name answered through the ability
  *   index or its `ref`; a list whose spans do not hold the cell's shape
  *   (`profCellProblems`) is left blank, a name the index no longer holds is left
  *   out, each warned and never matched by word;
@@ -31,7 +32,9 @@
  * A fact whose spans do not read is blank, never read from the sentences.
  *
  * Page references: DTC pp. 1 to 5 (the Dwarven Trader); CC pp. 24 to 27 (the
- * Wizard) and 48 to 57 (the beastman classes), as PDF pages.
+ * Wizard) and 48 to 57 (the beastman classes); AX2 pp. 164 to 175 (the four elven
+ * classes); PC pp. 21 to 31 (the Elven Courtier and the Mystic); HFH pp. 21 to 26
+ * (the Chosen), as PDF pages.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { slug } from "../../lib/vocab.mjs";
@@ -45,7 +48,7 @@ import { classTables, isPastMaximum } from "./class-tables.mjs";
 import { raceFacts } from "./axc-classes.mjs";
 
 /** The books whose classes this transform serves: their entries state `reads`, `listProfs` and `abilitiesCells`. */
-export const BOOKS = Object.freeze({ dtc: true, axc: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
+export const BOOKS = Object.freeze({ dtc: true, axc: true, ax2: true, pc: true, hfh: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
 
 /** Whether `entry` is a class of a book listed in `BOOKS`. */
 export const serves = (entry) => BOOKS[entry?.book] === true;
@@ -55,24 +58,33 @@ export const serves = (entry) => BOOKS[entry?.book] === true;
  * @returns {{classProfs: string[], unresolvedProfs: string[]}}
  */
 function proficiencyList({ entry, node, surfaces, id }) {
-  const text = profCellText(node?.fields?.profList);
-  const entries = entry.listProfs?.entries;
-  if (!entries || profCellProblems(entries, text).length) {
+  // The list is one text, or two where the page turns it over (`profListMore`, its spans `listProfs.more`).
+  const parts = [[entry.listProfs?.entries, profCellText(node?.fields?.profList)]];
+  if (entry.listProfs?.more) parts.push([entry.listProfs.more, profCellText(node?.fields?.profListMore)]);
+  if (parts.some(([entries, text]) => !entries || profCellProblems(entries, text).length)) {
     console.warn(`${MODULE_ID} | ${id}: the proficiency list did not read at the stated positions, left blank`);
     return { classProfs: [], unresolvedProfs: [] };
   }
   const resolve = (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null;
   const nameOf = (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
-  const { abilities } = readProfCell(entries, text, { resolve, nameOf });
-  const held = new Set(abilities.map((a) => a.ref));
+  const classProfs = [];
   const unresolvedProfs = [];
-  for (const e of entries) {
-    const printed = text.slice(e.name?.[0], e.name?.[1]);
-    const hit = e.ref !== undefined ? { ref: e.ref } : resolve(printed);
-    if (!hit || !held.has(hit.ref)) unresolvedProfs.push(printed);
+  let drifted = 0;
+  for (const [entries, text] of parts) {
+    const { abilities } = readProfCell(entries, text, { resolve, nameOf });
+    const held = new Set(abilities.map((a) => a.ref));
+    classProfs.push(...abilities.map((a) => a.ref));
+    for (const e of entries) {
+      const printed = text.slice(e.name?.[0], e.name?.[1]);
+      const hit = e.ref !== undefined ? { ref: e.ref } : resolve(printed);
+      if (hit && held.has(hit.ref)) continue;
+      unresolvedProfs.push(printed);
+      // A name the register states the library does not hold is expected to stay unresolved.
+      if (e.unresolved !== true) drifted++;
+    }
   }
-  if (unresolvedProfs.length) console.warn(`${MODULE_ID} | ${id}: ${unresolvedProfs.length} proficienc(ies) of the list name no library entry now and stay unresolved`);
-  return { classProfs: abilities.map((a) => a.ref), unresolvedProfs };
+  if (drifted) console.warn(`${MODULE_ID} | ${id}: ${drifted} proficienc(ies) of the list name no library entry now and stay unresolved`);
+  return { classProfs, unresolvedProfs };
 }
 
 /**

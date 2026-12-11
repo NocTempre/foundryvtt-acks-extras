@@ -4804,3 +4804,21 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Rejected.** Re-stating M340 to null to reach the exit (it would mark the row not audited in the change that audits it). Moving the calendar band back into `_prepareContext` (strongest counter, low: it would undo the dodge's shape, but draw a body-only band on every render).
 
 **Cost.** The eight rows that hold the permission program's notes (stage 1, by permission) can now leave without that work; their notes are its only record in the ratchet, so whoever deletes one moves its note to `docs/importer/ROADMAP.md`.
+
+## 2026-12-11 — `bindClass` takes the ax2, pc and hfh classes' facts by spans (M197, L2)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: a book leaves M197 only when `bindClass` and `classBuilder` call no listed reader for it and interpret no printed text of it, so these classes take every fact from register spans through `transforms/class-facts.mjs`, and a regex moved into a transform would not have counted.
+
+**Ruled.**
+- **`class-facts.mjs` `BOOKS`** takes ax2 (four classes), pc (two) and hfh (one). Their registers state `reads`, `profList.spans` and, where the class has an abilities column, `abilitiesCells`; `draft-class-spans.mjs` drafted them and the compile proves them. M197 and M004 drop the three books. M043 (`abilitySurfaceIndex`) still lists them, as it still lists axc and dtc: the facts path calls it.
+- **A proficiency list the page turns over** (`profList.continues`, the `profListMore` field) states its second text as `profList.moreSpans`, proven against that field and read after the first by `proficiencyList`; the compile refuses a listed book's class whose continuation holds a letter and states none.
+- **A name the library holds no entry for** is stated as `unresolved: true` on its entry (never with a `ref`); `profCellProblems` proves the library still holds none, `proficiencyList` keeps it on `unresolvedProfs` and warns only for an unstated one that stops resolving. Three ax2 classes carry such names; whether any is the old printing of a library entry under another name is the owner's to rule, and a `ref` replaces the flag when it is.
+- **A selection may close with an abbreviation's point** (`selectionOfSpan`): the point is inside the span, so the award's printed name is as printed.
+- **A label the page sets in several runs** is dropped run by run for a listed book's list (`fixes.drop`), so its spans lie over the names alone.
+- **Tongues.** Two elf classes state theirs by spans over the sentence their pages print (one points at the copy on the page the class opens on). The other elf classes print the sentence with a name welded to the word before or after it, which no span reads as a name, so they state none and take the race's list from a sibling, as before. The Chosen's tongue-related text is a gift, not a class tongue list. No page of the seven prints a proficiency gain schedule (the grid of the general chapter holds it), so no span states one.
+
+**Supersedes in part:** the compile's refusal in 2026-12-11 (L1b) of a listed book's key-attribute line that holds a letter and requirements line that holds a digit. **New evidence.** The Chosen's lines hold letters and a digit and name no attribute, and the class model (`requirements`, `keyAttributes`) has no field for them, so no span can state them. The refusal now asks whether the line holds an attribute abbreviation (and, for requirements, a digit); those two lines stay blank, as the binder left them. **Question for the owner:** should the class model gain a way to state them?
+
+**Rejected.** Dropping the unresolved names from the list (the compile requires every word covered); reading the welded names by a pattern (it is the interpretation this migration removes).
+
+**Cost.** The 43 classes whose tables are text, built as `classBuilder` builds them over the reference books with Foundry stubbed (the three tables-stored classes and `importClasses` itself were not driven), are identical to the commit before except two classes' tongue marker, which now reads parsed by their own spans; their tongues after the sibling lending are the same list as before. L3 and L4 remain: bta, then rr.

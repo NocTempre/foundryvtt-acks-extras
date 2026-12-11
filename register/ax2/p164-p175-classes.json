@@ -58,7 +58,68 @@
           "cols": [{ "key": "attackThrow", "header": "Attack Throw", "pattern": "intDash" }]
         }
       },
-      "profList": { "label": "Elven Cultist Proficiency List:", "page": 168 },
+      "reads": { "attributes": [["keyAttribute", 17, 20]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }], "tongues": [["body", 17891, 17897], ["body", 17898, 17903], ["body", 17905, 17910], ["body", 17912, 17921], ["body", 17927, 17930]] },
+      "profList": {
+        "label": "Elven Cultist Proficiency List:",
+        "page": 168,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 17], "unresolved": true },
+          { "name": [19, 34] },
+          { "name": [36, 48] },
+          { "name": [50, 69] },
+          { "name": [71, 84] },
+          { "name": [86, 95] },
+          { "name": [97, 112] },
+          { "name": [114, 127] },
+          { "name": [129, 137] },
+          { "name": [139, 158] },
+          { "name": [160, 169] },
+          { "name": [171, 186] },
+          { "name": [188, 199] },
+          { "name": [201, 220] },
+          { "name": [222, 235] },
+          { "name": [237, 248] },
+          { "name": [250, 260] },
+          { "name": [262, 273] },
+          { "name": [275, 291] },
+          { "name": [293, 303] },
+          { "name": [305, 313] },
+          { "name": [315, 326] },
+          { "name": [328, 345], "unresolved": true },
+          { "name": [347, 356] },
+          { "name": [358, 370] },
+          { "name": [372, 385] },
+          { "name": [387, 395] },
+          { "name": [397, 416] }
+        ]
+      },
+      "abilitiesCells": [
+        [
+          { "name": [0, 14] },
+          { "name": [16, 27] },
+          { "name": [29, 48] }
+        ],
+        [],
+        [],
+        [],
+        [
+          { "name": [0, 14], "selection": [16, 21] }
+        ],
+        [],
+        [],
+        [],
+        [
+          { "name": [0, 4] },
+          { "name": [6, 20] }
+        ],
+        [],
+        [
+          { "name": [0, 14], "selection": [16, 24] }
+        ],
+        [],
+        []
+      ],
       "casting": [{ "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }],
       "training": {
         "boxes": [{ "x0": 301, "x1": 562, "y0": 474.8, "y1": 504.8 }],
@@ -139,7 +200,76 @@
           ]
         }
       },
-      "profList": { "label": "Elven Hierophant Proficiency List:", "page": 170, "continues": { "page": 171, "col": 0 } },
+      "reads": { "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 25, 28]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 6] }, { "attr": ["requirements", 8, 11], "min": ["requirements", 12, 14] }], "tongues": [["body", 578, 584], ["body", 585, 590], ["body", 592, 597], ["body", 599, 608], ["body", 614, 617]] },
+      "profList": {
+        "label": "Elven Hierophant Proficiency List:",
+        "page": 170,
+        "continues": { "page": 171, "col": 0 },
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 17], "unresolved": true },
+          { "name": [19, 31] },
+          { "name": [33, 49] },
+          { "name": [51, 70] },
+          { "name": [72, 91] },
+          { "name": [93, 100] },
+          { "name": [102, 115] },
+          { "name": [117, 122] },
+          { "name": [124, 133] },
+          { "name": [135, 147] },
+          { "name": [149, 157] },
+          { "name": [159, 166] },
+          { "name": [168, 187] },
+          { "name": [189, 198] },
+          { "name": [200, 208] },
+          { "name": [210, 225] },
+          { "name": [227, 237] },
+          { "name": [239, 250] },
+          { "name": [252, 271] },
+          { "name": [273, 284] },
+          { "name": [286, 296] },
+          { "name": [298, 314] },
+          { "name": [316, 326] }
+        ],
+        "moreSpans": [
+          { "name": [0, 8] },
+          { "name": [10, 21] },
+          { "name": [23, 35] },
+          { "name": [37, 50] },
+          { "name": [52, 60] },
+          { "name": [62, 80] },
+          { "name": [82, 101] }
+        ]
+      },
+      "abilitiesCells": [
+        [
+          { "name": [0, 19] }
+        ],
+        [
+          { "name": [0, 19] }
+        ],
+        [
+          { "name": [0, 11] }
+        ],
+        [],
+        [
+          { "name": [0, 14], "selection": [16, 21] },
+          { "name": [24, 38] }
+        ],
+        [],
+        [],
+        [],
+        [
+          { "name": [0, 16] },
+          { "name": [18, 32] },
+          { "name": [34, 45] }
+        ],
+        [],
+        [
+          { "name": [0, 25] },
+          { "name": [27, 41], "selection": [43, 47] }
+        ]
+      ],
       "casting": [
         { "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" },
         { "key": "divine", "label": "Divine", "kind": "vancian", "repertoire": "order" }
@@ -203,7 +333,63 @@
           ]
         }
       },
-      "profList": { "label": "Elven Warlord Proficiency List:", "page": 172 },
+      "reads": { "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 25, 28]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }] },
+      "profList": {
+        "label": "Elven Warlord Proficiency List:",
+        "page": 172,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 21] },
+          { "name": [23, 36] },
+          { "name": [38, 54] },
+          { "name": [56, 70] },
+          { "name": [72, 87] },
+          { "name": [89, 104], "selection": [106, 153] },
+          { "name": [156, 163] },
+          { "name": [165, 180] },
+          { "name": [182, 191] },
+          { "name": [193, 207] },
+          { "name": [209, 217] },
+          { "name": [219, 231] },
+          { "name": [233, 243] },
+          { "name": [245, 259] },
+          { "name": [261, 278] },
+          { "name": [280, 296] },
+          { "name": [298, 304] },
+          { "name": [306, 313] },
+          { "name": [315, 332] },
+          { "name": [334, 345] },
+          { "name": [347, 355] },
+          { "name": [357, 370] },
+          { "name": [372, 386] },
+          { "name": [388, 400] }
+        ]
+      },
+      "abilitiesCells": [
+        [],
+        [],
+        [
+          { "name": [0, 24] }
+        ],
+        [],
+        [
+          { "name": [0, 19] },
+          { "name": [21, 36] }
+        ],
+        [],
+        [],
+        [],
+        [
+          { "name": [0, 8] },
+          { "name": [10, 24] }
+        ],
+        [],
+        [
+          { "name": [0, 19] }
+        ],
+        [],
+        []
+      ],
       "training": {
         "boxes": [{ "x0": 319, "x1": 580, "y0": 214.3, "y1": 268.3 }],
         "reads": [
@@ -272,7 +458,71 @@
           ]
         }
       },
-      "profList": { "label": "Elven Wizard Proficiency List:", "page": 175 },
+      "reads": { "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 8, 11]], "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 4, 5] }] },
+      "profList": {
+        "label": "Elven Wizard Proficiency List:",
+        "page": 175,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 21] },
+          { "name": [23, 42] },
+          { "name": [44, 60] },
+          { "name": [62, 81] },
+          { "name": [83, 90] },
+          { "name": [92, 105] },
+          { "name": [107, 115] },
+          { "name": [117, 132] },
+          { "name": [134, 147] },
+          { "name": [149, 161] },
+          { "name": [163, 171] },
+          { "name": [173, 180] },
+          { "name": [182, 191] },
+          { "name": [193, 201] },
+          { "name": [203, 218] },
+          { "name": [220, 230] },
+          { "name": [232, 251] },
+          { "name": [253, 264] },
+          { "name": [266, 276] },
+          { "name": [278, 289] },
+          { "name": [291, 299] },
+          { "name": [301, 311] },
+          { "name": [313, 324] },
+          { "name": [326, 343], "unresolved": true },
+          { "name": [345, 357] },
+          { "name": [359, 372] },
+          { "name": [374, 385] },
+          { "name": [387, 405] },
+          { "name": [407, 426] }
+        ]
+      },
+      "abilitiesCells": [
+        [
+          { "name": [0, 7] }
+        ],
+        [],
+        [
+          { "name": [0, 7] }
+        ],
+        [],
+        [
+          { "name": [0, 7] },
+          { "name": [9, 23], "selection": [25, 30] }
+        ],
+        [],
+        [],
+        [],
+        [
+          { "name": [0, 7] },
+          { "name": [9, 23] },
+          { "name": [25, 32] }
+        ],
+        [],
+        [
+          { "name": [0, 7] },
+          { "name": [9, 23], "selection": [25, 33] }
+        ],
+        []
+      ],
       "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
       "training": {
         "boxes": [{ "x0": 301, "x1": 562, "y0": 502.5, "y1": 532.5 }],
