@@ -664,6 +664,7 @@ What each book still owes, in the order it is worth doing:
 - **Adventure links from the sites:** a site that is an adventure's own
   location (25 to AX4, 44 and 46 to AX5, 52 to AX6) opens that adventure's
   document. AX1's (27 and 28) wait with the cross-book layer.
+- **Pedantic Demography's other ACKS II posts:** four classes and about nine creatures over ten posts, beside the dinosaurs already read. Which posts, the evidence that each is written for ACKS II, the ones left out and why, and what the build needs are LOCAL-ONLY (`importer/pd-posts.md` on the rules shelf). The classes wait on the class path reading its source, credit and folder per post; two creature posts give a creature no bold heading to find it by; and a later post's creature ids must stay unique across the source.
 
 ## AX1's text no row reads
 
@@ -876,9 +877,8 @@ The scenarios' rulings are DECISIONS 2026-11-13 and 2026-11-14. Left:
 
 A book's importer code belongs in `scripts/importer/books/<id>/` (DECISIONS
 2026-11-17, "An ACKS book's importer code lives in its own folder, and the silo
-gate counts what is left"). Nine books have a folder (`ax2`, `ax5`, `bta`, `hfh`, `jj`, `mm`, `pc`, `rr`, `tt`); what
-landed before it is mixed into shared files and moves at the owner's cleanup,
-not before. `tools/importer/silo-baseline.json` is the machine list of the
+gate counts what is left"). What landed before it is mixed into shared files
+and moves at the owner's cleanup, not before. `tools/importer/silo-baseline.json` is the machine list of the
 `book:` rows and `.book` tests (each count is to shrink to nothing); the
 declarations that carry a book's print facts without one are listed here:
 
@@ -891,9 +891,8 @@ declarations that carry a book's print facts without one are listed here:
   Journal's and the Tome's treasure and magic-item extractions, their `tt` and `jj`
   rows interleaved. Each table moves to the `books/<id>/` of the book that
   prints it; the geometry builders `bandGrid` and `segment` stay engine.
-- **`resistanceProse` and `squeezingProse`** (6cac2c8a, 78434f38) are
-  Revised Rulebook extractions in shared files. They moved the `rr` silo
-  baseline from 161 to 163 and belong under `scripts/importer/books/rr/`.
+- **`resistanceProse` and `squeezingProse`** are Revised Rulebook extractions
+  in shared files that belong under `scripts/importer/books/rr/`.
 
 ## The Tome's magic items (after the compile half)
 
