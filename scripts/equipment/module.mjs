@@ -44,8 +44,9 @@ import { gearSlots } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
-import { expectTables, onTablesChanged, onTablesWritten } from "../lib/tables.mjs";
-import { LOADOUT_DOC_IDS, LOADOUT_EQUIPMENT_TABLES, loadoutTablesPending } from "./tables.mjs";
+import { expectTables, onTablesChanged } from "../lib/tables.mjs";
+import { LOADOUT_DOC_IDS, loadoutTablesPending } from "./tables.mjs";
+import "./loadout-figure.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { registerWeaponRows, rowsReady } from "./weapon-rows.mjs";
@@ -241,14 +242,7 @@ Hooks.once("ready", async () => {
   onTablesChanged((docId) => {
     if (LOADOUT_DOC_IDS.has(docId)) sweepLoadouts().catch((err) => console.error(`${MODULE_ID} | loadout sweep failed`, err));
   });
-  // A write to a table the stored loadout is computed from refreshes every character, from the Judge's seat that wrote it.
-  onTablesWritten(({ docId, tableIds, userId }) => {
-    if (docId !== RULEDATA_DOC || userId !== game.user?.id || !game.user?.isGM) return;
-    if (!tableIds.some((id) => LOADOUT_EQUIPMENT_TABLES.includes(id))) return;
-    for (const actor of game.actors) {
-      if (actor.type === ACTOR_TYPE.character) refreshLoadout(actor, { anySeat: true }).catch((err) => console.error(`${MODULE_ID} | loadout refresh after a table write failed for ${actor.name}`, err));
-    }
-  });
+  // A write to a table the stored loadout is computed from refreshes every character: the figure keeper's pass (loadout-figure.mjs).
   await sweepLoadouts();
 
   // A hand hold an import left standing when its window closed (hands-settle.mjs).

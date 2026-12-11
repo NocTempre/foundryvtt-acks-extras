@@ -75,7 +75,6 @@ holds an edited one (`held-edits.mjs`).
 
 | # | Phase | What | Agent | Board / probe |
 |---|---|---|---|---|
-| R3 | 2 | `StoredFigure` and its keeper (one seat, a begun-and-finished mark): the conditions' recompute ported, then the 0th-level threshold, token size and the loadout figure; the calendar keeps its cache | implementer | walk |
 | R4 | 2 | pilot: T4h's formation-side documents on `9decc8f3c`'s codecs (topic), with their sets, seams and at-rest figures, switched to refusing; its lines and files are set against T4g's 258 over 26 before R5 starts | implementer | walk |
 | R5–R9 | 2 | the redo, a group a slice: markets; henchmen, influence and location; the conditions' leftover, escape, wounds and the character sheet; encounters, rarity, people, treasure and magic items; equipment, battlemap and experience. Each moves its loads to its entries, deletes its per-writer guards, `ensure*` helpers and table lists, stores its at-rest figures, and switches its documents to refusing | implementer per slice | walk |
 | R10 | 2 | catalog: table schemas as literal-only data files, one catalog builds the codecs from them, validate refuses a number or a function in one, `node tools/index.mjs --tables <doc>`; the codec files are converted | implementer | offline |

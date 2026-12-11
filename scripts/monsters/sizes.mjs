@@ -65,7 +65,7 @@ export const WEIGHT_ROW = "weight";
 export const HEIGHT_ROW = "height";
 
 /** The tables a token's size reads: the frontage cells and the square's worth in feet. */
-const SIZING_TABLES = Object.freeze([SIZE_TABLE, SQUARE_TABLE]);
+export const SIZING_TABLES = Object.freeze([SIZE_TABLE, SQUARE_TABLE]);
 
 /**
  * Load tables of `SIZE_DOC` before a read that must not see them missing:

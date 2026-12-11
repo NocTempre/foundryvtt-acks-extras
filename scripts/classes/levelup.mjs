@@ -48,9 +48,7 @@ import {
 } from "./hitpoints.mjs";
 import { awardKeyLevel, awardsAt, choiceLists, grantAbility, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
-import { ensureZeroLevelTables, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelInHand, zeroLevelPending, zeroLevelXp } from "./zero-level.mjs";
-import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
-import { onTablesWritten } from "../lib/tables.mjs";
+import { ensureZeroLevelTables, isZeroLevel, readyForFirst, settleZeroThreshold, zeroLevelPending, zeroLevelXp } from "./zero-level.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
@@ -379,7 +377,7 @@ export async function rerollRefusal(actor) {
  *   only from a table in hand: with the table still unloaded the write goes
  *   without it, and the writing client stores it after the load
  *   (`settleZeroThreshold`, from `onActorUpdate`); a write of the table
- *   stores it on every 0th-level character (`reconcileZeroThresholds`).
+ *   stores it on every 0th-level character (the figure keeper, `zero-level.mjs`).
  * - **A lowered level reopens what the climbs above it closed.** Rung keys
  *   above the new level leave `awardsTaken`, so the next climb asks them again
  *   (an option still held is offered first, and answering with it grants
@@ -618,38 +616,8 @@ function onRenderCharacterSheet(app, element) {
   pick.insertAdjacentElement("afterend", btn);
 }
 
-/**
- * The pass of a write of the `zeroLevelXp` table: stores the threshold on every
- * 0th-level character whose tracked experience it differs from (a second pass
- * writes none). Writes nothing where the compendium holds the table and the
- * load did not bring it. Resolves to how many characters it wrote.
- * @returns {Promise<number>}
- */
-export async function reconcileZeroThresholds() {
-  await ensureZeroLevelTables();
-  if (!zeroLevelInHand()) return 0;
-  let written = 0;
-  for (const actor of game.actors ?? []) {
-    try {
-      if (await settleZeroThreshold(actor)) written++;
-    } catch (err) {
-      console.error(`${MODULE_ID} | a 0th-level threshold could not be stored on ${actor.name}`, err);
-    }
-  }
-  return written;
-}
-
-/** The pass in flight, so a write signalled twice runs its passes one after the other. */
-let zeroPass = Promise.resolve();
-
 /** Register the write guard, the XP watch and the sheet control (called once from classes/module.mjs). */
 export function registerLevelUp() {
-  // A write of the threshold table is acted on by the Judge's seat that wrote it alone.
-  onTablesWritten(({ docId, tableIds, userId }) => {
-    if (docId !== EXPERIENCE_DOC || !tableIds.includes("zeroLevelXp")) return;
-    if (userId !== game.userId || !game.user?.isGM) return;
-    zeroPass = zeroPass.then(reconcileZeroThresholds).catch((err) => console.error(`${MODULE_ID} | storing the 0th-level thresholds failed`, err));
-  });
   Hooks.on("preUpdateActor", guardLevelWrite);
   Hooks.on("updateActor", onActorUpdate);
   Hooks.on("renderApplicationV2", onRenderCharacterSheet);

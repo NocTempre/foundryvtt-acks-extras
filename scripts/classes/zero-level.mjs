@@ -21,6 +21,8 @@ import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { earnsExperience } from "../lib/actor-read.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
+import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
+import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 
 /** The item flag a proficiency marked to erode carries: `{since}`, the world time it was marked. */
 export const FLAG_ERODES = "erodes";
@@ -76,17 +78,55 @@ export function heldProficiencies(actor) {
 export const zeroLevelXp = (actor) => zeroLevelThreshold(experienceTables().zeroLevelXp ?? null, heldProficiencies(actor).length);
 
 /**
- * Store a 0th-level character's threshold as its next experience
- * (`system.details.xp.next`) where the table is in hand and the stored figure
- * differs; resolves to whether it wrote. Stored only from a table in hand, so a
- * character's figure is as old as the last write of its experience or of the
- * table.
+ * A 0th-level character's threshold, stored as its next experience
+ * (`system.details.xp.next`, core's own field for it). A write of the
+ * `zeroLevelXp` table recomputes it on every 0th-level character whose
+ * experience is tracked (the figure keeper); a character that is not one has no
+ * figure and is left alone, and with the table gone the stored figures stand.
+ */
+class ZeroThresholdFigure extends StoredFigure {
+  id = "zeroLevelThreshold";
+
+  version = 1;
+
+  tables = { [EXPERIENCE_DOC]: [ZERO_TABLE] };
+
+  absent = ABSENT.KEEP;
+
+  targets() {
+    return game.actors ?? [];
+  }
+
+  /** The threshold, or undefined where the character is not a tracked 0th-level one or nothing was imported. */
+  compute(actor) {
+    if (!isZeroLevel(actor) || !earnsExperience(actor)) return undefined;
+    return zeroLevelXp(actor) ?? undefined;
+  }
+
+  read(actor) {
+    const next = actor?.system?.details?.xp?.next;
+    return next == null ? undefined : Number(next);
+  }
+
+  update(actor, value) {
+    return value === undefined || this.read(actor) === value ? null : { "system.details.xp.next": value };
+  }
+}
+
+/** The 0th-level threshold's figure, registered with the keeper. */
+const thresholdFigure = figureKeeper.register(new ZeroThresholdFigure());
+
+/**
+ * Store a 0th-level character's threshold as its next experience where the
+ * table is in hand and the stored figure differs; resolves to whether it wrote.
+ * Stored only from a table in hand, so a character's figure is as old as the
+ * last write of its experience or of the table.
  */
 export async function settleZeroThreshold(actor) {
-  if (!isZeroLevel(actor) || !earnsExperience(actor) || !zeroLevelInHand()) return false;
-  const need = zeroLevelXp(actor);
-  if (need == null || Number(actor.system?.details?.xp?.next) === need) return false;
-  await actor.update({ "system.details.xp.next": need });
+  if (!zeroLevelInHand()) return false;
+  const data = thresholdFigure.update(actor, thresholdFigure.compute(actor));
+  if (!data) return false;
+  await actor.update(data);
   return true;
 }
 

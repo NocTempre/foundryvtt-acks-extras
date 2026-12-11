@@ -63,8 +63,9 @@ const _writeListeners = new Set();
  * for a burst of writes (a table with its results is one edit), after this
  * client has re-decoded what it already held. It fires for a table this client
  * never decoded, which `onTablesChanged` does not: the layer of a table nobody
- * here read has not changed. `userId` is the seat that wrote, so a derived
- * figure is recomputed by the writing seat alone (`userId === game.userId`).
+ * here read has not changed. `userId` is the seat that wrote. A figure stored
+ * from a table is recomputed by the figure keeper (`lib/rules/figure-keeper.mjs`),
+ * the one subscriber of that kind, which picks the one seat that runs the pass.
  * A write by the importer and the hooks of the same write may raise it twice in
  * one import, so a subscriber is idempotent. A delete of a table document this
  * client never loaded raises nothing on a seat other than the one that deleted

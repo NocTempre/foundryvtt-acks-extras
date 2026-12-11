@@ -28,9 +28,6 @@ export const LOADOUT_TABLES = Object.freeze([
 /** The document ids the loadout reads from. */
 export const LOADOUT_DOC_IDS = Object.freeze(new Set(LOADOUT_TABLES.map(({ doc }) => doc)));
 
-/** The equipment tables whose write changes what the loadout stores. */
-export const LOADOUT_EQUIPMENT_TABLES = LOADOUT_TABLES[0].tables;
-
 /** Whether any table the loadout reads can be supplied and has not loaded yet. Synchronous; starts no load. */
 export const loadoutTablesPending = () => LOADOUT_TABLES.some(({ doc, tables }) => tables.some((id) => state(doc, id) === "pending"));
 

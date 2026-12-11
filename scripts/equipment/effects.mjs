@@ -301,6 +301,9 @@ export function buildLoadoutParts(actor, loadout) {
   return { changes, parts };
 }
 
+/** The update of the loadout effect that stores `changes` with their ledger `parts`: the one shape `syncLoadoutEffect` and the loadout figure write. */
+export const loadoutUpdate = ({ changes, parts }) => ({ changes, disabled: false, [`flags.${MODULE_ID}.${LOADOUT_PARTS_FLAG}`]: parts });
+
 /**
  * Stable hash of an AE changes array and its ledger, for dedupe. The ledger
  * is hashed with the changes in document order, so a renamed ability or a
@@ -397,7 +400,7 @@ export async function syncLoadoutEffect(actor, loadout) {
     // The ledger is an array: an update replaces it whole, so a shorter one
     // leaves no stale tail.
     await writeUnlessRaced(
-      () => existing.update({ changes, disabled: false, [`flags.${MODULE_ID}.${LOADOUT_PARTS_FLAG}`]: parts }),
+      () => existing.update(loadoutUpdate({ changes, parts })),
       () => !actor.effects.has(id),
     );
   }

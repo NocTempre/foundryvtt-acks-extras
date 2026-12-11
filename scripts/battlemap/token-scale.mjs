@@ -11,10 +11,12 @@ import { sceneSetup } from "./scene-setup.mjs";
 import { footprintFeet, tokenSpan } from "./footprint.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { FLAG_EXTRAS } from "../monsters/constants.mjs";
-import { ensureSizeTables, sizeSquares, sizingInHand } from "../monsters/sizes.mjs";
+import { SIZE_DOC, SIZING_TABLES, ensureSizeTables, sizeSquares, sizingInHand } from "../monsters/sizes.mjs";
 import { FLAG_FORMATION_ID, PARTY_TYPE } from "../formation/constants.mjs";
 import { unset } from "../lib/util.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
+import { StoredFigure, ABSENT } from "../lib/rules/stored-figure.mjs";
+import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 
 const EPSILON = 1e-6;
 
@@ -151,8 +153,8 @@ export async function rescaleSceneTokens(scene) {
   if (!sizingInHand()) return 0;
   const updates = [];
   for (const token of scene.tokens) {
-    const size = sizeForToken(token, scene);
-    if (size && changed(token, size)) updates.push({ _id: token.id, ...size, ...stampOf(size) });
+    const data = tokenSizeFigure.update(token, sizeForToken(token, scene));
+    if (data) updates.push({ _id: token.id, ...data });
   }
   if (updates.length) await scene.updateEmbeddedDocuments("Token", updates);
   return updates.length;
@@ -195,7 +197,7 @@ export async function resetSelectedFootprints() {
     const size = inHand ? sizeForToken(token) : null;
     const stored = token._source ?? token;
     const ends = size ?? { width: stored.width, height: stored.height };
-    const write = size && changed(token, size) ? { ...size, ...stampOf(size) } : Number.isFinite(ends.width) && Number.isFinite(ends.height) ? stampOf(ends) : null;
+    const write = tokenSizeFigure.update(token, size) ?? (Number.isFinite(ends.width) && Number.isFinite(ends.height) ? stampOf(ends) : null);
     if (write) await token.update(write);
     count++;
   }
@@ -229,17 +231,101 @@ export function keepsCreatedSize(stored, proto, stamp = null) {
 const SIZE_LATER = "sizeLater";
 
 /**
- * The size a token being created should be fitted to, or null where it keeps
- * the one it arrives with: not ours to size, no footprint, already that size, or
- * a size a hand set (`keepsCreatedSize`).
+ * The size the module fits a token to, or null where it keeps the one it has:
+ * not ours to size, no footprint, or a size a hand set (`keepsCreatedSize`).
  */
-function createdFit(doc, scene) {
+function fitSize(doc, scene) {
   const size = sizeForToken(doc, scene);
-  if (!size || !changed(doc, size)) return null;
+  if (!size) return null;
   const proto = (doc.baseActor ?? game.actors?.get?.(doc.actorId))?.prototypeToken;
-  if (keepsCreatedSize(doc._source ?? doc, proto, doc.getFlag(MODULE_ID, FLAG_SIZE_STAMP))) return null;
-  return size;
+  return keepsCreatedSize(doc._source ?? doc, proto, doc.getFlag(MODULE_ID, FLAG_SIZE_STAMP)) ? null : size;
 }
+
+/** The size a token being created should be fitted to, or null where it keeps the one it arrives with, `fitSize`'s or its size already. */
+function createdFit(doc, scene) {
+  const size = fitSize(doc, scene);
+  return size && changed(doc, size) ? size : null;
+}
+
+/**
+ * Whether the module sized this token and no hand has since: it stores the size
+ * its stamp records, or, with no stamp, the size its actor's prototype carries
+ * (a placement the module never fitted). Stricter than `keepsCreatedSize`,
+ * which a creation uses: a pass over placed tokens refits only what it can tell
+ * is the module's, so a stamped token a hand resized, even back to the
+ * prototype's size, keeps it.
+ */
+function moduleSized(token) {
+  const stored = token._source ?? token;
+  const stamp = token.getFlag(MODULE_ID, FLAG_SIZE_STAMP);
+  const same = (a, b) => isNumber(a?.width) && isNumber(a?.height) && isNumber(b?.width) && isNumber(b?.height) && sameNumber(a.width, b.width) && sameNumber(a.height, b.height);
+  if (isNumber(stamp?.width) && isNumber(stamp?.height)) return same(stored, stamp);
+  return same(stored, (token.baseActor ?? game.actors?.get?.(token.actorId))?.prototypeToken);
+}
+
+/**
+ * A token's size on a scene that auto-scales: core's `width` and `height`,
+ * stamped (`sizeStamp`) so a later write tells the module's size from a hand's.
+ * A write of a size table (`frontage` or the square's worth) fits again the
+ * tokens the module sized (`moduleSized`), on every auto-scaling scene (the
+ * figure keeper); a token a hand sized, or one the module does not size, keeps its size, and
+ * with the tables gone every token keeps the size it has.
+ */
+class TokenSizeFigure extends StoredFigure {
+  id = "tokenSize";
+
+  version = 1;
+
+  tables = { [SIZE_DOC]: [...SIZING_TABLES] };
+
+  absent = ABSENT.KEEP;
+
+  targets() {
+    return [...(game.scenes ?? [])].filter(autoScaleEnabled).flatMap((scene) => [...scene.tokens]);
+  }
+
+  /** The size to fit the token to, or undefined where it keeps the one it has. */
+  compute(token) {
+    const size = sizeForToken(token, token.parent);
+    return size && moduleSized(token) ? size : undefined;
+  }
+
+  read(token) {
+    const { width, height } = token._source ?? token;
+    return { width, height };
+  }
+
+  /** The write of the size and its stamp, or null where `value` is none or the token stores it already. */
+  update(token, value) {
+    return value && changed(token, value) ? { ...value, ...stampOf(value) } : null;
+  }
+
+  differs(token, value) {
+    return !!value && changed(token, value);
+  }
+
+  /** One write per scene. */
+  async store(pairs) {
+    const byScene = new Map();
+    for (const [token, value] of pairs) {
+      const data = this.update(token, value);
+      if (data) byScene.set(token.parent, [...(byScene.get(token.parent) ?? []), { _id: token.id, ...data }]);
+    }
+    let written = 0;
+    for (const [scene, updates] of byScene) {
+      try {
+        await scene.updateEmbeddedDocuments("Token", updates);
+        written += updates.length;
+      } catch (err) {
+        console.error(`${MODULE_ID} | token sizes could not be stored on scene ${scene.name ?? scene.id}`, err);
+      }
+    }
+    return written;
+  }
+}
+
+/** The token size figure, registered with the keeper. */
+const tokenSizeFigure = figureKeeper.register(new TokenSizeFigure());
 
 /**
  * Auto-size tokens as they are placed on scenes that opted in (the assistant
@@ -267,8 +353,8 @@ export function installTokenAutoScale() {
       if (options && resolveSize(doc, scene).ours) options[MODULE_ID] = { ...options[MODULE_ID], [SIZE_LATER]: true };
       return;
     }
-    const size = createdFit(doc, scene);
-    if (size) doc.updateSource({ ...size, ...stampOf(size) });
+    const data = tokenSizeFigure.update(doc, createdFit(doc, scene));
+    if (data) doc.updateSource(data);
   });
   Hooks.on("createToken", async (doc, options, userId) => {
     if (userId !== game.userId || !options?.[MODULE_ID]?.[SIZE_LATER]) return;
@@ -279,8 +365,8 @@ export function installTokenAutoScale() {
       const stored = doc._source ?? doc;
       if (!sizingInHand() || !scene?.tokens?.get(doc.id) || !autoScaleEnabled(scene)) return;
       if (stored.width !== width || stored.height !== height) return;
-      const size = createdFit(doc, scene);
-      if (size) await doc.update({ ...size, ...stampOf(size) });
+      const data = tokenSizeFigure.update(doc, createdFit(doc, scene));
+      if (data) await doc.update(data);
     } catch (err) {
       console.error(`${MODULE_ID} | a placed token could not be sized once the size tables loaded`, err);
     }

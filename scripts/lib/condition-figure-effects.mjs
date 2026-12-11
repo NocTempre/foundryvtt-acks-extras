@@ -17,9 +17,9 @@
  * true from a table an older import left in the `importedTables` setting. Where
  * the compendium no longer holds it (Remove ALL imports), the table-write pass
  * strips every stored figure; a table the compendium holds but the load did not
- * bring writes nothing and strips nothing. Nothing is ever written at load or at
- * `ready`, and a Judge's hand edit of one stored row stands until the next write
- * of the table rewrites it.
+ * bring writes nothing and strips nothing. Nothing is written at load (the
+ * keeper's `ready` rerun acts only where a figure's mark asks), and a Judge's hand edit of one stored row stands until the next write of the table
+ * rewrites it.
  *
  * The writers by case: the toggle's `ensureFiguresFor` (W1); `preCreateActiveEffect`
  * where the table is in hand (W2); `createActiveEffect` on the creating client,
@@ -27,14 +27,17 @@
  * `updateActiveEffect` on the updating client where `statuses` changed (W4);
  * `createActor` and `createItem` on the creating client, whose embedded effects
  * fire no effect hook (W5); effects on an actor, an unlinked token's delta or an
- * item an actor owns (W6); the table write, on the writing Judge's seat (W7).
+ * item an actor owns (W6); the table write (W7), which the figure keeper runs on
+ * one seat (`ConditionFigure`, below).
  */
 import { MODULE_ID } from "./constants.mjs";
 import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues, ensureConditionTables } from "./conditions.mjs";
 import { figuredOf, figuresOf, reconcileFigures } from "./condition-figures.mjs";
 import { changePathOf, isStoredFigure, listAt, sourceOf } from "./condition-figure-keys.mjs";
 import { packHoldsTable } from "./table-codecs.mjs";
-import { held, onTablesWritten } from "./tables.mjs";
+import { held } from "./tables.mjs";
+import { StoredFigure, ABSENT } from "./rules/stored-figure.mjs";
+import { figureKeeper } from "./rules/figure-keeper.mjs";
 
 /** Whether the compendium holds the conditions table. */
 const packHolds = () => packHoldsTable(CONDITIONS_DOC, CONDITIONS_TABLE);
@@ -46,12 +49,6 @@ const inHand = () => packHolds() && held(CONDITIONS_DOC, [CONDITIONS_TABLE]);
 const onActor = (effect) => {
   const parent = effect?.parent;
   return ["Actor", "ActorDelta"].includes(parent?.documentName) || (parent?.documentName === "Item" && parent.parent?.documentName === "Actor");
-};
-
-/** Whether an effect's data holds a stored figure. */
-const carriesFigures = (effect) => {
-  const source = sourceOf(effect);
-  return (listAt(source, changePathOf(source)) ?? []).some(isStoredFigure);
 };
 
 /**
@@ -66,23 +63,19 @@ export const ensureFiguresFor = (statuses) => (figuredOf(statuses).length ? ensu
 /**
  * The update that makes an effect carry the figures the held table gives its
  * statuses, or null: the table not in hand, or the effect already right. An
- * effect whose statuses have no row is stripped of any figure it carries; with
- * `strip` every figure goes, whatever the table holds.
+ * effect whose statuses have no row is stripped of any figure it carries.
  * @param {object} effect  an effect document
- * @param {{strip?: boolean}} [o]
  * @returns {Record<string, object[]>|null}
  */
-function updateFor(effect, { strip = false } = {}) {
-  if (strip) return reconcileFigures(effect, {});
+function updateFor(effect) {
   if (!inHand()) return null;
-  return reconcileFigures(effect, figuresOf([...(effect?.statuses ?? [])], conditionValues()));
+  return conditionFigure.update(effect, conditionFigure.compute(effect));
 }
 
-/** Write the updates of `effects`, each to its own parent; resolves to how many effects were written. */
-async function writeUpdates(effects, o) {
+/** Write `[effect, update]` entries, each effect to its own parent, one call per parent; resolves to how many effects were written. */
+async function writeByParent(entries) {
   const byParent = new Map();
-  for (const effect of effects) {
-    const update = updateFor(effect, o);
+  for (const [effect, update] of entries) {
     if (update) byParent.set(effect.parent, [...(byParent.get(effect.parent) ?? []), { _id: effect.id, ...update }]);
   }
   let written = 0;
@@ -96,6 +89,9 @@ async function writeUpdates(effects, o) {
   }
   return written;
 }
+
+/** Write the updates of `effects`, each to its own parent; resolves to how many effects were written. */
+const writeUpdates = (effects) => writeByParent(effects.map((effect) => [effect, updateFor(effect)]));
 
 /** `preCreateActiveEffect` (W2): the figures go into the effect's own data where the table is already in hand. */
 function onPreCreate(effect) {
@@ -176,27 +172,56 @@ function effectsInWorld() {
 }
 
 /**
- * The pass of a table write (W7). Loads the table, then: where the compendium
- * holds it and it is held, stores its figures on every effect in the world whose
- * stored figures differ (a second pass writes none); where the compendium holds
- * it and the load did not bring it, writes nothing; where the compendium no
- * longer holds it, strips every stored figure. Resolves to how many effects it
- * wrote.
- * @returns {Promise<number>}
+ * The condition figures of every effect in the world (W7: the keeper recomputes
+ * them when the `conditions` table is written, on one seat). An effect stores
+ * its figures as changes of its one change list (`reconcileFigures`); a pass
+ * stores the effects whose figures differ, one write per parent, and where the
+ * compendium no longer holds the table it strips every effect carrying them.
  */
-export async function reconcileWorldFigures() {
-  await ensureConditionTables();
-  if (packHolds()) return inHand() ? writeUpdates(effectsInWorld()) : 0;
-  return writeUpdates(effectsInWorld().filter(carriesFigures), { strip: true });
+class ConditionFigure extends StoredFigure {
+  id = "conditions";
+
+  version = 1;
+
+  tables = { [CONDITIONS_DOC]: [CONDITIONS_TABLE] };
+
+  absent = ABSENT.STRIP;
+
+  targets() {
+    return effectsInWorld();
+  }
+
+  /** The figures the effect's statuses store; `{}` for statuses with no row, so a stale one is removed. */
+  compute(effect) {
+    return figuresOf([...(effect?.statuses ?? [])], conditionValues());
+  }
+
+  /** The stored figure changes of the effect, or undefined where it carries none. */
+  read(effect) {
+    const source = sourceOf(effect);
+    const stored = (listAt(source, changePathOf(source)) ?? []).filter(isStoredFigure);
+    return stored.length ? stored : undefined;
+  }
+
+  update(effect, value) {
+    return reconcileFigures(effect, value ?? {});
+  }
+
+  differs(effect, value) {
+    return this.update(effect, value) !== null;
+  }
+
+  store(pairs) {
+    return writeByParent(pairs.map(([effect, value]) => [effect, this.update(effect, value)]));
+  }
 }
 
-/** The pass in flight, so a write signalled twice runs its passes one after the other. */
-let pass = Promise.resolve();
+/** The conditions' figure, registered with the keeper. */
+const conditionFigure = figureKeeper.register(new ConditionFigure());
 
 /**
- * Hook the writers. At `ready` with the other condition seams. A write to the
- * conditions table is acted on by the Judge's seat that wrote it alone
- * (`onTablesWritten`'s `userId`).
+ * Hook the writers. At `ready` with the other condition seams. The table
+ * write (W7) is the keeper's.
  */
 export function installConditionFigures() {
   Hooks.on("preCreateActiveEffect", onPreCreate);
@@ -204,9 +229,4 @@ export function installConditionFigures() {
   Hooks.on("updateActiveEffect", onUpdate);
   Hooks.on("createActor", onCreateOwner);
   Hooks.on("createItem", onCreateOwner);
-  onTablesWritten(({ docId, tableIds, userId }) => {
-    if (docId !== CONDITIONS_DOC || !tableIds.includes(CONDITIONS_TABLE)) return;
-    if (userId !== game.userId || !game.user?.isGM) return;
-    pass = pass.then(reconcileWorldFigures).catch((err) => console.error(`${MODULE_ID} | storing the conditions' figures failed`, err));
-  });
 }

@@ -41,6 +41,8 @@ import * as tables from "./tables.mjs";
 import * as tableCodecs from "./table-codecs.mjs";
 import { RuleSet, ruleSets, whenInHand } from "./rules/rule-set.mjs";
 import { RulesMixin } from "./rules/rules-mixin.mjs";
+import { StoredFigure } from "./rules/stored-figure.mjs";
+import { figureKeeper } from "./rules/figure-keeper.mjs";
 import "./wound-codecs.mjs";
 import "./encounter-codecs.mjs";
 import "./people-codecs.mjs";
@@ -223,7 +225,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 119,
+  apiVersion: 120,
   vocab,
   fields,
   /**
@@ -259,9 +261,12 @@ const localImpl = Object.freeze({
    * {refuse})`, `actions(map)`), `ruleSets(definitions)` (a `rule-sets.mjs`
    * made into sets), `RulesMixin(Base)` (a window that loads its sets when it
    * opens and writes nothing) and `whenInHand(set, fn)` (a synchronous export
-   * that answers `null` until its set is in hand).
+   * that answers `null` until its set is in hand), `StoredFigure` (the base
+   * of a figure an object stores, recomputed when a table is written) and
+   * `figureKeeper` (the one keeper: `register(figure)`, `run(figureId)`,
+   * `marks()`, `catchUp()`).
    */
-  rules: { RuleSet, ruleSets, RulesMixin, whenInHand },
+  rules: { RuleSet, ruleSets, RulesMixin, whenInHand, StoredFigure, figureKeeper },
   /**
    * The codec registry of imported rules tables held in the rules compendium, and
    * the column, digest and re-import helpers (table-codecs.mjs). Foundry-free.
@@ -999,6 +1004,9 @@ Hooks.once("init", () => {
   // (world-calendar.mjs); it is put in place at i18nInit, before core builds
   // its clock.
   installWorldCalendar();
+
+  // The stored figures a rules-table write recomputes, on one seat (lib/rules/figure-keeper.mjs).
+  figureKeeper.install();
 
   // Polyglot reads what a character speaks off the system's own language items
   // and needs nothing from us; this only tells it about the tongues a world
