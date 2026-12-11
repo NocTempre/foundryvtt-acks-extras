@@ -16,7 +16,8 @@ import { textClassRecipe } from "../transforms/text-classes.mjs";
 import { templateAbilities, withoutProfCells, setTemplateAbilities } from "../transforms/template-profs.mjs";
 import { templateGear, withoutGearCells, setTemplateGear } from "../transforms/template-gear.mjs";
 import { CLASSES as AXC_CLASSES, axcClassRecipe, withoutProfList, setAxcFacts } from "../transforms/axc-classes.mjs";
-import { executeEntry } from "../executor.mjs";
+import { pressEntry } from "../entry-press.mjs";
+import * as classMeta from "../transforms/class-meta-records.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
 import { takeProse } from "../table-extract.mjs";
@@ -24,7 +25,7 @@ import { materializeTemplates, TEMPLATE_PART } from "../../classes/template-pack
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
 import {
-  bookStamp, lineOfData, data, ctx, cookbookEntry, bookOf, readableHere, verifyClaims, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
+  bookStamp, lineOfData, data, cookbookEntry, bookOf, readableHere, verifyClaims, intFrom, NON_ABILITY_KINDS, CLASS_ITEM_TYPE,
   classEntries, spellEntries,
 } from "./state.mjs";
 import { readForImport, passedOver } from "./read.mjs";
@@ -1358,48 +1359,26 @@ export function trainingEffect(entry, training) {
   };
 }
 
-/** Execute the Proficiencies-Gained grid once per run (null without a book). */
-async function executeProfGains() {
-  const id = "def.classmeta.profGains";
-  const found = cookbookEntry(id);
-  if (!found) return null;
-  const session = ctx.sessionDocs.get(bookOf(found));
-  if (!session) return null;
-  const node = await executeEntry(session.doc, found.cb, data.registers, id);
-  return node?.ok ? node : null;
+/**
+ * One class-meta entry's node, pressed once per run (`class-meta-records.mjs`
+ * names the entries); null without its book, for an entry the transform does
+ * not list, or where the read failed (a partial read is taken only with
+ * `partial`). A read that throws is the caller's.
+ */
+async function classMetaNode(id, { partial = false } = {}) {
+  if (!classMeta.serves(id)) return null;
+  return classMeta.nodeOf(await pressEntry(id, { partial }), id, { partial });
 }
 
 /**
- * Execute the per-class Spell Repertoire pages once per run (null without a
- * book). A band the page did not yield is warned and the rest still bind:
- * one class's list is not the price of another's.
+ * A per-class list entry's node (the spell-repertoire and invocation pages), or
+ * null when it read no field beyond the `name` and `description` every press
+ * puts. A band or title that did not read is warned, as `what` counts them, and
+ * the rest still bind: one class's list is not the price of another's.
  */
-async function executeRepertoires() {
-  const id = "def.classmeta.spellRepertoires";
-  const found = cookbookEntry(id);
-  if (!found) return null;
-  const session = ctx.sessionDocs.get(bookOf(found));
-  if (!session) return null;
-  const node = await executeEntry(session.doc, found.cb, data.registers, id);
-  if (!node?.fields || !Object.keys(node.fields).length) return null;
-  if (!node.ok) console.warn(`${MODULE_ID} | ${id}: ${node.misses?.length ?? 0} repertoire band(s) did not read; the rest bind.`);
-  return node;
-}
-
-/**
- * Execute the invocation pages once per run (null without a book): per gnostic
- * class, a title and a level tag for each invocation printed under its section
- * heading. A title that did not read is warned and left out; the rest bind.
- */
-async function executeInvocationLists() {
-  const id = "def.classmeta.invocationLists";
-  const found = cookbookEntry(id);
-  if (!found) return null;
-  const session = ctx.sessionDocs.get(bookOf(found));
-  if (!session) return null;
-  const node = await executeEntry(session.doc, found.cb, data.registers, id);
-  if (!node?.fields || !Object.keys(node.fields).length) return null;
-  if (!node.ok) console.warn(`${MODULE_ID} | ${id}: ${node.misses?.length ?? 0} invocation title(s) did not read; the rest bind.`);
+function classMetaListNode(node, id, what) {
+  if (!node || !Object.keys(node.fields).some((field) => field !== "name" && field !== "description")) return null;
+  if (!node.ok) console.warn(`${MODULE_ID} | ${id}: ${node.misses} ${what} did not read; the rest bind.`);
   return node;
 }
 
@@ -1536,19 +1515,14 @@ function repertoireRefs(repertoire, titles, row, only, who) {
 }
 
 /**
- * What the common tongue is called in this setting, read once per run from
- * the chargen chapter's Languages section (`def.classmeta.startingTongues`).
- * Null without the book, or if the sentence is not where the anchor says.
+ * What the common tongue is called in this setting, parsed from the node of
+ * the chargen chapter's Languages section (`def.classmeta.startingTongues`,
+ * pressed once per run by `classBuilder`). Null for a null node (no book, or
+ * the page did not read), or if the sentence is not where the anchor says.
  * See docs/importer/DECISIONS.md, "2026-08-16 — who speaks which: read off the spread, defaulted off the chapter".
  */
-async function executeCommonTongue() {
-  const id = "def.classmeta.startingTongues";
-  const found = cookbookEntry(id);
-  if (!found) return null;
-  const session = ctx.sessionDocs.get(bookOf(found));
-  if (!session) return null;
-  const node = await executeEntry(session.doc, found.cb, data.registers, id);
-  if (!node?.ok) return null;
+function executeCommonTongue(node) {
+  if (!node) return null;
   const body = Object.entries(node.fields ?? {})
     .filter(([k, v]) => /^body\d+(?:c\d+)?$/.test(k) && typeof v === "string")
     .map(([, v]) => v)
@@ -1811,11 +1785,11 @@ export async function syncHeldRaceTongues() {
  * over. A class with no tables is `bindClass` as it always was.
  */
 async function classBuilder() {
-  const gainsNode = await executeProfGains();
-  const commonName = await executeCommonTongue();
+  const gainsNode = await classMetaNode("def.classmeta.profGains");
+  const commonName = executeCommonTongue(await classMetaNode("def.classmeta.startingTongues"));
   const gear = await materializedGearMenu();
-  const repertoires = await executeRepertoires();
-  const invocations = await executeInvocationLists();
+  const repertoires = classMetaListNode(await classMetaNode("def.classmeta.spellRepertoires", { partial: true }), "def.classmeta.spellRepertoires", "repertoire band(s)");
+  const invocations = classMetaListNode(await classMetaNode("def.classmeta.invocationLists", { partial: true }), "def.classmeta.invocationLists", "invocation title(s)");
   const spellTitles = spellTitleIndex();
   const helpers = { buildXp, intFrom, capFirst };
   return async (id, entry, node) => {
