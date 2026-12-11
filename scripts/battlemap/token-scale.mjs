@@ -11,7 +11,7 @@ import { sceneSetup } from "./scene-setup.mjs";
 import { footprintFeet, tokenSpan } from "./footprint.mjs";
 import { sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { FLAG_EXTRAS } from "../monsters/constants.mjs";
-import { sizeSquares } from "../monsters/sizes.mjs";
+import { ensureSizeTables, sizeSquares, sizingInHand } from "../monsters/sizes.mjs";
 import { FLAG_FORMATION_ID, PARTY_TYPE } from "../formation/constants.mjs";
 import { unset } from "../lib/util.mjs";
 import { isMarkerActor } from "../lib/place.mjs";
@@ -141,10 +141,14 @@ const stampOf = ({ width, height }) => ({ flags: { [MODULE_ID]: { [FLAG_SIZE_STA
 /**
  * Resize every token on the scene to its footprint at the scene's scale.
  * Cheap when nothing changed: only differing tokens are written.
+ * Loads the size tables first and writes nothing where they are not in hand
+ * (`sizingInHand`).
  * @returns {Promise<number>} how many tokens were resized.
  */
 export async function rescaleSceneTokens(scene) {
   if (!scene) return 0;
+  await ensureSizeTables();
+  if (!sizingInHand()) return 0;
   const updates = [];
   for (const token of scene.tokens) {
     const size = sizeForToken(token, scene);
@@ -181,12 +185,14 @@ export async function applyFootprintToSelected({ w, h }) {
  * @returns {Promise<number>} how many tokens were reset.
  */
 export async function resetSelectedFootprints() {
+  await ensureSizeTables();
+  const inHand = sizingInHand();
   let count = 0;
   for (const placeable of canvas?.tokens?.controlled ?? []) {
     const token = placeable.document;
     if (token.getFlag(MODULE_ID, FLAG_FORMATION_ID)) continue;
     await token.update({ [`flags.${MODULE_ID}.${FLAG_FOOTPRINT}`]: unset(), [`flags.${MODULE_ID}.${FLAG_FOOTPRINT_LOCK}`]: unset() });
-    const size = sizeForToken(token);
+    const size = inHand ? sizeForToken(token) : null;
     const stored = token._source ?? token;
     const ends = size ?? { width: stored.width, height: stored.height };
     const write = size && changed(token, size) ? { ...size, ...stampOf(size) } : Number.isFinite(ends.width) && Number.isFinite(ends.height) ? stampOf(ends) : null;
@@ -219,6 +225,22 @@ export function keepsCreatedSize(stored, proto, stamp = null) {
   return !stamped || !sameNumber(stored.width, stamp.width) || !sameNumber(stored.height, stamp.height);
 }
 
+/** Operation-option key a creation carries when its tokens were placed with the size tables still unloaded: `createToken` on the creating client sizes them once they load. */
+const SIZE_LATER = "sizeLater";
+
+/**
+ * The size a token being created should be fitted to, or null where it keeps
+ * the one it arrives with: not ours to size, no footprint, already that size, or
+ * a size a hand set (`keepsCreatedSize`).
+ */
+function createdFit(doc, scene) {
+  const size = sizeForToken(doc, scene);
+  if (!size || !changed(doc, size)) return null;
+  const proto = (doc.baseActor ?? game.actors?.get?.(doc.actorId))?.prototypeToken;
+  if (keepsCreatedSize(doc._source ?? doc, proto, doc.getFlag(MODULE_ID, FLAG_SIZE_STAMP))) return null;
+  return size;
+}
+
 /**
  * Auto-size tokens as they are placed on scenes that opted in (the assistant
  * sets the scene's autoScale flag on apply; the scene-config row toggles it).
@@ -227,16 +249,40 @@ export function keepsCreatedSize(stored, proto, stamp = null) {
  * whose size a hand set (`keepsCreatedSize`) is left as it is, which is how a
  * token that formation or a paste re-creates keeps the size set in its Token
  * Config; the base actor's prototype is the size a fresh placement carries.
+ *
+ * With the size tables in hand the token is sized in that hook. With one still
+ * unloaded (`sizingInHand`) the token is created at the size it arrives with,
+ * the creation is marked, and the creating client loads the tables and resizes
+ * it once in `createToken`, with the stamp: the pre-hook is synchronous and
+ * core's drop path awaits the created token, so neither can wait for a load. A
+ * failed load, a token that was deleted or resized meanwhile, and a scene whose
+ * auto-scale was switched off leave the token as it was created.
  */
 export function installTokenAutoScale() {
-  Hooks.on("preCreateToken", (doc, _createData, _options, userId) => {
+  Hooks.on("preCreateToken", (doc, _createData, options, userId) => {
     if (userId !== game.userId) return;
     const scene = doc.parent;
     if (!autoScaleEnabled(scene)) return;
-    const size = sizeForToken(doc, scene);
-    if (!size || !changed(doc, size)) return;
-    const proto = (doc.baseActor ?? game.actors?.get?.(doc.actorId))?.prototypeToken;
-    if (keepsCreatedSize(doc._source ?? doc, proto, doc.getFlag(MODULE_ID, FLAG_SIZE_STAMP))) return;
-    doc.updateSource({ ...size, ...stampOf(size) });
+    if (!sizingInHand()) {
+      if (options && resolveSize(doc, scene).ours) options[MODULE_ID] = { ...options[MODULE_ID], [SIZE_LATER]: true };
+      return;
+    }
+    const size = createdFit(doc, scene);
+    if (size) doc.updateSource({ ...size, ...stampOf(size) });
+  });
+  Hooks.on("createToken", async (doc, options, userId) => {
+    if (userId !== game.userId || !options?.[MODULE_ID]?.[SIZE_LATER]) return;
+    const scene = doc.parent;
+    const { width, height } = doc._source ?? doc;
+    try {
+      await ensureSizeTables();
+      const stored = doc._source ?? doc;
+      if (!sizingInHand() || !scene?.tokens?.get(doc.id) || !autoScaleEnabled(scene)) return;
+      if (stored.width !== width || stored.height !== height) return;
+      const size = createdFit(doc, scene);
+      if (size) await doc.update({ ...size, ...stampOf(size) });
+    } catch (err) {
+      console.error(`${MODULE_ID} | a placed token could not be sized once the size tables loaded`, err);
+    }
   });
 }

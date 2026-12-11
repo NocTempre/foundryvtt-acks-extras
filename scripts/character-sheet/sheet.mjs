@@ -86,6 +86,9 @@ import { openLevelUp, rerollHitPoints, rerollRefusal } from "../classes/levelup.
 import { hitPointAuditText } from "../classes/hitpoints.mjs";
 import { reopenChargen } from "../classes/reopen-chargen.mjs";
 import { openLegacy } from "../classes/legacy.mjs";
+import { ensureExperienceTables } from "../classes/xp-bonus.mjs";
+import { isZeroLevel } from "../classes/zero-level.mjs";
+import { BANDS_TABLE, ensureSizeTables } from "../monsters/sizes.mjs";
 import { setActorPath } from "../classes/paths.mjs";
 import { electDamageBonus } from "../classes/apply.mjs";
 import { classForActor, classForActorAsync } from "../classes/registry.mjs";
@@ -402,7 +405,12 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   async _prepareContext(options) {
     // The wounds tab and the homeland tags read these tables; the first frame is built from what they hold.
     // The escape figures are read only where the creature holds an escape condition or targets a web.
-    await Promise.all([ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables(), ensureEscapeFor(this.actor)]);
+    // The class tab's experience note and 0th-level threshold, and the vitals' size bands, read theirs the same way.
+    await Promise.all([
+      ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables(), ensureEscapeFor(this.actor),
+      ensureExperienceTables(isZeroLevel(this.actor) ? ["keyAttributeXp", "zeroLevelXp"] : ["keyAttributeXp"]),
+      ensureSizeTables([BANDS_TABLE]),
+    ]);
     const context = await super._prepareContext(options);
     const actor = this.actor;
     const editable = this.isEditable;

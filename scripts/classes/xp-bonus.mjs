@@ -8,7 +8,7 @@
  * the character sheet's Adjustments group (`system.details.xp.bonus`) outranks the derived
  * one, because core applies that field itself on every gain.
  */
-import { getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";
+import { ensure, getDoc, hasDoc, expectTables, bracketRow } from "../lib/tables.mjs";
 import { ATTRIBUTES } from "../lib/vocab.mjs";
 import { classForActor, classForActorAsync } from "./registry.mjs";
 
@@ -19,6 +19,16 @@ export const EXPERIENCE_DOC = "experience";
 export function registerXpBonusExpectations() {
   expectTables(EXPERIENCE_DOC, ["keyAttributeXp", "reserveRate", "funeralRate", "bankFee", "zeroLevelXp", "implicitSlots"]);
 }
+
+/**
+ * Load tables of the experience document before a read that must not see them
+ * missing. Never rejects. The readers below read what is held and start no
+ * load: a table the compendium holds and the registry has not loaded reads as
+ * an absent one.
+ * @param {string[]} tableIds
+ * @returns {Promise<void>}
+ */
+export const ensureExperienceTables = (tableIds) => ensure(EXPERIENCE_DOC, tableIds);
 
 /** The imported band rows, or null where no book has been read. */
 export function keyAttributeRows() {
@@ -71,10 +81,11 @@ export function xpBonusFor(actor) {
 
 /**
  * `xpBonusFor` once the actor's class is loaded: a class its shelf has let go
- * reads as no key attributes, so a caller that writes on the answer awaits it.
+ * reads as no key attributes and the band table may be unloaded, so a caller
+ * that writes on the answer awaits it.
  */
 export async function xpBonusForAsync(actor) {
-  await classForActorAsync(actor);
+  await Promise.all([classForActorAsync(actor), ensureExperienceTables(["keyAttributeXp"])]);
   return xpBonusFor(actor);
 }
 

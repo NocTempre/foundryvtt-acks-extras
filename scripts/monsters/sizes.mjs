@@ -7,8 +7,12 @@
  * feet is the unit the frontage is counted in: it is stated in
  * `lib/distance-units.mjs` as `SQUARE_FEET`, re-exported here, and
  * `sizeSquareFeet` answers it unless the world's `sizeSquare` table, left by an
- * import made while the figure was imported and overridable by a Judge in the
- * Ruledata Browser, stands in for it. Foundry-free.
+ * import made while the figure was imported, stands in for it. Foundry-free.
+ *
+ * The three tables are rules tables of the rules compendium, loaded on demand.
+ * Every reader here reads what is held and starts no load, so a table not yet
+ * loaded answers as an absent one; a caller that must not see it missing awaits
+ * `ensureSizeTables`, and a writer of a size writes only where `sizingInHand`.
  *
  * A cell is the page's own text. It prints a pair of squares, the first
  * arrangement being the one read, or a single figure for a body that fills at
@@ -27,7 +31,8 @@
  * answer is null and no figure stands in.
  */
 import { SQUARE_FEET } from "../lib/distance-units.mjs";
-import { citeOf, expectTables, getDoc, hasDoc, isMissingRow } from "../lib/tables.mjs";
+import { packHoldsTable } from "../lib/table-codecs.mjs";
+import { citeOf, ensure, expectTables, getDoc, hasDoc, held, isMissingRow } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { SIZES } from "./config.mjs";
 
@@ -60,6 +65,27 @@ export const WEIGHT_ROW = "weight";
 /** The row of the bands table holding the length or height cells, in feet. */
 export const HEIGHT_ROW = "height";
 
+/** The tables a token's size reads: the frontage cells and the square's worth in feet. */
+const SIZING_TABLES = Object.freeze([SIZE_TABLE, SQUARE_TABLE]);
+
+/**
+ * Load tables of `SIZE_DOC` before a read that must not see them missing:
+ * the two a token's size reads, or the ones named (the bands' reader names
+ * `BANDS_TABLE`). Never rejects.
+ * @param {string[]} [tableIds]
+ * @returns {Promise<void>}
+ */
+export const ensureSizeTables = (tableIds = SIZING_TABLES) => ensure(SIZE_DOC, tableIds);
+
+/**
+ * Whether a token's size can be written from now (the writer rule, `tables.mjs`
+ * `held`): each table it reads is held, or the compendium holds none, so the
+ * read answers as the blank it is. A table the compendium holds and the registry
+ * has not loaded, a failed load included, is not in hand, and nothing is written
+ * from it. `sizeSquare` has no producer, so it is normally absent and in hand.
+ */
+export const sizingInHand = () => SIZING_TABLES.every((id) => held(SIZE_DOC, [id]) || !packHoldsTable(SIZE_DOC, id));
+
 const PAIR = /(\d+(?:\.\d+)?)\s*[×xX]\s*(\d+(?:\.\d+)?)/;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;
 const FIGURE = /\d+(?:\.\d+)?/;
@@ -89,7 +115,7 @@ export function parseFrontage(cell) {
 /**
  * The squares a size category occupies, `{w, h}`, or null where the world
  * holds no frontage table, the table's row was not read, or the category's
- * cell holds no figure. Reads the layer a Judge's override sits on.
+ * cell holds no figure.
  */
 export function sizeSquares(sizeKey) {
   if (!sizeKey || !hasDoc(SIZE_DOC)) return null;
@@ -101,9 +127,8 @@ export function sizeSquares(sizeKey) {
 /**
  * What one battle-grid square is worth in feet, and never null: the `feet` of
  * the world's `sizeSquare` table where it holds one with a positive figure,
- * else `SQUARE_FEET`. Reads the layer a Judge's override sits on. The table is
- * not declared with `expectTables`: nothing produces it, so a world holds one
- * only from an earlier import, and a Judge's override sits on that table.
+ * else `SQUARE_FEET`. The table is not declared with `expectTables`: nothing
+ * produces it, so a world holds one only from an earlier import.
  */
 export function sizeSquareFeet() {
   if (!hasDoc(SIZE_DOC)) return SQUARE_FEET;
@@ -156,10 +181,10 @@ function bandOf(rowKey, sizeKey) {
   return row && sizeKey && Object.hasOwn(row, sizeKey) ? parseBand(row[sizeKey]) : null;
 }
 
-/** The weight band of a size category in stone, `{min, max, minExclusive, maxExclusive}` (see `parseBand`), or null. Reads the layer a Judge's override sits on. */
+/** The weight band of a size category in stone, `{min, max, minExclusive, maxExclusive}` (see `parseBand`), or null. */
 export const sizeWeightBand = (sizeKey) => bandOf(WEIGHT_ROW, sizeKey);
 
-/** The length or height band of a size category in feet, `{min, max, minExclusive, maxExclusive}` (see `parseBand`), or null. Reads the layer a Judge's override sits on. */
+/** The length or height band of a size category in feet, `{min, max, minExclusive, maxExclusive}` (see `parseBand`), or null. */
 export const sizeHeightBand = (sizeKey) => bandOf(HEIGHT_ROW, sizeKey);
 
 /**

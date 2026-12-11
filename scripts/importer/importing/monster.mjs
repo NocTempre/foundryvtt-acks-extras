@@ -25,7 +25,7 @@ import { readEcologyRecipe, attachRecipe, recipeReadStamp, memberVariant } from 
 import { importedKits } from "../../monsters/kits.mjs";
 import { importedOrganisation, ORGANISATION_AXES } from "../../monsters/organisation.mjs";
 import { orderAxes, organisationAxes, unionOrganisationAxes } from "../organisation-axes.mjs";
-import { sizeSquares } from "../../monsters/sizes.mjs";
+import { ensureSizeTables, SIZE_TABLE, sizeSquares } from "../../monsters/sizes.mjs";
 import { ALIGN_WORD } from "../character-binding.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
 import { naturalTypeOf } from "../../monsters/natural-weapons.mjs";
@@ -352,12 +352,13 @@ function recipeOf(node, id, cite, encounter, variant = null) {
 }
 
 /**
- * Resolves once the spells of every open Item compendium and the class
- * documents are loaded: what a stat block names, and the class it casts as, are
- * resolved against them synchronously. Each call loads only what a shelf has
- * let go, so a long import reads them again after an eviction.
+ * Resolves once the spells of every open Item compendium, the class documents
+ * and the size frontage table are loaded: what a stat block names, the class it
+ * casts as and the prototype token's size are resolved against them
+ * synchronously. Each call loads only what a shelf has let go, so a long import
+ * reads them again after an eviction.
  */
-export const warmCasterReads = () => Promise.all([warmSpellPacks(), classDocuments()]).catch(() => null);
+export const warmCasterReads = () => Promise.all([warmSpellPacks(), classDocuments(), ensureSizeTables([SIZE_TABLE])]).catch(() => null);
 
 /* -------------------------------------------- */
 /*  Template binding (kind.monsterTemplate)     */

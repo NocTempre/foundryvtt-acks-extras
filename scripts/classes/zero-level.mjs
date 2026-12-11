@@ -11,12 +11,13 @@
  * the experience where it stands. `settleAdvance` runs once that bind lands.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
+import { EXPERIENCE_DOC, ensureExperienceTables } from "./xp-bonus.mjs";
 import { abilityBucket } from "./sheet-tabs.mjs";
 import { refName, refsReady } from "./registry.mjs";
 import { ADVENTURING_REF } from "./grants.mjs";
 import { PROFICIENCY_BUCKETS, SETTLE, foldName, generalLimit, settleProficiencies, zeroLevelThreshold } from "./zero-level-logic.mjs";
-import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { getDoc, hasDoc, held, state } from "../lib/tables.mjs";
+import { packHoldsTable } from "../lib/table-codecs.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { earnsExperience } from "../lib/actor-read.mjs";
@@ -35,6 +36,28 @@ export function isZeroLevel(actor) {
   return actor?.type === ACTOR_TYPE.character && level !== null && level !== "" && Number(level) === 0;
 }
 
+/** The table the threshold is read from. */
+const ZERO_TABLE = "zeroLevelXp";
+
+/**
+ * Load what the gate reads before a read or a write that must not see it
+ * missing: the threshold table, and the implicit slots the settle dialog counts
+ * with. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureZeroLevelTables = () => ensureExperienceTables([ZERO_TABLE, "implicitSlots"]);
+
+/** Whether the threshold table is still to load: the compendium holds it and the registry does not yet. */
+export const zeroLevelPending = () => state(EXPERIENCE_DOC, ZERO_TABLE) === "pending";
+
+/**
+ * Whether a threshold can be written from now (the writer rule, `tables.mjs`
+ * `held`): the table is held, or the compendium holds none and the read answers
+ * as the blank it is. A table the compendium holds and the registry has not
+ * loaded, a failed load included, is not in hand.
+ */
+export const zeroLevelInHand = () => held(EXPERIENCE_DOC, [ZERO_TABLE]) || !packHoldsTable(EXPERIENCE_DOC, ZERO_TABLE);
+
 /** The imported tables of the experience document, empty where no book has been read. */
 const experienceTables = () => (hasDoc(EXPERIENCE_DOC) ? (getDoc(EXPERIENCE_DOC)?.tables ?? {}) : {});
 
@@ -52,6 +75,21 @@ export function heldProficiencies(actor) {
 
 /** The experience a 0th-level character needs for 1st level, or null where nothing was imported. */
 export const zeroLevelXp = (actor) => zeroLevelThreshold(experienceTables().zeroLevelXp ?? null, heldProficiencies(actor).length);
+
+/**
+ * Store a 0th-level character's threshold as its next experience
+ * (`system.details.xp.next`) where the table is in hand and the stored figure
+ * differs; resolves to whether it wrote. Stored only from a table in hand, so a
+ * character's figure is as old as the last write of its experience or of the
+ * table.
+ */
+export async function settleZeroThreshold(actor) {
+  if (!isZeroLevel(actor) || !earnsExperience(actor) || !zeroLevelInHand()) return false;
+  const need = zeroLevelXp(actor);
+  if (need == null || Number(actor.system?.details?.xp?.next) === need) return false;
+  await actor.update({ "system.details.xp.next": need });
+  return true;
+}
 
 /** Has a 0th-level character whose experience is tracked reached 1st level's threshold? */
 export function readyForFirst(actor) {
@@ -90,6 +128,7 @@ export async function settleAdvance(actor, classItem, before) {
     .filter((a) => a.kind === "choice" && a.choice?.from === "generalList")
     .reduce((n, a) => n + (Number(a.choice?.count) || 1), 0);
   const intBonus = Number(actor.system?.scores?.int?.mod) || 0;
+  await ensureZeroLevelTables();
   const implicitSlots = experienceTables().implicitSlots ?? null;
   const limit = generalLimit({ levelPicks, intBonus, implicitSlots });
   const { rows, general, over } = settleProficiencies({ held, powers, classList, limit });

@@ -24,7 +24,7 @@ import { backgroundTexture } from "./scene-image.mjs";
 import { sizeChips } from "./footprint.mjs";
 import { sourceLine } from "./scale-mark.mjs";
 import { SIZES } from "../monsters/config.mjs";
-import { sizeCite } from "../monsters/sizes.mjs";
+import { ensureSizeTables, sizeCite } from "../monsters/sizes.mjs";
 import { climateLabelFor, layerLabelFor, paintableValues } from "./terrain-paint.mjs";
 import { DISTANCE_UNITS, isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { CLIMATES } from "../formation/weather.mjs";
@@ -421,6 +421,8 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     const resetTip = loc("tokens.resetTip");
     const customTip = loc("tokens.customTip");
     const unsized = isExpeditionScale(scene);
+    // The size chips and their tip read the frontage cells; at a mile a cell the section is one line and reads none.
+    if (!unsized) await ensureSizeTables();
 
     return {
       scene,

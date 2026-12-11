@@ -13,7 +13,7 @@
  * owner's to write.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { ensure, getDoc, hasDoc } from "../lib/tables.mjs";
 import { gmIds, makeLoc } from "../lib/util.mjs";
 import { spendGold } from "../henchmen/acks-adapter.mjs";
 import { payIntoVault } from "../location/vault-sweep.mjs";
@@ -34,7 +34,14 @@ export const FLAG_LEGACY_PLAYER = "legacyPlayer";
 /** Actor flag: `{heirUuid, heirName, estateGp, note, settled?: {at, fee, net, heirName}}`. */
 export const FLAG_WILL = "will";
 
-/** The imported percentages, each null until read from a book. */
+/** Load the three percentages before a read that must not see them missing; never rejects. */
+const ensureLegacyRates = () => ensure(EXPERIENCE_DOC, ["reserveRate", "funeralRate", "bankFee"]);
+
+/**
+ * The imported percentages, each null until read from a book. Reads what is
+ * held; a seat that has not loaded them reads null, so a press or a draw
+ * awaits `ensureLegacyRates` first.
+ */
 export function legacyRates() {
   const t = hasDoc(EXPERIENCE_DOC) ? getDoc(EXPERIENCE_DOC)?.tables ?? {} : {};
   const pct = (v) => (Number.isFinite(v) ? v : null);
@@ -117,6 +124,7 @@ function announce(user, content, actor = null) {
  */
 export async function recordLegacy(actor, { kind, gp, note = "", pay = false } = {}) {
   const user = playerOf(actor);
+  await ensureLegacyRates();
   const rate = kind === LEGACY_KIND.funeral ? legacyRates().funeral : legacyRates().reserve;
   const amount = Math.max(0, Math.floor(Number(gp) || 0));
   if (!user) return refuse("noPlayer", { name: actor.name });
@@ -216,6 +224,7 @@ export async function settleWill(actor) {
   // The Judge's press: the printed procedure names the Judge's permission (RR ch. 6, Inheritance).
   if (!game.user.isGM) return null;
   return serial(`will:${actor.uuid}`, async () => {
+    await ensureLegacyRates();
     const will = actor.getFlag(MODULE_ID, FLAG_WILL);
     const fee = legacyRates().bankFee;
     if (!will?.heirUuid || will.settled || fee == null) return null;
@@ -281,6 +290,7 @@ export class LegacyApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const user = playerOf(actor);
     const ledger = ledgerOf(user);
     const totals = legacyTotals(ledger);
+    await ensureLegacyRates();
     const rates = legacyRates();
     const priors = user
       ? game.actors.filter((a) => a.type === "character" && a.id !== actor.id && a.testUserPermission(user, "OWNER"))
