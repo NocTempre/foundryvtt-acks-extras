@@ -6627,6 +6627,10 @@
         "key": "climbing",
         "ref": "def.prof.climbing"
       },
+      "Climbing": {
+        "key": "climbing",
+        "ref": "def.prof.climbing"
+      },
       "swimming": {
         "key": "swimming",
         "ref": "def.prof.swimming"
