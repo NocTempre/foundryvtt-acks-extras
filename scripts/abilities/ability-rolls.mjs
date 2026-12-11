@@ -877,6 +877,7 @@ async function castThrow({ base, extra, type, target, proficient }) {
  *   null when the ability has no throw
  */
 export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
+  await ensureConditionsFor(item?.actor);
   const picked = pickThrow(item, key);
   if (!picked) return null;
   const { roll, actor, verdict } = picked;
@@ -937,9 +938,9 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
  *   they and a bar earned.
  */
 export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode, post = true, audience = "" } = {}) {
+  await ensureConditionsFor(item?.actor);
   const picked = pickThrow(item, key);
   if (!picked) return null;
-  await ensureConditionsFor(item?.actor);
   return rollPicked(item, picked, { event, skipDialog, bonus, messageMode, post, audience });
 }
 
@@ -1473,7 +1474,7 @@ export function availableThrows(actor, { viewer = null } = {}) {
  * @returns {Promise<{total: number|null, target: number|null, success: boolean|null, outcome: string}|null>}
  */
 export async function rollGrantedThrow(actor, grant, opts = {}) {
-  await Promise.all([...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true })));
+  await Promise.all([ensureConditionsFor(actor), ...[...grantRefs(actor, rollModsOf(actor))].map((ref) => byCookbookIdAsync("Item", ref, { original: true }))]);
   const live = grantedThrows(actor).find((g) => g.id === grant?.id);
   if (!live) return null;
   return rollPicked(live.item, { roll: live.roll, actor, verdict: live.verdict }, { ...opts, line: { detail: live.spell, tip: live.tip } });

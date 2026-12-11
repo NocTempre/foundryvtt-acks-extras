@@ -49,7 +49,7 @@ import { holdOnce } from "../lib/hold-once.mjs";
 import { FRAME_CLASS } from "../lib/frame.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fightOf, sizeKeyOf, sizeRank } from "../lib/actor-read.mjs";
-import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, escapeFigures, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
+import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, ensureEscapeTables, escapeFigures, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
 import { sizeStep, attackDie, attackHits, autoVerdict, explodesTwenties, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
 import { attackThrowRowsOf, attackTypeOfRow, modifiedFormula, weaponThrowRowsOf } from "../lib/patches/attack-throw.mjs";
 import { rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
@@ -812,6 +812,8 @@ export async function pressEscape(held, { effectId, condition, option }, { event
     return false;
   }
   if (outsider && (!token || condition !== "webbed" || !FREE_OPTIONS.includes(option))) return false;
+  // The plan, the bar and the throw read the escape figures and the conditions' rows, so both tables are loaded first.
+  await ensureEscapeTables();
   const heldName = token?.name ?? held?.name ?? "";
   const entry = escapeEntries(held).find((e) => e.id === effectId && e.condition === condition);
   const effect = held.effects.get(effectId);
@@ -1046,6 +1048,7 @@ const freeing = new Set();
  */
 export async function freeWebRelay(payload = {}) {
   if (!game.user?.isGM) return { ok: false, reason: "relay" };
+  await ensureEscapeTables();
   const token = typeof payload.tokenUuid === "string" ? await fromUuid(payload.tokenUuid).catch(() => null) : null;
   const held = token?.documentName === "Token" ? token.actor : null;
   const web = held?.effects.get(payload.effectId);
@@ -1137,6 +1140,8 @@ const isWeb = (effect) => new Set(effect?.statuses ?? []).has("webbed");
 function settle(actor, { gained = false } = {}) {
   return lanes(actor.uuid, async () => {
     try {
+      // The Grabbed the webs add is decided by the printed count, which is read from the escape tables.
+      await ensureEscapeTables();
       const effects = [...actor.effects];
       const webs = new Set(causesOf(effects, "webbed").map((cause) => cause.id));
       const orphans = effects.filter((e) => {

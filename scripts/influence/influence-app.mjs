@@ -45,6 +45,7 @@ import { henchmanWageCite } from "../henchmen/rules/wages.mjs";
 import { hatredNotes, kindOf, optionalRuleEnabled, parseKindList, relationFor } from "./racial.mjs";
 import { attitudeFigure, modeRows, printedBands, printedResultText, toneBands, toneRows } from "./printed.mjs";
 import { bracketRow, optOrigin } from "../lib/tables.mjs";
+import { conditionsPending, ensureConditionTables } from "../lib/conditions.mjs";
 import { hasScope, scopeApplies } from "../lib/vocab.mjs";
 import { abilityMod, actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
@@ -1030,6 +1031,12 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
   /** @override */
   async _prepareContext(options) {
     const context = await super._prepareContext(options);
+    // The open is synchronous, so its condition rows came from what the seat held; a table still loading then is read now.
+    const subject = this.#mode?.conditions ? (this.#mode.subject === "actor" ? this.#actor : this.#targetActor) : null;
+    if (subject?.statuses?.size && conditionsPending()) {
+      await ensureConditionTables();
+      this.#refreshModifierRows();
+    }
     await this.#readRaces();
 
     this.#recalculate();

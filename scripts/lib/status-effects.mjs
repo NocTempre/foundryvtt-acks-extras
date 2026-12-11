@@ -50,7 +50,7 @@ import { speedValuesOf } from "./condition-speed.mjs";
 import { ensureSpeedFor, installConditionSpeed } from "./condition-speed-effects.mjs";
 import {
   ATTACK_KINDS, CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
-  conditionNameKey, systemEntryOf,
+  conditionNameKey, systemEntryOf, afterConditionsLoad, ensureConditionTables, ensureConditionsFor,
   attackBars, attackMath, conditionSet, forbiddenBy, ownStatuses, rollMath, speedMath, subjectOf, endingAt, endingAtTurn, giverOf, lostTo,
 } from "./conditions.mjs";
 import { isArranged, normalizePalette, resolvePalette } from "./status-palette.mjs";
@@ -546,6 +546,11 @@ function conditionsOf(ctx, attackType) {
 const conditionContributor = {
   // A spell's carrier is asked for its attack throw only; its damage is the spell's own.
   carriers: ["attack"],
+  // Both sides' figures are read once the attack is built, so each side's conditions are loaded first: the attacker's here, the target's in `prepare`.
+  ready: ({ actor }) => ensureConditionsFor(actor),
+  prepare: async (ctx) => {
+    await ensureConditionsFor(ctx.targetActor);
+  },
   refuses(ctx) {
     if (game.user?.isGM || isSpellCarrier(ctx.item)) return false;
     const statuses = subjectOf(ctx.actor)?.statuses;
@@ -697,19 +702,21 @@ function monsterSaveSteps(actor) {
  * figure and the records' figure are read here and nowhere else.
  */
 function onRollSave(wrapped, save, ...rest) {
-  let math = null;
-  try {
-    math = ownRoll(this, "save", { save: saveKindOf(save) });
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read a saving throw; it rolls without them`, err);
-  }
-  const cell = this.system?.saves?.[save];
-  const steps = monsterSaveSteps(this);
-  const shift = -((math?.total ?? 0) + recordSaveShift(this, save) + steps);
-  const target = numOrNull(cell?.value) == null ? null : Number(cell.value) + shift;
-  const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => wrapped(save, ...rest)));
-  if (target != null && lostTo(this.statuses, "save").length) void loseOnFailedSave(this, rolled, target);
-  return rolled;
+  return afterConditionsLoad(this, () => {
+    let math = null;
+    try {
+      math = ownRoll(this, "save", { save: saveKindOf(save) });
+    } catch (err) {
+      console.error(`${MODULE_ID} | conditions could not read a saving throw; it rolls without them`, err);
+    }
+    const cell = this.system?.saves?.[save];
+    const steps = monsterSaveSteps(this);
+    const shift = -((math?.total ?? 0) + recordSaveShift(this, save) + steps);
+    const target = numOrNull(cell?.value) == null ? null : Number(cell.value) + shift;
+    const rolled = withShift(this.system?.save, "mod", -steps, () => withShift(cell, "value", shift, () => wrapped(save, ...rest)));
+    if (target != null && lostTo(this.statuses, "save").length) void loseOnFailedSave(this, rolled, target);
+    return rolled;
+  });
 }
 
 /**
@@ -729,22 +736,24 @@ function onRollSave(wrapped, save, ...rest) {
  * @param {number} [opts.target] the pre-condition figure to throw against
  */
 export function withAdventuringConditions(actor, advKey, run, { target } = {}) {
-  let math = null;
-  try {
-    math = ownRoll(actor, "throw");
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read an adventuring throw; it rolls without them`, err);
-  }
-  const cell = actor?.system?.adventuring;
-  const shift = -(math?.total ?? 0);
-  if (numOrNull(target) == null || !cell) return withShift(cell, advKey, shift, run);
-  const was = cell[advKey];
-  cell[advKey] = Number(target) + shift;
-  try {
-    return run();
-  } finally {
-    cell[advKey] = was;
-  }
+  return afterConditionsLoad(actor, () => {
+    let math = null;
+    try {
+      math = ownRoll(actor, "throw");
+    } catch (err) {
+      console.error(`${MODULE_ID} | conditions could not read an adventuring throw; it rolls without them`, err);
+    }
+    const cell = actor?.system?.adventuring;
+    const shift = -(math?.total ?? 0);
+    if (numOrNull(target) == null || !cell) return withShift(cell, advKey, shift, run);
+    const was = cell[advKey];
+    cell[advKey] = Number(target) + shift;
+    try {
+      return run();
+    } finally {
+      cell[advKey] = was;
+    }
+  });
 }
 
 /**
@@ -757,13 +766,15 @@ export function withAdventuringConditions(actor, advKey, run, { target } = {}) {
  * @param {() => *} run  the system's roll
  */
 export function withMoraleConditions(actor, run) {
-  let math = null;
-  try {
-    math = ownRoll(actor, "morale");
-  } catch (err) {
-    console.error(`${MODULE_ID} | conditions could not read a morale roll; it rolls without them`, err);
-  }
-  return withShift(actor?.system?.details, "morale", (math?.total ?? 0) + recordMoraleShift(actor), run);
+  return afterConditionsLoad(actor, () => {
+    let math = null;
+    try {
+      math = ownRoll(actor, "morale");
+    } catch (err) {
+      console.error(`${MODULE_ID} | conditions could not read a morale roll; it rolls without them`, err);
+    }
+    return withShift(actor?.system?.details, "morale", (math?.total ?? 0) + recordMoraleShift(actor), run);
+  });
 }
 
 /**
@@ -822,6 +833,8 @@ function onCalculateMovement(wrapped, ...args) {
  */
 export async function withSurpriseConditions(pools, run) {
   const held = [];
+  // Every combatant's own conditions are read below, so the table is loaded first when any holds one.
+  if (Object.values(pools ?? {}).some((list) => (list ?? []).some((combatant) => combatant?.actor?.statuses?.size))) await ensureConditionTables();
   try {
     const against = surpriseAgainst(pools);
     for (const [pool, combatants] of Object.entries(pools ?? {})) {

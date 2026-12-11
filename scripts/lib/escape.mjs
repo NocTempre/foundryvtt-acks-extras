@@ -28,10 +28,12 @@
  * The figures are the `conditions` document's `escape` table (`ESCAPE_TABLE`),
  * stored by block: `free` (the proficiency bonus) and `web`. The web's attack
  * penalty per extra cause is the assembled condition row's `perCause`, read
- * from there and not twice.
+ * from there and not twice. Both are tables of the rules compendium, read
+ * through `optTable`: a seat that has not loaded them reads them blank, so a
+ * press, a relay or a settle awaits `ensureEscapeTables` before it reads.
  */
-import { citeOf, expectTables, optTable } from "./tables.mjs";
-import { CONDITIONS_DOC, conditionValues } from "./conditions.mjs";
+import { citeOf, ensure, expectTables, optTable } from "./tables.mjs";
+import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues } from "./conditions.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { sizeStep } from "./throws.mjs";
 import { numOrNull } from "./util.mjs";
@@ -74,6 +76,14 @@ const OFFERS = Object.freeze({
   restrained: Object.freeze(["slip", "break", "cut"]),
   webbed: Object.freeze(["slip", "break", "cut", "burn"]),
 });
+
+/**
+ * Load the two tables `escapeFigures` reads, the escape table and the
+ * conditions table that holds the web's per-cause penalty, and resolve once
+ * both have loaded or failed. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureEscapeTables = () => ensure(CONDITIONS_DOC, [ESCAPE_TABLE, CONDITIONS_TABLE]);
 
 /** Declare the escape table, so an import names it as missing until it lands. */
 export function declareEscapeTables() {

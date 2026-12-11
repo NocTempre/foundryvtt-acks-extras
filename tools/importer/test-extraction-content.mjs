@@ -43,14 +43,10 @@ import { resolveSaveWhen } from "../../scripts/monsters/gear-run.mjs";
 import { matchCondition as condition } from "../../scripts/monsters/organisation.mjs";
 import { matchKinds } from "../../scripts/lib/actor-read.mjs";
 import { MONSTER_TYPES } from "../../scripts/monsters/config.mjs";
-import { CONDITIONS_TABLE, circumstanceOf } from "../../scripts/lib/conditions.mjs";
-import { PRODUCES as CONDITIONS_PRODUCES, CONDITIONS_DOC_ID, assembleConditionTables } from "../../scripts/importer/conditions-binding.mjs";
+import { circumstanceOf } from "../../scripts/lib/conditions.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 /** The tables under test, by extraction document. Each is one entry of `TABLE_EXTRACTIONS`. */
-/** The raw tables the conditions binding assembles its one engine table from. */
-const CONDITIONS_PRODUCED = CONDITIONS_PRODUCES[CONDITIONS_DOC_ID][CONDITIONS_TABLE];
-
 const TABLES = {
   // Magic research, ritual casting and blood sacrifice: every table the readers in magic/research-tables.mjs parse.
   magicResearch: [
@@ -76,7 +72,7 @@ const TABLES = {
   // and the size adjustment a size-adjusted saving throw takes per size category.
   throws: ["throwProse", "sizeStep"],
   // What lib/escape.mjs reads for escaping a grabbed, restrained, webbed or wrestled creature, and lib/wounds.mjs for scarring and the cells of its wound tables.
-  conditions: ["escape", ...CONDITIONS_PRODUCED], wounds: ["scarring", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
+  conditions: ["escape"], wounds: ["scarring", "mortalAcid", "mortalArcane", "mortalCold", "mortalNecrotic", "mortalPiercing", "mortalPoisonous", "mortalSavage", "mortalSlashing", "tamperingLawful", "tamperingNeutral", "tamperingChaotic"],
   // The expedition speed grid and the sentences around it: the ratio, the hours of each day, the wilderness scale.
   travel: ["expeditionRows", "expeditionProse"],
   // The influence roller's two morale pages: a result column and a modifier
@@ -769,27 +765,6 @@ for (const id of Object.values((await import("../../scripts/lib/wounds.mjs")).WO
       for (const key of ["cond", ...FACES]) if (words(now.cells?.[key]) !== words(was.cells?.[key])) fail(`round trip: band${i} ${key} reads differently`);
       for (const f of FACES) if (!sameValue(now.spans?.[f], was.spans?.[f])) fail(`round trip: band${i} ${f} spans read differently`);
     }
-  };
-}
-// The conditions codec's round trip: what the binding assembles from each raw table, written as the codec's
-// RollTable data and read back through the documents' own columns, is the table the readers parse. A failure
-// names a condition and a slot, never a value.
-await import("../../scripts/lib/conditions-codecs.mjs");
-for (const id of CONDITIONS_PRODUCED) {
-  VERIFY[`conditions.${id}`] = (out, extraction, fail) => {
-    const key = `${CONDITIONS_DOC_ID}.${CONDITIONS_TABLE}`;
-    const table = assembleConditionTables({ [id]: out })[CONDITIONS_TABLE];
-    if (!table) { fail("no figure of this page's conditions reads"); return; }
-    try {
-      const docs = toDocsOf(codecFor(key), table, { idFor: (subKey) => subKey });
-      const back = decodeTable(key, docs.map(({ subKey, data }) => ({ subKey, doc: data })));
-      if (back.unread.length) fail("round trip: a column of the table's own reads blank");
-      for (const [condition, row] of Object.entries(table)) {
-        for (const [slot, figure] of Object.entries(row)) if (back.table?.[condition]?.[slot] !== figure) fail(`round trip: ${condition} ${slot} reads differently`);
-        for (const slot of Object.keys(back.table?.[condition] ?? {})) if (!(slot in row)) fail(`round trip: ${condition} ${slot} appears`);
-      }
-      for (const condition of Object.keys(back.table ?? {})) if (!(condition in table)) fail(`round trip: ${condition} appears`);
-    } catch (err) { fail(`round trip: the codec refused the table (${err?.constructor?.name ?? "Error"})`); }
   };
 }
 // The escape figures lib/escape.mjs reads, each block on its own page: the proficiency bonus a

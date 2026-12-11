@@ -559,6 +559,19 @@ export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TA
  */
 export const ensureConditionsFor = (actor) => (actor?.statuses?.size ? ensureConditionTables() : Promise.resolve());
 
+/**
+ * Runs `go` once the conditions table can answer for `actor`. At once, and
+ * returning what `go` returns, where the actor holds no condition or the table
+ * is held or nothing supplies it; after the load, returning a promise, where
+ * it is pending. For a wrapper of a roll core makes, which reads its figures in
+ * the turn `go` is called, so the wait comes before `go` and never inside it.
+ * @template T
+ * @param {object} actor
+ * @param {() => T} go
+ * @returns {T|Promise<T>}
+ */
+export const afterConditionsLoad = (actor, go) => (actor?.statuses?.size && conditionsPending() ? ensureConditionTables().then(go) : go());
+
 /** The draws waiting for the conditions table to land, by the key each was asked under. */
 const awaitingLanding = new Map();
 
