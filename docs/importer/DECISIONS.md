@@ -4664,3 +4664,16 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 **Rejected.** Telling a parser by the patterns its symbol holds (strongest counter, medium: it would free an audited plumbing row too, but a parser that looks words up in a table holds no pattern).
 
 **Cost.** An audited row whose code reads nothing and parses nothing stays listed until its symbol is migrated or deleted.
+
+## 2026-12-10 — The saved text's store owns its picture reads (T-1095, M326)
+
+The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration"; 2026-12-10, on row M326: "review the ruling, if it was a work pause, that has lifted." Example: `module.mjs` `parsedBooks` hands `ParsedBooks` the book's cookbook and its session document and no longer a reader of pictures, and its upload makes its folders through `makeDirectory`, the move this file's earlier 2026-12-10 entry held back for this migration. The ruling below is the importer orchestrator's (the ratchet plan's Q2, extended to this read), not the owner's.
+
+**Ruled.**
+- **Adapter code is code whose output only adapters read.** The OCR read of a page's boxes yields a page cache that `ParsedBooks` saves and `BookHandle` seeds into the executor's `ocr` op, every hop an adapter, so the read belongs in `ParsedBooks` (`parsed-book.mjs`), and moving it there routes nothing. Code that hands source-derived output to a non-adapter reader stays listed: the readers of picture text (M274, M280, M287, M051, M223, M224 and the character-binding rows) keep their rows until their waves.
+- **This is not the shape refused earlier the same day,** where a listed reader's output went on to non-adapter readers and its row followed it into an adapter file.
+- **M326 is written down to the store's constructor.** `ocrPictureExtractions` was already pure to the ratchet (slice A); the permission test its note named is M325's. M330 and U028 are lifecycle reads and stay for their waves.
+
+**Rejected.** A picture press putting staging records (strongest counter, medium: it would follow the pipeline's terms to the letter, but no entry and no transform reads a page cache, and a page standing in for an entry is the refused shape).
+
+**Cost.** No suite exercises the picture save (`ParsedBooks#savePictures`); a live connect and Read again on a book with `ocr` instructions shows it.

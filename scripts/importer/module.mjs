@@ -47,7 +47,6 @@ import { releaseDoc } from "./release-doc.mjs";
 import { ParsedBooks } from "./parsed-book.mjs";
 import { createTextSaver } from "./book-save.mjs";
 import { SHELF_FLAG, filePicker, makeDirectory, putRecord, shelfFolder } from "./world-write.mjs";
-import { ocrPictureExtractions } from "./picture-reads.mjs";
 import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
@@ -676,18 +675,13 @@ const parsedBooks = new ParsedBooks({
     const journal = shelfJournal(bookId);
     return recordReadable(journal) ? (journal.getFlag(MODULE_ID, PARSED_FLAG) ?? null) : null;
   },
-  // The pages a book's picture extractions name, read when a save starts, like the scenes' above.
-  pictureExtractionsOf: (bookId) => ocrPictureExtractions(cookbookBookFile(bookId)),
-  // Imported on use, so the OCR engine's loading is as it was.
-  readPicture: async (bookId, ...rest) => (await import("./picture-text.mjs")).pictureBoxReads(sessionDocs.get(bookId)?.doc, ...rest),
+  // Read when a save starts, like the scenes' above.
+  cookbookOf: (bookId) => cookbookBookFile(bookId),
+  docOf: (bookId) => sessionDocs.get(bookId)?.doc,
   writePointer: (bookId, pointer) => recordPut(bookId, pointer),
   upload: async (name, text) => {
     const FP = filePicker();
-    for (const dir of [SHELF_DIR, PARSED_DIR]) {
-      await FP.createDirectory("data", dir).catch((err) =>
-        console.debug(`${MODULE_ID} | directory "${dir}" not created (it usually already exists)`, err),
-      );
-    }
+    for (const dir of [SHELF_DIR, PARSED_DIR]) await makeDirectory(FP, dir);
     const res = await FP.upload("data", PARSED_DIR, new File([text], name, { type: "application/json" }), {}, { notify: false });
     if (!res?.path) throw saidError("savedTextNotUploaded", { name });
     return res.path;

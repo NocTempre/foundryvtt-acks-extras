@@ -62,7 +62,7 @@ import { version } from "../../vendor/pdfjs/pdf.mjs";
 import { placementsOfPage, textRuns, traceExtractionWalls } from "./extract.mjs";
 import { wallTraceInputs } from "./wall-trace.mjs";
 import { releaseDoc } from "./release-doc.mjs";
-import { SavedPictures, picturesOf, pictureKey } from "./picture-reads.mjs";
+import { SavedPictures, ocrPictureExtractions, picturesOf, pictureKey } from "./picture-reads.mjs";
 
 /** The failures of a picture read that mean this seat has no usable PDF: the save stops, and what the world holds stands. */
 const NO_PDF_KINDS = new Set(["nopdf", "printing", "gone", "fetch"]);
@@ -265,8 +265,8 @@ export class ParsedBooks {
   #placementPagesOf;
   #wallScenesOf;
   #traceWalls;
-  #pictureExtractionsOf;
-  #readPicture;
+  #cookbookOf;
+  #docOf;
   #pointerOf;
   #writePointer;
   #upload;
@@ -285,8 +285,8 @@ export class ParsedBooks {
    * @param {(bookId: string) => number[]} [o.placementPagesOf] the pages whose image placements a parse saves, read when a parse starts (the extractions load after this is built)
    * @param {(bookId: string) => {id: string, extraction: object}[]} [o.wallScenesOf] the walled scene extractions whose traced walls a parse saves, read when a parse starts
    * @param {typeof traceExtractionWalls} [o.traceWalls] the tracer a parse runs on each, over the open document
-   * @param {(bookId: string) => {page: number, picture: object, inputs: string}[]} [o.pictureExtractionsOf] the pages the book's cookbook reads through OCR (`ocrPictureExtractions`), read when a save starts; none means the book has no picture reads to save
-   * @param {(bookId: string, page: number, picture: object, o: {fresh: true, pages: number}) => Promise<object[]>} [o.readPicture] the raw box reads of a page from the PDF this seat holds (`pictureBoxReads`, over the book's session document), read afresh whatever the session already holds for the page, since a held read may be of another file; rejects with kind `nopdf` where it holds none, and `printing` where the PDF's page count is not `pages`
+   * @param {(bookId: string) => object|null} [o.cookbookOf] the book's loaded cookbook file, read when a save starts; the pages its `ocr` instructions name are the pictures to save, and none (or no cookbook) means the book has none
+   * @param {(bookId: string) => object|null} [o.docOf] the book's session document on this seat, which the pictures are read from; none given, no picture is saved
    * @param {(bookId: string) => object|null} o.pointerOf the pointer stored on the book's journal; null where this seat may not read the record
    * @param {(bookId: string, pointer: object) => Promise<void>} o.writePointer store a pointer on the book's journal
    * @param {(name: string, text: string) => Promise<string>} o.upload put a file under the saved-books directory; resolves its path
@@ -296,7 +296,7 @@ export class ParsedBooks {
    * @param {string} [o.stamp]
    * @param {(bookId: string, kind: "state"|"progress") => void} [o.onChange] told when a run starts or ends ("state") and after each page it reads ("progress")
    */
-  constructor({ isGM, formOf = () => false, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceExtractionWalls, pictureExtractionsOf = () => [], readPicture = null, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
+  constructor({ isGM, formOf = () => false, srcOf, placementPagesOf = () => [], wallScenesOf = () => [], traceWalls = traceExtractionWalls, cookbookOf = () => null, docOf = null, pointerOf, writePointer, upload, open, attempt, fetchImpl = (...args) => globalThis.fetch(...args), stamp = PARSE_STAMP, onChange = null }) {
     this.#onChange = onChange;
     this.#isGM = isGM;
     this.#formOf = formOf;
@@ -304,8 +304,8 @@ export class ParsedBooks {
     this.#placementPagesOf = placementPagesOf;
     this.#wallScenesOf = wallScenesOf;
     this.#traceWalls = traceWalls;
-    this.#pictureExtractionsOf = pictureExtractionsOf;
-    this.#readPicture = readPicture;
+    this.#cookbookOf = cookbookOf;
+    this.#docOf = docOf;
     this.#pointerOf = pointerOf;
     this.#writePointer = writePointer;
     this.#upload = upload;
@@ -451,7 +451,7 @@ export class ParsedBooks {
    * current. Nothing is fetched.
    */
   picturesCurrent(bookId) {
-    const extractions = this.#pictureExtractionsOf(bookId) ?? [];
+    const extractions = this.#extractions(bookId);
     if (!extractions.length) return true;
     const pointer = this.pointer(bookId);
     return !!pointer && this.#picturesCover(pointer, extractions);
@@ -522,11 +522,26 @@ export class ParsedBooks {
     return flight;
   }
 
+  /** The pages the book's cookbook reads through OCR, each with its picture extraction and the inputs a read of it is keyed by. */
+  #extractions(bookId) {
+    return ocrPictureExtractions(this.#cookbookOf(bookId));
+  }
+
+  /**
+   * The raw box reads of a page from the PDF this seat holds, read afresh whatever the
+   * session already holds for the page, since a held read may be of another file.
+   * Rejects with kind `nopdf` where the seat holds none, and `printing` where the PDF's
+   * page count is not `pages`. The OCR engine is imported on the first read.
+   */
+  async #readPicture(bookId, page, picture, o) {
+    return (await import("./picture-text.mjs")).pictureBoxReads(this.#docOf(bookId), page, picture, o);
+  }
+
   async #savePictures(bookId, force) {
     const skip = (pointer, skipped) => ({ pointer: pointer ?? null, fresh: false, skipped });
     if (!this.canParse(bookId)) return skip(null, "not-gm");
-    const extractions = this.#pictureExtractionsOf(bookId) ?? [];
-    if (!extractions.length || !this.#readPicture) return skip(this.pointer(bookId), "no-ocr");
+    const extractions = this.#extractions(bookId);
+    if (!extractions.length || !this.#docOf) return skip(this.pointer(bookId), "no-ocr");
     await this.settled(bookId);
     // A copy: a journal update may merge into the object it handed out, and a moved pointer is told by comparing with this.
     const current = this.pointer(bookId);
