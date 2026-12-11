@@ -6,7 +6,7 @@
  *
  * The recipe holds what the binder would otherwise read from the class's progression,
  * save and attack tables, proficiency list, abilities column and award patterns, and
- * the binder's readers of those stand down for these classes (the templates' abilities
+ * the binder reads none of them from the book itself (the templates' abilities
  * and gear are their own transforms'; the training grid, the hit die and the maximum
  * level stay the binder's):
  * - the tables (`class-tables.mjs`): levels, ladders, spell-slot rows, saves and
