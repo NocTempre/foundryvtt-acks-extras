@@ -32,6 +32,7 @@ driven by attempts to one-shot it", 2026-11-13). Not built:
   paired places (2026-10-24), later books superseding (2026-10-17) and "Every
   rebuilt document keeps its id" (2026-10-28) stand. The step order has no
   dated entry and needs one.
+- **The import manager's steps and tabs by what a seat may do, not by `isGM`.** Phase 1 shows what a seat's permissions allow (connecting and reading a book, the audit); phase 2 shows each import step as its writes require. It was ratchet row M340's note (`ImportManagerApp#_prepareContext`, which reads no book) until that row left (importer DECISIONS 2026-12-11, "A `{"*":"*"}` row at no reads leaves as a null row does").
 
 ## Rebuking undead: the borrowers' own extractions
 
@@ -697,9 +698,8 @@ skips by a row on another page (`axAssistSkips` honours a skip's own
   (opening 0.08), its doors and labels uncorrected; on overlays alone it reads
   most of the outline of 13, 28, 68 and 75 (0.03), 45, 69 and point of interest
   14 (0.02) and part of 25's (0.02). Those of 20, 36 and 50 draw channels in
-  solid black, which no mode opens. A wall on any makes `ax3` a source the
-  ratchet's M333 and M315 do not list; the change that traces one does those
-  rows' whole migration (importer DECISIONS 2026-12-11).
+  solid black, which no mode opens. A wall on any makes `ax3` a source M333
+  does not list; tracing one does its whole migration (importer DECISIONS 2026-12-11).
   The city map's streets and gates stay shelved.
 - **The rooms of AX3's underground plans.** Their keyed rooms have no place rows,
   so the twelve plan scenes carry no pins and no stair links between an
@@ -993,7 +993,7 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 
 ## The importer ratchet: what its diff rule cannot see
 
-- **A `"*"` scene row cannot shrink by id.** `check-ratchet.mjs`'s `touch` rule widens a `"*"` or `null` base through `universe`, which reads a cookbook's `entries` and not its `scenes`, so a row serving a book's maps, zones or links as `"*"` (M286, M285, M317, M314) can only lose that book whole, so the change that reaches one of those symbols moves that row's every book to a transform (importer DECISIONS 2026-12-11), and `universe` reading scenes as well is what would let a row narrow by id.
+- **A `"*"` scene row cannot shrink by id.** `check-ratchet.mjs`'s `touch` rule widens a `"*"` or `null` base through `universe`, which reads a cookbook's `entries` and not its `scenes`, so a row serving a book's maps, zones or links as `"*"` (M318) can only lose that book whole, so the change that reaches one of those symbols moves that row's every book to a transform (importer DECISIONS 2026-12-11), and `universe` reading scenes as well is what would let a row narrow by id.
 - **A row shrinks on falling reads alone.** `touch` refuses only where the symbol changed and its reads did not fall and no source left (`check-ratchet.mjs`, the `readsDown` test), with no transform asked for, so a read moved into another listed reader or into an adapter file with its row following passes the gate. Probed 2026-12-10 (T-1139 HT-7, HS-2).
 - **A deleted symbol is never judged.** `follow` answers null for a symbol with no successor and the touch loop skips it, so deleting a listed parser and pointing its caller at lib's passes. Probed 2026-12-10 (CD-17).
 - **An unaudited row is re-stated on the change's word, and dead code stays while its symbol stands.** A row whose `sources` are null or `{"*": "*"}` (every book the cookbook holds) may be filled or re-stated, unjudged, in a change that leaves its symbol alone, so the reviewer holds the books it names to the code; it then leaves as its reads fall, and a source row that counted reads or was never audited, whose code reads nothing on either side, leaves at once (`misread` in the touch loop), an audited row at no reads or a row that also reads records never.
@@ -1020,7 +1020,3 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 
 - **`dump-entry.mjs` reads no proficiency id.** It takes the book from the id's prefix, so a `def.prof.*` entry is dumped through `audit-dump.mjs` or `executeEntry` instead.
 - **A ruledata extraction without a section bound.** `table-extractions-disguise.mjs` anchors each cell on a phrase unique on this printing's page; with no `section` bound, a reflowed printing could match another entry's phrase first.
-
-## The import manager by permission
-
-- **Steps and tabs by what a seat may do, not by `isGM`.** Stage 1 shows what a seat's permissions allow (connecting and reading a book, the audit); stage 2 shows each import step as its writes require. Not built. It was ratchet row M340's note (`ImportManagerApp#_prepareContext`, which reads no book) until that row left (importer DECISIONS 2026-12-11, "A `{"*":"*"}` row at no reads leaves as a null row does").
