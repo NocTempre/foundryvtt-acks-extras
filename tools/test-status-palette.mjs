@@ -1,21 +1,30 @@
 /**
- * The token palette: the stored arrangement, and what it writes to the list a
- * token's HUD reads.
+ * The token palette's pure model, and the cases of its registration that a real
+ * seat cannot reach. What a Judge sees and stores through the palette editor
+ * and a token's HUD (the registered statuses, their images and change rows,
+ * the order, the Judge's own statuses, a status toggled onto a token) is
+ * `tools/e2e/lib/status-palette.spec.mjs`'s.
  *
  * The first half is the Foundry-free model (`status-palette.mjs`): ids, the
- * stored shape, and which status is on the palette at which place. The second
- * drives `status-effects.mjs` against a stand-in for `CONFIG.statusEffects`,
- * to pin what is registered, what is only hidden, and that a status another
- * package brings is neither dropped nor mistaken for one this module wrote.
+ * stored shape, and which status is on the palette at which place, plus the
+ * static effect id. The second drives `status-effects.mjs` against a stand-in
+ * for `CONFIG.statusEffects`, the system's lists and the settings read, for
+ * what a seat cannot set up: no system loaded, a system list that changes, the
+ * system's own setting on, off or unreadable, a package that registers a
+ * status later, a dropped effect's fields, a status entry's rows copied, the
+ * wrap of `shouldApplyChange` (its refusal, its throw), the exact membership
+ * of the palette's groups, the ids Foundry's own list once used, a system
+ * condition the catalogue lacks, and the closure and static id of every status
+ * that implies another, which no surface shows for each.
  */
 import assert from "node:assert/strict";
 import {
   CUSTOM_EFFECT_FIELDS, PALETTE_SOURCES, isArranged, isDefaultPalette, normalizeCustom, normalizePalette,
   paletteSetting, resolvePalette, slugStatusId, statusIdError,
 } from "../scripts/lib/status-palette.mjs";
-import { CONDITION_IDS, CONDITIONS, conditionNameKey, conditionSet } from "../scripts/lib/conditions.mjs";
+import { CONDITION_IDS, CONDITIONS, conditionSet } from "../scripts/lib/conditions.mjs";
 import { LANG_PREFIX } from "../scripts/lib/constants.mjs";
-import { BROUGHT, CONDITION_ORDER, IMPLYING_IDS, actorOf, conditionChanges, coreConditions, effectOf, implyingEffect } from "./core-conditions-fixture.mjs";
+import { BROUGHT, IMPLYING_IDS, actorOf, conditionChanges, coreConditions, effectOf, implyingEffect } from "./core-conditions-fixture.mjs";
 
 let passed = 0;
 const ok = (name, fn) => { fn(); passed++; console.log("ok   " + name); };
@@ -207,66 +216,10 @@ globalThis.CONFIG = {
   ActiveEffect: { documentClass: class { shouldApplyChange(change, options) { return change.phase === options?.phase; } } },
 };
 const fx = await import("../scripts/lib/status-effects.mjs");
-const STATES = ["dead", "invisible", "acks-extras.running"];
 const config = (id) => CONFIG.statusEffects.find((s) => s.id === id);
-const configIds = () => CONFIG.statusEffects.map((s) => s.id);
 const store = (value) => { stored.value = value; return fx.applyStatusPalette(); };
+fx.registerStatusEffects();
 
-ok("taking the palette registers the catalogue, the engine's states, the system's own and the Foundry ids the system keeps, unordered", () => {
-  fx.registerStatusEffects();
-  assert.deepEqual(configIds().sort(), [...CONDITION_IDS, ...STATES, "done", "overnumbering", "coreonly", "fly"].sort());
-  for (const status of CONFIG.statusEffects) {
-    assert.deepEqual([status.order], [undefined], status.id);
-    assert.ok(status.name && status.img, status.id);
-  }
-  // The module's own entry for an id Foundry also uses, not Foundry's.
-  assert.equal(config("dead").img, "icons/svg/skull.svg");
-  // Foundry's blindness is pointed at Blinded by the system, not rewritten here.
-  assert.equal(CONFIG.specialStatusEffects.BLIND, undefined);
-});
-
-ok("the system's combat states are registered with nothing arranged, so the tracker's Done can toggle them", () => {
-  for (const id of ["overnumbering", "done", "readied", "delayed"]) assert.ok(config(id), id);
-  // The states the system leaves off the HUD are off the palette and hidden.
-  assert.equal(config("done").hud, false);
-  assert.equal(config("overnumbering").hud, false);
-  assert.equal(config("done").name, "ACKS.combatStates.done");
-  const all = new Map(fx.knownStatuses().map((s) => [s.id, s]));
-  assert.deepEqual([all.get("done").source, all.get("done").defaultOn, all.get("done").keep], ["system", false, true]);
-  // The catalogue names Readied and Delayed too: each is offered once, under "system", on the palette, with the system's name and image.
-  for (const id of ["readied", "delayed"]) {
-    assert.equal(fx.knownStatuses().filter((entry) => entry.id === id).length, 1, `${id} is known once`);
-    assert.deepEqual([all.get(id).source, all.get(id).defaultOn, all.get(id).keep], ["system", true, true], id);
-    assert.deepEqual([config(id).name, config(id).img, config(id).hud], [`ACKS.combatStates.${id}`, CORE_COMBAT_STATES.find((c) => c.id === id).img, undefined], id);
-  }
-});
-
-ok("a system condition the catalogue lacks is registered and off the HUD, with the figures it carries", () => {
-  assert.equal(config("coreonly").hud, false);
-  assert.deepEqual(config("coreonly").system.changes, CORE_CHANGES);
-  const entry = fx.knownStatuses().find((s) => s.id === "coreonly");
-  assert.deepEqual([entry.source, entry.defaultOn, entry.keep], ["system", false, true]);
-  assert.equal(fx.readStatusPalette().find((e) => e.id === "coreonly").on, false);
-});
-
-ok("an id the system ships takes the system's name and image; an id it does not ship keeps the catalogue's", () => {
-  assert.deepEqual([config("blinded").name, config("blinded").img], ["core.blinded", "core/blinded.svg"]);
-  assert.deepEqual([config("beholding").name, config("beholding").img], ["core.beholding", "core/beholding.svg"], "one the mock list gives no change");
-  assert.equal(fx.knownStatuses().filter((s) => s.id === "blinded").length, 1);
-  assert.equal(fx.knownStatuses().find((s) => s.id === "blinded").source, "condition");
-  for (const id of ["casting", "immune"]) {
-    assert.deepEqual([config(id).name, config(id).img], [`${LANG_PREFIX}.condition.${id}`, CONDITIONS[id].img], id);
-  }
-  // The system's entry rides as the whole of the entry's data, less its `hud`.
-  assert.deepEqual(config("beholding").system, undefined);
-  assert.equal(config("beholding").hud, undefined);
-});
-
-ok("the status module re-exports the one name reader", () => {
-  assert.equal(fx.conditionNameKey, conditionNameKey);
-  assert.equal(fx.conditionNameKey("blinded"), "core.blinded");
-  assert.equal(fx.conditionNameKey("casting"), `${LANG_PREFIX}.condition.${"casting"}`);
-});
 
 ok("the palette's groups: States hold the module's own marks, Conditions hold the rest, the tracker's four marks sit under Combat tracker", () => {
   const all = new Map(fx.knownStatuses().map((s) => [s.id, s]));
@@ -300,26 +253,6 @@ ok("with no system loaded a catalogue id is still known and registered, under th
   } finally {
     CONFIG.ACKS = was;
   }
-});
-
-ok("an id the system ships carries the system's changes on the catalogue's entry, so a toggled status holds them", () => {
-  for (const id of CONDITION_ORDER.filter((candidate) => !IMPLYING_IDS.includes(candidate))) {
-    assert.deepEqual(config(id).system?.changes, conditionChanges(id), id);
-    assert.deepEqual([config(id).name, config(id).img], [`core.${id}`, `core/${id}.svg`], `${id} takes the system's name and image`);
-    assert.equal(config(id).hud, undefined, `${id} stays on the palette`);
-  }
-  // A system id with no change adds none; an id the system does not ship carries nothing of its own.
-  assert.equal(config("restrained").system, undefined);
-  assert.equal(config("diseased").system, undefined);
-  // Readied and Delayed are combat states in the system: on the palette, with the system's entry as their data.
-  for (const id of ["readied", "delayed"]) assert.deepEqual([config(id).system, config(id).hud], [undefined, undefined], id);
-  // The changes ride off the palette and under an arrangement too.
-  store({ layout: ["stun"], off: ["berserk"] });
-  assert.deepEqual([config("berserk").system?.changes, config("berserk").hud], [conditionChanges("berserk"), false]);
-  assert.deepEqual(config("shaken").system?.changes, conditionChanges("shaken"));
-  store({});
-  // The module is still the one writer: the system's own entries are not on the list twice.
-  for (const id of CONDITION_ORDER) assert.equal(configIds().filter((s) => s === id).length, 1, id);
 });
 
 /** The static `_id` each state that brings a condition carries. Effects are stored under them, so they never change. */
@@ -361,6 +294,14 @@ ok("the static id is a pure function of the status id: 16 letters and digits, pi
   assert.equal(new Set(Object.values(PINNED_IDS)).size, Object.keys(PINNED_IDS).length);
   // Hyphens, one letter and a long id still give a valid document id.
   for (const id of ["a", "a-b-c", "x".repeat(40)]) assert.match(fx.conditionEffectId(id), /^[a-zA-Z0-9]{16}$/, id);
+});
+
+ok("a system condition the catalogue lacks is registered and off the HUD, with the figures it carries", () => {
+  assert.equal(config("coreonly").hud, false);
+  assert.deepEqual(config("coreonly").system.changes, CORE_CHANGES);
+  const entry = fx.knownStatuses().find((s) => s.id === "coreonly");
+  assert.deepEqual([entry.source, entry.defaultOn, entry.keep], ["system", false, true]);
+  assert.equal(fx.readStatusPalette().find((e) => e.id === "coreonly").on, false);
 });
 
 ok("every catalogue id that implies another registers its closure and a static id; those bringing a changed condition also carry the merged changes in order", () => {
@@ -497,29 +438,6 @@ ok("the ids Foundry's list once used for a condition are no longer reserved or r
   assert.ok(taken.has("blind"));
 });
 
-ok("an arranged palette carries each status's place, and a status put back is registered with what it brought", () => {
-  const palette = store({ layout: ["stun", "prone", "dead"], off: ["blinded"] });
-  assert.deepEqual([config("stun").order, config("prone").order, config("dead").order], [0, 1, 2]);
-  assert.deepEqual([config("stun").name, config("stun").img], ["EFFECT.StatusStunned", "core/stun.svg"]);
-  // Every other default follows the arranged ones; what is off the palette carries no place.
-  const rest = CONFIG.statusEffects.filter((s) => s.hud !== false && !["stun", "prone", "dead", "blinded"].includes(s.id));
-  assert.ok(rest.length && rest.every((s) => s.order >= 3));
-  // Off the palette, but toggled by id: kept, and hidden from the HUD.
-  assert.deepEqual([config("blinded").hud, config("blinded").order], [false, undefined]);
-  // A kept Foundry status is on the palette by default, so it follows the arranged ones.
-  assert.ok(config("fly").hud === undefined && config("fly").order >= 3);
-  assert.equal(palette.find((e) => e.id === "stun").on, true);
-  assert.deepEqual(fx.readStatusPalette().filter((e) => e.on).slice(0, 3).map((e) => e.id), ["stun", "prone", "dead"]);
-});
-
-ok("a tracker mark the catalogue does not hold can be put on, and the system's `hud: false` does not follow it", () => {
-  store({ layout: ["done"] });
-  assert.deepEqual(config("done"), { id: "done", name: "ACKS.combatStates.done", img: "icons/svg/cancel.svg", order: 0 });
-  store({});
-  // Off the palette it stays registered, and hidden.
-  assert.deepEqual([config("done").hud, config("done").order], [false, undefined]);
-});
-
 ok("a status another package registers afterwards stays, on the palette by default and registered off it", () => {
   CONFIG.statusEffects.push({ id: "modmark", name: "Mod Mark", img: "mod/mark.svg", extra: true });
   store({});
@@ -532,7 +450,7 @@ ok("a status another package registers afterwards stays, on the palette by defau
   assert.equal(config("modmark").hud, undefined);
 });
 
-ok("a status of the Judge's own is registered with the effect it carries, and is gone once deleted", () => {
+ok("a status of the Judge's own is registered with the effect it carries, and stays registered off the palette", () => {
   const mine = {
     id: "warded", name: "Warded", img: "w.svg",
     effect: { system: { changes: [{ key: "system.x", type: "add", value: "1" }] }, duration: { value: 3, units: "rounds" } },
@@ -544,12 +462,7 @@ ok("a status of the Judge's own is registered with the effect it carries, and is
   // Off the palette it stays registered: an effect on a token still names it.
   store({ off: ["warded"], custom: [mine] });
   assert.equal(config("warded").hud, false);
-  // Deleted: not registered, and not read back as another package's.
   store({});
-  assert.equal(config("warded"), undefined);
-  assert.equal(fx.knownStatuses().some((s) => s.id === "warded"), false);
-  store({});
-  assert.equal(config("warded"), undefined);
 });
 
 ok("a changed arrangement rewrites the list with no canvas to redraw", () => {
