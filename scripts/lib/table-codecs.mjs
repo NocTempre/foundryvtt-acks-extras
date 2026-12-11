@@ -267,8 +267,15 @@ export function unfitRows(columns, results) {
  * each result carries `flags["acks-extras"].cookbook = {part}`, `ctx.idFor(subKey)`
  * answers a sub-table's id and `ctx.uuidFor(subKey)` the uuid a result links it by) and `fromDocs(docs, read)` (`docs` an array of
  * `{subKey, doc}`, `read` a reader from `makeReader`; returns the table JSON).
- * @typedef {{columns: object[], rolled: boolean, toDocs: Function, fromDocs: Function}} TableCodec
+ * `later` lists the keys of columns a table written before them lacks: a
+ * document without one reads it blank, and `decodeTable` leaves it out of
+ * `unread` because the table's reader tells its user itself. `MISSING_KEY` is
+ * left out for every codec: a table without that column holds no missing row.
+ * @typedef {{columns: object[], rolled: boolean, toDocs: Function, fromDocs: Function, later?: string[]}} TableCodec
  */
+
+/** The key of the column that marks a result as the place of a row the import could not read (`table-shapes.mjs` `MISSING_COLUMN`). */
+export const MISSING_KEY = "missing";
 
 /** codec key (`<docId>.<tableId>`) → codec. */
 const codecs = new Map();
@@ -439,7 +446,8 @@ export function decodeTable(key, docs) {
   if (!codec) return null;
   const reader = makeReader();
   const table = codec.fromDocs(docs, reader);
-  return { table, unread: [...reader.unread.values()] };
+  const later = new Set([MISSING_KEY, ...(codec.later ?? [])]);
+  return { table, unread: [...reader.unread.values()].filter((u) => !later.has(u.key)) };
 }
 
 /**

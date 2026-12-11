@@ -36,6 +36,12 @@ import { COUNT_WORDS, byPrintKey } from "../text-spans.mjs";
 import { printKey } from "../printed-name.mjs";
 import { parseDice } from "../../treasure/hoard-logic.mjs";
 
+/**
+ * The books whose treasure-type grids this transform reads: the ones the
+ * extraction map states cell by cell (`table-extractions-treasure-cells.mjs`).
+ */
+export const BOOKS = Object.freeze({ jj: true, tt: true }); // silo-ok: the transform serves these books' grids; the book ids guard it
+
 /** Dice, whole figures (with a percentage sign) and words; every mark between them is dropped. */
 const TOKEN = /\d*d\d+(?:[+-]\d+)?|\d+(?:,\d{3})*(?:\.\d+)?%?|\p{L}[\p{L}’']*(?:-\p{L}+)*/gu;
 
@@ -120,43 +126,6 @@ function nounText(text, runs, [from, to]) {
   const opened = (text.slice(runs[from].from, end).match(/[([]/g) ?? []).length - (text.slice(runs[from].from, end).match(/[)\]]/g) ?? []).length;
   for (let k = 0; k < opened && /[)\]]/.test(text[end] ?? ""); k++) end++;
   return text.slice(runs[from].from, end);
-}
-
-/**
- * A raw treasure-type grid split into its cells and the spans it carries: the
- * grid with each row's `spans` taken off, and those spans by letter.
- * @param {object|null|undefined} raw the raw grid, by letter
- * @returns {{cells: object, stated: object}}
- */
-export function splitStated(raw) {
-  const cells = {};
-  const stated = {};
-  for (const [letter, row] of Object.entries(raw ?? {})) {
-    if (!row || typeof row !== "object") continue;
-    const { spans, ...rest } = row;
-    cells[letter] = rest;
-    if (spans) stated[letter] = spans;
-  }
-  return { cells, stated };
-}
-
-/**
- * An assembled treasure-type table with each row's `terms`: by column, the
- * clauses the row's text prints (`hoardTerms`) through the spans stated for
- * its letter, a column whose cell those spans do not read left out.
- * @param {object} table the assembled rows, by letter
- * @param {object} stated the spans by letter (`splitStated`)
- */
-export function withTerms(table, stated) {
-  return Object.fromEntries(Object.entries(table).map(([letter, row]) => {
-    const terms = {};
-    for (const [column, text] of Object.entries(row)) {
-      if (column === "category" || column === "avgValue") continue;
-      const read = hoardTerms(text ?? "", stated?.[letter]?.[column]);
-      if (read) terms[column] = read;
-    }
-    return [letter, { ...row, terms }];
-  }));
 }
 
 /**

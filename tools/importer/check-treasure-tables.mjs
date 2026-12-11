@@ -51,7 +51,7 @@ import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs"
 import { locatePageNumber } from "../../scripts/importer/tables-binding.mjs";
 import { DICE_RAW_KEYS, LEGEND_LISTS, SPECIAL_RAW_KEYS, TYPE_RAW_KEYS, UNIT_RAW_KEYS, VALUE_RAW_KEYS, assembleBands, assembleLegend, assembleSpecialPer, assembleTreasureTables, assembleTypeUnits, captionKinds, clean, keepCandidates, kindFormsOf, legendListOf } from "../../scripts/importer/treasure-binding.mjs";
 import { TYPE_LETTERS } from "../../scripts/importer/table-extractions-treasure.mjs";
-import { hoardCellProblems } from "../../scripts/importer/transforms/hoard-cells.mjs";
+import { BOOKS, hoardCellProblems } from "../../scripts/importer/transforms/hoard-cells.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 if (!fs.existsSync(FILES.jj)) {
@@ -112,6 +112,7 @@ async function checkSide(side) {
   const pdf = books[side];
   const pages = new Map();
   const at = (key) => `${side === "jj" ? "" : "[tt] "}${key}`;
+  if (!BOOKS[side]) fail(at("types"), "the transform serves no stated spans for this book");
 
   /** Read one extraction off the book: its rows and the text of the page it found; null for an emptied segment. */
   async function readGrid(key) {

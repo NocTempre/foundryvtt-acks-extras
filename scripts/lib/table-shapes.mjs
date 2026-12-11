@@ -30,7 +30,7 @@
  * reads back as `{__missing: true}`, so a reader can say which row did not read.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
-import { htmlOf, rangeFor, rangeOf } from "./table-codecs.mjs";
+import { MISSING_KEY, htmlOf, rangeFor, rangeOf } from "./table-codecs.mjs";
 
 /** The lang root of every codec column's label: `ACKS-LIB.tableColumn.<key>`. */
 export const TABLE_COLUMN_PREFIX = `${LANG_PREFIX}.tableColumn`;
@@ -103,7 +103,7 @@ export const tableData = ({ name, formula, results, rolled, description = "" }) 
 });
 
 /** The column that marks a result as the place of a row the import could not read. */
-export const MISSING_COLUMN = col("missing", "boolean");
+export const MISSING_COLUMN = col(MISSING_KEY, "boolean");
 
 /**
  * The result that keeps a row the import could not read: its `part` the row's
@@ -114,7 +114,7 @@ export const MISSING_COLUMN = col("missing", "boolean");
 export const missingResult = (part) => resultData({ part, range: [0, 0], row: { missing: true } });
 
 /** Whether a result keeps a missing row; `read` is a reader from `makeReader`, `doc` the table document. */
-export const isMissingResult = (doc, result, read) => read.cell(doc, result, "missing") === true;
+export const isMissingResult = (doc, result, read) => read.cell(doc, result, MISSING_KEY) === true;
 
 /** A result's stamped part, or null for a result the import did not write. */
 export const partOf = (result) => result?.flags?.[MODULE_ID]?.cookbook?.part ?? null;

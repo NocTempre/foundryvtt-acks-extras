@@ -54,7 +54,8 @@ function legendCodec(tableId) {
 
 const reg = (tableId, codec) => registerCodec(`${TREASURE_DOC_ID}.${tableId}`, codec);
 
-for (const tableId of ["typeClassic", "typeHeroic", "typeGritty"]) reg(tableId, recordsCodec(tableId, { columns: TYPE_COLUMNS, nullBlank: true }));
+// `terms` came after the other columns: a world imported before reads it blank, and the deal says so once (`dealMessages`).
+for (const tableId of ["typeClassic", "typeHeroic", "typeGritty"]) reg(tableId, { ...recordsCodec(tableId, { columns: TYPE_COLUMNS, nullBlank: true }), later: ["terms"] });
 reg("typeUnits", recordsCodec("typeUnits", { columns: COIN_KEYS.map((key) => col(key, "string")) }));
 for (const tableId of ["gemValue", "jewelryValue"]) reg(tableId, bandListCodec(tableId, { band: VALUE_BAND, columns: [col("value", "string")], wrap: "bands" }));
 for (const tableId of ["gemDice", "jewelryDice"]) reg(tableId, legendCodec(tableId));

@@ -246,17 +246,23 @@ export function dealMessages(outcome) {
     return [{ level: "warn", key: `deal.refuse.${reason}`, args: {} }];
   }
   const messages = [];
+  const unstated = [];
   for (const one of outcome.dealt ?? []) {
     const seen = new Set();
     for (const error of one.errors ?? []) {
       const code = DEAL_ERROR_CODES.includes(error?.code) ? error.code : "other";
-      // A letter whose cells have no stated terms is one line, whatever columns it lacks them in.
-      const id = `${code}|${code === "terms-missing" ? "" : (error?.column ?? "")}|${code === "other" ? error?.code : ""}`;
+      // Cells with no stated terms (a world imported before they were) are one notice for the deal, naming every letter, whatever columns lack them.
+      if (code === "terms-missing") {
+        if (!unstated.includes(one.letter)) unstated.push(one.letter);
+        continue;
+      }
+      const id = `${code}|${error?.column ?? ""}|${code === "other" ? error?.code : ""}`;
       if (seen.has(id)) continue;
       seen.add(id);
       messages.push({ level: "warn", key: `deal.error.${code}`, args: { letter: one.letter, column: error?.column ?? "", style: error?.style ?? "", code: error?.code ?? "" }, ...(code === "other" ? { fault: true } : {}) });
     }
   }
+  if (unstated.length) messages.push({ level: "warn", key: "deal.error.terms-missing", args: { letter: unstated.join(", "), column: "", style: "", code: "terms-missing" } });
   const cards = (outcome.staged ?? []).length;
   if (cards) messages.push({ level: "info", key: "deal.done", args: { n: cards, letters: (outcome.dealt ?? []).filter((d) => d.cards).map((d) => d.letter).join(", ") } });
   else if (!messages.length) messages.push({ level: "warn", key: "deal.nothing", args: {} });

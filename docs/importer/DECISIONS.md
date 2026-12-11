@@ -3670,7 +3670,7 @@ The owner, 2026-11-29: "Build the entire ready to build queue. Build the deferre
 
 **Cost.** The three rows' `everyAt` is the same box as their `chanceAt`, the one line that holds both figures, since the line is one run and a box cannot cut it.
 
-## 2026-11-30 — A domain record is a register row read into a domain actor
+## 2026-11-30 — A domain record is a register row read into a domain actor — SUPERSEDED IN PART 2026-12-11 (a sum that does not reproduce is a debug line, not a warning)
 
 Supersedes in part "AX1's domain record and art are not imported" (2026-10-17, 44 days old): its record half. **New evidence:** that ruling held the record "until the domain sheet exists to receive it"; the domain actor, its sheet and its model exist, and the record is read on the real pages (AX1 p.28, AX3 pp.27-33 by the book's own numbering). The art half stands.
 
@@ -5004,15 +5004,16 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 The owner: "the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: the deal's `parseClause` is deleted with row M138 rather than widened to read the one clause that printed no count; the cells are read at import by position and the deal reads none of the page's text.
 
 **Ruled.**
-- **The extraction map states each cell by position.** `table-extractions-treasure-cells.mjs` holds, for each of the five printed grids (Journal classic and heroic, Tome classic, heroic and gritty), every cell's clauses (a chance, a count and a noun as token spans, `first` where the noun precedes the count) and the spans no clause reads (`cover`). `emit.merge` copies each letter's entry into its raw row, as the wound tables do; the Journal's and the Tome's printings differ in 19 and 29 cells, so each has its own map.
-- **`transforms/hoard-cells.mjs` proves and reads them.** Every token of a cell stands in exactly one span, a chance is one percentage, a count one dice or whole token (or a number word or article, read as that count), a noun words only. `treasure-binding.mjs` `assembleTreasureTables` adds each row's `terms` (by column, `{chance, count, noun, nounFirst?}`); `check-treasure-tables.mjs` holds both local books to the same proof, 90 rows of 90 read.
+- **The extraction map states each cell by position.** `table-extractions-treasure-cells.mjs` holds, for each of the five printed grids (Journal classic and heroic, Tome classic, heroic and gritty), every cell's clauses (a chance, a count and a noun as token spans, `first` where the noun precedes the count) and the spans no clause reads (`cover`). `emit.merge` copies each letter's entry into its raw row, as the wound tables do; the Journal's and the Tome's printings state 1 classic and 11 heroic cells in other words, so each has its own map.
+- **`transforms/hoard-cells.mjs` proves and reads them.** Every token of a cell stands in exactly one span, a chance is one percentage, a count one dice or whole token (or a number word or article, read as that count), a noun words only. `treasure-binding.mjs` `assembleTypes` reads each row's `terms` through the spans its raw row carries (by column, `{chance, count, noun, nounFirst?}`); `check-treasure-tables.mjs` holds both local books to the same proof, 90 rows of 90 read.
 - **The deal reads `terms` and never the cell's text** (`hoard-logic.mjs` `readTerms`); `hoard-map.mjs` builds a column's kinds from the same terms. A Judge edits a chance, count or noun in the type row's `terms` column (a json column of the treasure codec), and `fromDocs` returns the edit.
-- **A clause whose page prints no count states none, and the count stays blank.** No count is minted: the clause is `count-blank`, left out of the deal, and the notice names the table and row to fill. One clause of the 720 cells is such a clause (Tome gritty, one type, magic). The notice and `terms-missing` (a world imported before this change, one line per type) are guidance; only a fault of the deal keeps the console (`dealMessages` `fault`).
-- **`assembleTypes` (U047, unaudited) is not touched.** A touch of an unaudited row asks a transform to name every book the cookbook holds (17), none of which prints a treasure type but two; the terms attach in `assembleTreasureTables` instead, and U047 keeps its row until it is audited.
+- **A clause whose page prints no count states none, and the count stays blank.** No count is minted: the clause is `count-blank`, left out of the deal, and the notice names the table and row to fill. One clause of the 720 cells is such a clause (Tome gritty, one type, magic). The notice and `terms-missing` are guidance; only a fault of the deal keeps the console (`dealMessages` `fault`).
+- **A world imported before the `terms` column has none, and says so once.** The type rows read back with no `terms`, so `readTerms` refuses each cell that holds text as `terms-missing` and nothing is dealt from it; no figure is made from the text. `dealMessages` words it as one notice for the deal, naming every type, where it had been one line per type. The registry's decode would also have raised its blank-column warning for each of the three type tables, which `notifyFault` writes to the console; the treasure codecs list `terms` under `later` (`table-codecs.mjs` `decodeTable`), so that decode leaves it out of `unread`.
+- **Row U047 (`assembleTypes`) migrates in this change, and the first landing of this entry was wrong to leave it.** The row was unaudited, and the cookbook holds no entry of these grids, so the audit names the two books that print them (`sources` `jj` and `tt`) and landed apart: a row whose `sources` are null sheds every book the cookbook holds when it leaves, and the gate cannot tell which one the grids are in until the row says. `assembleTypes` then takes its letters from the rows the raw grid holds (the extraction map names each row it reads) and no longer reads `TYPE_LETTERS`; `splitStated` and `withTerms` are folded into it, and the row is deleted. `hoard-cells.mjs` `BOOKS` names the two printings it proves, and `check-treasure-tables.mjs` fails a side it does not serve.
 
-**New evidence.** None needed against a ruling less than seven days old: this reverses none. It carries out 2026-12-10, "The treasure and harvest tables are RollTables of the rules compendium (T3b)", for the one column that table left as text read at use.
+**New evidence.** The first landing of this entry (1f808e2f3) wrapped the call in `assembleTreasureTables` so that `assembleTypes` would not be touched, and wrote that U047 "is not touched". The owner's ruling above is that a change which reaches a listed symbol does that row's whole migration, and no symbol is left alone to dodge it: the wrap was that dodge. The gate, run on the first landing's tree, had named the row; nothing here reverses a ruling of the owner's. This entry carries out 2026-12-10, "The treasure and harvest tables are RollTables of the rules compendium (T3b)", for the one column that table left as text read at use.
 
-**Cost.** A world imported before this change deals no type until the books are imported again. The Journal's heroic first type no longer carries a stray comma after a noun in its magic cell, so its magic placeholders (18 rows of the Journal's heroic grid) now name the noun clean and are no longer refused as compound.
+**Cost.** A world imported before this change deals no type until the books are imported again (`changelog.d/2026-12-11-T-1294.upgrading.md`). The Journal's heroic first type no longer carries a stray comma after a noun in its magic cell, so its magic placeholders (18 rows of the Journal's heroic grid) now name the noun clean and are no longer refused as compound.
 
 ## 2026-12-11 — A repair rewrites a minted embedded document in place and keeps its id, and deletes a retired stamp key (T-1337, T-1342)
 
@@ -5050,3 +5051,17 @@ Supersedes in part 2026-09-24, "A rebuild can repair in place instead" (archived
 - **No write reaches a held journal's own stamp,** so its retired `group` stays.
 - **A flag a Judge set on a minted item is removed by a repair,** as the recreate removed it.
 - **A field another create-time hook sets would be lost on rewrite,** as the schema stamp was until it was carried. The walk found no other.
+
+## 2026-12-11 — A domain sum that does not reproduce its printed total is one debug line, and no erratum is registered (T-1336)
+
+Supersedes in part 2026-11-30, "A domain record is a register row read into a domain actor", in its **Ruled** sentence "a sum that does not reproduce its printed total warns and puts the printed figure in that line's note": the line's note still keeps the printed figure, and the report is one `console.debug` per domain row with its count of lines (`domains.mjs`), not a `console.warn` per line.
+
+**New evidence.**
+- The owner, 2026-12-11: "I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level."
+- T-1336 (976db8546) checked each of the 10 mismatches, in six AX1 and AX3 domain rows, against the page's own text runs: each is the page's printed figures disagreeing with its printed totals, read faithfully, not a misread cell. A forced adventure repair warned of all 10, and no module fault or Judge action stands behind any of them.
+
+**Ruled** (the orchestrator's, not the owner's).
+- **No erratum is registered for them.** The figures import as printed, and a Judge edits them where the domain is edited.
+- **A line no field takes keeps its `console.warn`:** this ruling is about a sum against its printed total and reaches no other report.
+
+**Cost.** A Judge reading the console no longer sees a line for each mismatch; the debug line names the domain row and the count, and the printed figure stays in the line's note.

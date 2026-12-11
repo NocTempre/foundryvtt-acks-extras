@@ -16,9 +16,8 @@
  * with no gap or overlap is not assembled, so a lost row never reads as a
  * smaller die.
  */
-import { TYPE_LETTERS } from "./table-extractions-treasure.mjs";
 import { foldLabel, holdsKey, printKey } from "./printed-name.mjs";
-import { splitStated, withTerms } from "./transforms/hoard-cells.mjs";
+import { hoardTerms } from "./transforms/hoard-cells.mjs";
 
 /** The registry document the treasure tables are read into. */
 export const TREASURE_DOC_ID = "treasure";
@@ -138,33 +137,39 @@ export function splitTypeHead(cell) {
 
 /**
  * One raw treasure-type grid → `{<letter>: {category, avgValue, cp, sp, ep,
- * gp, pp, gems, jewelry, magic}}`, each cell the page's text. A letter whose
- * row the page did not yield is left out; null when none was.
+ * gp, pp, gems, jewelry, magic, terms}}`, each cell the page's text. The
+ * letters are the rows the grid holds: the extraction map names each row it
+ * reads, and a row the page did not yield is left out; null when none was.
+ * `terms` is by column the clauses the cell prints, read through the spans the
+ * raw row carries (`table-extractions-treasure-cells.mjs`,
+ * `transforms/hoard-cells.mjs` `hoardTerms`); a column whose spans do not read
+ * is left out of it.
  */
 export function assembleTypes(raw) {
   const out = {};
-  for (const letter of TYPE_LETTERS) {
-    const row = raw?.[letter];
-    if (!row || row.__missing) continue;
-    const { head, ...cells } = row;
-    out[letter] = { ...splitTypeHead(head), ...Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, clean(v)])) };
+  for (const [letter, row] of Object.entries(raw ?? {})) {
+    if (!row || typeof row !== "object" || row.__missing) continue;
+    const { head, spans, ...cells } = row;
+    const text = { ...splitTypeHead(head), ...Object.fromEntries(Object.entries(cells).map(([k, v]) => [k, clean(v)])) };
+    const terms = {};
+    for (const column of Object.keys(cells)) {
+      const read = hoardTerms(text[column] ?? "", spans?.[column]);
+      if (read) terms[column] = read;
+    }
+    out[letter] = { ...text, terms };
   }
   return Object.keys(out).length ? out : null;
 }
 
 /**
  * The treasure tables from the raw ones. Pure. Each table assembles
- * independently, so a partial import still yields what its pages held. A
- * treasure-type row gains its `terms`: the clauses each cell prints, read
- * through the spans the raw row carries
- * (`table-extractions-treasure-cells.mjs`, `transforms/hoard-cells.mjs`).
+ * independently, so a partial import still yields what its pages held.
  */
 export function assembleTreasureTables(raw = {}) {
   const out = {};
   for (const [rawKey, key] of Object.entries(TYPE_RAW_KEYS)) {
-    const { cells, stated } = splitStated(raw[rawKey]);
-    const table = assembleTypes(cells);
-    if (table) out[key] = withTerms(table, stated);
+    const table = assembleTypes(raw[rawKey]);
+    if (table) out[key] = table;
   }
   for (const [rawKey, key] of Object.entries(VALUE_RAW_KEYS)) {
     const bands = assembleBands([raw[rawKey]], (r) => (clean(r.value) && clean(r.type) ? { value: clean(r.value), type: sentence(r.type) } : null));
