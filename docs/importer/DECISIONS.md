@@ -4637,3 +4637,17 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 **Rejected.** Exempting the whole `.sessionDocs` member (strongest counter, medium: every use is the seat's own map of open books, and a `.get` hands back the book's parsed text, so exempting it would unlist real reads). Counting a presence test that guards a `.get` in the same symbol: the `.get` already keeps that row.
 
 **Cost.** A branch on which book is open is no longer on the ratchet, and `check-silos.mjs` holds only a `book:` role or a `.book` test, so a `.has` naming a book id literally would be held by neither; none does today (all 41 pass a variable). An aliased map's `.has` still counts.
+
+## 2026-12-10 — A `"*"` book is every book, and a source row that reads nothing leaves (T-1095, T-1139)
+
+The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration." Example: `module.mjs` `textSaver` (M330) lists `{"*": "*"}`; it can now be re-stated as the books it serves while its code stands, and leave once its read moves, where before no honest change could take it off. The ruling below is the importer orchestrator's (the ratchet plan's Q1, pick (a)), not the owner's.
+
+**Ruled.**
+- **`"*"` is every book the cookbook holds.** `check-ratchet.mjs` reads a `"*"` book as each book whole wherever it reads a row's sources: what a row shed, whether it widened, and which entries name a kind. A transform holding a `"*"` key names no book.
+- **A row whose sources are only `{"*": "*"}` is as unaudited as a null one.** It may be re-stated in a change that keeps its row and leaves its symbol's tokens the same or only takes tokens out, and the gate does not judge that re-statement, as it does not judge a null fill.
+- **A source row whose code reads nothing leaves.** A row deleted while its code stands needs no transform when it reads `source` only and its code reads nothing on either side, by the classifier the run holds: miscounted, as S1a had it, or finished, as U037 and the fourteen rows whose only read was a presence test are. A `both` or `records` row never leaves this way, so its record reads stay listed; S1a's exit let one through, and none had used it (M337, U025, U032 and U033 read `source`).
+- **This reverses the same day's ruling that a transform may hold a `"*"` key** so that rows serving every book could leave. The new evidence is this file's 2026-12-10 "A shape bent to the gate is not a migration", applied by the ratchet plan: a key held only to satisfy the gate is that shape.
+
+**Rejected.** The owner's words under `unmoved` at each wave that retires a `"*"` row (the gate would stay shut, and each exit would cost an owner ask); leaving those rows until their code is deleted (strongest counter, medium: no unjudged re-statement would exist, but no migration of a symbol that stands could ever finish).
+
+**Cost.** The gate takes a re-statement of an unaudited row on the change's word, so the reviewer holds the books it names to the code. A `"*"` row deleted with its code standing must have every book of the cookbook named, so it leaves in two changes: re-stated, then migrated.

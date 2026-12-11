@@ -10,7 +10,9 @@
  * transform, note}`. `sourceReads` counts the uses of a read binding the symbol
  * makes (`ratchet-symbols.mjs` says what reads). `sources` maps a source (book)
  * id to `"*"` (every entry of `kinds` in it) or the entry ids the symbol still
- * serves; `null` is not yet audited, and the first touch fills it in.
+ * serves; `null` is not yet audited, and the first touch fills it in. The book
+ * `"*"` is every book the cookbook holds, and a row whose sources are only
+ * `{"*": "*"}` is as unaudited as a null one.
  * `adapter` and `transform` name the files that take over, null while none has.
  *
  * Two state rules read the tree:
@@ -48,13 +50,13 @@
  *          added, so the symbol reads no more than it did. A row leaves only
  *          with its code: a row deleted while its code stands, in place or
  *          followed, is refused unless a transform names each source it served
- *          or its row counted reads its code makes on neither side by the
- *          classifier the run holds (a read once miscounted),
+ *          or it is a source row whose code reads nothing on either side by
+ *          the classifier the run holds (miscounted, or finished),
  *          and code moved into a module holding no row is judged as a transform
  *          of its own. A row may go with its code, renamed or moved, under its
  *          id. A kept row whose sources narrowed is judged the same way
  *          whether its code changed, only lost tokens or was not touched; a
- *          row not yet audited (`sources` null) is judged only when its code
+ *          row not yet audited (`sources` null or `{"*": "*"}`) is judged only when its code
  *          changed, since filling it in is the audit. A kept row that dropped
  *          a kind from `kinds` is judged the same untouched or changed: the
  *          kind leaves only with changed code whose row reads fewer sources,
@@ -324,6 +326,10 @@ export function diffProblems({ changes, from, to, entries }) {
 
   const universe = (book, kinds) => [...entries("from")].filter(([, e]) => e.book === book && (!kinds.length || kinds.includes(e.kind))).map(([id]) => id);
   const allBooks = () => [...new Set([...entries("from").values()].map((e) => e.book))];
+  /* A `"*"` book is every book the cookbook holds, each whole; a row whose sources are only that is as unaudited as a null one. */
+  const everyBook = (sources) => sources !== null && Object.keys(sources).length === 1 && sources["*"] === "*";
+  const booksOf = (sources) => (sources !== null && sources["*"] === "*" ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(sources));
+  const unaudited = (row) => row.sources === null || everyBook(row.sources);
   /* A transform in the change: scripts, not an adapter, no read; the literals of it and of what it imports, and the book ids standing where a row puts one. */
   const cleanSeen = new Map();
   const cleanTransform = (rel) => {
@@ -368,11 +374,11 @@ export function diffProblems({ changes, from, to, entries }) {
     return t.lits.some((l) => [...l.matchAll(/[./]/g)].map((m) => l.slice(0, m.index)).concat(l).some((head) => served.has(head)));
   };
 
-  /* The sources a base row served that its tip row (null: deleted) no longer lists, as `{id, book}`; a null base served every book. */
+  /* The sources a base row served that its tip row (null: deleted) no longer lists, as `{id, book}`; a null or `"*"` base served every book. */
   const shedOf = (base, row) => {
     if (row !== null && JSON.stringify(row.sources) === JSON.stringify(base.sources)) return [];
-    const was = base.sources === null ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(base.sources);
-    const now = row === null ? new Map() : normalise(row.sources);
+    const was = base.sources === null ? new Map(allBooks().map((bk) => [bk, "*"])) : booksOf(base.sources);
+    const now = row === null ? new Map() : booksOf(row.sources);
     const gone = [];
     if (now === null) return gone;
     for (const [bk, v] of was) {
@@ -395,7 +401,7 @@ export function diffProblems({ changes, from, to, entries }) {
   const kindEvidenced = (transform, kind, base) => {
     const t = cleanTransform(transform);
     if (!t) return false;
-    const served = base.sources === null ? null : new Set(Object.keys(base.sources));
+    const served = base.sources === null || base.sources["*"] === "*" ? null : new Set(Object.keys(base.sources));
     for (const [id, e] of entries("from")) {
       if (e.kind !== kind || (served && !served.has(e.book))) continue;
       if (t.lits.some((l) => names(l, id))) return true;
@@ -468,7 +474,7 @@ export function diffProblems({ changes, from, to, entries }) {
     const tipPath = tipOf(base.path);
     const tipRow = toIdx.get(tipPath)?.get(base.symbol);
     // A kept row that shed sources is judged though its module is untouched.
-    const narrowed = tipRow && ((base.sources !== null && shedOf(base, tipRow).length > 0) || kindsShed(base, tipRow).length > 0);
+    const narrowed = tipRow && ((!unaudited(base) && shedOf(base, tipRow).length > 0) || kindsShed(base, tipRow).length > 0);
     if (changed.has(tipPath) || deleted.has(base.path) || !tipRow || narrowed) followed.set(base.id, follow(base));
   }
   /* A row that went with its code: the base row of its id, whose symbol left its place for exactly the one this row names. */
@@ -488,8 +494,8 @@ export function diffProblems({ changes, from, to, entries }) {
       continue;
     }
     for (const [key, n] of Object.entries(row.sourceReads)) if (n > (base.sourceReads[key] ?? 0)) problems.push(`grow: ${row.id} ${row.path} ${row.symbol} raises ${key} to ${n} from ${base.sourceReads[key] ?? 0}`);
-    const was = normalise(base.sources);
-    const now = normalise(row.sources);
+    const was = booksOf(base.sources);
+    const now = booksOf(row.sources);
     const wide = (() => {
       if (was === null) return false;
       if (now === null) return true;
@@ -556,8 +562,8 @@ export function diffProblems({ changes, from, to, entries }) {
     // A new name alone changes nothing: the old one's uses read as the new one's.
     if (single?.sym && single.sym.name !== base.symbol) wasStream = wasStream.split("\u0000").map((w) => (w === wordOf(base.symbol) ? wordOf(single.sym.name) : w)).join("\u0000");
     const same = wasStream === nowStream || onlyRemoves(wasStream, nowStream);
-    // The audit that fills in a row's `sources` is not a narrowing: a null base is judged on changed code only.
-    const removed = base.sources === null && same && row !== null ? [] : shedOf(base, row);
+    // The audit that fills in a row's `sources` is not a narrowing: a null or `"*"` base is judged on changed code only.
+    const removed = unaudited(base) && same && row !== null ? [] : shedOf(base, row);
     const kindsOut = kindsShed(base, row);
     if (row !== null && same && !removed.length && !kindsOut.length) continue;
     const label =`${base.id} ${tipPath} ${base.symbol}`;
@@ -570,8 +576,8 @@ export function diffProblems({ changes, from, to, entries }) {
     const pool = row === null ? [transform, ...homes, ...changedModules.filter(rowless)] : [transform, ...homes];
     const loose = removed.filter((gone) => !pool.some((rel) => evidenced(rel, gone, base.kinds))).map((gone) => gone.id);
     if (row === null) {
-      // A row that counted reads its code makes on neither side, by the classifier this run holds, was miscounted: no source left it, so it leaves with nothing to name.
-      const misread = sum(base.sourceReads) > 0 && readsIn(F, base.path, base.symbol) === 0 && parts.every((p) => readsIn(T, p.rel, p.sym?.name ?? "*") === 0);
+      // A source row whose code reads nothing on either side, by the classifier this run holds, was miscounted or is finished: no source left it, so it leaves with nothing to name. A row that also reads records keeps them listed.
+      const misread = base.reads === "source" && readsIn(F, base.path, base.symbol) === 0 && parts.every((p) => readsIn(T, p.rel, p.sym?.name ?? "*") === 0);
       // A row leaves only with its code, or with its sources taken over: its code standing anywhere in the tip keeps them listed.
       if (loose.length && !misread) problems.push(`touch: ${label} left the ratchet while its code stands${goneTo}, and ${loose.length} source(s) left without a transform in this change that names them (${loose.slice(0, 5).join(", ")}${loose.length > 5 ? ", ..." : ""}). Keep the row, moving it with its code under its id, or take them off through a transform the row names. ${held}`);
       continue;
