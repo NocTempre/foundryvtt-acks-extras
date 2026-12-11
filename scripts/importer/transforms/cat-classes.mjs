@@ -28,6 +28,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { spanReader, classTexts, classFacts } from "../text-spans.mjs";
+import { isPastMaximum } from "./class-tables.mjs";
 
 /** The book whose classes this transform serves: its column keys and its spans are that book's. */
 export const BOOK = "cat"; // silo-ok: the transform is one book's recipe; the book id guards it
@@ -56,7 +57,7 @@ const isSlotColumn = (key) => key.length === 2 && "sad".includes(key[0]) && key[
  * @param {object|null} [c.builderTables] the world's assembled class-builder tables, or null
  * @param {string} [c.id] the class's cookbook id, for a warning
  * @returns {{levels: object[], ladders: object[], slotRows: object[], requirements: object[], keyAttributes: string[],
- *   cleaves: object, gains: object|null, skills: object[], awards: object[], priced: object|null}|null}
+ *   cleaves: object, gains: Array<{atLevel: number, kind: "class"|"general"}>|null, skills: object[], awards: object[], priced: object|null}|null}
  *   `slotRows` are `{label, cells}` rows at the levels the class has; null where this
  *   is not the book's class or a table the entry names is not read
  */
@@ -85,7 +86,7 @@ export function catClassRecipe({ entry, node, tables, helpers, builderTables = n
     const level = intFrom(row.label);
     if (level == null) continue;
     const printed = intFrom(row.cells?.xp);
-    const past = Number.isInteger(max) && level > max;
+    const past = isPastMaximum(level, max);
     if (past && printed == null) continue;
     levels.push({
       level,

@@ -3,15 +3,17 @@
  * for each class entry it executes the entry over the reference PDF and finds, in
  * the texts the class binder reads by words today, the characters each of its
  * readers matched, and writes them in the span vocabulary the register already
- * states (`reads`, `listProfs`, `templateProfs`).
+ * states (`reads`, `listProfs`, `templateProfs`, `templateNames`, `abilitiesCells`).
  *
  * The facts drafted are the key attributes, the requirements, the cleave rule, the
- * proficiency gains, the tongues (`reads`), the proficiency list (`listProfs`) and
- * each template's Proficiencies cell (`templateProfs`). A fact the vocabulary has
+ * proficiency gains, the tongues (`reads`), the proficiency list (`listProfs`), each
+ * template's Proficiencies cell (`templateProfs`), each template's name cell
+ * (`templateNames`) and each cell of the abilities
+ * column (`abilitiesCells`, one list per progression row). A fact the vocabulary has
  * no proof for yet (a race name, a bonus-language count, an award's level and
- * copies, the names of an abilities column, a second proficiency-list text, the
- * words of a path grid's cells) is drafted apart under `proposed`, each with its
- * shape and where it stands, and is not read by any shipped function.
+ * copies, a second proficiency-list text, the words of a path grid's cells) is
+ * drafted apart under `proposed`, each with its shape and where it stands, and is
+ * not read by any shipped function.
  *
  * A proposal is a prompt for a reading, never the reading (docs/importer/
  * PIPELINE.md, "Governing principles"): it writes only to the scratch path it is
@@ -35,7 +37,9 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import {
   ATTRIBUTE_TOKENS, classTexts, classFacts, readsProblems, profCellText, profCellProblems, readProfCell, textHash,
+  abilitiesCellProblems, readAbilitiesCell, templateNameProblems,
 } from "../../scripts/importer/text-spans.mjs";
+import { isPastMaximum } from "../../scripts/importer/transforms/class-tables.mjs";
 import { slug } from "../../scripts/lib/vocab.mjs";
 import { maskOf } from "./draft-stat-cells.mjs";
 
@@ -222,10 +226,10 @@ function weaponName(raw) {
  * @param {object} c.node the executed class entry
  * @param {object} c.surfaces `abilitySurfaceIndex`
  * @param {{proseGainSchedule: Function, parseTongues: Function, parseBonusLanguages: Function, tokenizeProfs: Function,
- *   readTrainingCells: Function, takeProse: Function, intFrom: Function}} c.readers the binder's own readers, for `parity`
+ *   readTrainingCells: Function, takeProse: Function, intFrom: Function, abilityAwards: Function}} c.readers the binder's own readers, for `parity`
  * @param {boolean} [c.words] write the covered words beside each span
  * @param {string[]} [c.cleavePatterns] the cleave patterns other class entries state, tried where this entry states none
- * @returns {object} `{reads, listProfs, templateProfs, proposed, refused, dropped, notes, trace, parity, oracle}`
+ * @returns {object} `{reads, listProfs, templateProfs, templateNames, abilitiesCells, proposed, refused, dropped, notes, trace, parity, oracle}`
  */
 export function draftClass({ entry, node, surfaces, readers, words = false, cleavePatterns = [] }) {
   const f = node?.fields ?? {};
@@ -233,7 +237,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   const body = texts.body;
   const layout = bodyLayout(f);
   const resolve = resolveIn(surfaces);
-  const d = { reads: {}, listProfs: null, templateProfs: null, proposed: {}, refused: {}, dropped: [], notes: [], cells: {}, trace: [], parity: {}, oracle: {} };
+  const d = { reads: {}, listProfs: null, templateProfs: null, templateNames: null, abilitiesCells: null, proposed: {}, refused: {}, dropped: [], notes: [], cells: {}, trace: [], parity: {}, oracle: {} };
 
   /** Records a span of one of the four texts and returns it in the register's shape. */
   const span = (group, name, a, b) => {
@@ -375,28 +379,33 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     d.proposed.awards.push(row);
   });
 
-  // The names of the abilities column.
+  // The abilities column: one list of printed abilities per progression row, each a name span and, where bracketed, a selection span.
   if (entry.abilitiesLadder) {
-    const names = [];
-    for (const row of f.progression?.rows ?? []) {
-      const cell = String(row.cells?.[entry.abilitiesLadder] ?? "");
+    const key = entry.abilitiesLadder;
+    const rows = (f.progression?.rows ?? []).map((row) => {
+      const text = profCellText(row.cells?.[key]);
+      return { text, entries: listEntries(text, 0, () => true, d.dropped, "abilities").filter((e) => e.name[0] < e.name[1]) };
+    });
+    d.abilitiesCells = { rows: rows.map((r) => r.entries) };
+    d.cells.abilities = {
+      field: "progression", page: entry.fields?.progression?.page ?? null, box: entry.fields?.progression?.box ?? null,
+      rows: rows.map((r, i) => ({ row: i, hash: textHash(r.text), length: r.text.length, ...(words ? { printed: r.text } : {}) })),
+    };
+    const lookup = (printed) => surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
+    const values = [];
+    const drafted = [];
+    (f.progression?.rows ?? []).forEach((row, i) => {
       const level = readers.intFrom(row.label);
-      if (level == null) continue;
-      for (const [pa, pb] of piecesOf(cell, /,(?![^(]*\))/g)) {
-        const [a, b] = trimRange(cell, pa, pb);
-        const printed = cell.slice(a, b).replace(/\s+/g, " ");
-        if (!printed || /^[-–—]$/.test(printed)) continue;
-        const hit = surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
-        const powers = (hit?.ids ?? []).filter((x) => x.startsWith("def.power."));
-        names.push({
-          level, column: entry.abilitiesLadder, at: [a, b], shape: maskOf(cell.slice(a, b)),
-          outcome: powers.length === 1 ? "power" : powers.length > 1 ? "several powers" : "no power",
-          ...(powers.length ? {} : { otherKinds: [...new Set((hit?.ids ?? []).map((x) => x.split(".")[1]))] }),
-          ...(words ? { printed } : {}),
-        });
-      }
-    }
-    d.proposed.abilityNames = { field: "progression", page: entry.fields?.progression?.page ?? null, box: entry.fields?.progression?.box ?? null, names };
+      if (level == null || (isPastMaximum(level, f.maximumLevel) && readers.intFrom(row.cells?.xp) == null)) return;
+      const cell = row.cells?.[key];
+      if (cell == null) return;
+      values.push({ atLevel: level, text: String(cell).trim() });
+      drafted.push(...readAbilitiesCell(rows[i].entries, rows[i].text, level, lookup));
+    });
+    d.parity.abilitiesCells = {
+      problems: rows.flatMap((r, i) => abilitiesCellProblems(r.entries, r.text).map((m) => `row ${i} ${m}`)),
+      mirrorsReader: JSON.stringify(drafted) === JSON.stringify(readers.abilityAwards({ values }, surfaces)),
+    };
   }
 
   // The proficiency list.
@@ -437,6 +446,13 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
       const same = today.length === entries.length && today.every((t, k) => t.ref === entries[k].ref && t.rank === (entries[k].rank ? Number(text.slice(...entries[k].rank)) : 1) && t.selection === (entries[k].selection ? text.slice(...entries[k].selection).replace(/\s+/g, " ") : ""));
       d.parity.templateProfs.push({ row: i, entries: entries.length, unresolvedRuns: skipped.length, mirrorsTokenizer: same, problems: profCellProblems(rows, text, { resolve }) });
     });
+  }
+
+  // The templates' name cells: one entry per row, a name and, where bracketed, an annotation.
+  if (templateRows.length) {
+    const nameTexts = templateRows.map((row) => profCellText(row?.cells?.template));
+    d.templateNames = { rows: nameTexts.map((text) => listEntries(text, 0, () => true, d.dropped, "templateNames").filter((e) => e.name[0] < e.name[1])) };
+    d.parity.templateNames = nameTexts.map((text, i) => ({ row: i, problems: templateNameProblems(d.templateNames.rows[i], text) }));
   }
 
   // The path grid's cells.
@@ -482,7 +498,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     keyAttributes: same(read.keyAttributes, todayAttributes),
     requirements: same(read.requirements, todayRequirements),
     cleaves: borrowed ? "the entry states no pattern; the draft borrowed one" : same(read.cleaves, todayCleaves),
-    gains: same(read.gains, gainsToday),
+    gains: same((read.gains ?? []).map((g) => `${g.atLevel}:${g.kind}`).sort(), gainKindsOf(gainsToday)),
     tongues: same(read.tongues, tongues?.granted ?? []),
     bonusLanguages: (d.proposed.bonus?.value ?? 0) === readers.parseBonusLanguages(body),
     blank: read.blank,
@@ -503,6 +519,8 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   // A drafted entry whose name the library does not hold carries no `ref`, which the register row adds; the spans are what is compared.
   const plain = (entries) => (entries ?? []).map(({ ref, unresolved, ...e }) => e);
   if (entry.listProfs) d.oracle.listProfs = d.listProfs ? (same(plain(d.listProfs.entries), plain(entry.listProfs.entries)) ? "equal" : "differs") : "absent from draft";
+  if (entry.abilitiesCells) d.oracle.abilitiesCells = d.abilitiesCells ? (same(d.abilitiesCells.rows.map(plain), entry.abilitiesCells.rows.map(plain)) ? "equal" : "differs") : "absent from draft";
+  if (entry.templateNames) d.oracle.templateNames = d.templateNames ? (same(d.templateNames.rows.map(plain), entry.templateNames.rows.map(plain)) ? "equal" : "differs") : "absent from draft";
   if (entry.templateProfs) d.oracle.templateProfs = d.templateProfs ? (same(d.templateProfs.rows.map(plain), entry.templateProfs.rows.map(plain)) ? "equal" : "differs") : "absent from draft";
   return d;
 }
@@ -547,10 +565,20 @@ export async function openWorld() {
     gainsOf: (name) => classes.classGainsFor(gainsNode, name),
     readers: {
       proseGainSchedule: classes.proseGainSchedule, parseTongues: classes.parseTongues, parseBonusLanguages: classes.parseBonusLanguages,
-      tokenizeProfs: classes.tokenizeProfs, readTrainingCells: classes.readTrainingCells,
+      tokenizeProfs: classes.tokenizeProfs, readTrainingCells: classes.readTrainingCells, abilityAwards: classes.abilityAwards,
       takeProse, intFrom,
     },
   };
+}
+
+/** The gains today's reader states as `level:kind`, sorted: its cells name a class gain `C` and a general one `G`. */
+function gainKindsOf(cells) {
+  const out = [];
+  for (const [key, cell] of Object.entries(cells ?? {})) {
+    if (String(cell).includes("C")) out.push(`${parseInt(key.slice(1), 10)}:class`);
+    if (String(cell).includes("G")) out.push(`${parseInt(key.slice(1), 10)}:general`);
+  }
+  return out.sort();
 }
 
 /** The per-fact counts a draft reports to the console. */
@@ -564,6 +592,8 @@ function tally(drafts) {
     for (const [k, v] of Object.entries(d.oracle)) add(`oracle ${k} ${v}`);
     if (d.listProfs) add("drafted listProfs");
     if (d.templateProfs) add("drafted templateProfs");
+    if (d.templateNames) add("drafted templateNames");
+    if (d.abilitiesCells) add("drafted abilitiesCells");
   }
   return out;
 }

@@ -18,6 +18,11 @@
  * A template's Proficiencies cell is stated the same way (`profCellProblems`,
  * `readProfCell`): per entry a span for the name, one for a printed selection and
  * one for a rank, over the cell's folded text (`profCellText`).
+ * A class's abilities column is stated the same way, one list of entries per progression
+ * row (`abilitiesCellProblems`, `readAbilitiesCell`), each entry a name and, where the
+ * page brackets one, a selection.
+ * A template's name cell is stated the same way, one entry per row (`templateNameProblems`,
+ * `readTemplateName`): a name and, where the page brackets one, an annotation.
  * A person's weapons are stated the same way over the two texts of its quick-stat
  * line that name them (`attackTexts`, `weaponSpanProblems`, `readWeapons`): one
  * span per printed weapon.
@@ -105,9 +110,6 @@ export const CLEAVE_PHRASES = byPrintKey({
 
 /** The two kinds of proficiency a class gains, by `printKey` to the kind. */
 export const GAIN_KINDS = byPrintKey({ class: "class", general: "general" });
-
-/** The proficiency tag a gain kind awards (`C` class, `G` general), by `GAIN_KINDS` value. */
-const GAIN_TAGS = Object.freeze({ class: "C", general: "G" });
 
 /** The characters `[from, to)` of `text`, or null where the range is not whole integers inside it. */
 function sliceOf(text, from, to) {
@@ -262,13 +264,14 @@ export function readsProblems(reads, texts) {
 
 /**
  * The facts a class's `reads` state, looked up in its texts: key attributes,
- * requirements, the cleave rule, the proficiency gains (`C`/`G` per level, the
- * shape the class binder awards from) and the tongues it speaks. A fact one of
+ * requirements, the cleave rule, the proficiency gains (one `{atLevel, kind}` per
+ * award, `kind` `class` or `general`, by level and class before general) and the
+ * tongues it speaks. A fact one of
  * whose spans does not read is blank, never a partial list.
  * @param {object} reads the cookbook entry's `reads`
  * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
  * @returns {{keyAttributes: string[], requirements: Array<{attr: string, min: number}>, cleaves: object,
- *   gains: object|null, tongues: string[], blank: string[]}} `blank` names the facts a span of which did not read
+ *   gains: Array<{atLevel: number, kind: "class"|"general"}>|null, tongues: string[], blank: string[]}} `blank` names the facts a span of which did not read
  */
 export function classFacts(reads, texts) {
   const reader = spanReader(texts);
@@ -287,12 +290,10 @@ export function classFacts(reads, texts) {
   const cleave = reads?.cleave ? reader.token(reads.cleave, CLEAVE_PHRASES) : {};
   if (cleave === null) blank.add("cleaves");
   const cleaves = { ...cleave };
-  const cells = {};
+  const awarded = [];
   const gain = (level, kind) => {
-    const tag = GAIN_TAGS[kind];
-    if (!tag || !Number.isInteger(level) || level < 1) return void blank.add("gains");
-    const key = `l${level}`;
-    if (!String(cells[key] ?? "").includes(tag)) cells[key] = cells[key] ? `${cells[key]}+${tag}` : tag;
+    if ((kind !== "class" && kind !== "general") || !Number.isInteger(level) || level < 1) return void blank.add("gains");
+    if (!awarded.some((g) => g.atLevel === level && g.kind === kind)) awarded.push({ atLevel: level, kind });
   };
   for (const span of reads?.gains?.start ?? []) gain(1, reader.token(span, GAIN_KINDS));
   for (const row of reads?.gains?.later ?? []) {
@@ -300,7 +301,8 @@ export function classFacts(reads, texts) {
     for (const span of row?.at ?? []) gain(reader.figure(span), kind);
   }
   const tongues = [...new Set(whole("tongues", (reads?.tongues ?? []).map((span) => reader.name(span))))];
-  const gains = !blank.has("gains") && Object.keys(cells).length ? cells : null;
+  const byLevel = (a, b) => a.atLevel - b.atLevel || (a.kind === b.kind ? 0 : a.kind === "class" ? -1 : 1);
+  const gains = !blank.has("gains") && awarded.length ? awarded.sort(byLevel) : null;
   return { keyAttributes, requirements, cleaves, gains, tongues, blank: [...blank] };
 }
 
@@ -459,6 +461,82 @@ export function readProfCell(entries, text, { resolve, nameOf }) {
     });
   }
   return { abilities, skipped };
+}
+
+/**
+ * What is wrong with the entries one abilities-column cell states, against the cell's folded text: the
+ * proof of `profCellProblems` with no name resolved (an award answers by its own print at import, so the row
+ * names no library entry). A cell that holds no letter or digit (a dash, a blank) states an empty list, and
+ * a cell that holds one states entries for all of its words.
+ * @param {object[]} entries `{name, selection?, bare?}` per printed ability, in text order
+ * @param {string} text the folded cell (`profCellText`)
+ * @returns {string[]}
+ */
+export function abilitiesCellProblems(entries, text) {
+  if (Array.isArray(entries) && entries.length === 0) {
+    for (const ch of text) if (isWordChar(ch)) return ["a cell that holds a word states no entries"];
+    return [];
+  }
+  return profCellProblems(entries, text);
+}
+
+/** A printed name with its first letter capitalised: small-caps extraction lowercases a leading capital. */
+function capFirst(printed) {
+  const t = String(printed ?? "").trim();
+  return t ? t[0].toUpperCase() + t.slice(1) : "";
+}
+
+/**
+ * The awards one abilities-column cell's entries state, at the level of the cell's row, in text order. An
+ * award's printed name is the entry's name, and its selection in brackets after it where one is stated; it
+ * is looked up through `resolve` (the library's surface index), and is a fixed grant of a power only where
+ * exactly one power answers to it, else a name-only award the sheet lists and a grant skips (the note says so
+ * where several powers carry the name).
+ * @param {object[]} entries as `abilitiesCellProblems` takes them, already proven for this text
+ * @param {string} text the folded cell
+ * @param {number} atLevel the level of the cell's row
+ * @param {(printed: string) => ({ids?: string[]}|null|undefined)} resolve the library's answer to a printed name
+ * @returns {Array<{atLevel: number, kind: "fixed", ref: string, name: string, note: string}>}
+ */
+export function readAbilitiesCell(entries, text, atLevel, resolve) {
+  const out = [];
+  for (const e of entries ?? []) {
+    const name = nameOfSpan(text, e?.name);
+    if (name === null) continue;
+    const selection = e.selection ? selectionOfSpan(text, e.selection, e.bare === true) : null;
+    const printed = selection ? `${name} (${selection})` : name;
+    const powers = (resolve(printed)?.ids ?? []).filter((id) => id.startsWith("def.power."));
+    const ref = powers.length === 1 ? powers[0] : "";
+    out.push({ atLevel, kind: "fixed", ref, name: ref ? "" : capFirst(printed), note: powers.length > 1 ? "several powers carry this name" : "" });
+  }
+  return out;
+}
+
+/**
+ * What is wrong with the entries one template-name cell states, against the cell's folded text: exactly one entry,
+ * a name and, where the page brackets an annotation after it, a selection; no throw, rank or ref. The proof is
+ * `profCellProblems`' with no name resolved, so every word of the cell lies in the name or the annotation.
+ * @param {object[]} entries `[{name, selection?, bare?}]`
+ * @param {string} text the folded cell (`profCellText`)
+ * @returns {string[]}
+ */
+export function templateNameProblems(entries, text) {
+  if (!Array.isArray(entries) || entries.length !== 1) return ["a template name states one entry"];
+  const [e] = entries;
+  if (e?.throw !== undefined || e?.rank !== undefined || e?.ref !== undefined) return ["a template name states no throw, rank or ref"];
+  return profCellProblems(entries, text);
+}
+
+/**
+ * The name and the bracketed annotation one template-name cell states.
+ * @param {object[]} entries as `templateNameProblems` takes them, already proven for this text
+ * @param {string} text the folded cell
+ * @returns {{name: string, annotation: string}} the annotation is empty where the entry states none
+ */
+export function readTemplateName(entries, text) {
+  const [e] = entries;
+  const annotation = e.selection ? selectionOfSpan(text, e.selection, e.bare === true) : null;
+  return { name: nameOfSpan(text, e.name) ?? "", annotation: annotation ?? "" };
 }
 
 /**

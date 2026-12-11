@@ -33,7 +33,69 @@
           ]
         }
       },
-      "profList": { "label": "Wizard Proficiency List:", "page": 27 },
+      "reads": { "attributes": [["keyAttribute", 0, 3]] },
+      "profList": {
+        "label": "Wizard Proficiency List:",
+        "page": 27,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 21] },
+          { "name": [23, 42] },
+          { "name": [44, 63] },
+          { "name": [65, 70] },
+          { "name": [72, 81] },
+          { "name": [83, 95] },
+          { "name": [97, 112] },
+          { "name": [114, 122] },
+          { "name": [124, 131] },
+          { "name": [133, 152] },
+          { "name": [154, 163] },
+          { "name": [165, 173] },
+          { "name": [175, 190] },
+          { "name": [192, 211] },
+          { "name": [213, 226] },
+          { "name": [228, 239] },
+          { "name": [241, 251] },
+          { "name": [253, 264] },
+          { "name": [266, 279] },
+          { "name": [281, 293] },
+          { "name": [295, 306] },
+          { "name": [308, 326] },
+          { "name": [328, 347] }
+        ]
+      },
+      "abilitiesCells": [
+        [
+          { "name": [0, 7] },
+          { "name": [9, 25] },
+          { "name": [27, 33] }
+        ],
+        [],
+        [
+          { "name": [0, 7] }
+        ],
+        [],
+        [
+          { "name": [0, 14], "selection": [16, 21] },
+          { "name": [24, 31] }
+        ],
+        [],
+        [],
+        [],
+        [
+          { "name": [0, 14] },
+          { "name": [16, 23] },
+          { "name": [25, 30] }
+        ],
+        [],
+        [
+          { "name": [0, 14], "selection": [16, 24] },
+          { "name": [27, 34] }
+        ],
+        [],
+        [],
+        []
+      ],
       "casting": [{ "key": "arcane", "label": "Arcane", "kind": "vancian", "repertoire": "arcaneInt" }],
       "training": {
         "boxes": [{ "x0": 49, "x1": 310, "y0": 360, "y1": 394 }],

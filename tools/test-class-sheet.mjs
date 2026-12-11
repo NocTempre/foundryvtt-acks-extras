@@ -125,7 +125,7 @@ const recipeFor = (price) => ({
   requirements: [],
   keyAttributes: [],
   cleaves: { kind: "perLevel", base: 1, per: 1 },
-  gains: { l1: "C+G", l2: "C", l4: "G", l7: "C", l8: "G" },
+  gains: [[1, "class"], [1, "general"], [2, "class"], [4, "general"], [7, "class"], [8, "general"]].map(([atLevel, kind]) => ({ atLevel, kind })),
   skills: [],
   priced: price,
 });

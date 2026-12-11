@@ -36,9 +36,10 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems } from "../../scripts/importer/training-terms.mjs";
-import { classTexts, readsProblems, profCellText, profCellProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { classTexts, readsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
+import { BOOKS as CLASS_FACTS_BOOKS } from "../../scripts/importer/transforms/class-facts.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
 import { slug } from "../../scripts/lib/vocab.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
@@ -5806,6 +5807,17 @@ async function compileClass(doc, entry, kindRow) {
     templateProfsOut = { rows: spec.templateProfs };
   }
 
+  // A class whose template names are stated by position (`templateNames`, one entry list per
+  // template row) is proven the same way against each row's folded name cell.
+  let templateNamesOut = null;
+  if (spec.templateNames) {
+    const rows = (await executedFields()).templates?.rows ?? [];
+    if (rows.length !== spec.templateNames.length) throw new Error(`templateNames: ${spec.templateNames.length} row(s) of spans for ${rows.length} template row(s)`);
+    const problems = spec.templateNames.flatMap((list, i) => templateNameProblems(list, profCellText(rows[i].cells?.template)).map((m) => `row ${i} ${m}`));
+    if (problems.length) throw new Error(`templateNames: ${problems.join("; ")}`);
+    templateNamesOut = { rows: spec.templateNames };
+  }
+
   // The same for the Starting Equipment cells (`templateGear`, one record per
   // template row): the spans are proven against the folded cell here, and that
   // the refs name the library once every content cookbook is known
@@ -5838,6 +5850,38 @@ async function compileClass(doc, entry, kindRow) {
     if (problems.length) throw new Error(`profList spans: ${problems.join("; ")}`);
     LIST_PROF_CELLS.set(entry.id, profCellText(cell));
     listProfsOut = { entries: spec.profList.spans };
+  }
+
+  // A class whose abilities column is stated by position (`abilitiesCells`, one list per
+  // progression row) is proven against the folded cells the executor reads: a row's list is
+  // empty where its cell holds no letter or digit, and holds every word of the cell where it
+  // does. No name is resolved: each is read by its own print at import.
+  let abilitiesCellsOut = null;
+  if (spec.abilitiesCells) {
+    if (!spec.abilitiesLadder) throw new Error("abilitiesCells: the class names no abilitiesLadder");
+    const rows = (await executedFields()).progression?.rows ?? [];
+    if (rows.length !== spec.abilitiesCells.length) throw new Error(`abilitiesCells: ${spec.abilitiesCells.length} list(s) of spans for ${rows.length} progression row(s)`);
+    const problems = spec.abilitiesCells.flatMap((list, i) => abilitiesCellProblems(list, profCellText(rows[i].cells?.[spec.abilitiesLadder])).map((m) => `row ${i} ${m}`));
+    if (problems.length) throw new Error(`abilitiesCells: ${problems.join("; ")}`);
+    abilitiesCellsOut = { rows: spec.abilitiesCells };
+  }
+
+  // A class of a book whose classes state every fact by position (`CLASS_FACTS_BOOKS`) is refused
+  // where a text that holds a fact has no spans: the binder reads none of these classes' sentences.
+  if (CLASS_FACTS_BOOKS[entry.book]) {
+    const texts = classTexts(await executedFields());
+    const afterLabel = (line) => (line.includes(":") ? line.slice(line.indexOf(":") + 1) : line);
+    const missing = [];
+    if (/\p{L}/u.test(afterLabel(texts.keyAttribute)) && !spec.reads?.attributes?.length) missing.push("its key-attribute line holds a letter and states no `reads.attributes`");
+    if (/\d/.test(afterLabel(texts.requirements)) && !spec.reads?.requirements?.length) missing.push("its requirements line holds a digit and states no `reads.requirements`");
+    if (/\p{L}/u.test(profCellText((await executedFields()).profList)) && !spec.profList?.spans) missing.push("its proficiency list holds a letter and states no `profList.spans`");
+    if (spec.abilitiesLadder && !spec.abilitiesCells) {
+      const held = ((await executedFields()).progression?.rows ?? []).some((r) => /\p{L}/u.test(profCellText(r.cells?.[spec.abilitiesLadder])));
+      if (held) missing.push("its abilities column holds a letter and states no `abilitiesCells`");
+    }
+    const named = ((await executedFields()).templates?.rows ?? []).some((r) => /\p{L}/u.test(profCellText(r.cells?.template)));
+    if (named && !spec.templateNames) missing.push("its template rows hold a name and state no `templateNames`");
+    if (missing.length) throw new Error(`${entry.id}: ${missing.join("; ")}`);
   }
 
   return {
@@ -5888,14 +5932,15 @@ async function compileClass(doc, entry, kindRow) {
       : {}),
     ...(spec.casting?.length ? { casting: spec.casting } : {}),
     ...(spec.skills?.length ? { skills: spec.skills } : {}),
-    ...(spec.equipAliases ? { equipAliases: spec.equipAliases } : {}),
     // The entries of the class's printed progression tables (a picture the
     // executor reads by OCR), named by id; the import executes them.
     ...(spec.classTables ? { classTables: spec.classTables } : {}),
     ...(readsOut ? { reads: readsOut } : {}),
     ...(templateProfsOut ? { templateProfs: templateProfsOut } : {}),
+    ...(templateNamesOut ? { templateNames: templateNamesOut } : {}),
     ...(templateGearOut ? { templateGear: templateGearOut } : {}),
     ...(listProfsOut ? { listProfs: listProfsOut } : {}),
+    ...(abilitiesCellsOut ? { abilitiesCells: abilitiesCellsOut } : {}),
     fields,
   };
 }
@@ -5956,7 +6001,8 @@ const LIST_PROF_CELLS = new Map();
  */
 function proveListProfs(classes, entryById) {
   const surfaces = abilitySurfaceIndex(entryById);
-  const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? null, exists: (ref) => entryById.has(ref) };
+  // The import answers a list's name by its surface, then by the key of a name the cookbook withholds.
+  const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null, exists: (ref) => entryById.has(ref) };
   const problems = [];
   for (const [id, e] of classes) {
     for (const m of profCellProblems(e.listProfs?.entries, LIST_PROF_CELLS.get(id) ?? "", prove)) problems.push(`${id} profList spans ${m}`);

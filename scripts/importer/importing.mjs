@@ -33,7 +33,7 @@ export {
   refillMonster, bindLegacyMonster, bindNpc,
 } from "./importing/monster.mjs";
 export {
-  abilitySurfaceIndex, tokenizeProfs, nameForms, parseEquipment, liftBookSpells, liftCompanions, classGainsFor,
+  abilitySurfaceIndex, tokenizeProfs, liftBookSpells, classGainsFor,
   proseGainSchedule, buildXp, gridLadders, laddersForEntry, laddersFromSpec,
   bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex, readTrainingCells, buildPaths,
   parseTongues, parseBonusLanguages, syncHeldRaceTongues, importClasses, importTemplatePackages, cookbookUpdateClasses,

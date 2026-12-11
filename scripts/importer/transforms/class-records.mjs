@@ -5,8 +5,9 @@
  * (`importing/classes.mjs`, row M275), which takes it through `pressedNode`
  * (`importing/entry-import.mjs`); `bindClass` builds the item from the node.
  * `classBuilder`'s build step still reaches `readForImport` (row M274, listed)
- * for a class's stored progression tables (`entry.classTables`), and the class
- * repair (row M293) still reads its own way.
+ * for a class's stored progression tables (`entry.classTables`). The class
+ * repair (`cookbookUpdateClasses`) takes its node through `pressedNode` as the
+ * import does.
  */
 import { cookbookEntry, bookOf } from "../importing/state.mjs";
 import { nodeOfPress } from "./records.mjs";

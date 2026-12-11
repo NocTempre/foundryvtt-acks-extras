@@ -5,7 +5,6 @@
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { trainingChanges, trainingIsBlank } from "../../classes/training-logic.mjs";
 import { knownWeaponGrants, readTrainingReads } from "../training-terms.mjs";
-import { bundledAmmoCount } from "../../equipment/config.mjs";
 import { BUILDER_DOC_ID, baseXpCost, xpSchedule } from "../../classes/builder-logic.mjs";
 import { entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
@@ -15,13 +14,13 @@ import { catClassRecipe } from "../transforms/cat-classes.mjs";
 import { textClassRecipe } from "../transforms/text-classes.mjs";
 import { templateAbilities, withoutProfCells, setTemplateAbilities } from "../transforms/template-profs.mjs";
 import { templateGear, withoutGearCells, setTemplateGear } from "../transforms/template-gear.mjs";
-import { CLASSES as AXC_CLASSES, axcClassRecipe, withoutProfList, setAxcFacts } from "../transforms/axc-classes.mjs";
+import { classFactsRecipe, serves as servesClassFacts } from "../transforms/class-facts.mjs";
 import { pressEntry } from "../entry-press.mjs";
 import * as classMeta from "../transforms/class-meta-records.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
 import { takeProse } from "../table-extract.mjs";
-import { materializeTemplates, TEMPLATE_PART } from "../../classes/template-packages.mjs";
+import { materializeTemplates } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
 import {
@@ -32,7 +31,7 @@ import { readForImport, passedOver } from "./read.mjs";
 import { listed, pressedNode } from "./entry-import.mjs";
 import * as classRecords from "../transforms/class-records.mjs";
 import {
-  packFor, createDoc, importedIndex, claimImport, importedDocs, importedItem, ensureFolderPath, ensureItemFolder,
+  packFor, createDoc, claimImport, importedDocs, importedItem, ensureFolderPath, ensureItemFolder,
 } from "./target.mjs";
 import { byCategory } from "./abilities.mjs";
 
@@ -227,357 +226,12 @@ export function tokenizeProfs(cellText, menu) {
 }
 
 /**
- * Every way this catalogue prints ONE name: head-first with its qualifier
- * after a comma rotated back to the cell's English order, and slash
- * alternatives expanded to one row per word. The head alone is not a form. See docs/importer/DECISIONS.md, "The catalogue's
- * conventions are rules; what is left is authored".
- */
-export function nameForms(name) {
-  const raw = String(name ?? "").trim();
-  if (!raw) return [];
-  const out = [];
-  const add = (text) => {
-    const t = String(text).replace(/\s+/g, " ").trim();
-    if (t && !out.includes(t)) out.push(t);
-  };
-  const segments = raw.split(",").map((x) => x.trim()).filter(Boolean);
-  const ordered = [raw];
-  if (segments.length > 1) ordered.push([...segments].reverse().join(" "));
-  for (const form of ordered) {
-    const slashed = form.split(/\s+/).map((w) => w.split("/"));
-    // One name per slash choice; a form with no slash yields exactly itself.
-    let combos = [[]];
-    for (const options of slashed) {
-      combos = combos.flatMap((prefix) => options.map((o) => [...prefix, o]));
-      if (combos.length > 8) break; // no catalogue name is this ambiguous
-    }
-    for (const c of combos) add(c.join(" "));
-  }
-  return out;
-}
-
-/** One menu row: the printed name, the id it points at, and the folded forms
- *  the descriptor may contain — `forms` from the name as printed, `stripped`
- *  from its paren-free version (an embellished instance contains "spellbook",
- *  never "(blank)"). */
-function menuRow(name, ref) {
-  const fold = slug;
-  const formsOf = (n) => nameForms(n).map((text) => ({ text, fold: fold(text) })).filter((f) => f.fold);
-  return {
-    name,
-    ref,
-    fold: fold(name),
-    foldStripped: fold(String(name).replace(/\([^)]*\)/g, " ")),
-    forms: formsOf(name),
-    stripped: formsOf(String(name).replace(/\([^)]*\)/g, " ")),
-  };
-}
-
-/**
- * The gear a template's Starting Equipment cell can name, longest first.
- *
- * Merges two pipelines: the cookbook's `kind.equipment` rows, then `extra`
- * (gear this import has already materialized, keyed by its own def id). A
- * cookbook entry wins on a shared id.
- * See docs/importer/DECISIONS.md, "A template's equipment menu is BOTH pipelines, and a short name is a whole word".
- */
-function equipmentMenu(extra = []) {
-  const menu = [];
-  const seen = new Set();
-  for (const cb of data.content.values()) {
-    for (const [defId, e] of Object.entries(cb.entries ?? {})) {
-      if (e.kind !== "kind.equipment" || seen.has(defId)) continue;
-      seen.add(defId);
-      menu.push(menuRow(e.name, defId));
-    }
-  }
-  for (const row of extra) {
-    if (!row?.ref || seen.has(row.ref)) continue;
-    seen.add(row.ref);
-    menu.push(row);
-  }
-  return menu.sort((a, b) => b.name.length - a.name.length);
-}
-
-/** The document types a piece of starting gear can be. */
-const GEAR_DOC_TYPES = new Set(["weapon", "armor", "item"]);
-
-/**
- * Menu rows for the gear this world has already materialized. Read from the
- * imported index rather than `game.items`, so a compendium-mode world resolves
- * its templates against the same gear a world-mode one does.
- *
- * Skips any document carrying the `templatePart` flag — a copied skin, not the
- * base item.
- * See docs/importer/DECISIONS.md, "A template part is not an import".
- */
-async function materializedGearMenu() {
-  const rows = [];
-  for (const [id, doc] of await importedIndex()) {
-    if (!GEAR_DOC_TYPES.has(doc?.type) || !doc?.name) continue;
-    if (doc.flags?.[MODULE_ID]?.[TEMPLATE_PART]) continue;
-    rows.push(menuRow(doc.name, id));
-  }
-  return rows;
-}
-
-/**
- * Words that cannot, alone, name a piece of gear. A descriptor made only of
- * these is what is left over when something was lifted out of a clause —
- * never an item in its own right.
- */
-const FUNCTION_WORD = new Set([
-  "a", "an", "and", "the", "of", "or", "plus", "with", "for",
-  "further", "total", "another", "more", "additional", "worth", "each", "any", "",
-]);
-
-/**
- * Parse a template's Starting Equipment cell into item descriptors, coin and
- * the encumbrance note. Each descriptor resolves against `menu` (in any of
- * `nameForms`, or via an authored alias) and keeps its printed wording as the
- * skin and its printed price where the cell states one; an unresolved
- * descriptor still imports as a bare named item.
- *
- * Splitting the cell is this function's job; deciding what a piece IS is not —
- * a spell recorded in its own book and a creature an ability confers are
- * lifted off the item list afterwards, by `liftBookSpells` and
- * `liftCompanions`.
- */
-export function parseEquipment(cellText, menu, aliases = {}) {
-  let text = String(cellText ?? "").replace(/\s+/g, " ").trim();
-  let enc = "";
-  const encMatch = /\(enc\.[^)]*\)\.?\s*$/i.exec(text);
-  if (encMatch) {
-    enc = encMatch[0].replace(/[().]/g, "").trim();
-    text = text.slice(0, encMatch.index).trim().replace(/,\s*$/, "");
-  }
-  // Printed starting coin, in gold or silver. Removed from the text so the
-  // item splitter sees only equipment.
-  let gp = 0;
-  let sp = 0;
-  // An amount inside brackets prices the item it follows, not coin the
-  // character carries; the bracket is the test, not any word after the
-  // amount.
-  // See docs/importer/DECISIONS.md, "Two things read off a cell that were never in it".
-  const bracketed = new Set();
-  for (const b of text.matchAll(/\([^)]*\)/g)) {
-    for (let i = b.index; i < b.index + b[0].length; i++) bracketed.add(i);
-  }
-  text = text.replace(/(\d[\d,]*)\s*(gp|sp)\b[^,]*/gi, (m, n, unit, offset) => {
-    if (bracketed.has(offset)) return m;
-    const amount = parseInt(n.replace(/,/g, ""), 10) || 0;
-    if (unit.toLowerCase() === "sp") sp += amount;
-    else gp += amount;
-    return "";
-  });
-  const fold = slug;
-  // An authored equivalence is a menu row with one form: it matches on exactly
-  // the terms a printed name does, so a four-letter key like "pole" can no more
-  // fire from inside "polearm" than the catalogue's own short names can.
-  // Longest first, so a three-word name is not answered by the two-word name inside it (RR pp. 25, 50, 138).
-  // Each value is a ref, or `{ref}` where the register also records WHY.
-  const aliasForms = Object.entries(aliases)
-    .map(([k, v]) => ({ text: k, fold: fold(k), ref: typeof v === "string" ? v : (v?.ref ?? "") }))
-    .filter((a) => a.fold && a.ref)
-    .sort((a, b) => b.fold.length - a.fold.length);
-  // A contained name resolves a descriptor's printed wording to a catalogue
-  // item. LOOSE_FLOOR is the bare-containment floor; shorter names must match a
-  // whole word (trailing plural included). `bestBaseMatch` in
-  // classes/template-packages.mjs applies the same floors to world documents
-  // and the two must agree.
-  // See docs/importer/DECISIONS.md, "A template's equipment menu is BOTH pipelines, and a short name is a whole word".
-  const LOOSE_FLOOR = 6;
-  const WORD_FLOOR = 4;
-  // Seams are `\s*`, never `\s+`: real extraction welds words together.
-  const wholeWordIn = (name, descriptor) => {
-    const body = String(name).trim().split(/\s+/).map(escapeRe).join("\\s*");
-    return body ? new RegExp(`(^|[^a-z0-9])${body}(?:e?s)?([^a-z0-9]|$)`, "i").test(descriptor) : false;
-  };
-  const contained = (f, form, descriptor, floor = WORD_FLOOR) => {
-    if (!form?.fold || !f.includes(form.fold)) return false;
-    if (form.fold.length >= LOOSE_FLOOR) return true;
-    return form.fold.length >= floor && wholeWordIn(form.text, descriptor);
-  };
-  // An authored key may be shorter than an inferred one; the whole-word test
-  // still applies.
-  const AUTHORED_FLOOR = 3;
-  // `forms` before `stripped`, so a name that matches as printed is preferred
-  // over one that only matches once its bracketed qualifier is dropped. Both
-  // fall back to the bare folds, so a hand-built menu still resolves.
-  const formsOf = (m) => m.forms ?? [{ text: m.name, fold: m.fold }];
-  const strippedOf = (m) => m.stripped ?? [{ text: String(m.name).replace(/\([^)]*\)/g, " "), fold: m.foldStripped }];
-  const holds = (forms, f, descriptor) => forms.some((form) => contained(f, form, descriptor));
-  const lookup = (descriptor) => {
-    const f = fold(descriptor);
-    for (const a of aliasForms) {
-      if (contained(f, a, descriptor, AUTHORED_FLOOR)) return a.ref;
-    }
-    const exact = menu.find((m) => formsOf(m).some((form) => form.fold === f));
-    return (
-      exact?.ref ??
-      menu.find((m) => holds(formsOf(m), f, descriptor))?.ref ??
-      menu.find((m) => holds(strippedOf(m), f, descriptor))?.ref ??
-      ""
-    );
-  };
-  // The catalogue joins a SET's parts with a comma; a template's cell joins
-  // the same parts with "with". Asked a second time without it, the two
-  // spellings meet.
-  // See docs/importer/DECISIONS.md, "The catalogue's conventions are rules; what is left is authored".
-  const resolve = (descriptor) => {
-    const direct = lookup(descriptor);
-    if (direct) return direct;
-    const joined = String(descriptor).replace(/\s+with\s+/i, " ");
-    return joined === descriptor ? "" : lookup(joined);
-  };
-
-  /**
-   * Is this descriptor, WHOLE, one item the menu already knows? The pair rule
-   * below splits "X and Y" only when it is not. Unlike `resolve`, no
-   * containment fallback: an exact menu name (with or without its bracketed
-   * qualifier) or an exact alias key.
-   */
-  const resolveWhole = (descriptor) => {
-    const f = fold(descriptor);
-    const isWhole = (m) => [...formsOf(m), ...strippedOf(m)].some((form) => form.fold === f);
-    return aliasForms.find((a) => a.fold === f)?.ref ?? menu.find(isWhole)?.ref ?? "";
-  };
-  // A carrying device sold with its load is its rounds: one unit of the row's
-  // document is one round, so an entry on such a row counts rounds.
-  const nameOf = (ref) => menu.find((m) => m.ref === ref)?.name ?? "";
-  const loadOf = (ref) => bundledAmmoCount(nameOf(ref));
-  const roundsIn = (descriptor, ref, lead) => {
-    const load = loadOf(ref);
-    if (load == null) return lead;
-    const stated = bundledAmmoCount(descriptor.replace(/^\d+\s+/, ""));
-    if (stated == null && bundledAmmoCount(descriptor) != null) return lead;
-    return lead * (stated ?? load);
-  };
-  /** The row a counted load of ammunition is: the one it resolves to where that is ammunition, else the one loaded device that names it. */
-  const roundsRow = (count, noun) => {
-    if (bundledAmmoCount(`${count} ${noun}`) !== Number(count)) return "";
-    const own = resolve(noun);
-    if (own && bundledAmmoCount(`1 ${nameOf(own)}`) != null) return own;
-    const loaded = menu.filter((m) => bundledAmmoCount(m.name) != null && wholeWordIn(noun.replace(/s$/i, ""), m.name));
-    return loaded.length === 1 ? loaded[0].ref : "";
-  };
-  const items = [];
-  const push = (descriptor, note = "", ref = resolve(descriptor)) => {
-    // Taking the coin out of a clause can strand a remainder of connective words.
-    if (!descriptor || descriptor.split(/\s+/).every((w) => FUNCTION_WORD.has(w.toLowerCase().replace(/[^a-z]/g, "")))) return;
-    const qty = parseInt(/^(\d+)\s/.exec(descriptor)?.[1] ?? "1", 10);
-    // A bracketed amount prices the item and overrides a base's price.
-    // See docs/importer/DECISIONS.md, "What the page says a thing is worth is imported with it".
-    const priced = /\((\d[\d,]*)\s*gp[^)]*\)/i.exec(descriptor);
-    const cost = priced ? parseInt(priced[1].replace(/,/g, ""), 10) : null;
-    items.push({
-      ref,
-      name: descriptor,
-      qty: roundsIn(descriptor, ref, Number.isFinite(qty) && qty > 0 ? qty : 1),
-      skinName: "",
-      note,
-      ...(Number.isFinite(cost) && cost > 0 ? { cost } : {}),
-    });
-  };
-  /* --- chunking, and the two clauses that span chunks --------------------- */
-  //
-  // Commas and semicolons split a cell into chunks, never inside brackets. A
-  // full stop splits only where another descriptor starts. Two printed
-  // constructions are written ACROSS chunks and are rejoined below before
-  // anything is read.
-  // See docs/importer/DECISIONS.md, "Two things read off a cell that were never in it".
-  const chunks = text
-    .split(/[,;](?![^(]*\))|\.(?![^(]*\))(?=\s+[a-z0-9])/i)
-    // Trim before stripping a leading connective: a chunk after the first
-    // begins with the separator's space.
-    .map((raw) => raw.replace(/\s+/g, " ").trim().replace(/[.]$/, "").trim())
-    .filter(Boolean);
-
-  // A book's contents are an English list closed by an "and" item. Rejoined
-  // from the "…book with" chunk through the chunk opening with "and", only if
-  // the list closes that way within a few chunks.
-  // See docs/importer/DECISIONS.md, "The catalogue's conventions are rules; what is left is authored".
-  const BOOK_WITH = /\b(?:spell\s*book|spellbook|prayer\s*book|book)\s+with\b/i;
-  const LIST_TAIL = /^and\s+/i;
-  const LIST_REACH = 4;
-  const joined = [];
-  for (let i = 0; i < chunks.length; i++) {
-    if (BOOK_WITH.test(chunks[i]) && !LIST_TAIL.test(chunks[i])) {
-      let end = -1;
-      for (let j = i + 1; j <= Math.min(i + LIST_REACH, chunks.length - 1); j++) {
-        if (LIST_TAIL.test(chunks[j])) { end = j; break; }
-        // A chunk the menu knows is gear, not another spell title: the list
-        // ended before it.
-        if (resolve(chunks[j])) break;
-      }
-      if (end > i) {
-        joined.push(chunks.slice(i, end + 1).join(", "));
-        i = end;
-        continue;
-      }
-    }
-    // A stray comma inside one printed name rejoins only when the menu knows
-    // the two chunks together as one item.
-    const prev = joined[joined.length - 1];
-    if (prev && LIST_TAIL.test(chunks[i]) && resolveWhole(`${prev} ${chunks[i]}`)) {
-      joined[joined.length - 1] = `${prev} ${chunks[i]}`;
-      continue;
-    }
-    joined.push(chunks[i]);
-  }
-
-  for (const chunk of joined) {
-    const descriptor = chunk.replace(/^and\s+/i, "").trim();
-    if (!descriptor) continue;
-    // A counted container splits into itself and its contents: only a digit
-    // after "with", and never when the menu resolves the whole descriptor as a
-    // catalogue set.
-    // See docs/importer/DECISIONS.md, "The catalogue's conventions are rules; what is left is authored".
-    const container = /^(.+?)\s+with\s+(\d+)\s+(.+)$/i.exec(descriptor);
-    // Ammunition is never a detail of what carries or throws it, unless the row is that device already loaded.
-    const rounds = container && loadOf(resolve(descriptor)) == null ? roundsRow(container[2], container[3]) : "";
-    if (rounds) {
-      push(container[1]);
-      push(`${container[2]} ${container[3]}`, `carried in ${container[1].toLowerCase()}`, rounds);
-      continue;
-    }
-    if (container && !resolve(descriptor)) {
-      push(container[1]);
-      push(`${container[2]} ${container[3]}`, `carried in ${container[1].toLowerCase()}`);
-      continue;
-    }
-    // A closing bracket can end a descriptor with no comma after it; splits
-    // only when what follows is itself a known item, as the pair rule below.
-    // See docs/importer/DECISIONS.md, "Two things read off a cell that were never in it".
-    const bracketed = /^(.*\))\s+(\S.*)$/.exec(descriptor);
-    if (bracketed && resolve(bracketed[1]) && resolve(bracketed[2])) {
-      push(bracketed[1]);
-      push(bracketed[2]);
-      continue;
-    }
-    // A pair splits only when BOTH halves resolve to known equipment; a pair
-    // priced as one outfit (RR pp. 25, 27, 33, 35; JJ p. 449) is a known item
-    // WHOLE and stays whole, tested by `resolveWhole`, never `resolve`.
-    // "Under" pairs the same way.
-    // See docs/importer/DECISIONS.md, "The catalogue's conventions are rules; what is left is authored".
-    const pair = /^(.+?)\s+(?:and|under)\s+(.+)$/i.exec(descriptor);
-    if (pair && !resolveWhole(descriptor) && resolve(pair[1]) && resolve(pair[2])) {
-      push(pair[1]);
-      push(pair[2]);
-      continue;
-    }
-    push(descriptor);
-  }
-  return { items, gp, sp, enc };
-}
-
-/**
  * Move a book's printed contents out of its NAME and into the template's spell
  * list. Mutates the matched item (its name is cut back to the book, and the
  * printed sentence is preserved on its note) and returns the spells.
  *
- * Reads both spellbook and prayer-book spellings, after `parseEquipment` has
- * rejoined the clause across its own list's commas. A choice clause ("one
+ * Reads both spellbook and prayer-book spellings, from an item whose name
+ * carries the whole clause across its own list's commas. A choice clause ("one
  * spell of character's choice") rides as a nameless row whose `offer` is set,
  * with a stable `key`, rather than as a spell or a dropped sentence.
  * See docs/importer/DECISIONS.md, "A printed pick rides as an offer, not as a dropped sentence".
@@ -621,54 +275,6 @@ export function liftBookSpells(items, { known = null } = {}) {
     }
   }
   return spells;
-}
-
-/**
- * Lift a totem-animal or familiar phrase off the equipment list and turn it
- * into the naming ability's SELECTION, rather than an item with no base.
- *
- * The selection lands on the row's existing entry for that ability when there
- * is one and it has no selection yet; otherwise an entry is added, carrying
- * the ref. Either way the specialized copy is stamped `grantedFrom` that ref,
- * so the class's own award of the same ability does not grant it a second
- * time.
- * See docs/importer/DECISIONS.md, "A totem animal is a creature, and the template is which one".
- *
- * Mutates `items` (the phrase is removed) and `abilities`. Returns how many
- * were lifted.
- */
-export function liftCompanions(items, abilities, table) {
-  const rows = Object.entries(table ?? {})
-    .map(([phrase, v]) => {
-      // Seams inside the phrase are `\s*`, for the same reason every other
-      // printed phrase's are: real extraction welds words together.
-      const body = String(phrase).trim().split(/\s+/).map(escapeRe).join("\\s*");
-      return {
-        ref: typeof v === "string" ? v : (v?.ref ?? ""),
-        re: body ? new RegExp("^(.+?)\\s+" + body + "$", "i") : null,
-        length: String(phrase).length,
-      };
-    })
-    .filter((r) => r.ref && r.re)
-    .sort((a, b) => b.length - a.length);
-  if (!rows.length) return 0;
-  let lifted = 0;
-  for (let i = (items ?? []).length - 1; i >= 0; i--) {
-    const name = String(items[i].name ?? "");
-    const hit = rows.map((r) => ({ r, m: r.re.exec(name) })).find((x) => x.m);
-    if (!hit) continue;
-    const creature = hit.m[1].replace(/\s+/g, " ").trim().toLowerCase();
-    if (!creature) continue;
-    items.splice(i, 1);
-    lifted++;
-    const owner = (abilities ?? []).find((a) => a.ref === hit.r.ref);
-    if (owner) {
-      if (!owner.selection) owner.selection = creature;
-    } else {
-      abilities.push({ ref: hit.r.ref, name: "", rank: 1, selection: creature });
-    }
-  }
-  return lifted;
 }
 
 /** The Proficiencies Gained per Level row for one class, from the executed
@@ -915,21 +521,25 @@ export function abilityAwards(ladder, surfaces) {
  * numeric or listed comes from `node`, the reader's own book; an import never
  * calls this with a null node (`readForImport` passes the entry over).
  * `opts.gains` is this class's Proficiencies-Gained-per-Level row — each C
- * becomes a class-proficiency ChoiceSpec award, each G a general one.
- * `opts.gear` is the grid-materialized half of the equipment menu (see
- * `equipmentMenu`); omitted, a template's cell can name no weapon and no
- * armour, so the caller supplies it.
+ * becomes a class-proficiency ChoiceSpec award, each G a general one. A recipe
+ * states its gains already as `{atLevel, kind}` (`class` or `general`).
+ * A template's `items`, `spells`, coin and encumbrance leave blank: a class's
+ * Starting Equipment is written by `setTemplateGear`.
  *
  * `opts.recipe` is a stage 2 transform's facts for a class whose progression is
  * a stored table set (`catClassRecipe`): its levels, ladders, slot rows,
  * requirements, key attributes, cleave rule, proficiency gains and skills are
  * taken as given, and the class's own sentences are read for none of them.
+ * A recipe that states `facts` (`classFactsRecipe`) takes more: its saves,
+ * attack throws, class proficiency list and the awards of its abilities column
+ * too, and its template names and annotations and its path groups; the class's
+ * own tables and sentences are read for none of them.
  */
 export function bindClass(
   entry,
   node,
   id,
-  { gains = null, commonName = null, gear = [], spellTitles = null, printedRepertoire = null, recipe = null } = {},
+  { gains = null, commonName = null, spellTitles = null, printedRepertoire = null, recipe = null } = {},
 ) {
   const cite = entry.cite ?? "";
   const f = node?.fields ?? {};
@@ -965,11 +575,13 @@ export function bindClass(
       if (any[p]) (slotRowsBy[p] ??= []).push({ atLevel: level, ...perPrefix[p] });
     }
   };
+  // A recipe that states `facts` has read every table and sentence of the class itself.
+  const stated = recipe?.facts === true;
   if (recipe) {
     levels.push(...recipe.levels);
     for (const { key, values } of recipe.ladders) ladderMap.set(key, values);
   }
-  for (const row of f.progression?.rows ?? []) {
+  for (const row of stated ? [] : (f.progression?.rows ?? [])) {
     const level = intFrom(row.label);
     if (level == null) continue;
     // A level past the page's printed maximum whose experience the page does
@@ -998,7 +610,7 @@ export function bindClass(
   }
   // A standalone skill-progression table contributes its columns as ladders
   // keyed by column.
-  for (const row of f.skillTable?.rows ?? []) {
+  for (const row of stated ? [] : (f.skillTable?.rows ?? [])) {
     const level = intFrom(row.label);
     if (level == null) continue;
     for (const [key, cell] of Object.entries(row.cells)) {
@@ -1024,9 +636,9 @@ export function bindClass(
   // exists. A table may print the attack sub-table with its OWN level column
   // (`attackBand`): the attack rows band by it, and where it is dashed out the
   // save band still stands on its own.
-  const saves = [];
-  const attack = [];
-  for (const tableKey of ["attackSaves", "savesTable", "attackTable"]) {
+  const saves = stated ? [...recipe.saves] : [];
+  const attack = stated ? [...recipe.attack] : [];
+  for (const tableKey of stated ? [] : ["attackSaves", "savesTable", "attackTable"]) {
     for (const row of f[tableKey]?.rows ?? []) {
       const band = row.cells.band ?? { min: intFrom(row.label), max: intFrom(row.label) };
       if (band?.min == null) continue;
@@ -1093,11 +705,11 @@ export function bindClass(
 
   // The printed class list, token-matched against every content cookbook;
   // what fails to match is KEPT, visibly, on unresolvedProfs.
-  const classProfs = [];
-  const unresolvedProfs = [];
+  const classProfs = stated ? [...recipe.classProfs] : [];
+  const unresolvedProfs = stated ? [...recipe.unresolvedProfs] : [];
   // A capture can fuse the label ("ProficiencyList:"), so the strip tolerates
   // missing inter-word space.
-  const listText = [String(f.profList ?? "").replace(/^.*?Proficiency\s*List:\s*/i, ""), String(f.profListMore ?? "")].join(" ");
+  const listText = stated ? "" : [String(f.profList ?? "").replace(/^.*?Proficiency\s*List:\s*/i, ""), String(f.profListMore ?? "")].join(" ");
   for (const name of splitList(listText)) {
     const bare = name.replace(/\([^)]*\)/g, "");
     const hit = surfaces.byKey.get(slug(bare)) ?? surfaces.byPrintKey.get(printKey(bare));
@@ -1106,11 +718,13 @@ export function bindClass(
   }
 
   // Award grant levels resolve from the reader's own page text; a pattern
-  // that finds nothing leaves the award visible with its level unresolved.
+  // that finds nothing leaves the award visible with its level unresolved. A
+  // recipe that states `facts` has read the text already, and none is read here.
+  const awardBody = stated ? "" : body;
   const awards = (entry.awards ?? []).flatMap((a) => {
     let atLevel = a.starting ? 1 : null;
-    if (atLevel == null && a.from?.pattern && body) {
-      const m = new RegExp(a.from.pattern).exec(body);
+    if (atLevel == null && a.from?.pattern && awardBody) {
+      const m = new RegExp(a.from.pattern).exec(awardBody);
       if (m?.[1] != null) atLevel = parseInt(m[1], 10);
     }
     // A chef CHOICE award: a pick among named refs — the chooser offers
@@ -1134,9 +748,9 @@ export function bindClass(
     // A pattern that finds nothing parks the award at level 0: visible, never
     // auto-granted. An award that stands for several copies of its ability
     // lists one rung per copy; the grant path counts same-ref rungs.
-    const { count, read } = awardCopies(a, body);
+    const { count, read: counted } = awardCopies(a, awardBody);
     const note =
-      atLevel == null ? "level unresolved" : a.copies && !read ? "rank count not read; one is granted" : (a.note ?? "");
+      atLevel == null ? "level unresolved" : a.copies && !counted ? "rank count not read; one is granted" : (a.note ?? "");
     return Array.from({ length: count }, () => ({
       atLevel: atLevel ?? 0,
       kind: "fixed",
@@ -1148,31 +762,37 @@ export function bindClass(
 
   // What each level grants, where the page prints it as a column of the
   // progression: the same names the ladder holds, each one an award too.
-  const abilities = entry.abilitiesLadder ? abilityAwards(ladders.find((l) => l.key === entry.abilitiesLadder), surfaces) : [];
+  const abilities = stated
+    ? recipe.abilities
+    : entry.abilitiesLadder ? abilityAwards(ladders.find((l) => l.key === entry.abilitiesLadder), surfaces) : [];
   if (abilities.length) awards.push(...abilities);
 
   // Grid row when the RR grid knows the class; otherwise the schedule parsed
   // from the spread's own Proficiency Progression prose.
-  const gainCells = recipe ? recipe.gains : (gains ?? proseGainSchedule(body));
-  if (gainCells) {
-    for (const [key, cell] of Object.entries(gainCells)) {
-      const atLevel = parseInt(key.slice(1), 10);
-      if (!Number.isInteger(atLevel)) continue;
-      const text = String(cell);
-      if (/c/i.test(text)) {
-        awards.push({
-          atLevel, kind: "choice", ref: "", name: "",
-          choice: { from: "classInventory", filter: "proficiencies", count: 1, refs: [], label: "Class proficiency" },
-          note: "",
-        });
+  let granted = null;
+  if (recipe) granted = recipe.gains;
+  else {
+    const gainCells = gains ?? proseGainSchedule(body);
+    if (gainCells) {
+      granted = [];
+      for (const [key, cell] of Object.entries(gainCells)) {
+        const atLevel = parseInt(key.slice(1), 10);
+        if (!Number.isInteger(atLevel)) continue;
+        const text = String(cell);
+        if (/c/i.test(text)) granted.push({ atLevel, kind: "class" });
+        if (/g/i.test(text)) granted.push({ atLevel, kind: "general" });
       }
-      if (/g/i.test(text)) {
-        awards.push({
-          atLevel, kind: "choice", ref: "", name: "",
-          choice: { from: "generalList", filter: "any", count: 1, refs: [], label: "General proficiency" },
-          note: "",
-        });
-      }
+    }
+  }
+  if (granted) {
+    for (const { atLevel, kind } of granted) {
+      awards.push({
+        atLevel, kind: "choice", ref: "", name: "",
+        choice: kind === "class"
+          ? { from: "classInventory", filter: "proficiencies", count: 1, refs: [], label: "Class proficiency" }
+          : { from: "generalList", filter: "any", count: 1, refs: [], label: "General proficiency" },
+        note: "",
+      });
     }
     awards.sort((a, b) => a.atLevel - b.atLevel);
   }
@@ -1212,35 +832,31 @@ export function bindClass(
   const training = entry.training?.reads ? readsTraining(entry.training, f.trainingProse, id) : null;
 
   // The printed starting templates: proficiency cells tokenized against every
-  // known ability name, equipment cells split into skinned descriptors.
+  // known ability name. The row's gear is `setTemplateGear`'s: the rows leave
+  // here with none.
   const tplMenu = surfaces.menu;
-  const eqMenu = equipmentMenu(gear);
-  const templates = (f.templates?.rows ?? []).map((row) => {
+  const templates = (f.templates?.rows ?? []).map((row, i) => {
     const band = row.cells.band ?? {};
-    const rawName = capFirst(String(row.cells.template ?? "").replace(/\s+/g, " ").trim());
-    const ann = /^(.*?)\s*\(([^)]+)\)$/.exec(rawName);
-    // Book-wide equivalences first, this class's own wording over the top.
-    const eq = parseEquipment(row.cells.equipment, eqMenu, {
-      ...(data.registers?.tables?.equipmentPhrase ?? {}),
-      ...(entry.equipAliases ?? {}),
-    });
-    const spells = liftBookSpells(eq.items, { known: spellTitles?.has ?? null });
-    // A creature the cell names belongs to the ability whose companion slot it
-    // fills, not to the character's pack.
-    const abilities = tokenizeProfs(row.cells.proficiencies, tplMenu);
-    liftCompanions(eq.items, abilities, data.registers?.tables?.companionPhrase);
+    // A recipe states each row's name and annotation; the printed cell is split only for a class it does not serve.
+    let named = null;
+    if (stated) named = recipe.templateNames[i];
+    else {
+      const rawName = capFirst(String(row.cells.template ?? "").replace(/\s+/g, " ").trim());
+      const ann = /^(.*?)\s*\(([^)]+)\)$/.exec(rawName);
+      named = { name: ann ? ann[1] : rawName, annotation: ann ? ann[2] : "" };
+    }
     return {
       rollMin: band.min ?? 1,
       rollMax: band.max ?? band.min ?? 1,
-      name: ann ? ann[1] : rawName,
-      annotation: ann ? ann[2] : "",
+      name: named?.name ?? "",
+      annotation: named?.annotation ?? "",
       caste: String(row.cells.caste ?? "").trim(),
-      abilities,
-      items: eq.items,
-      spells,
-      gp: eq.gp,
-      sp: eq.sp,
-      enc: eq.enc,
+      abilities: tokenizeProfs(row.cells.proficiencies, tplMenu),
+      items: [],
+      spells: [],
+      gp: 0,
+      sp: 0,
+      enc: "",
       alt: "",
     };
   });
@@ -1284,7 +900,7 @@ export function bindClass(
       templates,
       // The class's mutually exclusive options: its printed variant table where
       // the spread prints one, and its starting templates.
-      paths: buildPaths(f.training?.rows, entry.training?.labelHeader ?? "", templates.length > 0),
+      paths: stated ? recipe.paths : buildPaths(f.training?.rows, entry.training?.labelHeader ?? "", templates.length > 0),
     },
     ...(training ? { effects: [trainingEffect(entry, training)] } : {}),
     flags: {
@@ -1789,14 +1405,12 @@ export async function syncHeldRaceTongues() {
 async function classBuilder() {
   const gainsNode = await classMetaNode("def.classmeta.profGains");
   const commonName = executeCommonTongue(await classMetaNode("def.classmeta.startingTongues"));
-  const gear = await materializedGearMenu();
   const repertoires = classMetaListNode(await classMetaNode("def.classmeta.spellRepertoires", { partial: true }), "def.classmeta.spellRepertoires", "repertoire band(s)");
   const invocations = classMetaListNode(await classMetaNode("def.classmeta.invocationLists", { partial: true }), "def.classmeta.invocationLists", "invocation title(s)");
   const spellTitles = spellTitleIndex();
   const helpers = { buildXp, intFrom, capFirst };
   return async (id, entry, node) => {
     let recipe = null;
-    let axc = null;
     if (entry.classTables && node) {
       const tables = {};
       for (const [role, tableId] of Object.entries(entry.classTables)) {
@@ -1806,12 +1420,13 @@ async function classBuilder() {
       }
       recipe = catClassRecipe({ entry, node, tables, helpers, builderTables: worldBuilderTables(), id });
       if (!recipe) return { reason: "no-match" };
+    } else if (node && servesClassFacts(entry)) {
+      // A class of a book that states every fact by position takes them all from its transform.
+      recipe = classFactsRecipe({ entry, node, surfaces: abilitySurfaceIndex(), helpers, id });
     } else if (entry.reads && node) {
       // A class with text tables whose sentences are read by position (`reads`)
       // takes those facts as given; its tables are read as any text table's are.
-      // The AXIOMS beastman classes also state their proficiency list by position.
-      axc = AXC_CLASSES.includes(id) ? axcClassRecipe({ entry, node, surfaces: abilitySurfaceIndex(), id }) : null;
-      recipe = axc ?? textClassRecipe({ entry, node, id });
+      recipe = textClassRecipe({ entry, node, id });
     }
     // A class whose templates state their Proficiencies cells by position
     // (`templateProfs`) takes those abilities from the transform; the binder is
@@ -1819,20 +1434,18 @@ async function classBuilder() {
     const profRows = entry.templateProfs && node ? templateAbilities({ entry, node, surfaces: abilitySurfaceIndex(), id }) : null;
     // A class whose templates state their Starting Equipment cells by position
     // (`templateGear`) takes that gear from the transform the same way; the
-    // cells are blank to the binder, so no gear reader runs on them.
+    // binder is handed the cells blank and writes no gear.
     const gearRows = entry.templateGear && node ? templateGear({ entry, node, id }) : null;
-    const forBinder = axc ? withoutProfList(node) : profRows ? withoutProfCells(node) : node;
+    const forBinder = profRows ? withoutProfCells(node) : node;
     const built = bindClass(entry, gearRows ? withoutGearCells(forBinder) : forBinder, id, {
       gains: classGainsFor(gainsNode, entry.name),
       commonName,
-      gear,
       spellTitles,
       printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
       recipe,
     });
     if (profRows) setTemplateAbilities(built, profRows);
     if (gearRows) setTemplateGear(built, gearRows);
-    if (axc) setAxcFacts(built, axc);
     built.system.paths = guardPaths(built.system.paths, id);
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
     // Tongues the page states stand for the class's own page having answered.
@@ -1970,9 +1583,9 @@ export async function importTemplatePackages() {
 export async function cookbookUpdateClasses({ only = null, confirm = true, repair = null } = {}) {
   if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (rewrites items).`);
   const byId = new Map(classEntries());
-  const targets = (await importedDocs("Item")).filter((i) => {
+  const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => {
     const cid = i.flags?.[MODULE_ID]?.cookbook?.id;
-    return i.type === CLASS_ITEM_TYPE && cid && byId.has(cid) && (!only || only.has(cid));
+    return cid && byId.has(cid) && (!only || only.has(cid));
   });
   if (!targets.length) {
     if (!repair) ui.notifications?.info(`${MODULE_ID} | no imported class documents to update.`);
@@ -2007,7 +1620,8 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
     const entry = byId.get(id);
     const found = cookbookEntry(id);
     const bookId = found ? bookOf(found) : null;
-    const node = bookId ? (await readForImport(id)).node : null;
+    if (bookId && !listed(CLASS_SPEC, id)) continue;
+    const node = bookId ? (await pressedNode(id, CLASS_SPEC)).node : null;
     if (bookId && !node) {
       unread++;
       countRepair(repair, "no-match");

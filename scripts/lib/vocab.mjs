@@ -37,7 +37,7 @@ export const slug = foldName;
 /**
  * Every way one printed item name can be written; the one reader of the
  * catalogue's name forms, shared by the importer's price-list claim and
- * `parseEquipment` and this module's `bestBaseMatch`.
+ * this module's `bestBaseMatch`.
  *
  * - **Head first, qualifier after a comma.** The price list writes the head
  *   noun first (RR p. 129); every other page writes the qualifier first.

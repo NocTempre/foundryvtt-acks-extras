@@ -1,0 +1,172 @@
+/**
+ * Stage 2 transform: a class of a book whose classes state every fact the binder
+ * reads, to the facts the class binder takes (`bindClass`'s `recipe`). It reads
+ * the executed class node, the entry's spans and the ability surface index only:
+ * it opens no book, parses no prose and matches no word.
+ *
+ * The recipe holds what the binder would otherwise read from the class's progression,
+ * save and attack tables, proficiency list, abilities column and award patterns, and
+ * the binder's readers of those stand down for these classes (the templates' abilities
+ * and gear are their own transforms'; the training grid, the hit die and the maximum
+ * level stay the binder's):
+ * - the tables (`class-tables.mjs`): levels, ladders, spell-slot rows, saves and
+ *   attack throws, read by their column keys;
+ * - key attributes, requirements, cleave rule, proficiency gains (one `{atLevel, kind}`
+ *   per award) and tongues, by the spans of the entry's `reads` (`textClassRecipe`);
+ * - each template row's name and bracketed annotation, by the spans of `templateNames`
+ *   over the folded name cell (`readTemplateName`): a row whose spans do not hold the
+ *   cell's shape is left blank, warned;
+ * - the path groups: the starting templates' group where the class has template rows,
+ *   and no other, as no listed book prints a variant table;
+ * - the class proficiency list, by the spans of `listProfs` over the executed
+ *   list's folded text (`text-spans.mjs`), each name answered through the ability
+ *   index or its `ref`; a list whose spans do not hold the cell's shape
+ *   (`profCellProblems`) is left blank, a name the index no longer holds is left
+ *   out, each warned and never matched by word;
+ * - what each level grants, by the spans of `abilitiesCells` over the folded cells
+ *   of the abilities column (`readAbilitiesCell`): a column whose spans do not hold
+ *   its cells' shape is left blank, warned;
+ * - the race powers and held rungs of the three beastman classes
+ *   (`axc-classes.mjs`).
+ * A fact whose spans do not read is blank, never read from the sentences.
+ *
+ * Page references: DTC pp. 1 to 5 (the Dwarven Trader); CC pp. 24 to 27 (the
+ * Wizard) and 48 to 57 (the beastman classes), as PDF pages.
+ */
+import { MODULE_ID } from "../constants.mjs";
+import { slug } from "../../lib/vocab.mjs";
+import { printKey } from "../printed-name.mjs";
+import {
+  profCellText, profCellProblems, readProfCell, abilitiesCellProblems, readAbilitiesCell,
+  templateNameProblems, readTemplateName,
+} from "../text-spans.mjs";
+import { textClassRecipe } from "./text-classes.mjs";
+import { classTables, isPastMaximum } from "./class-tables.mjs";
+import { raceFacts } from "./axc-classes.mjs";
+
+/** The books whose classes this transform serves: their entries state `reads`, `listProfs` and `abilitiesCells`. */
+export const BOOKS = Object.freeze({ dtc: true, axc: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
+
+/** Whether `entry` is a class of a book listed in `BOOKS`. */
+export const serves = (entry) => BOOKS[entry?.book] === true;
+
+/**
+ * The proficiency list: the refs the spans read and the printed names the index no longer holds.
+ * @returns {{classProfs: string[], unresolvedProfs: string[]}}
+ */
+function proficiencyList({ entry, node, surfaces, id }) {
+  const text = profCellText(node?.fields?.profList);
+  const entries = entry.listProfs?.entries;
+  if (!entries || profCellProblems(entries, text).length) {
+    console.warn(`${MODULE_ID} | ${id}: the proficiency list did not read at the stated positions, left blank`);
+    return { classProfs: [], unresolvedProfs: [] };
+  }
+  const resolve = (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null;
+  const nameOf = (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
+  const { abilities } = readProfCell(entries, text, { resolve, nameOf });
+  const held = new Set(abilities.map((a) => a.ref));
+  const unresolvedProfs = [];
+  for (const e of entries) {
+    const printed = text.slice(e.name?.[0], e.name?.[1]);
+    const hit = e.ref !== undefined ? { ref: e.ref } : resolve(printed);
+    if (!hit || !held.has(hit.ref)) unresolvedProfs.push(printed);
+  }
+  if (unresolvedProfs.length) console.warn(`${MODULE_ID} | ${id}: ${unresolvedProfs.length} proficienc(ies) of the list name no library entry now and stay unresolved`);
+  return { classProfs: abilities.map((a) => a.ref), unresolvedProfs };
+}
+
+/**
+ * The name and annotation of each template row.
+ * @returns {Array<{name: string, annotation: string}>} one per executed template row
+ */
+function templateNames({ entry, node, helpers, id }) {
+  const rows = node?.fields?.templates?.rows ?? [];
+  return rows.map((row, i) => {
+    const band = row?.cells?.band;
+    const text = profCellText(row?.cells?.template);
+    const list = entry.templateNames?.rows?.[i];
+    if (!list || templateNameProblems(list, text).length) {
+      console.warn(`${MODULE_ID} | ${id}: the name of template ${band?.min ?? i + 1}-${band?.max ?? band?.min ?? i + 1} did not read at the stated positions, left blank`);
+      return { name: "", annotation: "" };
+    }
+    const read = readTemplateName(list, text);
+    return { name: helpers.capFirst(read.name), annotation: read.annotation };
+  });
+}
+
+/**
+ * The path groups of a class of a listed book: the starting templates' group where the class has template rows
+ * (the group the class model reads its templates through, `buildPaths`' own), none otherwise.
+ */
+function pathGroups(node) {
+  return (node?.fields?.templates?.rows ?? []).length
+    ? [{ key: "template", label: "Starting Template", source: "templates", note: "", options: [] }]
+    : [];
+}
+
+/**
+ * The awards of the abilities column, in the order of the progression's rows.
+ * @returns {Array<{atLevel: number, kind: string, ref: string, name: string, note: string}>}
+ */
+function abilityAwards({ entry, node, surfaces, helpers, id }) {
+  const key = entry.abilitiesLadder;
+  if (!key) return [];
+  const rows = node?.fields?.progression?.rows ?? [];
+  const spans = entry.abilitiesCells?.rows;
+  if (!Array.isArray(spans) || spans.length !== rows.length) {
+    console.warn(`${MODULE_ID} | ${id}: the abilities column did not read at the stated positions, left blank`);
+    return [];
+  }
+  const resolve = (printed) => surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
+  const maximum = node.fields.maximumLevel;
+  const awards = [];
+  for (const [i, row] of rows.entries()) {
+    const level = helpers.intFrom(row.label);
+    if (level == null || (isPastMaximum(level, maximum) && helpers.intFrom(row.cells?.xp) == null)) continue;
+    const cell = row.cells?.[key];
+    if (cell == null) continue;
+    const text = profCellText(cell);
+    if (abilitiesCellProblems(spans[i], text).length) {
+      console.warn(`${MODULE_ID} | ${id}: the abilities column did not read at the stated positions, left blank`);
+      return [];
+    }
+    awards.push(...readAbilitiesCell(spans[i], text, level, resolve));
+  }
+  return awards;
+}
+
+/**
+ * The facts of one class of a listed book.
+ * @param {object} c
+ * @param {object} c.entry the class's cookbook entry (`reads`, `listProfs`, `abilitiesCells`, `abilitiesLadder`, `templateNames`, `skills`)
+ * @param {object} c.node the executed class entry
+ * @param {{byKey: Map, byPrintKey: Map, menu: Array}} c.surfaces `abilitySurfaceIndex`
+ * @param {{intFrom: Function, capFirst: Function}} c.helpers the binder's own
+ * @param {string} [c.id] the class's cookbook id, for a warning
+ * @returns {object|null} a `bindClass` recipe: `facts` true; the tables; the spans' key attributes, requirements, cleave
+ *   rule, gains and tongues; `classProfs` (refs), `unresolvedProfs` (the printed names the index no longer holds) and
+ *   `abilities` (the awards of the abilities column); `awards`, the race powers the binder's caller appends after its
+ *   own; `templateNames`, the name and annotation of each template row; `paths`, the class's path groups; null where
+ *   the entry is not a class of a listed book or states no `reads`
+ */
+export function classFactsRecipe({ entry, node, surfaces, helpers, id = "" }) {
+  if (!serves(entry) || !node) return null;
+  const base = textClassRecipe({ entry, node, id });
+  if (!base) return null;
+  const tables = classTables({ node, helpers });
+  const race = raceFacts({ id, node });
+  for (const { key, atLevel } of race.heldRungs) {
+    const rung = tables.ladders.find((l) => l.key === key)?.values.find((v) => v.atLevel === atLevel);
+    if (rung) rung.value = null;
+  }
+  return {
+    ...base,
+    ...tables,
+    facts: true,
+    ...proficiencyList({ entry, node, surfaces, id }),
+    abilities: abilityAwards({ entry, node, surfaces, helpers, id }),
+    templateNames: templateNames({ entry, node, helpers, id }),
+    paths: pathGroups(node),
+    awards: race.awards,
+  };
+}
