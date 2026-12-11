@@ -6,15 +6,17 @@
  * ownership, name and every edit with it. A repair writes into the document
  * instead: the `system` fields its binder builds, the stamped prose block unless
  * a Judge wrote in it, the module flags its binder owns, and its minted embedded
- * documents. Whatever the build does not write stays as it is.
- * `refreshPlan` decides all of that and is Foundry-free, so the harness can
- * assert it; `refreshImported` performs it. `REPAIR` says, per kind, which of a
+ * documents, which keep their ids. Whatever the build does not write stays as
+ * it is, except a retired stamp key.
+ * `refreshPlan` decides all of that and reaches Foundry only for core's
+ * forced-deletion operator (`unset`), so the harness can assert it with that
+ * operator stubbed; `refreshImported` performs it. `REPAIR` says, per kind, which of a
  * build's fields the document keeps anyway. A forced repair (`repairTally({force:
  * true})`, `policyFor`) lifts the hand-written prose guard and a spell's held rows
  * and leaves (a Judge's own `_` rows stay), and nothing else.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { FLAG_ITEM_RUN, TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { REGISTER_ORIGIN } from "../lib/magic-vocab.mjs";
 import { blockSums, editedInBlocks, stripBookText } from "./prose.mjs";
 import { keepUnrenderedFields } from "../lib/sheet-rows.mjs";
@@ -22,6 +24,8 @@ import { actorChange, coversFigure, decides, heldEdit, playStamp, readPath, same
 import { describeSpellEffect } from "../magic/describe.mjs";
 import { describeRecipePart } from "../monsters/recipe-describe.mjs";
 import { setPath } from "../lib/dotted-path.mjs";
+import { unset } from "../lib/util.mjs";
+import { ALL_STAMP_KEYS } from "../lib/source-stamp.mjs";
 
 /** The value at a dotted path, or undefined. */
 const getPath = (node, path) =>
@@ -143,7 +147,9 @@ export function withBlockSums(data) {
  *   yields them.
  * - `flags` — keys under the module's flags the binder owns.
  * - `top` — document-level keys the binder owns besides `system`.
- * - `minted` — embedded collections whose minted documents are replaced.
+ * - `minted` — embedded collections whose minted documents are rewritten in
+ *   place where the build holds a match, and deleted or created where it does
+ *   not (`pairEmbedded`).
  * - `addMissing` — embedded collections (`effects`) where a build document the
  *   held document lacks is created and none is replaced or removed: an effect
  *   is present when one carries the build's cookbook id and condition, so a
@@ -282,11 +288,102 @@ export function actorPolicy(built) {
   };
 }
 
-/** A build's embedded document, stamped as the module's so the next repair replaces it. */
+/** A build's embedded document, stamped as the module's so the next repair rewrites it. */
 export const asMinted = (doc) => ({
   ...doc,
   flags: { ...(doc.flags ?? {}), [MODULE_ID]: { ...(doc.flags?.[MODULE_ID] ?? {}), minted: true } },
 });
+
+/**
+ * Pair the held minted documents of a collection with the build's, so a repair
+ * rewrites a held document in place and keeps its id (a hotbar macro or token
+ * action holds an item by id). A pair is a held and a built document with the
+ * same key (an item's type and name; an effect's name) and the same ordinal
+ * among the documents sharing it, so duplicates pair one to one in order.
+ * Documents with no partner are the `remove`s (held) and the `add`s (built).
+ * Only the documents handed in take part: a Judge's own never take an ordinal.
+ * @param {string} collection `items` or `effects`
+ * @param {object[]} have the held minted documents (`toObject()`, with `_id`)
+ * @param {object[]} want the build's documents that no held unminted one stands in for
+ * @returns {{remove: string[], add: object[], update: {_id: string, data: object}[]}}
+ */
+export function pairEmbedded(collection, have = [], want = []) {
+  const key = (d) => (collection === "items" ? `${d?.type ?? ""}|${d?.name ?? ""}` : String(d?.name ?? ""));
+  const waiting = new Map();
+  for (const d of have) waiting.set(key(d), [...(waiting.get(key(d)) ?? []), d]);
+  const paired = new Set();
+  const update = [];
+  const add = [];
+  for (const d of want) {
+    const held = waiting.get(key(d))?.shift();
+    if (held) {
+      paired.add(held);
+      update.push({ _id: held._id, data: d });
+    } else add.push(d);
+  }
+  return { remove: have.filter((d) => !paired.has(d)).map((d) => d._id), add, update };
+}
+
+const isRecord = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+
+/**
+ * The update that turns `have` into `want`, key for key: a forced deletion
+ * (`unset`, core's `ForcedDeletion`) for each key `have` carries that `want`
+ * lacks, at any depth, and each value that differs; an array replaces whole.
+ * Foundry merges an update's objects, so without the deletions a field the
+ * build no longer carries would survive, and the document would differ from a
+ * fresh create of the build.
+ * @param {object} have a document's data
+ * @param {object} want the data it is to equal
+ * @returns {object} empty when they already agree
+ */
+export function rewriteDiff(have, want) {
+  const out = {};
+  for (const key of Object.keys(have)) if (!(key in want)) out[key] = unset();
+  for (const [key, value] of Object.entries(want)) {
+    if (isRecord(value) && isRecord(have[key])) {
+      const inner = rewriteDiff(have[key], value);
+      if (Object.keys(inner).length) out[key] = inner;
+    } else if (!sameValue(value, have[key])) out[key] = structuredClone(value);
+  }
+  return out;
+}
+
+/** The activation fields the item-run `createItem` hook writes after an item is made (`stampConsumeItem`). */
+const STAMPED_ACTIVATION = ["bearerUuid", "left", "leftFrom"];
+
+/**
+ * Carry the held item's activation stamp into the data it is rewritten to: the
+ * hook that wrote it runs on create, not on update, so a rewrite that dropped
+ * it would leave nothing to write it again. A field the build itself carries
+ * stands.
+ * @param {object} have the held item's data
+ * @param {object} want the data the item is rewritten to; changed
+ */
+function keepActivationStamp(have, want) {
+  const held = have?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.activation;
+  const into = want?.flags?.[MODULE_ID]?.[FLAG_ITEM_RUN]?.activation;
+  if (!held || !into) return;
+  for (const key of STAMPED_ACTIVATION) if (held[key] !== undefined && into[key] === undefined) into[key] = structuredClone(held[key]);
+}
+
+/**
+ * Carry the held document's `system._schemaVersion` into the data it is
+ * rewritten to where the build names none. The system stamps it at create
+ * (`BaseDataModel#_preCreate`), and a document read through its class without
+ * that hook takes the field's initial 0, which the system reads as data to
+ * migrate.
+ * @param {object} built the build's data for the document
+ * @param {object} have the held document's data
+ * @param {object} want the data the document is rewritten to; changed
+ */
+function keepSchemaVersion(built, have, want) {
+  if (built?.system?._schemaVersion !== undefined || !want?.system) return;
+  const held = have?.system?._schemaVersion;
+  if (held !== undefined) want.system._schemaVersion = held;
+}
+
+const omit = (data, keys) => Object.fromEntries(Object.entries(data).filter(([key]) => !keys.includes(key)));
 
 /**
  * The stored embedded documents with no `minted` stamp that are the build's
@@ -305,7 +402,8 @@ export function unstampedTwins(have = [], built = []) {
 }
 
 /**
- * What one repair writes, as data. Foundry-free; `refreshImported` performs it.
+ * What one repair writes, as data; `refreshImported` performs it. Reaches
+ * Foundry only for `unset`, where a stamp key is deleted.
  *
  * @param {object} source the document's stored data (`toObject()`), embedded
  *   documents included; not changed
@@ -316,11 +414,13 @@ export function unstampedTwins(have = [], built = []) {
  *   fields the build does not produce, the play state in `keep`, and the
  *   embedded documents a Judge made.
  * @returns {{refused?: "type", update: object, retract: string[],
- *   replace: Object<string, {remove: string[], add: object[]}>, keptProse: string[],
- *   keptRows: object[], keptLeaves: object[]}}
+ *   replace: Object<string, {remove: string[], add: object[], update: {_id: string, data: object}[]}>,
+ *   keptProse: string[], keptRows: object[], keptLeaves: object[]}}
  *   `update` is a document update; `retract` the `system` paths to reset to
- *   their initial value; `replace` the embedded documents to delete and create
- *   per collection; `keptProse` the prose paths left as a Judge wrote them;
+ *   their initial value; `replace` the embedded documents per collection: the
+ *   held minted ones to delete (`remove`), the build's to create (`add`) and
+ *   the pairs written in place (`update`, the held `_id` and the build's data,
+ *   `pairEmbedded`); `keptProse` the prose paths left as a Judge wrote them;
  *   `keptRows` the register rows a Judge took over or deleted
  *   (`mergeRowsByOrigin`'s `kept`, each with its `path`) and `keptLeaves` the
  *   `values` leaves a Judge changed (`{path, leaf, current, page}`), each left
@@ -390,6 +490,13 @@ export function refreshPlan(source, built, policy = {}) {
   const stamp = structuredClone(mine.cookbook ?? {});
   for (const key of ["id", "merged", "printed", "printedBy"]) delete stamp[key];
   if (source?.flags?.[MODULE_ID]?.cookbook?.book) delete stamp.book;
+  // The update merges into the held stamp, so a retired key (one `STAMP_KEYS`
+  // no longer lists) would stay: each is deleted. A listed key the build does
+  // not carry stays, since another step writes it after the build (a
+  // relation, `read`, the digests).
+  for (const key of Object.keys(source?.flags?.[MODULE_ID]?.cookbook ?? {})) {
+    if (!ALL_STAMP_KEYS.has(key) && !Object.hasOwn(mine.cookbook ?? {}, key)) stamp[key] = unset();
+  }
   const flagUpdate = {};
   if (Object.keys(stamp).length) flagUpdate.cookbook = stamp;
   for (const key of flags) if (mine[key] !== undefined) flagUpdate[key] = structuredClone(mine[key]);
@@ -470,10 +577,13 @@ export function refreshPlan(source, built, policy = {}) {
     const named = new Set(kept.filter((d) => d.type && d.name).map((d) => `${d.type}|${d.name}`));
     const standsIn = (d) =>
       (d.changes ?? []).some((c) => keys.has(c.key)) || (collection === "items" && named.has(`${d.type}|${d.name}`));
-    replace[collection] = {
-      remove: have.filter(isMinted).map((d) => d._id),
-      add: (built?.[collection] ?? []).filter((d) => !standsIn(d)).map(asMinted),
-    };
+    // What stays is paired with what the build makes, so a held minted
+    // document keeps its id; only the unpaired are deleted and created.
+    replace[collection] = pairEmbedded(
+      collection,
+      have.filter(isMinted),
+      (built?.[collection] ?? []).filter((d) => !standsIn(d)).map(asMinted),
+    );
   }
   // A build effect is the held document's own once an effect carries its
   // cookbook id and condition; the rest are created as built, unstamped, so
@@ -483,7 +593,7 @@ export function refreshPlan(source, built, policy = {}) {
     const identity = (d) => `${d?.flags?.[MODULE_ID]?.cookbook?.id ?? ""}|${d?.flags?.[MODULE_ID]?.condition ?? ""}`;
     const present = new Set((source?.effects ?? []).map(identity));
     const add = (built?.effects ?? []).filter((d) => !present.has(identity(d)));
-    if (add.length) replace[collection] = { remove: [], add: structuredClone(add) };
+    if (add.length) replace[collection] = { remove: [], add: structuredClone(add), update: [] };
   }
   return { update, retract: retracted, replace, keptProse, keptRows, keptLeaves };
 }
@@ -622,8 +732,60 @@ export function mergeRowsByOrigin(stored, fresh, { retired = [], take = new Set(
 const EMBEDDED = { items: "Item", effects: "ActiveEffect" };
 
 /**
+ * Perform one collection's `replace` on a parent document: delete the unpaired
+ * held documents, rewrite each pair in place, create the unpaired built ones.
+ *
+ * A pair keeps the held `_id` and `ownership` and is made equal to a fresh
+ * create of the build in everything else.
+ * The build is read through the held document's own class, so the schema's
+ * defaults stand where the build is silent, and `rewriteDiff` against what is
+ * held yields the update, forced deletions included (a merge update would keep a
+ * field the build dropped, and another module's flag). A pair that already
+ * agrees writes nothing. An item's own effects are paired the same way through
+ * the item, since an update of an embedded collection by its parent's data
+ * does not delete.
+ *
+ * @param {foundry.abstract.Document} parent the document holding the collection
+ * @param {string} collection `items` or `effects`
+ * @param {{remove: string[], add: object[], update?: {_id: string, data: object}[]}} replacement
+ */
+async function applyReplace(parent, collection, { remove, add, update = [] }) {
+  const type = EMBEDDED[collection];
+  if (!type) return;
+  const made = [...add];
+  const writes = [];
+  const inner = [];
+  // Never diff `ownership`: an embedded document takes its permissions from its
+  // parent, and core refuses a forced deletion inside the user mapping.
+  const OWN = ["_id", "_stats", "effects", "ownership"];
+  for (const { _id, data } of update) {
+    const held = parent[collection]?.get?.(_id);
+    if (!held) {
+      made.push(data);
+      continue;
+    }
+    const fresh = new held.constructor(structuredClone(data)).toObject();
+    const have = held.toObject();
+    const want = omit(fresh, OWN);
+    keepActivationStamp(have, want);
+    keepSchemaVersion(data, have, want);
+    const diff = rewriteDiff(omit(have, OWN), want);
+    if (Object.keys(diff).length) writes.push({ _id, ...diff });
+    if (collection === "items") {
+      const wanted = (fresh.effects ?? []).map((e) => omit(e, ["_id", "_stats"]));
+      inner.push([held, pairEmbedded("effects", have.effects ?? [], wanted)]);
+    }
+  }
+  if (remove.length) await parent.deleteEmbeddedDocuments(type, remove);
+  if (writes.length) await parent.updateEmbeddedDocuments(type, writes);
+  for (const [held, effects] of inner) await applyReplace(held, "effects", effects);
+  if (made.length) await parent.createEmbeddedDocuments(type, made);
+}
+
+/**
  * Write a repair onto a document: the plan's update, each retracted leaf at its
- * schema's initial value, then the minted embedded documents replaced.
+ * schema's initial value, then the minted embedded documents rewritten in place
+ * where the build holds a match (`applyReplace`), deleted or created where not.
  *
  * @param {foundry.abstract.Document} doc an imported document, in a pack or in the world
  * @param {object} built a fresh build of its entry
@@ -644,12 +806,7 @@ export async function refreshImported(doc, built, policy = {}) {
   try {
     await policy.beforeWrite?.(doc);
     if (Object.keys(plan.update).length) await doc.update(plan.update);
-    for (const [collection, { remove, add }] of Object.entries(plan.replace)) {
-      const type = EMBEDDED[collection];
-      if (!type) continue;
-      if (remove.length) await doc.deleteEmbeddedDocuments(type, remove);
-      if (add.length) await doc.createEmbeddedDocuments(type, add);
-    }
+    for (const [collection, replacement] of Object.entries(plan.replace)) await applyReplace(doc, collection, replacement);
   } catch (err) {
     console.error(`${MODULE_ID} | repair of ${doc.name} failed`, err);
     return { ...plan, refused: "error" };

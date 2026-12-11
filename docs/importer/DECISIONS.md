@@ -144,7 +144,7 @@ Rulings through v11.14.5: [DECISIONS-through-v11.14.5.md](DECISIONS-through-v11.
 - 2026-09-23 — [A statline page's columns are stated for the block alone, and a lost bracket is restored at resolution (2026-09-23)](DECISIONS-through-v11.14.5.md#a-statline-pages-columns-are-stated-for-the-block-alone-and-a-lost-bracket-is-restored-at-resolution-2026-09-23)
 - 2026-09-23 — [A template part never answers for its definition, wherever the index is read (2026-09-23)](DECISIONS-through-v11.14.5.md#a-template-part-never-answers-for-its-definition-wherever-the-index-is-read-2026-09-23)
 - 2026-09-23 — [A table remembers the page it was read from, and every read has a writer (2026-09-23)](DECISIONS-through-v11.14.5.md#a-table-remembers-the-page-it-was-read-from-and-every-read-has-a-writer-2026-09-23)
-- 2026-09-24 — [A rebuild can repair in place instead (2026-09-24)](DECISIONS-through-v11.14.5.md#a-rebuild-can-repair-in-place-instead-2026-09-24) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over"
+- 2026-09-24 — [A rebuild can repair in place instead (2026-09-24)](DECISIONS-through-v11.14.5.md#a-rebuild-can-repair-in-place-instead-2026-09-24) — superseded in part by "2026-11-11 — One repair, in place, and the Judge chooses what it writes over" and by "2026-12-11 — A repair rewrites a minted embedded document in place and keeps its id, and deletes a retired stamp key (T-1337, T-1342)"
 - 2026-09-30 — [The city's roll tables carry no city (2026-09-30)](DECISIONS-through-v11.14.5.md#the-citys-roll-tables-carry-no-city-2026-09-30)
 - 2026-09-24 — [A sub-heading on the page after opens with a capital (2026-09-24)](DECISIONS-through-v11.14.5.md#a-sub-heading-on-the-page-after-opens-with-a-capital-2026-09-24)
 - 2026-09-25 — [The repertoire pages compile as grids keyed by printed number (2026-09-25)](DECISIONS-through-v11.14.5.md#the-repertoire-pages-compile-as-grids-keyed-by-printed-number-2026-09-25)
@@ -5013,3 +5013,40 @@ The owner: "the ratchet is to do 'just-in-time' migration and to stop trying to 
 **New evidence.** None needed against a ruling less than seven days old: this reverses none. It carries out 2026-12-10, "The treasure and harvest tables are RollTables of the rules compendium (T3b)", for the one column that table left as text read at use.
 
 **Cost.** A world imported before this change deals no type until the books are imported again. The Journal's heroic first type no longer carries a stray comma after a noun in its magic cell, so its magic placeholders (18 rows of the Journal's heroic grid) now name the noun clean and are no longer refused as compound.
+
+## 2026-12-11 — A repair rewrites a minted embedded document in place and keeps its id, and deletes a retired stamp key (T-1337, T-1342)
+
+Supersedes in part 2026-09-24, "A rebuild can repair in place instead" (archived), in its **Replaced** bullet's "the minted embedded documents": they are rewritten where they stand now, not deleted and created again. **Evidence:** on the test world 517 of 2,028 adventure actors changed item ids on every forced repair (T-1337), so a hotbar macro or token action holding an item lost it each time. In the same repair, 644 creatures kept `unaudited` beside a newly added `cite` (T-1342), because the stamp update merges. The design is the orchestrator's, approved for the release; none of it is the owner's.
+
+**Ruled.**
+- **Pairing** (`pairEmbedded`). A held minted document and a built one pair on their key (an item's type and name, an effect's name) plus their ordinal among documents sharing it, so duplicates pair one to one in order.
+  - A pair keeps the held `_id` and is rewritten in place. An unpaired held document is deleted and an unpaired built one is created.
+  - A type change is a delete and a create.
+  - A Judge's unminted document still stands in for the build's and is not touched.
+- **A pair equals a fresh create of the build** (`applyReplace`): the build is read through the held document's own class, and the update is the key-by-key difference, with core's `ForcedDeletion` (`unset`) for each key the build lacks.
+  - Kept out of that difference: `_id`, `_stats` and `ownership`. An embedded document takes its permissions from its parent, and core refuses a deletion inside the user mapping.
+  - Carried over where the build names none, because a create sets them and an update does not: `system._schemaVersion`, which the system stamps in `BaseDataModel#_preCreate` (read through the class it is 0, which the system treats as legacy data); and the item-run activation stamp the `createItem` hook writes.
+  - An item's own effects pair the same way, through the item.
+- **A retired stamp key is deleted.** Each held `cookbook` key that `STAMP_KEYS` no longer lists, and that the build does not write, gets `unset()`. A listed key the build does not carry stays, since another step writes it after the build: a relation such as `controls`, `read`, or the digests.
+
+**Rejected.**
+- **Keeping the wholesale replacement:** it loses every id that something outside the importer holds, on every repair, and it fires create-only hooks again (the companion prompt).
+- **Deleting every held stamp key the build lacks, keeping only the identity keys:** it deletes a relation another step writes after the build. Four creatures on the test world carry `controls`.
+- **A non-recursive replace of an item's top-level fields:** a partial `system` loses the schema's defaults.
+- **Strongest counter, medium.** Pairing by order lets reordered duplicates swap their data between the two ids, so a macro bound to one may then act on the other. It is medium because duplicates of one type and name are rare, and a build that reorders them is rarer.
+
+**Walked** on the test world, three runs of two forced repairs each over ax1–ax6, jj, le and cat.
+- **The first run** surfaced the `ownership` refusal: 531 update errors.
+- **The second run** surfaced the schema stamp: 526 items set to 0. The test world's items were set back to the version a create stamps.
+- **The third run:**
+  - every embedded id held across both repairs, in all 698 documents with embedded documents;
+  - the second repair changed nothing;
+  - 0 errors, and the walk's console gate passed;
+  - `unaudited` is gone from 621 creatures. The 23 still holding it are creatures of places whose roster the walk's `keep` held.
+- **A roster probe** found the kept rosters were real stored differences, not the importer's own write misread: a `take` on one book left the next `keep` repair reporting none.
+
+**Cost.**
+- **Other paths still delete and recreate:** `tally.recreate` (`rebuild.mjs`, a type change) and `actor-import.mjs`'s create path.
+- **No write reaches a held journal's own stamp,** so its retired `group` stays.
+- **A flag a Judge set on a minted item is removed by a repair,** as the recreate removed it.
+- **A field another create-time hook sets would be lost on rewrite,** as the schema stamp was until it was carried. The walk found no other.

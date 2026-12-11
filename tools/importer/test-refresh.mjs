@@ -20,8 +20,12 @@ import {
   asMinted,
   unstampedTwins,
   withBlockSums,
+  refreshImported,
 } from "../../scripts/importer/refresh.mjs";
 import { blockDigest, bookText, sumKey } from "../../scripts/importer/prose.mjs";
+
+// Core's forced-deletion operator, for the plans that delete a key (`unset`).
+globalThis.foundry ??= { data: { operators: { ForcedDeletion: class ForcedDeletion {} } } };
 
 let pass = 0;
 const check = (label, cond) => {
@@ -262,7 +266,10 @@ const classSource = (effects) => ({
 const cls = refreshPlan(classSource([training("mintedEffect0001", true), training("judgeEffect00001", false, "flags.other.key")]), classBuilt, REPAIR.class);
 check("a class takes the build's name and image", cls.update.name === "Wanderer" && cls.update.img === "modules/fixture/new.webp");
 check("a class's rows are written as built", !("judgeNote" in cls.update.system.levels[0]));
-check("the minted training is replaced", cls.replace.effects.remove.join() === "mintedEffect0001" && cls.replace.effects.add.length === 1);
+check(
+  "the minted training is rewritten in place, keeping its id",
+  cls.replace.effects.update.map((u) => u._id).join() === "mintedEffect0001" && !cls.replace.effects.remove.length && !cls.replace.effects.add.length,
+);
 check("the tongues flag is the binder's", cls.update.flags[M].tongues.race === "folk");
 const taken = refreshPlan(classSource([training("judgeTraining001", false)]), classBuilt, REPAIR.class);
 check("a training the Judge took over is not doubled", taken.replace.effects.add.length === 0);
@@ -432,7 +439,7 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
   const keptAsIs = refreshPlan(unstamped, { type: "monster", system: {}, items: build }, actorPolicy({ items: build }));
   check("unstamped, the stored item stands in for the build's and is never refreshed", keptAsIs.replace.items.remove.length === 0 && keptAsIs.replace.items.add.length === 0);
   const adopted = refreshPlan({ ...unstamped, items: [stored({ flags: { [M]: { minted: true } } })] }, { type: "monster", system: {}, items: build }, actorPolicy({ items: build }));
-  check("stamped, a repair removes it and adds the build's", adopted.replace.items.remove.join() === "old00000000001" && adopted.replace.items.add.length === 1);
+  check("stamped, a repair rewrites it in place and creates nothing", adopted.replace.items.update.map((u) => u._id).join() === "old00000000001" && !adopted.replace.items.remove.length && !adopted.replace.items.add.length);
   const judge = { _id: "mine0000000001", name: "Lantern", type: "item", system: {} };
   const both = refreshPlan({ ...unstamped, items: [stored({ flags: { [M]: { minted: true } } }), judge] }, { type: "monster", system: {}, items: build }, actorPolicy({ items: build }));
   check("and a Judge's own item stays", !both.replace.items.remove.includes("mine0000000001"));
@@ -558,6 +565,132 @@ check("a stamped block alone is no edit", decidedPolicy({ ...judgedSource, syste
   check("without `library` the name and picture stay out of it, as before", plain.edits.length === 0 && !("name" in refreshPlan(source, built, plain.policy).update));
   const cls = decidedPolicy(source, built, REPAIR.class, { uuid: "Item.c1", library: true });
   check("a library class's name is held like any other, though its policy writes the name", !("name" in refreshPlan(source, built, cls.policy).update) && cls.edits[0].path === "name");
+}
+
+/* --- a retired stamp key is deleted; every key STAMP_KEYS lists stays, the build's or another step's --- */
+{
+  const Deletion = globalThis.foundry.data.operators.ForcedDeletion;
+  const held = { id: "def.monster.test", merged: ["def.monster.old"], printed: "Printed", book: "xx", unaudited: true, cite: "XX p.1", sums: { "system.x": "abc" }, read: { stamp: "kept" }, controls: ["def.place.test"] };
+  const source = { type: "monster", system: {}, flags: { [M]: { cookbook: held } } };
+  const build = { type: "monster", system: {}, flags: { [M]: { cookbook: { id: "def.monster.test", cite: "XX p.2", type: "beast" } } } };
+  const stamp = refreshPlan(source, build, REPAIR.monster).update.flags[M].cookbook;
+  check("a retired stamp key is deleted", stamp.unaudited instanceof Deletion);
+  check("the key the build still writes is written", stamp.cite === "XX p.2" && stamp.type === "beast");
+  check("the identity keys are not deleted", ["id", "merged", "printed", "book"].every((k) => !(stamp[k] instanceof Deletion)));
+  check("the digests and the record of what was read are not deleted", !(stamp.sums instanceof Deletion) && !(stamp.read instanceof Deletion));
+  check("a relation another step writes after the build is not deleted", !("controls" in stamp));
+  const written = refreshPlan(source, monsterBuilt, REPAIR.monster).update.flags[M].cookbook;
+  check("the digests the plan writes merge as before", written.sums && typeof written.sums === "object" && !(written.sums instanceof Deletion));
+}
+
+/* --- minted embedded documents are rewritten in place, so their ids stay --- */
+{
+  const Deletion = globalThis.foundry.data.operators.ForcedDeletion;
+  const rec = (v) => v !== null && typeof v === "object" && !Array.isArray(v);
+  // Foundry's merge of an update: objects merge, a forced deletion removes the key, the rest replace.
+  const merge = (to, from) => {
+    for (const [k, v] of Object.entries(from)) {
+      if (v instanceof Deletion) delete to[k];
+      else if (rec(v) && rec(to[k])) merge(to[k], v);
+      else to[k] = structuredClone(v);
+    }
+  };
+  let serial = 0;
+  const filled = (data) => ({ _id: `made${++serial}`, _stats: { c: 1 }, img: "default.svg", sort: 0, effects: [], ...structuredClone(data) });
+  class Holder {
+    constructor(store, calls) {
+      this.store = store;
+      this.calls = calls;
+    }
+    #collection(name) {
+      return { get: (id) => (this.store[name].find((d) => d._id === id) ? new Row(this.store[name].find((d) => d._id === id), this.calls, true) : undefined) };
+    }
+    get items() { return this.#collection("items"); }
+    get effects() { return this.#collection("effects"); }
+    async deleteEmbeddedDocuments(type, ids) {
+      this.calls.push(["delete", type, ids]);
+      for (const id of ids) this.store[type === "Item" ? "items" : "effects"].splice(this.store[type === "Item" ? "items" : "effects"].findIndex((d) => d._id === id), 1);
+    }
+    async updateEmbeddedDocuments(type, updates) {
+      this.calls.push(["update", type, updates.map((u) => u._id)]);
+      const list = this.store[type === "Item" ? "items" : "effects"];
+      for (const { _id, ...rest } of updates) merge(list.find((d) => d._id === _id), rest);
+    }
+    async createEmbeddedDocuments(type, datas) {
+      this.calls.push(["create", type, datas.map((d) => d.name)]);
+      this.store[type === "Item" ? "items" : "effects"].push(...datas.map(filled));
+    }
+  }
+  class Row extends Holder {
+    constructor(data, calls, held = false) {
+      const row = held ? data : filled(data);
+      super({ effects: row.effects }, calls);
+      this.row = row;
+    }
+    toObject() { return structuredClone(this.row); }
+  }
+  class Actor extends Holder {
+    name = "Guard";
+    async update() {}
+    toObject() { return { type: "monster", name: "Guard", system: {}, flags: { [M]: { cookbook: { id: "x" } } }, items: structuredClone(this.store.items) }; }
+  }
+  const weapon = (name, formula, over = {}) => ({ type: "weapon", name, system: { damage: { base: { formula } } }, flags: { [M]: {} }, ...over });
+  const heldWeapon = (id, name, formula, over = {}) => ({ _id: id, _stats: { c: 0 }, img: "old.svg", sort: 0, effects: [], ...weapon(name, formula), flags: { [M]: { minted: true } }, ...over });
+  const run = async (items, build) => {
+    const calls = [];
+    const doc = new Actor({ items: structuredClone(items), effects: [] }, calls);
+    await refreshImported(doc, { type: "monster", system: {}, items: build }, actorPolicy({ items: build }));
+    return { doc, calls, items: doc.store.items };
+  };
+
+  const kept = await run([heldWeapon("axe000000000001", "Axe", "1d4")], [weapon("Axe", "1d6")]);
+  check("a repair keeps the held id and recreates nothing", kept.items.map((d) => d._id).join() === "axe000000000001" && kept.calls.every(([kind]) => kind === "update"));
+  check("the held item takes the build's figures", kept.items[0].system.damage.base.formula === "1d6");
+
+  const twins = await run([heldWeapon("bite00000000001", "Bite", "1"), heldWeapon("bite00000000002", "Bite", "2")], [weapon("Bite", "5"), weapon("Bite", "6")]);
+  check("duplicates pair one to one in order", twins.items.map((d) => `${d._id}:${d.system.damage.base.formula}`).join() === "bite00000000001:5,bite00000000002:6");
+  const fewer = await run([heldWeapon("bite00000000001", "Bite", "1"), heldWeapon("bite00000000002", "Bite", "2")], [weapon("Bite", "5")]);
+  check("a held minted item the build no longer has is deleted", fewer.items.map((d) => d._id).join() === "bite00000000001" && fewer.calls.some(([kind, , ids]) => kind === "delete" && ids.join() === "bite00000000002"));
+  const more = await run([heldWeapon("bite00000000001", "Bite", "1")], [weapon("Bite", "5"), weapon("Kick", "3")]);
+  check("a built item with no match is created, the match kept", more.items.map((d) => d.name).join() === "Bite,Kick" && more.items[0]._id === "bite00000000001" && more.calls.some(([kind, , names]) => kind === "create" && names.join() === "Kick"));
+  const retyped = await run([heldWeapon("claw00000000001", "Claw", "1")], [{ ...weapon("Claw", "1"), type: "feature" }]);
+  check("a type change is a delete and a create", retyped.items.length === 1 && retyped.items[0]._id !== "claw00000000001" && retyped.items[0].type === "feature");
+
+  const stale = await run(
+    [heldWeapon("axe000000000001", "Axe", "1d4", { system: { damage: { base: { formula: "1d4" }, gone: { x: 1 } }, retiredField: true }, flags: { [M]: { minted: true, retiredFlag: 1 }, other: { a: 1 } }, effects: [{ _id: "fx0000000000001", name: "Glow", changes: [{ key: "old" }], icon: "old.svg" }, { _id: "fx0000000000002", name: "Dim" }] })],
+    [weapon("Axe", "1d6", { effects: [{ name: "Glow", changes: [{ key: "new" }] }, { name: "Shine" }] })],
+  );
+  const axe = stale.items[0];
+  check("a nested system field the build dropped does not survive", !("gone" in axe.system.damage) && !("retiredField" in axe.system));
+  check("a module flag the build dropped, and another module's, do not survive", !("retiredFlag" in axe.flags[M]) && !("other" in axe.flags) && axe.flags[M].minted === true);
+  check("a picture the build does not name returns to the default", axe.img === "default.svg");
+  const equal = (a, b) => {
+    try {
+      assert.deepStrictEqual(a, b);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  check("the item equals a fresh create apart from its id, stats and effects", equal({ ...axe, _id: 0, _stats: 0, effects: 0 }, { ...filled(weapon("Axe", "1d6", { flags: { [M]: { minted: true } } })), _id: 0, _stats: 0, effects: 0 }));
+  check("an item's own effect keeps its id and takes the build's, a dropped one goes and a new one comes", axe.effects.map((e) => e._id).slice(0, 1).join() === "fx0000000000001" && axe.effects[0].changes[0].key === "new" && !("icon" in axe.effects[0]) && axe.effects.map((e) => e.name).join() === "Glow,Shine");
+
+  const judge = { _id: "judge0000000001", type: "weapon", name: "Axe", system: { damage: { base: { formula: "9" } } }, flags: {}, effects: [] };
+  const mixed = await run([judge, heldWeapon("lamp000000000001", "Lamp", "1")], [weapon("Axe", "1d6"), weapon("Lamp", "2")]);
+  check("a Judge's unminted item stands in and is not touched", mixed.items.find((d) => d._id === "judge0000000001").system.damage.base.formula === "9" && mixed.items.filter((d) => d.name === "Axe").length === 1);
+  check("and the minted one beside it is still rewritten in place", mixed.items.find((d) => d._id === "lamp000000000001").system.damage.base.formula === "2");
+  const activation = (over) => ({ flags: { [M]: { minted: true, itemRun: { activation: { kind: "consume", ...over } } } } });
+  const stamped = await run(
+    [heldWeapon("fuse000000000001", "Fuse", "1", activation({ bearerUuid: "Actor.a", left: 2 }))],
+    [weapon("Fuse", "1", { flags: { [M]: { itemRun: { activation: { kind: "consume" } } } } })],
+  );
+  check("the stamp a create hook wrote on an item is carried through its rewrite", stamped.items[0].flags[M].itemRun.activation.bearerUuid === "Actor.a" && stamped.items[0].flags[M].itemRun.activation.left === 2);
+  const quiet = await run([heldWeapon("axe000000000001", "Axe", "1d6", { system: { damage: { base: { formula: "1d6" } } }, img: "default.svg", flags: { [M]: { minted: true } } })], [weapon("Axe", "1d6")]);
+  check("a document that already equals the build is not written", quiet.calls.length === 0);
+  const owned = await run([heldWeapon("axe000000000001", "Axe", "1d4", { ownership: { default: 0, user00000000001: 3 } })], [weapon("Axe", "1d6")]);
+  check("an embedded item's ownership is left out of its rewrite", owned.items[0].ownership?.user00000000001 === 3 && owned.items[0].system.damage.base.formula === "1d6");
+  const versioned = await run([heldWeapon("axe000000000001", "Axe", "1d4", { system: { damage: { base: { formula: "1d4" } }, _schemaVersion: 8 } })], [weapon("Axe", "1d6")]);
+  check("the schema version the system stamped at create survives a rewrite whose build names none", versioned.items[0].system._schemaVersion === 8 && versioned.items[0].system.damage.base.formula === "1d6");
 }
 
 console.log(`test-refresh: ${pass} passed`);
