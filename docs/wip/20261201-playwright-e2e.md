@@ -16,7 +16,7 @@ The ruling is `docs/DECISIONS.md`, 2026-12-02. The harness says how it works: `t
 
 One spec at a time, by `implementer`; none is started while its files hold a peer's uncommitted hunks. A swap trims or deletes its suite in the change that lands its spec, keeping the pure-logic cases, and the checks ceiling comes down after it.
 
-**Suites left** (1,072 lines; read the whole suite first): battlemap-controls 219, battlemap-scene-nav 440; recipe-editor-view 413. Not spec targets, and left whole: item-run-strip, item-run-hud, rewards-view, scene-screen, and the import window's test-import-manager, test-book-lifecycle and test-book-handle, whose cases are offline logic.
+**Suites left** (413 lines; read the whole suite first): recipe-editor-view 413. Not spec targets, and left whole: item-run-strip, item-run-hud, rewards-view, scene-screen, and the import window's test-import-manager, test-book-lifecycle and test-book-handle, whose cases are offline logic.
 
 **Parked walks to convert**, when a fix or a slice next touches the surface or an owner asks; the order decides between two. Read one with `git show 857d6310:<path>`; nothing is restored.
 1. `classes-legacy`: money and ownership on the heir.
