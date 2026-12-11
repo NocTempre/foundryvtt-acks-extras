@@ -5,17 +5,20 @@
  * The category vocabulary and the core type it maps to are plain constants the
  * register lint imports; the rest is the import step (`cookbookImportMagicItems`)
  * and the creation data of one item (`magicItemData`). The facade ../importing.mjs
- * re-exports what the rest of the module imports by name.
+ * re-exports what the rest of the module imports by name. A page is read through
+ * the entry press and `transforms/magic-item-records.mjs`; `magicItemData` binds
+ * the node it yields.
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { entryText } from "../prose.mjs";
 import { REPAIR, countRepair, unrepaired } from "../refresh.mjs";
 import { printedNameOf } from "../printed-name.mjs";
 import { bindPatch, magicItemPairs, pairStep, takeoverPatch, writesOver } from "../magic-item-pair.mjs";
-import { executeEntry } from "../executor.mjs";
+import { pressEntry } from "../entry-press.mjs";
 import { progressBar } from "../progress.mjs";
 import { data, ctx, cookbookEntry, entriesOfKind } from "./state.mjs";
-import { repairFromEntry } from "./read.mjs";
+import { listed, repairFromPress } from "./entry-import.mjs";
+import * as magicItemRecords from "../transforms/magic-item-records.mjs";
 import { createDoc, claimImport, importedItem, importedItemUuid, targetFolder } from "./target.mjs";
 
 /**
@@ -121,6 +124,13 @@ export function magicItemData(bookId, id, entry, node, folder = null) {
   };
 }
 
+/** The magic-item entries' spec for `listed`: the transform's list of books. */
+const MAGIC_ITEM_SPEC = Object.freeze({
+  label: "magic items",
+  noun: "magic item",
+  serves: magicItemRecords.serves,
+});
+
 /**
  * Magic items a book prints (`kind.magicItem`): each becomes a core item named
  * and described from the page, filed in its book's folder of its category in
@@ -145,7 +155,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   const jobs = [];
   for (const bookId of openBooks) {
     for (const [id, entry] of Object.entries(data.books.get(bookId).entries ?? {})) {
-      if (entry.kind === "kind.magicItem" && (!only || only.has(id))) jobs.push({ bookId, id, entry });
+      if (entry.kind === "kind.magicItem" && (!only || only.has(id)) && listed(MAGIC_ITEM_SPEC, id)) jobs.push({ bookId, id, entry });
     }
   }
   // The later printing goes first, so an earlier row finds its document made.
@@ -189,7 +199,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
       }
       if (step === "takeover") {
         const held = docs.get(from);
-        const result = await repairFromEntry(held, id, (node) => magicItemData(bookId, id, entry, node), REPAIR.magicItem, repair);
+        const result = await repairFromPress(held, id, (node) => magicItemData(bookId, id, entry, node), REPAIR.magicItem, repair, magicItemRecords.nodeOf);
         if (typeof result === "string" || result?.refused) {
           counts.refused++;
           continue;
@@ -210,7 +220,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
         // A document standing under another claim (the later printing's) is that book's to repair.
         if (!writesOver(have.toObject(), id)) continue;
         if (unrepaired(repair, have)) {
-          countRepair(repair, await repairFromEntry(have, id, (node) => magicItemData(bookId, id, entry, node), REPAIR.magicItem, repair));
+          countRepair(repair, await repairFromPress(have, id, (node) => magicItemData(bookId, id, entry, node), REPAIR.magicItem, repair, magicItemRecords.nodeOf));
         }
         continue;
       }
@@ -240,10 +250,8 @@ async function bindOnto(doc, earlierId) {
 
 /** One magic item created from its page (`magicItemData`), or null when the page did not match. */
 async function importMagicItem(bookId, id, entry) {
-  const found = cookbookEntry(id);
-  const session = ctx.sessionDocs.get(bookId);
-  const node = await executeEntry(session.doc, found.cb, data.registers, id);
-  if (!node.ok) {
+  const node = magicItemRecords.nodeOf(await pressEntry(id), id);
+  if (!node) {
     ui.notifications.warn(`${MODULE_ID} | ${entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
