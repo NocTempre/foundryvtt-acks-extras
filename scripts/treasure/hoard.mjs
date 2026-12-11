@@ -105,5 +105,5 @@ export async function dealHoard({ letter, style = "classic", toggles = {}, speci
   const keys = new Set(dealt.cards.filter((c) => c.pool === "coins").map((c) => c.coin.key));
   const coins = await worldCoins(keys);
   const made = truthsFromCards(dealt.cards, { coinOf: (key) => coins[key] ?? null, format: (n) => n.toLocaleString(game.i18n.lang) });
-  return { truths: made.truths, errors: [...mapped.errors, ...dealt.errors, ...made.errors], cite: mapped.cite, toggles, audit: dealt.audit };
+  return { truths: made.truths, errors: [...mapped.errors, ...dealt.errors, ...made.errors].map((e) => ({ style, ...e })), cite: mapped.cite, toggles, audit: dealt.audit };
 }

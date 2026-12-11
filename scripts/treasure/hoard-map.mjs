@@ -9,8 +9,9 @@
  * ## What the import gives and what the engine takes
  *
  * - `typeClassic|typeHeroic|typeGritty` `{<letter>: {category, avgValue, cp,
- *   sp, ep, gp, pp, gems, jewelry, magic}}` become `tables.type.rows`; the
- *   category and average are labels the engine skips.
+ *   sp, ep, gp, pp, gems, jewelry, magic, terms}}` become `tables.type.rows`;
+ *   the category and average are labels the engine skips, and `terms` holds
+ *   each cell's clauses by column, the only thing of a cell the engine reads.
  * - `typeUnits[style]` `{cp..pp: text}` become `units.coin`, the first figure
  *   of each text.
  * - `gemValue` and `jewelryValue` `{bands}` become `tables.values`.
@@ -34,7 +35,7 @@
  */
 
 import { bandDie } from "../lib/tables.mjs";
-import { fold, parseCell } from "./hoard-logic.mjs";
+import { fold, readTerms } from "./hoard-logic.mjs";
 import { POOL } from "./constants.mjs";
 import { normalizeTruth } from "./pot-logic.mjs";
 
@@ -89,16 +90,15 @@ export function formsOf(kind) {
 /**
  * The nouns one column of a type table prints, in first-seen order, one per
  * distinct folded spelling, each with whether any clause printed it before its
- * count (`nounFirst`). A clause that does not read contributes none; the engine
- * reports it when its cell is dealt.
+ * count (`nounFirst`), from the rows' stated `terms`. A clause that does not
+ * read contributes none; the engine reports it when its cell is dealt.
  *
  * @returns {Array<{noun: string, nounFirst: boolean}>}
  */
 function nounsOf(rows, column) {
   const seen = new Map();
   for (const row of Object.values(rows ?? {})) {
-    const parsed = parseCell(row?.[column], { column });
-    for (const term of parsed.terms ?? []) {
+    for (const term of readTerms(row, column).terms ?? []) {
       if (term.noun == null) continue;
       const key = fold(term.noun);
       const have = seen.get(key);

@@ -15,6 +15,8 @@ import { extractionCite } from "../../scripts/importer/produces.mjs";
 import { rawTablesFrom, rawTablesOf } from "../../scripts/importer/raw-tables.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { TREASURE_EXTRACTIONS, TYPE_LETTERS, bandGrid, typeGrid } from "../../scripts/importer/table-extractions-treasure.mjs";
+import { draftCell } from "./draft-hoard-spans.mjs";
+import { splitStated, withTerms } from "../../scripts/importer/transforms/hoard-cells.mjs";
 import {
   LEGEND_LISTS,
   PRODUCES,
@@ -123,6 +125,16 @@ eq("a head splits into its category and its average value", [splitTypeHead("Qq 1
 ]);
 const types = assembleTypes({ A: { head: "Qq 5gp", cp: " 13%  1d9 ", magic: "x (3gp)" }, B: { __missing: true }, Z: { head: "ignored" } });
 eq("a type row keeps its cells and a missing letter is left out, as is a name that is no letter", types, { A: { category: "Qq", avgValue: "5gp", cp: "13% 1d9", magic: "x (3gp)" } });
+{
+  // The terms come from the spans a raw row carries: a cell they do not read has none.
+  const raw = { A: { head: "Qq 5gp", cp: " 13%  1d9 ", magic: "x (3gp)", sp: "20% 3 stuff", spans: { cp: draftCell("13% 1d9"), magic: draftCell("x (3gp)"), sp: { read: [{ chance: [0, 1], count: [2, 3] }] } } } };
+  const { cells, stated } = splitStated(raw);
+  eq("the spans come off the raw row before its cells are assembled", cells.A.spans, undefined);
+  const withTerm = withTerms(assembleTypes(cells), stated);
+  eq("a row's terms are read through its spans, and a cell they do not read has none", withTerm.A.terms, { cp: [{ chance: 13, count: "1d9", noun: null }], magic: [{ chance: null, count: null, noun: "x" }] });
+  eq("a cell with nothing in it has empty terms", withTerms(assembleTypes({ A: { head: "Qq", cp: "-", gp: null } }), {}).A.terms, { cp: [], gp: [] });
+  eq("the assembled tables carry terms by letter", assembleTreasureTables({ typeClassicRaw: { A: { head: "Qq 5gp", cp: "13% 1d9", spans: { cp: draftCell("13% 1d9") } } } }).typeClassic.A.terms, { cp: [{ chance: 13, count: "1d9", noun: null }] });
+}
 eq("no row at all assembles nothing", assembleTypes({ A: { __missing: true } }), null);
 
 /* --- the whole assembly ------------------------------------------------------------ */

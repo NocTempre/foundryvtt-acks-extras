@@ -15131,6 +15131,8 @@
   "ACKS-TREASURE.deal.error.column-skipped": "Type {letter}: the {column} column could not be read and was left out.",
   "ACKS-TREASURE.deal.error.special-missing": "Type {letter}: the special lists are not imported, so special treasure was left out.",
   "ACKS-TREASURE.deal.error.coin-missing": "Type {letter}: this world has no coin item for one of its coin lots, so that lot was left out.",
+  "ACKS-TREASURE.deal.error.count-blank": "Type {letter}: a clause of the {column} cell has no count, so it was left out. Fill in its count in the {style} treasure type table, row {letter}, under terms.",
+  "ACKS-TREASURE.deal.error.terms-missing": "Type {letter}: its cells have no stated terms, so they were left out. Import the treasure book again to state them.",
   "ACKS-TREASURE.deal.error.magic-not-rolled": "Type {letter}: some magic was not rolled on the imported item tables, so those finds stay unnamed.",
   "ACKS-TREASURE.deal.error.other": "Type {letter}: part of the deal could not be made ({code}).",
   "ACKS-TREASURE.deal.tip.letter": "Treasure type {letter}, read from {name}'s sheet ({cite})",

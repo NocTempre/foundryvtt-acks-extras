@@ -9,7 +9,11 @@
  *   units (`typeUnits`): keyed rows that are not rolled, `part` the type's
  *   letter or the style, each cell a string column. A type grid's blank cell is
  *   null in the data (`assembleTypes`); a unit line keeps only the cells it
- *   printed;
+ *   printed. A type row's `terms` column (json) holds, by cell column, the
+ *   clauses the cell prints, `{chance, count, noun, nounFirst?}` each, read at
+ *   import (`transforms/hoard-cells.mjs`); the deal reads them and never the
+ *   cell's text, so a Judge's edit of a chance, a count or a noun is made in
+ *   `terms` and a clause whose page prints no count is filled in there;
  * - `gemValue` and `jewelryValue`: one rolled band list, `{bands}`, the
  *   band's `type` its words and `value` a string column;
  * - `gemDice` and `jewelryDice`: the dice legend, `{legend}`, one row per kind
@@ -36,7 +40,7 @@ const COIN_KEYS = Object.freeze(["cp", "sp", "ep", "gp", "pp"]);
 /** The special lists a legend row can name: `LEGEND_LISTS` of both legends. */
 const LEGEND_CHOICES = Object.freeze(Object.values(LEGEND_LISTS).flat());
 
-const TYPE_COLUMNS = Object.freeze(["category", "avgValue", ...COIN_KEYS, "gems", "jewelry", "magic"].map((key) => col(key, "string")));
+const TYPE_COLUMNS = Object.freeze([...["category", "avgValue", ...COIN_KEYS, "gems", "jewelry", "magic"].map((key) => col(key, "string")), col("terms", "json")]);
 
 const VALUE_BAND = { text: (b) => b.type, textKey: "type", cols: ["value"] };
 

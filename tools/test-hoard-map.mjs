@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 import { dealHoard, parseDice } from "../scripts/treasure/hoard-logic.mjs";
+import { stateRow } from "./importer/draft-hoard-spans.mjs";
 import { COIN_KEYS, GEM_LISTS, JEWELRY_LISTS, buildKinds, coinNamesIn, figureOf, formsOf, mapHoardArgs, truthsFromCards, typeKeysOf } from "../scripts/treasure/hoard-map.mjs";
 
 let n = 0;
@@ -24,8 +25,8 @@ const scripted = (...totals) => {
 const band = (min, max, rest) => ({ min, max, ...rest });
 const doc = () => ({
   typeClassic: {
-    Z: { category: "Odds", avgValue: "5gp", cp: "2d4", sp: null, ep: null, gp: "40% 1d3", pp: null, gems: "1d2 sparks", jewelry: "20% 1 bangles", magic: "10% 1 wonders" },
-    Y: { category: "Ends", avgValue: null, cp: "1d4 tokens", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null },
+    Z: stateRow({ category: "Odds", avgValue: "5gp", cp: "2d4", sp: null, ep: null, gp: "40% 1d3", pp: null, gems: "1d2 sparks", jewelry: "20% 1 bangles", magic: "10% 1 wonders" }),
+    Y: stateRow({ category: "Ends", avgValue: null, cp: "1d4 tokens", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null }),
   },
   typeUnits: { classic: { cp: "37s", sp: "37s", ep: "37s", gp: "37s", pp: "37s" } },
   gemDice: { legend: [{ dice: "d4", avg: "2", kind: "Glint" }, { dice: "d6", avg: "3", kind: "Spark" }, { dice: "d8", avg: "4", kind: "Blaze" }] },
@@ -120,12 +121,12 @@ eq(figureOf(null), null, "null");
   eq(formsOf(""), [], "nothing printed, no form");
   eq(coinNamesIn({ cp: [band(1, 3, { result: "100 tin coins (1 st)" }), band(4, 4, { result: "7 tin ingots of the deep" }), band(5, 5, { result: "1d4 tin coins" })] }, { cp: "Tin" }), { cp: ["tin coins"] }, "only a count of the coin and one more word names a coin");
   eq(coinNamesIn({ cp: [band(1, 3, { result: "100 tin coins" })] }, {}), {}, "no world name, no coin name");
-  const rows = { A: { magic: "10% 1 wonders" }, B: { magic: "5% 1 Wonders" } };
+  const rows = { A: stateRow({ magic: "10% 1 wonders" }), B: stateRow({ magic: "5% 1 Wonders" }) };
   const magic = buildKinds({ rows }).kinds.filter((k) => k.pool === "magic");
   eq(magic.map((k) => k.names), [["wonders"]], "a noun spelled two ways by case is one kind, under its first spelling");
   eq(mapHoardArgs({ tables: doc(), letter: "Z", style: "classic" }).args.special, false, "a caller that does not ask gets no special treasure");
   const odd = doc();
-  odd.typeClassic.Z.gems = "1d2 gizmos";
+  odd.typeClassic.Z = stateRow({ ...odd.typeClassic.Z, gems: "1d2 gizmos" });
   ok(run(odd, "Z", [5, 30, 2, 1, 10, 7, 5, 2, 6, 6, 1]).dealt.errors.some((e) => e.code === "unknown-noun" && e.noun === "gizmos"), "a gem noun the legend does not name is the engine's typed error");
 }
 
@@ -278,11 +279,11 @@ eq(figureOf(null), null, "null");
 
 /* --- a magic noun printed before its count is the type list's ------------------------ */
 {
-  const rows = { A: { magic: "10% whatever 2 + 5% 1 widget" }, B: { magic: "20% 1 widget" }, C: { magic: "10% 1 gizmo" } };
+  const rows = { A: stateRow({ magic: "10% whatever 2 + 5% 1 widget" }), B: stateRow({ magic: "20% 1 widget" }), C: stateRow({ magic: "10% 1 gizmo" }) };
   const kinds = buildKinds({ rows }).kinds;
   const magic = kinds.filter((k) => k.pool === "magic");
   eq(magic.map((k) => [k.tableRef, k.typeList === true]), [["whatever", true], ["widget", false], ["gizmo", false]], "only a noun printed before its count makes a type-list kind");
-  const both = buildKinds({ rows: { A: { magic: "10% 1 widget" }, B: { magic: "10% widget 2" } } }).kinds.filter((k) => k.pool === "magic");
+  const both = buildKinds({ rows: { A: stateRow({ magic: "10% 1 widget" }), B: stateRow({ magic: "10% widget 2" }) } }).kinds.filter((k) => k.pool === "magic");
   eq(both.map((k) => k.typeList), [true], "a noun printed noun-first anywhere is a type-list kind, whatever its other spelling");
 
   const tables = { type: { rows: { A: rows.A }, cite: "INV type" }, values: {} };

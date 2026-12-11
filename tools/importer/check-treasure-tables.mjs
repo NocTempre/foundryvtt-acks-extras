@@ -19,6 +19,9 @@
  *     its dice, a category and an average value, a magic cell that opens on a
  *     number and closes its bracket), which is how a wrapped line misjoined to
  *     the row above or below shows;
+ *   - a type cell the stated spans (`table-extractions-treasure-cells.mjs`) do not
+ *     read: a token outside every span, a span that is not its kind, or a cell the
+ *     map states nothing for;
  *   - a band whose label did not parse, an empty value or result, a stranded
  *     single letter at either end of a cell, or an unbalanced bracket;
  *   - a band list that does not tile from 1 with no gap or overlap, one that
@@ -46,8 +49,9 @@ import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { extractTable } from "../../scripts/importer/table-extract.mjs";
 import { TABLE_EXTRACTIONS } from "../../scripts/importer/table-extractions.mjs";
 import { locatePageNumber } from "../../scripts/importer/tables-binding.mjs";
-import { DICE_RAW_KEYS, LEGEND_LISTS, SPECIAL_RAW_KEYS, TYPE_RAW_KEYS, UNIT_RAW_KEYS, VALUE_RAW_KEYS, assembleBands, assembleLegend, assembleSpecialPer, assembleTreasureTables, assembleTypeUnits, captionKinds, keepCandidates, kindFormsOf, legendListOf } from "../../scripts/importer/treasure-binding.mjs";
+import { DICE_RAW_KEYS, LEGEND_LISTS, SPECIAL_RAW_KEYS, TYPE_RAW_KEYS, UNIT_RAW_KEYS, VALUE_RAW_KEYS, assembleBands, assembleLegend, assembleSpecialPer, assembleTreasureTables, assembleTypeUnits, captionKinds, clean, keepCandidates, kindFormsOf, legendListOf } from "../../scripts/importer/treasure-binding.mjs";
 import { TYPE_LETTERS } from "../../scripts/importer/table-extractions-treasure.mjs";
+import { hoardCellProblems } from "../../scripts/importer/transforms/hoard-cells.mjs";
 import { FILES } from "./reference-lib.mjs";
 
 if (!fs.existsSync(FILES.jj)) {
@@ -152,6 +156,8 @@ async function checkSide(side) {
       const magic = String(row.magic ?? "").trim();
       if (!/^\d/.test(magic)) fail(at(`${key} ${letter} magic`), "does not open on a number (a line of the row below joined it, or its first line went to the row above)");
       if (!/\)$/.test(magic)) fail(at(`${key} ${letter} magic`), "does not close on its average value (its last line went to another row)");
+      // The cell's stated spans read it: each token stands in one span, each span as its kind.
+      for (const c of [...COIN_COLUMNS, "magic"]) for (const problem of hoardCellProblems(clean(row[c]) ?? "", row.spans?.[c])) fail(at(`${key} ${letter} ${c}`), `its stated spans do not read it: ${problem}`);
     }
   }
 

@@ -4,6 +4,7 @@
  * Every letter, creature and table here is this file's own invention.
  */
 import assert from "node:assert/strict";
+import { stateRow } from "./importer/draft-hoard-spans.mjs";
 
 let checks = 0;
 const ok = (cond, msg) => {
@@ -351,7 +352,7 @@ const plain = () => {
     id: "treasure",
     cites: { typeClassic: "INV p. 1" },
     tables: {
-      typeClassic: { Z: { category: "Odds", avgValue: null, cp: "2", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null } },
+      typeClassic: { Z: stateRow({ category: "Odds", avgValue: null, cp: "2", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null }) },
       typeUnits: { classic: { cp: "37s" } },
     },
   }, { priority: PRIORITY.WORLD });
@@ -656,7 +657,7 @@ const plain = () => {
       },
     },
   };
-  const row = (cp) => ({ category: "Odds", avgValue: null, cp, sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null });
+  const row = (cp) => stateRow({ category: "Odds", avgValue: null, cp, sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null });
   tables.resetTables();
   tables.registerTable({ id: "treasure", tables: { typeClassicRaw: { Z: { cp: "2d4" } }, typeClassic: { Z: row("2d4") } } }, { priority: tables.PRIORITY.WORLD });
   const dealt = () => mapHoardArgs({ tables: tables.getDoc("treasure").tables, letter: "Z", style: "classic" }).args.tables.type.rows.Z.cp;

@@ -111,7 +111,7 @@ export async function dealOfferedPot(pile, user, { lair, resume }) {
   const lines = dealLines(pot.deal);
   if (!resume) {
     const outcome = await dealLettersIntoPot(pile, { letters: lines.map((l) => l.letter), style: pot.deal.style, special: pot.deal.special, confirmLair: lair ? () => true : undefined });
-    for (const m of dealMessages(outcome)) (m.key.startsWith("deal.error.") ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
+    for (const m of dealMessages(outcome)) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
     if (!outcome.ok) return outcome;
   }
   const opened = await openPot(pile, { doorway: false });
@@ -135,7 +135,7 @@ export async function dealOfferedPot(pile, user, { lair, resume }) {
 export async function dealStagedPot(pile, _sender, { lair }) {
   const pot = potOf(pile);
   const outcome = await dealLettersIntoPot(pile, { letters: dealLines(pot.deal).map((l) => l.letter), style: pot.deal.style, special: pot.deal.special, confirmLair: lair ? () => true : undefined });
-  for (const m of dealMessages(outcome)) (m.key.startsWith("deal.error.") ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
+  for (const m of dealMessages(outcome)) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
   if (!outcome.ok) return outcome;
   return { ok: true, rows: outcome.dealt.filter((d) => d.cards > 0).length };
 }

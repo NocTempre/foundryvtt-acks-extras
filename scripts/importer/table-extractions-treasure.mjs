@@ -12,6 +12,7 @@
  * two print columns, or two pages, for three of its eleven tables, so each of
  * those is read as two segments that the binding joins.
  */
+import { TYPE_SPANS } from "./table-extractions-treasure-cells.mjs";
 
 /**
  * A band label ("n", "a-b", "a-b" with an en or em dash), read into `min` and
@@ -41,8 +42,9 @@ const TYPE_ROWS = TYPE_LETTERS.map((key) => ({ key, labelRe: `^${key}$` }));
  * @param {number} grid.labelMaxX the right edge of the letter column
  * @param {Array<[string, number, number]>} grid.cells the cell windows, left to right
  * @param {string} [grid.book] the book the page is read from
+ * @param {object} [grid.spans] the grid's cells stated by position (`TYPE_SPANS`), copied into each letter's row
  */
-export const typeGrid = ({ book = "jj", page, locate, yMin, labelMaxX, cells }) => ({
+export const typeGrid = ({ book = "jj", page, locate, yMin, labelMaxX, cells, spans }) => ({
   shape: "gridRows",
   book,
   printedPage: page,
@@ -54,6 +56,7 @@ export const typeGrid = ({ book = "jj", page, locate, yMin, labelMaxX, cells }) 
   wrapRows: { tol: 22, centered: true },
   cellColumns: cells.map(([key, x, w]) => ({ key, x, w, pattern: "raw", row: true })),
   rows: TYPE_ROWS,
+  ...(spans ? { emit: { path: [], merge: Object.fromEntries(Object.entries(spans).map(([letter, stated]) => [letter, { spans: stated }])) } } : {}),
 });
 
 /**
@@ -191,7 +194,7 @@ const TT_RECTO = { labelMaxX: 90, cells: [["head", 90, 48], ["cp", 140, 36], ["s
 const TT_VERSO = { labelMaxX: 63, cells: [["head", 64, 48], ["cp", 114, 34], ["sp", 150, 36], ["ep", 190, 35], ["gp", 227, 36], ["pp", 264, 35], ["gems", 301, 68], ["jewelry", 373, 49], ["magic", 427, 165]] };
 
 /** A Treasure Tome treasure-type grid and the unit line printed above its coin columns. */
-const ttType = (page, locate, side) => typeGrid({ book: "tt", page, locate, yMin: 124, ...side });
+const ttType = (page, locate, side, spans) => typeGrid({ book: "tt", page, locate, yMin: 124, spans, ...side });
 const ttUnits = (page, locate, side) =>
   unitGrid({ book: "tt", page, locate, yMin: 100, height: 8, labelMaxX: side.labelMaxX + 45, cells: side.cells.slice(1, 6).map(([key, x, w]) => [key, x, w]) });
 
@@ -213,28 +216,30 @@ export const TREASURE_EXTRACTIONS = {
     // Treasure Type (Classic): the caption names the page.
     typeClassicRaw: layered(
       typeGrid({
+        spans: TYPE_SPANS.jj.classic,
         page: 125,
         locate: "Treasure Type Table (Classic)",
         yMin: 190,
         labelMaxX: 90,
         cells: [["head", 90, 48], ["cp", 138, 36], ["sp", 176, 36], ["ep", 214, 37], ["gp", 253, 36], ["pp", 291, 31], ["gems", 327, 63], ["jewelry", 394, 47], ["magic", 443, 140]],
       }),
-      ttType(19, "Treasure Type Table (Classic)", TT_RECTO),
+      ttType(19, "Treasure Type Table (Classic)", TT_RECTO, TYPE_SPANS.tt.classic),
     ),
     // Treasure Type (Heroic): the same columns, set 27 points further left.
     typeHeroicRaw: layered(
       typeGrid({
+        spans: TYPE_SPANS.jj.heroic,
         page: 126,
         locate: "Treasure Type Table (Heroic)",
         yMin: 106,
         labelMaxX: 62,
         cells: [["head", 64, 48], ["cp", 114, 36], ["sp", 151, 36], ["ep", 189, 37], ["gp", 226, 37], ["pp", 263, 36], ["gems", 300, 63], ["jewelry", 367, 47], ["magic", 414, 170]],
       }),
-      ttType(20, "Treasure Type Table (Heroic)", TT_VERSO),
+      ttType(20, "Treasure Type Table (Heroic)", TT_VERSO, TYPE_SPANS.tt.heroic),
     ),
     // Treasure Type (Gritty): printed by the Treasure Tome only, so it is read
     // only where that book is open.
-    typeGrittyRaw: { ...ttType(21, "Treasure Type Table (Gritty)", TT_RECTO), optional: true },
+    typeGrittyRaw: { ...ttType(21, "Treasure Type Table (Gritty)", TT_RECTO, TYPE_SPANS.tt.gritty), optional: true },
     // The unit printed under the five coin columns of each treasure-type grid.
     typeClassicUnitsRaw: layered(
       unitGrid({ page: 125, locate: "Treasure Type Table (Classic)", yMin: 172, labelMaxX: 130, cells: [["cp", 138, 36], ["sp", 176, 36], ["ep", 214, 37], ["gp", 253, 36], ["pp", 291, 31]] }),

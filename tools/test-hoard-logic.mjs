@@ -11,14 +11,15 @@ import assert from "node:assert/strict";
 import {
   checkBands,
   dealHoard,
-  parseCell,
   parseDice,
+  readTerms,
   resolveNoun,
   rollChecked,
   rollOnBands,
   rollerFrom,
 } from "../scripts/treasure/hoard-logic.mjs";
 import { seededRng } from "../scripts/lib/template-logic.mjs";
+import { stateRow } from "./importer/draft-hoard-spans.mjs";
 
 let n = 0;
 const ok = (cond, label) => { assert.ok(cond, label); n++; };
@@ -47,36 +48,38 @@ eq(parseDice("9").sides, null, "a whole number is not thrown");
 eq(parseDice("d"), null, "no faces");
 eq(parseDice("0d6"), null, "no dice");
 
-/* --- the cell grammar ------------------------------------------------------- */
-eq(parseCell("40% 1d4", { column: "c1" }), { terms: [{ chance: 40, count: "1d4", noun: null, column: "c1" }], note: null }, "chance, dice, noun left to the column");
-eq(parseCell("30% 1d6 glimmerstones").terms[0], { chance: 30, count: "1d6", noun: "glimmerstones", column: null }, "chance, dice, noun");
-eq(parseCell("2d6 wonders").terms[0].chance, null, "no chance is no throw");
-eq(parseCell("7 wonders").terms[0].count, "7", "a whole count");
-eq(parseCell("0% Nothing here").terms, [{ chance: 0, count: null, noun: null, column: null }], "a zero chance never fires and its remainder is not read");
-eq(parseCell("wonders 2").terms[0], { chance: null, count: "2", noun: "wonders", nounFirst: true, column: null }, "noun then count");
-eq(parseCell("10% wonders 3 (1,537gp)"), { terms: [{ chance: 10, count: "3", noun: "wonders", nounFirst: true, column: null }], note: "(1,537gp)" }, "a trailing average is set aside");
-ok(parseCell("whatever 2").terms[0].nounFirst === true, "a noun-first clause carries nounFirst");
-ok(parseCell("2 widget").terms[0].nounFirst !== true, "a count-first clause does not carry nounFirst");
-eq(parseCell("25% whatever 3 + 1 widget").terms.map((t) => [t.noun, t.count, t.nounFirst === true]), [["whatever", "3", true], ["widget", "1", false]], "a mixed cell reads one clause of each order");
-eq(parseCell("50% 1 thing, gizmo, or doodad; 20% 2 wonders").terms.map((t) => [t.chance, t.count, t.noun]), [[50, "1", "thing, gizmo, or doodad"], [20, "2", "wonders"]], "a semicolon splits; commas inside a noun do not");
-eq(parseCell("50% 1 wonders, 25% 1d2 relics, 5% 1 doodad").terms.map((t) => t.noun), ["wonders", "relics", "doodad"], "a comma before a figure splits");
-eq(parseCell("any 3 + 1 wonders + 2 relics").terms.map((t) => [t.noun, t.count]), [["any", "3"], ["wonders", "1"], ["relics", "2"]], "a plus splits");
-eq(parseCell("d100+80 gems").terms[0].count, "d100+80", "a count with a modifier");
-for (const empty of [null, undefined, "", "   ", "-", "—", "– –"]) eq(parseCell(empty), { terms: [], note: null }, `nothing in the cell: ${JSON.stringify(empty)}`);
+/* --- the cell's terms -------------------------------------------------------- */
+// An invented cell is stated by `stateRow` (a draft of its spans, proven by the transform), as an import states a page's.
+const terms = (cell, column = "c1") => readTerms(stateRow({ [column]: cell }), column);
+eq(terms("40% 1d4"), { terms: [{ chance: 40, count: "1d4", noun: null, column: "c1" }] }, "chance, dice, noun left to the column");
+eq(terms("30% 1d6 glimmerstones").terms[0], { chance: 30, count: "1d6", noun: "glimmerstones", column: "c1" }, "chance, dice, noun");
+eq(terms("2d6 wonders").terms[0].chance, null, "no chance is no throw");
+eq(terms("7 wonders").terms[0].count, "7", "a whole count");
+eq(terms("0% Nothing here").terms, [{ chance: 0, count: null, noun: null, column: "c1" }], "a zero chance never fires and its remainder is not read");
+eq(terms("wonders 2").terms[0], { chance: null, count: "2", noun: "wonders", nounFirst: true, column: "c1" }, "noun then count");
+eq(terms("10% wonders 3 (1,537gp)"), { terms: [{ chance: 10, count: "3", noun: "wonders", nounFirst: true, column: "c1" }] }, "a trailing average is covered and never rolled");
+ok(terms("whatever 2").terms[0].nounFirst === true, "a noun-first clause carries nounFirst");
+ok(terms("2 widget").terms[0].nounFirst !== true, "a count-first clause does not carry nounFirst");
+eq(terms("25% whatever 3 + 1 widget").terms.map((t) => [t.noun, t.count, t.nounFirst === true]), [["whatever", "3", true], ["widget", "1", false]], "a mixed cell reads one clause of each order");
+eq(terms("50% 1 thing, gizmo, or doodad; 20% 2 wonders").terms.map((t) => [t.chance, t.count, t.noun]), [[50, "1", "thing, gizmo, or doodad"], [20, "2", "wonders"]], "a semicolon splits; commas inside a noun do not");
+eq(terms("50% 1 wonders, 25% 1d2 relics, 5% 1 doodad").terms.map((t) => t.noun), ["wonders", "relics", "doodad"], "a comma before a figure splits");
+eq(terms("any 3 + 1 wonders + 2 relics").terms.map((t) => [t.noun, t.count]), [["any", "3"], ["wonders", "1"], ["relics", "2"]], "a plus splits");
+eq(terms("d100+80 gems").terms[0].count, "d100+80", "a count with a modifier");
+for (const empty of [null, undefined, "", "   ", "-", "—", "– –"]) eq(terms(empty), { terms: [] }, `nothing in the cell: ${JSON.stringify(empty)}`);
+eq(readTerms({ c1: "-" }, "c1"), { terms: [] }, "a bare dash with no terms stated is nothing too");
+eq(readTerms({ c1: "30% 1d4" }, "c1"), { error: { code: "terms-missing", column: "c1" } }, "a cell with text and no stated terms is refused, never read from its text");
 
 // Failing cells are typed results and never throw.
-for (const bad of ["???", "wonders", "ten glimmerstones"]) {
-  const r = parseCell(bad);
-  ok(r.error?.code === "unparseable" && r.error.cell === bad, `unparseable cell: ${bad}`);
-}
-eq(parseCell("3% wonders").error.code, "missing-count", "a chance and a noun with no count is not guessed at 1");
-eq(parseCell("30%").error.code, "missing-count", "a chance alone");
-eq(parseCell("130% 1d4").error.code, "bad-chance", "a chance above 100");
-eq(parseCell("20% 1d4; ???").terms.map((t) => [t.chance, t.count]), [[20, "1d4"]], "a clause that does not read leaves the others of its cell read");
-eq(parseCell("20% 1d4; ???").errors, [{ code: "unparseable", text: "???", clause: "???", cell: "20% 1d4; ???" }], "the refused clause is its own error, with its text and the raw cell");
-eq(parseCell("35% 2d2 alphas, 30% 1 betas, 2% gammas").errors.map((e) => [e.code, e.clause]), [["missing-count", "2% gammas"]], "a chance and a noun with no count is refused alone");
-eq(parseCell("10% 1 alphas (5gp)").errors, undefined, "a cell whose clauses all read carries no errors");
-eq(parseCell("???; 4% gammas; 130% 1d4").error, { code: "unparseable", text: "???", clause: "???", cell: "???; 4% gammas; 130% 1d4" }, "a cell no clause of which reads is one cell-level error, the first clause's");
+eq(terms("130% 1d4").error, { code: "terms-missing", column: "c1" }, "spans that do not read the cell leave it with no terms");
+for (const bad of ["wonders", "ten glimmerstones", "30%"]) eq(terms(bad).error.code, "count-blank", `a clause with no count: ${bad}`);
+eq(terms("3% wonders").error.code, "count-blank", "a chance and a noun with no count is not guessed at 1");
+eq(readTerms({ terms: { c1: [{ chance: 130, count: "1d4", noun: null }] } }, "c1").error.code, "bad-chance", "a chance above 100");
+eq(readTerms({ terms: { c1: [{ chance: 20, count: "1d4", noun: null }, { chance: 5, count: "", noun: "gammas" }] } }, "c1").terms.map((t) => t.chance), [20], "a clause that does not read leaves the others of its cell read");
+eq(readTerms({ terms: { c1: [{ chance: 20, count: "1d4" }, { chance: 5, count: null, noun: "gammas" }] } }, "c1").errors, [{ code: "count-blank", column: "c1", clause: 1 }], "the refused clause is its own error, placed in its cell");
+eq(readTerms({ terms: { c1: [{ chance: 5, count: null, noun: "gammas" }, { chance: 4, noun: "deltas" }] } }, "c1").error, { code: "count-blank", column: "c1", clause: 0 }, "a cell no clause of which reads is one cell-level error, the first clause's");
+eq(readTerms({ terms: { c1: [{ chance: 5, noun: "gammas", count: 3 }] } }, "c1").terms[0].count, "3", "a Judge's count may be typed as a figure");
+eq(terms("35% 2d2 alphas, 30% 1 betas, 2% gammas").errors.map((e) => [e.code, e.clause]), [["count-blank", 2]], "a chance and a noun with no count is refused alone");
+eq(terms("10% 1 alphas (5gp)").errors, undefined, "a cell whose clauses all read carries no errors");
 
 /* --- nouns matched against the kinds passed in ------------------------------- */
 const KINDS = [
@@ -129,7 +132,7 @@ eq(rollOnBands({ bands: D7 }, "2d3", scripted(6)).row.value, "9", "a multi-die e
 eq(rollChecked(scripted(null), "1d4").error.code, "roll-failed", "a roller that returns no total");
 
 /* --- the chance throw, at both edges ------------------------------------------ */
-const ROW = (cell, col = "c1") => ({ type: { rows: { ZZ9: { category: "x", avgValue: "1", [col]: cell } }, cite: "INV type" } });
+const ROW = (cell, col = "c1") => ({ type: { rows: { ZZ9: stateRow({ category: "x", avgValue: "1", [col]: cell }) }, cite: "INV type" } });
 const dealCell = (cell, rolls, extra = {}) => dealHoard({ type: "ZZ9", tables: ROW(cell), kinds: KINDS, roll: scripted(...rolls), units: { coin: 37 }, ...extra });
 eq(dealCell("30% 1d4", [30, 2]).cards.length, 1, "a throw equal to the chance succeeds");
 eq(dealCell("30% 1d4", [31]).cards.length, 0, "a throw one above the chance fails");
@@ -147,7 +150,7 @@ const VALUES = {
   jv: { cite: "INV jewelry list", die: "1d7", bands: [{ min: 1, max: 4, value: "40", type: "Armlet" }, { min: 5, max: 7, value: "90", type: "Circlet" }] },
 };
 const TABLES = {
-  type: { cite: "INV type", rows: { ZZ9: { category: "Hoarder", avgValue: "123gp", c1: "100% 1d4", c2: "0% None", gems: "100% 2 glimmerstones", jewelry: "50% 1d3 bangles", magic: "wonders 2; 100% 1 thing, gizmo, or doodad (777gp)" } } },
+  type: { cite: "INV type", rows: { ZZ9: stateRow({ category: "Hoarder", avgValue: "123gp", c1: "100% 1d4", c2: "0% None", gems: "100% 2 glimmerstones", jewelry: "50% 1d3 bangles", magic: "wonders 2; 100% 1 thing, gizmo, or doodad (777gp)" }) } },
   values: VALUES,
 };
 let deal = dealHoard({ type: "ZZ9", tables: TABLES, kinds: KINDS, roll: scripted(40, 3, 7, 3, 8, 51, 100), units: { coin: 37 } });
@@ -165,7 +168,7 @@ ok(deal.audit.filter((a) => a.expr === "2d4").every((a) => a.min === 2 && a.max 
 eq(deal.audit.find((a) => a.chance === 50), { where: "ZZ9.jewelry", expr: "1d100", sides: 100, min: 1, max: 100, total: 51, cite: "INV type", chance: 50, hit: false }, "the missed chance is in the audit");
 
 // The jewelry list rolled on its own die.
-const JEW = { ...TABLES, type: { cite: "INV type", rows: { ZZ9: { jewelry: "1 bangles" } } } };
+const JEW = { ...TABLES, type: { cite: "INV type", rows: { ZZ9: stateRow({ jewelry: "1 bangles" }) } } };
 deal = dealHoard({ type: "ZZ9", tables: JEW, kinds: KINDS, roll: scripted(5), units: {} });
 eq(deal.cards, [{ pool: "jewelry", valueGp: 90, label: "Circlet", cite: "INV jewelry list" }], "a whole-number count is not thrown, the unit is");
 eq(deal.audit[0].expr, "1d7", "the jewelry list is thrown on the die its kind declares");
@@ -213,9 +216,9 @@ eq(dealHoard({ type: "ZZ9", tables: { ...JEW, values: { ...VALUES, jv: THROWN } 
 }
 
 // Failures are reported beside what still dealt.
-const MIXED = { ...TABLES, type: { cite: "INV type", rows: { ZZ9: { c1: "100% 1d4", c2: "100% 1d4", gems: "100% 1 fizzlers", jewelry: "???", magic: "1 wonders" } } } };
+const MIXED = { ...TABLES, type: { cite: "INV type", rows: { ZZ9: stateRow({ c1: "100% 1d4", c2: "100% 1d4", gems: "100% 1 fizzlers", jewelry: "bangles", magic: "1 wonders" }) } } };
 deal = dealHoard({ type: "ZZ9", tables: MIXED, kinds: KINDS, roll: scripted(10, 2, 10, 2), units: { c1: 37 } });
-eq(deal.errors.map((e) => [e.where, e.code]), [["ZZ9.c1", "unit-missing"], ["ZZ9.c2", "unit-missing"], ["ZZ9.gems", "unknown-noun"], ["ZZ9.jewelry", "unparseable"]], "each failure is typed and placed, in column order");
+eq(deal.errors.map((e) => [e.where, e.code]), [["ZZ9.c1", "unit-missing"], ["ZZ9.c2", "unit-missing"], ["ZZ9.gems", "unknown-noun"], ["ZZ9.jewelry", "count-blank"]], "each failure is typed and placed, in column order");
 eq(deal.cards.map((c) => c.pool), ["magic"], "what could be dealt still is");
 eq(deal.errors[2].noun, "fizzlers", "an unmatched noun is named, not dropped");
 {
@@ -225,18 +228,18 @@ eq(deal.errors[2].noun, "fizzlers", "an unmatched noun is named, not dropped");
   const dealMagic = (roll, c = cell) => dealHoard({ type: "ZZ9", tables: ROW(c, "magic"), kinds: KINDS2, roll, units: {} });
   const rolls = scripted(35, 2, 30);
   const d = dealMagic(rolls);
-  eq(d.errors, [{ code: "missing-count", text: "2% gammas", clause: "2% gammas", cell, where: "ZZ9.magic" }], "exactly one missing-count, placed at the cell's where");
+  eq(d.errors, [{ code: "count-blank", column: "magic", clause: 2, where: "ZZ9.magic" }], "exactly one count-blank, placed at the cell's where, and no count guessed for it");
   eq(d.cards.map((c) => c.tableRef), ["tref-a", "tref-a", "tref-b"], "the alphas and the betas are dealt");
   eq(rolls.asked, ["1d100", "2d2", "1d100"], "the refused clause throws nothing and no count is supplied for it");
   let sound = true;
   const seeded = rollerFrom(seededRng(5));
   for (let i = 0; i < 100; i++) {
     const r = dealMagic(seeded);
-    if (r.errors.length !== 1 || r.errors[0].code !== "missing-count" || r.errors[0].where !== "ZZ9.magic" || r.cards.some((c) => c.tableRef === undefined || !["tref-a", "tref-b"].includes(c.tableRef))) sound = false;
+    if (r.errors.length !== 1 || r.errors[0].code !== "count-blank" || r.errors[0].where !== "ZZ9.magic" || r.cards.some((c) => c.tableRef === undefined || !["tref-a", "tref-b"].includes(c.tableRef))) sound = false;
   }
   ok(sound, "on a seeded roller each deal reports the one refusal and deals no card for it");
   const none = dealMagic(scripted(), "2% gammas; ???");
-  eq([none.cards, none.errors.map((e) => [e.code, e.where])], [[], [["missing-count", "ZZ9.magic"]]], "a cell no clause of which reads is one error and deals nothing");
+  eq([none.cards, none.errors.map((e) => [e.code, e.where])], [[], [["count-blank", "ZZ9.magic"]]], "a cell no clause of which reads is one error and deals nothing");
   eq(dealMagic(scripted(), "").errors, [], "an empty cell is nothing");
   eq(dealMagic(scripted(), "-").cards, [], "a bare dash deals nothing");
 }
@@ -253,7 +256,7 @@ eq(dealCell("100% 1d4", [100, 2], { units: { coin: { c1: 5 } } }).cards[0].coin.
 
 /* --- special treasure ---------------------------------------------------------- */
 const SPECIAL_BANDS = [{ min: 1, max: 1, result: "stays" }, { min: 2, max: 2, result: "40 quills" }, { min: 3, max: 3, result: "2d3 crates of flotsam" }, { min: 4, max: 4, result: "a bauble" }];
-const withSpecial = (special, row) => ({ type: { cite: "INV type", rows: { ZY1: row } }, values: VALUES, special });
+const withSpecial = (special, row) => ({ type: { cite: "INV type", rows: { ZY1: stateRow(row) } }, values: VALUES, special });
 const SPECIAL = { c1: { bands: SPECIAL_BANDS, die: "1d4", per: 50, cite: "INV special c1", keep: ["Stays"] } };
 const dealSp = (row, rolls, special = SPECIAL, extra = {}) => dealHoard({ type: "ZY1", tables: withSpecial(special, row), kinds: KINDS, roll: scripted(...rolls), units: { coin: 37 }, ...extra });
 // 4 x 37 = 148 coin = two lots of 50 and a remainder of 48.

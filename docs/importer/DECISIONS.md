@@ -4998,3 +4998,18 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 - Strongest counter, medium: the rule changes the gate so that a migration can pass, which looks like the workaround the owner ruled out. It is medium and not high for three reasons. It frees only listings the census proves never served. The backtest over the last 12 ratchet-touching commits changed no landed outcome. The negative control, rr dropped from M199's migration, is still refused.
 
 **Cost.** The rule trusts a row's `kinds`. A row whose `kinds` list is incomplete could drop a book that a kind outside the list serves, and only the printed skip line puts that before a reviewer.
+
+## 2026-12-11 — A treasure type's cells are stated by spans and stored as terms, and a clause with no printed count stays blank (M138, T-1294)
+
+The owner: "the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: the deal's `parseClause` is deleted with row M138 rather than widened to read the one clause that printed no count; the cells are read at import by position and the deal reads none of the page's text.
+
+**Ruled.**
+- **The extraction map states each cell by position.** `table-extractions-treasure-cells.mjs` holds, for each of the five printed grids (Journal classic and heroic, Tome classic, heroic and gritty), every cell's clauses (a chance, a count and a noun as token spans, `first` where the noun precedes the count) and the spans no clause reads (`cover`). `emit.merge` copies each letter's entry into its raw row, as the wound tables do; the Journal's and the Tome's printings differ in 19 and 29 cells, so each has its own map.
+- **`transforms/hoard-cells.mjs` proves and reads them.** Every token of a cell stands in exactly one span, a chance is one percentage, a count one dice or whole token (or a number word or article, read as that count), a noun words only. `treasure-binding.mjs` `assembleTreasureTables` adds each row's `terms` (by column, `{chance, count, noun, nounFirst?}`); `check-treasure-tables.mjs` holds both local books to the same proof, 90 rows of 90 read.
+- **The deal reads `terms` and never the cell's text** (`hoard-logic.mjs` `readTerms`); `hoard-map.mjs` builds a column's kinds from the same terms. A Judge edits a chance, count or noun in the type row's `terms` column (a json column of the treasure codec), and `fromDocs` returns the edit.
+- **A clause whose page prints no count states none, and the count stays blank.** No count is minted: the clause is `count-blank`, left out of the deal, and the notice names the table and row to fill. One clause of the 720 cells is such a clause (Tome gritty, one type, magic). The notice and `terms-missing` (a world imported before this change, one line per type) are guidance; only a fault of the deal keeps the console (`dealMessages` `fault`).
+- **`assembleTypes` (U047, unaudited) is not touched.** A touch of an unaudited row asks a transform to name every book the cookbook holds (17), none of which prints a treasure type but two; the terms attach in `assembleTreasureTables` instead, and U047 keeps its row until it is audited.
+
+**New evidence.** None needed against a ruling less than seven days old: this reverses none. It carries out 2026-12-10, "The treasure and harvest tables are RollTables of the rules compendium (T3b)", for the one column that table left as text read at use.
+
+**Cost.** A world imported before this change deals no type until the books are imported again. The Journal's heroic first type no longer carries a stray comma after a noun in its magic cell, so its magic placeholders (18 rows of the Journal's heroic grid) now name the noun clean and are no longer refused as compound.

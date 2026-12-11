@@ -4,15 +4,17 @@
  * no Foundry, no registry. Every table, every cite, every kind name, every
  * unit and every die arrives as an argument, because every one of them is
  * printed and is read from the Judge's own copy (`ip-doctrine.md`). The module
- * knows the procedure: a cell may open with a chance, then a count, then a
- * noun; a chance is a percentile throw; a count is rolled, then each unit is
- * thrown on a band list; a lot of coin, or one gem or piece of jewelry, may be
- * swapped for a special treasure.
+ * knows the procedure: a cell holds clauses, each a chance, a count and a noun
+ * the import read out of the page's text (a row's `terms`, by column; the
+ * engine reads no cell text); a chance is a percentile throw; a count is
+ * rolled, then each unit is thrown on a band list; a lot of coin, or one gem
+ * or piece of jewelry, may be swapped for a special treasure.
  *
- * Nothing is guessed. A cell that does not read, a noun no kind names, a band
- * list that does not tile the die it is rolled on, a die that was not
- * supplied, a roll the die cannot make: each is a typed `{error: {code, ...}}`
- * the caller localizes, and the rest of the hoard is still dealt.
+ * Nothing is guessed. A clause with no count, a cell with no terms, a noun no
+ * kind names, a band list that does not tile the die it is rolled on, a die
+ * that was not supplied, a roll the die cannot make: each is a typed
+ * `{error: {code, ...}}` the caller localizes, and the rest of the hoard is
+ * still dealt.
  *
  * ## Contracts
  *
@@ -37,8 +39,8 @@
 
 import { rollDice } from "../lib/template-logic.mjs";
 
-/** Columns of a type row that are labels, not cells to roll. */
-const LABEL_KEYS = new Set(["category", "avgValue"]);
+/** Columns of a type row that are labels or the row's stated terms, not cells to roll. */
+const LABEL_KEYS = new Set(["category", "avgValue", "terms"]);
 
 /** Faces of the percentile die a cell's chance is thrown on. */
 const PERCENTILE = "1d100";
@@ -54,7 +56,6 @@ export const fold = (s) =>
     .replace(/\s+/g, " ")
     .replace(/^[\s.,;:]+|[\s.,;:]+$/g, "");
 
-const DICE_SRC = "\\d*d\\d+(?:[+-]\\d+)?|\\d+";
 const DICE_RE = /^(\d*)d(\d+)([+-]\d+)?$/i;
 
 /**
@@ -157,71 +158,45 @@ export function rollOnBands(table, die, roll, { exact = false } = {}) {
   return hit ? { row: hit.row, roll: r } : err("band-gap", { at: r.total });
 }
 
-/**
- * One clause of a cell read into `{chance, count, noun}`: an optional chance
- * (`N%`), then a count (dice or a whole number) and a noun in either order, the
- * noun optional when the column names it. A clause that puts its noun before
- * its count also carries `nounFirst: true`; a count-first clause does not. A
- * chance of zero is a clause that never fires and its remainder is not read.
- * `count` is null only for a clause that never fires.
- */
-function parseClause(text) {
-  let s = text.trim();
-  const c = /^(\d{1,3})\s*%\s*(.*)$/.exec(s);
-  let chance = null;
-  if (c) {
-    chance = Number(c[1]);
-    s = c[2].trim();
-    if (chance === 0) return { chance: 0, count: null, noun: null };
-    if (chance > 100) return err("bad-chance", { text });
-  }
-  if (!s) return err("missing-count", { text });
-  const front = new RegExp(`^(${DICE_SRC})\\s*(.*)$`, "i").exec(s);
-  if (front && parseDice(front[1])) return { chance, count: front[1], noun: front[2].trim() || null };
-  const back = new RegExp(`^(\\D.*?)\\s*(${DICE_SRC})$`, "i").exec(s);
-  if (back && parseDice(back[2])) return { chance, count: back[2], noun: back[1].trim(), nounFirst: true };
-  return err(chance == null ? "unparseable" : "missing-count", { text });
-}
-
-const NOTE_RE = /\s*\(\s*[\d,.]+\s*[^\s\d()]*\s*\)\s*$/;
-const SPLIT_RE = /\s*(?:;|,(?=\s+\d)|\s\+\s)\s*/;
+/** A cell with nothing in it: blank or a bare dash. */
 const EMPTY_RE = /^[-–—\s]*$/;
 
 /**
- * Read one treasure-type cell exactly as the importer delivers it, the page's
- * own text. Clauses are separated by `;`, by a comma before a figure, or by
- * ` + `; each is `[chance%] count [noun]` or `[chance%] noun count`. A trailing
- * parenthesized figure (an average) is set aside as `note` and never rolled. An
- * empty cell, a null cell and a bare dash are a cell with nothing in it.
+ * The clauses of one cell of a treasure-type row, from the row's stated
+ * `terms[column]` (`{chance, count, noun, nounFirst?}` each; `chance` null
+ * for a clause thrown for no chance, `noun` null where the column names it, a
+ * zero `chance` a clause that never fires). A blank cell with no terms is a
+ * cell with nothing in it. A clause that does not read is refused alone: its
+ * typed error joins `errors` and the other clauses of the cell still read. A
+ * clause with no count (the page prints none, and no Judge has given one) is
+ * refused as `count-blank`, never read as one. The cell-level `error` is
+ * returned where the cell has no stated terms, or where no clause reads.
  *
- * A clause that does not read is refused alone: its typed error joins `errors`
- * and the other clauses of the cell still read. No count, chance or noun is
- * supplied for a refused clause. The cell-level `error` (the first clause's)
- * is returned only when no clause reads at all.
- *
- * @param {string|null} cell
- * @param {{column?: string}} [opts] the column key, a hint for a clause with no noun
- * @returns {{terms: object[], note: string|null, errors?: object[]}|{error: object}}
+ * @param {object} row a type row: its cell texts and `terms`
+ * @param {string} column the cell's column key
+ * @returns {{terms: object[], errors?: object[]}|{error: object}}
  *   each term is `{chance, count, noun, column}`, plus `nounFirst: true` where
- *   the clause printed its noun before its count; each of `errors` (present
- *   only when a clause was refused) is the clause's error with the `clause`
- *   text and the raw `cell`
+ *   the clause printed its noun before its count; each of `errors` is the
+ *   clause's error with its `column` and place in the cell (`clause`)
  */
-export function parseCell(cell, { column = null } = {}) {
-  const raw = String(cell ?? "").replace(/\s+/g, " ").trim();
-  if (EMPTY_RE.test(raw)) return { terms: [], note: null };
-  const m = NOTE_RE.exec(raw);
-  const body = m ? raw.slice(0, m.index) : raw;
+export function readTerms(row, column) {
+  const stored = row?.terms?.[column];
+  if (!Array.isArray(stored)) return EMPTY_RE.test(String(row?.[column] ?? "")) ? { terms: [] } : err("terms-missing", { column });
   const terms = [];
   const errors = [];
-  for (const part of body.split(SPLIT_RE)) {
-    if (!part) continue;
-    const t = parseClause(part);
-    if (t.error) errors.push({ ...t.error, clause: part, cell: raw });
-    else terms.push({ ...t, column });
-  }
-  if (!terms.length) return errors.length ? { error: errors[0] } : err("unparseable", { cell: raw });
-  return { terms, note: m ? m[0].trim() : null, ...(errors.length ? { errors } : {}) };
+  stored.forEach((one, clause) => {
+    const refuse = (code, rest = {}) => errors.push({ ...err(code, rest).error, column, clause });
+    if (!one || typeof one !== "object") return refuse("unreadable");
+    const chance = one.chance ?? null;
+    if (chance !== null && !(Number.isInteger(chance) && chance >= 0 && chance <= 100)) return refuse("bad-chance");
+    if (chance === 0) { terms.push({ chance: 0, count: null, noun: null, column }); return; }
+    const count = one.count === undefined || one.count === null ? "" : String(one.count).trim();
+    if (!count) return refuse("count-blank");
+    const noun = typeof one.noun === "string" && one.noun.trim() ? one.noun.trim() : null;
+    terms.push({ chance, count, noun, ...(one.nounFirst === true ? { nounFirst: true } : {}), column });
+  });
+  if (!terms.length && errors.length) return { error: errors[0] };
+  return { terms, ...(errors.length ? { errors } : {}) };
 }
 
 /**
@@ -320,10 +295,10 @@ export function dealHoard({ type, tables, kinds, roll, units = {}, special = tru
     return r;
   };
 
-  for (const [column, cell] of Object.entries(row)) {
+  for (const column of Object.keys(row)) {
     if (LABEL_KEYS.has(column)) continue;
     const where = `${type}.${column}`;
-    const parsed = parseCell(cell, { column });
+    const parsed = readTerms(row, column);
     if (parsed.error) { fail(parsed, where); continue; }
     for (const refused of parsed.errors ?? []) fail({ error: refused }, where);
     for (const term of parsed.terms) {

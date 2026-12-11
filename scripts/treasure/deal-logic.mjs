@@ -216,21 +216,27 @@ export function tableWaiting(view, { isGM, seated, owner = false }) {
   return { waiting: true, stripped: true, count: dealLines(pot.deal).length, view: stripped };
 }
 
-/** The per-letter error codes a deal words by name; any other code is worded generically with the code in it. */
-export const DEAL_ERROR_CODES = Object.freeze(["not-imported", "unknown-type", "unknown-style", "column-skipped", "special-missing", "coin-missing", MAGIC_ERROR]);
+/**
+ * The per-letter error codes a deal words by name, each a state the Judge acts
+ * on (a book to import, a clause to give a count): guidance, not a fault. Any
+ * other code is a fault of the deal, worded generically with the code in it.
+ */
+export const DEAL_ERROR_CODES = Object.freeze(["not-imported", "unknown-type", "unknown-style", "column-skipped", "special-missing", "coin-missing", "count-blank", "terms-missing", MAGIC_ERROR]);
 
 /** The reasons a deal refuses that the window words itself; the two lair reasons are the warning's, so the window says nothing for them. */
 export const DEAL_REFUSAL_WORDED = Object.freeze([REFUSAL.notAllowed, REFUSAL.phase, REFUSAL.empty]);
 
 /**
  * What to tell the Judge about a deal's outcome: a list of
- * `{level, key, args}` where `key` is a lang key under `ACKS-TREASURE.`.
+ * `{level, key, args}` where `key` is a lang key under `ACKS-TREASURE.`,
+ * plus `fault: true` on a message that reports a fault of the deal, which the
+ * console records; any other message is guidance or information.
  * A refusal says its reason (the lair reasons say nothing: the warning is
  * their answer); a deal that staged nothing says so; every distinct error of
  * every letter is worded once, naming the letter; a deal that staged cards
  * says how many and for which letters.
  * @param {{ok: boolean, reason?: string, dealt?: Array<{letter: string, cards: number, errors: object[]}>, staged?: string[]}} outcome `runLetterDeal`'s result
- * @returns {Array<{level: "info"|"warn", key: string, args: object}>}
+ * @returns {Array<{level: "info"|"warn", key: string, args: object, fault?: true}>}
  */
 export function dealMessages(outcome) {
   if (!outcome) return [];
@@ -244,10 +250,11 @@ export function dealMessages(outcome) {
     const seen = new Set();
     for (const error of one.errors ?? []) {
       const code = DEAL_ERROR_CODES.includes(error?.code) ? error.code : "other";
-      const id = `${code}|${error?.column ?? ""}|${code === "other" ? error?.code : ""}`;
+      // A letter whose cells have no stated terms is one line, whatever columns it lacks them in.
+      const id = `${code}|${code === "terms-missing" ? "" : (error?.column ?? "")}|${code === "other" ? error?.code : ""}`;
       if (seen.has(id)) continue;
       seen.add(id);
-      messages.push({ level: "warn", key: `deal.error.${code}`, args: { letter: one.letter, column: error?.column ?? "", style: error?.style ?? "", code: error?.code ?? "" } });
+      messages.push({ level: "warn", key: `deal.error.${code}`, args: { letter: one.letter, column: error?.column ?? "", style: error?.style ?? "", code: error?.code ?? "" }, ...(code === "other" ? { fault: true } : {}) });
     }
   }
   const cards = (outcome.staged ?? []).length;

@@ -5,6 +5,7 @@
  * here is this file's own invention.
  */
 import assert from "node:assert/strict";
+import { stateRow } from "./importer/draft-hoard-spans.mjs";
 
 let checks = 0;
 const ok = (cond, msg) => {
@@ -328,9 +329,9 @@ const staged = (deal = {}) => L.normalizePot({ phase: PHASE.staging, deal });
     cites: { typeClassic: "INV p. 1" },
     tables: {
       typeClassic: {
-        Y: { category: "Odds", avgValue: null, cp: "2", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null },
-        Z: { category: "Odds", avgValue: null, cp: "90", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null },
-        W: { category: "Odds", avgValue: null, cp: null, sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: "100% 1 widgets" },
+        Y: stateRow({ category: "Odds", avgValue: null, cp: "2", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null }),
+        Z: stateRow({ category: "Odds", avgValue: null, cp: "90", sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: null }),
+        W: stateRow({ category: "Odds", avgValue: null, cp: null, sp: null, ep: null, gp: null, pp: null, gems: null, jewelry: null, magic: "100% 1 widgets" }),
       },
       typeUnits: { classic: { cp: "37s" } },
     },

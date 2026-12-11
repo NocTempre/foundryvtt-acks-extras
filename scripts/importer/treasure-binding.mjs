@@ -18,6 +18,7 @@
  */
 import { TYPE_LETTERS } from "./table-extractions-treasure.mjs";
 import { foldLabel, holdsKey, printKey } from "./printed-name.mjs";
+import { splitStated, withTerms } from "./transforms/hoard-cells.mjs";
 
 /** The registry document the treasure tables are read into. */
 export const TREASURE_DOC_ID = "treasure";
@@ -153,13 +154,17 @@ export function assembleTypes(raw) {
 
 /**
  * The treasure tables from the raw ones. Pure. Each table assembles
- * independently, so a partial import still yields what its pages held.
+ * independently, so a partial import still yields what its pages held. A
+ * treasure-type row gains its `terms`: the clauses each cell prints, read
+ * through the spans the raw row carries
+ * (`table-extractions-treasure-cells.mjs`, `transforms/hoard-cells.mjs`).
  */
 export function assembleTreasureTables(raw = {}) {
   const out = {};
   for (const [rawKey, key] of Object.entries(TYPE_RAW_KEYS)) {
-    const table = assembleTypes(raw[rawKey]);
-    if (table) out[key] = table;
+    const { cells, stated } = splitStated(raw[rawKey]);
+    const table = assembleTypes(cells);
+    if (table) out[key] = withTerms(table, stated);
   }
   for (const [rawKey, key] of Object.entries(VALUE_RAW_KEYS)) {
     const bands = assembleBands([raw[rawKey]], (r) => (clean(r.value) && clean(r.type) ? { value: clean(r.value), type: sentence(r.type) } : null));

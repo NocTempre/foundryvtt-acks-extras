@@ -231,4 +231,3 @@
 {"id":"M263","path":"scripts/markets/rules/imports.mjs","symbol":"parseHubWait","what":"function","reads":"records","sourceReads":{},"kinds":[],"sources":{"rr":"*"},"adapter":null,"transform":null,"note":"numeric cell"}
 {"id":"M264","path":"scripts/markets/rules/routes.mjs","symbol":"parseMiles","what":"function","reads":"records","sourceReads":{},"kinds":[],"sources":{"rr":"*"},"adapter":null,"transform":null,"note":"numeric cell"}
 {"id":"M265","path":"scripts/monsters/outside-reference.mjs","symbol":"readBeastCell","what":"function","reads":"records","sourceReads":{},"kinds":[],"sources":{"jj":"*"},"adapter":null,"transform":null,"note":"typed cells"}
-{"id":"M138","path":"scripts/treasure/hoard-logic.mjs","symbol":"parseClause","what":"function","reads":"records","sourceReads":{},"kinds":[],"sources":{"tt":"*","mm":"*"},"adapter":null,"transform":null,"note":"typed hoard clause cells"}

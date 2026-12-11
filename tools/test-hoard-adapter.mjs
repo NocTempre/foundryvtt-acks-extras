@@ -4,6 +4,7 @@
  * are invented; the mapping itself is `test-hoard-map.mjs`.
  */
 import assert from "node:assert/strict";
+import { stateRow } from "./importer/draft-hoard-spans.mjs";
 
 const coins = [
   { name: "Brass", type: "money", system: { coppervalue: 100, quantity: 1, unitweight: 1 } },
@@ -38,7 +39,7 @@ registerTable({
   id: "treasure",
   cites: { typeClassic: "INV p. 1" },
   tables: {
-    typeClassic: { Z: { category: "Odds", avgValue: null, cp: "2", sp: null, ep: null, gp: "3", pp: null, gems: null, jewelry: null, magic: null } },
+    typeClassic: { Z: stateRow({ category: "Odds", avgValue: null, cp: "2", sp: null, ep: null, gp: "3", pp: null, gems: null, jewelry: null, magic: null }) },
     typeUnits: { classic: { cp: "37s", gp: "37s" } },
   },
 }, { priority: PRIORITY.WORLD });
@@ -52,7 +53,7 @@ eq(got.cite, "INV p. 1", "the cite is the registry's for the type table");
 eq(got.toggles, toggles, "forceCursed and noMagic are handed back as they came");
 
 const asked = await dealHoard({ letter: "Z", special: true });
-eq(asked.errors, [{ code: "special-missing" }], "special treasure asked for and not imported is named once");
+eq(asked.errors, [{ code: "special-missing", style: "classic" }], "special treasure asked for and not imported is named once, with the style it was asked in");
 
 shelf = [coins[0]];
 const noTin = await dealHoard({ letter: "Z" });

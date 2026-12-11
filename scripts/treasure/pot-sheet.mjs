@@ -744,7 +744,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
         return;
       }
       const outcome = await dealLettersIntoPot(this.document, { letters, style: deal.style, special: deal.special, confirmLair: confirmed ? () => true : undefined });
-      for (const m of dealMessages(outcome)) (m.key.startsWith("deal.error.") ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
+      for (const m of dealMessages(outcome)) (m.fault ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
     } catch (err) {
       console.error(`${MODULE_ID} | treasure deal failed`, err);
       notifyFault("error", loc("deal.refuse.failed"));
