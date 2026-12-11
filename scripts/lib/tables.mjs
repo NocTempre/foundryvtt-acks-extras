@@ -266,6 +266,18 @@ export function held(docId, tableIds) {
 }
 
 /**
+ * Whether a load of any table of `docId` ended without it (`state` `failed`):
+ * a read path that starts loads asks this first, since only an explicit
+ * `ensure` retries a failed table.
+ * @param {string} docId
+ * @returns {boolean}
+ */
+export function hasFailed(docId) {
+  for (const key of _failed) if (key.startsWith(`${docId}\0`)) return true;
+  return false;
+}
+
+/**
  * Whether the tables are settled: every named table is decoded by the provider,
  * or the provider cannot supply it, so a read of it is the blank the feature
  * answers by its own rule. False when any is pending or failed. This is THE

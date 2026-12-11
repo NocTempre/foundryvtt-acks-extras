@@ -8,7 +8,7 @@
  * a refusal is made. Foundry-free: `ui` and `game` are read from `globalThis` when
  * a refusal is shown.
  */
-import { ensure, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
+import { ensure, hasFailed, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
 
 /** Whether a thrown value is a `TableNotInHand`, whichever copy of the registry made it. */
 const isNotInHand = (err) => err instanceof TableNotInHand || err?.name === "TableNotInHand";
@@ -194,9 +194,11 @@ export function ruleSets(definitions) {
 
 /**
  * Wrap a synchronous public API export: it answers `fn(...args)` while the set
- * is in hand, and otherwise starts the set's load without awaiting it and
- * answers `null`, so a caller that asks again after the load gets the figure.
- * Keeps `this`.
+ * is in hand, and otherwise answers `null` and starts the set's load without
+ * awaiting it, so a caller that asks again after the load gets the figure. A
+ * set holding a failed table starts nothing: an export called from a render
+ * would retry it on every draw, and only an explicit load retries one. Keeps
+ * `this`.
  * @param {RuleSet} set
  * @param {Function} fn
  * @returns {(...args: any[]) => any}
@@ -204,7 +206,7 @@ export function ruleSets(definitions) {
 export function whenInHand(set, fn) {
   return function (...args) {
     if (!set.inHand()) {
-      set.load();
+      if (!set.docs.some(hasFailed)) set.load();
       return null;
     }
     return fn.apply(this, args);
