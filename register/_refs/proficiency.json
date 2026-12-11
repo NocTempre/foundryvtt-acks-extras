@@ -245,7 +245,8 @@
       "ref": "def.skill.pickpocketing"
     },
     "and Labor or riding": {
-      "key": "andLaborOrRiding"
+      "key": "andLaborOrRiding",
+      "text": "Labor or riding"
     },
     "Bargaining": {
       "key": "bargaining",

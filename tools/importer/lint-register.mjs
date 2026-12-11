@@ -43,6 +43,13 @@ const MAX_PATTERN = 200; // a regex locator, validated by looksLikeRegex
 const COMPOSITE_ID = /^[a-z][a-z0-9]{1,3}\.[A-Za-z0-9-]+$/; // book ids may carry digits (ax2, ax3)
 const DEF_ID = /^def\.[a-z]+\.[A-Za-z0-9-]+$/;
 const KIND_ID = /^kind\.[a-z][A-Za-z0-9]*$/;
+/** Whether `text` is a run of whole words of `token`, in order and adjacent: a trim, never new words. */
+const wordRunOf = (text, token) => {
+  if (typeof text !== "string" || !text.trim()) return false;
+  const want = text.trim().split(/\s+/);
+  const have = token.trim().split(/\s+/);
+  return have.some((_, i) => want.every((w, j) => have[i + j] === w));
+};
 // What a kind's entries become at import; the binding reads the same rows.
 const BINDS = new Set(["ability"]);
 const SHAPES = new Set(["open", "descriptor", "keyword", "table"]);
@@ -1071,6 +1078,9 @@ if (fs.existsSync(refsDir)) {
         if (token.length > MAX_STR) err(`${label}: token "${token.slice(0, 20)}…" too long`);
         if (row.ref && !DEF_ID.test(row.ref)) err(`${label}: token "${token}" bad ref "${row.ref}"`);
         if (row.ref && !(r.nodes ?? {})[row.ref]) err(`${label}: token "${token}" ref ${row.ref} has no node in this registry`);
+        // A row's `text` names the line in place of its token (`executor.mjs` `lookup`), and may only trim it:
+        // a whole-word run of the printed token, never a word the page does not print there.
+        if ("text" in row && !wordRunOf(row.text, token)) err(`${label}: token "${token}" text "${row.text}" is not a whole-word run of the token`);
       }
       for (const [id, node] of Object.entries(r.nodes ?? {})) {
         if (!DEF_ID.test(id)) err(`${label}: bad node id "${id}"`);

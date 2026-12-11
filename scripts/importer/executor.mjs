@@ -213,6 +213,7 @@ export function convertName(registers, token) {
  */
 export function lookup(registers, tableName, token, misses) {
   const row = registers?.tables?.[tableName]?.[token];
+  // A row's own `text` (a trim of its token, `lint-register.mjs`) overrides the token: the spread stays after it.
   if (row) return { text: token, ...row };
 
   const conv = convertName(registers, token);
