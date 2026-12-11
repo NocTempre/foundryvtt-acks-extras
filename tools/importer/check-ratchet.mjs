@@ -62,7 +62,8 @@
  *          a kind from `kinds` is judged the same untouched or changed: the
  *          kind leaves only with changed code whose row reads fewer sources,
  *          or with a transform in the change that names an entry of that kind
- *          in a source the row served.
+ *          in a source the row served. A book that holds none of a row's kinds
+ *          was never served, and leaving it unnamed is not refused.
  *   grow   a row added, a read count raised, `sources` or `kinds` widened, or an
  *          entry new in `cookbook/*.json` whose kind a row's `kinds` holds,
  *          whichever book it is in (a book no row lists yet goes through the
@@ -292,9 +293,10 @@ const names = (literal, id) => literal === id || literal.startsWith(`${id}.`) ||
  * @param {{rows: object[]|null, read: (p: string) => string|null, has: (p: string) => boolean}} c.from
  * @param {{rows: object[]|null, read: (p: string) => string|null, has: (p: string) => boolean}} c.to
  * @param {(side: "from"|"to") => Map<string, {kind: string, book: string}>} c.entries cookbook entries of a side
+ * @param {(line: string) => void} [c.note] where a skipped (row, book) is printed; stdout by default
  * @returns {string[]} one line per problem; empty where `from` holds no ratchet
  */
-export function diffProblems({ changes, from, to, entries }) {
+export function diffProblems({ changes, from, to, entries, note = (line) => console.log(line) }) {
   if (!from.rows) return [];
   const problems = [];
   const toRows = to.rows ?? [];
@@ -328,6 +330,11 @@ export function diffProblems({ changes, from, to, entries }) {
 
   const universe = (book, kinds) => [...entries("from")].filter(([, e]) => e.book === book && (!kinds.length || kinds.includes(e.kind))).map(([id]) => id);
   const allBooks = () => [...new Set([...entries("from").values()].map((e) => e.book))];
+  /* A book is unserved by a row when every kind of the row is one the cookbook holds entries of and the book holds none of them: the listing was never true. A kind the cookbook holds no entry of (scene, zone and link rows live in `doc.scenes`) keeps the row out of the rule. */
+  let kindSet = null;
+  const entryKinds = () => (kindSet ??= new Set([...entries("from").values()].map((e) => e.kind)));
+  const unserved = (book, kinds) => kinds.length > 0 && kinds.every((k) => entryKinds().has(k)) && universe(book, kinds).length === 0;
+  const skipped = new Set();
   /* A `"*"` book is every book the cookbook holds, each whole; a row whose sources are only that is as unaudited as a null one. */
   const everyBook = (sources) => sources !== null && Object.keys(sources).length === 1 && sources["*"] === "*";
   const booksOf = (sources) => (sources !== null && sources["*"] === "*" ? new Map(allBooks().map((bk) => [bk, "*"])) : normalise(sources));
@@ -387,6 +394,14 @@ export function diffProblems({ changes, from, to, entries }) {
       const n = now.get(bk);
       // A scene row shrinks by id only from an explicit list: `universe` reads `doc.entries`, and scene, zone and link rows live in `doc.scenes`, so a `"*"` or `null` base cannot be narrowed by scene id.
       if (n === undefined) {
+        // A book that holds none of the row's kinds was never served: leaving it unnamed is not refused, and each such skip is printed.
+        if (unserved(bk, base.kinds)) {
+          if (!skipped.has(`${base.id}\u0000${bk}`)) {
+            skipped.add(`${base.id}\u0000${bk}`);
+            note(`  skip: ${base.id} drops book ${bk}, which holds none of the row's kinds (${base.kinds.join(", ")}); it was never served`);
+          }
+          continue;
+        }
         gone.push({ id: bk, book: true });
       } else if (v === "*" && n !== "*") {
         for (const id of universe(bk, base.kinds)) if (!n.has(id)) gone.push({ id, book: false });

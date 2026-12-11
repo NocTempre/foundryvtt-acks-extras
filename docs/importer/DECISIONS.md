@@ -4973,3 +4973,28 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 - A held creature or place is not re-stamped until its next write.
 - The ratchet's combined diff over a multi-slice topic hides a book one slice's transform forgot, so each slice here was held to its own diff and to negative controls (T-1325).
 - ax3's stat-line occupants stay off M052, M051, M223 and M224 (T-1326).
+
+## 2026-12-11 — A book that holds none of a row's kinds was never served, and leaves the row with nothing to name
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: M199 (`buildEquipmentItem`) lists cat, and no `kind.equipment` entry of any cookbook has book cat. Its migration names the four books that print equipment in its transform. Until this change the touch rule refused that change, because cat was left without a transform naming it. It also refused narrowing the row with no code. Only a false `cat` key in the transform passed, and that is a key held for the gate. The checker change is the ratchet-dodges phase's; the orchestrator approved it. None of it is the owner's.
+
+**Ruled.**
+- **The rule.** `check-ratchet.mjs`'s touch rule does not refuse a row that drops a book holding none of the row's kinds, where every one of those kinds lives in the cookbooks' entries. Rows whose kinds live in a book's scenes, zones or links stay outside the rule.
+- **Every skip is printed** as a line naming the row and the book, and the check still passes. A reviewer sees each skip; none is silent.
+- **A served book a change leaves unnamed is refused as before.**
+- **Supersedes in part** 2026-12-10, "The import loops read through the entry press…", in its bullet "The list holds the row's books and every book whose cookbook prints the kind". That bullet is the T-1139 session's ruling, not the owner's. It now reads: every book whose cookbook prints the kind; a book a row lists that prints none is not held.
+- **New evidence**, required because that entry is under 7 days old:
+  - the cookbook census: 0 of 193 `kind.equipment` entries are cat's, rr holds no `kind.merchandiseDemand` entry (the one such entry is jj's, which M121 and M122 do not list: T-1334), and ax5 holds no `kind.strengthGrid` entry;
+  - the probes: on the unpatched checker, only a false `cat` key let M199's migration pass.
+- **Today the rule skips six pairs:** M199 cat, M054 cat, M121 rr, M122 rr, M273 ax5 and M235 ax5 (only ax3 holds `kind.strengthGrid` entries). The design's census found the first four; the implementer's found the last two. This change deletes none of them; each is corrected at its own touch.
+- **Applied, not superseded:** 2026-12-10's reversal of the `"*"` key (no key is held for the gate).
+
+**Why the M306 entry's rejection does not apply.** Today's M306 entry rejected "a checker rule freeing a `both` row whose reader calls all go to listed symbols". That rule would have let a symbol leave while it still parses what its callee returns. This rule frees no symbol: the row's code still migrates for every book it serves. What the rule stops refusing is the correction of a listing the cookbooks prove false.
+
+**Rejected.**
+- Keeping `cat` in the transform's BOOKS, as `true` or as `false`: a key held for the gate.
+- Narrowing the six rows now, with no code change: the ratchet's grow and narrow rules, and each row's own touch, decide that.
+- A silent skip: it would hide a row whose `kinds` list is incomplete.
+- Strongest counter, medium: the rule changes the gate so that a migration can pass, which looks like the workaround the owner ruled out. It is medium and not high for three reasons. It frees only listings the census proves never served. The backtest over the last 12 ratchet-touching commits changed no landed outcome. The negative control, rr dropped from M199's migration, is still refused.
+
+**Cost.** The rule trusts a row's `kinds`. A row whose `kinds` list is incomplete could drop a book that a kind outside the list serves, and only the printed skip line puts that before a reviewer.
