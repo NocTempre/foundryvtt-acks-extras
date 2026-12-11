@@ -4625,3 +4625,15 @@ This continues "2026-12-10 — A rules table is a RollTable in the world's rules
 **Rejected.** A stored `hops` column. A `listCites` table (provenance stored as content). Flattened tails, because core draws every result whose range holds the roll. One RollTable per list of a single-list table, which would add four index documents and a second cite per list for nothing.
 
 **Cost.** A hop is stamped by book, so a list whose stamp names no book reads as hopping only where a row holds a `hop`: such a list with every hop blank reads as an item list. A Judge who removes the `ref` column makes every item row read with no entry link. A Judge who overrode a magic-item table in the Ruledata Browser loses that override on the next import (a table now held in documents loses its override, as T1, T2 and the treasure tables did). An import writes about 1,000 to 2,000 more results the first time and none after.
+
+## 2026-12-10 — Asking whether a book is open reads none of it (T-1095, T-1139)
+
+The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration." Example: `abilities-import.mjs` `cookbookImportAbilitiesDialog` (U001) only asked `sessionDocs.has(id)`, so it held a row it never earned; its row goes, and its picker's dedup with `import-dialog.mjs` `cookbookImport` (U012) no longer touches a listed symbol. The ruling below is the importer orchestrator's (the ratchet plan's Q3), not the owner's.
+
+**Ruled.**
+- **A presence test is not a read.** `ratchet-symbols.mjs` `readsOf` leaves out a `.sessionDocs` member whose only use is the callee of `.has(…)`, optional links included. Everything else on the map still counts: `.get`, `.size`, `.keys`, a spread, and a member bound to a name first (`const d = ctx.sessionDocs; d.has(id)`), which the classifier cannot follow.
+- **What it frees.** Fifteen rows read nothing else and are deleted: U001, U003, U004, U005, U006, U007, U011, U012, U013, U014, U015, U018, U019, U024 and M236 (`importing/domains.mjs`, whose domain records already come from `transforms/domain-records.mjs`). U008, U009, M283, M287, M292 and M321 are written down by their presence tests. Each deleted row leaves by the miscounted-read path (`check-ratchet.mjs` `touch`): its code makes no read on either side by the classifier the run holds.
+
+**Rejected.** Exempting the whole `.sessionDocs` member (strongest counter, medium: every use is the seat's own map of open books, and a `.get` hands back the book's parsed text, so exempting it would unlist real reads). Counting a presence test that guards a `.get` in the same symbol: the `.get` already keeps that row.
+
+**Cost.** A branch on which book is open is no longer on the ratchet, and `check-silos.mjs` holds only a `book:` role or a `.book` test, so a `.has` naming a book id literally would be held by neither; none does today (all 41 pass a variable). An aliased map's `.has` still counts.

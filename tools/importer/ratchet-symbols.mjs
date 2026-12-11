@@ -10,7 +10,8 @@
  * any other file, of a binding an adapter exports: `READS` names the modules
  * whose exports read, `PURE` the exports that only fold, hash or label, and a
  * new export of a listed module is a read until `PURE` says otherwise. The
- * seat's open-book map, `.sessionDocs`, and `cookbookSessionDoc` are reads too.
+ * seat's open-book map, `.sessionDocs`, and `cookbookSessionDoc` are reads too,
+ * except a `.sessionDocs.has(…)` presence test, which reads none of the book.
  * A transform is any other file with no read.
  *
  * A symbol is a top-level declaration (`name`), a class method (`Class#name`,
@@ -277,7 +278,8 @@ function reads(tap, name) {
 /**
  * Every source read a file makes, each at the symbol it sits in: a use of a
  * read binding a tap module exports (static or namespace import, re-export, a
- * literal `import()`), `.sessionDocs` and `cookbookSessionDoc`.
+ * literal `import()`), `.sessionDocs` other than a `.has` callee, and
+ * `cookbookSessionDoc`.
  *
  * @param {ReturnType<typeof parseModule>} parsed
  * @param {string} rel repository path of the file
@@ -317,8 +319,14 @@ export function readsOf(parsed, rel, has, symbols, listed = null) {
       else for (const s of n.specifiers) if (reads(tap, s.local.name)) at(n.start, keyOfBinding(tap, s.local.name));
     }
   }
+  // `.sessionDocs` asked only whether a book is open (`….sessionDocs.has(id)`) reads none of it.
+  const presence = new Set();
   walk(parsed.ast, (node, parent) => {
     if (node.type === "ImportDeclaration" || node.type === "ExportAllDeclaration" || (node.type === "ExportNamedDeclaration" && node.source)) return;
+    if (node.type === "CallExpression" && node.callee.type === "MemberExpression" && !node.callee.computed && node.callee.property.name === "has") {
+      const held = node.callee.object;
+      if (held.type === "MemberExpression" && !held.computed && held.property.name === SESSION_MEMBER) presence.add(held.property.start);
+    }
     if (node.type === "ImportExpression") {
       const spec = staticText(node.source);
       const tap = spec && tapOf(spec);
@@ -328,7 +336,7 @@ export function readsOf(parsed, rel, has, symbols, listed = null) {
     if (node.type === "Identifier") {
       if (parent?.type === "ImportSpecifier" || parent?.type === "ImportDefaultSpecifier" || parent?.type === "ImportNamespaceSpecifier") return;
       if (parent?.type === "MemberExpression" && parent.property === node && !parent.computed) {
-        if (node.name === SESSION_MEMBER) at(node.start, SESSION_MEMBER);
+        if (node.name === SESSION_MEMBER && !presence.has(node.start)) at(node.start, SESSION_MEMBER);
         return;
       }
       if (parent?.type === "Property" && parent.key === node && !parent.computed && !parent.shorthand) return;
