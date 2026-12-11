@@ -230,7 +230,9 @@ export function present(docId, tableId) {
 }
 
 /**
- * Where one table stands: `held` (a layer holds it, a read answers), `pending`
+ * Where one table stands: `held` (a layer holds it, a read answers; or the
+ * provider has decoded it to a blank figure with no load in flight, and a read
+ * answers as an absent table does), `pending`
  * (the provider can supply it and it is not held yet, or its load is in
  * flight), `failed` (the provider can supply it and a load ended without it: a
  * read answers blank, starts no load, and is never a missed entry; an `ensure`
@@ -240,6 +242,7 @@ export function present(docId, tableId) {
 export function state(docId, tableId) {
   if (holds(docId, tableId)) return "held";
   if (_inflight.has(loadKey(docId, tableId)) || _inflight.has(loadKey(docId, null))) return "pending";
+  if (supplies(docId, tableId) && isDecoded(docId, tableId)) return "held";
   if (!present(docId, tableId)) return "absent";
   return _failed.has(loadKey(docId, tableId)) ? "failed" : "pending";
 }
