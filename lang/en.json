@@ -12647,8 +12647,6 @@
   "ACKS-IMPORTER.ui.repairMergedConfirm": "Write a fresh read over the {n} document(s) on the “{shelf}” shelf, in place? Entries this world lacks are imported. An edit you made to what the import wrote is reset to the book's and listed; an actor you changed is put to you first.",
   "ACKS-IMPORTER.ui.repairMergedConfirmBook": "Write a fresh read over the {n} document(s) imported from “{book}” (shelves: {shelves}), in place? Entries this world lacks are imported. An edit you made to what the import wrote is reset to the book's and listed; an actor you changed is put to you first.",
   "ACKS-IMPORTER.ui.repairMergedConfirmEntries": "Write a fresh read over the {n} document(s) the {picked} ticked entr(ies) claim, in place? Ticked entries this world lacks are imported. An edit you made to what the import wrote is reset to the book's and listed; an actor you changed is put to you first.",
-  "ACKS-IMPORTER.ui.repairMergedRebuilds": "{n} ticked entr(ies) have no in-place write: each is deleted and imported again under the same id, so what points at it still finds it.",
-  "ACKS-IMPORTER.ui.repairMergedRebuildTip": "No in-place write: a repair deletes this and imports it again under the same id",
   "ACKS-IMPORTER.ui.repairMergedLeftEntries":"{n} ticked pregenerated character(s) this world holds are not written over now: once the repair has run, you choose for each whether to keep it under a new id and restore the book's, leave it, or write the book over it.",
   "ACKS-IMPORTER.ui.repairMergedNotOffered": "{n} imported document(s) come from a book this module does not offer and are left as they are.",
   "ACKS-IMPORTER.ui.repairMergedChooseTitle": "Your edits and the book",

@@ -318,9 +318,10 @@ ok("an import built from the system's own compendium is not", !isWorldCopy({ ...
   // A book's Rebuild runs the step narrowed to a book that may print no table.
   ok("a narrowed roll-table run with nothing to write returns before the warning", /if \(books\) return \{ made, skipped \};[\s\S]*no roll-table entries/.test(body("cookbookImportRollTables")));
   ok("the table lookup leaves a copy out when asked", /\(copies \|\| !isWorldCopy\(t\)\)/.test(body("importedTable")));
-  const picker = body("repairEntries");
-  ok("the picker's rebuild of a kind with no in-place write leaves a copy out", /!isWorldCopy\(doc\)/.test(picker));
-  ok("and a character a player owns", /!playersCharacter\(doc\)/.test(picker));
+  // The picker's one delete is a held character restored as the Judge answered.
+  const restore = body("repairPregens");
+  ok("the picker's restore of a character leaves a copy out", /!isWorldCopy\(d\)/.test(restore));
+  ok("and a character a player owns", /!playersCharacter\(d\)/.test(restore));
   ok("an adventure book's repair deletes nothing", !/delete(Imported|Documents)\(/.test(body("cookbookReimportAdventure")));
   ok("a companion slot links the library's creature, not a copy", /importedActor\(effect\.ref, \{ copies: false \}\)/.test(body("resolveCompanion")));
 }

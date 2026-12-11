@@ -5,13 +5,12 @@
  * repair entries are driven over it, after the book was imported while its
  * file was there: the book repair (`cookbookReimportBook`), which verifies the
  * book before it asks anything; the entry picker (`cookbookReimportEntries`),
- * whose rebuild is the route that deletes a document and makes it again; and
+ * which refuses an entry it cannot put back before anything is written; and
  * the items step on a repair tally (`cookbookImportAdventureItems`), which
  * also imports an item the world lacks through a reader that hands
  * `executeEntry` the session's document directly. None may write an item from
  * a read that found no file, and none may call a delete. A control run with
- * the file there shows the picker's rebuild does delete and the step does
- * repair. The book is invented, two items with nothing to execute; the world
+ * the file there shows the picker leaves no entry and the step does repair. The book is invented, two items with nothing to execute; the world
  * is the item-repair suite's shape.
  */
 import assert from "node:assert";
@@ -229,9 +228,7 @@ const one = await importedItemFor(ID1);
 ok("the book's first item is on the shelf", !!one && mine(one).cookbook?.id === ID1);
 await one.update({ "system.cost": 99 });
 
-/* --- the entry picker's rebuild, the route whose normal path deletes ---------------------- */
-// An actor claiming an entry whose kind no in-place run writes is deleted and made
-// again by a rebuild (`repairEntries`), after the picker has checked `rebuildable`.
+/* --- the entry picker, which checks `rebuildable` before anything is written -------------- */
 class MockActor {
   static documentName = "Actor";
   static async deleteDocuments(ids) {
@@ -252,7 +249,7 @@ const seedActor = () => {
 };
 foundry.applications.api.DialogV2.prompt = async (opts) =>
   opts.ok.callback(null, { form: { querySelectorAll: () => [{ value: `Monsters|${ID1}` }] } });
-/** Press Rebuild in the picker on the one entry; what a rebuild makes again after its delete is not under test. */
+/** Press Rebuild in the picker on the one entry. */
 const pickAndRebuild = () => cookbookReimportEntries().catch(() => null);
 
 /* --- then its file goes: a registered handle whose fetch is a 404 ------------------------- */
@@ -306,8 +303,9 @@ await cookbookImportAdventureItems({ books: [BOOK], only: new Set([ID1]), repair
 ok("with the file back the step replaces the item", repairCounts(back).replaced >= 1 && one.system.cost === 0, JSON.stringify(repairCounts(back)));
 ok("and the handle is verified by that read", handle.verified === true);
 forgetImportedIndex();
+const leftBefore = notices.length;
 await pickAndRebuild();
-ok("control: with the file back the picker's rebuild deletes the held document", deletes.includes(`Actor:${held.id}`) && !game.actors.has(held.id), JSON.stringify(deletes));
+ok("control: with the file back the picker leaves no entry", !notices.slice(leftBefore).some(([, m]) => /reimportLeft/.test(m)), JSON.stringify(notices.slice(leftBefore)));
 forgetImportedIndex();
 const made = await cookbookImportAdventureItems({ books: [BOOK] });
 ok("and the item the world lacked is imported", made.made === 1 && !!(await importedItemFor(ID2)), JSON.stringify(made));

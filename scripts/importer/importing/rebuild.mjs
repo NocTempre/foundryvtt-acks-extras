@@ -655,10 +655,10 @@ async function repairActors({ monsters = [], rewrites = [] }, actors, tally) {
  * (`refillMonster`), every other kind's run writes its entries over the
  * documents that hold them and imports the ones the world lacks, and rules
  * tables are read again; one pass of a merged repair, under `tally`.
- * A kind no run writes in place is deleted and imported again under the same
- * id (`stableDocId`), on the first pass only, and only once its entry has been
- * read (`readForImport`); a pregenerated character the
- * world holds is listed for the Judge and acted on as answered (`repairPregens`).
+ * A pregenerated character the world holds is listed for the Judge and acted
+ * on as answered (`repairPregens`); one it lacks (`importedIdSet`) is imported
+ * on the first pass, and the confirm counts only the held. A ticked row no run
+ * writes is left and counted in `rebuildOnly`.
  *
  * @param {{key: string, id: string}[]} picked ticked rows whose book is open here
  * @param {number} closed ticked rows refused for a closed book, counted into the report
@@ -675,9 +675,7 @@ async function repairEntries(picked, closed, { tally, quiet = false, ask = null 
   const monsters = [];
   const rewrites = [];
   let rebuildOnly = 0;
-  // Under a merged repair: the ids no run writes, rebuilt under the same id, and the
-  // pregenerated characters, put to the Judge after pass one (`repairPregens`).
-  const rebuilds = [];
+  // The pregenerated characters, put to the Judge after pass one (`repairPregens`).
   const pregens = [];
   for (const [key, ids] of byKey) {
     if (key === "Tables") continue;
@@ -686,11 +684,8 @@ async function repairEntries(picked, closed, { tally, quiet = false, ask = null 
         const how = monsterRepair(id);
         if (how === "refill") monsters.push(id);
         else if (how === "rewrite") rewrites.push(id);
-        else {
-          rebuildOnly++;
-          if (!characterEntry(cookbookEntry(id)?.entry)) rebuilds.push(id);
-          else pregens.push(id);
-        }
+        else if (characterEntry(cookbookEntry(id)?.entry)) pregens.push(id);
+        else rebuildOnly++;
       }
       continue;
     }
@@ -706,12 +701,14 @@ async function repairEntries(picked, closed, { tally, quiet = false, ask = null 
   const claimed = (id) => (doc) => !doc.flags?.[MODULE_ID]?.templatePart && claimsEntry(doc, id);
   const over = [...docs.Actor, ...docs.Item].filter((doc) => touched.some((id) => claimed(id)(doc))).length;
 
-  const left = rebuildOnly - rebuilds.length;
+  // A character the world lacks is imported, not put to the Judge: the one presence question answers which.
+  const present = pregens.length ? await importedIdSet() : null;
+  const absent = pregens.filter((id) => !present.has(id));
+  const held = pregens.length - absent.length;
   const ok = quiet || await confirmRepair(
     [
       game.i18n.format(`${LANG_PREFIX}.ui.repairMergedConfirmEntries`, { n: over, picked: picked.length }),
-      rebuilds.length ? game.i18n.format(`${LANG_PREFIX}.ui.repairMergedRebuilds`, { n: rebuilds.length }) : "",
-      left ? game.i18n.format(`${LANG_PREFIX}.ui.repairMergedLeftEntries`, { n: left }) : "",
+      held ? game.i18n.format(`${LANG_PREFIX}.ui.repairMergedLeftEntries`, { n: held }) : "",
       ...repairKeepsLines(runs, { monsters: monsters.length > 0 }),
     ],
     "repairMergedTitle",
@@ -722,21 +719,6 @@ async function repairEntries(picked, closed, { tally, quiet = false, ask = null 
   tally.refused += closed;
   const refill = {};
   const second = secondPass(tally);
-  if (rebuilds.length && !second) {
-    // An entry is read before its document is removed: one this seat cannot read (its page did not
-    // match, or its text is read from a picture and no PDF is here) leaves its document whole, counted refused.
-    const readable = [];
-    for (const id of rebuilds) {
-      if ((await readForImport(id).catch(() => null))?.node) readable.push(id);
-      else tally.refused++;
-    }
-    // Never a copy dragged out of the library, a template's part or a player's character.
-    const doomed = docs.Actor.filter((doc) => !doc.flags?.[MODULE_ID]?.templatePart && !isWorldCopy(doc) && !playersCharacter(doc)
-      && readable.some((id) => claimsEntry(doc, id)));
-    await deleteImported("Actor", doomed);
-    forgetImportedIndex();
-    refill.rebuilt = await importMany(readable, game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
-  }
   const actors = await mergedStep(tally, "actors", () => repairActors({ monsters, rewrites }, docs.Actor, tally));
   if (actors?.missing.length) refill.Monsters = actors.imported;
   if (pregens.length) await mergedStep(tally, "pregens", () => repairPregens(pregens, docs.Actor, tally));
@@ -746,7 +728,10 @@ async function repairEntries(picked, closed, { tally, quiet = false, ask = null 
     const run = ENTRY_SOURCES.find((src) => src.key === "Tables").idsRefill;
     refill[run] = (await api()[run](tables)) ?? null;
   }
-  return { picked: picked.length, rebuildOnly, rebuilt: rebuilds.length, ...repairCounts(tally), refill };
+  if (absent.length && !second) {
+    refill.Monsters = (refill.Monsters ?? 0) + (await importMany(absent, game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`)));
+  }
+  return { picked: picked.length, rebuildOnly: rebuildOnly + held, ...repairCounts(tally), refill };
 }
 
 
@@ -1887,7 +1872,6 @@ export async function cookbookReimportEntries() {
   if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (deletes and creates documents).`);
   const docs = { Actor: await importedDocs("Actor"), Item: await importedDocs("Item") };
   const have = claimedEntryIds([...docs.Actor, ...docs.Item]);
-  const onlyTip = game.i18n.localize(`${LANG_PREFIX}.ui.repairMergedRebuildTip`);
 
   let total = 0;
   const blocks = ENTRY_SOURCES.map((src) => {
@@ -1899,12 +1883,6 @@ export async function cookbookReimportEntries() {
     // index is built from document flags, not the ruledata store. A ruledata
     // document whose tables sit unread in the rules compendium is present too.
     const held = (id) => (src.present ? src.present(id) || tablesPresent(id) : have.has(id));
-    // A row no run writes in place is marked: a repair deletes it and imports it
-    // again under the same id (`repairEntries`). A pregenerated character is left, unmarked.
-    const rebuildOnly = (id) =>
-      src.key === "Monsters"
-        ? !monsterRepair(id) && !characterEntry(cookbookEntry(id)?.entry)
-        : src.key !== "Tables" && !REPAIR_RUNS[src.refill];
     const rows = entries
       .map(([id, e]) => {
         const name = e?.name ?? id;
@@ -1916,7 +1894,7 @@ export async function cookbookReimportEntries() {
             held(id)
               ? `<i class="fa-solid fa-check" data-tooltip="${esc(game.i18n.localize(`${LANG_PREFIX}.ui.cookbookPresent`))}"></i>`
               : ""
-          }${rebuildOnly(id) ? `<i class="fa-solid fa-hammer" role="img" aria-label="${esc(onlyTip)}" data-tooltip="${esc(onlyTip)}"></i>` : ""}</span>
+          }</span>
           <span class="acks-extras-importer-cite">${esc(e?.cite ? `${id} · ${e.cite}` : id)}</span>
         </label>`;
       })
@@ -1969,11 +1947,6 @@ export async function cookbookReimportEntries() {
  * before anything is written. See docs/importer/DECISIONS.md, "The entry
  * picker runs each importer over the ticked entries only". `mode` is ignored
  * (`ignoredMode`); `decision` and `choose` are `cookbookReimportShelf`'s.
- *
- * A ticked character the world lacks (`importedIdSet`) is imported here, once
- * the first pass has run. `repairEntries` lists it with the characters and
- * writes nothing for it, so the confirm's line counting the characters the
- * world holds, and the result's `rebuildOnly`, are taken down by the absent.
  */
 async function runEntryReimport(all, { mode, decision = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportEntries");
@@ -1984,25 +1957,7 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
   const picked = all.filter((p) => !closed.includes(p));
   if (closed.length) ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.reimportLeft`, { n: closed.length })}`);
   if (!picked.length) return null;
-  // The ticked characters, by the test `repairEntries` lists them under.
-  const characters = picked
-    .filter(({ key, id }) => key === "Monsters" && !monsterRepair(id) && characterEntry(cookbookEntry(id)?.entry))
-    .map(({ id }) => id);
-  const present = await importedIdSet();
-  const absent = characters.filter((id) => !present.has(id));
-  const heldLine = (n) => (n ? game.i18n.format(`${LANG_PREFIX}.ui.repairMergedLeftEntries`, { n }) : "");
-  const ask = absent.length
-    ? ({ lines, title }) => confirmRepair(lines.map((line) => (line === heldLine(characters.length) ? heldLine(characters.length - absent.length) : line)), title)
-    : null;
-  return runMerged(async (t, at) => {
-    const result = await repairEntries(picked, closed.length, { tally: t, quiet: !at.first, ask });
-    // Null is a No to the confirm: nothing is written.
-    if (!result || !at.first || !absent.length) return result;
-    const made = await importMany(absent, game.i18n.localize(`${LANG_PREFIX}.ui.cookbookWorking`));
-    result.rebuildOnly -= absent.length;
-    result.refill.Monsters = (result.refill.Monsters ?? 0) + made;
-    return result;
-  }, { decision, choose });
+  return runMerged((t, at) => repairEntries(picked, closed.length, { tally: t, quiet: !at.first }), { decision, choose });
 }
 
 /**

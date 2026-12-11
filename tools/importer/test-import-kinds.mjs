@@ -510,11 +510,11 @@ same("a stat-line creature is read from its place's book", IMPORT_KINDS.find((k)
   same("the api calls the adventure book run makes are its kinds' runs", [...calledByRun].sort(), [...stepRuns].sort());
   check("a step kind is a book's own rows", stepKinds.every((k) => k.own));
 
-  // The picker imports the ticked creatures the world lacks, and those it rebuilds, through the same function.
+  // The picker imports the ticked creatures and characters the world lacks through the same function.
   const actorsRun = source.slice(source.indexOf("async function repairActors"), source.indexOf("async function repairEntries"));
   const picker = source.slice(source.indexOf("async function repairEntries"), source.indexOf("/*  Reimport one shelf"));
   check("the entry picker imports creatures through importMany",
-    /await importMany\(missing,/.test(actorsRun) && /refill\.rebuilt = await importMany\(readable,/.test(picker));
+    /await importMany\(missing,/.test(actorsRun) && /await importMany\(absent,/.test(picker));
 }
 
 /* --- the chain's order and what it calls --- */
