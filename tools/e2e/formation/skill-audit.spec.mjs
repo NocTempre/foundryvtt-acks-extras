@@ -314,7 +314,8 @@ async function inWorldPack(judge, name) {
       if (!(await (i + 1 < chain.length ? header(chain[i + 1]) : pack).isVisible())) await header(folder).click();
     }
     const packWin = await opens(pack.locator('[data-action="activateEntry"]'));
-    const entry = packWin.locator("[data-entry-id]").filter({ hasText: name });
+    // The whole name, never a part of it: an item whose name holds the skill's would be dragged in its place.
+    const entry = packWin.locator("[data-entry-id]").filter({ has: judge.getByText(name, { exact: true }) });
     if (await entry.count()) {
       await packWin.getByRole("searchbox").fill(name);
       return { packWin, entry: entry.first() };
