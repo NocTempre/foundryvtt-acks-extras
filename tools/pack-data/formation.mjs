@@ -19,8 +19,8 @@ import { HAZARD_ICONS, HAZARD_KEYS, hazardLabelKey } from "../../scripts/formati
  * imported into a world outlives the build that shipped it.
  */
 const guard = (name, fn) => `const api = game.modules.get("acks-extras")?.api?.formation ?? globalThis.acksExtras?.formation;
-if (!api) return ui.notifications.error("ACKS Extras is not active.");
-if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.");`;
+if (!api) return ui.notifications.error("ACKS Extras is not active.", { console: false });
+if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.", { console: false });`;
 
 // The dungeon-turn macro (acksfmMacroTurn0) is no longer built: the party
 // sheet's own clock advances a turn. Its id is never reissued.

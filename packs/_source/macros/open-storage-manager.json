@@ -5,6 +5,6 @@
   "type": "script",
   "scope": "global",
   "img": "icons/svg/chest.svg",
-  "command": "// Open the storage manager: every place you own that holds goods, and whose they are.\nconst api = game.modules.get(\"acks-extras\")?.api?.location ?? globalThis.acksExtras?.location;\nif (!api) return ui.notifications.error(\"ACKS Extras is not active.\");\nif (typeof api.openStorageManager !== \"function\") return ui.notifications.warn(\"ACKS Extras | Open Storage Manager needs a newer build of this module.\");\napi.openStorageManager();",
+  "command": "// Open the storage manager: every place you own that holds goods, and whose they are.\nconst api = game.modules.get(\"acks-extras\")?.api?.location ?? globalThis.acksExtras?.location;\nif (!api) return ui.notifications.error(\"ACKS Extras is not active.\", { console: false });\nif (typeof api.openStorageManager !== \"function\") return ui.notifications.warn(\"ACKS Extras | Open Storage Manager needs a newer build of this module.\", { console: false });\napi.openStorageManager();",
   "folder": "acks420ff1a0388a"
 }

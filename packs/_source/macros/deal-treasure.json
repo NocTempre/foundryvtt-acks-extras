@@ -5,7 +5,7 @@
   "type": "script",
   "scope": "global",
   "img": "icons/svg/chest.svg",
-  "command": "// Open a treasure pot in staging: the selected monster tokens' rows, or By hand.\nconst api = game.modules.get(\"acks-extras\")?.api?.treasure ?? globalThis.acksExtras?.treasure;\nif (!api) return ui.notifications.error(\"ACKS Extras is not active.\");\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | Only a GM deals treasure.\");\nawait api.newDealPot();",
+  "command": "// Open a treasure pot in staging: the selected monster tokens' rows, or By hand.\nconst api = game.modules.get(\"acks-extras\")?.api?.treasure ?? globalThis.acksExtras?.treasure;\nif (!api) return ui.notifications.error(\"ACKS Extras is not active.\", { console: false });\nif (!game.user.isGM) return ui.notifications.warn(\"ACKS Extras | Only a GM deals treasure.\", { console: false });\nawait api.newDealPot();",
   "folder": "acks420ff1a0388a",
   "flags": {},
   "ownership": {

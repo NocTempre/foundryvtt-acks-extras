@@ -22,8 +22,8 @@ function did(seed) {
  * imported into a world outlives the build that shipped it.
  */
 const guard = (name, fn) => `const api = game.modules.get("acks-extras")?.api?.henchmen ?? globalThis.acksExtras?.henchmen;
-if (!api) return ui.notifications.error("ACKS Extras is not active.");
-if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.");`;
+if (!api) return ui.notifications.error("ACKS Extras is not active.", { console: false });
+if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.", { console: false });`;
 
 /** The selected token's actor, else the user's own character. */
 const SELECTED = `const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;`;
@@ -48,7 +48,7 @@ export function buildMacros() {
       `// Roll a loyalty check for the selected hireling, with its employer's modifiers.
 ${guard("Loyalty Check", "openLoyaltyRoll")}
 ${SELECTED}
-if (!actor) return ui.notifications.warn("Select a hireling token first.");
+if (!actor) return ui.notifications.warn("Select a hireling token first.", { console: false });
 api.openLoyaltyRoll(actor);`
     ),
     macro(
@@ -57,7 +57,7 @@ api.openLoyaltyRoll(actor);`
       `// Roll an obedience check for the selected hireling.
 ${guard("Obedience Check", "openObedienceRoll")}
 ${SELECTED}
-if (!actor) return ui.notifications.warn("Select a hireling token first.");
+if (!actor) return ui.notifications.warn("Select a hireling token first.", { console: false });
 api.openObedienceRoll(actor);`
     ),
     macro(
@@ -66,7 +66,7 @@ api.openObedienceRoll(actor);`
       `// Open the followers dialog for the selected character: who arrives when a character of rank earns them.
 ${guard("Generate Followers", "openFollowersDialog")}
 ${SELECTED}
-if (!actor) return ui.notifications.warn("Select a character token first.");
+if (!actor) return ui.notifications.warn("Select a character token first.", { console: false });
 api.openFollowersDialog(actor);`
     ),
     macro(
@@ -76,7 +76,7 @@ api.openFollowersDialog(actor);`
 ${guard("Recruit Monster", "recruitMonster")}
 const employer = canvas.tokens.controlled[0]?.actor ?? game.user.character;
 const monster = game.user.targets.first()?.actor;
-if (!employer || !monster) return ui.notifications.warn("Select your character's token and TARGET the monster.");
+if (!employer || !monster) return ui.notifications.warn("Select your character's token and TARGET the monster.", { console: false });
 const captured = await foundry.applications.api.DialogV2.confirm({
   window: { title: "Recruit " + monster.name },
   classes: ["acks-extras", "acks-extras-scroll"],
@@ -89,7 +89,7 @@ api.recruitMonster(monster, employer, { captured });`
       "icons/svg/regen.svg",
       `// Advance every place's recruitment postings by the time that has passed — GM only.
 ${guard("Process Recruitment Time", "processAllLocations")}
-if (!game.user.isGM) return ui.notifications.warn("Processing recruitment time is a GM tool.");
+if (!game.user.isGM) return ui.notifications.warn("Processing recruitment time is a GM tool.", { console: false });
 api.processAllLocations().then(() => ui.notifications.info("Recruitment postings processed."));`
     ),
   ];

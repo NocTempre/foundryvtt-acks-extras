@@ -5,7 +5,7 @@
   "type": "script",
   "scope": "global",
   "img": "icons/svg/book.svg",
-  "command": "// Read a filled official character sheet onto a character, or write one into a blank copy.\n// Opens on the selected token's character, else your own character, else a new one.\nconst api = game.modules.get(\"acks-extras\")?.api?.characterSheet ?? globalThis.acksExtras?.characterSheet;\nif (!api?.pdf) return ui.notifications.error(\"ACKS Extras is not active.\");\nconst picked = canvas?.tokens?.controlled?.map((t) => t.actor).find((a) => a?.type === \"character\" && a.isOwner);\nconst own = game.user.character?.isOwner ? game.user.character : null;\napi.pdf.open({ actor: picked ?? own ?? null });",
+  "command": "// Read a filled official character sheet onto a character, or write one into a blank copy.\n// Opens on the selected token's character, else your own character, else a new one.\nconst api = game.modules.get(\"acks-extras\")?.api?.characterSheet ?? globalThis.acksExtras?.characterSheet;\nif (!api?.pdf) return ui.notifications.error(\"ACKS Extras is not active.\", { console: false });\nconst picked = canvas?.tokens?.controlled?.map((t) => t.actor).find((a) => a?.type === \"character\" && a.isOwner);\nconst own = game.user.character?.isOwner ? game.user.character : null;\napi.pdf.open({ actor: picked ?? own ?? null });",
   "ownership": {
     "default": 0
   },

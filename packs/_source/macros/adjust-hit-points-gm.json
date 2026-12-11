@@ -5,7 +5,7 @@
   "type": "script",
   "scope": "global",
   "img": "icons/svg/regen.svg",
-  "command": "// Adjust the hit points of the selected tokens, or of a party's members.\nconst api = game.modules.get(\"acks-extras\")?.api?.lib ?? globalThis.acksExtras?.lib;\nif (!api) return ui.notifications.error(\"ACKS Extras is not active.\");\nif (typeof api.hp?.open !== \"function\") {\n  return ui.notifications.warn(\"ACKS Extras | Adjust Hit Points needs a newer build of this module.\");\n}\napi.hp.open();",
+  "command": "// Adjust the hit points of the selected tokens, or of a party's members.\nconst api = game.modules.get(\"acks-extras\")?.api?.lib ?? globalThis.acksExtras?.lib;\nif (!api) return ui.notifications.error(\"ACKS Extras is not active.\", { console: false });\nif (typeof api.hp?.open !== \"function\") {\n  return ui.notifications.warn(\"ACKS Extras | Adjust Hit Points needs a newer build of this module.\", { console: false });\n}\napi.hp.open();",
   "ownership": {
     "default": 0
   },

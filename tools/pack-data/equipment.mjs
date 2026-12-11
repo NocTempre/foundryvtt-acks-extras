@@ -26,10 +26,10 @@ const MACROS = [
     img: "icons/svg/upgrade.svg",
     command: `// Show the selected actor's loadout as the module reads it: hands, fighting style, and any violations.
 const api = game.modules.get("acks-extras")?.api?.equipment ?? globalThis.acksExtras?.equipment;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.getLoadout !== "function") { ui.notifications.warn("ACKS Extras | Loadout Inspector needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.getLoadout !== "function") { ui.notifications.warn("ACKS Extras | Loadout Inspector needs a newer build of this module.", { console: false }); return; }
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) { ui.notifications.warn("Select a token or assign a character."); return; }
+if (!actor) { ui.notifications.warn("Select a token or assign a character.", { console: false }); return; }
 const lo = api.getLoadout(actor);
 const rows = lo.weapons.map((w) =>
   \`<tr><td>\${w.item.name}</td><td>\${w.profile.size}</td><td>\${w.handsMin}\${w.wieldTwoHanded ? " (2H)" : ""}</td></tr>\`).join("");
@@ -63,10 +63,10 @@ new foundry.applications.api.DialogV2({
 // as a container; a capacity is the figure the importer read from the book,
 // where it prints one — and then shows you the tab.
 const api = game.modules.get("acks-extras")?.api?.equipment ?? globalThis.acksExtras?.equipment;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.annotateItem !== "function" || typeof api.isContainer !== "function") { ui.notifications.warn("ACKS Extras | Containers needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.annotateItem !== "function" || typeof api.isContainer !== "function") { ui.notifications.warn("ACKS Extras | Containers needs a newer build of this module.", { console: false }); return; }
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) { ui.notifications.warn("Select a token or assign a character first."); return; }
+if (!actor) { ui.notifications.warn("Select a token or assign a character first.", { console: false }); return; }
 
 let n = 0;
 for (const item of actor.items) {
@@ -84,8 +84,8 @@ actor.sheet.render(true);`,
 // Judge flow, which asks for its inputs, plans the loss from the figures your
 // own book imported, and on a yes writes it to the items' own condition.
 const api = game.modules.get("acks-extras")?.api?.equipment ?? globalThis.acksExtras?.equipment;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.openItemLoss !== "function") { ui.notifications.warn("ACKS Extras | Item Loss from Damage needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.openItemLoss !== "function") { ui.notifications.warn("ACKS Extras | Item Loss from Damage needs a newer build of this module.", { console: false }); return; }
 await api.openItemLoss();`,
   },
   {
@@ -97,10 +97,10 @@ await api.openItemLoss();`,
 // so it is carried and weighs again. Fired ammunition is restocked by hand.
 const MOD = "acks-extras";
 const api = game.modules.get(MOD)?.api?.equipment ?? globalThis.acksExtras?.equipment;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.recoverThrown !== "function") { ui.notifications.warn("ACKS Extras | Recover Thrown Weapons needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.recoverThrown !== "function") { ui.notifications.warn("ACKS Extras | Recover Thrown Weapons needs a newer build of this module.", { console: false }); return; }
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) { ui.notifications.warn("Select a token or assign a character."); return; }
+if (!actor) { ui.notifications.warn("Select a token or assign a character.", { console: false }); return; }
 const names = await api.recoverThrown(actor);
 if (!names.length) { ui.notifications.info("No thrown or dropped weapons to recover."); return; }
 ChatMessage.create({
@@ -122,10 +122,10 @@ ChatMessage.create({
 // non-proficient with everything it owned.
 const MOD = "acks-extras";
 const api = game.modules.get(MOD)?.api?.equipment ?? globalThis.acksExtras?.equipment;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.classifyGrantToken !== "function" || typeof api.normalizeGrantToken !== "function") { ui.notifications.warn("ACKS Extras | Configure Proficiencies needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.classifyGrantToken !== "function" || typeof api.normalizeGrantToken !== "function") { ui.notifications.warn("ACKS Extras | Configure Proficiencies needs a newer build of this module.", { console: false }); return; }
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) { ui.notifications.warn("Select a token or assign a character."); return; }
+if (!actor) { ui.notifications.warn("Select a token or assign a character.", { console: false }); return; }
 
 // The single-weapon and missile styles are written on every profile this
 // saves (RR p. 15), so those two are stated, not offered.
@@ -249,10 +249,10 @@ ui.notifications.info(\`\${actor.name}: styles \${styles.join(", ")} · weapons 
 // Optionally also takes off masterwork and silver-plating variations and the
 // scavenged layer, restoring the pristine stats.
 // Run this BEFORE disabling the module — the macro needs the module's code.
-if (!game.user.isGM) { ui.notifications.warn("GM only."); return; }
+if (!game.user.isGM) { ui.notifications.warn("GM only.", { console: false }); return; }
 const api = game.modules.get("acks-extras")?.api?.equipment ?? globalThis.acksExtras?.equipment;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.stripModuleData !== "function") { ui.notifications.warn("ACKS Extras | Strip Equipment Data needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.stripModuleData !== "function") { ui.notifications.warn("ACKS Extras | Strip Equipment Data needs a newer build of this module.", { console: false }); return; }
 const form = await foundry.applications.api.DialogV2.prompt({
   classes: ["acks-extras", "acks-extras-scroll"],
   window: { title: "Strip ACKS Equipment data from this world?" },
@@ -306,8 +306,8 @@ ui.notifications.info(
 // control on its Construction tab. Gear that belongs nowhere (rations, tools,
 // loot) is left declaring nothing, which is how it stays plain goods.
 const api = game.modules.get("acks-extras")?.api?.equipment ?? globalThis.acksExtras?.equipment;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.annotateItem !== "function") { ui.notifications.warn("ACKS Extras | Annotate Equipment needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.annotateItem !== "function") { ui.notifications.warn("ACKS Extras | Annotate Equipment needs a newer build of this module.", { console: false }); return; }
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
 const ANNOTATABLE = ["weapon", "armor", "item", "money"];
 const source = actor ? actor.items : game.items;

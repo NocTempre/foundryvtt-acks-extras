@@ -72,7 +72,7 @@ function macro(id, name, img, command, sort = 0, folderId = null) {
  * stops answering is a load that threw.
  */
 const IMPORTER_PRELUDE = `const api = globalThis.acksExtras?.importer;
-if (!api) return ui.notifications.warn("ACKS Extras | the importer is still loading on this seat, or failed to load (see the console). Try again in a moment.");`;
+if (!api) return ui.notifications.warn("ACKS Extras | the importer is still loading on this seat, or failed to load (see the console). Try again in a moment.", { console: true });`;
 
 /**
  * Every macro command runs one api function behind the same two guards: the
@@ -85,7 +85,7 @@ if (!api) return ui.notifications.warn("ACKS Extras | the importer is still load
  */
 function apiCommand(fn, name, args = "") {
   return `${IMPORTER_PRELUDE}
-if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.");
+if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.", { console: false });
 api.${fn}(${args});`;
 }
 
@@ -111,7 +111,7 @@ function buildMacros() {
       "Import Everything (GM)",
       "icons/svg/upgrade.svg",
       `${IMPORTER_PRELUDE}
-if (typeof api.importEverything !== "function") return ui.notifications.warn("ACKS Extras | Import Everything needs a newer build of this module.");
+if (typeof api.importEverything !== "function") return ui.notifications.warn("ACKS Extras | Import Everything needs a newer build of this module.", { console: false });
 await api.importEverything();`,
       200,
       FOLDERS.import,

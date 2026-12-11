@@ -23,27 +23,27 @@
  */
 const RESTORE_LIBRARY = `// Put every ACKS compendium back where its package's manifest says it goes.
 const api = game.modules.get("acks-extras")?.api?.lib ?? globalThis.acksExtras?.lib;
-if (!api?.packs) return ui.notifications.error("ACKS Extras is not active.");
+if (!api?.packs) return ui.notifications.error("ACKS Extras is not active.", { console: false });
 if (typeof api.packs.restoreCompendiumLibrary !== "function") {
-  return ui.notifications.warn("ACKS Extras | Restore the Compendium Library needs a newer build of this module.");
+  return ui.notifications.warn("ACKS Extras | Restore the Compendium Library needs a newer build of this module.", { console: false });
 }
 await api.packs.restoreCompendiumLibrary();`;
 
 /** Macro command: opens the repair tool (scripts/lib/apps/repair-app.mjs). */
 const REPAIR_WORLD = `// Find the data this module left damaged, and fix what you choose.
 const api = game.modules.get("acks-extras")?.api?.lib ?? globalThis.acksExtras?.lib;
-if (!api) return ui.notifications.error("ACKS Extras is not active.");
+if (!api) return ui.notifications.error("ACKS Extras is not active.", { console: false });
 if (typeof api.repair?.open !== "function") {
-  return ui.notifications.warn("ACKS Extras | Repair This World needs a newer build of this module.");
+  return ui.notifications.warn("ACKS Extras | Repair This World needs a newer build of this module.", { console: false });
 }
 api.repair.open();`;
 
 /** Macro command: opens the hit-point window (scripts/lib/apps/hp-app.mjs) on the selected tokens. */
 const ADJUST_HP = `// Adjust the hit points of the selected tokens, or of a party's members.
 const api = game.modules.get("acks-extras")?.api?.lib ?? globalThis.acksExtras?.lib;
-if (!api) return ui.notifications.error("ACKS Extras is not active.");
+if (!api) return ui.notifications.error("ACKS Extras is not active.", { console: false });
 if (typeof api.hp?.open !== "function") {
-  return ui.notifications.warn("ACKS Extras | Adjust Hit Points needs a newer build of this module.");
+  return ui.notifications.warn("ACKS Extras | Adjust Hit Points needs a newer build of this module.", { console: false });
 }
 api.hp.open();`;
 

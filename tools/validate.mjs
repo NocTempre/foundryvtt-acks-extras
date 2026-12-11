@@ -2371,7 +2371,8 @@ console.log(`validate: whole-shelf library readers called ${wholeShelfCalls} tim
  *    file's (path, symbol) by `tools/importer/ratchet-held.mjs`: the ratchet
  *    refuses any change to a listed symbol that does not carry its row's whole
  *    migration, so the call converts with that row, and the rule covers the
- *    file once the row leaves. */
+ *    file once the row leaves. The same split binds a Macro's command text in
+ *    packs/_source, stated there as the call's `console` option (below). */
 const NOTIFY_OWNER = "scripts/lib/notify.mjs";
 const RATCHET_ROWS = path.join(ROOT, "tools", "importer", "ratchet.jsonl");
 const RATCHET_HELD = path.join(ROOT, "tools", "importer", "ratchet-held.mjs");
@@ -2415,6 +2416,55 @@ walk(path.join(ROOT, "scripts"), (full) => {
     );
   });
 });
+// A Macro's command runs in a world as its own text and cannot import notify.mjs,
+// so its call states the same split in Foundry's own option: `{console: false}`
+// is guidance, `{console: true}` a fault. A call with no `console` option, a
+// reference to `.warn` or `.error` that is not a call, and a computed member are
+// flagged, in every script macro of packs/_source.
+let rawMacroNotifications = 0;
+walk(sourceRoot, (full) => {
+  if (!full.endsWith(".json")) return;
+  let doc;
+  try {
+    doc = JSON.parse(fs.readFileSync(full, "utf8"));
+  } catch {
+    return; // section 4 has already failed this file
+  }
+  const visit = (node) => {
+    if (!node || typeof node !== "object") return;
+    if (node.type === "script" && typeof node.command === "string") {
+      const t = tokenizeJs(node.command);
+      for (let k = 0; k < t.length; k++) {
+        if (t[k].type !== "ident" || t[k].value !== "notifications") continue;
+        let j = k + 1;
+        if (punctAt(t, j, "?")) j++;
+        const dotted = punctAt(t, j, ".");
+        if (dotted) j++;
+        const computed = punctAt(t, j, "[");
+        const level = dotted && t[j]?.type === "ident" && (t[j].value === "warn" || t[j].value === "error");
+        if (!computed && !level) continue;
+        let stated = false;
+        if (level && punctAt(t, j + 1, "(")) {
+          for (let depth = 1, p = j + 2; depth && p < t.length; p++) {
+            if (punctAt(t, p, "(")) depth++;
+            else if (punctAt(t, p, ")")) depth--;
+            else if (t[p].type === "ident" && t[p].value === "console" && punctAt(t, p + 1, ":")) stated = true;
+          }
+        }
+        if (stated) continue;
+        rawMacroNotifications++;
+        const lineNo = node.command.slice(0, t[k].start).split("\n").length;
+        fail(
+          rel(full),
+          `macro "${node.name}" command line ${lineNo}: a warning or error raised on ui.notifications also writes the console, which the e2e gate fails on. Pass {console: false} for a refusal or guidance and {console: true} for a fault, in the command where tools/pack-data builds it, then rebuild packs/_source`,
+        );
+      }
+    }
+    Object.values(node).forEach(visit);
+  };
+  visit(doc);
+});
+console.log(`validate: macro commands' ui.notifications warn or error calls that state no console option: ${rawMacroNotifications}`);
 console.log(
   `validate: raw ui.notifications warn, error or computed calls outside scripts/lib/notify.mjs: ${rawNotifications}` +
     (notifyHeld.size ? `; ${[...notifyHeld.values()].reduce((a, c) => a + c, 0)} inside ${notifyHeld.size} ratchet-listed symbols, which convert with their rows` : ""),

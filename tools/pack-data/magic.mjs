@@ -24,10 +24,10 @@ const MACROS = [
 // range, duration, save — stay, so a spell keeps the stat line a plain sheet
 // shows. The power ledger and research records stay as inert data.
 // Run this BEFORE disabling the module — the macro needs the module's code.
-if (!game.user.isGM) { ui.notifications.warn("GM only."); return; }
+if (!game.user.isGM) { ui.notifications.warn("GM only.", { console: false }); return; }
 const api = game.modules.get("acks-extras")?.api?.magic ?? globalThis.acksExtras?.magic;
-if (!api) { ui.notifications.error("ACKS Extras is not active."); return; }
-if (typeof api.stripModuleData !== "function") { ui.notifications.warn("ACKS Extras | Strip Spell Data needs a newer build of this module."); return; }
+if (!api) { ui.notifications.error("ACKS Extras is not active.", { console: false }); return; }
+if (typeof api.stripModuleData !== "function") { ui.notifications.warn("ACKS Extras | Strip Spell Data needs a newer build of this module.", { console: false }); return; }
 const ok = await foundry.applications.api.DialogV2.confirm({
   classes: ["acks-extras", "acks-extras-scroll"],
   window: { title: "Strip ACKS spell data from this world?" },
@@ -47,7 +47,7 @@ if (!ok) return;
 const counts = await api.stripModuleData();
 if (!counts) return;
 ui.notifications.info(\`Stripped spell data from \${counts.items} spell item(s) across \${counts.actors} actor(s) and the world, and deleted \${counts.effects} cast effect(s).\`);
-if (counts.failed) ui.notifications.warn(\`\${counts.failed} cast effect(s) could not be deleted; run this macro again.\`);`,
+if (counts.failed) ui.notifications.warn(\`\${counts.failed} cast effect(s) could not be deleted; run this macro again.\`, { console: true });`,
   },
 ];
 

@@ -5,7 +5,7 @@
   "type": "script",
   "scope": "global",
   "img": "icons/svg/book.svg",
-  "command": "// Put every ACKS compendium back where its package's manifest says it goes.\nconst api = game.modules.get(\"acks-extras\")?.api?.lib ?? globalThis.acksExtras?.lib;\nif (!api?.packs) return ui.notifications.error(\"ACKS Extras is not active.\");\nif (typeof api.packs.restoreCompendiumLibrary !== \"function\") {\n  return ui.notifications.warn(\"ACKS Extras | Restore the Compendium Library needs a newer build of this module.\");\n}\nawait api.packs.restoreCompendiumLibrary();",
+  "command": "// Put every ACKS compendium back where its package's manifest says it goes.\nconst api = game.modules.get(\"acks-extras\")?.api?.lib ?? globalThis.acksExtras?.lib;\nif (!api?.packs) return ui.notifications.error(\"ACKS Extras is not active.\", { console: false });\nif (typeof api.packs.restoreCompendiumLibrary !== \"function\") {\n  return ui.notifications.warn(\"ACKS Extras | Restore the Compendium Library needs a newer build of this module.\", { console: false });\n}\nawait api.packs.restoreCompendiumLibrary();",
   "ownership": {
     "default": 0
   },

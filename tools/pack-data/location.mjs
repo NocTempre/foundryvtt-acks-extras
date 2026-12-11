@@ -35,8 +35,8 @@ function macro(name, img, command) {
  * is location's own.
  */
 const guard = (name, slice, fn) => `const api = game.modules.get("acks-extras")?.api?.${slice} ?? globalThis.acksExtras?.${slice};
-if (!api) return ui.notifications.error("ACKS Extras is not active.");
-if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.");`;
+if (!api) return ui.notifications.error("ACKS Extras is not active.", { console: false });
+if (typeof api.${fn} !== "function") return ui.notifications.warn("ACKS Extras | ${name} needs a newer build of this module.", { console: false });`;
 
 // The vault-sweep macro is no longer built: the sweep runs at ready and from
 // the repair tool's location.vaultSweep check. Its id is never reissued.
@@ -57,10 +57,10 @@ api.openStorageManager();`,
       `// Let the selected place, cart or stronghold hold goods for people, if you own it.
 ${guard("Enable Storage Here", "lib", "storage?.setProvider")}
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) return ui.notifications.warn("Select a token first (or assign yourself a character).");
-if (!actor.isOwner) return ui.notifications.warn("You do not own " + actor.name + ".");
-if (actor.isToken) return ui.notifications.warn("Link the token to its actor first — an unlinked token cannot hold goods.");
-if (actor.type === "character") return ui.notifications.warn(actor.name + " is a character, not a place. Use the storage manager's Create Vault for a personal vault, or select a cart, wagon or stronghold.");
+if (!actor) return ui.notifications.warn("Select a token first (or assign yourself a character).", { console: false });
+if (!actor.isOwner) return ui.notifications.warn("You do not own " + actor.name + ".", { console: false });
+if (actor.isToken) return ui.notifications.warn("Link the token to its actor first — an unlinked token cannot hold goods.", { console: false });
+if (actor.type === "character") return ui.notifications.warn(actor.name + " is a character, not a place. Use the storage manager's Create Vault for a personal vault, or select a cart, wagon or stronghold.", { console: false });
 await api.storage.setProvider(actor, true);
 ui.notifications.info(actor.name + " can now hold goods for people.");`,
     ),
@@ -70,11 +70,11 @@ ui.notifications.info(actor.name + " can now hold goods for people.");`,
       `// Stop the selected place holding goods, once it holds none, if you own it.
 ${guard("Disable Storage Here", "lib", "storage?.setProvider")}
 const actor = canvas.tokens.controlled[0]?.actor ?? game.user.character;
-if (!actor) return ui.notifications.warn("Select a token first (or assign yourself a character).");
-if (!actor.isOwner) return ui.notifications.warn("You do not own " + actor.name + ".");
-if (!api.storage.isProvider(actor)) return ui.notifications.warn(actor.name + " is not holding goods for anyone.");
+if (!actor) return ui.notifications.warn("Select a token first (or assign yourself a character).", { console: false });
+if (!actor.isOwner) return ui.notifications.warn("You do not own " + actor.name + ".", { console: false });
+if (!api.storage.isProvider(actor)) return ui.notifications.warn(actor.name + " is not holding goods for anyone.", { console: false });
 const held = api.storage.storedItems(actor).length;
-if (held) return ui.notifications.warn(actor.name + " still holds " + held + " stored item(s). Return them to their owners first — the storage manager has a button for it.");
+if (held) return ui.notifications.warn(actor.name + " still holds " + held + " stored item(s). Return them to their owners first — the storage manager has a button for it.", { console: false });
 await api.storage.setProvider(actor, false);
 ui.notifications.info(actor.name + " is no longer a place that holds goods.");`,
     ),
@@ -84,7 +84,7 @@ ui.notifications.info(actor.name + " is no longer a place that holds goods.");`,
       `// Open your character's sheet on its Storage tab, where what you have in storage is listed.
 ${guard("My Stored Goods", "lib", "storage?.providersFor")}
 const actor = game.user.character ?? canvas.tokens.controlled[0]?.actor;
-if (!actor) return ui.notifications.warn("Assign yourself a character, or select your token.");
+if (!actor) return ui.notifications.warn("Assign yourself a character, or select your token.", { console: false });
 const places = api.storage.providersFor(actor);
 if (!places.length) return ui.notifications.info(actor.name + " has nothing in storage anywhere.");
 await actor.sheet.render(true);

@@ -17,8 +17,8 @@ const STATS = { coreVersion: "14", createdTime: 1785551134915, modifiedTime: 178
  */
 const DEAL_TREASURE = `// Open a treasure pot in staging: the selected monster tokens' rows, or By hand.
 const api = game.modules.get("acks-extras")?.api?.treasure ?? globalThis.acksExtras?.treasure;
-if (!api) return ui.notifications.error("ACKS Extras is not active.");
-if (!game.user.isGM) return ui.notifications.warn("ACKS Extras | Only a GM deals treasure.");
+if (!api) return ui.notifications.error("ACKS Extras is not active.", { console: false });
+if (!game.user.isGM) return ui.notifications.warn("ACKS Extras | Only a GM deals treasure.", { console: false });
 await api.newDealPot();`;
 
 function buildMacros() {

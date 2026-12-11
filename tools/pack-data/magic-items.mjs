@@ -13,9 +13,9 @@ const STATS = { coreVersion: "14", createdTime: 1785551134915, modifiedTime: 178
 /** Macro command: opens the Judge's roller window (scripts/magic-items/roll-dialog.mjs). */
 const ROLL_A_MAGIC_ITEM = `// Roll a magic item from the imported tables; the card is whispered to the GM.
 const api = game.modules.get("acks-extras")?.api?.magicItems ?? globalThis.acksExtras?.magicItems;
-if (!api) return ui.notifications.error("ACKS Extras is not active.");
+if (!api) return ui.notifications.error("ACKS Extras is not active.", { console: false });
 if (typeof api.openRoller !== "function") {
-  return ui.notifications.warn("ACKS Extras | Roll a Magic Item needs a newer build of this module.");
+  return ui.notifications.warn("ACKS Extras | Roll a Magic Item needs a newer build of this module.", { console: false });
 }
 await api.openRoller();`;
 

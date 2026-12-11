@@ -5,7 +5,7 @@
   "type": "script",
   "img": "icons/svg/fire.svg",
   "scope": "global",
-  "command": "// JJ p. 398 (optional rule): item loss from damage. Launches the module's\n// Judge flow, which asks for its inputs, plans the loss from the figures your\n// own book imported, and on a yes writes it to the items' own condition.\nconst api = game.modules.get(\"acks-extras\")?.api?.equipment ?? globalThis.acksExtras?.equipment;\nif (!api) { ui.notifications.error(\"ACKS Extras is not active.\"); return; }\nif (typeof api.openItemLoss !== \"function\") { ui.notifications.warn(\"ACKS Extras | Item Loss from Damage needs a newer build of this module.\"); return; }\nawait api.openItemLoss();",
+  "command": "// JJ p. 398 (optional rule): item loss from damage. Launches the module's\n// Judge flow, which asks for its inputs, plans the loss from the figures your\n// own book imported, and on a yes writes it to the items' own condition.\nconst api = game.modules.get(\"acks-extras\")?.api?.equipment ?? globalThis.acksExtras?.equipment;\nif (!api) { ui.notifications.error(\"ACKS Extras is not active.\", { console: false }); return; }\nif (typeof api.openItemLoss !== \"function\") { ui.notifications.warn(\"ACKS Extras | Item Loss from Damage needs a newer build of this module.\", { console: false }); return; }\nawait api.openItemLoss();",
   "folder": "acks420ff1a0388a",
   "flags": {},
   "ownership": {
