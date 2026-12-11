@@ -12349,6 +12349,7 @@
   "ACKS-IMPORTER.ui.booksAdventureHeld": "In the library as one Adventure.",
   "ACKS-IMPORTER.ui.booksAdventureNone": "Not in the library as an Adventure yet; Import Everything writes it.",
   "ACKS-IMPORTER.ui.scenesWallsFailed": "{n} map(s) got no traced walls (the trace found none or could not run; a map the stored Adventure holds with walls is left as it was; the console says why)",
+  "ACKS-IMPORTER.ui.scenesWallsNeedPdf": "{n} map(s) got no traced walls because their book's PDF is not on this seat (connect it on a GM seat to trace them; a map the stored Adventure holds with walls is left as it was)",
   "ACKS-IMPORTER.ui.sceneZone": "Zone {n} ({book})",
   "ACKS-IMPORTER.ui.scenesZonesMade": "{n} encounter zone(s) laid over their maps",
   "ACKS-IMPORTER.ui.scenesZonesHeld": "{n} encounter zone(s) already on their maps",

@@ -1329,7 +1329,7 @@ async function importAdventures({ books: only = null, force = false } = {}) {
   const wanted = only ? new Set(only) : null;
   const books = Object.keys(BOOKS).filter((b) => bookIsJudges(b) && ctx.sessionDocs.has(b) && data.books.has(b) && (!wanted || wanted.has(b)));
   const counts = {
-    written: 0, rebuilt: 0, kept: 0, held: 0, empty: 0, failed: 0, mapsRefused: 0, wallsFailed: 0,
+    written: 0, rebuilt: 0, kept: 0, held: 0, empty: 0, failed: 0, mapsRefused: 0, wallsFailed: 0, wallsNeedPdf: 0,
     books: {}, created: { adventures: [], packs: [] },
   };
   if (!books.length) return counts;
@@ -1352,8 +1352,11 @@ async function importAdventures({ books: only = null, force = false } = {}) {
     said("adventuresFailed", counts.failed),
     said("adventuresMapsRefused", counts.mapsRefused),
     said("scenesWallsFailed", counts.wallsFailed),
+    said("scenesWallsNeedPdf", counts.wallsNeedPdf),
   ].filter(Boolean);
-  notifyFault(counts.failed || counts.mapsRefused || counts.wallsFailed ? "warn" : "info", `${MODULE_ID} | adventures: ${parts.join(", ")}.`);
+  // Walls owed for want of a PDF are guidance the Judge acts on; every other count is a fault.
+  if (counts.failed || counts.mapsRefused || counts.wallsFailed) notifyFault("warn", `${MODULE_ID} | adventures: ${parts.join(", ")}.`);
+  else notifyGuidance(counts.wallsNeedPdf ? "warn" : "info", `${MODULE_ID} | adventures: ${parts.join(", ")}.`);
   return counts;
 }
 
@@ -1499,10 +1502,11 @@ async function ensureBookAdventure(bookId, counts, { force = false } = {}) {
     const stored = had?.index.has(adventureId) ? await had.getDocument(adventureId) : null;
     const prior = priorScenes(stored?.flags?.[MODULE_ID]?.cookbook, (id) => [...(stored.scenes ?? [])].find((s) => s._id === id)?.toObject() ?? null);
     const refused = [];
-    const trace = { failed: 0 };
+    const trace = { failed: 0, needsPdf: 0 };
     const source = await bookAdventureSource(bookId, prior, refused, trace, stored?.img ?? null);
     counts.mapsRefused += refused.length;
     counts.wallsFailed += trace.failed;
+    counts.wallsNeedPdf += trace.needsPdf;
     if (!source) {
       counts.empty++;
       return "empty";
@@ -1733,7 +1737,7 @@ function carriedSource(type, doc, id) {
  * kept current". A map that cannot be built keeps the stored one (`prior`),
  * and `storedImg`, the stored cover, stands while any map was left out.
  */
-async function bookAdventureSource(bookId, prior = new Map(), refused = [], trace = { failed: 0 }, storedImg = null) {
+async function bookAdventureSource(bookId, prior = new Map(), refused = [], trace = { failed: 0, needsPdf: 0 }, storedImg = null) {
   const seed = bookAdventureCookbookId(bookId);
   const label = bookLabel(bookId);
   const uuidMap = new Map();
@@ -1828,9 +1832,10 @@ async function bookAdventureSource(bookId, prior = new Map(), refused = [], trac
     const storeys = [];
     for (const i of output ? [] : storeyCrops(extraction).keys()) storeys.push(pictureOf(pictures, id, `storey${i + 1}`));
     const held = heldMapOf(id);
-    const walls = extraction.walls ? wallsOf(await pressSceneWalls({ bookId, id, extraction }), id) : null;
+    const needsPdfBefore = trace.needsPdf;
+    const walls = extraction.walls ? wallsOf(await pressSceneWalls({ bookId, id, extraction, onNeedsPdf: () => trace.needsPdf++ }), id) : null;
     if (extraction.walls && !walls) {
-      trace.failed++;
+      if (trace.needsPdf === needsPdfBefore) trace.failed++;
       // The stored map's walls stand over none: the map is left as the Adventure carried it.
       if (prior.get(id)?.walls?.length) return prior.get(id);
     }

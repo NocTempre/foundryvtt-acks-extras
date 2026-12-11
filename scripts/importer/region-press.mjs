@@ -264,15 +264,17 @@ export async function pressRegionPicture({ bookId, id, extraction, pixelsPerPoin
  * (`sceneWallTrace`), as one `walls` record whose value is the walls in page
  * points. None where the book is not open, a render failed, the trace found no
  * wall or the read threw: the map is then made without walls, and each of these
- * but the first logs why. It never throws.
+ * but the first logs why. A seat with no PDF to trace from (`isPixelMiss`) is no
+ * failure: it logs nothing and calls `onNeedsPdf`, for the caller to count. It never throws.
  *
  * @param {object} o
  * @param {string} o.bookId the map's book
  * @param {string} o.id the map's cookbook id
  * @param {object} o.extraction the map's extraction, carrying `walls`
+ * @param {() => void} [o.onNeedsPdf] called when the trace could not run for want of the PDF
  * @returns {Promise<{source: string, entry: string, field: string, value: object[], in: object}[]>}
  */
-export async function pressSceneWalls({ bookId, id, extraction }) {
+export async function pressSceneWalls({ bookId, id, extraction, onNeedsPdf }) {
   const session = ctx.sessionDocs.get(bookId);
   if (!session) return [];
   try {
@@ -288,6 +290,10 @@ export async function pressSceneWalls({ bookId, id, extraction }) {
     console.log(`${MODULE_ID} | map ${id}: walls ${saved ? "read from the saved text" : "traced"}`, traced.digest);
     return [{ source: bookId, entry: id, field: "walls", value: traced.walls, in: { page: extraction.page, crop: extraction.crop } }];
   } catch (err) {
+    if (isPixelMiss(err)) {
+      onNeedsPdf?.();
+      return [];
+    }
     console.warn(`${MODULE_ID} | map ${id}: its walls could not be traced; the map is made without them.`, err);
     return [];
   }
