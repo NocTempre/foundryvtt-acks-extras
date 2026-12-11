@@ -25,8 +25,9 @@ const {
   merchandiseKeyOf,
   merchandiseTierOf,
 } = await import(new URL("../scripts/markets/merchandise-keys.mjs", import.meta.url));
-const { parseGp, parseQuantity, parseDemand, parseBand, parseRacialGroups, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped } =
+const { parseQuantity, parseDemand, parseBand, parseRacialGroups, planMerchandise, bindMerchandiseRow, planDemand, describeUnmapped } =
   await import(new URL("../scripts/importer/merchandise-binding.mjs", import.meta.url));
+const { readPriceCell, priceCellProblems, priceCellText } = await import(new URL("../scripts/importer/text-spans.mjs", import.meta.url));
 const { raceKeyOf, racialFromRows } = await import(new URL("../scripts/markets/merchandise-form.mjs", import.meta.url));
 
 /* ------------------------- label vocabulary ------------------------- */
@@ -74,12 +75,22 @@ check("the age and terrain columns make twenty", DEMAND_COLUMN_KEYS.length === 2
 
 /* ------------------------- cell parsers ------------------------- */
 
-check("a gp price parses", parseGp("0.35gp") === 0.35);
-check("a bare number is gp", parseGp("2,000") === 2000);
-check("a silver price converts", parseGp("5sp") === 0.5);
-check("coins add", parseGp("1gp, 25cp") === 1.25);
-check("a footnote mark is ignored", parseGp("0.07gp*") === 0.07);
-check("no figure is null", parseGp("—") === null && parseGp("") === null);
+check("a gp price reads from its span", readPriceCell([{ gp: [0, 4] }], "0.35gp") === 0.35);
+check("a thousands separator is part of the figure", readPriceCell([{ gp: [0, 5] }], "2,000gp") === 2000);
+check("a silver price is read into gold", readPriceCell([{ sp: [0, 1] }], "5sp") === 0.5);
+check("coins add", readPriceCell([{ gp: [0, 1] }, { sp: [5, 7] }], "1gp, 25sp") === 3.5);
+check("a footnote mark outside every span is ignored", readPriceCell([{ gp: [0, 4] }], "0.07gp*") === 0.07);
+check("no figure is null", readPriceCell(null, "—") === null && readPriceCell(null, "") === null);
+check("a span off its digits reads nothing", readPriceCell([{ gp: [1, 4] }], "0.35gp") === null && readPriceCell([{ gp: [0, 3] }], "0.35gp") === null);
+check("a span before the wrong coin reads nothing", readPriceCell([{ sp: [0, 4] }], "0.35gp") === null);
+const soundRecord = { pricePerStone: [{ gp: [0, 4] }], priceStep: null };
+const soundTexts = [priceCellText({ pricePerStone: " 0.35gp ", priceStep: "—" })];
+check("a sound record holds against its cell texts", priceCellProblems([soundRecord], soundTexts).length === 0);
+check("a record count other than the grid's is refused", priceCellProblems([soundRecord, soundRecord], soundTexts).length === 1);
+check("a span off its digits is refused, naming the row and column", /row 0 pricePerStone coin 0/.test(priceCellProblems([{ ...soundRecord, pricePerStone: [{ gp: [1, 4] }] }], soundTexts).join()));
+check("a null column whose cell holds a figure is refused", priceCellProblems([{ ...soundRecord, priceStep: null }], [priceCellText({ pricePerStone: "0.35gp", priceStep: "2gp" })]).length === 1);
+check("a record that states one column only is refused", priceCellProblems([{ pricePerStone: soundRecord.pricePerStone }], soundTexts).length === 1);
+check("a coin that restates the span before it is refused", /stands inside/.test(priceCellProblems([{ ...soundRecord, pricePerStone: [{ sp: [0, 1] }, { sp: [0, 1] }] }], [priceCellText({ pricePerStone: "5sp", priceStep: "" })]).join()));
 check("a quantity parses commas and decimals", parseQuantity("1,250") === 1250 && parseQuantity("0.4") === 0.4);
 check("a dash is no quantity", parseQuantity("-") === null && parseQuantity("—") === null && parseQuantity("") === null);
 check("text is no quantity", parseQuantity("n/a") === null);
@@ -135,6 +146,13 @@ const grids = {
     ],
   },
 };
+// The facts the transform folds onto a priced row: each price read at the position its record states.
+const factsOf = (row) => {
+  const text = priceCellText(row.cells);
+  const gold = (column) => readPriceCell([{ gp: [0, text[column].indexOf("gp")] }], text[column]);
+  return { pricePerStoneGp: gold("pricePerStone"), priceStepGp: gold("priceStep") };
+};
+for (const name of ["common", "precious"]) for (const row of grids[name].rows) row.facts = factsOf(row);
 const plan = planMerchandise(grids);
 const byKey = Object.fromEntries(plan.rows.map((r) => [r.key, r]));
 check("four goods bind", plan.rows.length === 4 && ["grainVegetables", "oilsSauces", "semipreciousStones", "gems"].every((k) => k in byKey));

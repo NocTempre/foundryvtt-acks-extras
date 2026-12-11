@@ -55,6 +55,9 @@
  * A vehicle table's crew cell is stated over the staged cell, one record per
  * row (`crewCellProblems`, `readCrewCell`): the counts of a driver, of warriors
  * or of passengers, each a span over a whole count, so no word joins them.
+ * A merchandise grid's price cells are stated the same way (`priceCellProblems`,
+ * `readPriceCell`): per row, per price column, a list of coin records, each a
+ * span over the digits straight before its coin letters.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -1805,4 +1808,65 @@ export function crewCellProblems(records, texts) {
 export function readCrewCell(record, text) {
   if (crewCellProblems([record], [text]).length) return null;
   return Object.fromEntries(Object.entries(record).map(([count, span]) => [count, wholeCount(text, span[0], span[1])]));
+}
+
+/** The price columns a merchandise grid's row states, in the order the grid prints them. */
+export const PRICE_COLUMNS = Object.freeze(["pricePerStone", "priceStep"]);
+
+/** A merchandise row's price cells as the press stages them, trimmed: the texts its `priceCells` record is stated over. */
+export const priceCellText = (cells) => Object.fromEntries(PRICE_COLUMNS.map((column) => [column, String(cells?.[column] ?? "").trim()]));
+
+/**
+ * What is wrong with one price column's coin list against its cell's text, as
+ * messages naming the row, the column and the coin, never a word: a list of coin
+ * records (`{gp: span}` or `{sp: span}`), each a span over a figure straight
+ * before its coin letters and after the coin before it; or null for a cell that
+ * holds no figure.
+ */
+function priceColumnProblems(coins, text, where) {
+  if (coins === null) return [...text].some(isDigit) ? [`${where} states no price but its cell holds a figure`] : [];
+  if (!Array.isArray(coins) || !coins.length) return [`${where} is a list of coin records, or null`];
+  const out = [];
+  let end = 0;
+  coins.forEach((coin, k) => {
+    const unit = isRecord(coin) && Object.keys(coin).length === 1 ? Object.keys(coin)[0] : null;
+    if (priceOfRecord(text, coin) === null) out.push(`${where} coin ${k} holds no figure straight before its coin`);
+    else if (coin[unit][0] < end) out.push(`${where} coin ${k} stands inside the span before it`);
+    else end = coin[unit][1];
+  });
+  return out;
+}
+
+/**
+ * What is wrong with a merchandise grid's price records against its rows' price
+ * cell texts, as messages naming the row, the column and the coin, never a word:
+ * one record per row, each stating `pricePerStone` and `priceStep` as a list of
+ * coin records (several coins add) or null for a cell holding no figure.
+ * Empty for sound records.
+ * @param {object[]} records one `{pricePerStone, priceStep}` per row, in grid order
+ * @param {object[]} texts `priceCellText` of each row's cells, in grid order
+ * @returns {string[]}
+ */
+export function priceCellProblems(records, texts) {
+  if (!Array.isArray(records) || records.length !== texts.length) return [`${Array.isArray(records) ? records.length : 0} price record(s) for ${texts.length} row(s)`];
+  const out = [];
+  records.forEach((record, i) => {
+    if (!isRecord(record) || Object.keys(record).sort().join() !== [...PRICE_COLUMNS].sort().join()) return void out.push(`row ${i} states not exactly ${PRICE_COLUMNS.join(" and ")}`);
+    for (const column of PRICE_COLUMNS) out.push(...priceColumnProblems(record[column], texts[i]?.[column] ?? "", `row ${i} ${column}`));
+  });
+  return out;
+}
+
+/**
+ * The gold one price cell states, from its column's coin list over the cell's
+ * text, the coins added. Null for a cell that states no figure and where the
+ * list does not hold, so nothing is written that the text does not state.
+ * @param {object[]|null|undefined} coins the row record's list for one column
+ * @param {string} text the column's `priceCellText`
+ * @returns {number|null}
+ */
+export function readPriceCell(coins, text) {
+  if (!Array.isArray(coins) || priceColumnProblems(coins, text, "").length) return null;
+  const total = coins.reduce((sum, coin) => sum + priceOfRecord(text, coin), 0);
+  return Math.round(total * 1e6) / 1e6;
 }

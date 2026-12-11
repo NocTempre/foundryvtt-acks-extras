@@ -12,6 +12,45 @@
       382
     ],
     "icon": "icons/containers/boxes/crate-reinforced-brown.webp",
+    "priceCells": {
+      "common": {
+        "rows": [
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 4] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 1] }], "priceStep": [{ "gp": [0, 3] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 1] }], "priceStep": [{ "gp": [0, 3] }] },
+          { "pricePerStone": [{ "gp": [0, 1] }], "priceStep": [{ "gp": [0, 3] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 4] }] },
+          { "pricePerStone": [{ "gp": [0, 2] }], "priceStep": [{ "gp": [0, 1] }] },
+          { "pricePerStone": [{ "gp": [0, 2] }], "priceStep": [{ "gp": [0, 3] }] },
+          { "pricePerStone": [{ "gp": [0, 2] }], "priceStep": [{ "gp": [0, 3] }] },
+          { "pricePerStone": [{ "gp": [0, 2] }], "priceStep": [{ "gp": [0, 3] }] },
+          { "pricePerStone": [{ "gp": [0, 2] }], "priceStep": [{ "gp": [0, 3] }] }
+        ]
+      },
+      "precious": {
+        "rows": [
+          { "pricePerStone": [{ "gp": [0, 2] }], "priceStep": [{ "gp": [0, 1] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] },
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] },
+          { "pricePerStone": [{ "gp": [0, 5] }], "priceStep": [{ "gp": [0, 3] }] },
+          { "pricePerStone": [{ "gp": [0, 5] }], "priceStep": [{ "gp": [0, 3] }] }
+        ]
+      }
+    },
     "assists": {
       "headingMinH": 9,
       "grids": {

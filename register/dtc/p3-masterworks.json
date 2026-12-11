@@ -11,6 +11,13 @@
       3
     ],
     "icon": "icons/containers/boxes/crate-reinforced-beige.webp",
+    "priceCells": {
+      "precious": {
+        "rows": [
+          { "pricePerStone": [{ "gp": [0, 3] }], "priceStep": [{ "gp": [0, 2] }] }
+        ]
+      }
+    },
     "meta": {
       "goods": {
         "masterworks": {

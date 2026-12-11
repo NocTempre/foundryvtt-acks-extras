@@ -19,7 +19,6 @@
     "scripts/importer/kit-presets.mjs": 1,
     "scripts/importer/language-binding.mjs": 1,
     "scripts/importer/market-profile-binding.mjs": 1,
-    "scripts/importer/merchandise-binding.mjs": 1,
     "scripts/importer/poi-binding.mjs": 4,
     "scripts/importer/scene-binding.mjs": 1,
     "scripts/importer/weapon-tables.mjs": 2,

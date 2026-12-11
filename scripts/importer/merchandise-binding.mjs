@@ -6,7 +6,9 @@
  * Pure, so the harness can drive it with invented grids. The runtime half
  * (creating and updating documents) lives in `importing/variations.mjs`
  * (`importMerchandise`). Every number here is parsed from a cell the seat's own
- * book supplied; nothing is defaulted, and a label or named good that maps to
+ * book supplied, and a price is the gold the transform read at its stated
+ * positions (`transforms/merchandise-records.mjs`), carried on the row's
+ * `facts`; nothing is defaulted, and a label or named good that maps to
  * no key is returned in `unmapped` for the caller to report rather than
  * dropped.
  */
@@ -19,35 +21,14 @@ import {
   normalizeGoodLabel,
 } from "../markets/merchandise-keys.mjs";
 import { bookText } from "./prose.mjs";
+import { stampForEntry } from "./importing/state.mjs";
 import { MODULE_ID } from "./constants.mjs";
 
 /** The good whose price and tariff follow the printed procedure for staple food. */
 const STAPLE_KEY = "grainVegetables";
 
-/** The gp value of one coin of each printed denomination. */
-const COIN_GP = { gp: 1, sp: 0.1, cp: 0.01 };
-
 /** A minus sign, en or em dash: the page prints a negative with any of them. */
 const MINUSES = /[−–—]/g;
-
-/**
- * A printed price as gp, from a gp, sp or cp amount or a bare figure with
- * thousands separators. Several coins add. Null when the cell holds no figure.
- * @param {*} raw
- * @returns {number|null}
- */
-export function parseGp(raw) {
-  const text = normalizeGoodLabel(raw);
-  let total = 0;
-  let seen = false;
-  for (const m of text.matchAll(/(\d[\d,]*(?:\.\d+)?|\.\d+)\s*(gp|sp|cp)?/gi)) {
-    const n = Number(m[1].replace(/,/g, ""));
-    if (!Number.isFinite(n)) continue;
-    total += n * COIN_GP[(m[2] ?? "gp").toLowerCase()];
-    seen = true;
-  }
-  return seen ? Math.round(total * 1e6) / 1e6 : null;
-}
 
 /**
  * A printed quantity, whole or decimal, thousands separators removed. A dash,
@@ -166,7 +147,7 @@ const rowsOf = (grids, name) => grids?.[name]?.rows ?? [];
  * key already planned, is reported in `unmapped` and produces no item.
  *
  * @param {object} grids the entry's materialized `fields.grids`
- * @returns {{rows: Array<{key: string, tier: string, label: string, cells: object, random: object|null}>,
+ * @returns {{rows: Array<{key: string, tier: string, label: string, cells: object, facts: object|null, random: object|null}>,
  *   unmapped: Array<{where: string, label: string, reason: string}>}}
  */
 export function planMerchandise(grids) {
@@ -185,7 +166,7 @@ export function planMerchandise(grids) {
         unmapped.push({ where: tier, label, reason: `duplicate of ${key}` });
         continue;
       }
-      const planned = { key, tier, label, cells: row.cells ?? {}, random: null };
+      const planned = { key, tier, label, cells: row.cells ?? {}, facts: row.facts ?? null, random: null };
       byKey.set(key, planned);
       rows.push(planned);
     }
@@ -218,7 +199,7 @@ export function planMerchandise(grids) {
  * repair never resets a Judge's own mark on another good). A good the entry's
  * `meta.goods` names carries the demand it shares and the power it needs.
  *
- * @param {{key: string, tier: string, label: string, cells: object, random: object|null}} planned
+ * @param {{key: string, tier: string, label: string, cells: object, facts: object|null, random: object|null}} planned
  * @param {object} entry the cookbook entry the table came from
  * @param {string} id the entry id
  * @returns {object} creation data for `Item.create`
@@ -236,13 +217,13 @@ export function bindMerchandiseRow(planned, entry, id) {
     ...(entry?.icon ? { img: entry.icon } : {}),
     // The stamp Remove ALL Imports finds documents by; a row claims its own id
     // so removal and a repair are per good.
-    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${planned.key}`, book: entry?.book ?? "rr", cite } } },
+    flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id: `${id}.${planned.key}`, cite }) } },
     system: {
       key: planned.key,
       tier: planned.tier,
       ...(container ? { container } : {}),
-      pricePerStoneGp: parseGp(cells.pricePerStone),
-      priceStepGp: parseGp(cells.priceStep),
+      pricePerStoneGp: planned.facts?.pricePerStoneGp ?? null,
+      priceStepGp: planned.facts?.priceStepGp ?? null,
       dailyStones,
       ...(planned.random ? { random: { table: planned.random.table, min: planned.random.min, max: planned.random.max, special: planned.random.special } } : {}),
       ...(staple ? { tariffExempt: true, seasonalPrice: true } : {}),
