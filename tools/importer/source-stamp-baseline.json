@@ -10,7 +10,7 @@
     "scripts/importer/importing/adventure-maps.mjs": 3,
     "scripts/importer/importing/builder-values.mjs": 1,
     "scripts/importer/importing/classes.mjs": 1,
-    "scripts/importer/importing/equipment.mjs": 3,
+    "scripts/importer/importing/equipment.mjs": 1,
     "scripts/importer/importing/magic-items.mjs": 1,
     "scripts/importer/importing/monster.mjs": 7,
     "scripts/importer/importing/post-classes-run.mjs": 1,

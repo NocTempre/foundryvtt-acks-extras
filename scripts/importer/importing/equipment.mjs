@@ -138,71 +138,43 @@ async function reconcileByName(data, id, bookId) {
 const VEHICLE_ACTOR_TYPE = VEHICLE_TYPE;
 
 /**
- * A slash-separated cell → its numbers ("A/B" → [A, B]; "A" → [A]). A segment
- * carrying no digit yields nothing rather than zero: an absent cell is absent.
- */
-const printedPair = (cell) =>
-  String(cell ?? "")
-    .split("/")
-    .map((s) => String(s).replace(/[^\d.]/g, ""))
-    .filter((s) => s !== "")
-    .map(Number)
-    .filter((n) => Number.isFinite(n));
-
-/**
- * One printed row of the vehicle table as an `acks-extras.vehicle`. A
- * movement/cargo pair becomes speed TIERS (normal encumbrance, then heavy);
- * a cargo figure in parentheses fills `cargo.passengers` instead (the
- * howdahs, whose pace is the creature's and so get no speed tiers). The
- * draft team is not read from this table.
+ * One printed row of the vehicle table as an `acks-extras.vehicle`, built from
+ * the row's `facts` (`transforms/vehicle-records.mjs`). A movement/cargo pair
+ * becomes speed TIERS (normal encumbrance, then heavy); a cargo figure in
+ * parentheses fills `cargo.passengers` instead (the howdahs, whose pace is the
+ * creature's and so get no speed tiers). The draft team is not read from this table.
  * See docs/importer/DECISIONS.md, "The vehicle table's pairs are speed tiers, and a howdah's cargo is a passenger count".
  */
 export function bindVehicleRow(row, entry, id) {
-  if (entry?.meta?.kindOfVehicle === "sea") return bindSeaVesselRow(row, entry, id);
-  const cells = row?.cells ?? {};
-  // Presentation only: a small-capital first letter extracts lowercase, and a
-  // comma at a line break loses its following space.
-  const label = String(row?.label ?? "")
-    .replace(/\s*,\s*/g, ", ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^[a-z]/, (c) => c.toUpperCase());
-  const cargoRaw = String(cells.cargo ?? "").trim();
-  const trades = /^\(.*\)$/.test(cargoRaw);
-  const cargo = printedPair(cargoRaw);
-  const speeds = printedPair(cells.movement);
-  const crewRaw = String(cells.crew ?? "").trim();
+  const facts = row.facts;
+  if (facts.kind === "sea") return bindSeaVesselRow(row, entry, id);
+  const { cargo, speeds, trades, crew } = facts;
 
   const roles = [];
-  let passengers = 0;
-  const orChoice = /^(\d+)\s*or\s*(\d+)$/i.exec(crewRaw);
-  const plus = /^(\d+)\s*\+\s*(\d+)$/.exec(crewRaw);
-  if (orChoice) passengers = Number(orChoice[1]);
-  else if (plus) {
-    roles.push({ key: "driver", label: "Driver", required: Number(plus[1]), aboard: 0, motive: true });
-    roles.push({ key: "warriors", label: "Warriors", required: Number(plus[2]), aboard: 0, motive: false });
-  } else if (/^\d+$/.test(crewRaw)) {
-    roles.push({ key: "driver", label: "Driver", required: Number(crewRaw), aboard: 0, motive: true });
+  if (crew?.passengers === undefined && crew?.driver !== undefined) {
+    roles.push({ key: "driver", label: "Driver", required: crew.driver, aboard: 0, motive: true });
+    if (crew.warriors !== undefined) roles.push({ key: "warriors", label: "Warriors", required: crew.warriors, aboard: 0, motive: false });
   }
+  const passengers = crew?.passengers ?? 0;
 
   const tiers = cargo
     .map((maxLoadStone, i) => ({ maxLoadStone, feetPerTurn: speeds[i] ?? speeds[0] ?? 0, team: 0 }))
     .filter((t) => t.maxLoadStone > 0);
 
   return {
-    name: label,
+    name: facts.name,
     type: VEHICLE_ACTOR_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
     // The stamp Remove All Imports finds documents by; a row claims its own id.
-    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${rowClaimKey(row)}`, book: entry.book ?? "rr", cite: entry.cite ?? "" } } },
+    flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id: `${id}.${rowClaimKey(row)}`, cite: entry.cite ?? "" }) } },
     system: {
       kind: "land",
       description: bookText([], entry.cite ?? "", { id, book: entry.book, page: entry.pages?.[0] }),
       ...(cargo.length ? { cargo: { capacityStone: cargo[0], ...(passengers ? { passengers } : {}) } } : {}),
       ...(roles.length ? { crew: { roles } } : {}),
       ...(tiers.length && !trades ? { speeds: { tiers } } : {}),
-      ...(Number.isFinite(Number(cells.ac)) ? { ac: Number(cells.ac) } : {}),
-      ...(Number.isFinite(Number(cells.shp)) ? { shp: { value: Number(cells.shp), max: Number(cells.shp) } } : {}),
+      ...(facts.ac !== null ? { ac: facts.ac } : {}),
+      ...(facts.shp !== null ? { shp: { value: facts.shp, max: facts.shp } } : {}),
     },
   };
 }
@@ -218,55 +190,28 @@ export function bindVehicleRow(row, entry, id) {
  * See docs/importer/DECISIONS.md, "The vehicle table's pairs are speed tiers, and a howdah's cargo is a passenger count".
  */
 function bindSeaVesselRow(row, entry, id) {
-  const cells = row?.cells ?? {};
-  // The land binder's presentation repairs, plus Title Case after the comma,
-  // which this table prints and the land table does not.
-  const label = String(row?.label ?? "")
-    .replace(/\s*,\s*/g, ", ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/^[a-z]/, (c) => c.toUpperCase())
-    .replace(/, ([a-z])/g, (_m, c) => `, ${c.toUpperCase()}`);
-  const num1 = (cell) => {
-    const v = printedPair(cell);
-    return v.length ? v[0] : null;
-  };
+  const { name, sailors, rowers, marines, speeds, cargo, ac, shp } = row.facts;
 
   const roles = [];
-  const complement = (key, label_, cell, motive) => {
-    const n = num1(cell);
-    if (n != null && n > 0) roles.push({ key, label: label_, required: n, aboard: 0, motive });
+  const complement = (key, label, n, motive) => {
+    if (n != null && n > 0) roles.push({ key, label, required: n, aboard: 0, motive });
   };
-  complement("sailors", "Sailors", cells.sailors, true);
-  complement("rowers", "Rowers", cells.rowers, true);
-  complement("marines", "Marines", cells.marines, false);
+  complement("sailors", "Sailors", sailors, true);
+  complement("rowers", "Rowers", rowers, true);
+  complement("marines", "Marines", marines, false);
 
-  const speeds = {};
-  const speed = (key, cell) => {
-    const n = num1(cell);
-    if (n != null) speeds[key] = n;
-  };
-  speed("oarSprint", cells.oarSprint);
-  speed("oarCruise", cells.oarCruise);
-  speed("oarSlow", cells.oarSlow);
-  speed("sail", cells.sail);
-  speed("voyageOar", cells.voyageOar);
-  speed("voyageSail", cells.voyageSail);
-
-  const cargo = num1(cells.cargo);
-  const shp = num1(cells.shp);
   return {
-    name: label,
+    name,
     type: VEHICLE_ACTOR_TYPE,
     ...(entry.icon ? { img: entry.icon } : {}),
-    flags: { [MODULE_ID]: { cookbook: { id: `${id}.${rowClaimKey(row)}`, book: entry.book ?? "rr", cite: entry.cite ?? "" } } },
+    flags: { [MODULE_ID]: { cookbook: stampForEntry(entry, { id: `${id}.${rowClaimKey(row)}`, cite: entry.cite ?? "" }) } },
     system: {
       kind: "sea",
       description: bookText([], entry.cite ?? "", { id, book: entry.book, page: entry.pages?.[0] }),
       ...(cargo != null ? { cargo: { capacityStone: cargo } } : {}),
       ...(roles.length ? { crew: { roles } } : {}),
       ...(Object.keys(speeds).length ? { speeds } : {}),
-      ...(Number.isFinite(Number(cells.ac)) ? { ac: Number(cells.ac) } : {}),
+      ...(ac !== null ? { ac } : {}),
       ...(shp != null ? { shp: { value: shp, max: shp } } : {}),
     },
   };

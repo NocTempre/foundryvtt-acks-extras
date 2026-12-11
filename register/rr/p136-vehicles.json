@@ -8,6 +8,29 @@
     "pages": [136],
     "meta": { "category": "vehicle", "kindOfVehicle": "land" },
     "icon": "icons/environment/settlement/wagon.webp",
+    "crewCells": {
+      "rows": [
+        { "driver": [0, 1] },
+        { "driver": [0, 1] },
+        { "driver": [0, 1] },
+        { "driver": [0, 1] },
+        { "driver": [0, 1], "warriors": [4, 5] },
+        { "driver": [0, 1], "warriors": [4, 5] },
+        { "driver": [0, 1], "warriors": [4, 5] },
+        { "passengers": [0, 2] },
+        { "passengers": [0, 1] },
+        { "passengers": [0, 1] },
+        { "passengers": [0, 2] },
+        { "passengers": [0, 1] },
+        { "passengers": [0, 1] },
+        { "driver": [0, 1] },
+        { "driver": [0, 1] },
+        { "driver": [0, 1] },
+        { "driver": [0, 2] },
+        { "driver": [0, 1] },
+        { "driver": [0, 1] }
+      ]
+    },
     "assists": {
       "grids": {
         "land": {

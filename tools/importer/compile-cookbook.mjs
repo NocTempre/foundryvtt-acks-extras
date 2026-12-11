@@ -36,7 +36,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingRowText } from "../../scripts/importer/training-terms.mjs";
-import { ATTRIBUTE_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, statedFiguresProblems, descriptionText, profNameResolver } from "../../scripts/importer/text-spans.mjs";
+import { ATTRIBUTE_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, statedFiguresProblems, crewCellProblems, crewCellText, descriptionText, profNameResolver } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { BOOKS as CLASS_FACTS_BOOKS } from "../../scripts/importer/transforms/class-facts.mjs";
@@ -1553,6 +1553,17 @@ async function compileVehicleTable(doc, entry, _kindRow) {
   };
   const boxes = {};
   await emitGrids(doc, entry.assists?.grids, fields, boxes);
+  // A table that states its crew cells by position (`crewCells`, one record per
+  // row in grid order) points only at the cells the shipped executor reads:
+  // each record is proven against its row's crew cell here, so a span that does
+  // not hold throws and the entry drops with a WARN.
+  if (entry.crewCells) {
+    const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields } } };
+    const grids = Object.values((await executeEntry(doc, probe, { tables: {} }, entry.id, { skipOps: ["art"] })).fields.grids ?? {});
+    if (grids.length !== 1) throw new Error(`crewCells: ${grids.length} grid(s) read, a table states its crew cells over one`);
+    const problems = crewCellProblems(entry.crewCells.rows, (grids[0].rows ?? []).map((r) => crewCellText(r.cells?.crew)));
+    if (problems.length) throw new Error(`crewCells: ${problems.join("; ")}`);
+  }
   return {
     id: entry.id,
     kind: entry.kind,
@@ -1562,6 +1573,7 @@ async function compileVehicleTable(doc, entry, _kindRow) {
     pages: entry.pages,
     ...(entry.meta ? { meta: entry.meta } : {}),
     ...(entry.icon ? { icon: entry.icon } : {}),
+    ...(entry.crewCells ? { crewCells: entry.crewCells } : {}),
     fields,
     _col: col,
   };

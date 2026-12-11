@@ -52,6 +52,9 @@
  * holds and a day's need are stated over the description's text
  * (`statedFiguresProblems`, `readStatedFigures`), a figure beside the unit word
  * a table of its own names.
+ * A vehicle table's crew cell is stated over the staged cell, one record per
+ * row (`crewCellProblems`, `readCrewCell`): the counts of a driver, of warriors
+ * or of passengers, each a span over a whole count, so no word joins them.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -1756,4 +1759,50 @@ export function readStatedFigures(stated, text) {
   const vessel = stated.holds === undefined || stated.daily === undefined ? null : vesselOf(text, stated);
   if (vessel !== null) out.vessel = vessel;
   return out;
+}
+
+/** The text a vehicle table's crew cell is stated over: the cell as the press stages it, trimmed. */
+export const crewCellText = (cell) => String(cell ?? "").trim();
+
+/** The counts a crew record may state, sorted and joined: a driver, a driver and warriors, or passengers. */
+const CREW_COUNTS = new Set(["driver", "driver,warriors", "passengers"]);
+
+/**
+ * What is wrong with a vehicle table's crew records against its rows' crew cell
+ * texts, as messages naming the row and the count, never a word: one record per
+ * row, each a driver, a driver and warriors (in that order of position), or
+ * passengers, every count a span over a whole count of the cell.
+ * Empty for sound records.
+ * @param {object[]} records one `{driver}`, `{driver, warriors}` or `{passengers}` per row, in grid order
+ * @param {string[]} texts `crewCellText` of each row's crew cell, in grid order
+ * @returns {string[]}
+ */
+export function crewCellProblems(records, texts) {
+  if (!Array.isArray(records) || records.length !== texts.length) return [`${Array.isArray(records) ? records.length : 0} crew record(s) for ${texts.length} row(s)`];
+  const out = [];
+  records.forEach((record, i) => {
+    const shape = isRecord(record) ? Object.keys(record).sort().join() : "";
+    if (!CREW_COUNTS.has(shape)) return void out.push(`row ${i} states neither a driver, a driver and warriors, nor passengers`);
+    let end = 0;
+    for (const count of shape.split(",")) {
+      const span = record[count];
+      if (!Array.isArray(span) || span.length !== 2 || wholeCount(texts[i], span[0], span[1]) === null) out.push(`row ${i} ${count} holds no whole count`);
+      else if (span[0] < end) out.push(`row ${i} ${count} stands inside the span before it`);
+      else end = span[1];
+    }
+  });
+  return out;
+}
+
+/**
+ * The counts one crew record states over its cell's text: `driver`, `warriors`
+ * or `passengers`. Null where the record does not hold, so nothing is written
+ * that the text does not state.
+ * @param {object|undefined} record the row's crew record
+ * @param {string} text `crewCellText` of the row's crew cell
+ * @returns {{driver?: number, warriors?: number, passengers?: number}|null}
+ */
+export function readCrewCell(record, text) {
+  if (crewCellProblems([record], [text]).length) return null;
+  return Object.fromEntries(Object.entries(record).map(([count, span]) => [count, wholeCount(text, span[0], span[1])]));
 }

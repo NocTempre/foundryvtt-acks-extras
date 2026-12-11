@@ -4,25 +4,33 @@
  * What this pins is the READING of the table's own conventions: a slashed pair
  * is normal-then-heavy and becomes two speed tiers, a parenthesised cargo
  * figure is the passengers-or-cargo trade, and a crew column is a complement,
- * a driver-plus-warriors split, or a choice between two passenger counts.
+ * a driver-plus-warriors split, or a choice between two passenger counts, each
+ * stated by the spans of a crew record (`crewCellProblems`, `readCrewCell`) and
+ * never by a word of the cell. Rows are built through `landFacts` and `seaFacts`.
  *
  * No book text or values are reproduced. The rows below are shaped like the
  * printed ones with invented numbers.
  */
 import assert from "node:assert";
 import { bindVehicleRow, rowClaimKey } from "../../scripts/importer/importing.mjs";
+import { landFacts, seaFacts } from "../../scripts/importer/transforms/vehicle-records.mjs";
+import { crewCellProblems, crewCellText, readCrewCell } from "../../scripts/importer/text-spans.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
 const entry = { book: "rr", cite: "RR p.999", icon: "icons/svg/stone-path.svg" };
 const row = (label, cells) => ({ key: "x", label, cells });
-const build = (label, cells) => bindVehicleRow(row(label, cells), entry, "def.vehicle.landTable");
+/* A land row is built through the transform's facts, its crew read from the record that states it. */
+const build = (label, cells, crew) => {
+  const r = row(label, cells);
+  return bindVehicleRow({ ...r, facts: landFacts(r, crew) }, entry, "def.vehicle.landTable");
+};
 
 /* A cart: one driver, a slashed speed and a slashed cargo. */
 const cart = build("cart, Big (1 heavy horse)", {
   crew: "1", movement: "70’/35’", expedition: "14 / 7", cargo: "90 / 130", ac: 0, shp: 4, cost: "55gp",
-});
+}, { driver: [0, 1] });
 check("it is an actor sub-type, not an item", cart.type === "acks-extras.vehicle");
 check("the label becomes the name, small-cap initial restored", cart.name === "Cart, Big (1 heavy horse)");
 check("land is the kind", cart.system.kind === "land");
@@ -38,16 +46,18 @@ check("shp fills value and max", cart.system.shp.value === 4 && cart.system.shp.
 /* A chariot: driver plus warriors. */
 const chariot = build("chariot, Big (4 light horses)", {
   crew: "1 + 3", movement: "100’/50’", cargo: "70 / 140", ac: 2, shp: 2,
-});
+}, { driver: [0, 1], warriors: [4, 5] });
 check("a plus splits into two roles", chariot.system.crew.roles.length === 2);
 check("the driver comes first", chariot.system.crew.roles[0].key === "driver" && chariot.system.crew.roles[0].required === 1);
 check("warriors are the second role", chariot.system.crew.roles[1].required === 3);
 check("warriors are NOT motive", chariot.system.crew.roles[1].motive === false);
 
-/* A howdah: a choice of passenger counts, and cargo in parentheses. */
+/* A howdah: a choice of passenger counts, and cargo in parentheses. The joiner
+   between the counts is never read: the record points at the first count, so any
+   joiner reads the same. */
 const howdah = build("Howdah,riding (huge creature)", {
-  crew: "2 or 4", movement: "By creature", expedition: "By creature", cargo: "(7)", ac: 0, shp: 1,
-});
+  crew: "2 x 4", movement: "By creature", expedition: "By creature", cargo: "(7)", ac: 0, shp: 1,
+}, { passengers: [0, 1] });
 check("a comma losing its space at a line break is repaired", howdah.name === "Howdah, riding (huge creature)");
 check("a choice fills passengers, not a crew role", howdah.system.cargo.passengers === 2);
 check("a howdah gets no crew roles", howdah.system.crew === undefined);
@@ -61,9 +71,29 @@ check("a bare row has no cargo", bare.system.cargo === undefined);
 check("a bare row has no crew", bare.system.crew === undefined);
 check("a bare row has no tiers", bare.system.speeds === undefined);
 
-const noPair = build("Barrow", { crew: "1", movement: "40’", cargo: "20" });
+const noPair = build("Barrow", { crew: "1", movement: "40’", cargo: "20" }, { driver: [0, 1] });
 check("a single figure yields one tier", noPair.system.speeds.tiers.length === 1);
 check("that tier keeps the only speed", noPair.system.speeds.tiers[0].feetPerTurn === 40);
+
+/* A crew record is proven against its cell: a span that moves off its count reads no crew. */
+const withCrew = (crew) => ({ crew, movement: "40’", cargo: "20" });
+const moved = build("Barrow", withCrew("1 + 3"), { driver: [0, 1], warriors: [3, 4] });
+check("a warriors span off its count leaves the crew blank", moved.system.crew === undefined);
+check("the rest of the row still binds", moved.system.cargo.capacityStone === 20);
+check("a row with no record has no crew", build("Barrow", withCrew("1"), undefined).system.crew === undefined);
+check("a record stating nothing known has no crew", build("Barrow", withCrew("1"), { crew: [0, 1] }).system.crew === undefined);
+
+const texts = ["1", "1 + 3", "2 x 4"].map(crewCellText);
+const sound = [{ driver: [0, 1] }, { driver: [0, 1], warriors: [4, 5] }, { passengers: [0, 1] }];
+check("sound records prove", crewCellProblems(sound, texts).length === 0);
+check("a record count other than the rows' is refused", crewCellProblems(sound.slice(1), texts).length === 1);
+check("a span that moved is refused", crewCellProblems([{ driver: [1, 2] }, sound[1], sound[2]], texts).length === 1);
+check("a span past the cell is refused", crewCellProblems([{ driver: [0, 2] }, sound[1], sound[2]], texts).length === 1);
+check("a warriors span before the driver's is refused", crewCellProblems([sound[0], { driver: [4, 5], warriors: [0, 1] }, sound[2]], texts).length === 1);
+check("a count the table does not state is refused", crewCellProblems([{ sailors: [0, 1] }, sound[1], sound[2]], texts).length === 1);
+check("a span over half of a figure is refused", crewCellProblems([sound[0], sound[1], sound[2]], ["1", "1 + 3", "24 x 4"]).length === 1);
+check("a record reads its counts", JSON.stringify(readCrewCell(sound[1], texts[1])) === JSON.stringify({ driver: 1, warriors: 3 }));
+check("a record that does not hold reads null", readCrewCell({ driver: [2, 3] }, texts[1]) === null);
 
 /* The dedup claim must tell apart rows the grid's own key cannot. The grid
    keys on slugLabel, which drops the parenthetical — and the parenthetical is
@@ -85,15 +115,18 @@ check("an empty row still yields a claim", rowClaimKey({}) === "row");
 
 /* The SEA table: three role complements, named sea speeds, single cargo.
    Shaped like the printed rows with invented numbers, as above. */
-const seaEntry = { book: "rr", cite: "RR p.999", icon: "icons/svg/anchor.svg", meta: { category: "vehicle", kindOfVehicle: "sea" } };
-const sea = (label, cells) => bindVehicleRow(row(label, cells), seaEntry, "def.vehicle.seaTable");
+const seaEntry = { book: "rr", cite: "RR p.999", icon: "icons/svg/anchor.svg" };
+const sea = (label, cells) => {
+  const r = row(label, cells);
+  return bindVehicleRow({ ...r, facts: seaFacts(r) }, seaEntry, "def.vehicle.seaTable");
+};
 
 const galley = sea("galley, 9-rower", {
   sailors: "7", rowers: "111", marines: "22",
   oarSprint: "260’", oarCruise: "220’", oarSlow: "110’", sail: "230’",
   voyageOar: "44", voyageSail: "88", cargo: "1,700", ac: 2, shp: "45", cost: "9,999gp",
 });
-check("meta routes the row to the sea binder", galley.system.kind === "sea");
+check("sea facts route the row to the sea binder", galley.system.kind === "sea");
 check("three crew columns become three roles", galley.system.crew.roles.length === 3);
 check("sailors and rowers are motive", galley.system.crew.roles[0].motive === true && galley.system.crew.roles[1].motive === true);
 check("marines are not", galley.system.crew.roles[2].motive === false);
