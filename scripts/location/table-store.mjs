@@ -11,6 +11,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { countMaterializedDocs as countMaterialized, removeMaterializedDocs as removeMaterialized } from "./table-docs.mjs";
 import { worldLayer } from "../lib/table-codecs.mjs";
+import { announceTablesWritten } from "../lib/tables.mjs";
 import { decodedDoc, hydratedDocIds, onHydrated, presentDocIds, startTableSource } from "./table-source.mjs";
 import { notifyFault } from "../lib/notify.mjs";
 
@@ -295,7 +296,11 @@ export function hasOverride(docId, tableKey) {
   return !!(entry?.doc?.tables && tableKey in entry.doc.tables);
 }
 
-/** Set (or replace) one table's override. tableKey = tableId. */
+/**
+ * Set (or replace) one table's override. tableKey = tableId. The tables-written
+ * subscribers (the figure keeper) are told once the setting has stored it, so a
+ * Judge's edit recomputes what is stored from the table.
+ */
 export async function setOverride(docId, tableId, data, meta = {}) {
   assertMayWriteStore();
   const P = lib().tables.PRIORITY.OVERRIDE;
@@ -305,9 +310,10 @@ export async function setOverride(docId, tableId, data, meta = {}) {
   entry.doc._meta = { ...(entry.doc._meta ?? {}), [tableId]: { ...meta, time: Date.now() } };
   store[overrideKey(docId)] = entry;
   await game.settings.set(MODULE_ID, SETTING, store);
+  announceTablesWritten({ docId, tableIds: [tableId], userId: game.userId });
 }
 
-/** Remove one table's override; drops the layer when nothing is left. */
+/** Remove one table's override; drops the layer when nothing is left. Told to the tables-written subscribers as `setOverride` is. */
 export async function clearOverride(docId, tableId) {
   assertMayWriteStore();
   const store = readStore();
@@ -317,4 +323,5 @@ export async function clearOverride(docId, tableId) {
   delete entry.doc._meta?.[tableId];
   if (!Object.keys(entry.doc.tables ?? {}).length) delete store[overrideKey(docId)];
   await game.settings.set(MODULE_ID, SETTING, store);
+  announceTablesWritten({ docId, tableIds: [tableId], userId: game.userId });
 }

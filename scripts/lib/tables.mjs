@@ -58,7 +58,9 @@ export function onTablesChanged(listener) {
 const _writeListeners = new Set();
 
 /**
- * Subscribe to writes of the rules compendium's table documents:
+ * Subscribe to writes of the rules compendium's table documents and of a
+ * Judge's table overrides (`setOverride`, `clearOverride`, raised on the
+ * writing seat alone, once the setting has stored it):
  * `listener({docId, tableIds, userId})` runs on every client, once per document
  * for a burst of writes (a table with its results is one edit), after this
  * client has re-decoded what it already held. It fires for a table this client

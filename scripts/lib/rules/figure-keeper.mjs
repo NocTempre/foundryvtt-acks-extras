@@ -5,6 +5,10 @@
  * closed window. A feature registers its figures at import; the module calls
  * `install` once at `init`.
  *
+ * A figure that registers a setting of its own (`world-figure.mjs`) does it in
+ * its `install()`, which `install` runs for every figure registered, and for one
+ * registered after it.
+ *
  * THE SEAT. Exactly one seat runs a pass for a write: the writing seat where
  * it is a GM; else the lowest-id active GM (the calendar's `rebuilderId`
  * pattern, `world-calendar.mjs`, with `isGM` for its settings permission); with
@@ -83,6 +87,12 @@ export class FigureKeeper {
   /** The marks this keeper last wrote, laid over the setting's value so two writes in a row never lose one. */
   #written = {};
 
+  /** The ids of the figures whose `install` ran: a figure registered after `install()` installs at once, and one registered again installs once. */
+  #installed = new Set();
+
+  /** Whether `install()` ran. */
+  #started = false;
+
   #holds;
 
   #now;
@@ -109,6 +119,7 @@ export class FigureKeeper {
     if (!tables || !Object.values(tables).every((ids) => Array.isArray(ids) && ids.length)) throw new Error(`FigureKeeper: "${id}" names its \`tables\` as {docId: [tableId, …]}`);
     if (!Object.values(ABSENT).includes(absent)) throw new Error(`FigureKeeper: "${id}" has an \`absent\` policy of ${Object.values(ABSENT).join(", ")}`);
     this.#figures.set(id, figure);
+    if (this.#started) this.#installFigure(figure);
     return figure;
   }
 
@@ -123,8 +134,17 @@ export class FigureKeeper {
    */
   install() {
     game.settings.register(MODULE_ID, SETTING_FIGURE_MARKS, { scope: "world", config: false, type: Object, default: {} });
+    this.#started = true;
+    for (const figure of this.#figures.values()) this.#installFigure(figure);
     onTablesWritten(({ docId, tableIds, userId }) => this.#onWritten(docId, tableIds, userId));
     Hooks.once("ready", () => this.catchUp().catch((err) => log("the stored figures could not be caught up", err)));
+  }
+
+  /** Run a figure's own `install` (a world figure registers its setting there), once. */
+  #installFigure(figure) {
+    if (this.#installed.has(figure.id)) return;
+    this.#installed.add(figure.id);
+    figure.install?.();
   }
 
   /** The marks: `{figureId: {begun, finished, version}}`, a copy. What this keeper wrote last stands over the setting's value for a figure unless the setting's mark began later (another seat's). */
