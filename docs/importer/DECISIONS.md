@@ -4918,3 +4918,58 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Rejected.** Three plain spans over the tongues the old pattern read (the final list would then be the three, not the page's five). Moving the award patterns, the bonus pattern or the tongue splitter into a transform. A reviewer question, not a block: the people's plural noun in `TONGUE_JOINERS` is a printed name of a people; it stays only if the common-word test of the IP doctrine holds for it, as the plural of a common English noun.
 
 **Cost.** All 46 classes, built through `importClasses` and rewritten through `cookbookUpdateClasses` over the reference books on stubbed writers, are identical to the commit before except what the page now states: the ten classes' tongues (five, the same list as the Dwarven Trader's; the one class that read a fused name loses it), the dwarf race document written with that list by the first class to write it, two classes' cleave rule, and one proficiency each in two template rows (the Delver's row 5 and the Fury's row 0, whose names the old tokenizer passed over), with the template packages following. No warning on either side. **Repair against import** (the same capture): 62 differing paths, all classified. 45 are effect ids: Repair deletes and recreates a class's minted training effect (`REPAIR.class`, `minted: ["effects"]`), designed. 17 are one class's template row (`def.class.mage`, row 6): import orders its offered spell pick first and Repair keeps the printed order, because `materializeTemplates` keeps an offer in its loop and an unresolved named spell only after the row is written; it appears only where a named spell has no document, is product behaviour and is not fixed here. Template bundle links are identical after Repair on all 46 classes; the differences L3a's harness reported did not reproduce. This corrects L3a's Cost line, "Repair equals import as before", which no harness had shown. L4 (rr) remains.
+
+## 2026-12-11 — The adventure journals and the factions read through the entry press, and the stamp's `group` key is gone (M287, M292)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: 2ac9ee319 and 7cfcacbad left the `group` key in `cookbookImportJournals` (M287) so as not to touch its row, which kept `group` on the stamp builder's `retiring` list. Taking the key out reaches M287, so the same change does M287's whole migration: the journals move onto the entry press. The rulings below are the ratchet-dodges phase's, not the owner's.
+
+**Ruled.**
+- **The journals read through the entry press.** `cookbookImportJournals` asks `listed` and `pressedNode` with `JOURNAL_SPEC`, and `transforms/journal-records.mjs` folds the records (`nodeOfPress`) and lists the ten books that print a journal page as `BOOKS`. rr is among them: its one journal entry sat on no ratchet row.
+- **The factions read through the entry press.** `cookbookImportFactions` reads both organisations and strength grids with `pressedNode` and `FACTION_SPEC`, and `transforms/faction-records.mjs` (`BOOKS` ax3 and ax5, the only books that print either kind) folds them. An organisation whose anchor failed is refused in the transform's `nodeOf`, as it was in the loop.
+- **A journal is found by its id.** The `cookbook.group` lookup, the only reader of `group` in the runtime, and the id re-stamp that went with it are deleted, and `group` leaves `STAMP_KEYS.retiring`. `unaudited` stays on the list until M105 moves.
+- **The stamp goes through `stampForEntry`.** The journal, its pages and each faction stamp through it, with `book` stated in `extra`. These writers wrote `book` before the builder existed, and `claimControlledQuarters` finds a book's factions by `cookbook.book`. So this applies 2026-12-09, "Every document the importer writes carries one source stamp": its rule against the book file's `book` guards a stamp that had none, and here the key stays where it was. `organisationData` takes the stamp built by its caller and no longer builds one, which keeps `faction-binding.mjs` free of Foundry.
+- **A refused journal read is counted as the import loops count it** (2026-12-10, "The import loops read through the entry press"). A closed book, or a picture page with no PDF on the seat, is unread. Any other refused read is counted as a page that did not match. The press's `book-closed` answer carries the book's refusal message for the step's notice. The factions step keeps its one count of refused reads.
+- **The census.** Offline over the reference copies, the press node folded by the transform equals the executed node for 94 of 94 journal entries (ax1 24, ax2 29, ax5 17, ax6 11, cat 7, jj 5, rr 1) and 34 of 34 factions (30 organisations, 4 grids), with none refused on either side. The stamps change by type and nothing else does:
+  - a journal loses `group` and gains an empty `cite`;
+  - a page and a faction gain `cite`.
+
+**Rejected.**
+- Leaving `group` written while the journal moved: that leaves a symbol alone to dodge its row.
+- A journal found by `group` and id together: the key would stay on the stamp for one reader.
+- The faction stamp built inside `organisationData` from a passed `bookLabel` it never read.
+- Strongest counter, medium: a journal held before the id re-stamp ran, with no `cookbook.id`, is no longer found, and a second one is made. Against it, every journal the step found has been re-stamped with its id since that code shipped, so only a journal never found by any run lacks one.
+
+**Cost.**
+- A journal read that throws, or that fails on its heading, is counted as a page that did not match, where it was counted unread with the error's text.
+- A journal or faction entry of an unlisted book is skipped with one console line.
+- Held documents are not re-stamped; each takes the new stamp on its next write.
+
+## 2026-12-11 — Every keyed place and point of interest reads through a press, and the stamp's `unaudited` key is gone (M105, M289, M288)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: `statLineCreature` (M105) still wrote `unaudited: true` into a stat-line creature's stamp, a write left so as not to touch its row. Taking it out reaches M105. M105's input node is built by `importKeyedPlace` (M289), so M289 moves with it. Once M289 has moved, M288's list of ax3 rows is false, and the gate refuses to narrow it, so M288 moves too. The rulings below are the ratchet-dodges phase's, not the owner's.
+
+**Ruled.**
+- **One writer for every keyed place.** `writeKeyedRegionPlace` writes every keyed place through the region press, and `importKeyedPlace`, its copy apart from the read, is deleted. `transforms/region-places.mjs` lists the eight books that print a keyed place as `KEYED_BOOKS` (ax1 to ax6, jj, le) and answers `servesKeyed`; the id list `REGION_KEYED` and `isRegionKeyed` are deleted. jj's 77 and ax3's 74 keyed places sat on no row or on M288's list.
+- **A stat-line creature stamps through `stampForEntry`**, with `book` and `kind` stated as before and the place entry's `cite`. `unaudited` leaves the stamp and `STAMP_KEYS.retiring` is empty. M105 leaves through the `touch` exit, as M303 did: a runtime builder reads press records, and the transform folds them and lists the books.
+- **Points of interest read through the entry press.** `cookbookImportPoiPlaces` asks `listed` and `pressedNode` with `POI_SPEC`, and `transforms/poi-records.mjs` lists ax3, the one book that prints them. The places step holds no `executeEntry` read now, and keeps its one count of refused reads.
+- **The census.** Offline over the reference copies:
+  - the press node folded by its transform equals the executed node for 940 of 940 keyed places (ax1 217, ax2 272, ax3 74, ax4 27, ax5 38, ax6 67, jj 77, le 168) and 97 of 97 points of interest, with none refused on either side;
+  - over a mocked world, the keyed-places step writes 1,027 place documents equal in every field, stamp included, for ax1 to ax6 and le;
+  - the 757 stat-line creatures differ only in their stamp, which loses `unaudited` and gains `cite`.
+
+**Supersedes in part** 2026-12-03, "JJ's settlements and lairs are places of the region read from the Judge's copy…":
+- its Migration bullet's `ax1.l1` as the one keyed place on the press, and M288's list of the 171 ax3 rows the new path did not carry;
+- its Cost bullet's forty lines of `importKeyedPlace`'s tail copied into the writer "until M289 migrates".
+
+**New evidence:** the census above. Every keyed place's node is the same through the press, so the copy has no reason to stand.
+
+**Rejected.**
+- Leaving `importKeyedPlace` and moving the stamp alone: that leaves a symbol alone to dodge its row.
+- Narrowing M288 to its 97 points of interest by writing the 74 keyed ids into a transform: 2026-12-02, "A stat block's saves are a transform's", rejected entry lists written into a transform.
+- Strongest counter, medium: M105 leaves while `bindNpc`'s word reads stay in the runtime (the alignment word lookup, and rows M076, M216 and M070, which list mm only). Moving `bindNpc` onto records would move a callee of M280 (`importAdventureActor`) and pull M280's migration into this change. `bindNpc` holds no row and this change does not touch it; the finding is T-1324.
+
+**Cost.**
+- A keyed place of an unlisted book is skipped with one console line.
+- A held creature or place is not re-stamped until its next write.
+- The ratchet's combined diff over a multi-slice topic hides a book one slice's transform forgot, so each slice here was held to its own diff and to negative controls (T-1325).
+- ax3's stat-line occupants stay off M052, M051, M223 and M224 (T-1326).
