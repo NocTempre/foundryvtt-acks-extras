@@ -4441,7 +4441,7 @@ The owner, 2026-12-02, on the full takeover: "Yes; schedule it". Example: an MM 
 
 **Cost.** Every table carries a few inflected keys, each one evidenced by a row. A disagreement a reader finds with a binder's reading is reported by row and slot, and the authoring pass does not apply it, so every output change is listed.
 
-## 2026-12-10 — The importer dedup's remainder: a citation presses core's Load PDF, an import asks for its type, and the rest waits on its rows' migration (T-1095, T-1139)
+## 2026-12-10 — The importer dedup's remainder: a citation presses core's Load PDF, an import asks for its type, and the rest waits on its rows' migration (T-1095, T-1139) — SUPERSEDED IN PART 2026-12-10
 
 The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without the migration. Rolling change with a backlog to address when capacity is available". Example: moving the `parsedBooks` store's directory loop onto `makeDirectory` touches row M326 and moves no read, so it waits for that row's migration. The rulings below are the importer dedup session's, not the owner's.
 
@@ -4671,6 +4671,7 @@ The owner, 2026-11-30, on the ratchet: "don't build/repair anything new without 
 
 **Ruled.**
 - **Adapter code is code whose output only adapters read.** The OCR read of a page's boxes yields a page cache that `ParsedBooks` saves and `BookHandle` seeds into the executor's `ocr` op, every hop an adapter, so the read belongs in `ParsedBooks` (`parsed-book.mjs`), and moving it there routes nothing. Code that hands source-derived output to a non-adapter reader stays listed: the readers of picture text (M274, M280, M287, M051, M223, M224 and the character-binding rows) keep their rows until their waves.
+- **This supersedes in part the same day's "The importer dedup's remainder", on M326 alone.** That entry put `parsedBooks` with the picture press. The new evidence is the trace of what the OCR read yields: a page cache that only `ParsedBooks` and `BookHandle` read, which that entry had not followed. M313, M314 and M323 stay as it ruled.
 - **This is not the shape refused earlier the same day,** where a listed reader's output went on to non-adapter readers and its row followed it into an adapter file.
 - **M326 is written down to the store's constructor.** `ocrPictureExtractions` was already pure to the ratchet (slice A); the permission test its note named is M325's. M330 and U028 are lifecycle reads and stay for their waves.
 
