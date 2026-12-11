@@ -586,7 +586,10 @@ export function docInfo() {
  * the provider can supply for the document is pending is a missed entry, one
  * for each such table: a `refuse` document throws `TableNotInHand` for the
  * first, a `report` one counts them and answers as it always has. It starts no
- * load. Outside a `peeking` scope only.
+ * load. Outside a `peeking` scope only. A `refuse` document the provider
+ * supplies, with no layer and no table pending (every load failed), answers
+ * `{id, tables: {}}`: the blank a failed table reads, not an unregistered
+ * document.
  * @returns {object}
  */
 export function getDoc(docId) {
@@ -595,6 +598,7 @@ export function getDoc(docId) {
     if (readMode(docId) === "refuse") throw new TableNotInHand(docId, pending[0]);
     for (const tableId of pending) missedRead(docId, tableId);
   }
+  if (!_layers.has(docId) && readMode(docId) === "refuse" && supplies(docId)) return { id: docId, tables: {} };
   return mergedDoc(docId);
 }
 
