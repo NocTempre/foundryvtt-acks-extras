@@ -51,7 +51,7 @@ const notice = (key) => `${MODULE_ID} | ${loc(key)}`;
  * The World calendar band of the Tools tab: a status line, a detail line (the
  * imported calendar's size and page, and today's date where it is in force)
  * and the one press that switches it. The book named is the one the imported
- * calendar's page reference names; a Judge's own edit of it cites none.
+ * calendar's page reference names; a table with no page reference cites none.
  * @returns {{status: string, detail: string, apply: boolean, restore: boolean}}
  */
 function calendarBand() {

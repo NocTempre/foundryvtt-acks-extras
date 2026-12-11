@@ -34,7 +34,8 @@
  * the clock on every client, from `CONFIG` again.
  */
 import { MODULE_ID } from "./constants.mjs";
-import { citeOf, ensure, expectTables, getLayer, held, onTablesWritten, present, PRIORITY } from "./tables.mjs";
+import { citeOf, ensure, expectTables, getLayer, held, onTablesWritten, PRIORITY } from "./tables.mjs";
+import { tableDocId, tableStampId } from "./table-codecs.mjs";
 import { rulesPack } from "./library.mjs";
 import { sameValue } from "../importer/held-edits.mjs";
 
@@ -234,19 +235,19 @@ const mayWriteCache = () => !!game.ready && !!game.user?.isGM && !!game.user?.ca
 /** The refreshes in line, so two signals for one write run one after the other and the second finds the first's write. */
 let _line = Promise.resolve();
 
+/** Whether the rules compendium holds the calendar table, by its stamped id in the pack's startup index: the test the table source's `present` makes. */
+const packHoldsTable = () => !!rulesPack()?.index?.has(tableDocId(tableStampId(CALENDAR_DOC, CALENDAR_TABLE)));
+
 /** One refresh; see `refreshImportedCalendar`. */
 async function refresh() {
   if (!mayWriteCache()) return false;
   await ensure(CALENDAR_DOC, [CALENDAR_TABLE]);
-  let next;
-  if (held(CALENDAR_DOC, [CALENDAR_TABLE])) {
+  let next = null;
+  if (packHoldsTable()) {
+    // The registry's layer may also carry a table an older import left in the `importedTables` setting; only the compendium's counts.
+    if (!held(CALENDAR_DOC, [CALENDAR_TABLE])) return false; // the load did not bring it: a cache made from that blank would stand for an empty table
     const table = getLayer(CALENDAR_DOC, PRIORITY.WORLD)?.tables?.[CALENDAR_TABLE];
     next = table ? importedCalendarOf(table, { description: citeOf(CALENDAR_DOC, CALENDAR_TABLE) }) : null;
-  } else if (!present(CALENDAR_DOC, CALENDAR_TABLE)) {
-    next = null;
-  } else {
-    // The pack holds the table and the load did not bring it: a cache made from that blank would stand for an empty table.
-    return false;
   }
   if (sameValue(next, cacheOf())) return false;
   await game.settings.set(MODULE_ID, SETTING_IMPORTED_CALENDAR, next);
