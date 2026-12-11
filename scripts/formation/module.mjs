@@ -190,7 +190,11 @@ import {
 import { installNavigationCardActions } from "./navigation-card.mjs";
 import { registerCrossingDriver } from "./crossing-driver.mjs";
 import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
-import { enterWhereStanding, readZoneMove, runZoneEntry } from "./zone-entry.mjs";
+import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry } from "./zone-entry.mjs";
+import { refuseQuiet } from "./rules.mjs";
+
+/** The zone entry of an arrival is an entry: the party's tables load before it throws anything. */
+const enterWhereStanding = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
 
 /** Open the formation window. */
 function openPartySheet() {

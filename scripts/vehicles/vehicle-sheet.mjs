@@ -43,6 +43,8 @@ import { deliverDrop, dropBundle, landCoin } from "../lib/bundles.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { expeditionFrom, expeditionTip, TRAVEL_PACE } from "../lib/movement-scales.mjs";
 import { enrichFor } from "../lib/secrets.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { vehicleSets } from "./rules.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../markets/constants.mjs";
 
 const LANG_PREFIX = "ACKS-VEHICLES";
@@ -53,7 +55,10 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/vehicles`;
 /** The parent select's value for "wherever the party stands when it deploys". */
 const SITE_PARENT = "@site";
 
-export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
+export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(ActorSheetV2)) {
+  /** The sheet explains the vehicle's land speed and draft: the travel tables load when it opens, and it writes none of them. */
+  static RULE_SETS = [vehicleSets.travel];
+
   static DEFAULT_OPTIONS = {
     // acks-extras-scroll is the family's scroll contract (lib.css); the tab
     // panels scroll inside it, so it is the backstop rather than the scroller.
@@ -71,7 +76,7 @@ export default class VehicleSheet extends HandlebarsApplicationMixin(ActorSheetV
       disembark: VehicleSheet.#disembark,
       stationChipOpen: VehicleSheet.#openUuid,
       stationChipDetach: VehicleSheet.#disembark,
-      boardBest: VehicleSheet.#boardBest,
+      boardBest: vehicleSets.travel.command(VehicleSheet.#boardBest),
       reboard: VehicleSheet.#reboard,
       openCargo: VehicleSheet.#openCargo,
       unloadCargo: VehicleSheet.#unloadCargo,

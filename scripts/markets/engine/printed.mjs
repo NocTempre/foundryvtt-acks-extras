@@ -23,7 +23,7 @@ import { HUBS, parseHubWait } from "../rules/imports.mjs";
 import { diceRange, parseStayFee } from "../rules/arbitrage.mjs";
 import { formulaBounds } from "../../lib/dice-bounds.mjs";
 import { parseMiles } from "../rules/routes.mjs";
-import { findRow, isMissingRow, optTable } from "../../lib/tables.mjs";
+import { findRow, isMissingRow, optTable, peeking } from "../../lib/tables.mjs";
 import { spanSecondsOf, currentCalendar } from "../../lib/world-time.mjs";
 import { merchandiseFor } from "./merchandise.mjs";
 
@@ -222,7 +222,8 @@ export function stepFractionFor(category) {
  * @returns {{toll: {dice: string, perStones: number}, duty: {dicePercent: string}|null, cite: string|null}|null}
  */
 export function cityGateTolls() {
-  const t = flat(optTable("cityTravel", "gateTolls"));
+  // Read where no entry loads the city's tables (the sheets and the synchronous gate): a table not in hand reads as not imported, and its load starts.
+  const t = flat(peeking(() => optTable("cityTravel", "gateTolls")));
   const dice = typeof t?.toll?.dice === "string" ? t.toll.dice.trim() : "";
   const perStones = numOrNull(t?.toll?.perStones);
   if (!formulaBounds(dice) || !(perStones > 0)) return null;

@@ -31,6 +31,7 @@ import { EPSILON, tidy } from "./provisions.mjs";
 import { fedPartOf, markFed, spendFood, spendShares } from "./provision-spend.mjs";
 import { isGroupActor } from "../lib/group-logic.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { formationSets, refuseQuiet } from "./rules.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { equipForLight } from "./judge-override.mjs";
 
@@ -757,7 +758,11 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
   if (formation.clock.paused) return;
   // While members are deployed for combat, camp moves consume no turns.
   if (formation.combat?.active) return;
+  return billMove(tokenDoc, formation, to, walked);
+}
 
+/** The billing of a move that has turns to bill: an entry, so the party's tables load here and a move they did not load for bills nothing. */
+const billMove = formationSets.party.command(async function billMove(tokenDoc, formation, to, walked) {
   const scene = tokenDoc.parent;
   // An expedition-scale map is walked in days, not turns: nothing is billed, the
   // baseline follows the token, and the Judge is told once per arrival.
@@ -840,7 +845,7 @@ export async function onPartyTokenMoved(tokenDoc, formationId, to = storedPositi
   } else {
     await updateFormation(formation);
   }
-}
+}, { refuse: refuseQuiet });
 
 /* -------------------------------------------- */
 /*  Lights                                      */

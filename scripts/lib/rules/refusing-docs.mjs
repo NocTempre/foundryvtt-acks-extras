@@ -1,0 +1,11 @@
+/**
+ * The rules documents whose reads refuse a table no entry loaded
+ * (`lib/tables.mjs` `setReadMode`): a read of one of their tables that is still
+ * pending throws `TableNotInHand`, which a `RuleSet` command turns into its
+ * feature's refusal. Each fold of the rule-tables redo adds its documents here,
+ * and the list goes when refusing becomes every document's default.
+ */
+export default [
+  // The formation's eight documents: the journey, the city, the delve, foraging, searching, survival and flight.
+  "travel", "cityTravel", "formation", "foraging", "searching", "delveEncounters", "survival", "flight",
+];

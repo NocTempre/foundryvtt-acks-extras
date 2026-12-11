@@ -23,6 +23,7 @@ import {
   standsElsewhere,
 } from "./deployment.mjs";
 import { advanceRounds, storedPosition } from "./turn-engine.mjs";
+import { formationSets, refuseQuiet } from "./rules.mjs";
 import { campActors, sleepBody } from "./camp-sleep.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 
@@ -185,8 +186,18 @@ export async function onPartyCombatantCreated(combatant) {
   const tokenDoc = combatant.token;
   const formationId = tokenDoc ? formationForToken(tokenDoc)?.id : null;
   if (!formationId) return;
-  await oneAtATime(formationId, () => deployFor(combatant, tokenDoc, formationId));
+  await oneAtATime(formationId, () => deployEntry(combatant, tokenDoc, formationId));
 }
+
+/**
+ * The passes of a party's combat are entries, run once their test finds a
+ * party that has something due: the party's rules tables load first, and a
+ * pass they did not load for does nothing and says so on the console.
+ */
+const entry = (pass) => formationSets.party.command(pass, { refuse: refuseQuiet });
+const deployEntry = entry((...args) => deployFor(...args));
+const advanceEntry = entry((...args) => advanceRounds(...args));
+const reformEntry = entry((...args) => reform(...args));
 
 /**
  * The party token added again to the combat the party is fighting in gathers
@@ -335,7 +346,7 @@ export async function onCombatRoundChange(combat) {
       const delta = (combat.round ?? 0) - counted;
       if (delta <= 0) return; // never rewind on GM round corrections
       formation.combat.roundsCounted = combat.round;
-      await advanceRounds(formation, delta, { reason: "combat" });
+      await advanceEntry(formation, delta, { reason: "combat" });
     });
   }
 }
@@ -351,7 +362,7 @@ export async function onCombatEnd(combat) {
       const formation = getFormation(id);
       if (!formation || !endsFor(combat)(formation)) return;
       try {
-        await reform(formation, combat);
+        await reformEntry(formation, combat);
       } catch (err) {
         console.error(`${MODULE_ID} | failed to reform ${formation.name}`, err);
       }

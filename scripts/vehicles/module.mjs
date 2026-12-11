@@ -31,6 +31,8 @@ import { listsGoods, refuseGoods } from "../lib/bundles.mjs";
 import { isCurrency } from "../lib/item-model.mjs";
 import { isLocation } from "../lib/place.mjs";
 import { expectTables } from "../lib/tables.mjs";
+import { whenInHand } from "../lib/rules/rule-set.mjs";
+import { vehicleSets } from "./rules.mjs";
 import { TRAVEL_DOC, VOYAGES_DOC } from "./vehicle-speed.mjs";
 
 Hooks.once("init", () => {
@@ -116,6 +118,11 @@ acksExtras.vehicles = {
   apiVersion: 5,
   VEHICLE_TYPE,
   ...speed,
+  // The land speed's readers answer what is held, and start the load, where the travel tables are not in hand.
+  travelMultiplier: whenInHand(vehicleSets.travel, speed.travelMultiplier),
+  draftEquivalent: whenInHand(vehicleSets.travel, speed.draftEquivalent),
+  draftPull: whenInHand(vehicleSets.travel, speed.draftPull),
+  landSpeed: whenInHand(vehicleSets.travel, speed.landSpeed),
   ...boarding,
   ...damage,
   ...navigation,

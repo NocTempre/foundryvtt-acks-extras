@@ -38,6 +38,7 @@ import * as fields from "./fields.mjs";
 import * as library from "./library.mjs";
 import { declareLibraryIndexFields } from "./library.mjs";
 import * as tables from "./tables.mjs";
+import REFUSING_DOCS from "./rules/refusing-docs.mjs";
 import * as tableCodecs from "./table-codecs.mjs";
 import { RuleSet, ruleSets, whenInHand } from "./rules/rule-set.mjs";
 import { RulesMixin } from "./rules/rules-mixin.mjs";
@@ -56,6 +57,7 @@ import "./monster-size-codecs.mjs";
 import "./henchmen-codecs.mjs";
 import "./markets-codecs.mjs";
 import "./magic-item-codecs.mjs";
+import "./travel-codecs.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";
 import * as mount from "./mount.mjs";
@@ -210,6 +212,9 @@ import { RepairMenu, openRepairTool } from "./apps/repair-app.mjs";
 import { adjustTargets, installRecreatedHitPoints } from "./hp.mjs";
 import { hpEligibility, planHpChange } from "./hp-logic.mjs";
 import { installHpControl, openHpTool } from "./apps/hp-app.mjs";
+
+// The documents whose reads refuse a table no entry loaded (`rules/refusing-docs.mjs`).
+for (const docId of REFUSING_DOCS) tables.setReadMode(docId, "refuse");
 
 /** The actor sub-types this library adds to the system (named in constants.mjs). */
 export { ANIMAL_TYPE, GROUP_TYPE, TEMPLATE_TYPE };
