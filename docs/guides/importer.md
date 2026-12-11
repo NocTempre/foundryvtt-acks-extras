@@ -445,9 +445,7 @@ A repair reads the entries again and writes the fresh reading over the
 documents you already have. Each keeps its id, so every character carrying it
 and every link to it still finds it. It also keeps its folder and owners, and
 what play has set on it: a trap's level, a vehicle's crew and damage, a
-stack's quantity. Entries your world does not hold yet are imported. A ticked
-entry that has no in-place write is deleted and imported again under the same
-id; the confirm counts these, and the entry picker marks each with a hammer.
+stack's quantity. Entries your world does not hold yet are imported.
 
 It asks first, with the count of what it will write over, and **No** writes
 nothing. A document whose book this world holds no text of, with its PDF not
@@ -1050,8 +1048,7 @@ disagree.
 
 **Manage Imports → Tools → (Re)import individual entries** lists every entry
 this build can import, grouped by kind, with the id each is known by and its
-citation. A check mark means the world already holds it, and a hammer means a
-repair deletes and imports it again under the same id. The filter box narrows
+citation. A check mark means the world already holds it. The filter box narrows
 the list, **Hide already imported** drops what the world holds, and **Select
 all**, **Select shown** and **Clear** tick and untick rows.
 
