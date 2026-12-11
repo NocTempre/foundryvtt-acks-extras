@@ -68,7 +68,8 @@ const isAwardableByName = (entry) => !NON_ABILITY_KINDS.has(entry?.kind) && entr
  * Every printed SURFACE a class list or template cell can name, resolved
  * once — a definition's own name plus any authored `aliases`. Both the list
  * path and the cell path read this one index. Collisions are arbitrated by
- * `byCategory`, the same ranking the monster path uses; the world's holdings
+ * `byCategory`, the same ranking `preferredId` applies to an NPC's printed
+ * names (`actor-import.mjs` `resolveAbilities`); the world's holdings
  * are not consulted. See docs/importer/DECISIONS.md, "A second printed name for
  * a shipped entry is authored on the entry".
  *

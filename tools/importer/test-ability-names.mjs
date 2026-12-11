@@ -78,7 +78,7 @@ check("the unabbreviated form resolves and keeps its selection", spelled[0]?.ref
 check("a rank digit is read", tok("Craft (armor-making) 3")[0]?.rank === 3);
 check("a cell reports the printed name, not the alias it matched", tok("Craft")[0]?.name === "Art/Craft");
 
-/* --- a stat block's name against the world's holdings --------------------- */
+/* --- an NPC's printed name against the world's holdings -------------------- */
 const none = new Set();
 const pick = (ids, present = none) => preferredId(ids, present);
 check("one candidate is no choice", (() => { const g = pick(["def.prof.climbing"]); return !g.ambiguous && !g.ranked; })());
