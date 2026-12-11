@@ -88,23 +88,34 @@ export function violationMessage(v) {
   return game.i18n.format(useKey, { items: names, held, ...(v.detail ?? {}) });
 }
 
-/** Items whose equip write was cancelled to load the loadout's tables and is being re-issued: the re-issue is never cancelled for them again. */
+/** Items whose cancelled equip write waits on the loadout's tables: a press meanwhile is cancelled too, and schedules no second re-issue. */
+const loading = new WeakSet();
+
+/** Items whose equip write is being issued again once the tables are in hand: that write is never cancelled for them again. */
 const reissuing = new WeakSet();
 
 /**
  * Cancel an equip write whose verdict reads a table that has not loaded, load
  * the tables, and issue the write again once, as a plain update after the
  * actor's queued divides and folds (`afterTurn`). A verdict from a blank table
- * would be a verdict on an empty rules table, so the write waits for the real
- * one; the re-issue meets the veto with the tables in hand (or, where a load
- * failed, with them absent, which answers by the feature's own rule).
+ * would be a verdict on an empty rules table, so every press meanwhile is
+ * cancelled and the one write waits for the real one; the re-issue meets the
+ * veto with the tables in hand (or, where a load failed, with them absent,
+ * which answers by the feature's own rule).
  */
 function reissueAfterTables(item, changes) {
-  reissuing.add(item);
+  loading.add(item);
   ensureLoadoutTables()
-    .then(() => afterTurn(item, changes))
+    .then(() => {
+      loading.delete(item);
+      reissuing.add(item);
+      return afterTurn(item, changes);
+    })
     .catch((err) => console.error(`${MODULE_ID} | re-issuing an equip write held for the loadout tables failed`, err))
-    .finally(() => reissuing.delete(item));
+    .finally(() => {
+      loading.delete(item);
+      reissuing.delete(item);
+    });
 }
 
 /**
@@ -117,7 +128,7 @@ export function onPreUpdateItem(item, changes) {
   const newEquipped = foundry.utils.getProperty(changes, "system.equipped");
   if (!newEquipped) return true; // unequipping never violates
   if (!reissuing.has(item) && loadoutTablesPending()) {
-    reissueAfterTables(item, changes);
+    if (!loading.has(item)) reissueAfterTables(item, changes);
     return false;
   }
 
