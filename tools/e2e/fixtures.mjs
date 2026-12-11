@@ -21,7 +21,7 @@ export * from "./helpers.mjs";
 export * from "./clients.mjs";
 export { expect };
 
-/** Logged errors that are not a failure, by their exact text. */
+/** Logged errors and warnings that are not a failure, by their exact text. */
 const ALLOWED = [];
 /** A seat's load, with the time its page is given to settle. */
 const SEAT_MS = 300_000;
@@ -95,16 +95,24 @@ export const test = base.extend({
     await seats.closeAll();
   }, { scope: "worker" }],
 
-  /** Every test: the pages reset before it, and each page open at its end free of errors and faults. */
-  clean: [async ({ seats }, use) => {
+  /** Every test: the pages reset before it, and each page open at its end free of logged errors, warnings and faults. */
+  clean: [async ({ seats }, use, testInfo) => {
     for (const { page } of seats.open.values()) await reset(page);
+    // Where each seat's console ring stood as the test began; a seat the test opens reads from its first entry.
+    const began = new Map([...seats.open].map(([name, seat]) => [name, seat.console.mark()]));
     await use();
     const wrong = [];
-    for (const { name, page, errors } of seats.open.values()) {
+    for (const { name, page, errors, console: ring } of seats.open.values()) {
       const logged = errors.splice(0).filter((text) => !ALLOWED.includes(text));
-      wrong.push(...[...logged.map((text) => `error: ${text}`), ...await faults(page)].map((text) => `${name}: ${text}`));
+      // A console warning fails a test as an error does: Foundry logs `ui.notifications` warnings there too.
+      const warned = ring.since(began.get(name) ?? 0).filter((e) => e.type === "warning" && !ALLOWED.includes(e.text)).map((e) => e.text);
+      wrong.push(...[...logged.map((text) => `error: ${text}`), ...warned.map((text) => `warning: ${text}`), ...await faults(page)].map((text) => `${name}: ${text}`));
     }
-    expect(wrong, "errors, raw keys and dialogs the test left").toEqual([]);
+    // A test that ends other than expected, runs as a draft or leaves something wrong carries each seat's console since it began.
+    const dump = testInfo.status !== testInfo.expectedStatus || process.env.E2E_DRAFT || wrong.length > 0;
+    const dumps = dump ? [...seats.open].map(([name, seat]) => [name, seat.console, seat.console.since(began.get(name) ?? 0)]).filter(([, , entries]) => entries.length) : [];
+    for (const [name, ring, entries] of dumps) await testInfo.attach(`console-${name}`, { body: ring.format(entries), contentType: "text/plain" });
+    expect(wrong, "errors, warnings, raw keys and dialogs the test left").toEqual([]);
   }, { auto: true }],
 
   /** The Judge's page. */

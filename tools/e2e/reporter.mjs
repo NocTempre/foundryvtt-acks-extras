@@ -76,6 +76,8 @@ export default class E2eReporter {
     const state = line.startsWith("GAP") ? "gap" : reduce([line, "WALK END"], { exit: 0 }).state;
     console.log(`${state.padEnd(8)} ${f.name} > ${test.title}`);
     for (const e of result.errors) fs.appendFileSync(LOG, `${f.name} > ${test.title}\n${e.stack ?? e.message}\n\n`);
+    // The seats' consoles the fixture attached (`fixtures.mjs`), beside the failure they belong to.
+    for (const a of result.attachments) if (a.name.startsWith("console-") && a.body) fs.appendFileSync(LOG, `${f.name} > ${test.title}\n${a.name}\n${a.body.toString("utf8")}\n\n`);
     if (!this.record) return;
     f.treeStart ??= runtimeTree(ROOT).tree;
     fs.mkdirSync(path.dirname(runsLog()), { recursive: true });

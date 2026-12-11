@@ -81,6 +81,51 @@ export function markSeat({ dir = seatDir(), origin, user, port, session = proces
   return unmark;
 }
 
+/** How many console entries a seat's ring keeps. */
+const RING_MAX = 400;
+/** The ring of each browser context, so a second window of a seat writes to the seat's own. */
+const rings = new WeakMap();
+
+/**
+ * The console ring of a context, made on first ask: every console message and
+ * page error of every page recorded into it, oldest dropped past `RING_MAX`.
+ * An entry is `{ n, ms, type, text, at, win }`: `n` counts entries from 0 and
+ * never repeats, so "since this count" survives the drops; `ms` is the time
+ * since the ring was made; `at` is `path:line` of where the page logged it
+ * (the origin is left off), null where Playwright gives none; `win` names the
+ * window. `mark()` is the count now, `since(n)` the entries from that count,
+ * and `format` renders entries as text, one line each.
+ */
+export function ringOf(context) {
+  if (!rings.has(context)) {
+    const t0 = Date.now();
+    const log = [];
+    let n = 0;
+    const ring = {
+      log,
+      mark: () => n,
+      since: (from) => log.filter((e) => e.n >= from),
+      add: (entry) => { log.push({ n: n++, ms: Date.now() - t0, ...entry }); if (log.length > RING_MAX) log.shift(); },
+      format: (entries) => entries.map((e) => `+${(e.ms / 1000).toFixed(1)}s ${e.type}${e.win ? ` [${e.win}]` : ""} ${String(e.text).slice(0, 4000)}${e.at ? `  (${e.at})` : ""}`).join("\n"),
+    };
+    rings.set(context, ring);
+  }
+  return rings.get(context);
+}
+
+/** Record `page`'s console messages and page errors into its context's ring, as window `win`. */
+export function recordConsole(page, win = "main") {
+  const ring = ringOf(page.context());
+  page.on("pageerror", (e) => ring.add({ type: "pageerror", text: e.stack?.split("\n").slice(0, 3).join(" | ") || e.message, at: null, win }));
+  page.on("console", (m) => {
+    const { url, lineNumber } = m.location();
+    let at = null;
+    if (url) { try { at = `${new URL(url).pathname}:${lineNumber}`; } catch { at = `${url}:${lineNumber}`; } }
+    ring.add({ type: m.type(), text: m.text(), at, win });
+  });
+  return ring;
+}
+
 const MODULE_PATH = "/modules/acks-extras/";
 const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".json": "application/json" };
 
@@ -113,13 +158,22 @@ export async function routeFault(context, commit, paths = process.env.E2E_FAULT_
 /**
  * Join the world as `user`, or as the first user of `role` (a key of
  * `CONST.USER_ROLES`), and return the seat once its page has settled:
- * `{ name, user, page, errors, close }`. Blocks where no such user is on the
- * join form, where that user is already seated, and where the world refuses
- * the join or does not load.
+ * `{ name, user, page, errors, console, close }`. Blocks where no such user is
+ * on the join form, where that user is already seated, and where the world
+ * refuses the join or does not load.
  *
  * `errors` fills with every uncaught error, rejection and logged error from
  * before the page's first script, so a throw ahead of `init` is in it, and a
  * reader empties it as it reads.
+ *
+ * `console` is the seat's ring (`ringOf`): the last 400 console messages of
+ * every type and page errors, with their time and place, recorded from before
+ * the page's first script and never emptied by a reader. Foundry logs
+ * `ui.notifications` to the console by default, so its warnings and errors are
+ * in it. The per-test fixture (`fixtures.mjs`) attaches a test's entries as
+ * `console-<seat>` when the test ends other than expected, leaves something
+ * wrong or runs under `E2E_DRAFT`, and the reporter appends them to the details
+ * log it prints.
  * @param {import("@playwright/test").Browser} browser
  * @param {{name: string, user?: string, role?: string, fault?: string|null}} seat `name` is what the seat's record and messages call it.
  */
@@ -140,6 +194,7 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
     const page = await context.newPage();
     page.on("pageerror", (e) => errors.push(e.message));
     page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+    const ring = recordConsole(page);
 
     await page.goto(`${origin}/join`);
     // A new world starts Foundry's welcome tour, whose overlay takes every click: each in-world tour is marked done (progress = its step count) before the join reads `core.tourProgress`.
@@ -164,7 +219,7 @@ export async function openSeat(browser, { name, user, role, fault = process.env.
       if (globalThis.__acksWindows?.count !== count) globalThis.__acksWindows = { count, at: performance.now() };
       return performance.now() - globalThis.__acksWindows.at > ms;
     }, SETTLE_MS, { polling: 250, timeout: 30_000 });
-    return { name, user: found.name, page, errors, close };
+    return { name, user: found.name, page, errors, console: ring, close };
   } catch (e) {
     await close();
     if (errors.length) e.message += `; its page's first error: ${errors[0]}`;

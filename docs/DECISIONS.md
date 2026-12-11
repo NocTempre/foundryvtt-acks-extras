@@ -1041,3 +1041,11 @@ The owner, of T-1104 ("what the system's master branch will change for us"): "do
 **Ruled.** The system's unreleased branch decides two things only. It decides order: work the branch is already changing waits while other work is open. It breaks a tie: between valid solutions, the one that matches where the branch is going wins. Nothing is built, shimmed or designed in advance against it. Its changes are met when a system release that carries them is adopted, as any release is. Example: the encumbrance wrapper takes a guard so it stands down where its core target is missing (T-1229). It is not rebuilt on the branch's encumbrance model until a release ships that model.
 
 **Cost.** A system release that changes a wrapped method is met after it ships, by the work it then forces.
+
+## 2026-12-11 — A test passes on a console clean of warnings and errors
+
+The owner, asking for the console to be kept: "Is playwright configured to capture console? that should help with a lot of these 'didn't work' issues instead of guess and check". Then: "FTR, I expect a console clean of warnings and errors for a test to pass. Even a test-fail should not warn/error at the system level." And of that line: "at the system/execution level".
+
+**Ruled.** Neither the page's runtime (Foundry, the system, this module) nor the test run itself (Playwright, Node) may warn or error during a test. A failing test fails by its own assertion, never by a runtime warning or error. `tools/e2e/fixtures.mjs` fails a test whose seat logged a console warning as it already fails one that logged an error, `ALLOWED` (exact text) being the only exception; Foundry logs `ui.notifications` warnings to the console, so they count. Each seat keeps a ring of its console (`tools/e2e/seat.mjs`), attached to a test that ends other than expected and appended to the reporter's details log. Example: a spec that raises `ui.notifications.warn("x")` fails with `judge: warning: x` in its teardown, though its assertions held. A warning the Playwright or Node run itself prints is reported with its source and is not suppressed.
+
+**Cost.** A warning Foundry or the system logs at load fails every test of the walk that opened the seat, until it is fixed or listed in `ALLOWED`.

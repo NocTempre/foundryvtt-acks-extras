@@ -1,7 +1,7 @@
 /** Page reads and the calls every seat fires at one shared instant, for a spec of more than one client; a spec reaches them through `fixtures.mjs` and runs no page code itself. */
 import { expect } from "@playwright/test";
 import { machine } from "./env.mjs";
-import { openSeat } from "./seat.mjs";
+import { openSeat, recordConsole } from "./seat.mjs";
 
 /** A seat's load allowance in ms, the calls each seat fires at the shared instant, and Foundry's ownership level Owner. */
 export const [LOAD_MS, N, OWNER] = [300_000, 20, 3];
@@ -18,12 +18,13 @@ export class Crew {
 
 const ready = (page) => page.waitForFunction(() => globalThis.game?.ready && (globalThis.canvas?.ready || !game.scenes.viewed), null, { timeout: LOAD_MS });
 
-/** A second window of a seat, in the seat's own context: its page and the errors it logs. */
+/** A second window of a seat, in the seat's own context: its page and the errors it logs. Everything it logs also goes to the seat's console ring, as window `second`. */
 export async function secondWindow(page) {
   const errors = [];
   const win = await page.context().newPage();
   win.on("pageerror", (e) => errors.push(e.message));
   win.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  recordConsole(win, "second");
   await win.goto(`${machine().origin}/game`);
   await ready(win);
   return { win, errors };
