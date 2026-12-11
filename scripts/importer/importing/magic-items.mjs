@@ -16,6 +16,7 @@ import { printedNameOf } from "../printed-name.mjs";
 import { bindPatch, magicItemPairs, pairStep, takeoverPatch, writesOver } from "../magic-item-pair.mjs";
 import { pressEntry } from "../entry-press.mjs";
 import { progressBar } from "../progress.mjs";
+import { BOOKS } from "../books.mjs";
 import { data, ctx, cookbookEntry, entriesOfKind } from "./state.mjs";
 import { listed, repairFromPress } from "./entry-import.mjs";
 import * as magicItemRecords from "../transforms/magic-item-records.mjs";
@@ -138,8 +139,10 @@ const MAGIC_ITEM_SPEC = Object.freeze({
  * names; without it every open book's items are imported; `only` narrows it to
  * a set of ids. An item the world holds is passed as already present, and
  * written over in place where a `repair` tally is given (`REPAIR.magicItem`).
- * Quiet when no open book prints any, since the step runs in every Import
- * Everything.
+ * A book that prints magic items but is not open on this seat is named once in
+ * the closing notice's passed-over clause, never counted by entry: the step runs
+ * in every Import Everything, and a world without the book hears one line of it,
+ * where a Judge who forgot to connect it learns why nothing came.
  *
  * An item two books print is one document (`meta.revisedBy`, `pairStep`): the
  * later book's rows go first, an earlier book's row whose later row is open is
@@ -152,6 +155,9 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
+  const prints = (bookId) => Object.entries(data.books.get(bookId).entries ?? {}).some(([id, entry]) => entry.kind === "kind.magicItem" && (!only || only.has(id)));
+  const closedBooks = [...data.books.keys()].filter((b) => !ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)) && prints(b));
+  const closedClause = closedBooks.length ? `; passed over, book not connected: ${closedBooks.map((b) => BOOKS[b]?.label ?? b).join(", ")}` : "";
   const jobs = [];
   for (const bookId of openBooks) {
     for (const [id, entry] of Object.entries(data.books.get(bookId).entries ?? {})) {
@@ -162,7 +168,10 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   const pairs = magicItemPairs(data.books);
   jobs.sort((a, b) => Number(pairs.get(b.id)?.later === b.id) - Number(pairs.get(a.id)?.later === a.id));
   const counts = { made: 0, already: 0, refused: 0, taken: 0, created: { items: [] } };
-  if (!jobs.length) return counts;
+  if (!jobs.length) {
+    if (closedClause) ui.notifications.info(`${MODULE_ID} | magic items: 0 imported, 0 already present${closedClause}.`);
+    return counts;
+  }
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressMagicItems`), jobs.length);
   try {
     for (const { bookId, id, entry } of jobs) {
@@ -237,7 +246,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
     bar.finish();
   }
   ui.notifications[counts.refused ? "warn" : "info"](
-    `${MODULE_ID} | magic items: ${counts.made} imported, ${counts.already} already present${counts.taken ? `, ${counts.taken} taken over from an earlier book` : ""}${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}.`,
+    `${MODULE_ID} | magic items: ${counts.made} imported, ${counts.already} already present${counts.taken ? `, ${counts.taken} taken over from an earlier book` : ""}${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}${closedClause}.`,
   );
   return counts;
 }
