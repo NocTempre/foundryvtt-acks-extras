@@ -36,7 +36,7 @@
 import { citeOf, ensure, expectTables, optTable, state } from "./tables.mjs";
 import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues } from "./conditions.mjs";
 import { MODULE_ID } from "./constants.mjs";
-import { sizeStep } from "./throws.mjs";
+import { SIZE_STEP_TABLE, THROWS_DOC, sizeStep } from "./throws.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The document the escape figures arrive in: the conditions document. */
@@ -79,12 +79,14 @@ const OFFERS = Object.freeze({
 });
 
 /**
- * Load the two tables `escapeFigures` reads, the escape table and the
- * conditions table that holds the web's per-cause penalty, and resolve once
- * both have loaded or failed. Never rejects.
+ * Load the tables an escape reads: the escape table, the conditions table that
+ * holds the web's per-cause penalty, and the throws document's size step the
+ * slip save's size shift reads (`sizeStep`). Resolves once all have loaded or
+ * failed. Never rejects.
  * @returns {Promise<void>}
  */
-export const ensureEscapeTables = () => ensure(CONDITIONS_DOC, [ESCAPE_TABLE, CONDITIONS_TABLE]);
+export const ensureEscapeTables = () =>
+  Promise.all([ensure(CONDITIONS_DOC, [ESCAPE_TABLE, CONDITIONS_TABLE]), ensure(THROWS_DOC, [SIZE_STEP_TABLE])]).then(() => undefined);
 
 /**
  * Whether `ensureEscapeTables` has nothing to wait for: neither table is
@@ -92,7 +94,8 @@ export const ensureEscapeTables = () => ensure(CONDITIONS_DOC, [ESCAPE_TABLE, CO
  * render runs again to keep a menu open checks this first, so it opens in the
  * same turn when the tables are in hand and awaits only when they are not.
  */
-export const escapeTablesReady = () => [ESCAPE_TABLE, CONDITIONS_TABLE].every((id) => state(CONDITIONS_DOC, id) !== "pending");
+export const escapeTablesReady = () =>
+  [ESCAPE_TABLE, CONDITIONS_TABLE].every((id) => state(CONDITIONS_DOC, id) !== "pending") && state(THROWS_DOC, SIZE_STEP_TABLE) !== "pending";
 
 /** Declare the escape table, so an import names it as missing until it lands. */
 export function declareEscapeTables() {

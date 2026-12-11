@@ -64,7 +64,7 @@ import { statusEffectData } from "./held-condition.mjs";
 import { recordImmunity } from "./roll-mods.mjs";
 import { saveSpec, saveThrow } from "./saves.mjs";
 import { executeAsGM, judgeDeclares, registerHandler, relayToGM, requesterOf, senderOwns } from "./sockets.mjs";
-import { attackDie, rollThrow } from "./throws.mjs";
+import { attackDie, ensureThrowTables, rollThrow } from "./throws.mjs";
 import { roundSeconds, turnSeconds } from "./time-unit.mjs";
 import { actorOfUuid, actorTokens, isPrimaryGM, makeLoc, plainRoll, unset, viewedTokenOf } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
@@ -441,6 +441,8 @@ async function pressHere(payload) {
     // A declared verdict is taken only on an outcome card that names no save; a card that names one is thrown for.
     const declared = typeof payload.declared === "boolean" ? payload.declared : undefined;
     if (declared !== undefined && !(outcome && !card.saveName)) return { ok: false, reason: "figure" };
+    // The verdict reads the relayed natural die against the throws edges, which this seat may not have loaded.
+    await ensureThrowTables();
     const verdict = checkPressRequest(
       { requestUserId, total, natural, target, declared },
       {

@@ -30,6 +30,12 @@ export function inMercenaryCompany(group) {
   return !!isOne(group) || groupAncestors(group).some((uuid) => isOne(fromUuidSync(uuid)));
 }
 
+/** Whether a stack draws a service row: not a generator's, and one that records a troop type or stands in a mercenary company. */
+export function drawsServiceRow(group, stack) {
+  if (stack?.template?.snapshot?.flags?.[MODULE_ID]?.generated) return false;
+  return !!stack?.service?.type || inMercenaryCompany(group);
+}
+
 /**
  * The row line (and, for a Judge's seat, the Kind press) of a stack, as a
  * one-entry list for the row-control slot, or null where the stack is one a
@@ -39,8 +45,7 @@ export function inMercenaryCompany(group) {
  * @returns {object[]|null}
  */
 export function serviceRowControls(group, stack) {
-  if (stack?.template?.snapshot?.flags?.[MODULE_ID]?.generated) return null;
-  if (!stack?.service?.type && !inMercenaryCompany(group)) return null;
+  if (!drawsServiceRow(group, stack)) return null;
   const service = stack.service ?? {};
   const kind = kindOf(service);
   const each = stackBodyWage(stack);

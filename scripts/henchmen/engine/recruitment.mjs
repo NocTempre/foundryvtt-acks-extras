@@ -908,8 +908,8 @@ async function processLocationNow(location, currentTime) {
   }
   // The class comes from the settlement table where the market has none of its own; a roll that is due loads it.
   if (marketDue) await ensureMarketClass(location);
-  const classKnown = sys.marketClass != null;
-  if (marketDue && tablesLoaded && sharesImported && classKnown) {
+  // The class is read only by a roll that is due: a read of a table not yet held starts its load.
+  if (marketDue && tablesLoaded && sharesImported && sys.marketClass != null) {
     // A posting that advertised the same thing for a whole month upgrades to
     // a COMMISSION (the JJ mechanic): `advertVeteran` marks postings that
     // already existed when the ending month began, so their next directed
@@ -1018,7 +1018,9 @@ async function processLocationNow(location, currentTime) {
       const employer = await actorAt(posting.employerUuid);
       const weeksElapsed = Math.floor((currentTime - posting.createdTime) / secondsPerWeek()) + 1;
       const feesPaid = posting.feesPaid.length;
-      const feeClass = feeMarketClass(location, employer, posting);
+      // The fee is read at the market class: a week that is due loads the settlement table where the class comes from it.
+      if (weeksElapsed > feesPaid) await ensureMarketClass(location);
+      const feeClass = weeksElapsed > feesPaid ? feeMarketClass(location, employer, posting) : null;
       for (let w = feesPaid; w < weeksElapsed && feeClass != null; w++) {
         const fee =
           employer || !posting.employerUuid
@@ -1058,6 +1060,7 @@ async function processLocationNow(location, currentTime) {
   for (const posting of duePrivates) {
     try {
       const employer = await actorAt(posting.employerUuid);
+      await ensureMarketClass(location);
       // With no class known the posting keeps its results.
       const mc = effectiveMarketClass(location, employer, { network: !!posting.network });
       if (mc == null) continue;

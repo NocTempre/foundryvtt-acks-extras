@@ -18,7 +18,7 @@ import * as services from "../../lib/services.mjs";
 import { billedGroups } from "./service-tree.mjs";
 import { commandRungs } from "../rules/wages.mjs";
 import { ensurePayTables, optCite } from "../rules/tables.mjs";
-import { inMercenaryCompany } from "../service-row.mjs";
+import { drawsServiceRow } from "../service-row.mjs";
 import * as adapter from "../acks-adapter.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.command";
@@ -64,15 +64,16 @@ export function unitCommandLines(group) {
 }
 
 /**
- * Loads the wage and troop tables the group sheet's Command line and a hired
- * unit's stack rows read, before the sheet draws, for a hired unit or a card
- * inside a mercenary company; any other group loads nothing. Never rejects.
+ * Loads the wage and troop tables the group sheet's Command line and its stack
+ * rows read, before the sheet draws, for a hired unit or a group with a stack
+ * that draws a service row (`drawsServiceRow`); any other group loads nothing.
+ * Never rejects.
  * @param {Actor} group
  * @returns {Promise<void>}
  */
 async function readyForSheet(group) {
   if (!isGroupActor(group)) return;
-  if (group.system?.unit?.employerUuid || inMercenaryCompany(group)) await ensurePayTables();
+  if (group.system?.unit?.employerUuid || (group.system?.stacks ?? []).some((stack) => drawsServiceRow(group, stack))) await ensurePayTables();
 }
 
 services.register("unit-command", { of: unitCommandLines, ready: readyForSheet });
