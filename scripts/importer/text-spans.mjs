@@ -331,7 +331,7 @@ export function readsProblems(reads, texts) {
   if (reads.cleave) {
     word("cleave", reads.cleave, CLEAVE_PHRASES);
     // A phrase is whole: a span cut out of a longer word or phrase (a per-level span out of the half-rate one) reads the wrong rule.
-    const [key, , to] = reads.cleave;
+    const [key, , to] = Array.isArray(reads.cleave) ? reads.cleave : [];
     const text = String(texts?.[key] ?? "");
     if (SPAN_TEXTS.includes(key) && Number.isInteger(to) && to < text.length && isLetter(text[to])) out.push("cleave is followed by a letter");
   }
