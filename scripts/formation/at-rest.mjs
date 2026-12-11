@@ -20,7 +20,7 @@
 import { MODULE_ID } from "../lib/constants.mjs";
 import { inHand, optTable } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
-import { storedWorldFigure, worldFigureKey } from "../lib/rules/world-figure.mjs";
+import { storedWorldFigure } from "../lib/rules/world-figure.mjs";
 import { FORMATION_DOC_ID } from "../lib/travel-codecs.mjs";
 import { EXPEDITION_TABLE, TRAVEL_DOC, expeditionFigures } from "../lib/movement-scales.mjs";
 
@@ -33,8 +33,14 @@ export const EXPEDITION_FIGURE = "expeditionAtRest";
 /** The `formation` tables the stored formation figure reads, each a figure of its own name. */
 export const FORMATION_AT_REST_KEYS = Object.freeze(["marchFrontageFeet", "wideFrontageFeet", "rankIntervalFeet", "restInterval"]);
 
+/** The setting of the formation figure, `worldFigureKey(FORMATION_FIGURE)` written out. */
+export const SETTING_FORMATION_AT_REST = "figureFormationAtRest";
+
+/** The setting of the expedition figure, `worldFigureKey(EXPEDITION_FIGURE)` written out. */
+export const SETTING_EXPEDITION_AT_REST = "figureExpeditionAtRest";
+
 /** The full keys of the two settings, as a `createSetting`/`updateSetting` hook names them. */
-export const AT_REST_SETTINGS = Object.freeze([FORMATION_FIGURE, EXPEDITION_FIGURE].map((id) => `${MODULE_ID}.${worldFigureKey(id)}`));
+export const AT_REST_SETTINGS = Object.freeze([SETTING_FORMATION_AT_REST, SETTING_EXPEDITION_AT_REST].map((key) => `${MODULE_ID}.${key}`));
 
 /**
  * One stored formation figure: a positive number, or null where the table is

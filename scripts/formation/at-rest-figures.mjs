@@ -11,6 +11,8 @@
  * "never computed". Never imports `constants.mjs`: it imports the readers this
  * file's figures feed, and a cycle would read a binding before it exists.
  */
+/* global game */
+import { MODULE_ID } from "../lib/constants.mjs";
 import { optTable } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { ABSENT } from "../lib/rules/stored-figure.mjs";
@@ -18,7 +20,7 @@ import { WorldFigure } from "../lib/rules/world-figure.mjs";
 import { figureKeeper } from "../lib/rules/figure-keeper.mjs";
 import { FORMATION_DOC_ID } from "../lib/travel-codecs.mjs";
 import { EXPEDITION_TABLE, TRAVEL_DOC, expeditionFigures } from "../lib/movement-scales.mjs";
-import { EXPEDITION_FIGURE, FORMATION_AT_REST_KEYS, FORMATION_FIGURE } from "./at-rest.mjs";
+import { EXPEDITION_FIGURE, FORMATION_AT_REST_KEYS, FORMATION_FIGURE, SETTING_EXPEDITION_AT_REST, SETTING_FORMATION_AT_REST } from "./at-rest.mjs";
 
 /** The frontage figures and the rest interval, each a positive number or null. */
 class FormationAtRestFigure extends WorldFigure {
@@ -29,6 +31,10 @@ class FormationAtRestFigure extends WorldFigure {
   tables = { [FORMATION_DOC_ID]: [...FORMATION_AT_REST_KEYS] };
 
   absent = ABSENT.BLANK;
+
+  install() {
+    game.settings.register(MODULE_ID, SETTING_FORMATION_AT_REST, { scope: "world", config: false, type: Object, default: {} });
+  }
 
   computeWorld() {
     return Object.fromEntries(FORMATION_AT_REST_KEYS.map((key) => [key, positiveFigure(optTable(FORMATION_DOC_ID, key))]));
@@ -44,6 +50,10 @@ class ExpeditionAtRestFigure extends WorldFigure {
   tables = { [TRAVEL_DOC]: [EXPEDITION_TABLE] };
 
   absent = ABSENT.BLANK;
+
+  install() {
+    game.settings.register(MODULE_ID, SETTING_EXPEDITION_AT_REST, { scope: "world", config: false, type: Object, default: {} });
+  }
 
   computeWorld() {
     return { ancillaryHours: expeditionFigures().ancillaryHours };

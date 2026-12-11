@@ -39,9 +39,14 @@ export function storedWorldFigure(id) {
 
 /** The figure of the world; see the file header. */
 export class WorldFigure extends StoredFigure {
-  /** Register the figure's setting: world scope, never in the settings menu; the keeper calls it once, at `init`. */
+  /**
+   * Register the figure's setting; the keeper calls it once, at `init`. A
+   * subclass registers `worldFigureKey(id)` itself, the key held in a string
+   * constant, since the settings reference reads every registered key from
+   * source: world scope, `config: false`, `type: Object`, `default: {}`.
+   */
   install() {
-    game.settings.register(MODULE_ID, worldFigureKey(this.id), { scope: "world", config: false, type: Object, default: {} });
+    console.error(`${MODULE_ID} | ${this.constructor.name} registers no setting for the "${this.id}" figure`);
   }
 
   targets() {
