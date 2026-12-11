@@ -24,7 +24,6 @@ import { occupantRow } from "../../lib/place.mjs";
 import { docOf } from "../../lib/util.mjs";
 import { isWorldCopy } from "../../lib/library.mjs";
 import { BOOKS, laterBook } from "../books.mjs";
-import { executeEntry } from "../executor.mjs";
 import { progressBar } from "../progress.mjs";
 import { journalCookbookId } from "../adventure-binding.mjs";
 import { nameKeys, creatureKeys } from "../../lib/vocab.mjs";
@@ -32,6 +31,7 @@ import { lineOf, bookOfCookbookId, data, ctx, bookLabel, ACTOR_KINDS, stampForEn
 import { listed, pressedNode } from "./entry-import.mjs";
 import * as journalRecords from "../transforms/journal-records.mjs";
 import * as factionRecords from "../transforms/faction-records.mjs";
+import * as poiRecords from "../transforms/poi-records.mjs";
 import { rosterLinkRows } from "./roster-links.mjs";
 import {
   packFor, rewriteScope, isRewriting, blockTarget, writeRowBlock, keepsJudgeFigure, blockDigestIn, writeJournalPage,
@@ -57,6 +57,9 @@ const JOURNAL_KINDS = new Set(["kind.location", "kind.settingTable", "kind.prose
  * picture.
  */
 const journalPageName = (e) => (e.kind === "kind.prose" ? (e.meta?.title ?? e.name) : e.name);
+
+/** The points of interest's spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
+const POI_SPEC = Object.freeze({ label: "points of interest", noun: "point of interest", serves: poiRecords.serves, node: poiRecords.nodeOf });
 
 /** The journal pages' spec for `listed` and `pressedNode`: the transform's list of books and its fold of a press. */
 const JOURNAL_SPEC = Object.freeze({ label: "journals", noun: "journal page", serves: journalRecords.serves, node: journalRecords.nodeOf });
@@ -242,8 +245,9 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
     const spaces = keySpacesOf(entries);
     for (const [id, e] of Object.entries(entries)) {
       if (ids && !ids.includes(id)) continue;
-      if (isPoiEntry(e)) jobs.push({ bookId, id, e, group: poiGroupOf(e.meta?.group) });
-      else if (isRegionSite(e) || isRegionOverview(e) || isMapPlace(e)) jobs.push({ bookId, id, e, region: regionGroupOf(e.meta.group).kind });
+      if (isPoiEntry(e)) {
+        if (listed(POI_SPEC, id)) jobs.push({ bookId, id, e, group: poiGroupOf(e.meta?.group) });
+      } else if (isRegionSite(e) || isRegionOverview(e) || isMapPlace(e)) jobs.push({ bookId, id, e, region: regionGroupOf(e.meta.group).kind });
       else if (isKeyedPlace(e, id, spaces)) jobs.push({ bookId, id, e, keyed: true });
     }
   }
@@ -288,7 +292,6 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
         already++;
         continue;
       }
-      const cb = data.books.get(bookId);
       const label = bookLabel(bookId);
       const line = lineOf(bookId);
       // Two levels, which is all a pack allows: the book, then its places.
@@ -306,8 +309,8 @@ export async function cookbookImportPoiPlaces({ books = null, ids = null, quiet 
         continue;
       }
       // The anchor proves the heading still titles this place.
-      const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, cb, data.registers, id).catch(() => null);
-      if (!node?.ok) {
+      const { node } = await pressedNode(id, POI_SPEC);
+      if (!node) {
         refused++;
         continue;
       }
