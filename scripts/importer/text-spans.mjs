@@ -1644,11 +1644,15 @@ export function readStatCells(statCells, stats, text, lookup = {}) {
 /** The silver coins to one gold, the ratio a price stated in silver is read into gold by. */
 const SP_PER_GP = 10;
 
-/** The sixths of a stone the family weighs everything in, to one stone (`SIXTHS_PER_STONE` of `importing/state.mjs`). */
-const SIXTHS_IN_STONE = 6;
+/**
+ * Sixths of a stone, the unit the family weighs everything in. Written here
+ * because the compiler runs under Node and cannot import the Foundry-bound
+ * `importing/state.mjs`, which re-exports it.
+ */
+export const SIXTHS_PER_STONE = 6;
 
 /** The weight a unit word names, in sixths of a stone, by `printKey`: the forms an equipment entry prints. */
-export const WEIGHT_UNITS = byPrintKey({ stone: SIXTHS_IN_STONE });
+export const WEIGHT_UNITS = byPrintKey({ stone: SIXTHS_PER_STONE });
 
 /** The unit of liquid measure a vessel's unit word names, by `printKey`, to the one spelling the vessel's stamp carries. */
 export const LIQUID_UNITS = byPrintKey({ ounces: "ounce" });

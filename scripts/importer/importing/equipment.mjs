@@ -2,7 +2,7 @@
  * Importing runtime: equipment, vehicles, and the weapon and armour tables.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
-import { MODULE_ID, LANG_PREFIX, ITEM_TYPE } from "../constants.mjs";
+import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookText, entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, refreshImported, countRepair, unrepaired } from "../refresh.mjs";
 import { BOOKS, citeFor, keptBook } from "../books.mjs";
@@ -11,10 +11,8 @@ import { WEAPON_TABLE, weaponRowsOf, bindWeaponRow, bindAmmoRow, unitCost, unitW
 import { pressGrid } from "../grid-press.mjs";
 import { ARMOR_TABLE, armorRowsOf, bindArmorRow } from "../armor-tables.mjs";
 import { priceRowsOf, priceMapOf, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
-import { VESSEL_IDENTITY } from "../../formation/provisions.mjs";
 import { progressBar } from "../progress.mjs";
-import { priceStatedIn } from "../adventure-item-binding.mjs";
-import { nameKeys, slug } from "../../lib/vocab.mjs";
+import { nameKeys, slug, ITEM_TYPE } from "../../lib/vocab.mjs";
 import { VEHICLE_TYPE } from "../../vehicles/constants.mjs";
 import { equipmentClass } from "../../equipment/profiles.mjs";
 import { gearProfileFor } from "../../equipment/config.mjs";
@@ -798,33 +796,14 @@ async function withGridFigures(doc, entry) {
  */
 async function buildEquipmentItem(found, id, node) {
   const doc = bindEquipment(found.entry, node, id);
+  // What the entry's own paragraphs state (a cost run-in, a stone weight, a damage die, a vessel's figures), read by position.
+  const own = equipmentRecords.ownFigures(found.entry, node, id);
   // Another book's entry that prices its own thing is not the grid's, however alike the two are named.
-  const ownPrice = bookOf(found) === WEAPON_TABLE.book ? null : priceStatedIn((node?.fields?.description ?? []).map((p) => p.text ?? "").join(" "));
-  if (ownPrice == null) await withGridFigures(doc, found.entry);
-  // What the grids do not price, the entry's own paragraphs often do: a cost
-  // run-in, a stated stone weight, a stated damage die. Page values, per seat.
-  if (node?.fields?.description) {
-    const prose = node.fields.description.map((p) => p.text ?? "").join(" ");
-    // The one vessel entry states what it holds and what a person drinks in a day.
-    if (id === VESSEL_IDENTITY) withVessel(doc, vesselFigures(prose));
-    if (!doc.system.cost) {
-      const stated = priceStatedIn(prose);
-      if (stated != null) doc.system.cost = stated;
-    }
-    if (!doc.system.weight6) {
-      const m = /weighs?\s+(?:about\s+)?(a half|half a|one|an|a|two|three|four|five|six|\d+(?:\/\d+)?)\s*stones?/i.exec(prose);
-      if (m) {
-        const words = { "a half": 0.5, "half a": 0.5, one: 1, a: 1, an: 1, two: 2, three: 3, four: 4, five: 5, six: 6 };
-        const raw = m[1].toLowerCase();
-        const w = words[raw] ?? (raw.includes("/") ? Number(raw.split("/")[0]) / Number(raw.split("/")[1]) : parseFloat(raw));
-        if (Number.isFinite(w) && w > 0) doc.system.weight6 = w * 6;
-      }
-    }
-    if (doc.type === ITEM_TYPE.WEAPON && !doc.system.damage) {
-      const m = /deal(?:s|ing)?\s+(\d+d\d+(?:\s*[+-]\s*\d+)?)/i.exec(prose);
-      if (m) doc.system.damage = m[1].replace(/\s+/g, "");
-    }
-  }
+  if (bookOf(found) === WEAPON_TABLE.book || own.cost == null) await withGridFigures(doc, found.entry);
+  if (!doc.system.cost && own.cost != null) doc.system.cost = own.cost;
+  if (!doc.system.weight6 && own.weight6 != null) doc.system.weight6 = own.weight6;
+  if (doc.type === ITEM_TYPE.weapon && !doc.system.damage && own.damage) doc.system.damage = own.damage;
+  if (own.vessel) withVessel(doc, own.vessel);
   return doc;
 }
 
@@ -1025,57 +1004,11 @@ export function withDays(doc, days) {
   cookbook.read = { ...cookbook.read, days };
 }
 
-/** The words a quantity's unit may carry before it, which name no unit of their own. */
-const UNIT_QUALIFIER = "(?:(?:fluid|liquid)\\s*)?";
-
-/** A unit word folded to one spelling: lower case, singular. */
-const foldUnit = (word) => String(word).toLowerCase().replace(/(?<=[^s])s$/, "");
-
-/**
- * What a vessel's own paragraph states in one unit of liquid measure: how much
- * it holds, and how much a person drinks in a day. The holding figure is the
- * first quantity after a verb of holding; the daily one is a later quantity,
- * in a sentence about a day, in the SAME unit (a paragraph may state the day
- * in a larger unit first and give this one beside it). Either missing, nothing
- * is read: a half-reading would size the vessel by a figure the page did not
- * state. Where the day's sentence also counts the day in vessels ("N <vessel>s'
- * worth"), that count is `perDay`: the page's own rounding of the two figures,
- * which a vessel's size then follows. Only the pattern ships; the figures are
- * the reader's page.
- *
- * @param {string} text the entry's paragraphs joined
- * @returns {{holds: {amount: number, unit: string}, daily: number, perDay?: number}|null}
- */
-export function vesselFigures(text) {
-  const t = String(text ?? "").replace(/\s+/g, " ");
-  const quantity = new RegExp(`(\\d+(?:\\.\\d+)?)\\s*${UNIT_QUALIFIER}([a-z]+)`, "gi");
-  const holding = new RegExp(
-    `\\b(?:holds?|carr(?:y|ies)|contains?)\\s+(?:about\\s+|around\\s+|roughly\\s+|approximately\\s+|up\\s+to\\s+)?(\\d+(?:\\.\\d+)?)\\s*${UNIT_QUALIFIER}([a-z]+)`,
-    "i",
-  ).exec(t);
-  if (!holding) return null;
-  const amount = Number(holding[1]);
-  const unit = foldUnit(holding[2]);
-  if (!(amount > 0)) return null;
-  const figureAt = holding.index + holding[0].search(/\d/);
-  for (const sentence of t.matchAll(/(?:\d\.\d|[^.;!?])+[.;!?]?/g)) {
-    if (!/\b(?:day|daily)\b/i.test(sentence[0])) continue;
-    for (const q of sentence[0].matchAll(quantity)) {
-      if (sentence.index + q.index === figureAt) continue;
-      const daily = Number(q[1]);
-      if (foldUnit(q[2]) !== unit || !(daily > 0)) continue;
-      const worth = /\b(\d+)\s+[a-z]+['’]?s?['’]?\s+worth\b/i.exec(sentence[0]);
-      const perDay = worth ? Number(worth[1]) : null;
-      return perDay > 0 ? { holds: { amount, unit }, daily, perDay } : { holds: { amount, unit }, daily };
-    }
-  }
-  return null;
-}
-
 /**
  * Stamp what a vessel holds and what a person drinks in a day, from
- * `vesselFigures`: `cookbook.read.holds` (`{amount, unit}`) and
- * `cookbook.read.daily` (the same unit). Nothing is written for a null reading.
+ * `readStatedFigures`' `vessel` (`text-spans.mjs`): `cookbook.read.holds`
+ * (`{amount, unit}`) and `cookbook.read.daily` (the same unit), and `perDay`
+ * where the page counts the day in vessels. Nothing is written for a null reading.
  */
 export function withVessel(doc, figures) {
   if (!figures) return;

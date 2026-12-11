@@ -457,8 +457,8 @@ export const vehicleEntries = () => entriesOfKind(data.content, "kind.vehicle");
 export const merchandiseEntries = (kind = "kind.merchandise") => entriesOfKind(data.content, kind);
 
 
-/** Sixths of a stone, the unit the family weighs everything in. */
-export const SIXTHS_PER_STONE = 6;
+/** Sixths of a stone, the unit the family weighs everything in (written once, in `text-spans.mjs`, which the compiler also reads). */
+export { SIXTHS_PER_STONE } from "../text-spans.mjs";
 
 /** Every kind.variation [id, entry] across the content cookbooks. */
 export const variationEntries = () => entriesOfKind(data.content, "kind.variation");

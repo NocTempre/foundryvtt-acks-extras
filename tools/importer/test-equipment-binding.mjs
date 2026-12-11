@@ -9,7 +9,7 @@
  * RAW value is baked here; the root supplies them.
  */
 import assert from "node:assert";
-import { bindEquipment, pricedDoc, withCapacity, withDays, withVessel, vesselFigures } from "../../scripts/importer/importing.mjs";
+import { bindEquipment, pricedDoc, withCapacity, withDays, withVessel } from "../../scripts/importer/importing.mjs";
 import { useWeaponFixture, FIXTURE_ROWS } from "../weapon-fixture.mjs";
 
 // The equipment root reads the weapon rows through the seam; these are invented.
@@ -102,26 +102,45 @@ const stamp = { flags: { [MODULE_ID]: { cookbook: { id: "x", read: { capacity: 4
 withDays(stamp, 7);
 check("withDays joins the stamp's other figures", stamp.flags[MODULE_ID].cookbook.read.days === 7 && stamp.flags[MODULE_ID].cookbook.read.capacity === 4 && stamp.flags[MODULE_ID].cookbook.id === "x");
 
-const figures = (text) => vesselFigures(text);
-check("a vessel's paragraph states what it holds and what a person drinks a day, in one unit",
-  JSON.stringify(figures("Carries about 40 drams. A traveller drinks 160 drams in a day.")) === JSON.stringify({ holds: { amount: 40, unit: "dram" }, daily: 160 }));
-check("the daily figure is the one in the holding's unit, though a larger unit comes first and a qualifier word precedes it, and a count of vessels to the day is kept as perDay",
-  JSON.stringify(figures("It carries 12.5 drams when full. A walker needs 3 quarts a day (50 fluid drams), so 4 flasks' worth.")) === JSON.stringify({ holds: { amount: 12.5, unit: "dram" }, daily: 50, perDay: 4 }));
-check("with no count of vessels there is no perDay", !("perDay" in figures("Carries about 40 drams. A traveller drinks 160 drams in a day.")));
+// The entry's `statedFigures` give the positions; each figure is read from its span and left out where the span does not hold.
+const { readStatedFigures } = await import("../../scripts/importer/text-spans.mjs");
+const span = (text, word, from = 0) => { const i = text.indexOf(word, from); return [i, i + word.length]; };
+const vesselAt = (text, { holds, daily, perDay }) => {
+  const head = text.indexOf(holds[0]);
+  const tail = text.indexOf(daily[0], head + holds[0].length);
+  const stated = {
+    holds: { at: span(text, holds[0], head), unit: span(text, holds[1], head) },
+    daily: { at: span(text, daily[0], tail), unit: span(text, daily[1], tail) },
+  };
+  if (perDay) stated.perDay = span(text, perDay, tail);
+  return readStatedFigures(stated, text).vessel;
+};
+const plain = "Carries about 40 ounces. A traveller drinks 160 ounces in a day.";
+const counted2 = "It carries 12.5 ounces when full. A walker needs 3 quarts a day (50 ounces), so 4 flasks' worth.";
+check("a vessel's spans state what it holds and what a person drinks a day, in one unit",
+  JSON.stringify(vesselAt(plain, { holds: ["40", "ounces"], daily: ["160", "ounces"] })) === JSON.stringify({ holds: { amount: 40, unit: "ounce" }, daily: 160 }));
+check("a decimal holding is read whole, and a count of vessels to the day is kept as perDay",
+  JSON.stringify(vesselAt(counted2, { holds: ["12.5", "ounces"], daily: ["50", "ounces"], perDay: "4" })) === JSON.stringify({ holds: { amount: 12.5, unit: "ounce" }, daily: 50, perDay: 4 }));
+check("with no count of vessels there is no perDay", !("perDay" in vesselAt(plain, { holds: ["40", "ounces"], daily: ["160", "ounces"] })));
 const counted = { flags: { [MODULE_ID]: { cookbook: { id: "def.equip.waterskinWineskin" } } } };
-withVessel(counted, figures("It carries 12.5 drams when full. A walker needs 3 quarts a day (50 fluid drams), so 4 flasks' worth."));
+withVessel(counted, vesselAt(counted2, { holds: ["12.5", "ounces"], daily: ["50", "ounces"], perDay: "4" }));
 check("the vessel count rides the stamp", counted.flags[MODULE_ID].cookbook.read.perDay === 4);
-check("a figure of another unit is never taken for the day's", figures("Holds 40 drams. A traveller drinks 3 quarts in a day.") === null);
-check("a paragraph with no holding, no daily figure or a daily figure of nothing reads none",
-  figures("A sack for grain.") === null && figures("Holds 40 drams of fluid.") === null && figures("Holds 40 drams. A day is 0 drams.") === null && figures("") === null && figures(null) === null);
-check("the holding is not read twice as its own daily figure", figures("Holds 40 drams, a day's drink.") === null);
+check("a daily figure in a unit the holding is not in proves nothing", vesselAt("Holds 40 ounces. A traveller drinks 3 quarts in a day.", { holds: ["40", "ounces"], daily: ["3", "quarts"] }) === undefined);
+check("a span over a word that is no figure, or over a figure of nothing, reads no vessel",
+  vesselAt("Holds 40 ounces. A day is 0 ounces.", { holds: ["40", "ounces"], daily: ["0", "ounces"] }) === undefined
+  && vesselAt("A sack for grain. Holds 40 ounces, a day's drink.", { holds: ["grain", "ounces"], daily: ["40", "ounces"] }) === undefined);
+check("an entry that states no figure, or none that holds over the text, reads nothing",
+  Object.keys(readStatedFigures(undefined, plain)).length === 0 && Object.keys(readStatedFigures({ weight: { at: [0, 4], unit: [5, 10] } }, plain)).length === 0);
+const priced = "Price 5gp. It weighs 2 stone and deals 1d6 damage.";
+const own = readStatedFigures({ cost: { gp: span(priced, "5") }, weight: { at: span(priced, "2"), unit: span(priced, "stone") }, damage: span(priced, "1d6") }, priced);
+check("a price, a weight and a damage die each read from their span, the weight in sixths", own.cost === 5 && own.weight6 === 12 && own.damage === "1d6");
 const skin = { flags: { [MODULE_ID]: { cookbook: { id: "def.equip.waterskinWineskin" } } } };
-withVessel(skin, figures("Carries about 40 drams. A traveller drinks 160 drams in a day."));
+withVessel(skin, vesselAt(plain, { holds: ["40", "ounces"], daily: ["160", "ounces"] }));
 const skinRead = skin.flags[MODULE_ID].cookbook.read;
-check("a vessel's stamp holds the holding and the daily figure", skinRead.holds.amount === 40 && skinRead.holds.unit === "dram" && skinRead.daily === 160);
+check("a vessel's stamp holds the holding and the daily figure", skinRead.holds.amount === 40 && skinRead.holds.unit === "ounce" && skinRead.daily === 160);
 const bare = { flags: { [MODULE_ID]: { cookbook: { id: "def.equip.waterskinWineskin" } } } };
-withVessel(bare, figures("Carries about 40 drams."));
-check("a vessel whose paragraph gives no pair is stamped with nothing", bare.flags[MODULE_ID].cookbook.read === undefined);
+withVessel(bare, readStatedFigures({}, "Carries about 40 ounces.").vessel);
+check("a vessel whose entry states no pair is stamped with nothing", bare.flags[MODULE_ID].cookbook.read === undefined);
 
 // --- The count an import writes is the plain integer the system stores -------------
 // A stored row holds the count as an integer, and the comparison `unstampedTwins`

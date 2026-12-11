@@ -41,7 +41,7 @@ export { gridLadders } from "./transforms/class-tables.mjs";
 export {
   bindVehicleRow, rowClaimKey, importVehicles, equipmentTypeOf, locatedValues, bindEquipment, trainingFromName,
   animalSpecies, mountableSpecies, loadsFromText, speedFromText, loadedAnimalEntries, bindAnimal, importEquipment,
-  importAllEquipment, importWeapons, pricedDoc, withCapacity, withDays, withVessel, vesselFigures, importPricedGear, importArmor,
+  importAllEquipment, importWeapons, pricedDoc, withCapacity, withDays, withVessel, importPricedGear, importArmor,
 } from "./importing/equipment.mjs";
 export {
   importMerchandise, bindVariation, importVariations, splitTrapTiers, bindTrap, importTraps, bindSpell, importSpells,
