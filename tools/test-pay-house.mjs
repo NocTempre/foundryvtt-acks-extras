@@ -1,9 +1,11 @@
 /**
- * "Pay the house": the picker's pay mode and the Storage tab's control for it.
- * The pure half (`location/pay-house-logic.mjs`) builds what a payer offers and
- * turns a form's picks into the `{id, count}` list `lib/money.mjs` `giveCoin`
- * takes; the picker's row, the place sheet's button and the House figure's
- * tooltip are checked where they are drawn. The writes are
+ * "Pay the house": what the offline suite still pins. The pure half
+ * (`location/pay-house-logic.mjs`) builds what a payer offers and turns a form's
+ * picks into the `{id, count}` list `lib/money.mjs` `giveCoin` takes; every
+ * string the pay mode asks for exists; and the Storage tab's template draws
+ * no Pay control for a seat that cannot pay, and draws it after Deposit here.
+ * The picker's row, the control's presence and tooltip and the House figure's
+ * tooltip are `tools/e2e/location/pay-house.spec.mjs`'s; the coin writes are
  * `test-coin-flows.mjs`'s.
  *
  * Every name and figure is invented.
@@ -24,7 +26,6 @@ globalThis.game = { i18n: { has: () => false, localize: (k) => k, format: (k) =>
 globalThis.foundry = { utils: { getProperty: () => undefined } };
 
 const { payOffer, paySpec, payTotalCp, payParts, coinParts } = await import("../scripts/location/pay-house-logic.mjs");
-const { payRowHTML } = await import("../scripts/location/apps/stash-dialog.mjs");
 
 const coin = (id, name, cv, qty) => ({ _id: id, type: "money", name, img: `${id}.webp`, system: { coppervalue: cv, quantity: qty } });
 const rows = [
@@ -68,15 +69,6 @@ ok(() => {
   assert.deepEqual(coinParts(null), []);
 }, "a figure of gold is told by its coins");
 
-const { escape } = await import("../scripts/lib/util.mjs");
-ok(() => {
-  const html = payRowHTML({ id: "g", name: "<b>Crown</b>", img: "g.webp", toObject: () => rows[0] });
-  assert.match(html, /name="pick_g"/);
-  assert.match(html, /name="qty_g" min="1" max="52" placeholder="52" aria-label="ACKS-LOCATION\.storage\.quantityPrompt"/, "a count box capped at what is held, blank for the whole stack");
-  assert.match(html, /acks-location-pick-qty" data-tooltip-text="ACKS-LIB\.stack\.countTip[^"]*">&times;52</, "the held figure says where it came from");
-  assert.ok(html.includes(escape("<b>Crown</b>")) && !html.includes("<b>Crown"), "a name is escaped");
-}, "the picker's pay row is a checkbox, the coin, what is held and a capped count box");
-
 const hb = Handlebars.create();
 hb.registerHelper("localize", (key) => key);
 const template = read("templates/location/location-sheet.hbs");
@@ -87,18 +79,12 @@ const storage = (() => {
 })();
 const tab = (extra) => storage({ tabs: { storage: { cssClass: "" } }, groups: [], ...extra });
 
+// A seat that owns no character cannot be seated on the test node, whose world holds characters of its own.
 ok(() => {
-  assert.match(tab({ canPay: true }), /data-action="payHouse"/, "the control is on the Storage tab");
-  assert.doesNotMatch(tab({ canPay: false }), /payHouse/, "and is drawn only for a seat that owns a character");
+  assert.doesNotMatch(tab({ canPay: false }), /payHouse/, "the control is drawn only for a seat that owns a character");
   const html = tab({ canPay: true, canDeposit: true });
   assert.ok(html.indexOf('data-action="depositHere"') < html.indexOf('data-action="payHouse"'), "beside Deposit here, after it");
-  assert.match(tab({ canPay: true, holdsGoods: false }), /payHouse/, "storage need not be on");
-}, "the Storage tab draws Pay the house for a seat that can pay");
-
-ok(() => {
-  const group = { ownerUuid: "h", name: "House", coinGC: 42, coinTip: "Crown ×40 · Penny ×20", canTake: false, rows: [] };
-  assert.match(tab({ groups: [group] }), /acks-location-coin"[^>]*data-tooltip-text="Crown ×40 · Penny ×20"/, "the figure's tooltip is its coins and counts, set at render");
-}, "a group's coin figure carries a tooltip");
+}, "the Storage tab leaves Pay the house out for a seat that cannot pay, and draws it after Deposit here");
 
 ok(() => {
   const lang = JSON.parse(read("lang/en.json"));
