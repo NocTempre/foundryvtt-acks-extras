@@ -455,7 +455,7 @@ export function peeking(fn) {
   }
 }
 
-/** `"<docId>\0<tableId>\0<site>"` → `{docId, tableId, site, count}`: the missed entries of `report` documents. */
+/** `"<docId>\0<tableId>\0<site>"` → `{docId, tableId, site, count, commands}`: the missed entries of `report` documents. */
 const _missed = new Map();
 
 /** `"<docId>\0<tableId>"` → how many of its misses had their call site read. */
@@ -469,20 +469,55 @@ const _sited = new Map();
  */
 const SITE_SAMPLES = 20;
 
-/** The first stack frame outside the registry and its source: where the read was made from. */
-function callSite() {
-  const lines = String(new Error().stack ?? "").split("\n").slice(1);
+/** How many frames a missed read's stack keeps: enough to reach a command's wrapper below the readers it went through. */
+const STACK_FRAMES = 120;
+
+/**
+ * The name a rule-set command's wrapper carries, this and the set's serial
+ * (`lib/rules/rule-set.mjs`). A read made inside a command's awaited chain has
+ * the wrapper's frame in its stack, and a read made beside it (a hook, a timer)
+ * has not, so a missed entry counts the commands it was read under
+ * (`commands`), whatever else was running.
+ */
+export const COMMAND_FRAME = "acksExtrasRuleCommand";
+
+/** How many commands are running. While one is, every missed read takes its stack, so the commands it was read under are found. */
+let _running = 0;
+
+/** Count a command in (`1`) or out (`-1`); `lib/rules/rule-set.mjs`'s wrapper alone calls it. */
+export function commandRunning(delta) {
+  _running += delta;
+}
+
+/** The current stack, `STACK_FRAMES` deep. */
+function readStack() {
+  const limit = Error.stackTraceLimit;
+  Error.stackTraceLimit = STACK_FRAMES;
+  try {
+    return String(new Error().stack ?? "");
+  } finally {
+    Error.stackTraceLimit = limit;
+  }
+}
+
+/** The first frame of `stack` outside the registry and its source: where the read was made from. */
+function siteIn(stack) {
+  const lines = stack.split("\n").slice(1);
   const frame = lines.find((line) => !/\/(?:lib\/tables|location\/table-source)\.mjs[:)]/.test(line.replaceAll("\\", "/")));
   return frame ? frame.trim().replace(/^at\s+/, "") : "unknown";
 }
 
+/** The serials of the commands whose wrapper frames `stack` holds. */
+const commandsIn = (stack) => new Set([...stack.matchAll(new RegExp(`${COMMAND_FRAME}(\\d+)`, "g"))].map((match) => match[1]));
+
 /**
  * The missed entries counted so far, one per document, table and call site:
- * `{docId, tableId, site, count}`.
- * @returns {{docId: string, tableId: string, site: string, count: number}[]}
+ * `{docId, tableId, site, count, commands}`, `commands` the reads of `count`
+ * made inside a command, by the serial of its set (`COMMAND_FRAME`).
+ * @returns {{docId: string, tableId: string, site: string, count: number, commands: Record<string, number>}[]}
  */
 export function missedEntries() {
-  return [..._missed.values()].map((entry) => ({ ...entry }));
+  return [..._missed.values()].map((entry) => ({ ...entry, commands: { ...entry.commands } }));
 }
 
 /** Forget the missed entries counted so far. */
@@ -494,21 +529,24 @@ export function resetMissedEntries() {
 /**
  * A read of `tableId` of `docId` is about to answer blank for want of a table:
  * when the table is pending and no `peeking` scope is open, a `refuse` document
- * throws `TableNotInHand` and a `report` document counts the miss by call site.
- * Any other state, a failed table included, is not a missed entry. Throws before
- * the caller starts a load.
+ * throws `TableNotInHand` and a `report` document counts the miss by call site,
+ * and by the commands it was read under while one is running. Any other state,
+ * a failed table included, is not a missed entry. Throws before the caller
+ * starts a load. `stackOf` is a stack shared by one call's reads.
  */
-function missedRead(docId, tableId, siteOf = callSite) {
+function missedRead(docId, tableId, stackOf = readStack) {
   if (_peeking || state(docId, tableId) !== "pending") return;
   if (readMode(docId) === "refuse") throw new TableNotInHand(docId, tableId);
   const table = `${docId}\0${tableId}`;
   const sampled = _sited.get(table) ?? 0;
-  const site = sampled < SITE_SAMPLES ? siteOf() : "(more)";
-  if (sampled < SITE_SAMPLES) _sited.set(table, sampled + 1);
+  const stack = sampled < SITE_SAMPLES || _running ? stackOf() : null;
+  if (stack != null && sampled < SITE_SAMPLES) _sited.set(table, sampled + 1);
+  const site = stack == null ? "(more)" : siteIn(stack);
   const key = `${table}\0${site}`;
-  const seen = _missed.get(key);
-  if (seen) seen.count++;
-  else _missed.set(key, { docId, tableId, site, count: 1 });
+  let entry = _missed.get(key);
+  if (!entry) _missed.set(key, (entry = { docId, tableId, site, count: 0, commands: {} }));
+  entry.count++;
+  if (_running) for (const serial of commandsIn(stack)) entry.commands[serial] = (entry.commands[serial] ?? 0) + 1;
 }
 
 /** The tables of `docId` the provider can supply that are pending, in the provider's order; none with no provider or one that cannot list. */
@@ -631,9 +669,9 @@ export function getDoc(docId) {
   if (pending.length) {
     if (readMode(docId) === "refuse") throw new TableNotInHand(docId, pending[0]);
     // One stack read for the call, shared by its tables.
-    let site = null;
-    const siteOf = () => (site ??= callSite());
-    for (const tableId of pending) missedRead(docId, tableId, siteOf);
+    let stack = null;
+    const stackOf = () => (stack ??= readStack());
+    for (const tableId of pending) missedRead(docId, tableId, stackOf);
   }
   if (!_layers.has(docId) && readMode(docId) === "refuse" && supplies(docId)) return { id: docId, tables: {} };
   return mergedDoc(docId);

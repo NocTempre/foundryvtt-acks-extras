@@ -8,7 +8,7 @@
  * a refusal is made. Foundry-free: `ui` and `game` are read from `globalThis` when
  * a refusal is shown.
  */
-import { ensure, hasFailed, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
+import { COMMAND_FRAME, commandRunning, ensure, hasFailed, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
 import { notifyGuidance } from "../notify.mjs";
 
 /** Whether a thrown value is a `TableNotInHand`, whichever copy of the registry made it. */
@@ -17,8 +17,8 @@ const isNotInHand = (err) => err instanceof TableNotInHand || err?.name === "Tab
 /** `"<set name>\0<docId>\0<site>"` of every census report made, so a call site is reported once per session. */
 const _reported = new Set();
 
-/** `"<docId>\0<tableId>\0<site>"` → the census entry, for comparing the missed entries before and after a command. */
-const censusOf = () => new Map(missedEntries().map((entry) => [`${entry.docId}\0${entry.tableId}\0${entry.site}`, entry]));
+/** How many sets have been made: the last serial given. */
+let _serials = 0;
 
 /**
  * What a refusal carries: the set that refused and the documents that were not
@@ -77,6 +77,9 @@ export class RuleSet {
 
   /** @type {string} */
   #name;
+
+  /** The set's serial, which its commands' wrappers carry in their name (`COMMAND_FRAME`): two features' sets may share a name. */
+  #serial = String(++_serials);
 
   /**
    * @param {{docs: string[]}} definition the rules document ids the set reads
@@ -143,29 +146,37 @@ export class RuleSet {
    * with a debug line) and returns the refusal's value without running `fn`. Otherwise it
    * runs `fn`: a `TableNotInHand` thrown from inside it is turned into the same
    * refusal, any other error is rethrown untouched. A read of a pending table
-   * of a document outside the set during `fn` is a missed entry the set does
-   * not cover and is logged to the console once per set, document and call site;
-   * it changes nothing.
+   * of a document outside the set made inside `fn`'s awaited chain is a missed
+   * entry the set does not cover and is logged to the console once per set,
+   * document and call site; it changes nothing. The wrapper is named for the set
+   * (`COMMAND_FRAME`), so such a read is the one whose stack holds the wrapper's
+   * frame: a read made beside the command while it awaits, by a hook or a
+   * timer, is not charged to it, and an engine that keeps no async frames
+   * reports only the reads made before `fn`'s first `await`.
    * @param {Function} fn the command
    * @param {{refuse?: (info: RefusalInfo) => unknown}} [options] `refuse` is the feature's refusal (an `err("tablesUnloaded")` answer, a notification); omitted, a warning with the module's own words and `undefined`
    * @returns {(...args: any[]) => Promise<any>}
    */
   command(fn, { refuse = warnUnloaded } = {}) {
     const set = this;
-    return async function (...args) {
-      await set.load();
-      const absent = set.missing();
-      if (absent.length) return set.#refuse(refuse, { set, docIds: absent });
-      const before = censusOf();
-      try {
-        return await fn.apply(this, args);
-      } catch (err) {
-        if (isNotInHand(err)) return set.#refuse(refuse, { set, docIds: [err.docId] });
-        throw err;
-      } finally {
-        set.#audit(before);
-      }
-    };
+    const frame = `${COMMAND_FRAME}${set.#serial}`;
+    return {
+      async [frame](...args) {
+        await set.load();
+        const absent = set.missing();
+        if (absent.length) return set.#refuse(refuse, { set, docIds: absent });
+        commandRunning(1);
+        try {
+          return await fn.apply(this, args);
+        } catch (err) {
+          if (isNotInHand(err)) return set.#refuse(refuse, { set, docIds: [err.docId] });
+          throw err;
+        } finally {
+          commandRunning(-1);
+          set.#audit();
+        }
+      },
+    }[frame];
   }
 
   /**
@@ -190,11 +201,10 @@ export class RuleSet {
     return refuse(info);
   }
 
-  /** Report each table of a document outside the set that a command read before it was in hand, once per call site. */
-  #audit(before) {
+  /** Report each table of a document outside the set that one of its commands read before it was in hand, once per call site. */
+  #audit() {
     for (const entry of missedEntries()) {
-      if (this.includes(entry.docId)) continue;
-      if (entry.count <= (before.get(`${entry.docId}\0${entry.tableId}\0${entry.site}`)?.count ?? 0)) continue;
+      if (!entry.commands[this.#serial] || this.includes(entry.docId)) continue;
       const memo = `${this.#name}\0${entry.docId}\0${entry.site}`;
       if (_reported.has(memo)) continue;
       _reported.add(memo);

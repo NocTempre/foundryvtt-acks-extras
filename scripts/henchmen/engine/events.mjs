@@ -26,7 +26,7 @@ import {
   loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry, penaltyDelta, penaltyKindsOf, penaltyReason,
 } from "../rules/loyalty.mjs";
 import { TROOP_TABLES, WAGE_TABLES, ensureMoraleTables, ensurePayTables, ensureWageTables, inHand, optCite, optResultText, wageFallbackInHand } from "../rules/tables.mjs";
-import { optOrigin } from "../../lib/tables.mjs";
+import { ensure, optOrigin } from "../../lib/tables.mjs";
 import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
 import { termsOf, keepsLoyalty } from "../rules/service.mjs";
@@ -35,8 +35,8 @@ import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
 import { troopWage } from "../../monsters/troop-wage.mjs";
-import { importedKits } from "../../monsters/kits.mjs";
-import { importedOrganisation } from "../../monsters/organisation.mjs";
+import { KIT_DOC, KIT_TABLES, importedKits } from "../../monsters/kits.mjs";
+import { ORGANISATION_DOC, ORGANISATION_TABLES, importedOrganisation } from "../../monsters/organisation.mjs";
 import { sumEffectModifiers, hasEffectFlag } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
@@ -581,23 +581,69 @@ function groupMonthlyWage(group) {
   }, 0);
 }
 
+/**
+ * Loads the beastman tables a unit's wage falls back on (`bodyWage`'s `read`)
+ * and answers whether they are in hand, so a bill never reads them blank while
+ * they are pending. Never rejects.
+ * @returns {Promise<boolean>}
+ */
+async function ensureUnitWageTables() {
+  await Promise.all([ensure(KIT_DOC, [KIT_TABLES.troops]), ensure(ORGANISATION_DOC, [ORGANISATION_TABLES.organisation])]);
+  return inHand(KIT_DOC, [KIT_TABLES.troops]) && inHand(ORGANISATION_DOC, [ORGANISATION_TABLES.organisation]);
+}
+
+/**
+ * Whether a wage clock last stopped at `last` has run a calendar month by
+ * `currentTime`. A clock never started has not: the same epoch trap as
+ * `dueHirelings`, and `enrollNewcomers` starts it.
+ */
+const monthRan = (last, currentTime) => last != null && monthsBetween(last, currentTime) >= 1;
+
+/** The employer's hired units whose wage month has run, read from their clocks alone and no table. `reads` is a render's memo of the units read. */
+const unitsRunOf = (employer, currentTime, reads) =>
+  unitsOf(employer, reads).filter((group) => monthRan(group.getFlag(MODULE_ID, FLAG_GROUP_PAY)?.lastPaidTime, currentTime));
+
 /** The employer's paid GROUPS whose wage month has elapsed. A group is billed
  *  from its own actor (linked by `unit.employerUuid`), never `henchmenList`, so
- *  it costs no PC henchman-cap slot. `reads` is a render's memo of the units read. */
+ *  it costs no PC henchman-cap slot. The clock is read before the wage, so a
+ *  unit whose month has not run reads no table. `reads` is a render's memo of the units read. */
 function dueGroups(employer, currentTime, reads) {
   const due = [];
-  for (const group of unitsOf(employer, reads)) {
+  for (const group of unitsRunOf(employer, currentTime, reads)) {
     const monthly = groupMonthlyWage(group);
     if (monthly <= 0) continue;
-    const pay = group.getFlag(MODULE_ID, FLAG_GROUP_PAY) ?? {};
-    const last = pay.lastPaidTime;
-    if (last == null) continue; // same epoch trap as dueHirelings — enrollNewcomers starts the clock
-    const months = monthsBetween(last, currentTime);
-    if (months >= 1) {
-      due.push({ isGroup: true, group, months, monthly, amount: monthly * months, paidThrough: monthStart(currentTime) });
-    }
+    const months = monthsBetween(group.getFlag(MODULE_ID, FLAG_GROUP_PAY).lastPaidTime, currentTime);
+    due.push({ isGroup: true, group, months, monthly, amount: monthly * months, paidThrough: monthStart(currentTime) });
   }
   return due;
+}
+
+/**
+ * Whether `employer` may owe a month the reminder has not marked, read from
+ * the clocks and the mark alone, no table: a hireling in service (a vassal
+ * aside) or a hired unit whose month has run. A wage that comes to nothing is
+ * found only by the bill, once its tables are read.
+ */
+function mayOweWages(employer, currentTime) {
+  if (monthStart(currentTime) <= (employer.getFlag(MODULE_ID, FLAG_WAGE_REMINDED) ?? -Infinity)) return false;
+  const hirelingRan = rosterOf(employer).some((actor) => {
+    if (!adapter.isInService(actor)) return false;
+    const record = actor.getFlag(MODULE_ID, FLAG_RECORD) ?? {};
+    return !record.terms?.vassalDomain && monthRan(record.terms?.lastPaidTime ?? record.hiredTime, currentTime);
+  });
+  return hirelingRan || unitsRunOf(employer, currentTime).length > 0;
+}
+
+/**
+ * Loads what a bill of `employers` at `currentTime` reads, the beastman tables
+ * only where a unit's month has run, and answers whether it is in hand. Never
+ * rejects.
+ * @returns {Promise<boolean>}
+ */
+async function billTablesInHand(employers, currentTime) {
+  await ensurePayTables();
+  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return false;
+  return !employers.some((employer) => unitsRunOf(employer, currentTime).length) || ensureUnitWageTables();
 }
 
 /** Every entry a payday would bill `employer` at `currentTime`: hirelings, then units. */
@@ -863,8 +909,7 @@ async function runPayday(employer, { markMissed = false } = {}) {
   const currentTime = now();
   // A payday bills from the wage tables; one that did not load bills nothing,
   // moves nothing and leaves the month owed, and says so.
-  await ensurePayTables();
-  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return { status: "tablesMissing" };
+  if (!(await billTablesInHand([employer], currentTime))) return { status: "tablesMissing" };
   await enrollNewcomers(employer, currentTime);
   const due = dueOf(employer, currentTime);
   if (!due.length) return { status: "nothingDue" };
@@ -971,11 +1016,16 @@ async function runPayday(employer, { markMissed = false } = {}) {
  */
 async function checkWagesDue(currentTime) {
   if (!getSetting("wageReminders")) return;
-  // The reminder card and its mark are written from the wage tables, so they load first.
-  await ensurePayTables();
-  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return;
+  // The clocks are read before any table, so a tick that runs no unmarked month loads nothing.
+  const owing = [];
   for (const employer of allEmployers()) {
     await enrollNewcomers(employer, currentTime);
+    if (mayOweWages(employer, currentTime)) owing.push(employer);
+  }
+  if (!owing.length) return;
+  // The reminder card and its mark are written from the wage tables, so they load first.
+  if (!(await billTablesInHand(owing, currentTime))) return;
+  for (const employer of owing) {
     // The same list and Σ amount Pay will bill, so the card can never promise
     // one figure and charge another.
     const due = dueOf(employer, currentTime);
