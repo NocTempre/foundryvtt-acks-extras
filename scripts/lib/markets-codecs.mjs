@@ -1,0 +1,110 @@
+/**
+ * The codecs of the markets documents' engine tables as RollTables of the rules
+ * compendium (`table-codecs.mjs`), registered when this file is imported,
+ * before `init`. Pure: no Foundry import. The documents are `availability`,
+ * `mercantile`, `demand` and `construction`. `economy` has no table anywhere:
+ * nothing extracts one, so it has no codec. The page read
+ * `demand.landRevenueProse` (a window of the page's own words that the demand
+ * generator parses) is not an engine table, has no codec and stays in the
+ * setting.
+ *
+ * Shapes are those of `table-shapes.mjs`:
+ * - one row of typed figures (`recordCodec`): the prose figures, the market rules,
+ *   the Bargaining swing, the arrival shares, the venture limits and price
+ *   shifts, the negotiation and the tariff dice; a figure that is a list (the
+ *   result bands of the assessment and the negotiation) is a `json` column;
+ * - a row per line (`gridRowsCodec`): the availability, market characteristics,
+ *   moorage, merchandise, construction-rate and range-of-trade grids, a row's
+ *   six class cells one `json` column. A row the page held no line for
+ *   (`__missing`) is a row with the `missing` column set and its key, so the
+ *   gap stays visible; a blank cell reads absent, except where the extraction
+ *   leaves a null (`nullKeys`);
+ * - keyed rows (`recordsCodec`): the weekly search fee by market class.
+ *
+ * `fromDocs` returns what the extraction emitted, so no reader changed its
+ * parse. Where these tables are loaded, and what a pending one does, is
+ * `docs/markets/DECISIONS.md`, "The markets tables are rules tables".
+ */
+import { registerCodec } from "./table-codecs.mjs";
+import { col, recordCodec, recordsCodec, rowListCodec } from "./table-shapes.mjs";
+
+/** The documents these codecs answer for. */
+const AVAILABILITY_DOC = "availability";
+const MERCANTILE_DOC = "mercantile";
+const DEMAND_DOC = "demand";
+const CONSTRUCTION_DOC = "construction";
+
+/** The tables of each document that have a codec, for a caller that loads them all. */
+export const AVAILABILITY_TABLE_IDS = Object.freeze([
+  "marketRulesProse", "bargainingProse", "equipmentAvailability", "searchFees", "arrivalProse", "specialistAvailability", "henchmanAvailability", "mercenaryAvailability",
+]);
+export const MERCANTILE_TABLE_IDS = Object.freeze([
+  "impactProse", "assessmentProse", "priceShiftProse", "negotiationProse", "marketCharacteristics", "tariffProse", "moorageRates", "merchandiseTypes",
+]);
+export const DEMAND_TABLE_IDS = Object.freeze(["rangeOfTrade"]);
+export const CONSTRUCTION_TABLE_IDS = Object.freeze(["wageAndConstructionRates"]);
+
+const reg = (docId, tableId, codec) => registerCodec(`${docId}.${tableId}`, codec);
+const numbers = (...keys) => keys.map((k) => col(k, "number"));
+const strings = (...keys) => keys.map((k) => col(k, "string"));
+const booleans = (...keys) => keys.map((k) => col(k, "boolean"));
+const jsons = (...keys) => keys.map((k) => col(k, "json"));
+const record = (docId, tableId, columns) => reg(docId, tableId, recordCodec(tableId, { columns }));
+
+/**
+ * `{rows: [...]}`, a row per line in the page's order, each keyed by `keyField`.
+ * A key the extraction left null is null in the data only where `nullKeys`
+ * names it, and absent elsewhere; a missing line carries its key alone.
+ */
+function gridRowsCodec(tableId, keyField, columns, { nullKeys = [] } = {}) {
+  const keys = columns.map((c) => c.key);
+  const base = rowListCodec(tableId, { columns: [...columns, col("missing", "boolean")], nullBlank: true });
+  return {
+    ...base,
+    toDocs: (table, ctx) => base.toDocs({ rows: (table?.rows ?? []).map((row) => (row?.__missing ? { [keyField]: row[keyField], missing: true } : row)) }, ctx),
+    fromDocs(docs, read) {
+      const { rows } = base.fromDocs(docs, read);
+      return {
+        rows: rows.map(({ missing, ...cells }) => {
+          if (missing) return { [keyField]: cells[keyField], __missing: true };
+          for (const key of keys) if (cells[key] === null && !nullKeys.includes(key)) delete cells[key];
+          return cells;
+        }),
+      };
+    },
+  };
+}
+
+const grid = (docId, tableId, keyField, columns, options) => reg(docId, tableId, gridRowsCodec(tableId, keyField, columns, options));
+
+/* ------------------------- availability ------------------------- */
+
+record(AVAILABILITY_DOC, "marketRulesProse", [
+  ...numbers("crowdSize", "crowdMultiplier", "marketTotalMultiplier", "localHubShift", "regionalHubShift", "lostOnRoll"), ...strings("localHubWait", "regionalHubWait"),
+]);
+record(AVAILABILITY_DOC, "bargainingProse", numbers("buyPct", "sellPct", "rankBonus"));
+record(AVAILABILITY_DOC, "arrivalProse", numbers("firstShare", "secondShare", "secondMin"));
+reg(AVAILABILITY_DOC, "searchFees", recordsCodec("searchFees", { columns: strings("fee"), wrap: "byMarketClass", encode: (fee) => ({ fee }), decode: (cells) => cells.fee }));
+grid(AVAILABILITY_DOC, "equipmentAvailability", "band", [...strings("band"), ...jsons("byMarketClass"), ...numbers("minCost", "maxCost")], { nullKeys: ["maxCost"] });
+grid(AVAILABILITY_DOC, "specialistAvailability", "type", [...strings("type"), ...jsons("byMarketClass"), ...numbers("wage"), ...strings("wageUnit")], { nullKeys: ["wage"] });
+grid(AVAILABILITY_DOC, "henchmanAvailability", "level", [...numbers("level"), ...jsons("byMarketClass"), ...numbers("wage")], { nullKeys: ["wage"] });
+grid(AVAILABILITY_DOC, "mercenaryAvailability", "type", [...strings("type"), ...jsons("byMarketClass"), ...booleans("eitherOr", "desert")]);
+
+/* ------------------------- construction ------------------------- */
+
+grid(CONSTRUCTION_DOC, "wageAndConstructionRates", "worker", strings("worker", "ratePerMonth", "ratePerDay", "wagePerMonth"));
+
+/* ------------------------- mercantile ------------------------- */
+
+record(MERCANTILE_DOC, "impactProse", numbers("impactCap", "familyScaledClass", "familiesPerImpact"));
+record(MERCANTILE_DOC, "assessmentProse", jsons("bands"));
+record(MERCANTILE_DOC, "priceShiftProse", numbers("largeClassEdge", "largeClassShift", "smallClassEdge", "smallClassShift", "sowingShift", "harvestShift"));
+record(MERCANTILE_DOC, "negotiationProse", [...numbers("commonCha", "commonRanks", "preciousCha", "preciousRanks", "extraRanks", "rankStep", "priceSteps"), ...jsons("bands")]);
+grid(MERCANTILE_DOC, "marketCharacteristics", "marketClass", [...numbers("marketClass"), ...strings("baselineCargo", "toll", "tariff", "consignments", "passengers")]);
+record(MERCANTILE_DOC, "tariffProse", strings("preciousDie", "commonDie"));
+grid(MERCANTILE_DOC, "moorageRates", "kind", strings("kind", "berth", "anchor"));
+grid(MERCANTILE_DOC, "merchandiseTypes", "type", [...strings("type"), ...jsons("byMarketClass"), ...strings("container"), ...numbers("pricePerStone", "priceStep"), ...strings("tier")]);
+
+/* ------------------------- demand ------------------------- */
+
+grid(DEMAND_DOC, "rangeOfTrade", "marketClass", [...numbers("marketClass"), ...strings("road", "water")]);
