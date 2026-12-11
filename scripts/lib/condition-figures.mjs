@@ -19,7 +19,7 @@
  * is in hand.
  */
 import { CONDITIONS, CONDITION_SLOTS, conditionSet } from "./conditions.mjs";
-import { CHANGE_PATHS, FIGURE_CHANGE_TYPE, figureKey, isStoredFigure, listAt, sourceOf } from "./condition-figure-keys.mjs";
+import { changePathOf, FIGURE_CHANGE_TYPE, figureKey, isStoredFigure, listAt, sourceOf } from "./condition-figure-keys.mjs";
 import { numOrNull } from "./util.mjs";
 
 export { figureValuesOf, isStoredFigure } from "./condition-figure-keys.mjs";
@@ -68,41 +68,30 @@ export function figuresOf(statuses, values) {
 /**
  * What an effect's changes must become for it to carry exactly `figures`, or
  * null where it already does. Only the stored-figure changes are touched; every
- * other change keeps its place. A figure already stored under the right value
- * stays where it is, a new one goes where the effect's stored figures already
- * live, else into `system.changes` where the effect has that list, else
+ * other change keeps its place, and a figure already stored under the right
+ * value stays where it is. The one list read and written is the effect's
+ * (`changePathOf`): `system.changes` where its data has that list, else
  * `changes`.
  *
  * @param {object} effect  an effect document or its data
  * @param {Record<string, Record<string, number>>} figures  `figuresOf`; `{}` strips them all
- * @returns {Record<string, object[]>|null}  `{"system.changes"?: [...], "changes"?: [...]}`, only the lists that differ
+ * @returns {Record<string, object[]>|null}  `{"system.changes": [...]}` or `{"changes": [...]}`
  */
 export function reconcileFigures(effect, figures) {
   const source = sourceOf(effect);
-  const lists = Object.fromEntries(CHANGE_PATHS.map((path) => [path, listAt(source, path)]));
+  const path = changePathOf(source);
+  const before = (listAt(source, path) ?? []).map((change) => ({ ...change }));
   const wanted = new Map(Object.entries(figures).flatMap(([id, row]) => Object.entries(row).map(([slot, figure]) => [figureKey(id, slot), figure])));
   const placed = new Set();
-  const next = {};
-  for (const path of CHANGE_PATHS) {
-    const list = lists[path];
-    if (!list) continue;
-    next[path] = list.flatMap((change) => {
-      if (!isStoredFigure(change)) return [{ ...change }];
-      if (!wanted.has(change.key) || placed.has(change.key)) return [];
-      placed.add(change.key);
-      const figure = wanted.get(change.key);
-      return [numOrNull(change.value) === figure && change.type === FIGURE_CHANGE_TYPE ? { ...change } : { ...change, type: FIGURE_CHANGE_TYPE, value: String(figure) }];
-    });
-  }
-  const home = CHANGE_PATHS.find((path) => lists[path]?.some(isStoredFigure)) ?? CHANGE_PATHS.find((path) => lists[path]) ?? "changes";
-  next[home] ??= [];
+  const next = before.flatMap((change) => {
+    if (!isStoredFigure(change)) return [{ ...change }];
+    if (!wanted.has(change.key) || placed.has(change.key)) return [];
+    placed.add(change.key);
+    const figure = wanted.get(change.key);
+    return [numOrNull(change.value) === figure && change.type === FIGURE_CHANGE_TYPE ? { ...change } : { ...change, type: FIGURE_CHANGE_TYPE, value: String(figure) }];
+  });
   for (const [key, figure] of wanted) {
-    if (!placed.has(key)) next[home].push({ key, type: FIGURE_CHANGE_TYPE, value: String(figure) });
+    if (!placed.has(key)) next.push({ key, type: FIGURE_CHANGE_TYPE, value: String(figure) });
   }
-  const out = {};
-  for (const path of CHANGE_PATHS) {
-    const before = (lists[path] ?? []).map((change) => ({ ...change }));
-    if (next[path] && JSON.stringify(next[path]) !== JSON.stringify(before)) out[path] = next[path];
-  }
-  return Object.keys(out).length ? out : null;
+  return JSON.stringify(next) === JSON.stringify(before) ? null : { [path]: next };
 }

@@ -49,6 +49,15 @@ export const listAt = (source, path) => {
 export const sourceOf = (effect) => effect?._source ?? effect;
 
 /**
+ * The one path an effect's changes live at: `system.changes` where its data has
+ * that list, else `changes`. Where the data has `system.changes`, core's
+ * `changes` is the same list under a second name, and a write to it lands on
+ * `system.changes`: never read or write both, or a list compared against its own
+ * alias drops what it holds.
+ */
+export const changePathOf = (source) => (listAt(source, "system.changes") ? "system.changes" : "changes");
+
+/**
  * The condition rows the creature's enabled effects store, shaped as the
  * `conditions` table is: `{<condition>: {<slot>: figure}}`. Rows of different
  * effects merge slot by slot, the later effect's figure standing for a slot two
@@ -62,12 +71,10 @@ export function figureValuesOf(actor) {
   for (const effect of actor?.appliedEffects ?? actor?.effects ?? []) {
     if (effect?.disabled) continue;
     const source = sourceOf(effect);
-    for (const path of CHANGE_PATHS) {
-      for (const change of listAt(source, path) ?? []) {
-        const named = parseFigureKey(change?.key);
-        const figure = named ? numOrNull(change.value) : null;
-        if (figure != null) (values[named.condition] ??= {})[named.slot] = figure;
-      }
+    for (const change of listAt(source, changePathOf(source)) ?? []) {
+      const named = parseFigureKey(change?.key);
+      const figure = named ? numOrNull(change.value) : null;
+      if (figure != null) (values[named.condition] ??= {})[named.slot] = figure;
     }
   }
   return values;

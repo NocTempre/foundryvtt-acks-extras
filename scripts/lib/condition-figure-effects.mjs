@@ -32,7 +32,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues, ensureConditionTables } from "./conditions.mjs";
 import { figuredOf, figuresOf, reconcileFigures } from "./condition-figures.mjs";
-import { isStoredFigure, listAt, sourceOf, CHANGE_PATHS } from "./condition-figure-keys.mjs";
+import { changePathOf, isStoredFigure, listAt, sourceOf } from "./condition-figure-keys.mjs";
 import { packHoldsTable } from "./table-codecs.mjs";
 import { held, onTablesWritten } from "./tables.mjs";
 
@@ -49,7 +49,10 @@ const onActor = (effect) => {
 };
 
 /** Whether an effect's data holds a stored figure. */
-const carriesFigures = (effect) => CHANGE_PATHS.some((path) => (listAt(sourceOf(effect), path) ?? []).some(isStoredFigure));
+const carriesFigures = (effect) => {
+  const source = sourceOf(effect);
+  return (listAt(source, changePathOf(source)) ?? []).some(isStoredFigure);
+};
 
 /**
  * Load the conditions table when any of `statuses` is a condition with a row of

@@ -48,6 +48,7 @@ import { ACTOR_TYPE } from "./vocab.mjs";
 import { settleDirection } from "./attack-side.mjs";
 import { impliedStatuses } from "./held-condition.mjs";
 import { ensureFiguresFor, installConditionFigures } from "./condition-figure-effects.mjs";
+import { figureValuesOf } from "./condition-figure-keys.mjs";
 import {
   ATTACK_KINDS, CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
   conditionNameKey, systemEntryOf,
@@ -1407,6 +1408,19 @@ function castBarGate(item) {
 }
 
 /**
+ * Prepare again every actor whose effects store a speed figure: the world's,
+ * and the unlinked tokens' of the viewed scene. Actors are prepared before
+ * `ready`, where the movement wrap is installed, so until this one's speed
+ * reads unslowed. Reads the stored figures only, never a table.
+ */
+function prepareSlowedAgain() {
+  const tokens = (game.scenes?.viewed?.tokens ?? []).filter((token) => !token.actorLink).map((token) => token.actor);
+  for (const actor of [...(game.actors ?? []), ...tokens]) {
+    if (actor && Object.values(figureValuesOf(actor)).some((row) => row?.speedFactor != null)) actor.reset();
+  }
+}
+
+/**
  * Put the conditions on every roll they reach. At `ready`: the system's actor
  * class is final there. The attack throw is reached through the attack seam
  * (`patches/attack-throw.mjs`), which carries the figures as labelled
@@ -1419,6 +1433,7 @@ export function installConditionRolls() {
   wrapActorMethod("_calculateMovement", onCalculateMovement);
   wrapActorMethod("toggleStatusEffect", onToggleStatusEffect, "MIXED");
   installConditionFigures();
+  prepareSlowedAgain();
   Hooks.on("renderTokenHUD", lightHeldTiles);
 
   // One client lifts, so two Judges at the table do not both delete an effect.
