@@ -35,8 +35,8 @@ import { FLAG_GROUP_PAY } from "./hire-group.mjs";
 import { billedGroups, hiredUnitsOf, rosterOf } from "./service-tree.mjs";
 import { GROUP_ACTOR_TYPE as GROUP_TYPE } from "../../lib/group-logic.mjs";
 import { troopWage } from "../../monsters/troop-wage.mjs";
-import { KIT_DOC, KIT_TABLES, importedKits } from "../../monsters/kits.mjs";
-import { ORGANISATION_DOC, ORGANISATION_TABLES, importedOrganisation } from "../../monsters/organisation.mjs";
+import { KIT_DOC, importedKits } from "../../monsters/kits.mjs";
+import { ORGANISATION_DOC, importedOrganisation } from "../../monsters/organisation.mjs";
 import { sumEffectModifiers, hasEffectFlag } from "../effects.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { transferCoin } from "../../lib/money.mjs";
@@ -582,14 +582,17 @@ function groupMonthlyWage(group) {
 }
 
 /**
- * Loads the beastman tables a unit's wage falls back on (`bodyWage`'s `read`)
- * and answers whether they are in hand, so a bill never reads them blank while
- * they are pending. Never rejects.
+ * Loads the documents a unit's wage falls back on (`bodyWage`'s `read`) and
+ * answers whether they are in hand, so a bill never reads them blank while they
+ * are pending. `importedKits` and `importedOrganisation` read their document
+ * whole, so every table of it is loaded, not only the two the bill uses. Never
+ * rejects.
  * @returns {Promise<boolean>}
  */
 async function ensureUnitWageTables() {
-  await Promise.all([ensure(KIT_DOC, [KIT_TABLES.troops]), ensure(ORGANISATION_DOC, [ORGANISATION_TABLES.organisation])]);
-  return inHand(KIT_DOC, [KIT_TABLES.troops]) && inHand(ORGANISATION_DOC, [ORGANISATION_TABLES.organisation]);
+  const docIds = [...new Set([KIT_DOC, ORGANISATION_DOC])];
+  await Promise.all(docIds.map((docId) => ensure(docId)));
+  return docIds.every((docId) => inHand(docId));
 }
 
 /**
