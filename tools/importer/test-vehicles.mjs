@@ -29,7 +29,7 @@ const build = (label, cells, crew) => {
 
 /* A cart: one driver, a slashed speed and a slashed cargo. */
 const cart = build("cart, Big (1 heavy horse)", {
-  crew: "1", movement: "70’/35’", expedition: "14 / 7", cargo: "90 / 130", ac: 0, shp: 4, cost: "55gp",
+  crew: "5", movement: "70’/35’", expedition: "14 / 7", cargo: "90 / 130", ac: 0, shp: 4, cost: "55gp",
 }, { driver: [0, 1] });
 check("it is an actor sub-type, not an item", cart.type === "acks-extras.vehicle");
 check("the label becomes the name, small-cap initial restored", cart.name === "Cart, Big (1 heavy horse)");
@@ -38,28 +38,28 @@ check("capacity is the NORMAL figure", cart.system.cargo.capacityStone === 90);
 check("two printed pairs become two tiers", cart.system.speeds.tiers.length === 2);
 check("the normal tier pairs load with speed", cart.system.speeds.tiers[0].maxLoadStone === 90 && cart.system.speeds.tiers[0].feetPerTurn === 70);
 check("the heavy tier is the slower one", cart.system.speeds.tiers[1].maxLoadStone === 130 && cart.system.speeds.tiers[1].feetPerTurn === 35);
-check("a lone crew figure is the driver", cart.system.crew.roles.length === 1 && cart.system.crew.roles[0].required === 1);
+check("a lone crew figure is the driver", cart.system.crew.roles.length === 1 && cart.system.crew.roles[0].required === 5);
 check("the driver is motive", cart.system.crew.roles[0].motive === true);
 check("ac is carried", cart.system.ac === 0);
 check("shp fills value and max", cart.system.shp.value === 4 && cart.system.shp.max === 4);
 
 /* A chariot: driver plus warriors. */
 const chariot = build("chariot, Big (4 light horses)", {
-  crew: "1 + 3", movement: "100’/50’", cargo: "70 / 140", ac: 2, shp: 2,
+  crew: "3 + 6", movement: "100’/50’", cargo: "70 / 140", ac: 2, shp: 2,
 }, { driver: [0, 1], warriors: [4, 5] });
 check("a plus splits into two roles", chariot.system.crew.roles.length === 2);
-check("the driver comes first", chariot.system.crew.roles[0].key === "driver" && chariot.system.crew.roles[0].required === 1);
-check("warriors are the second role", chariot.system.crew.roles[1].required === 3);
+check("the driver comes first", chariot.system.crew.roles[0].key === "driver" && chariot.system.crew.roles[0].required === 3);
+check("warriors are the second role", chariot.system.crew.roles[1].required === 6);
 check("warriors are NOT motive", chariot.system.crew.roles[1].motive === false);
 
 /* A howdah: a choice of passenger counts, and cargo in parentheses. The joiner
    between the counts is never read: the record points at the first count, so any
    joiner reads the same. */
 const howdah = build("Howdah,riding (huge creature)", {
-  crew: "2 x 4", movement: "By creature", expedition: "By creature", cargo: "(7)", ac: 0, shp: 1,
+  crew: "9 x 18", movement: "By creature", expedition: "By creature", cargo: "(7)", ac: 0, shp: 1,
 }, { passengers: [0, 1] });
 check("a comma losing its space at a line break is repaired", howdah.name === "Howdah, riding (huge creature)");
-check("a choice fills passengers, not a crew role", howdah.system.cargo.passengers === 2);
+check("a choice fills passengers, not a crew role", howdah.system.cargo.passengers === 9);
 check("a howdah gets no crew roles", howdah.system.crew === undefined);
 check("the parenthesised figure is still the capacity", howdah.system.cargo.capacityStone === 7);
 check("a trading vehicle gets no speed tiers", howdah.system.speeds === undefined);
@@ -71,19 +71,19 @@ check("a bare row has no cargo", bare.system.cargo === undefined);
 check("a bare row has no crew", bare.system.crew === undefined);
 check("a bare row has no tiers", bare.system.speeds === undefined);
 
-const noPair = build("Barrow", { crew: "1", movement: "40’", cargo: "20" }, { driver: [0, 1] });
+const noPair = build("Barrow", { crew: "7", movement: "40’", cargo: "20" }, { driver: [0, 1] });
 check("a single figure yields one tier", noPair.system.speeds.tiers.length === 1);
 check("that tier keeps the only speed", noPair.system.speeds.tiers[0].feetPerTurn === 40);
 
 /* A crew record is proven against its cell: a span that moves off its count reads no crew. */
 const withCrew = (crew) => ({ crew, movement: "40’", cargo: "20" });
-const moved = build("Barrow", withCrew("1 + 3"), { driver: [0, 1], warriors: [3, 4] });
+const moved = build("Barrow", withCrew("3 + 6"),{ driver: [0, 1], warriors: [3, 4] });
 check("a warriors span off its count leaves the crew blank", moved.system.crew === undefined);
 check("the rest of the row still binds", moved.system.cargo.capacityStone === 20);
-check("a row with no record has no crew", build("Barrow", withCrew("1"), undefined).system.crew === undefined);
-check("a record stating nothing known has no crew", build("Barrow", withCrew("1"), { crew: [0, 1] }).system.crew === undefined);
+check("a row with no record has no crew", build("Barrow", withCrew("7"), undefined).system.crew === undefined);
+check("a record stating nothing known has no crew", build("Barrow", withCrew("7"), { crew: [0, 1] }).system.crew === undefined);
 
-const texts = ["1", "1 + 3", "2 x 4"].map(crewCellText);
+const texts = ["7", "3 + 6", "9 x 18"].map(crewCellText);
 const sound = [{ driver: [0, 1] }, { driver: [0, 1], warriors: [4, 5] }, { passengers: [0, 1] }];
 check("sound records prove", crewCellProblems(sound, texts).length === 0);
 check("a record count other than the rows' is refused", crewCellProblems(sound.slice(1), texts).length === 1);
@@ -91,8 +91,8 @@ check("a span that moved is refused", crewCellProblems([{ driver: [1, 2] }, soun
 check("a span past the cell is refused", crewCellProblems([{ driver: [0, 2] }, sound[1], sound[2]], texts).length === 1);
 check("a warriors span before the driver's is refused", crewCellProblems([sound[0], { driver: [4, 5], warriors: [0, 1] }, sound[2]], texts).length === 1);
 check("a count the table does not state is refused", crewCellProblems([{ sailors: [0, 1] }, sound[1], sound[2]], texts).length === 1);
-check("a span over half of a figure is refused", crewCellProblems([sound[0], sound[1], sound[2]], ["1", "1 + 3", "24 x 4"]).length === 1);
-check("a record reads its counts", JSON.stringify(readCrewCell(sound[1], texts[1])) === JSON.stringify({ driver: 1, warriors: 3 }));
+check("a span over half of a figure is refused", crewCellProblems([sound[0], sound[1], sound[2]], ["7", "3 + 6", "94 x 18"]).length === 1);
+check("a record reads its counts", JSON.stringify(readCrewCell(sound[1], texts[1])) === JSON.stringify({ driver: 3, warriors: 6 }));
 check("a record that does not hold reads null", readCrewCell({ driver: [2, 3] }, texts[1]) === null);
 
 /* The dedup claim must tell apart rows the grid's own key cannot. The grid
