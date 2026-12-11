@@ -169,6 +169,41 @@ function statCellsShapeProblems(e, id) {
   return out;
 }
 
+/** What each figure of an equipment entry's `statedFigures` is: a `span` pair, a coin record (`{gp: span}` or `{sp: span}`), or an `{at, unit}` record of span pairs. */
+const STATED_FIGURE_SHAPES = Object.freeze({ cost: "coin", weight: "unit", damage: "span", holds: "unit", daily: "unit", perDay: "span" });
+
+/**
+ * The shape problems of an equipment entry's `statedFigures` (a register row's, or
+ * a compiled entry's): an equipment row only, a non-empty record of the known
+ * figures, each of the shape its figure takes, and a vessel's `holds` and `daily` together.
+ * Types only: what a span holds is the compiler's proof (`statedFiguresProblems`),
+ * which needs the PDF.
+ * @param {object} e a register row or a cookbook entry
+ * @param {string} id the row's id
+ * @returns {string[]}
+ */
+function statedFiguresShapeProblems(e, id) {
+  if (e.statedFigures === undefined) return [];
+  if (e.kind !== "kind.equipment") return [`${id}: statedFigures belongs on an equipment row only`];
+  const v = e.statedFigures;
+  if (!v || typeof v !== "object" || Array.isArray(v) || !Object.keys(v).length) return [`${id}: statedFigures is a non-empty record of figures`];
+  const out = [];
+  const isRec = (r) => !!r && typeof r === "object" && !Array.isArray(r);
+  for (const [k, x] of Object.entries(v)) {
+    const shape = STATED_FIGURE_SHAPES[k];
+    if (!shape) out.push(`${id}: statedFigures has a figure that is none an equipment entry states (${Object.keys(STATED_FIGURE_SHAPES).join("|")})`);
+    else if (shape === "span") {
+      if (!isSpanPair(x)) out.push(`${id}: statedFigures.${k} is a [from, to] pair of whole numbers`);
+    } else if (shape === "coin") {
+      const units = isRec(x) ? Object.keys(x) : [];
+      if (units.length !== 1 || !["gp", "sp"].includes(units[0]) || !isSpanPair(x[units[0]])) out.push(`${id}: statedFigures.${k} is {gp: [from, to]} or {sp: [from, to]}`);
+    } else if (!isRec(x) || Object.keys(x).sort().join() !== "at,unit" || !isSpanPair(x.at) || !isSpanPair(x.unit)) out.push(`${id}: statedFigures.${k} is {at, unit}, each a [from, to] pair of whole numbers`);
+  }
+  if ((v.holds === undefined) !== (v.daily === undefined)) out.push(`${id}: statedFigures states a vessel's holds and daily together`);
+  if (v.perDay !== undefined && v.holds === undefined) out.push(`${id}: statedFigures.perDay belongs with a vessel's holds and daily`);
+  return out;
+}
+
 /**
  * A picture extraction's shape problems (`kind.picture`, and `pictures[<page>]` in a
  * cookbook, where `shipped` forbids the authoring notes): the picture's size,
@@ -660,6 +695,7 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
       for (const problem of rowMetaProblems(e)) err(problem);
       for (const problem of profListSpanProblems(e)) err(problem);
       for (const problem of statCellsShapeProblems(e, id)) err(problem);
+      for (const problem of statedFiguresShapeProblems(e, id)) err(problem);
       // `meta.slot` is the place an item row says it is worn, read off an
       // adventure item row only: a wear-slot key, or `none` for a thing nobody wears.
       if (e.meta?.slot !== undefined) {
@@ -1172,6 +1208,7 @@ if (fs.existsSync(COOKBOOK)) {
     }
     for (const [id, e] of Object.entries(cb.entries ?? {})) {
       for (const problem of statCellsShapeProblems(e, id)) err(`${label}: ${problem}`);
+      for (const problem of statedFiguresShapeProblems(e, id)) err(`${label}: ${problem}`);
       for (const problem of specConditionProblems([...(e.fields?.effects?.specs ?? []), ...(e.fields?.rolls?.specs ?? [])])) err(`${label}: ${id} ${problem}`);
       if (e.kind === "kind.spell") for (const problem of spellExtractionProblems({ effects: e.fields?.effects?.specs, values: e.fields?.values?.specs })) err(`${label}: ${id} ${problem}`);
       for (const problem of spellcastingModProblems(e.fields?.effects?.specs, { selfId: id })) err(`${label}: ${id} ${problem}`);

@@ -78,6 +78,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            220,
+            221
+          ],
+          "unit": [
+            222,
+            227
+          ]
+        }
+      },
       "icon": "icons/tools/hand/chisel-steel-brown.webp",
       "fields": {
         "name": {
@@ -134,6 +146,18 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            697,
+            698
+          ],
+          "unit": [
+            699,
+            704
+          ]
+        }
       },
       "icon": "icons/containers/chest/chest-simple-box-steel-brown.webp",
       "fields": {
@@ -355,6 +379,14 @@
         "category": "equipment",
         "group": "clothing",
         "subtype": "clothing"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            228,
+            229
+          ]
+        }
       },
       "icon": "icons/equipment/back/cloak-brown.webp",
       "fields": {
@@ -616,6 +648,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "sp": [
+            182,
+            183
+          ]
+        }
+      },
       "icon": "icons/containers/misc/basket-handle-woven-yellow.webp",
       "fields": {
         "name": {
@@ -672,6 +712,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "sp": [
+            144,
+            145
+          ]
+        }
+      },
       "icon": "icons/containers/misc/bucket-wooden-brown.webp",
       "fields": {
         "name": {
@@ -727,6 +775,14 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            387,
+            390
+          ]
+        }
       },
       "icon": "icons/tools/hand/hammer-and-nail.webp",
       "fields": {
@@ -789,6 +845,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            393,
+            395
+          ]
+        }
+      },
       "icon": "icons/sundries/survival/leather-strap-brown.webp",
       "fields": {
         "name": {
@@ -848,6 +912,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            208,
+            210
+          ]
+        }
+      },
       "icon": "icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp",
       "fields": {
         "name": {
@@ -903,6 +975,24 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            258,
+            260
+          ]
+        },
+        "weight": {
+          "at": [
+            198,
+            199
+          ],
+          "unit": [
+            200,
+            205
+          ]
+        }
       },
       "icon": "icons/tools/laboratory/cauldron-filled-gold.webp",
       "fields": {
@@ -1031,6 +1121,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            482,
+            483
+          ]
+        }
+      },
       "icon": "icons/equipment/head/helm-spangen-tan.webp",
       "fields": {
         "name": {
@@ -1092,6 +1190,14 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            563,
+            565
+          ]
+        }
       },
       "icon": "icons/equipment/head/greathelm-banded-steel.webp",
       "fields": {
@@ -1156,6 +1262,24 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            750,
+            753
+          ]
+        },
+        "weight": {
+          "at": [
+            659,
+            662
+          ],
+          "unit": [
+            663,
+            668
+          ]
+        }
       },
       "icon": "icons/tools/fasteners/chain-hook-grey.webp",
       "fields": {
@@ -1233,6 +1357,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            209,
+            211
+          ]
+        }
+      },
       "icon": "icons/sundries/books/book-notes-ragged-green.webp",
       "fields": {
         "name": {
@@ -1291,6 +1423,24 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            241,
+            242
+          ]
+        },
+        "weight": {
+          "at": [
+            224,
+            227
+          ],
+          "unit": [
+            228,
+            233
+          ]
+        }
+      },
       "icon": "icons/tools/hand/shovel-spade-steel-brown-grey.webp",
       "fields": {
         "name": {
@@ -1344,6 +1494,14 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            196,
+            198
+          ]
+        }
       },
       "icon": "icons/tools/fasteners/nut-and-bolt-threaded-screw.webp",
       "fields": {
@@ -1401,6 +1559,14 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            652,
+            653
+          ]
+        }
       },
       "icon": "icons/sundries/survival/cuffs-shackles-steel.webp",
       "fields": {
@@ -1479,6 +1645,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            692,
+            694
+          ]
+        }
+      },
       "icon": "icons/equipment/head/helmet-mining-lamp.webp",
       "fields": {
         "name": {
@@ -1546,6 +1720,18 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            993,
+            996
+          ]
+        },
+        "damage": [
+          604,
+          607
+        ]
       },
       "icon": "icons/weapons/thrown/bomb-fuse-black.webp",
       "fields": {
@@ -1643,6 +1829,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            646,
+            648
+          ]
+        },
+        "damage": [
+          438,
+          441
+        ]
+      },
       "icon": "icons/commodities/wood/log-cut-hickory-brown.webp",
       "fields": {
         "name": {
@@ -1735,6 +1933,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            371,
+            373
+          ]
+        }
+      },
       "icon": "icons/sundries/books/book-symbol-canterbury-cross.webp",
       "fields": {
         "name": {
@@ -1793,6 +1999,14 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            731,
+            732
+          ]
+        }
       },
       "icon": "icons/tools/laboratory/vials-blue-pink.webp",
       "fields": {
@@ -1859,6 +2073,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            266,
+            268
+          ]
+        }
+      },
       "icon": "icons/consumables/mushrooms/campanulate-bell-red-white.webp",
       "fields": {
         "name": {
@@ -1917,6 +2139,14 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            132,
+            133
+          ]
+        }
+      },
       "icon": "icons/tools/instruments/whistle-copper.webp",
       "fields": {
         "name": {
@@ -1969,6 +2199,14 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            555,
+            559
+          ]
+        }
       },
       "icon": "icons/sundries/survival/fuel-canister-glass-green.webp",
       "fields": {
@@ -2031,6 +2269,24 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            192,
+            193
+          ]
+        },
+        "weight": {
+          "at": [
+            177,
+            178
+          ],
+          "unit": [
+            179,
+            184
+          ]
+        }
+      },
       "icon": "icons/commodities/materials/powder-black.webp",
       "fields": {
         "name": {
@@ -2085,6 +2341,24 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            192,
+            193
+          ]
+        },
+        "weight": {
+          "at": [
+            177,
+            178
+          ],
+          "unit": [
+            179,
+            184
+          ]
+        }
       },
       "icon": "icons/containers/kitchenware/jug-clay-brown.webp",
       "fields": {
@@ -2141,6 +2415,24 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "sp": [
+            131,
+            132
+          ]
+        },
+        "weight": {
+          "at": [
+            116,
+            117
+          ],
+          "unit": [
+            118,
+            123
+          ]
+        }
+      },
       "icon": "icons/commodities/materials/slime-brown.webp",
       "fields": {
         "name": {
@@ -2196,6 +2488,24 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "sp": [
+            160,
+            161
+          ]
+        },
+        "weight": {
+          "at": [
+            145,
+            146
+          ],
+          "unit": [
+            147,
+            152
+          ]
+        }
+      },
       "icon": "icons/commodities/wood/logs-pile-rough-brown.webp",
       "fields": {
         "name": {
@@ -2250,6 +2560,24 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            304,
+            306
+          ]
+        },
+        "weight": {
+          "at": [
+            289,
+            290
+          ],
+          "unit": [
+            291,
+            296
+          ]
+        }
       },
       "icon": "icons/sundries/survival/fuel-canister-glass-yellow.webp",
       "fields": {
@@ -3110,6 +3438,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            406,
+            407
+          ],
+          "unit": [
+            408,
+            413
+          ]
+        }
+      },
       "icon": "icons/environment/settlement/target.webp",
       "fields": {
         "name": {
@@ -3926,6 +4266,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            170,
+            173
+          ],
+          "unit": [
+            174,
+            179
+          ]
+        }
+      },
       "icon": "icons/commodities/cloth/cloth-bolt-gold-red.webp",
       "fields": {
         "name": {
@@ -4042,6 +4394,12 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "damage": [
+          145,
+          148
+        ]
       },
       "icon": "icons/tools/hand/hammer-simple-wood.webp",
       "fields": {
@@ -5116,6 +5474,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            205,
+            206
+          ],
+          "unit": [
+            207,
+            212
+          ]
+        }
+      },
       "icon": "icons/tools/hand/shovel-spade-steel-brown-grey.webp",
       "fields": {
         "name": {
@@ -5397,6 +5767,24 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "cost": {
+          "gp": [
+            301,
+            302
+          ]
+        },
+        "weight": {
+          "at": [
+            315,
+            316
+          ],
+          "unit": [
+            317,
+            322
+          ]
+        }
+      },
       "icon": "icons/consumables/drinks/wine-amphora-clay-gray.webp",
       "fields": {
         "name": {
@@ -5512,6 +5900,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            791,
+            792
+          ],
+          "unit": [
+            793,
+            798
+          ]
+        }
+      },
       "icon": "icons/tools/instruments/lute-gold-brown.webp",
       "fields": {
         "name": {
@@ -5579,6 +5979,12 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "damage": [
+          280,
+          283
+        ]
+      },
       "icon": "icons/containers/kitchenware/jug-clay-brown-sealed.webp",
       "fields": {
         "name": {
@@ -5639,6 +6045,18 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            205,
+            207
+          ],
+          "unit": [
+            208,
+            213
+          ]
+        }
       },
       "icon": "icons/environment/settlement/tent-flag.webp",
       "fields": {
@@ -5974,6 +6392,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            407,
+            409
+          ],
+          "unit": [
+            410,
+            415
+          ]
+        }
+      },
       "icon": "icons/environment/settlement/scarecrow.webp",
       "fields": {
         "name": {
@@ -6152,6 +6582,18 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            113,
+            114
+          ],
+          "unit": [
+            115,
+            120
+          ]
+        }
       },
       "icon": "icons/sundries/survival/rope-coiled-brown.webp",
       "fields": {
@@ -6729,6 +7171,18 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            463,
+            464
+          ],
+          "unit": [
+            465,
+            470
+          ]
+        }
+      },
       "icon": "icons/tools/hand/saw-surgical-steel-grey.webp",
       "fields": {
         "name": {
@@ -6790,6 +7244,18 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            152,
+            153
+          ],
+          "unit": [
+            154,
+            159
+          ]
+        }
       },
       "icon": "icons/environment/settlement/tent.webp",
       "fields": {
@@ -7019,6 +7485,12 @@
         "category": "equipment",
         "group": "gear"
       },
+      "statedFigures": {
+        "damage": [
+          209,
+          212
+        ]
+      },
       "icon": "icons/sundries/lights/torch-brown-lit.webp",
       "fields": {
         "name": {
@@ -7198,6 +7670,32 @@
       "meta": {
         "category": "equipment",
         "group": "gear"
+      },
+      "statedFigures": {
+        "holds": {
+          "at": [
+            74,
+            76
+          ],
+          "unit": [
+            77,
+            83
+          ]
+        },
+        "daily": {
+          "at": [
+            129,
+            132
+          ],
+          "unit": [
+            139,
+            145
+          ]
+        },
+        "perDay": [
+          169,
+          170
+        ]
       },
       "icon": "icons/sundries/survival/waterskin-leather-brown.webp",
       "fields": {
@@ -10842,6 +11340,12 @@
         "category": "equipment",
         "group": "structure"
       },
+      "statedFigures": {
+        "damage": [
+          217,
+          220
+        ]
+      },
       "icon": "icons/environment/traps/wire-fencing-coil.webp",
       "fields": {
         "name": {
@@ -11579,6 +12083,18 @@
         "category": "equipment",
         "group": "vehicle"
       },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            433,
+            435
+          ],
+          "unit": [
+            436,
+            441
+          ]
+        }
+      },
       "icon": "icons/environment/settlement/gazebo.webp",
       "fields": {
         "name": {
@@ -11691,6 +12207,18 @@
       "meta": {
         "category": "equipment",
         "group": "vehicle"
+      },
+      "statedFigures": {
+        "weight": {
+          "at": [
+            799,
+            800
+          ],
+          "unit": [
+            801,
+            806
+          ]
+        }
       },
       "icon": "icons/sundries/survival/shelter-tent-small.webp",
       "fields": {

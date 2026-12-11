@@ -11,6 +11,7 @@
   },
   {
     "id": "def.equip.craftsmansTools",
+    "statedFigures": {"weight":{"at":[220,221],"unit":[222,227]}},
     "icon": "icons/tools/hand/chisel-steel-brown.webp",
     "kind": "kind.equipment",
     "book": "ax1",
@@ -21,6 +22,7 @@
   },
   {
     "id": "def.equip.portableMedicineChest",
+    "statedFigures": {"weight":{"at":[697,698],"unit":[699,704]}},
     "icon": "icons/containers/chest/chest-simple-box-steel-brown.webp",
     "kind": "kind.equipment",
     "book": "ax1",

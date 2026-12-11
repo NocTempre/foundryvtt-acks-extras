@@ -36,7 +36,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems, trainingRowText } from "../../scripts/importer/training-terms.mjs";
-import { ATTRIBUTE_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText, profNameResolver } from "../../scripts/importer/text-spans.mjs";
+import { ATTRIBUTE_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, statedFiguresProblems, descriptionText, profNameResolver } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { BOOKS as CLASS_FACTS_BOOKS } from "../../scripts/importer/transforms/class-facts.mjs";
@@ -922,6 +922,26 @@ async function provedStatCells(doc, entry, fields, registers) {
   const problems = statCellProblems(entry.statCells, read.stats ?? {}, descriptionText(read.description));
   if (problems.length) throw new Error(`statCells: ${problems.join("; ")}`);
   return entry.statCells;
+}
+
+/**
+ * An equipment entry's `statedFigures` (the spans its price, weight, damage die
+ * and vessel figures are read by, `text-spans.mjs`), proven against the
+ * description the compiled instructions execute to. A row that states none ships
+ * none; a span that does not prove throws, so the entry drops with a WARN.
+ * @param {object} doc the open reference book
+ * @param {object} entry the register row
+ * @param {object} fields the entry's compiled instructions
+ * @param {object} registers the compiled registers
+ * @returns {Promise<object|null>} the row's `statedFigures`, null where it states none
+ */
+async function provedStatedFigures(doc, entry, fields, registers) {
+  if (entry.statedFigures === undefined) return null;
+  const probe = { schema: "acks-cookbook/2", entries: { [entry.id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields: { description: fields.description } } } };
+  const read = (await executeEntry(doc, probe, registers, entry.id, { skipOps: ["art"] })).fields;
+  const problems = statedFiguresProblems(entry.statedFigures, descriptionText(read.description));
+  if (problems.length) throw new Error(`statedFigures: ${problems.join("; ")}`);
+  return entry.statedFigures;
 }
 
 async function compileMonster(doc, entry, kindRow, glyphChars, registers) {
@@ -6614,7 +6634,7 @@ const joinBody = (items) =>
  * Descriptor prose is materialized into the document at import; structured
  * effects are per-entry assists (emitted later — descriptor first).
  */
-async function compileDefinition(doc, entry, kindRow, siblings = []) {
+async function compileDefinition(doc, entry, kindRow, siblings = [], registers = null) {
   DEF_BODY_MAX_H = DEF_BODY_MAX_H_BY_BOOK[entry.book] ?? 10;
   const assists = entry.assists ?? {};
   const page = entry.pages[0];
@@ -7496,6 +7516,8 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
 
   metaCandidates(entry.id, entry, bodyText);
 
+  const statedFigures = await provedStatedFigures(doc, entry, fields, registers);
+
   return {
     id: entry.id,
     kind: entry.kind,
@@ -7520,6 +7542,8 @@ async function compileDefinition(doc, entry, kindRow, siblings = []) {
     // generic prose scans locate candidates but cannot judge what a number
     // MEANS in its sentence — and the binding marks them as such.
     ...(entry.audited ? { audited: true } : {}),
+    // The spans that state the entry's own figures over its description, proved above.
+    ...(statedFigures ? { statedFigures } : {}),
     // Authored per entry, like every other judgment in the register. An icon is
     // PRESENTATION: it says nothing about what the book states, so unlike a
     // mechanic a wrong one is a cosmetic bug rather than a wrong ruling — but
@@ -7897,7 +7921,7 @@ async function main() {
           continue;
         }
         try {
-          const compiled = await compileDefinition(doc, entry, kindRow, list);
+          const compiled = await compileDefinition(doc, entry, kindRow, list, registers);
           (contentOut[content] ??= { schema: "acks-cookbook/2", content, entries: {} }).entries[entry.id] = compiled;
           console.error(`OK   ${entry.id}: ${compiled.fields.description.paras.length} para(s) [${content}]`);
         } catch (err) {

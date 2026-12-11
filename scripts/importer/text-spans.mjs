@@ -48,6 +48,10 @@
  * spellcasting sentence over the description's text (`descriptionText`). What a
  * word span means comes only from the shared table of its slot, never from the
  * row, and a figure is read by its characters, a decimal point included.
+ * An equipment entry's own price, weight, damage die and, for a vessel, what it
+ * holds and a day's need are stated over the description's text
+ * (`statedFiguresProblems`, `readStatedFigures`), a figure beside the unit word
+ * a table of its own names.
  * Foundry-free, no pattern matching, no book: the compiler runs it under Node
  * and the transform in the browser.
  */
@@ -1635,4 +1639,117 @@ export function readStatCells(statCells, stats, text, lookup = {}) {
   if (treasure === undefined && !blank.includes("treasureType") && stats?.treasureType) treasure = stats.treasureType;
   if (Object.keys(secondary).length) extras.secondary = secondary;
   return { system: treasure === undefined ? {} : { details: { treasure: { type: treasure } } }, extras, blank };
+}
+
+/** The silver coins to one gold, the ratio a price stated in silver is read into gold by. */
+const SP_PER_GP = 10;
+
+/** The sixths of a stone the family weighs everything in, to one stone (`SIXTHS_PER_STONE` of `importing/state.mjs`). */
+const SIXTHS_IN_STONE = 6;
+
+/** The weight a unit word names, in sixths of a stone, by `printKey`: the forms an equipment entry prints. */
+export const WEIGHT_UNITS = byPrintKey({ stone: SIXTHS_IN_STONE });
+
+/** The unit of liquid measure a vessel's unit word names, by `printKey`, to the one spelling the vessel's stamp carries. */
+export const LIQUID_UNITS = byPrintKey({ ounces: "ounce" });
+
+/** The figure at a price span, read by its characters (a decimal point included), straight before its unit letters and with no letter after them, else null. */
+const priceOfSpan = (text, span, unit) => {
+  const figure = Array.isArray(span) ? decimalFigure(text, span[0], span[1]) : null;
+  if (figure === null || !COIN_UNITS.includes(unit) || text.slice(span[1], span[1] + unit.length) !== unit) return null;
+  return isLetter(text[span[1] + unit.length] ?? "") ? null : figure;
+};
+
+/** A price record, `{gp: span}` or `{sp: span}`, in gold; null where it is not one unit or does not hold. */
+function priceOfRecord(text, record) {
+  const units = isRecord(record) ? Object.keys(record) : [];
+  if (units.length !== 1) return null;
+  const n = priceOfSpan(text, record[units[0]], units[0]);
+  return n === null ? null : units[0] === "sp" ? n / SP_PER_GP : n;
+}
+
+/** The share a slice states as a fraction (digits, a slash, digits), else null. */
+function ratioFigure(text, from, to) {
+  const part = sliceOf(text, from, to);
+  if (part === null) return null;
+  const slash = part.indexOf("/");
+  if (slash <= 0 || slash === part.length - 1) return null;
+  const top = wholeCount(part, 0, slash);
+  const bottom = wholeCount(part, slash + 1, part.length);
+  return top === null || !bottom ? null : top / bottom;
+}
+
+/** The amount an amount span holds: a figure, a fraction, or a count word; null where it holds none or holds nothing above nought. */
+function amountOf(text, span) {
+  if (!Array.isArray(span) || span.length !== 2) return null;
+  const [from, to] = span;
+  const n = decimalFigure(text, from, to) ?? ratioFigure(text, from, to) ?? readStatSpan(text, span, "word", COUNT_WORDS);
+  return n > 0 ? n : null;
+}
+
+/** An `{at, unit}` record read through `table`: the amount and the unit's value, else null; the unit stands after the amount. */
+function unitAmount(text, record, table) {
+  if (!isRecord(record)) return null;
+  const n = amountOf(text, record.at);
+  const unit = readStatSpan(text, record.unit, "word", table);
+  return n === null || unit === null || !(record.unit[0] >= record.at[1]) ? null : { n, unit };
+}
+
+/** A vessel's three figures as `readStatedFigures` states them, null where its spans do not all prove (`perDay` is the one a row may leave out). */
+function vesselOf(text, stated) {
+  const holds = unitAmount(text, stated.holds, LIQUID_UNITS);
+  const daily = unitAmount(text, stated.daily, LIQUID_UNITS);
+  if (holds === null || daily === null || holds.unit !== daily.unit) return null;
+  if (stated.perDay === undefined) return { holds: { amount: holds.n, unit: holds.unit }, daily: daily.n };
+  const perDay = Array.isArray(stated.perDay) ? wholeCount(text, stated.perDay[0], stated.perDay[1]) : null;
+  return perDay > 0 ? { holds: { amount: holds.n, unit: holds.unit }, daily: daily.n, perDay } : null;
+}
+
+/**
+ * What is wrong with an equipment entry's `statedFigures` against its
+ * description's text, as messages naming the figure, never a word: `cost` a
+ * price record (`{gp: span}` or `{sp: span}`), `weight` an `{at, unit}` record
+ * read through `WEIGHT_UNITS`, `damage` a span over a dice expression, and a
+ * vessel's `holds` and `daily` `{at, unit}` records read through `LIQUID_UNITS`
+ * (both or neither, in one unit) with `perDay` a span over a whole count.
+ * Empty for a sound record.
+ * @param {object} stated the entry's `statedFigures`
+ * @param {string} text `descriptionText` of the executed description
+ * @returns {string[]}
+ */
+export function statedFiguresProblems(stated, text) {
+  if (!isRecord(stated) || !Object.keys(stated).length) return ["statedFigures states no figure"];
+  const out = [];
+  if (stated.cost !== undefined && priceOfRecord(text, stated.cost) === null) out.push("cost holds no figure straight before its coin");
+  if (stated.weight !== undefined && unitAmount(text, stated.weight, WEIGHT_UNITS) === null) out.push("weight holds no amount before its unit word");
+  if (stated.damage !== undefined && !(Array.isArray(stated.damage) && diceExpression(text, stated.damage[0], stated.damage[1]) !== null)) out.push("damage holds no dice expression");
+  if (stated.holds !== undefined || stated.daily !== undefined || stated.perDay !== undefined) {
+    if (stated.holds === undefined || stated.daily === undefined) out.push("a vessel states both what it holds and a day's need");
+    else if (vesselOf(text, stated) === null) out.push("a vessel's figures hold no amount before a unit word of one unit, or no whole count of a day");
+  }
+  return out;
+}
+
+/**
+ * The figures an equipment entry's `statedFigures` read over `text`: `cost` in
+ * gold, `weight6` in sixths of a stone, `damage` as printed and `vessel`
+ * (`{holds: {amount, unit}, daily, perDay?}`). Each figure is read on its own
+ * proof and left out where its spans do not hold, so nothing is written that
+ * the text does not state.
+ * @param {object|undefined} stated the entry's `statedFigures`
+ * @param {string} text `descriptionText` of the executed description
+ * @returns {{cost?: number, weight6?: number, damage?: string, vessel?: object}}
+ */
+export function readStatedFigures(stated, text) {
+  const out = {};
+  if (!isRecord(stated)) return out;
+  const cost = stated.cost === undefined ? null : priceOfRecord(text, stated.cost);
+  if (cost !== null) out.cost = cost;
+  const weight = stated.weight === undefined ? null : unitAmount(text, stated.weight, WEIGHT_UNITS);
+  if (weight !== null) out.weight6 = weight.n * weight.unit;
+  const damage = Array.isArray(stated.damage) ? diceExpression(text, stated.damage[0], stated.damage[1]) : null;
+  if (damage !== null) out.damage = damage;
+  const vessel = stated.holds === undefined || stated.daily === undefined ? null : vesselOf(text, stated);
+  if (vessel !== null) out.vessel = vessel;
+  return out;
 }

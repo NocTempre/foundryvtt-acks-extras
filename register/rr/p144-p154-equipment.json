@@ -18,6 +18,7 @@
   },
   {
     "id": "def.equip.archeryTarget",
+    "statedFigures": {"weight":{"at":[406,407],"unit":[408,413]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Archery Target",
@@ -273,6 +274,7 @@
   },
   {
     "id": "def.equip.flag",
+    "statedFigures": {"weight":{"at":[170,173],"unit":[174,179]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Flag",
@@ -307,6 +309,7 @@
   },
   {
     "id": "def.equip.hammerSmall",
+    "statedFigures": {"damage":[145,148]},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Hammer (small)",
@@ -630,6 +633,7 @@
   },
   {
     "id": "def.equip.laborerSTools",
+    "statedFigures": {"weight":{"at":[205,206],"unit":[207,212]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Laborer’s Tools",
@@ -715,6 +719,7 @@
   },
   {
     "id": "def.equip.metamphora",
+    "statedFigures": {"cost":{"gp":[301,302]},"weight":{"at":[315,316],"unit":[317,322]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Metamphora",
@@ -749,6 +754,7 @@
   },
   {
     "id": "def.equip.musicalInstrument",
+    "statedFigures": {"weight":{"at":[791,792],"unit":[793,798]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Musical Instrument",
@@ -766,6 +772,7 @@
   },
   {
     "id": "def.equip.oil",
+    "statedFigures": {"damage":[280,283]},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Oil",
@@ -783,6 +790,7 @@
   },
   {
     "id": "def.equip.pavilion",
+    "statedFigures": {"weight":{"at":[205,207],"unit":[208,213]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Pavilion",
@@ -886,6 +894,7 @@
   },
   {
     "id": "def.equip.quintain",
+    "statedFigures": {"weight":{"at":[407,409],"unit":[410,415]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Quintain",
@@ -937,6 +946,7 @@
   },
   {
     "id": "def.equip.rope50",
+    "statedFigures": {"weight":{"at":[113,114],"unit":[115,120]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Rope, 50’",
@@ -1109,6 +1119,7 @@
   },
   {
     "id": "def.equip.surgicalSaw",
+    "statedFigures": {"weight":{"at":[463,464],"unit":[465,470]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Surgical Saw",
@@ -1126,6 +1137,7 @@
   },
   {
     "id": "def.equip.tent",
+    "statedFigures": {"weight":{"at":[152,153],"unit":[154,159]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Tent",
@@ -1194,6 +1206,7 @@
   },
   {
     "id": "def.equip.torch",
+    "statedFigures": {"damage":[209,212]},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Torch",
@@ -1245,6 +1258,7 @@
   },
   {
     "id": "def.equip.waterskinWineskin",
+    "statedFigures": {"holds":{"at":[74,76],"unit":[77,83]},"daily":{"at":[129,132],"unit":[139,145]},"perDay":[169,170]},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Waterskin/Wineskin",
@@ -2336,6 +2350,7 @@
   },
   {
     "id": "def.equip.trapAccessory",
+    "statedFigures": {"damage":[217,220]},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Trap Accessory",
@@ -2491,6 +2506,7 @@
   },
   {
     "id": "def.equip.howdah",
+    "statedFigures": {"weight":{"at":[433,435],"unit":[436,441]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Howdah",
@@ -2508,6 +2524,7 @@
   },
   {
     "id": "def.equip.palanquin",
+    "statedFigures": {"weight":{"at":[799,800],"unit":[801,806]}},
     "kind": "kind.equipment",
     "book": "rr",
     "name": "Palanquin",

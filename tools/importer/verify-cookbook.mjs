@@ -31,7 +31,7 @@ import { openBook, pageArtPlacements, pageItems } from "../../scripts/importer/e
 import { placementMatches, extractionContext, extractionProblems, isRegionOutput, outputProblems } from "../../scripts/importer/scene-binding.mjs";
 import { executeEntry } from "../../scripts/importer/executor.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
-import { statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { statCellProblems, statedFiguresProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { closePictureReads, pictureReadFor } from "../../scripts/importer/picture-text.mjs";
 import { RASTERS, fingerprintWarning } from "../../scripts/importer/books.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
@@ -433,6 +433,33 @@ for (const file of bookFiles) {
     }
   }
   if (residuePages) console.log(`residue total: ${residueItems} item(s) across ${residuePages} page(s)`);
+}
+
+// A content cookbook's entry that states its figures by position (`statedFigures`) is proved again against
+// the description the shipped executor reads back from the entry's own book.
+{
+  const index = JSON.parse(fs.readFileSync(path.join(COOKBOOK, "index.json"), "utf8"));
+  const open = new Map();
+  let figuresProved = 0;
+  for (const name of index.content ?? []) {
+    const cb = JSON.parse(fs.readFileSync(path.join(COOKBOOK, `${name}.json`), "utf8"));
+    for (const [id, entry] of Object.entries(cb.entries ?? {})) {
+      if (entry.statedFigures === undefined || (bookArg && entry.book !== bookArg)) continue;
+      const pdf = FILES[entry.book] ?? COMMUNITY_FILES[entry.book];
+      if (!pdf || !fs.existsSync(pdf)) {
+        console.log(`SKIP ${id}: reference PDF of book ${entry.book} not found`);
+        continue;
+      }
+      if (!open.has(entry.book)) open.set(entry.book, (await openBook(fs.readFileSync(pdf), { book: entry.book })).doc);
+      const probe = { schema: cb.schema, entries: { [id]: { kind: entry.kind, name: entry.name, pages: entry.pages, fields: { description: entry.fields.description } } } };
+      const read = (await executeEntry(open.get(entry.book), probe, registers, id, { skipOps: ["art"] })).fields;
+      const problems = statedFiguresProblems(entry.statedFigures, descriptionText(read.description));
+      for (const problem of problems) console.log(`FAIL ${id}: ${problem}`);
+      if (problems.length) failures++;
+      else figuresProved++;
+    }
+  }
+  console.log(`statedFigures: ${figuresProved} entr(ies) proved against their books.`);
 }
 
 if (promo.size) {

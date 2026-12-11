@@ -55,6 +55,7 @@
  },
  {
   "id": "def.equip.dwarvenCloak",
+  "statedFigures": {"cost":{"gp":[228,229]}},
   "icon": "icons/equipment/back/cloak-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -146,6 +147,7 @@
  },
  {
   "id": "def.equip.basket",
+  "statedFigures": {"cost":{"sp":[182,183]}},
   "icon": "icons/containers/misc/basket-handle-woven-yellow.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -163,6 +165,7 @@
  },
  {
   "id": "def.equip.bucket",
+  "statedFigures": {"cost":{"sp":[144,145]}},
   "icon": "icons/containers/misc/bucket-wooden-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -180,6 +183,7 @@
  },
  {
   "id": "def.equip.craftsmansWorkshop",
+  "statedFigures": {"cost":{"gp":[387,390]}},
   "icon": "icons/tools/hand/hammer-and-nail.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -197,6 +201,7 @@
  },
  {
   "id": "def.equip.delversHarness",
+  "statedFigures": {"cost":{"gp":[393,395]}},
   "icon": "icons/sundries/survival/leather-strap-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -214,6 +219,7 @@
  },
  {
   "id": "def.equip.dwarvenBrew",
+  "statedFigures": {"cost":{"gp":[208,210]}},
   "icon": "icons/consumables/drinks/alcohol-beer-stein-wooden-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -231,6 +237,7 @@
  },
  {
   "id": "def.equip.dwarvenBrewersLab",
+  "statedFigures": {"cost":{"gp":[258,260]},"weight":{"at":[198,199],"unit":[200,205]}},
   "icon": "icons/tools/laboratory/cauldron-filled-gold.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -265,6 +272,7 @@
  },
  {
   "id": "def.equip.helmetLightDwarven",
+  "statedFigures": {"cost":{"gp":[482,483]}},
   "icon": "icons/equipment/head/helm-spangen-tan.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -282,6 +290,7 @@
  },
  {
   "id": "def.equip.helmetHeavyDwarven",
+  "statedFigures": {"cost":{"gp":[563,565]}},
   "icon": "icons/equipment/head/greathelm-banded-steel.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -299,6 +308,7 @@
  },
  {
   "id": "def.equip.hoist",
+  "statedFigures": {"cost":{"gp":[750,753]},"weight":{"at":[659,662],"unit":[663,668]}},
   "icon": "icons/tools/fasteners/chain-hook-grey.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -316,6 +326,7 @@
  },
  {
   "id": "def.equip.dwarvenJournal",
+  "statedFigures": {"cost":{"gp":[209,211]}},
   "icon": "icons/sundries/books/book-notes-ragged-green.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -333,6 +344,7 @@
  },
  {
   "id": "def.equip.laborersTools",
+  "statedFigures": {"cost":{"gp":[241,242]},"weight":{"at":[224,227],"unit":[228,233]}},
   "icon": "icons/tools/hand/shovel-spade-steel-brown-grey.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -350,6 +362,7 @@
  },
  {
   "id": "def.equip.machinistsSpareParts",
+  "statedFigures": {"cost":{"gp":[196,198]}},
   "icon": "icons/tools/fasteners/nut-and-bolt-threaded-screw.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -367,6 +380,7 @@
  },
  {
   "id": "def.equip.dwarvenManacles",
+  "statedFigures": {"cost":{"gp":[652,653]}},
   "icon": "icons/sundries/survival/cuffs-shackles-steel.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -384,6 +398,7 @@
  },
  {
   "id": "def.equip.minersHelm",
+  "statedFigures": {"cost":{"gp":[692,694]}},
   "icon": "icons/equipment/head/helmet-mining-lamp.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -401,6 +416,7 @@
  },
  {
   "id": "def.equip.petard",
+  "statedFigures": {"cost":{"gp":[993,996]},"damage":[604,607]},
   "icon": "icons/weapons/thrown/bomb-fuse-black.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -418,6 +434,7 @@
  },
  {
   "id": "def.equip.portableBatteringRam",
+  "statedFigures": {"cost":{"gp":[646,648]},"damage":[438,441]},
   "icon": "icons/commodities/wood/log-cut-hickory-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -435,6 +452,7 @@
  },
  {
   "id": "def.equip.prayerBook",
+  "statedFigures": {"cost":{"gp":[371,373]}},
   "icon": "icons/sundries/books/book-symbol-canterbury-cross.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -452,6 +470,7 @@
  },
  {
   "id": "def.equip.specialComponents",
+  "statedFigures": {"cost":{"gp":[731,732]}},
   "icon": "icons/tools/laboratory/vials-blue-pink.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -469,6 +488,7 @@
  },
  {
   "id": "def.equip.specialMushrooms",
+  "statedFigures": {"cost":{"gp":[266,268]}},
   "icon": "icons/consumables/mushrooms/campanulate-bell-red-white.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -486,6 +506,7 @@
  },
  {
   "id": "def.equip.dwarvenWhistle",
+  "statedFigures": {"cost":{"gp":[132,133]}},
   "icon": "icons/tools/instruments/whistle-copper.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -503,6 +524,7 @@
  },
  {
   "id": "def.equip.alchemicalFuel",
+  "statedFigures": {"cost":{"gp":[555,559]}},
   "icon": "icons/sundries/survival/fuel-canister-glass-green.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -520,6 +542,7 @@
  },
  {
   "id": "def.equip.charcoal",
+  "statedFigures": {"cost":{"gp":[192,193]},"weight":{"at":[177,178],"unit":[179,184]}},
   "icon": "icons/commodities/materials/powder-black.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -537,6 +560,7 @@
  },
  {
   "id": "def.equip.commonOil",
+  "statedFigures": {"cost":{"gp":[192,193]},"weight":{"at":[177,178],"unit":[179,184]}},
   "icon": "icons/containers/kitchenware/jug-clay-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -554,6 +578,7 @@
  },
  {
   "id": "def.equip.compost",
+  "statedFigures": {"cost":{"sp":[131,132]},"weight":{"at":[116,117],"unit":[118,123]}},
   "icon": "icons/commodities/materials/slime-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -571,6 +596,7 @@
  },
  {
   "id": "def.equip.firewood",
+  "statedFigures": {"cost":{"sp":[160,161]},"weight":{"at":[145,146],"unit":[147,152]}},
   "icon": "icons/commodities/wood/logs-pile-rough-brown.webp",
   "kind": "kind.equipment",
   "book": "bta",
@@ -588,6 +614,7 @@
  },
  {
   "id": "def.equip.refinedOil",
+  "statedFigures": {"cost":{"gp":[304,306]},"weight":{"at":[289,290],"unit":[291,296]}},
   "icon": "icons/sundries/survival/fuel-canister-glass-yellow.webp",
   "kind": "kind.equipment",
   "book": "bta",
