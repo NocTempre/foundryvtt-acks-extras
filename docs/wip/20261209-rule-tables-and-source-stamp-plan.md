@@ -70,9 +70,8 @@ holds an edited one (`held-edits.mjs`).
 
 | # | Phase | What | Agent | Board / probe |
 |---|---|---|---|---|
-| T3 | 2 | treasure, magic items, harvest, as T3a–c of the pack design | implementer per slice | walk |
-| T4 | 2 | the remaining extraction documents; derived figures computed on change, the calendar among them | `architect`, then implementer per slice | walk |
-| T5 | 2 | retire the setting, OVERRIDE, browser editing; contract v2 | implementer | browser board |
+| T4 | 2 | the groups left of the remaining extraction documents (T4's architect report, §6): markets; formation, vehicles and travel; classes; lib miscellany; monsters | implementer per group | walk |
+| T5 | 2 | retire the setting, OVERRIDE, browser editing; contract v2. Deletes `scripts/location/ruledata-browser.mjs` (244 lines), `scripts/location/table-docs.mjs` (493), `scripts/location/table-store.mjs` (319), `templates/location/ruledata-browser.hbs` (94) and `tools/test-table-docs.mjs` (762): about 1,900 lines out. Rewires that stay: the `isOverridden`/`optOrigin` callers in 16 files outside `lib/tables.mjs`, and `setOverride`'s two hand paths, `equipment/unarmed-keep.mjs` and `character-sheet/homeland-languages.mjs`. Builds the two time-count world settings (owner: "Two world settings (Recommended)", recorded in its DECISIONS here) and stores a recorded wound's join line and cite at record time | implementer | browser board |
 | P6 | 3 | remaining writers through the builder, one type per slice, Adventure last; P1 left `bindAbility` and `bindClass` on `bookStamp`, `claimBook` off the importer api (ratchet U037), and `run` unwritten on repair and on imported languages; P5 left the `group` and `unaudited` writes in `cookbookImportJournals` (M287) and `statLineCreature` (M105), so those two keys stay on `retiring`, and the ignored `bookLabel` argument at `domains.mjs` (M236) and `cookbookImportFactions` (M292); `kit.cite` is a Judge's input on the kit suit, so its fold is P4's shape and takes a board; P4 left a JJ race's stamp without `book` (`applyBuilderImport`, M207) | scout, then implementer | Repair everything, Adventure not STALE |
 
 Phase 2 opens a topic of its own. Phase 3 continues `topic/source-stamp`
