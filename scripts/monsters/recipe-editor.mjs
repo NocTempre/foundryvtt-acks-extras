@@ -28,6 +28,7 @@ import {
 } from "./recipe-editor-logic.mjs";
 import { RECIPE_STATES, buildContext, changesFor, doorOf, extrasAt, problemsOf } from "./recipe-editor-view.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -193,7 +194,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
    */
   async #write(mutate) {
     if (!this.#canWrite()) {
-      ui.notifications.warn(say("notice.noWrite", { name: this.#name }));
+      notifyGuidance("warn", say("notice.noWrite", { name: this.#name }));
       return false;
     }
     const next = mutate(recipeAt(this.#doc, this.#target), readCopyAt(this.#doc, this.#target));
@@ -235,7 +236,7 @@ export class RecipeEditor extends WatchMixin(HandlebarsApplicationMixin(Applicat
     if (field === "linkQuery") { this.#linkQuery = control.value; return this.render(); }
     if (!this.#editKey || !this.#canWrite()) return;
     const part = recipeAt(this.#doc, this.#target).find((p) => p?.key === this.#editKey);
-    if (!part) return ui.notifications.warn(say("notice.noPart"));
+    if (!part) return notifyGuidance("warn", say("notice.noPart"));
     const value = control.type === "checkbox" ? control.checked : control.value;
     const made = changesFor(field, value, part, control.dataset.word ?? "");
     const mine = made.ok ? problemsOf(part, made.changes).filter((p) => p.field === field) : [{ field: "count", key: RECIPE_TEXT.problemCount }];
@@ -372,7 +373,7 @@ export async function openRecipeEditor(subject, { optionKey = "", axisKey = "var
   }
   const door = doorOf(doc, { optionKey, axisKey, hostTemplate });
   if (!door.ok) {
-    ui.notifications.warn(say(`notice.${door.reason}`, { name: door.name }));
+    notifyGuidance("warn", say(`notice.${door.reason}`, { name: door.name }));
     return null;
   }
   const key = `${door.doc.uuid}|${door.target.path}`;

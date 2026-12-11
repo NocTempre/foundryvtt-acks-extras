@@ -76,6 +76,7 @@ import { openPurchaseDialog } from "./purchase-dialog.mjs";
 import { openSellDialog } from "./sell-dialog.mjs";
 import { openCommissionDialog } from "./commission-dialog.mjs";
 import { openVentureTradeDialog } from "./venture-dialog.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 const locationLoc = makeLoc(LOCATION_LANG);
@@ -153,7 +154,7 @@ export function actingTrader(_sheet) {
 /** Warn that no acting trader exists; returns the trader when there is one. */
 function requireTrader(sheet) {
   const trader = actingTrader(sheet);
-  if (!trader) ui.notifications.warn(loc("trade.noTrader"));
+  if (!trader) notifyGuidance("warn", loc("trade.noTrader"));
   return trader;
 }
 
@@ -172,7 +173,7 @@ function requireTrader(sheet) {
 function reportResult(sheet, result, successMessage) {
   if (result?.error) {
     const text = refusalText(result.error, result);
-    if (text) ui.notifications.warn(text);
+    if (text) notifyGuidance("warn", text);
     return false;
   }
   if (result?.ok) {
@@ -908,7 +909,7 @@ export const TRADE_TAB_ACTIONS = {
       .flatMap((store) => store.rows)
       .filter((i) => coinCount(i) > 0 && coinRate(i) > 0);
     if (!stacks.length) {
-      ui.notifications.warn(locationLoc("market.exchangeNothing", { name: trader.name }));
+      notifyGuidance("warn", locationLoc("market.exchangeNothing", { name: trader.name }));
       return;
     }
     const options = stacks.map((i) => `<option value="${i.id}">${foundry.utils.escapeHTML(i.name)} ×${coinCount(i)} (${coinRate(i)} cp)</option>`).join("");
@@ -1002,7 +1003,7 @@ export const TRADE_TAB_ACTIONS = {
     }
     const api = globalThis.acksExtras?.influence;
     if ((api?.apiVersion ?? 0) < 9) {
-      ui.notifications.warn(loc("ventures.assessNoInfluence"));
+      notifyGuidance("warn", loc("ventures.assessNoInfluence"));
       await postVenture(this, "assess");
       return;
     }

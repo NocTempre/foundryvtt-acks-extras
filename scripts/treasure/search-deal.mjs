@@ -19,6 +19,7 @@ import { ensureDealMagicTables, ensureTreasureTables, styleCite } from "./hoard.
 import { cardDealChoice, dealBlockOf } from "./search-deal-logic.mjs";
 import { cardSeed } from "./search.mjs";
 import { SEARCH_FLAG } from "./search-logic.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -90,7 +91,7 @@ function press(message, control) {
     (err) => {
       refocus.delete(message.id);
       console.error(`${MODULE_ID} | search the fallen could not write a deal choice`, err);
-      ui.notifications?.error(loc("search.deal.failed"));
+      notifyFault("error", loc("search.deal.failed"));
     },
   );
 }

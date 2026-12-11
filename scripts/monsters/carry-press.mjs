@@ -17,6 +17,7 @@ import { itemRunOf, itemRunUsedUp } from "../lib/item-run-logic.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { carriedGearItems, importedOrganisation } from "./organisation.mjs";
 import { CARRY_LANG_PREFIX, RUN_LANG_PREFIX, carryControls, chooseCarrier } from "./carry-press-logic.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const say = makeLoc(RUN_LANG_PREFIX);
 const tr = makeLoc(CARRY_LANG_PREFIX);
@@ -109,7 +110,7 @@ export function carryRowControls(group, stack) {
 export async function pressCarry(group, stackKey, rowKey) {
   const scene = game.scenes?.viewed;
   if (!scene) {
-    ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.noScene"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noScene"));
     return null;
   }
   const stack = group.system.stackOf(stackKey);
@@ -122,7 +123,7 @@ export async function pressCarry(group, stackKey, rowKey) {
   else if (chosen.mode !== "none") {
     const made = await deploy(group, scene, { stackKey, count: 1, carrying: rowKey, ...deployAnchor(group, scene) });
     item = made.map((token) => itemOn(token.actor, row.id)).find(Boolean) ?? null;
-    if (made.length && !item) ui.notifications.warn(tr("noItem", { item: row.label }));
+    if (made.length && !item) notifyGuidance("warn", tr("noItem", { item: row.label }));
   }
   if (!item) return null;
   return item.use();

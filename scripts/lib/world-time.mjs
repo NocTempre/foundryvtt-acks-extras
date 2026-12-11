@@ -26,6 +26,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { isPrimaryGM } from "./util.mjs";
 import { HOURS_PER_DAY, SECONDS_PER_DAY, SECONDS_PER_HOUR } from "./time-unit.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /** World setting gating every `game.time.advance` this module performs. */
 export const SETTING_ADVANCE_WORLD_TIME = "advanceWorldTime";
@@ -280,7 +281,7 @@ export function calendarDayDiffersOf(cal) {
 export function warnCalendarDay() {
   if (!game.user?.isGM) return;
   if (!calendarDayDiffersOf(currentCalendar())) return;
-  ui.notifications.warn(game.i18n.localize("ACKS-LIB.calendar.dayDiffers"));
+  notifyGuidance("warn", game.i18n.localize("ACKS-LIB.calendar.dayDiffers"));
 }
 
 /** Days in the calendar's week, its weekday list's length; `DAYS_PER_WEEK` where the list is empty. */

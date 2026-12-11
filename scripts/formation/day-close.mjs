@@ -15,6 +15,7 @@ import { campRefusal, campStands, makeCamp } from "./camp.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { makeLoc, tenths } from "../lib/util.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -127,7 +128,7 @@ export const offerDayEnd = formationSets.party.command(async function offerDayEn
   }
   if (answer === "camp") {
     const refused = campRefusal(fresh, game.user);
-    if (refused) ui.notifications.warn(game.i18n.localize(`ACKS-FORMATION.campNight.refused.${refused}`));
+    if (refused) notifyGuidance("warn", game.i18n.localize(`ACKS-FORMATION.campNight.refused.${refused}`));
     else if (!campStands(fresh)) await makeCamp(formationId);
     return "camped";
   }

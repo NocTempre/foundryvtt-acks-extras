@@ -43,6 +43,7 @@ import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { dateLabel, onWorldTimeAdvanced, spanSeconds } from "../lib/world-time.mjs";
 import { clampedChanges } from "./age-effect.mjs";
 import { OLD_AGE_FLAG, SAVE_STATE, dueOf, dueSaves, nextOldAge, owedSave, planOldAge, readState, saveId, stateUpdate, undatedSaves } from "./old-age-schedule.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -309,7 +310,7 @@ export const deadStatus = () => CONFIG.specialStatusEffects?.DEFEATED ?? STATUS_
 async function markDead(message) {
   const { cardOf, patchCard, serialized } = await import("../lib/item-run.mjs");
   if (!game.user?.isGM) {
-    ui.notifications?.warn(loc("oldAge.markDead.refused"));
+    notifyGuidance("warn", loc("oldAge.markDead.refused"));
     return null;
   }
   const card = cardOf(message.id).card;

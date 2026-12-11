@@ -42,6 +42,7 @@ import { placeTokenAt } from "./poi.mjs";
 import {
   creditSearch, falseCount, hexStockKey, markFound, recordAssessment, stockHex, stockSummary, unfoundPoints,
 } from "./hex-stock.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -208,7 +209,7 @@ export async function openStockDialog(formation) {
   if (!game.user?.isGM) return null;
   const here = trueHexOf(formation);
   if (!here) {
-    ui.notifications?.warn(loc("hexStock.noScene"));
+    notifyGuidance("warn", loc("hexStock.noScene"));
     return null;
   }
   if (readStock(here.scene, here.key)?.stocked) {
@@ -229,7 +230,7 @@ export async function openStockDialog(formation) {
     if (!picked) return null;
     const result = await stockFromInputs(formation, picked);
     if (result.ok || !(result.needsCount || result.needsSubstitution)) return result;
-    if (result.needsCount) ui.notifications?.warn(loc("hexStock.dialog.needsCount"));
+    if (result.needsCount) notifyGuidance("warn", loc("hexStock.dialog.needsCount"));
     values = picked;
     needs = result;
   }
@@ -293,15 +294,15 @@ export async function placeFromPoint(formation, pointId) {
   const point = record?.points?.find((p) => p.id === pointId);
   if (!point) return null;
   if (here.astray) {
-    ui.notifications?.warn(loc("hexStock.astray"));
+    notifyGuidance("warn", loc("hexStock.astray"));
     return null;
   }
   if (!here.center) {
-    ui.notifications?.warn(loc("hexStock.noScene"));
+    notifyGuidance("warn", loc("hexStock.noScene"));
     return null;
   }
   if (docOf(point.placeUuid)) {
-    ui.notifications?.warn(loc("hexStock.alreadyPlaced"));
+    notifyGuidance("warn", loc("hexStock.alreadyPlaced"));
     return null;
   }
   const parent = globalThis.acksExtras?.location?.scenes?.locationOfScene?.(here.scene) ?? null;

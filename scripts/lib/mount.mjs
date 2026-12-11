@@ -14,6 +14,7 @@ import { ANIMAL_TYPE } from "./constants.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { isGoods, isCurrency } from "./item-model.mjs";
 import { attachmentOf, attachedTo, attach, detach } from "./attachment.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /** Custom hooks other modules key off. Namespaced per the family convention. */
 export const MOUNT_HOOKS = Object.freeze({
@@ -148,5 +149,5 @@ export async function unseat(mount) {
 function warn(key, data = {}) {
   const full = `ACKS-LIB.mount.${key}`;
   const msg = game.i18n?.has?.(full) ? game.i18n.format(full, data) : full;
-  ui.notifications?.warn(msg);
+  notifyGuidance("warn", msg);
 }

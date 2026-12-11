@@ -24,6 +24,7 @@ import { docOf as resolve, makeLoc, primaryGMSettled } from "../lib/util.mjs";
 import { isLocation, rosterFor } from "../lib/place.mjs";
 import { sceneOfLocation } from "../location/scene-link.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** A string of the research lang group. */
 const RESEARCH_PREFIX = `${LANG_PREFIX}.research`;
@@ -167,9 +168,9 @@ export function registerProjects() {
 /** Tell the user what a refused or warned write came to. */
 export function announce(result) {
   if (!result) return;
-  if (result.ok === false) ui.notifications?.warn(loc(`refused.${result.reason}`));
+  if (result.ok === false) notifyGuidance("warn", loc(`refused.${result.reason}`));
   else {
-    for (const warn of result.warns ?? (result.warn ? [result.warn] : [])) ui.notifications?.warn(loc(`warn.${warn}`));
+    for (const warn of result.warns ?? (result.warn ? [result.warn] : [])) notifyGuidance("warn", loc(`warn.${warn}`));
     // A range names the days it posted and the days it skipped.
     if (Array.isArray(result.posted)) {
       const skipped = result.skipped ?? [];

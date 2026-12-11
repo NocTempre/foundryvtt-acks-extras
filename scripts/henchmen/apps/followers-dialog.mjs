@@ -22,6 +22,7 @@ import { getStronghold } from "../facts.mjs";
 import * as adapter from "../acks-adapter.mjs";
 import { elementOf, escape as esc, makeLoc } from "../../lib/util.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.followers";
 const loc = makeLoc(LANG_PREFIX);
@@ -105,7 +106,7 @@ export async function openFollowersDialog(actor) {
   for (const key of gate.warn) {
     if (key === "levelGate") {
       const cite = arrivalLevelCite();
-      ui.notifications.warn(
+      notifyGuidance("warn",
         game.i18n.format("ACKS-HENCHMEN.followers.levelGate", {
           name: actor.name,
           level,
@@ -114,7 +115,7 @@ export async function openFollowersDialog(actor) {
         })
       );
     } else {
-      ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.followers.strongholdMissing"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.followers.strongholdMissing"));
     }
   }
   if (gate.block) return;

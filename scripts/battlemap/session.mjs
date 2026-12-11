@@ -16,6 +16,7 @@ import { backgroundTexture } from "./scene-image.mjs";
 import { familyOfScene, hexProbe, sceneSetup } from "./scene-setup.mjs";
 import { unitKey } from "../lib/distance-units.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -225,7 +226,7 @@ class CalibrationSession {
 
   /** Say why corners are not offered on a hex family, then put the toolbar at rest. */
   #refuseCorners() {
-    globalThis.ui?.notifications?.warn(loc("warn.cornersHex", { tool: loc("mode.square") }));
+    notifyGuidance("warn", loc("warn.cornersHex", { tool: loc("mode.square") }));
     this.requestDisarm();
   }
 

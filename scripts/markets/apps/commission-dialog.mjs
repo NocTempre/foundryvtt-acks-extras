@@ -13,6 +13,7 @@ import { isMissingRow, optTable } from "../../lib/tables.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { ensureConstructionTables } from "../engine/tables.mjs";
 import { askMarketForm } from "./market-form.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** What the commission template renders: the item, the listed buyers and the workers with their plans. */
 function commissionContext(item, buyer) {
@@ -60,7 +61,7 @@ export async function openCommissionDialog(location, item, buyer = null) {
   });
   if (result?.error) {
     const text = refusalText(result.error, result);
-    if (text) ui.notifications.warn(text);
+    if (text) notifyGuidance("warn", text);
     return;
   }
   if (result?.ok) {

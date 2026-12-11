@@ -49,6 +49,7 @@ import { ORG_PROTOTYPE_FLAG } from "./org-write-logic.mjs";
 import { registerGroupCombat, whisperJudges } from "./group-combat.mjs";
 import { isPrimaryGM, makeLoc, replacementToken } from "./util.mjs";
 import { serialLane } from "./lanes.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 // Re-export the Foundry-free lifecycle logic so consumers reach it all through
 // `acksLib.groups`, while the pure half stays independently Node-importable.
@@ -1191,7 +1192,7 @@ export async function pressStackRowControl(group, stackKey, key) {
 async function deployDrop(board, { group: uuid, stackKey, x, y, elevation }, event) {
   const group = await fromUuid(uuid);
   if (!isGroup(group)) return;
-  if (!canDeploy(group)) return ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.noTokens"));
+  if (!canDeploy(group)) return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noTokens"));
   if (!board.dimensions.rect.contains(x, y)) return;
   const base = await ensureBaseActor(group, stackKey);
   if (!base) return warnNoCreature(group, group.system.stackOf(stackKey));
@@ -1259,7 +1260,7 @@ export async function recall(group, { scene = null } = {}) {
   if (!out.length) return { recalled: 0, casualties: 0 };
   // A body folded back while its token stays standing is in two places, so a seat Foundry would refuse the delete writes nothing.
   if (!canRecall(group)) {
-    ui.notifications?.warn(game.i18n.localize("ACKS-LIB.group.warn.noTokenDelete"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noTokenDelete"));
     return { recalled: 0, casualties: 0 };
   }
 

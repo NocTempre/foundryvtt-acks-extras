@@ -32,6 +32,7 @@ import { DISGUISE_KIND, disguiseOf, takeOffDisguise, wearDisguise } from "./acto
 import { makeDisguise, testObserver } from "./disguise-checks.mjs";
 import { FOLLOWER_CARD_HOOK } from "./follower-card.mjs";
 import { openFullSheet } from "./apps/follower-card-sheet.mjs";
+import { notifyFault, notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -146,7 +147,7 @@ async function putOn() {
   } catch (err) {
     drafts.set(this, draft);
     console.error(`${MODULE_ID} | disguise put on failed`, err);
-    ui.notifications.error(loc("disguise.failed"));
+    notifyFault("error", loc("disguise.failed"));
   }
 }
 
@@ -157,7 +158,7 @@ async function takeOff() {
     await takeOffDisguise(this.actor);
   } catch (err) {
     console.error(`${MODULE_ID} | disguise take off failed`, err);
-    ui.notifications.error(loc("disguise.failed"));
+    notifyFault("error", loc("disguise.failed"));
   }
 }
 
@@ -168,7 +169,7 @@ async function make(event) {
     await makeDisguise(this.actor, { event });
   } catch (err) {
     console.error(`${MODULE_ID} | disguise make failed`, err);
-    ui.notifications.error(loc("disguise.failed"));
+    notifyFault("error", loc("disguise.failed"));
   }
 }
 
@@ -191,14 +192,14 @@ async function test() {
   if (!game.user?.isGM || !this.actor) return;
   const observer = await observerOf(this);
   if (!observer) {
-    ui.notifications.warn(loc("disguise.observer.pick"));
+    notifyGuidance("warn", loc("disguise.observer.pick"));
     return;
   }
   try {
     await testObserver(this.actor, observer);
   } catch (err) {
     console.error(`${MODULE_ID} | disguise test failed`, err);
-    ui.notifications.error(loc("disguise.failed"));
+    notifyFault("error", loc("disguise.failed"));
   }
 }
 

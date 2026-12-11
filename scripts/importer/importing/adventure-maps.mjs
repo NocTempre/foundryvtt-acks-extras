@@ -55,6 +55,7 @@ import {
   openRegionBook, pressOutputItem, pressRegionPicture, pressRegionZone, pressSceneWalls, artDirectoryListing, regionRasterHeld, regionRasterPlacement,
 } from "../region-press.mjs";
 import { outputTerrain } from "./region-terrain.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * Roll tables: ranges are shipped structure (r<lo> / r<lo>-<hi> sections);
@@ -259,7 +260,7 @@ async function importedTable(id, { copies = true } = {}) {
  * @returns {Promise<{made: number, already: number, refused: number, created: {items: string[]}}>}
  */
 export async function cookbookImportAdventureItems({ books = null, only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
   const jobs = [];
@@ -294,7 +295,7 @@ export async function cookbookImportAdventureItems({ books = null, only = null, 
   } finally {
     bar.finish();
   }
-  ui.notifications[counts.refused ? "warn" : "info"](
+  notifyFault(counts.refused ? "warn" : "info",
     `${MODULE_ID} | items: ${counts.made} imported, ${counts.already} already present${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}.`,
   );
   return counts;
@@ -366,7 +367,7 @@ async function importAdventureItem(bookId, id, entry) {
  * null with no notice. The notice is an info whatever was counted.
  */
 export async function cookbookImportScenes({ books = null, quiet = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes scenes).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes scenes).`);
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
   const jobs = [];
@@ -387,7 +388,7 @@ export async function cookbookImportScenes({ books = null, quiet = false } = {})
     const carriers = [...data.books.keys()]
       .filter((b) => Object.keys(data.books.get(b).scenes ?? {}).length)
       .map((b) => BOOKS[b]?.label ?? b.toUpperCase());
-    return ui.notifications.warn(`${MODULE_ID} | no map in any open book — connect ${carriers.join(" or ") || "a book that has one"} first.`);
+    return notifyGuidance("warn", `${MODULE_ID} | no map in any open book — connect ${carriers.join(" or ") || "a book that has one"} first.`);
   }
   // `created` names every world document the run made, by uuid.
   const counts = {
@@ -1296,12 +1297,12 @@ async function joinEnds(ends, counts) {
  *   naming each Region it made
  */
 export async function cookbookImportLinks({ quiet = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates regions).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates regions).`);
   const counts = { ...linkCounts(), created: { regions: [] } };
   await joinLinks(counts);
   if (quiet && !counts.links && !counts.linksRepaired && !counts.linksRefused) return counts;
   const parts = linkParts(counts).filter(Boolean);
-  ui.notifications[counts.linksRefused ? "warn" : "info"](`${MODULE_ID} | maps: ${parts.join(", ") || game.i18n.format(`${LANG_PREFIX}.ui.scenesLinksMade`, { n: 0 })}.`);
+  notifyFault(counts.linksRefused ? "warn" : "info", `${MODULE_ID} | maps: ${parts.join(", ") || game.i18n.format(`${LANG_PREFIX}.ui.scenesLinksMade`, { n: 0 })}.`);
   return counts;
 }
 
@@ -1324,7 +1325,7 @@ export function cookbookImportAdventures(options = {}) {
 
 /** The body of `cookbookImportAdventures`, inside its scope for what is owed. */
 async function importAdventures({ books: only = null, force = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes the library).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes the library).`);
   const wanted = only ? new Set(only) : null;
   const books = Object.keys(BOOKS).filter((b) => bookIsJudges(b) && ctx.sessionDocs.has(b) && data.books.has(b) && (!wanted || wanted.has(b)));
   const counts = {
@@ -1352,7 +1353,7 @@ async function importAdventures({ books: only = null, force = false } = {}) {
     said("adventuresMapsRefused", counts.mapsRefused),
     said("scenesWallsFailed", counts.wallsFailed),
   ].filter(Boolean);
-  ui.notifications[counts.failed || counts.mapsRefused || counts.wallsFailed ? "warn" : "info"](`${MODULE_ID} | adventures: ${parts.join(", ")}.`);
+  notifyFault(counts.failed || counts.mapsRefused || counts.wallsFailed ? "warn" : "info", `${MODULE_ID} | adventures: ${parts.join(", ")}.`);
   return counts;
 }
 
@@ -1377,7 +1378,7 @@ const EMPTY_FILL = Object.freeze({ added: 0, held: 0, shelved: 0, skipped: 0, sc
  */
 async function fillFromShelf(bookId, fill) {
   if (!game.user.isGM) {
-    ui.notifications.warn(`${MODULE_ID} | GM only (creates documents).`);
+    notifyGuidance("warn", `${MODULE_ID} | GM only (creates documents).`);
     return { ...EMPTY_FILL, refused: [], reason: "gmOnly" };
   }
   const stored = await storedBookAdventure(bookId);

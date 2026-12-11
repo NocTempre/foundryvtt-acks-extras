@@ -25,6 +25,7 @@ import { CONVEYANCE_FLAG, ON_FOOT } from "./conveyance.mjs";
 import { subgroupPlaceRefusal, subgroupRemoveRefusal } from "./membership.mjs";
 import { requestPartyPress, sayPressAnswer } from "./player-requests.mjs";
 import { subgroupOf, subgroupsOf } from "./subgroups.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -72,7 +73,7 @@ async function placeCard(app, actorId, groupId) {
  */
 function fightClear(formation) {
   if (!formation?.combat?.active) return true;
-  ui.notifications.warn(loc(game.user.isGM ? "train.fightJudge" : "train.fightHolds"));
+  notifyGuidance("warn", loc(game.user.isGM ? "train.fightJudge" : "train.fightHolds"));
   return !!game.user.isGM;
 }
 
@@ -93,7 +94,7 @@ async function board(app, actorId, vehicleUuid) {
   if (attachmentOf(actor)?.role === "rider") await dismount(actor);
   const res = await attach(actor, vehicle, pick.role, { station: pick.station, kind: pick.kind });
   if (!res.ok) {
-    ui.notifications.warn(game.i18n.format(`ACKS-VEHICLES.${res.reason === "circular" ? "team.circular" : "team.cantHitch"}`, { name: actor.name }));
+    notifyGuidance("warn", game.i18n.format(`ACKS-VEHICLES.${res.reason === "circular" ? "team.circular" : "team.cantHitch"}`, { name: actor.name }));
     return;
   }
   if (RIDING_ROLES.includes(pick.role)) await actor.setFlag(MODULE_ID, CONVEYANCE_FLAG, { pinned: vehicle.uuid });

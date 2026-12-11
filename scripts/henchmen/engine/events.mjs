@@ -50,6 +50,7 @@ import { monthStart, monthsBetween, nextMonthStart } from "../../lib/world-time.
 import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { schemaBounds } from "../../lib/score-bounds.mjs";
 import { keyedLanes, serialLane } from "../../lib/lanes.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /* ------------------------- effective scores ------------------------- */
 
@@ -211,7 +212,7 @@ export async function setPermanentCompensated(actor, { track = "loyalty", index,
   if (!entry) return false;
   // Read before the ownership check, so a seat that owns nothing is told the reason too.
   if (isTamperingEntry(track, entry) && !game.user?.isGM) {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.ledger.tamperingLocked"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.ledger.tamperingLocked"));
     return false;
   }
   if (!actor.isOwner) return false;
@@ -351,7 +352,7 @@ function askJudgeForThrow(actor, { title, action, label, icon, reason }) {
  */
 export function openLoyaltyRoll(actor, opts = {}) {
   if (effectiveLoyaltyFor(actor) === null) {
-    ui.notifications.warn(game.i18n.format("ACKS-LIB.loyaltyRoll.blank", { name: actor.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-LIB.loyaltyRoll.blank", { name: actor.name }));
     return;
   }
   if (!game.user.isGM) {
@@ -774,7 +775,7 @@ const payrollOf = (employer) => [...rosterOf(employer).filter((a) => adapter.isI
  */
 function tellPayday(employer, result, { relayed = false } = {}) {
   const words = (key, data = {}) => game.i18n.format(`ACKS-HENCHMEN.${key}`, { name: employer.name, ...data });
-  const say = (level, key, data = {}) => ui.notifications[level](words(key, data));
+  const say = (level, key, data = {}) => notifyGuidance(level, words(key, data));
   switch (result?.status) {
     case "nothingDue": {
       const next = wageBill(employer).nextDue;
@@ -800,7 +801,7 @@ function tellPayday(employer, result, { relayed = false } = {}) {
       if (!who.length) return ui.notifications.info(paid);
       const because = `wage.unpaidBecause.${result.reason}`;
       const unpaid = words(result.reason && game.i18n.has(`ACKS-HENCHMEN.${because}`) ? because : "wage.unpaidNote", { who: who.join(", ") });
-      return ui.notifications.warn(`${paid} ${unpaid}`);
+      return notifyGuidance("warn", `${paid} ${unpaid}`);
     }
     default:
       return undefined;

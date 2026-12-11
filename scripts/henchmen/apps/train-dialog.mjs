@@ -15,6 +15,7 @@ import { troopCite } from "../rules/troops.mjs";
 import { ensureTroopTables } from "../rules/tables.mjs";
 import { countKey, elementOf, docOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
 import { gpText } from "../../lib/figure-text.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.train";
 const loc = makeLoc(LANG_PREFIX);
@@ -45,12 +46,12 @@ export async function openTrainDialog(group, stackKey) {
   if (!stack || !employer) return false;
   const judge = !!game.user.isGM;
   if (!employer.isOwner) {
-    ui.notifications.warn(loc("refused.owner"));
+    notifyGuidance("warn", loc("refused.owner"));
     return false;
   }
   const trainers = trainersOf(employer, { judge }).filter((t) => t.actor.isOwner);
   if (!trainers.length) {
-    ui.notifications.warn(loc("noTrainer"));
+    notifyGuidance("warn", loc("noTrainer"));
     return false;
   }
   const first = trainers[0];
@@ -148,7 +149,7 @@ export async function openInspectDialog(group) {
   if (!employer) return false;
   const inspectors = trainersOf(employer, { judge: false }).filter((t) => t.actor.isOwner);
   if (!inspectors.length) {
-    ui.notifications.warn(loc("noTrainer"));
+    notifyGuidance("warn", loc("noTrainer"));
     return false;
   }
   const content = `<div class="acks-henchmen-train">

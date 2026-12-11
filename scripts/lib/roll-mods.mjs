@@ -45,6 +45,7 @@ import { actorAlignment, areEnemies, creatureKinds } from "./actor-read.mjs";
 import { activeNumericChanges, appliedEffects, CHANGE } from "./effect-scan.mjs";
 import { isMagical } from "./item-model.mjs";
 import { signed } from "./frame-model.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /** The rolls a part is read on (defined in `vocab.mjs`, which the reach's own list shares). */
 export { ROLL_MODS_ON };
@@ -1004,7 +1005,7 @@ function tell(ctx, told) {
   for (const t of told) {
     if (seen.has(t.key)) continue;
     seen.add(t.key);
-    globalThis.ui?.notifications?.[t.level]?.(loc(t.lang, t.data));
+    notifyGuidance(t.level, loc(t.lang, t.data));
   }
 }
 
@@ -1156,5 +1157,5 @@ export function moraleShift(actor) {
 
 /** Say notices `sheetSaveShift` returned, through the notification bar. */
 export function tellRollMods(told) {
-  for (const t of told ?? []) globalThis.ui?.notifications?.[t.level]?.(loc(t.lang, t.data));
+  for (const t of told ?? []) notifyGuidance(t.level, loc(t.lang, t.data));
 }

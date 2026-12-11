@@ -16,6 +16,7 @@
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { LANG_PREFIX } from "./constants.mjs";
 import { makeLoc } from "./util.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -63,7 +64,7 @@ export function openCoreWindow(key, actor) {
   const cls = coreCharacterSheetClass();
   const handler = cls ? sheetActions(cls)[action] : null;
   if (typeof handler !== "function") {
-    ui.notifications?.warn(loc("core.unreachable", { what: key }));
+    notifyGuidance("warn", loc("core.unreachable", { what: key }));
     return false;
   }
   try {
@@ -71,7 +72,7 @@ export function openCoreWindow(key, actor) {
     return true;
   } catch (err) {
     console.error(`acks-extras | core window "${key}" failed to open`, err);
-    ui.notifications?.warn(loc("core.unreachable", { what: key }));
+    notifyGuidance("warn", loc("core.unreachable", { what: key }));
     return false;
   }
 }

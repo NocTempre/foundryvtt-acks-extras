@@ -12,6 +12,7 @@
 import { MODULE_ID, LANG_PREFIX, LOCATION_TYPE, SCENE_LINK_FLAG, SCENE_PART_FLAG } from "./constants.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { elementOf, isUnset, docOf } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /* -------------------------------------------- */
 /*  Reading the link                             */
@@ -81,7 +82,7 @@ const ownsEvery = (...documents) => documents.every((doc) => !doc || doc.isOwner
 
 /** Say the link needs ownership of each end it writes, and answer false. */
 function refuseLink() {
-  ui.notifications.warn(game.i18n.localize(`${LANG_PREFIX}.place.linkNotOwner`));
+  notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.place.linkNotOwner`));
   return false;
 }
 

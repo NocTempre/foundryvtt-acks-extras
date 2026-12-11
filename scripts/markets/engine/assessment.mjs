@@ -12,6 +12,7 @@ import { MODULE_ID, LANG } from "../constants.mjs";
 import { performVentureAction } from "./ventures.mjs";
 import { refusalText } from "./refusal.mjs";
 import { actorAt } from "../../lib/util.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * The hit dice a bribe to a market's merchants is priced against on the
@@ -43,7 +44,7 @@ async function postAssessmentDay(payload) {
   });
   if (result?.error) {
     const text = refusalText(result.error, result);
-    if (text) ui.notifications.warn(text);
+    if (text) notifyGuidance("warn", text);
   } else if (result?.ok) {
     ui.notifications.info(game.i18n.localize(`${LANG}.ventures.posted`));
     location.sheet?.rendered && location.sheet.render();

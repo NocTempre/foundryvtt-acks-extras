@@ -22,6 +22,7 @@ import { executeAsGM, registerHandler, requesterOf } from "../lib/sockets.mjs";
 import { THING_KINDS, kindOfDrop } from "../lib/place-things-logic.mjs";
 import { addThingTo, thingsOf } from "../lib/place-things.mjs";
 import { countsOf, descriptorOf, dropAuthority, placeRowOf, refusalOfDrop, thingOfDrop, thingsShownTo } from "./region-place-logic.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const ROW = "acks-extras-region-place";
 const LANG_PREFIX = "ACKS-FORMATION.REGION_PLACE";
@@ -33,7 +34,7 @@ export const PLACE_DROP_HANDLER = "formationPlaceDrop";
 const KIND_REFUSALS = Object.freeze(["notItem", "blankHazard", "notAccepted"]);
 
 /** Say why a drop was refused, in the row's own words. */
-const warnRefused = (key) => ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.refused.${key}`));
+const warnRefused = (key) => notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.refused.${key}`));
 
 /** Log a rejected promise where a developer looks; the row never throws into core's render. */
 const report = (run, what) => Promise.resolve(run).catch((err) => console.error(`${MODULE_ID} | ${what} failed`, err));
@@ -253,7 +254,7 @@ export async function dropOnMapPlace({ scene, data, includeTraps = false, scenes
   const region = bareRegionAt(scene, point, scenes);
   if (!region) {
     // The trap drop words its own refusal; a hazard has no other.
-    if (!includeTraps) ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.refused.noRegion`));
+    if (!includeTraps) notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.refused.noRegion`));
     return null;
   }
   return dropOnRegionPlace({ region, scenes, data, point });

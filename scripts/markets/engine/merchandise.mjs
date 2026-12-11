@@ -21,6 +21,7 @@ import { loadIds, openPacks } from "../../lib/library.mjs";
 import { hasCapability } from "../../lib/capabilities.mjs";
 import { trueDemand } from "../rules/demand.mjs";
 import { PRICE_TABLES, ensureMercantileTables } from "./tables.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** The good whose tariff and season follow the printed procedure for staple food. */
 const STAPLE_KEY = "grainVegetables";
@@ -226,11 +227,11 @@ export const goodsFor = (actor) => merchandiseCatalog().filter((row) => mayTrade
  */
 export async function buildMerchandiseFromTables() {
   if (!game.user?.can("ITEM_CREATE")) {
-    ui.notifications?.warn(game.i18n.localize(`${LANG}.merchandise.migrate.noCreate`));
+    notifyGuidance("warn", game.i18n.localize(`${LANG}.merchandise.migrate.noCreate`));
     return { made: [], skipped: [] };
   }
   if (!CONFIG.Item?.dataModels?.[MERCHANDISE_TYPE]) {
-    ui.notifications?.warn(game.i18n.localize(`${LANG}.merchandise.migrate.noType`));
+    notifyGuidance("warn", game.i18n.localize(`${LANG}.merchandise.migrate.noType`));
     return { made: [], skipped: [] };
   }
   // It makes an Item for each row of the table, so the table loads first and a row that did not load makes none.

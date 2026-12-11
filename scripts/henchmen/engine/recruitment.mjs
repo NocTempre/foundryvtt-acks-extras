@@ -57,6 +57,7 @@ import { actorAt, judgesAndOwners } from "../../lib/util.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** Foundry dice bridge for the pure rules functions. */
 export async function rollDice(formula) {
@@ -1041,7 +1042,7 @@ async function processLocationNow(location, currentTime) {
           posting.status = "closed";
           const name = employer?.name ?? "?";
           marketLog = marketLogAppend(marketLog, currentTime, "feeRefused", `${posting.segment || posting.rollDetail || posting.spec?.kind || ""} for ${name}`, { actorUuid: posting.employerUuid });
-          ui.notifications?.warn(game.i18n.format("ACKS-HENCHMEN.posting.feeRefused", { name, location: location.name }));
+          notifyGuidance("warn", game.i18n.format("ACKS-HENCHMEN.posting.feeRefused", { name, location: location.name }));
           changed = true;
           break;
         }

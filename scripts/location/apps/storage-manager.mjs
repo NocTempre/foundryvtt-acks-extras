@@ -18,6 +18,7 @@ import { PicksMixin } from "../../lib/picks.mjs";
 import { pickOne } from "../../lib/ask.mjs";
 import { countView } from "../../lib/stack-count.mjs";
 import { openSingleton, openWindowOf, raiseOpenSibling } from "../../lib/open-window.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const { DialogV2 } = foundry.applications.api;
@@ -213,7 +214,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
   static async #onMove() {
     const spec = this.#spec();
     if (!spec.length) {
-      ui.notifications.warn(loc("manager.nothingPicked"));
+      notifyGuidance("warn", loc("manager.nothingPicked"));
       return;
     }
     const source = this.place;
@@ -221,7 +222,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     const root = this.element;
     const choice = root.querySelector("select[data-pick=target]")?.value;
     if (!choice) {
-      ui.notifications.warn(loc("manager.noTarget"));
+      notifyGuidance("warn", loc("manager.noTarget"));
       return;
     }
 
@@ -231,7 +232,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       const nameBox = root.querySelector("input[data-pick=newName]");
       const name = nameBox?.value?.trim();
       if (!name) {
-        ui.notifications.warn(loc("manager.noName"));
+        notifyGuidance("warn", loc("manager.noName"));
         return;
       }
       // The name is spent before the create redraws the window.
@@ -260,7 +261,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
   static async #onReassign() {
     const spec = this.#spec();
     if (!spec.length) {
-      ui.notifications.warn(loc("manager.nothingPicked"));
+      notifyGuidance("warn", loc("manager.nothingPicked"));
       return;
     }
     const place = this.place;
@@ -297,7 +298,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
   static async #onReturnToOwners() {
     const spec = this.#spec();
     if (!spec.length) {
-      ui.notifications.warn(loc("manager.nothingPicked"));
+      notifyGuidance("warn", loc("manager.nothingPicked"));
       return;
     }
     const api = storage();
@@ -312,7 +313,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       byOwner.get(uuid).spec.push({ id, quantity });
     }
     if (!byOwner.size) {
-      ui.notifications.warn(loc("manager.noLivingOwners"));
+      notifyGuidance("warn", loc("manager.noLivingOwners"));
       return;
     }
     let returned = 0;
@@ -331,7 +332,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
       .filter((a) => a.isOwner && !api.isProvider(a) && a.type !== ACTOR_TYPE.character)
       .sort((a, b) => a.name.localeCompare(b.name));
     if (!candidates.length) {
-      ui.notifications.warn(loc("manager.nothingToEnable"));
+      notifyGuidance("warn", loc("manager.nothingToEnable"));
       return;
     }
     const typeLabel = (a) => game.i18n.localize(CONFIG.Actor.typeLabels?.[a.type] ?? a.type);
@@ -366,7 +367,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     if (!place) return;
     const held = api.storedItems(place).length;
     if (held) {
-      ui.notifications.warn(loc("manager.disableHasGoods", { name: place.name, count: held }));
+      notifyGuidance("warn", loc("manager.disableHasGoods", { name: place.name, count: held }));
       return;
     }
     const ok = await DialogV2.confirm({
@@ -392,7 +393,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
     const api = storage();
     const candidates = game.actors.filter((a) => a.type === ACTOR_TYPE.character && a.isOwner && !api.findVaultOf(a.uuid));
     if (!candidates.length) {
-      ui.notifications.warn(loc("manager.everyoneHasVault"));
+      notifyGuidance("warn", loc("manager.everyoneHasVault"));
       return;
     }
     const uuid = await pickOne({
@@ -409,7 +410,7 @@ export class StorageManager extends PicksMixin(HandlebarsApplicationMixin(Applic
 
     const vault = await vaultFor(character);
     if (!vault) {
-      ui.notifications.error(loc("manager.vaultFailed", { name: character.name }));
+      notifyFault("error", loc("manager.vaultFailed", { name: character.name }));
       return;
     }
     ui.notifications.info(loc("manager.vaultCreated", { name: character.name, place: vault.name }));

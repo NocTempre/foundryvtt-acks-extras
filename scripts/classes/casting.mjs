@@ -15,6 +15,7 @@ import { foldName } from "../lib/name-match.mjs";
 import { sourcePageOf } from "../lib/source-stamp.mjs";
 import { forgetPowerSwitch, powerSectionHtml, powerSwitchOf, wirePowerChip } from "./power-chip.mjs";
 import { ceremonySectionHtml, paintStigmaStep, stigmaStepOf, wireCeremonyChip } from "../magic/ceremony-chip.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * The tradition whose vancian grid stands for the class's slots: the sole
@@ -231,7 +232,7 @@ export async function restCastings(actor, { by = "bed" } = {}) {
  */
 export async function bedRest(actor) {
   const result = await restCastings(actor, { by: "bed" });
-  const say = (key) => ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.casting.${key}`, { name: actor.name }));
+  const say = (key) => notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.casting.${key}`, { name: actor.name }));
   if (result.status === "already") say("restBlocked");
   else if (result.again) say("restAgain");
   return result;

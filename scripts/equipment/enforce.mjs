@@ -27,6 +27,7 @@ import { unstowOnUse } from "./containers.mjs";
 import { handsHeld } from "./hands-settle.mjs";
 import { ensureLoadoutTables, loadoutTablesPending } from "./tables.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * Is this an equip-state change on a wearable item of a character?
@@ -138,7 +139,7 @@ export function onPreUpdateItem(item, changes) {
   if (!blocking.length) return true;
 
   const reason = blocking.map(violationMessage).join(" ");
-  ui.notifications.warn(`${item.name}: ${reason}`);
+  notifyGuidance("warn", `${item.name}: ${reason}`);
   Hooks.callAll(HOOKS.EQUIP_BLOCKED, item.parent, item, { reason, resolution: "veto" });
   return false;
 }
@@ -247,7 +248,7 @@ async function autoResolve(actor, loadout, blocking) {
   // refusing an equip for no stated reason; the violation that forced it is
   // already in hand, and it is the half the player can act on.
   const reason = blocking.map(violationMessage).join(" ");
-  ui.notifications.warn(
+  notifyGuidance("warn",
     `${reason} ${
       game.i18n.has("ACKS-EQUIPMENT.notify.autoUnequipped")
         ? game.i18n.format("ACKS-EQUIPMENT.notify.autoUnequipped", { items: names })

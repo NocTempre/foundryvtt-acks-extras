@@ -35,6 +35,7 @@ import {
   victimsOf,
   walkTrapStack,
 } from "./trap-rules.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * "Trap Zone" scene-region behavior: draw a Region over the squares a trap
@@ -1053,7 +1054,7 @@ export async function attemptDisarm(formation, actor, { mode = "methodical", ext
 
   const { block } = disarmGate(target, actor, mode, { judge });
   if (block) {
-    ui.notifications.warn(loc(`refuse.${block}`, { name: actor?.name ?? "" }));
+    notifyGuidance("warn", loc(`refuse.${block}`, { name: actor?.name ?? "" }));
     return { ok: false, reason: block };
   }
 
@@ -1218,16 +1219,16 @@ export async function attemptRearm(formation, actor, { targetUuid = "" } = {}) {
   const target = disarmedPlacementAt(formation, targetUuid);
   if (!target) return { ok: false, reason: "noZone" };
   if (target.state !== STATES.disarmed) {
-    ui.notifications.warn(loc("refuse.notDisarmed"));
+    notifyGuidance("warn", loc("refuse.notDisarmed"));
     return { ok: false, reason: "notDisarmed" };
   }
   if (!carriesTools(actor)) {
-    ui.notifications.warn(loc("refuse.noTools", { name: actor?.name ?? "" }));
+    notifyGuidance("warn", loc("refuse.noTools", { name: actor?.name ?? "" }));
     return { ok: false, reason: "noTools" };
   }
   const check = resolveCheck(actor, PARTY_CHECKS.trapbreakMethodical);
   if (!check?.skilled) {
-    ui.notifications.warn(loc("refuse.rearmNeedsSkill", { name: actor?.name ?? "" }));
+    notifyGuidance("warn", loc("refuse.rearmNeedsSkill", { name: actor?.name ?? "" }));
     return { ok: false, reason: "rearmNeedsSkill" };
   }
 

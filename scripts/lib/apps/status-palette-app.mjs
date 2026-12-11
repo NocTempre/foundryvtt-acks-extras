@@ -17,6 +17,7 @@ import {
   CUSTOM_EFFECT_FIELDS, PALETTE_SOURCES, isArranged, normalizeCustom, normalizePalette, paletteSetting,
   resolvePalette, slugStatusId, statusIdError,
 } from "../status-palette.mjs";
+import { notifyFault, notifyGuidance } from "../notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api;
 const LANG_KEY_PREFIX = `${LANG_PREFIX}.statusPalette`;
@@ -316,7 +317,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
       if (onPalette) this.#place(data.id, index);
       else this.#takeOff(data.id);
     } else if (data?.type === "ActiveEffect" && data.uuid) await this.#adoptEffect(data.uuid, index);
-    else ui.notifications.warn(loc("notice.notDroppable"));
+    else notifyGuidance("warn", loc("notice.notDroppable"));
   }
 
   /**
@@ -325,7 +326,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
    */
   async #adoptEffect(uuid, index) {
     const effect = await Promise.resolve(fromUuid(uuid)).catch(() => null);
-    if (effect?.documentName !== "ActiveEffect") return ui.notifications.warn(loc("notice.notDroppable"));
+    if (effect?.documentName !== "ActiveEffect") return notifyGuidance("warn", loc("notice.notDroppable"));
     const data = effect.toObject();
     const kept = {};
     for (const field of CUSTOM_EFFECT_FIELDS) if (data[field] != null && data[field] !== "") kept[field] = data[field];
@@ -337,7 +338,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
       img: data.img || DEFAULT_ICON,
       effect: kept,
     });
-    if (!custom) return ui.notifications.warn(loc("notice.notDroppable"));
+    if (!custom) return notifyGuidance("warn", loc("notice.notDroppable"));
     this.#custom.push(custom);
     ui.notifications.info(loc("notice.adopted", { name: custom.name }));
     if (index == null) return this.#changed(custom.id);
@@ -421,14 +422,14 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
       const img = String(answer.img ?? "").trim() || DEFAULT_ICON;
       values = { ...values, name, img, id: existing ? existing.id : String(answer.id ?? "").trim() };
       if (!name) {
-        ui.notifications.warn(loc("edit.needName"));
+        notifyGuidance("warn", loc("edit.needName"));
         continue;
       }
       if (existing) return normalizeCustom({ ...existing, name, img });
       const id = values.id || slugStatusId(name, taken);
       const error = statusIdError(id, taken);
       if (!error) return normalizeCustom({ id, name, img });
-      ui.notifications.warn(loc(`edit.idError.${error}`, { id }));
+      notifyGuidance("warn", loc(`edit.idError.${error}`, { id }));
     }
   }
 
@@ -514,7 +515,7 @@ export class StatusPaletteApp extends HandlebarsApplicationMixin(ApplicationV2) 
     try {
       await game.settings.set(MODULE_ID, STATUS_PALETTE_SETTING, setting);
     } catch (err) {
-      return void ui.notifications.error(err.message);
+      return void notifyFault("error", err.message);
     }
     // The setting's own change handler redraws a clean window, and is not
     // called for a write that changed nothing.
@@ -538,7 +539,7 @@ export class StatusPaletteMenu extends StatusPaletteApp {
  */
 export function openStatusPalette() {
   if (!game.user?.can("SETTINGS_MODIFY")) {
-    ui.notifications.warn(loc("noSettings"));
+    notifyGuidance("warn", loc("noSettings"));
     return null;
   }
   return openSingleton(StatusPaletteApp);

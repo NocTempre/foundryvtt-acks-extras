@@ -38,6 +38,7 @@ import * as equipmentRecords from "../transforms/equipment-records.mjs";
 import * as weaponRecords from "../transforms/weapon-grid-records.mjs";
 import * as armorRecords from "../transforms/armor-grid-records.mjs";
 import * as priceRecords from "../transforms/price-grid-records.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * Does the document the library holds already say everything this import
@@ -304,9 +305,9 @@ const VEHICLE_SPEC = Object.freeze({
  * counts into the tally; an entry whose book is not open here counts refused.
  */
 export async function importVehicles({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   if (!CONFIG.Actor.dataModels?.[VEHICLE_ACTOR_TYPE]) {
-    ui.notifications?.warn(`${MODULE_ID} | the vehicle actor type is not registered in this world.`);
+    notifyFault("warn", `${MODULE_ID} | the vehicle actor type is not registered in this world.`);
     return [];
   }
   const made = [];
@@ -835,7 +836,7 @@ async function buildEquipmentItem(found, id, node) {
  * tables it writes over as well.
  */
 export async function importAllEquipment({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   const ids = cookbookEquipmentIds().filter((id) => !only || only.has(id));
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressEquipment`), ids.length);
   let created = 0;
@@ -910,7 +911,7 @@ export async function importWeapons(folderId, { repair = null } = {}) {
   // A lone label the press took at a page break may be a page heading, and the rows under it carry its text as their group.
   const seamLabels = new Set(raw.filter((r) => r.seam).map((r) => r.label));
   const seamed = rows.filter((r) => r.block != null && seamLabels.has(r.block)).map((r) => r.name);
-  if (seamed.length) ui.notifications?.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.weaponSeam`, { names: seamed.join(", ") })}`);
+  if (seamed.length) notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.weaponSeam`, { names: seamed.join(", ") })}`);
   const folder = folderId ?? (await ensureItemFolder("def.weapon."))?.id ?? null;
   let created = 0;
   // Which kind each row is cannot be asked here: the weapon rows are published

@@ -31,6 +31,7 @@ import { isRecurring, recurringRows, rowsOf, rowsForMode, castAt, saveFractionOf
 import { rangeVerdicts, targetRangeFeet } from "./cast-range.mjs";
 import { spellEffectOf } from "./spell-effect.mjs";
 import { newTargetKey, cardOf, cardLoc, castCardContent, postCastCard, updateEntry, addTargets, registerCastCardHooks, CARD_ACTIONS } from "./cast-card.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The message flag a recurring prompt carries beside its card model: `{cardId, castId, round, combatId, moment, bearer}`. */
 export const RECUR_FLAG = "recurOf";
@@ -383,7 +384,7 @@ export async function resolveRecurEntry({ card, targetKey, request, keyed, found
 /*  Foundry                                      */
 /* -------------------------------------------- */
 
-const notify = (level, key, data = {}) => ui.notifications?.[level]?.(game.i18n.format(`ACKS-MAGIC.cast.notice.${key}`, data));
+const notify = (level, key, data = {}) => notifyGuidance(level, game.i18n.format(`ACKS-MAGIC.cast.notice.${key}`, data));
 
 /** The lookups a cast's rows are read through, once the spell's library twin is held (`libraryTwinReady`), since `byCookbookId` reads only what is in memory. */
 const worldLookups = async (spell) => {

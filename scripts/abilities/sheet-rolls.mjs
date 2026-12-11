@@ -21,6 +21,7 @@
 import { MODULE_ID, ABILITY_TYPE } from "./constants.mjs";
 import { rollsOf, keyOf, rollAbility, defaultKeyOf, setDefaultKey, nextKeyAfter, throwText, throwProvenance } from "./ability-rolls.mjs";
 import { elementOf, escape as esc } from "../lib/util.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 /** Marks a tag in the strip as one of an ability's throws (carries its key). */
 export const THROW_TAG_CLASS = "acks-extras-abilities-throw";
@@ -75,7 +76,7 @@ function bindActions(root, actor) {
       await rollAbility(item, hit.dataset.acksThrow, { event });
     } catch (err) {
       console.error(`${MODULE_ID} | rolling an ability throw failed`, err);
-      ui.notifications?.error(game.i18n.localize("ACKS-ABILITIES.roll.failed"));
+      notifyFault("error", game.i18n.localize("ACKS-ABILITIES.roll.failed"));
     }
   });
 }

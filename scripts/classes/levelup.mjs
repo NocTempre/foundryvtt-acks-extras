@@ -53,6 +53,7 @@ import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { elementOf, unset } from "../lib/util.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { earnsExperience } from "../lib/actor-read.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 export { parseHd };
 
@@ -193,7 +194,7 @@ export async function openLevelUp(actor) {
 async function runLevelUp(actor) {
   const classItem = await classForActorAsync(actor);
   if (!classItem) {
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.levelup.noClass`, { name: actor.name }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.levelup.noClass`, { name: actor.name }));
     return;
   }
   const sys = classItem.system;
@@ -256,7 +257,7 @@ async function runLevelUp(actor) {
   if (!picked) return;
   // Another seat or the picker may have moved the level while the wizard was open.
   if (levelOf(actor) !== level) {
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.levelup.moved`, { name: actor.name, level: levelOf(actor) }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.levelup.moved`, { name: actor.name, level: levelOf(actor) }));
     return;
   }
 
@@ -315,7 +316,7 @@ async function runLevelUp(actor) {
     });
   } catch (err) {
     console.error(`${MODULE_ID} | level-up of ${actor.name} stopped at ${step}`, err);
-    ui.notifications?.error(game.i18n.format(`${LANG_PREFIX}.levelup.failed.${step}`, { name: actor.name, error: err?.message ?? String(err) }));
+    notifyFault("error", game.i18n.format(`${LANG_PREFIX}.levelup.failed.${step}`, { name: actor.name, error: err?.message ?? String(err) }));
   }
 }
 

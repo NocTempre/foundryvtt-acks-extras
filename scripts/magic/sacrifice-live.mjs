@@ -27,6 +27,7 @@ import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { loc, creatureOf, castsDivine, recordHandler, openSacrifice } from "./sacrifice-record-live.mjs";
 import { docOf as resolve } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 export { loc, creatureOf };
 
@@ -237,4 +238,4 @@ export const sacrificeApi = {
 };
 
 /** Tell the user why an act or a drop was refused. */
-export const announce = (reason, data) => ui.notifications?.warn(loc(`refused.${reason}`, data));
+export const announce = (reason, data) => notifyGuidance("warn", loc(`refused.${reason}`, data));

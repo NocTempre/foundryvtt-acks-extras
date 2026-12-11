@@ -11,6 +11,7 @@ import { SLOT_VOCAB } from "../lib/proficiency-strip.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
 import { trainingEffect, grantedKeys, toggleTraining, trainingSourceName } from "./training.mjs";
 import { elementOf, locOr as loc } from "../lib/util.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 // Written out rather than composed: the CSS/JS gate matches selector classes
 // literally, and a name built with a template literal reads to it as a dead
@@ -65,7 +66,7 @@ function buildGroup(actor, effect, group, labelKey, tipKey, editable) {
         // is granted, so left to itself it would complete rather than clear.
         toggleTraining(actor, group, slot.key, { on: chip ? !on : null }).catch((err) => {
           console.error(`${MODULE_ID} | toggling class training failed`, err);
-          ui.notifications?.error(game.i18n.localize(`${LANG_PREFIX}.modifiers.failed`));
+          notifyFault("error", game.i18n.localize(`${LANG_PREFIX}.modifiers.failed`));
         });
       });
     }

@@ -274,7 +274,10 @@ function bodyOf(name) {
  */
 const rebuild = (name, globals) => {
   const { params, body } = bodyOf(name);
-  return new Function(...Object.keys(globals), `return async function (${params}) {${body.replaceAll("this.#", "this.")}\n}`)(...Object.values(globals));
+  // The notify helpers read `globalThis.ui`; a handler's mock `ui` is a local, so each helper is bound to it.
+  const said = (level, message) => globals.ui?.notifications?.[level]?.(message);
+  const all = { ...globals, notifyGuidance: said, notifyFault: said };
+  return new Function(...Object.keys(all), `return async function (${params}) {${body.replaceAll("this.#", "this.")}\n}`)(...Object.values(all));
 };
 
 /** The calls a handler made against its spies. */

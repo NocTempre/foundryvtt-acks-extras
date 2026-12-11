@@ -40,6 +40,7 @@ import { lineOf, bookOfCookbookId, data, bookLabel, claimedId } from "./state.mj
 import {
   blockTarget, writeRowBlock, isRewriting, claimActorImport, importedActor, ensureFolderPath, createDoc,
 } from "./target.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 export { regionSiteClaim, marketPlaceId };
 
@@ -577,7 +578,7 @@ async function columnPlace(pairs, placeId) {
  * keep the write rule above.
  */
 export async function cookbookImportMarketProfiles({ books: only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   const books = [...data.books.keys()]
     .filter((b) => openRegionBook(b) && (!only || only.includes(b)))
     .map((bookId) => {
@@ -590,12 +591,12 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
     })
     .filter((b) => b.grids.length);
   // Narrowed to books that print no grid, the step has nothing to say.
-  if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : ui.notifications.warn(`${MODULE_ID} | no market grids in any open book.`);
+  if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : notifyGuidance("warn", `${MODULE_ID} | no market grids in any open book.`);
   // The goods a market grid names resolve against the catalogue, whose table rows load first.
   await ensureMercantileTables(PRICE_TABLES);
   // Resolved against a catalogue whose price rows did not load, a grid would write a partial demand: the step writes nothing and says so.
   if (!tradeTablesInHand()) {
-    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.markets.tablesUnloaded`)}`);
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.markets.tablesUnloaded`)}`);
     return { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0, unmapped: [], duplicates: [], conflicts: [] };
   }
   await primeMerchandiseCatalog().catch(() => null);
@@ -720,14 +721,14 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
   if (unmapped.size) {
     const list = [...unmapped].map(([column, header]) => `${header} (${column})`).join("; ");
     console.warn(`${MODULE_ID} | market profiles: goods with no merchandise match — ${list}`);
-    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.unmapped`, { n: unmapped.size, list })}`);
+    notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.unmapped`, { n: unmapped.size, list })}`);
   }
   if (duplicates.size) {
     const list = [...duplicates].map(([column, header]) => `${header} (${column})`).join("; ");
-    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.duplicates`, { n: duplicates.size, list })}`);
+    notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.duplicates`, { n: duplicates.size, list })}`);
   }
   if (conflicts.length) {
-    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.classConflict`, { list: conflicts.join(", ") })}`);
+    notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.classConflict`, { list: conflicts.join(", ") })}`);
   }
   ui.notifications.info(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.markets.done`, counts)}`);
   return { ...counts, unmapped: [...unmapped.keys()], duplicates: [...duplicates.keys()], conflicts };

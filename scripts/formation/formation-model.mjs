@@ -43,6 +43,7 @@ import { roundsPerTurn } from "../lib/time-unit.mjs";
 import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -1405,17 +1406,17 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
     // A party in a fight is no place a summoning joins, whoever drops it: the
     // token stays in the fight and nothing is written.
     if (summon && formation.combat?.active) {
-      ui.notifications.warn(game.i18n.format("ACKS-FORMATION.warn.summonInCombat", { name: actor.name, party: formation.name }));
+      notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.warn.summonInCombat", { name: actor.name, party: formation.name }));
       return formation;
     }
     // A summon marches only in its own summoner's party.
     const summonerIn = summon && formation.members.some((m) => m?.actorId && !isSummonMember(m) && `Actor.${m.actorId}` === summonedBy);
     if (summonerIn) return addSummonMembers(formation.id, [token], formation);
-    ui.notifications.warn(game.i18n.format(summon ? "ACKS-FORMATION.warn.summonerAbsent" : "ACKS-FORMATION.warn.summonCopy", { name: actor.name }));
+    notifyGuidance("warn", game.i18n.format(summon ? "ACKS-FORMATION.warn.summonerAbsent" : "ACKS-FORMATION.warn.summonCopy", { name: actor.name }));
     return formation;
   }
   if (formation.members.some((m) => m.actorId === actor.id)) {
-    ui.notifications.warn(game.i18n.format("ACKS-FORMATION.warn.alreadyMember", { name: actor.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.warn.alreadyMember", { name: actor.name }));
     return formation;
   }
   // One party at a time. A player's request is refused when another party holds
@@ -1426,7 +1427,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   const holding = Object.values(getFormations()).find((f) => f.id !== formation.id && f.members.some((m) => m?.actorId === actor.id));
   const leaving = holding?.members.find((m) => m?.actorId === actor.id) ?? null;
   if (holding && (!judge || heldFast(holding, leaving))) {
-    ui.notifications.warn(game.i18n.format("ACKS-FORMATION.membership.refused.inParty", { name: actor.name, party: holding.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.membership.refused.inParty", { name: actor.name, party: holding.name }));
     return formation;
   }
 
@@ -1463,7 +1464,7 @@ export async function addMember(formation, actor, tokenDoc = null, { scene: sear
   // party's lights, spells and roles for them go with the member.
   if (holding) {
     await removeMember(getFormation(holding.id) ?? holding, actor.id, { restore: false });
-    ui.notifications.warn(game.i18n.format("ACKS-FORMATION.membership.moved", { name: actor.name, party: holding.name, into: formation.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-FORMATION.membership.moved", { name: actor.name, party: holding.name, into: formation.name }));
   }
 
   // The lights the actor carries on its own flag (struck alone, or handed back
@@ -2426,7 +2427,7 @@ export async function toggleRole(formation, actorId, role, { override = false } 
     if (override) await equipForRole(actor, role);
     const missing = missingRoleGear(actor, role);
     if (missing.length) {
-      ui.notifications.warn(
+      notifyGuidance("warn",
         game.i18n.format("ACKS-FORMATION.warn.noRoleGear", {
           name: actor?.name ?? "?",
           role: game.i18n.localize(ROLE_LABELS[role] ?? role),
@@ -2454,7 +2455,7 @@ export async function toggleRole(formation, actorId, role, { override = false } 
         console.error(`${MODULE_ID} | hand count failed`, err);
       }
       if (Number.isFinite(spare) && spare < needed) {
-        ui.notifications.warn(
+        notifyGuidance("warn",
           game.i18n.format(held ? "ACKS-FORMATION.warn.noRoleHandsHeld" : "ACKS-FORMATION.warn.noRoleHands", {
             name: actor?.name ?? "?",
             role: game.i18n.localize(ROLE_LABELS[role] ?? role),

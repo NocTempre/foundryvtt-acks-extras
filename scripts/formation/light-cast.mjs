@@ -10,6 +10,7 @@ import { lightOffersFor } from "../magic/light-offers.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { useWithBusy } from "../lib/busy-mark.mjs";
 import { getMemberActor, realMembers } from "./formation-model.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The select's `data-pick` key and the row's root attribute, as the template writes them. */
 const PICK = "lightCast";
@@ -127,7 +128,7 @@ export async function pressLightCast(app, event, target, read) {
   const item = actor?.items?.get?.(offer.itemId);
   if (!item || item.isOwner !== true) return;
   if (offer.blocked) {
-    ui.notifications.warn(offer.refusal);
+    notifyGuidance("warn", offer.refusal);
     return;
   }
   try {

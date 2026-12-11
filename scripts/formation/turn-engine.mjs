@@ -33,6 +33,7 @@ import { isGroupActor } from "../lib/group-logic.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { tokenCentre } from "../lib/token-centre.mjs";
 import { equipForLight } from "./judge-override.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * The dungeon-turn engine: marking off the turn, the periodic wandering monster
@@ -811,7 +812,7 @@ async function billMove(tokenDoc, formation, to, walked) {
 
   if (speed <= 0) {
     await updateFormation(formation);
-    ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.overburdened"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.warn.overburdened"));
     return;
   }
 

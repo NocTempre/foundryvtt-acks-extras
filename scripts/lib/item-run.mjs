@@ -72,6 +72,7 @@ import { isMarkerActor } from "./place.mjs";
 import { itemRunCards } from "./item-run-card-index.mjs";
 import { holdOnce } from "./hold-once.mjs";
 import { keyedLanes } from "./lanes.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -300,7 +301,7 @@ export async function runUse({ itemUuid, tokenUuid = "", requestUserId = null })
   const run = itemRunOf(item);
   const actor = item?.actor ?? null;
   const refuse = (reason) => {
-    (requestUserId ? ui.notifications?.error : ui.notifications?.warn)?.call(ui.notifications, loc(`itemRun.refused.${REFUSALS.has(reason) ? reason : "refused"}`));
+    notifyGuidance(requestUserId ? "error" : "warn", loc(`itemRun.refused.${REFUSALS.has(reason) ? reason : "refused"}`));
     return { ok: false, reason };
   };
   if (!run || !actor) return refuse("gone");
@@ -333,7 +334,7 @@ export async function useItem(item) {
   if (game.user.isGM) return runUse({ itemUuid: item.uuid, tokenUuid });
   const result = (await executeAsGM(HANDLER.use, { itemUuid: item.uuid, tokenUuid })) ?? { ok: false, reason: "relay" };
   // The GM's window that ran the use told its own seat; the Player's seat is told here.
-  if (result.ok === false && REFUSALS.has(result.reason)) ui.notifications?.warn?.(loc(`itemRun.refused.${result.reason}`));
+  if (result.ok === false && REFUSALS.has(result.reason)) notifyGuidance("warn", loc(`itemRun.refused.${result.reason}`));
   return result;
 }
 
@@ -1476,7 +1477,7 @@ function spotAt(token) {
 async function runFuse({ item, run, actor, token, judge = false }) {
   const second = secondLight({ lit: litCountOf(actor?.effects, item.uuid), held: stackCountOf(item), judge });
   if (second === "refuse") return { ok: false, reason: "noSpare" };
-  if (second === "warn") ui.notifications?.warn?.(loc("itemRun.warn.noSpare", { item: item.name }));
+  if (second === "warn") notifyGuidance("warn", loc("itemRun.warn.noSpare", { item: item.name }));
   const a = run.activation;
   const result = { ok: true, kind: "fuse", outcome: null, light: null, activationId: foundry.utils.randomID(), itemUuid: item.uuid, tokenUuid: token.uuid, roll: null, fuse: null, blank: [] };
   const target = figureNumber(a.throw);

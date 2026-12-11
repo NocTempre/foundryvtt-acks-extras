@@ -12,6 +12,7 @@ import { POWER_KIND, POWER_KINDS, POWER_OP, POWER_ROW_PREFIX, powerOps, powerRow
 import { readDivineLifetime, readArcaneLifetime } from "./research-tables.mjs";
 import { currentCalendar, dayOfWorldTime, spanDaysOf } from "../lib/world-time.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** A string of the ledger's lang group. */
 const POWER_PREFIX = `${LANG_PREFIX}.power`;
@@ -98,8 +99,8 @@ export function chipModelFor(actor) {
 /** Tell the user what a refused or short write came to. */
 export function announce(result) {
   if (!result) return;
-  if (result.ok === false) ui.notifications?.warn(loc(`refused.${result.reason}`));
-  else if (result.warn) ui.notifications?.warn(loc(`warn.${result.warn}`));
+  if (result.ok === false) notifyGuidance("warn", loc(`refused.${result.reason}`));
+  else if (result.warn) notifyGuidance("warn", loc(`warn.${result.warn}`));
 }
 
 /**

@@ -105,6 +105,7 @@ import { actorsHolding } from "../lib/record-holders.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The party actor's flag holding the crossing. */
 export const CROSSING_FLAG = "crossing";
@@ -259,7 +260,7 @@ export async function endCrossing(formation, { player = false } = {}) {
     .map(([names, key]) => loc(key, { names: names.join(", ") }));
   await syncHeld(bodiesOfRecord(formation, Object.keys(crossing.members ?? {})), crossing.id, []);
   await actor.update({ [`flags.${MODULE_ID}.${CROSSING_FLAG}`]: unset() });
-  if (stillHeld.length) ui.notifications.warn(stillHeld.join(" "));
+  if (stillHeld.length) notifyGuidance("warn", stillHeld.join(" "));
   return true;
 }
 
@@ -1633,7 +1634,7 @@ export async function throwFor(formation, actorId, { player = false, crossingId 
   const stretch = !squeeze && crossing.kind !== SWIM_KIND;
   const result = await holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
     if (asked.press.plan.overRefusal) {
-      ui.notifications.warn(refusalText(asked.press.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
+      notifyGuidance("warn", refusalText(asked.press.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     }
     await beforeRoll?.();
     if (squeeze) return await rollSqueeze(formation, crossing, seen, step, { event: saveEvent(event, player) });
@@ -1863,7 +1864,7 @@ export async function setPace(formation, actorId, pick, { player = false, crossi
   const { row } = rowFor(formation, crossing, entry, player ? { judge: false, owns: true } : { judge: true });
   const step = paceStep(row.pace, pick);
   if (!step.can) return { ok: false, refused: step.refusal?.reason ?? "member" };
-  if (step.warn) ui.notifications.warn(refusalText(step.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
+  if (step.warn) notifyGuidance("warn", refusalText(step.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
   return (await writeMemberPatches(formation, crossing.id, [{ id: actorId, ...step.patch }])) ? { ok: true } : { ok: false, refused: "stale" };
 }
 
@@ -2225,7 +2226,7 @@ export async function setRescuer(formation, drownedId, rescuerId, { crossingId =
   if (crossing.kind !== SWIM_KIND) return { ok: false, refused: "notSwim" };
   const refused = rescueCheck(formation, crossing, drownedId, rescuerId);
   if (refused && (player || !rescueIsCircumstance(refused))) return { ok: false, refused };
-  if (refused) ui.notifications.warn(rescueRefusalWords(refused, game.actors.get(rescuerId)));
+  if (refused) notifyGuidance("warn", rescueRefusalWords(refused, game.actors.get(rescuerId)));
   const record = crossing.members?.[drownedId] ?? null;
   const patches = [];
   const busyWith = crossing.members?.[rescuerId]?.hauling ?? null;
@@ -2321,7 +2322,7 @@ export async function landFor(formation, actorId, { event = null, judge = true, 
   if (seen.actor.system?.saves?.[seen.landing.save]?.value == null) return { ok: false, refused: "noCell" };
   const key = `${crossing.id}:${actorId}:landing`;
   return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
-    if (seen.landing.warn) ui.notifications.warn(refusalText(seen.row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
+    if (seen.landing.warn) notifyGuidance("warn", refusalText(seen.row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     await beforeRoll?.();
     const saveKey = seen.landing.save;
     const roll = await withSaveShift(seen.actor, saveKey, -(seen.landing.bonus ?? 0), () => seen.actor.rollSave(saveKey, { event }));
@@ -2549,7 +2550,7 @@ export async function balanceFor(formation, actorId, { event = null, judge = tru
   if (!row.can) return { ok: false, refused: row.refusal?.cls === "absence" ? "absence" : row.refusal?.reason ?? "member" };
   const key = `${crossing.id}:${actorId}`;
   return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
-    if (row.warn) ui.notifications.warn(refusalText(row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
+    if (row.warn) notifyGuidance("warn", refusalText(row.refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     await beforeRoll?.();
     const saveKey = BALANCE_SAVE;
     const roll = await withSaveShift(seen.actor, saveKey, -row.bonus, () => seen.actor.rollSave(saveKey, { event }));
@@ -2687,7 +2688,7 @@ export async function jumpFor(formation, actorId, { step = "attempt", player = f
   return holdOnce(inFlight, key, { ok: false, refused: "busy" }, async () => {
     if (over) {
       const refusal = step === "climbUp" ? seen.climb.refusal : seen.row.refusal;
-      ui.notifications.warn(refusalText(refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
+      notifyGuidance("warn", refusalText(refusal, seen.actor) || loc("crossing.card.overRefusalBare"));
     }
     await beforeRoll?.();
     if (step === "climbUp") {

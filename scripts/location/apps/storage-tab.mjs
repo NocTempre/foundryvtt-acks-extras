@@ -23,6 +23,7 @@ import { COIN_ORDER_TEMPLATE, bindCoinOrder, coinOrderView } from "../../lib/coi
 import { readPicks, restorePicks, spendPicks } from "../../lib/picks.mjs";
 import { isGroundPile } from "../../lib/place.mjs";
 import { countView } from "../../lib/stack-count.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const ANCHOR_CLASS = "acks-location-storage-anchor";
 const TAB_CLASS = "acks-location-storage-tab";
@@ -192,7 +193,7 @@ async function onAction(event, actor) {
   const api = storage();
   const place = api.resolveActorSync(button.closest("[data-place-uuid]")?.dataset.placeUuid);
   if (!place) {
-    ui.notifications.warn(loc("storage.placeGone"));
+    notifyGuidance("warn", loc("storage.placeGone"));
     return;
   }
 
@@ -240,7 +241,7 @@ function pinDroppedPlace(target, sheet, data) {
   if (!dropped || !storage()?.isProvider?.(dropped)) return undefined;
   // A pin would put a pile in reach from anywhere, and reaching a pile is taking from it.
   if (isGroundPile(dropped)) {
-    ui.notifications.warn(loc("storage.pileNoPin", { name: dropped.name }));
+    notifyGuidance("warn", loc("storage.pileNoPin", { name: dropped.name }));
     return false;
   }
   void setPinnedPlace(target, dropped.uuid, true)

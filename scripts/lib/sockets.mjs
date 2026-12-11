@@ -12,6 +12,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { automationSettled, isLeadClient, joinSeatElection } from "./automation-client.mjs";
 import { joinGoodsTurns } from "./goods-turn.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const CHANNEL = `module.${MODULE_ID}`;
 const handlers = new Map();
@@ -153,7 +154,7 @@ export function writerElsewhere() {
 async function ask(user, action, payload, { timeout } = {}) {
   if (!user?.active) return undefined;
   if (!game.user.hasPermission("QUERY_USER")) {
-    ui.notifications.warn(game.i18n.format("ACKS-LIB.socket.noQuery", { permission: game.i18n.localize("PERMISSION.QueryUser") }));
+    notifyGuidance("warn", game.i18n.format("ACKS-LIB.socket.noQuery", { permission: game.i18n.localize("PERMISSION.QueryUser") }));
     return undefined;
   }
   let leave;
@@ -193,7 +194,7 @@ export async function executeAsGM(action, payload) {
     return;
   }
   if (!game.users.activeGM) {
-    ui.notifications.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-LIB.socket.noGm"));
     return;
   }
   return ask(game.users.activeGM, action, payload);
@@ -224,11 +225,11 @@ export async function relayToGM(action, payload, here = null) {
 export function gmReachable() {
   if (game.user.isGM) return true;
   if (!game.users.activeGM) {
-    ui.notifications?.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-LIB.socket.noGm"));
     return false;
   }
   if (!game.user.hasPermission("QUERY_USER")) {
-    ui.notifications?.warn(game.i18n.format("ACKS-LIB.socket.noQuery", { permission: game.i18n.localize("PERMISSION.QueryUser") }));
+    notifyGuidance("warn", game.i18n.format("ACKS-LIB.socket.noQuery", { permission: game.i18n.localize("PERMISSION.QueryUser") }));
     return false;
   }
   return true;

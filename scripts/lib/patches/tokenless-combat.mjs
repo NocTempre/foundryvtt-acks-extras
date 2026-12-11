@@ -20,6 +20,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
+import { notifyGuidance } from "../notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -63,7 +64,7 @@ export function noticeOnce(combat) {
   const names = tokenlessNames(combat);
   if (!names.length || noticed.has(combat.id)) return;
   noticed.add(combat.id);
-  ui.notifications?.warn(loc("initiative.tokenless", { names: names.join(", ") }));
+  notifyGuidance("warn", loc("initiative.tokenless", { names: names.join(", ") }));
 }
 
 /** Sets the system's turn-order lock back to false where it is set; a failed write is warned. */

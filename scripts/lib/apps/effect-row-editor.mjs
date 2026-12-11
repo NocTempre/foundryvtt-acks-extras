@@ -93,6 +93,7 @@ import { RungDrafts, isInvocationLadder, withKindChoice } from "../rung-ladder.m
 import { RUNG_ACTIONS, actionsContext, kindAllowed, kindContext, ladderContext, wireRungs } from "../rung-view.mjs";
 import { kindKeys } from "../actor-read.mjs";
 import { SIDE_OPTIONS, USE_OPTIONS, kindOptions, mergeReachEdit, reachControls, useKindFor, useOptionOf } from "../reach-edit.mjs";
+import { notifyGuidance } from "../notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -836,7 +837,7 @@ export class EffectRowEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = data.type === "Token" ? (found?.actorLink ? found.actor : (found?.baseActor ?? found?.actor ?? null)) : found;
     if (!actor) return;
     if (actor.documentName !== "Actor" || ![...SUMMON_SOURCE_TYPES, TEMPLATE_TYPE].includes(actor.type)) {
-      ui.notifications?.warn(game.i18n.localize("ACKS-LIB.summons.refused.badSource"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.summons.refused.badSource"));
       return;
     }
     await this.#addCreature(actor.uuid);

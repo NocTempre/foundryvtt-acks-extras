@@ -30,6 +30,7 @@ import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mj
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
 import { TABLES_UNLOADED, formationSets } from "./rules.mjs";
 import { ROW_STATES, judgeStartsTicked, promptWanted, restPromptKey, restRowState, seatKind } from "./rest-prompt-logic.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const say = makeLoc("ACKS-FORMATION");
 const loc = (key, data) => say(`restPrompt.${key}`, data);
@@ -299,17 +300,17 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
         }
         const actor = game.actors.get(actorId);
         const said = reasonText(refused.reason, actor);
-        if (said) ui.notifications.warn(said);
+        if (said) notifyGuidance("warn", said);
         this.#note(actorId, planNote("refused", refused.reason, actor, turn)?.text);
       }
       if (!accepted.length) return void this.render();
-      if (!game.users.activeGM) return void ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.request.noGM"));
+      if (!game.users.activeGM) return void notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.request.noGM"));
       await requestPartyAction(formation.id, "plan", { actorIds: accepted, key: REST_KEY, turn });
       await this.close();
       return;
     }
     const answer = (writerElsewhere() ? await executeAsGM(JUDGE_HANDLER, { formationId: formation.id, actorIds: ids, turn, by: game.user.id }) : undefined) ?? (await lockAsJudge(formation, ids, turn, game.user.id));
-    if (answer.refused === TABLES_UNLOADED) ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.request.tablesUnloaded"));
+    if (answer.refused === TABLES_UNLOADED) notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.request.tablesUnloaded"));
     for (const { actorId, ok, reason } of answer.results ?? []) {
       if (!reason) continue;
       this.#note(actorId, planNote(ok ? "warned" : "refused", reason, game.actors.get(actorId), turn)?.text);

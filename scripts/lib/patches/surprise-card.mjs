@@ -24,6 +24,7 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
 import { renderRollCard } from "../roll-card.mjs";
 import { withSurpriseConditions } from "../status-effects.mjs";
+import { notifyFault } from "../notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -272,7 +273,7 @@ function wrapRollAction(app) {
     } catch (err) {
       console.error(`${MODULE_ID} | the surprise roll failed`, err);
       const empty = emptySides(pools);
-      ui.notifications.error(
+      notifyFault("error",
         empty.length
           ? loc("surprise.sideEmpty", { sides: empty.map((side) => loc(`surprise.${side}`)).join(", ") })
           : loc("surprise.failed"),

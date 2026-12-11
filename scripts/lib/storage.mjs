@@ -46,6 +46,7 @@ import { isLeadClient } from "./automation-client.mjs";
 import { inGoodsTurn, landInTurn } from "./goods-turn.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 import { coinCount, coinOrderOf, readStoreKey } from "./money-logic.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /**
  * `creditCoin` (money.mjs), reached when coin lands. money.mjs registers a
@@ -340,7 +341,7 @@ async function transfer(source, target, spec, { hook, stampOwner, preserveOwner 
       } catch (undoErr) {
         // Both halves failed: the goods exist twice. Say so on the seat that wrote.
         console.error(`${MODULE_ID} | compensation failed; goods are duplicated`, undoErr, manifest);
-        ui.notifications?.error(loc("storage.duplicated", { name: target.name }));
+        notifyGuidance("error", loc("storage.duplicated", { name: target.name }));
         return { result: { ok: false, reason: "duplicated" } };
       }
       return { result: refuse("source") };
@@ -374,7 +375,7 @@ async function warnJudgeReach(source, provider) {
   const why = game.i18n?.has?.(key)
     ? game.i18n.format(key, { who: source.name, place: provider.name, scene: reach.scene?.name ?? "" })
     : String(reach.reason ?? "");
-  ui.notifications?.warn(loc("storage.judgeReach", { why }));
+  notifyGuidance("warn", loc("storage.judgeReach", { why }));
 }
 
 /**
@@ -411,8 +412,8 @@ async function askJudge(kind, source, target, spec) {
   const answer = (await executeAsGM(MOVE_HANDLER, { kind, sourceUuid: source.uuid, targetUuid: target.uuid, spec })) ?? { ok: false, reason: "noGm" };
   if (answer.ok || answer.reason === "noGm") return answer;
   if (answer.reason === "outOfReach") {
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.money.reach.${answer.why}`, { who: source.name, place: target.name, scene: answer.scene ?? "" }));
-  } else if (answer.reason === "duplicated") ui.notifications?.error(loc("storage.duplicated", { name: target.name }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.money.reach.${answer.why}`, { who: source.name, place: target.name, scene: answer.scene ?? "" }));
+  } else if (answer.reason === "duplicated") notifyGuidance("error", loc("storage.duplicated", { name: target.name }));
   else warn(REFUSALS[answer.reason] ?? "moveFailed");
   return answer;
 }
@@ -669,7 +670,7 @@ function loc(key, data = {}) {
 }
 
 function warn(key, data = {}) {
-  ui.notifications?.warn(loc(`storage.${key}`, data));
+  notifyGuidance("warn", loc(`storage.${key}`, data));
 }
 
 /** The warning each refusal of a move is said with, by its `reason`. */

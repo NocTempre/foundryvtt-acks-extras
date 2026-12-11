@@ -32,6 +32,7 @@ import { cookbookPostRows, data as cookbook } from "../importing/state.mjs";
 import { regionOutputs } from "../scene-binding.mjs";
 import { parseCite } from "../books.mjs";
 import { useImportedCalendar, worldCalendarState } from "../../lib/world-calendar.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -365,8 +366,8 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   /** Run `fn` as the window's one job at a time, saying what runs, then redraw. A seat that is not a GM runs it only with `anySeat` (a read). */
   async #run(label, fn, { anySeat = false } = {}) {
     if (this.#busy) return;
-    if (!anySeat && !game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
-    if (!host?.api) return ui.notifications.warn(notice("manager.notReady"));
+    if (!anySeat && !game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
+    if (!host?.api) return notifyGuidance("warn", notice("manager.notReady"));
     // The running line adds its own ellipsis, so one a step label carries is dropped.
     this.#busy = loc("manager.running", { what: String(label).replace(/\s*(…|\.{3})\s*$/u, "") });
     await this.render();
@@ -374,7 +375,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       await fn();
     } catch (err) {
       console.error(`${MODULE_ID} | import manager: ${label}`, err);
-      ui.notifications.error(`${MODULE_ID} | ${label}: ${err?.message ?? err}`);
+      notifyFault("error", `${MODULE_ID} | ${label}: ${err?.message ?? err}`);
     } finally {
       this.#busy = "";
       this.render();
@@ -387,26 +388,26 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** Open the file picker of Load saved file (GM seats only); the chosen files are read by the input's change listener. */
   static #onLoadPostFiles() {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     this.element?.querySelector?.("[data-posts-file]")?.click();
   }
 
   /** Open the picker of Choose… or Replace… on a copy's line (GM seats only); the chosen file is held by the input's change listener. */
   static #onPickRasterFile(_event, target) {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     target.closest("[data-raster-file-row]")?.querySelector?.("[data-raster-file]")?.click();
   }
 
   /** Open the Placement… dialog of a held copy (GM seats only). */
   static #onPlaceRaster(_event, target) {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     const { source, file } = target.closest("[data-raster-file-row]")?.dataset ?? {};
     return openPlacement(source, file, { update: () => this.render() });
   }
 
   /** Copy a source's held files to the server. */
   static #onStageRasters(_event, target) {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     return this.#run(loc("rasters.stage"), () => stageRasters(target.dataset.source, { update: () => this.render() }));
   }
 
@@ -424,7 +425,7 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
       await fn();
     } catch (err) {
       console.error(`${MODULE_ID} | import manager: posts`, err);
-      ui.notifications.error(`${MODULE_ID} | ${loc("posts.load")}: ${err?.message ?? err}`);
+      notifyFault("error", `${MODULE_ID} | ${loc("posts.load")}: ${err?.message ?? err}`);
     } finally {
       this.#busy = "";
       await this.render();
@@ -473,23 +474,23 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
   }
 
   static async #onTokenArt(_event, target) {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     if (target.dataset.action === "tokenArtRestore") return this.#run(target.textContent.trim(), () => host.tokenArt.restore());
     const source = this.#tokenSources.get(target.dataset.source);
     if (source) await this.#run(target.textContent.trim(), () => host.tokenArt.apply(source));
   }
 
   static async #onCalendar(_event, target) {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     const on = target.dataset.action === "calendarApply";
     return this.#run(target.textContent.trim(), () => useImportedCalendar(on));
   }
 
   /** Open the Clear Unused window, which lists before it removes anything. */
   static #onClearUnused() {
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     const api = host?.api;
-    if (!api?.clearUnused) return ui.notifications.warn(notice("manager.notReady"));
+    if (!api?.clearUnused) return notifyGuidance("warn", notice("manager.notReady"));
     return openClearUnused({
       run: (options) => api.clearUnused(options),
       labelOf: (id) => api.BOOKS?.[id]?.label ?? String(id ?? "").toUpperCase(),
@@ -506,12 +507,12 @@ export class ImportManagerApp extends HandlebarsApplicationMixin(ApplicationV2) 
     const label = target.textContent.trim();
     // The audit parses the seat's own open books and writes nothing; every other tool writes the world.
     if (tool === "audit") return this.#run(label, () => api.cookbookAudit(), { anySeat: true });
-    if (!game.user?.isGM) return ui.notifications.warn(notice("manager.gmOnly"));
+    if (!game.user?.isGM) return notifyGuidance("warn", notice("manager.gmOnly"));
     if (tool === "repair") {
       // The repair window's importer checks, every check where it has none.
       // The lib api is read now, not at install: the two ready hooks race.
       const lib = host.lib?.();
-      if (!lib?.repair?.open) return ui.notifications.warn(notice("manager.notReady"));
+      if (!lib?.repair?.open) return notifyGuidance("warn", notice("manager.notReady"));
       const ids = (lib.repair.checks?.() ?? []).filter((c) => c.feature === "importer").map((c) => c.id);
       return lib.repair.open({ only: ids.length ? ids : null, scan: true });
     }

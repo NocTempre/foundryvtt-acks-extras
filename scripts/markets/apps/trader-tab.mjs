@@ -29,6 +29,7 @@ import { historyRows, historyNetGp, signedGp } from "../rules/ledger.mjs";
 import { resolveActorSync } from "../../lib/storage.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { outcomeLabel, ownsReport, beliefTipText, beliefFigure } from "./report-sheet.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** Every market's ledger, as the history reader takes them. */
 export function marketLedgers() {
@@ -222,7 +223,7 @@ async function reportOf(target) {
 
 /** Report what a hand-over came back with: an error warns; no answer means it was relayed. */
 function reportResult(result, successMessage) {
-  if (result?.error) ui.notifications.warn(loc(`report.error.${result.error}`));
+  if (result?.error) notifyGuidance("warn", loc(`report.error.${result.error}`));
   else if (result?.ok) ui.notifications.info(successMessage);
 }
 
@@ -242,7 +243,7 @@ export const TRADER_TAB_ACTIONS = {
     const targets = giveTargets(this.actor);
     if (!item) return;
     if (!targets.length) {
-      ui.notifications.warn(loc("trader.noTargets"));
+      notifyGuidance("warn", loc("trader.noTargets"));
       return;
     }
     const chosen = await pickOne({

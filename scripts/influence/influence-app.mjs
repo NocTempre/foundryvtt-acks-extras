@@ -51,6 +51,7 @@ import { abilityMod, actorAlignment, racesReady } from "../lib/actor-read.mjs";
 import { MORALE_ROLL_KEY } from "../lib/constants.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { sinkCoin, spendableGp, transferCoin } from "../lib/money.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** Loads the henchmen tables the roller reads: the morale tables its morale mode rolls on and prints, and the wage ladder and signing bonus a bribe is priced from. Never rejects. */
 const ensureHenchmenTables = () => Promise.all([ensureMoraleTables(), ensureWageTables(["henchmanWageByLevel", "signingBonus"])]);
@@ -850,14 +851,14 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
    */
   #requestGmRoll() {
     if (!game.users?.activeGM) {
-      ui.notifications?.warn(game.i18n.localize("ACKS-INFLUENCE.hidden.noGm"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-INFLUENCE.hidden.noGm"));
       return;
     }
     // The offered fee is checked here too, so the seat that offered hears it
     // was left off; the Judge's seat checks the same coin when it resolves.
     const offer = Number(this.#modifiers[INFLUENCE_TONE.DIPLOMACY]?.bribeFee) || 0;
     if (this.#system.tone === INFLUENCE_TONE.DIPLOMACY && offer > 0 && !this.#canCoverBribe(offer)) {
-      ui.notifications?.warn(game.i18n.format("ACKS-INFLUENCE.bribe.unarmed", { name: this.#actor?.name ?? "" }));
+      notifyGuidance("warn", game.i18n.format("ACKS-INFLUENCE.bribe.unarmed", { name: this.#actor?.name ?? "" }));
     }
     const payload = {
       actorUuid: this.#actor?.uuid,
@@ -1454,7 +1455,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     if (level <= 0 || fee <= 0 || this.#canCoverBribe(fee)) return false;
     diplo.bribe = 0;
     this.#system.bribeUnpaid = this.#actor.name;
-    ui.notifications?.warn(game.i18n.format("ACKS-INFLUENCE.bribe.unarmed", { name: this.#actor.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-INFLUENCE.bribe.unarmed", { name: this.#actor.name }));
     return true;
   }
 
@@ -1494,7 +1495,7 @@ export default class InfluenceApp extends HandlebarsApplicationMixin(Application
     }
     // A transfer says why it refused; a sink leaves that to its caller, and so
     // does a roller this seat may not pay from.
-    if (from && !(lands && result)) ui.notifications?.warn(game.i18n.format("ACKS-INFLUENCE.bribe.noGold", { name: from.name }));
+    if (from && !(lands && result)) notifyGuidance("warn", game.i18n.format("ACKS-INFLUENCE.bribe.noGold", { name: from.name }));
     return null;
   }
 

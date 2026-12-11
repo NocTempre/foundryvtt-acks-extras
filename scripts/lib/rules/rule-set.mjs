@@ -9,6 +9,7 @@
  * a refusal is shown.
  */
 import { ensure, hasFailed, inHand, missedEntries, TableNotInHand } from "../tables.mjs";
+import { notifyGuidance } from "../notify.mjs";
 
 /** Whether a thrown value is a `TableNotInHand`, whichever copy of the registry made it. */
 const isNotInHand = (err) => err instanceof TableNotInHand || err?.name === "TableNotInHand";
@@ -34,7 +35,7 @@ const censusOf = () => new Map(missedEntries().map((entry) => [`${entry.docId}\0
 function warnUnloaded({ docIds }) {
   const i18n = globalThis.game?.i18n;
   const text = i18n?.format?.("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") });
-  globalThis.ui?.notifications?.warn?.(text ?? `acks-extras | the rules tables did not load: ${docIds.join(", ")}`);
+  notifyGuidance("warn", text ?? `acks-extras | the rules tables did not load: ${docIds.join(", ")}`);
 }
 
 /**

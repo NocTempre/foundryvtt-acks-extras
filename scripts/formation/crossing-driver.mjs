@@ -41,6 +41,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { elementOf, isPrimaryGM, makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -146,13 +147,13 @@ export const pressPrompt = formationSets.party.command(async function pressPromp
     if (!game.user.isGM) return { ok: false, refused: "notGM" };
     const saved = await balanceFor(formation, actorId, { crossingId, event });
     const said = `ACKS-FORMATION.crossing.refusal.${saved.refused}`;
-    if (!saved.ok && game.i18n.has(said)) ui.notifications.warn(game.i18n.localize(said));
+    if (!saved.ok && game.i18n.has(said)) notifyGuidance("warn", game.i18n.localize(said));
     return saved;
   }
   if (!game.user.isGM) return requestCrossingThrow(formation, actorId, step);
   const result = await throwFor(formation, actorId, { crossingId, step });
   const key = `ACKS-FORMATION.crossing.refusal.${result.refused}`;
-  if (!result.ok && game.i18n.has(key)) ui.notifications.warn(game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
+  if (!result.ok && game.i18n.has(key)) notifyGuidance("warn", game.i18n.format(key, { name: game.actors?.get?.(actorId)?.name ?? "" }));
   return result;
 }, { refuse: refuseCard });
 

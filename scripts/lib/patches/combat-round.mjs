@@ -31,6 +31,7 @@
  */
 import { MODULE_ID } from "../constants.mjs";
 import { executeAsGM, registerHandler } from "../sockets.mjs";
+import { notifyGuidance } from "../notify.mjs";
 
 /** The relay a player's round advance travels by. */
 export const NEXT_ROUND_HANDLER = "libNextRound";
@@ -103,7 +104,7 @@ registerHandler(NEXT_ROUND_HANDLER, advanceForSeat);
 /** A player's half: the request, and a warning where the GM refused it as out of turn. Resolves to the combat, as core's does. */
 async function relayNextRound(combat) {
   const answer = await executeAsGM(NEXT_ROUND_HANDLER, { combatId: combat.id, round: combat.round, turn: combat.turn });
-  if (answer?.error === "notYourTurn") ui.notifications.warn(game.i18n.localize("ACKS-LIB.combatRound.notYourTurn"));
+  if (answer?.error === "notYourTurn") notifyGuidance("warn", game.i18n.localize("ACKS-LIB.combatRound.notYourTurn"));
   return combat;
 }
 

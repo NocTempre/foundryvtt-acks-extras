@@ -14,6 +14,7 @@ import { classByKey, classByPrintedName, classDocuments, findByRef, ladderRungs,
 import { LANG_PREFIX, MODULE_ID, CLASS_TYPE, RACE_TYPE, CHASSIS_KEYS } from "./constants.mjs";
 import { libraryHeld, libraryDocsWhere } from "../lib/library.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const DERIVED_PREFIX = `${LANG_PREFIX}.builder.derived`;
 
@@ -237,7 +238,7 @@ export async function applyBuilder(classItem) {
       : "",
   ].join("");
   if (!lines.length) {
-    ui.notifications.warn(game.i18n.localize(`${LANG_PREFIX}.builder.nothingDerived`));
+    notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.builder.nothingDerived`));
     return false;
   }
   // The plan lists every field the derive will write and every issue the

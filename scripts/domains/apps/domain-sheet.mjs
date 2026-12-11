@@ -48,6 +48,7 @@ import { moveBandIntoHeader } from "../../lib/header-band.mjs";
 import { ALIGNMENTS } from "../../lib/vocab.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
 import { FACTION_TYPE } from "../../factions/constants.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, DialogV2 } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -390,7 +391,7 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
       return this.#setLiege(actor, this.actor);
     }
     if (actor.type === FACTION_TYPE) {
-      ui.notifications.warn(loc("sheet.notARuler", { name: actor.name }));
+      notifyGuidance("warn", loc("sheet.notARuler", { name: actor.name }));
       return;
     }
     await this.#setRuler(actor);
@@ -413,10 +414,10 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
    * may not be shown that domain's row.
    */
   #refused(result, name) {
-    if (result.reason === "notOwner") ui.notifications.warn(loc("sheet.notOwner", { name: this.actor.name }));
-    else if (result.reason === "noCreate") ui.notifications.warn(loc("sheet.noCreate"));
+    if (result.reason === "notOwner") notifyGuidance("warn", loc("sheet.notOwner", { name: this.actor.name }));
+    else if (result.reason === "noCreate") notifyGuidance("warn", loc("sheet.noCreate"));
     else if (result.reason === "heldElsewhere") {
-      ui.notifications.warn(result.other
+      notifyGuidance("warn", result.other
         ? loc("sheet.heldElsewhere", { name, other: result.other.name })
         : loc("sheet.heldElsewhereUnnamed", { name }));
     }
@@ -426,8 +427,8 @@ export class DomainSheet extends HandlebarsApplicationMixin(ActorSheetV2) {
   async #setLiege(vassal, liege) {
     const result = await setLiege(vassal, liege);
     if (result.ok) ui.notifications.info(loc("sheet.liegeSet", { vassal: vassal.name, liege: liege.name }));
-    else if (result.reason === "cycle") ui.notifications.warn(loc("sheet.cycle", { vassal: vassal.name, liege: liege.name }));
-    else if (result.reason === "notOwner") ui.notifications.warn(loc("sheet.notOwner", { name: vassal.name }));
+    else if (result.reason === "cycle") notifyGuidance("warn", loc("sheet.cycle", { vassal: vassal.name, liege: liege.name }));
+    else if (result.reason === "notOwner") notifyGuidance("warn", loc("sheet.notOwner", { name: vassal.name }));
   }
 
   /* -------------------------------------------- */

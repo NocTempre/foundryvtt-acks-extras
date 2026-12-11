@@ -11,6 +11,7 @@ import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { makeLoc } from "../util.mjs";
 import { openSingleton, raiseOpenSibling } from "../open-window.mjs";
 import { failureText, fixRepairs, postRepairReport, repairChecks, scanRepairs } from "../repair.mjs";
+import { notifyFault, notifyGuidance } from "../notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2, DialogV2 } = foundry.applications.api;
 const loc = makeLoc(LANG_PREFIX);
@@ -148,7 +149,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
         this.#outcomes.delete(result.id);
       }
     } catch (err) {
-      ui.notifications.error(err.message);
+      notifyFault("error", err.message);
     } finally {
       this.#busy = false;
       this.render();
@@ -189,7 +190,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       if (outcomes.some((o) => o.fixed.length || o.failed.length)) await postRepairReport(outcomes);
     } catch (err) {
-      ui.notifications.error(err.message);
+      notifyFault("error", err.message);
     } finally {
       this.#picked.clear();
       this.#busy = false;
@@ -199,7 +200,7 @@ export class RepairApp extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static async #onOpenSubject(_event, target) {
     const doc = await fromUuid(target.dataset.uuid).catch(() => null);
-    if (!doc?.sheet) return ui.notifications.warn(loc("repair.subjectGone"));
+    if (!doc?.sheet) return notifyGuidance("warn", loc("repair.subjectGone"));
     doc.sheet.render(true);
   }
 }
@@ -220,7 +221,7 @@ export class RepairMenu extends RepairApp {
  */
 export function openRepairTool({ only = null, scan = false } = {}) {
   if (!game.user?.isGM) {
-    ui.notifications.warn(loc("repair.gmOnly"));
+    notifyGuidance("warn", loc("repair.gmOnly"));
     return null;
   }
   return openSingleton(RepairApp, { only, scan }, (open) => {

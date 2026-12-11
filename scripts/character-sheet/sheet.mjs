@@ -119,6 +119,7 @@ import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { ensureEquipmentTables } from "../equipment/tables.mjs";
 import { bindItemRunRows, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -942,7 +943,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     else {
       const die = typedRate(raw);
       if (die) await this.actor.setFlag(MODULE_ID, HEAL_RATE_FLAG, die);
-      else ui.notifications.warn(loc("stats.healInvalid"));
+      else notifyGuidance("warn", loc("stats.healInvalid"));
     }
     this.render();
   }
@@ -1013,7 +1014,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
           // refused wear says so: the model declines gear that declares no
           // place, or not this one, and a drop that bounces in silence reads as
           // a sheet that ignored it.
-          if (!(await placeItem(this.actor, own, key))) ui.notifications.warn(loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
+          if (!(await placeItem(this.actor, own, key))) notifyGuidance("warn", loc("equipment.notWearable", { name: own.name, slot: wearLabel(key) }));
         } else if (kind === "loose") {
           if (containedIn(own)) await takeOut(own);
           else if (own.type === ITEM_TYPE.weapon) await looseWeapon(own);
@@ -1073,7 +1074,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       await rollById(this.actor, id, { event });
     } catch (err) {
       console.error(`${MODULE_ID} | roll ${id} failed`, err);
-      ui.notifications.error(frameLoc("rollFailed"));
+      notifyFault("error", frameLoc("rollFailed"));
     }
   }
 
@@ -1102,7 +1103,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   static #onInfluence() {
     const open = globalThis.acksExtras?.influence?.open;
     if (typeof open === "function") open(this.actor);
-    else ui.notifications.warn(loc("core.unreachable", { what: "influence" }));
+    else notifyGuidance("warn", loc("core.unreachable", { what: "influence" }));
   }
 
   static #onMortalWounds() {
@@ -1383,7 +1384,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
         await settleHomelandLanguage(this.actor, { classItem: cls, replace: true });
       } catch (err) {
         console.warn(`${MODULE_ID} | the homeland language was not settled`, err);
-        ui.notifications.warn(loc("tags.languageFailed"));
+        notifyFault("warn", loc("tags.languageFailed"));
       }
     }
   }
@@ -1418,7 +1419,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (!ok) return;
     const built = await rerollHitPoints(this.actor);
     if (!built) {
-      ui.notifications?.warn(await rerollRefusal(this.actor));
+      notifyGuidance("warn", await rerollRefusal(this.actor));
       return;
     }
     const total = built.max;
@@ -1553,7 +1554,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
     if (!plan.draws.length) return;
     if (actorInFight(this.actor)) {
       const judge = !!game.user?.isGM;
-      ui.notifications.warn(game.i18n.format(judge ? "ACKS-EQUIPMENT.consolidate.inFightJudge" : "ACKS-EQUIPMENT.consolidate.inFightPlayer", { name: this.actor.name }));
+      notifyGuidance("warn", game.i18n.format(judge ? "ACKS-EQUIPMENT.consolidate.inFightJudge" : "ACKS-EQUIPMENT.consolidate.inFightPlayer", { name: this.actor.name }));
       if (!judge) return;
     }
     for (const box of plan.bypassed) await passLock(this.actor, box, "consolidate");
@@ -1703,7 +1704,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       await toggleTraining(this.actor, group, slot, { create: true });
     } catch (err) {
       console.error(`${MODULE_ID} | toggling class training failed`, err);
-      ui.notifications.error(game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
+      notifyFault("error", game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
     }
   }
 
@@ -1715,7 +1716,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       await toggleTrainingShortcut(this.actor, shortcut, { create: true });
     } catch (err) {
       console.error(`${MODULE_ID} | pressing a training shortcut failed`, err);
-      ui.notifications.error(game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
+      notifyFault("error", game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
     }
   }
 
@@ -1748,7 +1749,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
       await resetTraining(this.actor);
     } catch (err) {
       console.error(`${MODULE_ID} | resetting class training failed`, err);
-      ui.notifications.error(game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
+      notifyFault("error", game.i18n.localize("ACKS-CLASSES.modifiers.failed"));
     }
   }
 

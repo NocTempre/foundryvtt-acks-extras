@@ -50,6 +50,7 @@ import * as slaveryRules from "./rules/slavery.mjs";
 import * as facts from "./facts.mjs";
 import * as influenceIntegration from "./integrations/influence.mjs";
 import { ACTOR_TYPE } from "../lib/vocab.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 const { registerInfluenceIntegration, openInfluenceFor, openMoraleViaInfluence } = influenceIntegration;
 
 Hooks.once("init", () => {
@@ -249,7 +250,7 @@ Hooks.once("ready", () => {
       func: () => {
         const locations = game.actors.filter((a) => a.type === LOCATION_TYPE);
         if (!locations.length) {
-          ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.command.noLocations"));
+          notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.command.noLocations"));
           return;
         }
         (locations.find((l) => l.testUserPermission?.(game.user, "OBSERVER")) ?? locations[0])?.sheet?.render(true);

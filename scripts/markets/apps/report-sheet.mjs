@@ -7,6 +7,7 @@ import { ownerOf, resolveActorSync } from "../../lib/storage.mjs";
 import { REPORT_OUTCOMES, shownOutcome, htmlToNotes, isAwaiting, dmLabel, storedDm, beliefTip } from "../rules/reports.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -156,17 +157,17 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
   static async #onChooseGoods() {
     const chosen = [...this.element.querySelectorAll("[data-report-choose]:checked")].map((input) => input.value);
     const picks = Number(this.item.system.picks) || 0;
-    if (!chosen.length) return ui.notifications.warn(t("error.noneChosen"));
-    if (chosen.length > picks) return ui.notifications.warn(t("error.tooMany", { left: picks }));
+    if (!chosen.length) return notifyGuidance("warn", t("error.noneChosen"));
+    if (chosen.length > picks) return notifyGuidance("warn", t("error.tooMany", { left: picks }));
     const result = await performChoose(this.item, chosen);
-    if (result?.error) ui.notifications.warn(t(`error.${result.error}`, { left: result.left ?? picks }));
+    if (result?.error) notifyGuidance("warn", t(`error.${result.error}`, { left: result.left ?? picks }));
     else if (result?.ok) this.render();
   }
 
   /** The Judge answers every awaiting good with the market's demand now. */
   static async #onAnswerFromMarket() {
     const result = await answerFromMarket(this.item);
-    if (result?.error) ui.notifications.warn(t(`error.${result.error}`));
+    if (result?.error) notifyGuidance("warn", t(`error.${result.error}`));
     else if (result?.ok) this.render();
   }
 
@@ -174,7 +175,7 @@ export default class ReportSheet extends HandlebarsApplicationMixin(ItemSheetV2)
   static async #onSaveNotes() {
     const text = this.element.querySelector("[data-report-notes]")?.value ?? "";
     const result = await performNotes(this.item, text);
-    if (result?.error) ui.notifications.warn(game.i18n.localize(`${LANG}.report.error.${result.error}`));
+    if (result?.error) notifyGuidance("warn", game.i18n.localize(`${LANG}.report.error.${result.error}`));
     else if (result?.ok) this.render();
   }
 }

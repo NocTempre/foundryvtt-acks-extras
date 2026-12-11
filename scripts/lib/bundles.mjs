@@ -13,6 +13,7 @@ import { coinContainerOf, handOver, landGoods } from "./storage.mjs";
 import { inGoodsTurn } from "./goods-turn.mjs";
 import { libraryRows } from "./library.mjs";
 import { UNPACK_JOURNAL, bundleRows, goodsForDrop, goodsForRow, planEmbeddedUnpack, unpackStage } from "./bundles-logic.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /**
  * The actor types whose sheets list what the actor carries: the system's two
@@ -31,7 +32,7 @@ export const listsGoods = (actor) => CARRIER_TYPES.has(actor?.type);
  * Tell the user that `actor`'s sheet lists no goods, so what was dropped on
  * it stays where it was. The one wording every sheet that refuses a drop uses.
  */
-export const refuseGoods = (actor) => ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.storage.keepsNoGoods`, { name: actor?.name ?? "" }));
+export const refuseGoods = (actor) => notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.storage.keepsNoGoods`, { name: actor?.name ?? "" }));
 
 /**
  * Create `goods` (arrival-shaped plain item data) on `actor`, folding each
@@ -70,7 +71,7 @@ export const deliverDrop = (actor, item) => deliverItems(actor, droppedGoods(ite
  */
 export async function dropBundle(actor, bundle) {
   const { created, updated, missing } = await unpackBundle(actor, bundle);
-  if (missing.length) ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.storage.bundleMissing`, { names: missing.join(", ") }));
+  if (missing.length) notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.storage.bundleMissing`, { names: missing.join(", ") }));
   return [...created, ...updated];
 }
 

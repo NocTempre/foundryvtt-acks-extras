@@ -16,6 +16,7 @@ import { readCeremonyTables } from "./ceremony-tables.mjs";
 import { readActorState, recordStigma, markItemDamage, recordCorruption, unrecordCast, unmarkItemDamage } from "./ceremony-state.mjs";
 import { openCoreWindow } from "../lib/core-windows.mjs";
 import { explodedD20, rollThrow } from "../lib/throws.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The lang root of the procedure's words. */
 const LANG_PREFIX = "ACKS-MAGIC.gnosis";
@@ -31,7 +32,7 @@ const loc = (key, data = {}) => game.i18n.format(key, data);
  * @param {{resolve?: Function, open?: Function, warn?: Function, say?: Function}} [live]  the world's reads, replaceable
  * @returns {Promise<boolean>} whether the window was asked for
  */
-export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidSync(uuid), open = openCoreWindow, warn = (text) => ui.notifications?.warn(text), say = (key) => game.i18n.localize(key) } = {}) {
+export async function pressMortalWounds(message, { resolve = (uuid) => fromUuidSync(uuid), open = openCoreWindow, warn = (text) => notifyGuidance("warn", text), say = (key) => game.i18n.localize(key) } = {}) {
   const actor = resolve(cardOf(message)?.casterUuid) ?? null;
   if (!actor || actor.isOwner !== true) {
     warn(say(`${LANG_PREFIX}.notice.mortalWoundsNotOwner`));

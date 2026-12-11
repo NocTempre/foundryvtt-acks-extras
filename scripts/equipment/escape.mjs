@@ -68,6 +68,7 @@ import { signed } from "../lib/frame-model.mjs";
 import { FOLLOWER_CARD_HOOK } from "../lib/follower-card.mjs";
 import { PARTY_CHECKS, citedSource, conditionBonus, resolveCheck } from "../formation/party-rolls.mjs";
 import { holdsContortionism } from "../formation/squeezing.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 /** The lang keys of the escape presses and their card. */
 const ESCAPE_PREFIX = "ACKS-EQUIPMENT.escape";
 
@@ -353,7 +354,7 @@ export function escapeMenuItems(actor, { effectId = null } = {}) {
 }
 
 /** Notify with a lang key of this feature. */
-const warn = (key, data) => ui.notifications?.warn(loc(`notify.${key}`, data));
+const warn = (key, data) => notifyGuidance("warn", loc(`notify.${key}`, data));
 
 /**
  * What an outside freer's conditions say of one kind of attack for a seat: a

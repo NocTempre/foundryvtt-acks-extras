@@ -36,6 +36,7 @@ import { CONSCRIPT_TYPE, TROOP_KINDS, printedHp, serviceFigures, serviceOfKind, 
 import { byCookbookIdAsync } from "../../lib/library.mjs";
 import { now } from "../time.mjs";
 import { ensurePayTables, ensureWageTables } from "../rules/tables.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** Mark `count` heads of a market row hired; the rest of the row stays on the market (`takeFromRow`). The write runs on the client that holds the market's chain, and a refusal there stops the hire. */
 async function takeCandidateHeads(location, candidateId, count) {
@@ -294,7 +295,7 @@ export async function hireAsGroup(location, employer, { target, troops = [], off
   } else {
     return { error: "no-writer", stacks: [] };
   }
-  if (result.overCommand) ui.notifications?.warn(game.i18n.format(result.overCommand.key, result.overCommand.data));
+  if (result.overCommand) notifyGuidance("warn", game.i18n.format(result.overCommand.key, result.overCommand.data));
   return result;
 }
 
@@ -341,7 +342,7 @@ export const reasonText = (code) => locOr(`ACKS-HENCHMEN.group.error.${code}`, l
  * @param {object} result what `hireAsGroup` answered
  */
 export function announceGroupHire(location, result) {
-  const say = (level, key, data) => ui.notifications?.[level](game.i18n.format(key, data));
+  const say = (level, key, data) => notifyGuidance(level, game.i18n.format(key, data));
   if (result.error === "resolved") return;
   if (result.error === "no-writer") return say("warn", "ACKS-HENCHMEN.group.noWriter");
   if (result.error === "hiring-unread") return say("warn", "ACKS-HENCHMEN.group.hiringUnread");

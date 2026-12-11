@@ -192,6 +192,7 @@ import { registerCrossingDriver } from "./crossing-driver.mjs";
 import { registerHazardEntry, runEntryStep } from "./hazard-entry.mjs";
 import { enterWhereStanding as enterWhereStandingNow, readZoneMove, runZoneEntry } from "./zone-entry.mjs";
 import { refuseQuiet } from "./rules.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The zone entry of an arrival is an entry: the party's tables load before it throws anything. */
 const enterWhereStanding = formationSets.party.command(enterWhereStandingNow, { refuse: refuseQuiet });
@@ -1272,7 +1273,7 @@ async function addTokensToParty(seedToken) {
   const tokens = [];
   for (const tokenDoc of candidates) {
     const holding = partyHolding(tokenDoc.actor.id);
-    if (holding && heldFast(holding, holding.members.find((m) => m?.actorId === tokenDoc.actor.id))) ui.notifications.warn(refusalText({ key: "inParty", party: holding.name }, tokenDoc.actor));
+    if (holding && heldFast(holding, holding.members.find((m) => m?.actorId === tokenDoc.actor.id))) notifyGuidance("warn", refusalText({ key: "inParty", party: holding.name }, tokenDoc.actor));
     else tokens.push(tokenDoc);
   }
   if (!tokens.length) return;
@@ -1321,7 +1322,7 @@ async function formUpFromHud(tokenDoc) {
     : await pickMarchingOrder({ forget: game.user.can("SETTINGS_MODIFY") });
   if (!game.user.isGM && picked?.template && picked.action === "apply") {
     const answer = await requestPartyAction(formation.id, "formUp", { templateId: picked.template.id });
-    if (answer?.ok === false) ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.marching.notInCombat"));
+    if (answer?.ok === false) notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.marching.notInCombat"));
     return;
   }
   if (!(await carryOutPick(formation, picked))) return;
@@ -1431,7 +1432,7 @@ Hooks.on("preCreateToken", (tokenDoc) => {
   if (actor?.type !== PARTY_TYPE) return;
   const formation = Object.values(getFormations()).find((f) => f.actorId === actor.id);
   if (!formation || !getPartyToken(formation)) return;
-  ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.duplicatePartyToken"));
+  notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.warn.duplicatePartyToken"));
   return false;
 });
 
@@ -1468,7 +1469,7 @@ Hooks.on("createToken", (tokenDoc) => {
   if (!formation) return;
   const existing = getPartyToken(formation);
   if (existing && existing.id !== tokenDoc.id) {
-    ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.duplicatePartyToken"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.warn.duplicatePartyToken"));
     return;
   }
   adoptPartyToken(formation.id, tokenDoc)

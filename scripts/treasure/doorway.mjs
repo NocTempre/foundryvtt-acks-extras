@@ -12,6 +12,7 @@ import { gpText } from "../lib/figure-text.mjs";
 import { LANG, MODULE_ID, PHASE, POT_FLAG } from "./constants.mjs";
 import { seatCards } from "./pot-logic.mjs";
 import { findPot, progressOf } from "./pot.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 const ROOT = ".acks-extras-treasure-door";
@@ -52,7 +53,7 @@ function refresh(pile) {
 function openTable(el) {
   const pile = potOfDoor(el);
   if (!pile || !pile.testUserPermission(game.user, "LIMITED")) {
-    ui.notifications?.warn(loc("refuse.private"));
+    notifyGuidance("warn", loc("refuse.private"));
     return;
   }
   pile.sheet?.render(true);

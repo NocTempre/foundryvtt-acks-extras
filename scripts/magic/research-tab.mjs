@@ -23,6 +23,7 @@ import { researchApi, linkedCharacters, recordOf, liveDeps, levelOf, intBonusOf,
 import { PROJECT_KINDS, FACILITY_KEYS, PACE, PACES, RANGE_MAX, POWER_PILLS, PLACEMENT, placementState, panelModel, componentPolicy, withPowerRow } from "./research-project.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
 import { BUCKET_ACTIONS, BUCKET_LANG_PREFIX, BUCKET_TEMPLATE, BUCKET_ROW_TEMPLATE, entriesFromAnswer, entryFromDrop, nextFit } from "../lib/bucket.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The partials the tab draws, loaded at `init` with the module's templates. */
 export const RESEARCH_TAB_TEMPLATE = `modules/${MODULE_ID}/templates/magic/research-tab.hbs`;
@@ -277,7 +278,7 @@ async function onChoosePlacement(_event, target) {
   if (answer.mode === PLACEMENT.now) {
     const cast = await takeEffectNow(project);
     if (!cast?.ok) {
-      if (cast?.reason === "spellGone") ui.notifications?.warn(loc("refused.spellGone"));
+      if (cast?.reason === "spellGone") notifyGuidance("warn", loc("refused.spellGone"));
       this.render();
       return;
     }
@@ -336,7 +337,7 @@ async function onAddPower(_event, target) {
   const { powerApi } = await import("./power-ledger-live.mjs");
   const bucket = withPowerRow(project.bucket, row.kind, box ? box.value : row.amount, powerApi.balance(fromUuidSync(project.researcher), row.kind));
   if (!bucket) {
-    ui.notifications?.warn(loc("refused.power"));
+    notifyGuidance("warn", loc("refused.power"));
     return;
   }
   announce(await researchApi.update(this.actor, id, { bucket }));
@@ -460,7 +461,7 @@ export function bindResearchTab(sheet) {
       const held = (await entriesFromAnswer(project.bucket, resolveDoc)).entries;
       const made = await entryFromDrop(data, resolveDoc, { policy: componentPolicy(project, { partXp: partXpOf }), present: held });
       if (made.refused) {
-        ui.notifications?.warn(loc(`refused.drop.${made.refused}`, { name: made.name ?? "" }));
+        notifyGuidance("warn", loc(`refused.drop.${made.refused}`, { name: made.name ?? "" }));
         return;
       }
       await write(researchApi.update(location, id, { bucket: [...project.bucket, { uuid: made.entry.uuid, qty: made.entry.qty, fit: made.entry.fit }] }));
@@ -471,7 +472,7 @@ export function bindResearchTab(sheet) {
       const id = projectIdOf(zone);
       const doc = data?.type === "Item" && data.uuid ? await resolveDoc(data.uuid) : null;
       if (!id || !doc) {
-        ui.notifications?.warn(loc("refused.drop.subject"));
+        notifyGuidance("warn", loc("refused.drop.subject"));
         return;
       }
       await write(researchApi.update(location, id, { subject: { uuid: doc.uuid, name: doc.name, img: doc.img ?? "" } }));

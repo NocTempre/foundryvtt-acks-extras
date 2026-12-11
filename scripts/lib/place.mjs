@@ -37,6 +37,7 @@ import {
 import { inService, isMonsterChassis } from "./actor-read.mjs";
 import { packIdOfUuid } from "./summons-logic.mjs";
 import { docOf } from "./util.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 // Re-export the Foundry-free half so consumers reach it all through
 // `acksLib.places`, while the pure half stays independently Node-importable.
@@ -582,5 +583,5 @@ export const hasStoredGoods = (doc) => storedItems(doc).some((i) => !!storageFla
 
 function warn(key) {
   const full = `ACKS-LIB.${key}`;
-  ui.notifications?.warn(game.i18n?.has?.(full) ? game.i18n.localize(full) : full);
+  notifyGuidance("warn", game.i18n?.has?.(full) ? game.i18n.localize(full) : full);
 }

@@ -77,6 +77,7 @@ import * as services from "../lib/services.mjs";
 import { escape as esc, makeLoc } from "../lib/util.mjs";
 import { clientPages } from "../lib/client-pins.mjs";
 import { registerBookAdventureHooks } from "./book-adventure.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const SETTING_REFRESH_CACHE = "refreshCacheSeconds";
 
@@ -298,11 +299,11 @@ export async function openBookPage(bookId, pdfPage) {
   const journal = shelfJournal(bookId);
   const page = shelfPage(journal);
   if (!page?.src) {
-    ui.notifications.warn(noticeText("citeNoBook", { book: label }));
+    notifyGuidance("warn", noticeText("citeNoBook", { book: label }));
     return false;
   }
   if (!page.testUserPermission(game.user, "OBSERVER")) {
-    ui.notifications.warn(noticeText("citeNoAccess", { book: label }));
+    notifyGuidance("warn", noticeText("citeNoAccess", { book: label }));
     return false;
   }
   const n = Math.max(1, Math.trunc(Number(pdfPage) || 1));
@@ -460,7 +461,7 @@ async function shelvePath(bookId, path, { name = null, size = 0 } = {}) {
     await connectBookUrl(bookId, path, { remember: false, bridge: false, save: false });
   } catch (err) {
     console.warn(`${MODULE_ID} | ${path} could not be shelved as ${REGISTRY[bookId]?.label ?? bookId}`, err);
-    ui.notifications.warn(
+    notifyFault("warn",
       err?.wrongBook ? prefixed(err.message) : noticeText("shelfFailed", { name: name ?? path }),
     );
     return null;
@@ -882,19 +883,19 @@ function readNotifier(bookId) {
   return {
     info: ({ pointer }) => ui.notifications.info(noticeText("readSaved", { book, pages: pointer.numPages })),
     warn: ({ error, denied }) => {
-      if (denied) return ui.notifications.warn(noticeText("readDenied"));
+      if (denied) return notifyGuidance("warn", noticeText("readDenied"));
       const kind = refusalKind(error);
       if (kind === "gone") {
         // The text a current pointer names stands on its own, so a missing PDF refuses nothing of it.
         return parsedBooks.pointer(bookId)
-          ? ui.notifications.warn(`${noticeText("readGoneKept", { book })}${uiText("readKept")}`)
-          : ui.notifications.error(noticeText("readRefusedGone", { book }));
+          ? notifyFault("warn", `${noticeText("readGoneKept", { book })}${uiText("readKept")}`)
+          : notifyFault("error", noticeText("readRefusedGone", { book }));
       }
-      if (kind === "nopdf") return ui.notifications.warn(noticeText("readNoPdf", { book }));
-      if (kind === "wrong" || kind === "size") return ui.notifications.error(noticeText("readRefused", { book }));
+      if (kind === "nopdf") return notifyGuidance("warn", noticeText("readNoPdf", { book }));
+      if (kind === "wrong" || kind === "size") return notifyGuidance("error", noticeText("readRefused", { book }));
       const why = uiText(error?.kind === "fetch" ? "readWhyFetch" : "readWhySave");
       const said = noticeText(again ? "readFailedAgain" : "readFailed", { book, why });
-      return ui.notifications.warn(again ? `${said}${uiText("readKept")}` : said);
+      return notifyFault("warn", again ? `${said}${uiText("readKept")}` : said);
     },
   };
 }
@@ -1247,13 +1248,13 @@ async function connectBookUrl(bookId, url, { remember = true, bridge = true, sil
   // Throws as well as warning: the shelf records a path only when this resolves.
   if (!BOOKS[bookId]) {
     const err = saidError("unknownBookId", { id: bookId });
-    ui.notifications.warn(prefixed(err.message));
+    notifyFault("warn", prefixed(err.message));
     throw err;
   }
   const resp = await fetch(url);
   if (!resp.ok) {
     const err = saidError("urlUnreadable", { url, status: resp.status });
-    ui.notifications.warn(prefixed(err.message));
+    notifyFault("warn", prefixed(err.message));
     throw err;
   }
   // Blob first, buffer from it: pdf.js detaches the array it is handed.
@@ -1331,7 +1332,7 @@ async function ingestBook(bookId, buffer, { silent = false, cache = null, src = 
     bar.note(game.i18n.localize(`${LANG_PREFIX}.ui.progressOpening`));
     const { doc, numPages, title } = await openChecked(bookId, buffer);
     const mismatch = fingerprintProblems(bookId, numPages, title);
-    if (mismatch && !silent) ui.notifications.warn(fingerprintNotice(mismatch));
+    if (mismatch && !silent) notifyFault("warn", fingerprintNotice(mismatch));
     const held = sessionDocs.get(bookId)?.doc;
     const handle = (held?.isBookHandle ? held : handleFor(bookId, src)).adopt({ doc, numPages, title, src });
     sessionDocs.set(bookId, { doc: handle, title });
@@ -1511,7 +1512,7 @@ async function ingestPairs(matched, byFile, { announce = true, settle = null, re
       console.error(`${MODULE_ID} | connect ${bookId} from ${file.name}`, err);
       if (settle) settle(bookId, false, err);
       else {
-        ui.notifications.error(
+        notifyFault("error",
           err.wrongBook
             ? prefixed(err.message)
             : prefixed(`${REGISTRY[bookId].label}: ${uiText("reconnectFailed")}`),
@@ -1538,7 +1539,7 @@ async function ingestPairs(matched, byFile, { announce = true, settle = null, re
       }
     } catch (err) {
       console.warn(`${MODULE_ID} | ${bookId} opened but its location could not be remembered`, err);
-      if (!settle) ui.notifications.warn(noticeText("locationNotSaved", { book: BOOKS[bookId].label }));
+      if (!settle) notifyFault("warn", noticeText("locationNotSaved", { book: BOOKS[bookId].label }));
     }
     settle?.(bookId, true);
   }
@@ -1747,7 +1748,7 @@ async function connectFolderPicks(picks, { remember = null } = {}) {
     console.log(`${MODULE_ID} | folder scan: ${unmatched.length} PDF(s) matched no book — ${unmatched.map((f) => f.name).join(", ")}`);
   }
   if (!matched.size) {
-    return ui.notifications.warn(noticeText("folderNone"));
+    return notifyGuidance("warn", noticeText("folderNone"));
   }
   const done = await ingestPairs(matched, byFile, { announce: false });
   if (done.length) {
@@ -2766,10 +2767,10 @@ function applyStatsTargets() {
  */
 async function applyStats() {
   const targets = applyStatsTargets();
-  if (!targets.length) return ui.notifications.warn(noticeText("applyStatsNoTarget"));
+  if (!targets.length) return notifyGuidance("warn", noticeText("applyStatsNoTarget"));
   const selected = targets.filter((actor) => actor.isOwner);
   const notOwned = targets.filter((actor) => !actor.isOwner).map((actor) => actor.name);
-  if (notOwned.length) ui.notifications.warn(noticeText("applyStatsNotOwned", { names: nameList(notOwned) }));
+  if (notOwned.length) notifyGuidance("warn", noticeText("applyStatsNotOwned", { names: nameList(notOwned) }));
   if (!selected.length) return;
   let touched = 0;
   const closed = new Set();
@@ -2803,10 +2804,10 @@ async function applyStats() {
     if (refilled) continue; // ours; a throw was logged where it happened
     unknown.push(actor.name);
   }
-  if (closed.size) ui.notifications.warn(noticeText("applyStatsClosed", { books: [...closed].join(", ") }));
-  if (noStats.length) ui.notifications.warn(noticeText("applyStatsNoStats", { names: nameList(noStats) }));
-  if (noMatch.length) ui.notifications.warn(noticeText("applyStatsNoMatch", { names: nameList(noMatch) }));
-  if (unknown.length) ui.notifications.warn(noticeText("applyStatsUnknown", { names: nameList(unknown) }));
+  if (closed.size) notifyGuidance("warn", noticeText("applyStatsClosed", { books: [...closed].join(", ") }));
+  if (noStats.length) notifyGuidance("warn", noticeText("applyStatsNoStats", { names: nameList(noStats) }));
+  if (noMatch.length) notifyGuidance("warn", noticeText("applyStatsNoMatch", { names: nameList(noMatch) }));
+  if (unknown.length) notifyGuidance("warn", noticeText("applyStatsUnknown", { names: nameList(unknown) }));
   if (touched) ui.notifications.info(noticeText(touched === 1 ? "applyStatsRefilledOne" : "applyStatsRefilledMany", { n: touched }));
 }
 

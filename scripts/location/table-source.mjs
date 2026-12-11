@@ -41,6 +41,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { codecIds, codecKeysOf, decodeTable, parseTableId, stampedTableId, tableDocId } from "../lib/table-codecs.mjs";
 import { loadIds, RULES_PACK_ID, rulesPack, shelfIndex } from "../lib/library.mjs";
 import { announceTablesWritten } from "../lib/tables.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 /** docId → `{tables, cites, subCites, book, members}`: what this client has decoded; `subCites` is `{tableId: {key: cite}}` for each sub-table, and each row of the main table, whose stamp names a page other than the table's; `members` maps a tableId to the document ids its decode read. */
 const decoded = new Map();
@@ -430,7 +431,7 @@ const queued = [];
 function flushNotices() {
   const waiting = queued.splice(0);
   if (!game.user?.isGM) return;
-  for (const { table, columns } of waiting) ui.notifications?.warn(game.i18n.format("ACKS-LOCATION.tables.columnUnread", { table, columns }));
+  for (const { table, columns } of waiting) notifyFault("warn", game.i18n.format("ACKS-LOCATION.tables.columnUnread", { table, columns }));
 }
 
 /**

@@ -28,6 +28,7 @@ import { readCeremonyTables } from "./ceremony-tables.mjs";
 import { canWriteCard } from "./cast-card.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The flag key under `flags[MODULE_ID]` that holds the card's record. */
 export const PURIFY_CARD_FLAG = "purifyCard";
@@ -100,7 +101,7 @@ export async function purifyAndPost(
   actor,
   {
     now = () => game.time.worldTime,
-    warn = (text) => ui.notifications?.warn(text),
+    warn = (text) => notifyGuidance("warn", text),
     loc = liveLoc,
     isGM = () => game.user?.isGM === true,
     readTables = (key) => readCeremonyTables(key),
@@ -158,7 +159,7 @@ export async function purifyAndPost(
  */
 export async function pressPurifyUndo(
   message,
-  { resolve = (uuid) => fromUuidSync(uuid), warn = (text) => ui.notifications?.warn(text), loc = liveLoc, undo = unpurifyActor, canWrite = canWriteCard } = {},
+  { resolve = (uuid) => fromUuidSync(uuid), warn = (text) => notifyGuidance("warn", text), loc = liveLoc, undo = unpurifyActor, canWrite = canWriteCard } = {},
 ) {
   const card = purifyCardOf(message);
   const actor = card?.casterUuid ? (resolve(card.casterUuid) ?? null) : null;

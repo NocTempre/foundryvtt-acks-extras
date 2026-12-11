@@ -29,6 +29,7 @@ import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { rollThrow } from "../lib/throws.mjs";
 import { OPENS_SECRETS } from "../lib/secrets.mjs";
 import { trueIdentityOf, disguisePatch, revealPatch, maskDescription } from "./disguise-logic.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 function notify(key, data) {
   const full = `ACKS-EQUIPMENT.action.${key}`;
@@ -253,7 +254,7 @@ export function rollNatural(actor, entry, options = {}) {
   if (!actor || !entry || !globalThis.CONFIG?.Item?.documentClass) return null;
   const weapon = naturalStrike(actor, entry);
   if (!weapon) {
-    ui.notifications?.warn?.(game.i18n.format("ACKS-EQUIPMENT.action.naturalNoDie", { name: entry.item.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-EQUIPMENT.action.naturalNoDie", { name: entry.item.name }));
     return null;
   }
   return actor.makeAttackThrow({ item: weapon, attackType: "melee", skipDialog: options.skipDialog ?? skipDialogFor(options.event) });

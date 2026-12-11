@@ -29,6 +29,7 @@ import { addAttackContributor, carrierOf } from "../lib/patches/attack-throw.mjs
 import { byCookbookId, libraryTwinReady } from "../lib/library.mjs";
 import { damageBlank } from "./cast-rows.mjs";
 import { planKeepForAll, blankCount, keepOn, keepForAll } from "./spell-die.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 const SPELL_DIE_PREFIX = "ACKS-MAGIC.spellDie";
 const loc = makeLoc(SPELL_DIE_PREFIX);
@@ -118,10 +119,10 @@ export async function askSpellDie({ caster, spell, rowKey, castId = null, lookup
   if (!answer) return null;
   if (answer.keep && scope === "all") {
     const made = await keepForAll(spell, rowKey, answer.die, { lookups });
-    if (made.failed || made.entry === "failed") ui.notifications?.warn(loc("keepFailed"));
+    if (made.failed || made.entry === "failed") notifyFault("warn", loc("keepFailed"));
   } else if (answer.keep && scope === "copy" && (await keepOn(spell, rowKey, answer.die))) {
     await offerToJudge({ caster, spell, rowKey, die: answer.die, lookups });
-  } else if (answer.keep) ui.notifications?.warn(loc("keepFailed"));
+  } else if (answer.keep) notifyFault("warn", loc("keepFailed"));
   if (memo) {
     answers.set(memo, answer.die);
     if (answers.size > REMEMBERED) answers.delete(answers.keys().next().value);

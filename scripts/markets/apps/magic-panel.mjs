@@ -17,6 +17,7 @@ import { refusalText } from "../engine/refusal.mjs";
 import { makeLoc, el } from "../../lib/util.mjs";
 import { priceInputsOf, setListedPrice } from "../../equipment/properties.mjs";
 import { isMagical, magicKindOf, magicKnowledge, markIdentified } from "../../lib/item-model.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -149,7 +150,7 @@ export function buildMagicPanel(item) {
         if (!methodSelect.value) return;
         const result = await identifyAttempt(item, { identifier: chosen, method: methodSelect.value });
         const text = result?.error ? refusalText(result.error, result, "identify.error") : "";
-        if (text) ui.notifications.warn(text);
+        if (text) notifyGuidance("warn", text);
       });
       box.appendChild(btn);
       root.appendChild(box);

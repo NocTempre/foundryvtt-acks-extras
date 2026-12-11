@@ -13,6 +13,7 @@
  */
 import { MODULE_ID } from "./constants.mjs";
 import { importedPacks, isJudgeLine, JUDGE_FOLDER, JUDGE_SHELF_OWNERSHIP, seriesOfLine } from "./library.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /**
  * The sub-folder the importer's world packs are shelved under, inside this
@@ -303,7 +304,7 @@ async function sweepVacated(vacated, { withinOwnTree = false } = {}) {
  */
 export async function restoreCompendiumLibrary({ confirm = true } = {}) {
   if (!game.user?.isGM) {
-    ui.notifications?.warn(game.i18n.localize("ACKS-LIB.library.gmOnly"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-LIB.library.gmOnly"));
     return null;
   }
   const targets = plan();

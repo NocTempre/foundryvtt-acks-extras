@@ -26,6 +26,7 @@ import { VERDICT, castVerdicts, listGate } from "./cast-plan.mjs";
 import { castReading } from "./cast-spell.mjs";
 import { subjectOf } from "../lib/conditions.mjs";
 import { addSpellUseClaimant, removeSpellUseClaimant } from "../lib/patches/spell-use.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The claimant's key on the cast seam. */
 export const CAST_GATE_KEY = `${MODULE_ID}.magic.castGate`;
@@ -39,7 +40,7 @@ const liveDeps = () => ({
   pools: async (actor) => (await import("../classes/casting.mjs")).poolState(actor),
   adjustPool: async (actor, tradition, slotKey) => (await import("../classes/casting.mjs")).adjustPool(actor, tradition, slotKey, 1),
   isGM: () => game.user.isGM,
-  notify: (level, key) => ui.notifications?.[level]?.(game.i18n.localize(`ACKS-MAGIC.cast.notice.${key}`)),
+  notify: (level, key) => notifyGuidance(level, game.i18n.localize(`ACKS-MAGIC.cast.notice.${key}`)),
 });
 
 /**

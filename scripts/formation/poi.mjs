@@ -36,6 +36,7 @@ import {
   HIDDEN_PLACE_FLAG, OPENED_PLACE_OWNERSHIP, districtRelation, expiredNoteIds, noteLabel, poiTravelTurns, promotedPlaceData,
   revealOutcome, ringsTouch, terrainMarkData, transientNoteData, transientOf,
 } from "./poi-logic.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -224,7 +225,7 @@ export function installIncidentCardActions() {
 async function promoteFromCard(button) {
   const note = docOf(button.dataset.noteUuid);
   const t = transientOf(note);
-  if (!t) return void ui.notifications.warn(loc("settlement.poi.markerGone"));
+  if (!t) return void notifyGuidance("warn", loc("settlement.poi.markerGone"));
   const name = await askName(noteLabel(t.text));
   if (name == null) return;
   const actor = await promoteIncident(note, { name });
@@ -322,7 +323,7 @@ export async function travelToPlace(formationId, tokenId, { spend = true } = {})
 export async function pickPoiTarget(formation, { shownOnly = false } = {}) {
   const targets = (formation ? poiTargets(formation) : []).filter((t) => !(shownOnly && t.hidden));
   if (!targets.length) {
-    ui.notifications.warn(loc("settlement.poi.noTargets"));
+    notifyGuidance("warn", loc("settlement.poi.noTargets"));
     return null;
   }
   const tokenId = await pickOne({
@@ -347,7 +348,7 @@ export async function pickAndTravel(formationId) {
   const result = await travelToPlace(formationId, tokenId);
   const refused = hopRefusal(result);
   if (refused === "quiet") return result;
-  if (refused) ui.notifications.warn(loc(`settlement.poi.refused.${refused}`));
+  if (refused) notifyGuidance("warn", loc(`settlement.poi.refused.${refused}`));
   else await announceHop(result, getFormation(formationId), tokenId);
   return result;
 }

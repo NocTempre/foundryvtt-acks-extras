@@ -34,6 +34,7 @@ import { crossingEdits, crossingOf } from "./keying-crossing-logic.mjs";
 import { ROOT, editsFor, railOf, tabOf, withoutReveals } from "./keying-logic.mjs";
 import { sceneEntries } from "./scene-logic.mjs";
 import { derivedInputs, plateNamesOf } from "./session.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * The Things here tab's body and the rail it holds. A window that draws either
@@ -196,7 +197,7 @@ const idOf = (control) => control.closest?.("[data-thing-id]")?.dataset?.thingId
 
 /** Tell the Judge why a change wrote nothing. */
 function refused(refusal) {
-  ui.notifications?.warn(say(`${ROOT}refusal.${refusal}`));
+  notifyGuidance("warn", say(`${ROOT}refusal.${refusal}`));
 }
 
 /** The rail fields that write into the thing's `params`, which the Crossing fieldset owns. */

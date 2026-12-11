@@ -41,6 +41,7 @@ import { KEYING_RAIL_ACTIONS, KEYING_TEMPLATES, bindKeyingRail, railFor } from "
 import { placeOfSession, plateNamesOf, readSession, refImageOf } from "./session.mjs";
 import { ROOT, buildScreen, firstOpenLayer, memberDragData, memberDropOf } from "./screen-logic.mjs";
 import { ROLL_FLAG, sceneReasonText } from "./words.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -292,7 +293,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
   #note(answer, name = "") {
     if (answer?.ok !== false) return;
     const text = sceneReasonText(answer.reason, name);
-    if (text) ui.notifications.warn(text);
+    if (text) notifyGuidance("warn", text);
   }
 
   /** A member dropped on an entry: on a rail, that check; on the card, the first check the member may attempt. */
@@ -300,7 +301,7 @@ export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(
     const name = game.actors?.get(actorId)?.name ?? "";
     const check = layer ?? firstOpenLayer(sceneOptions({ partyId: this.#partyId, actorId }).find((o) => o.key === entryKey));
     if (!check) {
-      ui.notifications.warn(sceneReasonText("scene:notOffered", name));
+      notifyGuidance("warn", sceneReasonText("scene:notOffered", name));
       return;
     }
     this.#note(await assignSceneCheck({ partyId: this.#partyId, actorId, layer: check, entryKey }), name);

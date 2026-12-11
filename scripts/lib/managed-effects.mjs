@@ -12,6 +12,7 @@
  * what is equipped, so an emptied one refills on the next recompute.
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /**
  * Flag key under `flags["acks-extras"]` → the i18n key naming what owns it.
@@ -69,7 +70,7 @@ export function registerManagedEffectGuard() {
     if (options?.[MODULE_ID]?.[AUTHORIZED]) return true;
     const labelKey = managedEffectOwner(effect);
     if (!labelKey) return true;
-    ui.notifications?.warn(
+    notifyGuidance("warn",
       game.i18n.format(`${LANG_PREFIX}.managedEffect.refused`, {
         name: effect.name ?? "",
         owner: game.i18n.localize(labelKey),

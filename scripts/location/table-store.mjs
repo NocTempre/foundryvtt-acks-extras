@@ -12,6 +12,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { countMaterializedDocs as countMaterialized, removeMaterializedDocs as removeMaterialized } from "./table-docs.mjs";
 import { worldLayer } from "../lib/table-codecs.mjs";
 import { decodedDoc, hydratedDocIds, onHydrated, presentDocIds, startTableSource } from "./table-source.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 const SETTING = "importedTables";
 
@@ -177,7 +178,7 @@ export const ruledataImport = {
       // See docs/location/DECISIONS.md, "A write to the table store is verified, not assumed (2026-07-19)".
       const persisted = game.settings.get(MODULE_ID, SETTING);
       if (!persisted?.[key]) {
-        ui.notifications.error(`acks-extras | "${doc.id}" did not persist to world data — check the world's storage and re-import.`);
+        notifyFault("error", `acks-extras | "${doc.id}" did not persist to world data — check the world's storage and re-import.`);
         throw new Error(`${MODULE_ID}: persist verification failed for "${doc.id}"`);
       }
     }

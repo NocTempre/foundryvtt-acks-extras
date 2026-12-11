@@ -13,6 +13,7 @@ import { wireEntryPicker } from "./entry-picker.mjs";
 import { packLabel, importedIdSet, actorEntriesAcrossBooks, familyMemberIds } from "./target.mjs";
 import { importMany } from "./actor-import.mjs";
 import { packLabelsFor, reportImport } from "./rebuild.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** The rows of the running (or last finished) audit, published as it goes. */
 let lastAuditRows = [];
@@ -236,7 +237,7 @@ export async function cookbookDebug(entryId) {
  * one warning.
  */
 export async function cookbookImportIds(ids) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   const wanted = [];
   const declined = [];
   for (const id of ids ?? []) {
@@ -246,7 +247,7 @@ export async function cookbookImportIds(ids) {
     (bookId && ctx.sessionDocs.has(bookId) && actorKindOf(found.entry) ? wanted : declined).push(id);
   }
   if (declined.length) {
-    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.cookbookIdsDeclined`, { n: declined.length, list: declined.join(", ") })}`);
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.cookbookIdsDeclined`, { n: declined.length, list: declined.join(", ") })}`);
   }
   // Already-present ids are filtered out: a monster import always creates, so
   // an unfiltered list would leave two actors claiming one cookbook id.
@@ -256,10 +257,10 @@ export async function cookbookImportIds(ids) {
 
 /** Opens the actor import dialog listing the entries of every open book; GM only. */
 export async function cookbookImport() {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b));
   if (!openBooks.length) {
-    return ui.notifications.warn(
+    return notifyGuidance("warn",
       `${MODULE_ID} | no cookbook book is open this session — connect one first (PoC 2 / unlock dialog).`,
     );
   }
@@ -325,7 +326,7 @@ export async function cookbookImport() {
       label: game.i18n.localize(`${LANG_PREFIX}.ui.cookbookGo`),
       callback: async (event, button) => {
         const picked = [...button.form.querySelectorAll('input[name="sel"]:checked')].map((el) => el.value);
-        if (!picked.length) return ui.notifications.warn(`${MODULE_ID} | nothing selected.`);
+        if (!picked.length) return notifyGuidance("warn", `${MODULE_ID} | nothing selected.`);
         // Re-read: an import may have happened since the marks were drawn.
         const present = await importedIdSet();
         const todo = picked.filter((id) => !present.has(id));
@@ -342,10 +343,10 @@ export async function cookbookImport() {
  * Judge's consent passes.
  */
 export async function cookbookImportMonsters({ confirmed = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates actors).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates actors).`);
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b));
   if (!openBooks.length) {
-    return ui.notifications.warn(
+    return notifyGuidance("warn",
       `${MODULE_ID} | no cookbook book is open this session — connect one first (PoC 2 / unlock dialog).`,
     );
   }

@@ -13,6 +13,7 @@ import { survivalStateOf } from "./provision-day.mjs";
 import { announce } from "./announce.mjs";
 import { forbidden } from "../lib/survival.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -44,7 +45,7 @@ export const barredNames = (barred) => barred.map((b) => b.name).join(", ");
 
 /** Tell the pressing seat the forced march was refused, naming who bars it. */
 export function warnForcedMarchBarred(barred) {
-  ui.notifications?.warn(loc("warn.forcedMarchBarred", { names: barredNames(barred) }));
+  notifyGuidance("warn", loc("warn.forcedMarchBarred", { names: barredNames(barred) }));
 }
 
 /**

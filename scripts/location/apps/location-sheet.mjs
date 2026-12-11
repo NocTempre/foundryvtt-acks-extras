@@ -52,6 +52,7 @@ import { prepareTradeTab, bindTradeTab, TRADE_TAB_ACTIONS } from "../../markets/
 import { prepareResearchTab, bindResearchTab, RESEARCH_TAB_ACTIONS } from "../../magic/research-tab.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { KEYING_ACTIONS, KEYING_TEMPLATES, bindKeyingTab, prepareKeyingTab, takeThingDrop } from "../../scene-search/keying.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
 
@@ -833,7 +834,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     // lost its tables — the persisted market and its labels reappear.
     await this.render(true);
     if (!result.tablesPresent) {
-      ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.location.reloadNoTables"));
+      notifyGuidance("error", game.i18n.localize("ACKS-HENCHMEN.location.reloadNoTables"));
     } else {
       ui.notifications.info(
         game.i18n.format("ACKS-HENCHMEN.location.reloaded", { layers: result.reloaded?.layers ?? 0 })
@@ -895,7 +896,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
 
     // A domain stands above a place: the hold is made from the domain's sheet.
     if (acksExtras.domains?.isDomain?.(actor)) {
-      ui.notifications.warn(game.i18n.format(`${LANG_PREFIX}.place.domainDropped`, { name: actor.name }));
+      notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.place.domainDropped`, { name: actor.name }));
       return;
     }
 
@@ -923,7 +924,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       }
       // The row records who placed it: the Judge, or a player who owns both.
       const entry = await addSpecialHire(this.actor, actor, { origin: game.user.isGM ? "gm" : "owner" });
-      if (!entry) ui.notifications.warn(game.i18n.localize("ACKS-LIB.socket.noGm"));
+      if (!entry) notifyGuidance("warn", game.i18n.localize("ACKS-LIB.socket.noGm"));
       else ui.notifications.info(game.i18n.format("ACKS-HENCHMEN.special.added", { name: actor.name }));
       return;
     }
@@ -1073,7 +1074,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       demographics.push({ culture, weight });
     }
     if (!demographics.length) {
-      ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.location.mixNoCultures", { name: table.name }));
+      notifyGuidance("warn", game.i18n.format("ACKS-HENCHMEN.location.mixNoCultures", { name: table.name }));
       return;
     }
     await writePlaceList(this.actor, "setRows", { list: "demographics", rows: demographics });
@@ -1135,7 +1136,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onInfluenceHere() {
     const speaker = await pickEmployer(null, { title: game.i18n.localize("ACKS-HENCHMEN.influence.pickSpeaker") });
     if (!speaker) {
-      ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.influence.noSpeaker"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.influence.noSpeaker"));
       return;
     }
     openInfluenceFor(speaker, this.actor);
@@ -1318,7 +1319,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   /** Roll this lair's encounter on the wilderness line; a refusal that has words is said on the sheet and the group opens from its row. */
   static async #onRollLair() {
     const result = await rollLair(this.actor);
-    if (!result.ok && result.text) ui.notifications.warn(result.text);
+    if (!result.ok && result.text) notifyGuidance("warn", result.text);
     this.render();
   }
 
@@ -1488,7 +1489,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     if (!itemId) return;
     if (this.#houseRowBlocked(itemId, ownerUuid)) return;
     if (!owner) {
-      ui.notifications.warn(loc("storage.noClaimant"));
+      notifyGuidance("warn", loc("storage.noClaimant"));
       return;
     }
     // A pick survives the sheet's redraws, so a typed amount is read from the
@@ -1506,7 +1507,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
     const ownerUuid = target.closest("[data-owner-uuid]")?.dataset.ownerUuid ?? "";
     const owner = this.#claimant(ownerUuid);
     if (!owner) {
-      ui.notifications.warn(loc("storage.noClaimant"));
+      notifyGuidance("warn", loc("storage.noClaimant"));
       return;
     }
     const spec = storage()
@@ -1532,7 +1533,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onDepositHere() {
     const mine = game.actors.filter((a) => a.type === ACTOR_TYPE.character && a.isOwner);
     if (!mine.length) {
-      ui.notifications.warn(loc("storage.noCharacter"));
+      notifyGuidance("warn", loc("storage.noCharacter"));
       return;
     }
     await openStashDialog(mine, this.actor);
@@ -1543,7 +1544,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   static async #onPayHouse() {
     const mine = game.actors.filter((a) => a.type === ACTOR_TYPE.character && a.isOwner);
     if (!mine.length) {
-      ui.notifications.warn(loc("storage.pay.noCharacter"));
+      notifyGuidance("warn", loc("storage.pay.noCharacter"));
       return;
     }
     await openStashDialog(mine, this.actor, { mode: "pay" });
@@ -1585,7 +1586,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
       // house. `stockProvider` stamps it (`storedItems` lists only flagged
       // rows) and folds a stack into the house's own.
       if (!this.actor.isOwner) {
-        ui.notifications.warn(loc("storage.dropNeedsOwner"));
+        notifyGuidance("warn", loc("storage.dropNeedsOwner"));
         return null;
       }
       // The variations the item holds are documents beside it: they are filed with it, concealed ones as they are.

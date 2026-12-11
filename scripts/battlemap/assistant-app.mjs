@@ -29,6 +29,7 @@ import { climateLabelFor, layerLabelFor, paintableValues } from "./terrain-paint
 import { DISTANCE_UNITS, isExpeditionScale, sceneFeetPerCell } from "../lib/distance-units.mjs";
 import { CLIMATES } from "../formation/weather.mjs";
 import { makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -1229,7 +1230,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
   static async #onBake() {
     const fit = this.fit;
     if (!canvas?.scene) {
-      ui.notifications.warn(loc("bake.noScene"));
+      notifyGuidance("warn", loc("bake.noScene"));
       return;
     }
     const result = await bakeCorrectedBackground(canvas.scene, fit);
@@ -1256,7 +1257,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
       return;
     }
     const missing = loc("tokens.missingFrontage");
-    ui.notifications.warn(loc("tokens.rescaledKept", { count, kept, missing }));
+    notifyGuidance("warn", loc("tokens.rescaledKept", { count, kept, missing }));
   }
 
   /**
@@ -1268,7 +1269,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     if (count > 0) {
       const size = name ? loc("tokens.sizeNamed", { name, w: figure(w), h: figure(h) }) : loc("tokens.sizeFeet", { w: figure(w), h: figure(h) });
       ui.notifications.info(loc("tokens.applied", { count, size }));
-    } else ui.notifications.warn(loc("tokens.noneSelected"));
+    } else notifyGuidance("warn", loc("tokens.noneSelected"));
   }
 
   /** A size-category chip stamps the footprint it was drawn with, both sides, and names its category in the notice. */
@@ -1286,7 +1287,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
     const field = this.element?.querySelector?.('input[name="customFeet"]');
     const typed = Number(field ? field.value : this.opts.customFeet);
     if (!(typed > 0)) {
-      ui.notifications.warn(loc("tokens.customNeeded"));
+      notifyGuidance("warn", loc("tokens.customNeeded"));
       return;
     }
     this.opts.customFeet = typed;
@@ -1296,7 +1297,7 @@ export default class BattlemapAssistant extends HandlebarsApplicationMixin(Appli
   static async #onResetFootprints() {
     const count = await resetSelectedFootprints();
     if (count > 0) ui.notifications.info(loc("tokens.resetDone", { count }));
-    else ui.notifications.warn(loc("tokens.noneSelected"));
+    else notifyGuidance("warn", loc("tokens.noneSelected"));
   }
 }
 

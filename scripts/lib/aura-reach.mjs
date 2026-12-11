@@ -45,6 +45,7 @@ import { fightsOf } from "./actor-read.mjs";
 import { conditionSet } from "./conditions.mjs";
 import { engagementFeet, feetToUnits, sceneFeetPerCell } from "./distance-units.mjs";
 import { postToJudges } from "./roll-audience.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -306,7 +307,7 @@ const ownersOf = (doc) => (game.users ?? []).filter((u) => doc?.testUserPermissi
 /** A Judge's whispered line, or a notification, for a refusal. */
 function say(reason, { judge }) {
   const text = loc(`aura.refused.${reason}`);
-  (judge ? ui.notifications?.warn : ui.notifications?.error)?.call(ui.notifications, text);
+  notifyGuidance(judge ? "warn" : "error", text);
 }
 
 /**

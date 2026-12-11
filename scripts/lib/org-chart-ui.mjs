@@ -30,6 +30,7 @@ import { packIdOfUuid } from "./summons-logic.mjs";
 import { outputActorType } from "./template-generate.mjs";
 import { docOf, escape, makeLoc } from "./util.mjs";
 import { confirmDelete } from "./confirm-delete.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(ORG_LANG_PREFIX);
 
@@ -535,7 +536,7 @@ async function targetOf(target) {
 function refuse(result, scope = "refused", { service = false } = {}) {
   const keys = [...(service ? [`${ORG_LANG_PREFIX}.service.${scope}.${result.reason}`] : []), `${ORG_LANG_PREFIX}.${scope}.${result.reason}`];
   const key = keys.find((k) => game.i18n.has(k));
-  ui.notifications.warn(key ? game.i18n.format(key, { name: result.name ?? "" }) : loc("refused.other"));
+  notifyGuidance("warn", key ? game.i18n.format(key, { name: result.name ?? "" }) : loc("refused.other"));
   return result;
 }
 
@@ -688,7 +689,7 @@ async function onEditDone(_event, target) {
     if (troop && troop.value !== troop.dataset.was) {
       const uuid = await services.get("org-chart")?.prototypeFor?.(stack, troop.value);
       if (uuid) change.prototype = uuid;
-      else ui.notifications.warn(loc("edit.noTroop"));
+      else notifyGuidance("warn", loc("edit.noTroop"));
     }
     if (change.count !== undefined || change.prototype !== undefined) stacks.push(change);
   }
@@ -727,9 +728,9 @@ async function onRollCount(_event, target) {
     if (!result.ok) refuse(result);
     else {
       // The Judges are whispered the map's case by `org.editRow`; the seat that pressed is told here, whoever it is.
-      if (result.warnings?.includes("onMap")) ui.notifications.warn(loc("edit.onMap", { name: group.name }));
+      if (result.warnings?.includes("onMap")) notifyGuidance("warn", loc("edit.onMap", { name: group.name }));
       const floor = dieFloorOf(stack, change);
-      if (floor !== null) ui.notifications.warn(loc("edit.dieFloored", { name: die.name || group.name, bodies: floor }));
+      if (floor !== null) notifyGuidance("warn", loc("edit.dieFloored", { name: die.name || group.name, bodies: floor }));
     }
     await render(this);
     restoreFormDrafts(this, drafts);
@@ -780,7 +781,7 @@ async function onMakeLeader(_event, target) {
   const result = await org.editRow(host, key, { officer: { officer: uuid, moraleBonus, leaderIfBlank: true } });
   if (!result.ok) {
     refuse(result);
-    ui.notifications.warn(loc("refused.leaderUnlinked", { name: docOf(uuid)?.name ?? uuid }));
+    notifyGuidance("warn", loc("refused.leaderUnlinked", { name: docOf(uuid)?.name ?? uuid }));
   }
   render(this);
 }
@@ -826,7 +827,7 @@ async function onAddOfficer(_event, target) {
   const result = await org.editRow(host, key, { officer: officerChangeOf(actor.uuid) });
   if (!result.ok) {
     refuse(result);
-    ui.notifications.warn(loc("refused.leaderUnlinked", { name: actor.name ?? actor.uuid }));
+    notifyGuidance("warn", loc("refused.leaderUnlinked", { name: actor.name ?? actor.uuid }));
   }
   render(this);
 }
@@ -985,7 +986,7 @@ async function onMakeHostLeader() {
   } catch (err) {
     console.warn(`${MODULE_ID} | a leader could not be linked to its faction`, err);
     refuse({ reason: "failed" });
-    ui.notifications.warn(loc("refused.leaderUnlinked", { name: docOf(uuid)?.name ?? uuid }));
+    notifyGuidance("warn", loc("refused.leaderUnlinked", { name: docOf(uuid)?.name ?? uuid }));
   }
   render(this);
 }
@@ -1054,7 +1055,7 @@ async function onSendOut(_event, target) {
   const { host, key } = await targetOf(target);
   if (!host) return;
   const places = [...(game.actors ?? [])].filter((a) => isLocation(a) && Array.isArray(a.system?.roster));
-  if (!places.length) return ui.notifications.warn(loc("send.noPlace"));
+  if (!places.length) return notifyGuidance("warn", loc("send.noPlace"));
   const content = await foundry.applications.handlebars.renderTemplate(`modules/${MODULE_ID}/templates/lib/org-send-out.hbs`, { places: places.map((p) => ({ uuid: p.uuid, name: p.name })) });
   const { DialogV2 } = foundry.applications.api;
   const picked = await DialogV2.prompt({
@@ -1280,7 +1281,7 @@ async function onStartChart() {
   const result = await org.startChart(this.actor);
   if (!result.ok) {
     if (!MOVE_REFUSALS.has(result.reason)) return refuse(result);
-    ui.notifications.warn(game.i18n.format(`${GROUP_LANG_PREFIX}.move.refused.${result.reason}`, { name: result.name ?? "", n: result.n ?? 0 }));
+    notifyGuidance("warn", game.i18n.format(`${GROUP_LANG_PREFIX}.move.refused.${result.reason}`, { name: result.name ?? "", n: result.n ?? 0 }));
     return render(this);
   }
   undos.hold(this, result.step);

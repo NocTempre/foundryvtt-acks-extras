@@ -8,6 +8,7 @@ import { executeEntry } from "../executor.mjs";
 import { holdingLive, verifyDoc } from "../book-handle.mjs";
 import { holdingPresses } from "../entry-press.mjs";
 import { data, ctx, cookbookEntry, bookOf, bookLabel } from "./state.mjs";
+import { notifyFault } from "../../lib/notify.mjs";
 
 /** The open read hold (`holdingReads`): executed nodes by session doc, then entry id, and the counts it logs. */
 let heldReads = null;
@@ -24,7 +25,7 @@ function sayOwed() {
     const books = [...owed].filter(([, n]) => n[field]);
     if (!books.length) return;
     const n = books.reduce((sum, [, count]) => sum + count[field], 0);
-    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, books: books.map(([id]) => bookLabel(id)).join(", ") })}`);
+    notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.${key}`, { n, books: books.map(([id]) => bookLabel(id)).join(", ") })}`);
   };
   try {
     say("owedPictures", "pictures");

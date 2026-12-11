@@ -29,6 +29,7 @@ import { abilitySurfaceIndex, editionName, trainingEffect } from "./classes.mjs"
 import { abilityIcon } from "./abilities.mjs";
 import { COMMUNITY_EDITION, communityClass } from "./post-classes.mjs";
 import { clergyClass, mintedSpell } from "./post-clergy.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /** The System Compatibility Guide's row for a spell's name, or null. */
 const spellConversion = (name) => {
@@ -213,9 +214,9 @@ const figureLine = (m) => [m.figure, m.type ?? m.letters ?? "", m.value ?? ""].f
  * @returns {Promise<object[]>} the documents made
  */
 export async function importCommunityClasses({ quiet = false } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   if (!globalThis.CONFIG?.Item?.dataModels?.[CLASS_TYPE]) {
-    ui.notifications?.warn(`${MODULE_ID} | the class item type is not registered in this world.`);
+    notifyFault("warn", `${MODULE_ID} | the class item type is not registered in this world.`);
     return [];
   }
   const plans = await planAll();
@@ -284,7 +285,7 @@ export async function importCommunityClasses({ quiet = false } = {}) {
  * @returns {Promise<number>} how many documents were rewritten
  */
 export async function cookbookUpdateCommunityClasses({ confirm = true, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (rewrites items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (rewrites items).`);
   const targets = [];
   for (const plan of (await planAll()).filter((p) => p.data)) {
     const item = await importedItem(plan.report.id);

@@ -26,6 +26,7 @@ import { beginEpisode } from "./lost-episode.mjs";
 import { confirmDiscovery } from "./lost-dialog.mjs";
 import { addSighting } from "./sightings.mjs";
 import { naturalDecidedLine } from "../lib/throws.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -56,7 +57,7 @@ export async function beginFromCard(formation, { begin = beginEpisode } = {}) {
   if (t.lost.phase) return null;
   const here = beliefHex(formation, t);
   if (!here) {
-    ui.notifications?.warn(loc("lost.needHex"));
+    notifyGuidance("warn", loc("lost.needHex"));
     return null;
   }
   return begin(formation, { day: t.dayCount, anchor: here, trueOffset: here });

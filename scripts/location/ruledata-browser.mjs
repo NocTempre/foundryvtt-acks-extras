@@ -21,6 +21,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { listEntries, entryCite, entryData, exportEntry, parseDrop, groupEntries, focusPlan, tableLabel } from "./table-docs.mjs";
 import { setOverride, clearOverride, hasOverride, overrideMeta, mayWriteStore } from "./table-store.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -153,7 +154,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
     const entry = this.#entry(key);
     if (!entry || entry.readOnly) return;
     if (!mayWriteStore()) {
-      ui.notifications.warn(game.i18n.localize("ACKS-LOCATION.browser.needsSettings"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-LOCATION.browser.needsSettings"));
       return;
     }
     const dropData = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
@@ -163,7 +164,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.overridden", { key: entry.key, name: sourceName }));
       this.render();
     } catch (err) {
-      ui.notifications.error(`${MODULE_ID} | ${err.message}`);
+      notifyFault("error", `${MODULE_ID} | ${err.message}`);
     }
   }
 
@@ -176,7 +177,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.exported", { key: entry.key, kind }));
       doc?.sheet?.render(true);
     } catch (err) {
-      ui.notifications.error(`${MODULE_ID} | ${err.message}`);
+      notifyFault("error", `${MODULE_ID} | ${err.message}`);
     }
   }
 
@@ -221,7 +222,7 @@ export class RuledataBrowser extends HandlebarsApplicationMixin(ApplicationV2) {
             await setOverride(entry.docId, entry.tableId, parsed, { sourceName: "manual edit" });
             ui.notifications.info(game.i18n.format("ACKS-LOCATION.browser.overridden", { key: entry.key, name: "edit" }));
           } catch (err) {
-            ui.notifications.error(`${MODULE_ID} | ${err.message}`);
+            notifyFault("error", `${MODULE_ID} | ${err.message}`);
           }
         },
       },

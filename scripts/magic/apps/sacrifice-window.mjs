@@ -22,6 +22,7 @@ import { OP, stateOf, diffJudge, touchesRecord } from "../sacrifice-record.mjs";
 import { WatchMixin } from "../../lib/watch-mixin.mjs";
 import { casterFacts, victimsOf, tablesNow, sacrificeCites, sacrifice, creatureOf, holdsCreature, loc, announce } from "../sacrifice-live.mjs";
 import { openWindows, readRecord, writeRecord, clearRecord, refusal } from "../sacrifice-record-live.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -161,7 +162,7 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
 
   /** Tell the user a write of the record was refused. */
   #refused(result) {
-    if (result?.ok === false) ui.notifications?.warn(refusal(result.reason));
+    if (result?.ok === false) notifyGuidance("warn", refusal(result.reason));
   }
 
   /** A drop on the bucket: a creature or a token, once, other than the caster itself; it is written through the record, which a Player's seat has the GM's client do. */
@@ -233,7 +234,7 @@ export class SacrificeWindow extends WatchMixin(HandlebarsApplicationMixin(Appli
       if (!result.nothing) await clearRecord(this.#actor);
     } catch (err) {
       console.error(`${MODULE_ID} | the sacrifice failed`, err);
-      ui.notifications?.error(game.i18n.localize(`${LANG_PREFIX}.sacrifice.refused.failed`));
+      notifyFault("error", game.i18n.localize(`${LANG_PREFIX}.sacrifice.refused.failed`));
     } finally {
       this.#acting = false;
       this.render();

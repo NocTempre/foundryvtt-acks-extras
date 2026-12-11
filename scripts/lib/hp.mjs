@@ -20,6 +20,7 @@ import { renderRollCard } from "./roll-card.mjs";
 import { postToJudges, showDice } from "./roll-audience.mjs";
 import { HP_MODE, HP_REASON, hpEligibility, keepsOwnHitPoints, planHpChange, recreatedHitPointsPatch } from "./hp-logic.mjs";
 import { deployedTree, isGroupActor } from "./group-logic.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -344,7 +345,7 @@ export async function adjustTargets(
 ) {
   const { targets: owned, refused } = resolveForSeat(from);
   if (refused) {
-    ui.notifications?.warn(loc("hp.noneOwned"));
+    notifyGuidance("warn", loc("hp.noneOwned"));
     return null;
   }
   const targets = owned.filter((t) => !t.reason && t.hp);

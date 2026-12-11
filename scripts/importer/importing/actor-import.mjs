@@ -35,6 +35,7 @@ import {
   bindLegacyMonster, bindNpc, artWanted,
 } from "./monster.mjs";
 import { laddersForEntry, liftBookSpells, abilitySurfaceIndex } from "./classes.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * Run a list of entry ids through importOne with a progress bar, at most
@@ -594,7 +595,7 @@ export async function resolveCompanions(effects) {
  * Safe to re-run: a slot already holding an actor is never touched.
  */
 export async function cookbookFillCompanions() {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
   let filled = 0;
   // A slot that resolves imports the creature from the seat's book: an actor
   // import under another name.

@@ -37,6 +37,7 @@ import { CONTROL_PICKS } from "../lib/summons-logic.mjs";
 import { castSummons } from "../lib/summons.mjs";
 import { docOf as lookup, makeLoc, unset, isUnset } from "../lib/util.mjs";
 import * as services from "../lib/services.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 export { CONTROL_PICKS, isUnset as isUnsetValue };
 
@@ -287,7 +288,7 @@ export const controlFocus = {
  */
 export async function pressControl(message, outcome, deps = {}) {
   const relay = deps.relay ?? (async (payload) => (await import("../lib/sockets.mjs")).executeAsGM(HELD_END_HANDLER, payload));
-  const warn = deps.warn ?? ((text) => ui.notifications.warn(text));
+  const warn = deps.warn ?? ((text) => notifyGuidance("warn", text));
   const info = deps.info ?? ((text) => ui.notifications.info(text));
   const answer = await relay({ op: "setControl", messageId: message.id, outcome });
   if (!answer) return null;

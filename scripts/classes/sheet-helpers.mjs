@@ -9,6 +9,7 @@ import { LANG_PREFIX } from "./constants.mjs";
 import { ARMOR_LADDER } from "../equipment/config.mjs";
 import { findByRefAsync } from "./registry.mjs";
 import { rowListUpdate } from "../lib/sheet-rows.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** Set on the drop zone under the cursor while a drag is over it. */
 export const DROPPING_CLASS = "acks-extras-classes-dropping";
@@ -73,7 +74,7 @@ export function bindDropHighlight(element) {
 export async function openRef(ref) {
   const doc = await findByRefAsync(ref);
   if (doc?.sheet) doc.sheet.render(true);
-  else ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.sheet.unresolvedRef`));
+  else notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.sheet.unresolvedRef`));
 }
 
 /**
@@ -113,7 +114,7 @@ export function rowActions(defaultsOf) {
 
 /** The notice a drop this list does not take raises; `whatKey` names what it does take (`sheet.what.<key>`). */
 export function rejectDrop(dropped, whatKey) {
-  ui.notifications?.warn(
+  notifyGuidance("warn",
     game.i18n.format(`${LANG_PREFIX}.sheet.dropNotAccepted`, {
       name: dropped?.name ?? "",
       what: game.i18n.localize(`${LANG_PREFIX}.sheet.what.${whatKey}`),

@@ -63,6 +63,7 @@ import { landCoin, refuseGoods } from "../bundles.mjs";
 import { PicksMixin } from "../picks.mjs";
 import { WatchMixin } from "../watch-mixin.mjs";
 import { enrichFor } from "../secrets.mjs";
+import { notifyGuidance } from "../notify.mjs";
 
 const { DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -316,7 +317,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     if (group === this.actor.uuid) return;
     const from = await fromUuid(group);
     const result = await groups.moveStack(from, this.actor, stackKey);
-    if (!result.ok) return ui.notifications.warn(loc(`move.refused.${result.reason}`, result));
+    if (!result.ok) return notifyGuidance("warn", loc(`move.refused.${result.reason}`, result));
     ui.notifications.info(loc("move.done", { name: result.name, group: this.actor.name }));
   }
 
@@ -363,7 +364,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
   async _onDropActor(_event, dropped) {
     if (!dropped) return null;
     if (dropped.uuid === this.actor.uuid || groups.isGroup(dropped)) {
-      ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.badPrototype"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.badPrototype"));
       return null;
     }
     // Read before the dialog a family opens.
@@ -391,7 +392,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     const pins = await GroupSheet.askVariantPins(template);
     if (!pins) return null;
     const created = await generateFromTemplate(template, { pins });
-    if (!created) ui.notifications.warn(game.i18n.localize("ACKS-LIB.template.warn.rejected"));
+    if (!created) notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.rejected"));
     return created;
   }
 
@@ -495,7 +496,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     const stackKey = GroupSheet.#stackKey(target);
     if (!stackKey) return;
     const scene = game.scenes?.viewed;
-    if (!scene) return ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.noScene"));
+    if (!scene) return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noScene"));
     const made = await groups.deploy(this.actor, scene, { stackKey, count: GroupSheet.#count(target), ...groups.deployAnchor(this.actor, scene) });
     ui.notifications.info(game.i18n.format("ACKS-LIB.group.info.deployed", { n: made.length }));
     this.render();
@@ -546,7 +547,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     const stackKey = GroupSheet.#stackKey(target);
     if (!stackKey) return;
     const member = await groups.materializeMember(this.actor, stackKey);
-    if (!member) ui.notifications.warn(groups.materializeRefusal(this.actor, stackKey));
+    if (!member) notifyGuidance("warn", groups.materializeRefusal(this.actor, stackKey));
     this.render();
   }
 
@@ -554,7 +555,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     const stackKey = GroupSheet.#stackKey(target);
     if (!stackKey) return;
     const n = await groups.applyCasualties(this.actor, stackKey, GroupSheet.#count(target));
-    if (!n) ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.noBodies"));
+    if (!n) notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noBodies"));
     this.render();
   }
 
@@ -623,7 +624,7 @@ export class GroupSheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
   static async #onRollEncounter(event, target) {
     const stack = this.actor.system.stackOf(GroupSheet.#stackKey(target));
     if (!stack) return;
-    const refused = (result) => result.reason === "noChance" || ui.notifications.warn(loc(`roll.refused.${result.reason}`, result));
+    const refused = (result) => result.reason === "noChance" || notifyGuidance("warn", loc(`roll.refused.${result.reason}`, result));
     const refusal = rollRefusal(this.actor, stack);
     if (refusal) return refused(refusal);
     const choice = await GroupSheet.#askRoll(stack);

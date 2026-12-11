@@ -20,6 +20,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { buildPointerCatcher } from "./pointer-catcher.mjs";
 import { nearestPointOnSegment } from "./wall-geometry.mjs";
 import { centreOfToken, pointGapFeet } from "./distance-units.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /** Half the side of a door control's hit square, in scene units at a UI scale of one (core draws the square 44 wide around the door's midpoint). */
 export const DOOR_HALF = 22;
@@ -179,7 +180,7 @@ export async function pickDoor({ caster = null, casterToken = null, rangeFeet = 
       const refuse = (reason) => {
         const words = text.refused?.(reason) ?? reason;
         banner.set(words, true);
-        ui.notifications?.warn(words);
+        notifyGuidance("warn", words);
       };
 
       catcher = buildPointerCatcher(container, {
@@ -192,7 +193,7 @@ export async function pickDoor({ caster = null, casterToken = null, rangeFeet = 
           if (!door) return;
           const verdict = verdictOf(door);
           if (!verdict.ok) return refuse(verdict.reason);
-          if (verdict.warn) ui.notifications?.warn(text.far ?? verdict.warn);
+          if (verdict.warn) notifyGuidance("warn", text.far ?? verdict.warn);
           finish({ wallId: door.wallId, sceneId: scene.id, ...(verdict.over ? { over: true } : {}) });
         },
         move: (ev) => {

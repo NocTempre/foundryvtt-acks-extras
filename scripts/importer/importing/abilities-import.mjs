@@ -23,6 +23,7 @@ import { allAbilities, idForName, abilityNameIndex } from "./abilities.mjs";
 import { laddersForEntry } from "./classes.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { importAbility, abilityData, resolveCompanions } from "./actor-import.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /* -------------------------------------------- */
 /*  Bulk import / update                        */
@@ -35,12 +36,12 @@ import { importAbility, abilityData, resolveCompanions } from "./actor-import.mj
  * open is passed over, and the closing notice says how many.
  */
 export async function cookbookImportAbilitiesDialog() {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   const rows = [];
   for (const [id, e] of abilityEntries()) {
     rows.push({ id, name: e.name, cite: e.cite, book: e.book, category: e.meta?.category ?? "proficiency", alias: !!e.aliasOf, deprecated: !!e.meta?.deprecated });
   }
-  if (!rows.length) return ui.notifications.warn(`${MODULE_ID} | no abilities in the shipped cookbook.`);
+  if (!rows.length) return notifyFault("warn", `${MODULE_ID} | no abilities in the shipped cookbook.`);
   rows.sort((a, b) => a.name.localeCompare(b.name));
 
   // The present marks read the shelf the import writes to.
@@ -94,7 +95,7 @@ export async function cookbookImportAbilitiesDialog() {
       label: game.i18n.localize(`${LANG_PREFIX}.ui.abilGo`),
       callback: async (event, button) => {
         const picked = [...button.form.querySelectorAll('input[name="sel"]:checked')].map((el) => el.value);
-        if (!picked.length) return ui.notifications.warn(`${MODULE_ID} | nothing selected.`);
+        if (!picked.length) return notifyGuidance("warn", `${MODULE_ID} | nothing selected.`);
         const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressAbilities`), picked.length);
         let done = 0;
         const passed = passedOver();
@@ -119,9 +120,9 @@ export async function cookbookImportAbilitiesDialog() {
 
 /** GM: import every shipped ability as a shared, deduped item. */
 export async function cookbookImportAbilities({ only = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
   const ids = cookbookAbilityIds().filter((id) => !only || only.has(id));
-  if (!ids.length) return ui.notifications.warn(`${MODULE_ID} | no abilities in the shipped cookbook.`);
+  if (!ids.length) return notifyFault("warn", `${MODULE_ID} | no abilities in the shipped cookbook.`);
   const bar = progressBar(game.i18n.localize(`${LANG_PREFIX}.ui.progressAbilities`), ids.length);
   let made = 0;
   let reused = 0;
@@ -291,9 +292,9 @@ async function placeGeneratedBeside(holder, id, built) {
  * @param {object|null} [opts.repair] a `repairTally` to count into
  */
 export async function cookbookUpdateAbilities({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
   const index = abilityNameIndex();
-  if (!index.size) return ui.notifications.warn(`${MODULE_ID} | no abilities in the shipped cookbook.`);
+  if (!index.size) return notifyFault("warn", `${MODULE_ID} | no abilities in the shipped cookbook.`);
 
   // Which definitions the world already holds: the signal that resolves a name collision.
   const present = new Set((await importedIndex()).keys());
@@ -498,7 +499,7 @@ export async function danglingAbilities() {
  * GM: remove those items, after listing exactly what will go in a confirm dialog.
  */
 export async function cookbookPruneAbilities() {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
   const stale = await danglingAbilities();
   if (!stale.length) return ui.notifications.info(`${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.ui.pruneNone`)}`);
   const rows = stale
@@ -541,7 +542,7 @@ export function registerAbilityDirectoryButtons() {
           await run();
         } catch (err) {
           console.error(`${MODULE_ID} | ability tools`, err);
-          ui.notifications.error(`${MODULE_ID} | ${err.message}`);
+          notifyFault("error", `${MODULE_ID} | ${err.message}`);
         } finally {
           for (const x of bar.querySelectorAll("button")) x.disabled = false;
         }

@@ -53,6 +53,7 @@ import { ATTACK_KINDS } from "../conditions.mjs";
 import { DAMAGE_TYPES, ITEM_TYPE } from "../vocab.mjs";
 import { silverOf } from "../damage-type.mjs";
 import { gateVerdict } from "../typed-modifiers.mjs";
+import { notifyFault, notifyGuidance } from "../notify.mjs";
 
 /** The attack kind a spell's damage is made under. Core has three; this is the fourth, registered by this seam. */
 export const MAGIC_ATTACK_TYPE = "magic";
@@ -984,7 +985,7 @@ export function retargetContext(ctx, target) {
 async function onMakeAttackThrow(wrapped, options = {}) {
   const throwValue = this.system?.attack?.throw;
   if (typeof throwValue !== "number" || !Number.isFinite(throwValue)) {
-    globalThis.ui?.notifications?.warn(game.i18n.format("ACKS-LIB.attack.noThrow", { name: this.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-LIB.attack.noThrow", { name: this.name }));
     return null;
   }
   await contributorsReady({ actor: this, item: options.item ?? null });
@@ -1166,7 +1167,7 @@ function onWeaponDamageFormula(wrapped, mode) {
   const key = `${item?.uuid}|${formula}`;
   if (!reportedDamage.has(key)) {
     reportedDamage.add(key);
-    globalThis.ui?.notifications?.warn(game.i18n.format("ACKS-LIB.attack.badDamage", { item: item?.name ?? "", formula }));
+    notifyFault("warn", game.i18n.format("ACKS-LIB.attack.badDamage", { item: item?.name ?? "", formula }));
   }
   return "";
 }

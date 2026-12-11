@@ -61,6 +61,7 @@ import { BOOK_ART_SOURCE } from "./book-art.mjs";
 import { importMany, importOne } from "./actor-import.mjs";
 import { cookbookImportAbilities, cookbookUpdateAbilities } from "./abilities-import.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /* -------------------------------------------- */
 /*  Repair in place                             */
@@ -465,7 +466,7 @@ async function repairShelf(shelf, { tally, quiet = false, ask = null }) {
   const run = SHELF_REFILL[shelf];
   const tableRun = TABLE_REPAIRS[shelf];
   if (!tableRun && !REPAIR_RUNS[run]) {
-    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.repairShelfRebuildOnly`, { shelf })}`);
+    notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.repairShelfRebuildOnly`, { shelf })}`);
     return null;
   }
   const prefixes = shelfPrefixes(shelf);
@@ -814,7 +815,7 @@ async function runMerged(pass, { decision = null, tally = null, finish = null, c
  */
 export async function cookbookReimportShelf(shelf = null, { mode, ask = null, decision = null, tally = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportShelf");
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
   if (!shelf) {
     const groups = rebuildOptions();
     const optionsOf = (rows) => rows.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
@@ -832,7 +833,7 @@ export async function cookbookReimportShelf(shelf = null, { mode, ask = null, de
       },
     });
   }
-  if (!SHELF_REFILL[shelf]) return ui.notifications.warn(`${MODULE_ID} | "${shelf}" is not a shelf that can be rebuilt on its own.`);
+  if (!SHELF_REFILL[shelf]) return notifyGuidance("warn", `${MODULE_ID} | "${shelf}" is not a shelf that can be rebuilt on its own.`);
   return runMerged((t, at) => repairShelf(shelf, { tally: t, quiet: !at.first, ask }), { decision, tally, choose });
 }
 
@@ -896,7 +897,7 @@ export function runRebuildPick(value, mode) {
  */
 export async function cookbookReimportEverything(mode, { decision = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportEverything");
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
   const t = (key, data) => game.i18n.format(`${LANG_PREFIX}.ui.${key}`, data ?? {});
   const adventures = new Set();
   const adventureList = await adventureBooks();
@@ -986,10 +987,10 @@ export const reimportableBooks = () => {
  */
 export async function cookbookReimportBook(bookId, { mode, ask = null, decision = null, tally = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportBook");
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
   const label = BOOKS[bookId]?.label ?? bookId;
   if (!(await verifiedBook(bookId))) {
-    return ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.reimportNotConnected`, { book: label })}`);
+    return notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.reimportNotConnected`, { book: label })}`);
   }
   return runMerged((t, at) => repairBook(bookId, label, { tally: t, quiet: !at.first, ask }), { decision, tally, choose });
 }
@@ -1302,11 +1303,11 @@ async function adventureForceCensus(bookId) {
  */
 export async function cookbookReimportAdventure(bookId, { mode, ask = null, decision = null, tally = null, choose = null } = {}) {
   ignoredMode(mode, "cookbookReimportAdventure");
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (writes over imported documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (writes over imported documents).`);
   const label = bookLabel(bookId);
   const t = (key, data) => game.i18n.format(`${LANG_PREFIX}.ui.${key}`, data ?? {});
-  if (!bookIsJudges(bookId) || !data.books.has(bookId)) return ui.notifications.warn(`${MODULE_ID} | ${t("reimportAdventureNotJudges", { book: label })}`);
-  if (!(await verifiedBook(bookId))) return ui.notifications.warn(`${MODULE_ID} | ${t("reimportNotConnected", { book: label })}`);
+  if (!bookIsJudges(bookId) || !data.books.has(bookId)) return notifyGuidance("warn", `${MODULE_ID} | ${t("reimportAdventureNotJudges", { book: label })}`);
+  if (!(await verifiedBook(bookId))) return notifyGuidance("warn", `${MODULE_ID} | ${t("reimportNotConnected", { book: label })}`);
   const pass = async (passTally, { first }) => {
     if (first) {
       const { written, left, markets } = await adventureForceCensus(bookId);
@@ -1326,7 +1327,7 @@ export async function cookbookReimportAdventure(bookId, { mode, ask = null, deci
     const { steps, errors } = await runAdventureBookSteps(bookId, { force: true, tally: passTally, adventure: false });
     if (first) {
       const tail = errors.length ? t("reimportAdventureErrors", { n: errors.length }) : "";
-      ui.notifications[errors.length ? "warn" : "info"](`${MODULE_ID} | ${t("reimportAdventureRepaired", { book: label, steps: steps.length, errors: tail })}`);
+      notifyFault(errors.length ? "warn" : "info", `${MODULE_ID} | ${t("reimportAdventureRepaired", { book: label, steps: steps.length, errors: tail })}`);
     }
     return { book: bookId, steps, errors };
   };
@@ -1869,7 +1870,7 @@ function claimedEntryIds(docs) {
  * "The entry picker runs each importer over the ticked entries only".
  */
 export async function cookbookReimportEntries() {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (deletes and creates documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (deletes and creates documents).`);
   const docs = { Actor: await importedDocs("Actor"), Item: await importedDocs("Item") };
   const have = claimedEntryIds([...docs.Actor, ...docs.Item]);
 
@@ -1902,7 +1903,7 @@ export async function cookbookReimportEntries() {
     return `<div class="acks-extras-importer-book-head">${esc(group)} (${entries.length})</div>${rows}`;
   }).join("");
 
-  if (!total) return ui.notifications.warn(`${MODULE_ID} | nothing importable is compiled into this build.`);
+  if (!total) return notifyGuidance("warn", `${MODULE_ID} | nothing importable is compiled into this build.`);
 
   const content = `
     <p class="notes">${game.i18n.format(`${LANG_PREFIX}.ui.repairMergedEntriesHint`, { n: total })}</p>
@@ -1934,7 +1935,7 @@ export async function cookbookReimportEntries() {
           const [key, ...rest] = String(el.value).split("|");
           return { key, id: rest.join("|") };
         });
-        if (!picked.length) return ui.notifications.warn(`${MODULE_ID} | nothing selected.`);
+        if (!picked.length) return notifyGuidance("warn", `${MODULE_ID} | nothing selected.`);
         return runEntryReimport(picked);
       },
     },
@@ -1955,7 +1956,7 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
   await verifyOwners(all.filter(({ key }) => key !== "Tables").map(({ id }) => id));
   const closed = all.filter(({ key, id }) => key !== "Tables" && !rebuildable(id));
   const picked = all.filter((p) => !closed.includes(p));
-  if (closed.length) ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.reimportLeft`, { n: closed.length })}`);
+  if (closed.length) notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.reimportLeft`, { n: closed.length })}`);
   if (!picked.length) return null;
   return runMerged((t, at) => repairEntries(picked, closed.length, { tally: t, quiet: !at.first }), { decision, choose });
 }
@@ -1990,7 +1991,7 @@ async function runEntryReimport(all, { mode, decision = null, choose = null } = 
  * re-import.
  */
 export async function cookbookRemoveImports() {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (deletes documents).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (deletes documents).`);
   // The packs themselves, found by label rather than through `packFor`, so a
   // pack this session never opened is reached too.
   const ourPacks = game.packs.filter(

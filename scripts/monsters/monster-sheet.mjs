@@ -54,6 +54,7 @@ import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { ensureEscapeFor, escapeEntries, escapeMenuItems, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
 import { ensureEscapeTables, escapeTablesReady } from "../lib/escape.mjs";
 import { bindItemRunRows, itemRunRowFor, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
 const loc = makeLoc("ACKS-MONSTERS");
@@ -713,7 +714,7 @@ export function createFullMonsterSheet(Base) {
       switch (kind) {
         case "save": {
           if (sys.saves?.[a]?.value == null) {
-            ui.notifications.warn(game.i18n.format("ACKS-MONSTERS.notify.noSave", { save: a }));
+            notifyGuidance("warn", game.i18n.format("ACKS-MONSTERS.notify.noSave", { save: a }));
             return false;
           }
           await actor.rollSave(a, { event });
@@ -775,7 +776,7 @@ export function createFullMonsterSheet(Base) {
           // Core builds an attack's target from the actor's own throw, so an
           // attack with none to build it from is refused, as a missing save is.
           if (kind === "atk" && numOrNull(sys.attack?.throw) == null) {
-            ui.notifications.warn(game.i18n.localize("ACKS-MONSTERS.notify.noAttackThrow"));
+            notifyGuidance("warn", game.i18n.localize("ACKS-MONSTERS.notify.noAttackThrow"));
             return false;
           }
           const item = actor.items.get(a);
@@ -791,7 +792,7 @@ export function createFullMonsterSheet(Base) {
           return true;
         }
         default:
-          ui.notifications?.warn(frameLoc("rollUnknown"));
+          notifyGuidance("warn", frameLoc("rollUnknown"));
           return false;
       }
     }
@@ -822,7 +823,7 @@ export function createFullMonsterSheet(Base) {
         await this.#rollById(id, event);
       } catch (err) {
         console.error(`${MODULE_ID} | roll ${id} failed`, err);
-        ui.notifications.error(frameLoc("rollFailed"));
+        notifyFault("error", frameLoc("rollFailed"));
       }
     }
 

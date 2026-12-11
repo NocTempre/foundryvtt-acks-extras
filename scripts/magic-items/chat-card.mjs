@@ -14,6 +14,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { LANG_PREFIX, MAGIC_ITEM_DOC } from "./constants.mjs";
 import { chainCard } from "./card-model.mjs";
 import { rollMagicItem } from "./roll-service.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -75,12 +76,12 @@ export async function postChain(result, { style } = {}) {
  */
 export async function rollAndPost({ style, category, rarity, from, roller, tables } = {}) {
   if (!game.user?.isGM) {
-    ui.notifications?.warn(refusalNotice({ reason: "gm-only" }));
+    notifyGuidance("warn", refusalNotice({ reason: "gm-only" }));
     return { ok: false, reason: "gm-only", result: null, message: null };
   }
   const result = await rollMagicItem({ style, category, rarity, from, roller, tables });
   if (!result.steps.length) {
-    ui.notifications?.warn(refusalNotice(result));
+    notifyGuidance("warn", refusalNotice(result));
     return { ok: false, reason: result.reason, result, message: null };
   }
   try {
@@ -88,7 +89,7 @@ export async function rollAndPost({ style, category, rarity, from, roller, table
     return { ok: result.ok, reason: result.reason, result, message };
   } catch (err) {
     console.error("acks-extras | the magic-item card could not be posted", err);
-    ui.notifications?.warn(loc("refused.post-failed"));
+    notifyFault("warn", loc("refused.post-failed"));
     return { ok: false, reason: "post-failed", result, message: null };
   }
 }

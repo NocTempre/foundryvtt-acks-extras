@@ -15,6 +15,7 @@ import { placeShadow, clearShadows, shadowFor, TRUTH_MOVE_OPTION } from "./shado
 import { snapshotFog, restoreFog, paintFakeReveal, announceDiscovery, canFake } from "./lost-fog.mjs";
 import { storedPosition } from "./turn-engine.mjs";
 import { addSighting } from "./sightings.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -33,7 +34,7 @@ export async function beginEpisode(formation, { day, anchor, trueOffset, judgeNo
   if (!game.user?.isGM) return null;
   const scene = game.scenes?.get(formation?.sceneId) ?? null;
   if (!scene || !canFake(scene.id)) {
-    ui.notifications?.warn(loc("lost.viewScene"));
+    notifyGuidance("warn", loc("lost.viewScene"));
     return null;
   }
   const level = scene._view ?? undefined;
@@ -160,7 +161,7 @@ export async function reanchorEpisode(formation, { moveToTruth = true } = {}) {
   const scene = episodeScene(formation, t.lost);
   const { lost, commit, revert, reanchored } = reanchorLost(t.lost);
   if (reanchored && commit.length && !(scene && canFake(scene.id, t.lost.level))) {
-    ui.notifications?.warn(loc("lost.viewScene"));
+    notifyGuidance("warn", loc("lost.viewScene"));
     return null;
   }
   if (revert?.fogSnapshot && scene) await restoreFog(scene.id, revert.fogSnapshot, t.lost.level);

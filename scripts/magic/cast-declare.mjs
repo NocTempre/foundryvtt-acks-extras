@@ -41,6 +41,7 @@ import { STATES_LOST_HOOK, TURN_ENDED_HOOK } from "../lib/constants.mjs";
 import { liftInFlight } from "../lib/status-effects.mjs";
 import { hasStock } from "../lib/item-model.mjs";
 import { docOf, isPrimaryGM } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The status the declaration puts on the caster. */
 const CASTING = "casting";
@@ -376,7 +377,7 @@ export const liveDeclareDeps = () => ({
   stamp: async (actor, id, lost) => actor.effects.get(id)?.update({ [`flags.${MODULE_ID}.${FLAG_SPELL_EFFECT}.pending.lost`]: lost }),
   findFight: null,
   setFlag: ({ combat, combatant, value }) => setPrepareSpell({ combat, combatant, value }),
-  notify: (level, key, data) => ui.notifications?.[level]?.(game.i18n.format(`ACKS-MAGIC.cast.notice.${key}`, data ?? {})),
+  notify: (level, key, data) => notifyGuidance(level, game.i18n.format(`ACKS-MAGIC.cast.notice.${key}`, data ?? {})),
 });
 
 /** A stored level as a positive number, or none (a blank answer is no level, never a level of 0). */

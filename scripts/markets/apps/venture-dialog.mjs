@@ -14,6 +14,7 @@ import { marketMonthStart } from "../engine/trade.mjs";
 import { inVenture } from "../rules/arbitrage.mjs";
 import { toGp } from "../rules/pricing.mjs";
 import { askMarketForm } from "./market-form.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** A vehicle as a hold to pick, with its room; its name alone while that room is unknown (`holdOf`). */
 function vehicleHoldLabel(vehicle) {
@@ -88,7 +89,7 @@ export async function openVentureTradeDialog(location, trader) {
   });
   if (result?.error) {
     const text = refusalText(result.error, result);
-    if (text) ui.notifications.warn(text);
+    if (text) notifyGuidance("warn", text);
     return;
   }
   if (result?.ok) {

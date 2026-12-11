@@ -21,6 +21,7 @@ import { EXPERIENCE_DOC } from "./xp-bonus.mjs";
 import { uncappedXp } from "./levelup.mjs";
 import { LEGACY_KIND, legacyTotals, settleEstate, startingXp, xpForGp } from "./legacy-logic.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const classLoc = makeLoc(LANG_PREFIX);
@@ -103,7 +104,7 @@ function serial(key, fn) {
 
 /** Warn and answer null: the one shape of a refused legacy write. */
 function refuse(key, data) {
-  ui.notifications.warn(loc(key, data));
+  notifyGuidance("warn", loc(key, data));
   return null;
 }
 

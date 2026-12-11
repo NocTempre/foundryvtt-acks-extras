@@ -33,6 +33,7 @@ import { gridCellsOf } from "../lib/regions.mjs";
 import { buildPointerCatcher, onBoard } from "../lib/pointer-catcher.mjs";
 import { isEditableTarget } from "./capture.mjs";
 import { keyedLanes, serialLane } from "../lib/lanes.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 export { onBoard };
 
@@ -1053,7 +1054,7 @@ class TerrainPaintSession {
       // sheet chip). Once per STROKE, not once per pointermove: the sentinel
       // is cleared by pointerup, and checked before the warning re-fires.
       if (this.#lastKey !== "warned") {
-        ui.notifications?.warn(game.i18n.localize(refusal));
+        notifyGuidance("warn", game.i18n.localize(refusal));
         this.#lastKey = "warned";
       }
       return;

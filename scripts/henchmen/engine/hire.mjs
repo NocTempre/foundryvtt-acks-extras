@@ -49,6 +49,7 @@ import { gpText } from "../../lib/figure-text.mjs";
 import { hireHitPoints, judgePickHitPoints } from "../rules/service.mjs";
 import { elanFigure, recordCalamity } from "./events.mjs";
 import { splitBulkRow, takeFromRow, tallyOutcomes } from "../rules/bulk-offer.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 async function roll(formula) {
   return (await new Roll(formula).evaluate()).total;
@@ -108,7 +109,7 @@ export async function payOwedSigningBonus(hireling) {
     ? await adapter.spendGold(employer, owed, game.i18n.format("ACKS-HENCHMEN.hire.signingBonusReason", { name: hireling.name }), { to: hireling })
     : false;
   if (!paid) {
-    ui.notifications.warn(game.i18n.format("ACKS-HENCHMEN.service.signingPayRefused", { name: hireling.name }));
+    notifyGuidance("warn", game.i18n.format("ACKS-HENCHMEN.service.signingPayRefused", { name: hireling.name }));
     return false;
   }
   await clearOwed(hireling, owed, "signingBonusPaid");
@@ -474,10 +475,10 @@ function admitsHenchman(employer) {
   if (limit.ok) return true;
   const msg = limitReachedMessage(employer, limit);
   if (mode === "block") {
-    ui.notifications.error(msg);
+    notifyGuidance("error", msg);
     return false;
   }
-  ui.notifications.warn(msg);
+  notifyGuidance("warn", msg);
   return true;
 }
 

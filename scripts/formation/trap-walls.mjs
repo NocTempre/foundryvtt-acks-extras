@@ -16,6 +16,7 @@ import {
 import { associateLabels } from "../lib/a11y.mjs";
 import { docOf, elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { dropOnMapPlace } from "./region-place-row.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const TRAPS_PREFIX = "ACKS-FORMATION.traps";
 
@@ -126,7 +127,7 @@ export async function layTrapOnSelection({ trapUuid = "" } = {}) {
 export async function armTrapPreset({ trapUuid = "" } = {}) {
   const armed = await armWallPreset(trapWallData({ trapUuid }));
   if (armed) ui.notifications?.info(game.i18n.localize("ACKS-FORMATION.traps.presetArmed"));
-  else ui.notifications?.warn(game.i18n.localize("ACKS-FORMATION.traps.presetUnavailable"));
+  else notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.traps.presetUnavailable"));
 }
 
 /**
@@ -184,7 +185,7 @@ export async function regionFromSelection({ trapUuid = "", name = "" } = {}) {
   });
   if (!region) {
     if (reason === "selectLoop" || reason === "notClosed") {
-      ui.notifications?.warn(game.i18n.localize(`ACKS-FORMATION.traps.${reason}`));
+      notifyGuidance("warn", game.i18n.localize(`ACKS-FORMATION.traps.${reason}`));
     }
     return null;
   }
@@ -290,7 +291,7 @@ export function installTrapDrop() {
       if (!wall || !canTrapWall(wall, game.user)) {
         // With no wall near, or one this user may not write, a trap goes to the place under the drop, when there is one.
         const placed = await dropOnMapPlace({ scene, data, includeTraps: true });
-        if (!placed) ui.notifications?.warn(game.i18n.localize("ACKS-FORMATION.traps.dropNoWall"));
+        if (!placed) notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.traps.dropNoWall"));
         return;
       }
       await assignTrapToWall(wall, trap);

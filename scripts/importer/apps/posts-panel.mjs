@@ -19,6 +19,7 @@ import { readPost, MAX_POST_BYTES } from "../arb/post-data.mjs";
 import { mapDigest } from "../arb/extract.mjs";
 import { pressPosts, postState } from "../arb/press.mjs";
 import { worldStagingStore } from "../staging.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const TEXT_PREFIX = `${LANG_PREFIX}.posts`;
 const loc = makeLoc(TEXT_PREFIX);
@@ -67,7 +68,7 @@ async function holdPosts(posts, mapOf) {
   ui.notifications.info(say(loc("noticeHeld", { count: result.held.length })));
   if (result.refused.length) {
     const lines = ARB_POSTS.map((p) => ({ p, rows: result.refused.filter((r) => r.slug === p.slug) })).filter((x) => x.rows.length);
-    ui.notifications.warn(say(lines.map(({ p, rows }) => loc("noticeRefused", { post: p.title, rows: rows.map((r) => r.id).join(", ") })).join(" ")));
+    notifyGuidance("warn", say(lines.map(({ p, rows }) => loc("noticeRefused", { post: p.title, rows: rows.map((r) => r.id).join(", ") })).join(" ")));
   }
   return result;
 }
@@ -87,7 +88,7 @@ export async function loadPostFiles(files, { mapOf = () => [] } = {}) {
   for (const file of files) {
     const post = file.size <= MAX_POST_BYTES ? readPost(await file.text()) : null;
     if (post) posts.set(post.slug, post);
-    else ui.notifications.warn(say(loc("noticeBadFile", { name: file.name })));
+    else notifyGuidance("warn", say(loc("noticeBadFile", { name: file.name })));
   }
   return posts.size ? holdPosts([...posts.values()], mapOf) : null;
 }
@@ -104,6 +105,6 @@ export async function loadPostFiles(files, { mapOf = () => [] } = {}) {
 export async function holdPastedPost(text, { mapOf = () => [] } = {}) {
   const post = readPost(text);
   if (post) return holdPosts([post], mapOf);
-  ui.notifications.warn(say(loc("noticeBadPaste")));
+  notifyGuidance("warn", say(loc("noticeBadPaste")));
   return null;
 }

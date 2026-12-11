@@ -39,6 +39,7 @@ import { isPrimaryGM, makeLoc, numOrNull, unset } from "./util.mjs";
 import { onWorldTimeAdvanced } from "./world-time.mjs";
 import { actorsHolding, flaggedEffects } from "./record-holders.mjs";
 import { serialLane } from "./lanes.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -288,7 +289,7 @@ function foundryDeps() {
     post: async ({ name, source, cite, amount, result }) => {
       const { renderRollCard } = await import("./roll-card.mjs");
       if (!result?.ok) {
-        ui.notifications?.warn(loc("delayedDamage.refused", { name, source, why: String(result?.why ?? "") }));
+        notifyGuidance("warn", loc("delayedDamage.refused", { name, source, why: String(result?.why ?? "") }));
         return;
       }
       const content = renderRollCard({

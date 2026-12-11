@@ -30,6 +30,7 @@ import * as spellRecords from "../transforms/spell-records.mjs";
 import * as merchandiseRecords from "../transforms/merchandise-records.mjs";
 import { createDoc, claimImport, importedItem, importedActor, ensureItemFolder } from "./target.mjs";
 import { normalizeRef } from "../../lib/summons-logic.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /* -------------------------------------------- */
 /*  Merchandise (kind.merchandise → acks-extras.merchandise) */
@@ -59,9 +60,9 @@ const MERCHANDISE_SPEC = Object.freeze({
  * header text lands in the world setting `marketsDemandAgeHeaders`.
  */
 export async function importMerchandise({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   if (!CONFIG.Item.dataModels?.[MERCHANDISE_TYPE]) {
-    ui.notifications?.warn(`${MODULE_ID} | the merchandise item type is not registered in this world.`);
+    notifyFault("warn", `${MODULE_ID} | the merchandise item type is not registered in this world.`);
     return [];
   }
   const made = [];
@@ -112,7 +113,7 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
   if (unmapped.length) {
     const lines = describeUnmapped(unmapped);
     console.warn(`${MODULE_ID} | merchandise: ${lines.length} printed name(s) map to no good and were left out:\n${lines.join("\n")}`);
-    ui.notifications?.warn(
+    notifyFault("warn",
       `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.merchUnmapped`, { n: lines.length, list: lines.join("; ") })}`,
     );
   }
@@ -557,7 +558,7 @@ export async function repairCarriedSpells({ only = null, repair }) {
  * document in place (`REPAIR.spell`) instead of passing over it.
  */
 export async function importSpells({ only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   const made = [];
   let skipped = 0;
   const passed = passedOver();

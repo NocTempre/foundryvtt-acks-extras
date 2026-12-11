@@ -31,6 +31,7 @@ import {
 import { ROAD_KINDS, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
 import { optTable, peeking } from "../lib/tables.mjs";
 import { sceneTravelSystem } from "./scene-setup.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -269,7 +270,7 @@ export async function armRoadPreset({ surface = ROAD_SURFACES[0], street = undef
   const kind = street === undefined ? defaultStreet(scene) : street;
   const armed = await armWallPreset(roadWallData({ surface, street: kind, name }));
   if (armed) ui.notifications?.info(presetArmedLine(surface, kind));
-  else ui.notifications?.warn(loc("routes.presetUnavailable"));
+  else notifyGuidance("warn", loc("routes.presetUnavailable"));
   return armed;
 }
 
@@ -322,7 +323,7 @@ export async function roadFromSelection({ surface = ROAD_SURFACES[0], street = u
   const chosen = street === undefined ? defaultStreet(scene) : street;
   const { added, updated, blocking } = await layerWalls(walls, ROAD_FLAG, () => ({ surface, street: chosen }));
   ui.notifications?.info(loc("routes.marked", { added, updated }));
-  if (blocking) ui.notifications?.warn(loc("routes.blocking", { count: blocking }));
+  if (blocking) notifyGuidance("warn", loc("routes.blocking", { count: blocking }));
   return { added, updated, blocking, armed: false };
 }
 

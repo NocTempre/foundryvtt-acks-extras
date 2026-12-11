@@ -91,6 +91,7 @@ import {
   toggleShield,
 } from "./turn-engine.mjs";
 import { trackedSpellTurns } from "./tracked-spell-turns.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * The behaviors behind the party sheet, the single formation UI. A handler
@@ -202,7 +203,7 @@ async function crossingJumpPress(sheet, event, target, step) {
 function warnRefusal(result, actorId) {
   if (result.ok) return;
   const said = relayRefusalWords(result.refused, game.actors?.get?.(actorId));
-  if (said) ui.notifications.warn(said);
+  if (said) notifyGuidance("warn", said);
 }
 
 /** The Judge-facing action handlers shared by the formation windows, run with the window as `this`. */
@@ -757,7 +758,7 @@ export const SHARED_ACTIONS = {
       const member = formation.members.find((m) => m?.actorId === actorId);
       const actor = game.actors.get(actorId);
       if (member && detachRefusal(formation, member, actor) === "down") {
-        ui.notifications.warn(loc("warn.detachDown", { name: actor?.name ?? "" }));
+        notifyGuidance("warn", loc("warn.detachDown", { name: actor?.name ?? "" }));
       }
       const result = await toggleDetachMember(formation, actorId, { override: true });
       if (result) {
@@ -766,7 +767,7 @@ export const SHARED_ACTIONS = {
       } else {
         // Nothing moved. The commonest cause is a formation with no party token
         // on the canvas, where the deploy has no anchor to place a body beside.
-        ui.notifications.warn(loc("warn.detachFailed"));
+        notifyFault("warn", loc("warn.detachFailed"));
       }
       this.render();
       return;
@@ -850,7 +851,7 @@ export const SHARED_ACTIONS = {
     const picked = await pickMarchingOrder();
     if (!game.user.isGM && picked?.template && picked.action === "apply") {
       const answer = await requestPartyAction(formation.id, "formUp", { templateId: picked.template.id });
-      if (answer?.ok === false) ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.marching.notInCombat"));
+      if (answer?.ok === false) notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.marching.notInCombat"));
       this.render();
       return;
     }
@@ -1005,11 +1006,11 @@ export const SHARED_ACTIONS = {
       }
     }
     if (!name) {
-      ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.spellNeedsName"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.warn.spellNeedsName"));
       return;
     }
     if (!(turns > 0)) {
-      ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.warn.spellNeedsTurns"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.warn.spellNeedsTurns"));
       return;
     }
     if (game.user.isGM) {
@@ -1217,14 +1218,14 @@ export const SHARED_ACTIONS = {
         return;
       }
       const said = reasonText(done.reason, actor);
-      if (said) ui.notifications.warn(said);
+      if (said) notifyGuidance("warn", said);
       note("refused", done.reason);
       return;
     }
     const refused = planRefusal(formation, request);
     if (refused) {
       const said = reasonText(refused.reason, actor);
-      if (said) ui.notifications.warn(said);
+      if (said) notifyGuidance("warn", said);
       note("refused", refused.reason);
       return;
     }
@@ -1654,7 +1655,7 @@ async function changeRescuer(app, select) {
     const result = await setRescuer(formation, drownedId, select.value);
     if (!result.ok) {
       const said = rescueRefusalWords(result.refused, game.actors.get(select.value));
-      if (said) ui.notifications.warn(said);
+      if (said) notifyGuidance("warn", said);
     }
   } else {
     await requestCrossingRescue(formation, drownedId, select.value);
@@ -1678,7 +1679,7 @@ async function changeCampRung(app, select) {
   spendPicks(app.element, [select.dataset.pick]);
   const actor = realMembers(formation).map(getMemberActor).find((a) => a?.id === actorId);
   if (actor?.isOwner) await setBodyRung(actor, select.dataset.ladder, select.value);
-  else if (actor) ui.notifications.warn(loc("camp.without.notOwner", { name: actor.name }));
+  else if (actor) notifyGuidance("warn", loc("camp.without.notOwner", { name: actor.name }));
   app.render?.();
 }
 
@@ -1727,7 +1728,7 @@ async function changeCrossingPace(app, select) {
     const result = await setPace(formation, actorId, select.value);
     if (!result.ok) {
       const said = relayRefusalWords(result.refused, game.actors.get(actorId));
-      if (said) ui.notifications.warn(said);
+      if (said) notifyGuidance("warn", said);
     }
   } else {
     await requestCrossingPace(formation, actorId, select.value);
@@ -1755,7 +1756,7 @@ async function changeCrossingBelay(app, control) {
   if (!belayerId && !select.dataset.current) return;
   if (belayerId && !(Number(rope.value) > 0)) {
     const said = relayRefusalWords("belayRope", game.actors.get(belayerId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return;
   }
   spendPicks(app.element, [select.dataset.pick, rope.dataset.pick]);
@@ -1764,7 +1765,7 @@ async function changeCrossingBelay(app, control) {
     : await requestCrossingBelay(formation, climberId, belayerId, rope.value);
   if (!result.ok && game.user.isGM) {
     const said = relayRefusalWords(result.refused, game.actors.get(belayerId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
   }
   app.render?.();
 }
@@ -1811,7 +1812,7 @@ async function changeCrossingLead(app, control) {
   const result = await setLead(formation, actorId, field, field === "kit" ? control.checked : control.value, { crossingId: control.dataset.crossingId || null });
   if (!result.ok) {
     const said = relayRefusalWords(result.refused, game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
   }
   app.render?.();
 }

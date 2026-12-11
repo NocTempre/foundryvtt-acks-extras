@@ -31,6 +31,7 @@ import { tokenCentre } from "./token-centre.mjs";
 import { locOr, positiveFigure } from "./util.mjs";
 import { ITEM_TYPE } from "./vocab.mjs";
 import { isNightNow } from "./world-time.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /**
  * World setting deciding how hard the equipment requirement bites:
@@ -53,7 +54,7 @@ function lightEnforcement() {
 function warnLight(key, data) {
   const full = `ACKS-LIB.light.${key}`;
   try {
-    ui?.notifications?.warn?.(game?.i18n?.has?.(full) ? game.i18n.format(full, data) : full);
+    notifyGuidance("warn", game?.i18n?.has?.(full) ? game.i18n.format(full, data) : full);
   } catch {
     /* headless (tests, a pre-init caller): the refusal itself still stands */
   }

@@ -11,6 +11,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { switchWeaponSet, pickUp } from "./weapon-sets.mjs";
 import { outcomeOf, inStartedCombat, say } from "./weapon-set-view.mjs";
 import { ensureEquipmentTables } from "./tables.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The template the switch card is drawn from. */
 export const SWITCH_CARD_TEMPLATE = `modules/${MODULE_ID}/templates/equipment/weapon-switch-card.hbs`;
@@ -32,7 +33,7 @@ export async function runSwitch(actor, key, gesture) {
   await ensureEquipmentTables();
   const result = await switchWeaponSet(actor, key, gesture);
   const out = outcomeOf(result, { name: actor.name, inCombat: inStartedCombat(actor, game.combats) });
-  if (out.level === "warn") ui.notifications.warn(out.text);
+  if (out.level === "warn") notifyGuidance("warn", out.text);
   else if (out.card) {
     try {
       await postCard(actor, out.card);
@@ -41,7 +42,7 @@ export async function runSwitch(actor, key, gesture) {
       ui.notifications.info(out.text);
     }
   } else ui.notifications.info(out.text);
-  for (const warning of out.warnings) ui.notifications.warn(warning);
+  for (const warning of out.warnings) notifyGuidance("warn", warning);
   return result;
 }
 
@@ -54,6 +55,6 @@ export async function runSwitch(actor, key, gesture) {
  */
 export async function runPickUp(actor, item) {
   const done = await pickUp(actor, item);
-  ui.notifications[done ? "info" : "warn"](say(`weaponSwitch.${done ? "notice.pickedUp" : "pickUpRefused"}`, { name: actor?.name ?? "", item: item?.name ?? "" }));
+  notifyGuidance(done ? "info" : "warn", say(`weaponSwitch.${done ? "notice.pickedUp" : "pickUpRefused"}`, { name: actor?.name ?? "", item: item?.name ?? "" }));
   return !!done;
 }

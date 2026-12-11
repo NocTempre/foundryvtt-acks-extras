@@ -26,6 +26,7 @@ import { TEMPLATE_TYPE } from "../lib/constants.mjs";
 import { ROLE_LABELS, ROLE_ORDER, STANDARD_ROLE } from "../importer/leader-roles.mjs";
 import { KIT_FLAG, KIT_RANKS, isKitRow, kitOf, suitBoxes, variantDrop } from "./kit-logic.mjs";
 import { NO_TROOP, importedOrganisation } from "./organisation.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
 const CLASS = "acks-monsters-kit";
@@ -196,11 +197,11 @@ function bindDrop(zone, item) {
     event.preventDefault();
     event.stopPropagation();
     try {
-      if (!canWrite(item)) return void ui.notifications.warn(say("kits.suit.dropHeld"));
+      if (!canWrite(item)) return void notifyGuidance("warn", say("kits.suit.dropHeld"));
       const actor = await fromUuid(data.uuid);
-      if (!actor) return void ui.notifications.warn(say("kits.suit.dropGone"));
+      if (!actor) return void notifyGuidance("warn", say("kits.suit.dropGone"));
       const out = variantDrop(kitOf(item)?.suits?.variants, actor.flags?.[MODULE_ID]?.generated);
-      if (out.kind === "none") ui.notifications.warn(say("kits.suit.dropNone", { name: actor.name }));
+      if (out.kind === "none") notifyGuidance("warn", say("kits.suit.dropNone", { name: actor.name }));
       else if (out.kind === "have") ui.notifications.info(say("kits.suit.dropHave", { variant: out.variant }));
       else await addVariant(item, out.variant);
     } catch (err) {

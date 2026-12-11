@@ -20,6 +20,7 @@ import {
   FOLDER_NAME, lineOf, bookOfCookbookId, lineOfClaim, lineOfData, data, ctx, cookbookEntry, bookOf, bookLabel,
   claimedId, actorKindOf, canImportAnimals, isAnimalEntry, cookbookEquipmentIds,
 } from "./state.mjs";
+import { notifyFault } from "../../lib/notify.mjs";
 
 /* -------------------------------------------- */
 /*  Import target folders (one tree per type)   */
@@ -117,7 +118,7 @@ export async function packFor(type, line = null) {
     })().catch((err) => {
       // The fall-back to the sidebar is announced, since it splits the library across two targets.
       console.error(`${MODULE_ID} | could not open the ${type} compendium — those documents land in the sidebar.`, err);
-      ui.notifications?.error(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.packFailed`, { type })}`);
+      notifyFault("error", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.packFailed`, { type })}`);
       return null;
     });
     packCache.set(cacheKey, pending);

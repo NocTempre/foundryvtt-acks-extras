@@ -88,6 +88,7 @@ import { isMagical } from "../lib/item-model.mjs";
 import { holdOnce } from "../lib/hold-once.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { TEMPLATE_TYPE } from "../lib/constants.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** Lib's `gmReachable`, loaded when a press asks: the transport joins its seat's election as it loads, so this file stays loadable without a running game. */
 const gmReachable = async () => (await import("../lib/sockets.mjs")).gmReachable();
@@ -615,9 +616,9 @@ const liveDeps = () => ({
   declaredTargets: (uuids, world) => declaredSeat(uuids, world.casterToken),
   retarget,
   ask: async (ctx) => (await import("./apps/cast-dialog.mjs")).CastDialog.wait(ctx),
-  notify: (level, key, data) => ui.notifications?.[level]?.(loc(`notice.${key}`, data ?? {})),
+  notify: (level, key, data) => notifyGuidance(level, loc(`notice.${key}`, data ?? {})),
   // A finding a tradition's procedure worded itself.
-  notifyText: (level, text) => ui.notifications?.[level]?.(text),
+  notifyText: (level, text) => notifyGuidance(level, text),
   // Does the world still hold this document? (a stored bucket entry is read again where its cast resolves)
   holds: async (uuid) => Boolean(await fromUuid(uuid).catch(() => null)),
   adjustPool: async (actor, tradition, slotKey) => (await import("../classes/casting.mjs")).adjustPool(actor, tradition, slotKey, 1),
@@ -1056,7 +1057,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
   // A finding a procedure worded itself is told in its own words (a Judge's warning in the Judge's wording where it has one); every other has a key of the cast's own.
   const tell = (v, prefix) => {
     const words = (v.severity === "warn" && v.warn) || v.notice;
-    return words ? (deps.notifyText ?? ((level, text) => ui.notifications?.[level]?.(text)))("warn", words) : deps.notify("warn", `${prefix}.${v.key}`, detail(v));
+    return words ? (deps.notifyText ?? ((level, text) => notifyGuidance(level, text)))("warn", words) : deps.notify("warn", `${prefix}.${v.key}`, detail(v));
   };
   if (blocked(verdicts)) {
     tell(stop, "blocked");
@@ -1201,7 +1202,7 @@ export async function castSpellRun(spell, spend, deps = liveDeps(), options = {}
     if (!sealed.ok) {
       const why = sealLoc(`refused.${sealed.reason}`);
       card.lines.push(loc("line.sealRefused", { reason: why }));
-      (deps.notifyText ?? ((level, text) => ui.notifications?.[level]?.(text)))("warn", why);
+      (deps.notifyText ?? ((level, text) => notifyGuidance(level, text)))("warn", why);
     }
   }
   let sealLined = false;
@@ -1417,7 +1418,7 @@ async function pressApply(message, { target, row }) {
   if (target) {
     const entry = card.entries[entryId(target, row)];
     const result = await requestApply(message, target, [requestOf(row, entry, card)]);
-    if (!result.ok) ui.notifications?.warn(loc(`notice.${applyNotice(result.reason)}`, { name: card.targets[target]?.name ?? "" }));
+    if (!result.ok) notifyGuidance("warn", loc(`notice.${applyNotice(result.reason)}`, { name: card.targets[target]?.name ?? "" }));
   }
 }
 
@@ -1436,7 +1437,7 @@ function tellWrite(result, { name = "", revert = false } = {}) {
   const reason = result?.reason;
   if (reason === "noGm" || reason === "inFlight") return;
   const key = reason === "notOwner" ? (revert ? "notice.revert.notOwner" : "notice.writeNotOwner") : reason === "badTarget" ? "notice.noTargets" : reason === "exempt" ? "notice.exempt" : reason === "nothing" ? "notice.revert.nothing" : "notice.writeStale";
-  ui.notifications?.warn(loc(key, { name }));
+  notifyGuidance("warn", loc(key, { name }));
 }
 
 /**
@@ -1515,8 +1516,8 @@ async function stopsOverReach(message, tokens) {
   });
   const over = Number.isFinite(reach.count) && reach.count > 0 ? new Set(tokens.map((t) => t.uuid)).size - reach.count : 0;
   const stands = game.user.isGM ? "verdict" : "blocked";
-  if (reach.range.out.length) ui.notifications?.warn(loc(`notice.${stands}.outOfRange`, { names: reach.range.out.map((o) => o.name).join(", ") }));
-  if (over > 0) ui.notifications?.warn(loc(`notice.${stands}.tooManyTargets`, { over, max: reach.count }));
+  if (reach.range.out.length) notifyGuidance("warn", loc(`notice.${stands}.outOfRange`, { names: reach.range.out.map((o) => o.name).join(", ") }));
+  if (over > 0) notifyGuidance("warn", loc(`notice.${stands}.tooManyTargets`, { over, max: reach.count }));
   return !game.user.isGM && (reach.range.out.length > 0 || over > 0);
 }
 
@@ -1529,7 +1530,7 @@ async function stopsOverReach(message, tokens) {
 async function pressApplyTargets(message) {
   const tokens = [...(game.user.targets ?? [])].map((t) => t.document ?? t).filter((t) => t?.actor);
   if (!tokens.length) {
-    ui.notifications?.warn(loc("notice.noTargets"));
+    notifyGuidance("warn", loc("notice.noTargets"));
     return;
   }
   if (!canPressCard(message)) return;
@@ -1559,14 +1560,14 @@ async function pressThrow(message, { target, row }) {
   const { spell, caster, keyed } = await rowOfCard(card, row);
   const token = target ? fromUuidSync(card.targets[target]?.uuid) : ([...(game.user.targets ?? [])][0]?.document ?? null);
   if (!spell || !caster?.isOwner || !keyed || !token?.actor) {
-    ui.notifications?.warn(loc("notice.noTargets"));
+    notifyGuidance("warn", loc("notice.noTargets"));
     return;
   }
   // The kinds a target's gate and its throw read are loaded first (`racesReady`).
   await racesReady();
   // With no target on the card the row's gate is read here, before a throw is spent on a creature the spell does not reach.
   if (!target && !targetGate({ actor: token.actor, extras: castGateExtrasOf(spell, worldLookups(), castAt(card)), row: keyed.row, level: card.casterLevel?.value ?? null }).affected) {
-    ui.notifications?.warn(loc("notice.exempt", { name: token.name ?? token.actor.name }));
+    notifyGuidance("warn", loc("notice.exempt", { name: token.name ?? token.actor.name }));
     return;
   }
   // The same reach judgment the targeted press makes: a Player's token beyond the range stops the throw, a Judge is warned.
@@ -1608,7 +1609,7 @@ async function pressUndo(message, { target, row }) {
   // A card, target or entry gone, or already being taken back, shows in the card's own re-render: no notice.
   if (result.ok || (!kept && result.reason !== "notOwner")) return;
   const name = card?.targets?.[target]?.name ?? "";
-  ui.notifications?.warn(loc(kept ? "notice.undoKept" : "notice.undoRefused", { name }));
+  notifyGuidance("warn", loc(kept ? "notice.undoKept" : "notice.undoRefused", { name }));
 }
 
 /**
@@ -1634,7 +1635,7 @@ async function pressRevert(message) {
       roll: (formula) => new Roll(formula).evaluateSync().total,
     });
     if (!done.ok) {
-      ui.notifications?.warn(loc(`notice.revert.${done.reason}`));
+      notifyGuidance("warn", loc(`notice.revert.${done.reason}`));
       return;
     }
     if (writes) {

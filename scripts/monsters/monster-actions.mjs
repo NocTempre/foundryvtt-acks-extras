@@ -15,6 +15,7 @@ import { monsterSaveRow } from "./save-progressions.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { HOOKS } from "../henchmen/constants.mjs";
 import { assignMonsterEmployer } from "../henchmen/engine/monster-employer.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /** Default blank row for each array-valued extras path. */
 function defaultRow(path) {
@@ -56,7 +57,7 @@ async function addRow(event, target) {
 function rollSave(event, target) {
   const save = target?.dataset?.save;
   if (this.actor.system?.saves?.[save]?.value == null) {
-    ui.notifications.warn(game.i18n.format("ACKS-MONSTERS.notify.noSave", { save: save ?? "?" }));
+    notifyGuidance("warn", game.i18n.format("ACKS-MONSTERS.notify.noSave", { save: save ?? "?" }));
     return;
   }
   this.actor.rollSave(save, { event });
@@ -101,7 +102,7 @@ async function removeRow(event, target) {
 async function serveAsHenchman() {
   const managers = game.actors.filter((a) => a.type === ACTOR_TYPE.character);
   if (!managers.length) {
-    ui.notifications.warn(game.i18n.localize("ACKS-MONSTERS.notify.noManagers"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-MONSTERS.notify.noManagers"));
     return;
   }
   const current = this.actor.system?.retainer?.managerid ?? "";
@@ -153,7 +154,7 @@ async function dealTreasure() {
     ]);
   } catch (err) {
     console.error("acks-extras | treasure pot failed", err);
-    ui.notifications?.error(game.i18n.localize("ACKS-TREASURE.control.failed"));
+    notifyFault("error", game.i18n.localize("ACKS-TREASURE.control.failed"));
   }
 }
 

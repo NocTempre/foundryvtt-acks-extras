@@ -4,6 +4,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { getFormation, getFrontage, getMemberActor, getPartyToken, missingRoleGear, updateFormation } from "./formation-model.mjs";
 import { isMemberDeployed, recallMembers } from "./deployment.mjs";
 import { formationSets, sayUnloaded } from "./rules.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * Saved marching orders — a standing arrangement a Judge can put the party back
@@ -309,7 +310,7 @@ export const formUp = formationSets.party.command(async function formUp(formatio
     const reformed = await reformIfOver(formation.id);
     const fresh = reformed ? getFormation(formation.id) : null;
     if (!fresh) {
-      ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.marching.notInCombat"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.marching.notInCombat"));
       return null;
     }
     formation = fresh;

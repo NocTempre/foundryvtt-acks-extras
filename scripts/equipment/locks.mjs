@@ -16,12 +16,13 @@ import { makeLoc, unset } from "../lib/util.mjs";
 import { naturalOf } from "../lib/throws.mjs";
 import { bashAttempt, bashCard } from "../formation/doors.mjs";
 import { equipmentSets } from "./rules.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const METHOD_PREFIX = "ACKS-EQUIPMENT.lock.method";
 
 /** The bash's refusal where its tables did not load: one warning to the presser, and the answer the callers read as `.ok`. */
 function refuseBash({ docIds }) {
-  ui.notifications?.warn?.(game.i18n.format("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") }));
+  notifyGuidance("warn", game.i18n.format("ACKS-LIB.tables.unloaded", { docs: docIds.join(", ") }));
   return { ok: false, reason: "tablesUnloaded" };
 }
 
@@ -374,7 +375,7 @@ export async function passLock(actor, container, action) {
     actor: actor?.name ?? "",
     action: game.i18n.localize(`ACKS-EQUIPMENT.lock.bypassAction.${action}`),
   };
-  ui.notifications?.warn?.(game.i18n.format(allowed ? "ACKS-EQUIPMENT.lock.bypassWarn" : "ACKS-EQUIPMENT.lock.bypassBlocked", data));
+  notifyGuidance("warn", game.i18n.format(allowed ? "ACKS-EQUIPMENT.lock.bypassWarn" : "ACKS-EQUIPMENT.lock.bypassBlocked", data));
   return allowed;
 }
 
@@ -382,6 +383,6 @@ export async function passLock(actor, container, action) {
 function notify(level, key, data = {}) {
   const full = `ACKS-EQUIPMENT.lock.${key}`;
   const msg = game.i18n?.has?.(full) ? game.i18n.format(full, data) : full;
-  ui.notifications?.[level]?.(msg);
+  notifyGuidance(level, msg);
   void containerOf;
 }

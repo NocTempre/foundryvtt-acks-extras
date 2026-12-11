@@ -60,6 +60,7 @@ import { judgesAndOwners, makeLoc, unset } from "../lib/util.mjs";
 import { CONTROL_ENDS } from "../lib/magic-vocab.mjs";
 import { UNDER_CONTROL } from "../lib/summons-logic.mjs";
 import { SUMMONS_DISMISSED_HOOK } from "../lib/constants.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The causes a card names. */
 export const HELD_CAUSES = Object.freeze(["damage", "save", "cast", "time", "removed", "saved", "dismissed"]);
@@ -715,7 +716,7 @@ export async function pressRestore(message) {
   }
   const { executeAsGM } = await import("../lib/sockets.mjs");
   const answer = await executeAsGM(HELD_END_HANDLER, { op: "restore", messageId: message.id });
-  if (answer?.ok && answer.refused > 0) ui.notifications.warn(loc("notice.restorePartial", { done: answer.restored, left: answer.refused }));
+  if (answer?.ok && answer.refused > 0) notifyGuidance("warn", loc("notice.restorePartial", { done: answer.restored, left: answer.refused }));
 }
 
 /** An End press: one listed record deleted by id. */

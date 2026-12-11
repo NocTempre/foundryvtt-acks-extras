@@ -34,6 +34,7 @@ import { splitPlan } from "../../lib/group-logic.mjs";
 import { countKey, docOf, locOr, makeLoc } from "../../lib/util.mjs";
 import * as services from "../../lib/services.mjs";
 import { ensureTroopTables } from "../rules/tables.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.train";
 const loc = makeLoc(LANG_PREFIX);
@@ -42,7 +43,7 @@ const typeText = (type) => locOr(`ACKS-HENCHMEN.troop.${type}`, type);
 const acksGroups = () => globalThis.acksExtras?.lib?.groups ?? null;
 
 /** Say a refusal or a warning in the module's words. */
-const tell = (level, key, data) => ui.notifications?.[level](loc(key, data));
+const tell = (level, key, data) => notifyGuidance(level, loc(key, data));
 
 /** The employer a group's stacks are paid by: its billed root's, or null where none stands. */
 function employerOf(group) {
@@ -136,7 +137,7 @@ export async function beginTraining(group, stackKey, { trainerUuid, type, count 
   if (plan.problems.includes("count")) return refuse("count");
   if (plan.problems.length) {
     if (!judge) return refuse(plan.problems[0], "problem", { problem: problemText(plan.problems[0]) });
-    for (const code of plan.problems) ui.notifications?.warn(problemText(code));
+    for (const code of plan.problems) notifyGuidance("warn", problemText(code));
   }
   const seconds = plan.figures?.time ? spanSeconds(plan.figures.time.value, plan.figures.time.unit) : null;
   const from = now();

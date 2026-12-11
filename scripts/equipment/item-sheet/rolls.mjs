@@ -30,6 +30,7 @@ import { ATTACK_TYPE, DAMAGE_MODE, attackTypeOfRow, heldGrip } from "../attack-m
 import { damageGlyphOf, damageTypeLabel, damageTypeOf } from "../../lib/damage-type.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { signed, DASH } from "./format.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -250,7 +251,7 @@ export const rollIds = (groups) => groups.flatMap((g) => g.rows.map((r) => r.id)
 export async function rollById(item, id, { event } = {}) {
   const actor = rollerFor(item);
   if (!actor) {
-    ui.notifications?.warn(loc("itemSheet.rolls.noRoller"));
+    notifyGuidance("warn", loc("itemSheet.rolls.noRoller"));
     return false;
   }
   const [kind, key] = String(id).split(":");

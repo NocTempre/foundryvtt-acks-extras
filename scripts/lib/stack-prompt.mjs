@@ -9,6 +9,7 @@ import { makeLoc } from "./util.mjs";
 import { divideStack, stackCountOf } from "./item-model.mjs";
 import { isStackable } from "./storage-logic.mjs";
 import { fillOf, spendFrom } from "./stack-fill.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -40,7 +41,7 @@ export async function promptDivide(item) {
   // A dismissed prompt answers null; a count of 0 is an answer, and a refused one.
   if (answer == null) return null;
   const made = await divideStack(item, Number(answer));
-  if (!made) ui.notifications.warn(loc("stack.divideRefused", { have }));
+  if (!made) notifyGuidance("warn", loc("stack.divideRefused", { have }));
   return made;
 }
 
@@ -77,7 +78,7 @@ export async function promptUse(item, { omitCount = false } = {}) {
   const n = Number(answer);
   const fits = answer !== "" && Number.isFinite(n) && n > 0 && n <= fill.left + FIGURE_DUST && (!whole || Number.isInteger(n));
   if (!fits) {
-    ui.notifications.warn(loc(omitCount ? "stack.useRefusedBlind" : "stack.useRefused", { name: item.name, left }));
+    notifyGuidance("warn", loc(omitCount ? "stack.useRefusedBlind" : "stack.useRefused", { name: item.name, left }));
     return null;
   }
   return spendFrom(item, n);

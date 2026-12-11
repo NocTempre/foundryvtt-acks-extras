@@ -22,6 +22,7 @@ import { isUnarmedStrike } from "./actions.mjs";
 import { prepareUnarmedStrike } from "./unarmed-prompt.mjs";
 import { registerUnarmedOffer } from "./unarmed-offer.mjs";
 import { needsDamageFormula, damageAnswer, DAMAGE_FIELD } from "./damage-blank.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -41,7 +42,7 @@ async function askFormula(item) {
     if (typed === null || typed === undefined) return null;
     const formula = damageAnswer(typed, (f) => Roll.validate(f));
     if (formula) return formula;
-    ui.notifications?.warn(loc("damagePrompt.invalid", { formula: String(typed).trim() }));
+    notifyGuidance("warn", loc("damagePrompt.invalid", { formula: String(typed).trim() }));
   }
 }
 
@@ -76,7 +77,7 @@ export async function prepareDamageFormula(ctx) {
   if (isUnarmedStrike(item)) return prepareUnarmedStrike(item);
   const live = item.id ? (item.collection?.get?.(item.id) ?? null) : null;
   if (live && !live.isOwner) {
-    ui.notifications?.warn(loc("damagePrompt.notOwner", { name: item.name ?? "" }));
+    notifyGuidance("warn", loc("damagePrompt.notOwner", { name: item.name ?? "" }));
     return false;
   }
   const formula = await askFormula(item);

@@ -29,6 +29,7 @@ import { renderRollCard } from "./roll-card.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { auditLine } from "./roll-dialog.mjs";
 import { autoVerdict, d20Natural, naturalDecidedLine, rollThrow } from "./throws.mjs";
+import { notifyFault } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -129,7 +130,7 @@ export async function makeDisguise(wearer, { event } = {}) {
       await recordDisguiseMade(wearer, made, { secret });
     } catch (err) {
       console.error(`${MODULE_ID} | disguise result could not be kept`, err);
-      ui.notifications.error(loc("disguise.failed"));
+      notifyFault("error", loc("disguise.failed"));
     }
   }
   return { made };
@@ -233,7 +234,7 @@ export async function testObserver(wearer, observer) {
     } catch (err) {
       failed = true;
       console.error(`${MODULE_ID} | disguise take off failed`, err);
-      ui.notifications.error(loc("disguise.failed"));
+      notifyFault("error", loc("disguise.failed"));
     }
   }
   const title = seen === true ? "seenTitle" : seen === false ? "notSeenTitle" : "seeThroughTitle";

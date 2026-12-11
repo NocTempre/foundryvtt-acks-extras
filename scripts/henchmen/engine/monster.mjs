@@ -20,6 +20,7 @@ import { openThrowDialog } from "../apps/throw-dialog.mjs";
 import { checkHenchmanLimit, limitReachedMessage } from "./hire.mjs";
 import { now } from "../time.mjs";
 import { ensureWageTables } from "../rules/tables.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * MM 351 validation: HD must be LESS than employer level; animals need an
@@ -54,9 +55,9 @@ export async function recruitMonster(monster, employer, { captured = false } = {
   // The limit warning, the wage in the dialog's note and the roll's start read the wage tables.
   await ensureWageTables();
   const check = validateMonsterRecruit(monster, employer);
-  for (const w of check.warnings) ui.notifications.warn(w);
+  for (const w of check.warnings) notifyGuidance("warn", w);
   if (!check.ok) {
-    for (const e of check.errors) ui.notifications.error(e);
+    for (const e of check.errors) notifyGuidance("error", e);
     return;
   }
 

@@ -12,6 +12,7 @@
  */
 import { slotsOf, fillSlot, clearSlot, freeSlots, worldLanguages, LANGUAGE_TYPE } from "../classes/languages.mjs";
 import { escape } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 export { slotsOf };
 
@@ -43,7 +44,7 @@ async function pickLanguage() {
   if (!form) return;
   if (!form.uuid && !form.typed) return;
   const r = await fillSlot(this.item, { name: form.typed, uuid: form.uuid });
-  if (!r.ok) ui.notifications?.warn(game.i18n.localize(`ACKS-ABILITIES.languages.refuse.${r.reason}`));
+  if (!r.ok) notifyGuidance("warn", game.i18n.localize(`ACKS-ABILITIES.languages.refuse.${r.reason}`));
   this.render();
 }
 
@@ -64,13 +65,13 @@ export async function onDropLanguage(item) {
     // slot holds language items only. Anything else declines quietly and goes
     // to the sheet's normal drop handling.
     if (item?.type === "ability") {
-      ui.notifications?.warn(game.i18n.localize("ACKS-ABILITIES.languages.refuse.notALanguage"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-ABILITIES.languages.refuse.notALanguage"));
       return true;
     }
     return false;
   }
   const r = await fillSlot(this.item, { name: item.name, uuid: item.uuid });
-  if (!r.ok) ui.notifications?.warn(game.i18n.localize(`ACKS-ABILITIES.languages.refuse.${r.reason}`));
+  if (!r.ok) notifyGuidance("warn", game.i18n.localize(`ACKS-ABILITIES.languages.refuse.${r.reason}`));
   else this.render();
   return true;
 }

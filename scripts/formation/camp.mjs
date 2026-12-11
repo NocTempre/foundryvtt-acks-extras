@@ -22,6 +22,7 @@ import { gatherRecalled, isMemberDeployed, deployMembers, deployedTokens, recall
 import { getFormation, getMemberActor, getPartyToken, isDown, patchDeployments, realMembers } from "./formation-model.mjs";
 import { SETTLEMENT_LOCATIONS } from "./settlement.mjs";
 import { travelOf } from "./travel.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -80,7 +81,7 @@ export async function makeCamp(formationId, { user = game.user } = {}) {
   const scene = formation ? getPartyToken(formation)?.parent : null;
   if (!scene) return null;
   if (campRefusal(formation, user)) return null;
-  if (formation.combat?.active) ui.notifications.warn(loc("campNight.fightWarn"));
+  if (formation.combat?.active) notifyGuidance("warn", loc("campNight.fightWarn"));
   const standsOut = !isExpeditionScale(scene);
   const joining = formation.members.filter((m) => m && !m.blank && m.actorId && !m.camped && !m.left && !m.detached && !m.deployedCombatId
     && !isDown(getMemberActor(m), m));

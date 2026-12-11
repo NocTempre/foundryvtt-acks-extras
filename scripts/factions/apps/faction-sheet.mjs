@@ -47,6 +47,7 @@ import { partyName, readFormations } from "../../formation/formation-model.mjs";
 import { dateLabel } from "../../lib/world-time.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 import { enrichFor } from "../../lib/secrets.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ActorSheetV2 } = foundry.applications.sheets;
@@ -306,7 +307,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     // A domain is neither a member nor a holding. Asked through the api, so
     // this file imports nothing of domains.
     if (acksExtras.domains?.isDomain?.(actor)) {
-      ui.notifications.warn(loc("sheet.domainDropped", { name: actor.name }));
+      notifyGuidance("warn", loc("sheet.domainDropped", { name: actor.name }));
       return;
     }
     // An officer line takes its own drops (the chart's `bindOfficerDrops`); one that reached here is not the sheet's to file.
@@ -344,7 +345,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
       ui.notifications.info(loc("sheet.holdingAdded", { name: place.name }));
       return;
     }
-    if (!mayCurate(this.actor)) ui.notifications.warn(loc("sheet.judgeOnly"));
+    if (!mayCurate(this.actor)) notifyGuidance("warn", loc("sheet.judgeOnly"));
   }
 
   /** Open a relation with another organisation, at neutral. A second drop is a no-op. */
@@ -354,13 +355,13 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
       ui.notifications.info(loc("sheet.relationAdded", { name: faction.name }));
       return;
     }
-    if (!mayCurate(this.actor)) ui.notifications.warn(loc("sheet.judgeOnly"));
+    if (!mayCurate(this.actor)) notifyGuidance("warn", loc("sheet.judgeOnly"));
   }
 
   async #setParent(faction) {
     const index = indexPlaces(allFactions().map(factionRecord));
     if (wouldCycle(this.actor.uuid, faction.uuid, index)) {
-      ui.notifications.warn(loc("sheet.cycle", { name: faction.name }));
+      notifyGuidance("warn", loc("sheet.cycle", { name: faction.name }));
       return;
     }
     await this.actor.update({ "system.parentUuid": faction.uuid });
@@ -418,7 +419,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
   /** The hidden mark is the Judge's secret: any other seat is refused with the sheet's own warning. */
   #judgeOnly() {
     if (game.user.isGM) return false;
-    ui.notifications.warn(loc("sheet.judgeOnly"));
+    notifyGuidance("warn", loc("sheet.judgeOnly"));
     return true;
   }
 
@@ -663,7 +664,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
     });
     if (!row) return;
     if (row.subject.scope !== "all" && !row.subject.uuid) {
-      ui.notifications.warn(loc("standing.noSubject"));
+      notifyGuidance("warn", loc("standing.noSubject"));
       return;
     }
     await addStanding(this.actor, row);

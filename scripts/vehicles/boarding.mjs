@@ -17,6 +17,7 @@ import { STONE } from "../lib/item-model.mjs";
 import { landSpeed } from "./vehicle-speed.mjs";
 import { draftPullOf } from "./occupants.mjs";
 import { holdOf } from "./hold.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** Where the last arrangement is kept, so it can be put back. */
 export const ARRANGEMENT_FLAG = "lastArrangement";
@@ -87,7 +88,7 @@ export async function boardForBestPace(vehicle, candidates = [], { ground = null
 export async function reboardLast(vehicle) {
   const snapshot = vehicle?.getFlag?.(MODULE_ID, ARRANGEMENT_FLAG);
   if (!Array.isArray(snapshot)) {
-    ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.board.nothingToRestore`));
+    notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.board.nothingToRestore`));
     return { ok: false, reason: "nothing" };
   }
   // Any PASSENGER aboard now who was not aboard then gets off — restoring an

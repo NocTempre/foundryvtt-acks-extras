@@ -56,6 +56,7 @@ import {
 } from "./conditions.mjs";
 import { isArranged, normalizePalette, resolvePalette } from "./status-palette.mjs";
 import { sideOfPool, sumOfParts, surpriseAgainst } from "./surprise-parts.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /** The system's own marker for a defeated combatant, kept as Foundry names it. */
 export const STATUS_DEAD = "dead";
@@ -530,7 +531,7 @@ function conditionsOf(ctx, attackType) {
     ctx.conditionsTold = true;
     reportPending(ctx.actor.name, math.pending);
     const unplaced = [...math.damageFactorBy, ...(math.autoHit ? [math.autoHit] : [])];
-    if (unplaced.length) ui.notifications?.warn(loc("notice.unplaced", { name: ctx.actor.name, conditions: list(unplaced) }));
+    if (unplaced.length) notifyGuidance("warn", loc("notice.unplaced", { name: ctx.actor.name, conditions: list(unplaced) }));
   }
   return math;
 }
@@ -556,7 +557,7 @@ const conditionContributor = {
     if (bars.refused) {
       const named = bars.kind && bars.barred[bars.kind];
       const onOffer = Object.keys(bars.barred).filter((kind) => offered.includes(kind));
-      ui.notifications?.warn(
+      notifyGuidance("warn",
         named
           ? loc("notice.attackRefusedKind", { name: ctx.actor.name, kind: kindName(bars.kind), conditions: list(named) })
           : ctx.weapon
@@ -642,7 +643,7 @@ function ownRoll(actor, on, options = {}) {
   reportPending(actor.name, math.pending);
   reportApplied(actor.name, on, math.parts);
   if (math.exempt.length) {
-    ui.notifications?.warn(loc("notice.exempt", { name: actor.name, conditions: list(math.exempt) }));
+    notifyGuidance("warn", loc("notice.exempt", { name: actor.name, conditions: list(math.exempt) }));
   }
   return math;
 }
@@ -1403,7 +1404,7 @@ function castBarGate(item) {
   const ids = actor ? forbiddenBy(conditionSet(subjectOf(actor)?.statuses ?? []), "cast") : [];
   if (!ids.length) return true;
   const judge = game.user?.isGM === true;
-  ui.notifications?.warn(loc(judge ? "notice.castWarned" : "notice.castRefused", { name: actor.name, conditions: list(ids) }));
+  notifyGuidance("warn", loc(judge ? "notice.castWarned" : "notice.castRefused", { name: actor.name, conditions: list(ids) }));
   return judge;
 }
 

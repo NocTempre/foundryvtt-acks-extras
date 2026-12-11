@@ -41,6 +41,7 @@ import { ACTOR_TYPE } from "../../lib/vocab.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { ensurePayTables } from "../rules/tables.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -444,7 +445,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       // A failed move stops here: the ownership, loyalty and event writes
       // below describe a move that did not happen.
       console.warn(`${MODULE_ID} | transfer roster ops failed`, err);
-      ui.notifications?.error(loc("transferFailed", { name: actor.name }));
+      notifyFault("error", loc("transferFailed", { name: actor.name }));
       return;
     }
     // The hireling's owners follow its employer, as a hire grants them. The
@@ -458,7 +459,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
       } catch (err) {
         console.warn(`${MODULE_ID} | transfer ownership write failed`, err);
       }
-      if (!sameOwnership(actor.ownership, owners)) ui.notifications?.warn(loc("transferOwnershipFailed", { name: actor.name }));
+      if (!sameOwnership(actor.ownership, owners)) notifyFault("warn", loc("transferOwnershipFailed", { name: actor.name }));
     }
     await HenchmanRecord.logEvent(actor, {
       type: "transfer",
@@ -492,7 +493,7 @@ export class RosterApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const actor = await fromUuid(data.uuid);
     const eligible = actor?.type === ACTOR_TYPE.character && !adapter.isInService(actor) && actor.id !== this.employer.id;
     if (!eligible) {
-      ui.notifications.warn(loc("dropRefused"));
+      notifyGuidance("warn", loc("dropRefused"));
       return;
     }
     await enrollHenchman(this.employer, actor);

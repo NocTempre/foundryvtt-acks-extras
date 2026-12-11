@@ -25,6 +25,7 @@ import { grantLanguages } from "./languages.mjs";
 import { slotGridSource, slotRowAt } from "./casting.mjs";
 import { adventuringDoc, awardsThrough, choiceLists, grantAbility, grantAdventuring, ownsRef, refOf, rungProficiencyType } from "./grants.mjs";
 import { closesRung, grantsFrom, readRungs, rungLabel, rungOptions, rungSelectHtml } from "./picks.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 export { normalizeHd };
 
@@ -267,7 +268,7 @@ export function rebindsHeldClass(actor, classItem, level) {
 export async function readyToApply(actor, classItem, { election: answer = null, unattended = false } = {}) {
   if (!actor || classItem?.type !== `${MODULE_ID}.class`) return { ok: false };
   if (classItem.system.isStub) {
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.apply.stub`, { name: classItem.name }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.apply.stub`, { name: classItem.name }));
     return { ok: false };
   }
   // Asked here rather than in applyClass's confirm dialog, which every apply
@@ -354,7 +355,7 @@ export async function applyClass(
   const built = rebuildVitals ? await rebuildHitPoints(actor, classItem, clamped) : null;
   if (rebuildVitals && !built) {
     // A class printing no hit dice has nothing to roll: the hit points stand.
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.apply.noHd`, { name: classItem.name }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.apply.noHd`, { name: classItem.name }));
   }
   if (built) {
     hpSteps = built.steps;
@@ -587,7 +588,7 @@ export async function applyClass(
   });
   await syncClassTraining(actor, classItem, pathPicks);
   if (missing.length) {
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.apply.missing`, { parts: missing.join(", ") }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.apply.missing`, { parts: missing.join(", ") }));
   }
 
   // The abilities land AFTER the level does, so a granted ability reading the

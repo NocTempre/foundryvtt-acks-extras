@@ -30,6 +30,7 @@ import { tokenCorner } from "../lib/token-centre.mjs";
 import { standingSpots } from "./reach.mjs";
 import { locationOfScene } from "./scene-link.mjs";
 import { SET_DOWN_REFUSALS, pickSpot, planArrival, planSetDown, pileIsEmpty } from "./ground-logic.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -203,18 +204,18 @@ const REFUSAL_KEYS = Object.freeze({
 function speak(answer, { name }) {
   if (answer.ok) {
     ui.notifications?.info(loc("ground.setDown", { name }));
-    if (answer.warn === "noTokenJudge") ui.notifications?.warn(loc("ground.noTokenJudge"));
+    if (answer.warn === "noTokenJudge") notifyGuidance("warn", loc("ground.noTokenJudge"));
     return;
   }
   if (answer.reason === "noGm") return;
   // Storage says a duplicated move on the seat that wrote it, which is this
   // one when a Judge sets down; a Player's seat hears it here, naming the pile.
   if (answer.reason === "duplicated") {
-    if (!game.user?.isGM) ui.notifications?.error(game.i18n.format(REFUSAL_KEYS.duplicated, { name: loc("ground.name", { name }) }));
+    if (!game.user?.isGM) notifyGuidance("error", game.i18n.format(REFUSAL_KEYS.duplicated, { name: loc("ground.name", { name }) }));
     return;
   }
   const key = REFUSAL_KEYS[answer.reason] ?? `${LANG_PREFIX}.ground.failed`;
-  ui.notifications?.warn(game.i18n.format(key, { name }));
+  notifyGuidance("warn", game.i18n.format(key, { name }));
 }
 
 /**

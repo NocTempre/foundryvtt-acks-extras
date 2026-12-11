@@ -26,6 +26,7 @@ import { loseArmourClass, setItemLossAc, setDestroyed } from "./actions.mjs";
 import { itemLossAcOf } from "./properties.mjs";
 import { overlayEnabled, planItemLoss, itemLossFigures, itemLossMaterials, lossMissing, ITEM_LOSS_TABLES } from "./overlays/item-loss.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -124,11 +125,11 @@ export async function openItemLoss(actor = defaultActor()) {
   await ensureEquipmentTables();
   const dialogs = foundry.applications.api.DialogV2;
   if (!overlayEnabled()) {
-    ui.notifications.warn(loc("itemLoss.off", { setting: game.i18n.localize(`${LANG}.settings.overlayItemLoss.name`) }));
+    notifyGuidance("warn", loc("itemLoss.off", { setting: game.i18n.localize(`${LANG}.settings.overlayItemLoss.name`) }));
     return null;
   }
   if (!actor) {
-    ui.notifications.warn(loc("itemLoss.noActor"));
+    notifyGuidance("warn", loc("itemLoss.noActor"));
     return null;
   }
   const gaps = lossMissing({ figures: itemLossFigures(), materials: itemLossMaterials() });

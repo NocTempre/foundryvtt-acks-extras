@@ -20,6 +20,7 @@ import { isPhysical, isCurrency } from "../lib/item-model.mjs";
 import { actingActors, mayActAs } from "../lib/acting-actors.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { escape as esc, judgesAndOwners, makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -151,7 +152,7 @@ export async function examineItem(item, value, { event } = {}) {
   const ar = await roller();
   const key = examineThrowKey(copy, ar);
   if (key == null) {
-    ui.notifications?.warn(loc("examine.notImported", { cite: loc("examine.cite") }));
+    notifyGuidance("warn", loc("examine.notImported", { cite: loc("examine.cite") }));
     return null;
   }
   const answer = await ar.rollAbility(copy, key, { event });

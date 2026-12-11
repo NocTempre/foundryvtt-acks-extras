@@ -29,6 +29,7 @@
 import { MODULE_ID, FLAG_SPELL, FLAG_SPELL_EFFECT, SPELL_TYPE } from "./constants.mjs";
 import { unset } from "../lib/util.mjs";
 import { worldActors } from "../lib/record-holders.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 
 const FLAG_PATH = `flags.${MODULE_ID}.${FLAG_SPELL}`;
@@ -72,7 +73,7 @@ async function stripCasts(actor, counts) {
  */
 export async function stripModuleData() {
   if (!game.user?.isGM) {
-    ui.notifications?.warn(`${MODULE_ID} | only a GM can strip module data.`);
+    notifyGuidance("warn", `${MODULE_ID} | only a GM can strip module data.`);
     return null;
   }
   const counts = { actors: 0, items: 0, effects: 0, failed: 0 };

@@ -27,6 +27,7 @@ import { isPixelMiss } from "../executor.mjs";
 import { artDirectoryListing, madeRegionRaster, pressOutputItem, pressedRegionPicture, regionBookCuts, regionRasterHeld, regionRasterPlacement } from "../region-press.mjs";
 import { worldRasterShelf } from "../raster-shelf.mjs";
 import { escape as esc } from "../../lib/util.mjs";
+import { notifyFault } from "../../lib/notify.mjs";
 
 const loc = (key, values) => (values ? game.i18n.format(`${LANG_PREFIX}.${key}`, values) : game.i18n.localize(`${LANG_PREFIX}.${key}`));
 
@@ -189,7 +190,7 @@ export async function pictureWindowContext({ scene, output, books = data.books, 
 }
 
 /** A failure said where the Judge is looking, with the module id every notice leads with. */
-const fail = (key, values) => ui.notifications.error(`${MODULE_ID} | ${loc(key, values)}`);
+const fail = (key, values) => notifyFault("error", `${MODULE_ID} | ${loc(key, values)}`);
 
 /** One tag as markup; its tooltip is localized text. */
 const tagHtml = (tag) => `<span class="acks-tag ${tag.chip}"${tag.tip ? ` data-tooltip="${esc(tag.tip)}"` : ""}>${esc(tag.text)}</span>`;

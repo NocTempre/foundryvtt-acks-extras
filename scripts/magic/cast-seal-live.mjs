@@ -29,6 +29,7 @@ import { actorsHolding } from "../lib/record-holders.mjs";
 import { centreOfToken, pointGapFeet } from "../lib/distance-units.mjs";
 import { actorTokens, isPrimaryGM, primaryGMSettled, unset } from "../lib/util.mjs";
 import { registerHandler, executeAsGM, judgeDeclares } from "../lib/sockets.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The wall's flag path for the stamp. */
 const STAMP_PATH = `flags.${MODULE_ID}.${FLAG_SEALED_BY}`;
@@ -97,7 +98,7 @@ export async function sealHandler(payload = {}) {
 export async function writeSeal(request) {
   if (game.user.isGM) {
     const result = await sealHandler(request);
-    if (result.warn === "outOfRange") ui.notifications.warn(game.i18n.localize("ACKS-MAGIC.castSeal.pick.far"));
+    if (result.warn === "outOfRange") notifyGuidance("warn", game.i18n.localize("ACKS-MAGIC.castSeal.pick.far"));
     return result;
   }
   if (!game.users.activeGM) return { ok: false, reason: "noGm" };

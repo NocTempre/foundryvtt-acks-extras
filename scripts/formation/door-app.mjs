@@ -23,6 +23,7 @@ import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, ba
 import { keySourceOf, sameKey } from "../equipment/containers.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { iconFor } from "../lib/icons.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -317,13 +318,13 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
     const actor = this.#actor;
     const r = await bashDoor(this.wall, { actor, partner: this.#partner(actor), crowbar: this.opts.crowbar, sizeSteps: this.opts.sizeSteps, extra: this.opts.extra });
     // A bash missing an imported term is not thrown and the window already shows it blank; no message says so.
-    if (!r.ok && r.reason !== "missing") ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.refuse.${r.reason}`));
+    if (!r.ok && r.reason !== "missing") notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.refuse.${r.reason}`));
     this.render();
   }
 
   static async #onSpike() {
     const r = await spikeDoor(this.wall, this.#actor);
-    if (!r.ok) ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.refuse.${r.reason}`));
+    if (!r.ok) notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.refuse.${r.reason}`));
     this.render();
   }
 
@@ -334,7 +335,7 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
 
   static async #onBatter() {
     const r = await batterDoor(this.wall, this.#actor);
-    if (!r.ok) { ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.refuse.${r.reason}`)); return; }
+    if (!r.ok) { notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.refuse.${r.reason}`)); return; }
     // The notification says what the clock was charged: the time the grid counts
     // and whose clock, or that no formation held the basher and nothing was spent.
     const time = game.i18n.format(`${LANG_PREFIX}.batterTime`, { count: r.count, unit: game.i18n.localize(`${LANG_PREFIX}.unit.${r.unit}`) });

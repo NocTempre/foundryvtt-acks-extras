@@ -12,6 +12,7 @@ import { generateFromTemplate } from "../template-generate.mjs";
 import { axisIsBanded, axisOffersChoice, axisOffersRoll, pinOptionRows, removeAxisOption, ROLL_PIN, setAxisDefault, templateCite } from "../template-logic.mjs";
 import { registryBands, registryCarry } from "../template-bands.mjs";
 import { enrichFor } from "../secrets.mjs";
+import { notifyGuidance } from "../notify.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -299,7 +300,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     const key = label.replace(/[^A-Za-z0-9]+/g, " ").trim().split(" ")
       .map((w, i) => (i ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w.toLowerCase())).join("");
     const axes = this.actor.system.toObject().axes;
-    if (axes.some((a) => a.key === key)) return ui.notifications.warn(game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
+    if (axes.some((a) => a.key === key)) return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
     axes.push({ key, label, roll: "", derive: { from: "", max: null }, options: [] });
     await this.actor.update({ "system.axes": axes });
     this.render();
@@ -324,7 +325,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     const axes = this.actor.system.toObject().axes;
     const axis = axes.find((a) => a.key === axisKey);
     if (!axis) return;
-    if (axis.options.some((o) => o.key === key)) return ui.notifications.warn(game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
+    if (axis.options.some((o) => o.key === key)) return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.dupKey"));
     axis.options.push({
       key, label, nameLabel: null, rollMin: null, rollMax: null, menuBudget: null,
       art: "", merge: {}, items: [], html: "", flags: {}, token: {},
@@ -347,7 +348,7 @@ export class TemplateSheet extends HandlebarsApplicationMixin(foundry.applicatio
     const base = this.#baseUuid ? await fromUuid(this.#baseUuid) : null;
     const created = await generateFromTemplate(this.actor, { pins: this.#pins, base });
     if (!created) {
-      return ui.notifications.warn(game.i18n.localize("ACKS-LIB.template.warn.rejected"));
+      return notifyGuidance("warn", game.i18n.localize("ACKS-LIB.template.warn.rejected"));
     }
     ui.notifications.info(game.i18n.format("ACKS-LIB.template.info.generated", { name: created.name }));
     created.sheet?.render(true);

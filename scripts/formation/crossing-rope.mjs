@@ -44,6 +44,7 @@ import { attackDie, autoVerdict, explodesTwenties, rollThrow } from "../lib/thro
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { makeLoc, tenths, unset } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -210,7 +211,7 @@ export async function throwHook(formation, actorId, { player = false, crossingId
   if (refused) return { ok: false, refused };
   const key = `${crossing.id}:hook`;
   return holdOnce(flying, key, { ok: false, refused: "busy" }, async () => {
-    if (row.warn) ui.notifications.warn(refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
+    if (row.warn) notifyGuidance("warn", refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
     const rows = (await attackThrowRowsOf(entry.actor, "thrown")) ?? [];
     const made = formulaOf(rows, row.penalty);
     const { roll, natural } = await rollThrow({ formula: made.formula, data: entry.actor.getRollData?.() ?? {} });
@@ -476,7 +477,7 @@ export async function rigPress(formation, actorId, { step = null, player = false
   if (refused) return { ok: false, refused };
   const key = `${crossing.id}:rig`;
   return holdOnce(flying, key, { ok: false, refused: "busy" }, async () => {
-    if (row.warn) ui.notifications.warn(refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
+    if (row.warn) notifyGuidance("warn", refusalText(row.refusal, entry.actor) || loc("crossing.card.overRefusalBare"));
     const billed = clockOpen(formation.id, formation);
     const made = rigStep({ rig: crossing.rig, kind: crossing.kind, step: row.next, by: actorId, ropes: row.ropes, rounds: row.rounds, billed });
     if (!(await writeRig(formation, crossing.id, { rig: made.rig, step: row.next, ropeFixed: made.done }))) return { ok: false, refused: "stale" };
@@ -702,7 +703,7 @@ export async function setBelay(formation, climberId, belayerId, rope, { crossing
   const row = belayRowOf(formation, crossing, climber, belayer, rope, player ? { judge: false, owns: true } : { judge: true, owns: true });
   const refused = refusedOf(row);
   if (refused) return { ok: false, refused };
-  if (row.warn) ui.notifications.warn(refusalText(row.refusal, belayer.actor) || loc("crossing.card.overRefusalBare"));
+  if (row.warn) notifyGuidance("warn", refusalText(row.refusal, belayer.actor) || loc("crossing.card.overRefusalBare"));
   const patch = { id: climberId, set: { belay: { by: belayerId, rope: row.rope } } };
   return (await writeMemberPatches(formation, crossing.id, [patch])) ? { ok: true } : { ok: false, refused: "stale" };
 }

@@ -14,6 +14,7 @@ import { offersCount } from "../../lib/storage-logic.mjs";
 import { askMarketForm } from "./market-form.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
 import { ensureTradeTables } from "../engine/tables.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** What the sale template renders: the item as this seat sees it, the estimate and the availability line. */
 function saleContext(location, seller, item) {
@@ -65,7 +66,7 @@ export async function openSellDialog(location, seller, item) {
   });
   if (result?.error) {
     const text = refusalText(result.error, result);
-    if (text) ui.notifications.warn(text);
+    if (text) notifyGuidance("warn", text);
     return;
   }
   if (result?.ok) {

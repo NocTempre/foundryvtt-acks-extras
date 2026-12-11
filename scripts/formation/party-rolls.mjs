@@ -14,6 +14,7 @@ import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { rollMath, subjectOf } from "../lib/conditions.mjs";
 import { measures, rollsOf, autoText } from "../abilities/ability-rolls.mjs";
 import { adventuringThrow, skillThrow } from "../abilities/adventuring-throw.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * Party rolls pulled from the character sheets, not generic dice.
@@ -458,7 +459,7 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
   if (cfg.solo) return 0;
 
   if (cfg.blockedWhenHurried && isHurried(formation)) {
-    ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.rolls.noHastyHurried"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.rolls.noHastyHurried"));
     return 0;
   }
 
@@ -468,7 +469,7 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
     // While the party is moving it listens once per turn (RR p. 265).
     // Enforced; a stationary party may listen repeatedly.
     if (formation.clock.movedThisTurn && formation.clock.lastListenTurn === formation.clock.turnsTotal) {
-      ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.rolls.alreadyListened"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.rolls.alreadyListened"));
       return 0;
     }
     formation.clock.lastListenTurn = formation.clock.turnsTotal;
@@ -502,7 +503,7 @@ export async function rollPartyCheck(formation, checkKey, { only = null, spend =
   }
 
   if (!rows.length) {
-    ui.notifications.warn(unthrown.length
+    notifyGuidance("warn", unthrown.length
       ? loc("rolls.notThrown", { names: unthrown.join(", ") })
       : loc("rolls.nobodyCapable", { check: game.i18n.localize(cfg.label) }));
     return 0;

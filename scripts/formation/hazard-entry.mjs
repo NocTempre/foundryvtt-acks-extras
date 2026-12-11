@@ -29,6 +29,7 @@ import { postToJudges } from "../lib/roll-audience.mjs";
 import { renderRollCard } from "../lib/roll-card.mjs";
 import { bindCardButtons } from "../lib/card-buttons.mjs";
 import { elementOf, makeLoc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.HAZARD_ENTRY";
 const loc = makeLoc(LANG_PREFIX);
@@ -175,7 +176,7 @@ export const pressBegin = formationSets.party.command(async function pressBegin(
 
   const mode = travelOf(formation).mode;
   if (mode === "journey" || mode === "settlement") {
-    ui.notifications.warn(loc("warn.mode"));
+    notifyGuidance("warn", loc("warn.mode"));
     return { ok: false, refused: "mode" };
   }
 
@@ -184,12 +185,12 @@ export const pressBegin = formationSets.party.command(async function pressBegin(
   const seedNow = async () => {
     const under = placesUnderParty(formation);
     if (!under.some((p) => p.uuid === placeUuid)) {
-      ui.notifications.warn(loc("warn.left", { place: placeName }));
+      notifyGuidance("warn", loc("warn.left", { place: placeName }));
       return { refused: "left" };
     }
     const entry = seedForThing(under, await hazardKeyResolver(under), placeUuid, thingId, { penaltyPicks: penaltyPicksOf(waterPenaltySteps()) });
     if (!entry) {
-      ui.notifications.warn(loc("warn.gone", { place: placeName }));
+      notifyGuidance("warn", loc("warn.gone", { place: placeName }));
       return { refused: "gone" };
     }
     return { entry };
@@ -208,7 +209,7 @@ export const pressBegin = formationSets.party.command(async function pressBegin(
     });
     if (confirmed !== true) return { ok: false, refused: "cancelled" };
     if (readCrossing(getFormation(formationId) ?? formation)?.id !== open.id) {
-      ui.notifications.warn(loc("warn.changed"));
+      notifyGuidance("warn", loc("warn.changed"));
       return { ok: false, refused: "changed" };
     }
     seeded = await seedNow();
@@ -219,7 +220,7 @@ export const pressBegin = formationSets.party.command(async function pressBegin(
   const fresh = getFormation(formationId) ?? formation;
   const id = await beginCrossing(fresh, seeded.entry.kind, { seed: seeded.entry.setup });
   if (!id) {
-    ui.notifications.warn(loc("warn.refused"));
+    notifyGuidance("warn", loc("warn.refused"));
     return { ok: false, refused: "refused" };
   }
   getPartyActor(fresh)?.sheet?.render(true);

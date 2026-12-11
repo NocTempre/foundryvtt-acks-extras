@@ -33,6 +33,7 @@ import { unitAfterApply } from "./setup-plan.mjs";
 import { captureGridCells, rekeyPaintedHexes } from "./terrain-paint.mjs";
 import { DISTANCE_UNITS } from "../lib/distance-units.mjs";
 import { escape as escapeHtml, makeLoc } from "../lib/util.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -280,7 +281,7 @@ export async function writeSetup(scene, { solution, update }, { family, autoScal
 
   const typeKept = solution.gridType == null || scene.grid.type === solution.gridType;
   if (!wroteScale(scene, { size: solution.gridSize, distance: solution.distance }) || !typeKept) {
-    ui.notifications.error(loc("warn.applyRejected"));
+    notifyFault("error", loc("warn.applyRejected"));
     return false;
   }
   // Grid-shape cells are keyed by the grid, and the grid just moved under them.
@@ -304,17 +305,17 @@ export async function writeSetup(scene, { solution, update }, { family, autoScal
  */
 export async function bakeCorrectedBackground(scene, fit) {
   if (!fit?.ok) {
-    ui.notifications.warn(loc("bake.noFit"));
+    notifyGuidance("warn", loc("bake.noFit"));
     return null;
   }
   if (!game.user.can("FILES_UPLOAD")) {
-    ui.notifications.warn(loc("warn.noUpload"));
+    notifyGuidance("warn", loc("warn.noUpload"));
     return null;
   }
   const src = backgroundSrc(scene);
   const tex = backgroundTexture(scene);
   if (!src || !tex) {
-    ui.notifications.warn(loc("warn.noBackground"));
+    notifyGuidance("warn", loc("warn.noBackground"));
     return null;
   }
 
@@ -323,7 +324,7 @@ export async function bakeCorrectedBackground(scene, fit) {
   const v = fit.v ?? { x: 0, y: fit.sizeY };
   const det = u.x * v.y - u.y * v.x;
   if (!(Math.abs(det) >= 1e-9)) {
-    ui.notifications.warn(loc("bake.degenerate"));
+    notifyGuidance("warn", loc("bake.degenerate"));
     return null;
   }
   // The larger edge is the target, so only the short axis stretches.
@@ -358,12 +359,12 @@ export async function bakeCorrectedBackground(scene, fit) {
   const dir = parts.join("/");
   const response = await foundry.helpers.media.ImageHelper.uploadBase64(base64, `${name}-aligned.webp`, dir, { type: "image/webp", notify: false });
   if (!response?.path) {
-    ui.notifications.error(loc("warn.uploadFailed"));
+    notifyFault("error", loc("warn.uploadFailed"));
     return null;
   }
   await setBackgroundSrc(scene, response.path);
   if (backgroundSrc(scene) !== response.path) {
-    ui.notifications.error(loc("warn.repointFailed", { path: response.path }));
+    notifyFault("error", loc("warn.repointFailed", { path: response.path }));
     return null;
   }
   ui.notifications.info(loc("bake.done", { path: response.path }));

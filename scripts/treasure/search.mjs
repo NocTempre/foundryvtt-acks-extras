@@ -32,6 +32,7 @@ import {
   DRAW_REQUEST, SEARCH_FLAG, bodyActorOf, cardRows, entryOf, fallenOf, heldDraw, isNaturalWeapon, needsTakeOff, normalizeRecord, planTakeOff, recordOf, settleSheetButtons,
   settleTableButtons, specOfResult,
 } from "./search-logic.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 const originPath = `flags.${MODULE_ID}.${POT_FLAG}.origin`;
@@ -138,7 +139,7 @@ async function drawTables(draws) {
   for (const draw of draws) {
     const table = await fromUuid(draw.tableUuid);
     if (!table?.draw) {
-      ui.notifications?.warn(loc("search.noTable", { name: draw.name }));
+      notifyGuidance("warn", loc("search.noTable", { name: draw.name }));
       continue;
     }
     const drawn = await drawQuietly(table, draw.request);
@@ -310,7 +311,7 @@ Hooks.on("renderChatMessageHTML", (message, html) => {
   button?.addEventListener("click", () => {
     searchFromCard(message).catch((err) => {
       console.error(`${MODULE_ID} | search the fallen could not open the scene search`, err);
-      ui.notifications?.error(loc("search.failed"));
+      notifyFault("error", loc("search.failed"));
     });
   });
 });

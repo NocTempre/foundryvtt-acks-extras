@@ -26,6 +26,7 @@ import { citeOf } from "../lib/tables.mjs";
 import { ensureHomelandTables, importedLanguageKey, judgedHomelandLanguages } from "../lib/vitals.mjs";
 import { offeredLanguages, resolveHomelandLanguage } from "../classes/languages.mjs";
 import { peopleRows } from "./vitals-form.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
@@ -250,7 +251,7 @@ export class HomelandLanguagesMenu extends HandlebarsApplicationMixin(Applicatio
       await provider.setOverride(PEOPLE_DOC, HOMELAND_TABLE, map, { sourceName: "homeland languages form" });
     } catch (err) {
       console.warn(`${MODULE_ID} | the homeland languages were not kept`, err);
-      ui.notifications?.warn(loc("homeland.saveFailed"));
+      notifyFault("warn", loc("homeland.saveFailed"));
       return;
     }
     this.#stored = map;

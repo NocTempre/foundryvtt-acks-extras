@@ -12,6 +12,7 @@ import { placeRefusal } from "../occupants-logic.mjs";
 import { SIDE_OWN, anchorsOf, freeSquares, hpFigures, occupantsState, pinScenes, placeOccupants, recallOccupants, stackWords } from "../occupants.mjs";
 import { countKey, makeLoc } from "../../lib/util.mjs";
 import { writeOnChange } from "../../lib/press-safe-change.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -301,10 +302,10 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       const result = await placeOccupants(this.#place, { scene, picks, anchor: this.#anchor, hidden: this.#hidden, side: this.#side === SIDE_OWN ? SIDE_OWN : Number(this.#side) });
       if (!result.ok) {
         const words = { stale: say("stale"), anchor: say("noAnchor"), nothing: say("placeNone") }[result.reason];
-        if (words) ui.notifications.warn(words);
+        if (words) notifyGuidance("warn", words);
       }
       const names = (result.skipped ?? []).map((s) => this.#nameOf(s.pick)).filter(Boolean);
-      if (names.length) ui.notifications.warn(say("skipped", { names: names.join(", ") }));
+      if (names.length) notifyGuidance("warn", say("skipped", { names: names.join(", ") }));
     } finally {
       await this.#settle();
     }
@@ -332,7 +333,7 @@ export class OccupantsWindow extends HandlebarsApplicationMixin(ApplicationV2) {
       entry.count = wholeCount(roll.total);
       entry.tick = true;
     } catch {
-      ui.notifications.warn(say("rollFail"));
+      notifyFault("warn", say("rollFail"));
       return;
     }
     this.render();

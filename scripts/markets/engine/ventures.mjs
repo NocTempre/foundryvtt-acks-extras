@@ -60,6 +60,7 @@ import { quantityOf, storageFlagOf } from "../../lib/storage-logic.mjs";
 import { stackCountOf } from "../../lib/item-model.mjs";
 import { placesReady } from "../../lib/place.mjs";
 import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const err = (error, data = {}) => ({ error, ...data });
 
@@ -537,7 +538,7 @@ function powerRefusal(actor, merch, requestUserId) {
   if (mayTrade(actor, merch)) return null;
   const detail = { good: merch.label, name: actor.name };
   if (!judgeDeclares(requestUserId)) return err("needsPower", detail);
-  ui.notifications?.warn(game.i18n.format(`${LANG}.ventures.powerWarning`, detail));
+  notifyGuidance("warn", game.i18n.format(`${LANG}.ventures.powerWarning`, detail));
   return null;
 }
 

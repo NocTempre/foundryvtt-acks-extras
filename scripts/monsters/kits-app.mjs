@@ -25,6 +25,7 @@ import { heldKit, heldOfficerKit, kitBook, kitGroups, kitOf, officerCandidates, 
 import { drawKits, giveKit, holdsOf, kitBundles, officerFacts, officerOf, suitingOf, takeKitOff } from "./kit-give.mjs";
 import { nestedClauses, tellResults } from "./kit-service.mjs";
 import { rankChoices } from "./kit-suits.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -315,7 +316,7 @@ export class KitsWindow extends WatchMixin(HandlebarsApplicationMixin(Applicatio
     const pick = this.#pick;
     if (pick === "off") {
       const results = await takeKitOff(this.#group, this.#target());
-      for (const { label, result, skippedGroup } of results) if (!result.ok && !skippedGroup) ui.notifications.warn(say(`kits.refused.${result.reason}`, { label }));
+      for (const { label, result, skippedGroup } of results) if (!result.ok && !skippedGroup) notifyGuidance("warn", say(`kits.refused.${result.reason}`, { label }));
       const taken = results.filter((r) => r.result.ok).length;
       this.#status = `${say(countKey("kits.result.takenOff", taken), { n: taken })}${nestedClauses(results)}`;
     } else {

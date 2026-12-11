@@ -28,6 +28,7 @@ import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.m
 // The classes registry, not lib: lib cannot see the world's class documents,
 // so it answers null for the `progression` kind a borrowed ladder uses.
 import { resolveLevelOutcome } from "../classes/registry.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /** The rank an ability item stands at on its actor (`lib/capabilities.mjs`), read by every consumer through the abilities api. */
 export { rankOf };
@@ -699,7 +700,7 @@ function rollableFormula(roll, item) {
   const fallback = coreThrowDie();
   if (!formula) return fallback;
   if (Roll.validate(formula)) return formula;
-  ui.notifications.warn(
+  notifyFault("warn",
     game.i18n.format("ACKS-ABILITIES.roll.badFormula", {
       name: [item?.name, roll?.label].filter(Boolean).join(" — ") || labelOf(roll),
       formula,
@@ -1095,7 +1096,7 @@ async function rollPicked(item, picked, { event, skipDialog, bonus = 0, messageM
   const bar = verdict.record?.bar;
   const barring = bar && !open.record?.bar ? cited(bar) : "";
   if (barring && !game.user.isGM) {
-    ui.notifications.warn(game.i18n.format("ACKS-ABILITIES.roll.circumstance.refused", { name: barring }));
+    notifyGuidance("warn", game.i18n.format("ACKS-ABILITIES.roll.circumstance.refused", { name: barring }));
     return { total: null, target: null, success: null, outcome: "none" };
   }
   if (!line && verdict.outcome === "auto") {

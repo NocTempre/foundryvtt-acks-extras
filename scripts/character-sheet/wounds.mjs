@@ -45,6 +45,7 @@ import { signed } from "../lib/frame-model.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { makeLoc, elementOf, numOrNull as whole } from "../lib/util.mjs";
 import { WOUNDS_DOC, ensureWoundTables, scarringRule, scarringStanding, SCAR_TIERS, woundCell, woundJoin, woundMechanics } from "../lib/wounds.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -763,7 +764,7 @@ export function registerWounds() {
   // not the status, so only its row's delete (`woundDeleteOptions`) removes it.
   Hooks.on("preDeleteActiveEffect", (effect, options) => {
     if (!isWoundEffect(effect) || options?.[MODULE_ID]?.[WOUND_DELETE]) return true;
-    ui.notifications?.warn(loc("wounds.deleteRefused", { name: effect.name ?? "" }));
+    notifyGuidance("warn", loc("wounds.deleteRefused", { name: effect.name ?? "" }));
     return false;
   });
   Hooks.on("renderChatMessageHTML", (message, html) => {

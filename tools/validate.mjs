@@ -2356,6 +2356,70 @@ walk(path.join(ROOT, "scripts"), (full) => {
 });
 console.log(`validate: whole-shelf library readers called ${wholeShelfCalls} time${wholeShelfCalls === 1 ? "" : "s"} outside the library and the importer`);
 
+/* 9d. No warning or error notification raised straight on `ui.notifications`
+ *    in scripts/ outside `lib/notify.mjs`. Foundry's `Notifications#notify`
+ *    also writes each one to the console unless it passes `console: false`,
+ *    and the e2e gate fails a test on a console warning or error, so every
+ *    such toast goes through `notifyGuidance` (a refusal or guidance: off the
+ *    console) or `notifyFault` (a fault: kept on it). Read from 2b's tokens, so
+ *    a mention in a comment or a string is not one. Flagged: `.warn` and
+ *    `.error` on `notifications` (a call, a reference, a `.call` ternary) and
+ *    any computed member (`notifications[level]`, `notifications?.[level]`),
+ *    which can name either. `.info` and a bare `notifications` read are free;
+ *    an alias (`const notes = ui.notifications`) is not followed. A call inside
+ *    a symbol `tools/importer/ratchet.jsonl` lists passes, found from that
+ *    file's (path, symbol) by `tools/importer/ratchet-held.mjs`: the ratchet
+ *    refuses any change to a listed symbol that does not carry its row's whole
+ *    migration, so the call converts with that row, and the rule covers the
+ *    file once the row leaves. */
+const NOTIFY_OWNER = "scripts/lib/notify.mjs";
+const RATCHET_ROWS = path.join(ROOT, "tools", "importer", "ratchet.jsonl");
+const RATCHET_HELD = path.join(ROOT, "tools", "importer", "ratchet-held.mjs");
+const ratchetPaths =
+  fs.existsSync(RATCHET_ROWS) && fs.existsSync(RATCHET_HELD)
+    ? new Set(fs.readFileSync(RATCHET_ROWS, "utf8").split("\n").filter(Boolean).map((line) => JSON.parse(line).path))
+    : new Set();
+let rawNotifications = 0;
+const notifyHeld = new Map();
+walk(path.join(ROOT, "scripts"), (full) => {
+  if (!/\.m?js$/.test(full) || rel(full) === NOTIFY_OWNER) return;
+  const mod = jsModule(full);
+  if (!mod) return;
+  const t = mod.tokens;
+  const hits = [];
+  for (let k = 0; k < t.length; k++) {
+    if (t[k].type !== "ident" || t[k].value !== "notifications") continue;
+    let j = k + 1;
+    if (punctAt(t, j, "?")) j++;
+    const dotted = punctAt(t, j, ".");
+    if (dotted) j++;
+    const computed = punctAt(t, j, "[");
+    const level = dotted && t[j]?.type === "ident" && (t[j].value === "warn" || t[j].value === "error");
+    if (computed || level) hits.push(t[k].start);
+  }
+  if (!hits.length) return;
+  const holders = ratchetPaths.has(rel(full))
+    ? spawnSync(process.execPath, [RATCHET_HELD, rel(full), ...hits], { encoding: "utf8" }).stdout.split(/\r?\n/)
+    : [];
+  hits.forEach((at, n) => {
+    const row = holders[n] && holders[n] !== "-" ? holders[n] : null;
+    if (row) {
+      notifyHeld.set(row, (notifyHeld.get(row) ?? 0) + 1);
+      return;
+    }
+    rawNotifications++;
+    const lineNo = mod.src.slice(0, at).split("\n").length;
+    fail(
+      rel(full),
+      `line ${lineNo}: a warning or error raised on ui.notifications also writes the console, which the e2e gate fails on. Use notifyGuidance (a refusal or guidance, kept off the console) or notifyFault (a fault, kept on it) from scripts/lib/notify.mjs. A call inside a symbol tools/importer/ratchet.jsonl lists converts with that row's migration and passes here`,
+    );
+  });
+});
+console.log(
+  `validate: raw ui.notifications warn, error or computed calls outside scripts/lib/notify.mjs: ${rawNotifications}` +
+    (notifyHeld.size ? `; ${[...notifyHeld.values()].reduce((a, c) => a + c, 0)} inside ${notifyHeld.size} ratchet-listed symbols, which convert with their rows` : ""),
+);
+
 /* 10. IP leak scan — licensed book material must never reach a public repo or a
  *    release artifact. The release workflow scans the tree as a step of its own
  *    and passes that verdict in as ACKS_IP_SCAN_VERDICT, so the same scan is

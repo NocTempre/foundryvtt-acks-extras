@@ -12,6 +12,7 @@ import { BOOK_CODE } from "../books/index.mjs";
 import { cookbookEntry } from "./state.mjs";
 import { readForImport } from "./read.mjs";
 import { applyEditionUpdates } from "./edition-updates.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * GM: add the official updates' awards to the stored ACKS I classes, from the
@@ -26,7 +27,7 @@ import { applyEditionUpdates } from "./edition-updates.mjs";
  */
 export async function importEditionUpdates({ quiet = false } = {}) {
   if (!game.user.isGM) {
-    if (!quiet) ui.notifications.warn(`${MODULE_ID} | GM only (updates items).`);
+    if (!quiet) notifyGuidance("warn", `${MODULE_ID} | GM only (updates items).`);
     return 0;
   }
   const records = [];

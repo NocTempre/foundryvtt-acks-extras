@@ -34,6 +34,7 @@ import { serialLane } from "../lib/lanes.mjs";
 import {
   addDealHand, addDealMonster, addTruths, closePot, mayGrab, offerPot, openPot, partyFigures, potOf, removeDealRow, removeStaged, setDealMetInLair, setDealOption, setDealToggle, setMode, stepDealRow, truthsFromItem, viewOf,
 } from "./pot.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, DocumentSheetV2, DialogV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
@@ -54,18 +55,18 @@ const stoneText = (w6) => loc("card.weight", { n: stoneLabel(w6) });
  */
 export function report(result) {
   if (!result) return;
-  if (!result.ok) ui.notifications?.warn(loc(`refuse.${result.reason ?? REFUSAL.failed}`));
-  else if (result.warn) ui.notifications?.warn(loc("refuse.judgeGave"));
+  if (!result.ok) notifyGuidance("warn", loc(`refuse.${result.reason ?? REFUSAL.failed}`));
+  else if (result.warn) notifyGuidance("warn", loc("refuse.judgeGave"));
 }
 
 /** What a Quick grab did: the pace the party now keeps, the cards that fit nobody and the members who took nothing. */
 function reportGrab(result) {
   if (!result?.ok) return report(result);
   ui.notifications?.info(loc("grab.done", { n: result.placed, speed: result.speed ?? "—" }));
-  if (result.leftover.length) ui.notifications?.warn(loc("grab.leftover", { names: result.leftover.map((l) => l.name).join(", ") }));
+  if (result.leftover.length) notifyGuidance("warn", loc("grab.leftover", { names: result.leftover.map((l) => l.name).join(", ") }));
   if (result.excluded.length) {
     const who = result.excluded.map((e) => loc("grab.excluded", { name: e.name, why: loc(`grab.why.${e.why}`) })).join(", ");
-    ui.notifications?.warn(loc("grab.takesNothing", { who }));
+    notifyGuidance("warn", loc("grab.takesNothing", { who }));
   }
 }
 
@@ -562,7 +563,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const card = data?.type === "Card" && data.uuid ? await fromUuid(data.uuid) : null;
     if (!card || card.parent?.id !== this.document.id) {
-      ui.notifications?.warn(loc(`refuse.${REFUSAL.notInPot}`));
+      notifyGuidance("warn", loc(`refuse.${REFUSAL.notInPot}`));
       return;
     }
     report(await executeAsGM(POT_HANDLER, { potId: this.document.id, op: "claim", cardId: card.id, actorUuid }));
@@ -578,7 +579,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const actor = data?.type === "Actor" && data.uuid ? await fromUuid(data.uuid) : null;
     if (actor?.type !== "monster") {
-      ui.notifications?.warn(loc("deal.dropKind"));
+      notifyGuidance("warn", loc("deal.dropKind"));
       return;
     }
     const [row] = monsterRows([{ actorId: actor.id, name: actor.name, count: 1, letter: actor.system?.details?.treasure?.type ?? null }]);
@@ -591,7 +592,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
     const item = data?.type === "Item" && data.uuid ? await fromUuid(data.uuid) : null;
     if (!item) {
-      ui.notifications?.warn(loc("refuse.dropKind"));
+      notifyGuidance("warn", loc("refuse.dropKind"));
       return;
     }
     const bucket = zone === BUCKET.add || zone === BUCKET.replace ? zone : null;
@@ -627,7 +628,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
   async #chooseActor() {
     const mine = actingActors();
     if (!mine.length) {
-      ui.notifications?.warn(loc("refuse.noActor"));
+      notifyGuidance("warn", loc("refuse.noActor"));
       return null;
     }
     if (mine.length === 1 && !game.user.isGM) return mine[0].uuid;
@@ -743,10 +744,10 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
         return;
       }
       const outcome = await dealLettersIntoPot(this.document, { letters, style: deal.style, special: deal.special, confirmLair: confirmed ? () => true : undefined });
-      for (const m of dealMessages(outcome)) ui.notifications?.[m.level](loc(m.key, m.args));
+      for (const m of dealMessages(outcome)) (m.key.startsWith("deal.error.") ? notifyFault : notifyGuidance)(m.level, loc(m.key, m.args));
     } catch (err) {
       console.error(`${MODULE_ID} | treasure deal failed`, err);
-      ui.notifications?.error(loc("deal.refuse.failed"));
+      notifyFault("error", loc("deal.refuse.failed"));
     } finally {
       this.#dealing = false;
       this.render();
@@ -763,7 +764,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     const offered = potOf(this.document).offered;
     const result = await executeAsGM(POT_HANDLER, { potId: this.document.id, op: offered ? "deal" : "dealStaged" });
     report(result);
-    if (result?.ok && result.rows === 0) ui.notifications?.warn(loc("owner.nothing"));
+    if (result?.ok && result.rows === 0) notifyGuidance("warn", loc("owner.nothing"));
   }
 
   /** Open the staged pot to the table, or offer it when Table mode leaves its list for a seat to deal. */
@@ -803,7 +804,7 @@ export default class PotSheet extends HandlebarsApplicationMixin(DocumentSheetV2
     this.#offerWarned = false;
     if (plan.action === "offered") return;
     const result = plan.action === "offer" ? await offerPot(this.document, { lair: plan.lair }) : await openPot(this.document);
-    if (!result.ok) ui.notifications?.warn(loc(`refuse.${result.reason}`));
+    if (!result.ok) notifyGuidance("warn", loc(`refuse.${result.reason}`));
     else if (plan.action === "offer") this.render();
   }
 

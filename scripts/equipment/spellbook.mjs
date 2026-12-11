@@ -24,6 +24,7 @@ import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { optOrigin, optTable } from "../lib/tables.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * The three `equipment` tables the spell book reads, each holding one figure
@@ -160,7 +161,7 @@ export async function setSpellbookSpells(item, spells) {
     .filter((sp) => sp.name);
   await item.setFlag?.(MODULE_ID, ITEM_FLAGS.SPELLBOOK, { ...rec, spells: clean });
   if (overCapacity(item) && game?.i18n) {
-    ui.notifications?.warn?.(
+    notifyGuidance("warn",
       game.i18n.has("ACKS-EQUIPMENT.spellbook.over")
         ? game.i18n.format("ACKS-EQUIPMENT.spellbook.over", { name: item.name, used: pagesUsed(item), cap: pagesCapacity(item) })
         : `${item.name}: ${pagesUsed(item)}/${pagesCapacity(item)} pages — over capacity.`,

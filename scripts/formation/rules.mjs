@@ -9,6 +9,7 @@
  */
 import { ruleSets } from "../lib/rules/rule-set.mjs";
 import DEFINITIONS from "./rule-sets.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The formation's sets, by the names `rule-sets.mjs` gives them. */
 export const formationSets = ruleSets(DEFINITIONS);
@@ -26,7 +27,7 @@ export const refuseCard = () => {
 };
 
 /** The one warning a press says where its tables did not load, for a refusal that answers in a shape of its own. */
-export const sayUnloaded = () => globalThis.ui?.notifications?.warn?.(globalThis.game?.i18n?.localize?.("ACKS-FORMATION.request.tablesUnloaded"));
+export const sayUnloaded = () => notifyGuidance("warn", globalThis.game?.i18n?.localize?.("ACKS-FORMATION.request.tablesUnloaded"));
 
 /** The refusal of an engine pass: the console line the set writes, and nothing said at the table. */
 export const refuseQuiet = () => undefined;

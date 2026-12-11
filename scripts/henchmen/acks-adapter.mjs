@@ -23,6 +23,7 @@ import { postToJudges } from "../lib/roll-audience.mjs";
 import { gpText } from "../lib/figure-text.mjs";
 import { acksExtras } from "../namespace.mjs";
 import { ensureWageTables, inHand } from "./rules/tables.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /* ------------------------------ reads ------------------------------ */
 
@@ -152,7 +153,7 @@ export async function spendGold(actor, gp, reason, { chat = true, to = null, at 
     // The sink reports a short purse and leaves the telling to its caller.
     const r = await money.sinkCoin(actor, gp, { within });
     if (!r.ok) {
-      ui?.notifications?.warn(
+      notifyGuidance("warn",
         game.i18n.format("ACKS-HENCHMEN.gold.insufficient", { name: actor.name, gp: gpText(gp), reason })
       );
       return false;

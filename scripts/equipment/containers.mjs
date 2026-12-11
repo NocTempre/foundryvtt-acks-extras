@@ -35,6 +35,7 @@ import { itemBaseType } from "./variation-items.mjs";
 export { containedIn, contentsOf, contentsWeight6, isLocked };
 import { ITEM_TYPE, PHYSICAL_ITEM_TYPES } from "../lib/vocab.mjs";
 import { unset } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 
 /**
@@ -361,7 +362,7 @@ export async function emptyContainer(actor, container) {
 function warn(key, data = {}) {
   const full = `ACKS-EQUIPMENT.container.${key}`;
   const msg = game.i18n?.has?.(full) ? game.i18n.format(full, data) : full;
-  ui.notifications?.warn(msg);
+  notifyGuidance("warn", msg);
 }
 
 

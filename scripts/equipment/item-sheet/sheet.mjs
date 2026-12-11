@@ -51,6 +51,7 @@ import { SecretsMixin, seesSecrets, stripSecrets } from "../../lib/secrets.mjs";
 import { examineItem, examineSnapshot } from "../craft-examine.mjs";
 import { ensureEquipmentTables } from "../tables.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -479,7 +480,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     // container is using it and stays live.
     const locked = () => {
       if (this.#model?.editing) return false;
-      ui.notifications.warn(loc("itemSheet.locked"));
+      notifyGuidance("warn", loc("itemSheet.locked"));
       return true;
     };
     try {
@@ -521,9 +522,9 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       }
       if (this.#model?.details?.holds) {
         const actor = this.item.parent;
-        if (!actor) return void ui.notifications.warn(loc("itemSheet.contents.needsActor"));
+        if (!actor) return void notifyGuidance("warn", loc("itemSheet.contents.needsActor"));
         const candidate = dropped.parent === actor ? dropped : null;
-        if (!candidate) return void ui.notifications.warn(game.i18n.localize("ACKS-EQUIPMENT.container.foreignItem"));
+        if (!candidate) return void notifyGuidance("warn", game.i18n.localize("ACKS-EQUIPMENT.container.foreignItem"));
         await storeIn(actor, candidate, this.item);
         this.render();
         return dropped;
@@ -569,7 +570,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
       // A torch stack declares no place because the stack is never held: its
       // Equip readies one torch into the hand instead of refusing.
       if (readiedWeaponData(item) && item.parent?.documentName === "Actor") return void (await prepareTorch(item.parent, item, { draw: true }));
-      return void ui.notifications.warn(loc("itemSheet.equip.noSlot"));
+      return void notifyGuidance("warn", loc("itemSheet.equip.noSlot"));
     }
     await (isWorn(item) ? removeItem(item) : wearItem(item, slot));
   }
@@ -655,7 +656,7 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
 
   static async #onUpdateChart() {
     const result = await updateFromExploration(this.item);
-    if (!result.ok) ui.notifications.warn(loc(`itemSheet.chart.${result.reason}`));
+    if (!result.ok) notifyGuidance("warn", loc(`itemSheet.chart.${result.reason}`));
     else ui.notifications.info(loc("itemSheet.chart.updated", { pct: Math.round(result.pct * 100) }));
   }
 
@@ -688,14 +689,14 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
 
   /** Make an implement set of this item at level 1, for a seat that passes `mayWriteCeremony`; an item that already has a level is left alone. */
   static async #onCeremonyMakeSet() {
-    if (!mayWriteCeremony(this.item)) return void ui.notifications?.warn(game.i18n.localize("ACKS-MAGIC.gnosis.implements.notOwner"));
+    if (!mayWriteCeremony(this.item)) return void notifyGuidance("warn", game.i18n.localize("ACKS-MAGIC.gnosis.implements.notOwner"));
     if (readItemState(this.item).implementLevel !== null) return;
     await setItemImplementLevel(this.item, { level: 1 });
   }
 
   /** Clear this implement set's damage, for a seat that passes `mayWriteCeremony`. */
   static async #onCeremonyResetDamage() {
-    if (!mayWriteCeremony(this.item)) return void ui.notifications?.warn(game.i18n.localize("ACKS-MAGIC.gnosis.implements.notOwner"));
+    if (!mayWriteCeremony(this.item)) return void notifyGuidance("warn", game.i18n.localize("ACKS-MAGIC.gnosis.implements.notOwner"));
     await resetItemDamage(this.item);
   }
 
@@ -764,11 +765,11 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
     const box = this.element.querySelector('[data-field="guess"]');
     const spoken = (box?.value ?? "").trim();
     // An empty box is no guess: resolving it would spend the speaker's guess for the level.
-    if (!spoken) return void ui.notifications.warn(game.i18n.localize("ACKS-EQUIPMENT.named.guessBlank"));
+    if (!spoken) return void notifyGuidance("warn", game.i18n.localize("ACKS-EQUIPMENT.named.guessBlank"));
     const speaker = item.parent ?? game.user.character ?? null;
-    if (!speaker) return void ui.notifications.warn(game.i18n.localize("ACKS-EQUIPMENT.named.noSpeaker"));
+    if (!speaker) return void notifyGuidance("warn", game.i18n.localize("ACKS-EQUIPMENT.named.noSpeaker"));
     const res = named.resolveGuess(item, speaker, spoken);
-    if (!res.allowed) return void ui.notifications.warn(game.i18n.format("ACKS-EQUIPMENT.named.noGuess", { name: speaker.name }));
+    if (!res.allowed) return void notifyGuidance("warn", game.i18n.format("ACKS-EQUIPMENT.named.noGuess", { name: speaker.name }));
     // The guess is spent before the write redraws the sheet, so the box comes back empty.
     box.value = "";
     await item.update(res.updates);

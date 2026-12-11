@@ -8,6 +8,7 @@ import { LANG, MODULE_ID, ACTOR_FLAGS } from "./constants.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { PRINTED_FIGURE_TABLES } from "./attack-mods.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -44,7 +45,7 @@ export async function keepUnarmedDie(die) {
     return true;
   } catch (err) {
     console.warn(`${MODULE_ID} | the unarmed die was not kept`, err);
-    ui.notifications?.warn(loc("damagePrompt.keepFailed"));
+    notifyFault("warn", loc("damagePrompt.keepFailed"));
     return false;
   }
 }
@@ -62,7 +63,7 @@ export async function keepCharacterDie(actor, die) {
     return true;
   } catch (err) {
     console.warn(`${MODULE_ID} | the character's unarmed die was not kept`, err);
-    ui.notifications?.warn(loc("damagePrompt.keepCharacterFailed", { name: actor?.name ?? "" }));
+    notifyFault("warn", loc("damagePrompt.keepCharacterFailed", { name: actor?.name ?? "" }));
     return false;
   }
 }

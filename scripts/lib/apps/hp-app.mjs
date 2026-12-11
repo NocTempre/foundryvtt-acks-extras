@@ -23,6 +23,7 @@ import {
   restoreHp,
   rollAmounts,
 } from "../hp.mjs";
+import { notifyFault, notifyGuidance } from "../notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const loc = makeLoc(LANG_PREFIX);
@@ -218,7 +219,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       this.#last = { results, mode: this.#mode, visible: this.#visible };
       await postHpReport(results, { mode: this.#mode, formula: rolled.formula, rolls: rolled.rolls, visible: this.#visible, alsoTo: [game.user.id] });
     } catch (err) {
-      ui.notifications.error(err.message);
+      notifyFault("error", err.message);
     } finally {
       this.#busy = false;
       this.render();
@@ -235,7 +236,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
       await postHpReport(restored, { mode: HP_MODE.set, visible: this.#last.visible, undone: true, alsoTo: [game.user.id] });
       this.#last = null;
     } catch (err) {
-      ui.notifications.error(err.message);
+      notifyFault("error", err.message);
     } finally {
       this.#busy = false;
       this.render();
@@ -247,7 +248,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
     const tokens = selectedTokens();
     if (!tokens.length) return ui.notifications.info(loc("hp.noneSelected"));
     const { targets, refused } = resolveForSeat({ tokens });
-    if (refused) return ui.notifications.warn(loc("hp.noneOwned"));
+    if (refused) return notifyGuidance("warn", loc("hp.noneOwned"));
     this.#seedRows(targets);
     this.render();
   }
@@ -256,7 +257,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onMortalWounds(_event, target) {
     const result = this.#last?.results?.find((r) => r.target.key === target.dataset.key);
     const actor = result && refreshTarget(result.target).document;
-    if (!actor) return ui.notifications.warn(loc("hp.why.gone"));
+    if (!actor) return notifyGuidance("warn", loc("hp.why.gone"));
     openCoreWindow("mortalWounds", actor);
   }
 
@@ -264,7 +265,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onOpenRow(_event, target) {
     const row = this.#targets.find((t) => t.key === target.dataset.key);
     const doc = row && refreshTarget(row).document;
-    if (!doc?.sheet) return ui.notifications.warn(loc("hp.why.gone"));
+    if (!doc?.sheet) return notifyGuidance("warn", loc("hp.why.gone"));
     doc.sheet.render(true);
   }
 }
@@ -280,7 +281,7 @@ export class HpApp extends HandlebarsApplicationMixin(ApplicationV2) {
 export function openHpTool(from = null) {
   const seed = from ?? { tokens: selectedTokens() };
   if (resolveForSeat(seed).refused) {
-    ui.notifications.warn(loc("hp.noneOwned"));
+    notifyGuidance("warn", loc("hp.noneOwned"));
     return null;
   }
   return openSingleton(HpApp, { from: seed }, (open) => open.seed(seed));

@@ -21,6 +21,7 @@ import { createPotRelay, divideFinds, findPot, findsFor, isPot, newPot, potOf } 
 import { createCardDrop } from "./sheet-drop.mjs";
 import "./search.mjs";
 import "./search-deal.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 registerHandler(POT_HANDLER, createPotRelay({ dealOffered: dealOfferedPot, dealStaged: dealStagedPot }).handle);
 
@@ -70,7 +71,7 @@ Hooks.on("getSceneControlButtons", (controls) => {
     onChange: () =>
       newDealPot().catch((err) => {
         console.error(`${MODULE_ID} | treasure pot failed`, err);
-        ui.notifications?.error(game.i18n.localize(`${LANG}.control.failed`));
+        notifyFault("error", game.i18n.localize(`${LANG}.control.failed`));
       }),
   };
   if (Array.isArray(tokens.tools)) tokens.tools.push(tool);

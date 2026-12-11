@@ -17,6 +17,7 @@ import * as adapter from "../acks-adapter.mjs";
 import { executeAsGM } from "../../lib/sockets.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { hasEffectFlag, unvaluedPowers } from "../effects.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -26,7 +27,7 @@ const SILENT_REFUSALS = new Set(["arrivals-missing", "tables-missing", "no-marke
 /** Shows a posting refusal's reason, except one that only names a missing import. */
 function refusal(code) {
   if (SILENT_REFUSALS.has(code)) return;
-  ui.notifications.error(game.i18n.localize(`ACKS-HENCHMEN.posting.error.${code}`));
+  notifyGuidance("error", game.i18n.localize(`ACKS-HENCHMEN.posting.error.${code}`));
 }
 
 /**
@@ -228,7 +229,7 @@ export async function submitPosting(
     // The level sets the price, so the select's blank ("any level", which
     // only the by-class search offers) is refused here rather than read as 0.
     if (level === "" || level == null) {
-      ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.level-required"));
+      notifyGuidance("error", game.i18n.localize("ACKS-HENCHMEN.posting.error.level-required"));
       return null;
     }
     spec.level = Number(level) || 0;
@@ -261,11 +262,11 @@ export async function submitPosting(
   // named NPC, so it needs no criteria), not a permission.
   if (!game.user.isGM) {
     if ((kind === "henchmanByClass" || kind === "henchmanByClassProficiency") && !spec.classKey) {
-      ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
+      notifyGuidance("error", game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
       return null;
     }
     if ((kind === "henchmanByProficiency" || kind === "henchmanByClassProficiency") && !spec.proficiencyName.trim()) {
-      ui.notifications.error(game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
+      notifyGuidance("error", game.i18n.localize("ACKS-HENCHMEN.posting.error.criteria-required"));
       return null;
     }
   }
@@ -282,7 +283,7 @@ export async function submitPosting(
     const believedLevel = presented ?? adapter.getLevel(employer);
     const cap = maxHenchmanLevel(believedLevel, !!domainRuler);
     if (cap !== null && spec.level > cap) {
-      ui.notifications.error(
+      notifyGuidance("error",
         game.i18n.format("ACKS-HENCHMEN.posting.levelCapError", {
           employer: employer.name,
           level: spec.level,

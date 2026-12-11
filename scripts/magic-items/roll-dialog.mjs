@@ -10,6 +10,7 @@ import { LANG_PREFIX, ROLLER_TEMPLATE } from "./constants.mjs";
 import { refusalNotice, rollAndPost } from "./chat-card.mjs";
 import { ensureMagicItemTables, readTables, starts } from "./roll-service.mjs";
 import { appliesTo, rollable, rollArgs, rollerContext } from "./roller-options.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -51,13 +52,13 @@ function bind(root) {
  */
 export async function openRoller({ tables } = {}) {
   if (!game.user?.isGM) {
-    ui.notifications?.warn(refusalNotice({ reason: "gm-only" }));
+    notifyGuidance("warn", refusalNotice({ reason: "gm-only" }));
     return false;
   }
   if (tables === undefined) await ensureMagicItemTables();
   const offered = starts(tables === undefined ? readTables() : tables);
   if (!rollable(offered)) {
-    ui.notifications?.warn(refusalNotice({ reason: "not-imported" }));
+    notifyGuidance("warn", refusalNotice({ reason: "not-imported" }));
     return false;
   }
   const content = await foundry.applications.handlebars.renderTemplate(ROLLER_TEMPLATE, rollerContext(offered, { loc }));

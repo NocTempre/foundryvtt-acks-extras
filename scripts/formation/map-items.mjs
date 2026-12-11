@@ -10,6 +10,7 @@ import {
   patchFormation,
 } from "./formation-model.mjs";
 import { executeForEveryone, registerHandler } from "../lib/sockets.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * Maps as objects (docs/formation/FOG.md).
@@ -286,16 +287,16 @@ export async function ensureMapSession(formation) {
 export async function startMapSession(formation) {
   if (!game.user.isGM) return;
   if (!viewingScene(formation)) {
-    ui.notifications.warn(loc("map.needsScene"));
+    notifyGuidance("warn", loc("map.needsScene"));
     return;
   }
   const mapper = getMapperActor(formation);
   if (!mapper) {
-    ui.notifications.warn(loc("map.needsMapper"));
+    notifyGuidance("warn", loc("map.needsMapper"));
     return;
   }
   if (heldByCombat(formation)) {
-    ui.notifications.warn(loc("map.newMapInCombat"));
+    notifyGuidance("warn", loc("map.newMapInCombat"));
     return;
   }
 
@@ -317,7 +318,7 @@ export async function archiveSession(formation, { warn = false } = {}) {
   const session = formation.mapSession;
   if (!session || !game.user.isGM) return false;
   if (!viewingScene(formation)) {
-    if (warn) ui.notifications.warn(loc("map.archiveNeedsScene"));
+    if (warn) notifyGuidance("warn", loc("map.archiveNeedsScene"));
     return false;
   }
 
@@ -420,11 +421,11 @@ export async function anchorMap(formation, itemUuid) {
   const map = item?.getFlag(MODULE_ID, MAP_FLAG);
   if (!map) return;
   if (canvas?.scene?.id !== map.sceneId) {
-    ui.notifications.warn(loc("map.wrongScene", { scene: map.sceneName ?? "?" }));
+    notifyGuidance("warn", loc("map.wrongScene", { scene: map.sceneName ?? "?" }));
     return;
   }
   if (!map.explored) {
-    ui.notifications.warn(loc("map.emptyMap"));
+    notifyGuidance("warn", loc("map.emptyMap"));
     return;
   }
 
@@ -473,7 +474,7 @@ export async function saveFogAsMapItem() {
   if (!game.user.isGM || !canvas?.scene) return;
   const fogTexture = canvas.fog.sprite?.texture;
   if (!fogTexture?.valid) {
-    ui.notifications.warn(loc("map.emptyMap"));
+    notifyGuidance("warn", loc("map.emptyMap"));
     return;
   }
   const dims = fogTextureDims();

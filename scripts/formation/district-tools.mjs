@@ -9,6 +9,7 @@ import { controlledWalls, regionFromWalls } from "../lib/wall-layers.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { elementOf } from "../lib/util.mjs";
 import { placePickerOf } from "./region-place-row.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * A "Place" row on the District behaviour's sheet: the location actor the
@@ -62,7 +63,7 @@ const subTypeRegistered = () => !!game.documentTypes?.RegionBehavior?.includes(D
 export async function markControlledRegions() {
   const regions = (canvas?.regions?.controlled ?? []).map((r) => r.document).filter(Boolean);
   if (!regions.length) {
-    ui.notifications?.warn(game.i18n.localize("ACKS-FORMATION.settlement.district.noRegions"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.settlement.district.noRegions"));
     return { marked: 0 };
   }
   let marked = 0;
@@ -82,13 +83,13 @@ export async function markControlledRegions() {
   if (marked === regions.length) {
     ui.notifications?.info(game.i18n.format("ACKS-FORMATION.settlement.district.marked", { count: marked }));
   } else if (marked > 0) {
-    ui.notifications?.warn(
+    notifyFault("warn",
       game.i18n.format("ACKS-FORMATION.settlement.district.markPartial", { count: marked, total: regions.length }),
     );
   } else if (!subTypeRegistered()) {
-    ui.notifications?.warn(game.i18n.localize("ACKS-FORMATION.settlement.district.notRegistered"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.settlement.district.notRegistered"));
   } else {
-    ui.notifications?.warn(game.i18n.localize("ACKS-FORMATION.settlement.district.markFailed"));
+    notifyFault("warn", game.i18n.localize("ACKS-FORMATION.settlement.district.markFailed"));
   }
   return { marked };
 }
@@ -119,7 +120,7 @@ export async function districtFromSelection() {
     // `refused` before a world relaunch is what an unregistered sub-type
     // looks like from here; named as such rather than as a bare failure.
     const key = reason === "refused" && !subTypeRegistered() ? "notRegistered" : reason;
-    ui.notifications?.warn(game.i18n.localize(`ACKS-FORMATION.settlement.district.${key}`));
+    notifyGuidance("warn", game.i18n.localize(`ACKS-FORMATION.settlement.district.${key}`));
     return null;
   }
   region.behaviors.find((b) => b.type === DISTRICT_TYPE)?.sheet?.render(true);
@@ -145,7 +146,7 @@ export function installDistrictControls() {
   const reportFailure = (fn) => () =>
     fn().catch((err) => {
       console.error(`${MODULE_ID} | district tool failed`, err);
-      ui.notifications?.error(game.i18n.localize("ACKS-FORMATION.settlement.district.toolError"));
+      notifyFault("error", game.i18n.localize("ACKS-FORMATION.settlement.district.toolError"));
     });
 
   Hooks.on("getSceneControlButtons", (controls) => {

@@ -28,6 +28,7 @@ import { actorDefenses, actorReductions, defenseFigures, defenseStage, reduction
 import { ATTACK_APPLY_FLAG } from "./patches/attack-throw.mjs";
 import { bindCardButtons } from "./card-buttons.mjs";
 import { docOf, el, elementOf, locOr } from "./util.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 /** The relay handler a target's owner presses through. */
 export const ATTACK_APPLY_HANDLER = "libAttackApplyPress";
@@ -307,8 +308,8 @@ async function press(messageId, action) {
     answer = await executeAsGM(ATTACK_APPLY_HANDLER, { messageId, action });
   }
   if (!answer || answer.ok || SILENT_REASONS.has(answer.reason)) return;
-  if (answer.judge) ui.notifications?.warn(text("judge", { defense: defenseWord(answer.judge, true), cite: defenseCiteOf(answer.judge) }));
-  else ui.notifications?.warn(text("refused", { why: reasonText(answer.reason) }));
+  if (answer.judge) notifyGuidance("warn", text("judge", { defense: defenseWord(answer.judge, true), cite: defenseCiteOf(answer.judge) }));
+  else notifyGuidance("warn", text("refused", { why: reasonText(answer.reason) }));
 }
 
 /** Add the block to a rendered attack card and bind its buttons. */

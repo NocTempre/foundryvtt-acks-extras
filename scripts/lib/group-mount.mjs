@@ -17,6 +17,7 @@ import { cleanDelta, MEMBER_FLAG } from "./group-logic.mjs";
 import { MOUNT_COPY_FLAG, MOUNT_FLAG, dropTokenLink, mountFlagFor, mountGoes, mountStandAt, riderKeyOfMount } from "./group-mount-logic.mjs";
 import { makeLoc } from "./util.mjs";
 import { libraryCopyOf } from "./doc-copy.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(GROUP_LANG_PREFIX);
 
@@ -133,7 +134,7 @@ export async function standMounts({ group, stackKey, scene, riders, resolveBase 
   } catch (err) {
     console.warn(`${MODULE_ID} | a stack's mount could not be placed`, err);
   }
-  if (left) ui.notifications.warn(loc("warn.mountMissing", { name }));
+  if (left) notifyGuidance("warn", loc("warn.mountMissing", { name }));
 }
 
 /** Create the mounts and pair them; how many riders are left without one. */

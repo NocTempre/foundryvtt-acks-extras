@@ -14,6 +14,7 @@ import { beginEpisode, discoverEpisode, endEpisode, episodeScene, reanchorEpisod
 import { canFake } from "./lost-fog.mjs";
 import { shadowFor, shadowsOf } from "./shadow.mjs";
 import { neighbourToward } from "./plate.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -54,11 +55,11 @@ export async function askStrayAndBegin(formation) {
   if (t.lost.phase) return null;
   const here = (t.hex?.i != null && t.hex?.j != null) ? { i: t.hex.i, j: t.hex.j } : null;
   if (!scene || !canFake(scene.id)) {
-    ui.notifications?.warn(loc("lost.viewScene"));
+    notifyGuidance("warn", loc("lost.viewScene"));
     return null;
   }
   if (!here) {
-    ui.notifications?.warn(loc("lost.needHex"));
+    notifyGuidance("warn", loc("lost.needHex"));
     return null;
   }
 
@@ -86,7 +87,7 @@ export async function askStrayAndBegin(formation) {
   const face = picked.roll ? (await rollStrayFace()).face : picked.face;
   const trueOffset = strayTo(scene, here, face);
   if (!trueOffset) {
-    ui.notifications?.warn(loc("lost.noNeighbour"));
+    notifyGuidance("warn", loc("lost.noNeighbour"));
     return null;
   }
 
@@ -117,19 +118,19 @@ export async function shiftTruth(formation, direction) {
   const scene = episodeScene(formation, t.lost);
   const shadow = scene && isHexScene(scene) ? shadowFor(scene, formation.id) : null;
   if (!shadow) {
-    ui.notifications?.warn(loc("where.noShadow"));
+    notifyGuidance("warn", loc("where.noShadow"));
     return null;
   }
   const believed = t.hex.i != null && t.hex.j != null ? { i: t.hex.i, j: t.hex.j } : null;
   if (t.lost.phase === "astray" && !believed) {
-    ui.notifications?.warn(loc("lost.needHex"));
+    notifyGuidance("warn", loc("lost.needHex"));
     return null;
   }
   const from = scene.grid.getOffset(tokenCentre(shadow, scene));
   const face = direction === "roll" ? (await rollStrayFace()).face : null;
   const to = face != null ? strayTo(scene, from, face) : neighbourToward(scene, from, direction);
   if (!to) {
-    ui.notifications?.warn(loc("lost.noNeighbour"));
+    notifyGuidance("warn", loc("lost.noNeighbour"));
     return null;
   }
   await walkAstray(formation, { believedOffset: believed, trueOffset: to });

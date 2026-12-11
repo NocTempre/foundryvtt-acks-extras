@@ -45,6 +45,7 @@ import {
   stackFigures,
 } from "./occupants-logic.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 export { ANCHOR, SIDE_OWN, anchorKey, hpFigures, parseAnchor } from "./occupants-logic.mjs";
 
@@ -266,7 +267,7 @@ function queued(place, work) {
 /** The words of a refusal, said as a notice; the reasons without words are answered and left unsaid. */
 function refuse(reason) {
   const words = { shelved: say("shelved"), notOwner: say("noOwner"), noScene: game.i18n.localize("ACKS-LIB.group.warn.noScene"), noTokenCreate: say("noTokenCreate"), noActorCreate: say("noActorCreate") }[reason];
-  if (words) ui.notifications.warn(words);
+  if (words) notifyGuidance("warn", words);
   return { ok: false, reason };
 }
 
@@ -474,7 +475,7 @@ async function recallOnce(place, { scene }) {
     if (game.user.can("TOKEN_DELETE")) {
       await scene.deleteEmbeddedDocuments("Token", persons.map((t) => t.id));
       recalled += persons.length;
-    } else ui.notifications.warn(game.i18n.localize("ACKS-LIB.group.warn.noTokenDelete"));
+    } else notifyGuidance("warn", game.i18n.localize("ACKS-LIB.group.warn.noTokenDelete"));
   }
   if (recalled) ui.notifications.info(say("recalled", { n: recalled, fallen }));
   return { ok: true, recalled, fallen, persons: persons.length };

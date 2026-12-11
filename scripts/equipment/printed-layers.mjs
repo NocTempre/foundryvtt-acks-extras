@@ -21,6 +21,7 @@ import { containedIn, capacityOf, contentsIn, isContainer } from "../lib/item-mo
 import { MODULE_ID, VARIATION_ITEM_TYPE } from "./constants.mjs";
 import { MASTERWORK } from "./config.mjs";
 import { sumDeltas, definitionFrom, entryOf, familyOf } from "./variations.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The key family the masterwork variations share. */
 const MASTERWORK_FAMILY = "masterwork";
@@ -68,7 +69,7 @@ export async function libraryVariationOrWarn(key, cite) {
   const doc = libraryVariation(key, library);
   if (doc) return doc;
   const reason = library.failed?.length ? "ACKS-EQUIPMENT.variations.readFailed" : "ACKS-EQUIPMENT.variations.notImported";
-  ui.notifications?.warn(game.i18n.format(reason, { key, cite }));
+  notifyGuidance("warn", game.i18n.format(reason, { key, cite }));
   return null;
 }
 

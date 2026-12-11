@@ -18,6 +18,7 @@ import { grantAbility, choiceLists } from "./grants.mjs";
 import { refsReady } from "./registry.mjs";
 import { rungOptions, rungSelectHtml } from "./picks.mjs";
 import { elementOf } from "../lib/util.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * Is this template row an OFFER rather than a grant?
@@ -115,7 +116,7 @@ export async function redeemChoice(actor, item, ref) {
   const grants = [];
   await grantAbility(actor, ref, grants);
   if (grants[0]?.missing) {
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.pending.unresolved`, { ref }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.pending.unresolved`, { ref }));
     return false;
   }
   const held = actor.getFlag(MODULE_ID, FLAG_REDEEMED_CHOICES) ?? [];
@@ -138,7 +139,7 @@ export async function openChoiceDialog(actor, item) {
   await refsReady();
   const options = classItem ? rungOptions(pending.choice, classItem, actor, null, { lists }) : [];
   if (!options.length) {
-    ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.pending.noOptions`));
+    notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.pending.noOptions`));
     return false;
   }
   const content = rungSelectHtml({
@@ -180,7 +181,7 @@ function onRenderCharacterSheet(app, element) {
           ev.stopPropagation();
           openChoiceDialog(actor, item).catch((err) => {
             console.error(`${MODULE_ID} | opening a pending choice failed`, err);
-            ui.notifications?.error(game.i18n.localize(`${LANG_PREFIX}.pending.failed`));
+            notifyFault("error", game.i18n.localize(`${LANG_PREFIX}.pending.failed`));
           });
         });
       }

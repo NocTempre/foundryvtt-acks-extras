@@ -39,6 +39,7 @@ import { ATTRIBUTES, ITEM_TYPE } from "../lib/vocab.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { keyboardTabs } from "../lib/tab-keys.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
 const { ItemSheetV2 } = foundry.applications.sheets;
@@ -455,12 +456,12 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
         skipped: report.skippedEdited.length,
       }),
     );
-    if (report.tableLeft) ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.sheet.templates.package.tableLeft`));
+    if (report.tableLeft) notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.sheet.templates.package.tableLeft`));
     // A weapon nothing could identify is worth its own warning: the build
     // reports success, the item looks complete, and the only symptom is a
     // proficiency badge on a character sheet built from it weeks later.
     if (report.unidentified.length) {
-      ui.notifications?.warn(
+      notifyGuidance("warn",
         game.i18n.format(`${LANG_PREFIX}.sheet.templates.package.unidentified`, {
           items: report.unidentified.join(", "),
         }),
@@ -620,7 +621,7 @@ export default class ClassSheet extends HandlebarsApplicationMixin(ItemSheetV2) 
       // carries would stay on the row beside it and be granted twice.
       if (!(await warmBundleRows(dropped))) {
         console.warn(`${MODULE_ID} | the bundle's contents could not be read, so it was not bound`);
-        ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.sheet.templates.bundleUnread`, { name: dropped.name }));
+        notifyFault("warn", game.i18n.format(`${LANG_PREFIX}.sheet.templates.bundleUnread`, { name: dropped.name }));
         return;
       }
       t.bundle = dropped.uuid;

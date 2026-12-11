@@ -42,6 +42,7 @@ import { isGroundPile, isLocation } from "./place.mjs";
 import { openPacks } from "./library.mjs";
 import { inService } from "./actor-read.mjs";
 import { registerHandler, executeAsGM, senderOwns, writerElsewhere } from "./sockets.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 // The sentinel is storage-logic's; it is offered here because coin is what it
 // is asked about.
@@ -905,10 +906,10 @@ export async function transferCoin({ from, to, gp, reason = "", at = null, gate 
   if (!from || !to) return { ok: false, reason: "missing" };
   const waived = gate && judge ? coinReach(from, to) : null;
   const { outOfReach, ...result } = await moveCoin({ from, to, needCp, at, gate: gate && !judge, allowMint, upTo, within });
-  if (outOfReach) ui?.notifications?.warn(`${reachRefusalText(result, from, to)} ${reason}`.trim());
+  if (outOfReach) notifyGuidance("warn", `${reachRefusalText(result, from, to)} ${reason}`.trim());
   else if (result.ok && waived && !waived.can) noteJudgeOverride(waived, from, to, reason);
-  else if (result.reason === "insufficient") ui?.notifications?.warn(game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: reason }));
-  else if (result.reason === "noChange") ui?.notifications?.warn(game.i18n.format("ACKS-LIB.money.noChange", { name: to.name, detail: reason }));
+  else if (result.reason === "insufficient") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: reason }));
+  else if (result.reason === "noChange") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.noChange", { name: to.name, detail: reason }));
   return result;
 }
 
@@ -936,13 +937,13 @@ export async function transferCoin({ from, to, gp, reason = "", at = null, gate 
 export async function exchangeCoins({ actor, place, itemId, count, toCv, gate = true, judge = false } = {}) {
   const terms = exchangeTermsAt(place);
   if (terms.mode !== "market") {
-    ui?.notifications?.warn(game.i18n.localize("ACKS-LIB.money.noChanger"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-LIB.money.noChanger"));
     return { ok: false, reason: "noChanger" };
   }
   if (gate) {
     const reach = coinReach(actor, place);
     if (!reach.can && !judge) {
-      ui?.notifications?.warn(reachRefusalText(reach, actor, place));
+      notifyGuidance("warn", reachRefusalText(reach, actor, place));
       return { ok: false, reason: reach.reason ?? "outOfReach" };
     }
     if (!reach.can) noteJudgeOverride(reach, actor, place);
@@ -1105,10 +1106,10 @@ export async function giveCoin({ from, to, coins, gate = true, judge = false } =
   if (!from || !to) return { ok: false, reason: "missing" };
   const waived = gate && judge ? coinReach(from, to) : null;
   const { outOfReach, ...result } = await moveGive({ from, to, coins, gate: gate && !judge });
-  if (outOfReach) ui?.notifications?.warn(reachRefusalText(result, from, to));
+  if (outOfReach) notifyGuidance("warn", reachRefusalText(result, from, to));
   else if (result.ok && waived && !waived.can) noteJudgeOverride(waived, from, to);
-  else if (result.reason === "insufficient") ui?.notifications?.warn(game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: "" }).trim());
-  else if (GIVE_REFUSALS.includes(result.reason)) ui?.notifications?.warn(game.i18n.localize(`ACKS-LIB.money.give.${result.reason}`));
+  else if (result.reason === "insufficient") notifyGuidance("warn", game.i18n.format("ACKS-LIB.money.insufficient", { name: from.name, detail: "" }).trim());
+  else if (GIVE_REFUSALS.includes(result.reason)) notifyGuidance("warn", game.i18n.localize(`ACKS-LIB.money.give.${result.reason}`));
   return result;
 }
 

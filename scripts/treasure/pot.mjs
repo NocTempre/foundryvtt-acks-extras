@@ -33,6 +33,7 @@ import { findLots, holderIdOf } from "./divide-logic.mjs";
 import { mayStartGrab, ownsAnyMember, resolveParty, splitCoin } from "./grab-pot.mjs";
 import { createRelay } from "./pot-relay.mjs";
 import { gpText } from "../lib/figure-text.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -85,7 +86,7 @@ export const findPot = (id) => {
  */
 export async function newPot({ name = "", render = true, deal = undefined } = {}) {
   if (!game.user.can("CARDS_CREATE")) {
-    ui.notifications?.warn(loc("refuse.noCreate"));
+    notifyGuidance("warn", loc("refuse.noCreate"));
     return null;
   }
   const pile = await foundry.documents.Cards.implementation.create({
@@ -272,7 +273,7 @@ export async function openPot(pile, { doorway = true } = {}) {
   plan.flag.messageId = message?.id ?? prior ?? null;
   await pile.update({ [potPath]: plan.flag, ownership: seatedOwnership(pile.ownership, audience, CONST.DOCUMENT_OWNERSHIP_LEVELS) });
   if (plan.audit.length) await postDealAudit(pile, plan.audit);
-  if (plan.warning) ui.notifications?.warn(loc("audit.warnShort", { seeds: plan.warning.seeds.join(", "), worth: gpText(plan.warning.worthGp) }));
+  if (plan.warning) notifyGuidance("warn", loc("audit.warnShort", { seeds: plan.warning.seeds.join(", "), worth: gpText(plan.warning.worthGp) }));
   return { ok: true };
 }
 

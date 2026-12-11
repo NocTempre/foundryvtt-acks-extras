@@ -9,6 +9,7 @@ import { recomputeItemFields, scavengedOf } from "./properties.mjs";
 import { SILVER } from "./config.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
 import { silverOf } from "../lib/damage-type.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * Variations as CONTENTS: applying one puts a variation Item in the same
@@ -98,7 +99,7 @@ export const itemBaseType = (item) => baseTypeOf(item, { infer: inferBaseType })
  */
 export async function setBaseType(item, baseType) {
   if (baseType && !baseTypeAllowed(baseType, item?.type)) {
-    ui.notifications?.warn(game.i18n.format("ACKS-EQUIPMENT.variations.badBaseType", { type: baseType }));
+    notifyFault("warn", game.i18n.format("ACKS-EQUIPMENT.variations.badBaseType", { type: baseType }));
     return false;
   }
   const write = baseTypeWrite(item, baseType);
@@ -242,7 +243,7 @@ export function copyVariations(original, copy) {
 
 /** Tell the Judge why a variation was refused, and answer null. */
 function warnRefusal(refusal, source) {
-  ui.notifications?.warn(
+  notifyGuidance("warn",
     game.i18n.format(`ACKS-EQUIPMENT.variations.refuse.${refusal.reason}`, {
       key: refusal.key ?? source?.system?.key ?? source?.name ?? "",
     }),

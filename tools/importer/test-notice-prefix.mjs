@@ -1,7 +1,8 @@
 /**
  * Every notification the importer raises leads with the module id once. The
  * runtime half drives `openBookPage` (the one exported notice path of
- * module.mjs); the source half reads every `ui.notifications` call in
+ * module.mjs); the source half reads every `ui.notifications` call and every
+ * `notifyGuidance` / `notifyFault` call (the way a warning or error is raised) in
  * scripts/importer and holds its argument to a form that adds the prefix.
  */
 import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -110,9 +111,11 @@ for (const path of files) {
   const file = path.slice(root.length).replaceAll("\\", "/");
   if (SKIPPED.has(file)) continue;
   const src = readFileSync(path, "utf8");
-  for (const m of src.matchAll(/\bui\.notifications\??\.?(?:\[[^\]]*\]|info|warn|error)\??\.?\(/g)) {
+  for (const m of src.matchAll(/\bui\.notifications\??\.?(?:\[[^\]]*\]|info|warn|error)\??\.?\(|\bnotify(?:Guidance|Fault)\(/g)) {
     const open = m.index + m[0].length - 1;
-    const args = argsOf(src, open);
+    const whole = argsOf(src, open);
+    // The helpers take the level first; the text is what follows it.
+    const args = whole !== null && m[0].startsWith("notify") ? whole.replace(/^\s*[^,]*,\s*/, "") : whole;
     const line = src.slice(0, m.index).split("\n").length;
     ok(`${file}:${line} has a readable argument`, args !== null);
     seen++;

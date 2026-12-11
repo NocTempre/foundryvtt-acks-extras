@@ -33,6 +33,7 @@ import { templateGrantKeys, warmTemplateBundles } from "./template-packages.mjs"
 import { elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { associateLabels } from "../lib/a11y.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 const PAGE_CLASS = "acks-extras-classes-statgen";
 const COLUMN = "acks-extras-classes-col";
@@ -791,7 +792,7 @@ export function registerChargenPage() {
       });
     } catch (err) {
       console.error("acks-extras | applying chargen failed", err);
-      ui.notifications?.error(loc("chargen.failed"));
+      notifyFault("error", loc("chargen.failed"));
     }
   });
 }

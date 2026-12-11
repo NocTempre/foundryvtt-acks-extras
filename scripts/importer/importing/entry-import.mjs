@@ -20,6 +20,7 @@ import { pressEntry } from "../entry-press.mjs";
 import { nodeOfPress } from "../transforms/records.mjs";
 import { passedOver } from "./read.mjs";
 import { createDoc, claimImport, importedItem, ensureItemFolder } from "./target.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /** The entries already warned about as unlisted in their kind's transform, so a run says each once. */
 const warnedUnlisted = new Set();
@@ -121,9 +122,9 @@ export async function importEntry(id, entry, spec, { passed = null } = {}) {
  * @returns {Promise<object[]>} the documents the run created
  */
 export async function importEntries(spec, { only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   if (!CONFIG.Item.dataModels?.[spec.type]) {
-    ui.notifications?.warn(`${MODULE_ID} | the ${spec.noun} item type is not registered in this world.`);
+    notifyFault("warn", `${MODULE_ID} | the ${spec.noun} item type is not registered in this world.`);
     return [];
   }
   const made = [];

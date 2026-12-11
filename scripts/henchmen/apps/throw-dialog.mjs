@@ -20,6 +20,7 @@ import { MODULE_ID } from "../constants.mjs";
 import { getThrowDef, getTable } from "../rules/tables.mjs";
 import { outcomeFromTable } from "../rules/bulk-offer.mjs";
 import { postThrowCard } from "../chat/cards.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -193,7 +194,7 @@ export class ThrowDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** GM-only: unlock auto-derived controls and disabled options. */
   static #onUnlockAuto(_event, _target) {
     if (!game.user.isGM) {
-      ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.throwUi.gmOnlyOverride"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.throwUi.gmOnlyOverride"));
       return;
     }
     this.element.querySelectorAll("[data-locked]").forEach((el) => (el.disabled = false));

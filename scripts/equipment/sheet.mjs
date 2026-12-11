@@ -47,6 +47,7 @@ import { capacityTip } from "./printed-layers.mjs";
 import { companionSlots, openCompanionPicker, releaseCompanion } from "../abilities/companions.mjs";
 import { stripRows, awayView } from "./weapon-set-view.mjs";
 import { runSwitch, runPickUp } from "./weapon-set-actions.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** A bucket header: icon, label, and an optional right-aligned note. */
 function bucketHeader(iconKey, label, note) {
@@ -711,7 +712,7 @@ function wireDropTargets(actor, root) {
         // Only this actor's own embedded items are stowed; a drop from
         // elsewhere would be a copy, which is refused.
         if (!item || item.parent?.id !== actor.id) {
-          ui.notifications.warn(game.i18n.localize("ACKS-EQUIPMENT.container.foreignItem"));
+          notifyGuidance("warn", game.i18n.localize("ACKS-EQUIPMENT.container.foreignItem"));
           return;
         }
         const target = zone.dataset.dropTarget;

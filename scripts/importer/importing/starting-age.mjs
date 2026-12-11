@@ -13,6 +13,7 @@ import { CLASS_TYPE } from "../../classes/constants.mjs";
 import { optTable } from "../../lib/tables.mjs";
 import { planStartingAge } from "../transforms/starting-age.mjs";
 import { importedDocs } from "./target.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** The ruledata document and table the starting ages are read from. */
 const TABLE = ["chargen", "startingAge"];
@@ -28,7 +29,7 @@ const TABLE = ["chargen", "startingAge"];
  */
 export async function importStartingAge({ quiet = false } = {}) {
   if (!game.user.isGM) {
-    if (!quiet) ui.notifications.warn(`${MODULE_ID} | GM only (starting age).`);
+    if (!quiet) notifyGuidance("warn", `${MODULE_ID} | GM only (starting age).`);
     return 0;
   }
   const say = (line, show) => (show ? ui.notifications.info(`${MODULE_ID} | ${line}`) : console.info(`${MODULE_ID} | ${line}`));

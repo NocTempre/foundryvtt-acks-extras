@@ -58,6 +58,7 @@ import { managedDelete } from "../lib/managed-effects.mjs";
 import { unset } from "../lib/util.mjs";
 import { worldActors } from "../lib/record-holders.mjs";
 import { revealAllDisguises } from "../lib/actor-disguise.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The item flag keys only the equipment feature reads or writes; a strip unsets each. */
 const OWN_ITEM_FLAGS = Object.freeze([
@@ -163,7 +164,7 @@ async function cleanItems(parent, items, counts, { revertLayers }) {
  */
 export async function stripModuleData({ revertLayers = false } = {}) {
   if (!game.user?.isGM) {
-    ui.notifications?.warn(`${MODULE_ID} | only a GM can strip module data.`);
+    notifyGuidance("warn", `${MODULE_ID} | only a GM can strip module data.`);
     return null;
   }
   const counts = { actors: 0, items: 0, effects: 0, revealed: 0, reverted: 0 };

@@ -39,6 +39,7 @@ import { optTable } from "../../lib/tables.mjs";
 import { PicksMixin } from "../../lib/picks.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -233,14 +234,14 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   /** Draw Step C's picks from the imported counts on the random bands. */
   static async #onRollPicks() {
     await ensureMercantileTables(PRICE_TABLES);
-    if (!tradeTablesInHand()) return void ui.notifications.warn(refusalText("tablesUnloaded"));
+    if (!tradeTablesInHand()) return void notifyGuidance("warn", refusalText("tablesUnloaded"));
     const counts = countsFor(this.draft.landRevenueGp);
     if (!counts) return;
     const catalog = demandGoods(merchandiseCatalog());
-    if (!hasRandomBands(catalog)) return void ui.notifications.warn(t("noBands"));
+    if (!hasRandomBands(catalog)) return void notifyGuidance("warn", t("noBands"));
     const { picks, short } = await drawLandPicks(catalog, counts, rollGood);
     this.draft.picks = picks;
-    if (short) ui.notifications.warn(t("drawShort", { n: short }));
+    if (short) notifyGuidance("warn", t("drawShort", { n: short }));
     await this.render();
   }
 
@@ -248,7 +249,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   static async #onAddPick() {
     const category = this.element.querySelector("[data-pick='pickCategory']")?.value;
     const delta = wholeOrNull(this.element.querySelector("[name='pickDelta']")?.value);
-    if (!category || !delta) return void ui.notifications.warn(t("pickNeeds"));
+    if (!category || !delta) return void notifyGuidance("warn", t("pickNeeds"));
     this.draft.picks.push({ category, delta });
     this.draft.pickDelta = null;
     await this.render();
@@ -270,7 +271,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   static async #onApply() {
     if (!game.user.isGM) return;
     await ensureMercantileTables(PRICE_TABLES);
-    if (!tradeTablesInHand()) return void ui.notifications.warn(refusalText("tablesUnloaded"));
+    if (!tradeTablesInHand()) return void notifyGuidance("warn", refusalText("tablesUnloaded"));
     const goods = this.location.system.market.goods;
     const source = goods.dmProfile?.source;
     const hasBase = (goods.demand ?? []).length > 0;
@@ -318,7 +319,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
     });
     if (result?.error) {
       const text = refusalText(result.error, result);
-      if (text) ui.notifications.warn(text);
+      if (text) notifyGuidance("warn", text);
       return;
     }
     ui.notifications.info(t("applied", { n: result.written }));

@@ -63,6 +63,7 @@ import { itemRunCards } from "./item-run-card-index.mjs";
 import { actorOfUuid, isPrimaryGM, makeLoc, unset } from "./util.mjs";
 import { postToJudges } from "./roll-audience.mjs";
 import { signed } from "./frame-model.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
@@ -894,7 +895,7 @@ function whisperBody(w) {
 /** Say why a press was refused. */
 function refusal(reason) {
   const key = ["waiting", "struck", "applied", "immune", "notOwner", "notBearer", "noCard", "gone", "figure", "noFigure", "noVerdict", "noStructure", "noSpot", "noScene", "notViewing", "failed", "relay", "notVehicle", "noHull", "judgeOnly"].includes(reason) ? reason : "press";
-  ui.notifications?.warn?.(loc(`itemRun.refused.${key}`));
+  notifyGuidance("warn", loc(`itemRun.refused.${key}`));
 }
 
 /**

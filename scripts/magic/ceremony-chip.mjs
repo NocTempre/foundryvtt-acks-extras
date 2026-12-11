@@ -44,6 +44,7 @@ import { carriedSets, IMPLEMENTS_LANG_PREFIX } from "./cast-implements.mjs";
 import { purifyAndPost } from "./purify-card.mjs";
 import { classLevel } from "../lib/actor-read.mjs";
 import { escape as esc } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** The lang root of the strip's words. */
 const PREFIX = "ACKS-MAGIC.gnosis";
@@ -266,7 +267,7 @@ function readsOf(actor, { classFor = null, capAt = null } = {}) {
  * @param {{classFor?: Function|null, capAt?: Function|null, now?: Function, warn?: Function, loc?: Function}} [reads]
  */
 export async function pressStep(actor, what, by, reads = {}) {
-  const { now = () => game.time.worldTime, warn = (text) => ui.notifications?.warn(text), loc = liveLoc } = reads;
+  const { now = () => game.time.worldTime, warn = (text) => notifyGuidance("warn", text), loc = liveLoc } = reads;
   if (!mayWriteCeremony(actor)) {
     warn(loc(`${PREFIX}.strip.notOwner`));
     return null;

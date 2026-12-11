@@ -33,6 +33,7 @@ import { renderRollCard } from "../../lib/roll-card.mjs";
 import { signed } from "../../lib/frame-model.mjs";
 import { appendMarketLog } from "../../location/data/market-log.mjs";
 import { serializeMarketWrite } from "../../markets/engine/market-writes.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** Resolve which actor is attempting the recruitment: any the seat may act as
  *  (`actingActors`), except a group stack's base, which stands for no one.
@@ -297,21 +298,21 @@ export async function openRecruitDialog(location, candidateId, preferredEmployer
   const candidate = (location.system.candidates ?? []).find((c) => c.id === candidateId);
   if (!candidate) return;
   if (candidate.status === "slandered") {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.recruit.slanderedBlock"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.recruit.slanderedBlock"));
     return;
   }
   if (candidate.status !== "available") {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.recruit.notAvailable"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.recruit.notAvailable"));
     return;
   }
   const employer = await pickEmployer(preferredEmployer);
   if (!employer) {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.recruit.noEmployer"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.recruit.noEmployer"));
     return;
   }
   // Refused before any roll: `hire` would refuse the accepted offer after it.
   if (candidate.networkFor && candidate.networkFor !== employer.uuid) {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.hire.error.not-yours"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.hire.error.not-yours"));
     return;
   }
   // A bulk row is offered to as many of its heads as the employer names.
@@ -339,16 +340,16 @@ export async function openRecruitSpecial(location, specialHireId, preferredEmplo
   const entry = (location.system.specialHires ?? []).find((s) => s.id === specialHireId);
   if (!entry) return;
   if (entry.status !== "available") {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.recruit.notAvailable"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.recruit.notAvailable"));
     return;
   }
   if ((entry.refusals ?? []).some((r) => r.result === "refuseSlander")) {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.recruit.slanderedBlock"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.recruit.slanderedBlock"));
     return;
   }
   const employer = await pickEmployer(preferredEmployer);
   if (!employer) {
-    ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.recruit.noEmployer"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.recruit.noEmployer"));
     return;
   }
   const target = await actorAt(entry.actorUuid);
@@ -618,7 +619,7 @@ async function hireOrQueue({ location, candidateId, specialHireId, employer, out
       speaker: ChatMessage.getSpeaker({ actor: employer }),
     });
   } else if (hired.error) {
-    ui.notifications.error(game.i18n.localize(`ACKS-HENCHMEN.hire.error.${hired.error}`));
+    notifyGuidance("error", game.i18n.localize(`ACKS-HENCHMEN.hire.error.${hired.error}`));
   }
 }
 

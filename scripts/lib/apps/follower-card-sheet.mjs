@@ -25,6 +25,7 @@ import { isEquippable, isWorn, setWorn, wearableSlotsOf, wearAt } from "../item-
 import { skipDialogFor } from "../roll-dialog.mjs";
 import { promptDivide } from "../stack-prompt.mjs";
 import { showStoredInputs } from "../patches/stored-inputs.mjs";
+import { notifyGuidance } from "../notify.mjs";
 
 /**
  * What Commit does with the card's per-attack overrides. A row bakes onto the
@@ -83,7 +84,7 @@ export async function openFullSheet(actor) {
     entries[0]?.cls ??
     null;
   if (!full) {
-    ui.notifications.warn(game.i18n.localize("ACKS-LIB.followerCard.noFullSheet"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-LIB.followerCard.noFullSheet"));
     return null;
   }
   const open = Object.values(actor.apps ?? {}).find((app) => app.constructor === full);
@@ -439,7 +440,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
   static #onRollAttack(event, target) {
     // Core builds the target from the actor's own throw; with none, nothing to roll against.
     if (numOrNull(this.actor.system?.attack?.throw) == null) {
-      ui.notifications.warn(game.i18n.localize("ACKS-LIB.followerCard.noAttackThrow"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.followerCard.noAttackThrow"));
       return;
     }
     const side = target.dataset.attack === "missile" ? "missile" : "melee";

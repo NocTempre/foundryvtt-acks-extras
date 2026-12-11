@@ -11,6 +11,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { GIVEN_FLAG, chipOf, heldKit, kitGroups, kitOf, skipReason } from "./kit-logic.mjs";
 import { memberName } from "../lib/group-logic.mjs";
 import { countKey, makeLoc } from "../lib/util.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const say = makeLoc("ACKS-MONSTERS");
 const ICON = "fa-solid fa-bag-shopping";
@@ -36,9 +37,9 @@ export function tellResults(results, bundle = null) {
     if (state === "hand" || state === "none" || skippedGroup) continue;
     if (result?.ok) {
       given++;
-      if (result.off) ui.notifications.warn(say("kits.result.off", { label, kit: result.name }));
-      if (result.missing?.length) ui.notifications.warn(say("kits.result.missing", { kit: result.name ?? bundle?.name ?? "", words: result.missing.join(", ") }));
-    } else if (result) ui.notifications.warn(say(`kits.refused.${result.reason}`, { label }));
+      if (result.off) notifyGuidance("warn", say("kits.result.off", { label, kit: result.name }));
+      if (result.missing?.length) notifyGuidance("warn", say("kits.result.missing", { kit: result.name ?? bundle?.name ?? "", words: result.missing.join(", ") }));
+    } else if (result) notifyGuidance("warn", say(`kits.refused.${result.reason}`, { label }));
   }
   const rest = results.filter((r) => !r.skippedGroup).length - given;
   const tail = nestedClauses(results);
@@ -75,7 +76,7 @@ async function dropKit(group, item, { stackKey = "", memberKey = "" } = {}) {
   const stack = stackKey ? group.system.stackOf(stackKey) : null;
   const member = stack && memberKey ? stack.roster.find((m) => m.key === memberKey) : null;
   if (member && member.state !== "materialized") {
-    ui.notifications.warn(say("kits.drop.notBody", { name: memberName(stack, member) }));
+    notifyGuidance("warn", say("kits.drop.notBody", { name: memberName(stack, member) }));
     return true;
   }
   const { giveKit } = await import("./kit-give.mjs");
@@ -85,7 +86,7 @@ async function dropKit(group, item, { stackKey = "", memberKey = "" } = {}) {
     ui.notifications.info(tellResults(results, item));
   } catch (err) {
     console.error(`${MODULE_ID} | a kit dropped on the group sheet failed`, err);
-    ui.notifications.warn(say("kits.drop.failed", { error: err?.message ?? String(err) }));
+    notifyFault("warn", say("kits.drop.failed", { error: err?.message ?? String(err) }));
   }
   return true;
 }

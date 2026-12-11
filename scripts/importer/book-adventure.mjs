@@ -14,6 +14,7 @@ import { LIBRARY_TYPES, byCookbookId, cookbookId, libraryCold, loadLibrary } fro
 import {
   ADVENTURE_TYPE, ADVENTURE_KINDS, BOOK_ADVENTURE_KIND, fillPlan, includedKeys, applyFill, refsOf,
 } from "./adventure-binding.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /** The cookbook kind an Adventure carries, or "". */
 const kindOf = (adventure) => String(adventure?.flags?.[MODULE_ID]?.cookbook?.kind ?? "");
@@ -158,7 +159,7 @@ function steerImport(adventure, options, toCreate, toUpdate) {
   // here is one that would not load.
   if (libraryCold(LIBRARY_TYPES)) {
     loadLibrary(LIBRARY_TYPES);
-    ui.notifications.warn(say("libraryLoading"));
+    notifyGuidance("warn", say("libraryLoading"));
     settleRun(options, { ...NOTHING, refused: "libraryLoading" });
     return false;
   }
@@ -177,7 +178,7 @@ function steerImport(adventure, options, toCreate, toUpdate) {
   } catch (err) {
     // Falling through would hand core's overwrite the whole Adventure.
     console.error(`${MODULE_ID} | ${adventure.name}: import fill failed`, err);
-    ui.notifications.error(say("fillFailed"));
+    notifyFault("error", say("fillFailed"));
     settleRun(options, { ...NOTHING, refused: "fillFailed" });
     return false;
   }

@@ -46,6 +46,7 @@ import { loadedAbilityIndex } from "./abilities.mjs";
 import { unreadAbility } from "../ability-press.mjs";
 import { serves } from "../transforms/ability-effects.mjs";
 import { statBlockProf } from "../transforms/stat-block-profs.mjs";
+import { notifyFault } from "../../lib/notify.mjs";
 
 /**
  * A size key's prototype token footprint in grid squares, `{width, height}`,
@@ -1082,7 +1083,7 @@ export async function importTemplate(bookId, id, folderId) {
   const { node, reason } = await pressedNode(id, TEMPLATE_SPEC);
   if (!node) {
     if (reason === "needs-pdf") return void oweEntry(bookId);
-    ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
+    notifyFault("warn", `${MODULE_ID} | ${found.entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
   const spec = found.entry.template ?? {};
@@ -1210,7 +1211,7 @@ export async function importTemplate(bookId, id, folderId) {
     flags: { [MODULE_ID]: { cookbook: { id, cite } } },
   });
   if (!actor) {
-    ui.notifications.warn(`${MODULE_ID} | ${found.entry.name}: the system rejected the template — skipped (see console).`);
+    notifyFault("warn", `${MODULE_ID} | ${found.entry.name}: the system rejected the template — skipped (see console).`);
     return null;
   }
   if (node.fields.art && ctx.uploadPageArt && artWanted(actor, id) && !(await pictureOwed(bookId, node, id))) {

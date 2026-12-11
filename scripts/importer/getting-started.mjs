@@ -15,6 +15,7 @@ import { holdingLive } from "./book-handle.mjs";
 import { importCommunityClasses } from "./importing/post-classes-run.mjs";
 import { importEditionUpdates } from "./importing/edition-updates-run.mjs";
 import { importStartingAge } from "./importing/starting-age.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 /** The client setting key holding whether this seat dismissed the first-run band. */
 export const SETTING_DISMISSED = "gettingStartedDismissed";
@@ -156,7 +157,7 @@ export const GM_STEPS = [
  */
 export async function runImportStep(key) {
   const api = acksExtras.importer;
-  if (!api) return ui.notifications.warn(`${MODULE_ID} | not ready.`);
+  if (!api) return notifyGuidance("warn", `${MODULE_ID} | not ready.`);
   const step = GM_STEPS.find(([k]) => k === key);
   if (!step) throw new Error(`${MODULE_ID} | no import step "${key}"`);
   return step[1](api);
@@ -172,7 +173,7 @@ export async function runImportStep(key) {
  */
 export async function runImportEverything(root = null) {
   const api = acksExtras.importer;
-  if (!api) return ui.notifications.warn(`${MODULE_ID} | not ready.`);
+  if (!api) return notifyGuidance("warn", `${MODULE_ID} | not ready.`);
   const status = root?.querySelector("[data-gs-import-status]") ?? null;
   const button = root?.querySelector("[data-gs-import]") ?? null;
   if (button) button.disabled = true;
@@ -194,7 +195,7 @@ export async function runImportEverything(root = null) {
           await run(api, { quiet: true, run: chain });
         } catch (err) {
           console.error(`${MODULE_ID} | getting started: ${key}`, err);
-          ui.notifications.error(`${MODULE_ID} | ${t(key)}: ${err.message}`);
+          notifyFault("error", `${MODULE_ID} | ${t(key)}: ${err.message}`);
         }
         // Counted whether it succeeded or threw.
         overall.step();

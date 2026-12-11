@@ -13,6 +13,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { isActiveGMSeat, makeLoc } from "../../lib/util.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 
@@ -234,7 +235,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Show a row's document: a map on the canvas, any other document's sheet. */
   static async #onOpenRow(_event, target) {
     const doc = await fromUuid(target.dataset.uuid).catch(() => null);
-    if (!doc) return ui.notifications.warn(`${MODULE_ID} | ${loc("gone")}`);
+    if (!doc) return notifyGuidance("warn", `${MODULE_ID} | ${loc("gone")}`);
     if (doc.documentName === "Scene") return doc.view();
     return doc.sheet?.render(true);
   }
@@ -249,7 +250,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
     try {
       const result = await this.#run({ dryRun: false, keep: [...this.#keep], only: shown });
       if (result.reason) {
-        ui.notifications.warn(`${MODULE_ID} | ${loc(result.reason === "gmOnly" ? "gmOnly" : "notActiveGM")}`);
+        notifyGuidance("warn", `${MODULE_ID} | ${loc(result.reason === "gmOnly" ? "gmOnly" : "notActiveGM")}`);
       } else {
         const refused = result.refused ?? [];
         const stayed = result.stayed ?? [];
@@ -261,11 +262,11 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
           ...(stayed.length ? [loc("stayed", { k: stayed.length })] : []),
           ...(refused.length ? [loc("refused", { r: refused.length })] : []),
         ].join(" ");
-        ui.notifications[refused.length ? "warn" : "info"](`${MODULE_ID} | ${text}`);
+        notifyFault(refused.length ? "warn" : "info", `${MODULE_ID} | ${text}`);
       }
     } catch (err) {
       console.error(`${MODULE_ID} | clear unused: the removal failed`, err);
-      ui.notifications.error(`${MODULE_ID} | ${loc("removeFailed", { error: err?.message ?? err })}`);
+      notifyFault("error", `${MODULE_ID} | ${loc("removeFailed", { error: err?.message ?? err })}`);
     }
     await this.#scan();
   }
@@ -279,7 +280,7 @@ export class ClearUnusedApp extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export function openClearUnused(options) {
   if (!game.user?.isGM) {
-    ui.notifications.warn(`${MODULE_ID} | ${loc("gmOnly")}`);
+    notifyGuidance("warn", `${MODULE_ID} | ${loc("gmOnly")}`);
     return null;
   }
   // `instance` clears on close, so a window still rendering is reused rather than doubled.

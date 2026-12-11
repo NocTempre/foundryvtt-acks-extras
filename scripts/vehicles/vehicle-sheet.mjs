@@ -46,6 +46,7 @@ import { enrichFor } from "../lib/secrets.mjs";
 import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
 import { vehicleSets } from "./rules.mjs";
 import { ITEM_FLAG as MARKETS_FLAG } from "../markets/constants.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-VEHICLES";
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -442,7 +443,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     const res = await attach(doc, this.actor, pick.role, { station: pick.station, kind: pick.kind });
     if (!res.ok) {
       const key = res.reason === "circular" ? "team.circular" : "team.cantHitch";
-      ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.${key}`, { name: doc.name }));
+      notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.${key}`, { name: doc.name }));
       return null;
     }
     this.render();
@@ -561,7 +562,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
     const parentUuid = this.#deployParent === SITE_PARENT ? undefined : this.#deployParent || null;
     const res = await deployVehicle(this.actor, { parentUuid });
     if (!res.ok && res.reason !== "already") {
-      ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.place.refused.${res.reason}`));
+      notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.place.refused.${res.reason}`));
     }
     this.#deployParent = SITE_PARENT;
     this.render();
@@ -571,7 +572,7 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
   static async #strike() {
     const res = await strikeVehicle(this.actor);
     if (!res.ok && res.reason !== "notDeployed") {
-      ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.place.refused.${res.reason}`));
+      notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.place.refused.${res.reason}`));
     }
     this.render();
   }

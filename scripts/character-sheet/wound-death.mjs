@@ -26,6 +26,7 @@ import { dateLabel, dateOnOrAfter, onWorldTimeAdvanced, parseDate, spanSeconds }
 import { OLD_AGE_KIND, postSaveCard, registerWoundCards } from "./old-age.mjs";
 import { citeOfRecord, woundClock, woundEffects, woundOf, woundOwesSaves } from "./wounds.mjs";
 import { WOUND_DEATH_FLAG, clearSet, clockPath, clockUpdate, dueNow, nextDue, periodsPassed, readClock } from "./wound-death-schedule.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG);
 
@@ -128,7 +129,7 @@ export async function setWoundDue(effect, text) {
     const date = parseDate(typed);
     const at = date ? dateOnOrAfter(game.time.worldTime, date) : null;
     if (at === null) {
-      ui.notifications?.warn(loc("wounds.death.badDate", { text: typed }));
+      notifyGuidance("warn", loc("wounds.death.badDate", { text: typed }));
       return false;
     }
     if (dateLabel(at) === dateLabel(due.at)) set = due.set ? clock.state.set : null;

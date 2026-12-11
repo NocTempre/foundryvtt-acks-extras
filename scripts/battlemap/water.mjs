@@ -22,6 +22,7 @@ import {
   wallLayer,
   wallsFlagged,
 } from "../lib/wall-layers.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -122,7 +123,7 @@ export function waterKindLabel(kind) {
 export async function armWaterPreset({ kind = WATER_KINDS[0], navigable = null, name = "" } = {}) {
   const armed = await armWallPreset(waterWallData({ kind, navigable, name }));
   if (armed) ui.notifications?.info(loc("water.presetArmed", { water: waterKindLabel(kind) }));
-  else ui.notifications?.warn(loc("water.presetUnavailable"));
+  else notifyGuidance("warn", loc("water.presetUnavailable"));
   return armed;
 }
 
@@ -158,7 +159,7 @@ export async function waterFromSelection({ kind = WATER_KINDS[0] } = {}) {
     return { kind: k, navigable: had?.kind === k ? had.navigable : navigableByDefault(k) };
   });
   ui.notifications?.info(loc("water.marked", { added, updated }));
-  if (blocking) ui.notifications?.warn(loc("water.blocking", { count: blocking }));
+  if (blocking) notifyGuidance("warn", loc("water.blocking", { count: blocking }));
   return { added, updated, blocking, armed: false };
 }
 

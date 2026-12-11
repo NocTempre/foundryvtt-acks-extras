@@ -53,6 +53,7 @@ import { applyCalendarImport, CALENDAR_DOC_ID } from "./calendar-binding.mjs";
 import { syncHeldRaceTongues, keysByBook } from "./importing.mjs";
 import { mintHumanKits } from "./importing/human-kit-bundles.mjs";
 import { getDoc } from "../lib/tables.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 /**
  * A binding whose write half is `applyAssembled`: the document it answers
@@ -132,7 +133,7 @@ export async function assembleReadTables(docIds) {
       console.log(`${MODULE_ID} | class-builder extra values assembled`, await assembleExtraBuilderImport());
     } catch (err) {
       console.error(`${MODULE_ID} | class-builder assembly failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | class builder: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | class builder: ${err.message}`);
     }
   }
   for (const { id, label, apply, shown } of ASSEMBLED) {
@@ -142,7 +143,7 @@ export async function assembleReadTables(docIds) {
       if (result.assembled.length) console.log(`${MODULE_ID} | ${label} tables assembled`, shown(result));
     } catch (err) {
       console.error(`${MODULE_ID} | ${label} table binding failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | ${label} tables: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | ${label} tables: ${err.message}`);
     }
   }
   for (const { id, apply } of SIMPLE_BINDINGS) {
@@ -152,7 +153,7 @@ export async function assembleReadTables(docIds) {
       if (result.assembled.length) console.log(`${MODULE_ID} | ${id} tables assembled`, result.assembled);
     } catch (err) {
       console.error(`${MODULE_ID} | ${id} table binding failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | ${id} tables: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | ${id} tables: ${err.message}`);
     }
   }
 }
@@ -187,14 +188,14 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       console.log(`${MODULE_ID} | class-builder binding`, built);
     } catch (err) {
       console.error(`${MODULE_ID} | class-builder binding failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | class builder: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | class builder: ${err.message}`);
     }
     // The races the JJ does not print, from the same document's raw tables.
     try {
       console.log(`${MODULE_ID} | class-builder extra races`, await applyExtraRaces({ repair }));
     } catch (err) {
       console.error(`${MODULE_ID} | class-builder extra races failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | class builder races: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | class builder races: ${err.message}`);
     }
     // The same document's armour limits on abilities, stamped after the builder
     // write so a failure in either leaves the other standing.
@@ -203,7 +204,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       console.log(`${MODULE_ID} | armour-limit binding`, limited);
     } catch (err) {
       console.error(`${MODULE_ID} | armour-limit binding failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | armour limits: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | armour limits: ${err.message}`);
     }
   }
   // The taxonomy is read, not shipped, so the items exist only once a seat has
@@ -220,7 +221,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       console.log(`${MODULE_ID} | language binding`, made);
     } catch (err) {
       console.error(`${MODULE_ID} | language binding failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | languages: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | languages: ${err.message}`);
     }
   }
   // The troops' gear is stored with the wages; the bundles link items that the equipment step has already made.
@@ -230,12 +231,12 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       const rows = Object.keys(made.unmatched);
       if (rows.length) {
         const clauses = rows.reduce((n, key) => n + made.unmatched[key], 0);
-        ui.notifications.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.tables.humanKitsUnmatched`, { clauses, rows: rows.length, keys: rows.join(", ") })}`);
+        notifyFault("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.tables.humanKitsUnmatched`, { clauses, rows: rows.length, keys: rows.join(", ") })}`);
       }
       console.log(`${MODULE_ID} | human troop kits`, made);
     } catch (err) {
       console.error(`${MODULE_ID} | human troop kits failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | troop kits: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | troop kits: ${err.message}`);
     }
   }
   // A race Item this apply wrote takes its tongues from the classes already
@@ -245,7 +246,7 @@ export async function applyReadTables(docIds, { repair = null } = {}) {
       await syncHeldRaceTongues();
     } catch (err) {
       console.error(`${MODULE_ID} | race tongue sync failed`, err);
-      ui.notifications.warn(`${MODULE_ID} | race tongues: ${err.message}`);
+      notifyFault("warn", `${MODULE_ID} | race tongues: ${err.message}`);
     }
   }
 }

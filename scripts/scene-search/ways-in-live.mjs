@@ -14,6 +14,7 @@ import { readSession } from "./session.mjs";
 import { sceneReasonText } from "./words.mjs";
 import { createWaysIn } from "./ways-in.mjs";
 import { partyOfRecord } from "./ways-in-logic.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * The party a fight-over card names, where this seat owns one of its members
@@ -60,12 +61,12 @@ export function createLiveWaysIn({ open, openScreen, stamp, record }) {
       return answer?.ok ? { ok: true, opened: true } : { ok: false, reason: answer?.refused ?? SESSION_REFUSAL.NOT_ALLOWED };
     },
     confirmLair: () => {
-      ui.notifications?.warn(`${game.i18n.localize("ACKS-TREASURE.deal.warn.label")}: ${game.i18n.format("ACKS-TREASURE.deal.warn.body", { toggle: game.i18n.localize("ACKS-TREASURE.deal.lair") })}`);
+      notifyGuidance("warn", `${game.i18n.localize("ACKS-TREASURE.deal.warn.label")}: ${game.i18n.format("ACKS-TREASURE.deal.warn.body", { toggle: game.i18n.localize("ACKS-TREASURE.deal.lair") })}`);
       return true;
     },
     potGoneText: () => game.i18n.localize("ACKS-TREASURE.refuse.noPot"),
     reasonText: sceneReasonText,
-    warn: (text) => ui.notifications?.warn(text),
+    warn: (text) => notifyGuidance("warn", text),
   });
 }
 

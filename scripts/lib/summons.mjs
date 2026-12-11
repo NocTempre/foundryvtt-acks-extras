@@ -67,6 +67,7 @@ import {
   rangeLimitOf,
   sourceReadable,
 } from "./summons-logic.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 export { summonerOf, registerSummonPolicy };
 
@@ -722,7 +723,7 @@ function rangePreConfirm({ scene, casterToken, rangeFeet, calling, preConfirm })
     const point = placedPositions([context?.document])[0];
     const verdict = checkPlacementRange({ positions: [point], from, rangeFeet, calling, measure: (a, b) => pointGapFeet(scene, a, b) });
     if (verdict.ok) return undefined;
-    ui.notifications.warn(loc(`refused.${verdict.reason}`));
+    notifyGuidance("warn", loc(`refused.${verdict.reason}`));
     return game.user.isGM ? undefined : false;
   };
 }
@@ -928,7 +929,7 @@ export async function dismissSummons(summoner, { tokens, entries, held, scene = 
 /** Say why a request was refused, in the seat's own words. */
 function warnRefusal(reason) {
   if (reason === "cancelled" || reason === "declined" || reason === "noGm") return;
-  ui.notifications.warn(loc(`refused.${reason}`));
+  notifyGuidance("warn", loc(`refused.${reason}`));
 }
 
 /**

@@ -25,6 +25,7 @@ import { PARTY_PRESSES, PRESS_REFUSALS } from "./party-press.mjs";
 import { TABLES_UNLOADED, formationSets, refuseAnswer } from "./rules.mjs";
 import { travelOf } from "./travel.mjs";
 import { PARTY_FORM_SAYS, applyPartyForm, pickPartyForm } from "./party-form.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /**
  * Player-declared party actions. All formation state lives in a world setting
@@ -694,7 +695,7 @@ export async function requestPartyAction(formationId, type, payload = {}, { sent
   if (!formation) return;
   if (game.user.isGM) return answered(type, await executeRequest(formation, game.user, type, payload));
   if (!game.users.activeGM) {
-    ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.request.noGM"));
+    notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.request.noGM"));
     return;
   }
   const answer = await executeAsGM(REQUEST_HANDLER, { formationId, type, payload });
@@ -705,14 +706,14 @@ export async function requestPartyAction(formationId, type, payload = {}, { sent
 /** A player's own actor into the party, refused here with the reason where the GM client would refuse it silently. */
 export async function requestBringIn(formation, actor, token = null) {
   const refused = bringInRefusal(formation, actor, game.user, token);
-  if (refused) return void ui.notifications.warn(refusalText(refused, actor));
+  if (refused) return void notifyGuidance("warn", refusalText(refused, actor));
   await requestPartyAction(formation.id, "bringIn", { actorId: actor.id, tokenUuid: token?.uuid ?? null });
 }
 
 /** A player's own actor out of the party, refused the same way. */
 export async function requestTakeOut(formation, actorId) {
   const refused = takeOutRefusal(formation, actorId, game.user);
-  if (refused) return void ui.notifications.warn(refusalText(refused, memberActorById(formation, actorId)));
+  if (refused) return void notifyGuidance("warn", refusalText(refused, memberActorById(formation, actorId)));
   await requestPartyAction(formation.id, "takeOut", { actorId });
 }
 
@@ -742,7 +743,7 @@ export async function requestCrossingThrow(formation, actorId, step = null) {
   }
   if (refused) {
     const said = relayRefusalWords(refused, entry?.actor ?? game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, ...(step ? { step } : {}) });
@@ -785,7 +786,7 @@ export async function requestCrossingLanding(formation, actorId, step, { footing
   }
   if (refused) {
     const said = relayRefusalWords(refused, entry?.actor ?? game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", {
@@ -805,7 +806,7 @@ export async function requestCrossingBalance(formation, actorId) {
   const crossing = readCrossing(formation);
   if (!crossing) {
     const said = relayRefusalWords("closed", game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused: "closed" };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "balance" });
@@ -830,7 +831,7 @@ export async function requestCrossingRescue(formation, drownedId, rescuerId) {
   else refused = rescueCheck(formation, crossing, drownedId, rescuerId);
   if (refused) {
     const said = rescueRefusalWords(refused, game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", {
@@ -856,7 +857,7 @@ export async function requestCrossingPace(formation, actorId, pick) {
   else refused = paceStep(rowFor(formation, crossing, entry).row.pace, pick).refusal?.reason ?? null;
   if (refused) {
     const said = relayRefusalWords(refused, entry?.actor ?? game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "pace", pace: pick });
@@ -873,7 +874,7 @@ export async function requestCrossingHook(formation, actorId) {
   const refused = hookPressRefusal(formation, actorId);
   if (refused) {
     const said = relayRefusalWords(refused, game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "hook" });
@@ -895,7 +896,7 @@ export async function requestCrossingBelay(formation, climberId, belayerId, rope
   const refused = belayPressRefusal(formation, climberId, belayerId, rope);
   if (refused) {
     const said = relayRefusalWords(refused, game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, climberId, step: "belay", rope, ...(belayerId ? {} : { clear: true }) });
@@ -912,7 +913,7 @@ export async function requestCrossingRig(formation, actorId, rigStep) {
   const refused = rigPressRefusal(formation, actorId, rigStep);
   if (refused) {
     const said = relayRefusalWords(refused, game.actors.get(actorId));
-    if (said) ui.notifications.warn(said);
+    if (said) notifyGuidance("warn", said);
     return { ok: false, refused };
   }
   const answer = await requestPartyAction(formation.id, "crossing", { crossingId: crossing.id, actorId, step: "rig", rigStep });
@@ -928,7 +929,7 @@ export function sayCrossingRunAnswer(answer) {
   if (answer?.ok !== false) return;
   if (answer.refused !== "held") return sayPressAnswer(answer);
   for (const state of ["stuck", "drowning"]) {
-    if (answer[state]) ui.notifications.warn(loc(`crossing.endRefused.${state}`, { names: answer[state] }));
+    if (answer[state]) notifyGuidance("warn", loc(`crossing.endRefused.${state}`, { names: answer[state] }));
   }
 }
 
@@ -970,7 +971,7 @@ export function sayPressAnswer(answer) {
   if (answer?.ok !== false) return;
   const said = Object.hasOwn(PRESS_REFUSALS, answer.refused) ? PRESS_REFUSALS[answer.refused] : PRESS_REFUSALS.badPress;
   if (said.level === "none") return;
-  ui.notifications[said.level](game.i18n.localize(said.key));
+  notifyGuidance(said.level, game.i18n.localize(said.key));
 }
 
 /**
@@ -1002,10 +1003,10 @@ export async function requestPartyPress(formation, press, args = {}) {
 export function sayPartyFormAnswer(answer) {
   if (!answer) return;
   for (const said of answer.warned ?? []) {
-    if (Object.hasOwn(PARTY_FORM_SAYS, said.code)) ui.notifications.warn(game.i18n.format(PARTY_FORM_SAYS[said.code], said));
+    if (Object.hasOwn(PARTY_FORM_SAYS, said.code)) notifyGuidance("warn", game.i18n.format(PARTY_FORM_SAYS[said.code], said));
   }
   if (answer.ok !== false) return;
-  if (Object.hasOwn(PARTY_FORM_SAYS, answer.refused)) ui.notifications.warn(game.i18n.format(PARTY_FORM_SAYS[answer.refused], { names: answer.names ?? "" }));
+  if (Object.hasOwn(PARTY_FORM_SAYS, answer.refused)) notifyGuidance("warn", game.i18n.format(PARTY_FORM_SAYS[answer.refused], { names: answer.names ?? "" }));
   else sayPressAnswer(answer);
 }
 

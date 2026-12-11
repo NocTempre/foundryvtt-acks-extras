@@ -16,6 +16,7 @@ import { factionLineOf, joinFaction, leaveFaction, makeFaction, orgChart, worldF
 import { rankOf } from "./org-chart-ui-logic.mjs";
 import { underOptions } from "./org-tree-logic.mjs";
 import { makeLoc } from "./util.mjs";
+import { notifyGuidance } from "./notify.mjs";
 
 const loc = makeLoc(ORG_LANG_PREFIX);
 
@@ -47,7 +48,7 @@ function refusal(result, { fallbackName = "", verb = "join" } = {}) {
   const reason = result.reason === "failed" ? `failed.${verb}` : result.reason;
   const key = `${ORG_LANG_PREFIX}.refused.${reason}`;
   const message = game.i18n.has(key) ? game.i18n.format(key, { name: result.name || fallbackName }) : loc("refused.other");
-  ui.notifications.warn(message);
+  notifyGuidance("warn", message);
   return result;
 }
 
@@ -137,7 +138,7 @@ async function askFaction(factions, preselected, group) {
 export async function pressJoin(group) {
   const factions = worldFactions();
   if (!factions.length) {
-    ui.notifications.warn(loc("faction.noneExist"));
+    notifyGuidance("warn", loc("faction.noneExist"));
     return null;
   }
   const picked = await askFaction(factions, factionLineOf(group).faction?.uuid ?? "", group);

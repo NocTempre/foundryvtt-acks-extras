@@ -33,6 +33,7 @@ import {
   packFor, createDoc, claimImport, importedDocs, importedItem, ensureFolderPath, ensureItemFolder,
 } from "./target.mjs";
 import { byCategory } from "./abilities.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /* -------------------------------------------- */
 /*  Classes (kind.class → acks-extras.class)    */
@@ -1463,9 +1464,9 @@ const CLASS_SPEC = Object.freeze({
 export async function importClasses({ only = null } = {}) {
   // The macro that runs this is executable by every seat; the guard stops a
   // player with item-creation rights importing every class by pressing it.
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   if (!CONFIG.Item.dataModels?.[CLASS_ITEM_TYPE]) {
-    ui.notifications?.warn(`${MODULE_ID} | the class item type is not registered in this world.`);
+    notifyFault("warn", `${MODULE_ID} | the class item type is not registered in this world.`);
     return [];
   }
   const made = [];
@@ -1534,7 +1535,7 @@ async function materializeClassTemplates(docs, { create = true } = {}) {
  * document is skipped and counted.
  */
 export async function importTemplatePackages() {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (creates items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (creates items).`);
   const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => (i.system?.templates?.length ?? 0) > 0);
   if (!targets.length) {
     ui.notifications?.info(`${MODULE_ID} | no class documents with template rows — import classes first.`);
@@ -1568,7 +1569,7 @@ export async function importTemplatePackages() {
  * @returns {Promise<number>} how many classes were rewritten
  */
 export async function cookbookUpdateClasses({ only = null, confirm = true, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only (rewrites items).`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only (rewrites items).`);
   const byId = new Map(classEntries());
   const targets = (await importedDocs("Item", { type: CLASS_ITEM_TYPE })).filter((i) => {
     const cid = i.flags?.[MODULE_ID]?.cookbook?.id;

@@ -37,6 +37,7 @@ import { bookOfCite } from "../importer/books.mjs";
 import { tailListOf } from "../lib/table-shapes.mjs";
 import { tableLabel } from "./table-docs.mjs";
 import { announceWrite, idsHeld, membersOf, redecode, tableIdsHeld } from "./table-source.mjs";
+import { notifyFault } from "../lib/notify.mjs";
 
 /** The kind a table document's stamp names. */
 const TABLE_KIND = "kind.tableExtraction";
@@ -87,7 +88,7 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
   const report = { wrote: [], unchanged: [], held: [], refused: [] };
   const pack = await ensureRulesPack();
   if (!pack || !mayWriteTables()) {
-    ui.notifications?.error(game.i18n.format(pack?.locked ? "ACKS-LOCATION.tables.packLocked" : "ACKS-LOCATION.tables.packMissing", { doc: doc.id }));
+    notifyFault("error", game.i18n.format(pack?.locked ? "ACKS-LOCATION.tables.packLocked" : "ACKS-LOCATION.tables.packMissing", { doc: doc.id }));
     report.refused.push(...entries.map((e) => e.tableId));
     return report;
   }
@@ -101,7 +102,7 @@ export async function writeCodecTables(doc, entries, { decision = null, edits = 
       report.held.push(...out.held);
     } catch (err) {
       console.error(`${MODULE_ID} | writing ${doc.id}.${entry.tableId} failed`, err);
-      ui.notifications?.error(game.i18n.format("ACKS-LOCATION.tables.writeFailed", { table: `${doc.id}.${entry.tableId}`, reason: err?.message ?? String(err) }));
+      notifyFault("error", game.i18n.format("ACKS-LOCATION.tables.writeFailed", { table: `${doc.id}.${entry.tableId}`, reason: err?.message ?? String(err) }));
       report.refused.push(entry.tableId);
     }
   }

@@ -9,6 +9,7 @@
 import { makeLoc } from "../lib/util.mjs";
 import { buildFeedView } from "./sightings-tab.mjs";
 import { clearSightings, revealSighting, settleSighting, sightingsOf } from "./sightings.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc("ACKS-FORMATION");
 
@@ -72,7 +73,7 @@ export const SIGHTING_ACTIONS = {
     if (message) ui.sidebar?.changeTab?.("chat", "primary");
     const at = message ? (ui.chat?.element?.querySelector?.(`[data-message-id="${message.id}"]`) ?? null) : null;
     if (!at) {
-      ui.notifications.warn(loc("sightingsTab.cardGone"));
+      notifyGuidance("warn", loc("sightingsTab.cardGone"));
       return;
     }
     at.scrollIntoView({ block: "center" });
@@ -95,10 +96,10 @@ export const SIGHTING_ACTIONS = {
       if (!answer) return;
       text = String(answer.text ?? "");
       if (!text.trim()) {
-        ui.notifications.warn(loc("sightingsTab.revealNeedsWords"));
+        notifyGuidance("warn", loc("sightingsTab.revealNeedsWords"));
         return;
       }
     }
-    if (!(await revealSighting(formation, entry.id, { text }))) ui.notifications.warn(loc("sightingsTab.revealRefused"));
+    if (!(await revealSighting(formation, entry.id, { text }))) notifyGuidance("warn", loc("sightingsTab.revealRefused"));
   },
 };

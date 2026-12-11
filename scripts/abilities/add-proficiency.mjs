@@ -18,6 +18,7 @@ import { makeLoc } from "../lib/util.mjs";
 import { classForActor, classForActorAsync, refRow, refsReady } from "../classes/registry.mjs";
 import { rungOptions, rungSelectHtml } from "../classes/picks.mjs";
 import { grantAbility, heldCount, choiceLists } from "../classes/grants.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
 
@@ -110,14 +111,14 @@ export async function addProficiency(actor, list, { ask = askProficiency } = {})
   }
 
   if (!answer.ref) {
-    ui.notifications?.warn(loc("add.chooseFirst"));
+    notifyGuidance("warn", loc("add.chooseFirst"));
     return null;
   }
   const grants = [];
   await grantAbility(actor, answer.ref, grants, { upTo: heldCount(actor, answer.ref) + 1, proficiencyType: list });
   const missing = grants.find((g) => g.missing);
   if (missing) {
-    ui.notifications?.warn(loc("add.missing", { name: options.find((o) => o.ref === answer.ref)?.name ?? missing.name }));
+    notifyGuidance("warn", loc("add.missing", { name: options.find((o) => o.ref === answer.ref)?.name ?? missing.name }));
     return null;
   }
   return { via: "library", ref: answer.ref };

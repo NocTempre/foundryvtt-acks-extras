@@ -48,6 +48,7 @@ import { isAdventuring } from "../classes/grants.mjs";
 import { skipDialogFor } from "../lib/roll-dialog.mjs";
 import { blankLoyaltyCite } from "../lib/score-bounds.mjs";
 import { escapeEntries, escapePresses, rollEscapeId, targetRefs } from "../equipment/escape.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const UNARMED_PREFIX = "ACKS-EQUIPMENT.unarmedDie";
 
@@ -305,7 +306,7 @@ export async function rollById(actor, id, { event } = {}) {
   // Core builds an attack's target from the actor's own throw, so an attack
   // with none to build it from is refused rather than rolled against nothing.
   if ((kind === "atk" || kind === "unarmed" || kind === "nat" || (kind === "wpn" && rest.startsWith("atk:"))) && numOrNull(sys.attack?.throw) == null) {
-    ui.notifications?.warn(loc("rolls.noAttackThrow"));
+    notifyGuidance("warn", loc("rolls.noAttackThrow"));
     return false;
   }
   switch (kind) {
@@ -332,7 +333,7 @@ export async function rollById(actor, id, { event } = {}) {
       }
       // A figure the throw needs is not imported: nothing is rolled against a wrong one.
       if (found.missing) {
-        ui.notifications?.warn(game.i18n.localize("ACKS-FORMATION.doors.refuse.missing"));
+        notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.doors.refuse.missing"));
         return false;
       }
       const stored = Number(sys.adventuring?.[a]);
@@ -405,7 +406,7 @@ export async function rollById(actor, id, { event } = {}) {
       return true;
     }
     default:
-      ui.notifications?.warn(frameLoc("rollUnknown"));
+      notifyGuidance("warn", frameLoc("rollUnknown"));
       return false;
   }
 }

@@ -32,6 +32,7 @@ import { SUMMON_SOURCE_TYPES, sourceReadable } from "../../lib/summons-logic.mjs
 import { TEMPLATE_TYPE } from "../../lib/constants.mjs";
 import { endBusy } from "../../lib/busy-mark.mjs";
 import { makeLoc } from "../../lib/util.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** The `data-bucket` key of an open Summon band, which the tradition's buckets never use. */
 const SUMMON_BUCKET = "summon";
@@ -247,9 +248,9 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Take what a drop or a button resolved to: target the token, or say why none. */
   #take(found) {
     if (found.token) {
-      if (!addTarget(found.token)) ui.notifications?.warn(loc("notice.drop.offScene"));
+      if (!addTarget(found.token)) notifyGuidance("warn", loc("notice.drop.offScene"));
       this.#scheduleRefresh();
-    } else if (found.notice && found.notice !== "noDrop") ui.notifications?.warn(loc(`notice.drop.${found.notice}`, { name: found.name ?? "" }));
+    } else if (found.notice && found.notice !== "noDrop") notifyGuidance("warn", loc(`notice.drop.${found.notice}`, { name: found.name ?? "" }));
   }
 
   async #onDrop(event) {
@@ -295,12 +296,12 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     if (!actor) return;
     if (actor.documentName !== "Actor" || ![...SUMMON_SOURCE_TYPES, TEMPLATE_TYPE].includes(actor.type)) {
-      ui.notifications?.warn(game.i18n.localize("ACKS-LIB.summons.refused.badSource"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.summons.refused.badSource"));
       return;
     }
     // A courtesy only: the relay tests the requesting user's level on the creature again.
     if (!sourceReadable(actor, game.user)) {
-      ui.notifications?.warn(game.i18n.localize("ACKS-LIB.summons.refused.unreadable"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-LIB.summons.refused.unreadable"));
       return;
     }
     this.#answer.summon = { ref: actor.uuid, count: "", name: actor.name, img: actor.img };
@@ -314,7 +315,7 @@ export class CastDialog extends HandlebarsApplicationMixin(ApplicationV2) {
     if (!mine) return;
     const made = await entryFromDrop(data, fromUuid, { policy: mine.policy, present: mine.list });
     if (!made.entry) {
-      if (made.refused !== "noDrop") ui.notifications?.warn(loc(`notice.bucket.${made.refused}`, { name: made.name ?? "" }));
+      if (made.refused !== "noDrop") notifyGuidance("warn", loc(`notice.bucket.${made.refused}`, { name: made.name ?? "" }));
       return;
     }
     this.#holdBucket(key, ({ list }) => list.push({ uuid: made.entry.uuid, qty: made.entry.qty, fit: made.entry.fit }));

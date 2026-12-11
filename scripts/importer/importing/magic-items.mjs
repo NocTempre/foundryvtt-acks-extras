@@ -21,6 +21,7 @@ import { data, ctx, cookbookEntry, entriesOfKind } from "./state.mjs";
 import { listed, repairFromPress } from "./entry-import.mjs";
 import * as magicItemRecords from "../transforms/magic-item-records.mjs";
 import { createDoc, claimImport, importedItem, importedItemUuid, targetFolder } from "./target.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 /**
  * The magic-item categories a register row's `meta.category` names: the keys of
@@ -152,7 +153,7 @@ const MAGIC_ITEM_SPEC = Object.freeze({
  * @returns {Promise<{made: number, already: number, refused: number, taken: number, created: {items: string[]}}>}
  */
 export async function cookbookImportMagicItems({ books = null, only = null, repair = null } = {}) {
-  if (!game.user.isGM) return ui.notifications.warn(`${MODULE_ID} | GM only.`);
+  if (!game.user.isGM) return notifyGuidance("warn", `${MODULE_ID} | GM only.`);
   const wanted = books ? new Set(books) : null;
   const openBooks = [...data.books.keys()].filter((b) => ctx.sessionDocs.has(b) && (!wanted || wanted.has(b)));
   const prints = (bookId) => Object.entries(data.books.get(bookId).entries ?? {}).some(([id, entry]) => entry.kind === "kind.magicItem" && (!only || only.has(id)));
@@ -245,7 +246,7 @@ export async function cookbookImportMagicItems({ books = null, only = null, repa
   } finally {
     bar.finish();
   }
-  ui.notifications[counts.refused ? "warn" : "info"](
+  notifyFault(counts.refused ? "warn" : "info",
     `${MODULE_ID} | magic items: ${counts.made} imported, ${counts.already} already present${counts.taken ? `, ${counts.taken} taken over from an earlier book` : ""}${repair ? ", repaired in place" : ""}${counts.refused ? `, ${counts.refused} refused (the page did not match the cookbook)` : ""}${closedClause}.`,
   );
   return counts;
@@ -261,7 +262,7 @@ async function bindOnto(doc, earlierId) {
 async function importMagicItem(bookId, id, entry) {
   const node = magicItemRecords.nodeOf(await pressEntry(id), id);
   if (!node) {
-    ui.notifications.warn(`${MODULE_ID} | ${entry.name}: page did not match the cookbook (different printing?) — skipped.`);
+    notifyFault("warn", `${MODULE_ID} | ${entry.name}: page did not match the cookbook (different printing?) — skipped.`);
     return null;
   }
   const category = game.i18n.localize(`${LANG_PREFIX}.magicItems.category.${entry.meta?.category}`);

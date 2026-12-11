@@ -21,6 +21,7 @@ import { pickEmployer, rollGroupHire } from "./recruit-dialog.mjs";
 import { underOptions } from "../../lib/org-tree-logic.mjs";
 import { elementOf, escape as esc, locOr, makeLoc } from "../../lib/util.mjs";
 import { ensurePayTables } from "../rules/tables.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-HENCHMEN.group";
 const loc = makeLoc(LANG_PREFIX);
@@ -226,7 +227,7 @@ function officerOf(value) {
 export async function openHireGroupDialog(location) {
   await ensurePayTables();
   const employer = await pickEmployer(game.user.character);
-  if (!employer) return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noEmployer"));
+  if (!employer) return notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.group.noEmployer"));
 
   // The rows this seat's sheet shows on offer, and of those not another employer's network finds.
   const view = marketView((location.system.postings ?? []).map((p) => p.toObject?.() ?? p));
@@ -241,7 +242,7 @@ export async function openHireGroupDialog(location) {
   const self = choices.self?.isOwner ? choices.self : null;
   const officers = choices.market;
   const rows = companyRows(employer).filter((r) => r.owned);
-  if (!troops.length && !officers.length && !hired.length && !self) return ui.notifications.warn(game.i18n.localize("ACKS-HENCHMEN.group.noneAvailable"));
+  if (!troops.length && !officers.length && !hired.length && !self) return notifyGuidance("warn", game.i18n.localize("ACKS-HENCHMEN.group.noneAvailable"));
 
   // The Company select: a new company first, then every card of the employer's companies as the Under select of a chart's Join dialog lists its rows, the first company chosen where there is one.
   const companyOptions = underOptions(rows, loc("newCompany"));
@@ -331,7 +332,7 @@ export async function openHireGroupDialog(location) {
         // A company deleted while the window was open is refused here, before anything is written.
         const company = f.company?.value ?? "";
         if (company && !fromUuidSync(company)) {
-          ui.notifications.warn(reasonText("no-target"));
+          notifyGuidance("warn", reasonText("no-target"));
           return false;
         }
         // One entry per line, the lines of a row taking its heads in turn: clamped again here so the

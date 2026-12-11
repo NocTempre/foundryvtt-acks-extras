@@ -25,6 +25,7 @@ import { exportSheet, saveExport, sheetDomain } from "./export.mjs";
 import { clean } from "./parse.mjs";
 import { sizeKeyOfText } from "../vitals-form.mjs";
 import { SHEET_BOOK, blankSheet } from "./blank.mjs";
+import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 const { HandlebarsApplicationMixin, ApplicationV2 } = foundry.applications.api;
 const loc = makeLoc(LANG);
@@ -288,7 +289,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.info(loc("pdf.report.done", { name: this.#actor.name }));
     } catch (err) {
       console.error(`${MODULE_ID} | official sheet import`, err);
-      ui.notifications.error(err.message);
+      notifyFault("error", err.message);
     } finally {
       this.#busy = false;
       this.render({ window: { title: this.title } });
@@ -342,7 +343,7 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Open an actor the import made or updated. */
   static async #onOpenActor(_event, target) {
     const doc = await fromUuid(target.dataset.uuid);
-    if (!doc?.sheet) return ui.notifications.warn(loc("pdf.error.gone"));
+    if (!doc?.sheet) return notifyGuidance("warn", loc("pdf.error.gone"));
     doc.sheet.render(true);
   }
 }
@@ -356,11 +357,11 @@ export class SheetPdfApp extends HandlebarsApplicationMixin(ApplicationV2) {
  */
 export function openSheetPdf({ actor = null } = {}) {
   if (actor && (actor.type !== ACTOR_TYPE.character || !actor.isOwner)) {
-    ui.notifications.warn(loc(actor.type !== ACTOR_TYPE.character ? "pdf.error.notCharacter" : "pdf.error.notOwner", { name: actor.name }));
+    notifyGuidance("warn", loc(actor.type !== ACTOR_TYPE.character ? "pdf.error.notCharacter" : "pdf.error.notOwner", { name: actor.name }));
     return null;
   }
   if (!actor && !game.user.can("ACTOR_CREATE")) {
-    ui.notifications.warn(loc("pdf.error.cannotCreate"));
+    notifyGuidance("warn", loc("pdf.error.cannotCreate"));
     return null;
   }
   const key = actor?.id ?? "";

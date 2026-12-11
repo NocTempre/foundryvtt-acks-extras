@@ -52,6 +52,7 @@ import { quantityOf } from "../../lib/storage-logic.mjs";
 import { partyOf, partySize } from "./parties.mjs";
 import { MARKET_LOG_CAP } from "../../location/data/market-log.mjs";
 import { marketRules, bargaining, magicPrices, stepFractionFor, printedError } from "./printed.mjs";
+import { notifyGuidance } from "../../lib/notify.mjs";
 
 /** Item types the goods market trades. */
 export const TRADE_TYPES = Object.freeze([ITEM_TYPE.weapon, ITEM_TYPE.armor, ITEM_TYPE.item, ITEM_TYPE.bundle]);
@@ -1014,7 +1015,7 @@ registerHandler("marketsSearchDay", async ({ locationUuid, ...payload }) => {
  * @returns {*} `result`, unchanged.
  */
 export function noteCapWaived(result) {
-  if (result?.capWaived != null) ui?.notifications?.warn(game.i18n.format(`${LANG}.trade.capWaived`, { remaining: result.capWaived }));
+  if (result?.capWaived != null) notifyGuidance("warn", game.i18n.format(`${LANG}.trade.capWaived`, { remaining: result.capWaived }));
   return result;
 }
 

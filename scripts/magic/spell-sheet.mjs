@@ -34,6 +34,7 @@ import { docOf, makeLoc } from "../lib/util.mjs";
 import { areaExtent } from "./cast-area.mjs";
 import { corruptionKindOf, corruptionShown, corruptionTip } from "./spell-corruption.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const T = `modules/${MODULE_ID}/templates/magic`;
 /** The system's Active Effects partial, folded into the Mechanics tab. */
@@ -528,7 +529,7 @@ export function createSpellSheet(Base) {
       const ref = SpellExtras.fromItem(this.item).toObject().reverseOf;
       const doc = await reverseDocument(ref);
       if (!doc) {
-        ui.notifications?.warn(loc("overview.reverseMissing"));
+        notifyGuidance("warn", loc("overview.reverseMissing"));
         return;
       }
       doc.sheet?.render(true);

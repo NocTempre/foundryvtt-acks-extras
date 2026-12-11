@@ -8,6 +8,7 @@
  */
 import { LANG_PREFIX } from "./constants.mjs";
 import { plainRoll } from "../lib/util.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 /** A class's starting age formula, trimmed, or the empty string where it holds none. */
 export const startingAgeOf = (cls) => String(cls?.system?.startingAge ?? "").trim();
@@ -21,7 +22,7 @@ export const startingAgeOf = (cls) => String(cls?.system?.startingAge ?? "").tri
  */
 export async function rollStartingAge(actor, formula) {
   if (!formula || !Roll.validate(formula)) {
-    ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.chargen.startingAgeBad`, { formula }));
+    notifyGuidance("warn", game.i18n.format(`${LANG_PREFIX}.chargen.startingAgeBad`, { formula }));
     return null;
   }
   const roll = await plainRoll(actor, formula, {}, game.i18n.localize(`${LANG_PREFIX}.chargen.startingAgeRoll`));

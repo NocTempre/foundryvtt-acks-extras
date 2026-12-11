@@ -22,6 +22,7 @@ import { autoVerdict, explodesTwenties, isAutoSucceed, dieFloor, rollThrow, thro
 import { unset } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { lockAfterFailure } from "./trap-rules.mjs";
+import { notifyGuidance } from "../lib/notify.mjs";
 
 const LANG_PREFIX = "ACKS-FORMATION.doors";
 
@@ -537,7 +538,7 @@ export function selectedDoor() {
   const walls = canvas?.walls?.controlled ?? [];
   const doors = walls.map((w) => w.document).filter(isDoor);
   if (!doors.length) {
-    ui.notifications?.warn(game.i18n.localize(`${LANG_PREFIX}.selectADoor`));
+    notifyGuidance("warn", game.i18n.localize(`${LANG_PREFIX}.selectADoor`));
     return null;
   }
   return doors[0];

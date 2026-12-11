@@ -11,6 +11,7 @@ import { dealXpTotal, readBonuses, xpSection } from "./xp-app.mjs";
 import { buildTreasureView, cpText, divisionCard, payTransfers, transfersOf, undividedLines } from "./rewards-view.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { ensureWageTables } from "../henchmen/rules/tables.mjs";
+import { notifyFault, notifyGuidance } from "../lib/notify.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -332,7 +333,7 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
     if (!game.user.isGM && !(actors.length && actors.every((a) => a.isOwner))) return;
     const typed = Number(this.#draft.total) || 0;
     if (typed < 0) {
-      ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.xp.totalNegative"));
+      notifyGuidance("warn", game.i18n.localize("ACKS-FORMATION.xp.totalNegative"));
       return;
     }
     this.#busy = true;
@@ -342,7 +343,7 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
       this.#draft.total = "";
     } catch (err) {
       console.error(`${MODULE_ID} | dealing experience failed`, err);
-      ui.notifications.error(loc("failed"));
+      notifyFault("error", loc("failed"));
     } finally {
       this.#busy = false;
       this.render();
@@ -370,12 +371,12 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
         if (!result?.ok) {
           const text = refusalText(result?.reason ?? "failed");
           this.#outcome = { refusal: text, owed: [] };
-          ui.notifications.warn(text);
+          notifyGuidance("warn", text);
           return;
         }
         if (game.user.isGM) {
           for (const claim of result.claims ?? []) {
-            if (claim.warn) ui.notifications.warn(loc("claimWarn", { name: byId.get(claim.memberId)?.name ?? "", lot: view.nameOfLot.get(claim.lotId) ?? "" }));
+            if (claim.warn) notifyGuidance("warn", loc("claimWarn", { name: byId.get(claim.memberId)?.name ?? "", lot: view.nameOfLot.get(claim.lotId) ?? "" }));
           }
         }
       }
@@ -401,7 +402,7 @@ export default class RewardsApp extends WatchMixin(HandlebarsApplicationMixin(Ap
       this.#draft = { ...freshDraft(), potId: this.#draft.potId };
     } catch (err) {
       console.error(`${MODULE_ID} | dividing treasure failed`, err);
-      ui.notifications.error(loc("failed"));
+      notifyFault("error", loc("failed"));
     } finally {
       this.#busy = false;
       this.render();
