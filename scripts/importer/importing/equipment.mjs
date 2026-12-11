@@ -910,7 +910,7 @@ export async function importWeapons(folderId, { repair = null } = {}) {
   // A lone label the press took at a page break may be a page heading, and the rows under it carry its text as their group.
   const seamLabels = new Set(raw.filter((r) => r.seam).map((r) => r.label));
   const seamed = rows.filter((r) => r.block != null && seamLabels.has(r.block)).map((r) => r.name);
-  if (seamed.length) ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.ui.weaponSeam`, { names: seamed.join(", ") }));
+  if (seamed.length) ui.notifications?.warn(`${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.weaponSeam`, { names: seamed.join(", ") })}`);
   const folder = folderId ?? (await ensureItemFolder("def.weapon."))?.id ?? null;
   let created = 0;
   // Which kind each row is cannot be asked here: the weapon rows are published
