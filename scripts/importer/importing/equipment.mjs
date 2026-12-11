@@ -1128,13 +1128,14 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
 
   // A repair writes the rows this world already made items of; the loop below
   // then passes those over as claimed.
+  // Each row cites the recipe page of its own grid (`row.table`), never another grid's.
+  const citeOf = (row) => citeFor(WEAPON_TABLE.book, PRICE_TABLES[row.table].page);
   if (repair) {
-    const cite0 = citeFor(WEAPON_TABLE.book, PRICE_TABLES.gear.page);
     for (const row of rows) {
       const id = pricedId(row.name);
       const held = await importedItem(id);
       if (!held) continue;
-      await rewriteRow(held, () => pricedDoc(row, id, cite0), REPAIR.priced, repair);
+      await rewriteRow(held, () => pricedDoc(row, id, citeOf(row)), REPAIR.priced, repair);
       // A row that declares no place to be worn is annotated; one that declares any — a Judge's, or Annotate's — keeps it.
       if (!declaresSlots(held)) await annotatePriced(held);
     }
@@ -1179,7 +1180,6 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   // described entry, and these rows have no entry.
   const folder =
     folderId ?? (await ensureItemFolder("def.priced."))?.id ?? null;
-  const cite = citeFor(WEAPON_TABLE.book, PRICE_TABLES.gear.page);
   let created = 0;
   const seen = new Set();
   for (const row of rows) {
@@ -1190,7 +1190,7 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
     if (!key || claimed.has(key) || seen.has(id)) continue;
     seen.add(id);
     if (await importedItem(id)) continue;
-    const item = rememberImported(id, await createDoc(Item, { ...pricedDoc(row, id, cite), folder }));
+    const item = rememberImported(id, await createDoc(Item, { ...pricedDoc(row, id, citeOf(row)), folder }));
     await annotatePriced(item);
     created++;
   }
