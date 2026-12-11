@@ -86,8 +86,8 @@ export function stampForEntry(found, extra) {
 
 /**
  * The `book` half of a content row's stamp, present only when the entry names
- * one: what `stampForEntry` adds, for the two writers (`bindAbility`,
- * `bindClass`) whose stamp literal waits on their importer ratchet rows.
+ * one: what `stampForEntry` adds, for the one writer (`bindClass`) whose
+ * stamp literal waits on its importer ratchet row.
  */
 export const bookStamp = (book) => (book ? { book: String(book) } : {});
 

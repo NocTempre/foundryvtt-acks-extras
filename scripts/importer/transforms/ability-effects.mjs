@@ -1,7 +1,8 @@
 /**
  * Stage 2 transform: every ability's item data, from the staging records the
- * ability press puts for each (`ability-press.mjs` `pressAbility`). It reads
- * records only: it opens no book and reads no page.
+ * ability press puts for each (`ability-press.mjs` `pressAbility`, or
+ * `unreadAbility` where no page is read). It reads records only: it opens no
+ * book and reads no page.
  *
  * `abilityDocument` builds the ability item's data from the entry's metadata and
  * the records' effects, defenses, rolls, values and prose. An entry that carries
@@ -54,6 +55,38 @@ function languageGrantOf(node) {
   const amount = Number(found?.amount);
   return Number.isInteger(amount) && amount > 0 ? amount : null;
 }
+
+/**
+ * The update that carries a rebuilt ability's language grant onto a document
+ * the world already holds: written only where the document holds none, and
+ * never over a figure a Judge set, so a re-import neither unsets nor replaces one.
+ *
+ * @param {Item} doc   the document being refreshed
+ * @param {object} built `abilityDocument`'s result
+ * @returns {object} update keys to spread into the write; empty when nothing is to be filled
+ */
+export function languageGrantPatch(doc, built) {
+  const read = built?.flags?.[MODULE_ID]?.[LANGUAGE_GRANT_FLAG];
+  if (read == null || doc?.flags?.[MODULE_ID]?.[LANGUAGE_GRANT_FLAG] != null) return {};
+  return { [`flags.${MODULE_ID}.${LANGUAGE_GRANT_FLAG}`]: read };
+}
+
+/**
+ * The extras subkeys `abilityDocument` emits only when the definition carries
+ * them, and `requires`, which it never emits and an update retracts from a
+ * stored copy. An update must retract them explicitly (`unset()`): update()
+ * merges nested objects and never deletes an absent key.
+ */
+export const ABILITY_EXTRAS_OPTIONAL = [
+  "replacedBy",
+  "powerValue",
+  "requires",
+  "aliasOf",
+  "provides",
+  "conversionStatus",
+  "conversionFrom",
+  "defenses",
+];
 
 /**
  * One ability's item data: the effects the page scan read first, and after them

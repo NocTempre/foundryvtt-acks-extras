@@ -15,11 +15,11 @@ import { passedOver, runPageCache } from "./read.mjs";
 import { listed } from "./entry-import.mjs";
 import { wireEntryPicker } from "./entry-picker.mjs";
 import { pressAbility } from "../ability-press.mjs";
-import { serves, abilityDocument } from "../transforms/ability-effects.mjs";
+import { serves, abilityDocument, languageGrantPatch, ABILITY_EXTRAS_OPTIONAL } from "../transforms/ability-effects.mjs";
 import {
   packLabel, WRITE_CHUNK, createDocs, importedIndex, importedDocs, deleteImported, importedItem, prepareItemShelves,
 } from "./target.mjs";
-import { languageGrantPatch, ABILITY_EXTRAS_OPTIONAL, allAbilities, idForName, abilityNameIndex } from "./abilities.mjs";
+import { allAbilities, idForName, abilityNameIndex } from "./abilities.mjs";
 import { laddersForEntry } from "./classes.mjs";
 import { confirmDelete } from "../../lib/confirm-delete.mjs";
 import { importAbility, abilityData, resolveCompanions } from "./actor-import.mjs";

@@ -8,7 +8,9 @@
  * test-cookbook-coherence.
  */
 import assert from "node:assert";
-import { abilitySurfaceIndex, bindAbility, languageGrantPatch, loadCookbook, preferredId, rebracket, refForPrintedName, tokenizeProfs } from "../../scripts/importer/importing.mjs";
+import { abilitySurfaceIndex, loadCookbook, preferredId, rebracket, refForPrintedName, tokenizeProfs } from "../../scripts/importer/importing.mjs";
+import { abilityDocument, languageGrantPatch } from "../../scripts/importer/transforms/ability-effects.mjs";
+import { unreadAbility } from "../../scripts/importer/ability-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 
 let pass = 0;
@@ -102,11 +104,20 @@ check("a bracket with no specialty before it is left alone", rebracket("Crafting
 /* --- a printed name read off the page names the ability ------------------- */
 
 const power = { name: "Ability 3", kind: "kind.power", book: "rr", cite: "RR p.1", meta: {}, fields: {} };
-const read = (title, caps) => ({ fields: { name: { ok: true, title, ...(caps ? { caps: true } : {}) } } });
-check("a heading's read name wins over the entry's neutral label", bindAbility(power, read("Quillfen Warden:"), "def.power.ability3").name === "Quillfen Warden");
-check("a name the page sets in capitals is set as a title", bindAbility(power, read("QUILLFEN WARDEN", true), "def.power.ability3").name === "Quillfen Warden");
-check("no name read, the entry's own label stands", bindAbility(power, null, "def.power.ability3").name === "Ability 3");
-check("a heading that failed its check names nothing", bindAbility(power, { fields: { name: { ok: false, title: null } } }, "def.power.ability3").name === "Ability 3");
+// One ability built from the records a press would put for it, `field -> value`; none is the unread path.
+const build = (id, fields = null) =>
+  abilityDocument(
+    power,
+    fields
+      ? Object.entries(fields).map(([field, value]) => ({ source: "rr", entry: id, field, value, in: { book: null, page: null } }))
+      : unreadAbility(id),
+    id,
+  );
+const read = (title, caps) => ({ name: { ok: true, title, ...(caps ? { caps: true } : {}) } });
+check("a heading's read name wins over the entry's neutral label", build("def.power.ability3", read("Quillfen Warden:")).name === "Quillfen Warden");
+check("a name the page sets in capitals is set as a title", build("def.power.ability3", read("QUILLFEN WARDEN", true)).name === "Quillfen Warden");
+check("no name read, the entry's own label stands", build("def.power.ability3").name === "Ability 3");
+check("a heading that failed its check names nothing", build("def.power.ability3", { name: { ok: false, title: null } }).name === "Ability 3");
 
 /* --- a row that withholds its printed name is found by its key ------------- */
 
@@ -151,21 +162,21 @@ check("a template cell names the withheld definition with the page's own words",
 
 // Invented figures throughout: what is under test is the carrying, never the count.
 const MODULE = "acks-extras";
-const grantNode = (...rows) => ({ fields: { values: rows } });
+const grantNode = (...rows) => ({ values: rows });
 const grantOf = (built) => built.flags[MODULE].languageGrant;
 check("a located figure rides the new item as its language grant",
-  grantOf(bindAbility(power, grantNode({ field: "languageGrant", amount: 2 }), "def.prof.zz")) === 2);
+  grantOf(build("def.prof.zz", grantNode({ field: "languageGrant", amount: 2 }))) === 2);
 check("each ability carries its own figure",
-  grantOf(bindAbility(power, grantNode({ field: "languageGrant", amount: 5 }), "def.power.zz")) === 5);
-check("no figure located, no flag", !("languageGrant" in bindAbility(power, grantNode(), "def.prof.zz").flags[MODULE]));
-check("a page never read, no flag", !("languageGrant" in bindAbility(power, null, "def.prof.zz").flags[MODULE]));
+  grantOf(build("def.power.zz", grantNode({ field: "languageGrant", amount: 5 }))) === 5);
+check("no figure located, no flag", !("languageGrant" in build("def.prof.zz", grantNode()).flags[MODULE]));
+check("a page never read, no flag", !("languageGrant" in build("def.prof.zz").flags[MODULE]));
 check("a figure that is not a positive whole number is no figure",
-  [0, -1, 1.5, NaN, null].every((amount) => !("languageGrant" in bindAbility(power, grantNode({ field: "languageGrant", amount }), "def.prof.zz").flags[MODULE])));
+  [0, -1, 1.5, NaN, null].every((amount) => !("languageGrant" in build("def.prof.zz", grantNode({ field: "languageGrant", amount })).flags[MODULE])));
 check("another field's located value is not a language grant",
-  !("languageGrant" in bindAbility(power, grantNode({ field: "aac", amount: 3 }), "def.prof.zz").flags[MODULE]));
+  !("languageGrant" in build("def.prof.zz", grantNode({ field: "aac", amount: 3 })).flags[MODULE]));
 
-const builtGrant = bindAbility(power, grantNode({ field: "languageGrant", amount: 2 }), "def.prof.zz");
-const builtNone = bindAbility(power, null, "def.prof.zz");
+const builtGrant = build("def.prof.zz", grantNode({ field: "languageGrant", amount: 2 }));
+const builtNone = build("def.prof.zz");
 check("an update fills a document that holds none",
   JSON.stringify(languageGrantPatch({ flags: {} }, builtGrant)) === JSON.stringify({ [`flags.${MODULE}.languageGrant`]: 2 }));
 check("a cleared field (null) holds none, so it is filled",

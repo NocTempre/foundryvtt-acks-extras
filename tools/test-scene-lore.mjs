@@ -4,7 +4,7 @@
  * (hasty) or a refusal (methodical).
  *
  * Joins the real party check (`resolveCheck`, `rollCheckFor`) to the scene
- * search's own `skillConfig` over ability items shaped like `bindAbility`'s
+ * search's own `skillConfig` over ability items shaped like `abilityDocument`'s
  * output, where `test-scene-session.mjs` supplies a mock for it. Every name,
  * page and figure here is this file's own invention; no throw target stands for
  * any printed one, and a figure is never the page's.

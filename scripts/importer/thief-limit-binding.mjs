@@ -10,8 +10,8 @@
  * the library and on the world's actors; an ability with no cookbook id is a
  * Judge's own and is never touched. A skill the table no longer names loses the
  * row; a gone table leaves the rows standing, which the consumer reports as
- * "not imported". `bindAbility` appends the same row as a skill is built, so
- * import order does not matter.
+ * "not imported". `transforms/ability-effects.mjs` `abilityDocument` appends
+ * the same row as a skill is built, so import order does not matter.
  */
 import { importedDocs } from "./importing.mjs";
 import { MODULE_ID } from "./constants.mjs";

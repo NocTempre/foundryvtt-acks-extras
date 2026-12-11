@@ -27,9 +27,9 @@ export {
   wasRewritten, createDoc, itemIds, WRITE_CHUNK, createDocs, claimActorImport, forgetImportedIndex, importedItemFor,
   importedActorFor, importedDocs, holdingLibrary, importedItemsByName, ensureItemFolder,
 } from "./importing/target.mjs";
-export { abilityIcon, bindAbility, languageGrantPatch, refForPrintedName, preferredId } from "./importing/abilities.mjs";
+export { abilityIcon, refForPrintedName, preferredId } from "./importing/abilities.mjs";
 export {
-  proficiencyPools, bindProficiency, bindMonster, templateOption,
+  proficiencyPools, bindMonster, templateOption,
   refillMonster, bindLegacyMonster, bindNpc,
 } from "./importing/monster.mjs";
 export {

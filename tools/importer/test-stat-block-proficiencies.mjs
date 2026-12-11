@@ -1,18 +1,18 @@
 /**
  * What an ability item minted for a stat block's proficiency says it is.
  *
- * A name the definitions carry resolves to the library's item or to the
- * definition built as `bindAbility` builds it, so the minted copy holds the
- * definition's own extras, category included. A name nothing resolves is minted
- * as a namesake whose category is BLANK, which every reader answers as unknown.
- * It is never read as any one proficiency category.
+ * A line whose authored `ref` names a definition resolves to the library's item
+ * or to the definition built as `abilityDocument` builds it, so the minted copy
+ * holds the definition's own extras, category included. A line with no `ref` is
+ * minted as a namesake whose category is BLANK, which every reader answers as
+ * unknown. It is never read as any one proficiency category.
  *
  * Foundry-free and book-free: every name and definition below is invented.
  * Run: node tools/importer/test-stat-block-proficiencies.mjs
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { bindMonster, bindProficiency, loadCookbook, proficiencyPools } from "../../scripts/importer/importing.mjs";
+import { bindMonster, loadCookbook } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const check = (label, fn) => {
@@ -27,7 +27,7 @@ const check = (label, fn) => {
 
 const MODULE = "acks-extras";
 const SCHEMA = "acks-cookbook/2";
-const entry = (kind, name, category, extra = {}) => ({ kind, name, cite: "ZZ 1", pages: [1], book: "zz", fields: {}, meta: { category, general: kind === "kind.proficiency" }, ...extra });
+const entry = (kind, name, category, extra = {}) => ({ kind, name, cite: "ZZ 1", pages: [1], book: "rr", fields: {}, meta: { category, general: kind === "kind.proficiency" }, ...extra });
 
 const CONTENT = {
   proficiencies: {
@@ -42,8 +42,7 @@ const CONTENT = {
     entries: { "def.power.inventedKnack": entry("kind.power", "Invented Knack", "classPower") },
   },
 };
-// A power the books print under another name than the definition's own.
-const REGISTERS = { tables: { powerSource: { classZed: [{ name: "Printed Knack", ref: "def.power.inventedKnack" }] } } };
+const REGISTERS = { tables: {} };
 
 globalThis.foundry = {
   utils: {
@@ -81,18 +80,18 @@ const extrasOf = (item) => item.flags?.[MODULE]?.extras;
 const cookbookIdOf = (item) => item.flags?.[MODULE]?.cookbook?.id;
 
 /** One stat block's proficiencies, bound as a monster import binds them. */
-const bound = (...profs) => bindMonster({ fields: { stats: { proficiencies: profs } } }).items.filter((i) => i.type === "ability");
+const bound = (...profs) => bindMonster({ book: "mm", fields: { stats: { proficiencies: profs } } }).items.filter((i) => i.type === "ability");
 
 /* --- bindMonster: the three tiers ------------------------------------------------------ */
 
-const [fromCookbook, fromLibrary, fromPrinted, unresolved] = bound(
-  { text: "Invented Style", target: 6 },
-  { text: "Invented Held" },
-  { text: "Printed Knack" },
+const [fromCookbook, fromLibrary, fromKnack, unresolved] = bound(
+  { text: "Invented Style", ref: "def.prof.inventedStyle", target: 6 },
+  { text: "Invented Held", ref: "def.prof.inventedHeld" },
+  { text: "Printed Knack", ref: "def.power.inventedKnack" },
   { text: "Uninvented Craft" },
 );
 
-check("a name the cookbook carries is built with its definition's category", () => {
+check("a ref the cookbook carries is built with its definition's category", () => {
   assert.equal(cookbookIdOf(fromCookbook), "def.prof.inventedStyle");
   assert.equal(extrasOf(fromCookbook).category, "fightingStyle");
 });
@@ -102,19 +101,19 @@ check("the creature's own throw rides the resolved item", () => {
   assert.equal(fromCookbook.system.roll, "1d20");
 });
 
-check("a name the library already holds is copied whole, extras included, and leaves its filing behind", () => {
+check("a ref the library already holds is copied whole, extras included, and leaves its filing behind", () => {
   assert.equal(cookbookIdOf(fromLibrary), "def.prof.inventedHeld");
   assert.equal(extrasOf(fromLibrary).category, "armorProficiency");
   assert.equal(extrasOf(fromLibrary).qty, 2);
   for (const key of ["_id", "folder", "sort"]) assert.equal(key in fromLibrary, false, key);
 });
 
-check("a power's printed name resolves to the definition the register maps it to", () => {
-  assert.equal(cookbookIdOf(fromPrinted), "def.power.inventedKnack");
-  assert.equal(extrasOf(fromPrinted).category, "classPower");
+check("a ref to a power builds the power with its category", () => {
+  assert.equal(cookbookIdOf(fromKnack), "def.power.inventedKnack");
+  assert.equal(extrasOf(fromKnack).category, "classPower");
 });
 
-check("a name nothing resolves is a namesake of blank category, with no definition behind it", () => {
+check("a line with no ref is a namesake of blank category, with no definition behind it", () => {
   assert.equal(unresolved.name, "Uninvented Craft");
   assert.ok(extrasOf(unresolved), "the item says so in its own extras");
   assert.equal(extrasOf(unresolved).category, "");
@@ -126,22 +125,21 @@ check("an unresolved name never reads as a proficiency", () => {
   assert.notEqual(extrasOf(unresolved).category, undefined, "a category left absent would take the model's default");
 });
 
-check("an authored ref wins over the name", () => {
+check("the ref, not the printed name, names the definition", () => {
   const [item] = bound({ text: "Uninvented Craft", ref: "def.prof.inventedStyle" });
   assert.equal(cookbookIdOf(item), "def.prof.inventedStyle");
   assert.equal(item.name, "Invented Style");
 });
 
+check("a printed name no ref backs is never matched to a definition", () => {
+  const [item] = bound({ text: "Invented Style" });
+  assert.equal(cookbookIdOf(item), undefined);
+  assert.equal(extrasOf(item).category, "");
+});
+
 check("a creature that prints no proficiency mints none", () => {
   assert.deepEqual(bound(), []);
   assert.deepEqual(bound({ text: "None" }), []);
-});
-
-/* --- bindProficiency: the same answer from the shared function --------------------------- */
-
-check("bindProficiency and bindMonster agree on a name", () => {
-  const item = bindProficiency({ text: "Invented Style", target: 6 }, proficiencyPools());
-  assert.deepEqual(item, fromCookbook);
 });
 
 /* --- the readers --------------------------------------------------------------------------- */

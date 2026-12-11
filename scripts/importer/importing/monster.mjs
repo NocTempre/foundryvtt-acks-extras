@@ -42,7 +42,10 @@ import { isRewriting, rewriteScope, createDoc, importedActorsOfType, primaryType
 import { owePictures, oweEntry, pictureOwed } from "./read.mjs";
 import { mintKitBundles } from "./kit-bundles.mjs";
 import { listed, pressedNode } from "./entry-import.mjs";
-import { bindAbility, refForPrintedName, idForName, abilityNameIndex, loadedAbilityIndex, reportGuess } from "./abilities.mjs";
+import { loadedAbilityIndex } from "./abilities.mjs";
+import { unreadAbility } from "../ability-press.mjs";
+import { serves } from "../transforms/ability-effects.mjs";
+import { statBlockProf } from "../transforms/stat-block-profs.mjs";
 
 /**
  * A size key's prototype token footprint in grid squares, `{width, height}`,
@@ -123,75 +126,11 @@ function bindMonsterSpells(paras) {
 }
 
 /**
- * What a stat block's proficiency names resolve against: every definition id
- * by name, and the ability items the library already holds by definition id.
- * Built once per block.
+ * What a stat block's proficiency lines are bound against: the ability items
+ * the library already holds, by definition id. Built once per block.
  */
 export function proficiencyPools() {
-  return { nameIndex: abilityNameIndex(), loadedById: loadedAbilityIndex() };
-}
-
-/**
- * The ability item for one stat-block proficiency, resolved in three tiers:
- * the item the library already holds, else the definition the cookbook carries
- * built as `bindAbility` builds it, else the unclassified namesake. The first
- * two carry the definition's own extras, category included; the namesake
- * carries a blank category, which every reader answers as unknown. A name is
- * matched as printed, then as a power's printed name the register maps to a
- * definition.
- * @param {{text: string, ref?: string, target?: number, convertedFrom?: string}} prof
- *   `ref` is an authored definition id and wins outright; `target` is the
- *   creature's own throw, split off the name; `convertedFrom` the older name
- * @param {{nameIndex: Map, loadedById: Map}} [pools] from `proficiencyPools`
- */
-export function bindProficiency(prof, pools = proficiencyPools()) {
-  const { nameIndex, loadedById } = pools;
-  const present = new Set(loadedById.keys());
-  // The embedded copy records a rename, never the shared world item.
-  const renamed = prof.convertedFrom ? { conversionStatus: "renamed", conversionFrom: prof.convertedFrom } : {};
-
-  // An authored `ref` wins outright; otherwise the name resolves against the ids this world holds.
-  const guess = prof.ref ? null : idForName(nameIndex, prof.text, present);
-  const id = prof.ref ?? guess?.id ?? refForPrintedName(prof.text);
-  // Reported once per distinct resolution.
-  reportGuess(prof.text, guess);
-
-  // The creature's own throw target (split off by stripRoll) outranks the
-  // definition's generic ladder, which `bindAbility` resolves only at 1st level.
-  const withTarget = (item) =>
-    prof.target == null
-      ? item
-      : {
-          ...item,
-          system: {
-            ...item.system,
-            roll: item.system?.roll || "1d20",
-            rollType: item.system?.rollType || "above",
-            rollTarget: prof.target,
-          },
-        };
-
-  // 1. Already loaded: copy the world item, which carries its throws, effects and the GM's tuning.
-  const loaded = id ? loadedById.get(id) : null;
-  if (loaded) {
-    const src = loaded.toObject();
-    // Identity and filing belong to the world item.
-    delete src._id;
-    delete src.folder;
-    delete src.sort;
-    if (prof.convertedFrom) {
-      const abil = ((src.flags ??= {})[MODULE_ID] ??= {});
-      abil.extras = { ...(abil.extras ?? {}), ...renamed };
-    }
-    return withTarget(src);
-  }
-
-  // 2. The cookbook carries the definition: embed that ability, not a bare namesake.
-  const shared = id ? cookbookEntry(id) : null;
-  if (shared) return withTarget(bindAbility(shared.entry, null, id, renamed));
-
-  // 3. Nothing to point at: a named ability of unknown category.
-  return withTarget(namesakeAbility(prof.text));
+  return { loadedById: loadedAbilityIndex() };
 }
 
 /** Map one executed node to acks actor data + embedded items. */
@@ -258,10 +197,17 @@ export function bindMonster(node) {
   // Melee and missile alike: the page gives the modifier no delivery.
   if (weaponMod) system.damage = { mod: { melee: weaponMod, missile: weaponMod } };
   takeBackWeaponModifier(items, weaponMod);
-  // The pools are built once per monster, and only when it prints a proficiency.
+  // The pools are built once per monster, and only when it prints a proficiency. Each line
+  // resolves through its authored `ref`: the world's item for it, else the definition's
+  // entry with its unread records (where the ability transform lists its book).
   const profs = (f.stats?.proficiencies ?? []).filter((p) => p.text && !/^none/i.test(p.text));
   const pools = profs.length ? proficiencyPools() : null;
-  for (const prof of profs) items.push(bindProficiency(prof, pools));
+  for (const prof of profs) {
+    const held = prof.ref ? pools.loadedById.get(prof.ref)?.toObject() ?? null : null;
+    const shared = !held && prof.ref ? cookbookEntry(prof.ref) : null;
+    const records = shared && listed({ label: "ability", serves }, prof.ref) ? unreadAbility(prof.ref) : null;
+    items.push(statBlockProf(prof, node.book, { held, entry: shared?.entry ?? null, records }));
+  }
   for (const sp of f.spoils ?? []) {
     items.push({
       name: capitalize(sp.name),

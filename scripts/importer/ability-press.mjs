@@ -11,11 +11,27 @@
  * after the scanned rows. Any other ability is pressed as the cookbook holds it.
  * Where the read yields no `effects` of its own, the press adds an `effects`
  * record: the view's specs materialized over no text, which reads no page.
+ * `unreadAbility` is that record alone, for an ability no page is read for.
  */
 import { declaresOnly } from "./effects-origin.mjs";
 import { materializeEffects } from "./executor.mjs";
 import { cookbookEntry, bookOf } from "./importing/state.mjs";
 import { pressEntry } from "./entry-press.mjs";
+
+/** The entry the press reads for `found`: a declares-only entry without its `effects` extraction, else undefined (the entry as held). */
+function viewOf(found) {
+  if (!found || !declaresOnly(found.entry)) return undefined;
+  const fields = { ...found.entry.fields };
+  delete fields.effects;
+  return { ...found.entry, fields };
+}
+
+/** The `effects` record of the specs the view of `found` carries, materialized over no text; empty where no spec yields a row. */
+function unreadRecords(found, id, view) {
+  const rows = materializeEffects((view ?? found.entry).fields?.effects?.specs, []);
+  if (!rows.length) return [];
+  return [{ source: bookOf(found), entry: id, field: "effects", value: rows, in: { book: null, page: null } }];
+}
 
 /**
  * Press one ability off the seat's own book, as `pressEntry` returns it:
@@ -28,15 +44,21 @@ import { pressEntry } from "./entry-press.mjs";
  */
 export async function pressAbility(id, opts = {}) {
   const found = cookbookEntry(id);
-  let entry;
-  if (found && declaresOnly(found.entry)) {
-    const fields = { ...found.entry.fields };
-    delete fields.effects;
-    entry = { ...found.entry, fields };
-  }
+  const entry = viewOf(found);
   const { records, reason } = await pressEntry(id, { entry, opts });
   if (reason || !found || records.some((r) => r.field === "effects" && r.value != null)) return { records, reason };
-  const rows = materializeEffects((entry ?? found.entry).fields?.effects?.specs, []);
-  if (!rows.length) return { records, reason };
-  return { records: [...records, { source: bookOf(found), entry: id, field: "effects", value: rows, in: { book: null, page: null } }], reason };
+  return { records: [...records, ...unreadRecords(found, id, entry)], reason };
+}
+
+/**
+ * The records of an ability no page is read for, in `pressAbility`'s shape:
+ * the one `effects` record its specs materialize over no text, or none where
+ * the cookbook holds no such entry or no spec yields a row. Synchronous.
+ *
+ * @param {string} id the ability's cookbook id
+ * @returns {{source: string, entry: string, field: string, value: *, in: {book: null, page: null}}[]}
+ */
+export function unreadAbility(id) {
+  const found = cookbookEntry(id);
+  return found ? unreadRecords(found, id, viewOf(found)) : [];
 }

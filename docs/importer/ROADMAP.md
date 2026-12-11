@@ -43,7 +43,7 @@ proficiency that control undead at a stated fraction of theirs. Each is a
 `fromLadders` spec on its own entry naming the same class and table. The
 fraction and its rounding are printed beside the rule and must be located,
 not stated, but the spec cannot carry a locator: `materializeRolls` skips a
-`fromLadders` spec, and `bindAbility` copies `atLevelNum`, `atLevelDen` and
+`fromLadders` spec, and `abilityDocument` copies `atLevelNum`, `atLevelDen` and
 `round` off it as literals, so a borrower's fraction has no locator to be
 read by.
 

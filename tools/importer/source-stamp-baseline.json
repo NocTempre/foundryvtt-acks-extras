@@ -10,7 +10,6 @@
     "scripts/importer/builder-binding.mjs": 1,
     "scripts/importer/domain-record-binding.mjs": 1,
     "scripts/importer/faction-binding.mjs": 1,
-    "scripts/importer/importing/abilities.mjs": 1,
     "scripts/importer/importing/actor-import.mjs": 3,
     "scripts/importer/importing/adventure-maps.mjs": 3,
     "scripts/importer/importing/adventure-places.mjs": 3,
