@@ -44,7 +44,8 @@ import { gearSlots } from "./profiles.mjs";
 import { wearItem } from "./actions.mjs";
 import { ITEM_TYPE, ACTOR_TYPE } from "../lib/vocab.mjs";
 import { registerManagedEffect } from "../lib/managed-effects.mjs";
-import { expectTables } from "../lib/tables.mjs";
+import { expectTables, onTablesChanged, onTablesWritten } from "../lib/tables.mjs";
+import { LOADOUT_DOC_IDS, LOADOUT_EQUIPMENT_TABLES, loadoutTablesPending } from "./tables.mjs";
 import { BUILDER_DOC_ID } from "../classes/builder-logic.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { registerWeaponRows, rowsReady } from "./weapon-rows.mjs";
@@ -231,19 +232,24 @@ Hooks.once("ready", async () => {
     });
   }
 
-  // Rebuild loadout effects for owned characters on load (repairs after config
-  // changes, an update that changed what the effect writes, or a
-  // session where enforcement was off). This pass and the next write only from
-  // the window `primaryResponder` names, which a window still joining its
-  // seat's election is not, so both wait for the election to settle.
-  await automationSettled();
-  // The loadout reads weapon rows, and the rows publish when the library has
-  // loaded: a read before then answers from rows that are not all in yet.
-  await rowsReady();
-  const owned = game.actors.filter((a) => a.type === ACTOR_TYPE.character && a.isOwner);
-  for (const actor of owned) {
-    refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | initial loadout sync failed for ${actor.name}`, err));
-  }
+  // Rebuild loadout effects for owned characters (repairs after config
+  // changes, an update that changed what the effect writes, or a session where
+  // enforcement was off), once the tables the loadout reads are in hand. A
+  // table that is still in the rules compendium is not loaded for this: the
+  // sweep runs on the first landing of them (`onTablesChanged`), which a user's
+  // first read of one brings.
+  onTablesChanged((docId) => {
+    if (LOADOUT_DOC_IDS.has(docId)) sweepLoadouts().catch((err) => console.error(`${MODULE_ID} | loadout sweep failed`, err));
+  });
+  // A write to a table the stored loadout is computed from refreshes every character, from the Judge's seat that wrote it.
+  onTablesWritten(({ docId, tableIds, userId }) => {
+    if (docId !== RULEDATA_DOC || userId !== game.user?.id || !game.user?.isGM) return;
+    if (!tableIds.some((id) => LOADOUT_EQUIPMENT_TABLES.includes(id))) return;
+    for (const actor of game.actors) {
+      if (actor.type === ACTOR_TYPE.character) refreshLoadout(actor, { anySeat: true }).catch((err) => console.error(`${MODULE_ID} | loadout refresh after a table write failed for ${actor.name}`, err));
+    }
+  });
+  await sweepLoadouts();
 
   // A hand hold an import left standing when its window closed (hands-settle.mjs).
   // Clearing one rebuilds that actor's loadout through the actor-flag hook.
@@ -251,6 +257,27 @@ Hooks.once("ready", async () => {
     clearStrandedHolds().catch((err) => console.warn(`${MODULE_ID} | could not clear stranded hand holds`, err));
   }
 });
+
+/** Whether the loadout sweep has run: it runs once per session. */
+let swept = false;
+
+/**
+ * Rebuild the loadout effect of every owned character, once, when none of the
+ * tables the loadout reads is waiting to load. The sweep and the writes it makes
+ * wait for the election to settle (`primaryResponder` is false for a window
+ * still joining it) and for the weapon rows, which the loadout classifies from.
+ * @returns {Promise<void>}
+ */
+async function sweepLoadouts() {
+  if (swept || loadoutTablesPending()) return;
+  swept = true;
+  await automationSettled();
+  await rowsReady();
+  const owned = game.actors.filter((a) => a.type === ACTOR_TYPE.character && a.isOwner);
+  for (const actor of owned) {
+    refreshLoadout(actor).catch((err) => console.error(`${MODULE_ID} | initial loadout sync failed for ${actor.name}`, err));
+  }
+}
 
 /* -------------------------------------------- */
 /*  Equip-limit enforcement                      */

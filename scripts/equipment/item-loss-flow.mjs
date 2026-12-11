@@ -20,6 +20,7 @@ import { DAMAGE_TYPES } from "../lib/vocab.mjs";
 import { damageTypeLabel } from "../lib/damage-type.mjs";
 import { stoneLabel } from "../lib/figure-text.mjs";
 import { citeOf } from "../lib/tables.mjs";
+import { ensureEquipmentTables } from "./tables.mjs";
 import { getLoadout } from "./loadout.mjs";
 import { loseArmourClass, setItemLossAc, setDestroyed } from "./actions.mjs";
 import { itemLossAcOf } from "./properties.mjs";
@@ -120,6 +121,7 @@ const defaultActor = () => canvas?.tokens?.controlled?.[0]?.actor ?? game.user?.
  * @returns {Promise<{plan: object, result: object|null}|null>}
  */
 export async function openItemLoss(actor = defaultActor()) {
+  await ensureEquipmentTables();
   const dialogs = foundry.applications.api.DialogV2;
   if (!overlayEnabled()) {
     ui.notifications.warn(loc("itemLoss.off", { setting: game.i18n.localize(`${LANG}.settings.overlayItemLoss.name`) }));

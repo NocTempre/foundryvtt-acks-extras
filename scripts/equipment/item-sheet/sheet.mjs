@@ -49,6 +49,7 @@ import { ACCEPT_KINDS } from "./accept-kinds.mjs";
 import { PicksMixin, spendPicks } from "../../lib/picks.mjs";
 import { SecretsMixin, seesSecrets, stripSecrets } from "../../lib/secrets.mjs";
 import { examineItem, examineSnapshot } from "../craft-examine.mjs";
+import { ensureEquipmentTables } from "../tables.mjs";
 import { mayWriteCeremony, readItemState, resetItemDamage, setItemImplementLevel } from "../../magic/ceremony-state.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -207,6 +208,8 @@ export default class AcksItemSheet extends SecretsMixin(PicksMixin(HandlebarsApp
 
   /** @override */
   async _prepareContext(options) {
+    // The Construction panel, the Rolls tab and the spell book's figures read the equipment tables; the first frame is built from what they hold.
+    await ensureEquipmentTables();
     const context = await super._prepareContext(options);
     const item = this.item;
     const gm = game.user.isGM;

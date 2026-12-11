@@ -21,7 +21,7 @@
  * shown at the unwaived cost.
  */
 import { ACCESS_COSTS } from "../lib/vocab.mjs";
-import { citeOf, getDoc, hasDoc, isOverridden } from "../lib/tables.mjs";
+import { citeOf, isOverridden, optTable } from "../lib/tables.mjs";
 import { makeLoc } from "../lib/util.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { cookbookId, itemCite } from "../lib/library.mjs";
@@ -46,8 +46,8 @@ export const SWITCH_STEPS = Object.freeze(["sheatheDraw", "sheathe", "drop", "pi
  * @returns {"action"|"free"|null} null for any step the table gives no such id
  */
 export function switchCost(step) {
-  if (!SWITCH_STEPS.includes(step) || !hasDoc(RULEDATA_DOC)) return null;
-  const value = getDoc(RULEDATA_DOC)?.tables?.[SWITCH_TABLE]?.[step];
+  if (!SWITCH_STEPS.includes(step)) return null;
+  const value = optTable(RULEDATA_DOC, SWITCH_TABLE)?.[step];
   return typeof value === "string" && Object.hasOwn(ACCESS_COSTS, value) ? value : null;
 }
 

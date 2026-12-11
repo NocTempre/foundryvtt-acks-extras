@@ -22,7 +22,7 @@
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { ITEM_TYPE } from "../lib/vocab.mjs";
-import { getDoc, hasDoc, optOrigin } from "../lib/tables.mjs";
+import { optOrigin, optTable } from "../lib/tables.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 
 /**
@@ -41,8 +41,7 @@ export const SPELLBOOK_TABLES = Object.freeze({
 
 /** One imported figure as a finite number, or null for blank, absent, not a number, or below its floor. */
 function figure({ table, key, min }) {
-  if (!hasDoc(RULEDATA_DOC)) return null;
-  const raw = getDoc(RULEDATA_DOC)?.tables?.[table]?.[key];
+  const raw = optTable(RULEDATA_DOC, table)?.[key];
   if (raw == null || raw === "") return null;
   const n = Number(raw);
   return Number.isFinite(n) && n >= min ? n : null;

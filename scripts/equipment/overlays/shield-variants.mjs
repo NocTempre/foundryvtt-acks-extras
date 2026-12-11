@@ -39,7 +39,7 @@ import { MODULE_ID, SETTINGS, ITEM_FLAGS, LANG } from "../constants.mjs";
 import { STYLE } from "../config.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
 import { coreWeight6Of, stackCountOf } from "../../lib/item-model.mjs";
-import { citeOf, getDoc, hasDoc, isOverridden } from "../../lib/tables.mjs";
+import { citeOf, isOverridden, optTable } from "../../lib/tables.mjs";
 import { makeLoc } from "../../lib/util.mjs";
 import { RULEDATA_DOC } from "./scavenged.mjs";
 
@@ -53,12 +53,15 @@ export const VARIANTS_TABLE = "shieldVariants";
 
 /**
  * The imported variant profiles, `{formKey: profile}`, or null with nothing
- * imported. A key a row of the table holds is a form a shield can be set to; a
- * row that did not read (`__missing`) is no form.
+ * imported or the table not loaded yet (a read of a cold table starts its
+ * load). A key a row of the table holds is a form a shield can be set to; a
+ * row that did not read (`__missing`) is no form. Preparation never calls this:
+ * the shield's weight is stored on the loadout effect (`shieldEncumbranceDelta6`
+ * is read where that effect is built), and a writer or a veto awaits the table
+ * first (`tables.mjs`).
  */
 export function shieldVariants() {
-  if (!hasDoc(RULEDATA_DOC)) return null;
-  const table = getDoc(RULEDATA_DOC)?.tables?.[VARIANTS_TABLE];
+  const table = optTable(RULEDATA_DOC, VARIANTS_TABLE);
   if (!table || typeof table !== "object") return null;
   const forms = Object.entries(table).filter(([, profile]) => profile && typeof profile === "object" && !profile.__missing);
   return forms.length ? Object.fromEntries(forms) : null;
@@ -226,7 +229,9 @@ export function shieldEnc6(item, actor = null) {
  * carrying, in `weight6`. Core adds each item's own `weight6` times its quantity
  * (`coreWeight6Of`); a shield is rated by variant and carry state instead, each
  * of a stack alike, so the difference is contributed. Only EQUIPPED shields are
- * re-rated; one in a pack weighs what the item says.
+ * re-rated; one in a pack weighs what the item says. The loadout effect stores
+ * the result as a load add (`effects.mjs` `buildLoadoutParts`), so a reader of
+ * the encumbrance sees it through `effectLoad6` and reads no table.
  */
 export function shieldEncumbranceDelta6(actor) {
   if (!overlayEnabled()) return 0;

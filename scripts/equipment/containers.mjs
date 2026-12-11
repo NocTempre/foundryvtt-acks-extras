@@ -7,17 +7,18 @@
  * core's computeEncumbrance already counts each item once and the common
  * case needs no correction. Only what genuinely disagrees with a flat sum is
  * corrected, in `encumbranceDelta6`: the adventurer's harness (RR p. 142),
- * the bowquiver assembly (RR p. 142), JJ shield variants (JJ pp. 407–408,
- * overlay-gated), a weight stated for a bundle, and coin — which core counts
- * in whole stones and the item model weighs to the coin, and the load the
- * character's own effects add (`effectLoad6`).
+ * the bowquiver assembly (RR p. 142), a weight stated for a bundle, and coin —
+ * which core counts in whole stones and the item model weighs to the coin, and
+ * the load the character's own effects add (`effectLoad6`), the weight of a
+ * shield rated by its variant (JJ pp. 407–408, overlay-gated) among it: the
+ * loadout effect stores that correction (`effects.mjs` `buildLoadoutParts`), so
+ * this reads no rules table.
  *
  * Capacity is enforced as a warning on the container, not by altering weight.
  */
 import { MODULE_ID, ITEM_FLAGS } from "./constants.mjs";
 import { FLAG_GEAR } from "../lib/constants.mjs";
 import { effectLoad6 } from "../lib/capacity.mjs";
-import { shieldEncumbranceDelta6 } from "./overlays/shield-variants.mjs";
 import { isHelmet, isShield } from "./profiles.mjs";
 // The family's item primitives. `weight6Of` is quantity-aware and returns 0 for
 // what has no weight to state — see the notes below on where raw PER-UNIT
@@ -434,11 +435,6 @@ function wornArmourType(actor) {
 export function encumbranceDelta6(actor) {
   let delta = 0;
 
-  // 0. JJ shield variants rate a shield by type and carry state rather than by
-  //    the item's own weight (a kite shield rides lighter mounted; a buckler
-  //    counts as one item, not one stone). Off unless that overlay is enabled.
-  delta += shieldEncumbranceDelta6(actor);
-
   // 1. Adventurer's harness: relieves the wearer of the weight its own text
   //    states (`gear.relief`, in stone); unstated relieves nothing. Tests
   //    WORN, never `system.equipped` (see docs/equipment/DECISIONS.md, "A
@@ -492,7 +488,9 @@ export function encumbranceDelta6(actor) {
   const coins = actor.items.filter(isCurrency);
   if (coins.length && coins.every((c) => perStoneOf(c))) delta += sumWeight6(coins) - coreCoin6(actor);
 
-  // 6. Load the character's own effects add (a recorded wound's). Core rebuilds
+  // 6. Load the character's own effects add (a recorded wound's, and the
+  //    correction that rates an equipped shield by its variant, stored on the
+  //    loadout effect). Core rebuilds
   //    `system.encumbrance` after effects apply, dropping a figure an effect put
   //    on it, so the net of the changes is added to the rebuilt sum here, once.
   delta += effectLoad6(actor);

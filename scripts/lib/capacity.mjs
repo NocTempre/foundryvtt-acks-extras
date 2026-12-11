@@ -13,6 +13,7 @@
  */
 import { LOAD6_KEY, MODULE_ID } from "./constants.mjs";
 import { netNumericChange } from "./effect-scan.mjs";
+import { heldNetAt } from "./patches/prepared-changes.mjs";
 import { ACTOR_TYPE } from "./vocab.mjs";
 import {
   STONE,
@@ -162,10 +163,13 @@ export function capacity6(doc) {
  * load writes one). Core rebuilds `system.encumbrance` after effects apply and
  * drops the figure an effect put there, so the encumbrance wrapper
  * (`encumbranceDelta6`) adds this back onto core's sum, and `load6` adds it to
- * the kit a seat that holds no derived figure weighs.
+ * the kit a seat that holds no derived figure weighs. The shield's weight
+ * correction is one such change, stored on the managed loadout effect.
  */
 export function effectLoad6(actor) {
-  return netNumericChange(actor, LOAD6_KEY);
+  // A change a provider holds for an effect (the equipment loadout's, between an item write and its sync) stands in place of that effect's stored one.
+  const { replaced, net } = heldNetAt(actor, LOAD6_KEY);
+  return netNumericChange(actor, LOAD6_KEY, 0, { admit: (effect) => !replaced.has(effect) }) + net;
 }
 
 /**

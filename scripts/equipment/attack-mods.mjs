@@ -57,7 +57,7 @@ import { isNaturalAttack } from "../lib/item-model.mjs";
 import { extraordinaryOf } from "../lib/damage-type.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { attackTypeOfRow } from "../lib/patches/attack-throw.mjs";
-import { hasDoc, getDoc, citeOf, optTable } from "../lib/tables.mjs";
+import { citeOf, optTable } from "../lib/tables.mjs";
 import { consumedRows } from "../lib/typed-modifiers.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { itemCite } from "../lib/library.mjs";
@@ -151,9 +151,8 @@ export const NON_PROFICIENT_TABLES = Object.freeze({ attackThrow: "zeroLevelAtta
  * @returns {{attackThrow: number|null, zeroLevelPenalty: number|null}}
  */
 export function nonProficientFigures() {
-  const tables = hasDoc(RULEDATA_DOC) ? (getDoc(RULEDATA_DOC)?.tables ?? {}) : {};
   const read = (table, key) => {
-    const v = Number(tables[table]?.[key]);
+    const v = Number(optTable(RULEDATA_DOC, table)?.[key]);
     return Number.isFinite(v) ? v : null;
   };
   return {

@@ -19,7 +19,7 @@
 import { overlayGate } from "../settings.mjs";
 import { SETTINGS } from "../constants.mjs";
 import { ITEM_TYPE } from "../../lib/vocab.mjs";
-import { bracketRow, getDoc, getTable, hasDoc, isMissingRow, optOrigin } from "../../lib/tables.mjs";
+import { bracketRow, isMissingRow, optOrigin, optTable } from "../../lib/tables.mjs";
 
 /* -------------------------------------------------------------------------- */
 /*  The IMPORTED tables (importer extraction → lib ruledata registry)  */
@@ -46,13 +46,9 @@ export const CAPS_TABLE = "scavengedCaps";
  */
 export function importedTable(tableKey) {
   const id = RULEDATA_TABLES[tableKey];
-  if (!id || !hasDoc(RULEDATA_DOC)) return null;
-  try {
-    const t = getTable(RULEDATA_DOC, id);
-    return t && Object.keys(t).length ? t : null;
-  } catch {
-    return null; // the doc exists but not this table
-  }
+  if (!id) return null;
+  const t = optTable(RULEDATA_DOC, id);
+  return t && Object.keys(t).length ? t : null;
 }
 
 /**
@@ -72,8 +68,7 @@ export function scavengedSource(tableKey) {
  * A Judge may type it with either sign; it is always a floor.
  */
 export function scavengedPenaltyFloor() {
-  if (!hasDoc(RULEDATA_DOC)) return null;
-  const raw = getDoc(RULEDATA_DOC)?.tables?.[CAPS_TABLE]?.penalty;
+  const raw = optTable(RULEDATA_DOC, CAPS_TABLE)?.penalty;
   if (raw == null || raw === "") return null;
   const n = Number(raw);
   return Number.isFinite(n) ? -Math.abs(n) : null;

@@ -25,6 +25,7 @@ import { isLeadClient } from "../lib/automation-client.mjs";
 import { divertsEquip, takeOneToEquip, holdsWrite, afterTurn, holdWhile } from "./item-sheet/stack.mjs";
 import { unstowOnUse } from "./containers.mjs";
 import { handsHeld } from "./hands-settle.mjs";
+import { ensureLoadoutTables, loadoutTablesPending } from "./tables.mjs";
 import { keyedLanes } from "../lib/lanes.mjs";
 
 /**
@@ -87,6 +88,25 @@ export function violationMessage(v) {
   return game.i18n.format(useKey, { items: names, held, ...(v.detail ?? {}) });
 }
 
+/** Items whose equip write was cancelled to load the loadout's tables and is being re-issued: the re-issue is never cancelled for them again. */
+const reissuing = new WeakSet();
+
+/**
+ * Cancel an equip write whose verdict reads a table that has not loaded, load
+ * the tables, and issue the write again once, as a plain update after the
+ * actor's queued divides and folds (`afterTurn`). A verdict from a blank table
+ * would be a verdict on an empty rules table, so the write waits for the real
+ * one; the re-issue meets the veto with the tables in hand (or, where a load
+ * failed, with them absent, which answers by the feature's own rule).
+ */
+function reissueAfterTables(item, changes) {
+  reissuing.add(item);
+  ensureLoadoutTables()
+    .then(() => afterTurn(item, changes))
+    .catch((err) => console.error(`${MODULE_ID} | re-issuing an equip write held for the loadout tables failed`, err))
+    .finally(() => reissuing.delete(item));
+}
+
 /**
  * preUpdate: in veto mode, cancel an equip that would create a blocking
  * violation. Returns false to abort the update.
@@ -96,6 +116,10 @@ export function onPreUpdateItem(item, changes) {
   if (!isEquipToggle(item, changes)) return true;
   const newEquipped = foundry.utils.getProperty(changes, "system.equipped");
   if (!newEquipped) return true; // unequipping never violates
+  if (!reissuing.has(item) && loadoutTablesPending()) {
+    reissueAfterTables(item, changes);
+    return false;
+  }
 
   const overrides = new Map([[item.id, true]]);
   const loadout = getLoadout(item.parent, { overrides });
@@ -166,6 +190,7 @@ export async function onUpdateItem(item, changes) {
   // is weighed from the sizes the rows state.
   return queueSync(actor, async () => {
     await rowsSettled();
+    await ensureLoadoutTables();
     const loadout = getLoadout(actor);
     // The hold is read on the responder's own copy of the actor: the flag is
     // stored, so it arrives here ahead of the placements it holds.
@@ -240,11 +265,19 @@ function queueSync(actor, run) {
   return syncQueue(actor.uuid ?? actor.id, run);
 }
 
-/** Rebuild the loadout effect without an equip toggle (e.g. style/prof change). */
-export async function refreshLoadout(actor) {
-  if (!managesLoadout(actor) || !primaryResponder(actor)) return;
+/**
+ * Rebuild the loadout effect without an equip toggle (e.g. style/prof change).
+ * Writes only from the tables it read: the loadout's tables are loaded first.
+ * `anySeat` lifts the responder test for the seat that wrote a table, whichever
+ * Judge's window that is, since the figure stored is the writer's to refresh.
+ * @param {Actor} actor
+ * @param {{anySeat?: boolean}} [options]
+ */
+export async function refreshLoadout(actor, { anySeat = false } = {}) {
+  if (!managesLoadout(actor) || !(anySeat || primaryResponder(actor))) return;
   return queueSync(actor, async () => {
     await rowsSettled();
+    await ensureLoadoutTables();
     const loadout = getLoadout(actor);
     await syncLoadoutEffect(actor, loadout);
     Hooks.callAll(HOOKS.LOADOUT_CHANGED, actor, loadout);
@@ -298,7 +331,8 @@ function forgetHold(actor) {
  * item events asked.
  */
 function settleHold(actor) {
-  if (!rowsInHand()) return;
+  // A figure computed from a table that has not loaded would be held as if the table were empty: the sync writes it once they are in hand.
+  if (!rowsInHand() || loadoutTablesPending()) return;
   const { changes, parts } = buildLoadoutParts(actor, getLoadout(actor));
   const from = storedHash(actor);
   if (changesHash(changes, parts) === from) {

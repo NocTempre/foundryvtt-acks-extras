@@ -10,6 +10,7 @@
 import { MODULE_ID } from "./constants.mjs";
 import { switchWeaponSet, pickUp } from "./weapon-sets.mjs";
 import { outcomeOf, inStartedCombat, say } from "./weapon-set-view.mjs";
+import { ensureEquipmentTables } from "./tables.mjs";
 
 /** The template the switch card is drawn from. */
 export const SWITCH_CARD_TEMPLATE = `modules/${MODULE_ID}/templates/equipment/weapon-switch-card.hbs`;
@@ -28,6 +29,7 @@ async function postCard(actor, card) {
  * @returns {Promise<{done: boolean}>} the model's result
  */
 export async function runSwitch(actor, key, gesture) {
+  await ensureEquipmentTables();
   const result = await switchWeaponSet(actor, key, gesture);
   const out = outcomeOf(result, { name: actor.name, inCombat: inStartedCombat(actor, game.combats) });
   if (out.level === "warn") ui.notifications.warn(out.text);

@@ -27,6 +27,7 @@
  * method.
  */
 import { MODULE_ID } from "../constants.mjs";
+import { applyNumericChange } from "../effect-scan.mjs";
 
 /** The wrapped method's path, as libWrapper takes it. */
 const TARGET = "CONFIG.Actor.documentClass.prototype.applyActiveEffects";
@@ -67,6 +68,26 @@ function stands(actor) {
     }
   }
   return found;
+}
+
+/**
+ * What the providers hold for one numeric field right now, for a reader that
+ * runs after the apply (core derives the load from the prepared actor, once
+ * the spliced changes are put back): the effects whose stored changes a
+ * provider replaces, and the net of the changes it holds at `key`. A reader
+ * that sums an effect scan leaves those effects out and adds `net`.
+ * @param {Actor} actor
+ * @param {string} key
+ * @returns {{replaced: Set<ActiveEffect>, net: number}}
+ */
+export function heldNetAt(actor, key) {
+  const replaced = new Set();
+  let net = 0;
+  for (const { effect, changes } of stands(actor)) {
+    if (effect) replaced.add(effect);
+    for (const change of changes) if (change?.key === key) net += applyNumericChange(0, change);
+  }
+  return { replaced, net };
 }
 
 /** Apply changes no stored effect carries, as core's loop applies them, and merge what they set into `overrides`. */

@@ -17,7 +17,7 @@
  */
 import { EFFECT_PREFIX, MODULE_ID, EFFECT_DOMAINS, LOADOUT_EFFECT_NAME, LOADOUT_EFFECT_FLAG, LOADOUT_EFFECT_ID, LOADOUT_PARTS_FLAG } from "./constants.mjs";
 import { STYLE } from "./config.mjs";
-import { shieldACCorrection, specApplies } from "./overlays/shield-variants.mjs";
+import { shieldACCorrection, shieldEncumbranceDelta6, specApplies, VARIANTS_TABLE } from "./overlays/shield-variants.mjs";
 import { HELM_TABLE, enclosingHelmActive, helmFigures } from "./overlays/enclosing-helm.mjs";
 import { RULEDATA_DOC } from "./overlays/scavenged.mjs";
 import { citeOf, isOverridden, optTable } from "../lib/tables.mjs";
@@ -29,6 +29,7 @@ import { lightlyEquipped, armourCeiling } from "./proficiency.mjs";
 import { resolveArmourGate } from "./armour-limits.mjs";
 import { managedDelete } from "../lib/managed-effects.mjs";
 import { numOrNull } from "../lib/util.mjs";
+import { LOAD6_KEY } from "../lib/constants.mjs";
 
 const effectMeta = makeEffectMeta(MODULE_ID);
 
@@ -284,6 +285,12 @@ export function buildLoadoutParts(actor, loadout) {
   // The armour part of AC is core's alone: it sums every equipped armour that is
   // not a shield, a helmet included, and this effect writes nothing for it.
   add("system.ac.mod", shieldACCut(actor, loadout), rule("ACKS-EQUIPMENT.part.shield"));
+
+  // JJ shield variants rate an equipped shield by its form and carry state rather than by the
+  // item's own weight (a kite shield rides lighter mounted, a buckler counts as one item), so
+  // the difference is stored here and the encumbrance wrap reads it back (`effectLoad6`)
+  // without reading the forms. No profile, no add: the item's own weight stands.
+  add(LOAD6_KEY, shieldEncumbranceDelta6(actor), rule("ACKS-EQUIPMENT.part.shieldWeight", VARIANTS_TABLE));
 
   // Enclosing (heavy) helmet (RR ch. 4, "Helmet, Heavy"): affects the field
   // the surprise matrix reads (system.surprise.avoidsurprise), by the figure

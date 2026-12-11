@@ -4104,6 +4104,7 @@
   "ACKS-EQUIPMENT.part.dualWield": "two-weapon fighting",
   "ACKS-EQUIPMENT.part.nonProficient": "non-proficient armour",
   "ACKS-EQUIPMENT.part.shield": "a shield that grants nothing",
+  "ACKS-EQUIPMENT.part.shieldWeight": "a shield rated by its form",
   "ACKS-EQUIPMENT.part.helm": "an enclosing helmet",
   "ACKS-EQUIPMENT.container.lock": "Lock",
   "ACKS-EQUIPMENT.container.unlock": "Unlock",
