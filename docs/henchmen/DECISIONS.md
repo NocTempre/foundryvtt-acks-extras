@@ -995,7 +995,7 @@ Supersedes in part "A group hire names its card and its officer" (2026-11-30: th
 - *Counter (moderate):* the asking seat writes the reservation, so a modified client could reserve heads it never rolled for. *Answer:* the same holds of a single hire's queue and of a relayed press's answers (the 2026-11-30 entry's last line), and the GM's client checks ownership and the troop refusals again before anything is made or paid. The entry's user is likewise written by a seat that owns the place, not attested as a relayed sender is, the same as every field of a queued single hire.
 
 
-## 2026-12-11 — The henchmen tables are rules tables, and every decider loads the ones it reads (T4f)
+## 2026-12-11 — The henchmen tables are rules tables, and every decider loads the ones it reads (T4f) — SUPERSEDED IN PART 2026-12-11
 
 Continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" (`docs/importer/DECISIONS.md`) and supersedes nothing. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly." Example: a Judge presses Pay wages on a seat that has not opened the wage tables; the payday loads them first and bills from them, and where they did not load it bills nothing and writes nothing.
 

@@ -447,7 +447,7 @@ Supersedes in part "2026-12-03 — A magic item's worth is its listed price", it
 **Cost.** The derivation reads the library shelves, which a cold client answers null until they load; an open sheet redraws when they land.
 
 
-## 2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g)
+## 2026-12-11 — The markets tables are rules tables, and every decider loads the ones it reads (T4g) — SUPERSEDED IN PART 2026-12-11
 
 Continues "2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read" (`docs/importer/DECISIONS.md`) and the henchmen entry of this date; supersedes nothing. The owner, 2026-12-10: "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly." Example: a player buys a good on a seat that has not opened the mercantile tables; the purchase loads the market rules and the catalogue's prices first and prices the good from them, where it would otherwise price it with no demand step.
 

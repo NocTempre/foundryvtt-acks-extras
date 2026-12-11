@@ -334,7 +334,7 @@ The owner, 2026-12-10: "Add these to this release, start the work in a new sessi
 
 **Cost.** The strip looks like the module's other item sheets rather than a row of buttons. Its keyboard reach is the module's helper, not Foundry's markup, and the other windows on Foundry's bar (the ability, spell, location, faction and vehicle sheets and the import manager) have none until they call it.
 
-## 2026-12-10 — The 0th-level threshold is stored on the character and written from a table in hand (T4e)
+## 2026-12-10 — The 0th-level threshold is stored on the character and written from a table in hand (T4e) — SUPERSEDED IN PART 2026-12-11
 
 The `experience` document's six engine tables (`keyAttributeXp`, `reserveRate`, `funeralRate`, `bankFee`, `zeroLevelXp`, `implicitSlots`) are RollTables of the rules compendium (`lib/experience-codecs.mjs`), loaded on demand. The threshold to leave 0th level is core's `system.details.xp.next`, written by `guardLevelWrite` on an experience write.
 

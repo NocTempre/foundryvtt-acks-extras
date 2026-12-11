@@ -1037,7 +1037,7 @@ and terrain walls, which keep core's colour, so the Judge reads the boundary
 from the normal walls around them. Medium and not high because doors are short
 runs between normal walls: in the AX2 kit, 7,582 of 7,695 walls are door 0.
 
-## 2026-12-10 — A token is sized from tables in hand and resized once after the load (T4e)
+## 2026-12-10 — A token is sized from tables in hand and resized once after the load (T4e) — SUPERSEDED IN PART 2026-12-11
 
 The `monsters` document's `sizeFrontage`, `sizeSquare` and `sizeBands` tables are RollTables of the rules compendium (`lib/monster-size-codecs.mjs`), loaded on demand. Under the rule-tables plan, a figure is computed where its table is in hand and never from a pending one (`lib/tables.mjs` `held`).
 

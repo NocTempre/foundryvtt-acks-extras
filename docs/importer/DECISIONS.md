@@ -4553,7 +4553,7 @@ The owner, 2026-12-09: "This can also be an opportunity to add a source id into 
 
 **Cost.** Before a Repair, an older class shows its imported page as typed text in Cite, which reads as the Judge's; clearing it brings the placeholder. A repair that adds `book` to a stamp changes a document an assembled book Adventure may hold, which can read STALE once. A clergy class no longer copies its sibling's `system.source`.
 
-## 2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read
+## 2026-12-10 — A rules table is a RollTable in the world's rules compendium, loaded when it is read — SUPERSEDED IN PART 2026-12-11
 
 The owner, 2026-12-10, on storage: "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer."; on its conditions: "As long as the load order issue can be solved, and the bridge to call a table on demand as needed without importing all anyway works". Example: after Import Everything, a mortal-wound table is a core RollTable in the world compendium `ACKS Extras — Rules Tables`; a Judge opens it there and draws with core's Draw; recording a wound on a cold seat loads that table's documents and nothing else, and the RollTables tab holds no rules table.
 
