@@ -646,7 +646,7 @@ function outcomeRowOf(r, { words, ids, seat, messageId, canSave }) {
   const verdict = { ...base, total: entry.total ?? "", ...(r.targetTip ? { tooltipText: r.targetTip } : {}), ...figure, outcome: r.result?.text ?? "", ...(r.result?.tip ? { outcomeTooltip: r.result.tip } : {}) };
   switch (r.state) {
     case "applied": {
-      const undo = seat.mayUndo?.(entry, r.key) === true && (entry.recordIds?.length || entry.hp?.length) ? [{ action: "itemRun.undo", label: words.undo, icon: "fa-solid fa-rotate-left", data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.undoOutcomeTip, ariaLabel: words.undoOutcomeAria.replace("{name}", r.name) }] : [];
+      const undo = seat.mayUndo?.(entry, r.key) === true && (entry.recordIds?.length || entry.hp?.length || entry.declared === true) ? [{ action: "itemRun.undo", label: words.undo, icon: "fa-solid fa-rotate-left", data: { ...ids, subject: r.key, entryKey: r.entryKey, messageId }, tooltip: words.undoOutcomeTip, ariaLabel: words.undoOutcomeAria.replace("{name}", r.name) }] : [];
       const actions = [...undo, ...(r.extraActions ?? [])];
       return { ...verdict, ...decidedRow(entry), emphasis: entry.saved ? "success" : "failure", ...(actions.length ? { actions } : {}) };
     }
@@ -669,7 +669,8 @@ function outcomeRowOf(r, { words, ids, seat, messageId, canSave }) {
  * entry's key so the writer finds it). A verdict row reads the total, the target
  * and the result line the caller built (`result`: `{text, tip}`), with Undo for
  * the seat that pressed or owns the subject while the entry holds something
- * written. A judge row reads the caller's reason in the Result column. A card
+ * written or is the Judge's declared call, which writes nothing and is taken
+ * back by the same press. A judge row reads the caller's reason in the Result column. A card
  * that names no save has no Save press and draws `lines`; its open rows offer the
  * Judge's seat (`seat.judge`) the Passed and Failed presses (`declareActionsOf`).
  *
