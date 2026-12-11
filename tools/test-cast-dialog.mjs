@@ -1,16 +1,20 @@
 /**
  * Offline tests for the cast dialog (`scripts/magic/apps/cast-dialog-model.mjs`
- * and the window around it, `cast-dialog.mjs`): the targets bucket that is the
- * seat's own `game.user.targets` (X, an Actor drop on a scene with none, one or
- * several tokens, a Token drop, "Add my token"), the answer that survives a
- * re-render, the per-holder weapon picks (ruling 124), the creature-kind pick
- * (ruling 139), the effect rows' tones, and the cast reading the bucket again
- * after the answer. The window runs on a stand-in ApplicationV2, so what is
- * proven is its wiring (the hook, the close, the actions), never Foundry's own
- * rendering. Every spell, creature and figure below is invented, so this file
- * carries no book content. The window opened from a sheet's Magic tab, with X,
- * a drop, Add my token and the weapon pick pressed, is
- * `tools/e2e/magic/cast-dialog.spec.mjs`.
+ * and the window around it, `cast-dialog.mjs`). The pure cases: what X, a drop
+ * and "Add my token" resolve to, the context a window draws (the declaring note
+ * and Cast now, effect rows' tones, pick groups, the typed answer kept across a
+ * re-render, the save toggle, the per-holder weapon picks of ruling 124, the
+ * creature-kind pick of ruling 139, the bucket's provenance, the Summon band's
+ * names), and the cast after the answer (the bucket read again, the card's kind
+ * pick). The cases that stay on a stand-in ApplicationV2 are ones the spec does
+ * not hold: a declaration reopened at the turn and Cast now at the declare
+ * moment (both need a fight), the `targetToken` hook's debounce and unhook, a
+ * blocked Cast, and the Summon band read off the page; what they prove is the
+ * window's wiring, never Foundry's own rendering. Every spell, creature and
+ * figure below is invented, so this file carries no book content. The window
+ * opened from a sheet's Magic tab (Cancel, closing it, Cast, a drop, X, Add my
+ * token, a weapon picked per holder, the card carrying the bucket as it stood
+ * at Cast) is `tools/e2e/magic/cast-dialog.spec.mjs`.
  *
  * Usage: node tools/test-cast-dialog.mjs
  */
@@ -412,20 +416,10 @@ await ta("the window answers null on close, hooks the seat's own target changes 
   assert.equal(dialog.rendered, 2, "a closed window draws no more");
 });
 
-await ta("Cast answers the state once, a blocked Player's Cast answers nothing, and Cancel answers null", async () => {
+await ta("a blocked Player's Cast answers nothing, and Cancel then answers null", async () => {
   CastDialog.instances.length = 0;
   const box = { uuids: ["A"], reads: 0 };
-  const asked = CastDialog.wait(liveCtx(box));
-  await settle(5);
-  const [dialog] = CastDialog.instances;
   const { actions } = CastDialog.DEFAULT_OPTIONS;
-  actions.pickWeapon.call(dialog, {}, { dataset: { uuid: "A", weapon: "w2" } });
-  actions.cast.call(dialog, {}, {});
-  const answer = await asked;
-  assert.deepEqual([answer.mode, answer.items, answer.pickKind, answer.saveMod], ["normal", { A: "w2" }, null, false]);
-  assert.equal(dialog.closed, true);
-
-  CastDialog.instances.length = 0;
   const stopped = CastDialog.wait(liveCtx(box, { verdictsAt: () => [{ key: "noSlot", severity: "block" }] }));
   await settle(5);
   const [blocked] = CastDialog.instances;
@@ -511,22 +505,22 @@ await ta("the Summon band names a creature only where the cast says the seat ope
 });
 
 /* ------------------------------------------------------------------ */
-/*  The cast reads the bucket after the answer                         */
+/*  The cast after the answer                                          */
 /* ------------------------------------------------------------------ */
 
 const creature = (name) => ({ name, type: "monster", system: { hp: { hd: "2" }, saves: { spell: { value: 14 } } }, effects: [], getFlag: () => undefined, items: Object.assign([blade(`w-${name}`, `${name} edge`, true), blade(`x-${name}`, `${name} haft`)], { get(id) { return this.find((i) => i.id === id); } }) });
 const tokenOf = (name, i) => ({ uuid: `Scene.s.Token.${i}`, name, id: `t${i}`, actor: creature(name) });
 
-/** The deps of a cast whose seat's bucket is `box.tokens`, changed by the dialog's own answer. */
+/** The deps of a cast whose seat's bucket is `box.tokens`, and whose dialog answers `answerFn`. */
 function runDeps(box, answerFn) {
-  const calls = { posts: [], asked: null, reads: 0 };
+  const calls = { posts: [], reads: 0 };
   return {
     calls,
     deps: {
       lookups: { byCookbookId: () => null, fromUuidSync: () => null },
       read: async () => ({ actor: {}, casterToken: null, statuses: [], capacity: { verdict: "ok" }, level: { matched: true, classLevel: 4 } }),
       targets: () => (calls.reads++, { tokens: box.tokens, gaps: {} }),
-      ask: async (ctx) => ((calls.asked = ctx), answerFn(ctx)),
+      ask: async (ctx) => answerFn(ctx),
       notify: () => {},
       adjustPool: async () => {},
       castId: () => "castX",
@@ -542,24 +536,19 @@ function runDeps(box, answerFn) {
 }
 const spellOf = (rows, extra = {}) => ({ type: "spell", name: "Testsmash", uuid: "Actor.c1.Item.s1", img: "i.png", flags: { "acks-extras": { spell: { save: { category: "spell", effect: "negates" }, effects: rows, ...extra } } }, parent: { isOwner: true, type: "character", uuid: "Actor.c1", name: "Caster" } });
 
-await ta("the cast reads the seat's targets again once the dialog is answered, so a target added or removed there is the one the card carries; each holder's destroy entry names the weapon picked for it", async () => {
+await ta("the cast reads the seat's targets again once the dialog is answered, so a target changed while it was open is the one the card carries", async () => {
   const first = tokenOf("Ant", 1);
   const second = tokenOf("Bee", 2);
   const box = { tokens: [first] };
   const r = runDeps(box, (ctx) => {
     assert.deepEqual(ctx.targets.map((t) => t.uuid), [first.uuid], "the dialog opens on the bucket as it stands");
     box.tokens = [first, second];
-    return { mode: "normal", picks: {}, items: { [first.uuid]: "x-Ant", [second.uuid]: "w-Bee" }, allocation: {}, saveMod: false };
+    return { mode: "normal", picks: {}, items: {}, allocation: {}, saveMod: false };
   });
   const out = await castSpellRun(spellOf([SMASH]), () => {}, r.deps);
   assert.equal(out.ok, true);
-  const card = r.calls.posts[0];
-  assert.deepEqual(Object.values(card.targets).map((tgt) => tgt.uuid), [first.uuid, second.uuid], "the second target was added while the dialog was open");
-  assert.deepEqual(Object.values(card.entries).map((e) => e.item.id), ["x-Ant", "w-Bee"], "each holder's own pick");
+  assert.deepEqual(Object.values(r.calls.posts[0].targets).map((tgt) => tgt.uuid), [first.uuid, second.uuid], "the second target was added while the dialog was open");
   assert.ok(r.calls.reads >= 2, "once for the dialog and once after the answer");
-  const asked = r.calls.asked;
-  assert.deepEqual(asked.holders.map((h) => [h.uuid, h.pick]), [[first.uuid, "w-Ant"]], "a holder's pick starts on its equipped weapon");
-  assert.equal(asked.refresh().targets.length, 2, "the context's refresh reads the bucket again");
 });
 
 await ta("a pickKind cast narrows its rows to the kind the dialog answered, and the card says which", async () => {

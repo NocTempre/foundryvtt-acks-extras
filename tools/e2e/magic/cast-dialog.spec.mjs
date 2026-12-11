@@ -71,6 +71,12 @@ test("Cancel on the cast dialog spends nothing and Cast posts one card to both s
   await stored(judge, spell.uuid, "system.cast").toBe(0);
   await expect(await castCard(player, spell.name)).toHaveCount(0);
 
+  // Closing the window by its header is a cancel too.
+  const closed = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`));
+  await shut(closed);
+  await stored(judge, spell.uuid, "system.cast").toBe(0);
+  await expect(await castCard(player, spell.name)).toHaveCount(0);
+
   // Cast closes it, spends once, and the card is on both seats with its message holding the spell.
   const again = await opens(sheet.locator(`[data-item-id="${spell.id}"] [data-action="spellCast"]`));
   await again.locator('[data-action="cast"]').click();
@@ -132,6 +138,9 @@ test("a weapon is picked for each holder in the dialog, the pick survives the bu
   const foe = await ledger.create("Actor", { name: `Cast dialog foe ${tag}`, type: "character" });
   const edge = await ledger.create("Item", { name: `Cast dialog edge ${tag}`, type: "weapon", system: { equipped: true } }, { parent: foe.uuid });
   const haft = await ledger.create("Item", { name: `Cast dialog haft ${tag}`, type: "weapon" }, { parent: foe.uuid });
+  // The caster holds two weapons too, so it is a holder of its own once Add my token puts it in the bucket.
+  const guard = await ledger.create("Item", { name: `Cast dialog guard ${tag}`, type: "weapon", system: { equipped: true } }, { parent: hero.uuid });
+  const spare = await ledger.create("Item", { name: `Cast dialog spare ${tag}`, type: "weapon" }, { parent: hero.uuid });
   await stage(judge, ledger, tag, [hero, foe]);
 
   const { dialog } = await openCast(judge, hero, spell);
@@ -146,13 +155,24 @@ test("a weapon is picked for each holder in the dialog, the pick survives the bu
   await dialog.locator('[data-action="addMine"]').click();
   await expect(dialog.locator('[data-action="untarget"]')).toHaveCount(2);
   await expect(pill(haft)).toHaveAttribute("aria-pressed", "true");
+
+  // The newcomer's pick is its own: it opens on its equipped weapon, changing it leaves the first holder's alone.
+  await expect(pill(guard)).toHaveAttribute("aria-pressed", "true");
+  await pill(spare).click();
+  await expect(pill(spare)).toHaveAttribute("aria-pressed", "true");
+  await expect(pill(guard)).toHaveAttribute("aria-pressed", "false");
+  await expect(pill(haft)).toHaveAttribute("aria-pressed", "true");
   await dialog.locator('[data-action="cast"]').click();
   await expect(dialog).toHaveCount(0);
 
   const posted = await castCard(judge, spell.name);
   const foeRow = posted.locator("tr").filter({ hasText: foe.name });
-  // A Judge's cast is applied at once: the row names the weapon picked as destroyed, and only that one is marked.
+  const heroRow = posted.locator("tr").filter({ hasText: hero.name });
+  // A Judge's cast is applied at once: each row names the weapon picked for its holder as destroyed, and only that one is marked.
   await expect(foeRow.getByText(label("ACKS-MAGIC.cast.detail.destroyed", { name: haft.name }))).toBeVisible();
   await stored(judge, haft.uuid, "flags.acks-extras.destroyed").toBe(true);
   await stored(judge, edge.uuid, "flags.acks-extras.destroyed").toBe(null);
+  await expect(heroRow.getByText(label("ACKS-MAGIC.cast.detail.destroyed", { name: spare.name }))).toBeVisible();
+  await stored(judge, spare.uuid, "flags.acks-extras.destroyed").toBe(true);
+  await stored(judge, guard.uuid, "flags.acks-extras.destroyed").toBe(null);
 });
