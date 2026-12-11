@@ -14,6 +14,7 @@ import { uniform } from "../lib/dice-random.mjs";
 import { isPrimaryGM, unset } from "../lib/util.mjs";
 import { postToJudges } from "../lib/roll-audience.mjs";
 import { columnSpacingKnown } from "./column.mjs";
+import { isSceneLeaving, markSceneLeaving } from "./scene-leaving.mjs";
 
 /**
  * Keeps the world in step with formation state (runs on the primary GM client
@@ -116,19 +117,7 @@ async function syncMeasureFlag(scene, formationsOnScene) {
   await scene.setFlag(MODULE_ID, MEASURE_FLAG, { mode, factor });
 }
 
-/**
- * The scenes this client has asked the server to delete. A deleted scene stays
- * in `game.scenes` until the server answers, and a write sent meanwhile reaches
- * the server after the delete and fails there. A mark lapses after ten seconds,
- * so a scene whose delete was refused is written to again.
- */
-const leaving = new Set();
-
-/** Mark a scene whose delete this client has requested. */
-export function markSceneLeaving(scene) {
-  leaving.add(scene.id);
-  setTimeout(() => leaving.delete(scene.id), 10000);
-}
+export { markSceneLeaving };
 
 /**
  * Run `fn` against a scene only while the world still holds it and its delete
@@ -138,7 +127,7 @@ export function markSceneLeaving(scene) {
  * ahead of a second.
  */
 function withLiveScene(sceneId, fn) {
-  const scene = leaving.has(sceneId) ? null : game.scenes.get(sceneId);
+  const scene = isSceneLeaving(sceneId) ? null : game.scenes.get(sceneId);
   return scene ? fn(scene) : null;
 }
 

@@ -45,6 +45,7 @@ import { saveSubgroupRoles, takeSubgroupRoles } from "./subgroups.mjs";
 import { serialLane } from "../lib/lanes.mjs";
 import { formationSets, refuseQuiet } from "./rules.mjs";
 import { notifyGuidance } from "../lib/notify.mjs";
+import { isSceneLeaving } from "./scene-leaving.mjs";
 
 /** World-setting key holding all formation records, keyed by formation id. */
 export const SETTING_FORMATIONS = "formations";
@@ -1915,10 +1916,12 @@ export async function dissolveFormation(formation) {
     console.error(`${MODULE_ID} | failed to hand the members' lights back`, err);
   }
   // The scene can vanish while the restoration above awaits, and its delete can
-  // throw regardless; the record goes either way, or it is left orphaned.
+  // throw regardless; the record goes either way, or it is left orphaned. A
+  // scene whose delete this client has sent takes the token with it, and a
+  // write to it now reaches the server after that delete and fails there.
   try {
     const scene = getPartyScene(formation);
-    const live = scene ? game.scenes.get(scene.id) : null;
+    const live = scene && !isSceneLeaving(scene.id) ? game.scenes.get(scene.id) : null;
     if (live && formation.tokenId && live.tokens.get(formation.tokenId)) {
       await live.deleteEmbeddedDocuments("Token", [formation.tokenId]);
     }
