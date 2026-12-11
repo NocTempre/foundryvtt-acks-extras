@@ -134,7 +134,8 @@ test("a player joins the party from the HUD of its own token, and leaves by its 
   await roster(judge, fid, anchor);
   await stored(judge, party.uuid, `ownership.${ids.player}`).toBe(null);
   await expect(actors.locator(`[data-entry-id="${party.id}"]`)).toHaveCount(0);
-  await shut(sheet);
+  // The seat no longer sees the party, so its open sheet closes itself.
+  await expect(sheet).toHaveCount(0);
 });
 
 test("a player brings its own follower in from the list and takes it out by its row, and is offered neither another's actor nor another's member", replaces, async ({ judge, player, ledger }) => {
