@@ -139,7 +139,15 @@ export function decorateSceneNavigation(root) {
 /** The navigation roots a picker is bound to; core keeps the root across renders, so once is enough. */
 const bound = new WeakSet();
 
-/** Bind the picker to a navigation root, once: a click on any icon under it opens the entries for that icon's scene. */
+/**
+ * Bind the picker to a navigation root, once: a click on any icon under it opens the entries for that icon's scene.
+ *
+ * Core closes a menu after a pick with a 200 ms animation, and the animation's
+ * end removes whatever element the menu then holds, so an icon pressed inside
+ * that time opens a picker the finishing close takes away. The picker is
+ * therefore closed by its own entry, at once and without animation
+ * (`closeOnSelect: false`), and a press after a pick finds no close pending.
+ */
 export function bindScenePicker(root) {
   if (bound.has(root)) return false;
   bound.add(root);
@@ -149,8 +157,15 @@ export function bindScenePicker(root) {
     fixed: true,
     relative: "target",
     jQuery: false,
+    closeOnSelect: false,
     onOpen: (target) => {
-      picker.menuItems = pickerEntries(sceneOf(target));
+      picker.menuItems = pickerEntries(sceneOf(target)).map((entry) => ({
+        ...entry,
+        onClick: (...args) => {
+          picker.close({ animate: false });
+          return entry.onClick(...args);
+        },
+      }));
     },
   });
   return true;
