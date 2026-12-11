@@ -43,7 +43,7 @@ import {
 } from "./state.mjs";
 import {
   folderCache, packCache, packLabel, withRewrite, decisionOf, forgetImportedIndex, importedDocs, holdingLibrary,
-  deleteImported, importedActor, importedIdSet, actorEntriesAcrossBooks, familyMemberIds, ITEM_SHELF, shelfKeyOf, isDeferral,
+  deleteImported, importedActor, importedIdsOfType, actorEntriesAcrossBooks, familyMemberIds, ITEM_SHELF, shelfKeyOf, isDeferral,
 } from "./target.mjs";
 import { holdingReads, readForImport } from "./read.mjs";
 import { refillMonster } from "./monster.mjs";
@@ -657,8 +657,9 @@ async function repairActors({ monsters = [], rewrites = [] }, actors, tally) {
  * documents that hold them and imports the ones the world lacks, and rules
  * tables are read again; one pass of a merged repair, under `tally`.
  * A pregenerated character the world holds is listed for the Judge and acted
- * on as answered (`repairPregens`); one it lacks (`importedIdSet`) is imported
- * on the first pass, and the confirm counts only the held. A ticked row no run
+ * on as answered (`repairPregens`); one it lacks (`importedIdsOfType`, which a
+ * player's character does not answer for) is imported on the first pass, and
+ * the confirm counts only the held. A ticked row no run
  * writes is left and counted in `rebuildOnly`.
  *
  * @param {{key: string, id: string}[]} picked ticked rows whose book is open here
@@ -703,7 +704,9 @@ async function repairEntries(picked, closed, { tally, quiet = false, ask = null 
   const over = [...docs.Actor, ...docs.Item].filter((doc) => touched.some((id) => claimed(id)(doc))).length;
 
   // A character the world lacks is imported, not put to the Judge: the one presence question answers which.
-  const present = pregens.length ? await importedIdSet() : null;
+  // A player's character is the player's own and never the library's (`playersCharacter`), so it answers
+  // for no id: a ticked character held only that way is imported beside it, and the player's is never written.
+  const present = pregens.length ? await importedIdsOfType("Actor", game.actors.filter((d) => !playersCharacter(d))) : null;
   const absent = pregens.filter((id) => !present.has(id));
   const held = pregens.length - absent.length;
   const ok = quiet || await confirmRepair(
@@ -1180,8 +1183,8 @@ async function runAdventureBookSteps(bookId, { force = false, tally = null, adve
       written = (await repairActors(how, actors, tally)).imported ?? 0;
       await repairPregens(pregens, actors, tally);
     }
-    // Whatever is still absent.
-    const present = await importedIdSet();
+    // Whatever is still absent. A player's character answers for no id, as in `repairEntries`.
+    const present = await importedIdsOfType("Actor", game.actors.filter((d) => !playersCharacter(d)));
     const ids = rows.filter((r) => !handled.has(r.id) && !present.has(r.id)).map((r) => r.id);
     return written + (ids.length ? await importMany(ids, game.i18n.localize(`${LANG_PREFIX}.gs.stepMonsters`)) : 0);
   });
