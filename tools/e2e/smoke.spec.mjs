@@ -5,11 +5,12 @@
  * monster's full sheet opens from its card, a window title its header cuts
  * short shows whole on a hover and a press on it dismisses that tooltip, and the player's seat
  * opens a sheet it may see and finds the guide and bug-form links under Help
- * and Documentation. The
+ * and Documentation, and its load after a system update shows the system's
+ * welcome and writes no world setting. The
  * checks every test makes (fixtures.mjs) fail it on a thrown or logged error,
  * a raw lang key in a window and a dialog left open.
  */
-import { corner, expect, live, openSheet, opens, resizes, settingsMenus, sheetTypes, shut, sidebarTab, test } from "./fixtures.mjs";
+import { coreLabel, corner, dialog, expect, live, openSheet, opens, putSetting, resizes, secondWindow, settingsMenus, sheetTypes, shut, sidebarTab, storedSetting, test } from "./fixtures.mjs";
 
 live(import.meta.url);
 
@@ -85,4 +86,20 @@ test("the player's seat finds the guide and the bug form under Help and Document
   await expect(bug).toHaveCount(1);
   await expect(guide).toHaveAttribute("target", "_blank");
   await expect(bug).toHaveAttribute("target", "_blank");
+});
+
+test("the player's load after a system update shows the welcome and writes no world setting", { annotation: { type: "replaces", description: "lib-welcome-version" } }, async ({ judge, player }) => {
+  // The state a world is in after a system update that no Judge has loaded yet: an older welcome version stored.
+  const was = await putSetting(judge, "acks", "welcomeMessageVersion", "0.0.1");
+  try {
+    const { win, errors } = await secondWindow(player);
+    const welcome = dialog(win, await coreLabel(win, "ACKS.Welcome.Title"));
+    await expect(welcome).toBeVisible();
+    expect(errors, "what the player's window logged from its first script").toEqual([]);
+    await storedSetting(win, "acks", "welcomeMessageVersion").toBe("0.0.1");
+    await storedSetting(judge, "acks", "welcomeMessageVersion").toBe("0.0.1");
+    await win.close();
+  } finally {
+    await putSetting(judge, "acks", "welcomeMessageVersion", was);
+  }
 });

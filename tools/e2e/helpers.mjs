@@ -164,6 +164,9 @@ export function storedSetting(page, scope, key) {
   return expect.poll(() => page.evaluate(([s, k]) => JSON.parse(JSON.stringify(game.settings.get(s, k) ?? null)), [scope, key]));
 }
 
+/** Store `value` in a setting from this seat, a state a test starts from that no window of ours sets, and answer what it held so a `finally` puts it back. */
+export const putSetting = (page, scope, key, value) => page.evaluate(async ([s, k, v]) => { const was = game.settings.get(s, k); await game.settings.set(s, k, v); return was; }, [scope, key, value]);
+
 /**
  * The statuses the world registers, as plain data a spec compares a surface or a
  * stored effect with, never as what it asserts: `registered` is
