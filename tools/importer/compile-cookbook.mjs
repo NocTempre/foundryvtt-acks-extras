@@ -35,13 +35,12 @@ import { TERRAIN_KEY_KIND, hintProblems } from "../../scripts/importer/transform
 import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transforms/hex-lines.mjs";
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
-import { readProblems } from "../../scripts/importer/training-terms.mjs";
-import { ATTRIBUTE_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { readProblems, trainingRowText } from "../../scripts/importer/training-terms.mjs";
+import { ATTRIBUTE_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText, profNameResolver } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { BOOKS as CLASS_FACTS_BOOKS } from "../../scripts/importer/transforms/class-facts.mjs";
 import { abilitySurfaceIndex } from "../../scripts/importer/importing.mjs";
-import { slug } from "../../scripts/lib/vocab.mjs";
 import { FILES, COMMUNITY_FILES } from "./reference-lib.mjs";
 import { PICTURE_KIND, compilePictureRow } from "./compile-picture.mjs";
 import { useTypography } from "../../scripts/importer/extract.mjs";
@@ -5766,6 +5765,24 @@ async function compileClass(doc, entry, kindRow) {
   // cost from the page the race prints it on, column by column like the body.
   if (spec.build?.race?.pages?.length) await rawColumns("race", spec.build.race.pages);
 
+  // A tongue sentence the body columns weld is bounded by `tongues: {page, boxes}`: each box
+  // is a `race<page>c<i>` field read word by word, which `classTexts` joins into the race text the
+  // class's `reads.tongues` spans point into. The hyphen merge is dropped, as for `trainingProse`.
+  if (spec.tongues?.boxes?.length) {
+    const gPage = spec.tongues.page ?? page;
+    const gpd = gPage === page ? pd : await pageItems(doc, gPage);
+    spec.tongues.boxes.forEach((b, i) => {
+      const key = `race${gPage}c${i}`;
+      if (fields[key]) throw new Error(`tongues: ${key} is already a field of the class`);
+      const read = withFixes({ op: "value", page: gPage, box: { x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1 }, pattern: "raw" }, gpd, null, null);
+      if (read.fixes) {
+        delete read.fixes.mergeHyphen;
+        if (!Object.keys(read.fixes).length) delete read.fixes;
+      }
+      fields[key] = read;
+    });
+  }
+
   // A training paragraph its level table folds through is bounded by the register's
   // `training.boxes`. The hyphen merge is dropped: a hyphenated weapon or style name keeps its hyphen.
   if (spec.training?.boxes?.length) {
@@ -5812,6 +5829,25 @@ async function compileClass(doc, entry, kindRow) {
   if ((spec.awards ?? []).some((a) => a.at !== undefined || (a.copies !== undefined && Array.isArray(a.copies)))) {
     const problems = awardsProblems(spec.awards, classTexts(await executedFields()));
     if (problems.length) throw new Error(`awards: ${problems.join("; ")}`);
+  }
+
+  // A class whose variant table prints one training per row (`training.options`) states, per option, the row of the
+  // executed table and the positions of its words (`reads`, `skips`), proven against the row's text (`trainingRowText`)
+  // the import reads them from. The header row is no option: an option names the rows it lists.
+  if (spec.training?.options) {
+    const rows = (await executedFields()).training?.rows ?? [];
+    const problems = [];
+    if (!Array.isArray(spec.training.options) || !spec.training.options.length) problems.push("options is a non-empty list");
+    if (!spec.tables?.training?.labelHeader) problems.push("options need the table's labelHeader, the group's label");
+    const seen = new Set();
+    (Array.isArray(spec.training.options) ? spec.training.options : []).forEach((o, i) => {
+      const row = Number.isInteger(o?.row) ? rows[o.row] : null;
+      if (!row) return problems.push(`option ${i} names no row of the executed training table`);
+      if (seen.has(o.row)) problems.push(`option ${i} repeats row ${o.row}`);
+      seen.add(o.row);
+      for (const m of readProblems(o.reads, o.skips, trainingRowText(row))) problems.push(`option ${i} ${m}`);
+    });
+    if (problems.length) throw new Error(`training options: ${problems.join("; ")}`);
   }
 
   // A class whose templates state their Proficiencies cells by position
@@ -5973,6 +6009,7 @@ async function compileClass(doc, entry, kindRow) {
                 }
               : {}),
             ...(spec.tables?.training?.labelHeader ? { labelHeader: spec.tables.training.labelHeader } : {}),
+            ...(spec.training?.options ? { options: spec.training.options.map(({ row, reads, skips }) => ({ row, reads, ...(skips ? { skips } : {}) })) } : {}),
           },
         }
       : {}),
@@ -5996,14 +6033,14 @@ const TEMPLATE_PROF_CELLS = new Map();
 
 /**
  * Proves that each compiled class's template spans name the library: a name with
- * no `ref` is a surface of the ability index exactly, a name with one is not and
+ * no `ref` answers through the ability index (a surface, else a withheld name's key), a name with one does not and
  * its `ref` is an entry. Run once every content cookbook is in `entryById`.
  * @param {Map<string, object>} classes the compiled classes, by entry id
  * @param {Map<string, object>} entryById every content entry, this run's and the earlier runs'
  */
 function proveTemplateProfs(classes, entryById) {
   const surfaces = abilitySurfaceIndex(entryById);
-  const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? null, exists: (ref) => entryById.has(ref) };
+  const prove = { resolve: profNameResolver(surfaces), exists: (ref) => entryById.has(ref) };
   const problems = [];
   for (const [id, e] of classes) {
     (e.templateProfs?.rows ?? []).forEach((list, i) => {
@@ -6047,8 +6084,8 @@ const LIST_PROF_CELLS = new Map();
  */
 function proveListProfs(classes, entryById) {
   const surfaces = abilitySurfaceIndex(entryById);
-  // The import answers a list's name by its surface, then by the key of a name the cookbook withholds.
-  const prove = { resolve: (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null, exists: (ref) => entryById.has(ref) };
+  // The import answers a list's name and a template's by one rule (`profNameResolver`).
+  const prove = { resolve: profNameResolver(surfaces), exists: (ref) => entryById.has(ref) };
   const problems = [];
   for (const [id, e] of classes) {
     const [first = "", more = ""] = LIST_PROF_CELLS.get(id) ?? [];

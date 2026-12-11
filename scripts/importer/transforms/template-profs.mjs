@@ -10,12 +10,12 @@
  * or that the map has no row for, gives that template no abilities and a console
  * warning naming the class; no other reader fills it. A name the register states
  * the library holds no entry for (`unresolved`) is left out without a warning.
- * A name answers through the index by its own print, or the entry names the
- * library row it stands for (`ref`).
+ * A name answers through the index by its own print (its surface, else the key of a
+ * withheld name: the rule the class's proficiency list reads by), or the entry
+ * names the library row it stands for (`ref`).
  */
 import { MODULE_ID } from "../constants.mjs";
-import { profCellText, profCellProblems, readProfCell } from "../text-spans.mjs";
-import { slug } from "../../lib/vocab.mjs";
+import { profCellText, profCellProblems, readProfCell, profNameResolver } from "../text-spans.mjs";
 
 /** The books whose classes this transform serves: their cells' spans are those books'. */
 export const BOOKS = Object.freeze({ dtc: true, bta: true }); // silo-ok: the transform is these books' recipe; the book ids guard it
@@ -25,7 +25,7 @@ export const BOOKS = Object.freeze({ dtc: true, bta: true }); // silo-ok: the tr
  * @param {object} c
  * @param {object} c.entry the class's cookbook entry (`templateProfs`)
  * @param {object} c.node the executed class entry
- * @param {{byKey: Map<string, {ref: string, name: string}>, menu: Array<{ref: string, name: string, alias: boolean, hash?: string}>}} c.surfaces `abilitySurfaceIndex`
+ * @param {{byKey: Map<string, {ref: string, name: string}>, byPrintKey: Map<string, {ref: string, name: string}>, menu: Array<{ref: string, name: string, alias: boolean, hash?: string}>}} c.surfaces `abilitySurfaceIndex`
  * @param {string} [c.id] the class's cookbook id, for a warning
  * @returns {Array<Array<{ref: string, name: string, rank: number, selection: string}>>|null} one list per executed
  *   template row; null where this entry states no cell by position
@@ -34,7 +34,7 @@ export function templateAbilities({ entry, node, surfaces, id = "" }) {
   const map = entry?.templateProfs;
   if (BOOKS[entry?.book] !== true || !map?.rows) return null;
   const rows = node?.fields?.templates?.rows ?? [];
-  const resolve = (name) => surfaces.byKey.get(slug(name)) ?? null;
+  const resolve = profNameResolver(surfaces);
   const nameOf = (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
   return rows.map((row, i) => {
     const band = row?.cells?.band;

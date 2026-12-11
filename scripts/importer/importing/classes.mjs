@@ -15,6 +15,7 @@ import { textClassRecipe } from "../transforms/text-classes.mjs";
 import { templateAbilities, withoutProfCells, setTemplateAbilities } from "../transforms/template-profs.mjs";
 import { templateGear, withoutGearCells, setTemplateGear } from "../transforms/template-gear.mjs";
 import { classFactsRecipe, serves as servesClassFacts } from "../transforms/class-facts.mjs";
+import { gridLadders } from "../transforms/class-tables.mjs";
 import { pressEntry } from "../entry-press.mjs";
 import * as classMeta from "../transforms/class-meta-records.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
@@ -368,56 +369,6 @@ const buildProvenance = (build, priced) => ({
   raceCost: priced.raceCost,
   tradeoffs: (build.tradeoffs ?? []).length,
 });
-
-/**
- * Every dash a page may print in an empty cell. A dash says the character
- * cannot act at that rung at all; every other non-numeric cell says the rung is
- * reached without a throw.
- */
-const DASHES = new Set(["-", "\u2010", "\u2011", "\u2012", "\u2013", "\u2014", "\u2015", "\u2212"]);
-
-/**
- * A grid keyed on a NAME rather than on a level, as one LADDER per row: each
- * row's cells sorted by the header's level scale into `{atLevel, value}` or
- * `{atLevel, outcome, text}` rungs. A numeric cell is a target, a dash is a
- * rung the character cannot act on, anything else non-empty is a rung reached
- * without a throw.
- *
- * The one derivation of these keys, so an ability naming a ladder and the
- * class publishing it cannot disagree about what it is called. See
- * docs/importer/DECISIONS.md, "A grid may be keyed on a name, and its cells need not be numbers (2026-08-30)".
- */
-export function gridLadders(grid, prefix) {
-  const scale = new Map();
-  for (const [col, cell] of Object.entries(grid?.header ?? {})) {
-    const at = intFrom(String(cell ?? ""));
-    if (at != null) scale.set(col, at);
-  }
-  if (!scale.size) return [];
-  const out = [];
-  for (const row of grid?.rows ?? []) {
-    // A footnote marker on the label is not part of the row's name.
-    const name = String(row.label ?? "").replace(/[*\u2020\u2021\s]+$/, "").trim();
-    if (!name) continue;
-    const values = [];
-    for (const [col, cell] of Object.entries(row.cells ?? {})) {
-      const atLevel = scale.get(col);
-      if (atLevel == null) continue;
-      const text = String(cell ?? "").trim();
-      if (!text) continue;
-      const value = intFrom(text);
-      values.push(
-        value != null
-          ? { atLevel, value, text: "" }
-          : { atLevel, value: null, outcome: DASHES.has(text) ? "none" : "auto", text },
-      );
-    }
-    if (!values.length) continue;
-    values.sort((a, b) => a.atLevel - b.atLevel);
-    out.push({ key: `${prefix}${name.replace(/[^A-Za-z0-9]/g, "")}`, label: name, values });
-  }
-  return out;
-}
 
 /**
  * The ladders a `fromLadders` spec expands over, read from the class entry

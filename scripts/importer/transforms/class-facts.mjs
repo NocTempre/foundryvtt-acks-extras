@@ -10,7 +10,7 @@
  * and gear are their own transforms'; the training grid, the hit die and the maximum
  * level stay the binder's):
  * - the tables (`class-tables.mjs`): levels, ladders, spell-slot rows, saves and
- *   attack throws, read by their column keys;
+ *   attack throws, read by their column keys, and the rebuke grid's ladders (`gridLadders`);
  * - key attributes, requirements, cleave rule, proficiency gains (one `{atLevel, kind}`
  *   per award), tongues and the count of open language picks, by the spans of the entry's `reads`
  *   (`textClassRecipe`);
@@ -19,8 +19,9 @@
  * - each template row's name and bracketed annotation, by the spans of `templateNames`
  *   over the folded name cell (`readTemplateName`): a row whose spans do not hold the
  *   cell's shape is left blank, warned;
- * - the path groups: the starting templates' group where the class has template rows,
- *   and no other, as no listed book prints a variant table;
+ * - the path groups: the variant table's options where the entry states `training.options`
+ *   (read from the executed rows by their own positions), then the starting templates' group
+ *   where the class has template rows;
  * - the class proficiency list, by the spans of `listProfs` over the executed
  *   list's folded text, and over the continuation's where the page turns the list
  *   over (`listProfs.more`, `profListMore`) (`text-spans.mjs`), each name answered through the ability
@@ -44,11 +45,12 @@ import { slug } from "../../lib/vocab.mjs";
 import { printKey } from "../printed-name.mjs";
 import {
   classTexts, awardFacts, profCellText, profCellProblems, readProfCell, abilitiesCellProblems, readAbilitiesCell,
-  templateNameProblems, readTemplateName,
+  templateNameProblems, readTemplateName, profNameResolver,
 } from "../text-spans.mjs";
 import { textClassRecipe } from "./text-classes.mjs";
 import { classTables, isPastMaximum } from "./class-tables.mjs";
 import { raceFacts } from "./axc-classes.mjs";
+import { readTrainingReads, trainingRowText } from "../training-terms.mjs";
 
 /** The books whose classes this transform serves: their entries state `reads`, `listProfs` and `abilitiesCells`. */
 export const BOOKS = Object.freeze({ dtc: true, axc: true, ax2: true, pc: true, hfh: true, bta: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
@@ -60,7 +62,7 @@ export const serves = (entry) => BOOKS[entry?.book] === true;
  * The proficiency list: the refs the spans read and the printed names the index no longer holds.
  * @returns {{classProfs: string[], unresolvedProfs: string[]}}
  */
-function proficiencyList({ entry, node, surfaces, id }) {
+export function proficiencyList({ entry, node, surfaces, id }) {
   // The list is one text, or two where the page turns it over (`profListMore`, its spans `listProfs.more`).
   const parts = [[entry.listProfs?.entries, profCellText(node?.fields?.profList)]];
   if (entry.listProfs?.more) parts.push([entry.listProfs.more, profCellText(node?.fields?.profListMore)]);
@@ -68,7 +70,7 @@ function proficiencyList({ entry, node, surfaces, id }) {
     console.warn(`${MODULE_ID} | ${id}: the proficiency list did not read at the stated positions, left blank`);
     return { classProfs: [], unresolvedProfs: [] };
   }
-  const resolve = (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null;
+  const resolve = profNameResolver(surfaces);
   const nameOf = (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
   const classProfs = [];
   const unresolvedProfs = [];
@@ -110,13 +112,36 @@ function templateNames({ entry, node, helpers, id }) {
 }
 
 /**
- * The path groups of a class of a listed book: the starting templates' group where the class has template rows
- * (the group the class model reads its templates through, `buildPaths`' own), none otherwise.
+ * The path groups of a class of a listed book: the variant table's group where the entry states `training.options`
+ * (one option per stated row of the executed training table, its training read from the row's cells by the
+ * option's own positions, `readTrainingReads`; the header row is never listed, as no option names it; a group that
+ * does not read is warned and left blank), then the starting templates' group where the class has template rows
+ * (the group the class model reads its templates through), none otherwise.
+ * @returns {Array<{key: string, label: string, source: string, note?: string, options: object[]}>}
  */
-function pathGroups(node) {
-  return (node?.fields?.templates?.rows ?? []).length
-    ? [{ key: "template", label: "Starting Template", source: "templates", note: "", options: [] }]
-    : [];
+export function pathGroups({ entry, node, id = "" }) {
+  const groups = [];
+  const stated = entry?.training?.options ?? [];
+  if (stated.length) {
+    const rows = node?.fields?.training?.rows ?? [];
+    const label = entry.training.labelHeader ?? "";
+    const options = [];
+    for (const [i, option] of stated.entries()) {
+      const row = rows[option?.row];
+      if (!row) {
+        console.warn(`${MODULE_ID} | ${id}: variant option ${i} names no row of the training table, left out`);
+        continue;
+      }
+      const { training, missing } = readTrainingReads({ reads: option.reads }, trainingRowText(row));
+      if (missing.length) {
+        console.warn(`${MODULE_ID} | ${id}: variant option ${i}'s training word(s) did not read at the stated positions, their groups left blank: ${missing.map((m) => `${m.group} word ${m.at}`).join("; ")}`);
+      }
+      options.push({ key: row.key || slug(row.label), label: row.label, note: "", training });
+    }
+    groups.push({ key: slug(label) || "variant", label: label || "Variant", source: "", options });
+  }
+  if ((node?.fields?.templates?.rows ?? []).length) groups.push({ key: "template", label: "Starting Template", source: "templates", note: "", options: [] });
+  return groups;
 }
 
 /**
@@ -153,7 +178,7 @@ function abilityAwards({ entry, node, surfaces, helpers, id }) {
 /**
  * The facts of one class of a listed book.
  * @param {object} c
- * @param {object} c.entry the class's cookbook entry (`reads`, `listProfs`, `abilitiesCells`, `abilitiesLadder`, `templateNames`, `skills`)
+ * @param {object} c.entry the class's cookbook entry (`reads`, `listProfs`, `abilitiesCells`, `abilitiesLadder`, `templateNames`, `training` (`labelHeader`, `options`), `skills`)
  * @param {object} c.node the executed class entry
  * @param {{byKey: Map, byPrintKey: Map, menu: Array}} c.surfaces `abilitySurfaceIndex`
  * @param {{intFrom: Function, capFirst: Function}} c.helpers the binder's own
@@ -184,7 +209,7 @@ export function classFactsRecipe({ entry, node, surfaces, helpers, id = "" }) {
     ...proficiencyList({ entry, node, surfaces, id }),
     abilities: abilityAwards({ entry, node, surfaces, helpers, id }),
     templateNames: templateNames({ entry, node, helpers, id }),
-    paths: pathGroups(node),
+    paths: pathGroups({ entry, node, id }),
     awards: race.awards,
   };
 }

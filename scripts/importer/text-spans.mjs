@@ -52,6 +52,7 @@
  * and the transform in the browser.
  */
 import { hash36, printKey } from "./printed-name.mjs";
+import { slug } from "../lib/vocab.mjs";
 
 /** The four texts a span can point into, in the order a class node holds them. */
 const SPAN_TEXTS = Object.freeze(["body", "race", "keyAttribute", "requirements"]);
@@ -78,7 +79,8 @@ function isFieldKey(key, prefix, needColumn) {
 
 /**
  * The four texts of an executed class node's fields: the body columns
- * (`body<page>` or `body<page>c<col>`) and the race columns (`race<page>c<col>`)
+ * (`body<page>` or `body<page>c<col>`) and the race columns (`race<page>c<col>`: the
+ * race's own pages, or the boxes a class's `tongues` bounds, one field per box)
  * each joined by one space in emission order, and the two header lines as read.
  * A field that did not read as a string contributes nothing.
  * @param {object} fields the node's `fields`
@@ -310,7 +312,7 @@ export function spanReader(texts) {
  * as messages naming the group and position, never a word: an unknown text, a
  * span that does not hold a whole figure or a table word, a weld record that does not hold (`weldNames`). Empty for a
  * sound row.
- * @param {object} reads `{attributes, requirements, cleave, raceCost, bonus, gains, tongues, common}` as the register authors it; an
+ * @param {object} reads `{attributes, requirements, cleave, raceCost, bonus, gains, tongues, common}` as the register authors it; `cleave` is also refused where a letter follows it (a phrase cut out of a longer one); an
  *   entry of `tongues` is a span over a proper name, or a weld record over a run of letters that joins names to a word beside them;
  *   `common` is the one span a class-meta row states, over the name of the common tongue (`classMeta.commonTongue` reads it)
  * @param {object} texts from `classTexts`
@@ -326,7 +328,13 @@ export function readsProblems(reads, texts) {
     word(`requirements ${i} attr`, r?.attr, ATTRIBUTE_TOKENS);
     figure(`requirements ${i} min`, r?.min);
   });
-  if (reads.cleave) word("cleave", reads.cleave, CLEAVE_PHRASES);
+  if (reads.cleave) {
+    word("cleave", reads.cleave, CLEAVE_PHRASES);
+    // A phrase is whole: a span cut out of a longer word or phrase (a per-level span out of the half-rate one) reads the wrong rule.
+    const [key, , to] = reads.cleave;
+    const text = String(texts?.[key] ?? "");
+    if (SPAN_TEXTS.includes(key) && Number.isInteger(to) && to < text.length && isLetter(text[to])) out.push("cleave is followed by a letter");
+  }
   if (reads.raceCost) figure("raceCost", reads.raceCost);
   if (reads.bonus) figure("bonus", reads.bonus);
   if (reads.common) read.name(reads.common) === null && out.push("common holds no proper name");
@@ -627,6 +635,16 @@ export function abilitiesCellProblems(entries, text) {
     return [];
   }
   return profCellProblems(entries, text);
+}
+
+/**
+ * The one answer a class's proficiency list and a template's Proficiencies cell give to a printed name: the library
+ * surface it spells (`byKey`), else the withheld name whose letters it carries (`byPrintKey`).
+ * @param {{byKey: Map<string, object>, byPrintKey: Map<string, object>}} surfaces `abilitySurfaceIndex`
+ * @returns {(name: string) => ({ref: string, name: string}|null)} the lookup `profCellProblems` and `readProfCell` take as `resolve`
+ */
+export function profNameResolver(surfaces) {
+  return (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null;
 }
 
 /** A printed name with its first letter capitalised: small-caps extraction lowercases a leading capital. */

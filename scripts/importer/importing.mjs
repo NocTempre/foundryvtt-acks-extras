@@ -34,10 +34,11 @@ export {
 } from "./importing/monster.mjs";
 export {
   abilitySurfaceIndex, tokenizeProfs, liftBookSpells, classGainsFor,
-  proseGainSchedule, buildXp, gridLadders, laddersForEntry, laddersFromSpec,
+  proseGainSchedule, buildXp, laddersForEntry, laddersFromSpec,
   bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex, readTrainingCells, buildPaths,
   parseTongues, parseBonusLanguages, syncHeldRaceTongues, importClasses, importTemplatePackages, cookbookUpdateClasses,
 } from "./importing/classes.mjs";
+export { gridLadders } from "./transforms/class-tables.mjs";
 export {
   bindVehicleRow, rowClaimKey, importVehicles, equipmentTypeOf, locatedValues, bindEquipment, trainingFromName,
   animalSpecies, mountableSpecies, loadsFromText, speedFromText, loadedAnimalEntries, bindAnimal, importEquipment,

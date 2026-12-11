@@ -55,6 +55,15 @@ export function trainingWords(text) {
   );
 }
 
+/**
+ * The text a variant table's option reads its words from: the row's cells joined by one space, in the
+ * order the executor builds them (the table's column order, a column the row prints nothing in left out).
+ * The compiler proves an option's `reads` against this text and the import reads them from it.
+ * @param {{cells?: object}} row an executed training-table row
+ * @returns {string}
+ */
+export const trainingRowText = (row) => Object.values(row?.cells ?? {}).map((cell) => String(cell ?? "")).join(" ");
+
 /** A grant token kept only where the consumer's own vocabulary holds it, else blank. */
 const category = (token) => (token.toLowerCase() in SELECTION_VOCAB.weaponProficiency ? token : "");
 const rung = (name) => (ARMOR_LADDER.includes(name) ? name : "");

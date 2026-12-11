@@ -20,8 +20,8 @@ import { classTexts, classFacts } from "../text-spans.mjs";
  * @param {object} c.entry the class's cookbook entry (`reads`, `skills`)
  * @param {object} c.node the executed class entry
  * @param {string} [c.id] the class's cookbook id, for a warning
- * @returns {object|null} a recipe for `bindClass` with `languages` (`{granted, count}`, the count the page's open picks) where the page states tongues;
- *   null where the entry carries no `reads`
+ * @returns {object|null} a recipe for `bindClass` with `bonus` (the page's open language picks, 0 where it states none) and
+ *   `languages` (`{granted, count}`, the count the same picks) where the page states tongues; null where the entry carries no `reads`
  */
 export function textClassRecipe({ entry, node, id = "" }) {
   const reads = entry?.reads;
@@ -39,6 +39,8 @@ export function textClassRecipe({ entry, node, id = "" }) {
     gains,
     skills: (entry.skills ?? []).map((s) => ({ ref: s.ref, ladderKey: s.ladderKey ?? "" })),
     awards: [],
+    // The open language picks the page states, whether or not it names a tongue (0 where it states none).
+    bonus,
     // The page's own tongues, and the open picks it states beside them (none where it states none): a class that states no tongue keeps the binder's default.
     ...(tongues.length ? { languages: { granted: tongues, count: bonus } } : {}),
   };

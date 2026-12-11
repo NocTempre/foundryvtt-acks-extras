@@ -15,8 +15,61 @@
  * - the slot columns (`a1`.., `d1`.., `s1`..) are slot rows, kept as the cells
  *   alone for the binder to total by tradition;
  * - the saves and the attack throws are the rows of the save and attack tables,
- *   banded by level.
+ *   banded by level;
+ * - a grid keyed on a name rather than a level (`rebuking`) is a list of grid ladders of its own
+ *   (`gridLadders`), kept apart from the column ladders because a grid ladder keeps its printed label.
  */
+import { intFrom } from "../importing/state.mjs";
+
+/**
+ * Every dash a page may print in an empty cell. A dash says the character
+ * cannot act at that rung at all; every other non-numeric cell says the rung is
+ * reached without a throw.
+ */
+const DASHES = new Set(["-", "‐", "‑", "‒", "–", "—", "―", "−"]);
+
+/**
+ * A grid keyed on a NAME rather than on a level, as one LADDER per row: each
+ * row's cells sorted by the header's level scale into `{atLevel, value}` or
+ * `{atLevel, outcome, text}` rungs. A numeric cell is a target, a dash is a
+ * rung the character cannot act on, anything else non-empty is a rung reached
+ * without a throw.
+ *
+ * The one derivation of these keys, so an ability naming a ladder and the
+ * class publishing it cannot disagree about what it is called. See
+ * docs/importer/DECISIONS.md, "A grid may be keyed on a name, and its cells need not be numbers (2026-08-30)".
+ */
+export function gridLadders(grid, prefix) {
+  const scale = new Map();
+  for (const [col, cell] of Object.entries(grid?.header ?? {})) {
+    const at = intFrom(String(cell ?? ""));
+    if (at != null) scale.set(col, at);
+  }
+  if (!scale.size) return [];
+  const out = [];
+  for (const row of grid?.rows ?? []) {
+    // A footnote marker on the label is not part of the row's name.
+    const name = String(row.label ?? "").replace(/[*†‡\s]+$/, "").trim();
+    if (!name) continue;
+    const values = [];
+    for (const [col, cell] of Object.entries(row.cells ?? {})) {
+      const atLevel = scale.get(col);
+      if (atLevel == null) continue;
+      const text = String(cell ?? "").trim();
+      if (!text) continue;
+      const value = intFrom(text);
+      values.push(
+        value != null
+          ? { atLevel, value, text: "" }
+          : { atLevel, value: null, outcome: DASHES.has(text) ? "none" : "auto", text },
+      );
+    }
+    if (!values.length) continue;
+    values.sort((a, b) => a.atLevel - b.atLevel);
+    out.push({ key: `${prefix}${name.replace(/[^A-Za-z0-9]/g, "")}`, label: name, values });
+  }
+  return out;
+}
 
 /** The columns of a progression row that are not ladders: the level's own, the save bands and the attack throw. */
 const FIXED_COLUMNS = new Set([
@@ -42,7 +95,9 @@ export const isPastMaximum = (level, maximum) => Number.isInteger(maximum) && le
  * @param {object} c.node the executed class entry (`progression`, `slots`, `skillTable`, the save and attack tables)
  * @param {{intFrom: Function, capFirst: Function}} c.helpers the binder's own
  * @returns {{levels: object[], ladders: Array<{key: string, values: object[]}>, slotRows: Array<{label: *, cells: object}>,
- *   saves: object[], attack: object[]}} `slotRows` are the slot cells of the rows at the levels the class has
+ *   saves: object[], attack: object[], gridLadders: Array<{key: string, label: string, values: object[]}>}} `slotRows` are
+ *   the slot cells of the rows at the levels the class has; `gridLadders` are the rebuke grid's ladders, labels as printed,
+ *   which the binder appends after the column ladders
  */
 export function classTables({ node, helpers }) {
   const { intFrom, capFirst } = helpers;
@@ -112,5 +167,12 @@ export function classTables({ node, helpers }) {
       }
     }
   }
-  return { levels, ladders: [...ladderMap.entries()].map(([key, values]) => ({ key, values })), slotRows, saves, attack };
+  return {
+    levels,
+    ladders: [...ladderMap.entries()].map(([key, values]) => ({ key, values })),
+    slotRows,
+    saves,
+    attack,
+    gridLadders: gridLadders(fields.rebuking, "rebuke"),
+  };
 }
