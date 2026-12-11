@@ -4788,6 +4788,19 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 
 **Ruled.** U002's sources are `{}`. Its one counted read is `materializeEffects(specs, [])`, which runs over an empty text and opens no page; the row leaves when that call leaves `bindAbility`, in U002's migration.
 
-**Not ruled here.** M340 (`ImportManagerApp#_prepareContext`) also counts no read, but its sources are `{"*":"*"}`: the gate's no-read exit covers a null row only, and a `{}` row with no reads is `stale`. It stays until that exit is ruled, with M306, whose `repairEntries` reads nothing itself and calls every kind's repair reader.
-
 **Cost.** None at runtime.
+
+## 2026-12-11 — A `{"*":"*"}` row at no reads leaves as a null row does (M340)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: row M340 (`ImportManagerApp#_prepareContext`) reads no book, and no honest change could take it off: deleting it was refused, and re-stating it to `{}` is `stale`. The ruling below is the ratchet-dodges phase's, not the owner's.
+
+**Ruled.**
+- **The no-read exit takes a row whose sources are only `{"*":"*"}` as it takes a null one.** `check-ratchet.mjs` already holds both as unaudited (`unaudited`), and W0's plan text says so (454b80452, 366be9ae4); the exit alone tested `sources === null`. It now asks `unaudited`. Every other condition stands: a `source` row, its code reading nothing on either side by the classifier the run holds. A `both` or `records` row still never leaves this way, and neither does an audited row at no reads.
+- **What it frees, and what it does not.** Nine rows hold `{"*":"*"}`, read `source` and count no read: M340, M324, M325, M327, M328, M329, M334, M335 and M336. Each may now be deleted with its code standing; none is deleted by this change. A probe on a scratch tree: deleting M340 or M325 passes, and deleting M330 (one read) or M306 (`both`) is still refused.
+- **M340 leaves in the next landing.** The land gate runs the checker `main` holds, so the deletion follows this fix onto `main`. Its audit: `_prepareContext` asks the importer's api for its tabs' rows (`rebuildOptions`, `adventureShelf`, `booksPanel`, the token art sources) and reads no saved text, no session document and no record. The World calendar band stays in `_preparePartContext`, with the map files and posts bands: all three are drawn only with the body part. It reached that method to dodge the row (e4943b5fe), and stays because it belongs with the other two.
+
+**Supersedes in part** 2026-12-10, "A row leaves at no reads only where it counted some or was never audited": its "or its sources are null". **New evidence:** M340, a `{"*":"*"}` row at no reads, had no exit. Re-stating it to the books it serves gives `{}`, which is `stale`; deleting it was refused. The 2026-12-10 "A `"*"` book is every book" entry's two-change route assumed a row that serves some book.
+
+**Rejected.** Re-stating M340 to null to reach the exit (it would mark the row not audited in the change that audits it). Moving the calendar band back into `_prepareContext` (strongest counter, low: it would undo the dodge's shape, but draw a body-only band on every render).
+
+**Cost.** The eight rows that hold the permission program's notes (stage 1, by permission) can now leave without that work; their notes are its only record in the ratchet, so whoever deletes one moves its note to `docs/importer/ROADMAP.md`.
