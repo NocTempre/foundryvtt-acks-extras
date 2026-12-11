@@ -33,13 +33,14 @@ export const ensureTradeTables = () => Promise.all([ensureMarketAvailabilityTabl
 export const ensureVentureTables = () => Promise.all([ensureMercantileTables(), ensureMarketAvailabilityTables()]);
 
 /**
- * Whether the tables a purchase, a sale, an import order or a monthly
- * availability reads are in hand after `ensureTradeTables`: each held, or never
- * imported. One that is in the compendium and did not load is not, and the
- * writer refuses (`tablesMissing`) and writes nothing, where it would price
- * the good from a blank.
+ * Whether the catalogue's price rows are in hand after `ensureTradeTables`:
+ * held, or never imported. A purchase, a sale, an import order or a monthly
+ * availability whose market rules, Bargaining swing or grid did not load
+ * already refuses, since each answers null; a price row that is in the
+ * compendium and did not load would price the good with no demand step, so the
+ * writer refuses (`tablesMissing`) and writes nothing.
  */
-export const tradeTablesInHand = () => inHand("availability", MARKET_AVAILABILITY_TABLES) && inHand("mercantile", PRICE_TABLES);
+export const tradeTablesInHand = () => inHand("mercantile", PRICE_TABLES);
 
 /** Whether the tables a venture day reads are in hand after `ensureVentureTables` (`tradeTablesInHand`'s rule). */
 export const ventureTablesInHand = () => inHand("mercantile", MERCANTILE_TABLE_IDS) && inHand("availability", MARKET_AVAILABILITY_TABLES);

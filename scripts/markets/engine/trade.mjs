@@ -579,7 +579,6 @@ export async function deliverGoods(buyer, { entry, qty }) {
 export async function resolveMonthlyAvailability(location, goods, { itemData, bandValueGp, magic = false, trader, direction, claimDedicated = false }) {
   await placesReady(location);
   await Promise.all([ensureMarketClass(location), ensureTradeTables()]);
-  if (!tradeTablesInHand()) return err("tablesMissing");
   const grid = bandGridFor(magic);
   if (!grid) return err("tablesMissing");
   const rules = marketRules(["marketTotalMultiplier"]);
