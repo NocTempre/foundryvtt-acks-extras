@@ -74,9 +74,9 @@ const bookOfRow = (id) => {
  * key. A map or zone of a book not listed, and not one of `REGION_ENTRIES`, gets
  * no answer from `pictureOf`, `figuresOf` or `wallsOf`.
  */
-export const MAP_BOOKS = Object.freeze({
+export const MAP_BOOKS = {
   ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, cat: true, jj: true, le: true,
-});
+};
 
 /**
  * Whether a cookbook id is a map or zone of a book in `MAP_BOOKS`.

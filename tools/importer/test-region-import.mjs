@@ -32,6 +32,7 @@ import {
 import { withErratumNote } from "../../scripts/importer/market-profile-binding.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
 import { mergedTally } from "../../scripts/importer/refresh.mjs";
+import { MAP_BOOKS } from "../../scripts/importer/transforms/region-scene.mjs";
 
 let failed = 0;
 const check = (name, got, want) => {
@@ -644,6 +645,9 @@ const sessions = new Map([
   ["yy", { doc: pdf([["9", 110], ["seven", 210], ["3", 310]]) }],
 ]);
 initCookbook({ sessionDocs: sessions });
+// The invented books serve maps for this run only.
+const INVENTED_MAP_BOOKS = ["zz", "yy", "ww"];
+for (const b of INVENTED_MAP_BOOKS) MAP_BOOKS[b] = true;
 ok("the invented cookbooks load", await loadCookbook());
 
 /**
@@ -1562,6 +1566,8 @@ const first = await cookbookImportScenes();
     pack.getDocuments = real;
   }
 }
+
+for (const b of INVENTED_MAP_BOOKS) delete MAP_BOOKS[b];
 
 if (failed) {
   console.error(`\nregion-import: ${failed} failure(s)`);

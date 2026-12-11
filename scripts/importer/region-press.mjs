@@ -408,15 +408,16 @@ export async function pressRegionRaster({ id, source, file }) {
  * @param {object} o.scene the output's scene block
  * @param {object} o.frame `sceneFrame` of the output at its scale
  * @param {number} o.pixelsPerPoint the output's scale (`gridScenePlan`)
+ * @param {Promise<Map<string, string>|null>} [o.listing] the art directory's listing, as `pressRegionPicture` takes it
  * @returns {Promise<{id: string, path: string, textures: object}>} `textures` is where it lies in the scene rectangle (`texturePlacement`)
  */
-export async function pressOutputItem({ outputId, item, scene, frame, pixelsPerPoint }) {
+export async function pressOutputItem({ outputId, item, scene, frame, pixelsPerPoint, listing }) {
   let path;
   if (item.raster) path = pictureOf(await pressRegionRaster({ id: outputId, ...item.raster }), outputId);
   else {
     const { sx, sy } = inputPlacement(item.input, scene);
     path = pictureOf(await pressRegionPicture({
-      bookId: bookOfCookbookId(item.id), id: item.id, extraction: item.input, pixelsPerPoint: pixelsPerPoint * Math.sqrt(sx * sy),
+      bookId: bookOfCookbookId(item.id), id: item.id, extraction: item.input, pixelsPerPoint: pixelsPerPoint * Math.sqrt(sx * sy), listing,
     }), item.id);
   }
   if (!path) throw new Error(`map ${item.id}: its picture could not be made`);
