@@ -38,7 +38,7 @@ export const STAMP_KEYS = Object.freeze({
   relations: Object.freeze(["sibling", "follows", "leadersOf", "controls", "contents", "maps"]),
   scene: Object.freeze(["zone", "link", "links", "light", "n", "indoors", "place", "pixelsPerPoint"]),
   row: Object.freeze(["part"]),
-  retiring: Object.freeze(["unaudited"]),
+  retiring: Object.freeze([]),
 });
 
 /** Every key of `STAMP_KEYS`, whatever its part. */

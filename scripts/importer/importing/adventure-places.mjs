@@ -9,7 +9,7 @@ import { placePairs } from "../place-pair.mjs";
 import { unstampedTwins } from "../refresh.mjs";
 import {
   isPoiEntry, poiGroupOf, districtPlaceId, districtPlaceData, poiLocationData, isRegionSite, isRegionOverview, isMapPlace, regionGroupOf,
-  keySpacesOf, isKeyedPlace, keyedParentId, occupantsOf, occupantFigures,
+  keySpacesOf, isKeyedPlace, occupantsOf, occupantFigures,
   adventurePlaceData, adventurePlaceId, CREATURE_REPLACEMENTS, replacementOf,
 } from "../poi-binding.mjs";
 import {
@@ -38,11 +38,7 @@ import {
   wasRewritten, createDoc, claimActorImport, importedActor, ensureFolderPath, importedActorsOfType, heldDocs,
 } from "./target.mjs";
 import { bindNpc } from "./monster.mjs";
-import {
-  lazyActorFolder, pairRow, pairedPlace, joinPaired, siteBindPatch, writeRegionPlace,
-  writeKeyedRegionPlace,
-} from "./region-places.mjs";
-import { isRegionKeyed } from "../transforms/region-places.mjs";
+import { pairRow, writeRegionPlace, writeKeyedRegionPlace } from "./region-places.mjs";
 import { openRegionBook } from "../region-press.mjs";
 
 /** The place a market stands on (`region-places.mjs`), re-exported for the domain step. */
@@ -228,10 +224,10 @@ export async function cookbookImportJournals({ books = null, quiet = false } = {
  *
  * A region's rows ride the same step (`writeRegionPlace`): its sites are places
  * under the region's own place, and its overview is that place's notes. So do
- * an adventure's key spaces and keyed areas (`importKeyedPlace`), each a place
- * under the one it sits inside, its stat lines its roster. A place another
- * book prints too is one place: a row whose pair already stands joins it
- * (`joinPaired`) instead of making a second. `books` scopes the run to those
+ * an adventure's key spaces and keyed areas (`writeKeyedRegionPlace`), each a
+ * place under the one it sits inside, its stat lines its roster. A place
+ * another book prints too is one place: a row whose pair already stands joins
+ * it instead of making a second. `books` scopes the run to those
  * book ids and `ids` to those rows; `created` lists the uuids of the keyed
  * and region places (the book's own place and the region's among them) and
  * stat-line creatures it made. With no place to write, a run scoped to books
@@ -383,7 +379,7 @@ function keyedRun(tally) {
       return targets.get(bookId);
     },
     placeFor: (bookId, id) => {
-      if (!places.has(id)) places.set(id, isRegionKeyed(id) ? writeKeyedRegionPlace(bookId, id, run) : importKeyedPlace(bookId, id, run));
+      if (!places.has(id)) places.set(id, writeKeyedRegionPlace(bookId, id, run));
       return places.get(id);
     },
     occupantRows: (bookId, id, node) => keyedOccupantRows(bookId, id, node, run),
@@ -405,72 +401,6 @@ async function bookPlaceOf(bookId, run) {
   const made = await claimActorImport(id, () => createDoc(Actor, adventurePlaceData({ book: bookId, bookLabel: label, folderId: folder })));
   if (made) run.created.places.push(made.uuid);
   return made;
-}
-
-/**
- * One key space or keyed area as a place inside the place it sits in
- * (`keyedParentId`: a keyed place, else the book's own), which is asked for
- * first. A held place, the library's own document and never a world copy, is
- * not read again; one with no parent, or one whose parent no longer exists, is
- * given it. One whose pair another book's place already stands as joins that
- * place (`joinPaired`). A new one is named by the heading its page prints,
- * takes the page's text as its notes, stat lines and all, and its roster is
- * `keyedOccupantRows`.
- * @returns {Promise<Actor|null>} the place, held, joined or made; null when its page did not match
- */
-async function importKeyedPlace(bookId, id, run) {
-  const { tally } = run;
-  const cb = data.books.get(bookId);
-  const e = cb.entries[id];
-  const label = bookLabel(bookId);
-  // A row's group is its folder beside the book's places: a scenario's rows file together.
-  const folder = lazyActorFolder([label, e.meta?.group || "Places"], lineOf(bookId));
-  const parentId = keyedParentId(e, bookId);
-  const parent = isKeyedPlace(cb.entries[parentId], parentId, run.spacesOf(bookId))
-    ? await run.placeFor(bookId, parentId)
-    : (isPoiEntry(cb.entries[parentId]) && (await importedActor(parentId, { copies: false }))) || (await run.bookPlaceFor(bookId));
-  // A place a repair holds is built again and written over (`withRewrite`);
-  // one it writes this row's block onto is read for the block alone.
-  const block = blockTarget(id);
-  const held = isRewriting(id) || block ? null : await importedActor(id, { copies: false });
-  if (held) {
-    const patch = siteBindPatch(held, { parentUuid: parent?.uuid ?? "" });
-    // A parent made again is a new document: the uuid the place names is then
-    // nothing's, and is replaced. One that still resolves is the Judge's move.
-    const was = held.system?.parentUuid;
-    if (parent && was && was !== parent.uuid && !(await fromUuid(was).catch(() => null))) patch["system.parentUuid"] = parent.uuid;
-    if (Object.keys(patch).length) await held.update(patch);
-    tally.already++;
-    return held;
-  }
-  const node = await executeEntry(ctx.sessionDocs.get(bookId).doc, cb, data.registers, id).catch(() => null);
-  if (!node?.ok) {
-    tally.refused++;
-    return null;
-  }
-  const name = printedNameOf(node, e.name);
-  const notes = entryText(node, id, e.cite);
-  if (block) return writeRowBlock(block, pairRow(run.pairs, { id, name, notes, cite: e.cite ?? "" }, block));
-  const paired = await pairedPlace(run.pairs, id);
-  if (paired) {
-    // Only a bind fills a roster, and only an empty one: the lines are not
-    // made into creatures for a roster nothing writes.
-    const fills = !paired.takesOver && !paired.place.system?.roster?.length;
-    const roster = fills ? await keyedOccupantRows(bookId, id, node, run) : [];
-    tally.paired++;
-    return joinPaired(paired, { id, book: bookId, name, notes, parentUuid: parent?.uuid ?? "", region: label, roster });
-  }
-  const roster = await keyedOccupantRows(bookId, id, node, run);
-  const place = await claimActorImport(id, async () =>
-    createDoc(Actor, poiLocationData({
-      name, entryId: id, notes, book: bookId, bookLabel: label, parentUuid: parent?.uuid ?? "", folderId: await folder(), roster,
-      lairOf: data.books.get(bookId)?.entries?.[id]?.meta?.of ?? "",
-    })));
-  if (place && !isRewriting(id)) {
-    tally.made++;
-    run.created.places.push(place.uuid);
-  }
-  return place;
 }
 
 /**
@@ -576,7 +506,7 @@ async function statLineCreature(bookId, placeId, occ, node, run) {
         details: { ...(bound.system.details ?? {}), biography: line ? bookText([line], cite, { id: oid, book: bookId, page: node.page ?? null }) : "" },
       },
       items: bound.items ?? [],
-      flags: { [MODULE_ID]: { cookbook: { id: oid, book: bookId, kind: "kind.npc", unaudited: true } } },
+      flags: { [MODULE_ID]: { cookbook: stampForEntry(null, { id: oid, cite, book: bookId, kind: "kind.npc" }) } },
     }));
   if (made && !isRewriting(oid)) {
     run.tally.creatures++;

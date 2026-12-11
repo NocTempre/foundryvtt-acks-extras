@@ -107,6 +107,6 @@ check("a registered label never falls back to a same-name creature",
   /const library = replaced \?\? named \?\? \(replacement \? null :/.test(body) && /library \|\| replacement \? null :/.test(body));
 check("the roster build never reads the row's monster: it is the lair flag's", !/meta\?\.of/.test(body));
 check("the place is made with the monster its row names, never from a book switch",
-  /lairOf: data\.books\.get\(bookId\)\?\.entries\?\.\[id\]\?\.meta\?\.of/.test(source) && !/bookId === "le"/.test(body));
+  /lairOf: e\.meta\?\.of \?\? ""/.test(source) && !/bookId === "le"/.test(body));
 
 console.log(`lair roster: ${pass} checks passed`);

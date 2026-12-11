@@ -19,6 +19,8 @@ import { keySpacesOf, isKeyedPlace, keyedParentId, adventurePlaceId } from "../.
 import { libraryPackLabel } from "../../scripts/lib/library.mjs";
 import { seedPictureRead, pictureReadFor, readBoxReads } from "../../scripts/importer/picture-text.mjs";
 import { data, lineOf, initCookbook } from "../../scripts/importer/importing/state.mjs";
+import { KEYED_BOOKS } from "../../scripts/importer/transforms/region-places.mjs";
+KEYED_BOOKS.zz = true;
 import { journalBound, cookbookImportPoiPlaces } from "../../scripts/importer/importing/adventure-places.mjs";
 import { rosterLinkRows } from "../../scripts/importer/importing/roster-links.mjs";
 import { importingSource } from "./importing-source.mjs";
@@ -493,7 +495,7 @@ await t("the keyed roster takes its links after its stat lines, and the place fi
   const at = src.indexOf("async function keyedOccupantRows");
   const body = src.slice(at, src.indexOf("async function statLineCreature", at));
   assert.ok(at > 0 && body.indexOf("occupantsOf(node.fields)") < body.indexOf("rosterLinkRows(") && body.indexOf("rosterLinkRows(") < body.lastIndexOf("return rows;"));
-  const keyed = src.slice(src.indexOf("async function importKeyedPlace"));
+  const keyed = src.slice(src.indexOf("async function writeKeyedRegionPlace"));
   assert.match(keyed.slice(0, 1200), /\[label, e\.meta\?\.group \|\| "Places"\]/);
 });
 

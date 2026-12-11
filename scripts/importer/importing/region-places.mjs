@@ -35,14 +35,18 @@ import {
 import { isSceneExtraction, isRegionExtraction } from "../scene-binding.mjs";
 import { isPlaceRole } from "../../location/constants.mjs";
 import { openRegionBook, pressMarketRows, pressRegionRow } from "../region-press.mjs";
-import { marketBuild, placeBuild, placeNode } from "../transforms/region-places.mjs";
+import { marketBuild, placeBuild, placeNode, servesKeyed } from "../transforms/region-places.mjs";
 import { lineOf, bookOfCookbookId, data, bookLabel, claimedId } from "./state.mjs";
+import { listed } from "./entry-import.mjs";
 import {
   blockTarget, writeRowBlock, isRewriting, claimActorImport, importedActor, ensureFolderPath, createDoc,
 } from "./target.mjs";
 import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 
 export { regionSiteClaim, marketPlaceId };
+
+/** The keyed places' spec for `listed`: the transform's list of books. */
+const KEYED_SPEC = Object.freeze({ label: "keyed places", noun: "keyed place", serves: servesKeyed });
 
 /**
  * An Actor folder's id, asked for by name and made on the first call. A path
@@ -413,20 +417,22 @@ async function nameBoundMarket(place, claim, entry, name, pairs) {
 }
 
 /**
- * One keyed place a book's region pairs with, as `cookbookImportPoiPlaces`
- * writes a key space: a place inside the one it sits in (`keyedParentId`: a
- * keyed place, else the book's own), which is asked for first. A held place,
- * the library's own document and never a world copy, is not pressed again;
- * one with no parent, or one whose parent no longer exists, is given it. One
- * whose pair another book's place already stands as joins that place
- * (`joinPaired`). A new one is named by the heading its row presses to, takes
- * the text as its notes, and its roster is `run.occupantRows`.
+ * One keyed place, a key space or a keyed area of an adventure, as a place
+ * inside the one it sits in (`keyedParentId`: a keyed place, else the book's
+ * own), which is asked for first. A place of a book the transform does not list
+ * (`servesKeyed`) is not written. A held place, the library's own document and
+ * never a world copy, is not pressed again; one with no parent, or one whose
+ * parent no longer exists, is given it. One whose pair another book's place
+ * already stands as joins that place (`joinPaired`). A new one is named by the
+ * heading its row presses to, takes the text as its notes, stat lines and all,
+ * and its roster is `run.occupantRows`.
  * @param {string} bookId
  * @param {string} id the row's cookbook id
  * @param {object} run the places step's run state (`keyedRun`)
- * @returns {Promise<Actor|null>} the place, held, joined or made; null when its page did not match
+ * @returns {Promise<Actor|null>} the place, held, joined or made; null when its book is not listed or its page did not match
  */
 export async function writeKeyedRegionPlace(bookId, id, run) {
+  if (!listed(KEYED_SPEC, id)) return null;
   const { tally } = run;
   const cb = data.books.get(bookId);
   const e = cb.entries[id];

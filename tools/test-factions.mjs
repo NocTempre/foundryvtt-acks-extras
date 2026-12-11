@@ -16,6 +16,7 @@
  * Run: npm test
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { importingSource } from "./importer/importing-source.mjs";
 
 // --- the world the Foundry-bound modules load against -------------------------
@@ -479,12 +480,15 @@ standingStep = 0;
   // entry into a document has to go and read the printed name. A dropped call
   // here is invisible offline and names a whole book "NPC 1"… "NPC 63".
   const src = importingSource();
-  for (const fn of ["async function importAdventureActor", "export async function cookbookImportPoiPlaces", "async function importKeyedPlace", "async function cookbookImportFactions"]) {
+  for (const fn of ["async function importAdventureActor", "export async function cookbookImportPoiPlaces", "async function cookbookImportFactions"]) {
     const at = src.indexOf(fn);
     assert.ok(at > 0, `${fn} is still the name of the path this pins`);
     const body = src.slice(at, at + 12000);
     assert.ok(/name: printedNameOf\(|printedNameOf\(node/.test(body), `${fn} names its document from the page`);
   }
+  const transform = readFileSync(new URL("../scripts/importer/transforms/region-places.mjs", import.meta.url), "utf8");
+  const build = transform.slice(transform.indexOf("export function placeBuild"), transform.indexOf("\n}\n", transform.indexOf("export function placeBuild")));
+  assert.ok(build.length > 0 && /printedNameOf\(node/.test(build), "a keyed place is named from the page");
 }
 
 // --- strength: the unnamed people, counted --------------------------------------

@@ -6,24 +6,31 @@
  *
  * `REGION_PLACES` and `REGION_MARKETS` name the cookbook rows that stand on this
  * path: the region rows of the books that print a region (its overview and its
- * sites), the keyed place a book's region pairs with, and the market grids and
- * records. A row's build is the same whether or not it is listed (`placeBuild`,
- * `marketBuild`), so a book that prints one and is not listed yet is built the
- * same way; the lists are what a ratchet row's `sources` leaves out.
+ * sites), and the market grids and records. `KEYED_BOOKS` names the books whose
+ * keyed places (a key space and the keyed areas in it) stand on it, so the
+ * keyed-place step asks `servesKeyed` of each id and imports none from a book it
+ * does not list. A row's build is the same whether or not it is listed
+ * (`placeBuild`, `marketBuild`), so a book that prints one and is not listed yet
+ * is built the same way; the lists are what a ratchet row's `sources` leaves out.
  */
 import { printedNameOf } from "../printed-name.mjs";
 import { entryText } from "../prose.mjs";
 import { placeName } from "../market-profile-binding.mjs";
 import { isMapPlace } from "../poi-binding.mjs";
 import { readNameSpan } from "../text-spans.mjs";
+import { cookbookEntry, bookOf } from "../importing/state.mjs";
 
-/** The keyed places that stand on this path: a book's own place that a region site pairs with. */
-export const REGION_KEYED = Object.freeze(["ax1.l1"]);
+/**
+ * The books whose keyed places (a key space and the keyed areas in it) stand on
+ * this path, by book id. A plain object, so a suite can add its invented books
+ * for its run.
+ */
+export const KEYED_BOOKS = { ax1: true, ax2: true, ax3: true, ax4: true, ax5: true, ax6: true, jj: true, le: true };
 
 /**
  * The cookbook ids of the places this transform stands for: the region rows of
- * the books that print a region (an overview and sites), the map places a book
- * draws on its region map (settlements, then lairs), then the keyed places.
+ * the books that print a region (an overview and sites), and the map places a
+ * book draws on its region map (settlements, then lairs).
  */
 export const REGION_PLACES = Object.freeze([
   "ax1.site1", "ax1.site2", "ax1.site3", "ax1.site4", "ax1.site5", "ax1.site6",
@@ -43,7 +50,6 @@ export const REGION_PLACES = Object.freeze([
   "jj.lair27", "jj.lair30", "jj.lair31", "jj.lair32", "jj.lair33", "jj.lair35", "jj.lair37", "jj.lair38",
   "jj.lair39", "jj.lair40", "jj.lair41", "jj.lair45", "jj.lair46", "jj.lair47", "jj.lair48", "jj.lair49",
   "jj.lair50", "jj.lair51", "jj.lair52", "jj.lair53",
-  ...REGION_KEYED,
 ]);
 
 /**
@@ -56,13 +62,8 @@ export const REGION_MARKETS = Object.freeze([
   "ax3.mkt2", "ax3.mkt5", "ax3.mkt6", "ax3.mkt10", "ax3.mkt19", "ax3.mkt20", "ax3.mkt21",
 ]);
 
-/**
- * Whether a keyed place stands on this path. The router sends a region row here
- * by its group, and a keyed place only by this list.
- * @param {string} id
- * @returns {boolean}
- */
-export const isRegionKeyed = (id) => REGION_KEYED.includes(id);
+/** Whether the keyed place `id` belongs to a book listed in `KEYED_BOOKS`. */
+export const servesKeyed = (id) => KEYED_BOOKS[bookOf(cookbookEntry(id))] === true;
 
 /**
  * The executed node a row's records stand for, in the shape the binders read
