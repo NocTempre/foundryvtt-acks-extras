@@ -17,6 +17,7 @@ import { ladderRungs, classByKey, effectiveLevel } from "../classes/registry.mjs
 import { printedFrequencyText } from "../lib/magic-vocab.mjs";
 import { PROGRESSION_CLASSES, levelFactorLabel, nameWithSelections, capabilityForId, isCapabilityToken } from "../lib/vocab.mjs";
 import { docOf, elementOf, unset } from "../lib/util.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { modifierDisposition, isUnverified } from "../lib/typed-modifiers.mjs";
 import { QUICK_EFFECT_ACTIONS, quickEffectStatus } from "./quick-effects.mjs";
 import { ROLL_ACTIONS } from "./roll-editor.mjs";
@@ -406,6 +407,12 @@ export function createAbilitySheet(Base) {
     static TABS = { primary: { tabs: tabList, initial: tabList[0].id } };
 
     tabGroups = { primary: tabList[0].id };
+
+    /** @override Core's href-less tab anchors take no focus, so each draw puts the tab bar in the keyboard's reach. */
+    async _onRender(context, options) {
+      await super._onRender(context, options);
+      keyboardTabs(this.element);
+    }
 
     /** @override */
     async _prepareContext(options) {

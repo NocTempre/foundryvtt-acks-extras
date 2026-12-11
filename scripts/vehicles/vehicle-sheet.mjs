@@ -36,6 +36,7 @@ import { stationsFor, effectiveCrewRoles } from "./stations.mjs";
 import { routeActorDrop } from "./drop-dialog.mjs";
 import { fractionLabel } from "../lib/util.mjs";
 import { confirmDelete } from "../lib/confirm-delete.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { boardForBestPace, reboardLast } from "./boarding.mjs";
 import { explorationSpeedOf, getMemberActor } from "../formation/formation-model.mjs";
 import { STONE, encumbering6, isCurrency, stackCountOf } from "../lib/item-model.mjs";
@@ -131,6 +132,12 @@ export default class VehicleSheet extends RulesMixin(HandlebarsApplicationMixin(
 
   /** Where the next deploy files the vehicle: the site's place, a chosen one, or "" for none. */
   #deployParent = SITE_PARENT;
+
+  /** @override Core's href-less tab anchors take no focus, so each draw puts the tab bar in the keyboard's reach. */
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    keyboardTabs(this.element);
+  }
 
   async _prepareContext(options) {
     const context = await super._prepareContext(options);

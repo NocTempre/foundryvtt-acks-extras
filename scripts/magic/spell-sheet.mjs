@@ -31,6 +31,7 @@ import * as V from "../lib/vocab.mjs";
 import { vocabChoices, vocabLabel } from "../lib/magic-vocab.mjs";
 import { feetPerUnit } from "../lib/distance-units.mjs";
 import { docOf, makeLoc } from "../lib/util.mjs";
+import { keyboardTabs } from "../lib/tab-keys.mjs";
 import { areaExtent } from "./cast-area.mjs";
 import { corruptionKindOf, corruptionShown, corruptionTip } from "./spell-corruption.mjs";
 import { readCeremonyTables } from "./ceremony-tables.mjs";
@@ -320,6 +321,7 @@ export function createSpellSheet(Base) {
     /** @override */
     async _onRender(context, options) {
       await super._onRender(context, options);
+      keyboardTabs(this.element);
       wireRungs(this);
       this.#lockMirrored();
     }

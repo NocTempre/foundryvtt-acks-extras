@@ -8,7 +8,7 @@
   <div class="acks-lib-template-picture{{#if picture.none}} is-none{{/if}}">
     {{#if picture.none}}<span class="picture-none" aria-hidden="true">{{picture.alt}}</span>{{/if}}
     <img class="picture-img" src="{{picture.src}}" alt="{{picture.alt}}" data-action="editImage" data-edit="img"
-         {{#if editable}}tabindex="0" role="button"{{/if}}{{#if picture.tip}} data-tooltip-text="{{picture.tip}}"{{/if}} />
+         {{#if editable}}tabindex="0" role="button" data-keyboard-focus="true"{{/if}}{{#if picture.tip}} data-tooltip-text="{{picture.tip}}"{{/if}} />
   </div>
 
   {{!-- The optional BASE actor: drop a victim on the sheet to modify it

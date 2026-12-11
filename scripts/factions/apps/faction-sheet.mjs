@@ -39,6 +39,7 @@ import { liveRows } from "../../lib/group-logic.mjs";
 import { ORG_ACTIONS, actorExists, bindOfficerDrops, chartContext, hostLeaderLine, locationsContext, restoreHeldDrafts } from "../../lib/org-chart-ui.mjs";
 import { indexPlaces, wouldCycle } from "../../lib/place-logic.mjs";
 import { isLocation, occupantRow } from "../../lib/place.mjs";
+import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { docOf, escape as esc, makeLoc, refOf } from "../../lib/util.mjs";
 import { isGoods } from "../../lib/item-model.mjs";
 import { refuseGoods } from "../../lib/bundles.mjs";
@@ -555,6 +556,7 @@ export class FactionSheet extends PicksMixin(HandlebarsApplicationMixin(ActorShe
    */
   _onRender(context, options) {
     super._onRender?.(context, options);
+    keyboardTabs(this.element);
     bindOfficerDrops(this);
     restoreHeldDrafts(this);
     for (const el of this.element.querySelectorAll("[data-row-field]")) {

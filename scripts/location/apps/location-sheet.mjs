@@ -17,6 +17,7 @@
  */
 import { makeLoc, docOf, libStorage as storage } from "../../lib/util.mjs";
 import * as places from "../../lib/place.mjs";
+import { keyboardTabs } from "../../lib/tab-keys.mjs";
 import { droppedGoods } from "../../lib/bundles.mjs";
 import { variationDataOf, withVariations } from "../../equipment/variation-items.mjs";
 import { countView } from "../../lib/stack-count.mjs";
@@ -731,6 +732,7 @@ export class LocationSheet extends PicksMixin(HandlebarsApplicationMixin(ActorSh
   _onRender(context, options) {
     super._onRender(context, options);
     const root = this.element;
+    keyboardTabs(root);
     bindTradeTab(this);
     bindResearchTab(this);
     bindKeyingTab(this);
