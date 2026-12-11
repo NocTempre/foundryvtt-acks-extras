@@ -4881,3 +4881,24 @@ The owner: "I said the ratchet is to do 'just-in-time' migration and to stop try
 **Rejected.** Reading a welded name by a case boundary or a pattern (the interpretation this migration removes). A joiner of one letter (a name's edge moved by one letter would then leave a gap the table holds).
 
 **Cost.** All 46 classes, built through `importClasses` and rewritten through `cookbookUpdateClasses` over the reference books on stubbed writers, are identical to the commit before in name, image, system, effects and flags on both paths, except the three classes' tongue marker; their create and repair payloads state the page's list and no longer take a lending update, and the lending log counts one class where it counted four. Repair equals import as before, with no warning on either side. L3b (bta) remains.
+
+## 2026-12-11 — `repairEntries` reads a book only through a probe no picker row reaches, and leaves the ratchet with the delete-and-reimport branch it guards (M306)
+
+The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Earlier: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: df131f5b1 imported a ticked character the world lacks from `runEntryReimport` and rewrote the confirm's line by its text, so that `repairEntries` (M306) kept its tokens. Folding it back reaches M306, so the same change carries M306's whole migration. The rulings below are the ratchet-dodges phase's, not the owner's.
+
+**Ruled.**
+- **M306's one read is a readability probe.** `repairEntries` calls one listed reader, `readForImport` (M274), and tests only whether a node came back. It reads no field of the node and parses no stored string. The audit's `both` came from its holding that node, and the label for that is `source`, as for `cookbookAudit` and `cookbookDebug` (M320, M321), which read more of the node than M306 does. The row is re-labelled in a landing of its own, with its symbol untouched, as U002 was audited. Its sources stay `{"*":"*"}`. The true fill is `{}`, which is `stale`, as for M340.
+- **The branch the probe guards has no caller.** Only the picker's OK supplies ids. Every Monsters row the picker renders is an actor-kind entry or a family, which `monsterRepair` sends to `refill`, to `rewrite` or, for a character, to `pregens`. Over the shipped cookbook, 544 rows send none to the branch, and no id is shadowed. "Every kind gets an in-place write" (2026-11-04) left the branch no input; "Every rebuild control repairs in place, under the id each document holds; none deletes first" (2026-11-11) is the ruling it contradicted. The probe, the delete, the reimport, its confirm line, its `rebuilt` count and the picker's hammer mark leave. A Monsters row of a kind with no run is left and counted in `rebuildOnly`.
+- **The dispatcher has nothing to move onto records.** It holds no row for its callees' reads, as `repairActors`, `importMany` and `repairShelf` hold none. Their moves are their own rows' migrations (M279, M304, M307 and the importers').
+- **An absent character is imported where the characters are listed.** `repairEntries` asks `importedIdSet` and counts only the held in the confirm. It imports the rest on the first pass, as the adventure book's creatures step does. `repairPregens` stays the Judge's choice over held characters, and `runEntryReimport` goes back to one merged run.
+- **M306 leaves in the landing after its re-label**, by the no-read exit. No checker change. The 2026-12-11 M340 entry's probe line ("deleting … M306 (`both`) is still refused") reported the label as it stood. A `both` or `records` row still never leaves at no reads.
+
+**Rejected.**
+- The dispatcher waiting for its callees: the premise is false, as above, and a wave is not waited for.
+- A checker rule freeing a `both` row whose reader calls all go to listed symbols. Strongest counter, medium: it would need no re-label, but it frees a symbol that parses what its callee returns, and no rule tells a parser that looks words up in a table from plumbing.
+- A fill: `{}` is `stale`, and the dispatch's entries are its callees'.
+- The probe moved onto the entry press: a press call for a branch with no caller.
+- The import placed inside `repairPregens`: the book's creatures step would import twice.
+- Re-labelling M307, which carries the same probe in live code: its sources are audited, so the label frees nothing, and its migration stays with the change that touches it.
+
+**Cost.** A row's `reads` is re-stated on the change's word, and M306 stands deletable with its code standing between the two landings. The reviewer holds the label to the code (importer ROADMAP, "what its diff rule cannot see"). The picker's result loses `rebuilt`, which no reader used; a macro calling `cookbookReimportEntries` sees it gone.
