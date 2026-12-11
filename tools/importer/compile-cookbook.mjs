@@ -60,6 +60,9 @@ function readJsonIfAny(file) {
 
 const REGISTER = path.join(HERE, "..", "..", "register");
 
+/** The most letters a proficiency list's label line may open with ahead of the label itself (a name the page sets before the label's words). */
+const LABEL_LEAD = 40;
+
 /**
  * Args: an optional book id to compile alone, and `--out <dir>` to redirect
  * every write. The output dir is read back as well as written (prior compiles
@@ -5590,17 +5593,21 @@ async function compileClass(doc, entry, kindRow) {
       }
       // A listed book's list states its spans over the names alone, so a label the page sets in
       // several runs (none of them the whole label) is dropped run by run: the leading runs whose
-      // letters and digits are the label's.
+      // letters and digits end with the label's, whatever the line opens with ahead of it.
       const split = new Set();
       if (CLASS_FACTS_BOOKS[entry.book] && !listRuns.some((r) => r.str.trim() === spec.profList.label.trim())) {
         const want = fold(spec.profList.label);
         let seen = "";
+        const lead = [];
         for (const r of listRuns) {
-          if (seen.length >= want.length || !want.startsWith(seen + fold(r.str))) break;
+          lead.push(r);
           seen += fold(r.str);
-          split.add(r);
+          if (seen.endsWith(want)) {
+            for (const l of lead) split.add(l);
+            break;
+          }
+          if (seen.length > want.length + LABEL_LEAD) break;
         }
-        if (seen !== want) split.clear();
       }
       fields.profList = withFixes(listInstr, ppd, split.size ? split : null, strip.size ? strip : null);
     }
@@ -5932,9 +5939,8 @@ async function compileClass(doc, entry, kindRow) {
     abilitiesCellsOut = { rows: spec.abilitiesCells };
   }
 
-  // A class of a book whose classes state every fact by position (`CLASS_FACTS_BOOKS`) is refused
-  // where a text that holds a fact has no spans: the binder reads none of these classes' sentences.
-  if (CLASS_FACTS_BOOKS[entry.book]) {
+  // A class is refused where a text that holds a fact has no spans: the binder reads none of a class's sentences.
+  {
     const texts = classTexts(await executedFields());
     const afterLabel = (line) => (line.includes(":") ? line.slice(line.indexOf(":") + 1) : line);
     const missing = [];
@@ -5958,7 +5964,7 @@ async function compileClass(doc, entry, kindRow) {
       if (a.copies !== undefined && !Array.isArray(a.copies)) missing.push(`award ${i} states a \`copies\` pattern and no span`);
       if (!a.starting && a.at === undefined && !a.choice) missing.push(`award ${i} states no level (\`starting\` or an \`at\` span)`);
     });
-    if (spec.cleaves?.pattern) missing.push("it states a `cleaves.pattern`, where a listed book's classes state `reads.cleave`");
+    if (spec.cleaves?.pattern) missing.push("it states a `cleaves.pattern`, where a class states `reads.cleave`");
     const tplRows = (await executedFields()).templates?.rows ?? [];
     if (tplRows.some((r) => /\p{L}/u.test(profCellText(r.cells?.proficiencies))) && !spec.templateProfs) missing.push("its template rows hold a Proficiencies cell and state no `templateProfs`");
     const named = ((await executedFields()).templates?.rows ?? []).some((r) => /\p{L}/u.test(profCellText(r.cells?.template)));

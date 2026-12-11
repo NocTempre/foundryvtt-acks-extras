@@ -8,7 +8,7 @@
  * test-cookbook-coherence.
  */
 import assert from "node:assert";
-import { abilitySurfaceIndex, loadCookbook, preferredId, rebracket, refForPrintedName, tokenizeProfs } from "../../scripts/importer/importing.mjs";
+import { abilitySurfaceIndex, loadCookbook, preferredId, rebracket, refForPrintedName } from "../../scripts/importer/importing.mjs";
 import { abilityDocument, languageGrantPatch } from "../../scripts/importer/transforms/ability-effects.mjs";
 import { unreadAbility } from "../../scripts/importer/ability-press.mjs";
 import { printKey } from "../../scripts/importer/printed-name.mjs";
@@ -57,26 +57,6 @@ for (const [key, hit] of byKey) {
   assert.equal(fromMenu?.ref, hit.ref, `the two paths disagree about "${key}"`);
 }
 pass++;
-
-/* --- tokenizing a cell --- */
-
-const tok = (cell) => tokenizeProfs(cell, menu);
-
-check("a longer name outranks a short alias inside it", tok("Artificial Youth")[0]?.ref === "def.power.artificialYouth");
-check("a longer name is not eaten by a short alias at its head", tok("Crafting")[0]?.ref === "def.prof.crafting");
-check("a bare alias still resolves on its own", tok("Craft")[0]?.ref === "def.prof.artCraft");
-
-// The alias carries a truncation the books print with a period, so it must
-// consume the period AND refuse the longer word it abbreviates.
-const style = tok("Fighting Style Spec. (weapon & shield)Siege Engineering");
-check("an abbreviated name resolves through its alias", style[0]?.ref === "def.prof.fightingStyleSpecialization");
-check("the selection after the abbreviation survives", style[0]?.selection === "weapon & shield");
-check("the next entry in the same cell is still found", style[1]?.ref === "def.prof.siegeEngineering");
-const spelled = tok("Fighting Style Specialization (two-handed)");
-check("the unabbreviated form resolves and keeps its selection", spelled[0]?.ref === "def.prof.fightingStyleSpecialization" && spelled[0]?.selection === "two-handed");
-
-check("a rank digit is read", tok("Craft (armor-making) 3")[0]?.rank === 3);
-check("a cell reports the printed name, not the alias it matched", tok("Craft")[0]?.name === "Art/Craft");
 
 /* --- an NPC's printed name against the world's holdings -------------------- */
 const none = new Set();
@@ -154,10 +134,6 @@ const WITHHELD = [
 ];
 const keyed = abilitySurfaceIndex(WITHHELD);
 check("a withheld name is held by its locator, never by its neutral label", keyed.byPrintKey.get(printKey("Lore of the Drowned Fen"))?.ref === "def.prof.proficiency9" && !keyed.byKey.has("proficiency9"));
-const keyedCell = tokenizeProfs("Climbing, Lore of the Drowned Fen, Siege Engineering", keyed.menu);
-const heldRef = keyedCell.find((t) => t.ref === "def.prof.proficiency9");
-check("a template cell names the withheld definition with the page's own words", !!heldRef && heldRef.name === "Lore of the Drowned Fen" && keyedCell.some((t) => t.ref === "def.prof.siegeEngineering"), JSON.stringify(keyedCell));
-
 /* --- the tongues an ability buys are the page's figure, or nothing --------- */
 
 // Invented figures throughout: what is under test is the carrying, never the count.

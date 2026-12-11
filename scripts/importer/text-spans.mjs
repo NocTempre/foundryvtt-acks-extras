@@ -312,7 +312,7 @@ export function spanReader(texts) {
  * as messages naming the group and position, never a word: an unknown text, a
  * span that does not hold a whole figure or a table word, a weld record that does not hold (`weldNames`). Empty for a
  * sound row.
- * @param {object} reads `{attributes, requirements, cleave, raceCost, bonus, gains, tongues, common}` as the register authors it; `cleave` is also refused where a letter follows it (a phrase cut out of a longer one); an
+ * @param {object} reads `{attributes, requirements, cleave, raceCost, bonus (a whole figure or a number word), gains, tongues, common}` as the register authors it; `cleave` is also refused where a letter follows it (a phrase cut out of a longer one); an
  *   entry of `tongues` is a span over a proper name, or a weld record over a run of letters that joins names to a word beside them;
  *   `common` is the one span a class-meta row states, over the name of the common tongue (`classMeta.commonTongue` reads it)
  * @param {object} texts from `classTexts`
@@ -336,7 +336,7 @@ export function readsProblems(reads, texts) {
     if (SPAN_TEXTS.includes(key) && Number.isInteger(to) && to < text.length && isLetter(text[to])) out.push("cleave is followed by a letter");
   }
   if (reads.raceCost) figure("raceCost", reads.raceCost);
-  if (reads.bonus) figure("bonus", reads.bonus);
+  if (reads.bonus && countOf(read, reads.bonus) === null) out.push("bonus holds no count");
   if (reads.common) read.name(reads.common) === null && out.push("common holds no proper name");
   (reads.tongues ?? []).forEach((s, i) => {
     if (Array.isArray(s)) return void (read.name(s) === null && out.push(`tongues ${i} holds no proper name`));
@@ -379,7 +379,7 @@ export function classFacts(reads, texts) {
   const cleave = reads?.cleave ? reader.token(reads.cleave, CLEAVE_PHRASES) : {};
   if (cleave === null) blank.add("cleaves");
   const cleaves = { ...cleave };
-  const bonus = reads?.bonus ? reader.figure(reads.bonus) : 0;
+  const bonus = reads?.bonus ? countOf(reader, reads.bonus) : 0;
   if (bonus === null) blank.add("bonus");
   const awarded = [];
   const gain = (level, kind) => {
@@ -641,10 +641,16 @@ export function abilitiesCellProblems(entries, text) {
  * The one answer a class's proficiency list and a template's Proficiencies cell give to a printed name: the library
  * surface it spells (`byKey`), else the withheld name whose letters it carries (`byPrintKey`).
  * @param {{byKey: Map<string, object>, byPrintKey: Map<string, object>}} surfaces `abilitySurfaceIndex`
- * @returns {(name: string) => ({ref: string, name: string}|null)} the lookup `profCellProblems` and `readProfCell` take as `resolve`
+ * @returns {(name: string) => ({ref: string, name: string}|null)} the lookup (a withheld name's hit is named by the printed words) `profCellProblems` and `readProfCell` take as `resolve`
  */
 export function profNameResolver(surfaces) {
-  return (name) => surfaces.byKey.get(slug(name)) ?? surfaces.byPrintKey.get(printKey(name)) ?? null;
+  return (name) => {
+    const spelled = surfaces.byKey.get(slug(name));
+    if (spelled) return spelled;
+    // A withheld name's own label is neutral: the entry is named by the words the page prints.
+    const withheld = surfaces.byPrintKey.get(printKey(name));
+    return withheld ? { ...withheld, name } : null;
+  };
 }
 
 /** A printed name with its first letter capitalised: small-caps extraction lowercases a leading capital. */

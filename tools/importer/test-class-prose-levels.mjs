@@ -5,8 +5,7 @@
  * requirements, cleave rule and proficiency gains from a transform's recipe
  * (`catClassRecipe`), and its experience is priced from its class-creation
  * build against the world's builder tables (`buildXp`). A class that states its
- * proficiency schedule in sentences still reads it from them
- * (`proseGainSchedule`). The class repair keeps what a Judge typed into an
+ * proficiency schedule in sentences states it by spans (`reads.gains`). The class repair keeps what a Judge typed into an
  * unread cell (`REPAIR.class` `fillUnread`).
  *
  * Every paragraph and number here is invented; the build's allocation is the
@@ -16,7 +15,7 @@ import assert from "node:assert";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { bindClass, buildXp, proseGainSchedule } from "../../scripts/importer/importing.mjs";
+import { bindClass, buildXp } from "../../scripts/importer/importing.mjs";
 import { REPAIR, refreshPlan } from "../../scripts/importer/refresh.mjs";
 
 let pass = 0;
@@ -28,21 +27,6 @@ const ok = (label, cond, detail = "") => {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const rows = JSON.parse(fs.readFileSync(path.join(HERE, "..", "..", "register", "cat", "p13-p23-classes.json"), "utf8"));
 const spec = rows[0].class;
-
-/* --- the gain schedule ------------------------------------------------------------------- */
-
-// Welded the way extraction welds a run-in: label, value and the next label touch.
-const BODY =
-  "Proficiencies:She starts withthe Wayfaring proficiency, one general" +
-  "proficiency, and one class proficiency. She gains ageneral proficiency at 4th and 8th levels; and a classproficiency at 2nd and 7th levels.";
-
-const gains = proseGainSchedule(BODY);
-ok("the starting picks from a 'starts with' sentence", gains?.l1 === "C+G", JSON.stringify(gains));
-ok("'a general proficiency at' reads as a gain", gains.l4 === "G" && gains.l8 === "G", JSON.stringify(gains));
-ok("'and a class proficiency at' reads as one", gains.l2 === "C" && gains.l7 === "C", JSON.stringify(gains));
-const welded = proseGainSchedule("She gains an additionalgeneral proficiency at 3rd level, and anadditional class proficiency at 6th level.");
-ok("an 'additional' welded to its article still reads", welded?.l3 === "G" && welded?.l6 === "C", JSON.stringify(welded));
-ok("a 'starts with' naming one proficiency outright adds no pick", proseGainSchedule("She starts with the Wayfaring proficiency.") === null);
 
 /* --- the experience priced from the class's build ---------------------------------------- */
 

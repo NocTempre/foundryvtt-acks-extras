@@ -33,10 +33,9 @@ export {
   refillMonster, bindLegacyMonster, bindNpc,
 } from "./importing/monster.mjs";
 export {
-  abilitySurfaceIndex, tokenizeProfs, liftBookSpells, classGainsFor,
-  proseGainSchedule, buildXp, laddersForEntry, laddersFromSpec,
-  bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex, readTrainingCells, buildPaths,
-  parseTongues, parseBonusLanguages, syncHeldRaceTongues, importClasses, importTemplatePackages, cookbookUpdateClasses,
+  abilitySurfaceIndex, liftBookSpells, buildXp, laddersForEntry, laddersFromSpec,
+  bindClass, classRepertoireFor, classInvocationsFor, keyedTitleIndex,
+  syncHeldRaceTongues, importClasses, importTemplatePackages, cookbookUpdateClasses,
 } from "./importing/classes.mjs";
 export { gridLadders } from "./transforms/class-tables.mjs";
 export {

@@ -2,19 +2,17 @@
  * Stage 2 transform: the class-meta entries' nodes, from the staging records the
  * entry press puts for them (`entry-press.mjs` `pressEntry`). It reads records
  * only: it opens no book and matches no word. It carries the reads of the
- * proficiency-gains grid, the spell-repertoire pages, the invocation pages and
- * the Languages section's sentence, which `importing/classes.mjs` `classBuilder`
- * presses once per run and hands to `classGainsFor`, `classRepertoireFor` and
- * `classInvocationsFor`; the Languages section's node it reads itself
- * (`commonTongue`, by the span the entry states). A class's stored tables still
- * reach `readForImport` from `classBuilder`.
+ * spell-repertoire pages, the invocation pages and the Languages section's
+ * sentence, which `importing/classes.mjs` `classBuilder` presses once per run and
+ * hands to `classRepertoireFor` and `classInvocationsFor`; the Languages
+ * section's node it reads itself (`commonTongue`, by the span the entry states).
+ * A class's stored tables still reach `readForImport` from `classBuilder`.
  */
 import { nodeOfPress } from "./records.mjs";
 import { classTexts, spanReader } from "../text-spans.mjs";
 
-/** The cookbook ids this transform stands for: the four class-meta reads. */
+/** The cookbook ids this transform stands for: the three class-meta reads. */
 export const ENTRIES = new Set([
-  "def.classmeta.profGains",
   "def.classmeta.spellRepertoires",
   "def.classmeta.invocationLists",
   "def.classmeta.startingTongues",

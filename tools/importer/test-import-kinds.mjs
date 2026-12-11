@@ -301,7 +301,7 @@ const served = {
       "def.power.one": { name: "Power", book: "rr" },
       "def.skill.one": { name: "Skill", book: "rr" },
       "def.drawback.one": { name: "Drawback", book: "rr" },
-      "def.classmeta.profGains": { kind: "kind.classMeta", name: "Meta", book: "rr" },
+      "def.classmeta.spellRepertoires": { kind: "kind.classMeta", name: "Meta", book: "rr" },
       "def.constant.one": { kind: "kind.constant", name: "Constant", book: "rr" },
     },
   },
@@ -416,7 +416,7 @@ const OWNED = [
   ...Object.keys(TABLE_EXTRACTIONS).map((docId) => [docId, "Tables"]),
 ];
 const UNOWNED = [
-  "def.classmeta.profGains",
+  "def.classmeta.spellRepertoires",
   "def.constant.one",
   "def.class.ghost",
   "ax1.notes",

@@ -53,7 +53,7 @@ import { raceFacts } from "./axc-classes.mjs";
 import { readTrainingReads, trainingRowText } from "../training-terms.mjs";
 
 /** The books whose classes this transform serves: their entries state `reads`, `listProfs` and `abilitiesCells`. */
-export const BOOKS = Object.freeze({ dtc: true, axc: true, ax2: true, pc: true, hfh: true, bta: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
+export const BOOKS = Object.freeze({ rr: true, dtc: true, axc: true, ax2: true, pc: true, hfh: true, bta: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
 
 /** Whether `entry` is a class of a book listed in `BOOKS`. */
 export const serves = (entry) => BOOKS[entry?.book] === true;
@@ -83,7 +83,8 @@ export function proficiencyList({ entry, node, surfaces, id }) {
       const printed = text.slice(e.name?.[0], e.name?.[1]);
       const hit = e.ref !== undefined ? { ref: e.ref } : resolve(printed);
       if (hit && held.has(hit.ref)) continue;
-      unresolvedProfs.push(printed);
+      // The piece as printed: the name and, where the page brackets one, its selection.
+      unresolvedProfs.push(e.selection ? text.slice(e.name[0], e.selection[1] + 1) : printed);
       // A name the register states the library does not hold is expected to stay unresolved.
       if (e.unresolved !== true) drifted++;
     }

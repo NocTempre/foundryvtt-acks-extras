@@ -1,7 +1,6 @@
 /**
  * The combat-training binding: a class entry's `reads` into the training the
- * class item carries, a variant grid's path group, and what a class repair
- * names.
+ * class item carries, and what a class repair names.
  *
  * Fixture text is INVENTED: made-up classes and the plainest weapon names. A
  * test file is a repo file and ships no book text.
@@ -31,18 +30,6 @@ const changesOf = (fields, training = entry.training) => bindClass({ ...entry, t
 check("reads: the positions are read", trainingOf(changesOf({ trainingProse: text })), { weapons: ["club", "dagger"], armour: "unarmored", styles: ["dual", "twohanded", "weaponshield"] });
 check("no box text reads nothing", changesOf({}), null);
 check("an entry with no reads states no training", changesOf({ trainingProse: text }, {}), null);
-
-/* --- a variant grid's path group is named by the entry's declared heading -- */
-const gridRows = [
-  { label: "Lodge", key: "lodge", cells: { armour: "Armor", weapons: "Weapon Proficiencies", styles: "Styles" } },
-  { label: "Fenwick", key: "fenwick", cells: { armour: "Light", weapons: "sling, dagger", styles: "dual weapon" } },
-];
-const groupOf = (declared) =>
-  bindClass({ ...entry, training: declared }, { fields: { training: { rows: gridRows } } }, "def.class.inventedYak").system.paths[0];
-const named = groupOf({ labelHeader: "Lodge" });
-check("a declared heading names the group", [named.key, named.label], ["lodge", "Lodge"]);
-check("and the header line is no option of it", named.options.map((o) => o.key), ["fenwick"]);
-check("no heading declared: the generic group", [groupOf({}).key, groupOf({}).label], ["variant", "Variant"]);
 
 /* --- a class repair names no builder and no race link --------------------- */
 // The update merges, so a key the build leaves out stays on the document: the

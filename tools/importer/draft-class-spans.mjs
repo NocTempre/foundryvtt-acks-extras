@@ -24,12 +24,9 @@
  * `w`, digit runs `9`); the covered words are written only under `--words`, for a
  * reviewer who checks them against the page. A group the proof (`readsProblems`,
  * `profCellProblems`) refuses is moved to `refused` with its problems. `parity`
- * says, per fact, whether reading the drafted spans gives what the binder's
- * readers give on the same text; `oracle` says, per group a register row already
- * states, whether the draft is that row.
- *
- * The matchers beside `parity` mirror the binder's own (`importing/classes.mjs`),
- * which are not exported, and `parity` is what keeps a mirror honest.
+ * says, per fact, whether the drafted spans read what the drafter's own matchers
+ * found and which proofs they pass; `oracle` says, per group a register row
+ * already states, whether the draft is that row.
  *
  * Usage: node tools/importer/draft-class-spans.mjs <out.json> [--words] (--book <id> | <entry id>...)
  */
@@ -228,8 +225,7 @@ function weaponName(raw) {
  * @param {object} c.entry the class's cookbook entry
  * @param {object} c.node the executed class entry
  * @param {object} c.surfaces `abilitySurfaceIndex`
- * @param {{proseGainSchedule: Function, parseTongues: Function, parseBonusLanguages: Function, tokenizeProfs: Function,
- *   readTrainingCells: Function, takeProse: Function, intFrom: Function, abilityAwards: Function}} c.readers the binder's own readers, for `parity`
+ * @param {{takeProse: Function, intFrom: Function}} c.readers the helpers the drafter takes from the importer
  * @param {boolean} [c.words] write the covered words beside each span
  * @param {string[]} [c.cleavePatterns] the cleave patterns other class entries state, tried where this entry states none
  * @returns {object} `{reads, listProfs, templateProfs, templateNames, abilitiesCells, proposed, refused, dropped, notes, trace, parity, oracle}`
@@ -437,7 +433,6 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
     });
     d.parity.abilitiesCells = {
       problems: rows.flatMap((r, i) => abilitiesCellProblems(r.entries, r.text).map((m) => `row ${i} ${m}`)),
-      mirrorsReader: JSON.stringify(drafted) === JSON.stringify(readers.abilityAwards({ values }, surfaces)),
     };
   }
 
@@ -477,9 +472,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
       // A run of words the library names no row for is an entry the register must give a `ref`.
       const rows = [...entries.map(({ ref, ...e }) => e), ...skipped.map(([a, b]) => ({ name: [a, b], unresolved: true }))].sort((x, y) => x.name[0] - y.name[0]);
       d.templateProfs.rows.push(rows);
-      const today = readers.tokenizeProfs(row.cells.proficiencies, surfaces.menu);
-      const same = today.length === entries.length && today.every((t, k) => t.ref === entries[k].ref && t.rank === (entries[k].rank ? Number(text.slice(...entries[k].rank)) : 1) && t.selection === (entries[k].selection ? text.slice(...entries[k].selection).replace(/\s+/g, " ") : ""));
-      d.parity.templateProfs.push({ row: i, entries: entries.length, unresolvedRuns: skipped.length, mirrorsTokenizer: same, problems: profCellProblems(rows, text, { resolve }) });
+      d.parity.templateProfs.push({ row: i, entries: entries.length, unresolvedRuns: skipped.length, problems: profCellProblems(rows, text, { resolve }) });
     });
   }
 
@@ -508,8 +501,6 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
       const m = re.exec(styles);
       if (m) row.styles.push({ at: m.indices[0], shape: maskOf(styles.slice(...m.indices[0])) });
     }
-    const read = readers.readTrainingCells(r.cells);
-    row.mirrorsReader = new Set(row.weapons.map((w) => weaponName(weapons.slice(...w.at)))).size === read.weapons.length && (row.armour !== null) === (read.armour !== "") && row.styles.length === read.styles.length;
     paths.push(row);
   }
   if (paths.length) d.proposed.paths = paths;
@@ -527,16 +518,10 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
   }
   const read = classFacts(d.reads, texts);
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-  const tongues = readers.parseTongues(body);
-  const gainsToday = readers.proseGainSchedule(body);
   Object.assign(d.parity, {
     keyAttributes: same(read.keyAttributes, todayAttributes),
     requirements: same(read.requirements, todayRequirements),
     cleaves: borrowed ? "the entry states no pattern; the draft borrowed one" : same(read.cleaves, todayCleaves),
-    gains: same((read.gains ?? []).map((g) => `${g.atLevel}:${g.kind}`).sort(), gainKindsOf(gainsToday)),
-    // The binder's reader needs the race's runin; a class that prints none is read by the spans alone.
-    tongues: !tongues && read.tongues.length ? "the binder's reader reads none (no runin)" : same(read.tongues, tongues?.granted ?? []),
-    bonusLanguages: (d.proposed.bonus?.value ?? 0) === readers.parseBonusLanguages(body),
     blank: read.blank,
   });
   if (d.listProfs) {
@@ -564,7 +549,7 @@ export function draftClass({ entry, node, surfaces, readers, words = false, clea
 /**
  * Opens the class entries of the compiled cookbook over this machine's reference PDFs, with the library's
  * surface index and the class-meta nodes the binder is handed. Dev-harness only.
- * @returns {Promise<{entries: Map<string, object>, execute: (id: string) => Promise<object>, surfaces: object, readers: object, gainsOf: (name: string) => object|null}>}
+ * @returns {Promise<{entries: Map<string, object>, execute: (id: string) => Promise<object>, surfaces: object, readers: object}>}
  */
 export async function openWorld() {
   const noop = () => {};
@@ -593,28 +578,12 @@ export async function openWorld() {
     if (!caches.has(e.book)) caches.set(e.book, new Map());
     return executeEntry(books.get(e.book), classBook, registers, id, { pageCache: caches.get(e.book), skipOps: ["art"] });
   };
-  const gainsNode = await execute("def.classmeta.profGains");
   const tonguesNode = await execute("def.classmeta.startingTongues");
   return {
-    entries, execute, classes, data, gainsNode, tonguesNode,
+    entries, execute, classes, data, tonguesNode,
     surfaces: classes.abilitySurfaceIndex(),
-    gainsOf: (name) => classes.classGainsFor(gainsNode, name),
-    readers: {
-      proseGainSchedule: classes.proseGainSchedule, parseTongues: classes.parseTongues, parseBonusLanguages: classes.parseBonusLanguages,
-      tokenizeProfs: classes.tokenizeProfs, readTrainingCells: classes.readTrainingCells, abilityAwards: classes.abilityAwards,
-      takeProse, intFrom,
-    },
+    readers: { takeProse, intFrom },
   };
-}
-
-/** The gains today's reader states as `level:kind`, sorted: its cells name a class gain `C` and a general one `G`. */
-function gainKindsOf(cells) {
-  const out = [];
-  for (const [key, cell] of Object.entries(cells ?? {})) {
-    if (String(cell).includes("C")) out.push(`${parseInt(key.slice(1), 10)}:class`);
-    if (String(cell).includes("G")) out.push(`${parseInt(key.slice(1), 10)}:general`);
-  }
-  return out.sort();
 }
 
 /** The per-fact counts a draft reports to the console. */

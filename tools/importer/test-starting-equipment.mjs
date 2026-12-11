@@ -6,7 +6,7 @@
  * No book text is reproduced. The names below are invented.
  */
 import assert from "node:assert";
-import { liftBookSpells, buildPaths, readTrainingCells, classRepertoireFor, templateOption } from "../../scripts/importer/importing.mjs";
+import { liftBookSpells, classRepertoireFor, templateOption } from "../../scripts/importer/importing.mjs";
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -40,40 +40,6 @@ check("a bracketed prayer book reads the same way", liftBookSpells([{ name: "Wax
 check("a counted load in a bracket is not a library", liftBookSpells([{ name: "Tallow spellbook (with 2 candles)", note: "" }]).length === 0);
 check("a book bracket that does not open with 'with' is a note", liftBookSpells([{ name: "Tallow spellbook (blank)", note: "" }]).length === 0);
 check("a bracket on something that is no book is a note", liftBookSpells([{ name: "oilskin coat (with hood)", note: "" }]).length === 0);
-
-/* --- A class's PATH GROUPS --------------------------------------------------- */
-//
-// A spread whose training differs per variant prints a grid, not a sentence, so
-// there is no paragraph to read. Each row becomes one option of a group, and a
-// class's starting templates are a group of the same kind.
-const GRID = [
-  { label: "Region", key: "region", cells: { armour: "Armor Proficiencies", weapons: "Weapon Proficiencies", styles: "Fighting Style Proficiencies" } },
-  { label: "Fenmark", key: "fenmark", cells: { armour: "Medium Light Very Light", weapons: "Mace, dagger, spear", styles: "Weapon and shield two-handed weapon" } },
-  { label: "Tideholds", key: "tideholds", cells: { armour: "Light Very Light", weapons: "sling, short sword", styles: "dual weapon" } },
-];
-const groups = buildPaths(GRID, "Region", true);
-check("the grid's own header line is not an option", groups[0].options.length === 2);
-check("a variant group is built from the rows", groups[0].key === "region" && groups[0].options[0].label === "Fenmark");
-check("a class's starting templates are a group too", groups[1].source === "templates" && groups[1].options.length === 0);
-check("a class with no templates gets no templates group", buildPaths(GRID, "Region", false).length === 1);
-check("a class with neither gets no groups at all", buildPaths([], "", false).length === 0);
-
-// The armour column names every rung it permits, so the answer is the heaviest.
-const north = readTrainingCells(GRID[1].cells);
-check("the heaviest rung named is the answer", north.armour === "medium");
-check("a lighter row is not dragged up by its neighbour", readTrainingCells(GRID[2].cells).armour === "light");
-check("styles are read as the grant vocabulary", north.styles.join(",") === "twohanded,weaponshield");
-check("weapons come through as names", north.weapons.includes("mace") && north.weapons.includes("spear"));
-// PER-OPTION DATA STAYS ON THE OPTION. Every region here permits medium; the
-// value is still written on each, so a custom path — or a printing that
-// differs — has somewhere to say otherwise.
-const same = buildPaths(
-  [GRID[0], GRID[1], { ...GRID[1], label: "Elsewhere", key: "elsewhere" }],
-  "Region",
-  false,
-);
-check("a value every option shares is still written on each",
-  same[0].options.every((o) => o.training.armour === "medium"));
 
 // --- a title's own "and" (every title below is invented) ---
 const known = (n) => ["mend pot and pan", "quiet step"].includes(String(n).toLowerCase());

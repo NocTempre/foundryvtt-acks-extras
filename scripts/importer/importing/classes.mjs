@@ -9,9 +9,7 @@ import { BUILDER_DOC_ID, baseXpCost, xpSchedule } from "../../classes/builder-lo
 import { entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
 import { printedNameOf, printKey } from "../printed-name.mjs";
-import { ATTRIBUTE_TOKENS } from "../text-spans.mjs";
 import { catClassRecipe } from "../transforms/cat-classes.mjs";
-import { textClassRecipe } from "../transforms/text-classes.mjs";
 import { templateAbilities, withoutProfCells, setTemplateAbilities } from "../transforms/template-profs.mjs";
 import { templateGear, withoutGearCells, setTemplateGear } from "../transforms/template-gear.mjs";
 import { classFactsRecipe, serves as servesClassFacts } from "../transforms/class-facts.mjs";
@@ -40,28 +38,17 @@ import { notifyFault, notifyGuidance } from "../../lib/notify.mjs";
 /*  Classes (kind.class → acks-extras.class)    */
 /* -------------------------------------------- */
 
-/** "Key Attribute:.............STR" → "STR" (label and dot leaders off). */
-const stripBullet = (s) => String(s ?? "").replace(/^[^:]*:/, "").replace(/^[.\s]+/, "").trim();
-
 /** Small-caps extraction lowercases a leading cap ("overlord") — restore it. */
 const capFirst = (s) => {
   const t = String(s ?? "").trim();
   return t ? t[0].toUpperCase() + t.slice(1) : "";
 };
 
-/** Split a printed list on commas that are not inside parentheses. */
-const splitList = (s) =>
-  String(s ?? "")
-    .split(/,(?![^(]*\))/)
-    .map((x) => x.replace(/\s+/g, " ").trim())
-    .filter(Boolean);
-
 /**
  * Can a printed name-list on a class spread award this entry? A class's
  * Proficiency List and a template's Proficiencies cell never name a LANGUAGE
- * (the taxonomy is its own tree), so languages stay out of both tokenizers: a
- * short language name would claim the head of a cell that belongs to something
- * else, which the greedy longest-first match cannot undo.
+ * (the taxonomy is its own tree), so languages stay out of both: a
+ * short language name would answer a name that belongs to something else.
  */
 const isAwardableByName = (entry) => !NON_ABILITY_KINDS.has(entry?.kind) && entry?.kind !== "kind.language";
 
@@ -77,8 +64,8 @@ const isAwardableByName = (entry) => !NON_ABILITY_KINDS.has(entry?.kind) && entr
  * A definition that withholds its printed name (its name instruction a
  * `heading` read by `hash`) has no surface to spell. It answers to the key of
  * that name's letters instead: `byPrintKey` holds it by the hash, and `menu`
- * carries it as a row with `hash` and an empty surface, which `tokenizeProfs`
- * tests against the words a cell opens with.
+ * carries it as a row with `hash` and an empty surface, which no spelled name
+ * answers to.
  *
  * @returns {{byKey: Map<string, {ref: string, name: string, ambiguous: boolean, ids: string[]}>,
  *           byPrintKey: Map<string, {ref: string, name: string, ambiguous: boolean, ids: string[]}>,
@@ -132,101 +119,6 @@ export function abilitySurfaceIndex(entries = null) {
   return { byKey, byPrintKey, menu };
 }
 
-/** The most words a withheld name is tried over at the head of a cell. */
-const KEYED_NAME_WORDS = 8;
-
-/**
- * The menu row a cell's opening words answer by the key of their letters, with
- * how many characters those words take (trailing punctuation left in the
- * cell), or null. The longest run of words is tried first. The row is named
- * with the words as the page prints them, since its own name is a label.
- */
-function keyedHead(rest, keyed) {
-  // A name opens on a letter or digit, as a spelled surface does; a separator
-  // ahead of it is skipped by the caller, never counted into the name.
-  if (!keyed.length || !/^[\p{L}\p{N}]/u.test(rest)) return null;
-  const words = rest.split(" ");
-  for (let k = Math.min(KEYED_NAME_WORDS, words.length); k > 0; k--) {
-    const span = words.slice(0, k).join(" ").replace(/[^\p{L}\p{N}]+$/u, "");
-    const key = printKey(span);
-    if (!key) continue;
-    const m = keyed.find((row) => row.hash === key);
-    if (m) return { ...m, name: span, len: span.length };
-  }
-  return null;
-}
-
-/** One printed name as a regex literal. */
-const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/**
- * A lenient matcher for one printed surface: letters with elastic spacing,
- * because real extraction welds words together.
- *
- * An ALIAS is a truncation the books print with a period after it, so it must
- * not claim the head of the longer word it abbreviates, and it consumes the
- * period, or the selection that follows is never seen.
- */
-const lenientRe = (surface, { alias = false } = {}) =>
-  new RegExp(
-    "^" + String(surface).trim().split(/\s+/).map(escapeRe).join("\\s*") + (alias ? "(?![a-z])\\.?" : ""),
-    "i",
-  );
-
-/**
- * Tokenize a template's Proficiencies cell: greedy longest-known-name match,
- * then an optional rank digit and an optional parenthesized selection.
- * A selected entry run straight into the next entry's name (RR p. 25) →
- * two entries. Text that matches nothing is skipped a glyph at a time and
- * accumulated on the preceding entry, where it is dropped on the way out —
- * the cell keeps only what resolved.
- */
-export function tokenizeProfs(cellText, menu) {
-  const out = [];
-  let rest = String(cellText ?? "").replace(/\s+/g, " ").trim();
-  let guard = 40;
-  // A withheld name is tried before any spelled one: a shorter surface must
-  // not claim the head of the words it is printed with.
-  const keyed = menu.filter((m) => m.hash);
-  const spelled = keyed.length ? menu.filter((m) => !m.hash) : menu;
-  while (rest && guard-- > 0) {
-    let hit = keyedHead(rest, keyed);
-    for (const m of hit ? [] : spelled) {
-      const match = lenientRe(m.surface, { alias: m.alias }).exec(rest);
-      if (match) {
-        hit = { ...m, len: match[0].length };
-        break;
-      }
-    }
-    if (!hit) {
-      // Skip one glyph and keep scanning; the skipped prefix is preserved.
-      const stray = rest[0];
-      rest = rest.slice(1);
-      if (out.length && stray.trim()) out[out.length - 1].tail = (out[out.length - 1].tail ?? "") + stray;
-      continue;
-    }
-    rest = rest.slice(hit.len).trim();
-    // The rank sits on either side of the selection (RR p. 82).
-    const takeRank = () => {
-      const m = /^(\d)\b/.exec(rest);
-      if (!m) return null;
-      rest = rest.slice(m[0].length).trim();
-      return parseInt(m[1], 10);
-    };
-    let rank = takeRank();
-    const sel = /^\(([^)]*)\)/.exec(rest);
-    if (sel) rest = rest.slice(sel[0].length).trim();
-    if (rank == null && sel) rank = takeRank();
-    out.push({
-      ref: hit.ref,
-      name: hit.name,
-      rank: rank ?? 1,
-      selection: sel ? sel[1].replace(/\s+/g, " ").trim() : "",
-    });
-  }
-  return out.map(({ tail, ...e }) => e);
-}
-
 /**
  * Move a book's printed contents out of its NAME and into the template's spell
  * list. Mutates the matched item (its name is cut back to the book, and the
@@ -277,47 +169,6 @@ export function liftBookSpells(items, { known = null } = {}) {
     }
   }
   return spells;
-}
-
-/** The Proficiencies Gained per Level row for one class, from the executed
- *  classMeta grid: `{l1: "c+ G", …}` keyed by the class's printed name. */
-export function classGainsFor(gainsNode, className) {
-  const rows = gainsNode?.fields?.gains?.rows ?? [];
-  return rows.find((r) => slug(r.label) === slug(className))?.cells ?? null;
-}
-
-/**
- * The same `{l4: "C", l5: "G", …}` cell shape parsed from a spread's own
- * "Proficiency Progression" prose: the RR grid names only RR's classes, while
- * another book's class states its schedule in sentences. Seams are loose `\s*`
- * because extraction joins can drop or add spaces around digits.
- */
-export function proseGainSchedule(body) {
-  const text = String(body ?? "");
-  const cells = {};
-  const add = (lvl, tag) => {
-    if (!Number.isInteger(lvl) || lvl < 1) return;
-    const key = `l${lvl}`;
-    if (!String(cells[key] ?? "").includes(tag)) cells[key] = cells[key] ? `${cells[key]}+${tag}` : tag;
-  };
-  // Anchored to the SELECT sentence: a plain first-level phrase also opens
-  // damage-ladder sentences. A spread may instead state the starting picks as
-  // what the class "starts with".
-  const start =
-    /at\s*1\s*st\s*level\s*,?[^.]{0,40}?select\s*one[^.]{0,240}/i.exec(text)?.[0] ??
-    /starts\s*with[^.]{0,60}?\bone\s*(?:general|class)\s*proficienc[^.]{0,80}/i.exec(text)?.[0] ??
-    "";
-  if (/one\s*class\s*proficienc/i.test(start)) add(1, "C");
-  if (/one\s*general\s*proficienc/i.test(start)) add(1, "G");
-  // The level list can run to several entries: capture the whole span, then
-  // read every number. The gain is "an additional" one or plainly "a" one;
-  // "one" is the starting sentence's word and is never read here.
-  const later = /(?:additional|\ban?)\s*(class|general)\s*proficienc\w*\s*at\s*((?:\d+\s*(?:st|nd|rd|th)\s*(?:,|and|\s)*)+)level/gi;
-  for (const m of text.matchAll(later)) {
-    const tag = m[1].toLowerCase() === "class" ? "C" : "G";
-    for (const g of m[2].matchAll(/\d+/g)) add(parseInt(g[0], 10), tag);
-  }
-  return Object.keys(cells).length ? cells : null;
 }
 
 /**
@@ -421,80 +272,47 @@ export function editionName(name, edition) {
 export const editionKey = (key, edition) => (edition ? `${key}-${edition}` : key);
 
 /**
- * The awards a progression's abilities column names. Each comma-separated
- * name is one award at its rung's level: a fixed grant of the library power it
- * names whole (parenthetical included), else a name-only award, which a sheet
- * lists and a grant skips. A power wins over a same-named proficiency; a name
- * two powers carry is never guessed at: it stays name-only and the note says
- * so.
- * @param {{values: Array<{atLevel: number, text: string}>}|undefined} ladder the abilities column
- * @param {{byKey: Map<string, {ids: string[]}>, byPrintKey: Map<string, {ids: string[]}>}} surfaces `abilitySurfaceIndex`
+ * What a class that states no facts takes: every field a recipe may carry, empty. A class built without a recipe
+ * (a bookless stub, a test's invented class) is the human default with nothing read.
  */
-export function abilityAwards(ladder, surfaces) {
-  const out = [];
-  for (const rung of ladder?.values ?? []) {
-    for (const printed of splitList(rung.text)) {
-      if (/^[-–—]$/.test(printed)) continue;
-      const hit = surfaces.byKey.get(slug(printed)) ?? surfaces.byPrintKey.get(printKey(printed));
-      const powers = (hit?.ids ?? []).filter((x) => x.startsWith("def.power."));
-      const ref = powers.length === 1 ? powers[0] : "";
-      out.push({
-        atLevel: rung.atLevel,
-        kind: "fixed",
-        ref,
-        name: ref ? "" : capFirst(printed),
-        note: powers.length > 1 ? "several powers carry this name" : "",
-      });
-    }
-  }
-  return out;
-}
+const NO_FACTS = Object.freeze({
+  levels: [], ladders: [], gridLadders: [], slotRows: [], saves: [], attack: [], keyAttributes: [], requirements: [],
+  cleaves: {}, gains: null, skills: [], classProfs: [], unresolvedProfs: [], awardAt: [], abilities: [], templateNames: [],
+  paths: [], bonus: 0, languages: null, priced: null,
+});
 
 /**
- * Bind one executed class entry to `acks-extras.class` item data. Everything
- * numeric or listed comes from `node`, the reader's own book; an import never
- * calls this with a null node (`readForImport` passes the entry over).
- * `opts.gains` is this class's Proficiencies-Gained-per-Level row — each C
- * becomes a class-proficiency ChoiceSpec award, each G a general one. A recipe
- * states its gains already as `{atLevel, kind}` (`class` or `general`).
+ * Bind one executed class entry to `acks-extras.class` item data. The class's facts
+ * (its levels, ladders, slot rows, saves, attack throws, key attributes, requirements,
+ * cleave rule, proficiency gains, skills, proficiency list, awards' levels, tongues, the
+ * count of open language picks, template names and path groups) are the `recipe`'s: a stage 2
+ * transform stated them by position (`classFactsRecipe`, `catClassRecipe`), and this binder
+ * reads no table cell, sentence or list of the class itself. It takes from the node only
+ * what it carries whole: the class's name, description, hit die, maximum level, the template
+ * rows' bands and castes, and the training box's text. `opts.recipe` null is a class that
+ * states nothing. An import never calls this with a null node (`readForImport` passes the
+ * entry over).
  * A template's `items`, `spells`, coin and encumbrance leave blank: a class's
  * Starting Equipment is written by `setTemplateGear`.
- *
- * `opts.recipe` is a stage 2 transform's facts for a class whose progression is
- * a stored table set (`catClassRecipe`): its levels, ladders, slot rows,
- * requirements, key attributes, cleave rule, proficiency gains and skills are
- * taken as given, and the class's own sentences are read for none of them.
- * A recipe that states `facts` (`classFactsRecipe`) takes more: its saves,
- * attack throws, class proficiency list and the awards of its abilities column
- * too, and its template names and annotations and its path groups; the class's
- * own tables and sentences are read for none of them.
  */
 export function bindClass(
   entry,
   node,
   id,
-  { gains = null, commonName = null, spellTitles = null, printedRepertoire = null, recipe = null } = {},
+  { commonName = null, spellTitles = null, printedRepertoire = null, recipe = null } = {},
 ) {
   const cite = entry.cite ?? "";
   const f = node?.fields ?? {};
   const edition = entry.meta?.edition ?? "";
+  const facts = { ...NO_FACTS, ...(recipe ?? {}) };
   // Body fields arrive one per page (`body61`) or one per page-column
-  // (`body61c0`, `body61c1`) — emission order is reading order either way.
-  const bodyParts = Object.entries(f)
-    .filter(([k, v]) => /^body\d+(?:c\d+)?$/.test(k) && typeof v === "string")
-    .map(([, v]) => v);
-  const body = bodyParts.join(" ");
+  // (`body61c0`, `body61c1`); a class with none is bookless.
+  const hasBody = Object.entries(f).some(([k, v]) => /^body\d+(?:c\d+)?$/.test(k) && typeof v === "string" && v !== "");
 
-  /* Fixed column vocabulary; anything else a progression table carries is a
-   * named LADDER. */
-  const FIXED_COLS = new Set(["xp", "title", "hd", "band", "attackBand", "paralysis", "death", "blast", "implements", "spells", "attackThrow", "s1", "s2", "s3", "s4", "s5", "s6"]);
-
-  const levels = [];
-  const ladderMap = new Map(); // colKey → rungs
+  const levels = [...facts.levels];
   const slotRowsBy = {}; // s: single tradition; a/d: a two-tradition class's pair
   // Slot columns: s1..s6 (single tradition) or a1..a6 / d1..d6 (a
-  // two-tradition class's arcane and divine groups); any other non-fixed
-  // column of a progression row is a named ladder.
+  // two-tradition class's arcane and divine groups).
   const pushSlots = (level, cells) => {
     const perPrefix = { s: {}, a: {}, d: {} };
     const any = { s: false, a: false, d: false };
@@ -509,96 +327,25 @@ export function bindClass(
       if (any[p]) (slotRowsBy[p] ??= []).push({ atLevel: level, ...perPrefix[p] });
     }
   };
-  // A recipe that states `facts` has read every table and sentence of the class itself.
-  const stated = recipe?.facts === true;
-  if (recipe) {
-    levels.push(...recipe.levels);
-    for (const { key, values } of recipe.ladders) ladderMap.set(key, values);
-  }
-  for (const row of stated ? [] : (f.progression?.rows ?? [])) {
-    const level = intFrom(row.label);
-    if (level == null) continue;
-    // A level past the page's printed maximum whose experience the page does
-    // not print is open only to a state outside the class; it is no rung.
-    if (typeof f.maximumLevel === "number" && level > f.maximumLevel && intFrom(row.cells.xp) == null) continue;
-    levels.push({
-      level,
-      xp: intFrom(row.cells.xp),
-      title: capFirst(row.cells.title),
-      hd: String(row.cells.hd ?? "").replace(/\*/g, "").trim(),
-    });
-    for (const [key, cell] of Object.entries(row.cells)) {
-      if (/^[sad][1-6]$/.test(key) || FIXED_COLS.has(key)) continue;
-      const rungs = ladderMap.get(key) ?? [];
-      rungs.push({ atLevel: level, value: intFrom(cell), text: String(cell).trim() });
-      ladderMap.set(key, rungs);
-    }
-    pushSlots(level, row.cells);
-  }
-  // A class whose spell slots are printed in a table of their own reads them
-  // from its rows, read as the progression's slot columns are, at the levels
-  // the class has.
-  for (const row of recipe ? recipe.slotRows : (f.slots?.rows ?? [])) {
+  // The slot rows stated at the levels the class has.
+  for (const row of facts.slotRows) {
     const level = intFrom(row.label);
     if (level != null && levels.some((r) => r.level === level)) pushSlots(level, row.cells);
   }
-  // A standalone skill-progression table contributes its columns as ladders
-  // keyed by column.
-  for (const row of stated ? [] : (f.skillTable?.rows ?? [])) {
-    const level = intFrom(row.label);
-    if (level == null) continue;
-    for (const [key, cell] of Object.entries(row.cells)) {
-      if (key === "band" || FIXED_COLS.has(key)) continue;
-      const rungs = ladderMap.get(key) ?? [];
-      rungs.push({ atLevel: level, value: intFrom(cell), text: String(cell).trim() });
-      ladderMap.set(key, rungs);
-    }
-  }
   levels.sort((a, b) => a.level - b.level);
   // What priced a recipe's experience column, for the provenance flag.
-  const priced = recipe?.priced ?? null;
-  const ladders = [...ladderMap.entries()].map(([key, values]) => ({
+  const priced = facts.priced;
+  const ladders = facts.ladders.map(({ key, values }) => ({
     key,
     label: key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase()),
     values,
   }));
-
-  // A grid keyed on a name rather than a level — see `gridLadders`.
-  ladders.push(...gridLadders(f.rebuking, "rebuke"));
-
-  // One combined attack-and-saves table, or a split pair — read whichever
-  // exists. A table may print the attack sub-table with its OWN level column
-  // (`attackBand`): the attack rows band by it, and where it is dashed out the
-  // save band still stands on its own.
-  const saves = stated ? [...recipe.saves] : [];
-  const attack = stated ? [...recipe.attack] : [];
-  for (const tableKey of stated ? [] : ["attackSaves", "savesTable", "attackTable"]) {
-    for (const row of f[tableKey]?.rows ?? []) {
-      const band = row.cells.band ?? { min: intFrom(row.label), max: intFrom(row.label) };
-      if (band?.min == null) continue;
-      const minLevel = band.min;
-      const maxLevel = band.max ?? band.min;
-      if (row.cells.paralysis != null || row.cells.death != null) {
-        saves.push({
-          minLevel, maxLevel,
-          paralysis: row.cells.paralysis ?? null,
-          death: row.cells.death ?? null,
-          blast: row.cells.blast ?? null,
-          implements: row.cells.implements ?? null,
-          spells: row.cells.spells ?? null,
-        });
-      }
-      const aband = "attackBand" in row.cells ? row.cells.attackBand : band;
-      if (row.cells.attackThrow != null && aband?.min != null) {
-        attack.push({ minLevel: aband.min, maxLevel: aband.max ?? aband.min, throw: row.cells.attackThrow });
-      }
-    }
-  }
+  // A grid keyed on a name rather than a level keeps its printed labels (`gridLadders`).
+  ladders.push(...facts.gridLadders);
 
   // Casting traditions: the chef classifies (key/kind/repertoire — structure);
-  // every slot count comes from the progression grid's numbered columns. With
-  // one tradition the plain columns serve it; a two-tradition pair each take
-  // their own prefixed group.
+  // every slot count comes from the stated slot rows. With one tradition the
+  // plain columns serve it; a two-tradition pair each take their own prefixed group.
   const casting = (entry.casting ?? []).map((t) => {
     const key = t.key ?? "arcane";
     const slots =
@@ -616,52 +363,10 @@ export function bindClass(
     };
   });
 
-  // RR joins key attributes with "and"; other books list them with commas —
-  // split on either. The conjunction can arrive welded to the code after it.
-  const keyAttributes = recipe
-    ? recipe.keyAttributes
-    : stripBullet(f.keyAttribute)
-        .split(/\s*,\s*(?:and\s*)?|\s+and\s*(?=[A-Za-z]{3}(?![A-Za-z]))/i)
-        .map((a) => ATTRIBUTE_TOKENS.get(printKey(a)))
-        .filter(Boolean);
-  const reqText = stripBullet(f.requirements);
-  const requirements = recipe ? recipe.requirements : [];
-  if (!recipe && !/^none\b/i.test(reqText)) {
-    for (const m of reqText.matchAll(/\b([A-Za-z]{3})\s*(\d+)/g)) {
-      const attr = ATTRIBUTE_TOKENS.get(printKey(m[1]));
-      if (attr) requirements.push({ attr, min: parseInt(m[2], 10) });
-    }
-  }
-
-  // Every printed surface, resolved once and read by both the class list here
-  // and the template cells below, so the two cannot disagree.
-  const surfaces = abilitySurfaceIndex();
-
-  // The printed class list, token-matched against every content cookbook;
-  // what fails to match is KEPT, visibly, on unresolvedProfs.
-  const classProfs = stated ? [...recipe.classProfs] : [];
-  const unresolvedProfs = stated ? [...recipe.unresolvedProfs] : [];
-  // A capture can fuse the label ("ProficiencyList:"), so the strip tolerates
-  // missing inter-word space.
-  const listText = stated ? "" : [String(f.profList ?? "").replace(/^.*?Proficiency\s*List:\s*/i, ""), String(f.profListMore ?? "")].join(" ");
-  for (const name of splitList(listText)) {
-    const bare = name.replace(/\([^)]*\)/g, "");
-    const hit = surfaces.byKey.get(slug(bare)) ?? surfaces.byPrintKey.get(printKey(bare));
-    if (hit) classProfs.push(hit.ref);
-    else unresolvedProfs.push(name);
-  }
-
-  // Award grant levels resolve from the reader's own page text; a pattern
-  // that finds nothing leaves the award visible with its level unresolved. A
-  // recipe that states `facts` has read the text already (`awardAt`, the level and
-  // the copies each award's spans state), and none is read here.
-  const awardBody = stated ? "" : body;
+  // Each award's level and copy count are the spans' (`awardAt`); a span that did not read parks the
+  // award at level 0, visible and never auto-granted.
   const awards = (entry.awards ?? []).flatMap((a, i) => {
-    let atLevel = a.starting ? 1 : (stated ? (recipe.awardAt?.[i]?.atLevel ?? null) : null);
-    if (atLevel == null && !stated && a.from?.pattern && awardBody) {
-      const m = new RegExp(a.from.pattern).exec(awardBody);
-      if (m?.[1] != null) atLevel = parseInt(m[1], 10);
-    }
+    const atLevel = a.starting ? 1 : (facts.awardAt[i]?.atLevel ?? null);
     // A chef CHOICE award: a pick among named refs — the chooser offers
     // exactly the listed options and grants the one taken.
     if (a.choice?.refs?.length) {
@@ -680,11 +385,9 @@ export function bindClass(
         note: atLevel == null ? "level unresolved" : (a.note ?? ""),
       };
     }
-    // A pattern that finds nothing parks the award at level 0: visible, never
-    // auto-granted. An award that stands for several copies of its ability
-    // lists one rung per copy (its `copies` span, read by the recipe); the grant
-    // path counts same-ref rungs.
-    const copies = stated ? (recipe.awardAt?.[i]?.copies ?? null) : null;
+    // An award that stands for several copies of its ability lists one rung per
+    // copy (its `copies` span); the grant path counts same-ref rungs.
+    const copies = facts.awardAt[i]?.copies ?? null;
     const count = copies ?? 1;
     const counted = copies !== null;
     const note =
@@ -697,33 +400,12 @@ export function bindClass(
       note,
     }));
   });
+  // What each level grants, where the page prints it as a column of the progression.
+  awards.push(...facts.abilities);
 
-  // What each level grants, where the page prints it as a column of the
-  // progression: the same names the ladder holds, each one an award too.
-  const abilities = stated
-    ? recipe.abilities
-    : entry.abilitiesLadder ? abilityAwards(ladders.find((l) => l.key === entry.abilitiesLadder), surfaces) : [];
-  if (abilities.length) awards.push(...abilities);
-
-  // Grid row when the RR grid knows the class; otherwise the schedule parsed
-  // from the spread's own Proficiency Progression prose.
-  let granted = null;
-  if (recipe) granted = recipe.gains;
-  else {
-    const gainCells = gains ?? proseGainSchedule(body);
-    if (gainCells) {
-      granted = [];
-      for (const [key, cell] of Object.entries(gainCells)) {
-        const atLevel = parseInt(key.slice(1), 10);
-        if (!Number.isInteger(atLevel)) continue;
-        const text = String(cell);
-        if (/c/i.test(text)) granted.push({ atLevel, kind: "class" });
-        if (/g/i.test(text)) granted.push({ atLevel, kind: "general" });
-      }
-    }
-  }
-  if (granted) {
-    for (const { atLevel, kind } of granted) {
+  // The proficiency picks the class gains, each a ChoiceSpec award: a class pick or a general one.
+  if (facts.gains) {
+    for (const { atLevel, kind } of facts.gains) {
       awards.push({
         atLevel, kind: "choice", ref: "", name: "",
         choice: kind === "class"
@@ -735,33 +417,13 @@ export function bindClass(
     awards.sort((a, b) => a.atLevel - b.atLevel);
   }
 
-  // Languages (RR §I.10, read off the spread). A demi-human spread's Tongues
-  // runin is the granted list, whole, with count 0; without the runin the
-  // class is human — one open homeland pick beside the common tongue.
-  // Bookless (no body), both stay empty.
+  // Languages: the tongues the page states with the open picks beside them, else the human
+  // default — one open homeland pick beside the common tongue — and the open picks the page
+  // states on top. Bookless (no body), both stay empty.
   // See docs/importer/DECISIONS.md, "2026-08-16 — who speaks which: read off the spread, defaulted off the chapter".
-  // A recipe's class is read for neither: it starts as the human default.
-  const tongues = body && !recipe ? parseTongues(body) : null;
-  // Bonus-language picks the reader fills from their own campaign ride on top
-  // of whichever list the class starts from.
-  const bonus = body && !recipe ? parseBonusLanguages(body) : 0;
-  const languages = tongues
-    ? { granted: tongues.granted, count: bonus }
-    : { granted: body && commonName ? [commonName] : [], count: (body ? 1 : 0) + bonus };
-  // The race this class is an expression of. Declared in the register where the
-  // spread's own runin cannot be trusted to say it; the declaration classifies,
-  // and the list still comes from the reader's book, inherited from a sibling
-  // of the same race whose page reads cleanly (see `inheritRaceTongues`).
-  const raceKey = entry.meta?.race ?? (tongues ? tongues.race.toLowerCase() : null);
-
-  let cleaves = recipe ? recipe.cleaves : {};
-  if (!recipe && entry.cleaves?.pattern && body) {
-    const m = new RegExp(entry.cleaves.pattern, "i").exec(body);
-    // Extraction joins can drop inter-run spaces, so the phrase folds first.
-    const phrase = (m?.[1] ?? "").toLowerCase().replace(/\s+/g, "");
-    if (phrase.startsWith("classlevel") || phrase === "level") cleaves = { kind: "perLevel", base: 1, per: 1 };
-    else if (phrase.includes("twoclasslevels")) cleaves = { kind: "perLevel", base: 0.5, per: 0.5, round: "down" };
-  }
+  const languages = facts.languages ?? { granted: hasBody && commonName ? [commonName] : [], count: (hasBody ? 1 : 0) + facts.bonus };
+  // The race this class is an expression of, declared in the register; the race's own page does not decide it.
+  const raceKey = entry.meta?.race ?? null;
 
   // What the class is trained to fight with, carried as an effect the actor
   // reads through the class item it holds. A cookbook entry states it by the
@@ -769,28 +431,19 @@ export function bindClass(
   // alone (`readTrainingReads`); an entry with no `reads` states none.
   const training = entry.training?.reads ? readsTraining(entry.training, f.trainingProse, id) : null;
 
-  // The printed starting templates: proficiency cells tokenized against every
-  // known ability name. The row's gear is `setTemplateGear`'s: the rows leave
-  // here with none.
-  const tplMenu = surfaces.menu;
+  // The printed starting templates: the roll bands and castes are the cells'; each row's name and
+  // annotation are stated (`templateNames`), its abilities are `setTemplateAbilities`'s and its
+  // gear `setTemplateGear`'s, so the rows leave here with none.
   const templates = (f.templates?.rows ?? []).map((row, i) => {
     const band = row.cells.band ?? {};
-    // A recipe states each row's name and annotation; the printed cell is split only for a class it does not serve.
-    let named = null;
-    if (stated) named = recipe.templateNames[i];
-    else {
-      const rawName = capFirst(String(row.cells.template ?? "").replace(/\s+/g, " ").trim());
-      const ann = /^(.*?)\s*\(([^)]+)\)$/.exec(rawName);
-      named = { name: ann ? ann[1] : rawName, annotation: ann ? ann[2] : "" };
-    }
+    const named = facts.templateNames[i];
     return {
       rollMin: band.min ?? 1,
       rollMax: band.max ?? band.min ?? 1,
       name: named?.name ?? "",
       annotation: named?.annotation ?? "",
       caste: String(row.cells.caste ?? "").trim(),
-      // A recipe's class takes its rows' abilities from `templateProfs`, and the cell is read for none.
-      abilities: stated ? [] : tokenizeProfs(row.cells.proficiencies, tplMenu),
+      abilities: [],
       items: [],
       spells: [],
       gp: 0,
@@ -809,8 +462,8 @@ export function bindClass(
     system: {
       key: editionKey(entry.meta?.key ?? slug(entry.name), edition),
       description: entryText(node, id, cite),
-      requirements,
-      keyAttributes,
+      requirements: [...facts.requirements],
+      keyAttributes: [...facts.keyAttributes],
       ...(typeof f.maximumLevel === "number" ? { maximumLevel: f.maximumLevel } : {}),
       hitDie: String(f.hitDie ?? "").trim(),
       levels,
@@ -824,22 +477,22 @@ export function bindClass(
       // Intellect cannot hold. A structural fact about the spread, like
       // `factored` beside it.
       templatesAssumeIntBonus: Number(entry.meta?.templatesAssumeIntBonus) || 0,
-      saves,
-      attack,
-      cleaves,
+      saves: [...facts.saves],
+      attack: [...facts.attack],
+      cleaves: facts.cleaves,
       casting,
       inventory: {
-        classProfs,
+        classProfs: [...facts.classProfs],
         powers: awards.filter((a) => a.ref.startsWith("def.power.")).map((a) => a.ref),
-        skills: recipe ? recipe.skills : (entry.skills ?? []).map((s) => ({ ref: s.ref, ladderKey: s.ladderKey ?? "" })),
+        skills: facts.skills,
       },
-      unresolvedProfs,
+      unresolvedProfs: [...facts.unresolvedProfs],
       awards,
       languages,
       templates,
       // The class's mutually exclusive options: its printed variant table where
       // the spread prints one, and its starting templates.
-      paths: stated ? recipe.paths : buildPaths(f.training?.rows, entry.training?.labelHeader ?? "", templates.length > 0),
+      paths: facts.paths,
     },
     ...(training ? { effects: [trainingEffect(entry, training)] } : {}),
     flags: {
@@ -850,10 +503,9 @@ export function bindClass(
           // sibling in the other edition, which the class sheet links to.
           ...(edition ? { edition, ...(entry.meta?.convertedBy ? { sibling: entry.meta.convertedBy } : {}) } : {}),
         },
-        // Which race these tongues belong to — declared, or the runin's own
-        // subject. Kept so a sibling can lend its list to a class whose page
-        // does not parse, and so the race document is brought in step.
-        ...(raceKey ? { tongues: { race: raceKey, parsed: !!tongues } } : {}),
+        // Which race these tongues belong to, and whether the class's own page stated them, so the
+        // race document is brought in step.
+        ...(raceKey ? { tongues: { race: raceKey, parsed: !!facts.languages } } : {}),
         // What priced the experience column, for the sheet's provenance.
         ...(priced ? { xpBuild: buildProvenance(entry.build, priced) } : {}),
         minted: true,
@@ -1071,214 +723,6 @@ function repertoireRefs(repertoire, titles, row, only, who) {
   return refs;
 }
 
-/**
- * One row of a class's combat-proficiencies TABLE, as a path option's
- * training. A spread whose training differs per option prints a grid rather
- * than a sentence, so each row becomes one option of a path group. The
- * armour column names every rung it permits; the answer is the heaviest, the
- * same rule as the positioned reads. Per-option data stays on the option
- * even where every row agrees.
- * See docs/importer/DECISIONS.md, "A class's variants are PATHS, and the grid that prints them is read by geometry".
- */
-export function readTrainingCells(cells = {}) {
-  const weapons = [];
-  for (const raw of String(cells.weapons ?? "").split(/,| and | or /i)) {
-    const name = singularWeapon(raw);
-    if (name) weapons.push(name);
-  }
-  const aSeg = String(cells.armour ?? "");
-  const bare = aSeg.replace(/very\s*light/gi, " ");
-  const armour =
-    (/all\s*(?:armor|armour)/i.test(aSeg) ? "heavy" : "") ||
-    (/\bheavy\b/i.test(bare) ? "heavy" : "") ||
-    (/\bmedium\b/i.test(bare) ? "medium" : "") ||
-    (/\blight\b/i.test(bare) ? "light" : "") ||
-    (/very\s*light/i.test(aSeg) ? "veryLight" : "") ||
-    (/\bnone\b|\bno\b/i.test(aSeg) ? "unarmored" : "");
-  const sSeg = String(cells.styles ?? "");
-  const styles = [];
-  if (/dual\s*weapon/i.test(sSeg)) styles.push("dual");
-  if (/two\s*-?\s*handed\s*weapon/i.test(sSeg)) styles.push("twohanded");
-  if (/weapon\s*and\s*shield/i.test(sSeg)) styles.push("weaponshield");
-  return { weapons: [...new Set(weapons)], armour, styles: [...new Set(styles)] };
-}
-
-/**
- * The PATH GROUPS a class offers: its printed variant table where it has one,
- * and its starting templates.
- *
- * The class model owns the shape (`system.paths`); this side fills it from the
- * reader's own page. A templates group carries no options: its `source` points
- * at `system.templates`. See docs/classes/DECISIONS.md, "2026-08-22 — a class's mutually exclusive options are PATHS, and a starting template is one".
- */
-export function buildPaths(trainingRows, labelHeader, hasTemplates) {
-  const paths = [];
-  const rows = (trainingRows ?? []).filter((r) => {
-    // The grid's own header line arrives as a row of column titles, not a variant.
-    const key = slug(r.label);
-    return key && key !== slug(labelHeader || "") && !/proficiencies/i.test(String(r.cells?.weapons ?? "").slice(0, 24));
-  });
-  if (rows.length) {
-    paths.push({
-      key: slug(labelHeader) || "variant",
-      label: labelHeader || "Variant",
-      source: "",
-      options: rows.map((r) => ({
-        key: r.key || slug(r.label),
-        label: r.label,
-        note: "",
-        training: readTrainingCells(r.cells),
-      })),
-    });
-  }
-  if (hasTemplates) {
-    paths.push({ key: "template", label: "Starting Template", source: "templates", note: "", options: [] });
-  }
-  return paths;
-}
-
-/**
- * One weapon name from a list item: the article and any aside dropped, the
- * plural the sentence writes folded back to the singular the grant vocabulary
- * matches on. Returns "" for a fragment that is not a name.
- */
-function singularWeapon(raw) {
-  let s = String(raw ?? "")
-    .replace(/\([^)]*\)/g, " ")
-    .replace(/\b(?:any|all|the|a|with|and|or|of|their|its)\b/gi, " ")
-    .replace(/[^A-Za-z\s-]/g, " ")
-    .replace(/\s*-\s*/g, "-")
-    .replace(/\s+/g, " ")
-    .trim()
-    .toLowerCase();
-  // The conjunction can arrive welded to the name it precedes ("andspears"),
-  // in which case the word-boundary strip above cannot see it.
-  s = s.replace(/^(?:and|or)(?=[a-z]{3})/, "").trim();
-  if (!s || s.length < 3 || /\b(?:weapon|weapons|armor|armour|style|styles|proficiency|melee|missile)\b/.test(s)) return "";
-  // "knives" is the one plural in the printed lists that does not simply
-  // shed an s; "cestus" is the one SINGULAR that looks like it should.
-  if (/ves$/.test(s)) s = s.replace(/ves$/, "fe");
-  else if (/s$/.test(s) && !/(?:ss|us)$/.test(s)) s = s.replace(/s$/, "");
-  return s;
-}
-
-/**
- * The tongues a class's spread prints, parsed from its Racial Traits runin
- * (`<Race> Tongues:`), sometimes in two clauses ("can speak … and can also
- * speak …"), both read. List items keep the book's own capitalization and drop
- * the article and the trailing "tongues"/"languages"; anything not shaped like
- * a proper name is discarded.
- *
- * A spread with no Tongues runin (every human class) returns null, which
- * routes the class to the human default.
- *
- * @param {string} body the spread's raw body text, in reading order
- * @returns {{race: string, granted: string[]}|null}
- */
-export function parseTongues(body) {
-  const text = String(body ?? "");
-  // Every \s is \s*: raw body extraction drops inter-run spaces, so the runin
-  // arrives welded as often as spaced. One word only: the label's subject is
-  // the race, and reaching further back swallows the section heading when the
-  // space between them is a dropped one.
-  const runin = /([A-Z][a-z]+)\s*Tongues\s*:/.exec(text);
-  if (!runin) return null;
-  // The runin's own span: up to the next runin label or a bounded window.
-  const rest = text.slice(runin.index + runin[0].length);
-  const next = /\s[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s*:/.exec(rest);
-  const window = rest.slice(0, Math.min(next?.index ?? 600, 600));
-
-  const granted = [];
-  // The capture is capped at 80 characters; a clause that cannot reach its
-  // terminator inside the cap is interleaved with a neighbouring column's
-  // text and is dropped whole.
-  // See docs/importer/DECISIONS.md, "2026-08-16 — who speaks which: read off the spread, defaulted off the chapter".
-  for (const clause of window.matchAll(/can\s*(?:also\s*)?speak\s*([^.]{0,80}?)(?=\s*(?:tongues|languages)\b|\.|$)/g)) {
-    for (const piece of clause[1].replace(/^the\s*/i, "").split(/,|\band\b/)) {
-      // Strip the glued terminator, then re-open a space the extraction
-      // dropped inside a name: book names carry no internal capitals, so a
-      // case boundary is a lost space.
-      const name = piece
-        .trim()
-        .replace(/(tongues|languages)$/i, "")
-        .trim()
-        .replace(/([a-z])([A-Z])/g, "$1 $2");
-      // A tongue is a proper name; a lowercase parenthetical clause is not (RR p. 79; JJ pp. 145, 312, 325).
-      if (/^[A-Z][A-Za-z]*(?:\s+[A-Z][A-Za-z]*)*$/.test(name) && !granted.includes(name)) granted.push(name);
-    }
-  }
-  return granted.length ? { race: runin[1].trim(), granted } : null;
-}
-
-/** Number words a printed grant uses, so a count reads as either. */
-const NUMBER_WORD = Object.freeze({
-  one: 1, two: 2, three: 3, four: 4, five: 5,
-  six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
-});
-
-/**
- * How many EXTRA languages of the reader's own choosing a spread grants,
- * beyond any it names. These are open picks, never names, so they land in
- * `languages.count`. Takes the largest grant found, not the sum.
- * See docs/importer/DECISIONS.md, "2026-08-16 — a class is its race's whether or not its page reads".
- *
- * @param {string} body the spread's raw body text
- * @returns {number} extra picks, 0 where the spread grants none
- */
-export function parseBonusLanguages(body) {
-  const text = String(body ?? "");
-  const words = Object.keys(NUMBER_WORD).join("|");
-  const value = (tok) => NUMBER_WORD[String(tok).toLowerCase()] ?? (Number(tok) || 0);
-  let most = 0;
-  for (const re of [
-    new RegExp(`(${words}|\\d+)\\s*bonus\\s*languages`, "gi"),
-    new RegExp(`additional\\s*(${words}|\\d+)\\s*languages`, "gi"),
-  ]) {
-    for (const m of text.matchAll(re)) most = Math.max(most, value(m[1]));
-  }
-  // A spread claiming dozens is a parse that has wandered, not a class power.
-  return most <= 10 ? most : 0;
-}
-
-/**
- * Lend a race's tongues to a class of that race whose own page did not
- * parse, taken from a sibling of the same race whose page did. Only a class
- * with no named tongues is filled, and only from a sibling that has some.
- * `borrowers` are the classes this run wrote and `lenders` every held class: a
- * borrow gives a slot back, so it is never repeated over a class a run did not
- * write.
- * See docs/importer/DECISIONS.md, "2026-08-16 — a class is its race's whether or not its page reads".
- */
-async function inheritRaceTongues(borrowers, lenders = borrowers) {
-  const docs = (borrowers ?? []).filter(Boolean);
-  const byRace = new Map();
-  for (const d of (lenders ?? []).filter(Boolean)) {
-    const t = d.flags?.[MODULE_ID]?.tongues;
-    const granted = d.system?.languages?.granted ?? [];
-    // Only a class that read its own runin may lend; a human-default list
-    // would propagate itself around the race.
-    if (t?.race && t.parsed && granted.length && !byRace.has(t.race)) byRace.set(t.race, granted);
-  }
-  let lent = 0;
-  for (const d of docs) {
-    const t = d.flags?.[MODULE_ID]?.tongues;
-    // Its own page answered, so nothing is borrowed. A class that fell to the
-    // human default has a declared race and no parse of its own: that is the
-    // one this exists for, and its default list is not evidence.
-    if (!t?.race || t.parsed) continue;
-    const race = t.race;
-    const granted = byRace.get(race);
-    if (!granted) continue;
-    // The human default spends one slot on a homeland tongue a demi-human does
-    // not get. Give that slot back, keeping only what its spread granted on top.
-    const bonus = Math.max(0, (Number(d.system?.languages?.count) || 0) - 1);
-    await d.update({ "system.languages": { granted, count: bonus } });
-    lent++;
-  }
-  if (lent) console.log(`${MODULE_ID} | ${lent} class(es) took their tongues from a sibling of the same race`);
-  return lent;
-}
-
 /** Every imported class the library holds, whichever run wrote it. */
 async function heldImportedClasses() {
   return importedDocs("Item", { type: CLASS_ITEM_TYPE });
@@ -1325,7 +769,6 @@ export async function syncHeldRaceTongues() {
  * over. A class with no tables is `bindClass` as it always was.
  */
 async function classBuilder() {
-  const gainsNode = await classMetaNode("def.classmeta.profGains");
   const commonName = classMeta.commonTongue(await classMetaNode("def.classmeta.startingTongues"), cookbookEntry("def.classmeta.startingTongues")?.entry);
   const repertoires = classMetaListNode(await classMetaNode("def.classmeta.spellRepertoires", { partial: true }), "def.classmeta.spellRepertoires", "repertoire band(s)");
   const invocations = classMetaListNode(await classMetaNode("def.classmeta.invocationLists", { partial: true }), "def.classmeta.invocationLists", "invocation title(s)");
@@ -1340,15 +783,11 @@ async function classBuilder() {
         if (!read.node) return { reason: read.reason };
         tables[role] = read.node;
       }
-      recipe = catClassRecipe({ entry, node, tables, helpers, builderTables: worldBuilderTables(), id });
+      recipe = catClassRecipe({ entry, node, tables, helpers, surfaces: abilitySurfaceIndex(), builderTables: worldBuilderTables(), id });
       if (!recipe) return { reason: "no-match" };
     } else if (node && servesClassFacts(entry)) {
       // A class of a book that states every fact by position takes them all from its transform.
       recipe = classFactsRecipe({ entry, node, surfaces: abilitySurfaceIndex(), helpers, id });
-    } else if (entry.reads && node) {
-      // A class with text tables whose sentences are read by position (`reads`)
-      // takes those facts as given; its tables are read as any text table's are.
-      recipe = textClassRecipe({ entry, node, id });
     }
     // A class whose templates state their Proficiencies cells by position
     // (`templateProfs`) takes those abilities from the transform; the binder is
@@ -1360,7 +799,6 @@ async function classBuilder() {
     const gearRows = entry.templateGear && node ? templateGear({ entry, node, id }) : null;
     const forBinder = profRows ? withoutProfCells(node) : node;
     const built = bindClass(entry, gearRows ? withoutGearCells(forBinder) : forBinder, id, {
-      gains: classGainsFor(gainsNode, entry.name),
       commonName,
       spellTitles,
       printedRepertoire: [...classRepertoireFor(repertoires, entry.name), ...classInvocationsFor(invocations, entry.name)],
@@ -1370,12 +808,6 @@ async function classBuilder() {
     if (gearRows) setTemplateGear(built, gearRows);
     built.system.paths = guardPaths(built.system.paths, id);
     if (recipe) built.system.awards = [...built.system.awards, ...recipe.awards];
-    // Tongues the page states stand for the class's own page having answered.
-    if (recipe?.languages) {
-      built.system.languages = recipe.languages;
-      const tongues = built.flags?.[MODULE_ID]?.tongues;
-      if (tongues) tongues.parsed = true;
-    }
     return { built };
   };
 }
@@ -1424,7 +856,6 @@ export async function importClasses({ only = null } = {}) {
     });
     if (doc) made.push(doc);
   }
-  await inheritRaceTongues(made, await heldImportedClasses());
   await syncHeldRaceTongues();
   await materializeClassTemplates(made);
   ui.notifications?.info(
@@ -1559,7 +990,6 @@ export async function cookbookUpdateClasses({ only = null, confirm = true, repai
     countRepair(repair, plan);
     if (!plan.refused) written.push(plan.recreated ?? item);
   }
-  await inheritRaceTongues(written, await heldImportedClasses());
   await syncHeldRaceTongues();
   // The update above wrote each template array whole, so the rows' cached
   // bundle uuids are gone; this re-derives them from the bundles' own flags and

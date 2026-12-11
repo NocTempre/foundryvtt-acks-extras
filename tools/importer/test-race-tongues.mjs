@@ -4,9 +4,8 @@
  * A race Item can land after the classes that name it (the rules tables
  * build it), and a class import that finds every class already present makes
  * nothing. The sync that fills an empty race list therefore reads every held
- * imported class; lending a race's tongues to a class whose own page did not
- * parse gives a slot back on each run, so it still borrows only for the
- * classes the run wrote and takes its lenders from everything held.
+ * imported class. A class whose page states no tongues keeps the human default:
+ * no class borrows a sibling's list.
  *
  * The world is the bookless suite's shape: a mocked world Item shelf, a GM
  * seat, and an invented cookbook of classes with no fields. Every name and
@@ -253,9 +252,9 @@ const run = async () => {
   const made = await run();
   const fresh = made.find((d) => d.flags?.[MODULE_ID]?.cookbook?.id === "def.class.fresh");
   ok("the run makes the one class the world lacked", made.length === 1 && !!fresh, `${made.length}`);
-  ok("an unparsed class made now borrows from a held parsed sibling of its race", (fresh?.system?.languages?.granted ?? []).join() === TONGUES.join(), (fresh?.system?.languages?.granted ?? []).join());
+  ok("a class made now borrows nothing from a held sibling of its race", !(fresh?.system?.languages?.granted ?? []).includes(TONGUES[0]), (fresh?.system?.languages?.granted ?? []).join());
   ok("a held unparsed class outside the run keeps its count and its empty list", bare.system.languages.count === 3 && !bare.system.languages.granted.length);
-  ok("the run wrote to the one class it made and to no held class", updates.slice(before.length).every((u) => u.id === fresh.id), JSON.stringify(updates.slice(before.length)));
+  ok("the run wrote to no held class", updates.slice(before.length).every((u) => u.id === fresh.id), JSON.stringify(updates.slice(before.length)));
 }
 
 delete globalThis.foundry;

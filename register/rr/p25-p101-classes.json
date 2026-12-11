@@ -91,11 +91,75 @@
       },
       "profList": {
         "label": "Fighter Proficiency List:",
-        "page": 27
+        "page": 27,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 21] },
+          { "name": [23, 36] },
+          { "name": [38, 52] },
+          { "name": [54, 69] },
+          { "name": [71, 86] },
+          { "name": [88, 103], "selection": [105, 163] },
+          { "name": [166, 173] },
+          { "name": [175, 199] },
+          { "name": [201, 230] },
+          { "name": [232, 242] },
+          { "name": [244, 258] },
+          { "name": [260, 277] },
+          { "name": [279, 293] },
+          { "name": [295, 311] },
+          { "name": [313, 319] },
+          { "name": [321, 328] },
+          { "name": [330, 347] },
+          { "name": [349, 360] },
+          { "name": [362, 375] },
+          { "name": [377, 393] },
+          { "name": [395, 409] },
+          { "name": [411, 423] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "cleave": ["body", 1286, 1297],
+        "gains": {
+          "start": [["body", 3520, 3525], ["body", 3579, 3586]],
+          "later": [
+            {
+              "kind": ["body", 3650, 3655],
+              "at": [
+                ["body", 3671, 3672],
+                ["body", 3676, 3677],
+                ["body", 3681, 3682],
+                ["body", 3690, 3692]
+              ]
+            },
+            {
+              "kind": ["body", 3726, 3733],
+              "at": [["body", 3749, 3750], ["body", 3754, 3755], ["body", 3763, 3765]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 15] }, { "name": [16, 28] }],
+        [{ "name": [0, 13] }, { "name": [14, 23] }],
+        [{ "name": [0, 13] }, { "name": [14, 23] }],
+        [{ "name": [0, 11] }, { "name": [12, 17], "selection": [19, 31] }],
+        [{ "name": [0, 19], "selection": [22, 37] }, { "name": [39, 56] }],
+        [{ "name": [0, 12], "selection": [14, 32] }, { "name": [34, 43] }],
+        [{ "name": [0, 7] }, { "name": [8, 22], "rank": [23, 24] }],
+        [{ "name": [0, 14] }, { "name": [15, 32] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 4] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }]
+      ],
       "awards": [
         {
           "ref": "def.prof.manualOfArms",
@@ -104,15 +168,11 @@
         },
         {
           "ref": "def.power.battlefieldProwess",
-          "from": {
-            "pattern": "Battlefield\\s*Prowess\\s*\\((\\d+)"
-          }
+          "at": ["body", 2065, 2066]
         },
         {
           "ref": "def.power.castle",
-          "from": {
-            "pattern": "Castle\\s*\\((\\d+)"
-          }
+          "at": ["body", 2333, 2334]
         }
       ],
       "core": true,
@@ -1216,11 +1276,79 @@
       },
       "profList": {
         "label": "Explorer Proficiency List:",
-        "page": 30
+        "page": 30,
+        "spans": [
+          { "name": [0, 16] },
+          { "name": [18, 26] },
+          { "name": [28, 43] },
+          { "name": [45, 60] },
+          { "name": [62, 77], "selection": [79, 97] },
+          { "name": [100, 107] },
+          { "name": [109, 122] },
+          { "name": [124, 139] },
+          { "name": [141, 170] },
+          { "name": [172, 191] },
+          { "name": [193, 207] },
+          { "name": [209, 216] },
+          { "name": [218, 232] },
+          { "name": [234, 248] },
+          { "name": [250, 260] },
+          { "name": [262, 272] },
+          { "name": [274, 295] },
+          { "name": [297, 313] },
+          { "name": [315, 326] },
+          { "name": [328, 334] },
+          { "name": [336, 343] },
+          { "name": [345, 354] },
+          { "name": [356, 367] },
+          { "name": [369, 376] },
+          { "name": [378, 391] },
+          { "name": [393, 407] },
+          { "name": [409, 421] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "cleave": ["body", 1633, 1644],
+        "gains": {
+          "start": [["body", 8809, 8814], ["body", 8868, 8875]],
+          "later": [
+            {
+              "kind": ["body", 8939, 8944],
+              "at": [
+                ["body", 8960, 8961],
+                ["body", 8965, 8966],
+                ["body", 8970, 8971],
+                ["body", 8979, 8981]
+              ]
+            },
+            {
+              "kind": ["body", 9015, 9022],
+              "at": [["body", 9038, 9039], ["body", 9043, 9044], ["body", 9052, 9054]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 13], "selection": [15, 27] }],
+        [{ "name": [0, 14] }, { "name": [15, 22] }],
+        [{ "name": [0, 13] }, { "name": [14, 23] }],
+        [{ "name": [0, 16] }, { "name": [17, 25] }],
+        [{ "name": [0, 8] }, { "name": [9, 23] }],
+        [{ "name": [0, 21] }, { "name": [22, 30] }],
+        [{ "name": [0, 11] }, { "name": [12, 20] }],
+        [{ "name": [0, 14] }, { "name": [15, 21] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 5] }],
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 8] }]
+      ],
       "awards": [
         {
           "ref": "def.power.alertness",
@@ -1253,15 +1381,11 @@
         },
         {
           "ref": "def.power.experienceAndHardiness",
-          "from": {
-            "pattern": "Experience\\s*and\\s*Hardiness\\s*\\((\\d+)"
-          }
+          "at": ["body", 7525, 7526]
         },
         {
           "ref": "def.power.borderFort",
-          "from": {
-            "pattern": "Border\\s*Fort\\s*\\((\\d+)"
-          }
+          "at": ["body", 7824, 7825]
         }
       ],
       "core": true,
@@ -1552,11 +1676,74 @@
       },
       "profList": {
         "label": "Thief Proficiency List:",
-        "page": 35
+        "page": 35,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 21] },
+          { "name": [23, 38] },
+          { "name": [40, 47] },
+          { "name": [49, 61] },
+          { "name": [63, 78] },
+          { "name": [80, 95], "selection": [97, 117] },
+          { "name": [120, 133] },
+          { "name": [135, 164] },
+          { "name": [166, 174] },
+          { "name": [176, 188] },
+          { "name": [190, 201] },
+          { "name": [203, 224] },
+          { "name": [226, 233] },
+          { "name": [235, 244] },
+          { "name": [246, 262] },
+          { "name": [264, 270] },
+          { "name": [272, 279] },
+          { "name": [281, 290] },
+          { "name": [292, 303] },
+          { "name": [305, 313] },
+          { "name": [315, 322] },
+          { "name": [324, 337] },
+          { "name": [339, 350] },
+          { "name": [352, 368] },
+          { "name": [370, 384] },
+          { "name": [386, 398] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "cleave": ["body", 1644, 1659],
+        "gains": {
+          "start": [["body", 14923, 14928], ["body", 14982, 14989]],
+          "later": [
+            {
+              "kind": ["body", 15189, 15194],
+              "at": [["body", 15210, 15211], ["body", 15215, 15216], ["body", 15224, 15226]]
+            },
+            {
+              "kind": ["body", 15326, 15333],
+              "at": [["body", 15349, 15350], ["body", 15354, 15355], ["body", 15363, 15365]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 8] }, { "name": [9, 17] }],
+        [{ "name": [0, 10] }, { "name": [11, 20] }],
+        [{ "name": [0, 13] }, { "name": [14, 23] }],
+        [{ "name": [0, 11] }, { "name": [12, 19] }],
+        [{ "name": [0, 12] }, { "name": [13, 21] }],
+        [{ "name": [0, 21] }, { "name": [22, 27], "selection": [29, 41] }],
+        [{ "name": [0, 15] }, { "name": [16, 35] }],
+        [{ "name": [0, 11] }, { "name": [12, 18] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 17] }],
+        [{ "name": [0, 8] }]
+      ],
       "awards": [
         {
           "ref": "def.skill.backstabbing",
@@ -1604,21 +1791,15 @@
         },
         {
           "ref": "def.skill.deciphering",
-          "from": {
-            "pattern": "Deciphering\\s*\\((\\d+)"
-          }
+          "at": ["body", 14273, 14274]
         },
         {
           "ref": "def.skill.hideout",
-          "from": {
-            "pattern": "Hideout\\s*\\((\\d+)"
-          }
+          "at": ["body", 14998, 14999]
         },
         {
           "ref": "def.power.scrollreading",
-          "from": {
-            "pattern": "Scrollreading\\s*\\((\\d+)"
-          }
+          "at": ["body", 13944, 13946]
         }
       ],
       "skills": [
@@ -1946,11 +2127,76 @@
       },
       "profList": {
         "label": "Venturer Proficiency List:",
-        "page": 45
+        "page": 45,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 20] },
+          { "name": [22, 37] },
+          { "name": [39, 49] },
+          { "name": [51, 59] },
+          { "name": [61, 76] },
+          { "name": [78, 93], "selection": [95, 115] },
+          { "name": [118, 125] },
+          { "name": [127, 134] },
+          { "name": [136, 149] },
+          { "name": [151, 166] },
+          { "name": [168, 180] },
+          { "name": [182, 196] },
+          { "name": [198, 208] },
+          { "name": [210, 221] },
+          { "name": [223, 242] },
+          { "name": [244, 251] },
+          { "name": [253, 267] },
+          { "name": [269, 283] },
+          { "name": [285, 306] },
+          { "name": [308, 324] },
+          { "name": [326, 337] },
+          { "name": [339, 345] },
+          { "name": [347, 354] },
+          { "name": [356, 365] },
+          { "name": [367, 378] },
+          { "name": [380, 393] },
+          { "name": [395, 409] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "cleave": ["body", 1639, 1655],
+        "gains": {
+          "start": [["body", 17521, 17526], ["body", 17580, 17587]],
+          "later": [
+            {
+              "kind": ["body", 17651, 17656],
+              "at": [["body", 17672, 17673], ["body", 17677, 17678], ["body", 17686, 17688]]
+            },
+            {
+              "kind": ["body", 17722, 17729],
+              "at": [["body", 17745, 17746], ["body", 17750, 17751], ["body", 17759, 17761]]
+            }
+          ]
+        },
+        "bonus": ["body", 5465, 5470]
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 16] }, { "name": [17, 24] }],
+        [{ "name": [0, 15] }, { "name": [16, 26] }, { "name": [27, 36] }],
+        [{ "name": [0, 13] }, { "name": [14, 23], "rank": [24, 25] }, { "name": [26, 35] }],
+        [{ "name": [0, 9] }, { "name": [10, 20] }, { "name": [21, 28] }],
+        [{ "name": [0, 19] }, { "name": [20, 29], "selection": [31, 38] }, { "name": [40, 47] }],
+        [{ "name": [0, 16] }, { "name": [17, 33] }, { "name": [34, 41] }],
+        [{ "name": [0, 13] }, { "name": [14, 22] }, { "name": [23, 32] }],
+        [{ "name": [0, 7] }, { "name": [8, 14] }, { "name": [15, 24] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 16] }],
+        [{ "name": [0, 17] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 7] }]
+      ],
       "awards": [
         {
           "ref": "def.power.bribery",
@@ -1987,34 +2233,24 @@
         },
         {
           "ref": "def.power.steadyTradeRoute",
-          "from": {
-            "pattern": "Steady\\s*Trade\\s*Route\\s*\\((\\d+)"
-          },
-          "note": "Upgrades again at higher levels; the page states them."
+          "note": "Upgrades again at higher levels; the page states them.",
+          "at": ["body", 7792, 7793]
         },
         {
           "ref": "def.power.rumormongering",
-          "from": {
-            "pattern": "Rumormongering\\s*\\((\\d+)"
-          }
+          "at": ["body", 8639, 8640]
         },
         {
           "ref": "def.power.accessToCapital",
-          "from": {
-            "pattern": "Access\\s*to\\s*Capital\\s*\\((\\d+)"
-          }
+          "at": ["body", 10162, 10163]
         },
         {
           "ref": "def.power.guildhouse",
-          "from": {
-            "pattern": "Guildhouse\\s*\\((\\d+)"
-          }
+          "at": ["body", 14159, 14160]
         },
         {
           "ref": "def.power.monopolyPower",
-          "from": {
-            "pattern": "Monopoly\\s*Power\\s*\\((\\d+)"
-          }
+          "at": ["body", 15951, 15953]
         }
       ],
       "core": true,
@@ -2306,11 +2542,79 @@
       },
       "profList": {
         "label": "Assassin Proficiency List:",
-        "page": 48
+        "page": 48,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 19] },
+          { "name": [21, 30] },
+          { "name": [32, 47] },
+          { "name": [49, 63] },
+          { "name": [65, 72] },
+          { "name": [74, 86] },
+          { "name": [88, 96] },
+          { "name": [98, 113] },
+          { "name": [115, 130], "selection": [132, 152] },
+          { "name": [155, 168] },
+          { "name": [170, 178] },
+          { "name": [180, 193] },
+          { "name": [195, 224] },
+          { "name": [226, 234] },
+          { "name": [236, 248] },
+          { "name": [250, 261] },
+          { "name": [263, 270] },
+          { "name": [272, 281] },
+          { "name": [283, 299] },
+          { "name": [301, 308] },
+          { "name": [310, 321] },
+          { "name": [323, 331] },
+          { "name": [333, 340] },
+          { "name": [342, 355] },
+          { "name": [357, 371] },
+          { "name": [373, 385] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 1516, 1527],
+        "gains": {
+          "start": [["body", 7233, 7238], ["body", 7316, 7323]],
+          "later": [
+            {
+              "kind": ["body", 7436, 7441],
+              "at": [
+                ["body", 7457, 7458],
+                ["body", 7462, 7463],
+                ["body", 7467, 7468],
+                ["body", 7476, 7478]
+              ]
+            },
+            {
+              "kind": ["body", 7579, 7586],
+              "at": [["body", 7602, 7603], ["body", 7607, 7608], ["body", 7616, 7618]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 15] }, { "name": [16, 24] }],
+        [{ "name": [0, 15], "selection": [17, 29] }, { "name": [31, 39] }],
+        [{ "name": [0, 13] }, { "name": [14, 23] }],
+        [{ "name": [0, 19], "selection": [22, 33] }, { "name": [35, 47] }],
+        [{ "name": [0, 16] }, { "name": [17, 27] }],
+        [{ "name": [0, 9] }, { "name": [10, 19] }],
+        [{ "name": [0, 8] }, { "name": [9, 17] }],
+        [{ "name": [0, 15] }, { "name": [16, 24] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 5] }],
+        [{ "name": [0, 17] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 17] }]
+      ],
       "awards": [
         {
           "ref": "def.skill.backstabbing",
@@ -2334,9 +2638,7 @@
         },
         {
           "ref": "def.skill.hideout",
-          "from": {
-            "pattern": "Hideout\\s*\\((\\d+)"
-          }
+          "at": ["body", 7384, 7385]
         }
       ],
       "skills": [
@@ -2650,11 +2952,82 @@
       },
       "profList": {
         "label": "Barbarian Proficiency List:",
-        "page": 52
+        "page": 52,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 20] },
+          { "name": [22, 36] },
+          { "name": [38, 54] },
+          { "name": [56, 69] },
+          { "name": [71, 85] },
+          { "name": [87, 95] },
+          { "name": [97, 112] },
+          { "name": [114, 129] },
+          { "name": [131, 146], "selection": [148, 190] },
+          { "name": [193, 200] },
+          { "name": [202, 231] },
+          { "name": [233, 249] },
+          { "name": [251, 265] },
+          { "name": [267, 281] },
+          { "name": [283, 304] },
+          { "name": [306, 322] },
+          { "name": [324, 330] },
+          { "name": [332, 339] },
+          { "name": [341, 350] },
+          { "name": [352, 363] },
+          { "name": [365, 372] },
+          { "name": [374, 387] },
+          { "name": [389, 403] },
+          { "name": [405, 417] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 2538, 2549],
+        "gains": {
+          "start": [["body", 8949, 8954], ["body", 9067, 9074]],
+          "later": [
+            {
+              "kind": ["body", 9264, 9269],
+              "at": [
+                ["body", 9285, 9286],
+                ["body", 9290, 9291],
+                ["body", 9295, 9296],
+                ["body", 9304, 9306]
+              ]
+            },
+            {
+              "kind": ["body", 9390, 9397],
+              "at": [["body", 9413, 9414], ["body", 9418, 9419], ["body", 9427, 9429]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 9] }, { "name": [10, 18] }, { "name": [19, 26] }, { "name": [27, 36] }],
+        [{ "name": [0, 13] }, { "name": [14, 26] }, { "name": [27, 35] }, { "name": [36, 45] }],
+        [{ "name": [0, 13] }, { "name": [14, 24] }, { "name": [25, 33] }, { "name": [34, 43] }],
+        [{ "name": [0, 11] }, { "name": [12, 21] }, { "name": [22, 38] }, { "name": [39, 45] }],
+        [{ "name": [0, 15] }, { "name": [16, 24] }, { "name": [25, 33] }, { "name": [34, 43] }],
+        [{ "name": [0, 15] }, { "name": [16, 24] }, { "name": [25, 32] }, { "name": [33, 42] }],
+        [
+          { "name": [0, 29], "selection": [31, 48] },
+          { "name": [50, 64] },
+          { "name": [65, 73] },
+          { "name": [74, 83] }
+        ],
+        [{ "name": [0, 14] }, { "name": [15, 23] }, { "name": [24, 40] }, { "name": [41, 47] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 14], "selection": [16, 30] }],
+        [{ "name": [0, 9], "selection": [11, 18] }],
+        [{ "name": [0, 9], "selection": [11, 18] }],
+        [{ "name": [0, 10], "selection": [12, 21] }],
+        [{ "name": [0, 12], "selection": [14, 21] }],
+        [{ "name": [0, 11], "selection": [13, 27] }],
+        [{ "name": [0, 9], "selection": [11, 18] }],
+        [{ "name": [0, 5], "selection": [7, 16] }]
+      ],
       "awards": [
         {
           "ref": "def.power.animalReflexes",
@@ -2674,15 +3047,11 @@
         },
         {
           "ref": "def.power.animalMagnetism",
-          "from": {
-            "pattern": "Animal\\s*Magnetism\\s*\\((\\d+)"
-          }
+          "at": ["body", 4906, 4907]
         },
         {
           "ref": "def.power.chieftainsHall",
-          "from": {
-            "pattern": "Chieftain.s\\s*Hall\\s*\\((\\d+)"
-          }
+          "at": ["body", 5324, 5325]
         },
         {
           "choice": {
@@ -2845,7 +3214,68 @@
           "enc": [207, 242],
           "skip": [[25, 29]]
         }
-      ]
+      ],
+      "training": {
+        "options": [
+          {
+            "row": 1,
+            "reads": [
+              { "group": "armour", "at": 0, "n": 1 },
+              { "group": "weapons", "at": 4, "n": 2 },
+              { "group": "weapons", "at": 6 },
+              { "group": "weapons", "at": 7, "n": 2 },
+              { "group": "weapons", "at": 9, "n": 2 },
+              { "group": "weapons", "at": 11 },
+              { "group": "weapons", "at": 12, "n": 2 },
+              { "group": "weapons", "at": 14 },
+              { "group": "weapons", "at": 15 },
+              { "group": "weapons", "at": 16, "n": 3 },
+              { "group": "weapons", "at": 19 },
+              { "group": "styles", "at": 20, "n": 3 },
+              { "group": "styles", "at": 23, "n": 2 }
+            ],
+            "skips": [{ "at": 1 }, { "at": 2, "n": 2 }]
+          },
+          {
+            "row": 2,
+            "reads": [
+              { "group": "armour", "at": 0, "n": 1 },
+              { "group": "weapons", "at": 4, "n": 2 },
+              { "group": "weapons", "at": 6 },
+              { "group": "weapons", "at": 7, "n": 2 },
+              { "group": "weapons", "at": 9 },
+              { "group": "weapons", "at": 10 },
+              { "group": "weapons", "at": 11, "n": 2 },
+              { "group": "weapons", "at": 13, "n": 2 },
+              { "group": "weapons", "at": 16 },
+              { "group": "weapons", "at": 17 },
+              { "group": "weapons", "at": 18 },
+              { "group": "styles", "at": 19, "n": 2 },
+              { "group": "styles", "at": 21, "n": 3 }
+            ],
+            "skips": [{ "at": 1 }, { "at": 2, "n": 2 }]
+          },
+          {
+            "row": 3,
+            "reads": [
+              { "group": "armour", "at": 0, "n": 1 },
+              { "group": "weapons", "at": 4 },
+              { "group": "weapons", "at": 5 },
+              { "group": "weapons", "at": 6 },
+              { "group": "weapons", "at": 7 },
+              { "group": "weapons", "at": 8, "n": 2 },
+              { "group": "weapons", "at": 10 },
+              { "group": "weapons", "at": 11 },
+              { "group": "weapons", "at": 12, "n": 2 },
+              { "group": "weapons", "at": 14, "n": 2 },
+              { "group": "weapons", "at": 16 },
+              { "group": "styles", "at": 17, "n": 2 },
+              { "group": "styles", "at": 19, "n": 3 }
+            ],
+            "skips": [{ "at": 1 }, { "at": 2, "n": 2 }]
+          }
+        ]
+      }
     }
   },
   {
@@ -2954,11 +3384,121 @@
       },
       "profList": {
         "label": "Bard Proficiency List:",
-        "page": 57
+        "page": 57,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 22] },
+          { "name": [24, 40] },
+          { "name": [42, 49] },
+          { "name": [51, 66], "selection": [68, 74] },
+          { "name": [77, 84] },
+          { "name": [86, 95] },
+          { "name": [97, 105] },
+          { "name": [107, 122] },
+          { "name": [124, 153] },
+          { "name": [155, 162] },
+          { "name": [164, 173] },
+          { "name": [175, 183] },
+          { "name": [185, 195] },
+          { "name": [197, 208] },
+          { "name": [210, 229] },
+          { "name": [231, 244] },
+          { "name": [246, 253] },
+          { "name": [255, 266] },
+          { "name": [268, 279] },
+          { "name": [281, 297] },
+          { "name": [299, 315] },
+          { "name": [317, 324] },
+          { "name": [326, 335] },
+          { "name": [337, 348] },
+          { "name": [350, 363] },
+          { "name": [365, 379] },
+          { "name": [381, 393] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 1306, 1317],
+        "gains": {
+          "start": [["body", 12625, 12630], ["body", 12733, 12740]],
+          "later": [
+            {
+              "kind": ["body", 12918, 12923],
+              "at": [
+                ["body", 12939, 12940],
+                ["body", 12944, 12945],
+                ["body", 12949, 12950],
+                ["body", 12958, 12960]
+              ]
+            },
+            {
+              "kind": ["body", 13056, 13063],
+              "at": [["body", 13079, 13080], ["body", 13084, 13085], ["body", 13093, 13095]]
+            }
+          ]
+        },
+        "bonus": ["body", 5154, 5159]
       },
+      "templateProfs": [
+        [
+          { "name": [0, 16] },
+          { "name": [17, 27] },
+          { "name": [28, 39], "selection": [41, 52] },
+          { "name": [54, 62] }
+        ],
+        [
+          { "name": [0, 16] },
+          { "name": [17, 24] },
+          { "name": [25, 36], "selection": [38, 45] },
+          { "name": [47, 58] }
+        ],
+        [
+          { "name": [0, 13] },
+          { "name": [14, 23] },
+          { "name": [24, 35], "selection": [37, 44] },
+          { "name": [46, 75], "selection": [77, 89] }
+        ],
+        [
+          { "name": [0, 13] },
+          { "name": [14, 23] },
+          { "name": [24, 35], "selection": [37, 48] },
+          { "name": [50, 66] }
+        ],
+        [
+          { "name": [0, 19] },
+          { "name": [20, 29], "selection": [31, 38] },
+          { "name": [40, 51], "selection": [53, 64] },
+          { "name": [66, 85] }
+        ],
+        [
+          { "name": [0, 11] },
+          { "name": [12, 21] },
+          { "name": [22, 33], "selection": [35, 42] },
+          { "name": [44, 53], "selection": [55, 63] }
+        ],
+        [
+          { "name": [0, 8] },
+          { "name": [9, 19] },
+          { "name": [20, 31], "selection": [33, 39] },
+          { "name": [41, 47], "selection": [49, 54] }
+        ],
+        [
+          { "name": [0, 7] },
+          { "name": [8, 18] },
+          { "name": [19, 30], "selection": [32, 39] },
+          { "name": [41, 55], "selection": [57, 62] }
+        ]
+      ],
+      "templateNames": [
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 18] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 3] }],
+        [{ "name": [0, 10] }]
+      ],
       "awards": [
         {
           "ref": "def.power.arcaneDabbling",
@@ -2991,61 +3531,43 @@
         },
         {
           "ref": "def.power.jackOfAllTrades",
-          "from": {
-            "pattern": "Jack\\s*of\\s*All\\s*Trades\\s*II\\s*\\((\\d+)"
-          },
-          "note": "II"
+          "note": "II",
+          "at": ["body", 5967, 5968]
         },
         {
           "ref": "def.skill.deciphering",
-          "from": {
-            "pattern": "Deciphering\\s*\\((\\d+)"
-          }
+          "at": ["body", 6202, 6203]
         },
         {
           "ref": "def.power.chroniclesOfBattle",
-          "from": {
-            "pattern": "Chronicles\\s*of\\s*Battle\\s*\\((\\d+)"
-          }
+          "at": ["body", 6600, 6601]
         },
         {
           "ref": "def.power.jackOfAllTrades",
-          "from": {
-            "pattern": "Jack\\s*of\\s*All\\s*Trades\\s*III\\s*\\((\\d+)"
-          },
-          "note": "III"
+          "note": "III",
+          "at": ["body", 6922, 6923]
         },
         {
           "ref": "def.power.inspireHope",
-          "from": {
-            "pattern": "Inspire\\s*Hope\\s*\\((\\d+)"
-          }
+          "at": ["body", 7159, 7160]
         },
         {
           "ref": "def.power.jackOfAllTrades",
-          "from": {
-            "pattern": "Jack\\s*of\\s*All\\s*Trades\\s*IV\\s*\\((\\d+)"
-          },
-          "note": "IV"
+          "note": "IV",
+          "at": ["body", 8019, 8020]
         },
         {
           "ref": "def.power.greatHall",
-          "from": {
-            "pattern": "Great\\s*Hall\\s*\\((\\d+)"
-          }
+          "at": ["body", 8253, 8254]
         },
         {
           "ref": "def.power.scrollreading",
-          "from": {
-            "pattern": "Scrollreading\\s*\\((\\d+)"
-          }
+          "at": ["body", 8774, 8776]
         },
         {
           "ref": "def.power.jackOfAllTrades",
-          "from": {
-            "pattern": "Jack\\s*of\\s*All\\s*Trades\\s*V\\s*\\((\\d+)"
-          },
-          "note": "V"
+          "note": "V",
+          "at": ["body", 9237, 9239]
         }
       ],
       "training": {
@@ -3308,11 +3830,77 @@
       },
       "profList": {
         "label": "Paladin Proficiency List:",
-        "page": 64
+        "page": 64,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 27] },
+          { "name": [29, 42] },
+          { "name": [44, 58] },
+          { "name": [60, 75] },
+          { "name": [77, 92] },
+          { "name": [94, 109], "selection": [111, 152] },
+          { "name": [155, 162] },
+          { "name": [164, 173] },
+          { "name": [175, 190] },
+          { "name": [192, 216] },
+          { "name": [218, 247] },
+          { "name": [249, 263] },
+          { "name": [265, 272] },
+          { "name": [274, 293] },
+          { "name": [295, 310] },
+          { "name": [312, 322] },
+          { "name": [324, 338] },
+          { "name": [340, 356] },
+          { "name": [358, 375] },
+          { "name": [377, 391] },
+          { "name": [393, 404] },
+          { "name": [406, 412] },
+          { "name": [414, 421] },
+          { "name": [423, 435] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 2079, 2090],
+        "gains": {
+          "start": [["body", 6634, 6639], ["body", 6757, 6764]],
+          "later": [
+            {
+              "kind": ["body", 6929, 6934],
+              "at": [
+                ["body", 6950, 6951],
+                ["body", 6955, 6956],
+                ["body", 6960, 6961],
+                ["body", 6969, 6971]
+              ]
+            },
+            {
+              "kind": ["body", 7071, 7078],
+              "at": [["body", 7094, 7095], ["body", 7099, 7100], ["body", 7108, 7110]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 16] }],
+        [{ "name": [0, 11] }, { "name": [12, 21] }],
+        [{ "name": [0, 9] }, { "name": [10, 24], "rank": [25, 26] }],
+        [{ "name": [0, 15] }, { "name": [16, 24] }],
+        [{ "name": [0, 15] }, { "name": [16, 33] }],
+        [{ "name": [0, 15] }, { "name": [16, 25] }],
+        [{ "name": [0, 19] }, { "name": [20, 28] }],
+        [{ "name": [0, 7] }, { "name": [8, 14] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 7] }]
+      ],
       "awards": [
         {
           "ref": "def.power.paladinAuraOfProtection",
@@ -3337,15 +3925,11 @@
         },
         {
           "ref": "def.power.holyFervor",
-          "from": {
-            "pattern": "Holy\\s*Fervor\\s*\\((\\d+)"
-          }
+          "at": ["body", 5598, 5599]
         },
         {
           "ref": "def.power.fortress",
-          "from": {
-            "pattern": "Fortress\\s*\\((\\d+)"
-          }
+          "at": ["body", 5868, 5869]
         }
       ],
       "training": {
@@ -3981,11 +4565,80 @@
       },
       "profList": {
         "label": "Mage Proficiency List:",
-        "page": 37
+        "page": 37,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 21] },
+          { "name": [23, 39] },
+          { "name": [41, 60] },
+          { "name": [62, 81] },
+          { "name": [83, 98] },
+          { "name": [100, 109] },
+          { "name": [111, 123] },
+          { "name": [125, 140] },
+          { "name": [142, 153] },
+          { "name": [155, 174] },
+          { "name": [176, 189] },
+          { "name": [191, 199] },
+          { "name": [201, 208] },
+          { "name": [210, 229] },
+          { "name": [231, 240] },
+          { "name": [242, 250] },
+          { "name": [252, 263] },
+          { "name": [265, 284] },
+          { "name": [286, 321] },
+          { "name": [323, 357] },
+          { "name": [359, 370] },
+          { "name": [372, 383] },
+          { "name": [385, 401] },
+          { "name": [403, 416] },
+          { "name": [418, 429] },
+          { "name": [431, 449] },
+          { "name": [451, 470] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "cleave": ["body", 1404, 1414],
+        "gains": {
+          "start": [["body", 5391, 5396], ["body", 5512, 5519]],
+          "later": [
+            { "kind": ["body", 5642, 5647], "at": [["body", 5663, 5664], ["body", 5670, 5672]] },
+            {
+              "kind": ["body", 5706, 5713],
+              "at": [["body", 5729, 5730], ["body", 5734, 5735], ["body", 5743, 5745]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [
+          { "name": [0, 31], "ref": "def.prof.masteryOfEnchantmentsIllusions" },
+          { "name": [32, 39] },
+          { "name": [40, 48] }
+        ],
+        [{ "name": [0, 19] }, { "name": [20, 27] }, { "name": [28, 35] }],
+        [
+          { "name": [0, 28], "ref": "def.prof.masteryOfConjurationSummoning" },
+          { "name": [29, 38], "selection": [40, 46] },
+          { "name": [48, 56] }
+        ],
+        [{ "name": [2, 14], "selection": [16, 20] }, { "name": [22, 32] }, { "name": [33, 40] }],
+        [{ "name": [0, 11] }, { "name": [12, 21], "selection": [23, 30] }, { "name": [32, 49] }],
+        [{ "name": [0, 12] }, { "name": [13, 30] }, { "name": [31, 48] }],
+        [{ "name": [0, 19] }, { "name": [20, 30] }, { "name": [31, 39] }],
+        [{ "name": [0, 19] }, { "name": [20, 29] }, { "name": [30, 40] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 12] }]
+      ],
       "awards": [
         {
           "ref": "def.power.arcaneMagic",
@@ -3998,27 +4651,19 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 3364, 3365]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 3538, 3539]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4739, 4741]
         },
         {
           "ref": "def.power.sanctum",
-          "from": {
-            "pattern": "Sanctum\\s*\\((\\d+)"
-          }
+          "at": ["body", 3637, 3638]
         }
       ],
       "casting": [
@@ -4317,11 +4962,73 @@
       },
       "profList": {
         "label": "Crusader Proficiency List:",
-        "page": 40
+        "page": 40,
+        "spans": [
+          { "name": [0, 12] },
+          { "name": [14, 30] },
+          { "name": [32, 47], "selection": [49, 76] },
+          { "name": [79, 86] },
+          { "name": [88, 101] },
+          { "name": [103, 112] },
+          { "name": [114, 129] },
+          { "name": [131, 144] },
+          { "name": [146, 175] },
+          { "name": [177, 184] },
+          { "name": [186, 201] },
+          { "name": [203, 213] },
+          { "name": [215, 226] },
+          { "name": [228, 247] },
+          { "name": [249, 265] },
+          { "name": [267, 281] },
+          { "name": [283, 299] },
+          { "name": [301, 309] },
+          { "name": [311, 322] },
+          { "name": [324, 340] },
+          { "name": [342, 354] },
+          { "name": [356, 369] },
+          { "name": [371, 381] },
+          { "name": [383, 391] },
+          { "name": [393, 412] },
+          { "name": [414, 426] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "cleave": ["body", 2418, 2433],
+        "gains": {
+          "start": [["body", 11150, 11155], ["body", 11209, 11216]],
+          "later": [
+            {
+              "kind": ["body", 11280, 11285],
+              "at": [["body", 11301, 11302], ["body", 11306, 11307], ["body", 11315, 11317]]
+            },
+            {
+              "kind": ["body", 11351, 11358],
+              "at": [["body", 11374, 11375], ["body", 11379, 11380], ["body", 11388, 11390]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 15] }, { "name": [16, 26] }],
+        [{ "name": [0, 8] }, { "name": [9, 20], "selection": [22, 34] }],
+        [{ "name": [0, 16] }, { "name": [17, 33] }],
+        [{ "name": [0, 13] }, { "name": [14, 23] }],
+        [{ "name": [0, 15] }, { "name": [16, 24], "rank": [25, 26] }],
+        [{ "name": [0, 16] }, { "name": [17, 24] }],
+        [{ "name": [0, 12] }, { "name": [13, 25] }],
+        [{ "name": [0, 16], "selection": [18, 32] }, { "name": [34, 40] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 7] }]
+      ],
       "awards": [
         {
           "ref": "def.power.divineMagic",
@@ -4338,27 +5045,19 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 7448, 7449]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 7530, 7531]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 8487, 8489]
         },
         {
           "ref": "def.power.fortifiedChurch",
-          "from": {
-            "pattern": "Fortified\\s*Church\\s*\\((\\d+)"
-          }
+          "at": ["body", 7639, 7640]
         }
       ],
       "casting": [
@@ -4659,11 +5358,74 @@
       },
       "profList": {
         "label": "Bladedancer Proficiency List:",
-        "page": 60
+        "page": 60,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 24] },
+          { "name": [26, 42] },
+          { "name": [44, 59] },
+          { "name": [61, 76], "selection": [78, 96] },
+          { "name": [99, 112] },
+          { "name": [114, 123] },
+          { "name": [125, 140] },
+          { "name": [142, 155] },
+          { "name": [157, 172] },
+          { "name": [174, 203] },
+          { "name": [205, 220] },
+          { "name": [222, 235] },
+          { "name": [237, 253] },
+          { "name": [255, 269] },
+          { "name": [271, 282] },
+          { "name": [284, 300] },
+          { "name": [302, 310] },
+          { "name": [312, 323] },
+          { "name": [325, 332] },
+          { "name": [334, 343] },
+          { "name": [345, 356] },
+          { "name": [358, 371] },
+          { "name": [373, 383] },
+          { "name": [385, 401] },
+          { "name": [403, 422] },
+          { "name": [424, 436] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 1414, 1430],
+        "gains": {
+          "start": [["body", 7470, 7475], ["body", 7530, 7537]],
+          "later": [
+            {
+              "kind": ["body", 7714, 7719],
+              "at": [["body", 7735, 7736], ["body", 7740, 7741], ["body", 7749, 7751]]
+            },
+            {
+              "kind": ["body", 7843, 7850],
+              "at": [["body", 7866, 7867], ["body", 7871, 7872], ["body", 7880, 7882]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 10] }, { "name": [11, 18] }],
+        [{ "name": [0, 8] }, { "name": [9, 17] }],
+        [{ "name": [0, 15] }, { "name": [16, 23] }],
+        [{ "name": [0, 13] }, { "name": [14, 25], "selection": [27, 34] }],
+        [{ "name": [0, 13] }, { "name": [14, 25], "selection": [27, 34] }],
+        [{ "name": [0, 11] }, { "name": [12, 21] }],
+        [{ "name": [0, 13] }, { "name": [14, 23] }],
+        [{ "name": [0, 16], "selection": [18, 32] }, { "name": [34, 40] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 16] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 18] }],
+        [{ "name": [0, 15] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 16] }]
+      ],
       "awards": [
         {
           "ref": "def.power.bladedancerGracefulFighting",
@@ -4688,27 +5450,19 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4628, 4629]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4705, 4706]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 5633, 5635]
         },
         {
           "ref": "def.power.temple",
-          "from": {
-            "pattern": "Temple\\s*\\((\\d+)"
-          }
+          "at": ["body", 4806, 4807]
         }
       ],
       "casting": [
@@ -5006,11 +5760,75 @@
       "profList": {
         "label": "Priestess Proficiency List:",
         "page": 68,
-        "y1": 605
+        "y1": 605,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 25] },
+          { "name": [27, 42] },
+          { "name": [44, 58] },
+          { "name": [60, 76] },
+          { "name": [78, 97] },
+          { "name": [99, 112] },
+          { "name": [114, 129] },
+          { "name": [131, 139] },
+          { "name": [141, 148] },
+          { "name": [150, 169] },
+          { "name": [171, 180] },
+          { "name": [182, 197] },
+          { "name": [199, 210] },
+          { "name": [212, 231] },
+          { "name": [233, 246] },
+          { "name": [248, 283] },
+          { "name": [285, 296] },
+          { "name": [298, 308] },
+          { "name": [310, 321] },
+          { "name": [323, 339] },
+          { "name": [341, 351] },
+          { "name": [353, 361] },
+          { "name": [363, 374] },
+          { "name": [376, 388] },
+          { "name": [390, 403] },
+          { "name": [405, 415] },
+          { "name": [417, 436] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 2102, 2112],
+        "gains": {
+          "start": [["body", 9312, 9317], ["body", 9419, 9426]],
+          "later": [
+            {
+              "kind": ["body", 9544, 9549],
+              "at": [["body", 9565, 9566], ["body", 9570, 9571], ["body", 9579, 9581]]
+            },
+            {
+              "kind": ["body", 9631, 9638],
+              "at": [["body", 9654, 9655], ["body", 9659, 9660], ["body", 9668, 9670]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 11] }, { "name": [12, 20] }],
+        [{ "name": [0, 8] }, { "name": [9, 20], "selection": [22, 34] }],
+        [{ "name": [0, 13] }, { "name": [14, 25], "selection": [27, 34] }],
+        [{ "name": [0, 13] }, { "name": [14, 22], "rank": [23, 24] }],
+        [{ "name": [0, 15] }, { "name": [16, 23] }],
+        [{ "name": [0, 11] }, { "name": [12, 21] }],
+        [{ "name": [0, 35] }, { "name": [36, 44] }],
+        [{ "name": [0, 15] }, { "name": [16, 26] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 12] }]
+      ],
       "awards": [
         {
           "ref": "def.power.consolation",
@@ -5040,27 +5858,19 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 5482, 5483]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 8742, 8743]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 9064, 9066]
         },
         {
           "ref": "def.power.cloister",
-          "from": {
-            "pattern": "Cloister\\s*\\((\\d+)"
-          }
+          "at": ["body", 5559, 5560]
         }
       ],
       "casting": [
@@ -5334,11 +6144,75 @@
       },
       "profList": {
         "label": "Shaman Proficiency List:",
-        "page": 73
+        "page": 73,
+        "spans": [
+          { "name": [0, 16] },
+          { "name": [18, 33] },
+          { "name": [35, 47] },
+          { "name": [49, 65] },
+          { "name": [67, 80] },
+          { "name": [82, 89] },
+          { "name": [91, 100] },
+          { "name": [102, 117] },
+          { "name": [119, 132] },
+          { "name": [134, 146], "selection": [148, 151] },
+          { "name": [154, 183] },
+          { "name": [185, 192] },
+          { "name": [194, 209] },
+          { "name": [211, 221] },
+          { "name": [223, 234] },
+          { "name": [236, 255] },
+          { "name": [257, 270] },
+          { "name": [272, 282] },
+          { "name": [284, 305] },
+          { "name": [307, 323] },
+          { "name": [325, 336] },
+          { "name": [338, 350] },
+          { "name": [352, 365] },
+          { "name": [367, 377] },
+          { "name": [379, 387] },
+          { "name": [389, 397] },
+          { "name": [399, 418] },
+          { "name": [420, 432] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 2412, 2428],
+        "gains": {
+          "start": [["body", 17724, 17729], ["body", 17783, 17790]],
+          "later": [
+            {
+              "kind": ["body", 17854, 17859],
+              "at": [["body", 17875, 17876], ["body", 17880, 17881], ["body", 17889, 17891]]
+            },
+            {
+              "kind": ["body", 17925, 17932],
+              "at": [["body", 17948, 17949], ["body", 17953, 17954], ["body", 17962, 17964]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 10] }, { "name": [11, 19] }, { "name": [20, 31] }],
+        [{ "name": [0, 11] }, { "name": [12, 21], "selection": [23, 30] }, { "name": [32, 45] }],
+        [{ "name": [0, 12] }, { "name": [13, 24], "selection": [26, 34] }, { "name": [36, 49] }],
+        [{ "name": [0, 12] }, { "name": [13, 18], "selection": [20, 32] }, { "name": [34, 43] }],
+        [{ "name": [0, 16] }, { "name": [17, 27] }, { "name": [28, 43] }],
+        [{ "name": [0, 13] }, { "name": [14, 21] }, { "name": [22, 37] }],
+        [{ "name": [0, 12] }, { "name": [13, 23] }, { "name": [24, 31] }],
+        [{ "name": [0, 19] }, { "name": [20, 26] }, { "name": [27, 41] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 5] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 12] }]
+      ],
       "awards": [
         {
           "ref": "def.power.communeWithSpirits",
@@ -5358,45 +6232,31 @@
         },
         {
           "ref": "def.power.spiritualRitual",
-          "from": {
-            "pattern": "Spiritual\\s*Ritual\\s*\\((\\d+)"
-          }
+          "at": ["body", 12945, 12946]
         },
         {
           "ref": "def.power.shapechanging",
-          "from": {
-            "pattern": "Shapechanging\\s*\\((\\d+)"
-          }
+          "at": ["body", 13527, 13528]
         },
         {
           "ref": "def.power.spiritwalking",
-          "from": {
-            "pattern": "Spiritwalking\\s*\\((\\d+)"
-          }
+          "at": ["body", 14826, 14827]
         },
         {
           "ref": "def.power.medicineLodge",
-          "from": {
-            "pattern": "Medicine\\s*Lodge\\s*\\((\\d+)"
-          }
+          "at": ["body", 15388, 15389]
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 13434, 13435]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 15280, 15281]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 16203, 16205]
         }
       ],
       "casting": [
@@ -5717,11 +6577,83 @@
       },
       "profList": {
         "label": "Warlock Proficiency List:",
-        "page": 77
+        "page": 77,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 21] },
+          { "name": [23, 39] },
+          { "name": [41, 60] },
+          { "name": [62, 77] },
+          { "name": [79, 94] },
+          { "name": [96, 108] },
+          { "name": [110, 125] },
+          { "name": [127, 146] },
+          { "name": [148, 161] },
+          { "name": [163, 171] },
+          { "name": [173, 192] },
+          { "name": [194, 203] },
+          { "name": [205, 213] },
+          { "name": [215, 226] },
+          { "name": [228, 247] },
+          { "name": [249, 284] },
+          { "name": [286, 320] },
+          { "name": [322, 333] },
+          { "name": [335, 345] },
+          { "name": [347, 356] },
+          { "name": [358, 374] },
+          { "name": [376, 387] },
+          { "name": [389, 401] },
+          { "name": [403, 416] },
+          { "name": [418, 429] },
+          { "name": [431, 449] },
+          { "name": [451, 470] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 27, 30], ["keyAttribute", 35, 38]],
+        "cleave": ["body", 1728, 1738],
+        "gains": {
+          "start": [["body", 19395, 19400], ["body", 19508, 19515]],
+          "later": [
+            {
+              "kind": ["body", 19688, 19693],
+              "at": [["body", 19709, 19710], ["body", 19716, 19718]]
+            },
+            {
+              "kind": ["body", 19811, 19818],
+              "at": [["body", 19834, 19835], ["body", 19839, 19840], ["body", 19848, 19850]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 11] }, { "name": [12, 18] }, { "name": [19, 26] }],
+        [
+          { "name": [0, 22], "ref": "def.prof.masteryOfConjurationSummoning" },
+          { "name": [24, 32] },
+          { "name": [33, 42] }
+        ],
+        [{ "name": [0, 18] }, { "name": [19, 27] }, { "name": [28, 38] }],
+        [{ "name": [0, 19] }, { "name": [20, 27] }, { "name": [28, 35], "rank": [36, 37] }],
+        [{ "name": [0, 11] }, { "name": [12, 31] }, { "name": [32, 41], "selection": [43, 50] }],
+        [
+          { "name": [0, 12], "selection": [14, 19] },
+          { "name": [21, 28] },
+          { "name": [29, 36], "rank": [37, 38] }
+        ],
+        [{ "name": [0, 12] }, { "name": [13, 30] }, { "name": [31, 48] }],
+        [{ "name": [0, 11] }, { "name": [12, 20] }, { "name": [21, 31] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 11], "selection": [13, 24] }],
+        [{ "name": [0, 15], "selection": [17, 29] }],
+        [{ "name": [0, 12], "selection": [14, 28] }],
+        [{ "name": [0, 18], "selection": [20, 31] }],
+        [{ "name": [0, 14], "selection": [16, 28] }],
+        [{ "name": [0, 18], "selection": [20, 34] }],
+        [{ "name": [0, 10], "selection": [12, 23] }],
+        [{ "name": [0, 11], "selection": [13, 25] }]
+      ],
       "awards": [
         {
           "ref": "def.power.arcaneMagic",
@@ -5737,53 +6669,37 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4344, 4345]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4601, 4602]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 5756, 5758]
         },
         {
           "ref": "def.power.darkPath",
-          "from": {
-            "pattern": "Dark\\s*Path\\s*II\\s*\\((\\d+)"
-          },
-          "note": "II — the path deepens; III–VI follow the same page."
+          "note": "II — the path deepens; III–VI follow the same page.",
+          "at": ["body", 4182, 4183]
         },
         {
           "ref": "def.prof.theology",
-          "from": {
-            "pattern": "Theology\\s*\\((\\d+)"
-          },
-          "note": "The class power is one rank of the proficiency; the spread says so."
+          "note": "The class power is one rank of the proficiency; the spread says so.",
+          "at": ["body", 6992, 6993]
         },
         {
           "ref": "def.prof.expandedRepertoire",
-          "from": {
-            "pattern": "Expanded\\s*Repertoire\\s*\\((\\d+)"
-          }
+          "at": ["body", 7245, 7246]
         },
         {
           "ref": "def.power.sanctum",
-          "from": {
-            "pattern": "Sanctum\\s*\\((\\d+)"
-          }
+          "at": ["body", 4703, 4704]
         },
         {
           "ref": "def.power.powerOfSacrifice",
-          "from": {
-            "pattern": "Power\\s*of\\s*Sacrifice\\s*\\((\\d+)"
-          }
+          "at": ["body", 7934, 7936]
         },
         {
           "choice": {
@@ -6114,11 +7030,75 @@
       },
       "profList": {
         "label": "Witch Proficiency List:",
-        "page": 81
+        "page": 81,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 24] },
+          { "name": [26, 42] },
+          { "name": [44, 63] },
+          { "name": [65, 78] },
+          { "name": [80, 95] },
+          { "name": [97, 110] },
+          { "name": [112, 124] },
+          { "name": [126, 141] },
+          { "name": [143, 162] },
+          { "name": [164, 172] },
+          { "name": [174, 193] },
+          { "name": [195, 210] },
+          { "name": [212, 223] },
+          { "name": [225, 244] },
+          { "name": [246, 259] },
+          { "name": [261, 296] },
+          { "name": [298, 309] },
+          { "name": [311, 321] },
+          { "name": [323, 344] },
+          { "name": [346, 355] },
+          { "name": [357, 373] },
+          { "name": [375, 383] },
+          { "name": [385, 396] },
+          { "name": [398, 411] },
+          { "name": [413, 424] },
+          { "name": [426, 444] },
+          { "name": [446, 465] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 1940, 1950],
+        "gains": {
+          "start": [["body", 18741, 18746], ["body", 18800, 18807]],
+          "later": [
+            {
+              "kind": ["body", 18871, 18876],
+              "at": [["body", 18892, 18893], ["body", 18897, 18898], ["body", 18906, 18908]]
+            },
+            {
+              "kind": ["body", 18942, 18949],
+              "at": [["body", 18965, 18966], ["body", 18970, 18971], ["body", 18979, 18981]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 8] }, { "name": [9, 21] }, { "name": [22, 30] }],
+        [{ "name": [0, 21] }, { "name": [22, 30] }, { "name": [31, 41] }],
+        [{ "name": [0, 8] }, { "name": [9, 18], "selection": [20, 29] }, { "name": [31, 40] }],
+        [{ "name": [0, 15] }, { "name": [16, 23] }, { "name": [24, 32] }],
+        [{ "name": [0, 13] }, { "name": [14, 25], "selection": [27, 34] }, { "name": [36, 45] }],
+        [{ "name": [0, 19] }, { "name": [20, 29], "selection": [31, 37] }, { "name": [39, 46] }],
+        [{ "name": [0, 11] }, { "name": [12, 21], "selection": [23, 30] }, { "name": [32, 39] }],
+        [{ "name": [0, 15] }, { "name": [16, 22] }, { "name": [23, 33] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 5], "selection": [7, 18] }],
+        [{ "name": [0, 18], "selection": [20, 26] }],
+        [{ "name": [0, 11], "selection": [13, 21] }],
+        [{ "name": [0, 13], "selection": [15, 26] }],
+        [{ "name": [0, 7], "selection": [9, 15] }],
+        [{ "name": [0, 14], "selection": [16, 24] }],
+        [{ "name": [0, 10], "selection": [12, 23] }],
+        [{ "name": [0, 15], "selection": [17, 23] }]
+      ],
       "awards": [
         {
           "ref": "def.power.studiousDivineMagic",
@@ -6134,45 +7114,31 @@
         },
         {
           "ref": "def.power.traditionalMedicine",
-          "from": {
-            "pattern": "Traditional\\s*Medicine\\s*\\((\\d+)"
-          }
+          "at": ["body", 6796, 6797]
         },
         {
           "ref": "def.power.brewPotions",
-          "from": {
-            "pattern": "Brew\\s*Potions\\s*\\((\\d+)"
-          }
+          "at": ["body", 5159, 5160]
         },
         {
           "ref": "def.power.scribeScrolls",
-          "from": {
-            "pattern": "Scribe\\s*Scrolls\\s*\\((\\d+)"
-          }
+          "at": ["body", 5381, 5382]
         },
         {
           "ref": "def.power.witchsCottage",
-          "from": {
-            "pattern": "Cottage\\s*\\((\\d+)"
-          }
+          "at": ["body", 5443, 5444]
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 5282, 5283]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 6252, 6253]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 6369, 6371]
         },
         {
           "choice": {
@@ -6920,11 +7886,110 @@
       "profList": {
         "label": "Dwarven Craftpriest Proficiency List:",
         "page": 84,
-        "x1": 300
+        "x1": 300,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 21] },
+          { "name": [23, 29] },
+          { "name": [31, 50] },
+          { "name": [52, 65] },
+          { "name": [67, 72] },
+          { "name": [74, 83] },
+          { "name": [85, 100] },
+          { "name": [102, 115] },
+          { "name": [117, 132] },
+          { "name": [134, 145] },
+          { "name": [147, 166] },
+          { "name": [168, 181] },
+          { "name": [183, 212] },
+          { "name": [214, 228] },
+          { "name": [230, 237] },
+          { "name": [239, 258] },
+          { "name": [260, 269] },
+          { "name": [271, 286] },
+          { "name": [288, 299] },
+          { "name": [301, 320] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "requirements": [{ "attr": ["requirements", 13, 16], "min": ["requirements", 17, 18] }],
+        "cleave": ["body", 1450, 1466],
+        "gains": {
+          "start": [["body", 7897, 7902], ["body", 7956, 7963]],
+          "later": [
+            { "kind": ["body", 8019, 8024], "at": [["body", 8040, 8041], ["body", 8047, 8048]] },
+            { "kind": ["body", 8082, 8089], "at": [["body", 8105, 8106], ["body", 8112, 8113]] }
+          ]
+        },
+        "tongues": [
+          ["body", 5222, 5228],
+          { "weld": ["body", 5233, 5248], "names": [[5233, 5241]] },
+          ["body", 5333, 5339],
+          ["body", 5341, 5346],
+          ["body", 5352, 5358]
+        ]
       },
+      "templateProfs": [
+        [
+          { "name": [0, 11] },
+          { "name": [12, 18] },
+          { "name": [19, 24], "selection": [26, 40], "rank": [42, 43] },
+          { "name": [44, 52] }
+        ],
+        [
+          { "name": [0, 8] },
+          { "name": [9, 20], "selection": [22, 30] },
+          { "name": [32, 37], "selection": [39, 51], "rank": [53, 54] },
+          { "name": [55, 64], "selection": [66, 75] }
+        ],
+        [
+          { "name": [0, 12] },
+          { "name": [13, 22] },
+          { "name": [23, 28], "selection": [30, 45], "rank": [47, 48] },
+          { "name": [49, 63] }
+        ],
+        [
+          { "name": [0, 11] },
+          { "name": [12, 19] },
+          { "name": [20, 25], "selection": [27, 38], "rank": [40, 41] },
+          { "name": [42, 51], "selection": [53, 60] }
+        ],
+        [
+          { "name": [0, 19] },
+          { "name": [20, 29], "selection": [31, 38] },
+          { "name": [40, 45], "selection": [47, 59], "rank": [61, 62] },
+          { "name": [63, 80] }
+        ],
+        [
+          { "name": [0, 15] },
+          { "name": [16, 23] },
+          { "name": [24, 29], "selection": [31, 38], "rank": [40, 41] },
+          { "name": [42, 49] }
+        ],
+        [
+          { "name": [0, 16] },
+          { "name": [17, 26], "selection": [28, 34] },
+          { "name": [36, 41], "selection": [43, 52], "rank": [54, 55] },
+          { "name": [56, 63] }
+        ],
+        [
+          { "name": [0, 12] },
+          { "name": [13, 19] },
+          { "name": [20, 25], "selection": [27, 39], "rank": [41, 42] },
+          { "name": [43, 53] }
+        ]
+      ],
+      "templateNames": [
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 18] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 6] }]
+      ],
       "awards": [
         {
           "ref": "def.power.attentionToDetail",
@@ -6964,21 +8029,15 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4271, 4272]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4374, 4375]
         },
         {
           "ref": "def.power.vault",
-          "from": {
-            "pattern": "Vault\\s*\\((\\d+)"
-          }
+          "at": ["body", 4527, 4528]
         }
       ],
       "casting": [
@@ -7271,11 +8330,87 @@
       },
       "profList": {
         "label": "Dwarven Vaultguard Proficiency List:",
-        "page": 87
+        "page": 87,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 24] },
+          { "name": [26, 40] },
+          { "name": [42, 48] },
+          { "name": [50, 65] },
+          { "name": [67, 82] },
+          { "name": [84, 99], "selection": [101, 151] },
+          { "name": [154, 161] },
+          { "name": [163, 187] },
+          { "name": [189, 204] },
+          { "name": [206, 235] },
+          { "name": [237, 251] },
+          { "name": [253, 272] },
+          { "name": [274, 286] },
+          { "name": [288, 302] },
+          { "name": [304, 314] },
+          { "name": [316, 333] },
+          { "name": [335, 349] },
+          { "name": [351, 367] },
+          { "name": [369, 380] },
+          { "name": [382, 389] },
+          { "name": [391, 408] },
+          { "name": [410, 424] },
+          { "name": [426, 438] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17]],
+        "requirements": [{ "attr": ["requirements", 13, 16], "min": ["requirements", 17, 18] }],
+        "cleave": ["body", 1340, 1351],
+        "gains": {
+          "start": [["body", 4756, 4761], ["body", 4816, 4823]],
+          "later": [
+            {
+              "kind": ["body", 4994, 4999],
+              "at": [
+                ["body", 5015, 5016],
+                ["body", 5020, 5021],
+                ["body", 5025, 5026],
+                ["body", 5034, 5036]
+              ]
+            },
+            {
+              "kind": ["body", 5134, 5141],
+              "at": [["body", 5157, 5158], ["body", 5162, 5163], ["body", 5171, 5173]]
+            }
+          ]
+        },
+        "tongues": [
+          ["body", 3521, 3527],
+          { "weld": ["body", 3532, 3547], "names": [[3532, 3540]] },
+          ["body", 3632, 3638],
+          ["body", 3640, 3645],
+          ["body", 3651, 3657]
+        ]
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 16] }],
+        [{ "name": [0, 13] }, { "name": [14, 26] }],
+        [{ "name": [0, 9] }, { "name": [10, 19] }],
+        [
+          { "name": [0, 17], "selection": [20, 35], "ref": "def.prof.fightingStyleSpecialization" },
+          { "name": [37, 51], "rank": [52, 53] }
+        ],
+        [{ "name": [0, 14] }, { "name": [15, 21] }],
+        [{ "name": [0, 12], "selection": [14, 18] }, { "name": [20, 29] }],
+        [{ "name": [0, 24] }, { "name": [25, 42] }],
+        [{ "name": [0, 7] }, { "name": [8, 14] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 8] }]
+      ],
       "awards": [
         {
           "ref": "def.prof.manualOfArms",
@@ -7299,15 +8434,11 @@
         },
         {
           "ref": "def.power.battlefieldProwess",
-          "from": {
-            "pattern": "Battlefield\\s*Prowess\\s*\\((\\d+)"
-          }
+          "at": ["body", 2158, 2159]
         },
         {
           "ref": "def.power.vault",
-          "from": {
-            "pattern": "Vault\\s*\\((\\d+)"
-          }
+          "at": ["body", 2434, 2435]
         }
       ],
       "training": {
@@ -7633,11 +8764,80 @@
       },
       "profList": {
         "label": "Elven Nightblade Proficiency List:",
-        "page": 91
+        "page": 91,
+        "spans": [
+          { "name": [0, 12] },
+          { "name": [14, 30] },
+          { "name": [32, 51] },
+          { "name": [53, 67] },
+          { "name": [69, 84] },
+          { "name": [86, 99] },
+          { "name": [101, 116] },
+          { "name": [118, 131] },
+          { "name": [133, 145] },
+          { "name": [147, 166] },
+          { "name": [168, 176] },
+          { "name": [178, 207] },
+          { "name": [209, 220] },
+          { "name": [222, 241] },
+          { "name": [243, 278] },
+          { "name": [280, 291] },
+          { "name": [293, 314] },
+          { "name": [316, 325] },
+          { "name": [327, 343] },
+          { "name": [345, 361] },
+          { "name": [363, 370] },
+          { "name": [372, 385] },
+          { "name": [387, 398] },
+          { "name": [400, 408] },
+          { "name": [410, 417] },
+          { "name": [419, 432] },
+          { "name": [434, 453] },
+          { "name": [455, 471] },
+          { "name": [473, 484] },
+          { "name": [486, 498] },
+          { "name": [500, 514] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 1575, 1591],
+        "gains": {
+          "start": [["body", 14764, 14769], ["body", 14824, 14831]],
+          "later": [
+            {
+              "kind": ["body", 14895, 14900],
+              "at": [["body", 14916, 14917], ["body", 14923, 14924]]
+            },
+            {
+              "kind": ["body", 14958, 14965],
+              "at": [["body", 14981, 14982], ["body", 14988, 14989]]
+            }
+          ]
+        },
+        "tongues": [["race", 33, 39], ["race", 41, 46], ["race", 48, 53], ["race", 55, 64], ["race", 70, 73]]
       },
+      "tongues": { "page": 91, "boxes": [{ "x0": 326, "x1": 570, "y0": 141, "y1": 161 }] },
+      "templateProfs": [
+        [{ "name": [0, 16] }, { "name": [17, 25] }, { "name": [26, 36] }],
+        [{ "name": [0, 7] }, { "name": [8, 16] }, { "name": [17, 26] }],
+        [{ "name": [0, 11] }, { "name": [12, 24] }, { "name": [25, 33] }],
+        [{ "name": [0, 29], "selection": [31, 43] }, { "name": [45, 59] }, { "name": [60, 70] }],
+        [{ "name": [0, 8] }, { "name": [9, 16] }, { "name": [17, 25] }],
+        [{ "name": [0, 12] }, { "name": [13, 32] }, { "name": [33, 40] }],
+        [{ "name": [0, 9] }, { "name": [10, 19] }, { "name": [20, 28] }],
+        [{ "name": [0, 11] }, { "name": [12, 18] }, { "name": [19, 31] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 5] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 16] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 14] }]
+      ],
       "awards": [
         {
           "ref": "def.power.acrobatics",
@@ -7684,28 +8884,20 @@
         },
         {
           "ref": "def.skill.hideout",
-          "from": {
-            "pattern": "Hideout\\s*\\((\\d+)"
-          }
+          "at": ["body", 13049, 13050]
         },
         {
           "ref": "def.power.arcaneMagic",
-          "from": {
-            "pattern": "Arcane\\s*Magic\\s*\\((\\d+)"
-          }
+          "at": ["body", 10220, 10221]
         },
         {
           "ref": "def.prof.quietMagic",
-          "from": {
-            "pattern": "Quiet\\s*Magic\\s*\\((\\d+)"
-          },
-          "note": "The class power is one rank of the proficiency; the spread says so."
+          "note": "The class power is one rank of the proficiency; the spread says so.",
+          "at": ["body", 11443, 11444]
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 12045, 12046]
         }
       ],
       "casting": [
@@ -8025,11 +9217,77 @@
       },
       "profList": {
         "label": "Elven Spellsword Proficiency List:",
-        "page": 93
+        "page": 93,
+        "spans": [
+          { "name": [0, 12] },
+          { "name": [14, 30] },
+          { "name": [32, 51] },
+          { "name": [53, 67] },
+          { "name": [69, 84] },
+          { "name": [86, 101], "selection": [103, 121] },
+          { "name": [124, 131] },
+          { "name": [133, 148] },
+          { "name": [150, 162] },
+          { "name": [164, 183] },
+          { "name": [185, 198] },
+          { "name": [200, 208] },
+          { "name": [210, 239] },
+          { "name": [241, 252] },
+          { "name": [254, 273] },
+          { "name": [275, 288] },
+          { "name": [290, 325] },
+          { "name": [327, 341] },
+          { "name": [343, 354] },
+          { "name": [356, 367] },
+          { "name": [369, 385] },
+          { "name": [387, 403] },
+          { "name": [405, 412] },
+          { "name": [414, 427] },
+          { "name": [429, 440] },
+          { "name": [442, 453] },
+          { "name": [455, 468] },
+          { "name": [470, 489] },
+          { "name": [491, 502] },
+          { "name": [504, 516] },
+          { "name": [518, 532] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "cleave": ["body", 1509, 1520],
+        "gains": {
+          "start": [["body", 6026, 6031], ["body", 6086, 6093]],
+          "later": [
+            {
+              "kind": ["body", 4985, 4990],
+              "at": [["body", 5006, 5007], ["body", 5011, 5012], ["body", 5020, 5021]]
+            },
+            { "kind": ["body", 5116, 5123], "at": [["body", 5139, 5140], ["body", 5146, 5147]] }
+          ]
+        },
+        "tongues": [["race", 33, 39], ["race", 41, 46], ["race", 48, 53], ["race", 55, 64], ["race", 70, 73]]
       },
+      "tongues": { "page": 93, "boxes": [{ "x0": 70, "x1": 312, "y0": 261, "y1": 281 }] },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 16] }, { "name": [17, 27] }],
+        [{ "name": [0, 16] }, { "name": [17, 33] }, { "name": [34, 44] }],
+        [{ "name": [0, 35] }, { "name": [36, 43] }, { "name": [44, 47], "selection": [49, 57] }],
+        [{ "name": [0, 13] }, { "name": [14, 25], "selection": [27, 34] }, { "name": [36, 45] }],
+        [{ "name": [0, 12] }, { "name": [13, 30] }, { "name": [31, 45] }],
+        [{ "name": [0, 12] }, { "name": [13, 23] }, { "name": [24, 32] }],
+        [{ "name": [0, 7] }, { "name": [8, 18] }, { "name": [19, 36] }],
+        [{ "name": [0, 8], "selection": [10, 15] }, { "name": [17, 23] }, { "name": [24, 34] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 5] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 13] }]
+      ],
       "awards": [
         {
           "ref": "def.power.arcaneMagic",
@@ -8057,21 +9315,15 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 3216, 3217]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 3332, 3333]
         },
         {
           "ref": "def.power.fastness",
-          "from": {
-            "pattern": "Fastness\\s*\\((\\d+)"
-          }
+          "at": ["body", 3444, 3445]
         }
       ],
       "casting": [
@@ -8417,11 +9669,86 @@
       "profList": {
         "label": "Wonderworker Proficiency List:",
         "page": 96,
-        "x0": 295.5
+        "x0": 295.5,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 21] },
+          { "name": [23, 39] },
+          { "name": [41, 60] },
+          { "name": [62, 81] },
+          { "name": [83, 90] },
+          { "name": [92, 105] },
+          { "name": [107, 122] },
+          { "name": [124, 136] },
+          { "name": [138, 157] },
+          { "name": [159, 172] },
+          { "name": [174, 182] },
+          { "name": [184, 191] },
+          { "name": [193, 212] },
+          { "name": [214, 229] },
+          { "name": [231, 242] },
+          { "name": [244, 263] },
+          { "name": [265, 281] },
+          { "name": [283, 317] },
+          { "name": [319, 354] },
+          { "name": [356, 367] },
+          { "name": [369, 385] },
+          { "name": [387, 395] },
+          { "name": [397, 408] },
+          { "name": [410, 422] },
+          { "name": [424, 437] },
+          { "name": [439, 450] },
+          { "name": [452, 462] },
+          { "name": [464, 482] },
+          { "name": [484, 503] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "requirements": [
+          { "attr": ["requirements", 13, 16], "min": ["requirements", 17, 19] },
+          { "attr": ["requirements", 21, 24], "min": ["requirements", 25, 27] },
+          { "attr": ["requirements", 29, 32], "min": ["requirements", 33, 35] }
+        ],
+        "cleave": ["body", 1356, 1366],
+        "gains": {
+          "start": [["body", 11543, 11548], ["body", 11603, 11610]],
+          "later": [
+            {
+              "kind": ["body", 11797, 11802],
+              "at": [["body", 11818, 11819], ["body", 11825, 11827]]
+            },
+            {
+              "kind": ["body", 11923, 11930],
+              "at": [["body", 11946, 11947], ["body", 11953, 11954]]
+            }
+          ]
+        }
       },
+      "templateProfs": [
+        [{ "name": [0, 16] }, { "name": [17, 27] }, { "name": [28, 36] }],
+        [{ "name": [0, 11] }, { "name": [12, 19] }, { "name": [20, 27] }],
+        [{ "name": [0, 11] }, { "name": [12, 23], "selection": [25, 37] }, { "name": [39, 47] }],
+        [{ "name": [0, 12] }, { "name": [13, 21] }, { "name": [22, 32] }],
+        [{ "name": [0, 13] }, { "name": [14, 23], "selection": [25, 34] }, { "name": [36, 44] }],
+        [{ "name": [0, 19] }, { "name": [20, 27] }, { "name": [28, 37], "selection": [39, 45] }],
+        [
+          { "name": [0, 16], "selection": [18, 22] },
+          { "name": [24, 38] },
+          { "name": [39, 49], "selection": [51, 56] }
+        ],
+        [{ "name": [0, 8] }, { "name": [9, 18] }, { "name": [19, 29] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 5] }],
+        [{ "name": [0, 15] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 7] }]
+      ],
       "awards": [
         {
           "ref": "def.power.arcaneMagic",
@@ -8462,21 +9789,15 @@
         },
         {
           "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4430, 4431]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 4549, 4550]
         },
         {
           "ref": "def.power.supremeMagicalResearch",
-          "from": {
-            "pattern": "Supreme\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 5665, 5667]
         }
       ],
       "casting": [
@@ -8787,11 +10108,112 @@
       },
       "profList": {
         "label": "Ruinguard Proficiency List:",
-        "page": 101
+        "page": 101,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 20] },
+          { "name": [22, 34] },
+          { "name": [36, 49] },
+          { "name": [51, 70] },
+          { "name": [72, 86] },
+          { "name": [88, 103] },
+          { "name": [105, 120], "selection": [122, 161] },
+          { "name": [164, 171] },
+          { "name": [173, 188] },
+          { "name": [190, 214] },
+          { "name": [216, 228] },
+          { "name": [230, 238] },
+          { "name": [240, 269] },
+          { "name": [271, 282] },
+          { "name": [284, 294] },
+          { "name": [296, 312] },
+          { "name": [314, 348] },
+          { "name": [350, 367] },
+          { "name": [369, 383] },
+          { "name": [385, 396] },
+          { "name": [398, 410] },
+          { "name": [412, 425] },
+          { "name": [427, 438] },
+          { "name": [440, 458] },
+          { "name": [460, 479] },
+          { "name": [481, 492] }
+        ]
       },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(class\\s*level|two\\s*class\\s*levels)"
+      "reads": {
+        "attributes": [["keyAttribute", 0, 17], ["keyAttribute", 22, 25]],
+        "requirements": [
+          { "attr": ["requirements", 13, 16], "min": ["requirements", 17, 18] },
+          { "attr": ["requirements", 20, 23], "min": ["requirements", 24, 25] },
+          { "attr": ["requirements", 27, 30], "min": ["requirements", 31, 32] }
+        ],
+        "cleave": ["body", 2427, 2438],
+        "gains": {
+          "start": [["body", 14998, 15003], ["body", 15057, 15064]],
+          "later": [
+            {
+              "kind": ["body", 15128, 15133],
+              "at": [
+                ["body", 15149, 15150],
+                ["body", 15154, 15155],
+                ["body", 15159, 15160],
+                ["body", 15168, 15170]
+              ]
+            },
+            {
+              "kind": ["body", 15204, 15211],
+              "at": [["body", 15227, 15228], ["body", 15234, 15235]]
+            }
+          ]
+        },
+        "tongues": [
+          ["race", 88, 103],
+          ["race", 105, 111],
+          ["race", 113, 119],
+          ["race", 121, 124],
+          ["race", 130, 137]
+        ]
       },
+      "tongues": { "page": 101, "boxes": [{ "x0": 70, "x1": 312, "y0": 641, "y1": 671 }] },
+      "templateProfs": [
+        [
+          { "name": [0, 11] },
+          { "name": [12, 17], "selection": [19, 26] },
+          { "name": [28, 40], "selection": [42, 48] }
+        ],
+        [{ "name": [0, 13] }, { "name": [14, 26] }, { "name": [27, 39], "selection": [41, 45] }],
+        [
+          { "name": [0, 19], "selection": [22, 39] },
+          { "name": [41, 55], "rank": [56, 57] },
+          { "name": [58, 70], "selection": [72, 76] }
+        ],
+        [
+          { "name": [0, 12] },
+          { "name": [13, 23], "selection": [25, 33] },
+          { "name": [35, 47], "selection": [49, 55] }
+        ],
+        [
+          { "name": [0, 19], "selection": [22, 39] },
+          { "name": [41, 50] },
+          { "name": [51, 63], "selection": [65, 71] }
+        ],
+        [{ "name": [0, 15] }, { "name": [16, 33] }, { "name": [34, 46], "selection": [48, 74] }],
+        [
+          { "name": [0, 8], "selection": [10, 17] },
+          { "name": [19, 28], "selection": [30, 36] },
+          { "name": [38, 50], "selection": [52, 58] }
+        ],
+        [{ "name": [0, 7] }, { "name": [8, 14] }, { "name": [15, 27], "selection": [29, 35] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 11] }]
+      ],
       "awards": [
         {
           "ref": "def.power.darkBlessing",
@@ -8839,45 +10261,31 @@
         },
         {
           "ref": "def.power.spellStoring",
-          "from": {
-            "pattern": "Spell\\s*Storing\\s*\\((\\d+)"
-          }
+          "at": ["body", 11535, 11536]
         },
         {
           "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
+          "at": ["body", 14277, 14279]
         },
         {
           "ref": "def.power.arcaneMagic",
-          "from": {
-            "pattern": "Arcane\\s*Magic\\s*\\((\\d+)"
-          }
+          "at": ["body", 5293, 5294]
         },
         {
           "ref": "def.power.arcaneStriking",
-          "from": {
-            "pattern": "Arcane\\s*Striking\\s*\\((\\d+)"
-          }
+          "at": ["body", 6001, 6002]
         },
         {
           "ref": "def.power.deathHealing",
-          "from": {
-            "pattern": "Death\\s*Healing\\s*\\((\\d+)"
-          }
+          "at": ["body", 6778, 6779]
         },
         {
           "ref": "def.power.darkCharisma",
-          "from": {
-            "pattern": "Dark\\s*Charisma\\s*\\((\\d+)"
-          }
+          "at": ["body", 7520, 7521]
         },
         {
           "ref": "def.power.darkFortress",
-          "from": {
-            "pattern": "Dark\\s*Fortress\\s*\\((\\d+)"
-          }
+          "at": ["body", 7991, 7992]
         }
       ],
       "casting": [

@@ -18,7 +18,8 @@
  *   the slots table are slot rows and its other columns ladders;
  * - saves and attack are not stored: the class lends them from its chassis;
  * - key attributes, requirements, the cleave rule and the proficiency gains are
- *   the spans' words and figures looked up in the shared tables.
+ *   the spans' words and figures looked up in the shared tables;
+ * - the class proficiency list is the spans' names answered through the ability index (`proficiencyList`).
  * A recipe is never built from part of a table read: a table that is missing,
  * empty or not the picture the entry was compiled against (its header proof)
  * gives null, and the caller passes the class over. A fact of `reads` whose
@@ -29,6 +30,7 @@
 import { MODULE_ID } from "../constants.mjs";
 import { spanReader, classTexts, classFacts } from "../text-spans.mjs";
 import { isPastMaximum } from "./class-tables.mjs";
+import { proficiencyList } from "./class-facts.mjs";
 
 /** The book whose classes this transform serves: its column keys and its spans are that book's. */
 export const BOOK = "cat"; // silo-ok: the transform is one book's recipe; the book id guards it
@@ -55,13 +57,15 @@ const isSlotColumn = (key) => key.length === 2 && "sad".includes(key[0]) && key[
  * @param {{levels: object, slots?: object}} c.tables the executed table nodes by role
  * @param {{buildXp: Function, intFrom: Function, capFirst: Function}} c.helpers the binder's own
  * @param {object|null} [c.builderTables] the world's assembled class-builder tables, or null
+ * @param {{byKey: Map, byPrintKey: Map, menu: Array}} c.surfaces `abilitySurfaceIndex`
  * @param {string} [c.id] the class's cookbook id, for a warning
  * @returns {{levels: object[], ladders: object[], slotRows: object[], requirements: object[], keyAttributes: string[],
- *   cleaves: object, gains: Array<{atLevel: number, kind: "class"|"general"}>|null, skills: object[], awards: object[], priced: object|null}|null}
+ *   cleaves: object, gains: Array<{atLevel: number, kind: "class"|"general"}>|null, skills: object[], awards: object[], priced: object|null,
+ *   classProfs: string[], unresolvedProfs: string[]}|null}
  *   `slotRows` are `{label, cells}` rows at the levels the class has; null where this
  *   is not the book's class or a table the entry names is not read
  */
-export function catClassRecipe({ entry, node, tables, helpers, builderTables = null, id = "" }) {
+export function catClassRecipe({ entry, node, tables, helpers, surfaces, builderTables = null, id = "" }) {
   if (entry?.book !== BOOK) return null;
   const roles = Object.keys(entry.classTables ?? {});
   const read = (role) => tables?.[role]?.fields?.name?.ok === true && Array.isArray(tables[role].fields.rows?.rows) && tables[role].fields.rows.rows.length > 0;
@@ -123,5 +127,5 @@ export function catClassRecipe({ entry, node, tables, helpers, builderTables = n
   const skills = ladders.filter((l) => SKILL_REFS[l.key]).map((l) => ({ ref: SKILL_REFS[l.key], ladderKey: l.key }));
   // A skill is the class's from the level its column first prints.
   const awards = ladders.filter((l) => SKILL_REFS[l.key]).map((l) => ({ atLevel: l.values[0].atLevel, kind: "fixed", ref: SKILL_REFS[l.key], name: "", note: "" }));
-  return { levels, ladders, slotRows, requirements, keyAttributes, cleaves, gains, skills, awards, priced };
+  return { levels, ladders, slotRows, requirements, keyAttributes, cleaves, gains, skills, awards, priced, ...proficiencyList({ entry, node, surfaces, id }) };
 }
