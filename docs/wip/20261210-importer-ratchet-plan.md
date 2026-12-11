@@ -17,7 +17,7 @@ Shown the price of all 28 waves (about 97 sessions, plan on 120; only W26 and W2
 ## Waves (paths under `scripts/importer/` unless they say otherwise; A→I: architect designs, implementer builds)
 | W | Rows (files) | Agent | Walk | Est. | Waits on / risk |
 |---|---|---|---|---|---|
-| 1 | Fill `{}`: U002, U016, U017, U020, U022, U029, U034, U038, U047; id lists: U009, U010. Remove U029, U034, U038, U047 (`PURE`) and M228, M229, M241, U021 (dead code) | implementer; architect reviews `PURE` | load | 1 | below |
+| 1 | Fill `{}`: U016, U017, U020, U022, U029, U034, U038, U047; id lists: U009 (U002's fill is the dodged-rows phase's, U010's is M197's L3). Remove U029, U034, U038, U047 (`PURE`) and M228, M229, M241, U021 (dead code) | implementer; architect reviews `PURE` | load | 1 | below |
 | L | M207 (builder-binding): until it moves, a jj race's stamp names no book | A→I | jj | 1 | own design |
 | 27 | U023 (importing/state), U027, U028 (module); U022's exit; U031 with `ingestBook`'s open | architect | rr | 1 | Q2 |
 | RT | U039–U046 (tables-binding), M339 (module); exits for U016, U017, U020 | the rule-tables session | — | ~1.5 | its T4–T5 |
