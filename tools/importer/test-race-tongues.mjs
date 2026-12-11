@@ -153,7 +153,8 @@ globalThis.Folder = {
 /* --- the book --------------------------------------------------------------------------- */
 
 const SCHEMA = "acks-cookbook/2";
-const classEntry = (name, race) => ({ kind: "kind.class", name, cite: "ZZ 1", pages: [1], book: "zz", fields: {}, meta: race ? { race } : {} });
+// Class entries sit in a book the class transform lists (`transforms/class-records.mjs`); the loop imports no other.
+const classEntry = (name, race) => ({ kind: "kind.class", name, cite: "RR 1", pages: [1], book: "rr", fields: {}, meta: race ? { race } : {} });
 const CONTENT = {
   classes: {
     schema: SCHEMA,
@@ -229,7 +230,7 @@ const run = async () => {
 /* --- a run that makes nothing ------------------------------------------------------------ */
 {
   // Every class of the cookbook except the fresh one is held; closing the book keeps the run from making it.
-  sessions.delete("zz");
+  sessions.delete("rr");
   const made = await run();
   ok("the run makes no class", made.length === 0, `${made.length}`);
   ok("a race with an empty list takes the tongues a held class spreads", raceTongues(testfolk) === TONGUES.join(), raceTongues(testfolk));
@@ -247,7 +248,7 @@ const run = async () => {
 
 /* --- a run that makes a class ------------------------------------------------------------ */
 {
-  sessions.set("zz", { doc: {} });
+  sessions.set("rr", { doc: {} });
   const before = updates.map((u) => u.id);
   const made = await run();
   const fresh = made.find((d) => d.flags?.[MODULE_ID]?.cookbook?.id === "def.class.fresh");

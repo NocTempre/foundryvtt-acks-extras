@@ -29,6 +29,8 @@ import {
   classEntries, spellEntries,
 } from "./state.mjs";
 import { readForImport, passedOver } from "./read.mjs";
+import { listed, pressedNode } from "./entry-import.mjs";
+import * as classRecords from "../transforms/class-records.mjs";
 import {
   packFor, createDoc, importedIndex, claimImport, importedDocs, importedItem, ensureFolderPath, ensureItemFolder,
 } from "./target.mjs";
@@ -1843,6 +1845,14 @@ async function classBuilder() {
   };
 }
 
+/** The class entries' spec for `pressedNode`: the transform's list of books and its fold of a press. */
+const CLASS_SPEC = Object.freeze({
+  label: "classes",
+  noun: "class",
+  serves: classRecords.serves,
+  node: classRecords.nodeOf,
+});
+
 /**
  * GM: import every class the cookbook holds that this world does not.
  *
@@ -1864,12 +1874,13 @@ export async function importClasses({ only = null } = {}) {
   const build = await classBuilder();
   for (const [id, entry] of classEntries()) {
     if (only && !only.has(id)) continue;
+    if (!listed(CLASS_SPEC, id)) continue;
     if (await importedItem(id)) {
       skipped++;
       continue;
     }
     const doc = await claimImport(id, async () => {
-      const { node, reason } = await readForImport(id);
+      const { node, reason } = await pressedNode(id, CLASS_SPEC);
       if (!node) return passed.count(reason);
       const { built, reason: unread } = await build(id, entry, node);
       if (!built) return passed.count(unread);
