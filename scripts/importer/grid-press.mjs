@@ -27,9 +27,13 @@
  * `MIN_CELLS` bound cells, or is a lone label (a sub-header) directly before one
  * that does, and a joined stretch holds a fitting row. A page is never joined
  * by its fit alone, and one that is joined is no runner-up; the grid's fit is
- * its pages' together. A lone label at a seam, a sub-header or page furniture,
- * is marked `seam`. Each record's `in` names the page its row was read from;
- * the cites stay the recipe's page.
+ * its pages' together. Page furniture is told by recurrence: a lone label whose
+ * text (each run of digits one mark) stands at the same baseline, within the
+ * recipe's `rowTol`, on the page two before or two after is dropped from the
+ * head and the foot of every page the press takes rows from, before the pages
+ * are joined. A lone label at a seam that survives, a sub-header or a line that
+ * does not recur, is marked `seam`. Each record's `in` names the page its row
+ * was read from; the cites stay the recipe's page.
  *
  * A price grid (a recipe with `sides`) prints several sides across each line, so
  * its rows are printed lines read by `sideLines`: each named side is a cell
@@ -106,7 +110,7 @@ function bindRowCells(runs, columns) {
  *
  * @param {{str: string, x: number, y: number}[]} items one page's items
  * @param {object} recipe a grid recipe (`labelMaxX`, `typeBand`, `columns`, `rowTol`, `band`, `iconsBefore`)
- * @returns {{label: string, tidy: string, type: string, icons: string, cells: Record<string,string>}[]}
+ * @returns {{label: string, tidy: string, type: string, icons: string, cells: Record<string,string>, y: number}[]}
  */
 export function gridRows(items, recipe) {
   const band = recipe.band ?? {};
@@ -126,6 +130,7 @@ export function gridRows(items, recipe) {
       type: joinRuns(r.items.filter((it) => it.x >= recipe.typeBand.x0 && it.x < recipe.typeBand.x1)),
       icons: r.items.filter((it) => it.x >= recipe.typeBand.x1 && it.x < iconsEnd).sort((a, b) => a.x - b.x).map((it) => it.str).join(""),
       cells: bindRowCells(r.items.filter((it) => it.x >= recipe.typeBand.x1), recipe.columns),
+      y: r.y, // not a record: it only places the row for the furniture test
     });
   }
   return out;
@@ -197,7 +202,7 @@ function cellAt(runs, x, tol = CELL_TOL, extra = []) {
  *
  * @param {{str: string, x: number, y: number, w?: number}[]} items one page's items
  * @param {object} recipe a price recipe (`sides`, `rowTol`, `nameGap`)
- * @returns {{sides: {side: number, name: string, bled: string, cost: string, enc: string}[], cells: Record<string,string>}[]}
+ * @returns {{sides: {side: number, name: string, bled: string, cost: string, enc: string}[], cells: Record<string,string>, y: number}[]}
  */
 export function sideLines(items, recipe) {
   const kept = items.filter((it) => {
@@ -231,7 +236,7 @@ export function sideLines(items, recipe) {
       if (s.cost) cells[`${s.side}.cost`] = s.cost;
       if (s.enc) cells[`${s.side}.enc`] = s.enc;
     }
-    out.push({ sides, cells });
+    out.push({ sides, cells, y: r.y }); // `y` is not a record either
   }
   return out;
 }
@@ -257,6 +262,10 @@ const own = (row, recipe) => {
 
 /** Whether a row is a lone label (no bound cell): a sub-header when an own row follows it. */
 const lone = (row) => Object.keys(row.cells).length === 0;
+
+/** A row's printed text, its price sides' names or its label and type band, each run of digits one mark (a folio changes page to page). */
+const lineText = (row) =>
+  (row.sides ? row.sides.map((side) => side.name).join(" ") : `${row.label} ${row.type}`).replace(/\d+/g, "#").replace(/\s+/g, " ").trim();
 
 /**
  * The rows of a page a grid that began on the previous page goes on with: its
@@ -302,9 +311,15 @@ function trailingRows(rows, recipe) {
  * pages is read whole: the best page takes the leading rows of the page after
  * it where its own grid runs to its last label row, and the trailing rows of the
  * page before it where its own first label row is the grid's, and a page taken
- * so is no runner-up, and the fit of a joined grid is the sum of its pages'. A
- * lone label beside a seam, which may be a sub-header or page furniture, is
- * marked `seam: true`. Each row carries `page`, the page it was read from.
+ * so is no runner-up, and the fit of a joined grid is the sum of its pages'.
+ * Page furniture is dropped first, from the head and the foot of the best page
+ * and of each neighbour it joins: a lone line is furniture where a lone line
+ * with the same text stands within the recipe's `rowTol` of its baseline on the
+ * page two before or two after (read on demand, so at most two reads outside
+ * the window). A lone label that survives beside a seam, which may be a
+ * sub-header or a line that does not recur, is marked `seam: true`; two such
+ * lines at one seam still stop the join, and a split straight after the column
+ * headers joins nothing. Each row carries `page`, the page it was read from.
  *
  * @param {object} doc an open PDF
  * @param {object} recipe a grid recipe
@@ -322,7 +337,7 @@ export async function readGrid(doc, recipe, read = pageItems) {
     const { items } = await read(doc, p);
     const rows = rowsOnPage(items ?? [], recipe);
     const fit = gridFit(rows, recipe);
-    seen.set(p, { fit, rows: fit > 0 ? rows : null });
+    seen.set(p, { fit, rows: fit > 0 ? rows : null, lone: rows.filter(lone).map((r) => ({ y: r.y, text: lineText(r) })) });
   };
   const rowsOn = async (p) => {
     if (p < 1 || p > last) return [];
@@ -331,15 +346,38 @@ export async function readGrid(doc, recipe, read = pageItems) {
   };
   const ranked = () =>
     [...seen].filter(([, s]) => s.fit >= MIN_FIT).sort((a, b) => b[1].fit - a[1].fit || Math.abs(a[0] - guess) - Math.abs(b[0] - guess) || a[0] - b[0]);
+  // A lone line is page furniture where a lone line with its text stands at its baseline two pages away.
+  const furniture = async (p, row) => {
+    if (!lone(row) || row.y == null) return false;
+    const text = lineText(row);
+    if (!text) return false;
+    for (const q of [p - 2, p + 2]) {
+      if (q < 1 || q > last) continue;
+      if (!seen.has(q)) await score(q);
+      if (seen.get(q).lone.some((l) => l.text === text && Math.abs(l.y - row.y) <= (recipe.rowTol ?? 3))) return true;
+    }
+    return false;
+  };
+  const trimHead = async (p, rows) => {
+    let i = 0;
+    while (i < rows.length && (await furniture(p, rows[i]))) i++;
+    return rows.slice(i);
+  };
+  const trimFoot = async (p, rows) => {
+    let k = rows.length;
+    while (k > 0 && (await furniture(p, rows[k - 1]))) k--;
+    return rows.slice(0, k);
+  };
   // The best page with the pages its grid goes on onto, in page order; the rest are the candidates left.
   const settle = async (hits) => {
     const [page, best] = hits[0];
-    const before = startsInGrid(best.rows, recipe) ? trailingRows(await rowsOn(page - 1), recipe) : [];
-    const after = runsToEnd(best.rows, recipe) ? leadingRows(await rowsOn(page + 1), recipe) : [];
+    const body = await trimFoot(page, await trimHead(page, best.rows));
+    const before = startsInGrid(body, recipe) ? trailingRows(await trimFoot(page - 1, await rowsOn(page - 1)), recipe) : [];
+    const after = runsToEnd(body, recipe) ? leadingRows(await trimHead(page + 1, await rowsOn(page + 1)), recipe) : [];
     const taken = new Set([page, ...(before.length ? [page - 1] : []), ...(after.length ? [page + 1] : [])]);
-    // A lone label beside a seam is page furniture or a sub-header and the shape cannot say which.
+    // A lone label that survives the trim beside a seam is a sub-header or a line that does not recur, and the shape cannot say which.
     const seamed = (list, at) => list.map((r, i) => (i === at && lone(r) ? { ...r, seam: true } : r));
-    let mid = best.rows;
+    let mid = body;
     if (before.length) mid = seamed(mid, 0);
     if (after.length) mid = seamed(mid, mid.length - 1);
     const rows = [
@@ -407,7 +445,8 @@ export async function pressGrid(recipe) {
  * puts `label`, `tidy`, `type`, `icons`, `seam` (only where the row is a lone
  * label the press took at a seam between two pages) and `cells.<column>`; a printed side
  * puts `line` (the running number of the printed line it sits on), `side`,
- * `name`, `bled`, `cost` and `enc`. Pure.
+ * `name`, `bled`, `cost`, `enc` and `seam` (only where its line is a lone label
+ * the press took at a seam). Pure.
  */
 export function recordsOf(recipe, rows) {
   let n = 0;
@@ -416,7 +455,15 @@ export function recordsOf(recipe, rows) {
     if (row.sides) {
       return row.sides.flatMap((side) => {
         const put = mk(`grid.${recipe.grid}.${++n}`);
-        return [put("line", i + 1), put("side", side.side), put("name", side.name), put("bled", side.bled), put("cost", side.cost), put("enc", side.enc)];
+        return [
+          put("line", i + 1),
+          put("side", side.side),
+          put("name", side.name),
+          put("bled", side.bled),
+          put("cost", side.cost),
+          put("enc", side.enc),
+          ...(row.seam ? [put("seam", true)] : []),
+        ];
       });
     }
     const put = mk(`grid.${recipe.grid}.${i + 1}`);

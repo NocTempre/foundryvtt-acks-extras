@@ -12,9 +12,10 @@ export const BOOKS = Object.freeze({ rr: true });
 /**
  * The side cells the press found, in page order, each `{line, side, name,
  * bled, cost, enc}` as `sideLines` reads them (`line` is the printed line the
- * cell sits on, `side` its column group); none where the press found no grid.
+ * cell sits on, `side` its column group), and `seam: true` where the press took
+ * its line, a lone label, at a page break; none where the press found no grid.
  * @param {{records: {entry: string, field: string, value: *}[], reason: string|null}} press `pressGrid`'s result
- * @returns {{line: number, side: number, name: string, bled: string, cost: string, enc: string}[]}
+ * @returns {{line: number, side: number, name: string, bled: string, cost: string, enc: string, seam?: boolean}[]}
  */
 export function rowsOf(press) {
   if (press?.reason) return [];

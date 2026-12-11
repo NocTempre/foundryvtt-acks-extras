@@ -908,7 +908,7 @@ export async function importWeapons(folderId, { repair = null } = {}) {
     return { table: 0, created: 0, reason: "extraction error" };
   }
   if (!rows.length) return { table: 0, created: 0, reason: "table not found in book" };
-  // A lone label the press took at a page break may be a page heading, and the rows under it carry its text as their group.
+  // A lone label the press took at a page break may be a line printed at the break rather than a sub-header, and the rows under it carry its text as their group.
   const seamLabels = new Set(raw.filter((r) => r.seam).map((r) => r.label));
   const seamed = rows.filter((r) => r.block != null && seamLabels.has(r.block)).map((r) => r.name);
   if (seamed.length) notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.weaponSeam`, { names: seamed.join(", ") })}`);
@@ -1112,14 +1112,19 @@ export function withCapacity(doc, stone) {
  */
 export async function importPricedGear(folderId, { repair = null } = {}) {
   let rows;
+  let seams;
   try {
-    rows = await pricedRows();
-    if (!rows) return { rows: 0, created: 0, reason: "book not connected" };
+    const priced = await pricedRows();
+    if (!priced) return { rows: 0, created: 0, reason: "book not connected" };
+    ({ rows, seams } = priced);
   } catch (err) {
     console.error(`${MODULE_ID} | price-row extraction failed`, err);
     return { rows: 0, created: 0, reason: "extraction error" };
   }
   if (!rows.length) return { rows: 0, created: 0, reason: "grid not found in book" };
+  // A lone label the press took at a page break may be a line printed at the break, and the rows under it carry its text as their section.
+  const seamed = rows.filter((r) => r.section && seams.has(r.section)).map((r) => r.name);
+  if (seamed.length) notifyGuidance("warn", `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.priceSeam`, { names: seamed.join(", ") })}`);
 
   // A repair writes the rows this world already made items of; the loop below
   // then passes those over as claimed.
@@ -1209,16 +1214,20 @@ async function annotatePriced(item) {
  * Every printed price row of the reader's book, gear grid then clothing grid,
  * each pressed through the grid press and parsed from its records; null where
  * the book is not open on this seat. A grid the press does not find reads no rows.
- * @returns {Promise<object[]|null>}
+ * `seams` holds the side names the press marked as a lone label at a page break.
+ * @returns {Promise<{rows: object[], seams: Set<string>}|null>}
  */
 async function pricedRows() {
-  const out = [];
+  const rows = [];
+  const seams = new Set();
   for (const table of Object.values(PRICE_TABLES)) {
     const press = await pressGrid({ ...table, book: WEAPON_TABLE.book });
     if (press.reason === "book-closed") return null;
-    out.push(...priceRowsOf(priceRecords.rowsOf(press), table.grid));
+    const raw = priceRecords.rowsOf(press);
+    for (const cell of raw) if (cell.seam) seams.add(cell.name);
+    rows.push(...priceRowsOf(raw, table.grid));
   }
-  return out;
+  return { rows, seams };
 }
 
 /** The RR gear/clothing price map, built once per session from the reader's book. */
@@ -1226,9 +1235,9 @@ let _priceMap = null;
 async function gearPriceMap() {
   if (_priceMap && _priceMap.size) return _priceMap;
   try {
-    const rows = await pricedRows();
-    if (!rows) return new Map(); // bookless: gear stays unpriced
-    _priceMap = priceMapOf(rows);
+    const priced = await pricedRows();
+    if (!priced) return new Map(); // bookless: gear stays unpriced
+    _priceMap = priceMapOf(priced.rows);
   } catch (err) {
     console.error(`${MODULE_ID} | gear price extraction failed`, err);
     _priceMap = new Map();

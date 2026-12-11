@@ -4694,7 +4694,7 @@ The owner, on these grids: "Should be blind read, not fingerprint". Example: `im
 
 **Cost.** A printing whose columns moved comes back `not-found`, never a wrong page. The price grids have no name list, so the fit alone guards them. A second outward search stays beside `tables-binding.mjs` `locatePageNumber`'s, until the two merge. A look-alike table in another book scored at most 4 fitting rows in the census, 2 under the floor.
 
-## 2026-12-10 — A grid split across two pages is read whole, and the armour grid moves onto the press (T-1139 HT-9)
+## 2026-12-10 — A grid split across two pages is read whole, and the armour grid moves onto the press (T-1139 HT-9) — SUPERSEDED IN PART 2026-12-11
 
 The new evidence, which the entry above did not have: the orchestrator's check that a printing splitting a grid across two pages must not lose its tail. Cut at row 34 of 38, the weapons grid's last four rows fit under the floor of 6, and the press read one page and dropped them. The orchestrator ruled that the press follows the grid onto that page. It also ruled that the fit floor (6, and the weapons fit's enc column) stands as the slice's own choice. Example: with the reference weapons grid cut at row 34, the press reads 34 rows from the best page and 4 from the page after it, and gives the 38 rows the uncut page gives. This entry supersedes in part the entry above: its "the one page of the whole book" and "the found page in `in`".
 
@@ -4708,7 +4708,7 @@ The new evidence, which the entry above did not have: the orchestrator's check t
 
 **Cost.** Page furniture at the seam is not told apart from a sub-header, since no word may be matched. Consider a lone label at the top of the continuation page, or one at the foot of the best page with the grid's rows going on overleaf. That label is taken as the sub-header of the rows after it, so a weapons row there gets no system category and records that label as its block. Two such labels at the seam stop the join, and the tail is lost as it was before this entry. A printing that splits a grid exactly after its column headers joins nothing. No printing on this machine splits a grid, so these limits are known only from simulated cuts.
 
-## 2026-12-10 — The price grids are found by their priced lines, and a seam label is warned of (T-1139 HT-9, T-1300)
+## 2026-12-10 — The price grids are found by their priced lines, and a seam label is warned of (T-1139 HT-9, T-1300) — SUPERSEDED IN PART 2026-12-11
 
 The owner's "Should be blind read, not fingerprint" governs this slice, as it does the two entries above. Example: `importPricedGear` and `gearPriceMap` press the gear and clothing grids through `grid-press.mjs` and fold them through `transforms/price-grid-records.mjs`, and the two recipes lose their anchors. Each page prints two sides, and a page counts as a grid only where every side of a line fits. Its own choices are this slice's, except where marked as the orchestrator's: the warning (on T-1300) and the `.has` line (ruling B).
 
@@ -5065,3 +5065,22 @@ Supersedes in part 2026-11-30, "A domain record is a register row read into a do
 - **A line no field takes keeps its `console.warn`:** this ruling is about a sum against its printed total and reaches no other report.
 
 **Cost.** A Judge reading the console no longer sees a line for each mismatch; the debug line names the domain row and the count, and the printed figure stays in the line's note.
+
+## 2026-12-11 — A line that recurs two pages away is page furniture at a grid's seam, and a price grid's seam is warned of (T-1300)
+
+The owner: "Should be blind read, not fingerprint". Example: the press tells a running head from a sub-header by comparing the page with the page two before and after it, and holds no word and no picture of any printing. The owner: "I said the ratchet is to do 'just-in-time' migration and to stop trying to work around it". Example: this change touches `grid-press.mjs` and unlisted functions of `importing/equipment.mjs`, and no symbol on `ratchet.jsonl`, so no row migrates and none is bent.
+
+Supersedes in part two entries of 2026-12-10, both under seven days old: "A grid split across two pages is read whole, and the armour grid moves onto the press" (its **Cost** paragraph: the first limit, that page furniture at the seam is not told apart from a sub-header, and the second, that two such labels stop the join, which now holds only where neither recurs; the third limit, a split straight after the column headers, stands) and "The price grids are found by their priced lines, and a seam label is warned of" (its seam bullet, which marks a lone label for the weapons only, and the **Cost** line that a furniture line at a price grid's seam becomes a section name with no warning). Neither is in the In force list.
+
+**New evidence.**
+- The running-head probe: the chapter that holds the grids prints one running head at one baseline on every page, the same text on both parities. On an even page it stands inside the weapons and armour label bands and the clothing grid's first name band, so the case occurs whenever a grid continues onto an even page.
+- The cut census: 11 simulated cuts of a grid page across two pages. Without the trim the head took a group's or a section's place in 5, 2 and 5 weapon rows (a big top, a small top, a folio for a head) and in 14 clothing rows; with the trim, in none. The uncut grids and all 76 book-by-recipe reads parse identically, and only the staging records of three grids lose the head's lines (4, 4 and 6).
+
+**Ruled.**
+- **Page furniture is told by recurrence.** A lone line (no bound cell) is furniture where a lone line with the same text, each run of digits one mark, stands within the recipe's `rowTol` of its baseline on the page two before or two after. Two pages away keeps both parities of a book that alternates two heads. The press drops furniture from the head and foot of every page it takes rows from, before it joins pages. This is `extract.mjs`'s own rule for the foot, "Furniture is what repeats", applied to the head inside the press.
+- **A lone line that survives is a seam label, as before.** It is a sub-header or a line that does not recur, and the shape cannot tell them apart, so it stays marked and warned.
+- **The price grids carry the mark and the warning.** The press puts `seam` on a price line's side records, `pricedRows` returns the marked names beside the rows, and `importPricedGear` names the items whose section is one in a single `priceSeam` warning, as `importWeapons` names weapons. The repair path runs on the same rows.
+
+**Rejected.** A trim of the seam alone (it keeps the head as a false group where a cut follows the column headers). A head zone in `extract.mjs`'s footer profile (every compile and runtime read would need a recompile diff). A comparison with the page one away (books alternate two heads by parity). A list of heading words (no word may be matched).
+
+**Cost.** Two lines that do not recur at one seam still stop the join. A split straight after the column headers still joins nothing, and its rows take no group where they took the head's text. The price warning fires on a real section heading at a seam, as the weapons warning does. A real heading with the same text at the same baseline two pages away would be dropped silently; no read of the 76 shows one. The press reads at most two pages outside the search window.
