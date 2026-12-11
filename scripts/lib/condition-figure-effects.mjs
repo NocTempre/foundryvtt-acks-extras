@@ -6,7 +6,7 @@
  * when the `conditions` table is written. Every reader of a creature's
  * conditions reads the stored figures and no table.
  *
- * THE WRITER RULE (`tables.mjs` `held`): nothing is written from a table that is
+ * THE WRITER RULE (`tables.mjs` `inHand`): nothing is written from a table that is
  * still `pending`. A condition toggled while the table is unloaded waits for it
  * (`ensureFiguresFor` in the toggle's wrapper; the creating or updating
  * client's own hook for an effect made or changed any other way) and stores the

@@ -7,14 +7,17 @@
  * Every table document of the pack is stamped `table.<docId>.<tableId>[.<subKey>]`
  * (`flags["acks-extras"].cookbook.id`) and stored under `tableDocId` of that stamp,
  * so which tables exist is known from the pack's startup index alone: `present`
- * answers from it with no server call. `ensure` reads the stamp index once
+ * answers from it with no server call, as do `decoded` (whether this client has
+ * decoded a table) and `tableIds` (the tables the index holds for a document).
+ * `ensure` reads the stamp index once
  * (`shelfIndex`), selects the members of each wanted `<docId>.<tableId>` (the
  * index rows whose stamp parses to that key, so a nested table's id is never
  * taken for a member), loads just those documents by id (`loadIds`), decodes
  * them through the table's codec (`lib/table-codecs.mjs`) and offers the result
  * to the registry as a WORLD layer (`table-store.mjs` merges it with what the
  * `importedTables` setting still holds for the document). Nothing loads the pack
- * at `ready`, and a read loads only its table's members. The registry holds
+ * at `ready`, and a read loads only its table's members; a load that names no
+ * table loads the document's tables not decoded yet. The registry holds
  * plain JSON, never a Document, so the pack's idle eviction costs it nothing:
  * the next read of an evicted table loads it again.
  *
@@ -173,13 +176,19 @@ function subCitesOf(docs, cite) {
   return out;
 }
 
-/** Reads, decodes and registers `wanted` (`<docId>.<tableId>` keys, or every key the pack holds for `docId` when null). */
+/**
+ * Reads, decodes and registers `wanted` (`<docId>.<tableId>` keys), or when null
+ * every key the pack holds for `docId` that this client has not decoded; a
+ * document with nothing left to decode makes no call to the server.
+ */
 async function run(docId, wanted) {
   const pack = livePack();
   if (!pack) return;
   if (!pack.indexed) await shelfIndex(pack);
   const groups = groupMembers(pack, docId);
-  const keys = wanted ?? [...groups.keys()];
+  const own = new Set(keysOf(docId));
+  const keys = wanted ?? [...groups.keys()].filter((key) => own.has(key) && !isDecoded(docId, tableIdOfKey(key)));
+  if (!keys.length) return;
   const ids = keys.flatMap((key) => [...(groups.get(key)?.values() ?? [])].map((row) => row._id));
   const byId = new Map((await loadIds(pack, ids)).map((doc) => [doc.id, doc]));
   const entry = decoded.get(docId) ?? { tables: {}, cites: {}, subCites: {}, book: null, members: new Map() };
@@ -224,9 +233,14 @@ async function run(docId, wanted) {
   if (changed) listener(docId);
 }
 
+/** Whether this client has decoded `tableId` of `docId`. */
+const isDecoded = (docId, tableId) => decoded.get(docId)?.members.has(tableId) === true;
+
 /**
- * The registry's table source: `present` answers from the pack's startup index
- * with no server call, `ensure` loads and decodes what was asked.
+ * The registry's table source (`lib/tables.mjs` `setTableSource`): `present`,
+ * `decoded` and `tableIds` answer from the pack's startup index and what this
+ * client has decoded, with no server call; `ensure` loads and decodes what was
+ * asked.
  */
 export const tableSource = Object.freeze({
   present(docId, tableId) {
@@ -234,6 +248,12 @@ export const tableSource = Object.freeze({
     if (!pack) return false;
     if (tableId != null) return pack.index.has(mainIdOf(`${docId}.${tableId}`));
     return keysOf(docId).some((key) => pack.index.has(mainIdOf(key)));
+  },
+  decoded: isDecoded,
+  tableIds(docId) {
+    const pack = livePack();
+    if (!pack) return [];
+    return keysOf(docId).filter((key) => pack.index.has(mainIdOf(key))).map(tableIdOfKey);
   },
   ensure(docId, tableIds) {
     const names = tableIds ? [...new Set(tableIds)].map((t) => `${docId}.${t}`) : [`${docId}.*`];

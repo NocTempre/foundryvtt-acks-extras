@@ -19,6 +19,16 @@
  * ascending by priority (higher layers win per key; scalar fields come from
  * the highest layer that defines them), so a partial override never hides the
  * rest of the world doc beneath it.
+ *
+ * A table the registry does not hold may be supplied by a source
+ * (`setTableSource`), which loads it into a layer. A table is `held`, `pending`
+ * (the source can supply it and it is not decoded yet), `failed` (a load ended
+ * without it) or `absent` (nothing can supply it), and `inHand` is the one test
+ * a writer or an entry makes of whether its tables are settled. A read of a
+ * `pending` table is a missed entry: a load that should have run at the update's
+ * entry did not. Each document's read mode decides what a missed entry costs:
+ * `report` counts it by call site and answers blank, `refuse` throws
+ * `TableNotInHand`, and `peeking` is the scope in which neither happens.
  */
 
 /** The registry's priority layers, lowest first; a read takes the highest layer that holds the table. */
@@ -80,7 +90,7 @@ export function announceTablesWritten({ docId, tableIds, userId = null }) {
 
 /** Tell every subscriber that `docId` changed. */
 function notifyChanged(docId) {
-  for (const key of [..._failedAt.keys()]) if (key.startsWith(`${docId}\0`)) _failedAt.delete(key);
+  for (const key of [..._failed]) if (key.startsWith(`${docId}\0`)) _failed.delete(key);
   for (const listener of [..._listeners]) {
     try {
       listener(docId);
@@ -124,17 +134,24 @@ export function resetTables() {
   _layers.clear();
   _expected.clear();
   _inflight.clear();
-  _failedAt.clear();
+  _failed.clear();
+  _readModes.clear();
+  _missed.clear();
 }
 
 /* ------------------------- a table's source ------------------------- */
 
 /**
  * The provider a registry asks for a table it does not hold, `{present(docId,
- * tableId?) → boolean, ensure(docId, tableIds?) → Promise}`: `present` answers
- * at once whether the provider can supply the document or table, `ensure`
- * loads it and registers what it loaded as a layer. Null while no provider is
- * set, and then no read asks anything.
+ * tableId?) → boolean, decoded(docId, tableId) → boolean, tableIds(docId) →
+ * string[], ensure(docId, tableIds?) → Promise}`. Three calls answer at once and
+ * start no load: `present` whether the provider can supply the document or
+ * table, `decoded` whether it has loaded the table, `tableIds` the tables it can
+ * supply for the document. `ensure` loads what it is asked for, the whole
+ * document when no ids are given, and registers what it loaded as a layer. A
+ * provider without `decoded` is read through the layers it registered, and one
+ * without `tableIds` cannot be asked for a document's tables. Null while no
+ * provider is set, and then no read asks anything and no table is supplied.
  */
 let _source = null;
 
@@ -145,17 +162,14 @@ const _inflight = new Map();
 const loadKey = (docId, tableId) => `${docId}\0${tableId ?? "*"}`;
 
 /**
- * Tables the provider said it could supply whose last load still ended without
- * them, `loadKey` → when it ended: a read does not ask for one again within
- * `LOAD_RETRY_MS`, so a render that redraws on a load's end cannot loop on a
- * failing one. A layer of the document registering, or an `ensure`, clears it.
- * A table the provider cannot supply is never marked: it reads as absent, and
+ * Tables the provider can supply whose last load, named or of the whole
+ * document, ended without them (`loadKey`s). No read asks for one again, so a
+ * render that redraws on a load's end cannot loop on a failing one; only an
+ * `ensure` retries it, and a layer of the document registering clears it. A
+ * table the provider cannot supply is never kept here: it reads as absent, and
  * becomes pending again once the provider can supply it (an import wrote it).
  */
-const _failedAt = new Map();
-
-/** How long a failed load keeps reads from asking for the same table again: a timing choice of the module. */
-const LOAD_RETRY_MS = 30_000;
+const _failed = new Set();
 
 /**
  * Whether a layer the source supplies (WORLD, or the OVERRIDE above it) holds
@@ -169,26 +183,8 @@ function holds(docId, tableId) {
   return false;
 }
 
-/**
- * Set the provider that loads tables a read finds absent (see `_source`'s
- * contract above); `null` removes it. One provider at a time: setting a second
- * replaces the first.
- * @param {{present: Function, ensure: Function}|null} source
- */
-export function setTableSource(source) {
-  _source = source ?? null;
-}
-
-/**
- * Whether the registry can answer for a document or table: a layer holds it, or
- * the provider says it can supply it. With no provider this is what `hasDoc`
- * (no table named) or a layer's own table (one named) already answers.
- * @param {string} docId
- * @param {string} [tableId] omitted: the document as a whole
- * @returns {boolean}
- */
-export function present(docId, tableId) {
-  if (tableId == null ? hasDoc(docId) : holds(docId, tableId)) return true;
+/** Whether the provider can supply `tableId` of `docId` (or the document when no table is named); false with no provider. */
+function supplies(docId, tableId) {
   try {
     return !!_source?.present?.(docId, tableId);
   } catch {
@@ -196,21 +192,54 @@ export function present(docId, tableId) {
   }
 }
 
+/** Whether the provider has decoded `tableId` of `docId`: its own answer, else what a layer holds where it keeps none. */
+function isDecoded(docId, tableId) {
+  try {
+    return _source?.decoded ? !!_source.decoded(docId, tableId) : holds(docId, tableId);
+  } catch {
+    return false;
+  }
+}
+
+/** Whether an `ensure` has a load to start for `tableId`: the provider supplies it and has not decoded it, or a layer does not hold it. */
+const needsLoad = (docId, tableId) => (supplies(docId, tableId) ? !isDecoded(docId, tableId) : !holds(docId, tableId));
+
+/**
+ * Set the provider that loads tables a read finds absent (see `_source`'s
+ * contract above); `null` removes it. One provider at a time: setting a second
+ * replaces the first.
+ * @param {{present: Function, ensure: Function, decoded?: Function, tableIds?: Function}|null} source
+ */
+export function setTableSource(source) {
+  _source = source ?? null;
+}
+
+/**
+ * Whether the registry can answer for a document or table: a layer holds it, or
+ * the provider says it can supply it. With no provider this is what a layer's
+ * own document (no table named) or table (one named) already answers.
+ * @param {string} docId
+ * @param {string} [tableId] omitted: the document as a whole
+ * @returns {boolean}
+ */
+export function present(docId, tableId) {
+  if (tableId == null ? _layers.has(docId) : holds(docId, tableId)) return true;
+  return supplies(docId, tableId);
+}
+
 /**
  * Where one table stands: `held` (a layer holds it, a read answers), `pending`
  * (the provider can supply it and it is not held yet, or its load is in
- * flight), `absent` (nothing can supply it).
- * @returns {"held"|"pending"|"absent"}
+ * flight), `failed` (the provider can supply it and a load ended without it: a
+ * read answers blank, starts no load, and is never a missed entry; an `ensure`
+ * retries it), `absent` (nothing can supply it).
+ * @returns {"held"|"pending"|"failed"|"absent"}
  */
 export function state(docId, tableId) {
   if (holds(docId, tableId)) return "held";
   if (_inflight.has(loadKey(docId, tableId)) || _inflight.has(loadKey(docId, null))) return "pending";
-  const failed = _failedAt.get(loadKey(docId, tableId));
-  if (failed != null) {
-    if (Date.now() - failed < LOAD_RETRY_MS) return "absent";
-    _failedAt.delete(loadKey(docId, tableId));
-  }
-  return present(docId, tableId) ? "pending" : "absent";
+  if (!present(docId, tableId)) return "absent";
+  return _failed.has(loadKey(docId, tableId)) ? "failed" : "pending";
 }
 
 /**
@@ -219,18 +248,9 @@ export function state(docId, tableId) {
  * table named, the tables the document declared through `expectTables`; a
  * document that declared none is held when such a layer is registered for it
  * and no load of it is running, which cannot tell a partly decoded document
- * from a whole one, so a caller that needs exact tables names them.
- *
- * THE WRITER RULE: a writer never writes from a pending table. Code that
- * stores a figure derived from a table (a token's senses, an effect's weight,
- * a threshold) writes only where `state` is not `pending` for every table it
- * read: held, or absent, which answers as a blank by the feature's own rule. A
- * pending table reads blank only because it has not loaded, and a figure
- * derived from that blank would be stored as if the table were empty. A
- * writer that has no loaded table `ensure`s it first (an action may) or skips
- * and writes on the first landing (`onTablesChanged`, `onTablesWritten`); one
- * that runs at load starts no load. `held` is the test for a caller that
- * writes only from a table it has.
+ * from a whole one, so a caller that needs exact tables names them. `held` is
+ * the test for a caller that writes only from a table it has; the writer rule
+ * is `inHand`'s.
  * @param {string} docId
  * @param {string[]} [tableIds] omitted: every declared table of the document
  * @returns {boolean}
@@ -245,12 +265,48 @@ export function held(docId, tableIds) {
 }
 
 /**
+ * Whether the tables are settled: every named table is decoded by the provider,
+ * or the provider cannot supply it, so a read of it is the blank the feature
+ * answers by its own rule. False when any is pending or failed. This is THE
+ * WRITER RULE's test: a writer never writes from a table that is not in hand,
+ * because a table that has not loaded reads blank only for want of a load, and
+ * a figure derived from that blank would be stored as if the table were empty.
+ * Code that stores a figure derived from a table (a token's senses, an effect's
+ * weight, a threshold, a payday's due list) writes only where this is true; a
+ * writer that has no loaded table `ensure`s it first (an action may) or skips
+ * and writes on the first landing (`onTablesChanged`, `onTablesWritten`), and
+ * one that runs at load starts no load.
+ *
+ * Synchronous, and it asks the provider, never a layer: a copy of a table left
+ * in a setting makes `held` true while the provider has not decoded it. With no
+ * provider nothing can supply a table, so every table is in hand.
+ * @param {string} docId
+ * @param {string[]} [tableIds] omitted: every table the provider can supply for the document
+ * @returns {boolean}
+ */
+export function inHand(docId, tableIds) {
+  if (!_source) return true;
+  let ids = tableIds;
+  if (ids == null) {
+    try {
+      ids = _source.tableIds?.(docId) ?? [];
+    } catch {
+      ids = [];
+    }
+  }
+  return ids.every((id) => !supplies(docId, id) || isDecoded(docId, id));
+}
+
+/**
  * Load tables before a read that must not see them missing. Resolves once every
  * named table (the whole document when `tableIds` is omitted) has been loaded
- * or has failed to load, and never rejects: a failed load is logged and the
- * read that follows answers as an absent table does. A table already held, and
- * a load already in flight, are not asked for again. Without a provider it
- * resolves at once.
+ * or has failed to load, and never rejects: a failed load is logged, marks each
+ * table it did not deliver `failed`, and the read that follows answers as an
+ * absent table does. A table the provider has decoded, and a load already in
+ * flight, are not asked for again; a failed table is, since `ensure` is the one
+ * retry. The whole document is the tables the provider lists for it that it has
+ * not decoded, so a document in hand resolves with no call to the provider.
+ * Without a provider it resolves at once.
  * @param {string} docId
  * @param {string[]} [tableIds] omitted: the whole document; an empty list loads nothing
  * @returns {Promise<void>}
@@ -258,7 +314,15 @@ export function held(docId, tableIds) {
 export function ensure(docId, tableIds) {
   const source = _source;
   if (!source?.ensure || !docId) return Promise.resolve();
-  const wanted = tableIds == null ? [null] : [...new Set(tableIds)].filter((id) => !holds(docId, id));
+  let named = tableIds == null ? null : [...tableIds];
+  if (named == null && typeof source.tableIds === "function") {
+    try {
+      named = source.tableIds(docId);
+    } catch {
+      named = null;
+    }
+  }
+  const wanted = Array.isArray(named) ? [...new Set(named)].filter((id) => needsLoad(docId, id)) : [null];
   const waits = [];
   const fresh = [];
   for (const id of wanted) {
@@ -276,13 +340,11 @@ export function ensure(docId, tableIds) {
     const load = started
       .catch((err) => console.error(`acks-extras | loading "${docId}" failed`, err))
       .finally(() => {
-        for (const id of fresh) {
-          if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
-          if (id != null && !holds(docId, id) && present(docId, id)) _failedAt.set(loadKey(docId, id), Date.now());
-        }
+        for (const id of fresh) if (_inflight.get(loadKey(docId, id)) === load) _inflight.delete(loadKey(docId, id));
+        for (const id of fresh) if (id != null && supplies(docId, id) && !isDecoded(docId, id)) _failed.add(loadKey(docId, id));
       });
     for (const id of fresh) {
-      _failedAt.delete(loadKey(docId, id));
+      _failed.delete(loadKey(docId, id));
       _inflight.set(loadKey(docId, id), load);
     }
     waits.push(load);
@@ -295,13 +357,135 @@ export async function settled() {
   while (_inflight.size) await Promise.all([..._inflight.values()]);
 }
 
-/** A read found `tableId` of `docId` missing: start its load when the provider can supply it. The read still answers as missing. */
+/**
+ * A read found `tableId` of `docId` missing: start its load when it is pending,
+ * which a `failed` table is not. The read still answers as missing.
+ */
 function askSource(reg, docId, tableId) {
   try {
     if (reg.state?.(docId, tableId) === "pending") reg.ensure?.(docId, [tableId]);
   } catch {
     /* a read never fails for want of a load */
   }
+}
+
+/* ------------------------- missed entries ------------------------- */
+
+/** A read mode: `report` counts a missed entry and answers blank, `refuse` throws `TableNotInHand`. */
+const READ_MODES = Object.freeze(["report", "refuse"]);
+
+/** The read mode of a document no one set: a single constant a rollout flips. */
+export const DEFAULT_READ_MODE = "report";
+
+/** docId → the read mode set for it. */
+const _readModes = new Map();
+
+/**
+ * Set how a document's reads answer a missed entry (`"report"` or `"refuse"`).
+ * @param {string} docId
+ * @param {"report"|"refuse"} mode
+ */
+export function setReadMode(docId, mode) {
+  if (!READ_MODES.includes(mode)) throw new Error(`setReadMode: unknown mode "${mode}"`);
+  _readModes.set(docId, mode);
+}
+
+/** @returns {"report"|"refuse"} how a document's reads answer a missed entry */
+export function readMode(docId) {
+  return _readModes.get(docId) ?? DEFAULT_READ_MODE;
+}
+
+/**
+ * The error a read of a `refuse` document throws for a table that is pending: a
+ * load the update's entry should have awaited did not run. Carries the
+ * document and table ids. A reader never catches it to read blank; the entry's
+ * refusal does.
+ */
+export class TableNotInHand extends Error {
+  constructor(docId, tableId) {
+    super(`table "${tableId}" of "${docId}" is not in hand: its load did not run at the entry`);
+    this.name = "TableNotInHand";
+    this.docId = docId;
+    this.tableId = tableId;
+  }
+}
+
+/** Whether a thrown value is a `TableNotInHand`, whichever copy of this module made it. */
+const isNotInHand = (err) => err instanceof TableNotInHand || err?.name === "TableNotInHand";
+
+/** Depth of the `peeking` scopes open now. */
+let _peeking = 0;
+
+/**
+ * Run `fn` in the lenient scope a core synchronous path reads in (a render hook
+ * that redraws once when the load lands): a read of a pending table inside it
+ * answers blank and starts its load, and is neither counted as a missed entry
+ * nor refused, whatever the document's read mode. Synchronous: the scope ends
+ * when `fn` returns, so an `await` inside it leaves the scope. Nests, and
+ * restores on a throw.
+ * @template T
+ * @param {() => T} fn
+ * @returns {T} what `fn` returns
+ */
+export function peeking(fn) {
+  _peeking++;
+  try {
+    return fn();
+  } finally {
+    _peeking--;
+  }
+}
+
+/** `"<docId>\0<tableId>\0<site>"` → `{docId, tableId, site, count}`: the missed entries of `report` documents. */
+const _missed = new Map();
+
+/** The first stack frame outside the registry and its source: where the read was made from. */
+function callSite() {
+  const lines = String(new Error().stack ?? "").split("\n").slice(1);
+  const frame = lines.find((line) => !/\/(?:lib\/tables|location\/table-source)\.mjs[:)]/.test(line.replaceAll("\\", "/")));
+  return frame ? frame.trim().replace(/^at\s+/, "") : "unknown";
+}
+
+/**
+ * The missed entries counted so far, one per document, table and call site:
+ * `{docId, tableId, site, count}`.
+ * @returns {{docId: string, tableId: string, site: string, count: number}[]}
+ */
+export function missedEntries() {
+  return [..._missed.values()].map((entry) => ({ ...entry }));
+}
+
+/** Forget the missed entries counted so far. */
+export function resetMissedEntries() {
+  _missed.clear();
+}
+
+/**
+ * A read of `tableId` of `docId` is about to answer blank for want of a table:
+ * when the table is pending and no `peeking` scope is open, a `refuse` document
+ * throws `TableNotInHand` and a `report` document counts the miss by call site.
+ * Any other state, a failed table included, is not a missed entry. Throws before
+ * the caller starts a load.
+ */
+function missedRead(docId, tableId) {
+  if (_peeking || state(docId, tableId) !== "pending") return;
+  if (readMode(docId) === "refuse") throw new TableNotInHand(docId, tableId);
+  const site = callSite();
+  const key = `${docId}\0${tableId}\0${site}`;
+  const seen = _missed.get(key);
+  if (seen) seen.count++;
+  else _missed.set(key, { docId, tableId, site, count: 1 });
+}
+
+/** The tables of `docId` the provider can supply that are pending, in the provider's order; none with no provider or one that cannot list. */
+function pendingTables(docId) {
+  let ids;
+  try {
+    ids = _source?.tableIds?.(docId) ?? [];
+  } catch {
+    ids = [];
+  }
+  return ids.filter((id) => state(docId, id) === "pending");
 }
 
 /* ------------------------- expectations ------------------------- */
@@ -349,17 +533,17 @@ export function missingCoverage(docIds = []) {
   for (const docId of docIds) {
     const expected = [...(_expected.get(docId) ?? [])];
     if (!expected.length) {
-      if (!hasDoc(docId)) {
+      if (!_layers.has(docId)) {
         if (!present(docId)) out.push({ docId, expected, present: [], missing: [], incomplete: [] });
         continue;
       }
-      const incomplete = incompleteOf(docId, Object.keys(getDoc(docId).tables ?? {}));
+      const incomplete = incompleteOf(docId, Object.keys(mergedDoc(docId).tables ?? {}));
       if (incomplete.length) out.push({ docId, expected, present: [], missing: [], incomplete });
       continue;
     }
     let tables = {};
     try {
-      tables = getDoc(docId).tables ?? {};
+      tables = mergedDoc(docId).tables ?? {};
     } catch {
       tables = {}; // unregistered: an expected table the source cannot supply is missing
     }
@@ -377,9 +561,15 @@ function incompleteOf(docId, tableIds) {
   return tableIds.map((tableId) => ({ tableId, rows: incompleteRows(docId, tableId) })).filter((t) => t.rows.length);
 }
 
-/** @returns {boolean} whether any layer of `docId` is registered */
+/**
+ * Whether the registry can answer for a document: any layer of `docId` is
+ * registered, or, for a document in `refuse` mode, the provider can supply it,
+ * so the read that follows (`getDoc`) is the one that refuses a table not in
+ * hand. Never counts a missed entry.
+ * @returns {boolean}
+ */
 export function hasDoc(docId) {
-  return _layers.has(docId);
+  return _layers.has(docId) || (readMode(docId) === "refuse" && supplies(docId));
 }
 
 /** Every registered layer, for missing-tables UX and diagnostics. */
@@ -391,8 +581,25 @@ export function docInfo() {
   return out.sort((a, b) => a.id.localeCompare(b.id) || a.priority - b.priority);
 }
 
-/** @returns {object} the ruledata document, layered per table (see header) */
+/**
+ * The ruledata document, layered per table (see header). A read while any table
+ * the provider can supply for the document is pending is a missed entry, one
+ * for each such table: a `refuse` document throws `TableNotInHand` for the
+ * first, a `report` one counts them and answers as it always has. It starts no
+ * load. Outside a `peeking` scope only.
+ * @returns {object}
+ */
 export function getDoc(docId) {
+  const pending = _peeking ? [] : pendingTables(docId);
+  if (pending.length) {
+    if (readMode(docId) === "refuse") throw new TableNotInHand(docId, pending[0]);
+    for (const tableId of pending) missedRead(docId, tableId);
+  }
+  return mergedDoc(docId);
+}
+
+/** The merged document without the read contract: the registry's own reads use it, and none of them is a missed entry. */
+function mergedDoc(docId) {
   const layers = _layers.get(docId);
   if (!layers?.size) throw new Error(`getDoc: ruledata "${docId}" not registered`);
   const priorities = [...layers.keys()].sort((a, b) => a - b);
@@ -425,16 +632,20 @@ export function isOverridden(docId, tableId) {
 }
 
 /**
- * One table of a ruledata document. Throws when the table is not held, and
- * starts its load where the provider can supply it: a caller that cannot
- * accept the throw awaits `ensure(docId, [tableId])` first.
+ * One table of a ruledata document. Throws when the table is not held. A table
+ * that is pending is a missed entry: a `refuse` document throws
+ * `TableNotInHand` and starts no load, a `report` one counts it and starts its
+ * load where the provider can supply it, and a caller that cannot accept the
+ * throw awaits `ensure(docId, [tableId])` first. A `failed` table throws as an
+ * absent one does and starts nothing.
  * @returns {object}
  */
 export function getTable(docId, tableId) {
-  const table = _layers.has(docId) ? getDoc(docId).tables?.[tableId] : null;
+  const table = _layers.has(docId) ? mergedDoc(docId).tables?.[tableId] : null;
   if (!table) {
+    missedRead(docId, tableId);
     askSource(registry(), docId, tableId);
-    if (!_layers.has(docId)) getDoc(docId);
+    if (!_layers.has(docId)) mergedDoc(docId);
     throw new Error(`getTable: no table "${tableId}" in ruledata "${docId}"`);
   }
   return table;
@@ -453,15 +664,20 @@ function registry() {
  * imported, holds no such table, or the registry cannot answer. For a reader
  * that degrades gracefully; a feature that requires the table uses `getTable`
  * and surfaces the missing-tables notice. A table is returned as stored, of
- * whatever shape, so a caller that wants an object checks it.
+ * whatever shape, so a caller that wants an object checks it. A pending table
+ * is a missed entry as `getTable` has it, and `TableNotInHand` is the one
+ * throw this does not turn into `null`.
  * @returns {object|null}
  */
 export function optTable(docId, tableId) {
   const reg = registry();
   try {
-    const found = reg.hasDoc(docId) ? (reg.getTable(docId, tableId) ?? null) : null;
-    if (found != null) return found;
-  } catch {
+    if (reg.hasDoc(docId)) {
+      const found = reg.getTable(docId, tableId) ?? null;
+      if (found != null) return found;
+    } else missedRead(docId, tableId);
+  } catch (err) {
+    if (isNotInHand(err)) throw err;
     /* a missing table is the answer below */
   }
   // A cold table answers null now and starts loading; a reader that must not see it missing awaits `ensure` first.
@@ -488,7 +704,7 @@ export function optOrigin(docId, tableId, read = true) {
 
 /** @returns {object} one throw definition of a ruledata document */
 export function getThrowDef(docId, throwId) {
-  const doc = getDoc(docId);
+  const doc = mergedDoc(docId);
   const def = doc.throws?.[throwId];
   if (!def) throw new Error(`getThrowDef: no throw "${throwId}" in ruledata "${docId}"`);
   return def;
@@ -568,7 +784,7 @@ export function missingRowKeys(table) {
  */
 export function incompleteRows(docId, tableId) {
   try {
-    return missingRowKeys(getDoc(docId).tables?.[tableId]);
+    return missingRowKeys(mergedDoc(docId).tables?.[tableId]);
   } catch {
     return [];
   }

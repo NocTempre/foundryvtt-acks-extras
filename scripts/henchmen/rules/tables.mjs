@@ -5,7 +5,7 @@
  * `ruledata-import` contract, into the registry at world priority). Pure
  * delegation, resolved at call time.
  */
-import { ensure, optTable, present, state } from "../../lib/tables.mjs";
+import { ensure, inHand as tablesInHand, optTable, state } from "../../lib/tables.mjs";
 import { FOLLOWERS_TABLE_IDS, MORALE_TABLE_IDS, SLAVERY_TABLE_IDS, WAGES_TABLE_IDS } from "../../lib/henchmen-codecs.mjs";
 import { PEOPLE_TABLES, RARITY_TABLES } from "../constants.mjs";
 
@@ -93,15 +93,15 @@ export const ensureSettlementTables = () => ensure("settlement", ["marketClassBy
 export const ensureMoraleTables = () => ensure("morale", MORALE_TABLE_IDS);
 
 /**
- * Whether a writer may write from these tables of `docId`: each is held, or
+ * Whether a writer may write from these tables of `docId`: each is decoded, or
  * nothing can supply it (the import never made it), which the feature answers
- * as its own blank. A table the compendium holds that did not load is neither,
- * so a writer that awaited `ensure` and still finds one skips (lib `held`,
- * "a writer never writes from a pending table").
+ * as its own blank. A table the compendium holds that did not load, or failed
+ * to, is neither, so a writer that awaited `ensure` and still finds one skips
+ * (lib `inHand`, the writer rule).
  * @param {string} docId
  * @param {string[]} tableIds
  */
-export const inHand = (docId, tableIds) => tableIds.every((id) => state(docId, id) === "held" || (state(docId, id) === "absent" && !present(docId, id)));
+export const inHand = (docId, tableIds) => tablesInHand(docId, tableIds);
 
 /** @returns {object} the whole ruledata document (highest registry layer) */
 export function getDoc(docId) {

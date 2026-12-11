@@ -16,8 +16,7 @@ import { abilityBucket } from "./sheet-tabs.mjs";
 import { refName, refsReady } from "./registry.mjs";
 import { ADVENTURING_REF } from "./grants.mjs";
 import { PROFICIENCY_BUCKETS, SETTLE, foldName, generalLimit, settleProficiencies, zeroLevelThreshold } from "./zero-level-logic.mjs";
-import { getDoc, hasDoc, held, state } from "../lib/tables.mjs";
-import { packHoldsTable } from "../lib/table-codecs.mjs";
+import { getDoc, hasDoc, inHand, state } from "../lib/tables.mjs";
 import { cookbookId } from "../lib/library.mjs";
 import { ACTOR_TYPE, ITEM_TYPE } from "../lib/vocab.mjs";
 import { earnsExperience } from "../lib/actor-read.mjs";
@@ -52,11 +51,11 @@ export const zeroLevelPending = () => state(EXPERIENCE_DOC, ZERO_TABLE) === "pen
 
 /**
  * Whether a threshold can be written from now (the writer rule, `tables.mjs`
- * `held`): the table is held, or the compendium holds none and the read answers
- * as the blank it is. A table the compendium holds and the registry has not
- * loaded, a failed load included, is not in hand.
+ * `inHand`): the table is decoded, or the compendium holds none and the read
+ * answers as the blank it is. A table the compendium holds and the registry has
+ * not loaded, a failed load included, is not in hand.
  */
-export const zeroLevelInHand = () => held(EXPERIENCE_DOC, [ZERO_TABLE]) || !packHoldsTable(EXPERIENCE_DOC, ZERO_TABLE);
+export const zeroLevelInHand = () => inHand(EXPERIENCE_DOC, [ZERO_TABLE]);
 
 /** The imported tables of the experience document, empty where no book has been read. */
 const experienceTables = () => (hasDoc(EXPERIENCE_DOC) ? (getDoc(EXPERIENCE_DOC)?.tables ?? {}) : {});

@@ -28,8 +28,7 @@ import { canSeeInDark } from "../lib/senses.mjs";
 import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
 import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues, ensureConditionTables, speedMath } from "../lib/conditions.mjs";
-import { packHoldsTable } from "../lib/table-codecs.mjs";
-import { held as tableHeld } from "../lib/tables.mjs";
+import { inHand as tablesInHand } from "../lib/tables.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
@@ -995,12 +994,12 @@ export function readsBlindedShare(formation, { dark = isPartyInDark(formation) }
 export const ensureBlindedShare = (formation, o) => (readsBlindedShare(formation, o) ? ensureConditionTables() : Promise.resolve());
 
 /**
- * Whether the blinded share can be written from now: the registry holds the
- * conditions table, or the rules compendium holds none (nothing imported, so a
- * blank share is the answer and the pace stands). A table the compendium holds
- * and the registry does not (a load that failed) is neither.
+ * Whether the blinded share can be written from now: the conditions table is
+ * decoded, or the rules compendium holds none (nothing imported, so a blank
+ * share is the answer and the pace stands). A table the compendium holds and
+ * the registry does not (a load that failed) is neither.
  */
-const blindedShareWritable = () => tableHeld(CONDITIONS_DOC, [CONDITIONS_TABLE]) || !packHoldsTable(CONDITIONS_DOC, CONDITIONS_TABLE);
+const blindedShareWritable = () => tablesInHand(CONDITIONS_DOC, [CONDITIONS_TABLE]);
 
 /**
  * Whether this member holds the column at nothing: a casualty the party has

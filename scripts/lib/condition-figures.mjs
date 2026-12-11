@@ -14,7 +14,7 @@
  * having, which the target carries no effect for), for every slot of the row
  * that holds a number.
  *
- * A writer never writes from a pending table (`tables.mjs` `held`): these
+ * A writer never writes from a pending table (`tables.mjs` `inHand`): these
  * functions only compute; `condition-figure-effects.mjs` decides when the table
  * is in hand.
  */

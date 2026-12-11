@@ -8,7 +8,7 @@
  * class builder's armour limits and the ring capacity. A writer of the loadout
  * effect, or a veto that reads them, never works from one that is `pending`:
  * a table that has not loaded reads blank, and a figure derived from the blank
- * would be stored as if the table were empty (`lib/tables.mjs` `held`). A table
+ * would be stored as if the table were empty (`lib/tables.mjs` `inHand`). A table
  * nothing can supply (`absent`) answers blank by the feature's own rule, so only
  * `pending` stops a writer. Preparation reads none of these.
  */

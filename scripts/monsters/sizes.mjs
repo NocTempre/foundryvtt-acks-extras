@@ -31,8 +31,7 @@
  * answer is null and no figure stands in.
  */
 import { SQUARE_FEET } from "../lib/distance-units.mjs";
-import { packHoldsTable } from "../lib/table-codecs.mjs";
-import { citeOf, ensure, expectTables, getDoc, hasDoc, held, isMissingRow } from "../lib/tables.mjs";
+import { citeOf, ensure, expectTables, getDoc, hasDoc, inHand, isMissingRow } from "../lib/tables.mjs";
 import { positiveFigure } from "../lib/util.mjs";
 import { SIZES } from "./config.mjs";
 
@@ -79,12 +78,12 @@ export const ensureSizeTables = (tableIds = SIZING_TABLES) => ensure(SIZE_DOC, t
 
 /**
  * Whether a token's size can be written from now (the writer rule, `tables.mjs`
- * `held`): each table it reads is held, or the compendium holds none, so the
+ * `inHand`): each table it reads is decoded, or the compendium holds none, so the
  * read answers as the blank it is. A table the compendium holds and the registry
  * has not loaded, a failed load included, is not in hand, and nothing is written
  * from it. `sizeSquare` has no producer, so it is normally absent and in hand.
  */
-export const sizingInHand = () => SIZING_TABLES.every((id) => held(SIZE_DOC, [id]) || !packHoldsTable(SIZE_DOC, id));
+export const sizingInHand = () => inHand(SIZE_DOC, [...SIZING_TABLES]);
 
 const PAIR = /(\d+(?:\.\d+)?)\s*[×xX]\s*(\d+(?:\.\d+)?)/;
 const FRACTION = /(\d+)\s*\/\s*(\d+)/;

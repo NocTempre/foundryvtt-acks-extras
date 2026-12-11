@@ -23,7 +23,7 @@ import { feetPerUnit, feetToUnits } from "./distance-units.mjs";
 import { hasNightVision, senseProfile, SENSES_DOC, NIGHT_VISION_TABLE, SHADOWY_SENSES_TABLE, LIGHTLESS_DEFAULT_TABLE } from "./senses.mjs";
 import { DETECTION_MODES } from "./perception.mjs";
 import { brightestLightReaching, shedLight, LIGHT_DOC, LIGHT_TABLE } from "./light.mjs";
-import { state } from "./tables.mjs";
+import { inHand } from "./tables.mjs";
 import { LIGHT_KIND_KEYS, lightLook } from "./light-kinds.mjs";
 import { isMarkerActor } from "./place.mjs";
 
@@ -438,16 +438,17 @@ const SYNC_TABLES = [
 ];
 
 /**
- * Whether a table the derivation reads is still loading. The writer rule
- * (`lib/tables.mjs` `held`): a sweep that runs at load writes only from tables
- * that are held or absent, and starts no load, since a pending table reads as
- * a blank and the sweep would store that blank on every token.
+ * Whether a table the derivation reads is not in hand, still loading or failed.
+ * The writer rule (`lib/tables.mjs` `inHand`): a sweep that runs at load writes
+ * only from tables that are decoded or that nothing can supply, and starts no
+ * load, since a table not in hand reads as a blank and the sweep would store
+ * that blank on every token.
  */
-const tablesPending = () => SYNC_TABLES.some(([docId, tableId]) => state(docId, tableId) === "pending");
+const tablesNotInHand = () => SYNC_TABLES.some(([docId, tableId]) => !inHand(docId, [tableId]));
 
-/** Re-sync every token on a scene — used at canvas ready and after a sweep. Writes nothing while a table it reads is pending. */
+/** Re-sync every token on a scene — used at canvas ready and after a sweep. Writes nothing while a table it reads is not in hand. */
 export async function syncSceneTokens(scene) {
-  if (!scene || !isPrimaryGM() || !enabled() || tablesPending()) return;
+  if (!scene || !isPrimaryGM() || !enabled() || tablesNotInHand()) return;
   await syncTokenBatch(scene, [...scene.tokens]);
 }
 

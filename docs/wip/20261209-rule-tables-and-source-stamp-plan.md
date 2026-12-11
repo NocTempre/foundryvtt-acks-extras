@@ -75,7 +75,6 @@ holds an edited one (`held-edits.mjs`).
 
 | # | Phase | What | Agent | Board / probe |
 |---|---|---|---|---|
-| R1 | 2 | registry and source: a `failed` state; one `inHand` (the pack test stays until T5); a whole-document load that skips a document already held (`table-source.mjs` `run(docId, null)` re-fetches every member on each call today); a missed-entry log per call site, and a per-document switch from logging to refusing; a lenient scope for a core synchronous path | implementer | offline |
 | R2 | 2 | seams: `RuleSet`, with sets as data in `<feature>/rule-sets.mjs`, wrapping the command itself (never `registerHandler` or `serializeMarketWrite`); `RulesMixin` for a module window; one helper for the synchronous API exports | implementer | offline |
 | R3 | 2 | `StoredFigure` and its keeper (one seat, a begun-and-finished mark): the conditions' recompute ported, then the 0th-level threshold, token size and the loadout figure; the calendar keeps its cache | implementer | walk |
 | R4 | 2 | pilot: T4h's formation-side documents on `9decc8f3c`'s codecs (topic), with their sets, seams and at-rest figures, switched to refusing; its lines and files are set against T4g's 258 over 26 before R5 starts | implementer | walk |
