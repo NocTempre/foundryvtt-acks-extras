@@ -654,7 +654,8 @@ Full ruling and its corollaries: DECISIONS, 2026-07-19.
     land's gate is the one full gate, DECISIONS 2026-11-18; the escape is a
     `# full-gate-ok: <reason>` comment), `background-bound-guard.mjs` (refuses
     a background command that holds a loop with no bound, and a `python -` or
-    `node -` heredoc run with no `timeout`; the escape is `# bounded: <how>`)
+    `node -` heredoc run with no `timeout`; the escape is `# bounded: <how>`),
+    `e2e-reporter-guard.mjs` (refuses `--reporter` on a real Playwright run),
     and `unpushed-report.mjs` (at the end of a turn,
     names by sha the commits the checkout holds
     that its upstream does not, and lists unmerged topic branches, topics
