@@ -1,5 +1,5 @@
 /**
- * The codec of the `conditions` document's one engine table, `modifiers`, as a
+ * The codec of the `conditions` document's `modifiers` table (its other engine table, `escape`, has no codec yet and stays in the setting) as a
  * RollTable of the rules compendium (`table-codecs.mjs`), registered when this
  * file is imported, before `init`. Pure: no Foundry import. The page reads the
  * table is assembled from (`disfavoredProse` and the other raw prose tables)
