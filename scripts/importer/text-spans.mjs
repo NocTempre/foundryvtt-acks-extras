@@ -465,7 +465,7 @@ export function readProfCell(entries, text, { resolve, nameOf }) {
  * The words that join the parts of a gear cell without stating gear, by `printKey`, to what each joins: a `skip`
  * span may hold either, and only `carries` stands before an item carried in the one above it.
  */
-export const GEAR_JOINERS = byPrintKey({ and: "pair", with: "carries" });
+export const GEAR_JOINERS = byPrintKey({ and: "pair", under: "pair", with: "carries" });
 
 /** A span of whole text with a word character at its start and a word character or a closing bracket at its end, else null. */
 const gearSlice = (text, span) => {
@@ -495,14 +495,15 @@ const costOfSpan = (text, span) => {
  * Whether a `coin.rest` span holds the words a coin clause carries after its
  * unit letters: the text, trimmed, with no comma in it, that begins straight
  * after the unit letters of one of the row's coins and ends where the cell ends
- * or a comma follows.
+ * or a comma follows, or the bracket the row's `enc` states opens.
  */
 const coinRestOk = (text, row) => {
   const span = row.coin.rest;
   const part = Array.isArray(span) ? sliceOf(text, span[0], span[1]) : null;
   if (part === null || part !== part.trim() || part.includes(",")) return false;
   const after = text.slice(span[1]).trimStart();
-  if (after !== "" && after[0] !== ",") return false;
+  const opensEnc = Array.isArray(row.enc) && text.length - after.length === row.enc[0] - 1;
+  if (after !== "" && after[0] !== "," && !opensEnc) return false;
   const before = text.slice(0, span[0]).trimEnd().length;
   return COIN_UNITS.some((unit) => Array.isArray(row.coin[unit]) && row.coin[unit][1] + unit.length === before);
 };
@@ -513,12 +514,14 @@ const COIN_UNITS = Object.freeze(["gp", "sp"]);
 /**
  * What is wrong with one template row's Starting Equipment spans against the
  * cell's text, as messages naming the part and position, never a word. A row is
- * `{items, coin?, enc?, companions?, skip?}`; an item is `{name, ref?, qty?, cost?, carriedIn?, holds?, spells?}`:
+ * `{items, coin?, enc?, companions?, skip?}`; an item is `{name, ref?, qty?, cost?, comma?, carriedIn?, holds?, spells?}`:
  * the name is one printed descriptor (whole text, a word character at its start,
  * one at its end or a closing bracket), `qty` is one figure and `cost` a figure
  * straight inside a bracket and before `gp` (a space may stand between), each
  * inside the name; `carriedIn: true` marks an item carried in the item straight
- * above it, the `carries` joiner standing between the two names; `holds` is the
+ * above it, the `carries` joiner standing between the two names; `comma` is the one
+ * comma inside the name, before a `pair` joiner, that the printed name omits (the
+ * name reads without it); `holds` is the
  * printed contents of a book that stands after its name, and `spells` are spans
  * inside it, each `{name}` or `{offer}`. `coin` maps a unit (`gp`, `sp`) to a
  * figure straight before its unit letters, and its `rest` is the words a coin
@@ -559,6 +562,11 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
     if (item.ref !== undefined) refOk(where, item.ref);
     if (item.qty !== undefined && (!within(item.qty, item.name) || wholeFigure(text, item.qty[0], item.qty[1]) === null)) out.push(`${where} qty is not one figure inside the name`);
     if (item.cost !== undefined && (!within(item.cost, item.name) || costOfSpan(text, item.cost) === null)) out.push(`${where} cost is not a figure inside a bracket before its unit`);
+    if (item.comma !== undefined) {
+      const at = Array.isArray(item.comma) ? item.comma[0] : -1;
+      const next = /^\s*(\S+)/.exec(text.slice(at + 1))?.[1];
+      if (at < item.name[0] || at + 1 > item.name[1] || item.comma[1] !== at + 1 || text[at] !== "," || GEAR_JOINERS.get(printKey(next ?? "")) !== "pair") out.push(`${where} comma is not one comma inside the name, before a joining word`);
+    }
     if (item.carriedIn !== undefined) {
       const between = i > 0 && item.carriedIn === true ? text.slice(row.items[i - 1].name[1], item.name[0]).trim() : null;
       if (between === null || GEAR_JOINERS.get(printKey(between)) !== "carries") out.push(`${where} carriedIn is not an item joined to the item above it by the carrying word`);
@@ -605,8 +613,8 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
 
 /**
  * What one template row's Starting Equipment spans state, as the cell prints it:
- * every item `{ref, name, qty, cost, carriedIn, holds, spells}` (a ref blank where
- * the entry names none, a quantity of one where it marks none, a cost of zero
+ * every item `{ref, name, qty, cost, carriedIn, holds, spells}` (the name without
+ * its `comma`, a ref blank where the entry names none, a quantity of one where it marks none, a cost of zero
  * where it marks none, `carriedIn` the printed name of the item that carries it
  * or blank, `spells` as `{name}` or `{offer: true}` in print order), the coin as
  * `{gp, sp}`, the encumbrance text without its full stops, and the companions as
@@ -617,14 +625,19 @@ export function gearCellProblems(row, text, { exists = null } = {}) {
  */
 export function readGearCell(row, text) {
   const figure = (span) => (span ? wholeFigure(text, span[0], span[1]) : null);
+  const nameOf = (item) => {
+    const name = text.slice(item.name[0], item.name[1]);
+    const at = item.comma ? item.comma[0] - item.name[0] : -1;
+    return at < 0 ? name : name.slice(0, at) + name.slice(at + 1);
+  };
   const items = (row?.items ?? []).map((item, i) => {
     const qty = figure(item.qty);
     return {
       ref: item.ref ?? "",
-      name: text.slice(item.name[0], item.name[1]),
+      name: nameOf(item),
       qty: qty > 0 ? qty : 1,
       cost: figure(item.cost) ?? 0,
-      carriedIn: item.carriedIn === true && i > 0 ? text.slice(row.items[i - 1].name[0], row.items[i - 1].name[1]) : "",
+      carriedIn: item.carriedIn === true && i > 0 ? nameOf(row.items[i - 1]) : "",
       holds: item.holds ? text.slice(item.holds[0], item.holds[1]) : "",
       spells: (item.spells ?? []).map((s) => (s.offer ? { offer: true } : { name: text.slice(s.name[0], s.name[1]) })),
     };

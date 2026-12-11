@@ -5818,6 +5818,14 @@ async function compileClass(doc, entry, kindRow) {
     if (problems.length) throw new Error(`templateGear: ${problems.join("; ")}`);
     TEMPLATE_GEAR_CELLS.set(entry.id, rows.map((r) => profCellText(r.cells.equipment)));
     templateGearOut = { rows: spec.templateGear };
+  } else if (fields.templates) {
+    // The binder's own reader of a Starting Equipment cell stands on no ratchet
+    // row, so a class whose templates print one states `templateGear`: one that
+    // did not would be read by that reader unlisted.
+    const rows = (await executedFields()).templates?.rows ?? [];
+    if (rows.some((r) => profCellText(r.cells?.equipment))) {
+      throw new Error("its templates print Starting Equipment and the entry states no templateGear");
+    }
   }
 
   // A class whose proficiency list is stated by position (`profList.spans`) is proven the

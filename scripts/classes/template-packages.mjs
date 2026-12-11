@@ -97,9 +97,9 @@ function wholeWordIn(candidateName, descriptor) {
  * for "grimace". Every variant of the candidate's name is
  * tried (`nameVariants`), including its paren-stripped form.
  *
- * The importer applies the same rules when it resolves a printed descriptor
- * against the equipment menu (`parseEquipment` in `importer/importing/classes.mjs`);
- * the two must agree.
+ * It serves a template item whose ref is blank or names no held document: such
+ * an item (a class's starting gear states its refs in
+ * `importer/transforms/template-gear.mjs`) is matched by its printed name.
  */
 export function bestBaseMatch(name, candidates) {
   const f = fold(name);
