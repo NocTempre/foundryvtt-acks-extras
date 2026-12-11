@@ -1,21 +1,23 @@
 /**
- * Offline tests for what the recipe editor draws (scripts/monsters/recipe-editor-view.mjs and
- * templates/monsters/recipe-*.hbs): the context the window hands its template, the single
- * change each control makes, which document each entry point opens, and the templates
- * rendered against that context: a Player-shaped context draws no write control, a hand row
- * carries its class, a mount part draws its link. Foundry-free and book-free: every part,
- * word, sentence and page reference below is invented.
+ * Offline tests for what the recipe editor decides on plain data
+ * (scripts/monsters/recipe-editor-view.mjs): the tables' rows and counts, the
+ * single change each control makes, which document each entry point opens, and
+ * the reading pane's marks. Foundry-free and book-free: every part, word,
+ * sentence and page reference below is invented.
+ *
+ * What a seat sees of the editor (the window, its fields, the refused values,
+ * the mount link, the read-only seat, the import's Reset) is asserted in
+ * tools/e2e/monsters/recipe-editor.spec.mjs.
  *
  * Run: node tools/test-recipe-editor-view.mjs
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import Handlebars from "handlebars";
 import { readEcologyRecipe } from "../scripts/importer/ecology-recipe.mjs";
 import { bookText } from "../scripts/importer/prose.mjs";
 import { REGISTER_ORIGIN } from "../scripts/lib/magic-vocab.mjs";
 import { readStored, savePart, sentenceMarks } from "../scripts/monsters/recipe-editor-logic.mjs";
-import { MONSTERS_LANG, RECIPE_STATES, buildContext, changesFor, countEdit, doorOf, extrasAt, problemsOf } from "../scripts/monsters/recipe-editor-view.mjs";
+import { MONSTERS_LANG, RECIPE_STATES, buildContext, changesFor, countEdit, doorOf, extrasAt } from "../scripts/monsters/recipe-editor-view.mjs";
 
 const tests = [];
 const t = (name, fn) => tests.push([name, fn]);
@@ -23,16 +25,8 @@ const t = (name, fn) => tests.push([name, fn]);
 const LANG = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 const format = (key, data = {}) => (LANG[key] ?? key).replace(/\{(\w+)\}/g, (_, n) => String(data[n] ?? ""));
 const loc = (key, data) => format(key, data);
-const esc = (v) => Handlebars.escapeExpression(v);
 const K = (key) => `${MONSTERS_LANG}.recipe.${key}`;
-
-const hb = Handlebars.create();
-hb.registerHelper("localize", (key) => format(key));
-const ROW_NAME = "modules/acks-extras/templates/monsters/recipe-row.hbs";
 const read = (name) => readFileSync(new URL(`../templates/monsters/${name}`, import.meta.url), "utf8");
-hb.registerPartial(ROW_NAME, read("recipe-row.hbs"));
-const body = hb.compile(read("recipe-editor.hbs"));
-const foot = hb.compile(read("recipe-editor-footer.hbs"));
 
 /** A part in the stored shape, as the import writes it. */
 const part = (key, role, over = {}) => ({
@@ -58,8 +52,6 @@ const LIBRARY = [{ name: "QA Qux", uuid: "Actor.qux1" }, { name: "QA Qux, giant"
 
 /** The context for one render, with the defaults of a Judge's open window. */
 const ctxOf = (over = {}) => buildContext({ recipe: clone(IMPORT), readCopy: clone(IMPORT), state: "lair", canWrite: true, library: LIBRARY, cite: "XX p. 1", loc, ...over });
-const html = (over) => body(ctxOf(over));
-const handed = (key, changes) => savePart(clone(IMPORT), IMPORT, key, changes);
 
 /* -------------------------------------------- */
 /*  The context                                  */
@@ -75,36 +67,6 @@ t("the tables are the tab's state, each row named by its label, its role or its 
   assert.ok(c.partsTip.includes("XX p. 1") && c.head.tip.includes("XX p. 1"));
   assert.ok(ctxOf({ cite: "" }).head.tip.length > 0, "the hand count carries a tooltip with no page too");
   assert.equal(c.parts[0].muted, false);
-});
-
-t("a Judge's part with no label shows its role's label, muted, and one with no role says so", () => {
-  const added = [...clone(IMPORT), { ...part("_a1", "guard", { label: "" }), origin: "" }, { ...part("_a2", "", { label: "" }), origin: "" }];
-  const c = ctxOf({ recipe: added });
-  const a1 = c.parts.find((r) => r.key === "_a1");
-  assert.equal(a1.name, LANG[K("role.guard")]);
-  assert.equal(a1.muted, true);
-  assert.equal(c.parts.find((r) => r.key === "_a2").name, LANG[K("role.none")]);
-});
-
-t("the header counts the parts a hand changed against every part, whatever the state, and names the page", () => {
-  const changed = handed("archers", { count: { percent: 55 } });
-  const c = ctxOf({ recipe: changed });
-  assert.equal(c.head.line, format(K("head.line"), { cite: "XX p. 1", hand: 1, all: IMPORT.length }));
-  assert.equal(ctxOf({ cite: "" }).head.line, format(K("head.lineNoCite"), { hand: 0, all: IMPORT.length }));
-});
-
-t("a hand row's tooltip names what the import read, a read row's names where its figures came from", () => {
-  const c = ctxOf({ recipe: handed("pen-lair", { chance: 55 }) });
-  const row = c.parts.find((r) => r.key === "pen-lair");
-  assert.equal(row.hand, true);
-  assert.match(row.tip, /set by a hand/);
-  assert.match(row.tip, /chance 10%/, "the import's chance, not the hand's");
-  assert.match(row.tip, /count 2d4/);
-  assert.match(row.tip, /XX p\. 1/);
-  assert.doesNotMatch(row.tip, /\{|undefined/);
-  const read = c.parts.find((r) => r.key === "archers");
-  assert.match(read.tip, /as the import read it/);
-  assert.match(read.countTip, /XX p\. 1/);
 });
 
 t("a share reads as a share of the units, and a count rolled per unit says which", () => {
@@ -147,73 +109,6 @@ t("Found in lists the places the recipe names and filters both tables; none name
   assert.deepEqual(ctxOf({ state: "wandering", place: "wilderness" }).units.map((r) => r.key), ["size-wilderness-wandering"]);
   const none = clone(IMPORT).map((p) => ({ ...p, when: { ...p.when, place: "" } }));
   assert.deepEqual(ctxOf({ recipe: none, readCopy: none }).places, []);
-});
-
-t("a read-only seat has no edit box even where a part is named in edit", () => {
-  const c = ctxOf({ canWrite: false, editKey: "archers" });
-  assert.ok(c.parts.every((r) => !r.inEdit && !r.edit));
-  assert.equal(c.foot.line, LANG[K("foot.readOnly")]);
-  assert.equal(c.foot.canResetAll, false);
-});
-
-/* -------------------------------------------- */
-/*  The part in edit                             */
-/* -------------------------------------------- */
-
-t("the part in edit has a field for each figure, the shipped roles with Mount and Beast, and the unit words", () => {
-  const e = ctxOf({ editKey: "leader-chief" }).parts.find((r) => r.key === "leader-chief").edit;
-  assert.deepEqual(e.fields.map((f) => f.name), ["label", "role", "count", "chance", "state", "morale", "cite", "fixedHp"]);
-  const role = e.fields.find((f) => f.name === "role");
-  assert.deepEqual(role.options.map((o) => o.value), ["", "body", "unit", "leader", "young", "dependant", "guard", "captive", "caster", "mount", "beast"]);
-  assert.equal(role.options.find((o) => o.selected).value, "leader");
-  assert.equal(e.fields.find((f) => f.name === "morale").value, 2);
-  assert.deepEqual(e.units.map((u) => [u.word, u.checked]), [["band", true], ["hold", true]]);
-  assert.equal(e.leaderNote, true);
-  assert.equal(e.link, null);
-  assert.equal(e.canReset, false, "a part as the import wrote it has nothing to reset");
-});
-
-t("a hand part offers Reset where the import's copy holds its key, and a Judge's own part does not", () => {
-  const recipe = [...handed("leader-chief", { count: { literal: 2 } }), { ...part("_a1", "guard"), origin: "" }];
-  const c = ctxOf({ recipe, editKey: "leader-chief" });
-  assert.equal(c.parts.find((r) => r.key === "leader-chief").edit.canReset, true);
-  assert.equal(ctxOf({ recipe, editKey: "_a1" }).parts.find((r) => r.key === "_a1").edit.canReset, false);
-});
-
-t("a value a hand typed and the check refused shows in its field with its problem and the foot says to fix it", () => {
-  const draft = { key: "pen-lair", values: { chance: "150" }, problems: [{ field: "chance", key: `${MONSTERS_LANG}.recipe.problem.chance` }] };
-  const c = ctxOf({ editKey: "pen-lair", draft });
-  const f = c.parts.find((r) => r.key === "pen-lair").edit.fields.find((x) => x.name === "chance");
-  assert.equal(f.value, "150");
-  assert.equal(f.error, LANG[`${MONSTERS_LANG}.recipe.problem.chance`]);
-  assert.equal(c.foot.line, LANG[K("foot.fix")]);
-  assert.equal(c.foot.error, true);
-});
-
-t("a mount part's creature: the one entry its word names is the link, several are candidates, none leaves a search", () => {
-  const link = (library, over = {}) => ctxOf({ editKey: "mounts", library, ...over }).parts.find((r) => r.key === "mounts").edit.link;
-  const one = link([{ name: "QA Qux", uuid: "Actor.qux1" }]);
-  assert.equal(one.name, "QA Qux");
-  assert.equal(one.isLinked, true);
-  assert.equal(one.uuid, "Actor.qux1");
-  assert.equal(one.open, false);
-  assert.equal(link([{ name: "QA Qux", uuid: "Actor.qux1" }], {}).entries.length, 0);
-  const many = link([{ name: "QA Qux, giant", uuid: "Actor.qux2" }, { name: "QA Qux, small", uuid: "Actor.qux3" }]);
-  assert.equal(many.isLinked, false);
-  assert.deepEqual(many.entries.map((e) => e.uuid), ["Actor.qux2", "Actor.qux3"]);
-  const none = link([{ name: "QA Other", uuid: "Actor.oth1" }]);
-  assert.equal(none.none, true);
-  const found = link([{ name: "QA Other", uuid: "Actor.oth1" }], { linkQuery: "oth" });
-  assert.deepEqual(found.entries.map((e) => e.uuid), ["Actor.oth1"]);
-  const changing = link([{ name: "QA Qux", uuid: "Actor.qux1" }, { name: "QA Other", uuid: "Actor.oth1" }], { changing: true, linkQuery: "other" });
-  assert.equal(changing.open, true);
-  assert.deepEqual(changing.entries.map((e) => e.uuid), ["Actor.oth1"]);
-});
-
-t("choosing Mount before the write lands shows the link block from the draft's role", () => {
-  const draft = { key: "archers", values: { role: "beast" }, problems: [] };
-  const e = ctxOf({ editKey: "archers", draft }).parts.find((r) => r.key === "archers").edit;
-  assert.notEqual(e.link, null);
 });
 
 /* -------------------------------------------- */
@@ -260,13 +155,6 @@ t("a share keeps its ratio when a percentage is typed, and a figure typed over i
   const other = savePart(clone(IMPORT), IMPORT, "archers", changesFor("count", "55%", share).changes);
   assert.equal(other.find((p) => p.key === "archers").origin, "");
   assert.equal(other.find((p) => p.key === "archers").count.ratioOf, "unit");
-});
-
-t("a value the checks refuse is a problem on its field, and a count the editor cannot read is a count problem", () => {
-  assert.deepEqual(problemsOf(IMPORT[5], { chance: "150" }).map((p) => p.field), ["chance"]);
-  assert.deepEqual(problemsOf(IMPORT[5], { chance: "" }), []);
-  assert.deepEqual(problemsOf(IMPORT[3], { fixedHp: "0" }).map((p) => p.field), ["fixedHp"]);
-  assert.equal(changesFor("count", "lots", IMPORT[3]).ok, false);
 });
 
 /* -------------------------------------------- */
@@ -328,65 +216,8 @@ t("the pane's sentences are grouped by paragraph, read ones name their parts, an
 });
 
 /* -------------------------------------------- */
-/*  The templates                                */
+/*  The strings                                  */
 /* -------------------------------------------- */
-
-const WRITE_CONTROLS = ['data-action="editPart"', 'data-action="addPart"', 'data-action="sentence"', 'data-action="resetAll"', 'data-action="donePart"', "<input", "<select name"];
-
-t("a Player-shaped context draws every table and sentence and no control that writes", () => {
-  const wrote = readEcologyRecipe({ combat: COMBAT, ecology: ECOLOGY, encounter: null, variant: "zorb", cite: "XX p. 2" });
-  const r = readStored({ combat: stored(COMBAT), ecology: stored(ECOLOGY), encounter: null, variant: "zorb", cite: "XX p. 2" });
-  const marks = sentenceMarks(r.paragraphs, wrote, r.sentences);
-  const player = body({ ...ctxOf({ recipe: wrote, readCopy: wrote, marks, canWrite: false, editKey: wrote[0].key }), name: "QA Creature" }) + foot(ctxOf({ canWrite: false }));
-  for (const control of WRITE_CONTROLS) assert.ok(!player.includes(control), control);
-  assert.ok(player.includes("acks-extras-recipe-item"), "the rows are drawn");
-  assert.ok(player.includes("acks-extras-recipe-sentence"), "the sentences are drawn");
-  assert.ok(player.includes('data-action="state"'), "the tabs are views, not writes");
-  assert.ok(player.includes('data-action="close"'));
-  const judge = body({ ...ctxOf({ editKey: "leader-chief" }), name: "QA Creature" }) + foot(ctxOf());
-  for (const control of ['data-action="editPart"', 'data-action="addPart"', 'data-action="donePart"', 'data-action="resetAll"'.replace("resetAll", "close")]) assert.ok(judge.includes(control), control);
-});
-
-t("a hand row carries its class and a read row does not; the part in edit carries the open class", () => {
-  const out = html({ recipe: handed("pen-lair", { chance: 55 }), editKey: "archers" });
-  const item = (key) => new RegExp(`<li class="([^"]*)" data-key="${key}"`).exec(out)[1];
-  assert.match(item("pen-lair"), /\bis-hand\b/);
-  assert.doesNotMatch(item("archers"), /\bis-hand\b/);
-  assert.match(item("archers"), /\bis-on\b/);
-});
-
-t("every control of the edit box is named: a label wraps it or an aria-label does, and no literal id is written", () => {
-  const out = html({ editKey: "mounts" });
-  assert.doesNotMatch(out, /\sid="/);
-  const controls = out.match(/<(?:input|select|button)\b[^>]*>/g) ?? [];
-  assert.ok(controls.length > 8);
-  for (const c of controls.filter((x) => /^<button/.test(x) && !/data-action="(?:donePart|changeLink|state|addPart|resetPart|sentence)"/.test(x))) assert.match(c, /aria-label=/, c);
-  assert.match(out, /<label class="acks-extras-recipe-field"[^>]*>\s*<span class="acks-extras-recipe-cap">Label<\/span>\s*<input type="text" name="label"/);
-});
-
-t("a mount part draws its creature as a link with Change, and an unlinked one draws Not linked with each candidate's Link button", () => {
-  const linked = html({ editKey: "mounts", library: [{ name: "QA Qux", uuid: "Actor.qux1" }] });
-  assert.match(linked, /data-action="openCreature" data-uuid="Actor\.qux1"/);
-  assert.match(linked, /data-action="changeLink"/);
-  assert.ok(linked.includes(esc(LANG[K("link.linkedNote")])));
-  const open = html({ editKey: "mounts", library: [{ name: "QA Qux, giant", uuid: "Actor.qux2" }, { name: "QA Qux, small", uuid: "Actor.qux3" }] });
-  assert.ok(open.includes(LANG[K("link.none")]));
-  assert.equal((open.match(/data-action="linkEntry"/g) ?? []).length, 2);
-  assert.ok(open.includes(esc(LANG[K("link.unlinkedNote")])));
-});
-
-t("a leader part draws the Leader figures line and nothing that sets a grade", () => {
-  const out = html({ editKey: "leader-chief" });
-  assert.ok(out.includes(esc(LANG[K("leaderFigures")])) && out.includes(esc(LANG[K("leaderNote")])));
-  assert.doesNotMatch(out, /name="(?:level|grade)"/);
-});
-
-t("the foot offers Reset all only where a hand changed a part, and names a refused field", () => {
-  assert.ok(!foot(ctxOf()).includes("resetAll"));
-  assert.ok(foot(ctxOf({ recipe: handed("archers", { count: { percent: 55 } }) })).includes('data-action="resetAll"'));
-  const draft = { key: "pen-lair", values: { chance: "150" }, problems: [{ field: "chance", key: `${MONSTERS_LANG}.recipe.problem.chance` }] };
-  assert.match(foot(ctxOf({ editKey: "pen-lair", draft })), /is-error/);
-});
 
 t("every string the editor draws is a key of lang/en.json or a listed Foundry or system key", () => {
   const foreign = JSON.parse(readFileSync(new URL("./foreign-lang-keys.json", import.meta.url), "utf8"));
