@@ -18,8 +18,27 @@ const reg = () => globalThis.acksExtras.lib.tables;
  * @returns {Promise<void>}
  */
 export async function ensureRecruitTables() {
-  await Promise.all([ensure("rarity", RARITY_TABLES), ensure("people", PEOPLE_TABLES), ensureWageTables(), ensureSettlementTables()]);
+  await Promise.all([ensure("rarity", RARITY_TABLES), ensure("people", PEOPLE_TABLES), ensureWageTables(), ensureSettlementTables(), ensureAvailabilityTables()]);
 }
+
+/** The `availability` tables the hiring market reads: the henchman, mercenary and specialist grids, the weekly search fee and the arrival shares. */
+export const HIRELING_AVAILABILITY_TABLES = Object.freeze(["henchmanAvailability", "mercenaryAvailability", "specialistAvailability", "searchFees", "arrivalProse"]);
+
+/**
+ * Loads the `availability` tables the hiring market reads (`tableIds` narrows
+ * it), so a roll, a posting's fee or a segment list sees them and not a blank.
+ * The markets' own tables of the document load through `markets/engine/tables.mjs`.
+ * Never rejects.
+ * @param {string[]} [tableIds]
+ * @returns {Promise<void>}
+ */
+export const ensureAvailabilityTables = (tableIds = HIRELING_AVAILABILITY_TABLES) => ensure("availability", tableIds);
+
+/** Whether the figure `henchmanWage` falls back to is in hand: the wage ladder is held, or the availability grid it falls back to is. */
+export const wageFallbackInHand = () => state("wages", "henchmanWageByLevel") === "held" || inHand("availability", ["henchmanAvailability"]);
+
+/** Whether the tables the month roll reads are in hand: each held, or never imported (`inHand`). */
+export const availabilityInHand = () => inHand("availability", HIRELING_AVAILABILITY_TABLES);
 
 /** The `wages` tables only troops read: the Human Troops grids, the veteran, elite and gear figures, the manual of arms, the conscripts and the training. */
 const TROOP_ONLY = Object.freeze(["humanTroops", "humanTroopsVeteran", "veteranShare", "eliteTroops", "eliteMarines", "commonGear", "manualOfArms", "conscriptShares", "conscriptPool", "troopTraining"]);
@@ -37,13 +56,29 @@ export const WAGE_TABLES = Object.freeze(WAGES_TABLE_IDS.filter((id) => !TROOP_O
  * @param {string[]} [tableIds]
  * @returns {Promise<void>}
  */
-export const ensureWageTables = (tableIds = WAGE_TABLES) => ensure("wages", tableIds);
+export async function ensureWageTables(tableIds = WAGE_TABLES) {
+  await ensure("wages", tableIds);
+  await ensureWageFallback(tableIds);
+}
+
+/**
+ * `henchmanWage` answers the availability grid's wage where the wage ladder is
+ * not held, which reads blank while that grid is pending: a caller that loaded
+ * the ladder and finds it not held loads the grid the fallback reads. A world
+ * that holds the ladder loads nothing more.
+ */
+async function ensureWageFallback(tableIds) {
+  if (tableIds.includes("henchmanWageByLevel") && state("wages", "henchmanWageByLevel") !== "held") await ensure("availability", ["henchmanAvailability"]);
+}
 
 /** Loads the `wages` tables a troop's row, kind, service figure, training or gear reads. Never rejects. */
 export const ensureTroopTables = () => ensure("wages", TROOP_TABLES);
 
 /** Loads every `wages` table a payday reads: the wage ladders and the troops' figures. Never rejects. */
-export const ensurePayTables = () => ensure("wages", WAGES_TABLE_IDS);
+export async function ensurePayTables() {
+  await ensure("wages", WAGES_TABLE_IDS);
+  await ensureWageFallback(WAGES_TABLE_IDS);
+}
 
 /** Loads the `followers` tables the follower roll reads. Never rejects. */
 export const ensureFollowerTables = () => ensure("followers", FOLLOWERS_TABLE_IDS);

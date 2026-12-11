@@ -20,6 +20,7 @@ import { isMissingRow, citeOf, optTable } from "../../lib/tables.mjs";
 import { loadIds, openPacks } from "../../lib/library.mjs";
 import { hasCapability } from "../../lib/capabilities.mjs";
 import { trueDemand } from "../rules/demand.mjs";
+import { PRICE_TABLES, ensureMercantileTables } from "./tables.mjs";
 
 /** The good whose tariff and season follow the printed procedure for staple food. */
 const STAPLE_KEY = "grainVegetables";
@@ -232,6 +233,8 @@ export async function buildMerchandiseFromTables() {
     ui.notifications?.warn(game.i18n.localize(`${LANG}.merchandise.migrate.noType`));
     return { made: [], skipped: [] };
   }
+  // It makes an Item for each row of the table, so the table loads first and a row that did not load makes none.
+  await ensureMercantileTables(PRICE_TABLES);
   const rows = tableRows();
   if (!rows.length) return { made: [], skipped: [] };
   await primeMerchandiseCatalog();

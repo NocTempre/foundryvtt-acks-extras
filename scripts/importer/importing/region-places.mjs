@@ -27,6 +27,7 @@ import {
   placeName, unprintedMarketUpdate, withErratumNote,
 } from "../market-profile-binding.mjs";
 import { merchandiseCatalog, primeMerchandiseCatalog } from "../../markets/engine/merchandise.mjs";
+import { PRICE_TABLES, ensureMercantileTables } from "../../markets/engine/tables.mjs";
 import {
   isPoiEntry, isRegionSite, regionPlaceId, regionPlaceData, keyedParentId, isKeyedPlace, poiLocationData, adventurePlaceData,
   adventurePlaceId, regionSiteClaim, marketPlaceId, isMapPlace,
@@ -590,6 +591,8 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
     .filter((b) => b.grids.length);
   // Narrowed to books that print no grid, the step has nothing to say.
   if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : ui.notifications.warn(`${MODULE_ID} | no market grids in any open book.`);
+  // The goods a market grid names resolve against the catalogue, whose table rows load first.
+  await ensureMercantileTables(PRICE_TABLES);
   await primeMerchandiseCatalog().catch(() => null);
   const resolve = goodsResolver(merchandiseCatalog());
   const pairs = placePairs(data.books);

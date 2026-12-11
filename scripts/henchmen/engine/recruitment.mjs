@@ -43,8 +43,8 @@ import { parseAvailability } from "../rules/dice.mjs";
 import { rollClassFromDistribution, rollRandomLevel, rollProficiencyLevel } from "../rules/candidates.mjs";
 import { generateIdentity, classRacesReady } from "../rules/identity.mjs";
 import { henchmanWage, COMPOSITE_TROOP, wageTroopType } from "../rules/wages.mjs";
-import { ensureRecruitTables, getTable, hasDoc } from "../rules/tables.mjs";
-import { optTable } from "../../lib/tables.mjs";
+import { availabilityInHand, ensureAvailabilityTables, ensureRecruitTables, getTable, hasDoc } from "../rules/tables.mjs";
+import { optTable, present } from "../../lib/tables.mjs";
 import { collectEffectModifiers } from "../effects.mjs";
 import { getSetting } from "../settings.mjs";
 import * as adapter from "../acks-adapter.mjs";
@@ -460,7 +460,7 @@ export function allSegmentSpecs(location) {
  * @returns {Promise<{candidates: object[], marketRolls: object[]}|{error: string}>}
  */
 export async function rollMonth(location, anchorTime, rollTime = anchorTime) {
-  await ensureMarketClass(location);
+  await Promise.all([ensureMarketClass(location), ensureAvailabilityTables()]);
   const marketClass = location.system.marketClass; // the town's own stock
   if (marketClass == null) return { error: "no-market-class" };
   if (!arrivalShares()) return { error: "arrivals-missing" };
@@ -499,12 +499,14 @@ export async function rollMonth(location, anchorTime, rollTime = anchorTime) {
  */
 async function rollNetworkSupplement({ location, posting, employer, anchor, marketRolls, networkRolls, rollTime }) {
   if (!posting.network || !posting.segment || !employer || anchor == null) return [];
-  // A roll recorded without a week to arrive in would never be rolled again this month.
-  if (!arrivalShares()) return [];
-  // The class is read, and its table loaded, only for a segment this month's network roll has not covered.
+  // The general post's segments are the levels the availability grid lists.
+  if (posting.segment === "henchman:*") await ensureAvailabilityTables(["henchmanAvailability"]);
+  // The class and the availability tables are loaded only for a segment this month's network roll has not covered.
   const unrolled = (segment) => !networkRolls.some((r) => r.employerUuid === employer.uuid && r.segment === segment && r.monthStartTime === anchor);
   if (!postingSegments(posting.segment).some(unrolled)) return [];
-  await ensureMarketClass(location);
+  await Promise.all([ensureMarketClass(location), ensureAvailabilityTables()]);
+  // A roll recorded without a week to arrive in would never be rolled again this month.
+  if (!arrivalShares()) return [];
   const town = location.system.marketClass;
   const mc = effectiveMarketClass(location, employer);
   if (town == null || mc == null || mc >= clampMarketClass(town)) return [];
@@ -580,6 +582,7 @@ function feeMarketClass(location, employer, posting) {
  */
 async function chargeWeeklyFee(location, employer, week = 1, { judge = false, marketClass = location.system.marketClass } = {}) {
   const mc = marketClass;
+  await ensureAvailabilityTables(["searchFees"]);
   const formula = searchFeeFormula(mc);
   const roll = await new Roll(formula).evaluate();
   const gp = roll.total;
@@ -675,6 +678,7 @@ async function createPostingHere(
   // charged. A directed search replaces pool members and arrives nowhere. The
   // sender's own refusals above answer first, since they hold with or without
   // the import.
+  if (!isPrivate) await ensureAvailabilityTables(["arrivalProse"]);
   if (!isPrivate && !arrivalShares()) return { error: "arrivals-missing" };
 
   // The lists are replaced whole, so every read of them runs inside the market's write chain.
@@ -900,8 +904,10 @@ async function processLocationNow(location, currentTime) {
   // imported: a rolled month with no week to arrive in would persist an
   // empty market just the same.
   const marketDue = !anchored || rolledOver;
-  const tablesLoaded = hasDoc("availability");
-  const sharesImported = !!arrivalShares();
+  // A roll that is due loads the tables it reads, and a pass with nothing due loads none.
+  if (marketDue) await ensureAvailabilityTables();
+  const tablesLoaded = marketDue && (hasDoc("availability") || present("availability")) && availabilityInHand();
+  const sharesImported = marketDue && !!arrivalShares();
   let deferred = null;
   if (marketDue && !tablesLoaded) {
     console.warn(`${MODULE_ID} | market roll deferred for "${location.name}": availability tables not loaded (book not re-imported?)`);
@@ -950,7 +956,9 @@ async function processLocationNow(location, currentTime) {
   // Best-effort: a card failure must never stall market processing.
   if (monthRolled) await postSlaveMarketCard(location).catch((err) => console.warn(`${MODULE_ID} | slave-market card failed`, err));
   // Keep active generic postings' info in sync with the current month; a
-  // network posting rolls its supplement once the month has a market.
+  // network posting rolls its supplement once the month has a market. The
+  // general post's segments are the levels the availability grid lists.
+  if (postings.some((p) => p.status === "active" && p.segment === "henchman:*")) await ensureAvailabilityTables(["henchmanAvailability"]);
   for (const posting of postings) {
     if (posting.status !== "active" || !posting.segment) continue;
     const segments = postingSegments(posting.segment);
@@ -1142,7 +1150,7 @@ export async function reloadMarket() {
   } catch (err) {
     console.warn(`${MODULE_ID} | ruledata reload failed`, err);
   }
-  return { reloaded, tablesPresent: hasDoc("availability") };
+  return { reloaded, tablesPresent: hasDoc("availability") || present("availability") };
 }
 
 /**

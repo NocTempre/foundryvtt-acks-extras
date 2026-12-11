@@ -27,6 +27,7 @@ import { actingActors } from "../../lib/acting-actors.mjs";
 import { acksExtras } from "../../namespace.mjs";
 import { now } from "../../henchmen/time.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
+import { ensureTradeTables, ensureVentureTables } from "../engine/tables.mjs";
 import { actorOfUuid, makeLoc } from "../../lib/util.mjs";
 import { askOne } from "../../lib/ask.mjs";
 import { signed } from "../../lib/frame-model.mjs";
@@ -194,7 +195,7 @@ function reportResult(sheet, result, successMessage) {
  */
 export async function prepareTradeTab(sheet, context) {
   const location = sheet.actor;
-  await ensureMarketClass(location);
+  await Promise.all([ensureMarketClass(location), ensureTradeTables()]);
   const goods = location.system.market.goods;
   const isGM = game.user.isGM;
   sheet._tradeCatalog ??= await buildCatalog(location);
@@ -724,7 +725,7 @@ function readDeclaration(root) {
  * Null when dismissed.
  */
 async function promptEntry(trader, location) {
-  await ensureMarketClass(location);
+  await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
   const esc = foundry.utils.escapeHTML;
   const party = partyOf(trader);
   const members = [...new Set([trader, ...partyMembers(party.id)])];
@@ -993,6 +994,7 @@ export const TRADE_TAB_ACTIONS = {
     const trader = requireTrader(this);
     if (!trader) return;
     const location = this.actor;
+    await ensureVentureTables();
     const bands = assessmentPageBands(assessmentBands());
     if (!bands) {
       reportResult(this, printedError("assessmentProse"));

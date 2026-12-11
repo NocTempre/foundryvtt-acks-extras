@@ -25,7 +25,7 @@ import {
   effectiveLoyalty, effectiveMorale, loyaltyDeltaForOutcome, outcomeLeavesService, clampScore, reasonKey, insistPenalty, insistPenaltyIsJudges,
   loyaltyChange, LOYALTY_CHANGES, loyaltyStartOf, startFromSheet, isTamperingEntry, penaltyDelta, penaltyKindsOf, penaltyReason,
 } from "../rules/loyalty.mjs";
-import { TROOP_TABLES, WAGE_TABLES, ensureMoraleTables, ensurePayTables, ensureWageTables, inHand, optCite, optResultText } from "../rules/tables.mjs";
+import { TROOP_TABLES, WAGE_TABLES, ensureMoraleTables, ensurePayTables, ensureWageTables, inHand, optCite, optResultText, wageFallbackInHand } from "../rules/tables.mjs";
 import { optOrigin } from "../../lib/tables.mjs";
 import { kindOf, serviceFigures, troopRow } from "../rules/troops.mjs";
 import { henchmanWage, mercenaryWage, levelMoraleBumps } from "../rules/wages.mjs";
@@ -860,7 +860,7 @@ async function runPayday(employer, { markMissed = false } = {}) {
   const currentTime = now();
   // A payday bills from the wage tables; one that did not load bills nothing.
   await ensurePayTables();
-  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES])) return { status: "nothingDue" };
+  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return { status: "nothingDue" };
   await enrollNewcomers(employer, currentTime);
   const due = dueOf(employer, currentTime);
   if (!due.length) return { status: "nothingDue" };
@@ -969,7 +969,7 @@ async function checkWagesDue(currentTime) {
   if (!getSetting("wageReminders")) return;
   // The reminder card and its mark are written from the wage tables, so they load first.
   await ensurePayTables();
-  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES])) return;
+  if (!inHand("wages", [...WAGE_TABLES, ...TROOP_TABLES]) || !wageFallbackInHand()) return;
   for (const employer of allEmployers()) {
     await enrollNewcomers(employer, currentTime);
     // The same list and Σ amount Pay will bill, so the card can never promise

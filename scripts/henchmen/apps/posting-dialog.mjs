@@ -7,7 +7,7 @@
  * itself is `submitPosting`, which the location sheet's posting board shares.
  */
 import { MODULE_ID } from "../constants.mjs";
-import { ensureWageTables, getTable } from "../rules/tables.mjs";
+import { ensureAvailabilityTables, ensureWageTables, getTable } from "../rules/tables.mjs";
 import { ensure, optTable } from "../../lib/tables.mjs";
 import { createPosting, PRIVATE_KINDS } from "../engine/recruitment.mjs";
 import { maxHenchmanLevel } from "../rules/wages.mjs";
@@ -79,7 +79,7 @@ export class PostingDialog extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext(options) {
     // The class tiers, and the search steps `searchSteps` reads from the qualification mods.
-    await ensure("rarity", ["classRarityTables", "specificQualificationMods"]);
+    await Promise.all([ensure("rarity", ["classRarityTables", "specificQualificationMods"]), ensureAvailabilityTables(["henchmanAvailability", "mercenaryAvailability", "specialistAvailability"])]);
     const context = await super._prepareContext(options);
     // Feeds the template's criteria hint, which a Judge's directed submit
     // (a placement) has no use for. Reads the role for that act, never for

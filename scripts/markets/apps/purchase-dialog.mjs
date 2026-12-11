@@ -15,6 +15,7 @@ import { partySize, partyOf } from "../engine/parties.mjs";
 import { actingActors } from "../../lib/acting-actors.mjs";
 import { askMarketForm } from "./market-form.mjs";
 import { ensureMarketClass } from "../../henchmen/rules/availability.mjs";
+import { ensureTradeTables } from "../engine/tables.mjs";
 
 /**
  * What the purchase template renders. `item` is `{name, costGp, img, type,
@@ -65,7 +66,7 @@ function purchaseContext(location, item, buyer) {
 
 /** Ask what to buy of the catalog row `item` at `location`, and buy it or order it from a hub on the answer. */
 export async function openPurchaseDialog(location, item, buyer = null) {
-  await ensureMarketClass(location);
+  await Promise.all([ensureMarketClass(location), ensureTradeTables()]);
   const data = await askMarketForm({
     title: game.i18n.format(`${LANG}.purchase.title`, { name: item.name, location: location.name }),
     template: `modules/${MODULE_ID}/templates/markets/purchase-dialog.hbs`,
