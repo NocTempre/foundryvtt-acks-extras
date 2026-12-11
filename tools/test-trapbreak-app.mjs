@@ -1,17 +1,17 @@
 /**
  * The Trapbreaking dialog (scripts/formation/trapbreak-app.mjs): what its
- * context says before anything is rolled. Foundry's globals are stand-ins, and
- * every figure is invented. The window itself (its ids, its hand-over between
- * characters, its redraws, the press and the seats' views of it) is walked by
- * `tools/e2e/formation/trapbreak.spec.mjs`.
+ * context says before anything is rolled, for the cases a real seat cannot
+ * reach. Foundry's globals are stand-ins, and every figure is invented. The
+ * window itself (its ids, its hand-over between characters, its redraws, the
+ * press, the refusals, Re-arm, the needs figure and its hovers, and the seats'
+ * views of the target list) is walked by `tools/e2e/formation/trapbreak.spec.mjs`.
  *
- * What this pins: a hard refusal disables Work on it for the Judge too; the
- * needs figure reads the die's floor from lib/throws (absent with nothing
- * imported) and is blank, its tooltip the page alone, where the character's
- * throw is not read; each part keeps the page it cites; the reach shows blank
- * with the page alone until it is imported; a trap thing lists by its place's
- * name; the character's own state at the trap is stated; Re-arm is offered to a
- * player and enabled for either seat only on a disarmed trap.
+ * What stays here: a character whose throw is not read (a real character always
+ * has the sheet's stored target); a failed hasty try recorded on the trap and
+ * a hasty column, which need a held skill; the needs figure with nothing
+ * imported, and a skilled thrower's target, automatic-success face and parts
+ * with the page each cites; the reach shown blank with the page alone until
+ * imported; a trap thing listed by its place's name and a wall by its kind.
  *
  * Run: node tools/test-trapbreak-app.mjs
  */
@@ -124,25 +124,7 @@ const ctxOf = async (actorId, choice = {}) => {
 };
 
 /* --- the seats -------------------------------------------------------------- */
-await ok("a Judge is blocked by what leaves nothing to roll: a spent trap, an unfound one, and a character with no throw", async () => {
-  reset();
-  setThing({ state: { state: "disarmed" } });
-  let { ctx } = await ctxOf("Alder");
-  assert.equal(ctx.canAttempt, false);
-  assert.match(ctx.refusal.text, /alreadyDisarmed/);
-  setThing({ hidden: true });
-  ({ ctx } = await ctxOf("Alder"));
-  assert.equal(ctx.canAttempt, false, "the Judge sees the unfound trap and cannot work on it");
-  assert.match(ctx.refusal.text, /notFound/);
-  assert.equal(ctx.targets[0].known, false);
-  setThing();
-  ({ ctx } = await ctxOf("Nothing"));
-  assert.equal(ctx.canAttempt, false);
-  assert.equal(ctx.refusal, null, "a throw nobody read says nothing beyond the blank figure");
-  assert.equal(ctx.needs, null);
-});
-
-await ok("a failed hasty try is stated as the character's own state, at the level it failed; absent one, the note says none is recorded", async () => {
+await ok("a failed hasty try is stated as the character's own state, at the level it failed", async () => {
   reset();
   setThing({ state: { repeatLock: { Thief: 4 } } });
   let { ctx } = await ctxOf("Thief", { mode: "hasty" });
@@ -154,41 +136,16 @@ await ok("a failed hasty try is stated as the character's own state, at the leve
   assert.equal(ctx.canAttempt, false);
   assert.match(ctx.refusal.text, /stateFailedHasty.*"level":4/);
   assert.equal(ctx.refusal.tip, "ACKS-FORMATION.traps.pageTrapbreak");
-  setThing();
-  ({ ctx } = await ctxOf("Thief", { mode: "hasty" }));
-  assert.match(ctx.note.text, /stateNoFailedHasty.*"level":3/);
-  assert.equal(ctx.note.tip, "ACKS-FORMATION.traps.pageTrapbreak");
-});
-
-await ok("Re-arm is offered to a player and enabled for either seat only on a disarmed trap", async () => {
-  reset();
-  let { ctx } = await ctxOf("Alder");
-  assert.deepEqual([ctx.showRearm, ctx.canRearm], [true, false], "the Judge's button is drawn and disabled while the trap is armed");
-  game.user = player;
-  ({ ctx } = await ctxOf("Alder"));
-  assert.deepEqual([ctx.showRearm, ctx.canRearm], [false, false], "a player is not shown it for an armed trap");
-  setThing({ state: { state: "disarmed" } });
-  ({ ctx } = await ctxOf("Alder"));
-  assert.deepEqual([ctx.showRearm, ctx.canRearm], [true, true], "a player is shown it and may press it");
-  game.user = judge;
-  ({ ctx } = await ctxOf("Alder"));
-  assert.deepEqual([ctx.showRearm, ctx.canRearm], [true, true]);
 });
 
 /* --- the figures ------------------------------------------------------------ */
 const importThrows = (cells) => T.registerTable({ id: THROWS_DOC, source: { pages: "ZZ p. 4" }, tables: { [THROW_TABLE]: cells } }, { priority: T.PRIORITY.WORLD });
 
-await ok("needs reads the die's floor from lib/throws, and with nothing imported the target alone decides", async () => {
+await ok("with nothing imported the target alone decides what the die must show, and a skilled thrower's target is lowered by the part", async () => {
   reset();
   let { ctx } = await ctxOf("Alder", { extra: 30 });
   assert.equal(ctx.needs, 1, "no floor imported: nothing below the die's own lowest face");
   assert.ok(!ctx.needsTip.includes("tipFloor"), ctx.needsTip);
-  importThrows({ autoFailMax: 3, autoSucceedMin: 18 });
-  ({ ctx } = await ctxOf("Alder", { extra: 30 }));
-  assert.equal(ctx.needs, 4, "one past the imported failing edge");
-  assert.match(ctx.needsTip, /tipFloor.*"floor":4.*ZZ p\. 4/);
-  ({ ctx } = await ctxOf("Alder"));
-  assert.equal(ctx.needs, 17, "a target above the floor is the target");
   ({ ctx } = await ctxOf("Thief"));
   assert.equal(ctx.needs, 13, "a skilled thrower's own target, lowered by the part");
 });
@@ -201,9 +158,11 @@ await ok("a skilled thrower's automatic-success face lowers what the die must sh
   assert.match(ctx.needsTip, /tipSucceeds.*"face":12/);
 });
 
-await ok("needs is blank with the page alone where the character's throw is not read", async () => {
+await ok("needs is blank with the page alone where the character's throw is not read, and nothing more is said", async () => {
   reset();
   const { ctx } = await ctxOf("Nothing");
+  assert.equal(ctx.canAttempt, false);
+  assert.equal(ctx.refusal, null);
   assert.equal(ctx.hasThrow, false);
   assert.equal(ctx.needs, null);
   assert.equal(ctx.needsTip, "ACKS-FORMATION.traps.pageThrow");
@@ -221,33 +180,23 @@ await ok("needs and each part hover where the figure came from: the throw's page
   assert.match(ctx.throwLine.tip, /tipNeeds/);
 });
 
-await ok("the reach is blank with the page alone until imported; imported, it hovers the page it was read from", async () => {
+await ok("the reach is blank with the page alone until imported", async () => {
   reset();
-  let { ctx } = await ctxOf("Alder");
+  const { ctx } = await ctxOf("Alder");
   assert.equal(ctx.reachText, "—");
   assert.equal(ctx.reachTip, "ACKS-FORMATION.traps.pageTrapbreak");
   assert.equal(ctx.targets[0].distance, "ACKS-FORMATION.traps.breakTouching");
-  T.registerTable({ id: "formation", source: { pages: "ZZ p. 9" }, tables: { trapbreakReachFeet: 30 } }, { priority: T.PRIORITY.WORLD });
-  ({ ctx } = await ctxOf("Alder"));
-  assert.equal(ctx.reachText, `ACKS-FORMATION.traps.feet ${JSON.stringify({ feet: 30 })}`);
-  assert.match(ctx.reachTip, /tipReach.*ZZ p\. 9/);
-  assert.equal(ctx.targets[0].distance, `ACKS-FORMATION.traps.feet ${JSON.stringify({ feet: 0 })}`);
 });
 
-await ok("a trap thing lists by its place's name, a wall by its kind; an unfound target is marked for the Judge and not listed for a player", async () => {
+await ok("a trap thing lists by its place's name, a wall by its kind", async () => {
   reset();
   scene.walls = [{ uuid: "Scene.S1.Wall.w1", id: "w1", parent: scene, c: [50, 50, 50, 60], flags: { "acks-extras": { trap: { trapUuid: "Item.trap", state: "armed", known: false } } } }];
   try {
-    let { ctx } = await ctxOf("Alder");
+    const { ctx } = await ctxOf("Alder");
     assert.equal(ctx.targets.length, 2);
     const wall = ctx.targets.find((t) => /targetWall/.test(t.label));
     assert.ok(wall, JSON.stringify(ctx.targets));
-    assert.equal(wall.known, false, "the Judge sees it, flagged");
     assert.match(ctx.targets.find((t) => !/targetWall/.test(t.label)).label, /targetThing.*Guard room/);
-    game.user = player;
-    ({ ctx } = await ctxOf("Alder"));
-    assert.equal(ctx.targets.length, 1, "a player is offered only what the party has found");
-    assert.match(ctx.targets[0].label, /targetThing/);
   } finally {
     scene.walls = [];
   }

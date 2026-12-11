@@ -4,10 +4,13 @@
  * player and carries no tools, the other has tools and nobody owns it. The
  * zone is rebuilt, marked spotted and worked on from the window; the Judge's
  * seat sees and works what the player's seat is not shown or let through, and
- * a player's modifier and press reach the Judge's throw. Every figure is the
- * test's own, and every document here is the test's and is swept at its end.
+ * a player's modifier and press reach the Judge's throw. The window's figures
+ * (what the die must show, the throw line, the reach, the character's own state)
+ * hover where they came from, and the ones the world's import supplies are read
+ * off the surface. Every figure but those is the test's own, and every
+ * document here is the test's and is swept at its end.
  */
-import { test, expect, live, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut } from "../fixtures.mjs";
+import { test, expect, live, blocked, label, openSheet, opens, tab, dialog, sidebarTab, rig, card, stored, shut } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -26,9 +29,11 @@ async function ground(judge, ledger) {
   const tag = Math.random().toString(36).slice(2, 8);
   // The thrower's own target, which the window shows as the figure the die must reach.
   const figure = 12 + Math.floor(Math.random() * 6);
+  // The character's level, which the window names in what it says of a hasty try.
+  const level = 2 + Math.floor(Math.random() * 5);
   const scene = await ledger.create("Scene", { name: `Trapbreak scene ${tag}`, width: 2000, height: 2000, ownership: { default: OBSERVER } });
   const trap = await ledger.create("Item", { name: `Trapbreak trap ${tag}`, type: "acks-extras.trap" });
-  const fighter = await ledger.create("Actor", { name: `Trapbreak fighter ${tag}`, type: "character", system: { adventuring: { trapbreaking: figure } }, ownership: { default: OWNER } });
+  const fighter = await ledger.create("Actor", { name: `Trapbreak fighter ${tag}`, type: "character", system: { details: { level }, adventuring: { trapbreaking: figure } }, ownership: { default: OWNER } });
   const hand = await ledger.create("Actor", { name: `Trapbreak hand ${tag}`, type: "character", system: { adventuring: { trapbreaking: figure + 1 } }, ownership: { default: NONE } });
   const party = await ledger.create("Actor", { name: `Trapbreak party ${tag}`, type: "acks-extras.party", ownership: { default: OBSERVER } });
   await ledger.create("Token", { name: party.name, actorId: party.id, x: 600, y: 600 }, { parent: scene.uuid });
@@ -43,7 +48,7 @@ async function ground(judge, ledger) {
     await expect(sheet.getByText(member.name).first()).toBeVisible();
   }
   await tab(sheet, "mode");
-  return { tag, figure, fighter, hand, party, zone, sheet };
+  return { tag, figure, level, fighter, hand, party, zone, sheet };
 }
 
 /** The window the Dungeon tab's Trapbreaking button opens on a seat. */
@@ -67,6 +72,23 @@ async function shutWindows(page) {
   while (await windows.count()) await shut(page.locator(`[id="${await windows.first().getAttribute("id")}"]`));
 }
 
+/** A pattern that matches `text` itself, its punctuation read as text. */
+const literal = (text) => new RegExp(text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&"), "u");
+
+/**
+ * A pattern for the lang string at `key` with each of its `{field}` holes
+ * matching any run of characters; the hole named `capture` takes digits and is
+ * the pattern's first group. For a tooltip whose field is a figure or a page
+ * the world's import supplies.
+ */
+function shaped(key, capture) {
+  const parts = label(key).split(/(\{\w+\})/u).map((part) => {
+    if (!/^\{\w+\}$/u.test(part)) return literal(part).source;
+    return part === `{${capture}}` ? "(\\d+)" : ".+?";
+  });
+  return new RegExp(parts.join(""), "u");
+}
+
 /** Type a figure into the window's Judge's modifier field, which any seat has. */
 async function typeModifier(win, value) {
   const field = win.locator('input[name="extra"]');
@@ -85,10 +107,13 @@ test("the Judge's window rebuilds, marks, warns and works on the trap", { annota
   await expect(win.locator('input[name="targetUuid"]')).toHaveCount(1);
   await expect(win.getByText(T("refuse.notFound"))).toBeVisible();
   await expect(attempt).toBeDisabled();
+  // Re-arm is drawn for the Judge, and enabled only on a disarmed trap.
+  await expect(win.locator('[data-action="rearm"]')).toBeEnabled();
 
   // Rebuild arms it and leaves it unfound; Mark spotted shows it to the party.
   await win.locator('[data-action="resetTrap"]').click();
   await stored(judge, zone.uuid, "system.state").toBe("armed");
+  await expect(win.locator('[data-action="rearm"]')).toBeDisabled();
   await expect(win.getByText(`${label("ACKS-FORMATION.traps.state.armed")} · ${T("breakUnfound")}`, { exact: true })).toBeVisible();
   await win.locator('[data-action="markFound"]').click();
   await stored(judge, zone.uuid, "system.known").toBe(true);
@@ -119,6 +144,9 @@ test("the Judge's window rebuilds, marks, warns and works on the trap", { annota
   await dialog(judge, T("chooseHint", { name: fighter.name })).getByRole("button", { name: T("chooseDisarm") }).click();
   await expect(win.locator('[data-action="rearm"]')).toBeEnabled();
   await stored(judge, zone.uuid, "system.state").toBe("disarmed");
+  // A spent trap leaves nothing to roll, and stops the Judge too.
+  await expect(win.getByText(T("refuse.alreadyDisarmed", { name: fighter.name }))).toBeVisible();
+  await expect(attempt).toBeDisabled();
 
   // Another character in the form hands the window over: the first closes and the second's opens.
   await win.locator('select[name="actorId"]').selectOption(hand.id);
@@ -149,6 +177,7 @@ test("a player's window lists what the party found and carries the player's modi
   await jwin.locator('[data-action="markFound"]').click();
   await stored(judge, zone.uuid, "system.known").toBe(true);
   await expect(pwin.locator('input[name="targetUuid"]')).toHaveCount(1);
+  await expect(pwin.getByText(T("targetZone"), { exact: true })).toBeVisible();
 
   // Without tools the player is stopped, with the reason on the window, and the Judge's go-ahead is not offered.
   await expect(pwin.getByText(T("refuse.noTools", { name: fighter.name }))).toBeVisible();
@@ -174,8 +203,60 @@ test("a player's window lists what the party found and carries the player's modi
   await expect(await throwCards(player, fighter)).toHaveCount(0);
   await stored(player, zone.uuid, "system.state").toBe("disarmed");
   await expect(attempt).toBeDisabled();
+  // A disarmed trap offers Re-arm to the player and enables it.
+  await expect(pwin.locator('[data-action="rearm"]')).toBeEnabled();
   await dialog(player, T("chooseHint", { name: fighter.name })).getByRole("button", { name: T("chooseDischarge") }).click();
   await stored(judge, zone.uuid, "system.state").toBe("discharged");
   await shutWindows(player);
   await shutWindows(judge);
+});
+
+test("the window's figures hover the source they were read off @corpus", { annotation: { type: "replaces", description: "test-trapbreak-app" } }, async ({ judge, ledger }) => {
+  const { figure, level, fighter, sheet } = await ground(judge, ledger);
+  const win = await openWindow(sheet);
+  const needs = win.locator("p strong[data-tooltip-text]");
+  const parts = win.locator("li[data-tooltip-text]");
+  // A stored target names the sheet's Adventuring line as its source.
+  const throwTip = T("tipNeeds", { name: fighter.name, source: label("ACKS-FORMATION.rolls.viaAdventuring"), target: figure, page: T("pageThrow") });
+
+  // The zone is listed by its kind, unfound and disarmed; the character's own state at it is stated, at their level, and hovers its page.
+  await expect(win.getByText(T("targetZone"), { exact: true })).toBeVisible();
+  await expect(win.getByText(`${label("ACKS-FORMATION.traps.state.disarmed")} · ${T("breakUnfound")}`, { exact: true })).toBeVisible();
+  const note = win.getByText(T("stateNoFailedHasty", { name: fighter.name, level }), { exact: true });
+  await expect(note).toBeVisible();
+  await expect(note).toHaveAttribute("data-tooltip-text", T("pageTrapbreak"));
+  await expect(win.locator('select[name="mode"]')).toHaveAttribute("data-tooltip-text", T("pageTrapbreak"));
+
+  // The throw: the stored target is the figure, and the throw line and the needs figure each say where it came from.
+  await expect(needs).toHaveText(`${figure}+`);
+  await expect(needs).toHaveAttribute("data-tooltip-text", literal(throwTip));
+  await expect(parts).toHaveCount(1);
+  await expect(parts).toHaveAttribute("data-tooltip-text", throwTip);
+
+  // The Judge's modifier is a part of its own and rides the needs figure's hover.
+  const extra = 1 + Math.floor(Math.random() * 3);
+  await typeModifier(win, extra);
+  const judgeTip = T("tipJudge", { value: `+${extra}` });
+  await expect(parts.filter({ hasText: label("ACKS-FORMATION.doors.judgeMod") })).toHaveAttribute("data-tooltip-text", judgeTip);
+  await expect(needs).toHaveAttribute("data-tooltip-text", literal(judgeTip));
+
+  // What the world's import gives the figures. Each is read off the surface and compared with the figure it explains.
+  const gaps = [];
+  const reach = win.locator("p span[data-tooltip-text]");
+  const feet = shaped("ACKS-FORMATION.traps.feet", "feet");
+  if (feet.exec(await reach.textContent())) {
+    await expect(reach).toHaveAttribute("data-tooltip-text", shaped("ACKS-FORMATION.traps.tipReach"));
+    await expect(win.getByText(T("breakTouching"), { exact: true })).toHaveCount(0);
+    await expect(win.getByText(T("breakTouchingOnly"))).toHaveCount(0);
+  } else {
+    gaps.push("trapbreak reach");
+  }
+  // A large modifier leaves the die's own floor as what it must show.
+  await typeModifier(win, 40);
+  await expect(needs).toHaveAttribute("data-tooltip-text", literal(T("tipJudge", { value: "+40" })));
+  const floor = shaped("ACKS-FORMATION.traps.tipFloor", "floor").exec(await needs.getAttribute("data-tooltip-text"));
+  if (floor) await expect(needs).toHaveText(`${floor[1]}+`);
+  else gaps.push("throws");
+  await shutWindows(judge);
+  if (gaps.length) blocked(`needs import: ${gaps.join(", ")}`);
 });
