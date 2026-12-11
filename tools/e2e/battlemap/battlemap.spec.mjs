@@ -12,7 +12,7 @@
  * never views its scene. A player's seat has neither the group nor an icon.
  * Every scene is the test's own and is swept at its end.
  */
-import { test, expect, live, label, openSheet, shut, stored, tab, viewScene, tagOf } from "../fixtures.mjs";
+import { test, expect, live, label, openSheet, shut, stored, tab, viewScene, tagOf, redrawn } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -187,14 +187,20 @@ test("a grid change on the scene in view redraws the tools and moves the open se
   await expect(win.locator('select[name="gridFamily"]')).toHaveValue("square");
   await expect(tool(judge, "terrain")).toBeDisabled();
 
-  /** Scene configuration's Grid tab: set the grid type and, where given, the units, and save. */
+  /**
+   * Scene configuration's Grid tab: set the grid type and, where given, the
+   * units, and save; answered once core's redraw for the grid is done, so the
+   * sweep never deletes the scene under a draw.
+   */
   const configure = async (type, units) => {
     const sheet = await openSheet(judge, map.uuid);
     await tab(sheet, "grid");
     await sheet.locator('select[name="grid.type"]').selectOption(String(type));
     if (units) await sheet.locator('input[name="grid.units"]').fill(units);
-    await sheet.locator('button[type="submit"]').click();
-    await expect(sheet).toHaveCount(0);
+    await redrawn(judge, async () => {
+      await sheet.locator('button[type="submit"]').click();
+      await expect(sheet).toHaveCount(0);
+    });
   };
 
   await configure(HEX_ODD_COLUMNS, "mi");

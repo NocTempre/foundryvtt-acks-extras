@@ -9,7 +9,7 @@
  * table's from the start. Every name is the test's own and every document,
  * the made places included, is swept at its end.
  */
-import { test, expect, live, openSheet, opens, tab, shut, sidebarTab, stored, storedSetting, actorRows, tokenPoint, viewScene, coreLabel, playerIds, tagOf, OWNER } from "../fixtures.mjs";
+import { test, expect, live, openSheet, opens, tab, shut, sidebarTab, stored, storedSetting, actorRows, tokenPoint, viewScene, coreLabel, playerIds, tagOf, sheetSight, OWNER } from "../fixtures.mjs";
 
 live(import.meta.url);
 
@@ -142,7 +142,7 @@ test("a place made from an unfound point is the Judge's until its token is shown
 
   // The player's seat has none of it: no row, no sheet, no HUD on its token.
   await expect(entry(playerDirectory, place)).toHaveCount(0);
-  await expect(openSheet(player, place.uuid)).rejects.toThrow();
+  await sheetSight(player, place.uuid).toEqual({ found: true, visible: false });
   await noHud(player, partyToken);
 
   // The Judge shows the token: the place opens to the table and loses its flag.

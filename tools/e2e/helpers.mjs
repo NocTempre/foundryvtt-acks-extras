@@ -125,6 +125,33 @@ export async function viewScene(page, sceneId) {
   await expect.poll(() => page.evaluate(([id]) => canvas.ready && canvas.scene?.id === id, [sceneId]), { timeout: 30_000 }).toBe(true);
 }
 
+/**
+ * Run `act` and answer once the canvas draw it set off is done. Core's
+ * `canvasReady` fires before the draw's last await and `loading` drops after
+ * it; a scene deleted under a draw ends the draw on a level that is gone, with
+ * a page error.
+ */
+export async function redrawn(page, act) {
+  await page.evaluate(() => {
+    globalThis.e2eDrawn = false;
+    Hooks.once("canvasReady", () => { globalThis.e2eDrawn = true; });
+  });
+  await act();
+  await expect.poll(() => page.evaluate(() => globalThis.e2eDrawn && !canvas.loading), { timeout: 30_000 }).toBe(true);
+}
+
+/**
+ * Expect on whether a seat may see the sheet of the document at `uuid`, as
+ * `{ found, visible }`: asked as core's render asks it (`isVisible`), never by
+ * a render, which a refusal turns into a console warning.
+ */
+export function sheetSight(page, uuid) {
+  return expect.poll(() => page.evaluate(async (ref) => {
+    const doc = await fromUuid(ref);
+    return { found: !!doc, visible: doc?.sheet.isVisible ?? null };
+  }, uuid));
+}
+
 /** Expect on a stored value, asked until it holds: `await stored(judge, uuid, "system.hp.value").toBe(3)`. A missing document or path reads null. */
 export function stored(page, uuid, at) {
   return expect.poll(() => page.evaluate(async ([ref, key]) => foundry.utils.getProperty((await fromUuid(ref))?._source ?? {}, key) ?? null, [uuid, at]));
