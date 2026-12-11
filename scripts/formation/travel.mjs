@@ -1722,7 +1722,15 @@ const settling = serialLane();
 export function settleAllOnDayChange(today) {
   return settling(async () => {
     const day = Math.floor(Number(today));
-    const owed = Object.values(getFormations()).map((formation) => daySettleDue(formation, day));
+    // One party whose record cannot be read owes nothing here and blocks no other.
+    const owed = Object.values(getFormations()).map((formation) => {
+      try {
+        return daySettleDue(formation, day);
+      } catch (err) {
+        console.error(`${MODULE_ID} | the day change could not read ${formation?.id}`, err);
+        return null;
+      }
+    });
     if (owed.includes(DAY_SETTLE.SETTLE)) return settleWithTables(day);
     if (owed.includes(DAY_SETTLE.STAMP) && slotsKnown()) return settleNow(day);
     return undefined;
