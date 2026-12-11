@@ -50,9 +50,9 @@ import { SHELF_FLAG, filePicker, makeDirectory, putRecord, shelfFolder } from ".
 import { stableDocId } from "./adventure-binding.mjs";
 import { pressRead, refusalKind, rowActions, tally, textState } from "./book-text.mjs";
 import { foldSummaryHtml, shelfRowHtml, shelfRowView } from "./book-rows.mjs";
-import { openBook, useTypography, extractPageArt, extractPageArtRegion, extractPageMap, sceneWallTrace, wirePdfjs } from "./extract.mjs";
+import { openBook, useTypography, extractPageArt, extractPageArtRegion, extractPageMap, wirePdfjs } from "./extract.mjs";
 import { placedPicture, pictureBlob, cropBox } from "./extract.mjs";
-import { sceneFrame, turnMatrix, pictureKey } from "./scene-binding.mjs";
+import { sceneFrame, turnMatrix } from "./scene-binding.mjs";
 import { importTables, tableExtractionBooks, tableExtractionCount } from "./tables-binding.mjs";
 import { progressBar } from "./progress.mjs";
 import { assembleReadTables, applyReadTables } from "./tables-phases.mjs";
@@ -2692,35 +2692,8 @@ async function uploadPageArt(doc, extraction) {
 }
 
 /**
- * Renders and uploads a scene extraction's picture, returning `{path, width,
- * height}` or null. The file is named by the extraction's id AND its picture key,
- * so a held picture is reused only while the extraction draws the same one.
- *
- * `pixelsPerPoint` is a grid extraction's scale as the map step measured it
- * (`gridScenePlan`); without one the picture is cut at the extraction's
- * feet-per-point scale.
- */
-async function uploadSceneMap(doc, id, extraction, { pixelsPerPoint } = {}) {
-  const FP = foundry.applications?.apps?.FilePicker?.implementation ?? globalThis.FilePicker;
-  const frame = sceneFrame(extraction, { pixelsPerPoint });
-  const stem = `${String(id).replaceAll(".", "-")}-${pictureKey(extraction)}`;
-  for (const ext of ["webp", "png"]) {
-    const existing = await cachedFile(`${stem}.${ext}`);
-    if (existing) return { path: existing, width: frame.width, height: frame.height, cached: true };
-  }
-  const art = await extractPageMap(doc, extraction.page, extraction.crop, frame, turnMatrix(frame));
-  if (!art) return null;
-  await ensureDirectory(FP, ART_DIR);
-  const filename = `${stem}.${art.ext}`;
-  const res = await FP.upload("data", ART_DIR, new File([art.blob], filename, { type: art.blob.type }), {}, { notify: false });
-  if (!res?.path) return null;
-  (await artIndex(FP)).set(filename, res.path);
-  return { path: res.path, width: art.width, height: art.height };
-}
-
-/**
- * Cuts and uploads one picture of a book's art extraction, a sibling of
- * `uploadSceneMap`: `{path, cached}`, or `{reason}` when it cannot be made.
+ * Cuts and uploads one picture of a book's art extraction:
+ * `{path, cached}`, or `{reason}` when it cannot be made.
  * The file is `<stem>.<image extension>` in the art directory, and one
  * already there (`cachedFile`) answers with no PDF read. A picture
  * (`box` and `size`) is selected by its box and verified by its size
@@ -2757,33 +2730,6 @@ async function uploadBookPicture(doc, { stem, page, box, size, crop } = {}) {
   if (!res?.path) return { reason: "upload" };
   (await artIndex(FP)).set(filename, res.path);
   return { path: res.path, cached: false };
-}
-
-/**
- * A scene extraction's walls, traced off the Judge's own page or read from the
- * walls saved with the book's text (`sceneWallTrace`). Returns `{walls,
- * digest}` with the walls in page points, or null when a render failed, the
- * trace threw or it found no wall at all (an extraction that asks for walls is on a
- * plan that has them, so an empty trace is a failed one); the map is then made
- * without walls. Rendered apart from the picture, whose scale and cache differ.
- */
-async function traceSceneWalls(doc, id, extraction) {
-  try {
-    const { traced, saved } = await sceneWallTrace(doc, id, extraction);
-    if (!traced) {
-      console.warn(`${MODULE_ID} | map ${id}: its walls could not be rendered; the map is made without them.`);
-      return null;
-    }
-    if (!traced.walls?.length) {
-      console.warn(`${MODULE_ID} | map ${id}: its walls ${saved ? "read from the saved text" : "traced"} hold no wall; the map takes none from this trace.`, traced.digest);
-      return null;
-    }
-    console.log(`${MODULE_ID} | map ${id}: walls ${saved ? "read from the saved text" : "traced"}`, traced.digest);
-    return traced;
-  } catch (err) {
-    console.warn(`${MODULE_ID} | map ${id}: its walls could not be traced; the map is made without them.`, err);
-    return null;
-  }
 }
 
 async function importArt(actor, doc, extraction) {
@@ -2906,7 +2852,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", async () => {
-  initCookbook({ sessionDocs, importArtForPage: importArt, uploadPageArt, cachedArt, uploadSceneMap, uploadBookPicture, traceSceneWalls });
+  initCookbook({ sessionDocs, importArtForPage: importArt, uploadPageArt, cachedArt, uploadBookPicture });
   registerAbilityDirectoryButtons();
   await loadCookbook();
   const api = {

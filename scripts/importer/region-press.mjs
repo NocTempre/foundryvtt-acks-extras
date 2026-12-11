@@ -9,9 +9,9 @@
  *
  * A map's picture is checked against the extraction's anchor first (the page's
  * placements must hold the extraction's), then cut and uploaded as
- * `<id>-<pictureKey>` in the art directory, the name `uploadSceneMap` gives it,
- * so a file made by either is the other's cache; a build that presses several
- * maps hands each the one art directory listing (`artDirectoryListing`). A map's
+ * `<id>-<pictureKey>` in the art directory, the one writer of a scene map's file;
+ * a build that presses several maps hands each the one art directory listing
+ * (`artDirectoryListing`). A map's
  * walls are pressed apart from its picture (`pressSceneWalls`): the walls saved
  * with the book's text, else a trace of the page, as one record. A zone's figures are the
  * values its `zone.fields` instructions read, run through the executor as the
@@ -149,10 +149,9 @@ async function heldPicture(name, listing) {
 const pictureStem = (id, extraction) => `${String(id).replaceAll(".", "-")}-${pictureKey(extraction)}`;
 
 /**
- * The path of a map's picture already on the server, made by the press or by
- * `uploadSceneMap`, or null where none is there or the file is too small to be
- * a picture. It works on any seat (`heldPicture`); it opens no book and makes
- * nothing.
+ * The path of a map's picture already on the server, made by the press, or null
+ * where none is there or the file is too small to be a picture. It works on any
+ * seat (`heldPicture`); it opens no book and makes nothing.
  * @param {string} id the map's cookbook id
  * @param {object} extraction the extraction its picture is cut by
  * @param {Promise<Map<string, string>|null>} [listing] the art directory's listing to check names against; a fresh one by default
