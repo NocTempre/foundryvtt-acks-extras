@@ -16,6 +16,7 @@
 import { MODULE_ID, FORMATION_DOC, formationValue } from "./constants.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { formationSets } from "./rules.mjs";
 import { getFormationForActor, getMemberActor, memberCanWork, realMembers } from "./formation-model.mjs";
 import { ensureThrowTables } from "../lib/throws.mjs";
 import { bashPlan, bashDoor, bashThrow, bashStrength, spikeDoor, unspikeDoor, batterPlan, batterDoor, setDoorTraits, setDoorKeys, setFailedPick, doorRows, doorState, selectedDoor, maxSpikes } from "./doors.mjs";
@@ -98,15 +99,15 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
     window: { title: `${LANG_PREFIX}.title`, icon: "fa-solid fa-door-closed" },
     // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
     position: { width: 560 },
-    form: { handler: DoorApp.#submit, submitOnChange: true, closeOnSubmit: false },
-    actions: {
+    form: { handler: formationSets.party.command(DoorApp.#submit), submitOnChange: true, closeOnSubmit: false },
+    actions: formationSets.party.actions({
       bash: DoorApp.#onBash,
       spike: DoorApp.#onSpike,
       unspike: DoorApp.#onUnspike,
       batter: DoorApp.#onBatter,
       removeKey: DoorApp.#onRemoveKey,
       removeTry: DoorApp.#onRemoveTry,
-    },
+    }),
   };
 
   // The body is its own scroller, so a re-render after each change keeps its
@@ -218,6 +219,8 @@ export default class DoorApp extends WatchMixin(HandlebarsApplicationMixin(Appli
   }
 
   async _prepareContext() {
+    // The window opens to make an update, so it loads the door's figures first.
+    await formationSets.party.load();
     // The needed roll and whether the bash is hopeless read the natural die's edges.
     await ensureThrowTables();
     const token = canvas?.tokens?.controlled?.[0] ?? null;

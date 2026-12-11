@@ -678,7 +678,7 @@ export function isOverridden(docId, tableId) {
  */
 export function getTable(docId, tableId) {
   const table = _layers.has(docId) ? mergedDoc(docId).tables?.[tableId] : null;
-  if (!table) {
+  if (table == null) {
     missedRead(docId, tableId);
     askSource(registry(), docId, tableId);
     if (!_layers.has(docId)) mergedDoc(docId);

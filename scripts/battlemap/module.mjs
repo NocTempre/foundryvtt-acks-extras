@@ -73,6 +73,8 @@ import { installSceneNavigation, sessionFollowsScene } from "./scene-nav.mjs";
 import { installMapModes, mapModes, mapView, openMapModes, registerMapMode, registerMapViewSetting, setMapView } from "./map-modes.mjs";
 import { derivedRoutesOf, nodePoint, routesOf, stepBetweenHexes } from "./hex-routes.mjs";
 import { elementOf, escape as esc } from "../lib/util.mjs";
+import { whenInHand } from "../lib/rules/rule-set.mjs";
+import { battlemapSets } from "./rules.mjs";
 
 Hooks.once("init", () => {
   installSceneControls();
@@ -128,7 +130,7 @@ Hooks.once("ready", () => {
      *  along it costs — plus the hex links derived from it (hex-routes.mjs). */
     roads: {
       ROAD_SURFACES,
-      roadSurfaceKeys,
+      roadSurfaceKeys: whenInHand(battlemapSets.travel, roadSurfaceKeys),
       roadWallData,
       roadWallsOf,
       wallRoad,

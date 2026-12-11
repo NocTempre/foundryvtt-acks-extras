@@ -25,7 +25,7 @@ import { columnFor, memberCells, pathCells } from "./column.mjs";
 import { destroyColumnLights, syncColumnLights } from "./column-light.mjs";
 import { getFormationForActor, getMemberActor, isLinkedPartyToken, partyTokenShape, readFormations, SETTING_FORMATIONS } from "./formation-model.mjs";
 import { LIGHT_DOC } from "../lib/light.mjs";
-import { onTablesChanged } from "../lib/tables.mjs";
+import { onTablesChanged, peeking } from "../lib/tables.mjs";
 
 /** Opacity of a body's tint square. */
 const TINT_ALPHA = 0.28;
@@ -142,6 +142,12 @@ function placeGlyphs(state, points, sizes, token, gs) {
  * @param {Token} token the placeable
  */
 export function refreshColumn(token) {
+  // A canvas hook has no entry to load the formation's tables at: the column draws what is held and again when they land (`onTablesChanged`).
+  return peeking(() => drawColumn(token));
+}
+
+/** The body of `refreshColumn`, read in the lenient scope. */
+function drawColumn(token) {
   const doc = token?.document;
   if (!doc || token.destroyed || !canvas.ready || doc.parent?.id !== canvas.scene?.id) return;
   const formation = linkedRecord(doc);

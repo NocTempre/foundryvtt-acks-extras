@@ -12,6 +12,8 @@ import {
 } from "./trap-rules.mjs";
 import { citeOf } from "../lib/tables.mjs";
 import { atTypeScale } from "../lib/util.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { formationSets } from "./rules.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 
 const { HandlebarsApplicationMixin } = foundry.applications.api;
@@ -138,7 +140,10 @@ export function triggerBandView({ own, imported, cite, loc }) {
  * row a sprung trap fires, and a strip says which levels hold anything.
  * See docs/formation/DECISIONS.md, "A trap is one document at six levels, not six documents".
  */
-export default class TrapSheet extends HandlebarsApplicationMixin(ItemSheetV2) {
+export default class TrapSheet extends RulesMixin(HandlebarsApplicationMixin(ItemSheetV2)) {
+  /** An explanation of the trap's figures: loaded when the sheet opens, and it writes none. */
+  static RULE_SETS = [formationSets.party];
+
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet submits on change, so it scrolls at its form PART
     // root, not at `.window-content`. The shared contract would make the

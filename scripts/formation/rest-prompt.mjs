@@ -25,9 +25,10 @@ import { memberBlock } from "./turn-plan-logic.mjs";
 import { lockPlanAsJudge, planNote, planRefusal, reasonText, readPlan, resolvePlanTurn, activityLabel } from "./turn-plan.mjs";
 import { REST_KEY } from "../lib/turn-activities.mjs";
 import { requestPartyAction } from "./player-requests.mjs";
-import { citeOf, onTablesChanged } from "../lib/tables.mjs";
+import { citeOf, onTablesChanged, peeking } from "../lib/tables.mjs";
 import { executeAsGM, registerHandler, writerElsewhere } from "../lib/sockets.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { formationSets } from "./rules.mjs";
 import { ROW_STATES, judgeStartsTicked, promptWanted, restPromptKey, restRowState, seatKind } from "./rest-prompt-logic.mjs";
 
 const say = makeLoc("ACKS-FORMATION");
@@ -147,8 +148,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
     // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
     position: { width: 440 },
     actions: {
-      rest: RestPromptApp.#onRest,
-      restTurn: RestPromptApp.#onRestTurn,
+      ...formationSets.party.actions({ rest: RestPromptApp.#onRest, restTurn: RestPromptApp.#onRestTurn }),
       dismiss: RestPromptApp.#onDismiss,
     },
   };
@@ -228,6 +228,7 @@ export class RestPromptApp extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   async _prepareContext() {
+    await formationSets.party.load();
     const formation = this.formation;
     const judge = game.user.isGM;
     const clock = formation?.clock ?? {};
@@ -356,15 +357,17 @@ export function evaluateRestPrompts() {
  * a changed table) and once now.
  */
 export function installRestPrompt() {
-  registerHandler(JUDGE_HANDLER, async ({ formationId, actorIds, turn, by, requestUserId } = {}) => {
+  // The writing seat's entry: the party's tables load before the lock is written.
+  registerHandler(JUDGE_HANDLER, formationSets.party.command(async ({ formationId, actorIds, turn, by, requestUserId } = {}) => {
     // A call a player sent carries their id; only a Judge's press is taken.
     if (requestUserId || !game.user.isGM || !Array.isArray(actorIds)) return undefined;
     const formation = getFormation(formationId);
     if (!formation) return undefined;
     const ids = actorIds.filter((id) => typeof id === "string");
     return lockAsJudge(formation, ids, turn, game.users.get(by)?.isGM ? by : null);
-  });
-  const soon = foundry.utils.debounce(evaluateRestPrompts, SETTLE_MS);
+  }, { refuse: () => ({ results: [] }) }));
+  // The first check runs from a hook with no entry to load the formation's tables at: it reads what is held and runs again when they land.
+  const soon = foundry.utils.debounce(() => peeking(evaluateRestPrompts), SETTLE_MS);
   const onSetting = (setting) => {
     if (setting?.key === `${MODULE_ID}.${SETTING_FORMATIONS}` || setting?.key === `${MODULE_ID}.${SETTING_REST_REQUIRED}`) soon();
   };

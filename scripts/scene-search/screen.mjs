@@ -21,6 +21,8 @@
  * window is too short for the board's floor (`styles/scene-search.css`).
  */
 import { MODULE_ID } from "../lib/constants.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { formationSets } from "../formation/rules.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -70,8 +72,11 @@ function potViewOf(uuid) {
  * The scene screen of one party's search. Opened by `openSceneScreen`, and on a
  * player's seat by the Judge showing the scene.
  */
-export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2))) {
+export default class SceneSearchScreen extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(ApplicationV2)))) {
   #partyId;
+
+  /** The screen reads the party's trap and swim figures when it opens; its presses are entries. */
+  static RULE_SETS = [formationSets.party];
 
   /** The entry the Judge's keying rail has open, by key, or null. */
   #selected = null;
@@ -98,9 +103,9 @@ export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsA
     // The canvas figures; `_initializeApplicationOptions` scales them to the seat's type size.
     position: { width: 1180, height: 760 },
     actions: {
+      ...formationSets.party.actions({ spend: SceneSearchScreen.#onSpend, ...KEYING_RAIL_ACTIONS }),
       show: SceneSearchScreen.#onShow,
       round: SceneSearchScreen.#onRound,
-      spend: SceneSearchScreen.#onSpend,
       openPot: SceneSearchScreen.#onOpenPot,
       pick: SceneSearchScreen.#onPick,
       cancelPick: SceneSearchScreen.#onCancelPick,
@@ -108,7 +113,6 @@ export default class SceneSearchScreen extends WatchMixin(PicksMixin(HandlebarsA
       unassign: SceneSearchScreen.#onUnassign,
       select: SceneSearchScreen.#onSelect,
       openSheet: SceneSearchScreen.#onOpenSheet,
-      ...KEYING_RAIL_ACTIONS,
     },
   };
 

@@ -14,7 +14,7 @@
  * Every number is read from the registered `cityTravel` document, and every
  * reader returns null with a stated reason when the table is absent.
  */
-import { bracketRow, getDoc, hasDoc } from "../lib/tables.mjs";
+import { bracketRow, optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { isNightOf } from "../lib/world-time.mjs";
@@ -111,12 +111,8 @@ export const HOUR_MODES = Object.freeze({
 });
 
 /** A table read that answers null rather than a guess. */
-function table(key) {
-  if (!hasDoc(SETTLEMENT_DOC)) return null;
-  const t = getDoc(SETTLEMENT_DOC)?.tables?.[key];
-  // A registered table may be a bare figure, so non-objects are not rejected.
-  return t == null ? null : t;
-}
+// A registered table may be a bare figure, so non-objects are not rejected.
+const table = (key) => optTable(SETTLEMENT_DOC, key);
 
 /**
  * A board's city stamp: a scene id, or null for anything that names no scene.

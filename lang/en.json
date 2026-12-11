@@ -7624,6 +7624,7 @@
   "ACKS-FORMATION.request.searchHour": "calls for a search of the hex.",
   "ACKS-FORMATION.request.survey": "calls for a land survey of the hex.",
   "ACKS-FORMATION.request.notMade": "That could not be made just now.",
+  "ACKS-FORMATION.request.tablesUnloaded": "The rules tables did not load, so nothing was done. Try again in a moment.",
   "ACKS-FORMATION.hexStock.player.title": "Points found in this hex",
   "ACKS-FORMATION.hexStock.player.meta": "{kind}, found day {day}",
   "ACKS-FORMATION.hexStock.player.none": "No point found in this hex.",

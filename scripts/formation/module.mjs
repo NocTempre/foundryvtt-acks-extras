@@ -171,6 +171,8 @@ import * as flight from "./flight.mjs";
 import { FLIGHT_DOC } from "./flight.mjs";
 import { SURVIVAL_DOC } from "../lib/survival.mjs";
 import { expectTables, onTablesChanged } from "../lib/tables.mjs";
+import { whenInHand } from "../lib/rules/rule-set.mjs";
+import { formationSets } from "./rules.mjs";
 import { TRAVEL_DOC, WEATHER_DOC } from "../vehicles/vehicle-speed.mjs";
 import { registerFormationRepairChecks } from "./repair-checks.mjs";
 import { endFallenSummon, registerPartyRoster } from "./party-roster.mjs";
@@ -724,7 +726,7 @@ Hooks.once("init", () => {
     requestPartyAction,
     // lib/light.mjs's brightestLightReaching reads the column's lights through
     // this: they stand on no token, so a token sweep never sees them.
-    carriedLightPoints,
+    carriedLightPoints: whenInHand(formationSets.party, carriedLightPoints),
     addLight,
     toggleLight,
     removeLight,

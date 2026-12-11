@@ -1,5 +1,6 @@
 /* global game, ui */
 import { escape as esc, makeLoc } from "../lib/util.mjs";
+import { formationSets, refuseAnswer } from "./rules.mjs";
 import { addBlank, addMember, arrowDelta, autoArrange, getFormation, getFrontage, getMemberActor, getPartyScene, patchFormation, removeBlank, removeMembers, setHurried, swapCells, toggleRole } from "./formation-model.mjs";
 import { bringInRefusal, subgroupEditRefusal, subgroupMakeRefusal, subgroupPlaceRefusal, subgroupRemoveRefusal, takeOutRefusal } from "./membership.mjs";
 import {
@@ -356,8 +357,8 @@ const GROUP_PRESSES = {
   ),
 };
 
-/** The presses a seat may name, by the name the request carries. */
-export const PARTY_PRESSES = Object.freeze({
+/** The presses a seat may name, before their runs take the entry's wrapper. */
+const PRESSES = Object.freeze({
   ...GROUP_PRESSES,
 
   pace: Object.freeze({
@@ -669,11 +670,22 @@ export const PARTY_PRESSES = Object.freeze({
 });
 
 /**
+ * The presses a seat may name, by the name the request carries. Each `run` is
+ * its press's entry: it loads the party's rules tables and answers
+ * `tablesUnloaded` where they did not load, for the Judge's seat and the
+ * relay alike.
+ */
+export const PARTY_PRESSES = Object.freeze(
+  Object.fromEntries(Object.entries(PRESSES).map(([name, press]) => [name, Object.freeze({ ...press, run: formationSets.party.command(press.run, { refuse: refuseAnswer }) })])),
+);
+
+/**
  * What each refusal code says to the seat that pressed, as a full lang key and
  * the notification level it is said at. `level: "none"` says nothing.
  */
 export const PRESS_REFUSALS = Object.freeze({
   badPress: Object.freeze({ key: "ACKS-FORMATION.request.refused", level: "warn" }),
+  tablesUnloaded: Object.freeze({ key: "ACKS-FORMATION.request.tablesUnloaded", level: "warn" }),
   notOwner: Object.freeze({ key: "ACKS-FORMATION.request.refused", level: "warn" }),
   stale: Object.freeze({ key: "ACKS-FORMATION.request.refused", level: "warn" }),
   noHours: Object.freeze({ key: "ACKS-FORMATION.forageRun.noHours", level: "info" }),

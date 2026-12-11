@@ -4,7 +4,7 @@
  * document; what ships is which activities exist, who throws for each, and
  * how the modifiers combine.
  */
-import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { ENCOUNTER_TERRAINS } from "./encounter-terrains.mjs";
 
@@ -23,10 +23,7 @@ export const FORAGE_KINDS = Object.freeze({
   food: { label: "ACKS-FORMATION.forage.food", perParty: false, daily: true },
 });
 
-function table(key) {
-  if (!hasDoc(FORAGING_DOC)) return null;
-  return getDoc(FORAGING_DOC)?.tables?.[key] ?? null;
-}
+const table = (key) => optTable(FORAGING_DOC, key);
 
 /**
  * Whether the party camps beside standing water, from a `travelOf` result: the

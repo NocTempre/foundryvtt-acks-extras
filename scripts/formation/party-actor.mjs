@@ -34,6 +34,8 @@ import { atTypeScale } from "../lib/util.mjs";
 import { clockText } from "../lib/world-time.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
+import { RulesMixin } from "../lib/rules/rules-mixin.mjs";
+import { formationSets } from "./rules.mjs";
 
 /**
  * The dedicated "party" actor sub-type backing party tokens, and its sheet.
@@ -196,7 +198,10 @@ function stackRows(formation) {
  * The band renders as a part and is then MOVED into `.window-header`. Every
  * part renders inside the one form, so an inactive tab's inputs still submit.
  */
-export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2))) {
+export class PartySheet extends RulesMixin(WatchMixin(PicksMixin(HandlebarsApplicationMixin(foundry.applications.sheets.ActorSheetV2)))) {
+  /** A procedure console: the party's rules tables load when it opens, and it writes nothing of its own (its presses are entries). */
+  static RULE_SETS = [formationSets.party];
+
   static DEFAULT_OPTIONS = {
     // no-scroll: this sheet scrolls at its tab PART roots, not at
     // `.window-content`. The shared contract would move the scroller onto
@@ -211,9 +216,9 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
     // Replace the document sheet's submit pipeline: form inputs configure the
     // FORMATION record (rename, mode, the travel fields); the description, the
     // one actor field, is routed by the same handler.
-    form: { submitOnChange: true, closeOnSubmit: false, handler: onChangeForm },
+    form: { submitOnChange: true, closeOnSubmit: false, handler: formationSets.party.command(onChangeForm) },
     actions: {
-      ...SHARED_ACTIONS,
+      ...formationSets.party.actions(SHARED_ACTIONS),
       goTab: PartySheet.#onGoTab,
       togglePanel: PartySheet.#onTogglePanel,
       toggleKey: PartySheet.#onToggleKey,

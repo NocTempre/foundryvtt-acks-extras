@@ -24,7 +24,7 @@
  */
 import { MODULE_ID, LANG_PREFIX, CONTROL_GROUP, TOOL_OFF } from "./constants.mjs";
 import { TERRAIN, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
-import { optTable } from "../lib/tables.mjs";
+import { optTable, peeking } from "../lib/tables.mjs";
 import { ENCOUNTER_TERRAINS } from "../formation/encounter-terrains.mjs";
 import { TERRITORY_KEYS } from "../formation/country-keys.mjs";
 import { CLIMATES } from "../formation/weather.mjs";
@@ -311,7 +311,8 @@ registerPaintLayer({
   key: "terrain",
   flag: TERRAIN_FLAG,
   visible: true,
-  values: paintableTerrains,
+  // The toolbar draws with no entry to load the travel tables at: it reads what is held, and the load starts.
+  values: () => peeking(paintableTerrains),
   label: labelFor,
   color: colorFor,
 });

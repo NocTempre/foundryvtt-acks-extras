@@ -8,7 +8,7 @@
  * holds as many as the board has slots) and every search owes an encounter
  * throw.
  */
-import { getDoc, hasDoc, bracketRow } from "../lib/tables.mjs";
+import { optTable, bracketRow } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 import { turnsPerHour } from "../lib/time-unit.mjs";
 
@@ -35,10 +35,7 @@ export const SEARCH_MODES = Object.freeze({
   aerial: { label: "ACKS-FORMATION.search.aerial", varies: true },
 });
 
-function table(key) {
-  if (!hasDoc(SEARCHING_DOC)) return null;
-  return getDoc(SEARCHING_DOC)?.tables?.[key] ?? null;
-}
+const table = (key) => optTable(SEARCHING_DOC, key);
 
 /**
  * The target for a party covering this many miles a day, from the imported

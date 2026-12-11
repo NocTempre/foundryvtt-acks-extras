@@ -18,6 +18,7 @@ import { citeOf } from "../lib/tables.mjs";
 import { judgeDeclares } from "../lib/sockets.mjs";
 import { dieFloor, throwFigures, throwsCite } from "../lib/throws.mjs";
 import { atTypeScale, makeLoc } from "../lib/util.mjs";
+import { formationSets } from "./rules.mjs";
 import { signed } from "../lib/frame-model.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { ensureThrowTables } from "../lib/throws.mjs";
@@ -106,13 +107,13 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
     window: { title: `${LANG_PREFIX}.breakTitle`, icon: "fa-solid fa-screwdriver-wrench" },
     // The canvas width; `_initializeApplicationOptions` scales it to the seat's type size.
     position: { width: 560 },
-    form: { handler: TrapbreakApp.#submit, submitOnChange: true, closeOnSubmit: false },
-    actions: {
+    form: { handler: formationSets.party.command(TrapbreakApp.#submit), submitOnChange: true, closeOnSubmit: false },
+    actions: formationSets.party.actions({
       attempt: TrapbreakApp.#onAttempt,
       rearm: TrapbreakApp.#onRearm,
       markFound: TrapbreakApp.#onMarkFound,
       resetTrap: TrapbreakApp.#onReset,
-    },
+    }),
   };
 
   // The body is its own scroller, so a draw after each change keeps its place;
@@ -232,6 +233,8 @@ export default class TrapbreakApp extends WatchMixin(HandlebarsApplicationMixin(
   }
 
   async _prepareContext() {
+    // The window opens to make an update, so it loads the trap's figures first.
+    await formationSets.party.load();
     await ensureThrowTables();
     const formation = this.formation;
     const actor = this.actor;

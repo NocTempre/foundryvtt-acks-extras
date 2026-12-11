@@ -22,6 +22,7 @@ import { turnActivity } from "../lib/turn-activities.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
 import { formUp, getTemplate } from "./marching-templates.mjs";
 import { PARTY_PRESSES, PRESS_REFUSALS } from "./party-press.mjs";
+import { TABLES_UNLOADED, formationSets, refuseAnswer } from "./rules.mjs";
 import { travelOf } from "./travel.mjs";
 import { PARTY_FORM_SAYS, applyPartyForm, pickPartyForm } from "./party-form.mjs";
 
@@ -326,9 +327,22 @@ async function planMany(formation, user, payload) {
 /**
  * Execute a validated request on the GM client. A crossing or party press
  * request answers `{ok, refused?}`, which the relay carries back to the
- * requesting seat; every other kind answers nothing.
+ * requesting seat; every other kind answers nothing. The entry: the party's
+ * rules tables load before the request runs, and a request they did not load
+ * for answers `tablesUnloaded`.
  */
-async function executeRequest(formation, user, type, payload) {
+const executeRequest = formationSets.party.command(runRequest, { refuse: refuseAnswer });
+
+/** The request kinds whose callers say a refusal themselves (`sayPressAnswer`, the crossing's own words). */
+const SAID_BY_CALLER = new Set(["partyPress", "partyForm", "crossingRun"]);
+
+/** The request's answer, saying `tablesUnloaded` here when no caller will. */
+function answered(type, answer) {
+  if (answer?.refused === TABLES_UNLOADED && !SAID_BY_CALLER.has(type)) sayPressAnswer(answer);
+  return answer;
+}
+
+async function runRequest(formation, user, type, payload) {
   switch (type) {
     case "light": {
       if (!userOwnsMember(formation, user, payload.bearerId)) return;
@@ -678,14 +692,14 @@ async function handlePartyRequest({ formationId, type, payload, requestUserId } 
 export async function requestPartyAction(formationId, type, payload = {}, { sent = true } = {}) {
   const formation = getFormation(formationId);
   if (!formation) return;
-  if (game.user.isGM) return executeRequest(formation, game.user, type, payload);
+  if (game.user.isGM) return answered(type, await executeRequest(formation, game.user, type, payload));
   if (!game.users.activeGM) {
     ui.notifications.warn(game.i18n.localize("ACKS-FORMATION.request.noGM"));
     return;
   }
   const answer = await executeAsGM(REQUEST_HANDLER, { formationId, type, payload });
   if (sent && answer && answer.ok !== false) ui.notifications.info(game.i18n.localize("ACKS-FORMATION.request.sent"));
-  return answer;
+  return answered(type, answer);
 }
 
 /** A player's own actor into the party, refused here with the reason where the GM client would refuse it silently. */

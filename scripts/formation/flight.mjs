@@ -4,7 +4,7 @@
  * ([lib/movement-modes.mjs](../lib/movement-modes.mjs)) handles the ground
  * a flier still crosses.
  */
-import { getDoc, hasDoc } from "../lib/tables.mjs";
+import { optTable } from "../lib/tables.mjs";
 import { numOrNull } from "../lib/util.mjs";
 
 /** The registered document these derivations read. */
@@ -21,11 +21,7 @@ export const FLIGHT_LOADS = Object.freeze({
   overloaded: { label: "ACKS-FORMATION.flight.load.overloaded", grounded: true },
 });
 
-function table(key) {
-  if (!hasDoc(FLIGHT_DOC)) return null;
-  const t = getDoc(FLIGHT_DOC)?.tables?.[key];
-  return t == null ? null : t;
-}
+const table = (key) => optTable(FLIGHT_DOC, key);
 
 /** Registry reads go through lib's `numOrNull`: zero and unstated differ. */
 const num = numOrNull;

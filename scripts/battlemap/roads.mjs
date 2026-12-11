@@ -29,7 +29,7 @@ import {
   wallsFlagged,
 } from "../lib/wall-layers.mjs";
 import { ROAD_KINDS, TRAVEL_DOC } from "../vehicles/vehicle-speed.mjs";
-import { optTable } from "../lib/tables.mjs";
+import { optTable, peeking } from "../lib/tables.mjs";
 import { sceneTravelSystem } from "./scene-setup.mjs";
 
 const loc = makeLoc(LANG_PREFIX);
@@ -353,7 +353,8 @@ export function registerRoadHooks() {
  * the sheet's own submit handler knows nothing about a flag this module added.
  */
 function installRoadRow(app, element) {
-  installWallLayerRow(app, element, {
+  // A core sheet's render has no entry to load the travel tables at, so the road choices read what is held and the load starts.
+  peeking(() => installWallLayerRow(app, element, {
     flag: ROAD_FLAG,
     rowClass: "acks-extras-road-row",
     resolve: wallRoad,
@@ -377,7 +378,7 @@ function installRoadRow(app, element) {
         { key: "name", cls: "acks-extras-road-name", type: "text", label: loc("routes.namePlaceholder") },
       ],
     }),
-  });
+  }));
 }
 
 /* -------------------------------------------- */

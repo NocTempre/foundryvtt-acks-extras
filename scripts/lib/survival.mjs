@@ -10,7 +10,7 @@
  * duration, penalty, drain and recovery rate arrives through the `survival`
  * registered document.
  */
-import { getDoc, hasDoc } from "./tables.mjs";
+import { optTable } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
 
 /** The registered document these ladders read. */
@@ -67,10 +67,7 @@ export const EXPOSURE = Object.freeze({
  * or the table is not registered. The one reader every body-ladder file shares
  * (`fatigue.mjs` reads its figures through it).
  */
-export function survivalTable(key) {
-  if (!hasDoc(SURVIVAL_DOC)) return null;
-  return getDoc(SURVIVAL_DOC)?.tables?.[key] ?? null;
-}
+export const survivalTable = (key) => optTable(SURVIVAL_DOC, key);
 
 const table = survivalTable;
 

@@ -9,7 +9,7 @@
  */
 
 import { MODULE_ID } from "../lib/constants.mjs";
-import { getDoc as getTableDoc, hasDoc as hasTableDoc } from "../lib/tables.mjs";
+import { optTable } from "../lib/tables.mjs";
 // The turn's length and its rounds are the module's own time unit, read
 // through lib (`lib/time-unit.mjs`); nothing here states them.
 export { MODULE_ID };
@@ -28,11 +28,7 @@ export const FORMATION_DOC = "formation";
  * One printed figure, or null when nothing is registered — the same shape
  * `flight.mjs` and `foraging.mjs` read.
  */
-export function formationValue(key) {
-  if (!hasTableDoc(FORMATION_DOC)) return null;
-  const value = getTableDoc(FORMATION_DOC)?.tables?.[key];
-  return value == null ? null : value;
-}
+export const formationValue = (key) => optTable(FORMATION_DOC, key);
 
 /**
  * Turns of exploration a party may spend before it owes a rest, or null when
@@ -135,14 +131,12 @@ export const diceFormula = (value) => {
  * nothing imported it. A Judge's override layer wins over the import per table.
  */
 export function importedEncounterCadence() {
-  const none = { die: null, every: null, target: null, distance: null };
-  if (!hasTableDoc(DELVE_ENCOUNTER_DOC)) return none;
-  const tables = getTableDoc(DELVE_ENCOUNTER_DOC)?.tables ?? {};
+  const read = (key) => optTable(DELVE_ENCOUNTER_DOC, key);
   return {
-    die: diceFormula(tables.die),
-    every: positiveWhole(tables.every),
-    target: positiveWhole(tables.target),
-    distance: diceFormula(tables.distance),
+    die: diceFormula(read("die")),
+    every: positiveWhole(read("every")),
+    target: positiveWhole(read("target")),
+    distance: diceFormula(read("distance")),
   };
 }
 
@@ -153,8 +147,7 @@ export function importedEncounterCadence() {
  * Judge's override is no such fraction. A Judge's override wins over the import.
  */
 export function importedLevelRate() {
-  if (!hasTableDoc(DELVE_ENCOUNTER_DOC)) return null;
-  const n = Number(getTableDoc(DELVE_ENCOUNTER_DOC)?.tables?.levelRate);
+  const n = Number(optTable(DELVE_ENCOUNTER_DOC, "levelRate"));
   return Number.isFinite(n) && n > 0 && n <= 1 ? n : null;
 }
 
