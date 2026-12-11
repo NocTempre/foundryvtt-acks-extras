@@ -448,7 +448,6 @@ export function tellUnread(unread) {
   for (const [name, keys] of byTable) {
     if (told.has(name)) continue;
     told.add(name);
-    console.warn(`${MODULE_ID} | table "${name}": ${[...keys].join(", ")} read as blank`);
     queued.push({ table: name, columns: [...keys].join(", ") });
   }
   if (!queued.length) return;

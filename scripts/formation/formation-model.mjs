@@ -1950,7 +1950,7 @@ export async function pruneFormations() {
   for (const formation of Object.values(getFormations())) {
     if (formation.actorId && game.actors.get(formation.actorId)) continue;
     if (!atRestFormationKnown()) return;
-    console.warn(`${MODULE_ID} | pruning formation "${formation.name}" — its party actor is gone`);
+    console.info(`${MODULE_ID} | pruning formation "${formation.name}" — its party actor is gone`);
     try {
       await dissolveFormation(formation);
     } catch (err) {

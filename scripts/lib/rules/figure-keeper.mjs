@@ -235,7 +235,7 @@ export class FigureKeeper {
       await figure.set.load();
       const holds = this.#holdsAny(figure);
       if (holds && !figure.set.inHand()) {
-        console.warn(`${MODULE_ID} | the "${figure.id}" figure was not recomputed: its rules tables did not load`);
+        console.debug(`${MODULE_ID} | the "${figure.id}" figure was not recomputed: its rules tables did not load`);
         return 0;
       }
       let written = 0;

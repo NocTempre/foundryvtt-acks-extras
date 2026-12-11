@@ -28,8 +28,27 @@ const censusOf = () => new Map(missedEntries().map((entry) => [`${entry.docId}\0
  */
 
 /**
+ * The refusals made so far, `{set, docIds}` each in the order made: the census
+ * a refusal leaves in place of a console line (a refusal is the command's
+ * designed answer to tables that did not load, never a fault of the module).
+ * @type {{set: string, docIds: string[]}[]}
+ */
+const _refusals = [];
+
+/** The refusals made so far, as copies. */
+export function refusals() {
+  return _refusals.map((entry) => ({ set: entry.set, docIds: [...entry.docIds] }));
+}
+
+/** Forget the refusals counted so far. */
+export function resetRefusals() {
+  _refusals.length = 0;
+}
+
+/**
  * The refusal a command makes when its set did not load and the feature gave
- * none: one warning in the module's words, and `undefined`.
+ * none: one guidance notification in the module's words (`lib/notify.mjs`
+ * `notifyGuidance`, kept off the console), and `undefined`.
  * @param {RefusalInfo} info
  */
 function warnUnloaded({ docIds }) {
@@ -120,8 +139,8 @@ export class RuleSet {
   /**
    * Wrap a command so the set is loaded before it runs. The returned async
    * function keeps `this` and the arguments. It awaits `load()`; when a
-   * document is still not in hand it makes the refusal, logs it once to the
-   * console and returns the refusal's value without running `fn`. Otherwise it
+   * document is still not in hand it makes the refusal, counts it (`refusals`,
+   * with a debug line) and returns the refusal's value without running `fn`. Otherwise it
    * runs `fn`: a `TableNotInHand` thrown from inside it is turned into the same
    * refusal, any other error is rethrown untouched. A read of a pending table
    * of a document outside the set during `fn` is a missed entry the set does
@@ -164,9 +183,10 @@ export class RuleSet {
     return wrapped;
   }
 
-  /** Log one refusal and answer the feature's own. */
+  /** Count one refusal (a debug line, never a warning) and answer the feature's own. */
   #refuse(refuse, info) {
-    console.warn(`acks-extras | rule set "${this.#name}" refused: not in hand: ${info.docIds.join(", ")}`);
+    _refusals.push({ set: this.#name, docIds: [...info.docIds] });
+    console.debug(`acks-extras | rule set "${this.#name}" refused: not in hand: ${info.docIds.join(", ")}`);
     return refuse(info);
   }
 
