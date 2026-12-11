@@ -9,12 +9,15 @@
  * grids and records arrive as `pressMarketRows` records, built by
  * `marketBuild`.
  *
+ * Every keyed place, a key space or a keyed area of an adventure, is written
+ * here too (`writeKeyedRegionPlace`), asked for by the places step in
+ * `adventure-places.mjs`, which makes the roster the place carries.
+ *
  * It also holds the join helpers a place another book prints too is written
  * through (`pairedPlace`, `joinPaired`, `claimMarketPlace`) and the shared
  * answers about where a site lands (`siteBindPatch`, and `regionSiteClaim` and
  * `marketPlaceId`, which `poi-binding.mjs` holds and this file re-exports), which
- * the keyed-place step in `adventure-places.mjs` uses and the domain step
- * reaches through that file's re-export.
+ * the domain step reaches through `adventure-places.mjs`'s re-export.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
 import { bookTextBlock, keepParagraphs, sumsUpdate } from "../prose.mjs";

@@ -1,6 +1,6 @@
 /**
- * Importing runtime: adventure journals, points of interest, keyed places and factions; region rows and
- * markets are written by `region-places.mjs`, which this file routes to.
+ * Importing runtime: adventure journals, points of interest, keyed-place rosters and factions; region rows,
+ * keyed places and markets are written by `region-places.mjs`, which this file routes to.
  * The facade ../importing.mjs re-exports what the rest of the module imports by name.
  */
 import { MODULE_ID, LANG_PREFIX } from "../constants.mjs";
