@@ -16,8 +16,12 @@ import { MODULE_ID } from "../constants.mjs";
 import { namesakeAbility } from "../stats-map.mjs";
 import { abilityDocument } from "./ability-effects.mjs";
 
-/** The books whose stat blocks this transform stands for, by book id. */
-export const BOOKS = Object.freeze({ mm: true, cat: true });
+/**
+ * The books whose stat blocks this transform stands for, by book id. `pd` is
+ * the community post source (`pd/posts.mjs`): its lines carry no `ref`, so each
+ * resolves to the namesake.
+ */
+export const BOOKS = Object.freeze({ mm: true, cat: true, pd: true });
 
 /** The books already warned about as unlisted, so a run says each once. */
 const warnedBooks = new Set();

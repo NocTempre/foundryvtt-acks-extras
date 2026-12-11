@@ -40,7 +40,7 @@ function actorData(built, row, post, folder) {
       ...(flags ?? {}),
       [MODULE_ID]: {
         ...((flags ?? {})[MODULE_ID] ?? {}),
-        cookbook: sourceStamp({ id: built.id, book: PD_SOURCE, kind: "kind.monster", cite: built.node.cite, url: post.url, ...(type ? { type } : {}), ...recipeReadStamp(recipe) }, { run: false }),
+        cookbook: sourceStamp({ id: built.id, book: PD_SOURCE, kind: "kind.monster", cite: built.node.cite, url: post.url, ...(type ? { type } : {}), ...recipeReadStamp(recipe) }),
         extras,
       },
     },
