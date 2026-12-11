@@ -201,7 +201,8 @@
       "ref": "def.prof.running"
     },
     "climb": {
-      "key": "climb"
+      "key": "climb",
+      "ref": "def.prof.climbing"
     },
     "various Mage profic.": {
       "key": "variousMageProfic"
@@ -213,7 +214,8 @@
       "key": "knowledgeVarious"
     },
     "Listen.": {
-      "key": "listen"
+      "key": "listen",
+      "ref": "def.skill.listening"
     },
     "combat reflexes": {
       "key": "combatReflexes",
@@ -224,7 +226,8 @@
       "ref": "def.prof.blindFighting"
     },
     "Listen": {
-      "key": "listen"
+      "key": "listen",
+      "ref": "def.skill.listening"
     },
     "tracking 3+ (scent hound)": {
       "key": "tracking3PlusScentHound"
