@@ -60,7 +60,7 @@ may choose.
 
 An ACKS I class can exist twice: the official conversion imported from the ACKS I
 book, named "(ACKS I)", and Arbrethil's community variant, named "(Arbrethil)"
-([Online sources](importer.md#online-sources-arbrethils-class-variants) has how the
+([Online sources](importer.md#online-sources) has how the
 variants arrive). The world setting **Settings tab → Game Settings → ACKS II —
 Extras → ACKS I classes** picks the one a name binds to: **Community variant** (the
 default) or **Official conversion**. It decides a name read from an imported

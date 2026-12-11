@@ -392,46 +392,32 @@ class it names, cited to By This Axe p. 99 on the award. With the Judges Journal
 connected, the same step lists the powers its custom power index names for these
 classes on the Awards tab at level 0, marked *level unresolved* and never granted.
 A second run adds none. Arbrethil's community variants of these classes are under
-[Online sources](#online-sources-arbrethils-class-variants).
+[Online sources](#online-sources).
 
 ![](../releases/v11.8.0/importer-open-shelf.png)
 
 *A player's Compendium sidebar: the community book's open Item shelf in its own folder, and none of the book's Judge shelves.*
 
-### Online sources: Arbrethil's class variants
+### Online sources
 
-Arbrethil's posts are read from the blog, not from a book. A GM seat fetches them
-into the world, and what the importer reads from them is held there, as a book's
+Some community posts are read from their blogs, not from a book. A GM seat fetches
+them into the world, and what the importer reads from them is held there, as a book's
 text is. In **Manage Imports** (see *Connect*), the **Books** tab's **Online sources**
-band, *Class variants by Arbrethil*, lists the seven posts with their state. Press a
+band lists each blog by its name and author, with its posts and their state. Press a
 post's **Get**: its data opens in your browser. Select all of it, copy it, come back
 and paste it into the band's box; the post shows **Held**. **Load saved files** takes
 the page saved from that tab instead, and so does a file dropped on the list.
-**Read** opens the post itself on the blog, and the band's first line links the blog
-and its **Subscribe** page: the classes are Arbrethil's work, so please read and
-subscribe if you use them.
+**Read** opens the post itself, and each blog's line links the blog and its
+**Subscribe** page: the posts are their authors' work, so please read and subscribe
+if you use them.
 
-![](../releases/v2026.11.30.1/importer-online-sources.png)
-
-Then the **Import** tab's **Import everything** runs the step
-*Importing community classes…*: each variant is filed under the Classes shelf's
-**Arbrethil** folder, or its **Annals of the North** folder where the blog alone prints
-the class, its name followed by "(Arbrethil)", credited and linked to its
-post. A conversion whose builder tables are not imported is held back and named.
-
-### Online sources: Pedantic Demography's dinosaurs
-
-The same band's second group, *Dinosaurs by Pedantic Demography*, lists the
-*Dinosaurs for ACKS II* post. **Get** and paste it into the same box, or load
-it saved; it shows **Held**. The group's line links that blog and its
-**Subscribe** page: the creatures are Pedantic Demography's work, so please read
-and subscribe if you use them.
-
-**Import everything** then runs *Importing community monsters…*: each creature
-is filed under the Animals shelf's **Pedantic Demography** folder, credited and
-linked to the post. A figure the post does not print stays blank on the sheet
-(most creatures print no morale). With the Game-icons.net module active, each
-creature and its token take one of its pictures.
+Then the **Import** tab's **Import everything** runs *Importing community classes…*:
+each of Arbrethil's variants is filed under the Classes shelf's **Arbrethil** folder,
+or its **Annals of the North** folder where the blog alone prints the class, its name
+followed by "(Arbrethil)", credited and linked to its post; a conversion whose builder
+tables are not imported is held back and named. *Importing community monsters…* files
+Pedantic Demography's creatures the same way under the Animals shelf's **Pedantic
+Demography** folder, with a Game-icons.net picture where that module is active.
 
 ### Cross-book merging
 

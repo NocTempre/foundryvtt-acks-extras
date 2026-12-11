@@ -1020,7 +1020,3 @@ The owner deferred this on 2026-11-19: "Defer, the MM imports already partially 
 
 - **`dump-entry.mjs` reads no proficiency id.** It takes the book from the id's prefix, so a `def.prof.*` entry is dumped through `audit-dump.mjs` or `executeEntry` instead.
 - **A ruledata extraction without a section bound.** `table-extractions-disguise.mjs` anchors each cell on a phrase unique on this printing's page; with no `section` bound, a reflowed printing could match another entry's phrase first.
-
-## Community creatures: what is not built
-
-- **No repair.** The Rebuild tab rewrites community classes in place (`cookbookUpdateCommunityClasses`) and has no counterpart for the creatures of a community post: a creature already in the world is stepped over, so a re-read post reaches it only after a Judge deletes it.

@@ -42,18 +42,15 @@ const CHIP = Object.freeze({
   partchanged: "acks-extras-importer-tag-stale",
 });
 
-/**
- * What each source's posts are read with: the lang keys of its group's label
- * and thanks, the digest its map rows are held under, and its press.
- */
+/** What each source's posts are read with: the digest its map rows are held under, and its press. */
 const SOURCE_PARTS = Object.freeze({
-  [ARB_SOURCE]: { label: "label", thanks: "thanks", digest: mapDigest, press: pressPosts },
-  [PD_SOURCE]: { label: "pdLabel", thanks: "pdThanks", digest: pdMapDigest, press: pressPdPosts },
+  [ARB_SOURCE]: { digest: mapDigest, press: pressPosts },
+  [PD_SOURCE]: { digest: pdMapDigest, press: pressPdPosts },
 });
 
 /**
- * What the template draws: a group per source, its source row and a line per
- * post.
+ * What the template draws: a group per source, headed by the blog's name and
+ * its author, and a line per post.
  *
  * @param {object} [o]
  * @param {function(string): object[]} [o.mapOf] a post's map rows by slug
@@ -63,11 +60,11 @@ const SOURCE_PARTS = Object.freeze({
 export function postsContext({ mapOf = () => [], posts = worldStore() } = {}) {
   return {
     canFetch: !!game.user?.isGM,
-    groups: POST_SOURCES.map(({ source, credit, origin, subscribe, posts: list }) => ({
+    groups: POST_SOURCES.map(({ source, blog, credit, origin, subscribe, posts: list }) => ({
       source,
-      label: loc(SOURCE_PARTS[source].label),
+      label: loc("group", { blog, credit }),
       tip: loc("sourceTip", { credit }),
-      thanks: loc(SOURCE_PARTS[source].thanks, { credit }),
+      thanks: loc("thanks", { credit }),
       blogUrl: origin,
       subscribeUrl: subscribe,
       rows: list.map((post) => {

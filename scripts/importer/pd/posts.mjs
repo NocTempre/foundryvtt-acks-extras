@@ -20,6 +20,9 @@ export const PD_SOURCE = "pd";
 /** Who the post is credited to, on every document made from it, and the folder its documents are filed in. */
 export const PD_CREDIT = "Pedantic Demography";
 
+/** The blog's own name, as the band's group heading names it beside its author. */
+export const PD_PUBLICATION = "Pedantic's Substack";
+
 /** The optional module the creatures' pictures are files of: game-icons.net's set, CC BY 3.0, referenced by path and never copied. */
 export const PD_ICON_MODULE = "game-icons-net";
 
