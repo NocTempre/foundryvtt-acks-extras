@@ -404,7 +404,7 @@ export function unitCostFor(entry, requestUserId = null) {
 async function writePurchase(location, payload) {
   // A price and a demand step read the catalogue, and a Bargaining roll its swing: a table that did not load prices the purchase wrong.
   await ensureTradeTables();
-  if (!tradeTablesInHand()) return err("tablesMissing");
+  if (!tradeTablesInHand()) return err("tablesUnloaded");
   const {
     buyerUuid,
     itemName,
@@ -786,7 +786,7 @@ export function sell(location, payload) {
 /** `sell` run inside the market's write chain. */
 async function writeSale(location, payload) {
   await ensureTradeTables();
-  if (!tradeTablesInHand()) return err("tablesMissing");
+  if (!tradeTablesInHand()) return err("tablesUnloaded");
   const {
     sellerUuid,
     itemId,

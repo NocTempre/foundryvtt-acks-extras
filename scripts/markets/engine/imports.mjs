@@ -73,7 +73,7 @@ export function placeImportOrder(location, payload) {
 async function writeImportOrder(location, payload) {
   await placesReady(location);
   await Promise.all([ensureMarketClass(location), ensureTradeTables()]);
-  if (!tradeTablesInHand()) return err("tablesMissing");
+  if (!tradeTablesInHand()) return err("tablesUnloaded");
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, hub: rawHub, requestUserId = null, resolutionId = "" } = payload;
   const { merchantRanks } = merchantFigures(payload, judgeDeclares(requestUserId));
   const hub = Object.hasOwn(HUBS, rawHub) ? rawHub : "local";
@@ -327,7 +327,7 @@ export function placeCommission(location, payload) {
 /** `placeCommission` run inside the market's write chain. */
 async function writeCommission(location, payload) {
   await ensureConstructionTables();
-  if (!constructionTablesInHand()) return err("tablesMissing");
+  if (!constructionTablesInHand()) return err("tablesUnloaded");
   const { buyerUuid, itemName, sourceUuid = "", qty: rawQty, worker, requestUserId = null, resolutionId = "" } = payload;
   const qty = Math.max(1, Math.floor(Number(rawQty) || 1));
   const buyer = await actorAt(buyerUuid);

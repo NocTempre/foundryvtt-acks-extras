@@ -18,7 +18,7 @@
 import { MODULE_ID, LANG } from "../constants.mjs";
 import { DEMAND_AGE_HEADERS_SETTING } from "../merchandise-keys.mjs";
 import { merchandiseCatalog } from "../engine/merchandise.mjs";
-import { PRICE_TABLES, ensureMercantileTables } from "../engine/tables.mjs";
+import { PRICE_TABLES, ensureMercantileTables, tradeTablesInHand } from "../engine/tables.mjs";
 import { applyGenerated } from "../engine/demand.mjs";
 import { refusalText } from "../engine/refusal.mjs";
 import {
@@ -233,6 +233,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   /** Draw Step C's picks from the imported counts on the random bands. */
   static async #onRollPicks() {
     await ensureMercantileTables(PRICE_TABLES);
+    if (!tradeTablesInHand()) return void ui.notifications.warn(refusalText("tablesUnloaded"));
     const counts = countsFor(this.draft.landRevenueGp);
     if (!counts) return;
     const catalog = demandGoods(merchandiseCatalog());
@@ -269,6 +270,7 @@ export class DemandGenerator extends PicksMixin(HandlebarsApplicationMixin(Appli
   static async #onApply() {
     if (!game.user.isGM) return;
     await ensureMercantileTables(PRICE_TABLES);
+    if (!tradeTablesInHand()) return void ui.notifications.warn(refusalText("tablesUnloaded"));
     const goods = this.location.system.market.goods;
     const source = goods.dmProfile?.source;
     const hasBase = (goods.demand ?? []).length > 0;

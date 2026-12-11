@@ -277,7 +277,7 @@ export function postVentureAction(location, payload) {
 async function writeVentureAction(location, payload) {
   await placesReady(location);
   await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
-  if (!ventureTablesInHand()) return err("tablesMissing");
+  if (!ventureTablesInHand()) return err("tablesUnloaded");
   const { kind, actorUuid, category = "", cargoSt = 0, vehicleUuids = [], requestUserId = null, resolutionId = "", roll = null, bribeGp = 0, networkMode = "auto", forSale = [], smuggled = [], sneak = false, mode = "party", stayAt = "berth", animals = {}, stabled = {} } = payload;
   const actor = await actorAt(actorUuid);
   if (!actor) return err("noBuyer");
@@ -912,7 +912,7 @@ export function tradeMerchandise(location, payload) {
 /** `tradeMerchandise` run inside the market's write chain. */
 async function writeMerchandiseTrade(location, payload) {
   await Promise.all([ensureMarketClass(location), ensureVentureTables()]);
-  if (!ventureTablesInHand()) return err("tablesMissing");
+  if (!ventureTablesInHand()) return err("tablesUnloaded");
   const { actorUuid, category, stones: rawStones, direction, negotiate = false, holdUuid = "", requestUserId = null, resolutionId = "" } = payload;
   const stones = Math.max(1, Math.floor(Number(rawStones) || 1));
   const actor = await actorAt(actorUuid);

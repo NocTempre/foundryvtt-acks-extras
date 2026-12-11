@@ -27,7 +27,7 @@ import {
   placeName, unprintedMarketUpdate, withErratumNote,
 } from "../market-profile-binding.mjs";
 import { merchandiseCatalog, primeMerchandiseCatalog } from "../../markets/engine/merchandise.mjs";
-import { PRICE_TABLES, ensureMercantileTables } from "../../markets/engine/tables.mjs";
+import { PRICE_TABLES, ensureMercantileTables, tradeTablesInHand } from "../../markets/engine/tables.mjs";
 import {
   isPoiEntry, isRegionSite, regionPlaceId, regionPlaceData, keyedParentId, isKeyedPlace, poiLocationData, adventurePlaceData,
   adventurePlaceId, regionSiteClaim, marketPlaceId, isMapPlace,
@@ -593,6 +593,11 @@ export async function cookbookImportMarketProfiles({ books: only = null, repair 
   if (!books.length) return only ? { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0 } : ui.notifications.warn(`${MODULE_ID} | no market grids in any open book.`);
   // The goods a market grid names resolve against the catalogue, whose table rows load first.
   await ensureMercantileTables(PRICE_TABLES);
+  // Resolved against a catalogue whose price rows did not load, a grid would write a partial demand: the step writes nothing and says so.
+  if (!tradeTablesInHand()) {
+    ui.notifications.warn(`${MODULE_ID} | ${game.i18n.localize(`${LANG_PREFIX}.markets.tablesUnloaded`)}`);
+    return { made: 0, updated: 0, kept: 0, paired: 0, waiting: 0, refused: 0, unmapped: [], duplicates: [], conflicts: [] };
+  }
   await primeMerchandiseCatalog().catch(() => null);
   const resolve = goodsResolver(merchandiseCatalog());
   const pairs = placePairs(data.books);

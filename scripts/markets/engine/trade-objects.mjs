@@ -23,7 +23,7 @@ import { actorAt, docOf, numOrNull } from "../../lib/util.mjs";
 import { postToJudges } from "../../lib/roll-audience.mjs";
 import { handVerdict, notesToHtml, chooseVerdict, isAwaiting, dmLabel, storedDm } from "../rules/reports.mjs";
 import { demandFor, goodsFor, merchandiseCatalog, merchandiseFor } from "./merchandise.mjs";
-import { PRICE_TABLES, ensureMercantileTables } from "./tables.mjs";
+import { PRICE_TABLES, ensureMercantileTables, tradeTablesInHand } from "./tables.mjs";
 
 const err = (error, data = {}) => ({ error, ...data });
 
@@ -297,6 +297,7 @@ async function postAwaitingCard(item, report, categories, goods, user) {
 export async function chooseGoods(item, categories, { requestUserId = null } = {}) {
   // The goods a pick is checked against, and the demand the card states, are the catalogue's.
   await ensureMercantileTables(PRICE_TABLES);
+  if (!tradeTablesInHand()) return err("tablesUnloaded");
   if (!housed(item)) return err("notFound");
   const user = requesterOf(requestUserId);
   const verdict = handVerdict({ isGM: !!user?.isGM, ownsStamp: ownsStamp(item, user) });
@@ -329,6 +330,7 @@ export async function chooseGoods(item, categories, { requestUserId = null } = {
 export async function answerFromMarket(item) {
   // The true demand follows the good it shares demand with, which the catalogue names.
   await ensureMercantileTables(PRICE_TABLES);
+  if (!tradeTablesInHand()) return err("tablesUnloaded");
   if (!game.user?.isGM) return err("gmOnly");
   if (!housed(item)) return err("notFound");
   const report = plainReport(item);

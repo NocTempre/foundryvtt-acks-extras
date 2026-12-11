@@ -7,7 +7,7 @@
  */
 import { LANG } from "../constants.mjs";
 
-/** Refusal codes that only say a table is not imported. */
+/** Refusal codes that only say a table is not imported. `tablesUnloaded`, a table in the compendium that did not load, is not one: it has its line. */
 const BLANK_REFUSALS = new Set(["tablesMissing", "noRates", "noCharacteristics", "printedMissing"]);
 
 /**

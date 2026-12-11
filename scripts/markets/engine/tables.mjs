@@ -38,7 +38,7 @@ export const ensureVentureTables = () => Promise.all([ensureMercantileTables(), 
  * availability whose market rules, Bargaining swing or grid did not load
  * already refuses, since each answers null; a price row that is in the
  * compendium and did not load would price the good with no demand step, so the
- * writer refuses (`tablesMissing`) and writes nothing.
+ * writer refuses (`tablesUnloaded`) and writes nothing.
  */
 export const tradeTablesInHand = () => inHand("mercantile", PRICE_TABLES);
 
