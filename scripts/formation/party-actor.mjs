@@ -10,7 +10,7 @@ import { ALL_KINDS, buildFeedView } from "./sightings-tab.mjs";
 import { leftOutOf } from "./subgroups.mjs";
 import { treeTotals } from "../lib/group-logic.mjs";
 import { stackTip } from "./order-tips.mjs";
-import { cellBodies, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
+import { cellBodies, ensureBlindedShare, getFormations, getMemberActor, isStackMember, memberHp, partyHeadcount, realMembers } from "./formation-model.mjs";
 import { campTabStands } from "./camp.mjs";
 import { seatChanged } from "./conveyance.mjs";
 import { LIGHT_CAST_CHANGES, drawLightCast, lightCastContext } from "./light-cast.mjs";
@@ -34,7 +34,6 @@ import { atTypeScale } from "../lib/util.mjs";
 import { clockText } from "../lib/world-time.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
-import { ensureConditionTables } from "../lib/conditions.mjs";
 
 /**
  * The dedicated "party" actor sub-type backing party tokens, and its sheet.
@@ -483,10 +482,11 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
 
   /** @override */
   async _prepareContext(options) {
-    // The blinded badge and the column's pace read the conditions table.
-    await ensureConditionTables();
     const context = await super._prepareContext(options);
     const formation = this.formation;
+    // The blinded badge and a dimmed pace read the conditions table, so it loads
+    // where a member is dimmed and not otherwise.
+    if (formation) await ensureBlindedShare(formation);
     const isGM = game.user.isGM;
     context.isGM = isGM;
     context.formation = formation;

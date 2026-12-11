@@ -33,7 +33,8 @@ import { castSummon } from "../magic/cast-summon.mjs";
 import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentScene, castOf, summonsOnScene } from "./snapshot.mjs";
 import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
-import { escapeEntries, escapeMenuItems, freeChip, freeMenuAction } from "../equipment/escape.mjs";
+import { ensureEscapeFor, escapeEntries, escapeMenuItems, freeChip, freeMenuAction } from "../equipment/escape.mjs";
+import { ensureEscapeTables } from "../lib/escape.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -400,7 +401,8 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** @override */
   async _prepareContext(options) {
     // The wounds tab and the homeland tags read these tables; the first frame is built from what they hold.
-    await Promise.all([ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables()]);
+    // The escape figures are read only where the creature holds an escape condition or targets a web.
+    await Promise.all([ensureWoundTables(), ensureHomelandTables(), ensureEquipmentTables(), ensureEscapeFor(this.actor)]);
     const context = await super._prepareContext(options);
     const actor = this.actor;
     const editable = this.isEditable;
@@ -1111,8 +1113,9 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   }
 
   /** The Paralysis cell's own save, then every way out of each held condition (`escapeMenuItems`). */
-  static #onEscapeMenu(event, target) {
+  static async #onEscapeMenu(event, target) {
     const key = "paralysis";
+    await ensureEscapeTables();
     const items = [
       { kind: "save", icon: "fa-solid fa-dice-d20", label: loc("rail.save", { name: saveLabel(key), target: num(this.actor.system?.saves?.[saveSystemKey(key)]?.value) }) },
       ...escapeMenuItems(this.actor),

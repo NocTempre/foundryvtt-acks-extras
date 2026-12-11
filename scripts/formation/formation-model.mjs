@@ -27,7 +27,9 @@ import { bodyDown, tokenHasStatus, tokenHitPoints } from "../lib/hp-logic.mjs";
 import { canSeeInDark } from "../lib/senses.mjs";
 import { LIGHT_STATE, actorFlagLights, lightLevelOf, magicLights, sceneIsDark, writeActorLights } from "../lib/light.mjs";
 import { isNightNow } from "../lib/world-time.mjs";
-import { conditionValues, speedMath } from "../lib/conditions.mjs";
+import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues, ensureConditionTables, speedMath } from "../lib/conditions.mjs";
+import { packHoldsTable } from "../lib/table-codecs.mjs";
+import { held as tableHeld } from "../lib/tables.mjs";
 import { carriesItem, findCarried } from "../lib/item-model.mjs";
 import { capacityStone, explorationSpeedBearing, movementBearing } from "../lib/capacity.mjs";
 import { ownSpeeds } from "../lib/movement-scales.mjs";
@@ -965,6 +967,42 @@ export function blindedSpeedShare() {
 }
 
 /**
+ * Whether the party's march or its sheet reads the blinded share: the dark
+ * applies (`dark` defaults to the scene's reading) and a member cannot see in
+ * it. The only case the conditions table is read for the party, so a party
+ * with nobody dimmed starts no load.
+ * @param {object} formation
+ * @param {object} [o]
+ * @param {boolean} [o.dark]  as `partySpeed`
+ */
+export function readsBlindedShare(formation, { dark = isPartyInDark(formation) } = {}) {
+  if (!dark) return false;
+  return realMembers(formation).some((member) => {
+    const actor = getMemberActor(member);
+    return !!actor && !canSeeInDark(actor);
+  });
+}
+
+/**
+ * Load the conditions table where the party reads the blinded share
+ * (`readsBlindedShare`), so the read that follows answers from it; resolves at
+ * once otherwise. Never rejects.
+ * @param {object} formation
+ * @param {object} [o]
+ * @param {boolean} [o.dark]  as `partySpeed`
+ * @returns {Promise<void>}
+ */
+export const ensureBlindedShare = (formation, o) => (readsBlindedShare(formation, o) ? ensureConditionTables() : Promise.resolve());
+
+/**
+ * Whether the blinded share can be written from now: the registry holds the
+ * conditions table, or the rules compendium holds none (nothing imported, so a
+ * blank share is the answer and the pace stands). A table the compendium holds
+ * and the registry does not (a load that failed) is neither.
+ */
+const blindedShareWritable = () => tableHeld(CONDITIONS_DOC, [CONDITIONS_TABLE]) || !packHoldsTable(CONDITIONS_DOC, CONDITIONS_TABLE);
+
+/**
  * Whether this member holds the column at nothing: a casualty the party has
  * not left where they fell and none of its Carriers has up. Every reading of
  * the party's pace asks this one.
@@ -994,7 +1032,8 @@ export function partySpeed(formation, { dark = isPartyInDark(formation) } = {}) 
  */
 function marchRows(formation, dark) {
   const load = carriedLoad(formation);
-  const blindShare = blindedSpeedShare() ?? 1;
+  // Read on the first member the dark slows, so a march with nobody dimmed reads no table.
+  let blindShare = null;
   const rows = [];
   for (const member of realMembers(formation)) {
     const actor = getMemberActor(member);
@@ -1013,7 +1052,10 @@ function marchRows(formation, dark) {
     // party by the imported blinded share (RR App. B, Blinded); with none
     // imported the pace stands.
     const dimmed = dark && !canSeeInDark(actor);
-    if (dimmed) speed = Math.floor(Math.round(speed * blindShare * 1e6) / 1e6);
+    if (dimmed) {
+      blindShare ??= blindedSpeedShare() ?? 1;
+      speed = Math.floor(Math.round(speed * blindShare * 1e6) / 1e6);
+    }
     rows.push({ member, actor, speed, combat: () => memberCombat(member, actor, load), dimmed, blindShare });
   }
   return rows;
@@ -1307,7 +1349,12 @@ export async function ensurePartyToken(formation, scene, x, y) {
 export async function syncPartyActorSpeed(formation) {
   const actor = getPartyActor(formation);
   if (!actor) return;
-  const speed = partySpeed(formation);
+  // The speed is written, so a dimmed member's share is loaded first and a
+  // pending table is never written from: a load that failed writes nothing.
+  const dark = isPartyInDark(formation);
+  await ensureBlindedShare(formation, { dark });
+  if (readsBlindedShare(formation, { dark }) && !blindedShareWritable()) return;
+  const speed = partySpeed(formation, { dark });
   const current = actor.system?.movement?.base;
   const updates = {};
   if (current !== speed) {

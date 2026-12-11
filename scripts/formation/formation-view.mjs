@@ -450,7 +450,8 @@ export function buildFormationView(formation) {
         ? (SUMMON_LOST_BADGE[summonLostOf(member, isMemberDeployed(member) ? memberOwnToken(member)?.actor : null)] ?? null)
         : null,
       blind: dark && !canSeeInDark(actor),
-      blindTip: blindTip(),
+      // Read only for a member the dark slows, so a party with nobody dimmed reads no table.
+      blindTip: dark && !canSeeInDark(actor) ? blindTip() : "",
       first: index === 0,
       last: index === formation.members.length - 1,
       roles: ROLE_ORDER.map((role) => ({

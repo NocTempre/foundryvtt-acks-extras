@@ -30,7 +30,8 @@
  * penalty per extra cause is the assembled condition row's `perCause`, read
  * from there and not twice. Both are tables of the rules compendium, read
  * through `optTable`: a seat that has not loaded them reads them blank, so a
- * press, a relay or a settle awaits `ensureEscapeTables` before it reads.
+ * press, a relay, a settle or a draw (a sheet, a menu, a chip) awaits
+ * `ensureEscapeTables` before it reads.
  */
 import { citeOf, ensure, expectTables, optTable } from "./tables.mjs";
 import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues } from "./conditions.mjs";

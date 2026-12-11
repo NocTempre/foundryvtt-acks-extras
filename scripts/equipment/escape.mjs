@@ -163,6 +163,19 @@ export function escapeEntries(actor) {
   return entries;
 }
 
+/**
+ * Load the escape tables where a draw of this creature reads their figures: it
+ * holds an escape condition, or its owner targets a token holding a web it
+ * could free (`freeTargets`). Resolves at once for a creature with neither, so
+ * its sheet starts no load. Never rejects.
+ * @param {Actor} actor
+ * @returns {Promise<void>}
+ */
+export function ensureEscapeFor(actor) {
+  const reads = escapeEntries(actor).length > 0 || (!!actor?.isOwner && freeTargets(actor).length > 0);
+  return reads ? ensureEscapeTables() : Promise.resolve();
+}
+
 /** The roll id of one press. */
 export const escapeRollId = (entry, option) => `${ESCAPE_ROLL}:${entry.id}:${entry.condition}:${option}`;
 
@@ -976,7 +989,8 @@ export function freeChip(freer) {
     label: loc("free.chip"),
     title: loc("free.chipTip", { names: targets.map(({ token }) => token.name).join(", "), page: page("web") }),
     tone: "gold",
-    menu: () => {
+    menu: async () => {
+      await ensureEscapeTables();
       const items = freeMenuItems(freer);
       if (!items.length) ui.notifications?.info(loc("free.none"));
       return items;
@@ -992,7 +1006,8 @@ export function freeChip(freer) {
  * render that re-runs the action to keep an open menu passes no event, and
  * says nothing when no web is left to free.
  */
-export function freeMenuAction(event, target) {
+export async function freeMenuAction(event, target) {
+  if (freeTargets(this.actor).length) await ensureEscapeTables();
   const items = freeMenuItems(this.actor);
   if (!items.length) {
     if (event) ui.notifications?.info(loc("free.none"));
@@ -1222,7 +1237,10 @@ export function installEscape() {
       label: loc("button"),
       title: loc("buttonTip", { condition: held }),
       tone: "gold",
-      menu: () => escapeMenuItems(actor),
+      menu: async () => {
+        await ensureEscapeTables();
+        return escapeMenuItems(actor);
+      },
       onPick: (pick, event) => rollEscapeId(actor, pick.id, { event }),
     });
   });

@@ -177,7 +177,7 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
    * chip sits in clips what overflows it, so the menu hangs from the window
    * root. A pick runs the chip's own `onPick`.
    */
-  static #onBandChip(event, target) {
+  static async #onBandChip(event, target) {
     const chip = this.#featureChips.find((c) => c.id === target.dataset.chip);
     this.#closeChipMenu();
     if (chip?.onPress) {
@@ -186,8 +186,9 @@ export class FollowerCardSheet extends foundry.applications.api.HandlebarsApplic
         .catch((err) => console.error(`${MODULE_ID} | the ${chip.id} chip failed`, err));
       return;
     }
-    const items = chip?.menu?.() ?? [];
+    const items = (await chip?.menu?.()) ?? [];
     if (!items.length) return;
+    this.#closeChipMenu();
     const open = openFrameMenu(target, items, (pick, ev) => chip.onPick(pick, ev), {
       placement: "under",
       host: this.element,

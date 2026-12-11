@@ -46,7 +46,7 @@ export const FOLLOWER_CARD_TEMPLATE =`modules/${MODULE_ID}/templates/lib/followe
  *
  * `ctx.bandChips` starts empty: on the card window's own render (`ctx.interactive`)
  * a handler pushes `{id, icon, label, title, tone, attrs, menu, onPick, onPress}`
- * for a control of its own in the title band. `menu()` returns the items of the
+ * for a control of its own in the title band. `menu()` returns, or resolves to, the items of the
  * menu the chip opens (`openFrameMenu`'s shape); `onPick(item, event)` runs for
  * the one picked. A chip with `onPress(event)` has no menu: the press runs it
  * (it may be async; a rejection is logged). `attrs` is raw attribute text for
