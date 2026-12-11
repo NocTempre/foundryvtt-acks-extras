@@ -4720,3 +4720,15 @@ The owner's "Should be blind read, not fingerprint" governs this slice, as it do
 - **The claim loop asks whether a book is open with `.has`** (ruling B). The only two `sessionDocs.set` sites, both in `module.mjs`, store an object `{doc, title}`, so `.has` and `!!.get` agree on every input. Rows M319 and M301 leave and M202 shrinks to a records row.
 
 **Cost.** A price grid's only guard is still its fit. A page-furniture line at a price grid's seam would become a section name with no warning (T-1300). At 20 pages' offset both price grids are found as the only fit in the book.
+
+## 2026-12-11 — The ratchet backlog runs its three cheap waves, and a touched row migrates in the change that touches it
+
+The owner, shown the backlog's price, chose "Cheap waves + migrate as touched". Asked to waive M197's move for the dead gear code in `bindClass`, the owner answered: "The point of the ratchet is when encountered, that's when to do the work... why always starting with a waiver request?" Example: the gear-parser deletion lands with M197's migration, not under `unmoved`.
+
+**Ruled.**
+- **Scheduled work is W1, L and W27** of `docs/wip/20261210-importer-ratchet-plan.md`. Every other row migrates in the change that touches its symbol, as the 2026-11-30 ruling ("Rolling change with a backlog to address when capacity is available") had it.
+- **A `touch` refusal is the cue to do that row's migration in the change.** It is not answered by asking the owner for `unmoved`.
+
+**New evidence.** The price, about 97 sessions summed and planned as 120 for all 28 waves, only two of which touch caching. The owner's "review the ruling, if it was a work pause, that has lifted" (2026-12-10) was given without it, and the orchestrator had read that as scheduling every wave, in the plan rather than in an entry here.
+
+**Cost.** A row no change touches stays listed, and the caching rows (the saved-text store, M193) wait on a change that needs them.
