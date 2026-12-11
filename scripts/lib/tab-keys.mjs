@@ -14,6 +14,11 @@
  * A window's part is redrawn whole on each render, so the call belongs in
  * `_onRender`. Foundry-free: it reads no global and tells nodes by the
  * methods it calls, never by `instanceof`.
+ *
+ * `keyboardButtons` is the same reach for a window that is not a `<form>`:
+ * core's `KeyboardManager` takes a `<button>` as holding the keyboard only
+ * inside a form, so Space on a button of any other window runs core's pause
+ * keybinding, which cancels the press.
  */
 
 /**
@@ -35,4 +40,27 @@ export function keyboardTabs(root) {
       event.currentTarget.click();
     });
   }
+}
+
+/** The windows `keyboardButtons` already listens on, so a second call over one root adds no second listener. */
+const GUARDED_ROOTS = new WeakSet();
+
+/**
+ * Let every `<button>` of a window that is not a form take Space as a press.
+ * Core's keyboard manager runs its keybindings from a button outside a form
+ * (Space pauses the game and cancels the press), so each button is marked
+ * `data-keyboard-focus` as it takes focus. One listener on the persistent
+ * window root covers every redraw of its parts; a second call over the same
+ * root adds nothing.
+ *
+ * @param {Element|null|undefined} root  The window's element, which outlives its parts' redraws.
+ */
+export function keyboardButtons(root) {
+  if (!root || typeof root.addEventListener !== "function" || GUARDED_ROOTS.has(root)) return;
+  GUARDED_ROOTS.add(root);
+  root.addEventListener("focusin", event => {
+    const el = event.target;
+    if (String(el?.tagName).toLowerCase() !== "button" || el.hasAttribute("data-keyboard-focus")) return;
+    el.setAttribute("data-keyboard-focus", "true");
+  });
 }

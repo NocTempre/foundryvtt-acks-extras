@@ -1,6 +1,7 @@
 /* global game, foundry, fromUuidSync, Hooks, document */
 import { atTypeScale, elementOf, escape as esc, makeLoc } from "../lib/util.mjs";
 import { PressFocus } from "../lib/press-focus.mjs";
+import { keyboardButtons } from "../lib/tab-keys.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import {
@@ -177,6 +178,8 @@ export default class SkillAuditApp extends WatchMixin(HandlebarsApplicationMixin
     super._attachFrameListeners();
     const root = this.element;
     root.addEventListener("click", (event) => this.#press.note(event.target, root), { capture: true });
+    // The window is no form, so core's keybindings would take Space from a ruling's toggle.
+    keyboardButtons(root);
   }
 
   /**

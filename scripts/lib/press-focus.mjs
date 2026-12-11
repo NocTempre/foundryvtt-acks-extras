@@ -36,12 +36,13 @@ const isElement = (node) => !!node && node.nodeType === 1;
 /**
  * The attributes that name a control among its siblings: its `data-*` set,
  * less the tooltip pair, whose text is assembled at render and so differs
- * between the press and its re-render. Sorted into one string so two controls
- * compare by `===`.
+ * between the press and its re-render, and `keyboardFocus`, which lib/tab-keys
+ * sets on a control as it takes focus and so is on the pressed control and not
+ * on its fresh successor. Sorted into one string so two controls compare by `===`.
  */
 function identity(el) {
   return Object.entries(el.dataset ?? {})
-    .filter(([key]) => !key.startsWith("tooltip"))
+    .filter(([key]) => !key.startsWith("tooltip") && key !== "keyboardFocus")
     .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([key, value]) => `${key}=${value}`)
     .join("\u0000");
