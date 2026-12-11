@@ -19,7 +19,6 @@ import { pressEntry } from "../entry-press.mjs";
 import * as classMeta from "../transforms/class-meta-records.mjs";
 import { getDoc, hasDoc } from "../../lib/tables.mjs";
 import { slug } from "../../lib/vocab.mjs";
-import { takeProse } from "../table-extract.mjs";
 import { materializeTemplates } from "../../classes/template-packages.mjs";
 import { RACE_TYPE } from "../../classes/constants.mjs";
 import { spellNameKey, splitSpellNames, titleIndex } from "../../magic/spell-names.mjs";
@@ -456,24 +455,6 @@ export async function laddersFromSpec(spec, { pageCache = null } = {}) {
 }
 
 /**
- * How many copies of its ability a fixed award stands for, read from the
- * class's own page text by the award's `copies` locator: a pattern with one
- * capture group, and the `take` that reads that capture (default `wordInt`,
- * the importer's number-word reader). The count is the reader's own; the
- * register holds only where it sits. An award with no locator is one copy
- * (`read` false, nothing was asked); a locator that reads nothing, or a count
- * of one or less, is one copy too, and `read` says whether the page answered.
- * @returns {{count: number, read: boolean}}
- */
-export function awardCopies(award, body) {
-  const loc = award?.copies;
-  if (!loc?.pattern || !body) return { count: 1, read: false };
-  const m = new RegExp(loc.pattern, "i").exec(body);
-  const n = m?.[1] == null ? undefined : takeProse(String(m[1]).toLowerCase(), loc.take ?? "wordInt");
-  return Number.isInteger(n) && n >= 1 ? { count: n, read: true } : { count: 1, read: false };
-}
-
-/**
  * A class name carrying the edition it is printed in ("Name (ACKS I)"), so a
  * class printed in two editions holds two documents a name can tell apart. A
  * class with no edition keeps its name.
@@ -720,11 +701,12 @@ export function bindClass(
 
   // Award grant levels resolve from the reader's own page text; a pattern
   // that finds nothing leaves the award visible with its level unresolved. A
-  // recipe that states `facts` has read the text already, and none is read here.
+  // recipe that states `facts` has read the text already (`awardAt`, the level and
+  // the copies each award's spans state), and none is read here.
   const awardBody = stated ? "" : body;
-  const awards = (entry.awards ?? []).flatMap((a) => {
-    let atLevel = a.starting ? 1 : null;
-    if (atLevel == null && a.from?.pattern && awardBody) {
+  const awards = (entry.awards ?? []).flatMap((a, i) => {
+    let atLevel = a.starting ? 1 : (stated ? (recipe.awardAt?.[i]?.atLevel ?? null) : null);
+    if (atLevel == null && !stated && a.from?.pattern && awardBody) {
       const m = new RegExp(a.from.pattern).exec(awardBody);
       if (m?.[1] != null) atLevel = parseInt(m[1], 10);
     }
@@ -748,8 +730,11 @@ export function bindClass(
     }
     // A pattern that finds nothing parks the award at level 0: visible, never
     // auto-granted. An award that stands for several copies of its ability
-    // lists one rung per copy; the grant path counts same-ref rungs.
-    const { count, read: counted } = awardCopies(a, awardBody);
+    // lists one rung per copy (its `copies` span, read by the recipe); the grant
+    // path counts same-ref rungs.
+    const copies = stated ? (recipe.awardAt?.[i]?.copies ?? null) : null;
+    const count = copies ?? 1;
+    const counted = copies !== null;
     const note =
       atLevel == null ? "level unresolved" : a.copies && !counted ? "rank count not read; one is granted" : (a.note ?? "");
     return Array.from({ length: count }, () => ({
@@ -852,7 +837,8 @@ export function bindClass(
       name: named?.name ?? "",
       annotation: named?.annotation ?? "",
       caste: String(row.cells.caste ?? "").trim(),
-      abilities: tokenizeProfs(row.cells.proficiencies, tplMenu),
+      // A recipe's class takes its rows' abilities from `templateProfs`, and the cell is read for none.
+      abilities: stated ? [] : tokenizeProfs(row.cells.proficiencies, tplMenu),
       items: [],
       spells: [],
       gp: 0,

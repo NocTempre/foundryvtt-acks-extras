@@ -28,7 +28,7 @@ import { LABELLED_FIELDS, fieldProblem, noteProblem } from "../../scripts/import
 import { MAGIC_CATEGORIES, coreTypeOf } from "../../scripts/importer/importing/magic-items.mjs";
 import { FACTION_KINDS, RELATION_STANCES } from "../../scripts/factions/constants.mjs";
 import {
-  KEY_NUMBER, ORDINAL_KINDS, awardCopiesProblems, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems,
+  KEY_NUMBER, ORDINAL_KINDS, bareKey, domainProblems, erratumProblems, errataIdsOf, isolationProblems, lairOfProblems, magicItemKeyProblems, magicItemPairProblems, magicItemProblems, marketColumnProblems, ordinalProblems, pairProblems, partyProblems, regionInputProblems, regionMapProblems, regionShares, profListSpanProblems, replacementProblems, rowMetaProblems,
   routeKeyProblems, sceneLinkProblems, scenePartProblems, siteProblems, spaceProblems, terrainKeyProblems,
 } from "./register-rules.mjs";
 
@@ -903,7 +903,6 @@ for (const dirent of fs.existsSync(REGISTER) ? fs.readdirSync(REGISTER, { withFi
         }
       }
       for (const [name, t] of Object.entries(e.class?.tables ?? {})) checkColQualifiers(t.cols, id, `table "${name}"`);
-      for (const problem of awardCopiesProblems(e)) err(problem);
       if (e.kind === "kind.rolltable") checkRollTable(e, id);
       for (const problem of specConditionProblems([...(e.effects ?? []), ...(e.rolls ?? [])])) err(`${id}: ${problem}`);
       if (e.kind === "kind.spell") for (const problem of spellExtractionProblems({ effects: e.effects, values: e.values })) err(`${id}: ${problem}`);

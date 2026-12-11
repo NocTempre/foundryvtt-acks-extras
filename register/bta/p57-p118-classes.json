@@ -18,6 +18,7 @@
     "icon": "icons/sundries/flags/banner-worn-green.webp",
     "class": {
       "key": "dwarvenDelver",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -125,22 +126,63 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 1515, 1531],
+        "gains": {
+          "start": [["body", 7596, 7601], ["body", 7655, 7662]],
+          "later": [
+            { "kind": ["body", 7734, 7739], "at": [["body", 7754, 7755], ["body", 7761, 7762]] },
+            { "kind": ["body", 7797, 7804], "at": [["body", 7819, 7820], ["body", 7826, 7827]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 6416, 6457], "names": [[6434, 6440], [6443, 6451]] },
+          ["body", 6542, 6548],
+          ["body", 6550, 6555],
+          ["body", 6561, 6567]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 62
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 62,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 21] },
+          { "name": [23, 37] },
+          { "name": [39, 51] },
+          { "name": [53, 68] },
+          { "name": [70, 85], "selection": [87, 105] },
+          { "name": [108, 121] },
+          { "name": [123, 138] },
+          { "name": [140, 155] },
+          { "name": [157, 171] },
+          { "name": [173, 187] },
+          { "name": [189, 208] },
+          { "name": [210, 224] },
+          { "name": [226, 233] },
+          { "name": [235, 249] },
+          { "name": [251, 261] },
+          { "name": [263, 279] },
+          { "name": [281, 292] },
+          { "name": [294, 301] },
+          { "name": [303, 314] },
+          { "name": [316, 324] },
+          { "name": [326, 333] },
+          { "name": [335, 345] },
+          { "name": [347, 360] },
+          { "name": [362, 370] },
+          { "name": [372, 384] },
+          { "name": [386, 394] },
+          { "name": [396, 410] },
+          { "name": [412, 426] },
+          { "name": [428, 440] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
-        {
-          "ref": "def.skill.backstabbing",
-          "starting": true
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
+        { "ref": "def.skill.backstabbing", "starting": true },
         {
           "ref": "def.prof.endurance",
           "starting": true,
@@ -151,41 +193,18 @@
           "starting": true,
           "note": "Expert Caving — The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.skill.shadowySenses",
-          "starting": true
-        },
-        {
-          "ref": "def.skill.hiding",
-          "starting": true
-        },
-        {
-          "ref": "def.skill.sneaking",
-          "starting": true
-        },
-        {
-          "ref": "def.skill.climbing",
-          "starting": true
-        },
-        {
-          "ref": "def.skill.searching",
-          "starting": true
-        },
-        {
-          "ref": "def.skill.listening",
-          "starting": true
-        },
+        { "ref": "def.skill.shadowySenses", "starting": true },
+        { "ref": "def.skill.hiding", "starting": true },
+        { "ref": "def.skill.sneaking", "starting": true },
+        { "ref": "def.skill.climbing", "starting": true },
+        { "ref": "def.skill.searching", "starting": true },
+        { "ref": "def.skill.listening", "starting": true },
         {
           "ref": "def.prof.naturalism",
           "starting": true,
           "note": "Underdark Lore — The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.delverRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.delverRenown", "at": ["body", 5832, 5833] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -244,6 +263,26 @@
         ],
         "skips": [{ "at": 0 }, { "at": 25 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 16] }],
+        [{ "name": [0, 8] }, { "name": [9, 19] }],
+        [{ "name": [0, 14] }, { "name": [15, 24] }],
+        [{ "name": [0, 7] }, { "name": [8, 15] }],
+        [{ "name": [0, 16] }, { "name": [17, 32] }],
+        [{ "name": [0, 12] }, { "name": [13, 23] }],
+        [{ "name": [0, 14] }, { "name": [15, 23] }],
+        [{ "name": [0, 9] }, { "name": [10, 16] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 15] }],
+        [{ "name": [0, 15] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 9] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -456,6 +495,7 @@
     "icon": "icons/sundries/flags/banner-symbol-axe-red.webp",
     "class": {
       "key": "dwarvenEarthforger",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -549,38 +589,69 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 22, 25]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 5] }],
+        "cleave": ["body", 1565, 1575],
+        "gains": {
+          "start": [["body", 13666, 13671], ["body", 13726, 13733]],
+          "later": [
+            { "kind": ["body", 13805, 13810], "at": [["body", 13825, 13826], ["body", 13832, 13833]] },
+            { "kind": ["body", 13868, 13875], "at": [["body", 13890, 13891], ["body", 13897, 13898]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 7066, 7107], "names": [[7084, 7090], [7093, 7101]] },
+          ["body", 7192, 7198],
+          ["body", 7200, 7205],
+          ["body", 7211, 7217]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 66
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 66,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 18] },
+          { "name": [20, 34] },
+          { "name": [36, 48] },
+          { "name": [50, 69] },
+          { "name": [71, 90] },
+          { "name": [92, 97] },
+          { "name": [99, 112] },
+          { "name": [114, 123] },
+          { "name": [125, 138] },
+          { "name": [140, 155] },
+          { "name": [157, 169] },
+          { "name": [171, 180] },
+          { "name": [182, 193] },
+          { "name": [195, 209] },
+          { "name": [211, 218] },
+          { "name": [220, 239] },
+          { "name": [241, 250] },
+          { "name": [252, 266] },
+          { "name": [268, 279] },
+          { "name": [281, 300] },
+          { "name": [302, 318] },
+          { "name": [320, 331] },
+          { "name": [333, 343] },
+          { "name": [345, 356] },
+          { "name": [358, 375] },
+          { "name": [377, 388] },
+          { "name": [390, 401] },
+          { "name": [403, 416] },
+          { "name": [418, 435] },
+          { "name": [437, 456] },
+          { "name": [458, 472] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
-        {
-          "ref": "def.power.dwarvenThroatSinging",
-          "starting": true
-        },
-        {
-          "ref": "def.power.gnosticMagic",
-          "starting": true
-        },
-        {
-          "ref": "def.power.deepKnowledge",
-          "starting": true
-        },
-        {
-          "ref": "def.power.extemporaneousInvocations",
-          "starting": true
-        },
-        {
-          "ref": "def.power.trinketsOfPower",
-          "starting": true
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
+        { "ref": "def.power.dwarvenThroatSinging", "starting": true },
+        { "ref": "def.power.gnosticMagic", "starting": true },
+        { "ref": "def.power.deepKnowledge", "starting": true },
+        { "ref": "def.power.extemporaneousInvocations", "starting": true },
+        { "ref": "def.power.trinketsOfPower", "starting": true },
         {
           "ref": "def.power.earthforgerSigil",
           "starting": true,
@@ -600,48 +671,19 @@
         },
         {
           "ref": "def.power.earthforgerSigil",
-          "from": {
-            "pattern": "Greater\\s*Sigil\\s*Feature\\s*\\((\\d+)"
-          },
+          "at": ["body", 4375, 4376],
           "note": "The chosen sigil deepens."
         },
         {
           "ref": "def.power.earthforgerSigil",
-          "from": {
-            "pattern": "Master\\s*Sigil\\s*Feature\\s*\\((\\d+)"
-          },
+          "at": ["body", 5680, 5681],
           "note": "The chosen sigil deepens again."
         },
-        {
-          "ref": "def.power.greaterGnosis",
-          "from": {
-            "pattern": "Greater\\s*Gnosis\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.masterGnosis",
-          "from": {
-            "pattern": "Master\\s*Gnosis\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.minorMagicalResearch",
-          "from": {
-            "pattern": "Minor\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.earthforgerRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.greaterGnosis", "at": ["body", 4458, 4459] },
+        { "ref": "def.power.masterGnosis", "at": ["body", 5763, 5764] },
+        { "ref": "def.power.minorMagicalResearch", "at": ["body", 5583, 5584] },
+        { "ref": "def.power.majorMagicalResearch", "at": ["body", 6078, 6079] },
+        { "ref": "def.power.earthforgerRenown", "at": ["body", 6221, 6222] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -679,6 +721,66 @@
         ],
         "skips": [{ "at": 0 }, { "at": 19 }, { "at": 33, "n": 3 }, { "at": 41, "n": 2 }]
       },
+      "templateProfs": [
+        [
+          { "name": [0, 13] },
+          { "name": [14, 22] },
+          { "name": [23, 34], "selection": [36, 44] },
+          { "name": [46, 55], "selection": [57, 69], "rank": [71, 72] }
+        ],
+        [
+          { "name": [0, 17] },
+          { "name": [18, 25] },
+          { "name": [26, 37], "selection": [39, 47] },
+          { "name": [49, 58], "selection": [60, 75], "rank": [77, 78] }
+        ],
+        [
+          { "name": [0, 13] },
+          { "name": [14, 19], "selection": [21, 28] },
+          { "name": [30, 41], "selection": [43, 51] },
+          { "name": [53, 62], "selection": [64, 74], "rank": [76, 77] }
+        ],
+        [
+          { "name": [0, 14] },
+          { "name": [15, 22] },
+          { "name": [23, 34], "selection": [36, 44] },
+          { "name": [46, 55], "selection": [57, 67], "rank": [69, 70] }
+        ],
+        [
+          { "name": [0, 19] },
+          { "name": [20, 37] },
+          { "name": [38, 49], "selection": [51, 59] },
+          { "name": [61, 70], "selection": [72, 84], "rank": [86, 87] }
+        ],
+        [
+          { "name": [0, 11] },
+          { "name": [12, 22] },
+          { "name": [23, 34], "selection": [36, 44] },
+          { "name": [46, 55], "selection": [57, 63], "rank": [65, 66] }
+        ],
+        [
+          { "name": [0, 11] },
+          { "name": [12, 31] },
+          { "name": [32, 43], "selection": [45, 53] },
+          { "name": [55, 64], "selection": [66, 73], "rank": [75, 76] }
+        ],
+        [
+          { "name": [0, 11] },
+          { "name": [12, 21] },
+          { "name": [22, 33], "selection": [35, 43] },
+          { "name": [45, 54], "selection": [56, 71], "rank": [73, 74] }
+        ]
+      ],
+      "templateNames": [
+        [{ "name": [0, 21] }],
+        [{ "name": [0, 28] }],
+        [{ "name": [0, 25] }],
+        [{ "name": [0, 31] }],
+        [{ "name": [0, 23] }],
+        [{ "name": [0, 26] }],
+        [{ "name": [0, 24] }],
+        [{ "name": [0, 24] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -849,6 +951,7 @@
     "icon": "icons/sundries/flags/banner-pink.webp",
     "class": {
       "key": "dwarvenExcavator",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -940,27 +1043,66 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 22, 25]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 2168, 2184],
+        "gains": {
+          "start": [["body", 10252, 10257], ["body", 10311, 10318]],
+          "later": [
+            { "kind": ["body", 10390, 10395], "at": [["body", 10410, 10411], ["body", 10417, 10418]] },
+            { "kind": ["body", 10453, 10460], "at": [["body", 10475, 10476], ["body", 10482, 10483]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 9376, 9417], "names": [[9394, 9400], [9403, 9411]] },
+          ["body", 9502, 9508],
+          ["body", 9510, 9515],
+          ["body", 9521, 9527]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 69
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 69,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 20] },
+          { "name": [22, 36] },
+          { "name": [38, 46] },
+          { "name": [48, 63] },
+          { "name": [65, 80], "selection": [82, 121] },
+          { "name": [124, 131] },
+          { "name": [133, 146] },
+          { "name": [148, 163] },
+          { "name": [165, 180] },
+          { "name": [182, 196] },
+          { "name": [198, 212] },
+          { "name": [214, 233] },
+          { "name": [235, 249] },
+          { "name": [251, 261] },
+          { "name": [263, 270] },
+          { "name": [272, 288] },
+          { "name": [290, 304] },
+          { "name": [306, 316] },
+          { "name": [318, 334] },
+          { "name": [336, 343] },
+          { "name": [345, 362] },
+          { "name": [364, 375] },
+          { "name": [377, 384] },
+          { "name": [386, 394] },
+          { "name": [396, 410] },
+          { "name": [412, 426] },
+          { "name": [428, 440] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
         {
           "ref": "def.prof.caving",
           "starting": true,
           "note": "Expert Caving — The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.loadbearing",
-          "starting": true
-        },
+        { "ref": "def.power.loadbearing", "starting": true },
         {
           "ref": "def.prof.labor",
           "starting": true,
@@ -971,45 +1113,17 @@
           "starting": true,
           "note": "The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.pyroclastics",
-          "starting": true
-        },
-        {
-          "ref": "def.skill.dowsing",
-          "from": {
-            "pattern": "Dowsing\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.mineManagement",
-          "from": {
-            "pattern": "Mine\\s*Management\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.pyroclastics", "starting": true },
+        { "ref": "def.skill.dowsing", "at": ["body", 5601, 5602] },
+        { "ref": "def.power.mineManagement", "at": ["body", 7162, 7163] },
         {
           "ref": "def.prof.engineering",
-          "from": {
-            "pattern": "Engineering\\s*\\((\\d+)"
-          },
-          "copies": {
-            "pattern": "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Engineering\\s*proficiency[^)]{0,6}\\)",
-            "take": "wordInt"
-          },
+          "at": ["body", 7566, 7567],
+          "copies": ["body", 7968, 7972],
           "note": "The class power stands for several ranks of the proficiency; the award's level and its rank count are read from the spread, and it grants that many."
         },
-        {
-          "ref": "def.power.industrialism",
-          "from": {
-            "pattern": "Industrialism\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.excavatorRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.industrialism", "at": ["body", 8024, 8025] },
+        { "ref": "def.power.excavatorRenown", "at": ["body", 8298, 8299] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -1052,6 +1166,26 @@
         ],
         "skips": [{ "at": 0 }, { "at": 48 }, { "at": 74, "n": 2 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 14] }, { "name": [15, 23] }],
+        [{ "name": [0, 7] }, { "name": [8, 17] }],
+        [{ "name": [0, 8] }, { "name": [9, 18] }],
+        [{ "name": [0, 14], "selection": [16, 30] }, { "name": [32, 39] }],
+        [{ "name": [0, 12], "selection": [14, 22] }, { "name": [24, 38] }],
+        [{ "name": [0, 16], "selection": [18, 28] }, { "name": [30, 47] }],
+        [{ "name": [0, 14] }, { "name": [15, 22] }],
+        [{ "name": [0, 7] }, { "name": [8, 15] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 5] }],
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 11] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -1243,6 +1377,7 @@
     "icon": "icons/sundries/flags/banner-worn-red.webp",
     "class": {
       "key": "dwarvenFurnacewife",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -1336,70 +1471,75 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 22, 25], ["keyAttribute", 27, 30]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 1842, 1852],
+        "gains": {
+          "start": [["body", 9314, 9319], ["body", 9374, 9381]],
+          "later": [
+            { "kind": ["body", 9453, 9458], "at": [["body", 9473, 9474], ["body", 9480, 9481]] },
+            { "kind": ["body", 9516, 9523], "at": [["body", 9538, 9539], ["body", 9545, 9546]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 8435, 8476], "names": [[8453, 8459], [8462, 8470]] },
+          ["body", 8561, 8567],
+          ["body", 8569, 8574],
+          ["body", 8580, 8586]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 72
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 72,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 18] },
+          { "name": [20, 34] },
+          { "name": [36, 39] },
+          { "name": [41, 60] },
+          { "name": [62, 81] },
+          { "name": [83, 88] },
+          { "name": [90, 103] },
+          { "name": [105, 114] },
+          { "name": [116, 129] },
+          { "name": [131, 146] },
+          { "name": [148, 160] },
+          { "name": [162, 171] },
+          { "name": [173, 187] },
+          { "name": [189, 196] },
+          { "name": [198, 217] },
+          { "name": [219, 228] },
+          { "name": [230, 244] },
+          { "name": [246, 261] },
+          { "name": [263, 274] },
+          { "name": [276, 295] },
+          { "name": [297, 310] },
+          { "name": [312, 322] },
+          { "name": [324, 341] },
+          { "name": [343, 359] },
+          { "name": [361, 372] },
+          { "name": [374, 385] },
+          { "name": [387, 399] },
+          { "name": [401, 414] },
+          { "name": [416, 433] },
+          { "name": [435, 448] },
+          { "name": [450, 464] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
-        {
-          "ref": "def.power.dwarvenThroatSinging",
-          "starting": true
-        },
-        {
-          "ref": "def.power.fieryResistance",
-          "starting": true
-        },
-        {
-          "ref": "def.power.crafting",
-          "starting": true
-        },
-        {
-          "ref": "def.power.gnosticMagic",
-          "starting": true
-        },
-        {
-          "ref": "def.power.fieryTorch",
-          "starting": true
-        },
-        {
-          "ref": "def.power.fieryCauterization",
-          "starting": true
-        },
-        {
-          "ref": "def.power.trinketsOfPower",
-          "starting": true
-        },
-        {
-          "ref": "def.power.fieryAura",
-          "from": {
-            "pattern": "Fiery\\s*Aura\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.fieryBlessing",
-          "from": {
-            "pattern": "Fiery\\s*Blessing\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.majorMagicalResearch",
-          "from": {
-            "pattern": "Major\\s*Magical\\s*Research\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.furnacewifeRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
+        { "ref": "def.power.dwarvenThroatSinging", "starting": true },
+        { "ref": "def.power.fieryResistance", "starting": true },
+        { "ref": "def.power.crafting", "starting": true },
+        { "ref": "def.power.gnosticMagic", "starting": true },
+        { "ref": "def.power.fieryTorch", "starting": true },
+        { "ref": "def.power.fieryCauterization", "starting": true },
+        { "ref": "def.power.trinketsOfPower", "starting": true },
+        { "ref": "def.power.fieryAura", "at": ["body", 6409, 6410] },
+        { "ref": "def.power.fieryBlessing", "at": ["body", 7373, 7374] },
+        { "ref": "def.power.majorMagicalResearch", "at": ["body", 7753, 7754] },
+        { "ref": "def.power.furnacewifeRenown", "at": ["body", 7825, 7826] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -1437,6 +1577,38 @@
         ],
         "skips": [{ "at": 0 }, { "at": 19 }, { "at": 33, "n": 3 }, { "at": 41, "n": 2 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 13] }, { "name": [14, 22] }, { "name": [23, 28], "selection": [30, 46] }],
+        [
+          { "name": [0, 8] },
+          { "name": [9, 20], "selection": [22, 34] },
+          { "name": [36, 41], "selection": [43, 50] }
+        ],
+        [{ "name": [0, 12] }, { "name": [13, 21] }, { "name": [22, 27], "selection": [29, 37] }],
+        [{ "name": [0, 15] }, { "name": [16, 23] }, { "name": [24, 29], "selection": [31, 44] }],
+        [
+          { "name": [0, 12], "selection": [14, 18] },
+          { "name": [20, 32] },
+          { "name": [33, 38], "selection": [40, 54] }
+        ],
+        [
+          { "name": [0, 16], "selection": [18, 28] },
+          { "name": [30, 44] },
+          { "name": [45, 50], "selection": [52, 67] }
+        ],
+        [{ "name": [0, 13] }, { "name": [14, 23] }, { "name": [24, 29], "selection": [31, 45] }],
+        [{ "name": [0, 19] }, { "name": [20, 30] }, { "name": [31, 36], "selection": [38, 50] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 12] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -1625,6 +1797,7 @@
     "icon": "icons/sundries/flags/banner-flag-pirate.webp",
     "class": {
       "key": "dwarvenFury",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -1720,37 +1893,68 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 1868, 1879],
+        "gains": {
+          "start": [["body", 8094, 8099], ["body", 8153, 8160]],
+          "later": [
+            {
+              "kind": ["body", 8232, 8237],
+              "at": [["body", 8252, 8253], ["body", 8256, 8257], ["body", 8260, 8261], ["body", 8268, 8270]]
+            },
+            { "kind": ["body", 8305, 8312], "at": [["body", 8327, 8328], ["body", 8334, 8335]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 7227, 7268], "names": [[7245, 7251], [7254, 7262]] },
+          ["body", 7353, 7359],
+          ["body", 7361, 7366],
+          ["body", 7372, 7378]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 75
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 75,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 25] },
+          { "name": [27, 33] },
+          { "name": [35, 50] },
+          { "name": [52, 67], "selection": [69, 117] },
+          { "name": [120, 127] },
+          { "name": [129, 144] },
+          { "name": [146, 161] },
+          { "name": [163, 172] },
+          { "name": [174, 185] },
+          { "name": [187, 201] },
+          { "name": [203, 211] },
+          { "name": [213, 227] },
+          { "name": [229, 248] },
+          { "name": [250, 264] },
+          { "name": [266, 276] },
+          { "name": [278, 292] },
+          { "name": [294, 301] },
+          { "name": [303, 320] },
+          { "name": [322, 336] },
+          { "name": [338, 349] },
+          { "name": [351, 368] },
+          { "name": [370, 385] },
+          { "name": [387, 401] },
+          { "name": [403, 415] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.fleshRunes",
-          "starting": true
-        },
-        {
-          "ref": "def.power.fightingFury",
-          "starting": true
-        },
+        { "ref": "def.power.fleshRunes", "starting": true },
+        { "ref": "def.power.fightingFury", "starting": true },
         {
           "ref": "def.prof.intimidation",
           "starting": true,
           "note": "The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.savageResilience",
-          "starting": true
-        },
-        {
-          "ref": "def.power.superiorFleshRunes",
-          "from": {
-            "pattern": "Superior\\s*Flesh-Runes\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.savageResilience", "starting": true },
+        { "ref": "def.power.superiorFleshRunes", "at": ["body", 6914, 6916] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -1790,6 +1994,26 @@
         ],
         "skips": [{ "at": 0 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 14] }, { "name": [15, 20], "selection": [22, 29] }],
+        [{ "name": [0, 15] }, { "name": [16, 22] }],
+        [{ "name": [0, 12], "selection": [14, 18] }, { "name": [20, 29] }],
+        [{ "name": [0, 15] }, { "name": [16, 30] }],
+        [{ "name": [0, 14], "selection": [16, 27] }, { "name": [29, 38] }],
+        [{ "name": [0, 9] }, { "name": [10, 21], "selection": [23, 39] }],
+        [{ "name": [0, 15] }, { "name": [16, 33] }],
+        [{ "name": [0, 7] }, { "name": [8, 14] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 13] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -1961,6 +2185,7 @@
     "icon": "icons/sundries/flags/banner-blue.webp",
     "class": {
       "key": "dwarvenMachinist",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -2068,53 +2293,76 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 22, 25]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 1788, 1804],
+        "gains": {
+          "start": [["body", 10739, 10744], ["body", 10799, 10806]],
+          "later": [
+            { "kind": ["body", 10878, 10883], "at": [["body", 10898, 10899], ["body", 10905, 10906]] },
+            { "kind": ["body", 10941, 10948], "at": [["body", 10963, 10964], ["body", 10970, 10971]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 9864, 9905], "names": [[9882, 9888], [9891, 9899]] },
+          ["body", 9990, 9996],
+          ["body", 9998, 10003],
+          ["body", 10009, 10015]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 78
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 78,
+        "spans": [
+          { "name": [0, 7] },
+          { "name": [9, 23] },
+          { "name": [25, 28] },
+          { "name": [30, 40] },
+          { "name": [42, 48] },
+          { "name": [50, 55] },
+          { "name": [57, 72] },
+          { "name": [74, 89] },
+          { "name": [91, 104] },
+          { "name": [106, 113] },
+          { "name": [115, 134] },
+          { "name": [136, 145] },
+          { "name": [147, 160] },
+          { "name": [162, 171] },
+          { "name": [173, 184] },
+          { "name": [186, 197] },
+          { "name": [199, 218] },
+          { "name": [220, 227] },
+          { "name": [229, 245] },
+          { "name": [247, 269] },
+          { "name": [271, 288] },
+          { "name": [290, 300] },
+          { "name": [302, 318] },
+          { "name": [320, 331] },
+          { "name": [333, 339] },
+          { "name": [341, 351] },
+          { "name": [353, 362] },
+          { "name": [364, 373] },
+          { "name": [375, 387] },
+          { "name": [389, 397] },
+          { "name": [399, 413] },
+          { "name": [415, 427] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
-        {
-          "ref": "def.power.crafting",
-          "starting": true
-        },
-        {
-          "ref": "def.power.ballisticsExpertise",
-          "starting": true
-        },
-        {
-          "ref": "def.power.designBuildAndRepairAutomatons",
-          "starting": true
-        },
-        {
-          "ref": "def.power.mechanicKnowledge",
-          "starting": true
-        },
-        {
-          "ref": "def.power.personalAutomaton",
-          "starting": true
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
+        { "ref": "def.power.crafting", "starting": true },
+        { "ref": "def.power.ballisticsExpertise", "starting": true },
+        { "ref": "def.power.designBuildAndRepairAutomatons", "starting": true },
+        { "ref": "def.power.mechanicKnowledge", "starting": true },
+        { "ref": "def.power.personalAutomaton", "starting": true },
         {
           "ref": "def.prof.siegeEngineering",
           "starting": true,
-          "copies": {
-            "pattern": "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Siege\\s*Engineering\\s*proficiency[^)]{0,6}\\)",
-            "take": "wordInt"
-          },
+          "copies": ["body", 8611, 8614],
           "note": "The class power stands for several ranks of the proficiency; the rank count is read from the spread, and the award grants that many at first level."
         },
-        {
-          "ref": "def.power.machinistRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.machinistRenown", "at": ["body", 8768, 8769] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -2160,6 +2408,58 @@
         ],
         "skips": [{ "at": 0 }, { "at": 23 }, { "at": 35, "n": 2 }, { "at": 42, "n": 2 }]
       },
+      "templateProfs": [
+        [
+          { "name": [0, 10] },
+          { "name": [11, 19] },
+          { "name": [20, 25], "selection": [27, 36], "rank": [38, 39] }
+        ],
+        [
+          { "name": [0, 15] },
+          { "name": [16, 23] },
+          { "name": [24, 29], "selection": [31, 38], "rank": [40, 41] }
+        ],
+        [
+          { "name": [0, 12] },
+          { "name": [13, 22] },
+          { "name": [23, 28], "selection": [30, 40], "rank": [42, 43] }
+        ],
+        [
+          { "name": [0, 9] },
+          { "name": [10, 20] },
+          { "name": [21, 26], "selection": [28, 38], "rank": [40, 41] }
+        ],
+        [
+          { "name": [0, 9] },
+          { "name": [10, 17] },
+          { "name": [18, 23], "selection": [25, 35], "rank": [37, 38] }
+        ],
+        [
+          { "name": [0, 16] },
+          { "name": [17, 34] },
+          { "name": [35, 40], "selection": [42, 53], "rank": [55, 56] }
+        ],
+        [
+          { "name": [0, 14], "selection": [16, 25] },
+          { "name": [27, 36] },
+          { "name": [37, 42], "selection": [44, 51], "rank": [53, 54] }
+        ],
+        [
+          { "name": [0, 13] },
+          { "name": [14, 33] },
+          { "name": [34, 39], "selection": [41, 48], "rank": [50, 51] }
+        ]
+      ],
+      "templateNames": [
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 9] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -2355,6 +2655,7 @@
     "icon": "icons/sundries/flags/banner-flag-pirate-swords.webp",
     "class": {
       "key": "dwarvenPugilist",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -2446,18 +2747,60 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 0, 3], ["keyAttribute", 5, 8]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 1941, 1952],
+        "gains": {
+          "start": [["body", 8925, 8930], ["body", 8984, 8991]],
+          "later": [
+            {
+              "kind": ["body", 9063, 9068],
+              "at": [["body", 9083, 9084], ["body", 9087, 9088], ["body", 9091, 9092], ["body", 9099, 9101]]
+            },
+            { "kind": ["body", 9136, 9143], "at": [["body", 9158, 9159], ["body", 9165, 9166]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 8051, 8092], "names": [[8069, 8075], [8078, 8086]] },
+          ["body", 8177, 8183],
+          ["body", 8185, 8190],
+          ["body", 8196, 8202]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 81
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 81,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 21] },
+          { "name": [23, 32] },
+          { "name": [34, 47] },
+          { "name": [49, 63] },
+          { "name": [65, 71] },
+          { "name": [73, 81] },
+          { "name": [83, 98] },
+          { "name": [100, 115], "selection": [117, 173] },
+          { "name": [176, 183] },
+          { "name": [185, 198] },
+          { "name": [200, 215] },
+          { "name": [217, 232] },
+          { "name": [234, 242] },
+          { "name": [244, 258] },
+          { "name": [260, 279] },
+          { "name": [281, 286] },
+          { "name": [288, 304] },
+          { "name": [306, 320] },
+          { "name": [322, 333] },
+          { "name": [335, 341] },
+          { "name": [343, 350] },
+          { "name": [352, 366] },
+          { "name": [368, 382] },
+          { "name": [384, 396] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
         {
           "ref": "def.prof.combatTrickery",
           "starting": true,
@@ -2473,46 +2816,13 @@
           "starting": true,
           "note": "The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.pugilism",
-          "starting": true
-        },
-        {
-          "ref": "def.power.legwork",
-          "from": {
-            "pattern": "Legwork\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.oldManBones",
-          "from": {
-            "pattern": "Old\\s*Man\\s*Bones\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.eyeOfTheTiger",
-          "from": {
-            "pattern": "Eye\\s*of\\s*the\\s*Tiger\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.pugilistRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.secondWind",
-          "from": {
-            "pattern": "Second\\s*Wind\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.unyieldingSpirit",
-          "from": {
-            "pattern": "Unyielding\\s*Spirit\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.pugilism", "starting": true },
+        { "ref": "def.power.legwork", "at": ["body", 4371, 4372] },
+        { "ref": "def.power.oldManBones", "at": ["body", 4700, 4701] },
+        { "ref": "def.power.eyeOfTheTiger", "at": ["body", 5372, 5373] },
+        { "ref": "def.power.pugilistRenown", "at": ["body", 6495, 6496] },
+        { "ref": "def.power.secondWind", "at": ["body", 7013, 7015] },
+        { "ref": "def.power.unyieldingSpirit", "at": ["body", 7302, 7304] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -2542,6 +2852,42 @@
         ],
         "skips": [{ "at": 0 }, { "at": 28 }, { "at": 45, "n": 2 }, { "at": 50, "n": 3 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 16] }, { "name": [17, 32], "selection": [34, 40] }],
+        [
+          { "name": [0, 15] },
+          { "name": [16, 27], "selection": [29, 36] },
+          { "name": [38, 53], "selection": [55, 61] }
+        ],
+        [
+          { "name": [0, 9] },
+          { "name": [10, 20], "selection": [22, 34] },
+          { "name": [36, 51], "selection": [53, 63] }
+        ],
+        [{ "name": [0, 9] }, { "name": [10, 20] }, { "name": [21, 36], "selection": [38, 45] }],
+        [{ "name": [0, 13] }, { "name": [14, 22] }, { "name": [23, 38], "selection": [40, 47] }],
+        [
+          { "name": [0, 16], "selection": [18, 28] },
+          { "name": [30, 44] },
+          { "name": [45, 60], "selection": [62, 72] }
+        ],
+        [
+          { "name": [0, 15] },
+          { "name": [16, 21], "selection": [23, 30] },
+          { "name": [32, 47], "selection": [49, 59] }
+        ],
+        [{ "name": [0, 15] }, { "name": [16, 25] }, { "name": [26, 41], "selection": [43, 50] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 6] }],
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 4] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 12] }],
+        [{ "name": [0, 11] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -2730,6 +3076,7 @@
     "icon": "icons/sundries/flags/banner-flag-blue.webp",
     "class": {
       "key": "dwarvenRhetor",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -2821,79 +3168,85 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 22, 25], ["keyAttribute", 27, 30]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 2694, 2710],
+        "bonus": ["body", 3542, 3543],
+        "gains": {
+          "start": [["body", 11352, 11357], ["body", 11411, 11418]],
+          "later": [
+            { "kind": ["body", 11490, 11495], "at": [["body", 11510, 11511], ["body", 11517, 11518]] },
+            { "kind": ["body", 11553, 11560], "at": [["body", 11575, 11576], ["body", 11582, 11583]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 10482, 10523], "names": [[10500, 10506], [10509, 10517]] },
+          ["body", 10608, 10614],
+          ["body", 10616, 10621],
+          ["body", 10627, 10633]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 84
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 84,
+        "spans": [
+          { "name": [0, 10] },
+          { "name": [12, 19] },
+          { "name": [21, 36] },
+          { "name": [38, 53], "selection": [55, 108] },
+          { "name": [111, 118] },
+          { "name": [120, 125] },
+          { "name": [127, 136] },
+          { "name": [138, 153] },
+          { "name": [155, 168] },
+          { "name": [170, 189] },
+          { "name": [191, 200] },
+          { "name": [202, 210] },
+          { "name": [212, 222] },
+          { "name": [224, 235] },
+          { "name": [237, 256] },
+          { "name": [258, 274] },
+          { "name": [276, 283] },
+          { "name": [285, 302] },
+          { "name": [304, 315] },
+          { "name": [317, 328], "selection": [330, 338] },
+          { "name": [341, 357] },
+          { "name": [359, 366] },
+          { "name": [368, 380] },
+          { "name": [382, 391] },
+          { "name": [393, 402] },
+          { "name": [404, 414] },
+          { "name": [416, 430] },
+          { "name": [432, 444] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
-        {
-          "ref": "def.power.linguistics",
-          "starting": true
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
+        { "ref": "def.power.linguistics", "starting": true },
         {
           "ref": "def.prof.endurance",
           "starting": true,
           "note": "The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.jurisprudence",
-          "starting": true
-        },
-        {
-          "ref": "def.power.loremastery",
-          "starting": true
-        },
-        {
-          "ref": "def.power.rhetoric",
-          "starting": true
-        },
+        { "ref": "def.power.jurisprudence", "starting": true },
+        { "ref": "def.power.loremastery", "starting": true },
+        { "ref": "def.power.rhetoric", "starting": true },
         {
           "ref": "def.prof.performance",
           "starting": true,
           "note": "The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.inspireCourage",
-          "starting": true
-        },
-        {
-          "ref": "def.power.rhetoricalTraining",
-          "from": {
-            "pattern": "Rhetorical\\s*Training\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.tireless",
-          "from": {
-            "pattern": "Tireless\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.inspireCourage", "starting": true },
+        { "ref": "def.power.rhetoricalTraining", "at": ["body", 8997, 8998] },
+        { "ref": "def.power.tireless", "at": ["body", 9066, 9067] },
         {
           "ref": "def.power.rhetoricalTraining",
-          "from": {
-            "pattern": "Rhetorical\\s*Training\\s*II\\s*\\((\\d+)"
-          },
+          "at": ["body", 9302, 9303],
           "note": "II — the training repeats at the higher level."
         },
-        {
-          "ref": "def.power.rhetorRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.ruleOfLaw",
-          "from": {
-            "pattern": "Rule\\s*of\\s*Law\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.rhetorRenown", "at": ["body", 9369, 9370] },
+        { "ref": "def.power.ruleOfLaw", "at": ["body", 9867, 9869] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -2926,6 +3279,26 @@
         ],
         "skips": [{ "at": 0 }, { "at": 41, "n": 2 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 17] }, { "name": [18, 35], "unresolved": true }],
+        [{ "name": [0, 15] }, { "name": [16, 30] }, { "name": [31, 49], "unresolved": true }],
+        [{ "name": [0, 13] }, { "name": [14, 25] }, { "name": [26, 43], "unresolved": true }],
+        [{ "name": [0, 7] }, { "name": [8, 18] }, { "name": [19, 42], "unresolved": true }],
+        [{ "name": [0, 12] }, { "name": [13, 25] }, { "name": [26, 43], "unresolved": true }],
+        [{ "name": [0, 11] }, { "name": [12, 21] }, { "name": [22, 44], "unresolved": true }],
+        [{ "name": [0, 19] }, { "name": [20, 27] }, { "name": [28, 46], "unresolved": true }],
+        [{ "name": [0, 7] }, { "name": [8, 18] }, { "name": [19, 41], "unresolved": true }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 10] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 10] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -3104,6 +3477,7 @@
     "icon": "icons/sundries/flags/banner-green.webp",
     "class": {
       "key": "dwarvenSporecaster",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -3199,102 +3573,88 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 22, 25]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 2588, 2604],
+        "gains": {
+          "start": [["body", 22636, 22641], ["body", 22696, 22703]],
+          "later": [
+            { "kind": ["body", 22775, 22780], "at": [["body", 22795, 22796], ["body", 22802, 22803]] },
+            { "kind": ["body", 22838, 22845], "at": [["body", 22860, 22861], ["body", 22867, 22868]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 21757, 21798], "names": [[21775, 21781], [21784, 21792]] },
+          ["body", 21883, 21889],
+          ["body", 21891, 21896],
+          ["body", 21902, 21908]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 89
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 89,
+        "spans": [
+          { "name": [0, 14] },
+          { "name": [16, 35] },
+          { "name": [37, 52] },
+          { "name": [54, 61] },
+          { "name": [63, 69] },
+          { "name": [71, 79] },
+          { "name": [81, 88] },
+          { "name": [90, 103] },
+          { "name": [105, 114] },
+          { "name": [116, 124] },
+          { "name": [126, 141] },
+          { "name": [143, 158] },
+          { "name": [160, 169] },
+          { "name": [171, 178] },
+          { "name": [180, 199] },
+          { "name": [201, 213] },
+          { "name": [215, 229] },
+          { "name": [231, 246] },
+          { "name": [248, 258] },
+          { "name": [260, 271] },
+          { "name": [273, 292] },
+          { "name": [294, 310] },
+          { "name": [312, 323] },
+          { "name": [325, 335] },
+          { "name": [337, 358] },
+          { "name": [360, 371] },
+          { "name": [373, 386] },
+          { "name": [388, 399] },
+          { "name": [401, 412] },
+          { "name": [414, 422] },
+          { "name": [424, 435] },
+          { "name": [437, 451] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.attentionToDetail",
-          "starting": true
-        },
-        {
-          "ref": "def.power.necrosporing",
-          "starting": true
-        },
+        { "ref": "def.power.attentionToDetail", "starting": true },
+        { "ref": "def.power.necrosporing", "starting": true },
         {
           "ref": "def.prof.dwarvenBrewing",
           "starting": true,
           "note": "The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.conventionalBrewing",
-          "starting": true
-        },
+        { "ref": "def.power.conventionalBrewing", "starting": true },
         {
           "ref": "def.prof.alchemy",
           "starting": true,
-          "copies": {
-            "pattern": "([a-z]+)\\s*ranks?\\s*of\\s*the\\s*Alchemy\\s*proficiency[^)]{0,6}\\)",
-            "take": "wordInt"
-          },
+          "copies": ["body", 3535, 3540],
           "note": "The class power stands for several ranks of the proficiency; the rank count is read from the spread, and the award grants that many at first level."
         },
-        {
-          "ref": "def.power.fungalFriendship",
-          "starting": true
-        },
-        {
-          "ref": "def.power.fungalImmunity",
-          "starting": true
-        },
-        {
-          "ref": "def.power.bloomingSpores",
-          "from": {
-            "pattern": "Blooming\\s*Spores\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.fungalHumors",
-          "from": {
-            "pattern": "Fungal\\s*Humors\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.blossomingSpores",
-          "from": {
-            "pattern": "Blossoming\\s*Spores\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.mushroomManagement",
-          "from": {
-            "pattern": "Mushroom\\s*Management\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.billowingSpores",
-          "from": {
-            "pattern": "Billowing\\s*Spores\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.sporeServitude",
-          "from": {
-            "pattern": "Spore\\s*Servitude\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.mushroomMutation",
-          "from": {
-            "pattern": "Mushroom\\s*Mutation\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.fungalSpawn",
-          "from": {
-            "pattern": "Fungal\\s*Spawn\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.sporecasterRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.fungalFriendship", "starting": true },
+        { "ref": "def.power.fungalImmunity", "starting": true },
+        { "ref": "def.power.bloomingSpores", "at": ["body", 8196, 8197] },
+        { "ref": "def.power.fungalHumors", "at": ["body", 8655, 8656] },
+        { "ref": "def.power.blossomingSpores", "at": ["body", 8812, 8813] },
+        { "ref": "def.power.mushroomManagement", "at": ["body", 9053, 9054] },
+        { "ref": "def.power.billowingSpores", "at": ["body", 9511, 9512] },
+        { "ref": "def.power.sporeServitude", "at": ["body", 9748, 9749] },
+        { "ref": "def.power.mushroomMutation", "at": ["body", 10327, 10328] },
+        { "ref": "def.power.fungalSpawn", "at": ["body", 11677, 11679] },
+        { "ref": "def.power.sporecasterRenown", "at": ["body", 10707, 10708] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -3327,6 +3687,26 @@
         ],
         "skips": [{ "at": 0 }, { "at": 45 }, { "at": 63, "n": 3 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 14] }, { "name": [15, 23] }],
+        [{ "name": [0, 14] }, { "name": [15, 21] }],
+        [{ "name": [0, 8] }, { "name": [9, 18] }],
+        [{ "name": [0, 15] }, { "name": [16, 24] }],
+        [{ "name": [0, 15] }, { "name": [16, 23] }],
+        [{ "name": [0, 11] }, { "name": [12, 22] }],
+        [{ "name": [0, 11] }, { "name": [12, 21] }],
+        [{ "name": [0, 7] }, { "name": [8, 18] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 9] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 13] }]
+      ],
       "templateGear": [
         {
           "items": [
@@ -3522,6 +3902,7 @@
     "icon": "icons/sundries/flags/banner-flag-pirate-blue.webp",
     "class": {
       "key": "dwarvenTombsealer",
+      "race": "dwarf",
       "factored": true,
       "tables": {
         "progression": {
@@ -3609,67 +3990,75 @@
           ]
         }
       },
+      "reads": {
+        "attributes": [["keyAttribute", 17, 20], ["keyAttribute", 22, 25]],
+        "requirements": [{ "attr": ["requirements", 0, 3], "min": ["requirements", 3, 4] }],
+        "cleave": ["body", 1457, 1468],
+        "gains": {
+          "start": [["body", 8194, 8199], ["body", 8254, 8261]],
+          "later": [
+            {
+              "kind": ["body", 8333, 8338],
+              "at": [["body", 8353, 8354], ["body", 8357, 8358], ["body", 8361, 8362], ["body", 8369, 8371]]
+            },
+            { "kind": ["body", 8406, 8413], "at": [["body", 8428, 8429], ["body", 8435, 8436]] }
+          ]
+        },
+        "tongues": [
+          { "weld": ["body", 7316, 7358], "names": [[7334, 7340], [7343, 7351]] },
+          ["body", 7443, 7449],
+          ["body", 7451, 7456],
+          ["body", 7462, 7468]
+        ]
+      },
       "profList": {
         "label": "Proficiency List:",
-        "page": 92
-      },
-      "cleaves": {
-        "pattern": "cleave[\\s\\S]{0,200}?once\\s*per\\s*round\\s*per\\s*(?:every\\s*)?(class\\s*level|two\\s*class\\s*levels)"
+        "page": 92,
+        "spans": [
+          { "name": [0, 9] },
+          { "name": [11, 25] },
+          { "name": [27, 33] },
+          { "name": [35, 50] },
+          { "name": [52, 67], "selection": [69, 100] },
+          { "name": [103, 110] },
+          { "name": [112, 127] },
+          { "name": [129, 142] },
+          { "name": [144, 159] },
+          { "name": [161, 176] },
+          { "name": [178, 187] },
+          { "name": [189, 203] },
+          { "name": [205, 220] },
+          { "name": [222, 241] },
+          { "name": [243, 255] },
+          { "name": [257, 272] },
+          { "name": [274, 288] },
+          { "name": [290, 300] },
+          { "name": [302, 309] },
+          { "name": [311, 328] },
+          { "name": [330, 344] },
+          { "name": [346, 362] },
+          { "name": [364, 375] },
+          { "name": [377, 384] },
+          { "name": [386, 399] },
+          { "name": [401, 415] },
+          { "name": [417, 429] }
+        ]
       },
       "awards": [
-        {
-          "ref": "def.power.undeadslaying",
-          "starting": true
-        },
+        { "ref": "def.power.undeadslaying", "starting": true },
         {
           "ref": "def.prof.manualOfArms",
           "starting": true,
           "note": "The class power is the proficiency; the spread says so."
         },
-        {
-          "ref": "def.power.detectEvil",
-          "starting": true
-        },
-        {
-          "ref": "def.power.lesserRiteOfSealing",
-          "starting": true
-        },
-        {
-          "ref": "def.power.auraOfProtection",
-          "from": {
-            "pattern": "Aura\\s*of\\s*Protection\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.battlefieldProwess",
-          "from": {
-            "pattern": "Battlefield\\s*Prowess\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.stalwartSoul",
-          "from": {
-            "pattern": "Stalwart\\s*Soul\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.riteOfDiscovery",
-          "from": {
-            "pattern": "Rite\\s*of\\s*Discovery\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.greaterRiteOfSealing",
-          "from": {
-            "pattern": "Greater\\s*Rite\\s*of\\s*Sealing\\s*\\((\\d+)"
-          }
-        },
-        {
-          "ref": "def.power.tombsealerRenown",
-          "from": {
-            "pattern": "Renown\\s*\\((\\d+)"
-          }
-        },
+        { "ref": "def.power.detectEvil", "starting": true },
+        { "ref": "def.power.lesserRiteOfSealing", "starting": true },
+        { "ref": "def.power.auraOfProtection", "at": ["body", 3440, 3441] },
+        { "ref": "def.power.battlefieldProwess", "at": ["body", 4323, 4324] },
+        { "ref": "def.power.stalwartSoul", "at": ["body", 4601, 4602] },
+        { "ref": "def.power.riteOfDiscovery", "at": ["body", 4893, 4894] },
+        { "ref": "def.power.greaterRiteOfSealing", "at": ["body", 6003, 6004] },
+        { "ref": "def.power.tombsealerRenown", "at": ["body", 6759, 6760] },
         {
           "ref": "def.power.giftOfTongues",
           "starting": true,
@@ -3708,6 +4097,26 @@
         ],
         "skips": [{ "at": 0 }, { "at": 60, "n": 2 }]
       },
+      "templateProfs": [
+        [{ "name": [0, 7] }, { "name": [8, 16] }],
+        [{ "name": [0, 13] }, { "name": [14, 25], "selection": [27, 35] }],
+        [{ "name": [0, 9] }, { "name": [10, 19] }],
+        [{ "name": [0, 14], "selection": [16, 33] }, { "name": [35, 49], "rank": [50, 51] }],
+        [{ "name": [0, 15] }, { "name": [16, 24] }],
+        [{ "name": [0, 12], "selection": [14, 18] }, { "name": [20, 29] }],
+        [{ "name": [0, 15] }, { "name": [16, 33] }],
+        [{ "name": [0, 15] }, { "name": [16, 22] }]
+      ],
+      "templateNames": [
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 13] }],
+        [{ "name": [0, 11] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 8] }],
+        [{ "name": [0, 14] }],
+        [{ "name": [0, 7] }],
+        [{ "name": [0, 7] }]
+      ],
       "templateGear": [
         {
           "items": [

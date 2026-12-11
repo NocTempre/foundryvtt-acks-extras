@@ -36,7 +36,7 @@ import { ROUTE_KEY_KIND, routesProblems } from "../../scripts/importer/transform
 import { caseCarriesNothing, itemKey, opensWithNumber, printKey } from "../../scripts/importer/printed-name.mjs";
 import { LABELLED_FIELDS, citeLabel } from "../../scripts/importer/condition-labels.mjs";
 import { readProblems } from "../../scripts/importer/training-terms.mjs";
-import { ATTRIBUTE_TOKENS, classTexts, readsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
+import { ATTRIBUTE_TOKENS, classTexts, readsProblems, awardsProblems, profCellText, profCellProblems, abilitiesCellProblems, templateNameProblems, gearCellProblems, attackTexts, weaponSpanProblems, equipmentSpanProblems, statCellProblems, descriptionText } from "../../scripts/importer/text-spans.mjs";
 import { BOOK as WEAPONS_BOOK } from "../../scripts/importer/transforms/ax3-weapons.mjs";
 import { personFactsRowProblems } from "../../scripts/importer/transforms/person-facts.mjs";
 import { BOOKS as CLASS_FACTS_BOOKS } from "../../scripts/importer/transforms/class-facts.mjs";
@@ -5807,6 +5807,13 @@ async function compileClass(doc, entry, kindRow) {
     readsOut = { ...spec.reads };
   }
 
+  // An award states the level it is granted at (`at`) and how many copies of its ability it stands for
+  // (`copies`) by the position of the figure or count word in the body, proven by its shape here.
+  if ((spec.awards ?? []).some((a) => a.at !== undefined || (a.copies !== undefined && Array.isArray(a.copies)))) {
+    const problems = awardsProblems(spec.awards, classTexts(await executedFields()));
+    if (problems.length) throw new Error(`awards: ${problems.join("; ")}`);
+  }
+
   // A class whose templates state their Proficiencies cells by position
   // (`templateProfs`, one entry list per template row) points only at the cells
   // the shipped executor reads. Each list is proven against its folded cell
@@ -5910,6 +5917,14 @@ async function compileClass(doc, entry, kindRow) {
       const held = ((await executedFields()).progression?.rows ?? []).some((r) => /\p{L}/u.test(profCellText(r.cells?.[spec.abilitiesLadder])));
       if (held) missing.push("its abilities column holds a letter and states no `abilitiesCells`");
     }
+    (spec.awards ?? []).forEach((a, i) => {
+      if (a.from !== undefined) missing.push(`award ${i} states a \`from\` pattern and no \`at\` span`);
+      if (a.copies !== undefined && !Array.isArray(a.copies)) missing.push(`award ${i} states a \`copies\` pattern and no span`);
+      if (!a.starting && a.at === undefined && !a.choice) missing.push(`award ${i} states no level (\`starting\` or an \`at\` span)`);
+    });
+    if (spec.cleaves?.pattern) missing.push("it states a `cleaves.pattern`, where a listed book's classes state `reads.cleave`");
+    const tplRows = (await executedFields()).templates?.rows ?? [];
+    if (tplRows.some((r) => /\p{L}/u.test(profCellText(r.cells?.proficiencies))) && !spec.templateProfs) missing.push("its template rows hold a Proficiencies cell and state no `templateProfs`");
     const named = ((await executedFields()).templates?.rows ?? []).some((r) => /\p{L}/u.test(profCellText(r.cells?.template)));
     if (named && !spec.templateNames) missing.push("its template rows hold a name and state no `templateNames`");
     if (missing.length) throw new Error(`${entry.id}: ${missing.join("; ")}`);

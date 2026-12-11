@@ -10,11 +10,12 @@
  * `text-spans.mjs`, and a body with no runin is read for its last sentence of tongues), the proficiency list (`listProfs`, with `more` for the text a page turn continues it into; a name the library holds no row for is marked `unresolved`), each
  * template's Proficiencies cell (`templateProfs`), each template's name cell
  * (`templateNames`) and each cell of the abilities
- * column (`abilitiesCells`, one list per progression row). A fact the vocabulary has
- * no proof for yet (a race name, a bonus-language count, an award's level and
- * copies, the words of a path grid's cells) is
- * drafted apart under `proposed`, each with its shape and where it stands, and is
- * not read by any shipped function.
+ * column (`abilitiesCells`, one list per progression row). A fact the register states
+ * apart from `reads` (a bonus-language count, an award's level and copies) or has no
+ * proof for yet (a race name, the words of a path grid's cells) is
+ * drafted apart under `proposed`, each with its shape and where it stands: the count
+ * is a span for `reads.bonus`, a level and a copy count are spans for an award's `at`
+ * and `copies`, and the rest is read by no shipped function.
  *
  * A proposal is a prompt for a reading, never the reading (docs/importer/
  * PIPELINE.md, "Governing principles"): it writes only to the scratch path it is

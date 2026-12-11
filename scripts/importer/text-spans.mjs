@@ -16,7 +16,7 @@
  * letters is still whole), a word whose `printKey` is in a shared table, or a
  * proper name (a tongue the class speaks, read as the page prints it). Where the text layer welds a name to the
  * word beside it, a weld record (`weldNames`) states the run of letters and the names inside it, and the compile
- * and the import both prove each gap holds nothing or one word of `TONGUE_JOINERS`.
+ * and the import both prove each gap holds nothing or words of `TONGUE_JOINERS` only.
  * A template's Proficiencies cell is stated the same way (`profCellProblems`,
  * `readProfCell`): per entry a span for the name, one for a printed selection and
  * one for a rank, over the cell's folded text (`profCellText`).
@@ -103,22 +103,42 @@ export const byPrintKey = (rows) => new Map(Object.entries(rows).map(([word, val
 /** Attribute abbreviations (key attributes, requirements), by `printKey` to the system's attribute key. */
 export const ATTRIBUTE_TOKENS = byPrintKey({ STR: "str", INT: "int", WIL: "wis", WIS: "wis", DEX: "dex", CON: "con", CHA: "cha" });
 
-/** The words that say how often a class cleaves, by `printKey` to the per-level rule. */
+/**
+ * The words that say how often a class cleaves, by `printKey` to the per-level rule; the two words a page
+ * negates the power with give a flat none.
+ */
 export const CLEAVE_PHRASES = byPrintKey({
+  "not cleave": { kind: "flat", flat: 0 },
   level: { kind: "perLevel", base: 1, per: 1 },
   "class level": { kind: "perLevel", base: 1, per: 1 },
   "two class levels": { kind: "perLevel", base: 0.5, per: 0.5, round: "down" },
 });
+
+/** The number words a printed count is written in, by `printKey` to the count. */
+export const COUNT_WORDS = byPrintKey({ one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10 });
 
 /** The two kinds of proficiency a class gains, by `printKey` to the kind. */
 export const GAIN_KINDS = byPrintKey({ class: "class", general: "general" });
 
 /**
  * The words that may stand welded to a tongue's name in a run of letters (`weldNames`), by `printKey`: the article
- * and the conjunction a list of names is written with, and the nouns that name a tongue. Generic English; none is
- * a name, and none is one letter, so a name's edge moved by one letter leaves a gap this table does not hold.
+ * and the conjunction a list of names is written with, the nouns that name a tongue, and the words of the sentence
+ * that opens the list (a people's plural noun, a verb of ability and a verb of speech). Generic English; none is
+ * a tongue's name, and none is under three letters, so a name's edge moved by one letter leaves a gap this table
+ * cannot split into its words.
  */
-export const TONGUE_JOINERS = byPrintKey({ the: true, and: true, tongue: true, tongues: true, language: true, languages: true });
+export const TONGUE_JOINERS = byPrintKey({ the: true, and: true, tongue: true, tongues: true, language: true, languages: true, dwarves: true, can: true, speak: true });
+
+/** Whether `gap` is empty or splits whole into words of `TONGUE_JOINERS`, by position and in order. */
+function joinerRun(gap) {
+  const reach = new Array(gap.length + 1).fill(false);
+  reach[0] = true;
+  for (let i = 0; i < gap.length; i++) {
+    if (!reach[i]) continue;
+    for (let j = i + 3; j <= gap.length; j++) if (TONGUE_JOINERS.has(printKey(gap.slice(i, j)))) reach[j] = true;
+  }
+  return reach[gap.length];
+}
 
 /** The characters `[from, to)` of `text`, or null where the range is not whole integers inside it. */
 function sliceOf(text, from, to) {
@@ -153,8 +173,8 @@ function properName(text, from, to) {
  * The names a weld record holds, read from `text`, or what is wrong with it. A record is `{weld: [text, from, to],
  * names: [[from, to], ...]}`: the weld is a maximal run of letters (no letter touches either end), the names are
  * offsets in that same text, in order, not overlapping and inside the weld, each one word of a capital then
- * lower-case letters, and each gap, between two names or between a name and the weld's edge, is empty or exactly
- * one word of `TONGUE_JOINERS`. Nothing is derived: a name is the slice its range holds.
+ * lower-case letters, and each gap, between two names or between a name and the weld's edge, is empty or made
+ * whole of words of `TONGUE_JOINERS` (`joinerRun`). Nothing is derived: a name is the slice its range holds.
  * @param {string} text the exact text the weld lies in
  * @param {*} record the weld record
  * @returns {{names: string[]|null, problem: string|null}} the names in order, or null and a sentence naming the position
@@ -168,7 +188,7 @@ function weldNames(text, record) {
   if (!Array.isArray(record.names) || !record.names.length) return refuse("weld states no name");
   const gap = (a, b) => {
     const between = text.slice(a, b);
-    return between === "" || TONGUE_JOINERS.has(printKey(between));
+    return between === "" || joinerRun(between);
   };
   const names = [];
   let at = from;
@@ -177,11 +197,11 @@ function weldNames(text, record) {
     const name = sliceOf(text, a, b);
     if (name === null || a < at || b > to) return refuse(`weld name ${i} is no range inside the weld after the one before it`);
     if (!isUpper(name[0]) || ![...name].slice(1).every((ch) => isLetter(ch) && !isUpper(ch))) return refuse(`weld name ${i} is not shaped like a name`);
-    if (!gap(at, a)) return refuse(`weld gap before name ${i} is neither empty nor one joining word`);
+    if (!gap(at, a)) return refuse(`weld gap before name ${i} is neither empty nor made of joining words`);
     names.push(name);
     at = b;
   }
-  return gap(at, to) ? { names, problem: null } : refuse("weld gap after the last name is neither empty nor one joining word");
+  return gap(at, to) ? { names, problem: null } : refuse("weld gap after the last name is neither empty nor made of joining words");
 }
 
 /** The figure a slice is, where it is digits with thousands commas and its neighbours are not digits, else null. */
@@ -288,7 +308,7 @@ export function spanReader(texts) {
  * as messages naming the group and position, never a word: an unknown text, a
  * span that does not hold a whole figure or a table word, a weld record that does not hold (`weldNames`). Empty for a
  * sound row.
- * @param {object} reads `{attributes, requirements, cleave, raceCost, gains, tongues}` as the register authors it; an
+ * @param {object} reads `{attributes, requirements, cleave, raceCost, bonus, gains, tongues}` as the register authors it; an
  *   entry of `tongues` is a span over a proper name, or a weld record over a run of letters that joins names to a word beside them
  * @param {object} texts from `classTexts`
  * @returns {string[]}
@@ -305,6 +325,7 @@ export function readsProblems(reads, texts) {
   });
   if (reads.cleave) word("cleave", reads.cleave, CLEAVE_PHRASES);
   if (reads.raceCost) figure("raceCost", reads.raceCost);
+  if (reads.bonus) figure("bonus", reads.bonus);
   (reads.tongues ?? []).forEach((s, i) => {
     if (Array.isArray(s)) return void (read.name(s) === null && out.push(`tongues ${i} holds no proper name`));
     const { problem } = read.weld(s);
@@ -321,13 +342,13 @@ export function readsProblems(reads, texts) {
 /**
  * The facts a class's `reads` state, looked up in its texts: key attributes,
  * requirements, the cleave rule, the proficiency gains (one `{atLevel, kind}` per
- * award, `kind` `class` or `general`, by level and class before general) and the
- * tongues it speaks. A fact one of
+ * award, `kind` `class` or `general`, by level and class before general), the
+ * tongues it speaks and the count of open language picks (`bonus`). A fact one of
  * whose spans does not read is blank, never a partial list.
  * @param {object} reads the cookbook entry's `reads`
  * @param {{body?: string, race?: string, keyAttribute?: string, requirements?: string}} texts from `classTexts`
  * @returns {{keyAttributes: string[], requirements: Array<{attr: string, min: number}>, cleaves: object,
- *   gains: Array<{atLevel: number, kind: "class"|"general"}>|null, tongues: string[], blank: string[]}} `blank` names the facts a span of which did not read
+ *   gains: Array<{atLevel: number, kind: "class"|"general"}>|null, tongues: string[], bonus: number, blank: string[]}} `bonus` is 0 where the entry states none; `blank` names the facts a span of which did not read
  */
 export function classFacts(reads, texts) {
   const reader = spanReader(texts);
@@ -346,6 +367,8 @@ export function classFacts(reads, texts) {
   const cleave = reads?.cleave ? reader.token(reads.cleave, CLEAVE_PHRASES) : {};
   if (cleave === null) blank.add("cleaves");
   const cleaves = { ...cleave };
+  const bonus = reads?.bonus ? reader.figure(reads.bonus) : 0;
+  if (bonus === null) blank.add("bonus");
   const awarded = [];
   const gain = (level, kind) => {
     if ((kind !== "class" && kind !== "general") || !Number.isInteger(level) || level < 1) return void blank.add("gains");
@@ -361,7 +384,58 @@ export function classFacts(reads, texts) {
   const tongues = [...new Set(whole("tongues", named))];
   const byLevel = (a, b) => a.atLevel - b.atLevel || (a.kind === b.kind ? 0 : a.kind === "class" ? -1 : 1);
   const gains = !blank.has("gains") && awarded.length ? awarded.sort(byLevel) : null;
-  return { keyAttributes, requirements, cleaves, gains, tongues, blank: [...blank] };
+  return { keyAttributes, requirements, cleaves, gains, tongues, bonus: bonus ?? 0, blank: [...blank] };
+}
+
+/** The count a span holds, as a whole figure or a word of `COUNT_WORDS`, else null. */
+function countOf(reader, span) {
+  return reader.figure(span) ?? reader.token(span, COUNT_WORDS);
+}
+
+/**
+ * What is wrong with the spans an entry's awards state, as messages naming the award and never a word: `at`, the
+ * level the award is granted at, holds a whole figure of one or more, and `copies`, how many of its ability the award
+ * stands for, holds a whole figure or a word of `COUNT_WORDS`, of one or more. An award that starts with the class
+ * states no `at`. The proof says the span holds a count, never that it is the right one: which award a span belongs to is
+ * the register's statement, checked by the import's own result.
+ * @param {object[]} awards the entry's `awards`
+ * @param {object} texts from `classTexts`
+ * @returns {string[]}
+ */
+export function awardsProblems(awards, texts) {
+  const reader = spanReader(texts);
+  const out = [];
+  (awards ?? []).forEach((a, i) => {
+    if (a?.at !== undefined) {
+      const level = reader.figure(a.at);
+      if (level === null || level < 1) out.push(`award ${i} at holds no whole figure of one or more`);
+      if (a.starting) out.push(`award ${i} starts with the class and states an at`);
+    }
+    if (a?.copies !== undefined) {
+      const count = Array.isArray(a.copies) ? countOf(reader, a.copies) : null;
+      if (count === null || count < 1) out.push(`award ${i} copies holds no count of one or more`);
+    }
+  });
+  return out;
+}
+
+/**
+ * The level and the copies each award's spans state, in the order of `awards`: `atLevel` and `copies` are null
+ * where the award states none or its span does not read, and `blank` names the awards whose span did not.
+ * @param {object[]} awards the entry's `awards`
+ * @param {object} texts from `classTexts`
+ * @returns {{facts: Array<{atLevel: number|null, copies: number|null}>, blank: number[]}}
+ */
+export function awardFacts(awards, texts) {
+  const reader = spanReader(texts);
+  const blank = [];
+  const facts = (awards ?? []).map((a, i) => {
+    const level = a?.at === undefined ? null : reader.figure(a.at);
+    const count = a?.copies === undefined ? null : (Array.isArray(a.copies) ? countOf(reader, a.copies) : null);
+    if ((a?.at !== undefined && (level === null || level < 1)) || (a?.copies !== undefined && (count === null || count < 1))) blank.push(i);
+    return { atLevel: level !== null && level >= 1 ? level : null, copies: count !== null && count >= 1 ? count : null };
+  });
+  return { facts, blank };
 }
 
 /**

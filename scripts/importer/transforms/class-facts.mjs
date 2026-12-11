@@ -12,7 +12,10 @@
  * - the tables (`class-tables.mjs`): levels, ladders, spell-slot rows, saves and
  *   attack throws, read by their column keys;
  * - key attributes, requirements, cleave rule, proficiency gains (one `{atLevel, kind}`
- *   per award) and tongues, by the spans of the entry's `reads` (`textClassRecipe`);
+ *   per award), tongues and the count of open language picks, by the spans of the entry's `reads`
+ *   (`textClassRecipe`);
+ * - the level and the copies of each of the entry's awards, by the `at` and `copies` spans of the award (`awardFacts`):
+ *   a span that does not read leaves the award's level unresolved or its count one, warned;
  * - each template row's name and bracketed annotation, by the spans of `templateNames`
  *   over the folded name cell (`readTemplateName`): a row whose spans do not hold the
  *   cell's shape is left blank, warned;
@@ -34,13 +37,13 @@
  * Page references: DTC pp. 1 to 5 (the Dwarven Trader); CC pp. 24 to 27 (the
  * Wizard) and 48 to 57 (the beastman classes); AX2 pp. 164 to 175 (the four elven
  * classes); PC pp. 21 to 31 (the Elven Courtier and the Mystic); HFH pp. 21 to 26
- * (the Chosen), as PDF pages.
+ * (the Chosen); BTA pp. 61 to 118 (the ten dwarven classes), as PDF pages.
  */
 import { MODULE_ID } from "../constants.mjs";
 import { slug } from "../../lib/vocab.mjs";
 import { printKey } from "../printed-name.mjs";
 import {
-  profCellText, profCellProblems, readProfCell, abilitiesCellProblems, readAbilitiesCell,
+  classTexts, awardFacts, profCellText, profCellProblems, readProfCell, abilitiesCellProblems, readAbilitiesCell,
   templateNameProblems, readTemplateName,
 } from "../text-spans.mjs";
 import { textClassRecipe } from "./text-classes.mjs";
@@ -48,7 +51,7 @@ import { classTables, isPastMaximum } from "./class-tables.mjs";
 import { raceFacts } from "./axc-classes.mjs";
 
 /** The books whose classes this transform serves: their entries state `reads`, `listProfs` and `abilitiesCells`. */
-export const BOOKS = Object.freeze({ dtc: true, axc: true, ax2: true, pc: true, hfh: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
+export const BOOKS = Object.freeze({ dtc: true, axc: true, ax2: true, pc: true, hfh: true, bta: true }); // silo-ok: the transform serves these books' classes; the book ids guard it
 
 /** Whether `entry` is a class of a book listed in `BOOKS`. */
 export const serves = (entry) => BOOKS[entry?.book] === true;
@@ -156,7 +159,7 @@ function abilityAwards({ entry, node, surfaces, helpers, id }) {
  * @param {{intFrom: Function, capFirst: Function}} c.helpers the binder's own
  * @param {string} [c.id] the class's cookbook id, for a warning
  * @returns {object|null} a `bindClass` recipe: `facts` true; the tables; the spans' key attributes, requirements, cleave
- *   rule, gains and tongues; `classProfs` (refs), `unresolvedProfs` (the printed names the index no longer holds) and
+ *   rule, gains and tongues; `awardAt`, the level and the copies each of the entry's awards states; `classProfs` (refs), `unresolvedProfs` (the printed names the index no longer holds) and
  *   `abilities` (the awards of the abilities column); `awards`, the race powers the binder's caller appends after its
  *   own; `templateNames`, the name and annotation of each template row; `paths`, the class's path groups; null where
  *   the entry is not a class of a listed book or states no `reads`
@@ -165,6 +168,8 @@ export function classFactsRecipe({ entry, node, surfaces, helpers, id = "" }) {
   if (!serves(entry) || !node) return null;
   const base = textClassRecipe({ entry, node, id });
   if (!base) return null;
+  const { facts: awardAt, blank: awardsBlank } = awardFacts(entry.awards, classTexts(node.fields));
+  if (awardsBlank.length) console.warn(`${MODULE_ID} | ${id}: award(s) ${awardsBlank.join(", ")} did not read at the stated positions, their levels and counts left unresolved`);
   const tables = classTables({ node, helpers });
   const race = raceFacts({ id, node });
   for (const { key, atLevel } of race.heldRungs) {
@@ -175,6 +180,7 @@ export function classFactsRecipe({ entry, node, surfaces, helpers, id = "" }) {
     ...base,
     ...tables,
     facts: true,
+    awardAt,
     ...proficiencyList({ entry, node, surfaces, id }),
     abilities: abilityAwards({ entry, node, surfaces, helpers, id }),
     templateNames: templateNames({ entry, node, helpers, id }),

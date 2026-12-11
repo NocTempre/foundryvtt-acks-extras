@@ -8,7 +8,8 @@
  * `templateProfs` is `{rows}`, one entry list per template row in the order the
  * grid reads them. A cell whose spans do not hold its shape (`profCellProblems`),
  * or that the map has no row for, gives that template no abilities and a console
- * warning naming the class; no other reader fills it.
+ * warning naming the class; no other reader fills it. A name the register states
+ * the library holds no entry for (`unresolved`) is left out without a warning.
  * A name answers through the index by its own print, or the entry names the
  * library row it stands for (`ref`).
  */
@@ -16,8 +17,8 @@ import { MODULE_ID } from "../constants.mjs";
 import { profCellText, profCellProblems, readProfCell } from "../text-spans.mjs";
 import { slug } from "../../lib/vocab.mjs";
 
-/** The book whose classes this transform serves: its cells' spans are that book's. */
-export const BOOK = "dtc"; // silo-ok: the transform is one book's recipe; the book id guards it
+/** The books whose classes this transform serves: their cells' spans are those books'. */
+export const BOOKS = Object.freeze({ dtc: true, bta: true }); // silo-ok: the transform is these books' recipe; the book ids guard it
 
 /**
  * The abilities of each template row of one class from its spans.
@@ -31,7 +32,7 @@ export const BOOK = "dtc"; // silo-ok: the transform is one book's recipe; the b
  */
 export function templateAbilities({ entry, node, surfaces, id = "" }) {
   const map = entry?.templateProfs;
-  if (entry?.book !== BOOK || !map?.rows) return null;
+  if (BOOKS[entry?.book] !== true || !map?.rows) return null;
   const rows = node?.fields?.templates?.rows ?? [];
   const resolve = (name) => surfaces.byKey.get(slug(name)) ?? null;
   const nameOf = (ref) => surfaces.menu.find((m) => m.ref === ref && !m.alias && !m.hash)?.name;
@@ -44,7 +45,8 @@ export function templateAbilities({ entry, node, surfaces, id = "" }) {
       return [];
     }
     const { abilities, skipped } = readProfCell(map.rows[i], text, { resolve, nameOf });
-    if (skipped) console.warn(`${MODULE_ID} | ${id}: ${skipped} proficienc(ies) of ${where} name no library entry now and are left out`);
+    const lost = skipped - map.rows[i].filter((e) => e.unresolved === true).length;
+    if (lost > 0) console.warn(`${MODULE_ID} | ${id}: ${lost} proficienc(ies) of ${where} name no library entry now and are left out`);
     return abilities;
   });
 }
