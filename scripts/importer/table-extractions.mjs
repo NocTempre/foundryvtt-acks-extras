@@ -5430,7 +5430,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       // the frontage in battle-grid squares and its six cells are the
       // categories, left to right. The row is claimed by its bracketed unit,
       // which the frontage-in-feet row above it does not carry. Cells are read
-      // whole and parsed by `monsters/sizes.mjs`, so a Judge's override is the
+      // whole and parsed by `monsters/sizes.mjs`, so the stored cell is the
       // printed shape. The weight, length and feet lines are not read.
       sizeFrontage: {
         shape: "gridRows",
@@ -5454,7 +5454,7 @@ const SHARED_TABLE_EXTRACTIONS = {
       // them. A weight cell wraps over two or three lines, so the wrapped
       // lines join the row they sit nearest; the category names between the
       // two lines are the header and are not read. Cells are read whole and
-      // parsed by `monsters/sizes.mjs`, so a Judge's override is the printed
+      // parsed by `monsters/sizes.mjs`, so the stored cell is the printed
       // shape. The columns are windows, since the two rows' cells start at
       // different x.
       sizeBands: {

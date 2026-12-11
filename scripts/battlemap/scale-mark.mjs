@@ -31,9 +31,9 @@
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { footprintOf } from "./token-scale.mjs";
 import { scaleMismatch } from "./footprint.mjs";
-import { SIZE_DOC, ensureSizeTables, sizeCite, sizeSquares, sizeSquareFeet } from "../monsters/sizes.mjs";
+import { SIZE_DOC, SIZE_TABLE, ensureSizeTables, sizeCite, sizeSquares, sizeSquareFeet } from "../monsters/sizes.mjs";
 import { SIZES } from "../monsters/config.mjs";
-import { onTablesChanged } from "../lib/tables.mjs";
+import { onTablesChanged, state } from "../lib/tables.mjs";
 import { hideReadout, readoutTextOn } from "../lib/token-readout.mjs";
 
 /** The name of the mark's child on a token, which is how a page script finds it. */
@@ -286,7 +286,7 @@ function showReadout(mark, token, found) {
 /** A token hovered or left: the readout follows the pointer. */
 export function onHover(token, hovered) {
   // The marks are judged from what is held and nothing loads the size tables at page load: the first hover asks for them, and the marks draw when they land (`onTablesChanged` below).
-  if (hovered) void ensureSizeTables();
+  if (hovered && state(SIZE_DOC, SIZE_TABLE) === "pending") void ensureSizeTables();
   const mark = markOf(token);
   if (!mark) return;
   if (!hovered) return hideReadout(mark);
