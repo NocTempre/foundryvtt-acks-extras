@@ -6,13 +6,7 @@ import { FILES, referenceComplete } from "./reference-lib.mjs";
 import { priceRowsOf, priceMapOf, priceFor, parseCost, labelCapacity, capacityFor, labelDays, daysFor, PRICE_TABLES } from "../../scripts/importer/gear-prices.mjs";
 import { readGrid, sideLines, recordsOf } from "../../scripts/importer/grid-press.mjs";
 import { rowsOf } from "../../scripts/importer/transforms/price-grid-records.mjs";
-
-/** The price rows of a page's items read through the press's side reader, its records, the transform and the parser. */
-const extractPrices = (items, extraction) => {
-  const lines = sideLines(items, extraction);
-  return priceRowsOf(rowsOf({ records: recordsOf({ book: "rr", grid: "t", sides: extraction.sides }, lines), reason: null }), "t");
-};
-
+const extractPrices = (items, t) => priceRowsOf(rowsOf({ records: recordsOf({ book: "rr", grid: "t", sides: t.sides }, sideLines(items, t)), reason: null }), "t"); // side reader → records → transform → parser
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
 
@@ -130,15 +124,7 @@ if (!referenceComplete()) {
 }
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
-/** Every price row of the book: each grid found by its columns, in the order of PRICE_TABLES. */
-const bookRows = async () => {
-  const out = [];
-  for (const recipe of Object.values(PRICE_TABLES)) {
-    const found = await readGrid(doc, recipe, pageItems);
-    out.push(...priceRowsOf(rowsOf({ records: recordsOf(recipe, found.rows), reason: found.reason }), recipe.grid));
-  }
-  return out;
-};
+const bookRows = async () => (await Promise.all(Object.values(PRICE_TABLES).map(async (r) => { const f = await readGrid(doc, r, pageItems); return priceRowsOf(rowsOf({ records: recordsOf(r, f.rows), reason: f.reason }), r.grid); }))).flat(); // each grid found by its columns, in PRICE_TABLES order
 const map = priceMapOf(await bookRows());
 
 check(`built a substantial price map (${map.size})`, map.size >= 150);
