@@ -650,6 +650,7 @@
   "ACKS-LIB.settings.sheetStyle.palette": "Palette only",
   "ACKS-LIB.tables.partialDoc": "{doc} ({have} of {total} tables; not imported: {missing})",
   "ACKS-LIB.tables.partialRows": "{doc} ({count} rows unread in {tables})",
+  "ACKS-LIB.tables.unloaded": "The rules tables did not load ({docs}), so nothing was written. Try again in a moment.",
   "ACKS-LIB.wounds.table.mortalAcid": "Mortal Wounds · Acidic, electrical, fire, luminous",
   "ACKS-LIB.wounds.table.mortalArcane": "Mortal Wounds · Arcane, bludgeoning, seismic",
   "ACKS-LIB.wounds.table.mortalCold": "Mortal Wounds · Cold",

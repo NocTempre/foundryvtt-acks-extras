@@ -75,7 +75,6 @@ holds an edited one (`held-edits.mjs`).
 
 | # | Phase | What | Agent | Board / probe |
 |---|---|---|---|---|
-| R2 | 2 | seams: `RuleSet`, with sets as data in `<feature>/rule-sets.mjs`, wrapping the command itself (never `registerHandler` or `serializeMarketWrite`); `RulesMixin` for a module window; one helper for the synchronous API exports | implementer | offline |
 | R3 | 2 | `StoredFigure` and its keeper (one seat, a begun-and-finished mark): the conditions' recompute ported, then the 0th-level threshold, token size and the loadout figure; the calendar keeps its cache | implementer | walk |
 | R4 | 2 | pilot: T4h's formation-side documents on `9decc8f3c`'s codecs (topic), with their sets, seams and at-rest figures, switched to refusing; its lines and files are set against T4g's 258 over 26 before R5 starts | implementer | walk |
 | R5–R9 | 2 | the redo, a group a slice: markets; henchmen, influence and location; the conditions' leftover, escape, wounds and the character sheet; encounters, rarity, people, treasure and magic items; equipment, battlemap and experience. Each moves its loads to its entries, deletes its per-writer guards, `ensure*` helpers and table lists, stores its at-rest figures, and switches its documents to refusing | implementer per slice | walk |

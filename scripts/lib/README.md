@@ -237,6 +237,15 @@ sibling modules) — never the import path for this module's own features.
 | `rung-ladder.mjs` | The rung editor's model, Foundry-free: `isInvocationLadder`, the kind switch's `INVOCATION_KIND` and `withKindChoice` (the invocation choice is never stored as a kind), `RungDrafts` (the drafts a window keeps apart from the form, keyed by figure: seed, change, add, remove, restore, discard, `verdict`, `toSave`, and `carry`/`adopt` to hand unsaved drafts to a window that reopens), `validateRungs` (whole levels, strictly rising), `parseFigure` (blank is null, never a number) and `ladderOf` (the stored value; a rung a hand changed carries `hand`, `was` and `wasAt`). Not on the lib api. |
 | `apps/hp-app.mjs` | The hit-point window (the rows the seat owns; a Judge's every row): one change to every ticked row, each row with its own multiplier and amount, Undo while the window is open, and Mortal Wounds for a character it took to 0; `openHpTool` is every entry point's, `installHpControl` the Tokens-layer button, drawn for a GM and a seat owning a token on the scene. |
 
+## rules/
+
+The seams that load rules tables at an update's entry (`acksExtras.lib.rules`). Sets are data: a feature's `<feature>/rule-sets.mjs` is `export default { <setName>: { docs: [<docId>, …] } }` and nothing else, and `ruleSets(definitions)` turns it into `{ <setName>: RuleSet }` once.
+
+| File | Owns |
+| --- | --- |
+| `rules/rule-set.mjs` | `RuleSet` (a set of rules documents: `load()`, `inHand()`, `missing()`, `command(fn, {refuse})` the async wrapper that awaits the load, refuses once with the feature's own shape and turns a thrown `TableNotInHand` into the same refusal, `actions(map)` for an ApplicationV2 `actions` map; `RuleSet.of(docIds)` for ids computed at run time; the class docstring says where the wrapper goes), `ruleSets(definitions)`, and `whenInHand(set, fn)` (a synchronous API export that answers `null` and starts the load until the set is in hand). A command also logs a read of a pending table outside its set, once per set, document and call site. Foundry-free. |
+| `rules/rules-mixin.mjs` | `RulesMixin(Base)`: an ApplicationV2 window that loads its sets (`static RULE_SETS` or `_ruleSets()`) in `_prepareContext`, adds `rulesUnloaded` to the context, and draws once more after a burst of changes to a document of its sets while it is open. For an explanation or a procedure console that writes nothing. |
+
 ## data/
 
 | File | Owns |

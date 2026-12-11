@@ -39,6 +39,8 @@ import * as library from "./library.mjs";
 import { declareLibraryIndexFields } from "./library.mjs";
 import * as tables from "./tables.mjs";
 import * as tableCodecs from "./table-codecs.mjs";
+import { RuleSet, ruleSets, whenInHand } from "./rules/rule-set.mjs";
+import { RulesMixin } from "./rules/rules-mixin.mjs";
 import "./wound-codecs.mjs";
 import "./encounter-codecs.mjs";
 import "./people-codecs.mjs";
@@ -221,7 +223,7 @@ const FOLLOWER_SHEET_KEY = `${MODULE_ID}.FollowerCardSheet`;
 /** The library's own implementation of its API surface. */
 const localImpl = Object.freeze({
   // Rises whenever the surface below changes shape; a consumer gates on it.
-  apiVersion: 118,
+  apiVersion: 119,
   vocab,
   fields,
   /**
@@ -251,6 +253,15 @@ const localImpl = Object.freeze({
   library,
   resolveLevelValue,
   tables,
+  /**
+   * The seams that load rules tables at an update's entry (lib/rules/):
+   * `RuleSet` (a feature's rules documents: `load`, `inHand`, `command(fn,
+   * {refuse})`, `actions(map)`), `ruleSets(definitions)` (a `rule-sets.mjs`
+   * made into sets), `RulesMixin(Base)` (a window that loads its sets when it
+   * opens and writes nothing) and `whenInHand(set, fn)` (a synchronous export
+   * that answers `null` until its set is in hand).
+   */
+  rules: { RuleSet, ruleSets, RulesMixin, whenInHand },
   /**
    * The codec registry of imported rules tables held in the rules compendium, and
    * the column, digest and re-import helpers (table-codecs.mjs). Foundry-free.
