@@ -26,8 +26,8 @@ function named(spec) {
  * Mint (or bring up to date) the kit bundle of every stored Human Troops row. GM only, and nothing
  * where the tables are not imported. Never throws for one row.
  * @param {{rewrite?: boolean}} [opts] whether a repair is writing the bundles
- * @returns {Promise<{created: string[], updated: string[], unresolved: string[], unmatched: Record<string, number>, crewed: string[]}>}
- *   `unmatched` counts, by the row's key, the stored clauses the transform could not map
+ * @returns {Promise<{created: string[], updated: string[], unresolved: string[], missing: string[], settles: string[], unmatched: Record<string, number>, crewed: string[]}>}
+ *   `mintKitBundles`' report, and `unmatched` counts, by the row's key, the stored clauses the transform could not map
  */
 export async function mintHumanKits({ rewrite = false } = {}) {
   const { specs, unmatched, crewed } = humanKitSpecs();

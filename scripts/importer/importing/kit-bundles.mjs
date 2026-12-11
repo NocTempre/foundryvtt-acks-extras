@@ -15,7 +15,10 @@
  * A bundle is found again by its cookbook id (`spec.id`), so a second import
  * adds none. A word that matches no library item is warned about and left out;
  * the bundle keeps its stat side and its note, and its flag lists the word so a
- * later import links it once the item exists.
+ * later import links it once the item exists. The warning tells two kinds
+ * apart: a word carrying item ids whose item the library lacks, which an
+ * equipment import supplies, and a word carrying none (a clause the Judge
+ * settles, words kept as printed), which no import supplies.
  */
 import { MODULE_ID, LANG_PREFIX, DEFAULT_IMG } from "../constants.mjs";
 import { PHYSICAL_ITEM_TYPES, creatureKeys } from "../../lib/vocab.mjs";
@@ -29,13 +32,17 @@ import { claimImport, createDoc, ensureFolderPath, importedItem, libraryNameInde
  * The bundle rows and the unresolved words of a spec's words, in order: a word carrying `ids` is the first of its
  * ids the library holds as an imported item, a clause no id answers for unresolved unless the word is `byName`; a
  * word with no `ids`, or such a `byName` word, is found by `find` (unresolved where `find` is null or answers null).
- * Two words that find one item are one row holding both counts.
+ * Two words that find one item are one row holding both counts. `unresolved` lists every word left, in order;
+ * `missing` those that carried ids, `settles` those that carried none.
  * @param {{word: string, count: number, ids?: string[], byName?: boolean}[]} words
  * @param {((keys: Set<string>) => object|null)|null} [find] the library lookup by folded name (`physicalNamed`)
+ * @returns {Promise<{rows: object[], unresolved: string[], missing: string[], settles: string[]}>}
  */
 export async function resolveByIds(words, find = null) {
   const rows = [];
   const unresolved = [];
+  const missing = [];
+  const settles = [];
   for (const entry of words) {
     let row = null;
     for (const id of entry.ids ?? []) {
@@ -50,13 +57,14 @@ export async function resolveByIds(words, find = null) {
     }
     if (!row) {
       unresolved.push(entry.word);
+      (entry.ids?.length ? missing : settles).push(entry.word);
       continue;
     }
     const held = rows.find((r) => r.uuid === row.uuid);
     if (held) held.quantity += row.quantity;
     else rows.push(row);
   }
-  return { rows, unresolved };
+  return { rows, unresolved, missing, settles };
 }
 
 /** The library item a kit word names: the first physical item whose name folds to one of `keys`, or null. */
@@ -88,11 +96,14 @@ function sameBundle(held, data) {
  * under a repair (`rewrite`) it is written to what the import makes.
  * @param {object[]} specs `kitPresets`' return
  * @param {{rewrite?: boolean}} [opts] whether a repair is writing the template
- * @returns {Promise<{created: string[], updated: string[], unresolved: string[]}>} bundle names, and
- *   `"<bundle>: <word>"` for each word no library item answered
+ * @returns {Promise<{created: string[], updated: string[], unresolved: string[], missing: string[], settles: string[]}>}
+ *   bundle names, and `"<bundle>: <word>"` for each word no library item answered, split as `resolveByIds` splits them
  */
 export async function mintKitBundles(specs, { rewrite = false } = {}) {
-  const report = { created: [], updated: [], unresolved: [] };
+  const report = { created: [], updated: [], unresolved: [], missing: [], settles: [] };
+  const left = (name, looked) => {
+    for (const key of ["unresolved", "missing", "settles"]) for (const word of looked[key]) report[key].push(`${name}: ${word}`);
+  };
   if (!specs?.length || !game.user?.isGM) return report;
   let find = null;
   // The library's names are read only where a word may be found by name: a word with no `ids`, or a `byName` one.
@@ -108,13 +119,14 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
   const folders = new Map();
   for (const spec of specs) {
     try {
-      const { rows, unresolved } = await resolveWords(spec.words);
+      const resolved = await resolveWords(spec.words);
+      const { rows, unresolved } = resolved;
       // A spec with neither a name nor a label (its label positions read nothing) is named by its variant alone.
       const name = spec.name || (spec.label ? game.i18n.format(`${LANG_PREFIX}.kits.name`, { variant: spec.variant, kit: spec.label }) : spec.variant);
       const data = kitBundleData(spec, rows, { name, img: DEFAULT_IMG.ITEM, escape: escapeText, unresolved });
       const held = await importedItem(spec.id);
       if (held && rewrite) {
-        for (const word of unresolved) report.unresolved.push(`${name}: ${word}`);
+        left(name, resolved);
         if (sameBundle(held, data)) continue;
         await held.update({
           name: data.name,
@@ -132,7 +144,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
         if (!waiting.size) continue;
         const list = (held.system?.itemList ?? []).map((r) => foundry.utils.deepClone(r));
         const looked = await resolveWords(spec.words.filter((w) => waiting.has(w.word)));
-        for (const word of looked.unresolved) report.unresolved.push(`${name}: ${word}`);
+        left(name, looked);
         const have = new Set(list.map((r) => r.uuid));
         const added = looked.rows.filter((r) => !have.has(r.uuid));
         if (!added.length) continue;
@@ -140,7 +152,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
         report.updated.push(name);
         continue;
       }
-      for (const word of unresolved) report.unresolved.push(`${name}: ${word}`);
+      left(name, resolved);
       const line = lineOfClaim(spec.id, spec.book ?? KIT_BOOK);
       if (!folders.has(line)) folders.set(line, ensureFolderPath("Item", [game.i18n.localize(`${LANG_PREFIX}.kits.folder`)], line));
       const folder = (await folders.get(line))?.id ?? null;
@@ -150,6 +162,7 @@ export async function mintKitBundles(specs, { rewrite = false } = {}) {
       console.warn(`${MODULE_ID} | kit ${spec.id} not minted.`, err);
     }
   }
-  if (report.unresolved.length) console.warn(`${MODULE_ID} | kit words with no library item (import the equipment, then import the family again): ${report.unresolved.join("; ")}`);
+  if (report.missing.length) console.warn(`${MODULE_ID} | kit words with no library item (import the equipment, then import the family again): ${report.missing.join("; ")}`);
+  if (report.settles.length) console.warn(`${MODULE_ID} | kit words the Judge settles on the bundle by hand; no import supplies them: ${report.settles.join("; ")}`);
   return report;
 }
