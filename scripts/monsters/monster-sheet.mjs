@@ -52,7 +52,7 @@ import { blankedFigures, blankUnreadRows } from "./unread-figures.mjs";
 import { monsterSaveCite, monsterSaveRow, saveTargetView, saveTargetWrites } from "./save-progressions.mjs";
 import { reachStripFor, pressStripSave } from "../lib/item-run-strip.mjs";
 import { ensureEscapeFor, escapeEntries, escapeMenuItems, freeChip, freeMenuAction, holderLine, rollEscapeId } from "../equipment/escape.mjs";
-import { ensureEscapeTables } from "../lib/escape.mjs";
+import { ensureEscapeTables, escapeTablesReady } from "../lib/escape.mjs";
 import { bindItemRunRows, itemRunRowFor, openItemRunCard, pressItemRun } from "../lib/item-run-row-view.mjs";
 
 const T = `modules/${MODULE_ID}/templates/monsters`;
@@ -854,7 +854,7 @@ export function createFullMonsterSheet(Base) {
 
     /** The ways out of one held condition (`escapeMenuItems`), each pressed for this creature. */
     static async #onEscapeMenu(event, target) {
-      await ensureEscapeTables();
+      if (!escapeTablesReady()) await ensureEscapeTables();
       const items = escapeMenuItems(this.actor, { effectId: target.dataset.effectId });
       if (!items.length) return;
       this._frameMenu(target, items, (pick) => rollEscapeId(this.actor, pick.id, { event }));

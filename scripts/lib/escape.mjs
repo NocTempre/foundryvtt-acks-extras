@@ -33,7 +33,7 @@
  * press, a relay, a settle or a draw (a sheet, a menu, a chip) awaits
  * `ensureEscapeTables` before it reads.
  */
-import { citeOf, ensure, expectTables, optTable } from "./tables.mjs";
+import { citeOf, ensure, expectTables, optTable, state } from "./tables.mjs";
 import { CONDITIONS_DOC, CONDITIONS_TABLE, conditionValues } from "./conditions.mjs";
 import { MODULE_ID } from "./constants.mjs";
 import { sizeStep } from "./throws.mjs";
@@ -85,6 +85,14 @@ const OFFERS = Object.freeze({
  * @returns {Promise<void>}
  */
 export const ensureEscapeTables = () => ensure(CONDITIONS_DOC, [ESCAPE_TABLE, CONDITIONS_TABLE]);
+
+/**
+ * Whether `ensureEscapeTables` has nothing to wait for: neither table is
+ * pending (each is held, or nothing can supply it). A menu action that a
+ * render runs again to keep a menu open checks this first, so it opens in the
+ * same turn when the tables are in hand and awaits only when they are not.
+ */
+export const escapeTablesReady = () => [ESCAPE_TABLE, CONDITIONS_TABLE].every((id) => state(CONDITIONS_DOC, id) !== "pending");
 
 /** Declare the escape table, so an import names it as missing until it lands. */
 export function declareEscapeTables() {

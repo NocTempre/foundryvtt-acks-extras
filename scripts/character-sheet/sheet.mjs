@@ -34,7 +34,7 @@ import { snapshotFrame, sheetFlag, saveLabel, saveSystemKey, partyOf, currentSce
 import { buildFrameModel, signed, nextAcMode, partyMenuModel, castMenuModel, castTrackerKey, castTrackers, castTrackerShape, standingBySpell } from "./view-model.mjs";
 import { rollInventory, rollById } from "./rolls.mjs";
 import { ensureEscapeFor, escapeEntries, escapeMenuItems, freeChip, freeMenuAction } from "../equipment/escape.mjs";
-import { ensureEscapeTables } from "../lib/escape.mjs";
+import { ensureEscapeTables, escapeTablesReady } from "../lib/escape.mjs";
 import { buildEquipmentTab, takeFromPile, movesForPiles, pileReachKey } from "./tabs/equipment.mjs";
 import { PicksMixin } from "../lib/picks.mjs";
 import { WatchMixin } from "../lib/watch-mixin.mjs";
@@ -1115,7 +1115,7 @@ export class AcksCharacterSheet extends SecretsMixin(FrameMixin(WatchMixin(Picks
   /** The Paralysis cell's own save, then every way out of each held condition (`escapeMenuItems`). */
   static async #onEscapeMenu(event, target) {
     const key = "paralysis";
-    await ensureEscapeTables();
+    if (!escapeTablesReady()) await ensureEscapeTables();
     const items = [
       { kind: "save", icon: "fa-solid fa-dice-d20", label: loc("rail.save", { name: saveLabel(key), target: num(this.actor.system?.saves?.[saveSystemKey(key)]?.value) }) },
       ...escapeMenuItems(this.actor),

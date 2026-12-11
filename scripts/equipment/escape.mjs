@@ -49,7 +49,7 @@ import { holdOnce } from "../lib/hold-once.mjs";
 import { FRAME_CLASS } from "../lib/frame.mjs";
 import { MODULE_ID } from "../lib/constants.mjs";
 import { fightOf, sizeKeyOf, sizeRank } from "../lib/actor-read.mjs";
-import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, ensureEscapeTables, escapeFigures, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
+import { ESCAPE_CONDITIONS, ESCAPE_FLAG, breakParts, causesOf, cutFreeStep, cutsWeb, ensureEscapeTables, escapeFigures, escapeTablesReady, escapeOptions, escapeOutcome, fireSchedule, holderOf, sizeShift, slipParts, websForGrabbed, websMove } from "../lib/escape.mjs";
 import { sizeStep, attackDie, attackHits, autoVerdict, explodesTwenties, naturalDecidedLine, naturalOf, rollThrow } from "../lib/throws.mjs";
 import { attackThrowRowsOf, attackTypeOfRow, modifiedFormula, weaponThrowRowsOf } from "../lib/patches/attack-throw.mjs";
 import { rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
@@ -1007,7 +1007,7 @@ export function freeChip(freer) {
  * says nothing when no web is left to free.
  */
 export async function freeMenuAction(event, target) {
-  if (freeTargets(this.actor).length) await ensureEscapeTables();
+  if (freeTargets(this.actor).length && !escapeTablesReady()) await ensureEscapeTables();
   const items = freeMenuItems(this.actor);
   if (!items.length) {
     if (event) ui.notifications?.info(loc("free.none"));
