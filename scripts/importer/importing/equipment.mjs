@@ -7,11 +7,10 @@ import { bookText, entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, refreshImported, countRepair, unrepaired } from "../refresh.mjs";
 import { BOOKS, citeFor, keptBook } from "../books.mjs";
 import { slugLabel } from "../table-extract.mjs";
-import { pageItems } from "../extract.mjs";
 import { WEAPON_TABLE, weaponRowsOf, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
 import { pressGrid } from "../grid-press.mjs";
 import { ARMOR_TABLE, armorRowsOf, bindArmorRow } from "../armor-tables.mjs";
-import { extractPriceMapFromDoc, extractPriceRowsFromDoc, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
+import { priceRowsOf, priceMapOf, priceFor, priceKey, fullKey, rowExtends, capacityFor, daysFor, labelDays, PRICE_TABLES } from "../gear-prices.mjs";
 import { VESSEL_IDENTITY } from "../../formation/provisions.mjs";
 import { progressBar } from "../progress.mjs";
 import { priceStatedIn } from "../adventure-item-binding.mjs";
@@ -38,6 +37,7 @@ import * as vehicleRecords from "../transforms/vehicle-records.mjs";
 import * as equipmentRecords from "../transforms/equipment-records.mjs";
 import * as weaponRecords from "../transforms/weapon-grid-records.mjs";
 import * as armorRecords from "../transforms/armor-grid-records.mjs";
+import * as priceRecords from "../transforms/price-grid-records.mjs";
 
 /**
  * Does the document the library holds already say everything this import
@@ -895,16 +895,22 @@ const weaponId = (name) => `def.weapon.${slugLabel(name).replace(/-([a-z0-9])/g,
  */
 export async function importWeapons(folderId, { repair = null } = {}) {
   let press;
+  let raw;
   let rows;
   try {
     press = await pressGrid(WEAPON_TABLE);
     if (press.reason === "book-closed") return { table: 0, created: 0, reason: "book not connected" };
-    rows = weaponRowsOf(weaponRecords.rowsOf(press), WEAPON_TABLE);
+    raw = weaponRecords.rowsOf(press);
+    rows = weaponRowsOf(raw, WEAPON_TABLE);
   } catch (err) {
     console.error(`${MODULE_ID} | weapon-table extraction failed`, err);
     return { table: 0, created: 0, reason: "extraction error" };
   }
   if (!rows.length) return { table: 0, created: 0, reason: "table not found in book" };
+  // A lone label the press took at a page break may be a page heading, and the rows under it carry its text as their group.
+  const seamLabels = new Set(raw.filter((r) => r.seam).map((r) => r.label));
+  const seamed = rows.filter((r) => r.block != null && seamLabels.has(r.block)).map((r) => r.name);
+  if (seamed.length) ui.notifications?.warn(game.i18n.format(`${LANG_PREFIX}.ui.weaponSeam`, { names: seamed.join(", ") }));
   const folder = folderId ?? (await ensureItemFolder("def.weapon."))?.id ?? null;
   let created = 0;
   // Which kind each row is cannot be asked here: the weapon rows are published
@@ -1104,11 +1110,10 @@ export function withCapacity(doc, stone) {
  * @param {{repair?: object|null}} [opts]
  */
 export async function importPricedGear(folderId, { repair = null } = {}) {
-  const session = ctx.sessionDocs.get(WEAPON_TABLE.book);
-  if (!session?.doc) return { rows: 0, created: 0, reason: "book not connected" };
   let rows;
   try {
-    rows = await extractPriceRowsFromDoc(session.doc, pageItems);
+    rows = await pricedRows();
+    if (!rows) return { rows: 0, created: 0, reason: "book not connected" };
   } catch (err) {
     console.error(`${MODULE_ID} | price-row extraction failed`, err);
     return { rows: 0, created: 0, reason: "extraction error" };
@@ -1141,7 +1146,7 @@ export async function importPricedGear(folderId, { repair = null } = {}) {
   const claimed = new Set();
   for (const id of cookbookEquipmentIds()) {
     const found = cookbookEntry(id);
-    if (!found || (!ctx.sessionDocs.get(bookOf(found)) && !(await importedItem(id)))) continue;
+    if (!found || (!ctx.sessionDocs.has(bookOf(found)) && !(await importedItem(id)))) continue;
     const key = priceKey(found.entry?.name);
     if (!key) continue;
     const exact = new Set(rows.filter((r, i) => rowKeys[i] === key).map((r) => fullKey(r.name))).size;
@@ -1199,14 +1204,30 @@ async function annotatePriced(item) {
   }
 }
 
+/**
+ * Every printed price row of the reader's book, gear grid then clothing grid,
+ * each pressed through the grid press and parsed from its records; null where
+ * the book is not open on this seat. A grid the press does not find reads no rows.
+ * @returns {Promise<object[]|null>}
+ */
+async function pricedRows() {
+  const out = [];
+  for (const table of Object.values(PRICE_TABLES)) {
+    const press = await pressGrid({ ...table, book: WEAPON_TABLE.book });
+    if (press.reason === "book-closed") return null;
+    out.push(...priceRowsOf(priceRecords.rowsOf(press), table.grid));
+  }
+  return out;
+}
+
 /** The RR gear/clothing price map, built once per session from the reader's book. */
 let _priceMap = null;
 async function gearPriceMap() {
   if (_priceMap && _priceMap.size) return _priceMap;
-  const session = ctx.sessionDocs.get(WEAPON_TABLE.book);
-  if (!session?.doc) return new Map(); // bookless: gear stays unpriced
   try {
-    _priceMap = await extractPriceMapFromDoc(session.doc, pageItems);
+    const rows = await pricedRows();
+    if (!rows) return new Map(); // bookless: gear stays unpriced
+    _priceMap = priceMapOf(rows);
   } catch (err) {
     console.error(`${MODULE_ID} | gear price extraction failed`, err);
     _priceMap = new Map();

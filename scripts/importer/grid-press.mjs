@@ -9,7 +9,7 @@
  *
  * The page is found blind. A grid's recipe names the columns of its table and,
  * for each of the ones that identify it, a word-free predicate its cells must
- * satisfy (`die`, `digit`, `int-or-dash`, `fraction`, `letters`). Every page
+ * satisfy (`die`, `digit`, `int-or-dash`, `fraction`, `letters`, `price`). Every page
  * within `WINDOW` of the recipe's page is scored by how many of its rows fit;
  * the best fit wins, a runner-up fitting at least half as well makes the find
  * `ambiguous`, and a window with no fit falls back to the one page of the whole
@@ -26,8 +26,17 @@
  * own first label row does; a row belongs where it fits, carries at least
  * `MIN_CELLS` bound cells, or is a lone label (a sub-header) directly before one
  * that does, and a joined stretch holds a fitting row. A page is never joined
- * by its fit alone, and one that is joined is no runner-up. Each record's `in`
- * names the page its row was read from; the cites stay the recipe's page.
+ * by its fit alone, and one that is joined is no runner-up; the grid's fit is
+ * its pages' together. A lone label at a seam, a sub-header or page furniture,
+ * is marked `seam`. Each record's `in` names the page its row was read from;
+ * the cites stay the recipe's page.
+ *
+ * A price grid (a recipe with `sides`) prints several sides across each line, so
+ * its rows are printed lines read by `sideLines`: each named side is a cell
+ * with its name, the price that bled into it, its cost cell and its encumbrance
+ * cell, and a page fits by the lines whose every side satisfies the recipe's
+ * predicates. Two price grids that face each other overlap in their bands, so a
+ * side also fits only where its name starts at the edge of its band.
  *
  * `readGrid` is the pure read over an injected page reader; `pressGrid` runs it
  * on the seat's open book and keeps the answer, a miss included, per book handle
@@ -37,6 +46,7 @@ import { MODULE_ID } from "./constants.mjs";
 import { pageItems } from "./extract.mjs";
 import { rowsByY, joinRuns, tidyRowName } from "./table-extract.mjs";
 import { ctx } from "./importing/state.mjs";
+import { NAME_GAP, PRICE_LEAD, TRAILING_AMOUNT, THOUSANDS_SPLIT, dropCapitals } from "./gear-prices.mjs";
 
 /** How many pages either side of the recipe's page are searched first. */
 const WINDOW = 14;
@@ -47,13 +57,14 @@ const MIN_FIT = 6;
 /** Lone footnote marks the text layer y-merges into a row. */
 const MARKS = /^[*†‡]+$/;
 
-/** The cell predicates a recipe's `fit` names, by kind. */
+/** The cell predicates a recipe's `fit` names, by kind (`price` is the price grids'). */
 const PREDICATES = Object.freeze({
   die: /^\d*d\d+/i,
   digit: /\d/,
   "int-or-dash": /^([+-]?\d+|[-–—])$/,
   fraction: /^(\d+(\s*\/\s*\d+)?|[-–—])$/,
   letters: /[A-Za-z]{2}/,
+  price: PRICE_LEAD, // a cell that opens with an amount in coin units (the pattern is `gear-prices.mjs`'s)
 });
 
 /**
@@ -123,12 +134,26 @@ export function gridRows(items, recipe) {
 /**
  * True where a row satisfies every predicate of the recipe's `fit`. A key is a
  * column of the recipe, except `type` and `label`, which name the row's own
- * type band and label band. Pure.
+ * type band and label band. A price line fits where every side the recipe
+ * prints is on it and fits (`sideFits`). Pure.
  */
 export function rowFits(row, recipe) {
   const need = Object.entries(recipe.fit ?? {});
+  if (row.sides) return row.sides.length === recipe.sides.length && row.sides.every((side) => sideFits(side, recipe));
   const text = (key) => (key === "type" || key === "label" ? row[key] : row.cells[key]) ?? "";
   return need.length > 0 && need.every(([key, kind]) => PREDICATES[kind]?.test(text(key)));
+}
+
+/**
+ * Whether a printed side of a price line satisfies every predicate of the
+ * recipe's `fit`, which name the side's own cells (`name`, `cost`, `enc`), and
+ * its name starts within `CELL_TOL` of its band's edge: two price grids that
+ * face each other overlap in their bands, and where the name starts is what
+ * tells their columns apart.
+ */
+function sideFits(side, recipe) {
+  const need = Object.entries(recipe.fit ?? {});
+  return need.length > 0 && side.lead <= CELL_TOL && need.every(([key, kind]) => PREDICATES[kind]?.test(side[key] ?? ""));
 }
 
 /** How many of a page's rows satisfy every predicate of the recipe's `fit`. Pure. */
@@ -136,11 +161,99 @@ export function gridFit(rows, recipe) {
   return rows.filter((row) => rowFits(row, recipe)).length;
 }
 
+/** How far a run may sit from a price cell's x-anchor, and how far past its band's edge a side's name may start, in page units. */
+const CELL_TOL = 16;
+
+/**
+ * The whole cell at an x-anchor: every run within tol, plus any run in `extra`,
+ * in x order, joined. The nearest run alone truncates a price split across runs.
+ */
+function cellAt(runs, x, tol = CELL_TOL, extra = []) {
+  return runs
+    .filter((r) => Math.abs(r.x - x) <= tol || extra.includes(r))
+    .sort((a, b) => a.x - b.x)
+    .map((r) => r.str.trim())
+    .join("")
+    .trim();
+}
+
+/**
+ * Every printed line of a price page's items that carries a named side, in page
+ * order. A price page prints two or more sides (Item, Cost and Enc) across each
+ * line, so a line is `{sides, cells}`: each named side is `{side, name, bled,
+ * cost, enc}` in the recipe's `sides` order, and `cells` holds the side's
+ * non-empty cost and encumbrance text under `<side>.cost` and `<side>.enc`.
+ * Only footnote marks and blank runs are dropped first: a small-capped first
+ * letter prints as a run of its own, so no tab filter is run here.
+ *
+ * A side's name is its runs inside the recipe's name band, less any run that
+ * opens with a price (a range or a long figure begins left of the band's edge
+ * and belongs to the cost cell, whole), with the drop capitals restored and
+ * the runs joined by the recipe's name gap. A price that shares a run with the
+ * name's tail (`bled`) is taken off the name before it is tidied, since the
+ * tidier treats a comma as separating name parts, and a thousands comma the
+ * tidier and the run gap split is rejoined after. The bled figure and the cost
+ * and encumbrance cells go out as printed. Pure.
+ *
+ * @param {{str: string, x: number, y: number, w?: number}[]} items one page's items
+ * @param {object} recipe a price recipe (`sides`, `rowTol`, `nameGap`)
+ * @returns {{sides: {side: number, name: string, bled: string, cost: string, enc: string}[], cells: Record<string,string>}[]}
+ */
+export function sideLines(items, recipe) {
+  const kept = items.filter((it) => {
+    const s = String(it.str ?? "").trim();
+    return s && !MARKS.test(s);
+  });
+  const out = [];
+  for (const r of rowsByY(kept, recipe.rowTol ?? 3)) {
+    const sides = [];
+    recipe.sides.forEach((geometry, side) => {
+      const bandRuns = r.items.filter((it) => it.x >= geometry.nameX0 && it.x < geometry.nameX1);
+      const priceRuns = bandRuns.filter((it) => PRICE_LEAD.test(it.str.trim()));
+      const nameRuns = bandRuns.filter((it) => !priceRuns.includes(it));
+      const raw = joinRuns(dropCapitals(nameRuns), recipe.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
+      if (!raw || raw.length < 2) return;
+      const bled = TRAILING_AMOUNT.exec(raw);
+      const name = tidyRowName(bled ? raw.slice(0, bled.index).replace(/[\s,]+$/, "") : raw).replace(THOUSANDS_SPLIT, "$1,");
+      if (!name || name.length < 2) return;
+      sides.push({
+        side,
+        lead: Math.min(...nameRuns.map((it) => it.x)) - geometry.nameX0, // not a record: it only scores the page
+        name,
+        bled: bled ? bled[1] : "",
+        cost: cellAt(r.items, geometry.costX, CELL_TOL, priceRuns),
+        enc: geometry.encX != null ? cellAt(r.items, geometry.encX) : "",
+      });
+    });
+    if (!sides.length) continue;
+    const cells = {};
+    for (const s of sides) {
+      if (s.cost) cells[`${s.side}.cost`] = s.cost;
+      if (s.enc) cells[`${s.side}.enc`] = s.enc;
+    }
+    out.push({ sides, cells });
+  }
+  return out;
+}
+
+/** The rows of a page by the recipe's shape: price lines where it names `sides`, else label-band rows. */
+const rowsOnPage = (items, recipe) => (recipe.sides ? sideLines(items, recipe) : gridRows(items, recipe));
+
 /** The fewest bound cells that make a label row part of a grid when its fit predicates fail (a data row with a blank cell). */
 const MIN_CELLS = 2;
 
-/** Whether a row is the grid's own: it fits, or it carries at least `MIN_CELLS` bound cells. */
-const own = (row, recipe) => rowFits(row, recipe) || Object.keys(row.cells).length >= MIN_CELLS;
+/**
+ * Whether a row is the grid's own: it fits, or it carries at least `MIN_CELLS`
+ * bound cells. A price line is the grid's only where one of its sides starts
+ * its name inside the grid's band, and either one of its sides fits or no cost
+ * cell on it opens with a price: a facing price grid's lines have priced sides
+ * that do not fit, and a header line has none.
+ */
+const own = (row, recipe) => {
+  if (!row.sides) return rowFits(row, recipe) || Object.keys(row.cells).length >= MIN_CELLS;
+  if (!row.sides.some((side) => side.lead <= CELL_TOL)) return false;
+  return row.sides.some((side) => sideFits(side, recipe)) || (Object.keys(row.cells).length >= MIN_CELLS && !row.sides.some((side) => PRICE_LEAD.test(side.cost)));
+};
 
 /** Whether a row is a lone label (no bound cell): a sub-header when an own row follows it. */
 const lone = (row) => Object.keys(row.cells).length === 0;
@@ -189,14 +302,17 @@ function trailingRows(rows, recipe) {
  * pages is read whole: the best page takes the leading rows of the page after
  * it where its own grid runs to its last label row, and the trailing rows of the
  * page before it where its own first label row is the grid's, and a page taken
- * so is no runner-up. Each row carries `page`, the page it was read from.
+ * so is no runner-up, and the fit of a joined grid is the sum of its pages'. A
+ * lone label beside a seam, which may be a sub-header or page furniture, is
+ * marked `seam: true`. Each row carries `page`, the page it was read from.
  *
  * @param {object} doc an open PDF
  * @param {object} recipe a grid recipe
  * @param {(doc: object, n: number) => Promise<{items: object[]}>} [read]
  * @returns {Promise<{page: number|null, rows: object[], reason: string|null, fit: number, next: number}>}
  *   `reason` is null where a page was found, else `not-found` or `ambiguous`;
- *   `rows` is empty then. `page` is the best page, `fit` its fitting rows and `next` the runner-up's.
+ *   `rows` is empty then. `page` is the best page, `fit` the grid's fitting rows
+ *   (its joined pages' included) and `next` the runner-up page's.
  */
 export async function readGrid(doc, recipe, read = pageItems) {
   const last = doc.numPages;
@@ -204,7 +320,7 @@ export async function readGrid(doc, recipe, read = pageItems) {
   const seen = new Map();
   const score = async (p) => {
     const { items } = await read(doc, p);
-    const rows = gridRows(items ?? [], recipe);
+    const rows = rowsOnPage(items ?? [], recipe);
     const fit = gridFit(rows, recipe);
     seen.set(p, { fit, rows: fit > 0 ? rows : null });
   };
@@ -221,26 +337,31 @@ export async function readGrid(doc, recipe, read = pageItems) {
     const before = startsInGrid(best.rows, recipe) ? trailingRows(await rowsOn(page - 1), recipe) : [];
     const after = runsToEnd(best.rows, recipe) ? leadingRows(await rowsOn(page + 1), recipe) : [];
     const taken = new Set([page, ...(before.length ? [page - 1] : []), ...(after.length ? [page + 1] : [])]);
+    // A lone label beside a seam is page furniture or a sub-header and the shape cannot say which.
+    const seamed = (list, at) => list.map((r, i) => (i === at && lone(r) ? { ...r, seam: true } : r));
+    let mid = best.rows;
+    if (before.length) mid = seamed(mid, 0);
+    if (after.length) mid = seamed(mid, mid.length - 1);
     const rows = [
-      ...before.map((r) => ({ ...r, page: page - 1 })),
-      ...best.rows.map((r) => ({ ...r, page })),
-      ...after.map((r) => ({ ...r, page: page + 1 })),
+      ...(before.length ? seamed(before, before.length - 1) : []).map((r) => ({ ...r, page: page - 1 })),
+      ...mid.map((r) => ({ ...r, page })),
+      ...(after.length ? seamed(after, 0) : []).map((r) => ({ ...r, page: page + 1 })),
     ];
-    return { page, best, rows, rest: hits.filter(([p]) => !taken.has(p)) };
+    return { page, best, rows, whole: gridFit(rows, recipe), rest: hits.filter(([p]) => !taken.has(p)) };
   };
   for (let p = Math.max(1, guess - WINDOW); p <= Math.min(last, guess + WINDOW); p++) await score(p);
   let hits = ranked();
   if (hits.length) {
-    const { page, best, rows, rest } = await settle(hits);
+    const { page, rows, whole, rest } = await settle(hits);
     const next = rest[0]?.[1].fit ?? 0;
-    if (next * 2 >= best.fit) return { page: null, rows: [], reason: "ambiguous", fit: best.fit, next };
-    return { page, rows, reason: null, fit: best.fit, next };
+    if (next * 2 >= whole) return { page: null, rows: [], reason: "ambiguous", fit: whole, next };
+    return { page, rows, reason: null, fit: whole, next };
   }
   for (let p = 1; p <= last; p++) if (!seen.has(p)) await score(p);
   hits = ranked();
   if (hits.length) {
-    const { page, best, rows, rest } = await settle(hits);
-    if (!rest.length) return { page, rows, reason: null, fit: best.fit, next: 0 };
+    const { page, rows, whole, rest } = await settle(hits);
+    if (!rest.length) return { page, rows, reason: null, fit: whole, next: 0 };
   }
   return { page: null, rows: [], reason: "not-found", fit: hits[0]?.[1].fit ?? 0, next: hits[1]?.[1].fit ?? 0 };
 }
@@ -276,16 +397,36 @@ export async function pressGrid(recipe) {
   }
   const { page, rows, reason, fit, next } = structuredClone(await found);
   if (reason) console.warn(`${MODULE_ID} | grid ${recipe.grid} ${reason}: best fit ${fit}, next ${next}`);
-  const records = rows.flatMap((row, i) => {
-    const entry = `grid.${recipe.grid}.${i + 1}`;
-    const put = (field, value) => ({ source: recipe.book, entry, field, value, in: { book: recipe.book, page: row.page } });
+  return { records: recordsOf(recipe, rows), reason, page, fit, next };
+}
+
+/**
+ * The staging records of a grid's rows (`readGrid`'s), one set per row and, on
+ * a price grid, per printed side: `entry` is `grid.<grid>.<n>` and each record
+ * names the book and the page its row was read from in `in`. A label-band row
+ * puts `label`, `tidy`, `type`, `icons`, `seam` (only where the row is a lone
+ * label the press took at a seam between two pages) and `cells.<column>`; a printed side
+ * puts `line` (the running number of the printed line it sits on), `side`,
+ * `name`, `bled`, `cost` and `enc`. Pure.
+ */
+export function recordsOf(recipe, rows) {
+  let n = 0;
+  return rows.flatMap((row, i) => {
+    const mk = (entry) => (field, value) => ({ source: recipe.book, entry, field, value, in: { book: recipe.book, page: row.page } });
+    if (row.sides) {
+      return row.sides.flatMap((side) => {
+        const put = mk(`grid.${recipe.grid}.${++n}`);
+        return [put("line", i + 1), put("side", side.side), put("name", side.name), put("bled", side.bled), put("cost", side.cost), put("enc", side.enc)];
+      });
+    }
+    const put = mk(`grid.${recipe.grid}.${i + 1}`);
     return [
       put("label", row.label),
       put("tidy", row.tidy),
       put("type", row.type),
       put("icons", row.icons),
+      ...(row.seam ? [put("seam", true)] : []),
       ...Object.entries(row.cells).map(([key, value]) => put(`cells.${key}`, value)),
     ];
   });
-  return { records, reason, page, fit, next };
 }

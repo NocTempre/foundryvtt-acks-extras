@@ -14,9 +14,10 @@ const CELL = "cells.";
 
 /**
  * The rows the press found, in page order, each `{label, tidy, type, icons,
- * cells}` as `gridRows` reads them; none where the press found no grid.
+ * cells}` as `gridRows` reads them, and `seam: true` on a lone label the press
+ * took at a seam between two pages; none where the press found no grid.
  * @param {{records: {entry: string, field: string, value: *}[], reason: string|null}} press `pressGrid`'s result
- * @returns {{label: string, tidy: string, type: string, icons: string, cells: Record<string,string>}[]}
+ * @returns {{label: string, tidy: string, type: string, icons: string, cells: Record<string,string>, seam?: true}[]}
  */
 export function rowsOf(press) {
   if (press?.reason) return [];

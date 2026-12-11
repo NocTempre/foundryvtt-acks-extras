@@ -3,7 +3,15 @@ import assert from "node:assert";
 import fs from "node:fs";
 import { openBook, pageItems } from "../../scripts/importer/extract.mjs";
 import { FILES, referenceComplete } from "./reference-lib.mjs";
-import { extractPriceMapFromDoc, extractPriceRowsFromDoc, extractPrices, priceFor, parseCost, labelCapacity, capacityFor, labelDays, daysFor, PRICE_TABLES } from "../../scripts/importer/gear-prices.mjs";
+import { priceRowsOf, priceMapOf, priceFor, parseCost, labelCapacity, capacityFor, labelDays, daysFor, PRICE_TABLES } from "../../scripts/importer/gear-prices.mjs";
+import { readGrid, sideLines, recordsOf } from "../../scripts/importer/grid-press.mjs";
+import { rowsOf } from "../../scripts/importer/transforms/price-grid-records.mjs";
+
+/** The price rows of a page's items read through the press's side reader, its records, the transform and the parser. */
+const extractPrices = (items, extraction) => {
+  const lines = sideLines(items, extraction);
+  return priceRowsOf(rowsOf({ records: recordsOf({ book: "rr", grid: "t", sides: extraction.sides }, lines), reason: null }), "t");
+};
 
 let pass = 0;
 const check = (label, cond) => { assert.ok(cond, label); pass++; };
@@ -122,7 +130,16 @@ if (!referenceComplete()) {
 }
 
 const { doc } = await openBook(fs.readFileSync(FILES.rr));
-const map = await extractPriceMapFromDoc(doc, pageItems);
+/** Every price row of the book: each grid found by its columns, in the order of PRICE_TABLES. */
+const bookRows = async () => {
+  const out = [];
+  for (const recipe of Object.values(PRICE_TABLES)) {
+    const found = await readGrid(doc, recipe, pageItems);
+    out.push(...priceRowsOf(rowsOf({ records: recordsOf(recipe, found.rows), reason: found.reason }), recipe.grid));
+  }
+  return out;
+};
+const map = priceMapOf(await bookRows());
 
 check(`built a substantial price map (${map.size})`, map.size >= 150);
 
@@ -142,7 +159,7 @@ check("'Army Emblem' (Silver + Gold variants) stays unpriced", priceFor(map, "Ar
 // The real grid, sectioned. A belt and a cow are printed under one extraction and
 // must not come back as the same kind of thing: core files clothing on its own
 // part of the sheet and leaves it out of encumbrance.
-const priced = await extractPriceRowsFromDoc(doc, pageItems);
+const priced = await bookRows();
 const sectionOf = (name) => priced.find((r) => r.name === name)?.section ?? "";
 const sections = new Set(priced.filter((r) => r.table === "clothing").map((r) => r.section));
 check(`the clothing extraction reads three sections (${sections.size})`, sections.size === 3);

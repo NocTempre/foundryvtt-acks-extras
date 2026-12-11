@@ -1,25 +1,18 @@
 /**
- * Gear + clothing PRICE extraction (RR p131 Adventuring Equipment, p132
- * Clothing) → a name→{cost,weight6} map that enriches the gear/clothing
- * cookbook items (which carry names + descriptions but no price).
+ * Gear + clothing PRICE rows (RR p131 Adventuring Equipment, p132 Clothing) →
+ * a name→{cost,weight6} map that enriches the gear/clothing cookbook items
+ * (which carry names + descriptions but no price).
  *
  * These pages are two-column price grids (Item/Cost/Enc on each side). The
- * geometry ships; the prices come from the reader's own book. Cost is in gp,
- * converted from the gp/sp/cp the book prints.
+ * grid press (`grid-press.mjs`) finds each page by its own columns and reads
+ * each printed side into staging records; `transforms/price-grid-records.mjs`
+ * folds them and `priceRowsOf` / `priceMapOf` here parse them. The geometry
+ * ships; the prices come from the reader's own book. Cost is in gp, converted
+ * from the gp/sp/cp the book prints. The coin-unit patterns and the name
+ * helpers the press runs before it joins a name are exported from here.
  */
-import { rowsByY, joinRuns, tidyRowName } from "./table-extract.mjs";
 import { encToWeight6, labelCount } from "./weapon-tables.mjs";
 import { nameKeys, singularsOf } from "../lib/vocab.mjs";
-
-/**
- * Drop only footnote marks, never the weapon tables' `stripNoise`: it also eats
- * single-letter runs matching the side-tab and would swallow a small-capped
- * first letter. The running header has no price and is filtered out by the
- * price requirement.
- */
-function dropMarks(items) {
-  return items.filter((it) => it.str && it.str.trim() && !/^[*†‡]+$/.test(it.str.trim()));
-}
 
 /** Column layout for one side of a two-column grid. */
 const SIDE = (nameX0, nameX1, costX, encX) => ({ nameX0, nameX1, costX, encX });
@@ -31,23 +24,28 @@ const SIDE = (nameX0, nameX1, costX, encX) => ({ nameX0, nameX1, costX, encX });
  * threshold the kerning inside a word splits it. The value sits in the middle
  * of the band that reproduces the printed spacing.
  */
-const NAME_GAP = 1;
+export const NAME_GAP = 1;
 
 /**
- * The price grids by extraction name: the printed page each is read from, the
- * anchors that identify the page, the row tolerance, and the column bands of
- * each side (`SIDE`).
+ * The price grids by extraction name: the printed page each is read from (the
+ * citation the cites keep; `grid-press.mjs` searches around it; the book is the
+ * weapons grid's, which the importer passes in),
+ * the id its staging records carry, the row tolerance, the column bands of each
+ * side (`SIDE`) and the predicates a printed side must satisfy for a page to
+ * count as the grid (`name`, `cost` and `enc` name the side's own cells).
  */
 export const PRICE_TABLES = Object.freeze({
   gear: {
+    grid: "gear",
     page: 131,
-    anchors: ["Adventuring Equipment", "Adventurer"],
+    fit: { name: "letters", cost: "price", enc: "fraction" },
     rowTol: 3,
     sides: [SIDE(70, 222, 232, 290), SIDE(322, 472, 479, 537)],
   },
   clothing: {
+    grid: "clothing",
     page: 132,
-    anchors: ["Clothing", "Belt"],
+    fit: { name: "letters", cost: "price" },
     rowTol: 3,
     sides: [SIDE(45, 242, 247, null), SIDE(296, 488, 493, null)],
   },
@@ -146,9 +144,10 @@ export function labelCapacity(name) {
 /**
  * Runs with their drop capitals restored: the grids set each capital as a run
  * of one small-cap letter, which extracts lowercase, against the rest of its
- * word (RR p. 130).
+ * word (RR p. 130). The press runs it on a side's name runs before it joins
+ * them.
  */
-function dropCapitals(runs) {
+export function dropCapitals(runs) {
   const ordered = [...runs].sort((a, b) => a.x - b.x);
   return ordered.map((run, i) => {
     const next = ordered[i + 1];
@@ -214,7 +213,7 @@ export function daysFor(priced, name) {
  * coin unit. Name text never opens that way, so a run of this shape is the cost
  * cell's wherever its left edge falls.
  */
-const PRICE_LEAD = /^\d[\d,.\s–—-]*?\s*(?:gp|sp|cp)\b/i;
+export const PRICE_LEAD = /^\d[\d,.\s–—-]*?\s*(?:gp|sp|cp)\b/i;
 
 /**
  * The last amount that carries a coin unit, at the end of a string: where a
@@ -222,7 +221,7 @@ const PRICE_LEAD = /^\d[\d,.\s–—-]*?\s*(?:gp|sp|cp)\b/i;
  * sharing a run with the name's tail begins. Spaces are allowed inside the figure: the run gap also lands
  * after a thousands comma.
  */
-const TRAILING_AMOUNT = /(\d[\d\s,]*(?:\.\d+)?\s*(?:gp|sp|cp))\s*$/i;
+export const TRAILING_AMOUNT = /(\d[\d\s,]*(?:\.\d+)?\s*(?:gp|sp|cp))\s*$/i;
 
 /**
  * A cost cell that prints a range: a figure with or without its own coin unit,
@@ -243,20 +242,7 @@ function costOf(cell) {
 }
 
 /** A thousands comma a name's tidying or a run gap left as ", ": a digit, the comma, a space, a three-digit group. */
-const THOUSANDS_SPLIT = /(\d),\s+(?=\d{3}(?!\d))/g;
-
-/**
- * The whole cell at an x-anchor: every run within tol, plus any run in `extra`,
- * in x order, joined. The nearest run alone truncates a price split across runs.
- */
-function cellAt(runs, x, tol = 16, extra = []) {
-  return runs
-    .filter((r) => Math.abs(r.x - x) <= tol || extra.includes(r))
-    .sort((a, b) => a.x - b.x)
-    .map((r) => r.str.trim())
-    .join("")
-    .trim();
-}
+export const THOUSANDS_SPLIT = /(\d),\s+(?=\d{3}(?!\d))/g;
 
 /**
  * An encumbrance cell → weight6, where a range ("a – b") or a plus form ("a+")
@@ -269,117 +255,72 @@ function openEndedWeight6(cell) {
   return encToWeight6(open ? open[1] : cell);
 }
 
+
 /**
- * Extract every {name, cost, weight6, section} from a price grid (both columns).
+ * Every printed price row of a price grid, in page order, keeping the name each
+ * was printed under and the section it was printed in, from the raw side cells
+ * the grid press found (`transforms/price-grid-records.mjs` `rowsOf`: `line`,
+ * `side`, `name`, `bled`, `cost`, `enc`). `table` is the grid that read the row.
  *
  * A price page can stack several sections under one grid, and the heading
  * above a row is the only statement of what the row is. Each row carries the
  * last heading seen, verbatim; nothing here knows which headings mean anything.
- * The figures are the row's as printed: a row sold by the count states it
- * (`count`), and its cost and weight are the whole row's.
- * @returns {{name:string, cost:number|null, weight6:number|null, section:string}[]}
+ * A heading is a printed line nothing on which is priced and only the first
+ * side carries text: the column-heading line repeats across every side, and a
+ * data row whose price failed to parse has its neighbour beside it. The figures
+ * are the row's as printed: a row sold by the count states it (`count`), and its
+ * cost and weight are the whole row's. A price that bled into the name's text
+ * wins over the cost cell, which begins past it; a cell that prints a range
+ * reads its lower bound (`costOf`). A side with neither a cost nor a weight is
+ * no price row.
+ * @param {{line: number, side: number, name: string, bled: string, cost: string, enc: string}[]} raw
+ * @param {string} table the grid id the rows came from
+ * @returns {{name:string, cost:number|null, weight6:number|null, section:string, capacity:number|null, days:number|null, count:number|null, table:string}[]}
  */
-export function extractPrices(items, extraction) {
-  const rows = rowsByY(dropMarks(items), extraction.rowTol ?? 3);
+export function priceRowsOf(raw, table) {
   const out = [];
   let section = "";
-  for (const r of rows) {
-    const names = [];
+  let at = 0;
+  const cells = raw ?? [];
+  while (at < cells.length) {
+    let end = at;
+    while (end < cells.length && cells[end].line === cells[at].line) end++;
+    const line = cells.slice(at, end);
+    at = end;
     let priced = 0;
-    for (const side of extraction.sides) {
-      names.push("");
-      const bandRuns = r.items.filter((it) => it.x >= side.nameX0 && it.x < side.nameX1);
-      // A price printed as a range or a long figure starts left of the name
-      // band's edge, so its runs land in the band. A run that opens with a price
-      // belongs to the cost cell, whole, however far left it begins.
-      const priceRuns = bandRuns.filter((it) => PRICE_LEAD.test(it.str.trim()));
-      const nameRuns = bandRuns.filter((it) => !priceRuns.includes(it));
-      const raw = joinRuns(dropCapitals(nameRuns), extraction.nameGap ?? NAME_GAP).replace(/\s+/g, " ").trim();
-      if (!raw || raw.length < 2) continue;
-      // A price can still share one run with the name's tail (a comma-bearing
-      // clothing row with a four-digit price, RR p. 130). It is taken off
-      // the name and used as the cost when the cost cell came back empty. This
-      // runs before the name is tidied, since the tidier treats a comma as
-      // separating name parts.
-      const bled = TRAILING_AMOUNT.exec(raw);
-      // The tidier and the run gap both split a thousands comma into ", ";
-      // a figure's group is rejoined once the name's own commas are settled.
-      const name = tidyRowName(bled ? raw.slice(0, bled.index).replace(/[\s,]+$/, "") : raw).replace(THOUSANDS_SPLIT, "$1,");
-      if (!name || name.length < 2) continue;
-      names[names.length - 1] = name;
-      // The bled reading wins when there is one: it begins at the price's first
-      // digit, while the cost column's tolerance can start past it. A cell that
-      // prints a range reads its lower bound (`costOf`).
-      const cell = cellAt(r.items, side.costX, 16, priceRuns);
-      const cost = (bled ? parseCost(bled[1]) : null) ?? costOf(cell);
-      const weight6 = side.encX != null ? openEndedWeight6(cellAt(r.items, side.encX)) : null;
+    for (const cell of line) {
+      const cost = (cell.bled ? parseCost(cell.bled) : null) ?? costOf(cell.cost);
+      const weight6 = openEndedWeight6(cell.enc);
       // A real row must carry a price; header/section rows do not.
       if (cost == null && weight6 == null) continue;
       priced++;
-      out.push({ name, cost, weight6, section, capacity: labelCapacity(name), days: labelDays(name), count: labelCount(name) });
+      out.push({ name: cell.name, cost, weight6, section, capacity: labelCapacity(cell.name), days: labelDays(cell.name), count: labelCount(cell.name), table });
     }
-    // A section heading: nothing on the line is priced and only the first
-    // column carries text. The column-heading line repeats across every column,
-    // and a data row whose price failed to parse has its neighbour beside it.
-    if (!priced && names[0] && names.slice(1).every((n) => !n)) section = names[0];
+    if (!priced && line[0]?.side === 0 && line.length === 1) section = line[0].name;
   }
   return out;
 }
 
-/** True when a page is the given price grid (all anchors present). */
-export function isPricePage(items, extraction) {
-  const joined = items.map((i) => i.str).join(" ");
-  return (extraction.anchors ?? []).every((a) => joined.includes(a));
-}
-
 /**
- * Build the combined name→{cost,weight6} price map from the reader's book,
- * across every PRICE_TABLES page. `readPage(doc,n)→{items}` is injected.
- * @returns {Promise<Map<string,{cost:number|null,weight6:number|null}>>}
+ * The combined name→{cost,weight6} price map of price rows (`priceRowsOf`),
+ * one entry per key. Rows printed under names that differ in their qualifier
+ * are several priced items, not one: each is kept under its own key and none
+ * stands for the folded key. A name printed twice keeps its first row.
+ * @param {{name:string, cost:number|null, weight6:number|null, capacity?:number|null, days?:number|null, count?:number|null}[]} rows
+ * @returns {Map<string,{name:string, cost:number|null, weight6:number|null, capacity:number|null, days:number|null, count:number|null}>}
  */
-export async function extractPriceMapFromDoc(doc, readPage) {
+export function priceMapOf(rows) {
   const byKey = new Map();
-  for (const row of await extractPriceRowsFromDoc(doc, readPage)) {
+  for (const row of rows) {
     const key = priceKey(row.name);
     if (key) byKey.set(key, [...(byKey.get(key) ?? []), row]);
   }
   const entryOf = (row) => ({ name: row.name, cost: row.cost, weight6: row.weight6, capacity: row.capacity ?? null, days: row.days ?? null, count: row.count ?? null });
   const map = new Map();
-  for (const [key, rows] of byKey) {
-    // Rows printed under names that differ in their qualifier are several
-    // priced items, not one: each is kept under its own key and none stands
-    // for the folded key. A name printed twice keeps its first row.
-    const named = rows.filter((r, i) => rows.findIndex((o) => fullKey(o.name) === fullKey(r.name)) === i);
-    if (named.length === 1) map.set(key, entryOf(rows[0]));
+  for (const [key, group] of byKey) {
+    const named = group.filter((r, i) => group.findIndex((o) => fullKey(o.name) === fullKey(r.name)) === i);
+    if (named.length === 1) map.set(key, entryOf(group[0]));
     else for (const row of named) map.set(fullKey(row.name), entryOf(row));
   }
   return map;
-}
-
-/**
- * Every printed price row, in page order, keeping the name each was printed
- * under and the section it was printed in. The map above folds these to one
- * entry per key. `table` is the extraction that read the row; `section` is the
- * heading the page printed it under, and one extraction can read several.
- * @returns {Promise<{name:string, cost:number|null, weight6:number|null, section:string, table:string}[]>}
- */
-export async function extractPriceRowsFromDoc(doc, readPage) {
-  const out = [];
-  for (const [table, extraction] of Object.entries(PRICE_TABLES)) {
-    const guess = extraction.page ?? 1;
-    const order = [];
-    for (let d = 0; d <= 14; d++) {
-      if (guess + d <= doc.numPages) order.push(guess + d);
-      if (d && guess - d >= 1) order.push(guess - d);
-    }
-    const seen = new Set(order);
-    for (let p = 1; p <= doc.numPages; p++) if (!seen.has(p)) order.push(p);
-    for (const p of order) {
-      const { items } = await readPage(doc, p);
-      if (!isPricePage(items, extraction)) continue;
-      for (const row of extractPrices(items, extraction)) out.push({ ...row, table });
-      break; // found this extraction's page
-    }
-  }
-  return out;
 }

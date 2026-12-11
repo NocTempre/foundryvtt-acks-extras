@@ -4707,3 +4707,16 @@ The new evidence, which the entry above did not have: the orchestrator's check t
 **Rejected.** Joining a page because its rows fit. The gear and clothing grids sit on facing pages, and fit alone would merge them.
 
 **Cost.** Page furniture at the seam is not told apart from a sub-header, since no word may be matched. Consider a lone label at the top of the continuation page, or one at the foot of the best page with the grid's rows going on overleaf. That label is taken as the sub-header of the rows after it, so a weapons row there gets no system category and records that label as its block. Two such labels at the seam stop the join, and the tail is lost as it was before this entry. A printing that splits a grid exactly after its column headers joins nothing. No printing on this machine splits a grid, so these limits are known only from simulated cuts.
+
+## 2026-12-10 — The price grids are found by their priced lines, and a seam label is warned of (T-1139 HT-9, T-1300)
+
+The owner's "Should be blind read, not fingerprint" governs this slice, as it does the two entries above. Example: `importPricedGear` and `gearPriceMap` press the gear and clothing grids through `grid-press.mjs` and fold them through `transforms/price-grid-records.mjs`, and the two recipes lose their anchors. Each page prints two sides, and a page counts as a grid only where every side of a line fits. Its own choices are this slice's, except where marked as the orchestrator's: the warning (on T-1300) and the `.has` line (ruling B).
+
+**Ruled.**
+- **A price line fits by its coin unit.** The `price` predicate is the coin-unit pattern `gear-prices.mjs` already holds for splitting a price from its name (`PRICE_LEAD`). The adapter imports it and holds no word of its own. A coin unit is a generic concept the rules are written in, not a printed value. A digit alone was as clean on the reference book, but found a wrong page in three other books (one for gear, two for clothing). With the coin unit, every other book comes back `not-found`, and no reference page other than the right one fits either grid.
+- **A fit counts printed lines, and a joined grid's fit is the sum of its pages.** A line fits only where every side the recipe prints is on it and fits. A side's name must start within the cost cell's reach of its band's edge, which tells the facing grids' bands apart.
+- **The price book is the weapons grid's.** The recipes name no book. `pricedRows` passes `WEAPON_TABLE.book` in, as the old price path read it.
+- **A seam label is warned of** (the orchestrator, on T-1300: "Judges get warnings"). The press marks a lone label it takes at a page break, and `importWeapons` names the weapons whose group is that label, once, in one warning. A real sub-header with the same text as the seam label gets its rows named too.
+- **The claim loop asks whether a book is open with `.has`** (ruling B). The only two `sessionDocs.set` sites, both in `module.mjs`, store an object `{doc, title}`, so `.has` and `!!.get` agree on every input. Rows M319 and M301 leave and M202 shrinks to a records row.
+
+**Cost.** A price grid's only guard is still its fit. A page-furniture line at a price grid's seam would become a section name with no warning (T-1300). At 20 pages' offset both price grids are found as the only fit in the book.
