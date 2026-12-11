@@ -8,10 +8,16 @@
       "ref": "def.prof.alertness"
     },
     "tracking": {
-      "key": "tracking"
+      "key": "tracking",
+      "ref": "def.prof.tracking"
+    },
+    "Tracking": {
+      "key": "tracking",
+      "ref": "def.prof.tracking"
     },
     "Listening": {
-      "key": "listening"
+      "key": "listening",
+      "ref": "def.skill.listening"
     },
     "climbing": {
       "key": "climbing",
@@ -22,53 +28,67 @@
       "ref": "def.prof.swimming"
     },
     "navigation": {
-      "key": "navigation"
+      "key": "navigation",
+      "ref": "def.prof.navigation"
     },
     "caving": {
-      "key": "caving"
+      "key": "caving",
+      "ref": "def.prof.caving"
     },
     "survival": {
-      "key": "survival"
+      "key": "survival",
+      "ref": "def.prof.survival"
     },
     "searching": {
-      "key": "searching"
+      "key": "searching",
+      "ref": "def.skill.searching"
     },
     "endurance": {
-      "key": "endurance"
+      "key": "endurance",
+      "ref": "def.prof.endurance"
     },
     "Loremastery": {
       "key": "loremastery",
       "ref": "def.prof.loremastery"
     },
     "Theology": {
-      "key": "theology"
+      "key": "theology",
+      "ref": "def.prof.theology"
     },
     "Precise shooting": {
-      "key": "preciseShooting"
+      "key": "preciseShooting",
+      "ref": "def.prof.preciseShooting"
     },
     "naturalism": {
-      "key": "naturalism"
+      "key": "naturalism",
+      "ref": "def.prof.naturalism"
     },
     "varies": {
       "key": "varies"
     },
     "Hiding": {
-      "key": "hiding"
+      "key": "hiding",
+      "ref": "def.skill.hiding"
     },
     "seafaring": {
-      "key": "seafaring"
+      "key": "seafaring",
+      "ref": "def.prof.seafaring"
     },
     "disguise": {
-      "key": "disguise"
+      "key": "disguise",
+      "ref": "def.prof.disguise"
     },
     "Mimicry": {
-      "key": "mimicry"
+      "key": "mimicry",
+      "ref": "def.prof.mimicry"
     },
     "Prospecting": {
-      "key": "prospecting"
+      "key": "prospecting",
+      "ref": "def.prof.prospecting"
     },
     "skirmishing": {
-      "key": "skirmishing"
+      "key": "skirmishing",
+      "ref": "def.prof.skirmishing"
     },
     "Ambushing": {
       "key": "ambushing",
@@ -78,7 +98,8 @@
       "key": "byClassAndLevel"
     },
     "sneaking": {
-      "key": "sneaking"
+      "key": "sneaking",
+      "ref": "def.skill.sneaking"
     },
     "craft or Labor (various)": {
       "key": "craftOrLaborVarious"
@@ -87,7 +108,8 @@
       "key": "sneaking6PlusOwls"
     },
     "Manual of Arms": {
-      "key": "manualOfArms"
+      "key": "manualOfArms",
+      "ref": "def.prof.manualOfArms"
     },
     "combat trickery (knockdown)": {
       "key": "combatTrickeryKnockdown"
@@ -96,20 +118,23 @@
       "key": "combatTrickeryWrestling"
     },
     "Animal Husbandry": {
-      "key": "animalHusbandry"
+      "key": "animalHusbandry",
+      "ref": "def.prof.animalHusbandry"
     },
     "Labor (vintner)": {
       "key": "laborVintner"
     },
     "weapon Focus": {
-      "key": "weaponFocus"
+      "key": "weaponFocus",
+      "ref": "def.prof.weaponFocus"
     },
     "Acrobatics": {
       "key": "acrobatics",
       "ref": "def.prof.acrobatics"
     },
     "seafaring 2": {
-      "key": "seafaring2"
+      "key": "seafaring2",
+      "ref": "def.prof.seafaring"
     },
     "Labor (domestic chores)": {
       "key": "laborDomesticChores"
@@ -118,25 +143,31 @@
       "key": "laborMining"
     },
     "Performance 3": {
-      "key": "performance3"
+      "key": "performance3",
+      "ref": "def.prof.performance"
     },
     "riding": {
-      "key": "riding"
+      "key": "riding",
+      "ref": "def.prof.riding"
     },
     "collegiate Magic": {
       "key": "collegiateMagic"
     },
     "Berserkergang": {
-      "key": "berserkergang"
+      "key": "berserkergang",
+      "ref": "def.prof.berserkergang"
     },
     "trapbreaking": {
-      "key": "trapbreaking"
+      "key": "trapbreaking",
+      "ref": "def.skill.trapbreaking"
     },
     "skulking": {
-      "key": "skulking"
+      "key": "skulking",
+      "ref": "def.prof.skulking"
     },
     "Intimidation": {
-      "key": "intimidation"
+      "key": "intimidation",
+      "ref": "def.prof.intimidation"
     },
     "seamanship": {
       "key": "seamanship"
@@ -148,7 +179,8 @@
       "key": "laborFieldwork"
     },
     "driving": {
-      "key": "driving"
+      "key": "driving",
+      "ref": "def.prof.driving"
     },
     "shooting (veteran only)": {
       "key": "shootingVeteranOnly"
@@ -157,10 +189,12 @@
       "key": "laborVaries"
     },
     "swashbuckling": {
-      "key": "swashbuckling"
+      "key": "swashbuckling",
+      "ref": "def.prof.swashbuckling"
     },
     "running": {
-      "key": "running"
+      "key": "running",
+      "ref": "def.prof.running"
     },
     "climb": {
       "key": "climb"
@@ -178,10 +212,12 @@
       "key": "listen"
     },
     "combat reflexes": {
-      "key": "combatReflexes"
+      "key": "combatReflexes",
+      "ref": "def.prof.combatReflexes"
     },
     "Blind Fighting": {
-      "key": "blindFighting"
+      "key": "blindFighting",
+      "ref": "def.prof.blindFighting"
     },
     "Listen": {
       "key": "listen"
@@ -190,26 +226,31 @@
       "key": "tracking3PlusScentHound"
     },
     "Alchemy": {
-      "key": "alchemy"
+      "key": "alchemy",
+      "ref": "def.prof.alchemy"
     },
     "Lockpicking": {
-      "key": "lockpicking"
+      "key": "lockpicking",
+      "ref": "def.skill.lockpicking"
     },
     "Pickpocket-ing": {
-      "key": "pickpocketIng"
+      "key": "pickpocketIng",
+      "ref": "def.skill.pickpocketing"
     },
     "and Labor or riding": {
       "key": "andLaborOrRiding"
     },
     "Bargaining": {
-      "key": "bargaining"
+      "key": "bargaining",
+      "ref": "def.prof.bargaining"
     },
     "Bribery": {
       "key": "bribery",
       "ref": "def.prof.bribery"
     },
     "diplomacy": {
-      "key": "diplomacy"
+      "key": "diplomacy",
+      "ref": "def.prof.diplomacy"
     },
     "Precise shooting (veteran only)": {
       "key": "preciseShootingVeteranOnly"
@@ -278,6 +319,330 @@
     },
     "def.prof.bribery": {
       "name": "Bribery",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.tracking": {
+      "name": "Tracking",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.skill.listening": {
+      "name": "Listening",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.navigation": {
+      "name": "Navigation",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.caving": {
+      "name": "Caving",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.survival": {
+      "name": "Survival",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.skill.searching": {
+      "name": "Searching",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.endurance": {
+      "name": "Endurance",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.theology": {
+      "name": "Theology",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.preciseShooting": {
+      "name": "Precise Shooting",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.naturalism": {
+      "name": "Naturalism",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.skill.hiding": {
+      "name": "Hiding",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.seafaring": {
+      "name": "Seafaring",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.disguise": {
+      "name": "Disguise",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.mimicry": {
+      "name": "Mimicry",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.prospecting": {
+      "name": "Prospecting",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.skirmishing": {
+      "name": "Skirmishing",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.skill.sneaking": {
+      "name": "Sneaking",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.manualOfArms": {
+      "name": "Manual of Arms",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.animalHusbandry": {
+      "name": "Animal Husbandry",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.weaponFocus": {
+      "name": "Weapon Focus",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.performance": {
+      "name": "Performance",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.riding": {
+      "name": "Riding",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.berserkergang": {
+      "name": "Berserkergang",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.skill.trapbreaking": {
+      "name": "Trapbreaking",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.skulking": {
+      "name": "Skulking",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.intimidation": {
+      "name": "Intimidation",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.driving": {
+      "name": "Driving",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.swashbuckling": {
+      "name": "Swashbuckling",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.running": {
+      "name": "Running",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.combatReflexes": {
+      "name": "Combat Reflexes",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.blindFighting": {
+      "name": "Blind Fighting",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.alchemy": {
+      "name": "Alchemy",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.skill.lockpicking": {
+      "name": "Lockpicking",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.skill.pickpocketing": {
+      "name": "Pickpocketing",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.bargaining": {
+      "name": "Bargaining",
+      "editions": {
+        "acks2": {
+          "book": "rr",
+          "pages": []
+        }
+      }
+    },
+    "def.prof.diplomacy": {
+      "name": "Diplomacy",
       "editions": {
         "acks2": {
           "book": "rr",
