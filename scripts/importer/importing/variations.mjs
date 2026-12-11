@@ -7,7 +7,6 @@ import { bookText, entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, countRepair } from "../refresh.mjs";
 import { readLeaves } from "../held-edits.mjs";
 import { BOOKS } from "../books.mjs";
-import { executeEntry } from "../executor.mjs";
 import { VARIATION_ITEM_TYPE } from "../../equipment/constants.mjs";
 import { MERCHANDISE_TYPE } from "../../markets/constants.mjs";
 import { DEMAND_AGE_HEADERS_SETTING } from "../../markets/merchandise-keys.mjs";
@@ -20,15 +19,15 @@ import { SPELL_TYPE, FLAG_SPELL } from "../../magic/constants.mjs";
 import { REGISTER_ORIGIN } from "../../lib/magic-vocab.mjs";
 import { parseStatBlock, parseDurationLine, spellFromStat, reversedNameFrom, coreFieldsFrom } from "../../magic/spell-logic.mjs";
 import {
-  stampForEntry, data, ctx, cookbookEntry, bookOf, merchandiseEntries, SIXTHS_PER_STONE, variationEntries, trapEntries,
+  stampForEntry, cookbookEntry, bookOf, merchandiseEntries, SIXTHS_PER_STONE, variationEntries, trapEntries,
   spellEntries,
 } from "./state.mjs";
-import { verifyDoc } from "../book-handle.mjs";
 import { passedOver } from "./read.mjs";
-import { importEntries, importEntry, repairFromPress, listed } from "./entry-import.mjs";
+import { importEntries, importEntry, repairFromPress, listed, pressedNode } from "./entry-import.mjs";
 import * as variationRecords from "../transforms/variation-records.mjs";
 import * as trapRecords from "../transforms/trap-records.mjs";
 import * as spellRecords from "../transforms/spell-records.mjs";
+import * as merchandiseRecords from "../transforms/merchandise-records.mjs";
 import { createDoc, claimImport, importedItem, importedActor, ensureItemFolder } from "./target.mjs";
 import { normalizeRef } from "../../lib/summons-logic.mjs";
 
@@ -36,19 +35,13 @@ import { normalizeRef } from "../../lib/summons-logic.mjs";
 /*  Merchandise (kind.merchandise → acks-extras.merchandise) */
 /* -------------------------------------------- */
 
-/**
- * Read one entry's grids off the seat's own book: the materialized node, or
- * `{ node: null, closed }` when nothing can be read (the book is not open
- * here, or the page no longer matches).
- */
-async function readEntryGrids(id) {
-  const found = cookbookEntry(id);
-  const bookId = found ? bookOf(found) : null;
-  const session = bookId ? ctx.sessionDocs.get(bookId) : null;
-  const readable = !!session && (await verifyDoc(session.doc));
-  const node = readable ? await executeEntry(session.doc, found.cb, data.registers, id) : null;
-  return node?.ok ? { node, closed: false } : { node: null, closed: !readable };
-}
+/** The merchandise and demand tables' spec for `pressedNode`: the transform's list of ids and its fold of a press. */
+const MERCHANDISE_SPEC = Object.freeze({
+  label: "merchandise",
+  noun: "merchandise",
+  serves: merchandiseRecords.serves,
+  node: merchandiseRecords.nodeOf,
+});
 
 /**
  * Import the printed merchandise, one item per good, then append the demand
@@ -78,10 +71,11 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
   let tabled = false;
   for (const [id, entry] of merchandiseEntries("kind.merchandise")) {
     if (only && !only.has(id)) continue;
+    if (!listed(MERCHANDISE_SPEC, id)) continue;
     ran = true;
-    const { node, closed } = await readEntryGrids(id);
+    const { node, reason } = await pressedNode(id, MERCHANDISE_SPEC);
     if (!node) {
-      if (repair) countRepair(repair, closed ? "book-closed" : "no-match");
+      if (repair) countRepair(repair, reason === "book-closed" ? "book-closed" : "no-match");
       continue;
     }
     const plan = planMerchandise(node.fields?.grids);
@@ -131,10 +125,11 @@ export async function importMerchandise({ only = null, repair = null } = {}) {
  */
 async function appendDemand(held, unmapped) {
   for (const [id] of merchandiseEntries("kind.merchandiseDemand")) {
-    const { node, closed } = await readEntryGrids(id);
+    if (!listed(MERCHANDISE_SPEC, id)) continue;
+    const { node, reason } = await pressedNode(id, MERCHANDISE_SPEC);
     if (!node) {
       ui.notifications?.info(
-        `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.${closed ? "merchDemandClosed" : "merchDemandNoMatch"}`, {
+        `${MODULE_ID} | ${game.i18n.format(`${LANG_PREFIX}.ui.${reason === "book-closed" ? "merchDemandClosed" : "merchDemandNoMatch"}`, {
           book: BOOKS[bookOf(cookbookEntry(id))]?.label ?? id,
         })}`,
       );

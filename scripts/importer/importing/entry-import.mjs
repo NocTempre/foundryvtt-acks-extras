@@ -46,6 +46,19 @@ export function listed(spec, id) {
 }
 
 /**
+ * The node of one entry for a loop that keeps its own body: press `id`, fold it
+ * with the spec's `node`, and say why it came back empty. `reason` is `press.reason`
+ * (null, `book-closed`, `needs-pdf` or `no-match`; a read that threw is `no-match`).
+ * @param {string} id the entry's cookbook id
+ * @param {object} spec the kind's spec (`node`, `partial?`)
+ * @returns {Promise<{node: object|null, reason: string|null}>}
+ */
+export async function pressedNode(id, spec) {
+  const press = await pressed(id, spec);
+  return { node: spec.node(press, id), reason: press.reason };
+}
+
+/**
  * Write a fresh press of `id` over one imported document: press the entry, fold
  * it with `node` (the kind's transform), bind it with `build(node)`, and write the
  * build under `policy` (`repairWrite`). Resolves to the written plan, or to why

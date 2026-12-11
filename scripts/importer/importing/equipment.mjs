@@ -6,7 +6,6 @@ import { MODULE_ID, LANG_PREFIX, ITEM_TYPE } from "../constants.mjs";
 import { bookText, entryText } from "../prose.mjs";
 import { REPAIR, repairWrite, refreshImported, countRepair, unrepaired } from "../refresh.mjs";
 import { BOOKS, citeFor, keptBook } from "../books.mjs";
-import { executeEntry } from "../executor.mjs";
 import { slugLabel } from "../table-extract.mjs";
 import { pageItems } from "../extract.mjs";
 import { WEAPON_TABLE, extractWeaponsFromDoc, bindWeaponRow, bindAmmoRow, unitCost, unitWeight6 } from "../weapon-tables.mjs";
@@ -26,7 +25,6 @@ import {
   lineOfClaim, stampForEntry, data, ctx, cookbookEntry, bookOf, vehicleEntries, SIXTHS_PER_STONE, canImportAnimals,
   isAnimalEntry, cookbookEquipmentIds,
 } from "./state.mjs";
-import { verifyDoc } from "../book-handle.mjs";
 import { repairFromEntry, readForImport, passedOver } from "./read.mjs";
 import {
   createDoc, rememberImported, claimImport, claimActorImport, importedDocs, importedItem, importedActor, actorFolderFor,
@@ -34,6 +32,8 @@ import {
 } from "./target.mjs";
 import { abilityIcon } from "./abilities.mjs";
 import { weaponBaseDamage } from "../../lib/damage-type.mjs";
+import { listed, pressedNode } from "./entry-import.mjs";
+import * as vehicleRecords from "../transforms/vehicle-records.mjs";
 
 /**
  * Does the document the library holds already say everything this import
@@ -281,6 +281,14 @@ export const rowClaimKey = (row) =>
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-|-$/g, "") || String(row?.key ?? "row");
 
+/** The vehicle tables' spec for `pressedNode`: the transform's list of ids and its fold of a press. */
+const VEHICLE_SPEC = Object.freeze({
+  label: "vehicles",
+  noun: "vehicle",
+  serves: vehicleRecords.serves,
+  node: vehicleRecords.nodeOf,
+});
+
 /**
  * Import the printed vehicles, one ACTOR per table row.
  *
@@ -301,14 +309,11 @@ export async function importVehicles({ only = null, repair = null } = {}) {
   let skipped = 0;
   for (const [id, entry] of vehicleEntries()) {
     if (only && !only.has(id)) continue;
-    const found = cookbookEntry(id);
-    const bookId = found ? bookOf(found) : null;
-    const session = bookId ? ctx.sessionDocs.get(bookId) : null;
-    const readable = !!session && (await verifyDoc(session.doc));
-    const node = readable ? await executeEntry(session.doc, found.cb, data.registers, id) : null;
+    if (!listed(VEHICLE_SPEC, id)) continue;
+    const { node, reason } = await pressedNode(id, VEHICLE_SPEC);
     // Nothing to read: the book is not connected or its file cannot be opened, or its page no longer matches.
-    if (!node?.ok) {
-      if (repair) countRepair(repair, readable ? "no-match" : "book-closed");
+    if (!node) {
+      if (repair) countRepair(repair, reason === "book-closed" ? "book-closed" : "no-match");
       continue;
     }
     for (const grid of Object.values(node.fields?.grids ?? {})) {
@@ -322,7 +327,7 @@ export async function importVehicles({ only = null, repair = null } = {}) {
         }
         const doc = await claimActorImport(rowId, async () => {
           // An Actor folder (`actorFolderFor`), never an Item one.
-          const folder = (await actorFolderFor(id, found))?.id ?? null;
+          const folder = (await actorFolderFor(id))?.id ?? null;
           return createDoc(Actor, { ...bindVehicleRow(row, entry, id), folder });
         });
         if (doc) made.push(doc);
