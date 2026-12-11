@@ -46,6 +46,7 @@ import "./treasure-codecs.mjs";
 import "./harvest-codecs.mjs";
 import "./calendar-codecs.mjs";
 import "./equipment-codecs.mjs";
+import "./conditions-codecs.mjs";
 import "./magic-item-codecs.mjs";
 import * as services from "./services.mjs";
 import * as itemModel from "./item-model.mjs";

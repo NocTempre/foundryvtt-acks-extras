@@ -11,7 +11,7 @@
  * ends the condition: the Judge lifts it from the condition palette.
  * FOUNDRY-FREE: the die is rolled through the dependency the caller supplies.
  */
-import { conditionSet, castFailOf, conditionValues, CONDITIONS_DOC, CONDITIONS_TABLE } from "../lib/conditions.mjs";
+import { conditionSet, castFailOf, conditionValues, ensureConditionTables, CONDITIONS_DOC, CONDITIONS_TABLE } from "../lib/conditions.mjs";
 import { citeOf, getLayer, PRIORITY } from "../lib/tables.mjs";
 
 /** Whether a Judge's override in the Ruledata Browser holds the condition's row. */
@@ -31,8 +31,10 @@ const judgeRow = (condition) => getLayer(CONDITIONS_DOC, PRIORITY.OVERRIDE)?.tab
  * @returns {Promise<{record: {condition: string, blank?: true, die?: number, edge?: number, rolled?: number, failed?: boolean, cite?: string, judge?: true}, roll: object|null, failed: boolean}|null>}
  *   `record` is what the card stores: a blank one names the condition alone, a made one the die, the band's top, the result, whether the spell failed, and `judge` where the figures are a Judge's override; `roll` is the evaluated roll the card carries
  */
-export async function castFailThrow({ statuses, kind, rollDie, values = conditionValues(), citeOf: pageOf = (raw) => citeOf(CONDITIONS_DOC, raw), judgeSet = judgeRow }) {
-  const reach = castFailOf(conditionSet(statuses), kind, values);
+export async function castFailThrow({ statuses, kind, rollDie, values, citeOf: pageOf = (raw) => citeOf(CONDITIONS_DOC, raw), judgeSet = judgeRow }) {
+  const set = conditionSet(statuses);
+  if (!values && castFailOf(set, kind, {})) await ensureConditionTables();
+  const reach = castFailOf(set, kind, values ?? conditionValues());
   if (!reach) return null;
   const { condition, die, edge, raw } = reach;
   const blank = { record: { condition, blank: true }, roll: null, failed: false };

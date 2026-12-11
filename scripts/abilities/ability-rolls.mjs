@@ -21,7 +21,7 @@ import { renderRollCard } from "../lib/roll-card.mjs";
 import { hasCapability, rankOf } from "../lib/capabilities.mjs";
 import { abilityMod, ladderLevel } from "../lib/actor-read.mjs";
 import { countKey, escape as esc } from "../lib/util.mjs";
-import { rollMath, subjectOf } from "../lib/conditions.mjs";
+import { ensureConditionsFor, redrawWhenConditionsLand, rollMath, subjectOf } from "../lib/conditions.mjs";
 import { ruledOutCircumstances, wornCircumstances } from "../lib/actor-disguise.mjs";
 import { auditLine, rollDetailsDialog, situationalLabel, skipDialogFor } from "../lib/roll-dialog.mjs";
 import { autoVerdict, d20Natural, explodedD20, rollThrow } from "../lib/throws.mjs";
@@ -423,9 +423,15 @@ function betterTarget(type, sets) {
   return figured.reduce((best, p) => ((type === "below" ? Number(p.value) > Number(best.value) : Number(p.value) < Number(best.value)) ? p : best));
 }
 
-/** What a character's conditions do to a proficiency throw, as the one part they make, or none. */
+/**
+ * What a character's conditions do to a proficiency throw, as the one part they make, or none.
+ * Core draws an item's tags synchronously, so this reads what the conditions table
+ * holds now; where it is still loading, the actor's sheet is drawn again once when it lands.
+ */
 function conditionParts(actor) {
-  const value = rollMath("throw", subjectOf(actor)).total;
+  const subject = subjectOf(actor);
+  const value = rollMath("throw", subject).total;
+  if (subject?.statuses?.size) redrawWhenConditionsLand(actor.uuid ?? actor.id ?? "", () => actor.sheet?.rendered && actor.sheet.render());
   return value ? [{ kind: "conditions", label: "", value }] : [];
 }
 
@@ -933,6 +939,7 @@ export async function evaluateThrow(item, key, { bonus = 0 } = {}) {
 export async function rollAbility(item, key, { event, skipDialog, bonus = 0, messageMode, post = true, audience = "" } = {}) {
   const picked = pickThrow(item, key);
   if (!picked) return null;
+  await ensureConditionsFor(item?.actor);
   return rollPicked(item, picked, { event, skipDialog, bonus, messageMode, post, audience });
 }
 

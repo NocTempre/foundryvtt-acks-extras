@@ -18,11 +18,13 @@
  * the one effect that carries them all and reads them off `actor.statuses`; one
  * that brings a condition carrying changes also has its own changes followed by
  * the brought condition's. A wrap of Foundry's `shouldApplyChange`
- * (`countsOnce`) keeps one condition's change from applying twice. Every other figure
- * is stored on no effect. Each roll reads the roller's statuses — and the
- * target's, for an attack — at the moment it is made, so a condition applies
- * its math whoever created the effect that carries it, and a figure imported
- * later reaches conditions already in place.
+ * (`countsOnce`) keeps one condition's change from applying twice. A slowing
+ * condition's speed figure is stored on its effect (`condition-speed.mjs`), since
+ * movement is prepared and prepares no table read; every other figure is stored
+ * on no effect. Each roll reads the roller's statuses — and the target's, for an
+ * attack — at the moment it is made, so a condition applies its math whoever
+ * created the effect that carries it, and a figure imported later reaches
+ * conditions already in place (a speed figure on the next toggle or table write).
  *
  * Rolls the system makes from stored fields (saving throws, adventuring
  * throws, morale, the surprise roll, core's own attack) take the figure as a
@@ -44,6 +46,8 @@ import { CONDITION_STEP_KEYS, acStepsCounted, conditionSteps, countsOnce, kinded
 import { ACTOR_TYPE } from "./vocab.mjs";
 import { settleDirection } from "./attack-side.mjs";
 import { impliedStatuses } from "./held-condition.mjs";
+import { speedValuesOf } from "./condition-speed.mjs";
+import { ensureSpeedFor, installConditionSpeed } from "./condition-speed-effects.mjs";
 import {
   ATTACK_KINDS, CONDITIONS, CONDITIONS_DOC, CONDITIONS_TABLE, STACKS_FLAG,
   conditionNameKey, systemEntryOf,
@@ -781,14 +785,16 @@ function recordMoraleShift(actor) {
 
 /**
  * A character's speeds after core computes them from its load: every speed
- * keeps the share its conditions leave it.
+ * keeps the share its conditions leave it. The share is read from the figures
+ * the condition effects store (`condition-speed.mjs`), never from a table:
+ * preparation reads no registry.
  */
 function onCalculateMovement(wrapped, ...args) {
   const result = wrapped(...args);
   try {
     const subject = subjectOf(this);
     if (!subject?.statuses?.size) return result;
-    const { factor } = speedMath(subject);
+    const { factor } = speedMath(subject, speedValuesOf(this));
     if (factor >= 1) return result;
     const keep = (v) => Math.floor(Number(v) * factor * 10) / 10;
     const speeds = this.system.movementacks;
@@ -1323,6 +1329,8 @@ const wrapActorMethod = (name, wrapper, type) => wrapDocumentMethod("Actor", nam
  * An effect that holds another status beside it is left, as Foundry leaves it.
  */
 async function onToggleStatusEffect(wrapped, statusId, options = {}) {
+  // A slowing condition about to be made stores its speed figure from the table, which is loaded first.
+  if (options?.active !== false) await ensureSpeedFor([statusId]);
   const entry = CONFIG.statusEffects?.find?.((s) => s.id === statusId);
   if (!entry?._id || entry._id !== conditionEffectId(statusId)) return wrapped(statusId, options);
   const others = holdingOnly(this, statusId).filter((id) => id !== entry._id);
@@ -1412,6 +1420,7 @@ export function installConditionRolls() {
   wrapActorMethod("rollSave", onRollSave);
   wrapActorMethod("_calculateMovement", onCalculateMovement);
   wrapActorMethod("toggleStatusEffect", onToggleStatusEffect, "MIXED");
+  installConditionSpeed();
   Hooks.on("renderTokenHUD", lightHeldTiles);
 
   // One client lifts, so two Judges at the table do not both delete an effect.

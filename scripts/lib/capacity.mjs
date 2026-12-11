@@ -27,6 +27,7 @@ import { bodyCount } from "./group-logic.mjs";
 import { expectTables, getDoc, hasDoc, optOrigin } from "./tables.mjs";
 import { loadRule } from "./load-rule.mjs";
 import { speedMath, subjectOf } from "./conditions.mjs";
+import { speedValuesOf } from "./condition-speed.mjs";
 import { positiveFigure } from "./util.mjs";
 import { vitalsOf } from "./vitals.mjs";
 
@@ -321,7 +322,7 @@ export function characterSpeeds(actor) {
     const max = capacityStone(actor);
     const calculated = max == null ? null : movementBearing({ stone: Math.round(load6(actor) / STONE), max, mod: core.mod });
     if (calculated) {
-      const { factor } = speedMath(subjectOf(actor));
+      const { factor } = speedMath(subjectOf(actor), speedValuesOf(actor));
       const keep = (v) => (v == null || factor >= 1 ? v : Math.floor(v * factor * 10) / 10);
       bearing = { exploration: keep(calculated.exploration), combat: keep(calculated.combat), running: keep(calculated.running) };
     }

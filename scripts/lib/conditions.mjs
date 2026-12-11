@@ -27,7 +27,7 @@
  */
 import { MODULE_ID, LANG_PREFIX } from "./constants.mjs";
 import { itemCite } from "./library.mjs";
-import { getDoc, hasDoc } from "./tables.mjs";
+import { ensure, onTablesChanged, optTable, state } from "./tables.mjs";
 import { numOrNull } from "./util.mjs";
 import { foldName, matchProficiency } from "./name-match.mjs";
 
@@ -444,13 +444,14 @@ const wholeOrNull = (value) => {
  * @returns {{condition: string, die: number|null, edge: number|null, raw: string}|null}
  *   `die` is the size of the die rolled, `edge` the highest result on which the spell fails, `raw` the importer's raw table the figures are read from
  */
-export function castFailOf(set, castKind, values = conditionValues()) {
+export function castFailOf(set, castKind, values) {
   if (!castKind) return null;
   const held = new Set(set ?? []);
   for (const key of CONDITION_IDS) {
     const spec = CONDITIONS[key].castFail;
     if (!spec || spec.kind !== castKind || !held.has(key)) continue;
-    return { condition: key, die: wholeOrNull(values?.[key]?.[spec.die]), edge: wholeOrNull(values?.[key]?.[spec.edge]), raw: spec.raw };
+    const rows = values ?? conditionValues();
+    return { condition: key, die: wholeOrNull(rows?.[key]?.[spec.die]), edge: wholeOrNull(rows?.[key]?.[spec.edge]), raw: spec.raw };
   }
   return null;
 }
@@ -526,10 +527,58 @@ export function attributableStatuses(statuses) {
   return all.filter((id) => own.includes(id) || merged.has(id));
 }
 
-/** The registered modifier rows, or an empty object when nothing is imported. */
+/**
+ * The registered modifier rows as the registry holds them now, or an empty
+ * object while the table is not loaded or not imported. A cold table answers
+ * empty at once and starts its load (`optTable`); an action or a render that
+ * must not see it empty awaits `ensureConditionTables` first. Preparation
+ * reads none of it: a speed figure rides on the condition's effect
+ * (`condition-speed.mjs`).
+ */
 export function conditionValues() {
-  if (!hasDoc(CONDITIONS_DOC)) return {};
-  return getDoc(CONDITIONS_DOC)?.tables?.[CONDITIONS_TABLE] ?? {};
+  const table = optTable(CONDITIONS_DOC, CONDITIONS_TABLE);
+  return table && typeof table === "object" ? table : {};
+}
+
+/** Whether the conditions table can be supplied and has not loaded yet. Synchronous; starts no load. */
+export const conditionsPending = () => state(CONDITIONS_DOC, CONDITIONS_TABLE) === "pending";
+
+/**
+ * Load the conditions table before an action or a render that reads it, and
+ * resolve once it has loaded or failed. Never rejects.
+ * @returns {Promise<void>}
+ */
+export const ensureConditionTables = () => ensure(CONDITIONS_DOC, [CONDITIONS_TABLE]);
+
+/**
+ * Load the conditions table for an action or a render that reads an actor's
+ * conditions, when the actor has any: a creature with none starts no load.
+ * Never rejects.
+ * @param {object} actor
+ * @returns {Promise<void>}
+ */
+export const ensureConditionsFor = (actor) => (actor?.statuses?.size ? ensureConditionTables() : Promise.resolve());
+
+/** The draws waiting for the conditions table to land, by the key each was asked under. */
+const awaitingLanding = new Map();
+
+/**
+ * For a draw core owns and runs synchronously (an item's tags), which cannot
+ * wait for the table: draws what is held now, and when the table lands calls
+ * `redraw` once. Asked again under the same `key` before it lands, it is the
+ * same wait. A load that never lands leaves the one listener per key.
+ * @param {string} key  what is waiting, for example an actor's uuid
+ * @param {() => void} redraw
+ */
+export function redrawWhenConditionsLand(key, redraw) {
+  if (!conditionsPending() || awaitingLanding.has(key)) return;
+  const off = onTablesChanged((docId) => {
+    if (docId !== CONDITIONS_DOC) return;
+    off();
+    awaitingLanding.delete(key);
+    redraw();
+  });
+  awaitingLanding.set(key, off);
 }
 
 /** True once any condition's figures are registered. */
@@ -795,6 +844,8 @@ function shieldAt(subject, gift) {
  * @param {number} [p.sign]  -1 turns a figure on a creature's AC into one on its attacker's roll
  */
 function collect({ set, subject, on, side, kind, save, opponent, values, out, sign = 1 }) {
+  // The registered rows are read only when a row needs a figure, so a creature with no priced condition starts no load.
+  let rows = values;
   const waived = on === "ac" && side === "own" ? acWaivedSet(subject) : null;
   for (const key of set) {
     // A state another gave is superseded by what its giver does, not its bearer.
@@ -808,7 +859,8 @@ function collect({ set, subject, on, side, kind, save, opponent, values, out, si
       if (mod.unless && superseding.has(mod.unless)) continue;
       const shield = mod.when === "shield" ? shieldAt(subject, gift) : undefined;
       if (shield === false) continue;
-      const figure = numOrNull(values?.[key]?.[mod.slot]);
+      rows ??= conditionValues();
+      const figure = numOrNull(rows?.[key]?.[mod.slot]);
       if (figure == null) {
         out.unpriced.push(key);
         continue;
@@ -913,7 +965,7 @@ export function attackBars(statuses, { offered = ATTACK_KINDS, requested = null 
  *   Armor Class rows it does not suffer (`acMath`), left out of `terms`, each
  *   with the figure as a term would have carried it.
  */
-export function attackMath({ attacker, target = null, kind = "melee", attackerSize = null, targetSize = null, values = conditionValues() }) {
+export function attackMath({ attacker, target = null, kind = "melee", attackerSize = null, targetSize = null, values }) {
   const own = conditionSet(attacker?.statuses);
   const theirs = new Set(target ? conditionSet(target.statuses) : []);
   if (target) {
@@ -968,7 +1020,7 @@ export function attackMath({ attacker, target = null, kind = "melee", attackerSi
  *   pending: Array<{condition: string, value: number, when: string}>,
  *   unpriced: string[], exempt: string[]}}
  */
-export function rollMath(on, subject, values = conditionValues(), { save } = {}) {
+export function rollMath(on, subject, values, { save } = {}) {
   const set = conditionSet(subject?.statuses);
   const out = emptyMath();
   collect({ set, subject, on, side: "own", save, values, out });
@@ -1002,7 +1054,7 @@ export function rollMath(on, subject, values = conditionValues(), { save } = {})
  * @returns {{total: number, parts: Array<{condition: string, value: number}>, unpriced: string[],
  *   waived: Array<{condition: string, value: number}>}}
  */
-export function acMath(subject, values = conditionValues(), { kind } = {}) {
+export function acMath(subject, values, { kind } = {}) {
   const out = emptyMath();
   collect({ set: conditionSet(subject?.statuses), subject, on: "ac", side: "own", kind, values, out });
   return {
@@ -1019,7 +1071,7 @@ export function acMath(subject, values = conditionValues(), { kind } = {}) {
  *
  * @returns {{factor: number, parts: Array<{condition: string, value: number}>, unpriced: string[]}}
  */
-export function speedMath(subject, values = conditionValues()) {
+export function speedMath(subject, values) {
   const out = emptyMath();
   collect({ set: conditionSet(subject?.statuses), subject, on: "speedFactor", side: "own", values, out });
   const parts = out.parts.filter((p) => p.value > 0 && p.value < 1).map(({ condition, value }) => ({ condition, value }));

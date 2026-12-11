@@ -34,6 +34,7 @@ import { atTypeScale } from "../lib/util.mjs";
 import { clockText } from "../lib/world-time.mjs";
 import { seesSecrets } from "../lib/secrets.mjs";
 import { proficiencyTermsReady } from "../lib/typed-modifiers.mjs";
+import { ensureConditionTables } from "../lib/conditions.mjs";
 
 /**
  * The dedicated "party" actor sub-type backing party tokens, and its sheet.
@@ -482,6 +483,8 @@ export class PartySheet extends WatchMixin(PicksMixin(HandlebarsApplicationMixin
 
   /** @override */
   async _prepareContext(options) {
+    // The blinded badge and the column's pace read the conditions table.
+    await ensureConditionTables();
     const context = await super._prepareContext(options);
     const formation = this.formation;
     const isGM = game.user.isGM;

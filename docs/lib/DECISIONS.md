@@ -1347,7 +1347,7 @@ should join, and the fold only covers a row that was in use).
 
 *Cost:* lib `apiVersion` is 68 (`vocab` gains `singularsOf`).
 
-## 2026-11-24 — Core's condition effects carry the figures they reach — SUPERSEDED IN PART 2026-11-24, 2026-11-25
+## 2026-11-24 — Core's condition effects carry the figures they reach — SUPERSEDED IN PART 2026-11-24, 2026-11-25, 2026-12-10
 
 Supersedes, in part, "The palette is an adapter over the system's conditions,
 combat states and setting" (2026-11-24, above): its first bullet's last
@@ -5024,3 +5024,19 @@ Supersedes in part the T4b entry above: its Cost clause that an assistant GM's e
 **Rejected.** Reading the table's stamp or modified time from the pack's index at `ready`: the startup index holds `_id`, `name`, `img`, `description`, `folder`, `sort` and `uuid`, with no flags and no `_stats`, so it needs an index fetch, and a result's edit does not move its table's `_stats.modifiedTime` (both seen on the test node). Decoding the table at every Judge's `ready` (a load at page load, which word 4 rules out).
 
 **Cost.** A user flag holds a time, not content. A Judge's `ready` after an offline edit decodes the calendar table once. A mark is never cleared; a later cache's `builtAt` passes it.
+
+## 2026-12-10 — A condition's speed figure is stored on its effect, and the conditions table is a rules table (T4d)
+
+Supersedes in part "2026-11-24 — Core's condition effects carry the figures they reach": its line that the module holds no copy of a figure the condition effects do not apply, and its reading of a speed figure at the roll. That entry is under seven days old, so the new evidence is named: the owner, 2026-12-10, "Seems like compendium, should only need to recompute when there is a change (load on demand), a calculator that demands on load is not sequencing correctly. Honestly the calendar should work that way too...", which the orchestrator reads as: a derived figure is computed when its table changes and stored where its reader finds it at load, and preparation reads no registry. The owner's earlier word, "The whole point was to move away from custom, hidden data, maybe by extending core data types. It seems like C is the answer.", is why the figure rides on the condition's own effect and not on a carrier of the module's.
+
+**Ruled** (rule-tables plan, T4d).
+- *The table is a rules table.* `lib/conditions-codecs.mjs`: `modifiers`, the document's one engine table, is a row per condition and a column per slot the catalogue reads, a slot the page did not yield blank. The raw prose tables it is assembled from stay in the setting, and so does the page reference `citeOf` answers from them.
+- *The speed figure is stored.* Each slowing condition's figure is a `custom` change on the condition's own effect, key `flags.acks-extras.speed.<condition>` (`lib/condition-speed.mjs`). Every condition in the closure of the effect's statuses that has a speed row stores its figure, so a status that brings a slowing one carries it. The `_calculateMovement` wrap and `characterSpeeds` build the rows from the creature's enabled effects and give them to `speedMath`: no table is read in preparation. A condition with no stored figure reads as unpriced, as an absent table does.
+- *Writers follow the writer rule.* The toggle's wrapper loads the table before it creates a slowing condition; `preCreateActiveEffect` stores the figure where the table is held; the creating client's `createActiveEffect` loads it and updates the effect where it was pending, for an effect made any other way. When the table is written, the writing Judge's seat (`onTablesWritten`, `userId === game.userId`) stores the held table's figures on every world actor's and unlinked token's effects that differ, and a second pass writes none. Nothing is written from a pending table, and a pending table never strips a stored figure.
+- *The other readers are not moved to storage.* `conditionValues` reads through `optTable`, so a read on a cold seat starts the load and answers empty; an action or a render that must not see it empty awaits `ensureConditionTables` (the toggle, an ability's roll, a cast's failure throw, the character sheet's and the party sheet's `_prepareContext`). `blindedSpeedShare` stays a table read at render or action time. `getTags` is core's synchronous render: its chain (`throwText`, `throwOutcome`, `conditionParts`, `rollMath`) draws what is held and draws the actor's sheet again once when the load lands (`redrawWhenConditionsLand`), and never awaits.
+
+**Rejected.** The managed carrier effect of 2026-11-24, which stays rejected: the figure is on the effect the condition already has. A figure copied into the condition's catalogue entry. A `ready` sweep that loads the table for every creature that carries a condition: a load at page load.
+
+**Not carried.** A Judge's override of a conditions table in the Ruledata Browser sets no stored figure, so it does not reach a creature's speed; set the figure in the table's own sheet, which the bulk pass then stores.
+
+**Cost.** A figure is as stale as the last write of the table: a Judge's edit is stored by that Judge's seat, and no seat stores it while none is online. Effects made before this carry no figure until they are toggled or the next conditions import's bulk run, decided by precedent (T4c). A roll that core makes synchronously on a seat whose conditions table has not loaded (a saving throw, a morale or surprise roll) reads the table empty once and starts its load.
